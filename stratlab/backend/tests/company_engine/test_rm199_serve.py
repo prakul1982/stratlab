@@ -119,7 +119,7 @@ def test_the_click_reads_the_company_page_and_the_peers_pages_that_are_not_store
     stored["HCLTECH"] = {"name": "HCL"}
     stored["LTIM"] = {"name": "LTIMindtree"}
     assert reads.page_runners("IN", "TCS") == {}
-    assert "page" in reads.KINDS and "peers" in reads.KINDS and reads.KINDS[0] == "page" and reads.KINDS[-1] == "peers"
+    assert "page" in reads.KINDS and "peers" in reads.KINDS and reads.KINDS[0] == "page" and reads.KINDS[-2:] == ("peers", "peer_measures")          # (changed on purpose, R211: the measures of a US company's peers after the peers' pages)
     assert reads.WORDS["peers"] and reads.WORDS["page"]
 
 

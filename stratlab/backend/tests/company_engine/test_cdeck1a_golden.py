@@ -46,7 +46,7 @@ def test_each_golden_companys_family_and_evidence(models, slug):
 @pytest.mark.parametrize("slug", FX.slugs())
 def test_each_family_kpi_is_carried_with_a_value_or_the_reason(models, slug):
     _inp, m = models[slug]
-    spec = lens.get(m.header.family)
+    spec = lens.get(m.header.family, m.header.region)              # (R211: a US company's by its US lens)
     assert spec is not None and [k.id for k in m.lens.kpis] == [k.id for k in spec.kpis]
     for k in m.lens.kpis:
         assert len(k.values) == 1
@@ -63,7 +63,7 @@ def test_the_stored_sector_measures_reach_the_model(models):
         return k.values[0].value if k.status == "populated" else None
     assert (val("hdfcbank", "gnpa"), val("hdfcbank", "cet1"), val("hdfcbank", "casa"), val("hdfcbank", "nim")) == (1.11, 18.87, 32.0, 3.16)
     assert (val("bhartiartl", "subscribers"), val("bhartiartl", "churn"), val("bhartiartl", "data_per_user")) == (377.224, 2.9, 36.5)
-    assert val("hdfclife", "solvency") == 1.8 and val("sunpharma", "us_share") == 29.0 and val("msft", "rpo_growth") == 71.6
+    assert val("hdfclife", "solvency") == 1.8 and val("sunpharma", "us_share") == 29.0 and val("msft", "rpo_growth_q") == 71.6        # (R211: its US lens's name)
 
 
 @pytest.mark.parametrize("slug", FX.slugs())

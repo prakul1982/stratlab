@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+// (changed on purpose, R211, the owner 24 Dec: the full analysis has its own view of the company page, so these open it there)
 
 // feat207ask: "Ask this analysis" on a company's full analysis and a theme's engine page, and its Admin panel, in the fake world (the switch
 // is on there, and the AI's stand-in, tests/fake_ask_deck.py, quotes the page's own lines: nothing is paid for). A question gets an answer
@@ -52,7 +53,7 @@ async function askIt(page: Page, q: string) {
 
 test("a company's full analysis answers a question from its own sections, each sentence tied to one, and refuses a call", async ({ page }) => {
   test.setTimeout(150_000);
-  const errors = await open(page, "/research/IN/TATASTEEL", "company-v2");
+  const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-v2");
   const card = page.getByTestId("ask-deck");
   await expect(card).toBeVisible();
   await expect(card.getByRole("heading", { name: "Ask this analysis" })).toBeVisible();
@@ -103,7 +104,7 @@ test("a theme's page takes a starter question and answers it with its sections",
 test("Admin → Decks and engines shows the switch, each plan's questions a day and today's questions", async ({ page }) => {
   test.setTimeout(150_000);
   // one question first, so today has one
-  let errors = await open(page, "/research/IN/TATASTEEL", "company-v2");
+  let errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-v2");
   await askIt(page, "How much debt does it have?");
   errors = errors.concat(await open(page, "/admin/engines", "admin-ask-deck"));      // (admin209: moved from System)
   const panel = page.getByTestId("admin-ask-deck");
@@ -133,7 +134,7 @@ for (const [w, h, tag] of [[1440, 1000, "1440"], [1280, 900, "1280"], [390, 844,
       test.skip(!SHOTS || info.project.name !== "desktop", "screenshots only when E2E_SHOTS names a folder, once (the desktop project sets each size)");
       test.setTimeout(180_000);
       await page.setViewportSize({ width: w, height: h });
-      const errors = await open(page, "/research/IN/TATASTEEL", "company-v2", scheme);
+      const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-v2", scheme);
       const card = page.getByTestId("ask-deck");
       await card.scrollIntoViewIfNeeded();
       await shot(page, `company-empty-${tag}-${scheme}`, '[data-testid="ask-deck"]');

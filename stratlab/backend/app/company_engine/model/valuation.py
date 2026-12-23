@@ -40,7 +40,7 @@ METRICS = ("pe", "pb", "ev_ebitda", "div_yield")
 WORDS = {"pe": "P/E", "pb": "P/B", "ev_ebitda": "EV/EBITDA", "div_yield": "dividend yield"}
 UNITS = {"pe": "x", "pb": "x", "ev_ebitda": "x", "div_yield": "%"}
 NOTE = "Arithmetic on today's price, not a forecast."
-BOOK_FAMILIES = ("banks", "nbfc", "insurance")
+BOOK_FAMILIES = ("banks", "nbfc", "insurance", "life_insurance", "mortgage_insurance")
 
 
 def _n(v):
@@ -206,6 +206,14 @@ def implied_growth(now_multiple: float, exit_multiple: float, rate: float, years
 SAME_GROWTH = 1.0            # points a year: growth a share and in all this close say the same thing (rel206)
 
 
+def _quartile(xs: list[float], q: float) -> float | None:
+    if len(xs) < 3:
+        return None
+    k = (len(xs) - 1) * q
+    lo = int(k)
+    return xs[lo] + (xs[min(lo + 1, len(xs) - 1)] - xs[lo]) * (k - lo)
+
+
 def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, peers, history: dict[str, ValuationBand]) -> Assumes:
     book = lender or family in BOOK_FAMILIES
     metric = "pb" if book else "pe"
@@ -219,6 +227,19 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
     b = history.get(metric)
     if b is not None and b.state == "ok" and b.median is not None and b.median.value and b.median.value > 0:
         exits["own_median"] = b.median
+    if len(exits) == 1:
+        # us211 (the live US decks: one exit multiple, one wide column): its low and high beside it, a quarter of the way in from either
+        # end of the peers' (one of them at hundreds of times its earnings is no exit) or, for the company's own, the tenth and ninetieth of
+        # its month ends
+        if agg is not None and "family_median" in exits:
+            got = sorted(fv.value for p in peers.members if (fv := p.figures.get(metric)) is not None and fv.usable() and fv.value > 0)
+            ends = {"family_low": _quartile(got, 0.25), "family_high": _quartile(got, 0.75)}
+        else:
+            ends = {"own_low": b.p10.value if b.p10 is not None else None, "own_high": b.p90.value if b.p90 is not None else None}
+        mid = next(iter(exits.values()))
+        for k, v in ends.items():
+            if v and v > 0 and _r(v) != mid.value:
+                exits[k] = mid.model_copy(update={"key": f"{metric}_{k}", "value": _r(v)})
     hist = {}
     # deep206deck: the multiple is a price over book value or earnings a share, so the growth it needs is a share's, and the growth
     # delivered is said a share too wherever the share counts are stated (HDFC Bank's book grew +22.8% a year over five years with the
@@ -248,7 +269,9 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
     named = [f"today's {WORDS[metric]} ({now.period.label if now is not None else 'not stated'})", f"{YEARS} years",
              "discount rates " + ", ".join(f"{r:g}%" for r in DISCOUNT_RATES) + (" (a stated cost of equity)" if book else ""),
              "exit multiples: " + (", ".join({"family_median": "the family's median among the peers", "own_median": "the company's own "
-                                                "median over its month-end history"}[k] for k in exits) or "none stored"),
+                                                "median over its month-end history", "family_low": "the multiple a quarter of the peers are under",
+                                                "family_high": "the one a quarter are over", "own_low": "its low (a tenth of the months were lower)",
+                                                "own_high": "its high (a tenth were higher)"}[k] for k in exits) or "none stored"),
              "dividends not counted"]
     base = dict(grows=grows, per_share=per_share, issued=R.share_jumps(st), metric=metric, years=YEARS, price=val.close if val.close.price else None, start=now, exits=exits,
                 discount_rates=list(DISCOUNT_RATES), note=NOTE, inputs_named=named, company_history=hist, family_median=fam)
@@ -256,7 +279,7 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
         return Assumes(**base, state="not_meaningful" if now is not None and now.usable() else "not_read_yet",
                        why=f"today's {WORDS[metric]} is " + ("nil or negative" if now is not None and now.usable() else "not stated"))
     if not exits:
-        return Assumes(**base, state="not_read_yet", why="no exit multiple is stored: the peers' median needs 4 peers with figures, the "
+        return Assumes(**base, state="not_read_yet", why="no exit multiple is stored: the peers' median needs 3 peers with figures, the "
                                                           f"company's own median needs {BAND_MIN_MONTHS} month ends of history")
     grid = [AssumeRow(discount_rate=r, exit_multiple=x.value, implied_growth_10y=implied_growth(now.value, x.value, r), exit_basis=k,
                       metric=metric) for k, x in exits.items() for r in DISCOUNT_RATES]

@@ -24,10 +24,12 @@ from __future__ import annotations
 
 import copy
 
+from ...data_rules import EARLY_DAYS, fiscal_month_end, period_label
 from ...theme_engine import hashing
 from ...theme_engine.contracts import CompanyFigures, FigureValue, Period, Segment, SourceRef
 from ...theme_engine.lens import library as lens
 from ..contracts import CompanyLens, DataGap, LensKpi, WorkedOut
+from .. import family as F
 from . import parts as PT
 from . import worked
 
@@ -41,14 +43,15 @@ ONE_BUSINESS_SOURCES = ("sector_ops", "presentation", "monthly_filing", "sector_
 SOURCE_WORDS = {"page": "the stored page", "sector_metrics": "the filed sector figures", "sector_ops": "the operating figures read from filings",
                 "results": "the quarterly results", "annual_report": "the annual report", "presentation": "the investor presentation read",
                 "monthly_filing": "the monthly sales filings (business updates)", "regulator": "the regulator's data",
-                "sec_filing": "the SEC filings", "accounts": "the stored page's filed accounts"}
+                "sec_filing": "the SEC filings", "accounts": "the stored page's filed accounts",
+                "release": "its latest earnings release"}
 # a lens source kind -> the words sector_reads.checked_in says when that source was looked in (the monthly sales filings are the business
 # updates): a KPI whose own source is not among those looked in is "not stored yet", never "not disclosed"
 WHOLE_GROUP = ("results_xbrl", "deepdive", "page")      # depth210: where a figure is the whole group's, never one business's own
 OWN_SOURCE_LOOKED = {"monthly_filing": "its business updates"}
 # depth210 (DMart, 16 of 16 "not disclosed" with no presentation of it ever read): a measure its presentation, its annual report or its
 # regulator's filings would state is "not disclosed" only when the collector asked that document for it; anything else is not read yet
-ASKED_SOURCES = ("presentation", "annual_report", "regulator", "sector_ops", "sec_filing")
+ASKED_SOURCES = ("presentation", "annual_report", "regulator", "sector_ops", "sec_filing", "release")
 STALE_DAYS = 548                 # depth210: an operating figure of a period this far behind the inputs is not the company's current one
 FAMILY_VALUATION = {"banks": "pb", "nbfc": "pb", "insurance": "pb"}     # only where the family's lens file has no "company" block
 
@@ -103,6 +106,9 @@ def with_family_kpis(fig: CompanyFigures, inputs: dict, family: str, row: dict |
     looked for (sector_reads.checked_in's words). `segments`: the stored segment rows (dicts)."""
     from ...theme_engine.figures import kpi_catalog, sector_kpis, sector_reads
     region, sym = str(inputs.get("region") or ""), str(inputs.get("symbol") or "")
+    if region == "US":                          # R211: its earnings release's figures (intel/us_release), under its US lens's own measures
+        from . import us_measures
+        return current_only(us_measures.with_release(fig, inputs, family), str(inputs.get("as_of") or "")), "looked for in its latest earnings release and the lines it files"
     doc = document(inputs)
     segments = theme_segments(segments) or None
     where = sector_reads.checked_in(row, doc, None, segments)
@@ -215,6 +221,8 @@ def collector_notes(inputs: dict) -> dict[str, tuple[str, str]]:
     kc = inputs.get("kpi_collect") if isinstance(inputs.get("kpi_collect"), dict) else {}
     doc = kc.get("doc") if isinstance(kc.get("doc"), dict) else {}
     what = f"its latest presentation ({doc.get('title') or 'presentation'}, filed {doc.get('filed_at')})" if doc.get("filed_at") else "its latest presentation"
+    if doc.get("kind") == "release":
+        what = f"its latest earnings release (filed {doc.get('filed_at')})"
     out = {}
     for h in kc.get("held") or []:
         if isinstance(h, dict) and h.get("key"):
@@ -226,15 +234,29 @@ def collector_notes(inputs: dict) -> dict[str, tuple[str, str]]:
     return out
 
 
-def ranges(family: str) -> dict[str, tuple]:
+def us_notes(inputs: dict, family: str) -> dict[str, tuple[str, str]]:
+    """R211: `collector_notes` of a US company, and, for a measure worked out from its filed lines alone, that it does not file them (when the SEC's
+    lines of it are stored and give none)."""
+    from . import results_xbrl
+    # what isn't in the release or the filed lines may well be in the report itself: "not found so far", never "not disclosed"
+    out = {k: ("not_read_yet", t.replace("not disclosed: ", "not stored yet: ", 1)) if g == "not_disclosed" else (g, t) for k, (g, t) in collector_notes(inputs).items()}
+    if not results_xbrl.docs_of(inputs.get("filed") if isinstance(inputs.get("filed"), dict) else None):
+        return out
+    for k in (lens.get(family, "US").kpis if lens.get(family, "US") else ()):
+        if k.source_kind == "sec_filing":
+            out.setdefault(k.id, ("not_read_yet", "not stored yet: the lines it is worked out from are not among those the company files for its latest quarters"))
+    return out
+
+
+def ranges(family: str, region: str = "") -> dict[str, tuple]:
     """{figure key: (lo, hi)} the family's lens file bounds its measures by, for the measures worked out here (figures/worked)."""
-    spec = lens.get(family)
+    spec = lens.get(family, region)
     return {f.key: tuple(k.range) for k in (spec.kpis if spec else []) if getattr(k, "range", None) and len(k.range) == 2 for f in k.figure}
 
 
-def buckets(family: str) -> dict[str, str]:
+def buckets(family: str, region: str = "") -> dict[str, str]:
     """{figure key: the bucket the family's lens file reads it from}."""
-    spec = lens.get(family)
+    spec = lens.get(family, region)
     return {f.key: f.bucket for k in (spec.kpis if spec else []) for f in k.figure}
 
 
@@ -291,12 +313,12 @@ def company_lens(fig: CompanyFigures, family: str, diversified: bool, lender: bo
     """The company's lens: each KPI of its family's lens file (see the module's note), the family's "company" block, the gaps. depth210: `other`:
     its other reported businesses, [(their lens family, the segment's name, the figures read for that family)]: each one's own measures
     (figures/parts.keys_of) after the family's, named with the business ("Stores", part "Retail")."""
-    spec = lens.get(family)
+    spec = lens.get(family, region)
     if spec is None:
         return CompanyLens(family=family), [DataGap(section="lens", what="the industry's own measures: no lens family places the company"
                                                     + (f" ({family!r} has no lens file)" if family else ""), why="not_disclosed")]
-    raw = next((d for d in lens.load_raw().values() if d.get("family") == family), {})
-    block = lens.company_block(family)
+    raw = lens.raw(family, region)
+    block = lens.company_block(family, region)
     basis = block["valuation_basis"] if isinstance(raw.get("company"), dict) else FAMILY_VALUATION.get(family, "pb" if lender else "pe")
     kpis = [lens_kpi(fig, lens.local_kpi(k, region), family, diversified, region, sym, notes, asked, off) for k in spec.kpis   # int199
             if k.in_market(region)]                    # deep206deck: another market's measure (a US bank's CASA) is none of its own
@@ -331,9 +353,8 @@ SECTOR_KEYS = {"gnpa_f": "gnpa", "nnpa_f": "nnpa", "nii_growth_f": "nii_growth",
 
 
 def _label_of(end: str | None) -> str:
-    from datetime import date
     try:
-        return date.fromisoformat(str(end)[:10]).strftime("%b %Y")
+        return period_label(str(end))
     except ValueError:
         return ""
 
@@ -341,6 +362,8 @@ def _label_of(end: str | None) -> str:
 def _point(key: str, v, end: str | None, unit: str, kind: str, ref: str, as_of: str | None = None, basis: str = "") -> FigureValue | None:
     if not isinstance(v, (int, float)) or isinstance(v, bool) or not end or not _label_of(end):
         return None
+    if int(str(end)[8:10]) <= EARLY_DAYS:             # R211: a fiscal period ending in the first days of a month is the month before's
+        end = fiscal_month_end(end)
     return FigureValue(key=key, value=round(float(v), 4), unit=unit, period=Period(label=_label_of(end), end=str(end)[:10]),
                        source=SourceRef(kind=kind, ref=ref, as_of=as_of or str(end)[:10]),
                        **({"basis": basis} if basis in ("standalone", "consolidated") else {}))
@@ -565,6 +588,8 @@ def peer_history(kpi: lens.KPI, peer: dict) -> dict[str, float]:
     yearly history (PEER_SERIES), state "ok" only."""
     from ..model import ratios as R
     out: dict[str, float] = {}
+    if isinstance(peer.get("us_points"), dict):              # R211: a US peer's, worked out from the same lines the same way, then as its release states them
+        return dict(peer["us_points"].get(kpi.id) or {})
     filed, collected = one_basis(sector_pairs(kpi, peer.get("sector_metrics")), collected_pairs(kpi, peer.get("kpi_collect")))
     for p in filed + collected:
         out.setdefault(p.period.end[:7], p.value)
@@ -609,6 +634,11 @@ def peer_inputs(members, family: str, read_sector, read_facts, region: str) -> d
         got = {}
         try:
             got = dict(read_sector(m.symbol) or {}) if callable(read_sector) else {}
+            if region == "US":
+                from . import us_measures
+                if (pts := us_measures.points(m.symbol, got, family)):
+                    out[m.symbol] = {"us_points": pts}
+                continue
             facts = read_facts(m.symbol) if callable(read_facts) else None
             if isinstance(facts, dict) and facts:
                 h = hashing.content_hash({"region": region, "symbol": m.symbol, "facts": facts})
@@ -623,13 +653,23 @@ def peer_inputs(members, family: str, read_sector, read_facts, region: str) -> d
 LENDER_GROUPS = {"lenders_quality": ("gnpa", "nnpa", "credit_cost", "pcr", "slippage", "stage2", "collection_eff"),
                  "lenders_funding": ("casa", "deposit_growth", "cost_of_deposits", "cd_ratio", "cost_of_funds", "advances_growth", "lcr"),
                  "lenders_capital": ("cet1", "crar", "roa", "roe", "nii_assets", "nim")}
+# R211: a US lender's and insurer's pages, by the measures US companies file
+US_GROUPS = {
+    "lenders": {"lenders_quality": ("nco_rate", "delinquency_30", "credit_cost_us", "allowance_ratio", "npl_ratio"),
+                "lenders_funding": ("nim_us", "loan_growth", "deposit_growth_us", "nii_growth_us", "cost_of_deposits_us", "loans_deposits"),
+                "lenders_capital": ("cet1_us", "rotce", "efficiency_ratio", "tbvps", "nii_assets_us")},
+    "insurers": {"insurers_solvency": ("combined_ratio_us", "underlying_combined", "loss_ratio_us", "expense_ratio_us", "benefit_ratio", "catastrophes"),
+                 "insurers_persistency": ("premium_growth_us", "written_growth", "investment_income_growth", "policies", "bvps", "sga_share")}}
 INSURER_GROUPS = {"insurers": ("solvency", "persistency_13", "persistency_61", "vnb_margin", "ape_growth", "combined_ratio", "claims_ratio",
                                "expense_ratio", "embedded_value", "roev", "premium_growth")}
 
 
-def groups_for(family: str, kpis: list[LensKpi], lender: bool) -> dict[str, list[str]]:
+def groups_for(family: str, kpis: list[LensKpi], lender: bool, region: str = "") -> dict[str, list[str]]:
     """The lender's or insurer's pages -> the lens KPI ids each reads (in page order, only ids the company's lens carries)."""
     have = {k.id for k in kpis}
+    if region == "US":
+        table = US_GROUPS.get("insurers" if family in F.INSURER_FAMILIES else "lenders" if family in F.LENDER_FAMILIES else "", {})
+        return {page: [i for i in ids if i in have] for page, ids in table.items() if any(i in have for i in ids)}
     table = INSURER_GROUPS if family == "insurance" else LENDER_GROUPS if (lender or family in ("banks", "nbfc")) else {}
     return {page: [i for i in ids if i in have] for page, ids in table.items() if any(i in have for i in ids)}
 
@@ -638,10 +678,10 @@ def with_history(lz: CompanyLens, inputs: dict, row: dict | None, st=None, ratio
                  peers: dict[str, dict] | None = None, lender: bool = False, work: dict | None = None, other: list | None = None) -> CompanyLens:
     """The lens with each KPI's history and the family's median in each of its periods, the lender's and insurer's page groups and the
     "company" block's checks (phase 2)."""
-    spec = lens.get(lz.family)
+    region = str(inputs.get("region") or "")
+    spec = lens.get(lz.family, region)
     if spec is None:
         return lz
-    region = str(inputs.get("region") or "")
     by = {k.id: lens.local_kpi(k, region) for k in spec.kpis}          # int199: a US company's money units in dollars
     for fam, _name, _fig in other or []:
         for k in part_specs(fam, region):
@@ -666,9 +706,9 @@ def with_history(lz: CompanyLens, inputs: dict, row: dict | None, st=None, ratio
                                                period=Period(label=fm.label, end=fm.end),
                                                source=SourceRef(kind="family_median", ref=f"family:{lz.family}:{k.id}:{fm.end}"))
         out.append(k.model_copy(update=upd))
-    block = lens.company_block(lz.family)
+    block = lens.company_block(lz.family, region)
     return lz.model_copy(update={"kpis": out, "history_periods": max((len(k.history) for k in out), default=0),
-                                 "groups": groups_for(lz.family, out, lender), "flags_skip": list(block["flags_skip"]),
+                                 "groups": groups_for(lz.family, out, lender, region), "flags_skip": list(block["flags_skip"]),
                                  "flags_extra": list(block["flags_extra"])})
 
 
@@ -680,7 +720,7 @@ def sector_inputs(family: str, lender: bool, lz: CompanyLens, inputs: dict):
     """A lender's or insurer's own inputs beside its lens (contracts.SectorInputs), or None for any other company."""
     from datetime import date
     from ..contracts import SectorInputs
-    if not (lender or family in ("banks", "nbfc", "insurance")):
+    if not (lender or family in F.LENDER_FAMILIES):
         return None
     sm = inputs.get("sector_metrics") if isinstance(inputs.get("sector_metrics"), dict) else {}
     amounts: dict[str, list[FigureValue]] = {}
@@ -699,7 +739,7 @@ def sector_inputs(family: str, lender: bool, lz: CompanyLens, inputs: dict):
                     by[e[:7]] = p
         if by:
             amounts[name] = [by[k] for k in sorted(by)][-HISTORY_MAX:]
-    return SectorInputs(kind="insurer" if family == "insurance" else "lender", amounts=amounts, groups=dict(lz.groups))
+    return SectorInputs(kind="insurer" if family in F.INSURER_FAMILIES else "lender", amounts=amounts, groups=dict(lz.groups))
 
 
 HISTORY_WANT = 8

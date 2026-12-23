@@ -29,6 +29,7 @@ from datetime import date, datetime
 from xml.etree import ElementTree
 
 from .. import computed
+from ..data_rules import period_label
 from . import metric_registry as registry
 
 KIND = "sector:metrics"
@@ -47,6 +48,10 @@ REIT_V = 3                      # e81: 2, disposition gains deducted and the FFO
 # revenue were worked out on ("rev", USD million, REV_V); a piece whose revenue is not the row's own, or one read before it was kept for a
 # company whose revenue is now its principal line (sec.PRINCIPAL), is read once more, its shares of revenue withheld meanwhile
 REV_V = 1
+# R211 (Progressive's deck set its combined ratio of 87.4% beside "a family median of 77.5%"): most insurers file one underwriting line of the two, what
+# they paid to sell their policies, their other costs under a general line; their "expense ratio" was that part alone, about half of it. Such a piece
+# is read once more (stale_for_underwriting), its two ratios withheld meanwhile
+INS_V = 1
 REV_SHARES = ("sbc_share", "fcf_margin", "capex_share", "rd_share", "rpo_cover", "ffo_share", "affo_share")
 REV_GAP = 0.02                  # a revenue apart from the row's by more than this share (theme_changes.REVENUE_SHARE: a restated revenue)
 _PROPERTY_ROW = re.compile(r"real estate|\breits?\b|property", re.I)
@@ -165,7 +170,7 @@ def parse_results(data: bytes | str) -> dict:
 
 
 def _label(iso: str | None) -> str:
-    return datetime.strptime(iso, "%Y-%m-%d").strftime("%b %Y") if iso else ""
+    return period_label(iso) if iso else ""
 
 
 def _months(p: dict) -> int:
@@ -422,6 +427,9 @@ PREMIUMS_EARNED = ("PremiumsEarnedNet",)
 CLAIMS_INCURRED = ("PolicyholderBenefitsAndClaimsIncurredNet", "LiabilityForClaimsAndClaimsAdjustmentExpenseIncurredClaims1")
 UNDERWRITING_COSTS = (("DeferredPolicyAcquisitionCostAmortizationExpense",), ("OtherUnderwritingExpense", "UnderwritingExpenses",
                                                                                "GeneralInsuranceExpense"))
+GENERAL_COSTS = ("SellingGeneralAndAdministrativeExpense", "GeneralAndAdministrativeExpense", "OtherCostAndExpenseOperating")   # R211: where most file the other
+LIFE_LIABILITY, CLAIMS_LIABILITY = ("LiabilityForFuturePolicyBenefits",), ("LiabilityForClaimsAndClaimsAdjustmentExpense",)
+LIFE_PART = 0.1                 # life policies' liability over claims' above which the premiums are not of property and casualty policies alone
 
 
 def reit_figures(facts: dict, end: str, unit: str, r: float, fy: str, src: str) -> dict:
@@ -449,10 +457,22 @@ def reit_figures(facts: dict, end: str, unit: str, r: float, fy: str, src: str) 
     return {k: v for k, v in out.items() if v}
 
 
+def life_part(facts: dict) -> float | None:
+    """R211: an insurer's liability for future policy benefits (life and long-term policies) over its liability for claims, at the latest date both or
+    the claims' are filed; None when it files no claims liability. Under LIFE_PART its premiums are property and casualty policies' alone."""
+    from . import sec
+    claims, life = sec.instants(facts, CLAIMS_LIABILITY), sec.instants(facts, LIFE_LIABILITY)
+    if not claims:
+        return None if not life else float("inf")
+    end = max(claims)
+    return life.get(end, 0.0) / claims[end] if claims[end] > 0 else None
+
+
 def insurer_ratios(facts: dict, end: str, unit: str, fy: str, src: str) -> dict:
     """r62: a P&C insurer's loss ratio (claims and claim expenses incurred over premiums earned), expense ratio (policy acquisition and other
     underwriting expenses over premiums earned) and combined ratio (their sum), for the fiscal year ending `end`; each only where its lines are
-    filed (no expense ratio, and so no combined ratio, without them)."""
+    filed (no expense ratio, and so no combined ratio, without them). R211: the expense ratio needs both parts, what it paid to sell its policies and
+    its other costs (its underwriting line, else its general one), and premiums of property and casualty policies alone (life_part)."""
     from . import sec
     prem = sec.flows(facts, PREMIUMS_EARNED, "annual", unit).get(end)
     if not prem or prem <= 0:
@@ -461,8 +481,11 @@ def insurer_ratios(facts: dict, end: str, unit: str, fy: str, src: str) -> dict:
     claims = sec.flows(facts, CLAIMS_INCURRED, "annual", unit).get(end)
     loss = round(claims / prem * 100, 1) if claims is not None else None
     out["loss_ratio"] = _fig(_within(loss, 0, 300), fy, src)
-    parts = [sec.flows(facts, cs, "annual", unit).get(end) for cs in UNDERWRITING_COSTS]
-    cost = sum(abs(x) for x in parts if x is not None) if any(x is not None for x in parts) else None
+    sold, other = (sec.flows(facts, cs, "annual", unit).get(end) for cs in UNDERWRITING_COSTS)
+    if other is None:
+        other = next((v for c in GENERAL_COSTS if (v := sec.flows(facts, (c,), "annual", unit).get(end)) is not None), None)
+    part = life_part(facts)
+    cost = abs(sold) + abs(other) if sold is not None and other is not None and part is not None and part <= LIFE_PART else None
     exp = round(cost / prem * 100, 1) if cost is not None else None
     out["expense_ratio"] = _fig(_within(exp, 0, 200), fy, src)
     if loss is not None and exp is not None:
@@ -803,7 +826,7 @@ def read(region: str, symbol: str, family: str, kept: dict | None = None) -> dic
         print("sector metrics: not read:", region, symbol, type(e).__name__, str(e)[:100])
         return None
     if family == "us":
-        got = {**got, "reit_v": REIT_V, "rev_v": REV_V}          # r69e: read with a property owner's FFO lines; e79: with its revenue
+        got = {**got, "reit_v": REIT_V, "rev_v": REV_V, "ins_v": INS_V}          # r69e: read with a property owner's FFO lines; e79: with its revenue
     was = as_read(region, symbol)
     try:
         got = with_history(got, was)
@@ -889,9 +912,19 @@ def stale_for_property(row: dict, piece: dict | None) -> bool:
     return isinstance(piece, dict) and piece.get("family") == "us" and int(piece.get("reit_v") or 0) < REIT_V and property_row(row)
 
 
+def stale_for_underwriting(piece: dict | None) -> bool:
+    """R211: a US insurer's piece whose expense and combined ratios may be of one of its two costs (read before INS_V): read once more."""
+    return (isinstance(piece, dict) and piece.get("family") == "us" and int(piece.get("ins_v") or 0) < INS_V
+            and any(k in (piece.get("metrics") or {}) for k in UNDERWRITING_RATIOS))
+
+
+UNDERWRITING_RATIOS = ("expense_ratio", "combined_ratio")
+
+
 def current_piece(piece: dict | None) -> bool:
-    """r69e: a stored piece that stands as read (any piece but a US one read before the FFO lines; that one stands only off a property owner)."""
-    return isinstance(piece, dict) and (piece.get("family") != "us" or int(piece.get("reit_v") or 0) >= REIT_V)
+    """r69e: a stored piece that stands as read (any piece but a US one read before the FFO lines; that one stands only off a property owner);
+    R211: nor an insurer's read before both its underwriting costs were (stale_for_underwriting)."""
+    return isinstance(piece, dict) and (piece.get("family") != "us" or int(piece.get("reit_v") or 0) >= REIT_V) and not stale_for_underwriting(piece)
 
 
 def fresh_piece(piece: dict | None) -> bool:
@@ -1031,11 +1064,16 @@ def reader(region: str, fresh: bool = False, budget: float = BUDGET):
     return get
 
 
-def any_stored(region: str, symbols: list) -> bool:
-    """Whether a figure a dive was waiting for has been kept since (the dive is then worked out again from the stored pieces)."""
+def index_entries() -> dict:
+    return computed.index(KIND).get("entries") or {}
+
+
+def any_stored(region: str, symbols: list, ix: dict | None = None) -> bool:
+    """Whether a figure a dive was waiting for has been kept since (the dive is then worked out again from the stored pieces). `ix`: the
+    kind's index entries when the caller has read them (us211: many companies asked one by one)."""
     if not symbols:
         return False
-    ix = computed.index(KIND).get("entries") or {}
+    ix = index_entries() if ix is None else ix
     # r69e: a pending piece counts once it is stored as read now (a property owner's re-read with its FFO lines, not its older piece)
     return any(computed.hkey(key(region, s)) in ix and current_piece(stored(region, s)) for s in symbols)
 
@@ -1046,6 +1084,8 @@ def apply(row: dict, piece: dict | None) -> None:
     gross or net NPA, NII growth, deposit growth or NII / assets replaces the page tables' own figure (one number per metric). An insurer's
     filing format (LI, GI) is kept as `sector_kind` (its type: metric_registry.insurer_type)."""
     got = (piece or {}).get("metrics") or {}
+    if stale_for_underwriting(piece):           # R211: its two ratios may be of one cost of the two: none until it is read again
+        got = {k: v for k, v in got.items() if k not in UNDERWRITING_RATIOS}
     row["sector_src"] = {}
     end = (piece or {}).get("end")
     row["sector_as_of"] = (("FY " if (piece or {}).get("family") == "us" else "") + _label(end)) if end and got else None

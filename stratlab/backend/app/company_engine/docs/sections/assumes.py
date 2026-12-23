@@ -12,7 +12,7 @@ import os
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
-from .base import Ctx, cell, section, usable
+from .base import Ctx, cell, dated, raw, section, usable
 
 AUDIENCES = ("basic", "pro", "owner", "admin")       # widest first
 DEFAULT_AUDIENCE = "admin"
@@ -74,7 +74,10 @@ def assumes(ctx: Ctx):
         sc_rows.append({"key": f"r{rates.index(rate)}", "name": cell(ctx, f"assume:rate@{first_of_rate[rate]}"), "cells": cells})
     blocks = [S.visual("scorecard", "assumes_grid", f"The {grow} a year over ten years today's price needs", {"rows": sc_rows, "cols": cols,
                        # web205: drawn as a heatmap, its axes named (the web page's corner and column header)
-                       "heat": True, "row_axis": "Discount rate", "col_axis": "Exit multiple"},
+                       "heat": True, "row_axis": "Discount rate", "col_axis": "Exit multiple",
+                       # R211: the multiple the grid starts from, for the page's own inputs (frontend lib/priceAssumes.ts); a bare number, never drawn
+                       "metric": a.metric or "pe",
+                       "start": raw(ctx, f"co:{sym}:{a.metric or 'pe'}") if usable(ctx, f"co:{sym}:{a.metric or 'pe'}") else None},
                        "A row a discount rate, a column an exit multiple: each cell is the growth a year for ten years that would make "
                        "today's price add up at those inputs; the darker the cell, the higher the growth it needs. Arithmetic on today's "
                        "price, not a forecast.", min_h=2.0)]
@@ -95,6 +98,10 @@ def assumes(ctx: Ctx):
                        ("assume:history@10y", "Delivered, ten years"), ("assume:family_median", "Family median, five years")):
         if usable(ctx, ref):
             tiles.append({"label": label, "value": cell(ctx, ref), "sub": [{"text": "a year" if a.per_share else f"{grow} a year"}], "series": []})
+    if tiles and len(tiles) < 3 and usable(ctx, f"co:{sym}:{a.metric or 'pe'}"):
+        # us211: one growth across a whole page: today's own multiple, the one the grid starts from, stands beside it
+        tiles.append({"label": "Today's " + ("P/B" if (a.metric or "pe") == "pb" else "P/E"), "value": cell(ctx, f"co:{sym}:{a.metric or 'pe'}"),
+                      "sub": dated(ctx), "series": []})
     if tiles:
         blocks.append(S.visual("kpi_tiles", "assumes_history", f"The {grow} the company delivered", {"tiles": tiles},
                                # web205: the family median's words only beside a family median tile (the notes say what is drawn)
@@ -127,7 +134,9 @@ def _nm(ctx: Ctx, i: int) -> bool:
 def _headline(ctx: Ctx, rows, rates, mults, at, grow: str) -> list[dict] | None:
     mid_rate = rates[len(rates) // 2]
     tries = []
-    for mu in reversed(mults):
+    ends = {str(r.exit_basis).rpartition("_")[2] for r in ctx.model.valuation.assumes.grid} & {"low", "high"}
+    first = [mults[len(mults) // 2]] if ends and len(mults) == 3 else []  # us211: a median with its low and high beside it: the median leads
+    for mu in first + [x for x in reversed(mults) if x not in first]:
         i = at.get((mid_rate, mu))
         if i is None:
             continue

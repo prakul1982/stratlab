@@ -56,7 +56,7 @@ def test_features_per_plan_once_payments_are_live(paid):
              "watchlist_import",   # (updated on purpose, f3: the watchlist import from a file is Basic)
              "formula_alerts",   # (changed on purpose, rel106 merging lane-feat108: a saved formula screen's daily messages are Basic)
              "tax_export",             # (updated on purpose, FREE-TIER: the tax report's downloads are Basic's)
-             "theme_changes", "theme_workbook",      # (updated on purpose, f4: a theme's full change log and its workbook are Basic)
+             "theme_workbook",      # (updated on purpose, f4: a theme's workbook is Basic; R211: its change log is shown to nobody any more)
              "xray_lookthrough",        # (changed on purpose, xray120: the Portfolio X-ray's look-through is Basic; its overlap and drawdown history are Pro)
              "supply",            # (updated on purpose: lane b2's customer and supplier links)
              "mf_portfolios"}     # (changed on purpose, feat207mf: a fund's every holding with its change, and every fund on a company's block, are Basic)

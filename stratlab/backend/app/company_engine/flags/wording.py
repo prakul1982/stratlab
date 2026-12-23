@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from typing import Callable
 
-FIGURE_KINDS = frozenset({"pct", "pts", "chg", "whole", "count", "amt", "x", "num", "kpi"})
+FIGURE_KINDS = frozenset({"pct", "pts", "chg", "size", "whole", "count", "amt", "x", "num", "kpi"})
 TEXT_KINDS = frozenset({"label", "labels", "quoted", "date", "role", "move", "opinion"})
 
 # words a check never says (X3), beyond the advice line's banned words (S1): no intent, no story joining checks, no verdict (X8)
@@ -93,6 +93,7 @@ _t("promoter_selling.sold", "The promoter group sold shares worth {value} on the
 # dilution
 _t("dilution.grew", "The share count grew {growth} a year over the {n} years to {end}.", {"growth": "chg", "n": "count", "end": "label"}, True)
 _t("dilution.count", "The share count grew {growth} a year over the {n} years to {end}.", {"growth": "chg", "n": "count", "end": "label"})
+_t("dilution.fewer", "The share count fell {growth} a year over the {n} years to {end}.", {"growth": "size", "n": "count", "end": "label"})
 _t("dilution.preferential", "A preferential issue was filed on {date}: {title}.", {"date": "date", "title": "quoted"}, True)
 _t("dilution.warrants", "Warrants were filed on {date}: {title}.", {"date": "date", "title": "quoted"}, True)
 _t("dilution.qip", "A qualified institutional placement was filed on {date}: {title}.", {"date": "date", "title": "quoted"})

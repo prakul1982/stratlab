@@ -16,7 +16,8 @@ previous read's compact snapshot (each company's name, layer, year, revenue and 
 at most ROWS_KEEP rows (its counts are always the full ones). One row a theme, bounded; no job of its own: it is written only when a
 read is stored (theme_routes.dive_of).
 
-Who sees what (plans.py "theme_changes"): Basic and Pro the whole log; Free the latest entry's counts and its first FREE_ROWS rows."""
+R211 (the owner, 24 Dec): no page or file shows the log to anyone any more; it is kept for the placement's own checks (moved_before, off_before and
+the rest) and read with `view`."""
 import json
 import re
 from collections import Counter
@@ -1189,21 +1190,6 @@ def view(region: str, name: str, full: bool, words_of=None, industry_of=None) ->
     if full:
         return {"full": True, "since": got.get("since"), "entries": log, "older": 0}
     return {"full": False, "since": got.get("since"), "entries": [_short(log[0], FREE_ROWS)] if log else [], "older": max(0, len(log) - 1)}
-
-
-def full_for(profile: dict | None) -> bool:
-    """Whether this account sees the whole log (plans.py "theme_changes": Basic and up)."""
-    from ..plans import allows, plan_of
-    try:
-        return allows(plan_of(profile or {}), "theme_changes")
-    except Exception:
-        return False
-
-
-def served(region: str, name: str, dive: dict, profile: dict | None, words_of=None, industry_of=None) -> dict:
-    """The dive as one account gets it: with its theme's change log as that account's plan shows it ("changes"). The kept dive itself,
-    the same for everyone, never holds it."""
-    return {**dive, "changes": view(region, name, full_for(profile), words_of=words_of, industry_of=industry_of)}
 
 
 def _share(n: int, of: int) -> int:

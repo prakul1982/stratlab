@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
-from .base import Ctx, cell, group, raw, section, text, top_line, usable, year_table, years_with
+from .base import Ctx, cell, group, raw, section, series, text, top_line, usable, year_table, years_with
 
 DEFERRED_WHY = "not a page of a lender's or an insurer's deck: its own pages (asset quality, funding and capital; or solvency and persistency) take its place"
 
@@ -36,6 +36,16 @@ def financials(ctx: Ctx):
         ref = f"co:{ctx.sym}:{rid}"
         if usable(ctx, ref) or (ref and _nm(ctx, ref)):
             tiles.append({"label": f"Growth a year, {lab}", "value": cell(ctx, ref), "sub": [], "series": []})
+    if ctx.model.header.region == "US" or len(tiles) == 1:
+        # us211 (the live US decks: one tile, "+7.7%", across the whole page): sales' and net profit's growth over the same years beside each
+        # other, for whatever years there are, each with its line of years
+        tiles = []
+        drawn = {"sales": series(ctx, "st:sales", labels), "profit": series(ctx, "st:profit", labels)}
+        for line, name in (("sales", what), ("profit", "Net profit")):
+            for n, lab in ((3, "three years"), (5, "five years"), (10, "ten years")):
+                ref = f"co:{ctx.sym}:{line}_cagr_{n}y"
+                if usable(ctx, ref) or _nm(ctx, ref):
+                    tiles.append({"label": f"{name}, {lab}", "value": cell(ctx, ref), "sub": [{"text": "a year"}], "series": drawn[line][-n - 1:]})
     if tiles:
         blocks.append(S.visual("kpi_tiles", "growth_tiles", "Growth a year", {"tiles": tiles},
                                "Each tile is a compound growth rate a year over the years named; n.m. where the base year is too small "
@@ -90,7 +100,7 @@ def margins(ctx: Ctx):
     if rows and any(r["cells"]["peers"].get("ref") for r in rows):
         blocks.append(S.table("margins_vs_peers", f"The year to {ctx.Y} beside the peers' median", [S.col("m", "Measure"),
                               S.col("own", "Company", True), S.col("peers", "Peer median", True)], rows,
-                              "The peer median is printed only where four or more peers have the figure.", priority=2))
+                              "The peer median is printed only where three or more peers have the figure.", priority=2))
     return section("margins", "margins", "Margins and returns", H.margins(ctx.model, ctx.sym, ctx.Y, ctx.lender or ctx.insurer), blocks)
 
 

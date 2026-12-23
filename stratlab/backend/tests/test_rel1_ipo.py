@@ -43,7 +43,8 @@ def test_a_filing_name_reads_as_the_company_writes_it():
 
 def test_the_results_calendar_shows_tidy_names():
     from app import results as R
-    assert R.display_name("US", "WILLIAMS SONOMA INC") == "Williams Sonoma Inc"
+    # changed on purpose, R211: the US market list the app keeps writes it with its hyphen (stock_pages.spellings)
+    assert R.display_name("US", "WILLIAMS SONOMA INC") == "Williams-Sonoma Inc"
     assert R.display_name("US", "Home Depot (The)") == "The Home Depot"
     assert R.display_name("IN", "MUTHOOT MICROFIN LIMITED") == "Muthoot Microfin Limited"
     assert R.display_name("US", None) is None

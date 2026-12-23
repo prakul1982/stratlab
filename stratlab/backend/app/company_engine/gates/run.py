@@ -87,7 +87,9 @@ def narrative_checks(model, spec: dict, kind: str = DOC) -> list[Finding]:
                 out.append(_f("N2", "P0", where, f"former name of {model.header.symbol}: {old}"))
         if w := T.placeholder(t):
             out.append(_f("N3", "P0", where, w))
-        if grammar and (w := T.grammar(t, "")):
+        # R211 ("Moody's Ratings upgraded its rating of the company..." read as opening in lower case): a figure or a name left out of the front
+        # of a sentence leaves the space behind it, and what follows it opens nothing
+        if grammar and (w := T.grammar(f"X{t}" if t[:1] == " " else t, "")):
             out.append(_f("N4", "P1", where, w))
     for s in spec.get("sections") or []:
         sid = s.get("id") or ""

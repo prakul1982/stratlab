@@ -1,0 +1,81 @@
+"""us211: what a theme's page and decks are served from (the live site, 23 Dec: GET /research/theme-dive for US software, and the decks of
+semiconductors, regional banks and medical devices, gave no answer in 100 seconds: every view worked the whole engine build, its grade and
+its page out again inside the request).
+
+The dive a build ends with (serve.dives_for: the best version that passes, with its web page) is kept here, one entry a theme, market and
+plan variant, written over in place: "all", and "gated" (plan_gate: without business updates and document reads) when the model holds such
+figures. A request reads the entry (some hundred kilobytes, compressed) and never builds; the build is made behind it, one at a time in the
+memory guard's turn (theme_routes.page_dive), when nothing is kept yet, when the theme's map or the engine's versions have moved, and at most
+every LOOK_EVERY seconds to see whether anything else has. An entry made under earlier versions is still served until the new one is in: it
+passed the checks of its day."""
+from __future__ import annotations
+
+import time
+
+from . import hashing, versions
+from .store import Store, _pack, _unpack
+
+KIND = "engine:served"
+LOOK_EVERY = 15 * 60.0           # seconds between two looks, behind a page's view, at whether a kept page's inputs have moved
+REBUILD_AFTER = 12 * 3600.0      # a kept page whose dive has not moved is built again after this long all the same: the figures an engine
+#                                  build reads beside the dive (business updates, document reads, filed lines) are not in the dive
+
+
+_due: set = set()                 # (market, theme id): a background build has kept something the next build reads (serve.shadow)
+
+
+def mark_due(r: str, tid: str) -> None:
+    if len(_due) < 500:
+        _due.add((r, tid))
+
+
+def code() -> str:
+    """The versions an entry is made under."""
+    return hashing.content_hash(versions.STAGE_VERSION)
+
+
+def fingerprint(dive: dict, mode: str) -> str:
+    """What a build is made from, as far as the page's dive says it."""
+    return hashing.content_hash({"dive": dive, "mode": mode, "code": code()})
+
+
+def _key(r: str, tid: str, variant: str) -> str:
+    return f"{r}:{tid}:{variant}"
+
+
+def _read(store, r: str, tid: str, variant: str) -> dict | None:
+    got = _unpack(store.backend.get(KIND, _key(r, tid, variant)))
+    return got if isinstance(got, dict) and isinstance(got.get("dive"), dict) else None
+
+
+def get(r: str, tid: str, ok: bool, store=None) -> dict | None:
+    """The entry for a viewer whose plan includes the gated figures (`ok`) or not: {"dive", "built", "of", "code", "map", "mode", "gated"}."""
+    store = store if store is not None else Store()
+    if not ok and (cut := _read(store, r, tid, "gated")) is not None:
+        return cut
+    got = _read(store, r, tid, "all")
+    return got if got is not None and (ok or not got.get("gated")) else None
+
+
+def put(r: str, tid: str, dives: dict, of: str, stamp, mode: str = "v2", store=None, now: float | None = None) -> None:
+    store = store if store is not None else Store()
+    now = time.time() if now is None else now
+    for variant, dive in dives.items():
+        if dive is None:                    # no gated figure in this build: every plan is served "all", and an older cut of it goes
+            store.backend.drop(KIND, _key(r, tid, variant))
+            continue
+        entry = {"dive": dive, "built": now, "of": of, "code": code(), "map": stamp, "mode": mode, "gated": dives.get("gated") is not None}
+        store.backend.put(KIND, _key(r, tid, variant), _pack(entry), label=tid, region=r)
+    _due.discard((r, tid))
+
+
+def current(r: str, tid: str, entry: dict | None, of: str, now: float | None = None) -> bool:
+    """Whether a kept entry is made from the same dive under today's code and lately enough; one that serves no engine version never is."""
+    now = time.time() if now is None else now
+    return bool(entry) and (r, tid) not in _due and entry.get("of") == of and now - float(entry.get("built") or 0) < REBUILD_AFTER \
+        and entry["dive"].get("engine_fallback") != "not_ready"
+
+
+def behind(entry: dict, stamp) -> bool:
+    """Whether an entry is known to be older than what the theme is now: another map, or other versions of the engine."""
+    return entry.get("map") != stamp or entry.get("code") != code()

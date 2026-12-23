@@ -320,3 +320,25 @@ def test_ai117_presentation_outlook_read_without_an_ai_request(monkeypatch):
     assert len(seen) == 1                                           # the presentation costs no AI request
     assert any(g["metric"] == "revenue_growth" and g["low"] == 15.0 and g["period"] == "FY27" for g in out["guidance"])
     assert any(r["kind"] == "presentation" for r in out["read"])
+
+
+def test_a_us_targets_money_is_in_dollars_and_millions():
+    """R211 (Deere's live deck, 23 Dec: a promise of "5000 to 5500 crore")."""
+    from app import report_card as RC
+    g = {"metric": "other", "low": 5.0, "high": 5.5, "unit": "crore", "period": "FY26", "what": "Net income of $5.0 to $5.5 billion",
+         "quote": "we expect net income of $5.0 to $5.5 billion for the full year"}
+    once = RC.fix(g)
+    assert once and once["unit"] == "million" and (once["low"], once["high"]) == (5000, 5500)
+    again = RC.fix(once)
+    assert (again["low"], again["high"], again["unit"]) == (5000, 5500, "million")              # read twice, raised once
+    already = RC.fix({**g, "low": 5000, "high": 5500})
+    assert (already["low"], already["high"], already["unit"]) == (5000, 5500, "million")
+    rs = RC.fix({**g, "low": 5000, "high": 5500, "what": "Net profit of Rs 5,000 to 5,500 crore", "quote": "net profit of Rs 5,000 to 5,500 crore this year"})
+    assert rs["unit"] == "crore" and rs["low"] == 5000
+
+
+def test_a_us_decks_promise_is_written_in_dollars():
+    from app.company_engine.figures import business as B
+    row = {"low": 5000, "high": 5500, "unit": "million"}
+    assert B._target(row, True) == "$5.0 bn to $5.5 bn" and B._amount(812.0, "million", True) == "$812 mn"
+    assert B._target({"low": 5000, "high": None, "unit": "crore"}) == "5000 crore" and B._amount(14.5, "%", True) == "14.5%"

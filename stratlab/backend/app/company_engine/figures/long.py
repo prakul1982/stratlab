@@ -417,7 +417,7 @@ def statements(inputs: dict, lender: bool, breaks: list[tuple[str, str]] | None 
     else:
         st = Statements()
         gaps.append(DataGap(section="financials", what="no stored statements for the company", why="source_unavailable"))
-    if st.years and not st.standalone and st.basis == "consolidated":
+    if st.years and not st.standalone and st.basis == "consolidated" and region != "US":      # a US company files one set of accounts
         gaps.append(DataGap(section="financials", what="standalone statements (kept with the long piece when the standalone page is read)",
                             why="not_read_yet"))
     if st.basis == "standalone":

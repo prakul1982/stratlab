@@ -82,7 +82,8 @@ test("THEMES: every company of the theme's official industries is listed by laye
   assert.match(page, /r\?\.ai\?\.state === "working"/);
   // work still running is the shared moving bar with one short line (owner, 5 Nov: "a nice animated loading bar, don't show exact warnings");
   // a company whose check timed out keeps its "not yet confirmed" mark, without a note about the timeout
-  assert.match(page, /\{pending && !stopped && \(\n\s+<Working label=/);
+  // (changed on purpose, R211, the owner 24 Dec: the bar is all there is until the page is whole; unit/f4-theme-changes.test.mjs)
+  assert.match(page, /const mapped = !!r && \(!pending \|\| stopped/);
   assert.doesNotMatch(page, /pl\?\.timed_out|tone="warn" action=\{\{ label: "Check again"/);
   assert.doesNotMatch(page, /On the exchange's list for these industries/);
 });
@@ -93,4 +94,11 @@ test("tailwinds and risks say 'no dated source' once under the table, not under 
   assert.doesNotMatch(card, /k-sub-line">No dated source/);
   assert.equal((card.match(/no dated headline was found/g) || []).length, 1);
   assert.match(card, /rows\.some\(\(x\) => !\(x\.status === "current" && x\.source\)\) && <p className="k-note">General background:/);
+});
+
+test("us211: a theme's first page still being made is an answer to wait on, never drawn as a dive", async () => {
+  globalThis.window ??= { STRATLAB_CONFIG: { API_BASE: "", SUPABASE_URL: "", SUPABASE_ANON_KEY: "" } };
+  const { partWait } = await import("../src/lib/theme.ts");
+  assert.equal(partWait({ preparing: true, retry_after: 8, message: "Preparing" }), true);
+  assert.equal(partWait({ sector: "Software", layers: [] }), false);
 });

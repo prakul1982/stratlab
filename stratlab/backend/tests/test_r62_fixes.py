@@ -185,6 +185,8 @@ def test_a_pc_insurers_loss_expense_and_combined_ratios_from_its_filed_lines():
                          "PolicyholderBenefitsAndClaimsIncurredNet": {"units": {"USD": y(6500e6)}},
                          "DeferredPolicyAcquisitionCostAmortizationExpense": {"units": {"USD": y(1800e6)}},
                          "OtherUnderwritingExpense": {"units": {"USD": y(1100e6)}},
+                         # (changed on purpose, R211: a property and casualty insurer files its liability for claims, which tells it from a life insurer)
+                         "LiabilityForClaimsAndClaimsAdjustmentExpense": {"units": {"USD": [{"end": "2025-12-31", "val": 9000e6, "form": "10-K", "filed": "2026-02-15", "accn": "a"}]}},
                          "ShareBasedCompensation": {"units": {"USD": y(50e6)}}}}
     got = S.us_figures(facts)
     assert (got["loss_ratio"]["v"], got["expense_ratio"]["v"], got["combined_ratio"]["v"]) == (65.0, 29.0, 94.0)

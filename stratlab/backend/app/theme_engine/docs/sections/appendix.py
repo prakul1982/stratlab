@@ -57,6 +57,16 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
                    "in the deck and in the guide.", priority=3, appendix=True)
 
 
+def listed_why(m, x, s: str) -> str:
+    """Why a company listed with the part `x` is not counted (the appendix's bands; wb211: the workbook's list too)."""
+    d = m.companies[s].decision
+    if d.role == "conglomerate_segment" and s not in x.members:
+        return "their theme segment is not attributed"
+    if d.role == "adjacent" and any(str(r).startswith(FLOOR_SAYS) for r in d.reasons):
+        return FLOOR_WHY          # vet round 2: one compact line, after the others
+    return WHY.get(d.role, d.role)
+
+
 LISTED_INLINE = 40     # design r2: up to this many companies listed, a line a part and why; more, a list of names three columns wide
 MANY_ROWS = 200        # from this many companies counted, three figures a company (revenue, margin, market value)
 
@@ -83,13 +93,7 @@ def appendix(ctx: Ctx) -> DocSection | None:
                 rows.append(_company_row(ctx, s, keys))
         listed: dict[str, list[str]] = {}
         for s in by_revenue(ctx, list(x.adjacent)):
-            d = m.companies[s].decision
-            why = WHY.get(d.role, d.role) if d.role != "core" else WHY["core"]
-            if d.role == "conglomerate_segment" and s not in x.members:
-                why = "their theme segment is not attributed"
-            elif d.role == "adjacent" and any(str(r).startswith(FLOOR_SAYS) for r in d.reasons):
-                why = FLOOR_WHY          # vet round 2: one compact line, after the others
-            listed.setdefault(why, []).append(s)
+            listed.setdefault(listed_why(m, x, s), []).append(s)
         for why, syms in sorted(listed.items(), key=lambda t: "size and quality floor" in t[0]):
             listed_rows.append((f"{x.def_.name}: {why}", syms))
     if not rows and not listed_rows:

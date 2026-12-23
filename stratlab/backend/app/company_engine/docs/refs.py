@@ -75,7 +75,7 @@ COUNT_REFS: dict[str, str] = {}     # the counts every surface prints (C4): a co
 
 AMOUNT_LINES = frozenset({"sales", "expenses", "ebitda", "other_income", "interest", "dep", "pbt", "profit", "equity_capital", "reserves",
                           "net_worth", "borrowings", "other_liabilities", "fixed_assets", "cwip", "investments", "other_assets", "cash",
-                          "cfo", "cfi", "cff", "capex", "fcf"})
+                          "cfo", "cfi", "cff", "capex", "fcf", "after_ebitda"})
 PCT_LINES = frozenset({"opm", "tax_pct", "dividend_payout", "roce", "roe"})
 DAY_LINES = frozenset({"receivable_days", "inventory_days", "payable_days", "ccc", "wc_days"})
 CHG_RATIOS = frozenset({"sales_cagr_3y", "sales_cagr_5y", "sales_cagr_10y", "profit_cagr_3y", "profit_cagr_5y", "profit_cagr_10y",
@@ -251,9 +251,17 @@ def _company(model: CompanyModel, sym: str, key: str) -> Resolved:
     return _fv(fv, kind, amount_unit(model) if kind == "amt" else (fv.unit if fv else ""))
 
 
+SIZE = "#size"                # R211: "<a growth's id>#size": the same figure printed as its size, after words that say it fell ("fell 8.0% a year")
+
+
 def resolve(model: CompanyModel, ref: str) -> Resolved:
     if not isinstance(ref, str) or not ref:
         raise UnknownRef(ref)
+    if ref.endswith(SIZE):
+        r = resolve(model, ref[:-len(SIZE)])
+        if r.kind != "chg":
+            raise UnknownRef(ref)
+        return Resolved(r.value, "size", r.state, r.unit, r.whole, r.mark)
     if ref.startswith("header:"):
         k = ref.split(":", 1)[1]
         if k in HEADER_DATES:
@@ -322,10 +330,11 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         else:
             _, i, field = (ref.split(":") + ["", ""])[:3]
         xs = model.ownership.named
-        if not i.isdigit() or int(i) >= len(xs) or field not in ("pct", "change_pts"):
+        kinds = {"pct": "pct", "change_pts": "pts", "shares": "count", "filed": "date"}          # us211: a US holder's shares and filing day
+        if not i.isdigit() or int(i) >= len(xs) or field not in kinds:
             raise UnknownRef(ref)
         v = getattr(xs[int(i)], field)
-        return Resolved(v, "pct" if field == "pct" else "pts", "ok" if v is not None else "unavailable")
+        return Resolved(v, kinds[field], "ok" if v is not None else "unavailable")
     if ref.startswith("kpi:"):
         body = ref[4:]
         head, _, lab = body.partition("@")
@@ -520,6 +529,9 @@ def _management(model: CompanyModel, ref: str) -> Resolved:
 CHANGE_KINDS = ("resigned", "appointed", "term_ended")
 
 
+# us211: a US company's insiders: purchases and sales in the market summed and counted, and what else they filed ("trades:other_n@<i>")
+US_SUMMARY = {"bought_value": "amt", "sold_value": "amt", "planned_value": "amt", "bought_n": "count", "sold_n": "count", "planned_n": "count",
+              "since": "date"}
 TRADE_FIELDS = {"value": "amt", "qty": "count", "pct_after": "pct", "date": "date"}
 SUMMARY_FIELDS = {"promoter_net_value": "amt", "insider_net_value": "amt", "pledges": "count", "releases": "count", "invocations": "count"}
 
@@ -531,10 +543,15 @@ def _trade(model: CompanyModel, ref: str) -> Resolved:
         k = ref[7:]
         if k == "n":
             return Resolved(len(model.ownership.trades), "count")
-        if k not in SUMMARY_FIELDS:
+        if k.startswith(("other_n@", "other_shares@")):
+            field, _, i = k.partition("@")
+            xs = model.ownership.us.others if model.ownership.us else []
+            return Resolved(getattr(xs[_index(ref, i, len(xs))], field[6:]), "count")
+        kinds = {**SUMMARY_FIELDS, **US_SUMMARY}
+        if k not in kinds:
             raise UnknownRef(ref)
         v = getattr(model.ownership.trade_summary, k)
-        kind = SUMMARY_FIELDS[k]
+        kind = kinds[k]
         return Resolved(v, kind, "ok" if v is not None else "unavailable", amount_unit(model) if kind == "amt" else "")
     field, _, key = ref[6:].partition("@")
     if field not in TRADE_FIELDS:
@@ -545,12 +562,40 @@ def _trade(model: CompanyModel, ref: str) -> Resolved:
     return Resolved(v, kind, "ok" if v is not None else "unavailable", amount_unit(model) if kind == "amt" else "")
 
 
+def _officer(model: CompanyModel, ref: str) -> Resolved:
+    """us211: "officer:<i>:shares|pct": a US director's or officer's shares in the proxy statement; "officer:group:shares|pct": all together."""
+    key, _, field = ref[8:].partition(":")
+    us = model.ownership.us
+    if us is None or field not in ("shares", "pct"):
+        raise UnknownRef(ref)
+    o = us.group if key == "group" else us.officers[_index(ref, key, len(us.officers))]
+    v = getattr(o, field) if o is not None else None
+    return Resolved(v, "count" if field == "shares" else "pct", "ok" if v is not None else "unavailable")
+
+
+RETURN_FIELDS = {"dividends": "amt", "buybacks": "amt", "total": "amt", "fcf": "amt", "cfo": "amt", "capex": "amt", "profit": "amt", "issued": "amt", "of_fcf": "pct",
+                 "of_profit": "pct", "shares": "whole"}
+
+
+def _returned(model: CompanyModel, ref: str) -> Resolved:
+    """us211: "ret:<field>@<year label>": one fiscal year's cash returned to shareholders (model.returns); "ret:share_change"."""
+    field, _, lab = ref[4:].partition("@")
+    if field == "share_change" and not lab:
+        v = model.returns.share_change
+        return Resolved(v, "chg", "ok" if v is not None else "unavailable")
+    y = next((y for y in model.returns.years if y.label == lab), None)
+    if y is None or field not in RETURN_FIELDS:
+        raise UnknownRef(ref)
+    v, kind = getattr(y, field), RETURN_FIELDS[field]
+    return Resolved(v, kind, "ok" if v is not None else "unavailable", (model.returns.unit or amount_unit(model)) if kind == "amt" else "")
+
+
 def _trade_quarter(model: CompanyModel, ref: str) -> Resolved:
     """"tradeq:<promoter_net_value|insider_net_value>@<i>": one quarter's net value of the trades (trade_summary.by_quarter)."""
     field, _, key = ref[7:].partition("@")
     qs = model.ownership.trade_summary.by_quarter
     q = qs[_index(ref, key, len(qs))]
-    if field not in ("promoter_net_value", "insider_net_value"):
+    if field not in ("promoter_net_value", "insider_net_value", "bought_value", "sold_value"):
         raise UnknownRef(ref)
     v = getattr(q, field)
     return Resolved(v, "amt", "ok" if v is not None else "unavailable", model.ownership.trade_summary.unit or amount_unit(model))
@@ -692,11 +737,11 @@ A_FORMS = ("kpimed:", "band:", "amount:", "events:")
 
 
 PHASE2 = (("seg:", _segment), ("val:", _band), ("assume:", _assume), ("mgmt:", _management), ("trades:", _trade), ("tradeq:", _trade_quarter),
-          ("trade:", _trade), ("move:", _move), ("rating:", _rating))
+          ("trade:", _trade), ("move:", _move), ("rating:", _rating), ("officer:", _officer), ("ret:", _returned))
 
 
 # ---------- cdeck3b (company plan section 5, phase 3): "What most investors miss" ----------
-FLAG_KINDS = {"pct": "pct", "pts": "pts", "chg": "chg", "whole": "whole", "count": "count", "amt": "amt", "x": "x", "num": "num", "date": "date"}
+FLAG_KINDS = {"pct": "pct", "pts": "pts", "chg": "chg", "size": "size", "whole": "whole", "count": "count", "amt": "amt", "x": "x", "num": "num", "date": "date"}
 
 
 def _flag(model: CompanyModel, fid: str):

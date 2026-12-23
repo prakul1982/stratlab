@@ -38,7 +38,7 @@ RULES: tuple[tuple[str, str], ...] = (
     ("Biotechnology", r"biological products"),
     ("Diagnostics", r"diagnostic substances"),
     ("Pharmaceuticals", r"pharmaceutical|medicinal chemicals"),
-    ("Medical devices", r"surgical|medical instruments|electromedical|orthopedic|dental|ophthalmic|x-ray apparatus|medical, dental"
+    ("Medical devices", r"surgical (?!hospitals)|medical instruments|electromedical|orthopedic|dental|ophthalmic|x-ray apparatus|medical, dental"
                         r"(?! & hospital)"),
     ("Hospitals", r"hospitals"),
     ("Medical labs", r"medical laboratories"),
@@ -130,7 +130,7 @@ GROUPS = tuple(dict.fromkeys(name for name, _ in RULES))
 
 def group(description: str | None, division: str | None = None) -> str | None:
     """The industry group of a US company's SEC industry description, else its division (none: None)."""
-    d = str(description or "").strip()
+    d = " ".join(str(description or "").split())            # R211: the SEC writes "Retail-Eating  Places" with two spaces (McDonald's was "Specialty retail")
     if d:
         for name, rx in _COMPILED:
             if rx.search(d):

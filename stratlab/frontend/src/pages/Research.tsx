@@ -29,6 +29,7 @@ import { FollowButton } from "../components/FollowCompany";
 import { CompanyDeckButton } from "../components/CompanyDeckButton";
 import { comparePage } from "../lib/compareDeck";
 import { CompanyWebPage } from "../components/company/CompanyWebPage";
+import { DcfCard } from "../components/company/DcfCard";
 import { alertsApi } from "../lib/alerts";
 import { Trash } from "../components/Icons";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
@@ -57,7 +58,7 @@ import { CompanyActions } from "../components/CorpActions";
 import { CompanyTables } from "../components/CompanyTables";
 import { RouteSeg, WATCH_VIEWS } from "../components/RouteSeg";
 import {
-  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, PlanNote, Signed, Skeleton, Stat, StockPicker,
+  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, PlanNote, Seg, Signed, Skeleton, Stat, StockPicker,
 } from "../components/kit";
 import { ReportScope } from "../components/kit/ReportFigure";
 import { importWithRetry } from "../lib/lazyRetry";
@@ -253,6 +254,9 @@ export function CompanyPage() {
   return <CompanyView />;
 }
 
+/** The company page's three views (R211), as the address says them (?view=analysis); the overview when it says none. */
+const COMPANY_VIEWS = ["overview", "analysis", "dcf"] as const;
+
 function CompanyView() {
   const { region: r = "IN", symbol = "" } = useParams();
   const region: Region = regionOf(r) ?? "IN";
@@ -266,6 +270,9 @@ function CompanyView() {
   const [results, setResults] = useState<{ next: ResultRow | null; last: ResultRow | null } | null>(null);
   const [tries, setTries] = useState(0);
   const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const view = COMPANY_VIEWS.find((v) => v === params.get("view")) ?? "overview";
+  const setView = (v: string) => setParams((p) => { const q = new URLSearchParams(p); if (v === "overview") q.delete("view"); else q.set("view", v); return q; }, { replace: true, preventScrollReset: true });
   useEffect(() => { if (moved) nav(`/research/${region}/${encodeURIComponent(sym)}${window.location.search}`, { replace: true }); }, [moved, region, sym, nav]);
   const share = useShareCompany(region, sym);
   // the name and the symbol (R8O-009), as the first frame gives them: "Reliance Industries (RELIANCE) · StratLab", one pattern
@@ -415,6 +422,13 @@ function CompanyView() {
         </div>
       </Card>
       <SourcesNote sources={c.sources} />
+      {/* R211 (the owner, 24 Dec: the deck's part loaded late and pushed every block under it down): three views, each in its own place. The full
+          analysis is asked for as the page opens and waits behind its tab, so it is ready when opened and never moves the overview */}
+      {!c.delisted && <Seg label="Show" value={view} onChange={setView} options={[{ value: "overview", label: "Overview" }, { value: "analysis", label: "Full analysis" },
+        { value: "dcf", label: "Value it yourself (DCF)", short: "DCF" }]} />}
+      {!c.delisted && <div className="k-view" hidden={view !== "analysis"}><CompanyWebPage region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} /></div>}
+      {!c.delisted && view === "dcf" && <DcfCard region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
+      <div className="k-view" hidden={!c.delisted && view !== "overview"}>
       <PageNav items={[...(c.delisted ? [] : [{ id: "co-chart", label: "Price chart" }]), { id: "co-numbers", label: "Key numbers" },
         ...(c.shareholding && c.shareholding.rows.length > 0 ? [{ id: "co-owners", label: "Who owns it" }] : []),
         ...(region === "US" && !c.delisted ? [{ id: "us-owners", label: "Holders above 5%" }] : []),
@@ -423,10 +437,6 @@ function CompanyView() {
         { id: "corporate-actions", label: "Corporate actions" }, { id: "co-news", label: "News" }]} />
       {!c.delisted && <Card id="co-chart"><PriceChart region={region} symbol={c.symbol} currency={ccy} price={c.quote?.price} asOf={c.as_of} /></Card>}
       {region === "IN" && <EtfGapDetailView symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} quiet />}
-      {/* cdeck4b (company plan 2.1, phase 4): the company deck's facts on its page, only while the company is on the engine's v2 mode (the
-          server says; otherwise nothing shows here): what changed first, the results-day note, and the price-assumes sliders for their audience */}
-      {!c.delisted && <CompanyWebPage region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
-
       {c.metrics.length > 0 && (
         <Card id="co-numbers">
           <CardHead title="Key numbers" info={HELP.researchMetrics} actions={<Link className="btn quiet sm" to={deepTo}>10 years in the deep dive →</Link>} />
@@ -529,6 +539,7 @@ function CompanyView() {
           : <NewsList items={c.news} />}</Card>
       </div>
       <p className="k-note">AI text is written from the numbers above and may contain mistakes. Facts, not advice.</p>
+      </div>
     </div>
   );
 }

@@ -12,7 +12,6 @@ import pytest
 from app import db, xlsx_write
 from app.intel import theme_changes as TC
 from app.intel import theme_data as D
-from app.intel import theme_workbook as W
 from tests.test_theme1 import CHECKED, FACTS, LAYERS, TODAY, facts
 
 import openpyxl  # noqa: E402  (the test reader only: the CI installs it beside pytest, tests.yml; the app writes with xlsx_write)
@@ -162,8 +161,6 @@ def test_record_and_the_view_by_plan(store):
     assert not short["full"] and short["older"] == 1 and len(short["entries"]) == 1
     assert short["entries"][0]["counts"] == full["entries"][0]["counts"]
     assert sum(len(short["entries"][0][k]) for k in TC.KINDS) <= TC.FREE_ROWS
-    assert TC.served("IN", "Test theme", {"x": 1}, {"_plan": "basic"})["changes"]["full"] is True
-    assert TC.served("IN", "Test theme", {"x": 1}, {"_plan": "free"})["changes"]["full"] is False
 
 
 def test_the_free_view_keeps_five_rows_and_counts_the_rest():
@@ -183,80 +180,9 @@ def test_a_broken_store_never_breaks_the_page(monkeypatch):
 
 
 # ---------- the workbook ----------
-def book(dive, region="IN", log=None):
-    data = W.build(dive, region, "Test theme", log or {"entries": [], "since": None}, date(2026, 11, 12))
-    return openpyxl.load_workbook(io.BytesIO(data))
-
-
-def rows_of(ws):
-    return [list(r) for r in ws.iter_rows(values_only=True)]
-
-
-def test_the_workbook_has_a_sheet_for_each_table_and_numbers_as_numbers():
-    v = dive_of()
-    wb = book(v)
-    assert wb.sheetnames == ["Companies", "Layer medians", "Peers", "Valuation", "Operating figures", "What changed", "Sources and method"]
-    ws = wb["Companies"]
-    head = rows_of(ws)[0]
-    assert head[:7] == ["Company", "Symbol", "Layer", "In the layer's figures", "Market value (₹ crore)", "Year of the figures", "Revenue (₹ crore)"]
-    body = {r[1]: dict(zip(head, r)) for r in rows_of(ws)[1:]}
-    assert set(body) == set(FACTS)
-    a = body["MINEA"]
-    assert (a["Layer"], a["Market value (₹ crore)"], a["Revenue (₹ crore)"], a["EBITDA margin"], a["P/E"]) == ("Mining", 40000, 1500, 0.5, 12)
-    assert body["RELIANCE"]["In the layer's figures"] == "Yes"
-    assert isinstance(a["Price date"], datetime) and a["Price date"].date() == date(2026, 10, 5)
-    col = {h: i + 1 for i, h in enumerate(head)}
-    row = 1 + 1 + [r[1] for r in rows_of(ws)[1:]].index("MINEA")
-    from app.deckkit.figures import INDIAN_FORMAT  # rm199: moved out of the v1 deck modules
-    assert ws.cell(row, col["Revenue (₹ crore)"]).number_format == INDIAN_FORMAT          # the decks' Indian grouping for rupees
-    assert ws.cell(row, col["EBITDA margin"]).number_format == "0.0%"
-    assert ws.cell(row, col["P/E"]).number_format == '0.0"x"'
-    assert ws.cell(row, col["Price date"]).number_format == "d mmm yyyy"
-    assert ws.cell(1, 1).font.b                                                             # the header bold
-
-
-def test_the_layer_medians_peers_and_valuation_are_the_dive_s_own_numbers():
-    v = dive_of()
-    wb = book(v)
-    lm = rows_of(wb["Layer medians"])
-    head = lm[0]
-    mining = dict(zip(head, lm[1]))
-    assert mining["Layer"] == "Mining" and mining["EBITDA margin, median"] == pytest.approx(0.49) and mining["In its figures"] == 2
-    assert lm[-1][0] == "The whole theme" and lm[-1][2] == v["members"]
-    val = rows_of(wb["Valuation"])
-    pe = next(r for r in val if r[0] == "P/E" and r[1] == "The theme")
-    assert pe[2] == v["sections"]["valuation"]["pe"]["median"] and pe[5] == v["sections"]["valuation"]["pe"]["n"]
-    assert any(r[1] == "Layer: Cells" for r in val)
-    assert [r[0] for r in rows_of(wb["Peers"])[1:]] == ["P/E", "Revenue growth, 3 years a year", "ROCE"]
-    method = dict((r[0], r[1]) for r in rows_of(wb["Sources and method"])[1:])
-    assert "How a layer's median is built" in method and isinstance(method["Prices to the close of"], datetime)
-    assert method["Figures"] == v["basis"] and "Indian way" in method["Money"]
-
-
-def test_a_us_workbook_is_in_dollars_without_indian_grouping():
-    v = {**dive_of(), "region": "US", "unit": "$ million"}
-    ws = book(v, "US")["Companies"]
-    head = rows_of(ws)[0]
-    assert "Revenue ($ million)" in head and "Market value ($ million)" in head
-    assert ws.cell(2, head.index("Revenue ($ million)") + 1).number_format == "#,##0"
-
-
-def test_the_workbook_holds_the_change_log():
-    s1 = snap(dive_of())
-    cur = TC.apply(None, s1, at=datetime(2026, 11, 1, tzinfo=timezone.utc))
-    margin = facts("MINEA", "Mine A", [1000, 1100, 1300, 1500], [40, 42, 45, 52], [200, 220, 280, 360], cap=40000, pe=12)
-    v2 = dive_of(with_layers([{**LAYERS[0], "layer": "Metal mining"}, LAYERS[1]]), changed={"MINEA": margin})
-    cur = TC.apply(cur, snap(v2), refresh=True, at=datetime(2026, 11, 12, tzinfo=timezone.utc))
-    log = {"entries": cur["log"][::-1], "since": cur["since"]}
-    ws = book(v2, log=log)["What changed"]
-    rows = rows_of(ws)
-    kinds = {r[2]: r for r in rows[1:]}
-    assert set(kinds) == {"Layer renamed", "Figures restated"}
-    assert kinds["Layer renamed"][5:7] == ["Mining", "Metal mining"] and kinds["Layer renamed"][1] == "Refresh"
-    r = kinds["Figures restated"]
-    assert r[3] == "Mine A" and r[8] == "Mar 2026" and (r[11], r[12]) == (0.5, 0.52) and isinstance(r[0], datetime)
-
-
+# (changed on purpose, R211, the owner 24 Dec: "this excel is like what exactly?": the workbook is no longer a dump of the page's older dive but
+# made from the deck's own model, with no "What changed" sheet; its sheets, formats and figures are checked in
+# tests/theme_engine/test_wb211_workbook.py, id by id against the deck)
 def test_a_row_of_mixed_units_keeps_each_cell_s_format():
     data = xlsx_write.workbook([("S", [["a", "b"], [xlsx_write.Num(12.0, '0.0"x"'), xlsx_write.Num(0.1, "0.0%")]], {0}, {1: "0.00"})])
     ws = openpyxl.load_workbook(io.BytesIO(data))["S"]
@@ -269,26 +195,23 @@ def test_a_row_of_mixed_units_keeps_each_cell_s_format():
 from tests.test_research_api import api  # noqa: E402,F401  (the research API on the fake sources)
 
 
-def test_the_dive_carries_the_log_as_the_plan_shows_it(api, monkeypatch):
+# (changed on purpose, R211, the owner 24 Dec: "this block ... remove for everyone": no plan's page carries the log, though it is still kept)
+def test_the_dive_carries_no_change_log_on_any_plan(api, monkeypatch):
     from app import main
     from app.intel import routes
     monkeypatch.setattr(routes, "public_facts", lambda region, sym: None)
     entry = {"at": "2026-10-04T06:00:00+00:00", "d": "2026-10-04", "cause": "refresh",
-             "counts": {"removed": 7, "added": 0, "moved": 0, "layers": 0, "restated": 0},
-             "removed": [{"symbol": f"S{i}", "name": f"S{i}", "layer": "Chips", "why": "no longer in the theme's map"} for i in range(7)],
+             "counts": {"removed": 1, "added": 0, "moved": 0, "layers": 0, "restated": 0},
+             "removed": [{"symbol": "S1", "name": "S1", "layer": "Chips", "why": "no longer in the theme's map"}],
              "added": [], "moved": [], "layers": [], "restated": []}
-    # e79 (LIVE15A-013, updated on purpose): the earlier entry a day before, as two entries of one day and cause are now shown as one
-    kept = {TC.key_of("US", "AI data centers"): json.dumps({"snap": None, "log": [{**copy.deepcopy(entry), "at": "2026-10-03T06:00:00+00:00",
-                                                                                   "d": "2026-10-03"}, entry], "since": "2026-10-01"})}
+    kept = {TC.key_of("US", "AI data centers"): json.dumps({"snap": None, "log": [entry], "since": "2026-10-01"})}
     real = db.get_setting
     monkeypatch.setattr(db, "get_setting", lambda k: kept[k] if k in kept else real(k))
-    d = api.get("/research/theme-dive?q=AI%20data%20centers&region=US").json()
-    ch = d["changes"]
-    assert ch["full"] is False and ch["older"] == 1 and len(ch["entries"][0]["removed"]) == 5 and ch["entries"][0]["hidden"] == 2
-    assert ch["entries"][0]["counts"]["removed"] == 7
-    main.app.dependency_overrides[main.current_profile] = lambda: {"id": "u1", "_plan": "basic", "plan": "basic"}
-    ch = api.get("/research/theme-dive?q=AI%20data%20centers&region=US").json()["changes"]
-    assert ch["full"] is True and len(ch["entries"]) == 2 and len(ch["entries"][0]["removed"]) == 7
+    assert TC.view("US", "AI data centers", True)["entries"]                     # kept, for the placement's own checks
+    for plan in ("free", "basic", "pro"):
+        main.app.dependency_overrides[main.current_profile] = lambda plan=plan: {"id": "u1", "_plan": plan, "plan": plan}
+        d = api.get("/research/theme-dive?q=AI%20data%20centers&region=US").json()
+        assert d.get("layers") is not None and "changes" not in d
 
 
 def test_the_workbook_route_is_basic_and_up_and_counts_as_the_theme_s_deck(api, monkeypatch):
@@ -297,6 +220,9 @@ def test_the_workbook_route_is_basic_and_up_and_counts_as_the_theme_s_deck(api, 
     from tests.engine_standin import engine_files
     monkeypatch.setattr(routes, "public_facts", lambda region, sym: None)
     engine_files(monkeypatch)                  # (changed on purpose, rm199: the slides are the engine's; their file stood in here)
+    from app.theme_engine import files         # (changed on purpose, R211: the workbook is made from the deck's model; one stood in here)
+    from tests.theme_engine.r2b_fixtures import synthetic
+    monkeypatch.setattr(files, "model_of", lambda dive, profile, store: synthetic()[0][1])
     r = api.get("/research/theme-dive/workbook?q=AI%20data%20centers&region=US")
     assert r.status_code == 402 and r.json()["detail"]["code"] == "upgrade_required" and "Basic" in r.json()["detail"]["message"]
     assert api.usage == []
@@ -306,14 +232,17 @@ def test_the_workbook_route_is_basic_and_up_and_counts_as_the_theme_s_deck(api, 
     assert r.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     assert r.headers["content-disposition"].startswith('attachment; filename="StratLab - AI data centers theme (US) - ') and r.headers["content-disposition"].endswith('.xlsx"')
     wb = openpyxl.load_workbook(io.BytesIO(r.content))
-    assert "Sources and method" in wb.sheetnames and "What changed" in wb.sheetnames
+    # (changed on purpose, R211, the owner 24 Dec: "What changed" is removed everywhere, the workbook's sheet too)
+    assert "Sources and method" in wb.sheetnames and "What changed" not in wb.sheetnames and wb.sheetnames[0] == "Cover"
     assert [u for u in api.usage if u.startswith("deck")] == ["deck", "deck:theme:US:ai-data-centers"]
     # the same theme's slides this month: one deck with the workbook, not counted again
     r = api.get("/research/theme-dive/deck?q=AI%20data%20centers&region=US&format=pdf")
     assert r.status_code == 200 and api.usage.count("deck") == 1
 
 
-def test_the_plans_name_both_features_on_basic_and_up():
+# (changed on purpose, R211: the change log is shown to nobody, so it is no plan's feature)
+def test_the_plans_name_the_workbook_on_basic_and_up():
     from app.plans import FEATURE_PLAN, allows
-    for f in ("theme_changes", "theme_workbook"):
+    assert "theme_changes" not in FEATURE_PLAN
+    for f in ("theme_workbook",):
         assert FEATURE_PLAN[f] == "basic" and allows("basic", f) and allows("pro", f) and not allows("free", f)

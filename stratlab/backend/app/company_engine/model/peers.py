@@ -5,11 +5,14 @@ between a twentieth and 20 times its own, nearest first), with the basis named (
 layer's basis (the layer's published aggregates when the company is counted there) is phase 2.
 
 Each peer's figures are the theme engine's figures of its stored page (theme_engine/figures/company.company_figures, called), read with
-`peer_facts(symbol)` (the stored public page in production, `production_peer_facts`; a test's or a capture's own reader). A peer's family
-is placed by its own industry (family.by_industry) and, failing that, left "" (never assumed the company's). Only peers of the company's
-own family with figures are counted, and a median is made only from MIN_PEERS or more of them (aggregates.median, the theme engine's
-one writer of a median; F7 bounds applied by the figures stage). With fewer, `enough` is False, no median is kept and the peer page says
-"too few peers" (K6). The company is never in its own peers' median (`self_excluded`).
+`peer_facts(symbol)` (the stored public page in production, `production_peer_facts`; a test's or a capture's own reader).
+
+us211, one rule for every page (Exxon's deck said "against the median of its 4 peers" on one page and gave none on another; Apple's six
+peers with a P/E were "too few": a peer was listed by its industry and counted by its family, another list): a peer is a company of the set
+that files the same kind of accounts (`kind_of`: a lender beside lenders, an insurer beside insurers, any other company beside the others)
+and has figures; every peer listed is counted. A median of a measure is made from MIN_PEERS or more peers that have it, the theme engine's
+house rule (aggregates.median, its one writer of a median; F7 bounds applied by the figures stage); with fewer it is not made and the page says how many have
+it. The company is never in its own peers' median (`self_excluded`).
 
 cfix191 (the live MARUTI deck: its own ROCE and ROE "–" beside its peers', every peer's five-year sales growth "–", no scorecard on its
 findings page): a peer's figures and the peers' medians are kept under the company's own ids (contracts.RATIO_IDS: "sales_cagr_5y",
@@ -25,9 +28,9 @@ from ...theme_engine.contracts import FigureValue, SourceRef
 from ...theme_engine.figures.rows import NOT_FOR_LENDERS
 from ...theme_engine.model import aggregates
 from ..contracts import DataGap, PeerMember, Peers
-from ..family import by_industry, industry_path
+from ..family import INSURER_FAMILIES, LENDER_FAMILIES, by_industry, industry_path
 
-MIN_PEERS = 4
+MIN_PEERS = 3
 MAX_PEERS = 15
 METRICS = ("cap", "revenue", "sales_3y", "sales_5y", "profit_3y", "profit_5y", "ebitda", "net", "roce", "roe", "debt_equity", "pe", "pb",
            "ev_ebitda", "div_yield")
@@ -44,27 +47,55 @@ def own_key(k: str) -> str:
 def basis_of(inputs: dict) -> str:
     p = inputs.get("peers") if isinstance(inputs.get("peers"), dict) else {}
     path = industry_path(inputs)
-    if str(p.get("basis") or "industry") == "industry":
+    if str(p.get("basis") or "industry").split("_")[0] in ("industry", "sector"):          # the exchange's industry (India)
         return f"industry:{path[-1]}" if path else "industry:"
     return str(p.get("basis"))
 
 
+def us_words(region: str, sym: str) -> str:
+    """R211: a US peer's own words (its stored document read's summary and segments, its earnings release's "About"), which tell the businesses one SEC industry name covers apart."""
+    if region != "US":
+        return ""
+    try:
+        from ... import deepdive
+        b = (deepdive.stored(f"US:{sym}") or {}).get("business") or {}
+        segs = "; ".join(str(s.get("name") or "") for s in b.get("segments") or [] if isinstance(s, dict))
+        from ...intel import us_release
+        about = (us_release.stored(sym) or {}).get("about") or ""
+        return f"{b.get('summary') or ''}\n{about}\n{segs}"
+    except Exception as e:                      # a store down: placed by its industry's name alone
+        print("company peers: words not read:", sym, type(e).__name__, str(e)[:100])
+        return ""
+
+
+def kind_of(family: str, facts: dict | None = None) -> str:
+    """The kind of accounts a company files: "insurer", "lender" or "company" (its page's own mark first, then its family)."""
+    if family in INSURER_FAMILIES:
+        return "insurer"
+    return "lender" if (facts or {}).get("bank") or family in LENDER_FAMILIES else "company"
+
+
 def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
-    """One peer with its figures (the theme engine's, of its stored page) and its own family."""
+    """One peer with its figures (the theme engine's, of its stored page) and its own family; a US peer named as every US company is
+    (R211: stock_pages.proper_name)."""
+    name = name or str((facts or {}).get("name") or "")
+    if region == "US" and name:
+        from ... import stock_pages
+        name = stock_pages.proper_name(name, sym) or name
     if not isinstance(facts, dict) or not facts:
         return PeerMember(symbol=sym, name=name)
     from ...theme_engine.figures import company as fig_company
     from ...theme_engine.figures.facts import Piece
-    fam = by_industry([str(x) for x in facts.get("industry") or [] if x])
+    fam = by_industry([str(x) for x in facts.get("industry") or [] if x], region, us_words(region, sym))
     family = fam[0] if fam else ""
     h = hashing.content_hash({"region": region, "symbol": sym, "facts": facts})
     try:
         cf = fig_company.company_figures(region, sym, Piece(symbol=sym, region=region, facts=facts, hash=h), family)
     except Exception as e:                      # a peer page that can't be read: listed with no figures, never counted
         print("company peers: figures not read:", sym, type(e).__name__, str(e)[:100])
-        return PeerMember(symbol=sym, name=name or str(facts.get("name") or ""), family=family)
+        return PeerMember(symbol=sym, name=name, family=family)
     figs = {own_key(k): cf.figures[k].model_copy(update={"key": own_key(k)}) for k in METRICS if k in cf.figures}
-    return PeerMember(symbol=sym, name=name or str(facts.get("name") or ""), family=family, figures=figs,
+    return PeerMember(symbol=sym, name=name, family=family, figures=figs,
                       source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
 
 
@@ -72,7 +103,8 @@ def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str]
     region, sym = str(inputs.get("region") or ""), str(inputs.get("symbol") or "")
     p = inputs.get("peers") if isinstance(inputs.get("peers"), dict) else {}
     listed = [m for m in p.get("members") or [] if isinstance(m, dict) and m.get("symbol") and m.get("symbol") != sym][:MAX_PEERS]
-    members = []
+    members, other_kind = [], []
+    kind = "insurer" if family in INSURER_FAMILIES else "lender" if lender else "company"
     for m in listed:
         facts = None
         if callable(peer_facts):
@@ -80,9 +112,13 @@ def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str]
                 facts = peer_facts(str(m["symbol"]))
             except Exception as e:              # a store down is a data gap, never a failed build
                 print("company peers: page not read:", m.get("symbol"), type(e).__name__, str(e)[:100])
-        members.append(_member(str(m["symbol"]), str(m.get("name") or ""), region, facts))
+        one = _member(str(m["symbol"]), str(m.get("name") or ""), region, facts)
+        if one.figures and kind_of(one.family, facts) != kind:
+            other_kind.append(one.symbol)       # its margins and returns are of other accounts: not a peer on any page
+            continue
+        members.append(one)
     basis = basis_of(inputs)
-    counted = [m for m in members if family and m.family == family and any(fv.usable() for fv in m.figures.values())]
+    counted = [m for m in members if any(fv.usable() for fv in m.figures.values())]
     enough = len(counted) >= MIN_PEERS
     aggs = {}
     if enough:
@@ -93,14 +129,15 @@ def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str]
             ck = own_key(k)
             vals: dict[str, FigureValue | None] = {m.symbol: m.figures.get(ck) for m in counted}
             a = aggregates.median(scope, ck, vals)
-            if a.n:
+            if a.n >= MIN_PEERS:
                 aggs[ck] = a
     gaps = []
     if not callable(peer_facts) and members:
         gaps.append(DataGap(section="peers", what="the peers' stored page figures (not in this build's inputs)", why="not_read_yet"))
     if not enough:
-        gaps.append(DataGap(section="peers", what=f"too few peers: {len(counted)} of the {family or 'unplaced'} family with figures, "
-                            f"{MIN_PEERS} needed for a median", why="too_few_peers"))
+        gaps.append(DataGap(section="peers", what=f"too few peers: {len(counted)} with figures, {MIN_PEERS} needed for a median", why="too_few_peers"))
+    if other_kind:
+        gaps.append(DataGap(section="peers", what=f"left out of the peers, their accounts being of another kind: {', '.join(other_kind)}", why="too_few_peers"))
     return Peers(basis=basis, family=family, min_peers=MIN_PEERS, enough=enough, members=members, aggregates=aggs, self_excluded=True), gaps
 
 

@@ -24,6 +24,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
+from ...data_rules import period_label
 from ...theme_engine.contracts import CompanyFigures, FigureValue, Period, SourceRef
 from ...theme_engine.figures import kpi_catalog as K
 from ...theme_engine.figures import measures as M
@@ -52,7 +53,7 @@ class Work:
 
 
 def _label(iso: str, months: int | None = None) -> str:
-    t = date.fromisoformat(iso[:10]).strftime("%b %Y")
+    t = period_label(iso)
     return {3: f"Quarter to {t}", 6: f"Six months to {t}", 9: f"Nine months to {t}", 12: f"Year to {t}"}.get(months or 0, t)
 
 
@@ -633,13 +634,18 @@ def bank_ratio(piece: dict | None) -> list[Point]:
 
 
 # ---------- together ----------
-def worked(inputs: dict, family: str, fig: CompanyFigures, row: dict | None = None, ranges: dict | None = None) -> dict[str, Work]:
+def worked(inputs: dict, family: str, fig: CompanyFigures, row: dict | None = None, ranges: dict | None = None,
+           member: bool = False) -> dict[str, Work]:
     """{KPI key: Work} for the family (see the module's note), each point within the measure's plausible range (`ranges`: the lens file's own
-    over the catalogue's), worst case none. Never raises."""
+    over the catalogue's), worst case none. R211: a US company's own deck has its US lens's measures (us_measures); `member`: a theme's member, read by the
+    theme's lens (from_sec). Never raises."""
     try:
         got = filings(inputs)
         if str(inputs.get("region") or "") == "US":
-            return _bounded(from_sec(family, got), ranges)
+            if member:
+                return _bounded(from_sec(family, got), ranges)
+            from . import us_measures
+            return us_measures.worked(inputs, family)
         out = from_results(family, got)
         if family == "cement":
             out.update(per_tonne(fig, got))
@@ -695,12 +701,12 @@ def _stands(have: FigureValue | None, p: Point) -> bool:
         return False
 
 
-def applied(fig: CompanyFigures, work: dict[str, Work], buckets: dict[str, str] | None = None) -> CompanyFigures:
+def applied(fig: CompanyFigures, work: dict[str, Work], buckets: dict[str, str] | None = None, us: bool = False) -> CompanyFigures:
     """`fig` (its measures' buckets: the catalogue's, else the lens file's, `buckets`) with the worked-out measures in their buckets where the company states none, or one over STATED_DAYS older."""
     from ...theme_engine.figures import sector_reads as SR
     got: dict[str, dict[str, FigureValue]] = {}
     for k, w in work.items():
-        bucket = K.BY_KEY[k].bucket if k in K.BY_KEY else (buckets or {}).get(k, "ops")
+        bucket = K.BY_KEY[k].bucket if k in K.BY_KEY and not us else (buckets or {}).get(k, "ops")
         have = (fig.ops.kpis if bucket == "ops" else getattr(fig, bucket, None) or {}).get(k)
         if not _stands(have, w.points[-1]):
             got.setdefault(bucket, {})[k] = figure(w, w.points[-1])

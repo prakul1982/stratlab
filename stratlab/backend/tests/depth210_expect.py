@@ -10,7 +10,7 @@ def others(findings) -> list:
     """The findings but W8's and D24's, which are P1 and say how many measures have a figure."""
     for f in findings:
         if f.code in CODES:
-            assert f.severity == "P1" and "measures it lists" in f.message, f
+            assert f.severity == "P1" and ("measures it lists" in f.message or "measures looked for" in f.message), f         # (R211: a page with none is left out)
     return [f for f in findings if f.code not in CODES]
 
 

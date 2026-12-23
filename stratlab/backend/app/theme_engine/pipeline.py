@@ -60,6 +60,9 @@ def run(region: str, theme: str, m: dict, v1_dive: dict | None, src, page_facts,
         now = time.monotonic()
         took[stage], at = round(took.get(stage, 0.0) + now - at, 1), now
     mem, comps = membership or membership_for(region, theme, m, v1_dive, src)
+    prime = getattr(src, "prime", None)
+    if callable(prime):                         # us211: every member's stored reads in a few calls, not some each
+        prime([d.symbol for d in mem.decisions])
     lap("members")
     layer_family = {x.id: x.family for x in mem.layers}
     seg_reader = getattr(src, "segments", None)
@@ -188,7 +191,7 @@ def _worked(region: str, s: str, fam: str, fig: CompanyFigures, row: dict | None
         if not piece and fam != "autos":
             return fig
         inputs = {"region": region, "symbol": s, "filed": piece, "business": {"read": {"business": doc}} if doc else None}
-        return worked.applied(fig, worked.worked(inputs, fam, fig, row, company_sector.ranges(fam)),
+        return worked.applied(fig, worked.worked(inputs, fam, fig, row, company_sector.ranges(fam), member=True),
                               company_sector.buckets(fam))
     except Exception as e:                      # a member's filings that can't be read are a data gap, never a failed build
         print("theme engine: measures not worked out:", s, type(e).__name__, str(e)[:100])

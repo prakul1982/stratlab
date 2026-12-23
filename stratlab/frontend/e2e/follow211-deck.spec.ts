@@ -75,7 +75,7 @@ test("a locked deck offers this one company beside the plans, and it opens with 
   const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Slides (PDF)" }).click()]);
   expect(file.suggestedFilename()).toMatch(/\.pdf$/);
   // the company's own page now holds the full analysis; another company's stays locked
-  await page.goto("/research/IN/TATASTEEL");
+  await page.goto("/research/IN/TATASTEEL?view=analysis");      // (changed on purpose, R211: the full analysis has its own view)
   await expect(page.getByTestId("company-web")).toBeVisible({ timeout: 60_000 });
   if (SHOTS) { await page.waitForTimeout(1500); await page.getByTestId("company-web").evaluate((el) => el.scrollIntoView({ block: "start" })); }
   await shoot(page, "b-bought-page", phone);
@@ -92,7 +92,7 @@ test("a tab closed right after paying: the deck opens on the next visit, asked f
   await page.getByTestId("deck-pass-open").click({ timeout: 30_000 });
   await page.getByTestId("deck-pass-buy").click();
   await page.waitForFunction(() => (window as unknown as { __paid?: boolean }).__paid, null, { timeout: 200_000 });
-  await page.goto("/research/IN/TATASTEEL");
+  await page.goto("/research/IN/TATASTEEL?view=analysis");      // (changed on purpose, R211: the full analysis has its own view)
   await expect(page.getByText(/deck is yours until/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("company-web")).toBeVisible({ timeout: 60_000 });
   await sane(page, errors);

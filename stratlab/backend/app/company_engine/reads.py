@@ -35,7 +35,8 @@ import threading
 import time
 from datetime import datetime, timezone
 
-KINDS = ("page", "filings", "documents", "measures", "card", "peers")
+# R211: its own industry's measures before its documents (a long read), so the page a reader opened the deck for is there with the first build
+KINDS = ("page", "filings", "measures", "documents", "card", "peers", "peer_measures")
 READS_PER_DAY = 60
 READ_WAIT_MAX = 90.0
 READ_AGAIN = 6 * 3600.0
@@ -49,7 +50,8 @@ WORDS = {"page": "the company's own page (its reported figures)",
          "peers": "the peers' own pages (their figures, for the peers page)",
          "documents": "the company's documents (its business, capex plans and measures)",
          "card": "the promises from its calls (the management report card)",
-         "measures": "its industry's own measures (its monthly or quarterly updates and its latest results presentation)",
+         "measures": "its industry's own measures (its latest results release or presentation and its updates)",
+         "peer_measures": "its industry's measures of companies like it (for the family's medians)",
          "filings": "its shareholding and results filings (the promoter pledge, related parties, exceptional items)"}
 
 _lock = threading.Lock()
@@ -95,7 +97,8 @@ def filings_missing(r: str, sym: str, now: datetime | None = None) -> bool:
     if r == "US":                               # depth210: its filed lines out of the SEC's company facts (figures/us_lines)
         from .figures import us_lines
         try:
-            return us_lines.due(sym, now)
+            from .figures import us_owners
+            return us_lines.due(sym, now) or us_owners.due(sym, now) or closes_missing(r, sym, now)
         except Exception as e:
             print("company engine reads: filed lines not checked:", type(e).__name__, str(e)[:120])
             return False
@@ -108,6 +111,14 @@ def filings_missing(r: str, sym: str, now: datetime | None = None) -> bool:
     except Exception as e:
         print("company engine reads: filings not checked:", type(e).__name__, str(e)[:120])
         return False
+
+
+def closes_missing(r: str, sym: str, now: datetime | None = None) -> bool:
+    """R211: whether a company's month-end closes were never filled and are too few for its multiple over time (figures/upkeep)."""
+    from .figures import kept, upkeep
+    now = now or datetime.now(timezone.utc)
+    filled = (upkeep._load().get("filled") or {}).get(f"{r}:{sym}")
+    return not filled and len((kept.stored(kept.CLOSES_KIND, r, sym) or {}).get("rows") or []) < upkeep.WANT_MONTHS
 
 
 def old_filings(r: str, sym: str) -> bool:

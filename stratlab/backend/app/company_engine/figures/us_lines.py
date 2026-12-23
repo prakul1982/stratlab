@@ -11,9 +11,13 @@ A line is taken as sec.py reads it (the first of its names with a value for the 
 in another currency, or whose facts are another registrant's, keeps none."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-READER = 1
+from ...data_rules import fiscal_month_end
+
+# R211: 2 reads the quarterly reports the SEC's facts lack and dates a fiscal quarter by its month; 3 keeps the years' cash returned to
+# shareholders (figures/us_returns); 4 the lines every US family's own measures are worked out from (LINES, STOCKS, COUNTS)
+READER = 4
 QUARTERS = 9                     # eight quarters and the one a year before the oldest rate's average needs
 EVERY_DAYS = 7
 MILLION = 1e6
@@ -22,6 +26,7 @@ SCHEMA = "company-filed-us/1"
 
 STI = ("ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent")
 RECEIVABLES = ("AccountsReceivableNetCurrent", "ReceivablesNetCurrent")
+DEBT_ALL = ("DebtAndCapitalLeaseObligations",)
 DEBT_WITH_LEASES = ("LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",)
 ADS = ("AdvertisingExpense", "MarketingAndAdvertisingExpense")
 LOANS = ("FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss", "LoansAndLeasesReceivableNetReportedAmount",
@@ -30,6 +35,90 @@ PROVISION = ("ProvisionForLoanLeaseAndOtherLosses", "ProvisionForCreditLosses", 
              "FinancingReceivableCreditLossExpenseReversal")
 COSTS_NONINT = ("NoninterestExpense",)
 PREMIUMS = ("PremiumsEarnedNet",)
+
+# R211: the lines the US families' measures are worked out from (theme_engine/lens/us.json, `calc`; figures/us_measures.py), by their short names:
+# the quarter's flows, the balances at its end, and the counts a filer tags ("NumberOfRestaurants", in its own unit)
+UW_COSTS = ("OtherUnderwritingExpense", "SellingGeneralAndAdministrativeExpense", "GeneralAndAdministrativeExpense", "GeneralInsuranceExpense",
+            "OtherCostAndExpenseOperating")
+LINES = {
+    "operating_income": ("OperatingIncomeLoss",), "sga": ("SellingGeneralAndAdministrativeExpense",),
+    "ga": ("GeneralAndAdministrativeExpense",), "sm": ("SellingAndMarketingExpense", "MarketingExpense"),
+    "sbc": ("ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"),
+    "capex": ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsToAcquireOilAndGasPropertyAndEquipment",
+              "PaymentsForCapitalImprovements", "PaymentsToAcquireOtherPropertyPlantAndEquipment"),
+    "cfo": ("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"),
+    "depreciation": ("DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet", "DepreciationAndAmortization", "Depreciation",
+                     "UtilitiesOperatingExpenseDepreciationAndAmortization"),
+    "dividends": ("PaymentsOfDividends", "PaymentsOfDividendsCommonStock", "PaymentsOfOrdinaryDividends"),
+    "buybacks": ("PaymentsForRepurchaseOfCommonStock", "PaymentsForRepurchaseOfEquity"),
+    "claims": ("PolicyholderBenefitsAndClaimsIncurredNet",), "dac": ("DeferredPolicyAcquisitionCostAmortizationExpense",),
+    "premiums_written": ("PremiumsWrittenNet",), "investment_income": ("NetInvestmentIncome",),
+    "nco": ("FinancingReceivableExcludingAccruedInterestAllowanceForCreditLossWriteoffAfterRecovery", "FinancingReceivableAllowanceForCreditLossesWriteOffsNet",
+            "AllowanceForLoanAndLeaseLossesWriteoffsNet"),
+    "interest_deposits": ("InterestExpenseDeposits",),
+    "interest": ("InterestExpense", "InterestExpenseNonoperating", "InterestAndDebtExpense", "InterestExpenseDebt"),
+    "labor": ("LaborAndRelatedExpense",), "fuel": ("FuelCosts", "AircraftFuelExpense"), "exploration": ("ExplorationExpense",),
+    "om": ("UtilitiesOperatingExpenseMaintenanceAndOperations", "UtilitiesOperatingExpenseMaintenanceOperationsAndOtherCostsAndExpenses"),
+    "costs": ("CostsAndExpenses", "OperatingExpenses"),
+}
+STOCKS = {
+    "inventory": ("InventoryNet",), "rpo": ("RevenueRemainingPerformanceObligation",), "equity": ("StockholdersEquity", "PartnersCapital"),
+    "ppe": ("PropertyPlantAndEquipmentNet", "PublicUtilitiesPropertyPlantAndEquipmentNet",
+            "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization"),
+    "allowance": ("FinancingReceivableAllowanceForCreditLossExcludingAccruedInterest", "FinancingReceivableAllowanceForCreditLosses",
+                  "LoansAndLeasesReceivableAllowance"),
+    "loans_gross": ("FinancingReceivableExcludingAccruedInterestBeforeAllowanceForCreditLoss", "LoansAndLeasesReceivableNetOfDeferredIncome"),
+    "nonaccrual": ("FinancingReceivableExcludingAccruedInterestNonaccrual", "FinancingReceivableRecordedInvestmentNonaccrualStatus"),
+}
+DEFERRED = (("ContractWithCustomerLiability",), ("DeferredRevenue",))
+DEFERRED_PARTS = (("ContractWithCustomerLiabilityCurrent", "ContractWithCustomerLiabilityNoncurrent"), ("DeferredRevenueCurrent", "DeferredRevenueNoncurrent"))
+COUNTS = {"restaurants": ("NumberOfRestaurants",), "stores_n": ("NumberOfStores",)}
+
+
+def _debts(facts: dict, at) -> dict[str, float]:
+    """R211: {date: borrowings}: the fullest of the lines a balance sheet states them on, only where one of them is of the long-term debt. (Marriott's
+    "LongTermDebt" tag is $23 million of its $16.8 billion; Chevron tags only its short-term part each quarter: net debt was printed as if that were all.)"""
+    from ...intel import sec
+    longs = [at((c,)) for c in (*sec.DEBT_TOTAL, *DEBT_WITH_LEASES, *DEBT_ALL, *sec.DEBT_PARTS[0])]
+    both = [{e: v + next((c[e] for c in map(lambda x: at((x,)), sec.DEBT_PARTS[1]) if e in c), 0.0) for e, v in at((c,)).items()} for c in sec.DEBT_PARTS[0]]
+    known = {e for x in longs for e in x}
+    out = {e: v for e, v in sec._debt(facts).items() if e in known}
+    for x in longs + both:
+        for e, v in x.items():
+            out[e] = max(v, out.get(e, 0.0))
+    return out
+
+
+def _own_lines(facts: dict, q, at) -> tuple[dict, dict]:
+    """R211: ({line: {quarter end: value}}, {balance: {date: value}}) of LINES, STOCKS and what is made of two of them. The larger of the two R&D
+    lines (sector_metrics.RD: a total tagged below its own part); a deferred revenue in its two parts when no total is filed."""
+    from ...intel import sec, sector_metrics
+    flows = {k: q(cs) for k, cs in LINES.items()}
+    rds = [q((c,)) for c in sector_metrics.RD]
+    flows["rd"] = {e: max(r[e] for r in rds if e in r) for e in {e for r in rds for e in r}}
+    # an insurer's costs besides claims: what it paid to sell its policies and its other underwriting costs, both or neither
+    uw = [q((c,)) for c in UW_COSTS]
+    part = sector_metrics.life_part(facts)              # a property and casualty insurer's alone: its premiums aren't of life policies too
+    pc = part is not None and part <= sector_metrics.LIFE_PART
+    flows["uw_other"] = {e: next(u[e] for u in uw if e in u) for e in flows["dac"] if any(e in u for u in uw)} if pc else {}
+    if part is not None and sector_metrics.LIFE_PART < part <= 1:         # both kinds in one: its claims are of the first, its premiums of both
+        flows["claims"] = {}
+    stocks = {k: at(cs) for k, cs in STOCKS.items()}
+    dr = {}
+    for cs in DEFERRED:
+        dr = {**at(cs), **dr}
+    for a, b in DEFERRED_PARTS:
+        ca, cb = at((a,)), at((b,))
+        dr = {**{e: v + cb.get(e, 0.0) for e, v in ca.items()}, **dr}
+    stocks["deferred"] = dr
+    for k, cs in COUNTS.items():
+        got: dict[str, float] = {}
+        for c in cs:
+            for unit in ((facts.get("us-gaap") or {}).get(c) or {}).get("units") or {}:
+                for e, v in sec.instants(facts, (c,), unit).items():
+                    got[e] = max(v, got.get(e, 0.0))            # tagged for the whole and for its parts: the whole is the largest
+        stocks[k] = got
+    return flows, stocks
 
 
 def docs_from(facts: dict, url: str = "") -> dict[str, dict]:
@@ -49,19 +138,27 @@ def docs_from(facts: dict, url: str = "") -> dict[str, dict]:
              "nonint_expense": q(COSTS_NONINT), "provision": q(PROVISION), "premiums": q(PREMIUMS)}
     ends = sorted(set(revenue) | set(nii))[-QUARTERS:]
     at = lambda names: sec.instants(facts, names)                                  # noqa: E731
-    debt = {**at(DEBT_WITH_LEASES), **sec._debt(facts)}
+    debt = _debts(facts, at)
     stocks = {"debt": debt, "cash": at(sec.CASH[:1]), "current_investments": at(STI), "receivables": at(RECEIVABLES), "deposits": at(("Deposits",)),
               "advances": at(LOANS), "assets": at(("Assets",))}
+    more, held = _own_lines(facts, q, at)
+    costs.update(more)
+    counts = {k: held.pop(k) for k in COUNTS}
+    stocks.update(held)
     ads, sales_y = sec.flows(facts, ADS, "annual"), sec.revenue(facts, "annual")
+    fye = date.fromisoformat(fiscal_month_end(max(sales_y))).month if sales_y else None
     out: dict[str, dict] = {}
     for e in ends:
         d = {"end": e, "start": None, "ytd_start": None, "basis": "consolidated", "kind": "SEC", "filed": "", "url": url, "reader": READER, "unit": UNIT,
              "q": {k: m(v[e]) for k, v in flows.items() if e in v}, "cost": {k: m(v[e]) for k, v in costs.items() if e in v},
              "balance": {k: m(v[e]) for k, v in stocks.items() if e in v}}
+        if (n := {k: v[e] for k, v in counts.items() if e in v}):
+            d["count"] = n
         if e in ads and e in sales_y:
             d["year"] = {"advertising": m(ads[e]), "revenue": m(sales_y[e])}
         if d["q"] or d["cost"]:
-            out[e] = d
+            d["end"] = fiscal_month_end(e, fye)        # R211: a quarter to 2 Oct is September's, as its column on the statements is
+            out[d["end"]] = d
     return out
 
 
@@ -78,16 +175,20 @@ def refresh(sym: str, client=None, now: datetime | None = None, put=None) -> dic
     cik = client.cik(sym)
     none = ""
     with memguard.heavy("company filings"):
-        facts = client._json(f"/api/xbrl/companyfacts/CIK{cik:010d}.json")
         try:
-            own = sec.own_name(facts, client.submissions(cik))
+            subs = client.submissions(cik)
         except Exception:
-            own = True
+            subs = {}
+        got = client.facts_of(cik, subs)             # R211: with the quarterly reports the SEC's company facts lack (sec.SEC.facts_of)
+        facts = got.get("facts") or {}
+        own = bool(got.get("filed_with") or got.get("before")) or sec.own_name(facts, subs)
+        from . import us_returns
+        returns = us_returns.years_from(facts or {}) if own else []            # us211: the years' dividends, buybacks and share count
         docs = docs_from(facts or {}, f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik:010d}&type=10-") if own else {}
-        del facts
+        del facts, got
     if not docs:
         none = "no quarter in the SEC's company facts" if own else "the SEC's company facts are another registrant's"
-    piece = {"schema": SCHEMA, "reader": READER, "listed_at": now_s, "rows": [], "docs": docs, "none": none}
+    piece = {"schema": SCHEMA, "reader": READER, "listed_at": now_s, "rows": [], "docs": docs, "none": none, "returns": returns}
     return {"listed": len(docs), "read": 1, "left": 0, "kept": bool((put or results_xbrl._store_put)("US", sym, piece))}
 
 

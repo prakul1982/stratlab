@@ -5,7 +5,7 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0c. State at 23 Dec 2026 17:00 UTC (latest; read first)
+## 0c. State at 23 Dec 2026 20:00 UTC (latest; read first)
 
 - **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other
@@ -27,10 +27,24 @@ Read this file first, then act. Do not re-derive state from the long handoff log
   (app/storage_clean.py, from 4 AM IST; the owner's order replaces "nothing is removed on its own" for what nobody can be served), the blog's
   daily tidy-up (app/blog_tidy.py: one good theme draft up on Mon, Thu and Sat, drafts that can never go up removed; a post hidden by hand stays
   hidden), supplier names settled each night (supply_links.settle), the US IPO calendar asked twice, standing market-check problems re-checked
-  weekly, the web app's commit from Railway's names. After it is live: read the log lines "storage cleaner:" and "blog upkeep:".
-- **Waiting for the owner:** Supabase still holds 59 MB of old copies of users' data (Admin -> Storage shows the step); nobody reads them.
+  weekly, the web app's commit from Railway's names. Live 23 Dec 18:25 UTC (main 457438e, PR 567), checked on the site; the blog's first
+  tidy-up ran at 18:29 (34 dead drafts removed, 2 repeated articles hidden). The cleaner's first run is due from 22:30 UTC ("storage cleaner:").
+- Supabase's 59 MB of old copies of users' data were removed on 23 Dec with the owner's OK (the row `maindb:state` stays).
+- **Release 211 (the US on par with India, the owner's order of 23 Dec):** three lanes. usdata211: names, fiscal months, missing 10-Qs, ten years,
+  S&P 500 closes. uspage211: theme pages and decks served from the last version made, never built in the request; US peers by business and size,
+  one median rule (three peers) in both markets; owners and insiders from SEC filings; cash returned; exit multiples. usmeas211: US industry
+  families (us_industries.json), their own measures (lens/us.json), the earnings release's reader. Test on 12 US companies: AAPL JPM UNH XOM NVDA
+  PLD KO DAL NEE PGR DE LLY, and the semiconductors, regional banks, medical devices and software themes.
+  Also in it, the owner's round of 24 Dec (IST): a theme's page is one bar until everything is in, then whole (ThemesPage EXTRAS); "What changed" is shown
+  to nobody (the log is kept for the placement's checks); section links are a grouped contents list; the money page has both sides; Ask answers in part
+  and names the closest section; the company page has three views (?view=analysis, ?view=dcf); a DCF calculator (GET /research/deep/{sym}/dcf,
+  app/dcf_inputs.py, frontend lib/dcf.ts) that opens on today's price, StratLab putting no value on a share; a DCF sheet in every copy of the company
+  Excel, its assumptions blank outside the page-13 audience; the theme Excel made from the deck's model (theme_engine/docs/workbook.py, wb211).
+- **Next, small:** a theme's companies CSV (theme_routes.companies_csv) still reads the older dive, so its figures can differ from the deck's.
+- **Known, not fixed:** theme_routes' segments reader looks a US company up without "US:", so US themes never see a segment split; mending it would
+  change US themes' membership through rules written for Indian segment names, so test it on every US theme first.
 
-- **Left:** deck review leftovers (F20 a holding-company lens, F26, F31, F33, F35, F36), rows of kind "engine:figures" in the shared store
+- **Left:** deck review leftovers (F20 a holding-company lens, F26, F31; F33, F35 and F36 are in Release 211), rows of kind "engine:figures" in the shared store
   (the storage cleaner removes them). SBI's, Nippon's and Kotak's robots.txt keep their fund files from readers
   like ours, HDFC's site refuses, ICICI Prudential's shows no plain file.
 - **Check on 24 Dec:** a fund page's direct NAV, and a company's shareholding page (404 until its stored page is rebuilt).

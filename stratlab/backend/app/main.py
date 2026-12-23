@@ -328,6 +328,8 @@ biz_updates.setup(lambda: filings_feed, lambda: deep_docs, lambda: (_gemini, _an
 # ai_providers' own, as a background job)
 from .intel import kpi_collect  # noqa: E402
 kpi_collect.setup(feed=lambda: filings_feed, docs=lambda: deep_docs)
+from .intel import us_release  # noqa: E402
+us_release.setup(sec=lambda: sec_feed)           # R211: a US company's own measures, from its earnings release (an 8-K's exhibits)
 # search inside filings and call transcripts: the nightly index (off until Admin turns it on) reads with the same sources
 from . import doc_index, doc_search  # noqa: E402
 doc_index.setup(lambda: filings_feed, lambda: sec_feed, lambda: deep_docs)
@@ -3409,8 +3411,41 @@ def deep_base_us(sym: str, years: int = 2) -> dict:
     cut = (datetime.now(IST).date() - timedelta(days=366 * years)).isoformat()
     docs = [d for d in p.get("documents") or [] if d["at"][:10] >= cut]
     trend, why = price_status(sym, "US")
+    _keep_long_us(sym, p)                 # before the click's reads and its deck: the first deck has its ten years
+    _deep_pool.submit(_keep_closes_us, sym)
     return {"p": p, "docs": docs, "doc_note": None, "filings": None, "trend": trend, "trend_why": why, "in_session": in_session,
             "quote": {k: m.get(k) for k in ("price", "prev_close", "high", "low", "at")} if m.get("price") else None}
+
+
+def _keep_long_us(sym: str, p: dict, only_kept: bool = False) -> None:
+    """R211: a US company's ten-year statements kept for its deck out of the figures just read (company_engine/figures/us_long), as an Indian
+    company's whole read is (_keep_long). `only_kept`: refreshed only where a piece is kept already (a company whose deck was opened), so the
+    public pages' builds don't fill the store. A preferred share or warrant is no company of its own. Never raises."""
+    try:
+        from .company_engine.figures import us_long
+        if sec.non_common(sym) or p.get("no_numbers") or only_kept and not us_long.kept(sym):
+            return
+        try:
+            splits = research_hub.yahoo.events(sec.price_symbol(sym), 400)["splits"]       # the read us_split_adjusted just made (cached)
+        except Exception:
+            splits = []
+        us_long.keep(sym, p, splits)
+    except Exception as e:
+        print("company long: not kept: US", sym, type(e).__name__, str(e)[:100])
+
+
+def _keep_closes_us(sym: str) -> None:
+    """R211: the daily closes of a US company and of the S&P 500 the server already holds, kept for the company's deck as an Indian company's
+    and the NIFTY 50's are (_keep_reads); the index is read once a day when the server holds none (upkeep.index_daily). Never raises."""
+    try:
+        from .company_engine.figures import kept, upkeep
+        from .deckkit import market as market_cache
+        if not sec.non_common(sym):
+            kept.keep_closes("US", sym, market_cache.bars_from_cache(sym, "US"), "the server's daily candles")
+        kept.keep_closes("US", market_cache.INDEX["US"][0], market_cache.index_from_cache("US"), "the server's daily candles")
+        upkeep.index_daily("US", research_hub.chart)
+    except Exception as e:
+        print("company kept: not kept: US", sym, type(e).__name__, str(e)[:100])
 
 
 def research_hub_market_open(region: str) -> bool:
@@ -3804,6 +3839,17 @@ def deep_dive(symbol: str, region: str = "IN", profile=Depends(current_profile))
         print("first steps:", str(e)[:120])
     invite_rewards.safe_touch(profile, "deepdive")
     return out
+
+
+@app.get("/research/deep/{symbol}/dcf")
+def deep_dive_dcf(symbol: str, region: str = "IN", profile=Depends(current_profile)):
+    """R211: the filed figures the company page's discounted cash flow calculator starts from (dcf_inputs.py); every assumption is the reader's.
+    Any signed-in plan, and not counted as a deep dive: it holds no analysis, only figures the public page shows."""
+    from . import dcf_inputs
+    region = deep_region(region)
+    sym = deep_symbol(symbol, region)
+    base = deep_base(sym, region, trades=False)
+    return ok(dcf_inputs.inputs(base["p"], deep_view(sym, base)))
 
 
 @app.post("/research/deep/{symbol}/read")
@@ -5758,6 +5804,8 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
     except Exception:
         pass
     nums = deepdive.numbers(p)
+    if region == "US":
+        _keep_long_us(sym, p, only_kept=True)          # R211: a deck's kept statements move with the page
     # a share listed within the year: its balance sheet predates the issue, so the source's share count stands (LIVE2-025)
     snap = screener_summary(p, (prices or {}).get("range_since") if region == "IN" else None)
     if region == "IN":
@@ -5904,6 +5952,8 @@ def us_cap_checks(p: dict, sym: str) -> dict:
         out["foreign"] = bool(p["foreign"])
     if p.get("annual_unread"):
         out["annual_unread"] = p["annual_unread"]       # built again within the hour (stock_pages.fresh, R8V-003)
+    if p.get("quarters_unread"):
+        out["quarters_unread"] = p["quarters_unread"]   # R211: and one without a quarterly report the SEC was too busy to give
     return out
 
 

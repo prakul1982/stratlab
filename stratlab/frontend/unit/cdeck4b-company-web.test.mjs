@@ -36,17 +36,30 @@ test("the page shows only while the company is on v2, and says what it waits for
   assert.match(C.askLine("Acme"), /counts as this month's deck of Acme/);
 });
 
-test("the sliders pick a cell of the server's grid and compute nothing", async () => {
-  const C = await import("../src/lib/companyPage.ts");
-  const g = C.assumesGrid(grid);
-  assert.deepEqual(g.rates, ["10.0%", "12.0%"]);
-  assert.deepEqual(g.multiples, ["18.0x", "24.0x"]);
-  assert.equal(g.cell(0, 1), "5.2%");
-  assert.equal(g.cell(1, 1), null);                     // no cell sent: none shown, never worked out here
-  assert.equal(C.assumesGrid({ kind: "company_web", theme_id: "x", sections: [{ id: "cover", kind: "cover", blocks: [] }] }), null);
-  const s = read("src/components/company/CompanyWebPage.tsx");
-  assert.match(s, /grid\.cell\(rate, mult\)/);
-  assert.ok(!/Math\.pow|\*\*|toFixed/.test(s), "no arithmetic on the page");
+// (changed on purpose, R211, the owner 24 Dec: "more editable options?": the inputs are the reader's to change, so the grid's arithmetic is on the
+// page, in one tested place, and its starting point is the server's own cell)
+test("the inputs open at the grid's own middle, and the arithmetic there is the server's", async () => {
+  const A = await import("../src/lib/priceAssumes.ts");
+  const g = A.assumesOf(grid);
+  assert.equal(g.base.rate, 12); assert.equal(g.base.exit, 24); assert.equal(g.base.years, 10); assert.equal(g.base.dividend, 0);
+  assert.equal(A.assumesOf({ kind: "company_web", theme_id: "x", sections: [{ id: "cover", kind: "cover", blocks: [] }] }), null);
+  // every cell of the server's grid comes back, to its printed decimal, from the multiple it names (or the one worked back from the cells)
+  const named = structuredClone(grid); const meta = named.sections[1].blocks[0].meta;
+  meta.start = 15.2; meta.metric = "pe";
+  const n = A.assumesOf(named);
+  assert.equal(n.metric, "P/E"); assert.equal(n.base.start, 15.2);
+  for (const from of [g, n]) {
+    for (const [rate, exit, want] of [[10, 18, 8.1], [10, 24, 5.0], [12, 18, 10.1]]) {
+      const got = A.neededGrowth({ ...from.base, rate, exit });
+      assert.ok(Math.abs(got - want) < 0.35, `${rate} ${exit}: ${got}`);
+    }
+  }
+  assert.equal(A.growthText(A.neededGrowth({ start: 20, exit: 20, rate: 12, years: 10, dividend: 0 })), "+12.0%");
+  assert.equal(A.growthText(A.neededGrowth({ start: 20, exit: 20, rate: 12, years: 5, dividend: 2 })), "+9.8%");      // 1.12 / 1.02
+  assert.equal(A.growthText(A.neededGrowth({ start: 10, exit: 30, rate: 10, years: 10, dividend: 0 })), "−1.4%");
+  assert.equal(A.neededGrowth({ start: 0, exit: 20, rate: 12, years: 10, dividend: 0 }), null);
+  const b = A.bounds(n.base);
+  assert.ok(b.exit.min < 24 / 2 && b.exit.max > 24 * 2 && b.years.min === 3 && b.rate.max === 25);
 });
 
 test("the results-day note says when the results were filed and while their figures are being read", async () => {

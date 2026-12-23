@@ -3,6 +3,64 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## usmeas211 (the owner: "sort out the full thing" for US decks; UnitedHealth was read as a non-bank lender, Apple as an appliance maker)
+
+- 2026-12-23: identity 11, model 15, flags 7, narrative 10. A US company's family comes from its SEC industry and its own words
+  (us_family.py, us_industries.json), never from a theme's layer or its division: 64 families, among them health insurers, technology hardware,
+  payments, railroads, oil majors, refiners, homebuilders, restaurants, and property and casualty, life and mortgage insurers apart. Peers and
+  baselines are of those families.
+- 2026-12-23: figures 15. A US company's industry measures are its own market's (theme_engine/lens/us.json: net charge-offs, CET1, medical cost
+  ratio, comparable sales, cost a seat mile, core FFO a share, organic growth, production a day ...): stated in its latest earnings release (an 8-K's
+  exhibit 99, intel/us_release.py: its tables by rule, then its sentences, then one quote-checked AI read within the collector's own caps), else
+  worked out from its filed quarters (figures/us_measures.py; us_lines.READER 4 keeps the lines). A measure not found is "not found so far", never
+  "not disclosed". An insurer's expense ratio needs both its costs, and premiums of property and casualty policies alone
+  (sector_metrics.INS_V): peers had been counted on their selling costs only, a median combined ratio of 77.5%.
+- 2026-12-23: docspec 24, gates 11 (both markets). The industry page draws the measures that were read and names the others in one line; with none
+  read it is left out, the method page naming what was looked for, and W8 still holds the deck under an A. A lender's or insurer's page leaves out
+  the tiles of one or two measures its table holds; a US insurer's pages are "Underwriting" and "Growth and capital". A click reads the opened
+  company's own measures before its long documents, and up to four companies of its family for the medians after everything else.
+
+## rel211 (what the deck review left)
+
+- 2026-12-23: identity 10. A company filed as "Tour, Travel Related Services" is no hotel owner (IRCTC, Thomas Cook): no lens reads that industry
+  (industries.json `no_lens`), so it gets the standard pages. A US company's promises are in dollars.
+- 2026-12-23: docspec 23. A promise whose period is over and reported, with no figure to settle it, says "No figure filed", not "Can't check yet"; a
+  filing whose subject says its kind again says it once ("Shareholder meeting").
+
+## uspage211 (the pages US decks lacked beside India's)
+
+- 2026-12-23: identity 10. A US company's peers are chosen by business and size (figures/us_peers.py): the companies of its theme's layer, then
+  of its industry, then of its industry group, within ten times its size, then twenty; then its sector's of its size; the basis named.
+- 2026-12-23: figures 14. A US company's owners are read from its filings with the SEC (figures/us_owners.py): the holders of five per cent or
+  more, the directors' and officers' shares out of the proxy statement, and insiders' purchases and sales in the market apart from grants,
+  options exercised, tax withheld and gifts, sales under a plan adopted beforehand marked. The dividends paid and the shares bought back of each
+  filed year are kept with its lines (figures/us_returns.py; us_lines.READER 3), and the expenses before EBITDA worked out (figures/us_account.py).
+- 2026-12-23: model 14. One rule for a peer and for a median on every page: every peer listed with figures is counted (a lender beside lenders,
+  an insurer beside insurers, any other beside the others), and a median of a measure is of three or more peers that have it (it was four, of the
+  company's own family only, while other pages said "4 peers"). What the price assumes has a low and a high exit multiple beside the middle one
+  when only one was known: a quarter of the way in from either end of the peers', or the company's own tenth and ninetieth of its month ends.
+- 2026-12-23: narrative 9. The headlines of the new pages; a US company's business page leads with what its account shows when it has no words.
+- 2026-12-23: docspec 23. New: "Cash returned to shareholders" (US; an Indian company's stored cash flow has financing as one line). A US company's
+  owners' and insiders' pages (docs/sections/us_pages.py). The business page draws the account from sales to net profit with its years beneath;
+  sales and profit growth over three, five and ten years stand beside each other; the peers page says how many peers have the multiple when
+  there is no median.
+- 2026-12-23: gates 10. K6 checks the one rule: every median is of min_peers or more of the listed peers that have the measure.
+
+## usdata211 (the live US decks of 23 Dec: five years, "Nextera Energy", "Nov 2026", "Mar 2026" in December, "Sales grew −8.0%")
+
+- 2026-12-23: identity 9. A US company is named by the one caser of US names (stock_pages.proper_name), which writes a word the kept US market
+  list spells its own way as the list does ("NextEra Energy", "UnitedHealth Group", "Coca-Cola", "Delta Air Lines").
+- 2026-12-23: figures 13. A US company keeps a long piece as an Indian one does (figures/us_long): ten years from its SEC facts, with capex,
+  cash, ROCE by year, earnings a share on today's share basis and its earnings releases' days; its month-end closes and the S&P 500's daily and
+  month-end closes are kept (figures/upkeep), so the multiple over time, the company's own median as an exit multiple, the index line and the
+  index's move on each results day are drawn. A period ending in the first days of a month is the month before's (data_rules.fiscal_month_end:
+  Deere's year to 1 Nov is October's). Quarterly reports the SEC's company facts lack are read from their own data files (sec.SEC.facts_of; US
+  filed lines, READER 2), and a year of 12- and 16-week quarters has its four quarters. A US company's statements name no standalone gap.
+- 2026-12-23: model 13. A US peer is named as every US company is.
+- 2026-12-23: flags 6. A share count that fell is said to fall ("fell 2.4% a year"), template dilution.fewer.
+- 2026-12-23: narrative 8. A growth below nil reads "Sales fell 8.0% a year", in both markets (headlines.Grew, docs/refs.SIZE); its card leads
+  with the signed figure. A comparison's growth titles say "fell" of a fall.
+
 ## R210
 
 - 2026-12-23: docspec 22. "What changed since the last deck" is no longer a page of the deck or a section of the web page (the owner: it said

@@ -15,13 +15,13 @@ from ...theme_engine.contracts import DocSpec
 from ...theme_engine.docs import spec as S
 from ..contracts import CompanyModel
 from . import refs as R
-from .sections import assumes, closing, flags, lenders, lens, management, market, opening, positives, risks, segments, statements, trades, valuation
+from .sections import assumes, closing, flags, lenders, lens, management, market, opening, positives, risks, segments, statements, trades, us_pages, valuation
 from .sections.base import Ctx
 
 # cdeck2b (company plan section 4, phase 2): segments (3), the industry's measures (4), a lender's or insurer's own pages in place of 7-9,
 # valuation over time (12), what the price assumes (13, its audience only), management (14), trades (16) and what moves the stock (17)
 SECTIONS = (opening.cover, opening.findings, opening.business, segments.segments, lens.lens, statements.financials, statements.margins,
-            lenders.variants, statements.cash, statements.working_capital, statements.balance, statements.quarters, statements.seasons, market.peers,
+            lenders.variants, statements.cash, us_pages.returned, statements.working_capital, statements.balance, statements.quarters, statements.seasons, market.peers,
             valuation.valuation, assumes.assumes, management.management, market.ownership, trades.trades, risks.risks, market.events,
             flags.flags, positives.positives, closing.method, closing.appendix)
 # cdeck3b (company plan section 4, phase 3): what most investors miss (19) and the overlooked positives (20), for COMPANY_FLAGS_AUDIENCE only
@@ -61,7 +61,7 @@ def varied(sections: list) -> list:
 def skipped(model: CompanyModel) -> set[str]:
     try:
         from ...theme_engine.lens import library
-        return set(library.company_block(model.header.family or model.lens.family).get("skip") or [])
+        return set(library.company_block(model.header.family or model.lens.family, model.header.region).get("skip") or [])
     except Exception:
         return set()
 

@@ -2,6 +2,39 @@
 theme decks and the daily job all read these, so a rule is written once and never per company."""
 from __future__ import annotations
 
+from calendar import monthrange
+from datetime import date
+
+EARLY_DAYS = 5           # R211: a period ending in these first days of a month is of the month before
+NEAR_DAYS = 10           # ...and a quarter ending this near one of its fiscal year's quarter months is that month's
+
+
+def _last_day(y: int, m: int) -> date:
+    y, m = y + (m - 1) // 12, (m - 1) % 12 + 1
+    return date(y, m, monthrange(y, m)[1])
+
+
+def fiscal_month_end(end: str, fye_month: int | None = None) -> str:
+    """The last day of the month a reported period belongs to (ISO). R211 (the live US decks: Deere's year to 1 Nov 2026 labelled "Nov 2026"
+    beside "Oct 2022"; Coca-Cola's quarter to 2 Oct 2026 "Oct 2026", which lost its growth on "Sep 2025"): a 52/53-week year or quarter ends a
+    few days either side of a month's end, so one ending in the first EARLY_DAYS days of a month is the month before's. With the month its
+    fiscal year ends in (`fye_month`), a quarter is of the year's quarter month it ends within NEAR_DAYS of, and of its own calendar month
+    when it is near none (a year of 12- and 16-week quarters: a third quarter to 4 May one year and 10 May the next is May's in both). Every
+    US period is labelled, ordered into seasons and matched to its year-ago one by this month; an Indian period ends on the month's last day
+    and is unchanged."""
+    d = date.fromisoformat(str(end)[:10])
+    here, before = _last_day(d.year, d.month), _last_day(d.year, d.month - 1)
+    if fye_month:
+        near = [m for m in (before, here) if (m.month - fye_month) % 3 == 0 and abs((d - m).days) <= NEAR_DAYS]
+        return (near[0] if near else here).isoformat()
+    return (before if d.day <= EARLY_DAYS else here).isoformat()
+
+
+def period_label(end: str, fye_month: int | None = None) -> str:
+    """"Oct 2026": the month a reported period ending on `end` (ISO) belongs to (fiscal_month_end)."""
+    return date.fromisoformat(fiscal_month_end(end, fye_month)).strftime("%b %Y")
+
+
 STALE_QUARTERS = 2       # LIVE20-008: a figure from a quarter older than this many reported quarters back is stale
 
 

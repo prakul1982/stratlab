@@ -104,7 +104,7 @@ test("themes: Slides (PDF), Slides (PowerPoint) and the companies' CSV each save
   const [csv] = await Promise.all([page.waitForEvent("download"), box.getByRole("button", { name: /^CSV/ }).click()]);
   const { head, body } = await checkCsv(csv, "theme companies");
   expect(head).toEqual(["Company", "Symbol", "Layer", "Industry", "Market value (₹ crore)", "Revenue (₹ crore)", "EBITDA margin (%)", "Net margin (%)", "ROCE (%)",
-    "Year of the figures", "In the theme by", "What it does, in its own words"]);
+    "Year of the figures", "In the theme by", "What it does, in its own words", "Counted in the theme's figures"]);      // (changed on purpose, R212)
   // a company per row, its market value a plain number
   const cap = head.indexOf("Market value (₹ crore)");
   expect(body.some((r) => /^\d+(\.\d+)?$/.test(r[cap]))).toBe(true);

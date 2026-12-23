@@ -73,6 +73,10 @@ def production_peer_sector(region: str) -> Callable[[str], dict | None]:
     """A peer's stored filed sector figures and collected presentation figures (the store only, never a read from a source)."""
     def read(sym: str) -> dict | None:
         from ...intel import kpi_collect, sector_metrics
+        if region == "US":                      # R211: a US peer's filed lines and its earnings release, by which the family's medians are made
+            from ...intel import us_release
+            from ..figures import results_xbrl
+            return {"filed": results_xbrl.stored("US", sym), "kpi_collect": us_release.stored(sym)}
         got = {"sector_metrics": sector_metrics.stored(region, sym), "kpi_collect": kpi_collect.stored(sym) if region == "IN" else None}
         return got if any(got.values()) else None
     return read
@@ -167,18 +171,20 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     row = _row(readers, sym)
     fig, where = S.with_family_kpis(fig, inputs, fp.family, row, F.segments_of(inputs) or None)
     # depth210: the measures its own filed figures allow (revenue a vehicle, gross margin, cost to income, net debt ...), worked out
-    work = W.worked(inputs, fp.family, fig, row, S.ranges(fp.family))
+    work = W.worked(inputs, fp.family, fig, row, S.ranges(fp.family, region))
     if fp.diversified:                      # the whole group's accounts give no one business's measure
         work = {k: w for k, w in work.items() if k in PT.GROUP_WIDE}
     # its other reported businesses' own measures (RELIANCE: ARPU of its telecom business, stores of its retail), read as that industry's
     base = fig
     other = [(f, name, S.with_family_kpis(base, inputs, f, row, None)[0]) for f, name in PT.businesses(inputs, fp.family)]
-    fig = W.applied(fig, work, S.buckets(fp.family))
-    lens, g_lens = S.company_lens(fig, fp.family, fp.diversified, lender, region, sym, where, S.collector_notes(inputs),
+    fig = W.applied(fig, work, S.buckets(fp.family, region), region == "US")
+    lens, g_lens = S.company_lens(fig, fp.family, fp.diversified, lender, region, sym, where, S.us_notes(inputs, fp.family) if region == "US" else S.collector_notes(inputs),
                                   S.asked_of(inputs), S.other_kind(inputs, fp.family), other)
     if row is None and region == "IN":
         g_lens.append(DataGap(section="lens", what="the company's monthly business updates (not in this build's inputs)", why="not_read_yet"))
 
+    from ..figures import us_account
+    st = us_account.derived(st, region, lender or fp.family in F.INSURER_FAMILIES)
     ratios = R.compute(st, lender, [d for d, _w in _breaks(demerger_on)], stated={"roa": fig.lender.get("roa")} if lender else None)
     valuation, g_v = _valuation(fig, lender)
     peer_facts = _memo(readers.peer_facts) if readers else None
@@ -193,6 +199,8 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     mgmt, ch_cov, g_m = B.management_and_coverage(inputs, tables, lender, fye)
     ratings, r_cov, g_r = RT.ratings(inputs)
     filed, g_f = RX.results(inputs)
+    from ..figures import us_returns
+    cash_back = us_returns.returns(inputs)
     related, g_rp = RPT.related_party(inputs)
     qs = with_filed(qs, filed)
     price, g_pr = P.price(inputs)
@@ -206,5 +214,5 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     return CompanyModel(header=header, statements=st, quarterly=qs, ratios=ratios, lens=lens, segments=segments, peers=peers, valuation=valuation,
                         themes=identity.theme_links(inputs), ownership=own, management=mgmt, events=events, next_results=nxt,
                         business=biz, price=price, events_coverage=ev_cov, sector_inputs=S.sector_inputs(fp.family, lender, lens, inputs),
-                        ratings=ratings, ratings_coverage=r_cov, changes_coverage=ch_cov, results_filed=filed, related_party=related,
+                        ratings=ratings, ratings_coverage=r_cov, changes_coverage=ch_cov, results_filed=filed, related_party=related, returns=cash_back,
                         data_gaps=_gaps(g_st, g_q, g_h, g_lens, g_v, g_vh, g_p, g_o, g_t, g_e, g_b, g_m, g_pr, g_seg, g_r, g_f, g_rp))

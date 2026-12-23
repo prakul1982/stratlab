@@ -64,6 +64,9 @@ def claims(ctx: Ctx) -> DocSection | None:
     return S.section("claims", "claims", "Tailwinds and risks", H.for_section("claims", ctx.model), blocks)
 
 
+EVENTS_MIN = 3
+
+
 def events(ctx: Ctx) -> DocSection | None:
     m = ctx.model
     counted = {s for x in counted_layers(ctx) for s in x.members}
@@ -83,6 +86,13 @@ def events(ctx: Ctx) -> DocSection | None:
         ctx.omit("events", "no dated event of a company counted")
         return None
     rows.sort(key=lambda r: (r["date"], r["key"]))
+    # R211 (the owner's Automotive deck, page 22: "Bosch, 23 Dec, Corporate action" twice and one results day on a page of its own): the same company's
+    # same event of a day is one, and fewer than EVENTS_MIN of them are no page
+    seen: set = set()
+    rows = [r for r in rows if not ((k := (r["key"].split(":")[0], r["date"], r["cells"]["kind"]["text"], r["cells"]["what"]["text"])) in seen or seen.add(k))]
+    if len(rows) < EVENTS_MIN:
+        ctx.omit("events", "too few dated events of the companies counted to fill a page")
+        return None
     items = [{"key": r["key"], "date": r["cells"]["on"], "name": r["cells"]["name"], "kind": r["cells"]["kind"]} for r in rows[:LINE_MAX]]
     # gold190 (live US software and semiconductors, analysis page 22 "a continued page of 'Events'"): the line's cards (a date, a name, a
     # kind) drawn two to a row needed more than a page from 11 events on, so the line was cut in two and its second half had a page of its

@@ -107,7 +107,7 @@ def members(region: str, family: str, rows: list[dict] | None = None, most: int 
     for r in rows:
         if not isinstance(r, dict) or not r.get("symbol"):
             continue
-        fam = F.by_industry([x for x in (r.get("sector"), r.get("industry")) if x])
+        fam = F.by_industry([x for x in (r.get("sector"), r.get("industry")) if x], region)
         if fam and fam[0] == family:
             got.append((-(float(r.get("market_cap") or 0)), str(r["symbol"])))
     return [s for _c, s in sorted(got)[:most]]
@@ -167,9 +167,9 @@ def keep(region: str, family: str, entry: dict, get=None, put=None) -> bool:
         {"families": dict(sorted(fams.items()))})
 
 
-def _families() -> list[str]:
+def _families(region: str = "IN") -> list[str]:
     from ...theme_engine.lens import library
-    return sorted(library.load())
+    return sorted(library.load_us() if region == "US" else library.load())             # R211: a US company's families are the US lenses'
 
 
 def _load_state() -> dict:
@@ -192,7 +192,7 @@ def next_due(st: dict, now: datetime, families: list[str] | None = None) -> tupl
     cut = now - timedelta(days=EVERY_DAYS)
     best = None
     for region in MARKETS:
-        for fam in families if families is not None else _families():
+        for fam in families if families is not None else _families(region):
             at = done.get(f"{region}:{fam}")
             try:
                 when = datetime.fromisoformat(at) if at else None

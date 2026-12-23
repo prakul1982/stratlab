@@ -28,8 +28,10 @@ from tests.company_engine.test_cdeck1b_serve import built, settings  # noqa: F40
 BUILT_AT = "2026-12-16T00:00:00+00:00"
 # (changed on purpose, feat207xls review: the search for the growth the price needs is on a Workings sheet of its own, in the copy of the
 # deck's page-13 audience; others' copies have no Workings)
-SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "Workings", "Sources"]
-SHEETS_OTHERS = [x for x in SHEETS if x != "Workings"]
+SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "DCF", "Workings", "Sources"]
+# (changed on purpose, R211, the owner 24 Dec: the cash-flow arithmetic has its own sheet, DCF, in every reader's copy; outside the page-13
+# audience its assumptions are blank for the reader to fill)
+SHEETS_OTHERS = SHEETS
 PCT_IDS = ("ebitda_margin", "net_margin", "roe", "cfo_to_profit", "fcf_margin", "cwip_share", "other_income_share_of_pbt")
 X_IDS = ("capex_to_dep", "debt_equity", "debt_ebitda", "interest_cover")
 
@@ -154,15 +156,15 @@ def test_every_golden_companys_workbook_builds_with_no_formula_error(slug):
     b, book = made(m)
     got = X.evaluate(book)
     assert not [k for k, v in got.items() if isinstance(v, X.XErr)]
-    v = book.get("Valuation")
-    for row in b.input_rows:
-        if got.get(("Valuation", row, 2), v.cells[(row, 2)].value) in (None, ""):
+    for name, row in b.input_rows:
+        v = book.get(name)
+        if got.get((name, row, 2), v.cells[(row, 2)].value) in (None, ""):
             assert v.cells[(row, 4)].value.startswith(("Not stored for the company", "No growth from -50% to 100%")), (slug, v.cells[(row, 1)].value)
     # where no growth makes the arithmetic give today's market value, no per-share figure shows until the reader types inputs
-    if b.search_cell and got[("Valuation", *cell_of(b.search_cell))] in ("n.m.", ""):
-        assert got[("Valuation", *cell_of(b.value_cell))] == "", slug
+    if b.search_cell and got[("DCF", *cell_of(b.search_cell))] in ("n.m.", ""):
+        assert got[("DCF", *cell_of(b.value_cell))] == "", slug
     elif b.value_cell and m.valuation.cap is not None and m.valuation.cap.usable() and m.valuation.close.price:
-        assert got[("Valuation", *cell_of(b.value_cell))] == pytest.approx(m.valuation.close.price,
+        assert got[("DCF", *cell_of(b.value_cell))] == pytest.approx(m.valuation.close.price,
                                                                             rel=1e-6), slug
 
 
@@ -182,8 +184,8 @@ def test_the_grid_is_the_decks_what_the_price_assumes(models, slug):
 
 
 def _inputs(b, book):
-    """The valuation's input cells by their labels (blue on yellow, in column B)."""
-    v = book.get("Valuation")
+    """The DCF sheet's input cells by their labels (blue on yellow, in column B)."""
+    v = book.get("DCF")
     out = {}
     for (r, c), cell in v.cells.items():
         if c == 2 and cell.style.fill == W.INPUT_FILL and isinstance(v.cells.get((r, 1), X.Cell()).value, str):
@@ -216,23 +218,23 @@ def test_the_car_makers_cash_flow_block_leads_with_the_growth_its_price_needs_an
     # (rel207: the share count behind today's market value, so the sheet opens at the last close)
     shares, cap = m.valuation.cap.value / m.valuation.close.price, m.valuation.cap.value
     ev = _cash(m, s0, mg, r, tg)
-    need = val(book, "Valuation", *cell_of(b.search_cell))
+    need = val(book, "DCF", *cell_of(b.search_cell))
     assert isinstance(need, float) and -0.5 < need < 1.0
     assert ev(need) - nd == pytest.approx(cap, rel=1e-6)          # at that growth the arithmetic gives today's market value
     assert inp["Sales growth a year, years 1 to 10"][1] == need       # the growth input starts there
-    assert val(book, "Valuation", *cell_of(b.value_cell)) == pytest.approx(cap / shares, rel=1e-6)
+    assert val(book, "DCF", *cell_of(b.value_cell)) == pytest.approx(cap / shares, rel=1e-6)
     # the growth asked of the price sits beside the growth delivered (the lead), and the 40 halvings are on Workings
-    v = book.get("Valuation")
+    v = book.get("DCF")
     lead_row = cell_of(b.search_cell)[0]
     assert v.cells[(lead_row + 2, 1)].value == "Sales growth the company delivered a year, 5 years"
     assert "Workings" in [s.name for s in book.sheets] and not any(c.value == "Step" for c in v.cells.values())
     # what is behind the margin: the same years' cash from operations and capex over sales, and the words when capex took half or more
     behind = {c.value: r_ for (r_, col), c in v.cells.items() if col == 1 and isinstance(c.value, str) and c.value.startswith("Behind it")}
-    cfo = val(book, "Valuation", behind["Behind it: cash from operations over sales, last 5 years added up"], 2)
-    cx = val(book, "Valuation", behind["Behind it: capex over sales, last 5 years added up"], 2)
+    cfo = val(book, "DCF", behind["Behind it: cash from operations over sales, last 5 years added up"], 2)
+    cx = val(book, "DCF", behind["Behind it: capex over sales, last 5 years added up"], 2)
     assert cfo == pytest.approx(sum(x.value for x in st["cfo"][-5:]) / sum(x.value for x in st["sales"][-5:]))
     assert cx == pytest.approx(sum(x.value for x in st["capex"][-5:]) / sum(x.value for x in st["sales"][-5:]))
-    words = val(book, "Valuation", max(behind.values()) + 1, 4)
+    words = val(book, "DCF", max(behind.values()) + 1, 4)
     assert (cx >= cfo / 2) == words.startswith("Capex took half or more")
     # the per-share line never says "value" on its own
     labels = [c.value for c in v.cells.values() if isinstance(c.value, str)]
@@ -252,15 +254,15 @@ def test_the_banks_book_value_block_leads_with_the_growth_its_price_needs(models
     def value(gr):
         pv = sum(b0 * (1 + gr) ** (t - 1) * (roe - r) / (1 + r) ** t for t in range(1, 11))
         return b0 + pv + b0 * (1 + gr) ** 10 * (roe - r) / (r - tg) / (1 + r) ** 10
-    need = val(book, "Valuation", *cell_of(b.search_cell))
+    need = val(book, "DCF", *cell_of(b.search_cell))
     assert value(need) == pytest.approx(m.valuation.cap.value, rel=1e-6)
     assert inp["Book value growth a year, years 1 to 10"][1] == need
     shares = m.valuation.cap.value / m.valuation.close.price
-    assert val(book, "Valuation", *cell_of(b.value_cell)) == pytest.approx(m.valuation.cap.value / shares, rel=1e-6)
-    v = book.get("Valuation")
+    assert val(book, "DCF", *cell_of(b.value_cell)) == pytest.approx(m.valuation.cap.value / shares, rel=1e-6)
+    v = book.get("DCF")
     v.set(inp["Book value growth a year, years 1 to 10"][0], 2, 0.15, v.cells[(inp["Book value growth a year, years 1 to 10"][0], 2)].style)
     got = X.evaluate(book)
-    assert got[("Valuation", *cell_of(b.value_cell))] == pytest.approx(value(0.15) / shares, rel=1e-9)     # the reader's own growth
+    assert got[("DCF", *cell_of(b.value_cell))] == pytest.approx(value(0.15) / shares, rel=1e-9)     # the reader's own growth
     words = " ".join(texts(book))
     assert "What today's market value assumes, by book value" in words and "by cash flows" not in words
 
@@ -269,24 +271,24 @@ def test_an_input_drives_the_outputs_and_a_blank_input_blanks_them(models):
     m = models["maruti"]
     b, book = made(m)
     inp = _inputs(b, book)
-    v = book.get("Valuation")
-    need0 = val(book, "Valuation", *cell_of(b.search_cell))
+    v = book.get("DCF")
+    need0 = val(book, "DCF", *cell_of(b.search_cell))
     rate = inp["Discount rate"][0]
     v.set(rate, 2, 0.14, v.cells[(rate, 2)].style)
     got = X.evaluate(book)
-    assert got[("Valuation", *cell_of(b.search_cell))] > need0              # a higher rate asks more growth of today's price
+    assert got[("DCF", *cell_of(b.search_cell))] > need0              # a higher rate asks more growth of today's price
     shares, cap = m.valuation.cap.value / m.valuation.close.price, m.valuation.cap.value
-    assert got[("Valuation", *cell_of(b.value_cell))] == pytest.approx(cap / shares, rel=1e-6)   # still today's market value
+    assert got[("DCF", *cell_of(b.value_cell))] == pytest.approx(cap / shares, rel=1e-6)   # still today's market value
     g_row = inp["Sales growth a year, years 1 to 10"][0]
     v.set(g_row, 2, 0.10, v.cells[(g_row, 2)].style)                       # the reader's own growth moves it
     got = X.evaluate(book)
     st = m.statements.lines
     ev = _cash(m, inp["Starting sales"][1], inp["Free cash flow margin"][1], 0.14, 0.04)
     nd = st["borrowings"][-1].value - st["cash"][-1].value
-    assert got[("Valuation", *cell_of(b.value_cell))] == pytest.approx((ev(0.10) - nd) / shares, rel=1e-9)
+    assert got[("DCF", *cell_of(b.value_cell))] == pytest.approx((ev(0.10) - nd) / shares, rel=1e-9)
     v.set(rate, 2, None, v.cells[(rate, 2)].style)
     got = X.evaluate(book)
-    assert got[("Valuation", *cell_of(b.value_cell))] == "" and got[("Valuation", *cell_of(b.search_cell))] == ""
+    assert got[("DCF", *cell_of(b.value_cell))] == "" and got[("DCF", *cell_of(b.search_cell))] == ""
 
 
 # ---------- missing is blank, never zero ----------
@@ -343,15 +345,50 @@ def test_no_providers_name_and_none_of_the_banned_words(models, slug):
         assert not any(w in low for w in ("screener", "kite", "yahoo", "zerodha", "finnhub", "gemini", "mistral")), t
 
 
-def test_the_valuation_arithmetic_is_only_for_the_decks_page_13_audience(models, monkeypatch):
-    m = models["maruti"]
+# (changed on purpose, R211, the owner 24 Dec: "give a filled excel ... leaving the assumptions for the customer to do dcf": every copy has the
+# DCF sheet; outside the page-13 audience the deck's grid is still left out and each assumption is blank, so no value a share is there)
+def test_the_decks_grid_is_only_for_its_audience_and_others_fill_the_dcf_themselves(models, monkeypatch):
     monkeypatch.delenv("COMPANY_ASSUMES_AUDIENCE", raising=False)
-    for audience in ("pro", "basic", ""):
-        b, book = made(m, audience)
-        words = " ".join(texts(book))
-        assert "What today's price assumes" not in words and "What today's market value assumes, by cash flows" not in words
-        assert "The market today" in words and b.value_cell is None
-        assert [x.name for x in book.sheets] == SHEETS_OTHERS
+    for slug, want in (("maruti", ["Free cash flow margin", "Discount rate", "Terminal growth after year 10"]),
+                       ("hdfcbank", ["Return on equity", "Cost of equity (discount rate)", "Terminal growth after year 10"])):
+        m = models[slug]
+        for audience in ("pro", "basic", ""):
+            b, book = made(m, audience)
+            words = " ".join(texts(book))
+            assert "What today's price assumes" not in words and "The market today" in words
+            assert [x.name for x in book.sheets] == SHEETS_OTHERS
+            inp, d = _inputs(b, book), book.get("DCF")
+            for k in want:
+                assert d.cells[(inp[k][0], 2)].formula is None and inp[k][1] is None, k
+                assert d.cells[(inp[k][0], 4)].value.startswith("Yours to fill")
+            assert val(book, "DCF", *cell_of(b.value_cell)) == "" and val(book, "DCF", *cell_of(b.search_cell)) == ""
+        filed = {"maruti": ("Starting sales", "sales"), "hdfcbank": ("Book value today (net worth)", "net_worth")}[slug]
+        assert inp[filed[0]][1] == m.statements.lines[filed[1]][-1].value                       # what is filed is filled in
+        # its own record stands beside the first assumption; filled in as the admin's copy starts, the two sheets agree
+        ab, abook = made(m, "admin")
+        start = _inputs(ab, abook)
+        assert val(book, "DCF", inp[want[0]][0], 3) == pytest.approx(start[want[0]][1])
+        for k in want:
+            d.set(inp[k][0], 2, start[k][1], d.cells[(inp[k][0], 2)].style)
+        got = X.evaluate(book)
+        assert not [k for k, v in got.items() if isinstance(v, X.XErr)]
+        assert got[("DCF", *cell_of(b.value_cell))] == pytest.approx(val(abook, "DCF", *cell_of(ab.value_cell)), rel=1e-9)
+
+
+@pytest.mark.parametrize("slug", ["maruti", "hdfcbank"])
+def test_the_values_around_the_readers_inputs_hold_their_own_in_the_middle(models, slug):
+    b, book = made(models[slug])
+    d = book.get("DCF")
+    head = next(r for (r, c), x in d.cells.items() if c == 1 and x.value == "Discount rate (rows) by terminal growth (columns)")
+    table = [[val(book, "DCF", head + 1 + i, 2 + j) for j in range(3)] for i in range(5)]
+    assert all(isinstance(x, float) for row in table for x in row)
+    assert table[2][1] == pytest.approx(val(book, "DCF", *cell_of(b.value_cell)), rel=1e-9)
+    if slug == "maruti":
+        assert table[0][1] > table[2][1] > table[4][1] and table[2][0] < table[2][2]
+
+
+def test_the_page_13_audience_can_be_opened(models, monkeypatch):
+    m = models["maruti"]
     monkeypatch.setenv("COMPANY_ASSUMES_AUDIENCE", "pro")
     b, book = made(m, "pro")
     assert "What today's price assumes" in " ".join(texts(book))
@@ -475,7 +512,7 @@ def test_growth_delivered_says_when_new_shares_were_issued(models):
     seen = set()
     for m in models.values():
         b, book = made(m)
-        said = any(isinstance(c.value, str) and c.value.startswith("New shares were issued in the year to") for c in book.get("Valuation").cells.values())
+        said = any(isinstance(c.value, str) and c.value.startswith("New shares were issued in the year to") for c in book.get("DCF").cells.values())
         jumps = bool(RT.share_jumps(m.statements)) and b.value_cell is not None
         assert said == jumps, m.header.symbol if hasattr(m.header, "symbol") else m
         seen.add(said)

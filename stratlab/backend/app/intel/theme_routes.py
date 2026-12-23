@@ -639,7 +639,7 @@ JOBS_MAX = 6                # AI parts being written at once, across every theme
 # ops20 (live 12 Dec: three themes put in shadow recorded no build for hours while the nightly re-check kept AI parts running): a kind of
 # background work with a pool of its own runs at most that many at once, apart from JOBS_MAX: it neither waits behind the people's AI parts
 # nor takes one of their places
-POOL_MAX = {"engine-shadow": 1}
+POOL_MAX = {"engine-shadow": 1, "theme-page": 2, "theme-file": 1}      # us211: a theme's page made behind it; its deck's file drawn
 _jobs: dict = {}            # (part, market, theme, ...) -> {"state": "running" | "done" | "failed", "message", "code", "at", "done": Event}
 _jobs_lock = threading.Lock()
 
@@ -1770,6 +1770,29 @@ def pieces_moved(region: str, pieces: dict) -> bool:
     return any(float((ix.get(computed.hkey([region, s])) or {}).get("at") or 0) > float(at or 0) for s, at in pieces.items())
 
 
+def prime(region: str, symbols) -> None:
+    """us211 (the live US software build: each company's page facts, words, document read, sector figures, filed lines and corporate actions
+    read one round trip each, a US company's missing ones two): the stored reads a dive and an engine build make of these companies, read
+    some hundreds in one call for the rest of the request or the job's `db.reading` block (outside one, nothing). Never raises."""
+    from .. import corp_actions, deepdive, report_card, shareholders
+    from ..company_engine.figures import results_xbrl
+    from . import kpi_collect
+    try:
+        syms = sorted({str(s) for s in symbols if s})
+        keys = [f"theme:evidence:{region}:{s}" for s in syms if EVIDENCE_CACHE.get(f"theme:evidence:{region}:{s}") is None]
+        keys += [deepdive._key(s) for s in syms] + [f"{corp_actions.HIST}{region}:{s.upper()}" for s in syms]
+        keys += computed.rows_of(theme_library.FACTS, [[region, s] for s in syms])
+        keys += computed.rows_of(sector_metrics.KIND, [sector_metrics.key(region, s) for s in syms])
+        keys += computed.rows_of(results_xbrl.KIND, [[region, s] for s in syms])
+        if region == "US":
+            keys += [deepdive._key(f"US:{s}") for s in syms]
+        else:
+            keys += [shareholders.KEY + s for s in syms] + [report_card._key(s) for s in syms] + kpi_collect.keys_of(syms)
+        db.prefetch_settings(keys)
+    except Exception as e:                      # only a head start: each is then read as it is asked for
+        print("theme: companies not read together:", region, type(e).__name__, str(e)[:120])
+
+
 def sources(region: str, theme: str, fresh: bool = False):
     """The stored readers a dive uses, each on the market it is for. Companies' facts come from the shared pieces (facts_piece), taken
     again from their stored pages when `fresh` (a Refresh); the pieces used are on the result's `pieces`."""
@@ -1867,6 +1890,7 @@ def sources(region: str, theme: str, fresh: bool = False):
         passages=sector_ops.passages_reader(region, today=today),   # m53: sector operating measures from the stored filings index only
         listed=listed_reader(region, today))                    # fix98: the market's current list of companies (members no longer listed)
     src.pieces = pieces
+    src.prime = lambda syms: prime(region, syms)          # us211: the companies' stored reads made together (db.reading)
     return src
 
 
@@ -1887,27 +1911,6 @@ def listed_reader(region: str, today):
     return theme_listed.reader(region, today, sec_tickers=sec_tickers, kept=kept, bse=bse)
 
 
-def removal_words(region: str) -> dict:
-    """r572: a company's stored words and official industry, for the change log's reason why a company the map no longer names left
-    (theme_changes.reasoned): stored only, nothing read from a page."""
-    # e81 (LIVE17A-009: first opens of Semiconductors and REITs 14-15 s): a company's official industry from its stored description's record
-    # alone, never its whole stored facts (the deep dive's business read and its filings' titles, two more reads a company of the log)
-    def industry_of(s_):
-        k = f"theme:evidence:{region}:{s_}"
-        hit = EVIDENCE_CACHE.get(k)
-        if hit is None:
-            try:
-                hit = db.json_value(db.get_setting(k), {}) or {}
-            except Exception:
-                hit = {}
-        return str((hit or {}).get("industry") or "").split(">")[-1].strip()
-    words = kept_about(region)
-    # e81: the log's companies' records read in one database call a hundred (db.prefetch_settings), never one round trip each
-    words.prefetch = lambda syms: db.prefetch_settings([f"theme:evidence:{region}:{s_}" for s_ in syms
-                                                        if EVIDENCE_CACHE.get(f"theme:evidence:{region}:{s_}") is None])
-    return {"words_of": words, "industry_of": industry_of}
-
-
 @router.get("/theme-dive")
 def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depends(current_profile)):
     """The theme's figures. R19: kept for everyone in the shared store (dive_of) and served until a Refresh; a Refresh just after the
@@ -1916,16 +1919,20 @@ def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depend
     r, theme, m, _ = R.theme_map(profile, region, q)
     m = with_descriptions(r, checked(r, theme, m))
     by = None
+    state = "done"
     if refresh:
-        kept = computed.get(theme_library.DIVE, dive_key(r, theme, m), count=False)
+        kept = (computed.index(theme_library.DIVE).get("entries") or {}).get(computed.hkey(dive_key(r, theme, m)))
         state = "go" if kept is None else computed.refresh_gate(profile, "theme:dive", kept.get("at"))
-        if state != "go":
-            return R.ok(theme_changes.served(r, m.get("_library") or theme, {**engine_dive(r, theme, m, kept["value"]["dive"], profile), "refresh_state": state},
-                                             profile, **removal_words(r)))
-        by = computed.plan_word(profile)
-    out = theme_changes.served(r, m.get("_library") or theme, engine_dive(r, theme, m, dive_of(r, theme, m, refresh, by=by, behind=not refresh), profile),
-                               profile, **removal_words(r))
-    return R.ok({**out, "refresh_state": "done"} if refresh else out)
+        if state == "go":
+            state, by = "done", computed.plan_word(profile)
+        else:
+            refresh = False
+    said = refresh or state != "done"
+    try:
+        dive = page_dive(r, theme, m, profile, refresh=refresh, by=by)
+    except Preparing as e:                     # us211: its first page is being made: said at once, the page asks again
+        return preparing(str(e))
+    return R.ok({**dive, "refresh_state": state} if said else dive)
 
 
 @router.get("/theme-dive/placement-inputs")
@@ -2141,7 +2148,10 @@ def _rebuild_behind(r: str, theme: str, m: dict, key: list) -> bool:
 
 def pending_stored(r: str, dive: dict) -> list[str]:
     """The companies whose filed sector figures a dive was waiting for and that are stored since (sector_metrics.any_stored, one by one)."""
-    return [s_ for s_ in dive.get("metrics_pending") or [] if sector_metrics.any_stored(r, [s_])]
+    waiting = dive.get("metrics_pending") or []
+    # us211: the kind's index read once for all of them, not once a company
+    ix = sector_metrics.index_entries() if waiting else {}
+    return [s_ for s_ in waiting if sector_metrics.any_stored(r, [s_], ix)]
 
 
 def stale_marks(r: str, dive: dict) -> dict:
@@ -2271,7 +2281,10 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
                 if BEHIND_ON and _rebuild_behind(r, theme, m, key):
                     return {**old["dive"], "updating": True}
     src = sources(r, theme, fresh=True) if refresh else sources(r, theme)
-    hit = theme_data.build(r, theme, fm, src)
+    # us211: the companies' stored reads made together, each once, and the index of their figures written once
+    with db.reading(), computed.together(theme_library.FACTS):
+        prime(r, [c.get("ticker") for v in fm.get("value_chain") or [] for c in v.get("companies") or []])
+        hit = theme_data.build(r, theme, fm, src)
     hit["placements"], hit["figures"] = m.get("placements"), figures
     # e80 (LIVE16A-011: IT services "No listed company is shown for the layer IT services ..." above a members table listing 5 in it, e79's
     # wording never shown): a layer's companies counted on the whole map, not on the figures' window the dive is built from (for_figures),
@@ -2679,12 +2692,134 @@ def engine_gate(dive: dict) -> dict:
     return {"passed": sum(1 for x in items if x["ok"]), "of": len(items), "items": items, "engine": True}
 
 
+class Preparing(Exception):
+    """us211: what was asked for is being made behind the request: the route answers 202 with these words (`preparing`)."""
+
+
+def preparing(message: str):
+    """The answer while a part is being made: 202 {"preparing", "retry_after", "message"}, as a company's deck answers."""
+    from fastapi.responses import JSONResponse
+    return JSONResponse({"preparing": True, "retry_after": PAGE_RETRY, "message": message}, status_code=202)
+
+
+PAGE_WAIT = 6.0              # seconds a request waits for a page or a file that has none kept before answering "preparing"
+PAGE_RETRY = 8
+_looked: dict = {}           # (market, theme id) -> when its kept page was last looked at behind a view (bounded)
+
+
+def _make_page(r: str, theme: str, m: dict, refresh: bool = False, by: str | None = None, first: bool = False) -> None:
+    """us211: a theme's dive worked out where it is due, the engine's build from it, and what each plan is served from it kept
+    (theme_engine/served), in the memory guard's turn (`first`: someone is waiting). Nothing is built when the kept page is of the same dive."""
+    from .. import memguard
+    from ..theme_engine import serve, served
+    tid = serve.theme_id(theme, m)
+    began = time.monotonic()
+    with memguard.heavy(f"theme page {r} {tid}", force_release=True, first=first):
+        began_work = time.monotonic()
+        with db.reading():
+            # a read stored under older rules: the last dive kept, its re-check asked for (dive_of `behind`), never one worked out from it
+            dive = {k: v for k, v in dive_of(r, theme, m, refresh=refresh, by=by, behind=bool(m.get("_older"))).items() if k != "updating"}
+        worked = time.monotonic()
+        mode = serve.served_mode(r, tid)
+        of = served.fingerprint(dive, mode)
+        if served.current(r, tid, served.get(r, tid, True), of):
+            return
+        served.put(r, tid, serve.dives_for(r, theme, m, dive), of, computed.hkey(dive_key(r, theme, m)), mode)
+    print(f"theme page: {r} {tid}: made in {time.monotonic() - began:.0f}s (turn {began_work - began:.0f}s, figures {worked - began_work:.0f}s, "
+          f"engine {time.monotonic() - worked:.0f}s)")
+
+
+def page_dive(r: str, theme: str, m: dict, profile: dict | None, refresh: bool = False, by: str | None = None, wait: float | None = None) -> dict:
+    """us211: the dive a theme's page and decks are served from, never built inside the request: the kept one (theme_engine/served) at once,
+    looked at again behind the page (marked "updating" when it is known to be behind the theme's map, the newest close or the engine's
+    versions, or a Refresh is being made); with none kept, its first one is made behind the request, waited for at most PAGE_WAIT, then
+    Preparing. With READ_BEHIND off (the test suite) it is worked out in the call, as before."""
+    if not BEHIND_ON:
+        return engine_dive(r, theme, m, dive_of(r, theme, m, refresh, by=by, behind=not refresh), profile)
+    from ..theme_engine import plan_gate, serve, served
+    tid, ok = serve.theme_id(theme, m), plan_gate.allowed(profile)
+    mode = serve.served_mode(r, tid)
+    entry = served.get(r, tid, ok)
+    if entry is not None and entry.get("mode") != mode:
+        entry = None                           # the owner's rollback (or its lifting) is never answered with the version it took away
+    key = ("theme-page", r, tid)
+    stamp = computed.hkey(dive_key(r, theme, m))
+    if entry is not None and not refresh:
+        late = bool(m.get("_older")) or served.behind(entry, stamp) or _newer_close(r, entry["dive"])
+        now = time.time()
+        if late or (r, tid) in served._due or now - _looked.get((r, tid), 0.0) > served.LOOK_EVERY:
+            j = later(key, lambda: _make_page(r, theme, m), wait=0)
+            if j.get("code") != "busy":
+                if len(_looked) > 500:
+                    _looked.clear()
+                _looked[(r, tid)] = now
+        return {**entry["dive"], "updating": True} if late else entry["dive"]
+    j = later(key, lambda: _make_page(r, theme, m, refresh, by, first=True), wait=PAGE_WAIT if wait is None else wait)
+    entry = served.get(r, tid, ok) or entry
+    if entry is not None:
+        return {**entry["dive"], "updating": True} if j["state"] == "running" else entry["dive"]
+    if j["state"] == "failed":                 # its figures could not be worked out: the last ones kept, said not ready, else tried again
+        old = latest_dive(r, m.get("_library") or theme_library.normalise(theme, r), m.get("sector") or "")
+        if old is not None:
+            return serve.not_ready(old["dive"], r, tid, theme, m, mode, "its page could not be made (the log says why)")
+    raise Preparing(f"Preparing {m.get('sector') or theme}: reading its companies' figures.")
+
+
+def kept_or_preparing(r: str, theme: str, m: dict) -> dict:
+    """us211: the theme's own dive for its list of companies (wb211: its workbook reads the deck's version, workbook_file): the kept one, however old (worked out again behind the
+    page), else its first one is made with its page (page_dive's job) and the file asked for again."""
+    if BEHIND_ON and not computed.has(theme_library.DIVE, dive_key(r, theme, m)) and unkept_dive(dive_key(r, theme, m)) is None \
+            and latest_dive(r, m.get("_library") or theme_library.normalise(theme, r), m.get("sector") or "") is None:
+        j = later(("theme-page", r, theme_data.slug(m.get("_library") or theme)), lambda: _make_page(r, theme, m, first=True), wait=PAGE_WAIT)
+        if j["state"] == "running":
+            raise Preparing(f"Preparing {m.get('sector') or theme}: reading its companies' figures.")
+    return dive_of(r, theme, m, behind=True)
+
+
+def _newer_close(r: str, dive: dict) -> bool:
+    """Whether the index has a newer close than the page's prices for a company it shows (from the index in memory, nothing read)."""
+    try:
+        syms = [c.get("symbol") for b in dive.get("layers") or [] for c in b.get("companies") or [] if isinstance(c, dict)]
+        return priced_mark(r, syms)[0] > str(dive.get("as_of") or "")[:10] > ""
+    except Exception:
+        return False
+
+
+def _file_behind(key: tuple, draw, wait: float | None, theme: str, kind: str = "deck") -> bytes:
+    """us211: a file drawn behind the request (some seconds for a theme of hundreds of companies): waited for at most `wait` seconds, then
+    Preparing; the page asks again and finds it kept (DECK_CACHE). `wait` None, or READ_BEHIND off: drawn in the call."""
+    if wait is None or not BEHIND_ON:
+        return draw()
+    box: dict = {}
+
+    def work():
+        try:
+            box["body"] = draw()
+        except DeckNotReady as e:
+            box["not_ready"] = e
+            raise Logged(str(e)) from e
+        except Exception as e:
+            box["error"] = e
+            raise
+    j = later(("theme-file",) + key, work, wait=wait)
+    body = box.get("body") or DECK_CACHE.get(key)
+    if body is not None:
+        return body
+    if "error" in box:                          # it could not be drawn: the route's own error, as when it was drawn in the call
+        raise box["error"]
+    if "not_ready" in box or (j["state"] == "failed" and time.time() - float(j.get("at") or 0) < FAIL_WAIT):
+        raise box.get("not_ready") or DeckNotReady(theme, kind)
+    if kind == "workbook":                      # wb211
+        raise Preparing(f"Preparing the {theme} workbook: writing its sheets.")
+    raise Preparing(f"Preparing the {theme} {'industry guide' if kind == 'guide' else 'deck'}: drawing its pages.")
+
+
 class DeckNotReady(Exception):
     """rm199: the theme has no engine version that passes (the dive says "not_ready"), or the engine could not draw its file: the deck and
     the guide answer 503 "deck_not_ready" with these words, never v1's file."""
 
     def __init__(self, theme: str, kind: str = "deck"):
-        what = "industry guide" if kind == "guide" else "deck"
+        what = {"guide": "industry guide", "workbook": "workbook"}.get(kind, "deck")
         super().__init__(f"The {theme} {what} isn't ready: the newest build of this theme did not pass our checks and no earlier build has. "
                          "We have been told and are looking at it.")
 
@@ -2831,7 +2966,9 @@ def theme_dive_deck(q: str, region: str = "IN", format: str = "pptx", profile=De
     biz = r == "IN" and bool(biz_updates._allowed(profile))       # a part of the deck that depends on the plan
     marked = plans.deck_rules(profile)["mark"]                   # price102: Free's deck, every page marked "Made with StratLab"
     try:
-        body = deck_file(R, r, theme, m, profile, format, biz, marked=marked)
+        body = deck_file(R, r, theme, m, profile, format, biz, marked=marked, wait=PAGE_WAIT)
+    except Preparing as e:                     # us211: nothing counted; the page asks again
+        return preparing(str(e))
     except DeckNotReady as e:                  # rm199: no version passes: said plainly, nothing counted
         err(503, "deck_not_ready", str(e))
     if mark:                                   # counted once the file is made: a deck that failed to build uses nothing
@@ -2842,12 +2979,13 @@ def theme_dive_deck(q: str, region: str = "IN", format: str = "pptx", profile=De
                     headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, format, market_day(r))}"'})
 
 
-def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: bool, marked: bool = False) -> bytes:
+def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: bool, marked: bool = False, wait: float | None = None) -> bytes:
     """A theme deck's file for the checked map: the one kept today for the same read (DECK_CACHE, the shared store), else made, kept with
     its publication gate and the close its prices are at (theme_dive_deck; e85: the sample deck's refresh too, refresh_sample).
     price102: `marked` (Free's deck) puts "Made with StratLab · stratlab.studio" and the theme's public link on every page; it is kept in
     memory only, under its own key, so it is never the sample deck nor the file a paid plan gets. rm199: the engine's own file only (the
-    version the dive serves); with no version that passes, DeckNotReady."""
+    version the dive serves); with no version that passes, DeckNotReady. us211: `wait` (a person's request): the page's kept version and a
+    file drawn behind it, waited for so long, then Preparing; None (a job) makes both in the call."""
     today = datetime.now(R.IST).date()
     stamp = int(float(m.get("generated_at") or 0))
     replaced_n = (m.get("placements") or {}).get("replaced")         # r572: a map placed again on new words is a new read of the theme
@@ -2855,7 +2993,7 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))     # a part read since is in a new file
     # R29 (P0, the live R27 Banks deck: 7 of 19 banks' filed figures): the dive first, so the key says how many companies' filed figures it
     # still waits for; a deck made while they are read is kept under that count and made again from the fuller dive once they are in
-    dive = engine_dive(r, theme, m, dive_of(r, theme, m), profile)
+    dive = page_dive(r, theme, m, profile) if wait is not None else engine_dive(r, theme, m, dive_of(r, theme, m), profile)
     waiting = figures_waiting(dive)
     # polish171: an engine version's deck is the engine's own laid-out document, the one its gates graded (theme_engine/files.py), under a
     # key of its own; rm199: with no engine version served, none (never v1's, nor one kept from before)
@@ -2870,8 +3008,8 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
     if body is None:
         # R20: kept in the shared store too (a restart or a deploy doesn't redraw it), with its gate for Admin -> Library and the sample
         # deck; R29: not while it still waits for filed figures; price102: a Free plan's marked file in memory only
-        return drawn_file("analysis", key, f"{theme} ({format.upper()}, {today.isoformat()})", r, theme, m, dive, profile, format, marked,
-                          keep=not marked and not waiting)
+        return _file_behind(key, lambda: drawn_file("analysis", key, f"{theme} ({format.upper()}, {today.isoformat()})", r, theme, m, dive, profile,
+                                                    format, marked, keep=not marked and not waiting), wait, theme)
     return body
 
 
@@ -2909,7 +3047,9 @@ def theme_dive_guide(q: str, region: str = "IN", format: str = "pdf", profile=De
         return JSONResponse({"preparing": True, "retry_after": DECK_RETRY,
                              "message": "Preparing the guide: the industry primer is being written."}, status_code=202)
     try:
-        body = guide_file(R, r, theme, m, profile, format, marked=plans.deck_rules(profile)["mark"], primer=primer)
+        body = guide_file(R, r, theme, m, profile, format, marked=plans.deck_rules(profile)["mark"], primer=primer, wait=PAGE_WAIT)
+    except Preparing as e:                     # us211: nothing counted; the page asks again
+        return preparing(str(e))
     except DeckNotReady as e:                  # rm199: no version passes: said plainly, nothing counted
         err(503, "deck_not_ready", str(e))
     if mark:                                   # counted once the file is made, under the analysis deck's mark (one deck a theme a month)
@@ -2942,7 +3082,8 @@ def primer_for(r: str, theme: str, m: dict, wait: float | None = None) -> tuple[
     return None, j["state"] == "running"
 
 
-def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marked: bool = False, primer: dict | None = None) -> bytes:
+def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marked: bool = False, primer: dict | None = None,
+               wait: float | None = None) -> bytes:
     """The guide's file for the checked map: the one kept today for the same read (DECK_CACHE, under the analysis deck's key and the primer
     it is built on), else drawn by the engine (docs/guide.py) with the industry primer (guide168). rm199: the engine's own guide only; with
     no version that passes, DeckNotReady."""
@@ -2952,7 +3093,7 @@ def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marke
     replaced_n = (m.get("placements") or {}).get("replaced")
     seen = (NEWS_CACHE.get((r, theme.lower(), int(float(theme_base.for_figures(m)[0].get("generated_at") or 0)))) is not None,
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))
-    dive = engine_dive(r, theme, m, dive_of(r, theme, m), profile)
+    dive = page_dive(r, theme, m, profile) if wait is not None else engine_dive(r, theme, m, dive_of(r, theme, m), profile)
     drawn = engine_drawn(r, theme, m, dive)          # polish171: the engine draws the guide (an engine version served)
     if not drawn:
         raise DeckNotReady(theme, "guide")     # rm199: the guide comes only from the engine (docs/guide.py)
@@ -2963,7 +3104,8 @@ def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marke
     body = DECK_CACHE.get(key)
     if body is None:
         # polish171: the engine's own guide, the one graded (theme_engine/files.py), on its own key
-        return drawn_file("guide", key, "", r, theme, m, dive, profile, format, marked, keep=False, primer=primer)
+        return _file_behind(key, lambda: drawn_file("guide", key, "", r, theme, m, dive, profile, format, marked, keep=False, primer=primer),
+                            wait, theme, "guide")
     return body
 
 
@@ -3006,10 +3148,11 @@ def refresh_sample(profile: dict) -> str | None:
 
 @router.get("/theme-dive/workbook")
 def theme_dive_workbook(q: str, region: str = "IN", profile=Depends(current_profile)):
-    """f4: the theme as an Excel workbook, every table of its page and deck (theme_workbook.py). Basic and up (plans.py "theme_workbook");
-    counted as the theme's deck of the month, so a theme's PDF, PowerPoint and workbook are one deck (Basic 5 a month, Pro unlimited)."""
+    """f4: the theme as an Excel workbook. Basic and up (plans.py "theme_workbook"); counted as the theme's deck of the month, so a theme's
+    PDF, PowerPoint and workbook are one deck (Basic 5 a month, Pro unlimited). wb211: made from the model the deck and the page are served
+    from (theme_engine/docs/workbook.py), and answered as the deck is: 202 while its first page is being made, 503 with no version that
+    passes; nothing counted for either."""
     from .. import main
-    from . import theme_workbook
     main.need(profile, "theme_workbook", "A theme's workbook (Excel)")
     R = _routes()
     pending: list = []
@@ -3019,9 +3162,12 @@ def theme_dive_workbook(q: str, region: str = "IN", profile=Depends(current_prof
         from fastapi.responses import JSONResponse
         return JSONResponse({"preparing": True, "retry_after": DECK_RETRY,
                              "message": "Preparing the workbook: the AI map is being written."}, status_code=202)
-    today = datetime.now(R.IST).date()
-    dive = dive_of(r, theme, m)
-    body = theme_workbook.build(dive, r, m.get("sector") or theme, theme_changes.view(r, m.get("_library") or theme, True, **removal_words(r)), today)
+    try:
+        body = workbook_file(r, theme, m, profile, wait=PAGE_WAIT)
+    except Preparing as e:                     # us211: nothing counted; the page asks again
+        return preparing(str(e))
+    except DeckNotReady as e:                  # rm199: no version passes: said plainly, nothing counted
+        err(503, "deck_not_ready", str(e))
     if mark:
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
@@ -3030,24 +3176,89 @@ def theme_dive_workbook(q: str, region: str = "IN", profile=Depends(current_prof
                     headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, "xlsx", market_day(r))}"'})
 
 
-def companies_csv(m: dict, dive: dict, r: str) -> bytes:
+def workbook_file(r: str, theme: str, m: dict, profile: dict, wait: float | None = None) -> bytes:
+    """wb211: the theme's workbook for the version the deck serves (page_dive): the one made today from the same model (DECK_CACHE, in
+    memory only: it is made in a second or two), else made behind the request (_file_behind). With no version that passes, DeckNotReady."""
+    from ..theme_engine import files
+    from ..theme_engine.docs import workbook
+    dive = page_dive(r, theme, m, profile, wait=wait)
+    if not files.renders(r, theme, m, dive):
+        raise DeckNotReady(theme, "workbook")
+    today = market_day(r)
+    key = ("workbook", r, theme.lower(), today.isoformat(), f"wb{workbook.VERSION}") + engine_key(r, theme, m, dive)
+    body = DECK_CACHE.get(key)
+    if body is not None:
+        return body
+
+    def make() -> bytes:
+        got = files.workbook_for(r, theme, m, dive, profile, today)
+        if got is None:
+            raise DeckNotReady(theme, "workbook")
+        DECK_CACHE.set(key, got, DECK_TTL, size=len(got))
+        return got
+    return _file_behind(key, make, wait, theme, "workbook")
+
+
+def served_model(dive: dict, profile: dict | None):
+    """The engine's model behind the served dive, as this reader is shown it; None with no engine version or when it can't be read."""
+    if not (dive or {}).get("engine_key"):
+        return None
+    try:
+        from ..theme_engine import files
+        from ..theme_engine.store import Store
+        return files.model_of(dive, profile, Store())
+    except Exception as e:
+        print("theme: the companies' list has no model:", type(e).__name__, str(e)[:120])
+        return None
+
+
+def engine_rows(model) -> dict[str, dict]:
+    """R212: {symbol: its figures as the theme's deck, page and workbook print them} for every company the served model counts. A figure the medians
+    leave out keeps the word the deck prints for it ("n.m.", "n.a."); one not stored is blank."""
+    from ..theme_engine.docs import refs
+    out: dict[str, dict] = {}
+    for x in model.layers:
+        for sym in x.members:
+            row = {"layer": x.def_.name, "year": None}
+            for key, k in (("revenue", "revenue"), ("cap", "cap"), ("ebitda", "ebitda"), ("net", "net"), ("roce", "roce")):
+                fv = refs.company_figure(model, sym, k)
+                word = "" if fv is None else refs.display(model, f"co:{sym}:{k}")
+                row[key] = float(fv.value) if fv is not None and fv.usable() else (word if word.startswith("n.") else None)
+                if key == "revenue" and fv is not None:
+                    row["year"] = fv.period.label or None
+            out[sym] = row
+    return out
+
+
+def companies_csv(m: dict, dive: dict, r: str, model=None) -> bytes:
     """Every company in the theme as a CSV, the rows of the page's company list (members_of): raw figures, each with its unit in the
-    column's name, and a cell that starts like a formula written as text."""
+    column's name, and a cell that starts like a formula written as text. R212 (the owner's Automotive downloads of 24 Dec disagreed): with the
+    engine's `model`, a company it counts has the deck's own part and figures, and the last column says which companies those are."""
     import csv
     import io
     unit = dive.get("unit") or ("₹ crore" if r == "IN" else "$ million")
     cap = "₹ crore" if r == "IN" else "$ million"
     head = ["Company", "Symbol", "Layer", "Industry", f"Market value ({cap})", f"Revenue ({unit})", "EBITDA margin (%)", "Net margin (%)",
-            "ROCE (%)", "Year of the figures", "In the theme by", "What it does, in its own words"]
+            "ROCE (%)", "Year of the figures", "In the theme by", "What it does, in its own words", "Counted in the theme's figures"]
+    counted = engine_rows(model) if model is not None else {}
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(head)
-    for x in members_of(m, dive):
+
+    def line(x: dict, yes) -> None:
         nm = x.get("nm") or []                # r62 (LIVE10A-018): n.m. as on the deck, never "−32423.1"
         row = [x["name"], x["symbol"], x["layer"], x.get("industry"), x.get("cap"), x.get("revenue"),
                "n.m." if "ebitda" in nm else x.get("ebitda"), "n.m." if "net" in nm else x.get("net"),
-               x.get("roce"), x.get("year"), x.get("by"), x.get("what")]
+               x.get("roce"), x.get("year"), x.get("by"), x.get("what"), yes]
         w.writerow(["" if v is None else (f"'{v}" if isinstance(v, str) and v[:1] in "=+-@" else v) for v in row])
+    done = set()
+    for x in members_of(m, dive):
+        own = counted.get(x["symbol"])
+        done.add(x["symbol"])
+        line({**x, "nm": [], **own} if own else x, None if model is None else "Yes" if own else "No")
+    for sym, own in counted.items():          # counted by the deck, not on the older list
+        if sym not in done:
+            line({"name": model.companies[sym].company.name or sym, "symbol": sym, **own}, "Yes")
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
 
 
@@ -3064,7 +3275,11 @@ def theme_dive_companies_csv(q: str, region: str = "IN", profile=Depends(current
         from fastapi.responses import JSONResponse
         return JSONResponse({"preparing": True, "retry_after": DECK_RETRY,
                              "message": "Preparing the list: the AI map is being written."}, status_code=202)
-    body = companies_csv(m, dive_of(r, theme, m), r)
+    try:
+        rows = kept_or_preparing(r, theme, m)
+        body = companies_csv(m, rows, r, served_model(page_dive(r, theme, m, profile, wait=PAGE_WAIT), profile))
+    except Preparing as e:
+        return preparing(str(e))
     today = datetime.now(R.IST).date()
     from fastapi.responses import Response
     name = f"stratlab-theme-{theme_data.slug(theme)}-{r.lower()}-companies-{today.isoformat()}.csv"      # as every table CSV is named (lib/csv.ts csvName)

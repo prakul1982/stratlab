@@ -4,17 +4,16 @@ import { useApp } from "../lib/app";
 import { fmtDate, marketTz, writtenAt } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { THEME_IDEAS, researchApi, useRegion, type SectorAI } from "../lib/research";
-import { bizFor, DIVE_UPDATING, LIBRARY_HEAD, libraryLabel, mapStamp, olderNote, shortTheme, themeApi, type Business, type Dive, type LibraryTheme, type Listing, type NewsRow, type Prices } from "../lib/theme";
+import { bizFor, DIVE_UPDATING, LIBRARY_HEAD, libraryLabel, mapStamp, olderNote, partWait, shortTheme, themeApi, type Business, type Dive, type LibraryTheme, type Listing, type NewsRow, type Prices } from "../lib/theme";
 import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredStamp";
 import { RegionSwitch } from "../components/Research";
 import { ShareResearchButton } from "../components/ShareResearch";
 import { ThemeLinksCard } from "../components/ThemeLinks";
 import { ChainCard, ClaimsCard, isV2, KnownIssuesNote, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads, ThemeV2, V2LiveCards, v2Nav } from "../components/ThemeDive";
-import { ChangesCard } from "../components/ThemeChanges";
 import { AskDeck } from "../components/AskDeck";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { themeReady, themeSnap } from "../lib/savedSnap";
-import { Card, CardHead, CardNote, DataTable, ErrorState, Notice, PageHeader, PageNav, Skeleton, Working } from "../components/kit";
+import { Badge, Card, CardHead, CardNote, DataTable, ErrorState, Notice, PageHeader, PageNav, Working } from "../components/kit";
 import { watchSize } from "../lib/resize";
 import { foreignTheme, ideasBeside, sameByName, twinNames, type Market } from "../lib/themeMarket";
 import { emptyLayerLines, fundName, themeFunds } from "../lib/themeFormat";
@@ -29,6 +28,7 @@ const PRICE_EVERY_MS = 8000;
 const LISTING_TRIES = 8;
 const DIVE_TRIES = 6;              // LIVE10A-008: asks for a dive being read again behind the page, 20 s apart
 const DIVE_EVERY_MS = 20_000;
+const FIRST_TRIES = 60;            // us211: asks for a theme's first page while it is made, the server's few seconds apart (some minutes at most)
 // a map whose AI parts are still being written behind it is asked again on its own, every 5 s for 90 s, then the page stops asking
 // (THEMES item 6; LIVE3-001: the base shows at once, the AI's layers, explanations and checks fill in after)
 const CHECK_TRIES = 18;
@@ -36,6 +36,11 @@ const CHECK_EVERY_MS = 5000;
 // r66e (LIVE12A-002): a theme served from its read under an earlier version of the checks is asked for again, gently, while it is checked again
 const OLDER_TRIES = 12;
 const OLDER_EVERY_MS = 30_000;
+// R211 (the owner, 24 Dec: a new theme showed the exchange's whole list, then the tailwinds, with a loading bar somewhere below): one bar and
+// nothing else until the map, the figures, the news, the listings and the first prices are in, then the page at once. A slow news or price
+// source holds it for EXTRAS_MS after the figures at most
+const EXTRAS_MS = 8000;
+const EXTRAS = ["news", "listings", "prices"];
 
 export function ThemesPage() {
   const [region, setRegion] = useRegion();
@@ -55,6 +60,9 @@ export function ThemesPage() {
   const [biz, setBiz] = useState<Business | null>(null);
   const [ipos, setIpos] = useState<{ items: Listing[]; checked: boolean; pending?: boolean } | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  const [come, setCome] = useState<Record<string, boolean>>({});      // which of EXTRAS have answered (or failed) for this theme
+  const came = (k: string) => setCome((c) => (c[k] ? c : { ...c, [k]: true }));
+  const [shownFor, setShownFor] = useState("");                     // the theme whose page is on the screen: it stays while it is read again
   const seq = useRef(0);   // a late answer for an earlier theme or market is ignored, and doesn't clear "Mapping…" for the newer one
   const rf = useStoredRefresh();
   const refreshed = useRef(false);  // after a Refresh, the figures are worked out again too (the company figures other themes share)
@@ -68,7 +76,7 @@ export function ThemesPage() {
     const mine = ++seq.current;
     if (o.refresh) { tries.current = 0; setStopped(false); }   // Refresh asks again from the start
     if (!o.keep) setBusy(true);           // a quiet re-ask while the AI fills in doesn't turn the buttons to "Mapping…" every 5 s
-    setError(null); if (!o.refresh && !o.keep) { setR(null); setDive(null); setPrices(null); setNews(null); setBiz(null); setIpos(null); }
+    setError(null); if (!o.refresh && !o.keep) { setR(null); setDive(null); setPrices(null); setNews(null); setBiz(null); setIpos(null); setCome({}); setShownFor(""); }
     try { const out = await researchApi.sector(region, theme, !!o.refresh); if (mine === seq.current) setR(out); }
     catch (e) { if (mine === seq.current) setError((e as Error).message); }
     finally { if (mine === seq.current) setBusy(false); }
@@ -117,31 +125,37 @@ export function ThemesPage() {
     const again = refreshed.current; refreshed.current = false;
     // LIVE10A-008: a kept dive behind a newer close comes at once marked "updating" while the server reads the new one; the page asks
     // again a few times, quietly, and takes the new one when it is in
-    let diveTimer: ReturnType<typeof setTimeout> | undefined, diveTries = 0;
+    let diveTimer: ReturnType<typeof setTimeout> | undefined, diveTries = 0, firstTries = 0;
     const getDive = (fresh: boolean) => themeApi.dive(region, q, fresh).then((d) => {
       if (!live) return;
+      if (partWait(d)) {
+        if (++firstTries > FIRST_TRIES) { setDiveError("This theme's figures are still being worked out. Try again in a few minutes."); return; }
+        diveTimer = setTimeout(() => getDive(false), Math.min(30, Math.max(3, Number(d.retry_after) || 8)) * 1000);
+        return;
+      }
       setDive(d);
       if (d.updating && ++diveTries <= DIVE_TRIES) diveTimer = setTimeout(() => getDive(false), DIVE_EVERY_MS);
     }).catch((e) => { if (live && !diveTries) setDiveError((e as Error).message); });
     getDive(again);
-    setNewsBusy(true); themeApi.news(region, q).then((n) => live && setNews(n.items)).catch(() => live && setNews(null)).finally(() => live && setNewsBusy(false));
+    setNewsBusy(true); themeApi.news(region, q).then((n) => live && setNews(n.items)).catch(() => live && setNews(null)).finally(() => { if (live) { setNewsBusy(false); came("news"); } });
     themeApi.business(region, q).then((b) => live && setBiz(b)).catch(() => live && setBiz(null));
     // LIVE7A-007: the server matches new listings beside the request and answers "pending" meanwhile; the page asks again a few times
     let ipoTimer: ReturnType<typeof setTimeout> | undefined, ipoTries = 0;
     const listings = () => themeApi.listings(region, q).then((l) => {
       if (!live) return;
+      came("listings");
       // LIVE9A-022: still matching after the last ask: said as not checked, never "Loading the issues…" left on the page
       if (l.pending && ipoTries + 1 >= LISTING_TRIES) { setIpos({ items: [], checked: false }); return; }
       setIpos(l);
       if (l.pending && ++ipoTries < LISTING_TRIES) ipoTimer = setTimeout(listings, PRICE_EVERY_MS);
-    }).catch(() => live && setIpos({ items: [], checked: false }));
+    }).catch(() => { if (live) { came("listings"); setIpos({ items: [], checked: false }); } });
     listings();
     return () => { live = false; if (ipoTimer) clearTimeout(ipoTimer); if (diveTimer) clearTimeout(diveTimer); setNewsBusy(false); };
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [key]);
   // prices: read at a gentle pace on the server; asked again while some companies are still waiting
   useEffect(() => {
-    if (!dive || !q || dive.members === 0) { setPrices(null); setPricesBusy(false); return; }
+    if (!dive || !q || dive.members === 0) { setPrices(null); setPricesBusy(false); if (dive) came("prices"); return; }
     let live = true, tries = 0, timer: ReturnType<typeof setTimeout> | undefined;
     // busy while a read is out or another is coming: the bar stops when the page stops asking, even with some prices still not read
     // (owner, 7 Nov: "after finishing it's still loading")
@@ -151,10 +165,11 @@ export function ThemesPage() {
       if (!tries) setPricesBusy(true);
       themeApi.prices(region, q).then((p) => {
         if (!live) return;
+        came("prices");
         setPrices(p);
         setPricesBusy(false);
         if (p.pending > 0 && ++tries < PRICE_TRIES) timer = setTimeout(go, PRICE_EVERY_MS);
-      }).catch(() => { if (live) setPricesBusy(false); });
+      }).catch(() => { if (live) { setPricesBusy(false); came("prices"); } });
     };
     go();
     return () => { live = false; if (timer) clearTimeout(timer); setPricesBusy(false); };
@@ -192,6 +207,17 @@ export function ThemesPage() {
    * counts no company, so its page would read "0 companies counted" in place of the exchange's own companies of the theme (LIVE3-001: they
    * show within seconds, the map fills in after). Until the map is in, a page that counts no company gives way to the companies list. */
   const v2Dive = isV2(dive) && !(working && dive.members === 0) ? dive : null;
+  const id = `${region}|${q}`;
+  const mapped = !!r && (!pending || stopped || r.ai?.state === "failed" || (!!v2Dive && v2Dive.members > 0));
+  const ready = mapped && (!!diveError || (!!dive && EXTRAS.every((k) => come[k])));
+  useEffect(() => { if (ready) setShownFor(id); }, [ready, id]);
+  const hasDive = !!dive;
+  useEffect(() => {
+    if (!hasDive) return;
+    const t = setTimeout(() => EXTRAS.forEach(came), EXTRAS_MS);
+    return () => clearTimeout(t);
+  }, [hasDive, id]);
+  const show = !!r && (ready || shownFor === id);
   // LIVE6-017: the section links sit at the top, under the theme's head, not halfway down the page after the companies
   // r2c: a theme the engine serves as a v2 page links to the page's own sections
   const nav = r && v2Dive ? v2Nav(v2Dive) : r ? [
@@ -210,8 +236,12 @@ export function ThemesPage() {
       {/* R19: the themes the person saved, each with when it was last read, Open, Update (what changed since), Rename and Remove */}
       <SavedList kind="theme" id="saved-themes" title="Your saved themes" />
       {error && <ErrorState title="The theme couldn't be mapped" action={{ label: "Try again", onClick: () => run(q, { refresh: true }) }}>{error}</ErrorState>}
-      {busy && !r && <Card><Skeleton label={`Mapping "${q}"`} lines={4} /></Card>}
-      {r && (
+      {q && !show && !error && (
+        <Card testId="theme-loading"><Working label={working && !r?.generated_at
+          ? "Mapping this theme for the first time. It can take a minute or two, and opens here whole."
+          : `Loading ${q}: its companies, figures, news and prices`} /></Card>
+      )}
+      {r && show && (
         <>
           <Card>
             <CardHead title={r.sector} actions={<><StoredStamp at={r.generated_at > 0 ? r.generated_at : null} tz={marketTz(region)} busy={busy || rf.busy} onRefresh={refresh}
@@ -241,14 +271,7 @@ export function ThemesPage() {
             {/* LIVE11A-011: a whole-market index fund is not offered as a theme's fund; said once */}
             {themeFunds(r.etfs).broad > 0 && <p className="k-note" data-testid="theme-funds-broad">{themeFunds(r.etfs).broad === 1 ? "A fund that tracks the whole market is left out: it holds far more than this theme." : `${themeFunds(r.etfs).broad} funds that track the whole market are left out: they hold far more than this theme.`}</p>}
           </Card>
-          {/* still being prepared: a moving bar and one short line; the page asks again on its own (owner, 5 Nov: no warnings for work in progress) */}
           {pending && stopped && <p className="k-note" data-testid="theme-still-checking">Some of this theme's checks are still running. Refresh to see them.</p>}
-          {pending && !stopped && (
-            <Working label={working && !r.generated_at ? "Mapping the theme: sorting its companies into layers. It fills in here on its own, usually within a minute."
-              : pl && pl.pending > 0 ? "Checking each company against its own description…"
-              : working ? "Writing the tailwinds and risks…"
-              : "Picking the theme's industries…"} />
-          )}
           {r.ai?.state === "failed" && (
             <Notice tone="warn" action={{ label: "Try again", onClick: () => run(q, { keep: true }) }}>
               The theme's layers couldn't be finished just now. The companies below are the exchange's own classification.
@@ -257,13 +280,13 @@ export function ThemesPage() {
           {nav.length > 1 && <PageNav items={nav} />}
           {!v2Dive && <MembersCard r={r} region={region} dive={dive} />}
           {diveError && <ErrorState title="The theme's numbers couldn't be loaded" action={{ label: "Try again", onClick: () => run(q, { keep: true }) }}>{diveError}</ErrorState>}
-          {!dive && !diveError && <Card><Skeleton label="Working out the theme's figures" lines={5} /></Card>}
           {dive && (
             <>
               {dive.updating && <p className="k-note" data-testid="theme-dive-updating">{DIVE_UPDATING}</p>}
               {/* on every theme with figures (owner, 7 Nov: "did you remove the blog button for me too?": it showed only when the figures were notable) */}
               {me?.is_admin && dive.members > 0 && (
                 <div className="k-row" data-testid="theme-blog">
+                  <Badge tone="plain">Only you see this</Badge>
                   <span className="k-small k-muted">{draft ?? (dive.notable.length > 0
                     ? "The figures show something notable. A draft post can be made from them; it stays hidden until you publish it."
                     : "A draft post can be made from this theme's figures; it stays hidden until you publish it.")}</span>
@@ -289,7 +312,6 @@ export function ThemesPage() {
           )}
           {!v2Dive && <ClaimsCard tailwinds={r.tailwinds} risks={r.risks} />}
           {dive && <NewsCard items={news} loading={newsBusy} />}
-          {dive && <ChangesCard dive={dive} />}
           {v2Dive && <V2LiveCards dive={v2Dive} prices={prices} pricesBusy={pricesBusy} />}
           {dive && v2Dive && <ListingsCard items={ipos && ipos.checked ? ipos.items : null} checked={(ipos?.checked || ipos?.pending) ?? true} region={dive.region} />}
           {dive && !v2Dive && dive.members > 0 && (
