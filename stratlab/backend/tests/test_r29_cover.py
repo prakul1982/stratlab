@@ -37,7 +37,8 @@ def test_a_kept_deck_is_keyed_by_the_figures_still_being_read_and_one_made_meanw
     built, stored = [], []
     monkeypatch.setattr(T, "map_for_deck", lambda R, profile, region, q, pending=None: ("US", "Banks", m))
     monkeypatch.setattr(main, "check_deep", lambda *a, **k: None)
-    monkeypatch.setattr(T, "dive_of", lambda r, theme, m_, refresh=False, by=None: dives["now"])
+    # (changed on purpose, R211: a deck asks for the kept dive, however old, `behind`)
+    monkeypatch.setattr(T, "dive_of", lambda r, theme, m_, refresh=False, by=None, behind=False: dives["now"])
     # (changed on purpose, rm199: the deck is the engine's, drawn from the dive served; its file stood in here)
     from tests.engine_standin import engine_files
 
@@ -68,7 +69,8 @@ def test_a_kept_dive_still_waiting_queues_the_reads_the_worker_dropped(monkeypat
     queued = []
     monkeypatch.setattr(T.computed, "get", lambda kind, key, **kw: {"value": {"dive": kept, "pieces": {}}})
     monkeypatch.setattr(T, "pieces_moved", lambda r, pieces: False)
-    monkeypatch.setattr(S, "any_stored", lambda r, syms: False)
+    # (changed on purpose, R211: the kind's index is read once and passed on)
+    monkeypatch.setattr(S, "any_stored", lambda r, syms, ix=None: False)
     monkeypatch.setattr(S, "queue", lambda r, s, fam: queued.append((r, s, fam)))
     assert T.dive_of("IN", "Private banks", m) is kept
     assert queued == [("IN", "PVT1", "bank"), ("IN", "PSU2", "bank")]
