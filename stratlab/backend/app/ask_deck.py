@@ -223,7 +223,9 @@ _PLAIN_KEYS = {"", "value", "cell", "title", "text", "label", "note", "sub", "bo
 _STOP = set("""a an the of in on at to for and or is are was were be been by with from as it its this that these those what which who whom
 how many much does did has have had their there than then about over under into per vs versus show shows shown tell me give list
 deck page analysis company companies theme industry sector any all each latest last year years""".split())
-_SYN = {"npa": "asset quality gnpa nnpa", "npas": "asset quality gnpa nnpa", "debt": "borrowings debt leverage balance", "borrowing": "borrowings debt balance",
+_SYN = {"average": "median typical", "typical": "median", "loan": "borrowings debt balance", "owe": "borrowings debt balance",
+        "interest": "interest cover", "inventory": "working capital", "receivable": "working capital",
+        "npa": "asset quality gnpa nnpa", "npas": "asset quality gnpa nnpa", "debt": "borrowings debt leverage balance", "borrowing": "borrowings debt balance",
         "leverage": "debt borrowings balance", "sell": "business makes sold segments", "sells": "business makes sold segments",
         "make": "business makes segments", "makes": "business makes segments", "product": "business makes segments",
         "do": "business makes", "customers": "business sold customers",
@@ -600,13 +602,17 @@ _TIE_SKIP = {"analysis", "shows", "showed", "show", "this", "that", "with", "wer
 # ---------- the AI ----------
 SYSTEM = """You answer a reader's question about one research document (a company's or an industry theme's analysis) using ONLY the
 numbered lines given (F1, F2, ...). Reply with JSON only:
-{"answerable": true or false, "sentences": [{"text": "...", "facts": ["F3", "F7"]}]}
+{"answerable": true or false, "sentences": [{"text": "...", "facts": ["F3", "F7"]}], "missing": "..."}
 Rules:
 - 1 to 4 short, whole sentences in plain English, written as a reader would say them ("Promoters held 39.1% of the shares in Sep
   2026."), never a line pasted as it is with its labels, colons and semicolons. Each sentence lists the lines it rests on in "facts".
 - Copy every figure exactly as a line prints it, with its unit and period. Never round, add, subtract, divide or work out a new figure,
   a change or a growth rate that no line prints.
-- If the lines do not answer the question, reply {"answerable": false, "sentences": []}.
+- The question may be misspelt or loosely put: answer what the reader means. If the lines hold only part of it, or the nearest measure
+  of it (a median when an average is asked, debt to equity when the amount of debt is asked, a figure for each part when one for the
+  whole is asked), that IS an answer: give those figures, and say in "missing", in one short sentence with no figure, what the analysis
+  doesn't hold ("The analysis doesn't split debt into working-capital loans and other loans."). Otherwise "missing" is "".
+- Reply {"answerable": false, "sentences": [], "missing": ""} only when no line bears on the question at all.
 - Facts only: never say whether to buy, sell or hold, never give a price target, a fair value or a forecast, never call anything cheap,
   expensive, good or bad.
 - Never mention the line numbers, the section numbers, "the lines" or "the facts" in a sentence's text; say "the analysis shows" if
@@ -635,6 +641,37 @@ def prompt(page: dict, kind: str, chosen: list[Fact], q: str) -> str:
 
 
 _FREF = re.compile(r"\s*[\[(]?\b(?:F\d+(?:\s*[,;&]\s*|\s+and\s+)?)+[\])]?")
+
+
+_NOT_HELD = re.compile(r"\b(?:doesn't|does not|isn't|is not|aren't|are not|don't|do not|no|not|without|only)\b", re.I)
+
+
+def missing_of(raw) -> str:
+    """What the AI says the analysis doesn't hold, kept only as that: one short sentence that says so, with no figure, call or judging word."""
+    from .ask import recommends
+    t = " ".join(_FREF.sub(" ", str((raw if isinstance(raw, dict) else {}).get("missing") or "").replace("’", "'")).split())
+    if not 12 <= len(t) <= 220 or numbers(t) or not _NOT_HELD.search(t) or recommends(t) or asks_for_advice(t) or _JUDGE.search(t):
+        return ""
+    return t if t.endswith((".", "!", "?")) else t + "."
+
+
+def nearest(facts: list[Fact], sections: list[dict], q: str) -> dict | None:
+    """R211 (the owner's "what the average amount of debt these companies carry…" got a bare "doesn't hold what's needed" over a page with a
+    balance sheets section): with no answer, the page's own line closest to the question: the lead line of the section whose title or lead
+    holds the question's own words, a word most sections have counting for nothing. None when no such section is there."""
+    own = list(dict.fromkeys(_words(q)))
+    want = {w: 1.0 for w in own} | {x: 0.5 for w in own for x in _words(_SYN.get(w, "")) if x not in own}
+    lead: dict[int, Fact] = {}
+    for f in facts:
+        if f.refs and f.sec not in lead:
+            lead[f.sec] = f
+    bags = {s["n"]: set(_words(s["title"] + " " + lead[s["n"]].text)) for s in sections if s["n"] in lead and not s["id"].startswith("app")}
+    rare = {w: v for w, v in want.items() if 0 < sum(1 for b in bags.values() if w in b) <= max(1, len(bags) // 3)}
+    best = max(bags, key=lambda n: (sum(v for w, v in rare.items() if w in bags[n]), -n), default=None)
+    if best is None or not any(w in bags[best] for w in rare):
+        return None
+    f = lead[best]
+    return {"section_id": f.section_id, "section": f.section, "line": f.text}
 
 
 def check(raw, chosen: list[Fact], header: dict) -> dict:
@@ -709,6 +746,10 @@ def answer(page: dict, kind: str, q: str) -> dict:
         raw = _ask_ai(SYSTEM, prompt(page, kind, chosen, q))
     out = check(raw, chosen, page.get("header") or {})
     out["micros"] = int(meter.get("micros") or 0)
+    if out["answerable"]:
+        out["missing"] = missing_of(raw)
+    else:
+        out["nearest"] = nearest(facts, sections, q)
     return out
 
 
@@ -848,9 +889,9 @@ def ask_route(req: AskReq, profile=Depends(current_profile)):
     status = "answered" if got["answerable"] else "unanswerable"
     _record(plan, status, req.kind, subject, q, got.get("left_out"), got.get("micros", 0))
     out = {"status": status, "sentences": got["sentences"], "citations": got["citations"], "note": note_of(got.get("left_out") or {}),
-           **_status(profile, s)}
+           "missing": got.get("missing") or "", **_status(profile, s)}
     if status == "unanswerable":
-        out["message"] = UNANSWERABLE
+        out["message"], out["nearest"] = UNANSWERABLE, got.get("nearest")
     return out
 
 

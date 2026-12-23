@@ -82,7 +82,8 @@ test("THEMES: every company of the theme's official industries is listed by laye
   assert.match(page, /r\?\.ai\?\.state === "working"/);
   // work still running is the shared moving bar with one short line (owner, 5 Nov: "a nice animated loading bar, don't show exact warnings");
   // a company whose check timed out keeps its "not yet confirmed" mark, without a note about the timeout
-  assert.match(page, /\{pending && !stopped && \(\n\s+<Working label=/);
+  // (changed on purpose, R211, the owner 24 Dec: the bar is all there is until the page is whole; unit/f4-theme-changes.test.mjs)
+  assert.match(page, /const mapped = !!r && \(!pending \|\| stopped/);
   assert.doesNotMatch(page, /pl\?\.timed_out|tone="warn" action=\{\{ label: "Check again"/);
   assert.doesNotMatch(page, /On the exchange's list for these industries/);
 });

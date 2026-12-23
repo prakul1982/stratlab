@@ -170,14 +170,14 @@ def money_flow(ctx: Ctx) -> DocSection | None:
     if not mf:
         _no_primer(ctx, "money_flow", "a money flow")
         return None
-    items = [{"title": S.text_cell(a["name"], ai=True), "text": S.text_cell(a.get("role") or "", ai=True)} for a in mf["actors"]]
-    flows = [{"a": f["from"], "b": f["to"], "text": S.text_cell(f["for"], ai=True)} for f in mf["flows"]]
+    from .depth import money_cells
+    if mf.get("actors"):
+        items, flows, head = money_cells(mf)
+    else:
+        items, flows, head = [], [], H.for_section("money_flow", ctx.model)
     blocks = [S.visual("money_flow", "money_flow", "Who pays whom", {"items": items, "flows": flows, "any_to_any": mf.get("any_to_any", False)},
                        "Each arrow is money paid, from the payer to the one paid, and what it pays for; the first box is the industry's own "
                        "companies.", min_h=3.6)]
-    a = mf["actors"]
-    head = (primer_headline("Money flows to ", a[0]["name"], ", from those it serves, and on to those that serve it") if a
-            else H.for_section("money_flow", ctx.model))
     return S.section("money_flow", "money_flow", "How the money moves", head, blocks)
 
 

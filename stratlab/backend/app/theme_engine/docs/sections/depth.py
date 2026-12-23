@@ -34,13 +34,40 @@ def _largest_parts(ctx: Ctx, most: int) -> list:
 
 
 # ---------- how the money moves ----------
+BUYERS = {"name": "Their customers", "role": "buy what they make or provide"}
+COSTS = {"name": "Suppliers and staff", "role": "paid for materials, services and wages"}
+
+
+def both_sides(mf: dict) -> dict:
+    """R211 (the owner's Automotive deck, page 4: four suppliers paid on the right, nothing on the left, under a title that promised who pays the
+    makers): a primer's money map with no payer of the industry gets its customers, one with nobody paid gets its suppliers and staff: true of any
+    business that sells something, said in the program's own words."""
+    actors, flows = list(mf["actors"]), list(mf["flows"])
+    if not any(f["to"] == 0 for f in flows):
+        actors.append(BUYERS)
+        flows.append({"from": len(actors) - 1, "to": 0, "for": "What they sell", "own": True})
+    if not any(f["from"] == 0 for f in flows):
+        actors.append(COSTS)
+        flows.append({"from": 0, "to": len(actors) - 1, "for": "Running costs", "own": True})
+    return {**mf, "actors": actors, "flows": flows}
+
+
+def money_cells(mf: dict) -> tuple[list[dict], list[dict], list[dict]]:
+    """(the boxes, the arrows, the headline) of a primer's money map with both its sides; what the program added is not marked as AI's words."""
+    mf = both_sides(mf)
+    items = [{"title": S.text_cell(a["name"], ai=a not in (BUYERS, COSTS)), "text": S.text_cell(a.get("role") or "", ai=a not in (BUYERS, COSTS))}
+             for a in mf["actors"]]
+    flows = [{"a": f["from"], "b": f["to"], "text": S.text_cell(f["for"], ai=not f.get("own"))} for f in mf["flows"]]
+    name = str(mf["actors"][0]["name"]).strip()
+    head = [{"text": "Who pays "}, {"text": name if name[1:2].isupper() else name[:1].lower() + name[1:], "ai": True},
+            {"text": ", and where that money goes next"}]
+    return items, flows, head
+
+
 def money(ctx: Ctx) -> DocSection | None:
     mf = (ctx.primer or {}).get("money_flow")
     if mf and mf.get("actors"):
-        items = [{"title": S.text_cell(a["name"], ai=True), "text": S.text_cell(a.get("role") or "", ai=True)} for a in mf["actors"]]
-        flows = [{"a": f["from"], "b": f["to"], "text": S.text_cell(f["for"], ai=True)} for f in mf["flows"]]
-        head = [{"text": "Money flows to "}, {"text": mf["actors"][0]["name"], "ai": True},
-                {"text": ", from those it serves, and on to those that serve it"}]
+        items, flows, head = money_cells(mf)
         how = "Each arrow is money paid, from the payer to the one paid, and what it pays for; the middle box is the industry's companies."
     else:
         if not usable(ctx, "theme:revenue:sum"):

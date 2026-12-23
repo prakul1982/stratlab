@@ -129,36 +129,28 @@ test("the theme page in the dark theme", async ({ page }, info) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/themes-dark-${info.project.name}.png`, fullPage: true });
 });
 
-test("a theme whose AI read is slow shows its official companies within seconds, and the AI's map fills in after", async ({ page }, info) => {
+test("a theme whose AI read is slow shows one bar and nothing else, then the whole page at once", async ({ page }, info) => {
   // LIVE3-001: live, every theme failed at 30 s with "Can't reach the StratLab server" while the AI took longer. The fake AI maps a theme
   // with "slowly" in it after 35 s (tests/fake_theme.py); each project asks its own theme, so neither finds the other's map already written
   test.setTimeout(150_000);
   const phone = info.project.name === "phone";
   const errors = await open(page, phone ? 280 : 277, "light", "/research/themes?region=IN&q=" + encodeURIComponent(`India steel and mining slowly ${info.project.name}`));
-  const started = Date.now();
-  const members = page.locator("#theme-members");
-  await expect(members).toContainText("Tata Steel", { timeout: 10_000 });          // the exchange's own classification, no AI needed
-  await expect(members).toContainText("Vedanta");
-  expect(Date.now() - started, "the base list waited on the AI").toBeLessThan(15_000);
-  // a moving bar with one line while the map is written (owner, 5 Nov), not a warning box
-  const working = page.getByRole("status").filter({ hasText: "Mapping the theme: sorting its companies into layers" });
-  await expect(working).toBeVisible();
-  await expect(working.locator(".k-working-bar")).toBeVisible();
+  // (changed on purpose, R211, the owner 24 Dec: "remove everything and just put the bar and load everything together once": the exchange's
+  // list no longer stands in while the map is written; the bar says a first map takes a minute or two)
+  const wait = page.getByTestId("theme-loading");
+  await expect(wait).toContainText("Mapping this theme for the first time", { timeout: 15_000 });
+  await expect(wait.locator(".k-working-bar")).toBeVisible();
+  await expect(page.locator(".k-working-bar")).toHaveCount(1);                    // one bar, none further down
   await expect(page.getByText("The theme couldn't be mapped")).toHaveCount(0);
-  // R15 (owner, 7 Nov: "it was vanishing all the data for a sec and then bringing it all back"): what is shown stays on the page while the
-  // map arrives and the figures are read again; watched every 50 ms in the page
-  // (changed on purpose, e2e198: rm199 serves the engine's page, which has figures only once the map is in: until then the exchange's
-  // companies list (#theme-members) is what is shown, and the engine's page (theme-v2) takes its place; neither may blank on the way. v1's
-  // "The whole chain in one table" (#theme-chain) of the base figures is gone; the engine's page must not stand in for the list with
-  // "0 companies counted" while the map is written)
   await page.waitForTimeout(5000);                                             // the base's figures are read (the map comes at 35 s)
-  await expect(members).toContainText("Tata Steel");
+  await expect(wait).toBeVisible();
+  for (const id of ["#theme-members", "#theme-claims", "#theme-news"]) await expect(page.locator(id)).toHaveCount(0);
   await expect(page.getByTestId("theme-v2")).toHaveCount(0);
-  await expect(page.getByText(/\b0 companies counted\b/)).toHaveCount(0);
   await page.evaluate(() => {
     const w = window as unknown as { __blanked: number };
     w.__blanked = 0;
-    setInterval(() => { if (!document.getElementById("theme-members") && !document.querySelector('[data-testid="theme-v2"]')) w.__blanked++; }, 50);
+    let seen = false;                    // R15: once shown, the page stays while its figures are read again
+    setInterval(() => { const on = !!document.querySelector('[data-testid="theme-v2"]'); if (on) seen = true; else if (seen) w.__blanked++; }, 50);
   });
   // the AI's map arrives behind the page, with no reload and no error on the way
   await expect(page.getByText("Steel makers depend on ore and coal from miners")).toBeVisible({ timeout: 90_000 });

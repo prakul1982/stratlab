@@ -760,8 +760,17 @@ export function V2LiveCards({ dive, prices, pricesBusy }: { dive: Dive; prices: 
   );
 }
 
-/** Under v2: the page's sections, for its links at the top (the model's sections, then the live news). */
-export function v2Nav(dive: Dive): { id: string; label: string }[] {
+/** Under v2: the page's sections, for its links at the top (the model's sections, then the live news), in groups. R211 (the owner, 24 Dec: 26
+ *  equal pills in five rows, "Sector lens: Automobiles" twice): a short contents list, each name once, the theme's own section as "At a glance". */
+const NAV_GROUP: [RegExp, string][] = [
+  [/^(cover|value_chain|money|carriers|about|summary)/, "Overview"],
+  [/^(layer:|layer|profile)/, "Parts and companies"],
+  [/^(trend_|scorecard|economics|bridge|growth_margin|costs|quarter)/, "Revenue and margins"],
+  [/^(sector_lens|lens_|family_|size_|balance|price|industry_)/, "Measures and valuation"],
+];
+export function v2Nav(dive: Dive): { id: string; label: string; group: string }[] {
   if (!isV2(dive)) return [];
-  return [...dive.docspec_web.sections.filter((s) => s.title).map((s) => ({ id: `te-${s.id}`, label: s.title as string })), { id: "theme-news", label: "Latest" }];
+  const named = dive.docspec_web.sections.filter((s, i, all) => s.title && all.findIndex((x) => x.title === s.title) === i);
+  return [...named.map((s) => ({ id: `te-${s.id}`, label: s.id === "cover" ? "At a glance" : s.title as string,
+    group: NAV_GROUP.find(([rx]) => rx.test(s.id))?.[1] ?? "News and notes" })), { id: "theme-news", label: "Latest", group: "News and notes" }];
 }

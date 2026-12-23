@@ -402,6 +402,13 @@ def money_flow(items: list[dict], flows: list[dict], *, w: float, h: float, titl
     nh = len(ms.wrap(items[0]["title"], head, hw - 0.24, True)) * ms.lh(head)
     sc.text(hx + 0.12, box.y + H / 2 - nh / 2, hw - 0.24, items[0]["title"], head, h=nh, max_lines=3, bold=True, color=tk.C["white"],
             align="center", role="name")
+
+    def has_room(s_: str) -> bool:
+        mine = [i for i in range(1, n) if side[i] == s_]
+        tall = [len(ms.wrap(items[i]["title"], tk.BODY, nw - 0.2, True)) * ms.lh(tk.BODY) + 0.26 +
+                len(ms.wrap(str(items[i].get("text") or ""), tk.SMALL, nw - 0.2)) * ms.lh(tk.SMALL) for i in mine]
+        return bool(mine) and max(tall) + tk.S2 <= H / len(mine)
+    roles = {s_: has_room(s_) for s_ in ("L", "R")}
     for s_, nx in (("L", box.x), ("R", hx + hw + g)):
         mine = [i for i in range(1, n) if side[i] == s_]
         if not mine:
@@ -410,11 +417,17 @@ def money_flow(items: list[dict], flows: list[dict], *, w: float, h: float, titl
         for k, i in enumerate(mine):
             name = items[i]["title"]
             nl = len(ms.wrap(name, tk.BODY, nw - 0.2, True))
-            bh = max(0.5, nl * ms.lh(tk.BODY) + 0.22)
+            # R211: a box says what the one in it does, where every box of the side has the height for it
+            role = str(items[i].get("text") or "") if roles[s_] else ""
+            rl = len(ms.wrap(role, tk.SMALL, nw - 0.2)) if role else 0
+            bh = max(0.5, nl * ms.lh(tk.BODY) + 0.22 + (rl * ms.lh(tk.SMALL) + 0.04 if rl else 0))
             top = box.y + k * slot + (slot - bh) / 2
             sc.rect(nx, top, nw, bh, tk.C["chip"], radius=0.04, role="actor")
             th = nl * ms.lh(tk.BODY)
-            sc.text(nx + 0.1, top + (bh - th) / 2, nw - 0.2, name, tk.BODY, h=th, max_lines=2, bold=True, color=tk.C["ink"],
+            if rl:
+                sc.text(nx + 0.1, top + 0.15 + th, nw - 0.2, role, tk.SMALL, h=rl * ms.lh(tk.SMALL), max_lines=rl, color=tk.C["ink2"], align="center",
+                        role="label")
+            sc.text(nx + 0.1, top + 0.11 if rl else top + (bh - th) / 2, nw - 0.2, name, tk.BODY, h=th, max_lines=2, bold=True, color=tk.C["ink"],
                     align="center", role="name")
             fl = hub_fl.get(i, [])
             cy = top + bh / 2
