@@ -397,15 +397,21 @@ export function matrixOf(b: Block): { cols: { id: string; name: string }[]; rows
   return { cols, rows };
 }
 
-export type StripRow = { name: string; value: Pt; median: Pt; p10: Pt; p90: Pt; out: boolean; lo: number; hi: number };
+export type StripRow = { name: string; value: Pt; median: Pt; p10: Pt; p90: Pt; out: boolean; lo: number; hi: number; ticks: number[]; kind: string };
 /** A check a row on its own scale: the family's tenth to ninetieth as a band, its median a tick, the company a dot. */
 export function stripOf(b: Block): StripRow[] {
   const P = (c: unknown, label: string): Pt => ({ label, value: num(c), text: txt(c), ref: ref(c) });
   return list(meta(b).groups).map((g) => {
     const r = { name: txt(g.name), value: P(g.value, "The company"), median: P(g.median, "Family median"), p10: P(g.p10, "Family's tenth"), p90: P(g.p90, "Family's ninetieth"), out: !!g.out };
     const vs = [r.value, r.median, r.p10, r.p90].map((p) => p.value).filter((v): v is number => v != null);
-    const lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.1 || 1;
-    return { ...r, lo: lo - pad, hi: hi + pad };
+    const lo = Math.min(...vs), hi = Math.max(...vs);
+    // deep206web (web205's leftover: "each row is its own band padded 8%, so every band looks the same length"): a row's scale is a round
+    // axis with two or three ticks, reaching zero where zero is near (a share, a rate, a change in days), so the band takes the length its
+    // figures give it and a narrow family looks narrow
+    const zero = (lo > 0 && lo <= hi * 0.6) || (hi < 0 && hi >= lo * 0.6) || (lo <= 0 && hi >= 0);
+    const ax = axisTicks(lo, hi, zero);
+    const kind = kindOf(g.value);
+    return { ...r, lo: ax.min, hi: ax.max, ticks: ax.ticks, kind };
   }).filter((r) => r.value.value != null);
 }
 
@@ -443,7 +449,7 @@ export function heightOf(kind: string, n: number, phone: boolean): number {
   switch (kind) {
     case "columns": return phone ? 200 : 240;
     case "multiple": return phone ? 150 : 160;
-    case "line": return phone ? 210 : 260;
+    case "line": return phone ? 250 : 260;      // deep206web: a phone draws it 20% shorter again (plotHeight): 200, not a 130 px plot
     case "scatter": return phone ? 260 : 290;
     case "waterfall": return phone ? 230 : 270;
     case "treemap": return phone ? 220 : 260;
@@ -451,4 +457,50 @@ export function heightOf(kind: string, n: number, phone: boolean): number {
     case "strip": return Math.min(360, 20 + n * 40);
     default: return 240;
   }
+}
+
+/* deep206web (web205's leftover, owner: "the 6-row table under the heatmap repeats the grid"): a table that only prints what a chart beside
+ * it in the same section already draws is folded into that chart, whose own Table switch (or, for a heat grid, the grid itself) carries the
+ * same figures; its note moves under the chart. Two forms are recognised, both from the cells' model ids, never from a list of sections:
+ *  - every model id the table carries is one the chart carries, and the chart offers the figures as a table (TABLED);
+ *  - the table is the heat grid written out a row a cell: each row holds one grid cell (by its id) and, beside it, that cell's row name and
+ *    column label, and the table has as many rows as the grid has figures. */
+const TABLED = new Set(["time_line", "price_events", "small_multiples", "share_bars", "seasonality", "scatter", "waterfall", "segment_mix",
+  "ownership_bars", "treemap", "valuation_dots", "layer_bars", "flag_strip"]);
+const rowCells = (r: unknown): unknown[] => (isObj(r) ? (isObj(r.cells) ? Object.values(r.cells) : Object.values(r).filter((v) => v !== r.key)) : []);
+function gridLongForm(table: Block, grid: Block): boolean {
+  const s = scorecardOf(grid);
+  if (!s.heat || s.heat.mode !== "grid") return false;
+  const at = new Map<string, Set<string>>();
+  s.rows.forEach((r) => r.cells.forEach((c, j) => { if (c.ref && c.value != null) at.set(c.ref, new Set([r.name, s.cols[j].label])); }));
+  const rows = table.rows ?? [];
+  if (!rows.length || rows.length !== at.size) return false;
+  return rows.every((r) => {
+    const cs = rowCells(r);
+    const hit = cs.find((c) => { const k = ref(c); return k != null && at.has(k); });
+    if (!hit) return false;
+    const want = at.get(ref(hit)!)!;
+    const rest = cs.filter((c) => c !== hit).map((c) => txt(c));
+    return rest.length === want.size && rest.every((t) => want.has(t));
+  });
+}
+/** The tables of a section's blocks that fold into a chart of the same section: table index → the chart's index. */
+export function foldedTables(blocks: Block[]): Map<number, number> {
+  const out = new Map<number, number>();
+  blocks.forEach((t, i) => {
+    if (t.kind !== "table") return;
+    // (a bare "name:" names the rows' labels, not a figure)
+    const refs = (t.data_refs ?? []).filter((r) => r && !r.endsWith(":"));
+    const j = blocks.findIndex((v, k) => {
+      if (k === i || !v.visual) return false;
+      const native = nativeKind(v);
+      if (!native) return false;
+      if (native === "scorecard") return gridLongForm(t, v);
+      if (!TABLED.has(native) || !refs.length) return false;
+      const have = new Set(v.data_refs ?? []);
+      return refs.every((r) => have.has(r));
+    });
+    if (j >= 0) out.set(i, j);
+  });
+  return out;
 }

@@ -82,6 +82,8 @@ def _raw_kpi(family: str, kid: str) -> dict:
     return next((k for k in d.get("kpis") or [] if isinstance(k, dict) and k.get("id") == kid), {})
 
 
+# deep206web (HDFCBANK live: "Every banks measure", "The other banks measures disclosed"): a family's name is a plural noun ("banks",
+# "non-bank lenders", "insurers"), so the titles name it after "for", never as an adjective.
 def family_word(fam: str) -> str:
     """lens200: the family as the page's titles say it, its lens file's own name in a sentence ("oil and gas", "non-bank lenders", "IT
     services"), never its id with the underscores dropped ("oil gas", "nbfc"); the id's words when the library has no file for it."""
@@ -207,9 +209,17 @@ def period_words(label: str) -> str:
     return t
 
 
+# deep206web (TCS live: "Deal wins (total contract value) ($ million)" printed beside "$9.6 bn"; "Inventory days (days)", "Headcount
+# (count)"): a measure's name carries its unit only where its printed figure doesn't say it already: not a ratio or a change, not an
+# amount in the market's money (the figure prints "₹4,120 cr", "$9.6 bn"), not a plain count, not a unit its name already says.
+_SAID_UNITS = ("%", "x", "% chg", "₹ crore", "$ million", "count")
+
+
 def _label(m: dict) -> str:
     u = m["unit"]
-    return f"{m['name']} ({u})" if u and u not in ("%", "x", "% chg") else m["name"]
+    if not u or u in _SAID_UNITS or re.search(rf"\b{re.escape(u)}\b", m["name"], re.I):
+        return m["name"]
+    return f"{m['name']} ({u})"
 
 
 def _name_cell(m: dict) -> dict:
@@ -398,7 +408,7 @@ def lens(ctx: Ctx):
     others = [r for r, m in zip(rows, ms) if m["shown"] and m not in tiled and m["id"] not in ctx.on_variants
               and m["id"] not in on_page][:OTHERS_ON_PAGE]
     if len(groups) < 2 and others:          # no lines to draw: the disclosed measures the tiles leave out are listed on the page
-        blocks.append(S.table("lens_more", f"The other {word} measures disclosed", [S.col("m", "Measure"), S.col("latest", "Latest"),
+        blocks.append(S.table("lens_more", f"The other measures disclosed for {word}", [S.col("m", "Measure"), S.col("latest", "Latest"),
                               S.col("period", "Period"), S.col("median", "Family median")],
                               [S.row(r["key"], {k: r["cells"][k] for k in ("m", "latest", "period", "median")}) for r in others],
                               "Every measure, with what it is and why any has no value, is in the appendix.", priority=2))
@@ -408,7 +418,7 @@ def lens(ctx: Ctx):
     tcols += [S.col("period", "Period")] if shown else []                      # cdeck2b: no column that no row fills
     tcols += [S.col("median", "Family median")] if any(m["median"] for m in ms) else []
     tcols += [S.col("why", "Why no value")] if hidden else []
-    blocks.append(S.table("lens_table", f"Every {word} measure", tcols, rows,
+    blocks.append(S.table("lens_table", f"Every measure for {word}", tcols, rows,
                           "As the company disclosed it in its results, presentations or regulatory filings; the family median is printed "
                           "only where enough companies of the family disclose the measure.", priority=3 if lines else 2, appendix=lines))
     return section("lens", "lens", "The industry's own measures", _headline(ctx, shown, {g["key"] for g in groups} if len(groups) >= 2 else set()),
