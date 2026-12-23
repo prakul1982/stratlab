@@ -70,7 +70,8 @@ def test_the_industrys_own_measures_are_on_a_hospitals_deck_with_what_is_not_dis
     sec = section(spec, "lens")
     assert sec is not None and kinds(spec).index("lens") == 3
     t = tiles(sec)
-    assert set(t) == {"ARPOB (₹ a day)", "Bed occupancy", "Operational beds (beds)"}
+    # (changed on purpose, deep206web: a unit its name already says is not said again: "Operational beds", not "Operational beds (beds)")
+    assert set(t) == {"ARPOB (₹ a day)", "Bed occupancy", "Operational beds"}
     assert t["Bed occupancy"]["value"]["ref"] == "kpi:occupancy@Sep 2026" and t["Bed occupancy"]["value"]["text"] == "69.0%"
     assert any(c.get("ref") == "kpi:occupancy:median" for c in t["Bed occupancy"]["sub"])
     assert len(t["ARPOB (₹ a day)"]["series"]) == 6

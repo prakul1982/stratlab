@@ -6,7 +6,7 @@ import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
 import { TilesBlock } from "./blocks/TilesBlock";
 import { VisualBlock } from "./blocks/VisualBlock";
-import { foldedTables, nativeKind } from "../chart/web/model";
+import { foldedTables, nativeKind, scorecardOf } from "../chart/web/model";
 import "./docspec.css";
 
 /* The theme page from the server's web DocSpec (theme engine release 2): every section is a card, its headline the server's words and
@@ -79,7 +79,16 @@ export function DocSpecView({ spec, scenes, region, subject = "theme", after }: 
                   const sp = splitEmptyRows(b0);
                   return { b: sp.block, i, lines: sp.lines.filter((l) => !said(l.slice(l.indexOf(": ") + 2).replace(/ \(.*$/, "").replace(/\.$/, ""), i)) };
                 }).filter(({ i }) => !fold.has(i));
-                const spans = fillRows(bs.map(({ b }) => webSpan(b, roleOf(s, b, sc))));
+                const raw = bs.map(({ b }) => webSpan(b, roleOf(s, b, sc)));
+                // deep206web (HDFCBANK's price grid: two columns in the left half of the card, the right half empty, the tiles under it):
+                // a heat grid of three columns or fewer takes half the row, and tiles that follow it sit beside it
+                bs.forEach(({ b }, k) => {
+                  const nx = bs[k + 1];
+                  if (b.kind !== "scorecard" || !nx || (nx.b.kind !== "kpi_tiles" && roleOf(s, nx.b, sc) !== "tiles")) return;
+                  const g = scorecardOf(b);
+                  if (g.heat?.mode === "grid" && g.cols.length <= 3) { raw[k] = 6; raw[k + 1] = 6; }
+                });
+                const spans = fillRows(raw);
                 return bs.map(({ b, i, lines: bl }, k) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} money={money} span={spans[k]} note={notes.get(i)} lines={bl} />);
               })()}
             </div>

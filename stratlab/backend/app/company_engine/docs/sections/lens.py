@@ -180,9 +180,17 @@ def period_words(label: str) -> str:
     return t
 
 
+# deep206web (TCS live: "Deal wins (total contract value) ($ million)" printed beside "$9.6 bn"; "Inventory days (days)", "Headcount
+# (count)"): a measure's name carries its unit only where its printed figure doesn't say it already: not a ratio or a change, not an
+# amount in the market's money (the figure prints "₹4,120 cr", "$9.6 bn"), not a plain count, not a unit its name already says.
+_SAID_UNITS = ("%", "x", "% chg", "₹ crore", "$ million", "count")
+
+
 def _label(m: dict) -> str:
     u = m["unit"]
-    return f"{m['name']} ({u})" if u and u not in ("%", "x", "% chg") else m["name"]
+    if not u or u in _SAID_UNITS or re.search(rf"\b{re.escape(u)}\b", m["name"], re.I):
+        return m["name"]
+    return f"{m['name']} ({u})"
 
 
 def _name_cell(m: dict) -> dict:

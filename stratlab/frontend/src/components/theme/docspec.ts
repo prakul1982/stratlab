@@ -181,12 +181,14 @@ export function cellName(c: unknown): string | undefined {
   return isObj(c) && typeof c.name === "string" && c.name ? c.name : undefined;
 }
 
-export type Tile = { label: string; value: string; ref?: string; sub?: string };
+export type Tile = { label: string; value: string; ref?: string; sub?: string; series?: number[] };
 export function tiles(b: Block): Tile[] {
   const rows = (b.rows ?? []).length ? (b.rows ?? []) : Array.isArray(b.meta?.tiles) ? (b.meta?.tiles as Row[]) : [];
   return rows.map((r) => {
     const sub = r.sub == null || (Array.isArray(r.sub) && r.sub.length === 0) ? undefined : cellText(r.sub);
-    return { label: cellText(r.label), value: cellText(r.value), ref: cellRef(r.value), sub };
+    // deep206web: the figure over the years, where the server sent it (the cover's "the line under a tile is the same figure over the years")
+    const series = Array.isArray(r.series) ? (r.series as unknown[]).map((v) => (typeof v === "number" ? v : isObj(v) && typeof v.value === "number" ? v.value : null)).filter((v): v is number => v != null && Number.isFinite(v)) : [];
+    return { label: cellText(r.label), value: cellText(r.value), ref: cellRef(r.value), sub, ...(series.length >= 2 ? { series } : {}) };
   });
 }
 
