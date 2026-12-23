@@ -15,6 +15,10 @@ medical devices (`lens/lenses/medtech.json`) and biotechs read as pharma; the in
 for a small book borne out by revenue (`stock_pages.sales_backed`) or counts filed in thousands (`sec.shares_agree`). A new lens family is wired in
 four places: the lens file, `figures/kpi_catalog.py`, `intel/kpi_collect.py` ASKS and `company_engine/figures/worked.py`. Any placement change is replayed on `tests/golden/*/inputs.json.gz` "placement" first (`tests/test_place213.py` shows how to put moved companies back).
 
+**Release 214** (branch rel214, rules 89): the placement's last step reads the filed accounts (`theme_base.grown_moves`: no company with large sales in an
+early-stage layer), a drug maker is no tools supplier and a company with its own plants is not fabless (`kind_bar`), and a theme made again by the
+re-check is looked at on its next view (`theme_routes.look_again`). After a rules change all ~60 stored themes are re-checked one by one (1 to 2 hours);
+polling their pages meanwhile makes the re-check give way, so look rarely.
 
 - **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other

@@ -348,6 +348,9 @@ def step(work=None, now: float | None = None) -> dict | None:
                 st.setdefault("left", {})[k] = why
         st["last"] = {"theme": [region, name], "outcome": outcome, "why": why, "at": now}
         _save(st)
+    if outcome == "rebuilt":
+        from . import theme_routes
+        theme_routes.look_again(region, name)
     print(f"theme re-check: {region} {name}: {outcome}{(' (' + why + ')') if why else ''}; {len(st['todo'])} left")
     return {"theme": [region, name], "outcome": outcome, "why": why}
 
