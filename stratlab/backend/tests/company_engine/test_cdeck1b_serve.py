@@ -56,11 +56,6 @@ def built(model=None, p0: bool = False) -> serve.Built:
     return serve.Built(model=m, report=rep, model_key=f"engine:company:model:{m.header.symbol.lower()}1", spec=deck.build(m))
 
 
-def v1_said(grade="C", score=75):
-    return lambda r, sym, store, pdf=None, view=None: {"grade": grade, "score": score, "counts": {"P0": 0, "P1": 8, "P2": 1},
-                                                       "findings": [], "source": "downloaded", "key": f"company-v1:{r}:{sym}"}
-
-
 # ---------- the mode ----------
 def test_the_mode_is_v2_unless_the_owner_rolls_back_and_the_retired_modes_read_as_v2(settings, monkeypatch):
     # (changed on purpose, rm199: the default was v1; v1 and shadow were modes)
@@ -226,4 +221,3 @@ def test_v2_answers_202_while_the_build_runs(settings):
             break
         time.sleep(0.05)
     assert isinstance(serve.v2_file("IN", "ACME", "pdf", store=store, builder=slow, wait=0), bytes)
-

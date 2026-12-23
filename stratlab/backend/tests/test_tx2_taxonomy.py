@@ -205,11 +205,3 @@ def test_map_names_read_back_a_renamed_layer_and_a_half():
 
 
 # ---------- 3. explicit screening populations on every deck's coverage page ----------
-def _with_off(v: dict, n: int) -> dict:
-    import copy
-    v = copy.deepcopy(v)
-    v["placements"] = {**(v.get("placements") or {}),
-                       "off_industry": [{"ticker": f"OFF{k}", "name": f"Propane Distributor {k} LP", "industry": "Retail-Miscellaneous Retail"}
-                                        for k in range(n)]}
-    return v
-

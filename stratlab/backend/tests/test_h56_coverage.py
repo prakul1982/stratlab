@@ -4,16 +4,12 @@ figure, a point without the tally's counts left out; the membership check and th
 bounded (Biotech 219 of 820 checked, Software 220 of 588); a company kept on its industry label is read and checked again by its own words
 where a source has them (FMCG: 98 description-verified, 111 on labels); the description-verified share is said first; the nightly customer and supplier map keeps an order win whose sentence cites the listing
 regulations or a value "excluding GST". Synthetic data only; no company or theme name in app code."""
-import copy
-import shutil
 from datetime import date
 
 from app import supply_extract as X
 from app.intel import theme_changes as TC
 from app.intel import theme_data as D
 from app.intel import theme_routes as TR
-from tests.test_export import texts
-from tests.test_r17_fixes import theme_a
 
 
 def _map(n, cap0=10000.0):
@@ -95,23 +91,6 @@ def test_the_description_reads_cover_the_companies_kept_on_labels_and_grow_with_
     monkeypatch.setattr(TR, "evidence_reader", lambda region, names: (lambda syms: asked.extend(syms) or ({}, set())))
     got = TR.describe_unplaced("IN", out, {}, kept)
     assert got == asked == ["U002", "U000", "P0"]          # the one to place first, then those placed with no words, largest first
-
-
-PAYMENTS_R55 = (
-    "Coverage\n"
-    " Coverage                     Covered                Of what\n"
-    "                                                     19 description-verified, 0 industry-supported, 1 not checked; the next 60 by market value checked each time the theme's\n"
-    " Membership checked           19 of 20 (95%)         figures are stored. Checked share after each stored version: 100% (14 Nov 2026) → 100% (14 Nov 2026). The membership\n"
-    "                                                     check reads no figures: companies with figures 14, a separate count.\n"
-    "\n"
-    " Each figure                                         EBITDA margin 13 · net margin 14\n")
-FMCG_R55 = (
-    "Coverage\n"
-    "                                                   98 description-verified, 111 industry-supported, 0 not checked; every company checked. Checked share after each stored\n"
-    "                             209 of 209\n"
-    " Membership checked                                version: 76% (14 Nov 2026) → 100% (15 Nov 2026). The membership check reads no figures: companies with figures 93, a\n"
-    "                             (100%)\n"
-    "                                                   separate count.\n")
 
 
 # ---------- 5. the customer and supplier map ----------

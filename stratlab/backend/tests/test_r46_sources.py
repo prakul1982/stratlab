@@ -15,14 +15,10 @@ not stored. Every company here is synthetic.
 
 P2: a short "Questions the figures raise" card goes under the part's chart, the chart made shorter, instead of alone on a page.
 """
-import copy
-import re
 
 from app import deepdive, stock_pages
 from app.intel import theme_data as D
-from tests.test_export import texts
 from tests.test_theme1 import facts
-from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 BUILT = "2026-11-10T05:00:00+00:00"
 
@@ -128,11 +124,3 @@ def test_a_us_record_names_the_annual_report_and_says_when_its_form_is_not_store
 
 
 # ---------- P0 and P1 in the deck ----------
-def realty_theme():
-    cos = [("DEV1", "Estate Bridge Ltd", 250.0, ASSOC), ("DEV2", "Estate Credit Ltd", 240.0, CREDIT), ("DEV3", "Estate Sale Ltd", 250.0, EXCEPT),
-           ("DEV4", "Estate Old Ltd", 250.0, {"other_income": 50.0})] + [(f"P{i}", f"Plain Homes {i} Ltd", 60.0 + 10 * i, None) for i in range(4)]
-    f = {s: dev(s, n, p, x) for s, n, p, x in cos}
-    m = {"sector": "Real estate", "value_chain": [{"layer": "Residential developers", "description": "Builds and sells homes.",
-                                                    "companies": [{"name": n, "ticker": s, "what": "builds and sells homes"} for s, n, _, _ in cos]}],
-         "sub_themes": [], "placements": {"checked": True, "pending": 0, "left_out": 0, "placed": len(cos)}}
-    return m, f

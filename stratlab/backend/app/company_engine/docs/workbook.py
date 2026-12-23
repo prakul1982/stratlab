@@ -927,15 +927,6 @@ class _Builder:
             row += 1
         return row, got
 
-    def _start_growth(self, line: str) -> str | None:
-        five, three = self.at.get(("g", f"{line}_5y")), self.at.get(("g", f"{line}_3y"))
-        refs = [f"{X.quoted(g[0])}!{X.ref(g[1], C0, True)}" for g in (five, three) if g]
-        if not refs:
-            return None
-        if len(refs) == 1:
-            return f'IF(ISNUMBER({refs[0]}),{refs[0]},"")'
-        return f'IF(ISNUMBER({refs[0]}),{refs[0]},IF(ISNUMBER({refs[1]}),{refs[1]},""))'
-
     def _section(self, sh: X.Sheet, row: int, title: str) -> int:
         sh.set(row, 1, title, S_SECTION)
         for c in range(2, 9):

@@ -1,7 +1,5 @@
 """deck96 (owner, 26 Nov: "ok go ahead"): every live theme deck checked for the classes of problem the Alcoholic beverages deck had
 (Releases 90-92), each one found fixed as a rule for every theme."""
-import copy
-import functools
 
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
@@ -15,10 +13,6 @@ def _texts(slides, title):
                 for r in b.get("rows") or []:
                     out += [deckkit_figures._cell_text(x) for x in ([] if isinstance(r, dict) else r)]
     return out
-
-
-def _paras(s):
-    return [str(p) for b in s.blocks if b["kind"] == "text" for p in b.get("paras") or []]
 
 
 def test_a_recreational_boat_maker_is_not_confirmed_in_aerospace_and_defense_on_the_warship_builders_industry():
@@ -35,4 +29,3 @@ def test_a_recreational_boat_maker_is_not_confirmed_in_aerospace_and_defense_on_
     assert not D.not_of_kind("US", "Shipbuilding", boat, "") and not D.not_of_kind("IN", "Defence", boat, "")
     # its state: its own words describe other work, listed, in no figure
     assert D.evidence_state(boat, set(), "", status="unverified") == "not_confirmed"
-

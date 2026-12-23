@@ -6,7 +6,6 @@ instrument named none is picked; what the reading supplied is said under "assume
 import inspect
 import json
 
-import pytest
 
 from app import ai_writer, idea_read, main
 from tests.test_notebooks import api  # noqa: F401  (fixture)
@@ -48,17 +47,6 @@ INSTINCT_NIFTY = _ai([rule(ema(20), "xa", ema(50))], [rule(ema(50), "xb", P)], i
 
 def _swap(c):
     return {"l": c["r"], "op": c["op"], "r": c["l"]}
-
-
-def wrong_answers(entry, exit_, instrument):
-    """What a model has been seen to do with such words: the right buy rule with the sell rule's lines swapped, both
-    sides' lines swapped, the price set against each line, and nothing at all."""
-    out = [_ai(entry, [_swap(c) for c in exit_] or [rule(P, "lt", num(1))], instrument=instrument or "NIFTY 50", market="IN"),
-           _ai([_swap(c) if c["r"]["t"] != "num" else c for c in entry], [_swap(c) for c in exit_], instrument=instrument),
-           _ai([rule(P, "xa", ref) for c in entry for ref in (c["l"], c["r"]) if ref["t"] not in ("price", "num")] or [rule(P, "gt", num(5))],
-               [rule(P, "lt", ref) for c in exit_ for ref in (c["l"], c["r"]) if ref["t"] not in ("price", "num")], instrument=instrument),
-           _ai([], [], instrument=instrument)]
-    return out
 
 
 # (words, the buy rules, the sell rules, the risk the words give, the instrument they name)

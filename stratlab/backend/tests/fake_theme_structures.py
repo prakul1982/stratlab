@@ -169,34 +169,6 @@ def xbrl(end, q_start, ytd_start, q=None, ytd=None, at=None, meta=None):
     return x(end, q_start, ytd_start, q=q, ytd=ytd, at=at, meta=meta, kind="ins")
 
 
-def insurers_in():
-    groups = [("Life insurers", "LF", "Life Insurance", 3, "LI"), ("General insurers", "GN", "General Insurance", 3, "GI"),
-              ("Health insurers", "HL", "General Insurance", 3, "GI"), ("Reinsurers", "RE", "General Insurance", 1, "GI")]
-    m = {"sector": "Insurance", "summary": "Insurers.", "value_chain": [], "sub_themes": [], "tailwinds": [], "risks": [], "generated_at": 1.0}
-    f, pieces, k = {}, {}, 0
-    for layer, pre, ind, n, kind in groups:
-        word = {"HL": "Health", "RE": "Reinsurance", "LF": "Life", "GN": "General"}[pre]
-        cos = [co(f"{pre}{i}", f"{word} Cover {i} Ltd", f"sells {layer.lower()} policies", ind) for i in range(n)]
-        m["value_chain"].append({"layer": layer, "description": f"{layer}.", "companies": cos, "model": model("underwriting", n, "They earn mainly from premiums.")})
-        for i, c in enumerate(cos):
-            f[c["ticker"]] = {**facts(c["ticker"], c["name"], [3000, 3400, 3900, 4500 + (k + i) * 100], [None] * 4, [300, 340, 390, 450 + i * 20],
-                                      cap=90000 - (k + i) * 5000, pe=50.0, roce=None, de=None, industry=("Financial Services", "Insurance", ind)),
-                              "roe": 12.0 + i, "pb": 5.0 - i * 0.2}
-            if kind == "LI":
-                doc = xbrl("2026-09-30", "2026-07-01", "2026-04-01", q={"SolvencyRatio": 1.9 + i * 0.1, "GrossPremiumIncome": (1000 + i * 50) * CR},
-                           ytd={"PersistencyRatio13ThMonth": 0.85 + i * 0.01})
-            else:
-                base = {"GN": 1.02, "HL": 0.98, "RE": 1.10}[pre]
-                doc = xbrl("2026-09-30", "2026-07-01", "2026-04-01", q={"SolvencyRatio": 2.0 + i * 0.1, "GrossPremiumsWritten": (1000 + i * 50) * CR},
-                           ytd={"IncurredClaimRatio": base - 0.3 + i * 0.01, "CombinedRatio": base + i * 0.01})
-            ago = xbrl("2025-09-30", "2025-07-01", "2025-04-01", q={"GrossPremiumIncome": 900 * CR, "GrossPremiumsWritten": 900 * CR})
-            pieces[c["ticker"]] = {"family": "insurer", "kind": kind, "end": "2026-09-30",
-                                   "metrics": S.insurer_figures(S.parse_results(doc), S.parse_results(ago), kind)}
-        k += n
-    m["placements"] = placements(k)
-    return "IN", m, f, {"metrics": reader_of(pieces)}
-
-
 # ---------- India: banks whose filings give NII / assets ----------
 def bank_doc(end, q_start, ytd_start, ie, ix, adv, dep, assets, profit=200, prov=40):
     from tests.test_r23_metrics import xbrl as x
@@ -231,24 +203,7 @@ def banks_in(unfiled=(4,)):
 
 
 # ---------- India: defence with an order book stated in a business update ----------
-def defence_in(stated=True):
-    m, f = _theme("Defence", "IN", [("Defence platforms", "DF", "Aerospace & Defense", 4, "making"),
-                                    ("Defence electronics", "DE", "Aerospace & Defense", 3, "making")],
-                  lambda i, s, n, ind: _in(i, s, n, ind, margins=(20, 21, 22, 23)))
-    rows = [{"symbol": "DF0", "name": "Defence DF 0 Ltd", "metric": "Order book" if stated else "Total sales", "unit": "₹ crore", "span": "quarter",
-             "period": "Sep 2026", "value": 182000.0, "filed": "2026-10-10", "prev": 176000.0, "change_prev": 3.4, "year_ago": 160000.0,
-             "change_year": 13.8},
-            {"symbol": "DE0", "name": "Defence DE 0 Ltd", "metric": "Order inflow" if stated else "Units delivered", "unit": "₹ crore" if stated else "units",
-             "span": "quarter", "period": "Sep 2026", "value": 5400.0, "filed": "2026-10-08", "prev": 5100.0, "change_prev": 5.9, "year_ago": 4900.0,
-             "change_year": 10.2},
-            {"symbol": "DE1", "name": "Defence DE 1 Ltd", "metric": "Order book", "unit": "US$ million", "span": "quarter", "period": "Sep 2026",
-             "value": 900.0, "filed": "2026-10-08", "prev": 880.0, "change_prev": 2.3, "year_ago": 800.0, "change_year": 12.5}]
-    business = {"allowed": True, "layers": [{"layer": "Defence platforms", "rows": rows[:1]}, {"layer": "Defence electronics", "rows": rows[1:]}],
-                "subs": [], "companies": 3, "of": 7, "held": []}
-    return "IN", m, f, {"extra": {"business": business}}
 
 
 STRUCTURES = {"chemicals (IN)": chemicals_in, "real estate (IN)": real_estate_in, "telecom (IN)": telecom_in, "telecom (US)": telecom_us,
               "consumer retail (US)": retail_us, "utilities and power (IN)": utilities_in, "metals and mining (IN)": metals_in}
-SECTOR_THEMES = {"semiconductors (US)": semis_us, "insurers by type (IN)": insurers_in, "banks, NII / assets (IN)": banks_in, "defence (IN)": defence_in}
-

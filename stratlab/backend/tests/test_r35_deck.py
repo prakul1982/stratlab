@@ -7,22 +7,13 @@ and the US) and each checked on theme_plan's own slides.
 4. A compact table never cuts a figure with its count ("74 days (59 of 90)"): the column is widened, else the cell wraps.
 5. The appendix says in full each layer name its table shows cut.
 Synthetic themes only: no real company's name or figure."""
-import copy
 import json
-import re
 
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
 from tests.synth_structures_r27class import _rows, build
 from tests.synthetic_themes_r27 import chemicals_in
-from tests.test_export import plain, texts
-from tests.test_r18_deck import NOW
-from tests.test_r29_cover import card_lines
-from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
-
-PRICED = "(prices at the 06 Oct 2026 close)"          # LIVE6-006: dates written day-month (updated on purpose)
-
 
 def chemicals(day="2026-10-06"):
     region, m, f, market = chemicals_in()
@@ -90,14 +81,6 @@ def test_the_kept_peer_medians_are_one_a_run_that_differs_and_never_more_than_a_
 
 
 # ---------- 5. the appendix's layer names in full ----------
-def long_layers():
-    return build("IN", "IT services", [
-        ("Large-scale outsourcing and managed services for global enterprises", "Runs clients' systems.",
-         _rows("RUN", 5, "Runwell", "runs clients' IT systems under managed services contracts", "Computers - Software & Consulting", "managed_services")),
-        ("Digital engineering and consulting projects for chosen industries", "Projects.",
-         _rows("PRJ", 5, "Codecraft", "delivers IT projects and consulting to clients", "Computers - Software & Consulting", "project_services")),
-        ("Software", "Sells software.", _rows("SAS", 5, "Cloudly", "sells subscriptions for its own SaaS software", "Software Products", "software")),
-    ], [])
 
 
 def test_layer_names_take_the_room_the_figure_columns_dont_use_and_one_still_cut_is_said_in_full():

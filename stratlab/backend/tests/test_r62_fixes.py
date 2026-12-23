@@ -1,7 +1,6 @@
 """r62 (R62): the owner's outside review of the live R60 decks and the R60 deck_check flags, each fix generic (India and US), each test
 failing before the fix and passing after it."""
 
-import pytest
 
 
 
@@ -11,43 +10,6 @@ def _fy(end: str, start: str, v: float, filed: str = "2026-02-20") -> dict:
 
 def _at(end: str, v: float, filed: str = "2026-02-20") -> dict:
     return {"end": end, "val": v, "form": "10-K", "filed": filed, "fp": "FY"}
-
-
-INSURANCE_P11 = """INSURANCE · THE VALUE CHAIN
-
-
-Layers of two companies or fewer
-2 layers of 2 member companies or fewer, 2 companies: the company, what it does and its key figures, one row each
-
-
- Layer                                  Company                         What it does                                                Revenue         Net margin      Year
-
-
-                                                                        PB Fintech Ltd, popularly known as Policy Bazar is
- Distribution and aggregation           PB Fintech Limited                                                                         ₹6,794 cr               9.9%     Mar 2026
-                                                                        India’s largest online platform for insurance
-
-
-                                        General Insurance Corporation   General Insurance Corporation of India is engaged
- Reinsurance                                                                                                                      ₹52,986 cr             18.2%      Mar 2026
-                                        of India                        in the business of Reinsurance
-
-Each of these layers has 2 member companies or fewer, so it has no median, range or ranking (a median is of 3 or more) and no page of its own.
-"""
-
-
-CASINOS_NOTE = """HOTELS AND CASINOS · APPENDIX
-
-
-Every company's figures (1 of 3)
-
- Company                                   Layer                                   Market value     Revenue       Growth      EBITDA          Net
- Marriott International Inc                Hotel franchisors and managers            $109.6 bn      $26.2 bn       +4.3%       16.4%         9.9%
-
-Latest full year. Revenue growth above 100% either
-way, or from a base under 5% of the median company's, with its base: Hotel101 Global Holdings Corp. +1177.3%, from $6 m to $76 m; Hi-Great Group
-Holding Co −42.9%, from $0 m to $0 m.
-"""
 
 
 # ---------- P0 3: a lender's NII / assets ----------

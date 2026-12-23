@@ -347,7 +347,6 @@ def test_the_latest_news_has_a_date_a_company_and_a_link_and_no_opinion():
 
 
 # ---------- item 4: the draft blog post ----------
-NOTABLE_DIVE = None
 
 
 @pytest.fixture
@@ -463,7 +462,7 @@ from tests.test_research_api import api  # noqa: E402,F401  (the research API on
 
 
 def test_the_sector_route_serves_the_checked_map_and_the_dive_routes_answer(api, monkeypatch):
-    from app.intel import routes, theme_routes
+    from app.intel import routes
     monkeypatch.setattr(routes, "public_facts", lambda region, sym: None)
     s = api.get("/research/sector?q=AI%20data%20centers&region=US").json()
     assert [c["ticker"] for c in s["value_chain"][0]["companies"]] == ["NVDA", "VRT"]

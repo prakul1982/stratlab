@@ -6,24 +6,14 @@ and chart, headlines ending "…of the 99…", a cover tile with its note and no
    (a smaller headline, whole sentences, a clause or a card's last line left off), each change logged, and what can't be put right fails;
 3. a value-chain table of more than four figure columns keeps the full width and its chart has a page of its own after it.
 Generic: synthetic themes and made-up names only."""
-import io
-import logging
 
-import pytest
 
-from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 LAYERS = ["Component and machinery makers", "Tractors and farm machinery makers", "Commercial and electric bus makers", "Passenger vehicle makers",
           "Two-wheeler makers", "Tyre manufacturers", "Vehicle financiers"]
 HEAD = ["Company", "Layer", "Market value", "Revenue", "Growth", "EBITDA", "Net", "ROCE", "P/E", "P/B"]
-WIDTHS = [2.5, 1.9, 1.2, 1.15, 0.95, 0.95, 0.9, 0.85, 0.8, 0.8]
-
-
-def appendix_rows(n=12):
-    names = ["Northfield & Northfield Financial Services Limited", "Harbour Motor Company Ltd", "Stonebridge Forgings (India) Limited", "Kestrel Auto Ltd"]
-    return [[names[i % 4], LAYERS[i % len(LAYERS)], "₹4.09 lakh cr", "₹1.99 lakh cr", "+24.8%", "19%", "9.4%", "15.1%", "21.1x", "4.2x"] for i in range(n)]
 
 
 def test_whole_sentences_are_kept_before_any_is_cut():
@@ -34,12 +24,6 @@ def test_whole_sentences_are_kept_before_any_is_cut():
     assert deckkit_text.sentences(over + " And a second one follows it.", 60) == over                    # a little over: said whole
     cut = deckkit_text.sentences("word and " * 80, 100)
     assert cut.endswith("…") and not cut[:-1].rstrip().endswith(" and")                         # no sentence to keep: cut, never on a joining word
-
-
-# deck89 (changed on purpose, owner 25 Nov: no page of one chart, a chart on most pages): the layers' median margin is charted on the value
-# chain's own page (beside its revenue by layer) and their medians side by side under the "Layers side by side" table, never on a page alone
-def _median_chart(sl, kind):
-    return any(b["kind"] == kind and str(b.get("title") or "").startswith("Median ") for s in sl for b in s.blocks)
 
 
 def test_the_deck_version_is_44_so_kept_files_are_made_again():

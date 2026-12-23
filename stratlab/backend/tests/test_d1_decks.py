@@ -5,7 +5,6 @@ from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
-from tests.test_theme1 import facts
 
 
 def co(sym, name, what="", industry="", base=True, verified=True, **kw):
@@ -101,21 +100,6 @@ def test_the_peer_pe_gap_is_said_only_against_named_like_for_like_peers():
 
 
 # ---------- C. layer pages ----------
-def _long_theme():
-    big = [co(f"BG{i}", f"Big Layer Company Number {i} Limited", "manufactures heavy industrial gear", "Heavy Electrical Equipment and Machinery")
-           for i in range(12)]
-    two = [co(f"TW{i}", f"Two Co {i} Ltd", "runs data centres", "Data Processing Services") for i in range(2)]
-    one = [co("ON0", "One Co Ltd", "leases towers", "Telecom Towers")]
-    desc = ("These companies design, make and service heavy industrial gear for power plants, steel mills and refineries. Margins depend on "
-            "order books, input costs and execution. Working capital is high and long contracts carry penalties for delays.")
-    m = {"sector": "Gear", "summary": "", "sub_themes": [], "tailwinds": [], "risks": [], "placements": placements(15), "generated_at": 1.0,
-         "value_chain": [{"layer": "Heavy gear makers", "description": desc, "companies": big},
-                         {"layer": "Data centres", "description": "Run data centres.", "companies": two},
-                         {"layer": "Towers", "description": "Lease towers.", "companies": one}]}
-    f = {}
-    for i, c in enumerate(big + two + one):
-        f[c["ticker"]] = facts(c["ticker"], c["name"], [900, 1000, 1100, 1200 + i], [15, 16, 17, 18 + i % 3], [60, 70, 80, 90], cap=50000 - i * 900)
-    return "IN", m, f
 
 
 # ---------- D. placement rules (RULES 43) ----------

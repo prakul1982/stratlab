@@ -3,32 +3,10 @@
 "confirmed" total (FMCG "160 checked" was 97 confirmed by their own description + 63 kept on their official industry, MedDev 110 + 50); a
 layer's companies and the informative layers' count say their evidence mix (Biotech: 242 in informative layers while 160 had the membership
 check); the membership check's count is said apart from the count with figures. Synthetic themes only; no company or theme name in app code."""
-import copy
-import re
 from datetime import date
 
 from app import public_themes
 from app.intel import theme_workbook as W
-from tests.test_export import texts
-from tests.test_r17_fixes import theme_a
-
-
-CONFIRMED_COUNT = re.compile(r"(?<![Nn]ot )\bconfirmed \(?(?:of )?\d|(?<![\d,.])\d[\d,]* confirmed\b|\bconfirmed,? with (?:figures|the figure)", re.I)
-
-
-# the live R54 FMCG deck's own words (pdftotext of scratchpad/lanes11/r54-decks/fmcg.pdf, pages 3-5), the two columns interleaved
-FMCG_R54 = ("FMCG · FINDINGS\nKey findings\nHow far the figures go\n   Considered 211 · confirmed 160 (of 160     13 dated updates at 13 companies,\n"
-            "   checked) · with figures 93 core members    picked by fixed rules\n"
-            "StratLab · FMCG · Theme deep dive · 14 Nov 2026                Not investment advice · 3 / 50\n\f"
-            "FMCG · FINDINGS\nData confidence\n"
-            "                             211 in the exchange's industry list; 160 checked (the map's own picks, then the largest by\n"
-            "                             market value, and 60 more reached by the membership check): 97 confirmed by their own            Only confirmed companies count in a median or\n"
-            " Universe\n                             description, 63 kept on their official industry only, 0 whose own words describe other work;     total.\n"
-            "                             51 not checked yet.\n"
-            "Counts: Considered 211 · confirmed 160 (of 160 checked) · with figures 93 core members; confirmed, with figures (every median and total is of these) 93.\n"
-            "StratLab · FMCG · Theme deep dive · 14 Nov 2026                Not investment advice · 4 / 50\n\f"
-            "FMCG · APPENDIX\nEvery company's figures (1 of 8)\n95 confirmed companies with figures, one row each; Hindustan Unilever Limited is the largest\n"
-            "StratLab · FMCG · Theme deep dive · 14 Nov 2026                Not investment advice · 32 / 50\n\f")
 
 
 def test_the_public_page_and_the_workbook_say_each_state_by_name_and_each_layer_its_mix(monkeypatch):

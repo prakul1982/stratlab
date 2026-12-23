@@ -8,20 +8,12 @@ equipment and EPC businesses need distinct financial profiles; Payments: small s
 
 The hotel, contractor and cement passages below are synthetic (no real company's figures); the PayPal and Delta passages are the real releases
 of tests/fixtures/sector_ops/filed_passages.json (test_m53_sector_ops)."""
-import shutil
-import subprocess
 
 import pytest
 
 from app.intel import metric_registry as R
 from app.intel import sector_ops as O
 from app.intel import theme_data as D
-from app.intel import theme_routes as T
-from tests.fake_theme_structures import _in, _theme, _us
-from tests.test_export import plain
-from tests.test_m53_sector_ops import _passages_for
-from tests.test_r18_deck import NOW
-from tests.test_theme1 import TODAY
 
 FILED = "2026-11-05"
 
@@ -94,19 +86,6 @@ def test_debt_over_ebitda_from_the_same_years_filed_lines_and_none_without_a_pos
 
 
 # ---------- 3. the page: each layer on its own measures ----------
-HOTEL_DOC = ("Portfolio highlights Q2 FY27 Operational rooms 5,210 Occupancy 71.5% ARR (₹) 8,450 RevPAR (₹) 6,042",
-             "Portfolio highlights Q2 FY27 Operational rooms 3,020 Occupancy 66% ARR (₹) 6,900 RevPAR (₹) 4,554",
-             "Portfolio highlights Q2 FY27 Operational rooms 1,480 Occupancy 74% ARR (₹) 5,100 RevPAR (₹) 3,774")
-
-
-def _synthetic_passages(mapping, kind="presentation", filed=FILED):
-    out = [{"symbol": s, "doc_id": 500 + i, "n": 1, "page": 7, "kind": kind, "filed_at": filed, "body": b, "link": "https://example.org/p.pdf"}
-           for i, (s, b) in enumerate(mapping.items())]
-    return lambda syms, q: [r for r in out if r["symbol"] in syms]
-
-
-LAYER_PAGE = ("AIRLINES AND TRAVEL · THE VALUE CHAIN\n\n\nLayer 1 · Airlines and air charter operators\n4 companies\n\n"
-              "In common: they earn mainly from fees for moving and storing goods or people.\n")
 
 
 # ---------- 5. the largest companies' passages first, a cap a company (audit RC12: the 10 largest carry the measures) ----------

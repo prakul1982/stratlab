@@ -18,13 +18,10 @@ import copy
 import json
 import pathlib
 
-import pytest
 
 from app import computed
 from app.intel import theme_base as B, theme_check as T, theme_data as D, theme_routes as TR
 from tests import test_exact_replay as X
-from tests.test_export import texts
-from tests.test_r48_compare import chem
 from tests.test_r48_reconcile import co
 
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
@@ -67,17 +64,6 @@ def test_a_business_model_is_kept_only_where_the_layer_s_own_name_or_definition_
     # a name stating another way of earning contradicts it; an unknown model is nothing
     assert lb("platform", "Online retailers and marketplaces", family="resale") == ("", "")
     assert lb("unknown", "Anything") == ("", "")
-
-
-# the live R49 Consumer retail deck, p.3 and p.9 (pdftotext -layout), and the live R49 Chemicals deck's reason
-LIVE_RETAIL = """Among the 2 layers with at least 5 companies with the figure and one kind of business, median EBITDA margin is highest
-in Off-price, dollar and discount store chains (12.6%) and lowest in Warehouse clubs and mass merchants (6.1%), a gap
-of 6.5 points; among the map's layers, the "Other" group left out. Shown, not ranked: Online stock-holding retailers
-(1.3%), a different business model: platforms and marketplaces (the map's name for the layer); Store retailers of home,
-auto and beauty goods (14.8%), a different business model: parts, component and ingredient makers (the map's name for
-the layer); Platforms and marketplaces (−2.8%), fewer than 5 companies with the figure."""
-LIVE_CHEM = ("Shown, not ranked: Custom synthesis and agrochemicals (21.0%), a different business model: contract manufacturing (the map's name "
-             "for the layer); Specialty ingredients (14.0%), fewer than 5 companies with the figure.")
 
 
 # ---------- P0 IT services: a principal business that fits keeps a company in the theme ----------

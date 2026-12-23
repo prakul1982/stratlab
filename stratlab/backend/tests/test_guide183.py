@@ -13,15 +13,10 @@
 8. A rule that has ended is not named: the primer is asked for rules in force on its day, a rule it says has ended is left out."""
 import copy
 import datetime as dt
-import re
 
-import pytest
 
 from app.deckkit import primer as GP          # rm199: moved from app/guide_primer.py
-from tests.fake_theme_structures import _theme
-from tests.test_guide168 import FAKE_PRIMER, page
-from tests.test_theme1 import facts
-from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
+from tests.test_guide168 import FAKE_PRIMER
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 A = lambda n, r="": {"name": n, "role": r}      # noqa: E731
@@ -57,11 +52,6 @@ FLOWS = {
 }
 
 
-def ratio_tile(slides, label):
-    s = page(slides, "The numbers that matter here")
-    return next(b["items"][0] for b in s.blocks if b["kind"] == "stats" and b["items"][0][0] == label)
-
-
 # ---------- 5. plural theme names ----------
 def test_plural_theme_names_agree():
     for name, plural in (("Private banks", True), ("Hospitals", True), ("Textiles", True), ("NBFCs", True), ("Utilities (Indian power, gas)", True),
@@ -84,4 +74,3 @@ def test_the_primer_asks_for_rules_in_force_and_leaves_out_one_that_has_ended():
     assert p["as_of"] == "2026-12-11"
     assert GP.rule_ended("Scheme ran till March 2024.", day) and not GP.rule_ended("Electricity Act, 2003: sets the frame.", day)
     assert not GP.rule_ended("Tariffs for 2025-26.", day)
-

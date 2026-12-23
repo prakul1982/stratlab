@@ -1,8 +1,5 @@
 """deck101 (owner, 27 Nov: "I need it to be perfect"): every live R99 theme deck read again as a sell-side reader would, each problem found
 fixed as a rule for every theme."""
-import copy
-import functools
-from statistics import median
 
 from app.intel import theme_data as D
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
@@ -10,7 +7,6 @@ from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of
 
 LARGER, SMALLER = "Spirits brand owning and bottling (larger)", "Spirits brand owning and bottling (smaller)"
 BASE = "Spirits brand owning and bottling"
-GRAIN = "Grain distilling and extra neutral alcohol"
 
 
 def _halves(v):
@@ -24,35 +20,12 @@ def _halves(v):
     return v
 
 
-def _both_median(v):
-    cos = [c for b in v["layers"] if b["layer"] in (LARGER, SMALLER) for c in b["companies"]
-           if D.in_calc(c) and not c.get("company_wide") and c.get("ebitda") is not None]
-    return round(median(c["ebitda"] for c in cos), 1)
-
-
 def _rows(slide):
     return [[deckkit_figures._cell_text(x) for x in r] for b in slide.blocks if b["kind"] == "table" for r in b.get("rows") or [] if not isinstance(r, dict)]
 
 
 def _page(slides, title):
     return next(s for s in slides if s.title.startswith(title))
-
-
-MAKING = {"id": "manufacturing", "family": "making", "line": "They earn mainly from making and selling finished products of their own.",
-          "known": 5, "of": 5, "out": 0, "also": []}
-
-
-def _ranked(v, hi_value):
-    # each ranked layer's way of earning read, as the live dive's (a ranking of layers whose ways of earning were never read is dropped)
-    for x in v["layers"] + v["chain"]["rows"]:
-        if x["layer"] in (GRAIN, LARGER, SMALLER):
-            x["model"] = dict(MAKING)
-    grain = next(r for r in v["chain"]["rows"] if r["layer"] == GRAIN)["ebitda"]
-    v["chain"].update(highest=BASE, lowest=GRAIN, measure="ebitda", compared=[GRAIN, BASE],
-                      line=f"Median EBITDA margin is highest in {BASE} ({D.HALVES_SAID}{hi_value:.1f}%) and lowest in {GRAIN} ({grain:.1f}%), a gap of "
-                           f"{hi_value - grain:.1f} points, among the 2 layers with at least 5 companies with the figure; the \"Other\" group, outside "
-                           "the map's layers, is not ranked.")
-    return v
 
 
 def _layer(name, *cos, wide=()):
@@ -132,4 +105,3 @@ def test_a_fund_is_said_to_track_the_theme_only_when_its_name_says_the_themes_wo
     assert keep([fund("IYT", "iShares U.S. Transportation ETF"), fund("JETS", "US GLOBAL JETS ETF")], "Railroads and trucking") == ["IYT"]
     assert keep([fund("SCHH", "SCHWAB US REIT ETF")], "Real estate investment trusts") == ["SCHH"]
     assert keep([fund("MOCAPITAL", "MOTILAL OSWAL NIFTY CAPITAL MARKET ETF")], "Capital goods (India)") == []
-

@@ -318,8 +318,6 @@ def test_an_unknown_ticker_stays_a_404_with_noindex_and_a_company_is_never_redir
 
 
 # ---------- 4. a company's own sentences and the questions its page answers ----------
-def stored_facts(sym: str, region: str = "IN") -> dict:
-    return json.loads(db.get_setting(f"stocks:page:{region}:{sym}"))["facts"]
 
 
 def rupees(v: float) -> str:
