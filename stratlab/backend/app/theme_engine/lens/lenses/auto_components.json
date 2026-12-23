@@ -427,5 +427,12 @@
    "pe",
    "roce"
   ]
- }
+ },
+ "place_names": "engine[- ]parts?|batter(?:y|ies)",
+ "place_vetoes": [
+  {
+   "says": "broadcast",
+   "why": "deep206deck: 'broadcasting' is no 'casting'"
+  }
+ ]
 }

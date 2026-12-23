@@ -46,6 +46,8 @@ from . import guest_try  # noqa: E402  (conv101: try one idea without signing in
 from . import outreach  # noqa: E402  (outreach138: StratLab's approved outreach email, from outreach@)
 from . import tax_tryout  # noqa: E402  (tax122: the advance-tax try-out, no sign-in)
 from . import tax_remind  # noqa: E402  (remind145: advance tax reminders for a visitor, no sign-in)
+from . import tax_calendar  # noqa: E402  (feat207cal: the tax due dates as a calendar file and Google links, no sign-in)
+from . import exit_survey  # noqa: E402  (feat207cal: "What stopped you?" after a cancel, a delete or leaving Plans)
 from . import social
 from . import money_mf
 from . import offers  # noqa: E402  (price102: founding-member and student prices)
@@ -536,6 +538,7 @@ app.include_router(family.router)            # /family: Settings -> Family (feat
 app.include_router(money_mf.router)          # /money/mutual-funds
 app.include_router(social.router)            # /admin/social: X and LinkedIn's daily theme post (social103)
 app.include_router(feedback.router)          # /feedback from anyone, /admin/feedback the inbox (owner, 4 Nov)
+app.include_router(exit_survey.router)       # feat207cal: /me/exit-survey, /public/exit-survey (after a delete), /admin/exit-survey
 app.include_router(money_mf_ter.router)      # /money/mutual-funds/costs
 app.include_router(money_mf_ter.admin_router)  # /admin/ter
 app.include_router(money_mf_behaviour.router)  # /money/mutual-funds/behaviour
@@ -1539,7 +1542,9 @@ def delete_my_account(req: DeleteMyDataReq, profile=Depends(current_profile)):
     throttle(profile, "delete-my-account", 5, 3600, "Too many tries. Try again in an hour.")
     out = user_data.close_account(profile["id"])
     log.info("user %s closed their account: closed=%s, %d areas done, %d failed", profile["id"], out["closed"], len(out["done"]), len(out["failed"]))
-    return {"ok": out["closed"], **out}
+    # feat207cal: the page may ask "What stopped you?" once the account is gone; this one-hour ticket lets it send the one answer
+    survey = exit_survey.ticket_for(profile["id"]) if out["closed"] and not product_analytics.internal(profile) else None
+    return {"ok": out["closed"], **out, "survey": survey}
 
 
 @app.put("/me/prefs")
@@ -6055,6 +6060,21 @@ def tryout_actions(symbols: list[str]) -> dict[str, list[dict]]:
     except Exception as e:
         print("try-out corporate actions:", type(e).__name__)
         return {}
+
+
+@app.get("/public/tax-calendar")
+def tax_calendar_dates():
+    """feat207cal: the next four advance-tax due dates and the next return due date, each with a Google Calendar link, and where the
+    calendar file is. The same for everyone on a day: cached until midnight in India (at most an hour)."""
+    return JSONResponse(tax_calendar.public(), headers={"Cache-Control": f"public, max-age={tax_calendar.seconds_to_midnight()}"})
+
+
+@app.get("/public/tax-calendar.ics")
+def tax_calendar_file():
+    """feat207cal: the same dates as a calendar file (all-day events, a reminder three days before each, a link back to the calculator)."""
+    return Response(tax_calendar.to_ics(tax_calendar.events()), media_type="text/calendar; charset=utf-8",
+                    headers={"Cache-Control": f"public, max-age={tax_calendar.seconds_to_midnight()}",
+                             "Content-Disposition": f'attachment; filename="{tax_calendar.FILENAME}"', "X-Robots-Tag": "noindex"})
 
 
 @app.get("/public/tax-tryout/sample")

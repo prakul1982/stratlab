@@ -262,6 +262,29 @@ CARD_WORDS = 64
 LIST_WORDS = 56
 
 
+GENERIC = frozenset({"general", "updates", "general updates", "others", "other"})
+
+
+def card_sub(label: str, t: str) -> str:
+    """deep206deck (filings cards read "Other update: General" over "General"): a card's second line is the filing's own title only when it
+    says more than its kind: never a word that names no subject ("General", "Updates"), never the subject the kind already names ("General"
+    under "Other update: General"); a title that opens with the kind keeps what follows it."""
+    lab, t = " ".join(str(label or "").split()), " ".join(str(t or "").split())
+    low, tl = lab.lower(), t.lower()
+    if tl.startswith(low + ":"):
+        t = t[len(lab) + 1:].strip()
+        tl = t.lower()
+    if not t or tl in GENERIC or (low.endswith(": " + tl) and tl != low) or (tl == low and low.rsplit(": ", 1)[-1] in GENERIC):
+        return ""
+    return t
+
+
+def says_nothing(label: str, t: str) -> bool:
+    """deep206deck: a filing classed only as another update whose title names no subject ("Other update: General"): kept in the appendix's
+    list, never one of the page's cards while a filing that says what happened is there to take its place."""
+    return str(label or "").lower().startswith("other update") and not card_sub(label, t)
+
+
 def _cut(t: str, n: int) -> str:
     """A filing's title cut at a whole word (never mid-word, never with an ellipsis: L1)."""
     from ....theme_engine.narrative.text import whole_clause
@@ -275,8 +298,18 @@ def events(ctx: Ctx):
     if not evs:
         ctx.omit("events", "no filing is classified for the company")
         return None
-    items = [{"date": cell(ctx, f"event:{i}:date"), "name": quoted(e.label or e.kind.replace("_", " ").capitalize(), "filing"),
-              "kind": quoted(_cut(e.text, CARD_WORDS), "filing")} for i, e in evs[:CARDS_MOST]]
+    # deep206deck: the cards are the newest filings that say what happened (a generic "other update" only fills a page with too few),
+    # newest first; a card's second line only when it says more than its kind
+    said = [(i, e) for i, e in evs if not says_nothing(e.label or "", e.text or "")]
+    most = CARDS_MOST
+    cards = said[:most]
+    if len(cards) < most:
+        cards = sorted(cards + [x for x in evs if x not in said][:most - len(cards)], key=lambda x: x[0])
+    items = []
+    for i, e in cards:
+        name = e.label or e.kind.replace("_", " ").capitalize()
+        sub = card_sub(name, _cut(e.text, CARD_WORDS))
+        items.append({"date": cell(ctx, f"event:{i}:date"), "name": quoted(name, "filing"), "kind": quoted(sub, "filing") if sub else {"text": ""}})
     joined = any("events" in j["into"] for j in ctx.joins)          # cfix191: another page's few items join this page (base.join)
     blocks = [S.visual("event_line", "events", "Filings and events, newest first",
                        {"items": items, "cols": 2 if joined else card_cols(len(items))},

@@ -1,0 +1,26 @@
+/* feat207cal: "What stopped you?" (components/ExitSurvey.tsx): in Account after a cancel, on the page that says an account is deleted, and in the
+   card the app shows after leaving Plans (components/ExitSurveyHost.tsx). House tokens, light and dark. */
+.xs { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.xs p { margin: 0; }
+.xs-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.xs-q { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); }
+.xs-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.xs-opt { min-height: 40px; height: auto; padding-top: 6px; padding-bottom: 6px; }
+.xs-opt[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.xs-more { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.xs-fld { display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px; min-width: 0; }
+.xs-fld input { min-height: 40px; padding: 0 12px; border: 1px solid var(--line-2, var(--line)); border-radius: var(--r-ctl, 10px); font: inherit; font-size: 16px;
+  background: var(--card); color: var(--ink); width: 100%; box-sizing: border-box; }
+.xs-go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.xs-done { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+/* the card after leaving Plans: fixed, so it never moves the page; above the page, below dialogs */
+.xs-card { position: fixed; z-index: 58; left: 50%; transform: translateX(-50%); bottom: 20px; width: min(560px, calc(100vw - 32px)); box-sizing: border-box;
+  padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-card, 14px); background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.xs-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.xs-x { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -8px -8px 0 0; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
+.xs-x:hover { background: var(--side-hover, rgba(0, 0, 0, .06)); color: var(--ink); }
+/* clear of Market Watch's button (bottom right) where the two would meet */
+@media (max-width: 900px) { .xs-card { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 640px) { .xs-card { padding: 14px; } }
+/* in Account, under Plan and usage, after a cancel */
+.xs-panel { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-ctl, 10px); background: var(--paper-2); }

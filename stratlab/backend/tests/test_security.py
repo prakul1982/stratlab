@@ -28,6 +28,9 @@ PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{t
           # (added on purpose, remind145) a visitor's advance tax reminders: the ask (a ticked box, a confirmation email first, limited per address),
           # and the emailed link's page that asks before confirming (the confirm and the unsubscribe are signed tokens)
           "/public/tax-reminder", "/reminders/tax/confirm",
+          # (added on purpose, feat207cal) the tax due dates as a calendar file and Google links (the same for everyone, nothing about the visitor), and
+          # the one exit-survey answer after an account was deleted (needs the delete's signed one-hour ticket, once; limited per address)
+          "/public/tax-calendar", "/public/tax-calendar.ics", "/public/exit-survey",
           "/public/tax-tryout/typed",               # (added on purpose, conv129) the same try-out with typed amounts instead of a file: nothing stored, the sample's per-address limit
           # a Market Brief's headline from the plain-text email: forwards only to a link stored in that brief (R13-003)
           "/news-link/{iid}/{n}",

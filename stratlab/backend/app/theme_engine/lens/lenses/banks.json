@@ -30,7 +30,10 @@
     0,
     90
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "nim",
@@ -71,7 +74,10 @@
     0,
     40
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "nnpa",
@@ -91,7 +97,10 @@
     0,
     30
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "nii_assets",
@@ -314,7 +323,10 @@
     0,
     60
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "pb",
@@ -351,7 +363,10 @@
     0,
     15
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "retail_share",
@@ -519,7 +534,10 @@
     0,
     100
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "unsecured_share",

@@ -11,7 +11,7 @@
 import type { PostHog } from "posthog-js/dist/module.slim.no-external";
 
 import { markSignup } from "./track";
-import { analyticsOff, doNotTrack, setAccountInternal } from "./analyticsGate";
+import { accountPending, accountSettled, analyticsOff, doNotTrack, setAccountInternal, whenAccountSettled } from "./analyticsGate";
 
 type Value = string | number | boolean | null | undefined;
 export type Props = Record<string, Value>;
@@ -126,19 +126,29 @@ function load(): Promise<PostHog | null> {
       before_send: (ev) => (analyticsOff() ? null : scrub(ev)),
     });
     ph = posthog;
-    queue.splice(0).forEach((f) => { try { f(posthog); } catch { /* one bad call doesn't stop the rest */ } });
+    flush();
     return posthog;
   }).catch(() => null);
   return loading ?? Promise.resolve(null);
 }
 
-/** Run something on the client once it's loaded; nothing at all when analytics is off. */
+/** What waited goes to the loaded client, once the account's answer is here (R205): an answer that turns analytics off drops it all. */
+function flush() {
+  whenAccountSettled(() => {
+    if (!ph) return;
+    const waiting = queue.splice(0);
+    if (analyticsOff()) return;
+    waiting.forEach((f) => { try { f(ph as PostHog); } catch { /* one bad call doesn't stop the rest */ } });
+  });
+}
+
+/** Run something on the client once it's loaded and the signed-in account's answer is here; nothing at all when analytics is off. */
 function withClient(f: (p: PostHog) => void) {
   try {
-    if (ph) { f(ph); return; }
+    if (ph && !accountPending()) { f(ph); return; }
     if (!analyticsConfig() || analyticsOff()) return;
     if (queue.length < 100) queue.push(f);
-    void load();
+    if (ph) flush(); else void load();
   } catch { /* analytics never breaks the app */ }
 }
 
@@ -175,13 +185,16 @@ export function pageview(path: string) {
  *  `backtests` (this month) and `createdAt` stay in this file, to tell a first backtest from the rest. */
 export function identify(userId: string, o: { plan?: string | null; backtests?: number; createdAt?: string | null; internal?: boolean } = {}) {
   if (!userId) return;
-  if (o.internal) { setAccountInternal(true); return; }     // StratLab's own account (the server says so): nothing is sent, ever
+  if (o.internal) { setAccountInternal(true); accountSettled(); return; }     // StratLab's own account (the server says so): nothing is sent, ever
   const age = o.createdAt ? Date.now() - new Date(o.createdAt).getTime() : NaN;
   context = { backtests: o.backtests, newAccount: age < 31 * 86_400_000 };
-  withClient((p) => {
+  // the account first, then what waited for it: its events carry its id
+  queue.unshift((p) => {
     if (p.get_distinct_id() !== userId) p.identify(userId);
     if (o.plan && WORD.test(o.plan)) p.register({ plan: o.plan });
   });
+  accountSettled();
+  if (ph) flush(); else if (analyticsConfig() && !analyticsOff()) void load(); else queue.length = 0;
 }
 
 /** An error's message with nothing personal in it: addresses, links, ids, tokens, amounts and phone-like numbers, and

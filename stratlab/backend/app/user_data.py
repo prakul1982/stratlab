@@ -254,6 +254,12 @@ def _signals(uid: str) -> None:
     signals.forget(uid)
 
 
+def _exit_survey(uid: str) -> int:
+    """feat207cal: answers to "What stopped you?" stay in the counts, without the account id."""
+    from . import exit_survey
+    return exit_survey.forget(uid)
+
+
 STEPS: list[Step] = [
     ("family", "Family members and their data", _family),
     ("drawings", "Chart drawings", _drawings),
@@ -276,6 +282,7 @@ STEPS: list[Step] = [
     ("research_shares", "Shared research links", _research_shares),
     ("live", "Paper and live sessions and their orders", _live),
     ("profile_alerts", "Alert channels (Telegram chat, alert email)", _profile_alerts),
+    ("exit_survey", "Exit survey answers (they stay in the counts, without your account)", _exit_survey),
 ]
 KEPT = "Kept: the sign-in account, plan and payment records (invoices, as the law asks), usage counts for the plan's limits."
 
@@ -451,6 +458,7 @@ EXPORT: list[tuple[str, str, Callable[[str], object]]] = [
     ("invoices", "Tax invoices", _x_invoices),
     ("company_cards", "Shared company cards", _settings_of("cards:user:")),
     ("research_shares", "Shared research links", _settings_of("rshares:user:")),
+    ("exit_survey", "Your answers to \"What stopped you?\"", _x_mod("exit_survey", "mine")),
 ]
 
 
