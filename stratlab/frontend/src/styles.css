@@ -3195,6 +3195,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
    padding and height, not a larger font; placed last so the 32px and 40px rules above can't win */
 @media (max-width: 640px) {
   .k-seg button, .k-form > .k-field > .k-seg button, .lp-period .k-seg button { min-height: 44px; }
+  .legal-links { row-gap: 0; }   /* the 44px links are their own room between rows (seo208: two more links made the landing page a row longer) */
   .legal-links a, .lp-foot .legal-links a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 12px; min-width: 44px; box-sizing: border-box; }   /* "Blog" and "Plans" were 27 and 33px wide (A11Y-2) */
 }
 

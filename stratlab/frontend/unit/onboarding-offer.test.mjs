@@ -72,11 +72,14 @@ test("the launch offer names its end; an unknown offer promises nothing", () => 
   const unknown = offer.pricingIntro(null, LIMITS.pro, "landing");
   assert.equal(unknown.title, "Plans");
   assert.doesNotMatch(unknown.title + unknown.lede, /Free to start|Choose a plan after/);
-  assert.equal(offer.yearlySaving(699, 6999), 1389);              // Basic's year is exactly ten months
-  assert.equal(offer.yearlySaving(1999, 19999), 3989);            // Pro's is 9 rupees over ten months, so the label says "about"
+  // (changed on purpose, price210: the owner, 23 Dec, "Keep Basic at 4,999"): 40% under twelve months
+  assert.equal(offer.yearlySaving(699, 4999), 3389);
+  assert.equal(offer.yearlySaving(1999, 19999), 3989);
   assert.equal(offer.yearlySaving(8, 80), 16);
   assert.equal(offer.yearlySaving(8, 96), null);
-  assert.match(offer.YEARLY_LABEL, /about 2 months/);
+  assert.equal(offer.YEARLY_LABEL, "Yearly · save up to 40%");
+  assert.ok(Math.floor(100 * offer.yearlySaving(699, 4999) / (699 * 12)) === 40, "the label's figure is Basic's own saving");
+  assert.match(offer.YEARLY_LABEL_USD, /about 2 months/);
   assert.deepEqual(offer.finePrint(null, { currency: "EUR", inRupees: true, inRupeesYear: true }), []);
 });
 

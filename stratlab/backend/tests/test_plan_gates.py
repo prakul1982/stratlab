@@ -26,7 +26,7 @@ def as_plan(plan):
 
 def test_prices_and_limits():
     assert (PLANS["basic"]["price"], PLANS["pro"]["price"]) == (699, 1999)            # rupees, GST included
-    assert (PLANS["basic"]["price_year"], PLANS["pro"]["price_year"]) == (6999, 19999)    # about two months free
+    assert (PLANS["basic"]["price_year"], PLANS["pro"]["price_year"]) == (4999, 19999)    # (changed on purpose, price210: the owner, 23 Dec, "Keep Basic at 4,999")
     row = lambda k: [PLANS[p][k] for p in ("free", "basic", "pro")]  # noqa: E731
     # (updated on purpose, FREE-TIER: Free's counts are the teaser ones; Basic's and Pro's are unchanged)
     assert row("backtests_per_month") == [5, 100, None] and row("ai_builds_per_month") == [5, 100, None]
