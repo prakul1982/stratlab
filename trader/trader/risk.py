@@ -135,3 +135,21 @@ def update_drawdown(kite, store) -> None:
     if mult != float(store.get("dd_mult") or 1.0):
         store.put("dd_mult", mult)
         store.log("drawdown_sizing", None, equity=eq, peak=peak, mult=mult)
+
+
+def account_snapshot(kite, store) -> None:
+    """Read-only: the whole account's positions today (the owner's own trades too), logged when they change, so
+    the daily reports can say what the account did and not only the bot's part."""
+    pos = (kite.positions() or {}).get("net") or []
+    rows = [{"symbol": p["tradingsymbol"], "qty": p["quantity"], "avg": round(p.get("average_price") or 0, 2),
+             "ltp": p.get("last_price"), "pnl": round(p.get("pnl") or 0), "realised": round(p.get("realised") or 0)}
+            for p in pos if p.get("quantity") or p.get("pnl")]
+    mine = set(store.get("my_symbols") or [])
+    owner = [r for r in rows if r["symbol"] not in mine]
+    key = str([(r["symbol"], r["qty"]) for r in rows])
+    if store.get("account_key") == key and store.get("account_day") == datetime.now(IST).date().isoformat():
+        return
+    store.put("account_key", key)
+    store.put("account_day", datetime.now(IST).date().isoformat())
+    store.log("account", None, positions=rows, owner_pnl=sum(r["pnl"] for r in owner),
+              bot_pnl=sum(r["pnl"] for r in rows if r["symbol"] in mine))

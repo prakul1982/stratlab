@@ -190,6 +190,10 @@ def main() -> None:
                     if active and config.LIVE and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
                         store.put("dd_slot", now.strftime("%H:%M"))
                         risk.update_drawdown(kite, store)
+                        try:
+                            risk.account_snapshot(kite, store)
+                        except Exception as e:
+                            store.log("account_failed", None, error=str(e))
                     if active and config.LIVE and control.get("reset_peak") and \
                             store.get("reset_peak_done") != str(control.get("reset_peak")):
                         # owner's own trades or withdrawals moved the account: start the drawdown count from here

@@ -730,3 +730,18 @@ def test_trend_future_retries_after_an_ip_refusal():
     s.step(datetime(2026, 12, 23, 10, 16), [])     # retried
     s.step(datetime(2026, 12, 23, 10, 40), [])     # done for the day
     assert len(calls) == 2
+
+
+def test_account_snapshot_splits_owner_and_bot():
+    from trader.risk import account_snapshot
+    class K:
+        def positions(self):
+            return {"net": [
+                {"tradingsymbol": "GOLDPETAL26DECFUT", "quantity": -10, "average_price": 12566, "last_price": 12453, "pnl": 1130, "realised": 0},
+                {"tradingsymbol": "NIFTY26DEC25300CE", "quantity": 0, "average_price": 100, "last_price": 180, "pnl": 52000, "realised": 52000}]}
+    store = Store(None, "paper")
+    store.put("my_symbols", ["GOLDPETAL26DECFUT"])
+    account_snapshot(K(), store)
+    account_snapshot(K(), store)            # unchanged: logged once
+    ev = [e for e in store.events if e["kind"] == "account"]
+    assert len(ev) == 1 and ev[0]["detail"]["owner_pnl"] == 52000 and ev[0]["detail"]["bot_pnl"] == 1130
