@@ -211,6 +211,12 @@ def ranges(family: str) -> dict[str, tuple]:
     return {f.key: tuple(k.range) for k in (spec.kpis if spec else []) if getattr(k, "range", None) and len(k.range) == 2 for f in k.figure}
 
 
+def buckets(family: str) -> dict[str, str]:
+    """{figure key: the bucket the family's lens file reads it from}."""
+    spec = lens.get(family)
+    return {f.key: f.bucket for k in (spec.kpis if spec else []) for f in k.figure}
+
+
 def in_range(fv: FigureValue, kpi: lens.KPI) -> FigureValue:
     """sweep198 (SBICARD's stored page: NII over assets 25.52% against the NBFC lens's 0 to 25): an "ok" figure outside its lens KPI's own
     plausible range is kept for display in state "check" with its F7 flag, never counted (the module's note; K7), whichever reader wrote it

@@ -182,9 +182,8 @@ def kept_pieces(region: str, sym: str) -> dict | None:
 
 
 def filed_piece(region: str, sym: str) -> dict | None:
-    """cdeck3a: the kept results filings (figures/results_xbrl.py), None when not read yet. IN only."""
-    if region != "IN":
-        return None
+    """cdeck3a: the kept results filings (figures/results_xbrl.py), None when not read yet; depth210: a US company's filed lines
+    (figures/us_lines.py) under the same kind."""
     from .figures import results_xbrl
     return results_xbrl.stored(region, sym)
 

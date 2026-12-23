@@ -12,7 +12,8 @@ The results filings in XBRL, which the worked-out measures come from, are the cl
 So a company costs at most UPDATES + 1 AI reads the first time (5), then one a new presentation and one a new update; all on the cheap bulk
 model the jobs use. Bounded as the deck's other reads are: one company at a time (reads.READS_AT_ONCE for a deck's click, one worker for the
 pages'), counted against the same day's budget of companies (COMPANY_READS_PER_DAY, reads._spend), remembered for AGAIN (in memory; what was
-read is kept in the store and is never read twice), no thread while nothing waits. India only: a US company's measures come from its SEC filings.
+read is kept in the store and is never read twice), no thread while nothing waits. A US company's measures come from its filed lines in the
+SEC's company facts (figures/us_lines: one document, no AI).
 Never raises into a click."""
 from __future__ import annotations
 
@@ -47,12 +48,15 @@ def _updates_due(sym: str, now: datetime) -> bool:
 
 def due(r: str, sym: str, now: datetime | None = None) -> bool:
     """Whether the company's industry measures have a source not read for it (the store only, never a read). Never raises."""
-    if r != "IN":
+    if r not in ("IN", "US"):
         return False
     now = now or datetime.now(timezone.utc)
     if now.timestamp() - _tried.get((r, sym), 0.0) < AGAIN:
         return False
     try:
+        if r == "US":
+            from .figures import us_lines
+            return us_lines.due(sym, now)
         from ..intel import kpi_collect
         return kpi_collect.wants(sym, now=now) or _updates_due(sym, now)
     except Exception as e:
@@ -93,7 +97,14 @@ def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
         while len(_tried) > KEPT:
             _tried.pop(next(iter(_tried)))
     out: dict = {}
-    if r != "IN":
+    if r == "US":
+        from . import reads
+        try:
+            out["filed lines"] = reads.read_filings(r, sym, now=now)
+        except Exception as e:
+            out["filed lines"] = f"not read: {type(e).__name__}: {str(e)[:100]}"
+        with _lock:
+            _landed[(r, sym)] = time.time()
         return out
     try:
         out["updates"] = _read_updates(sym, now) if _updates_due(sym, now) else "looked through lately"
@@ -113,8 +124,9 @@ def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
 
 
 def runners(r: str, sym: str) -> dict:
-    """The deck's click: {"measures": callable} when the company's measures have a source not read (reads.py runs it), else {}."""
-    return {"measures": lambda: run(r, sym)} if due(r, sym) else {}
+    """The deck's click: {"measures": callable} when the company's measures have a source not read (reads.py runs it), else {}. (A US
+    company's are its filed lines, the click's "filings" read.)"""
+    return {"measures": lambda: run(r, sym)} if r == "IN" and due(r, sym) else {}
 
 
 def want(r: str, sym: str) -> bool:

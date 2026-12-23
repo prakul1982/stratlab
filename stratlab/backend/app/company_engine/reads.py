@@ -92,6 +92,13 @@ def filings_missing(r: str, sym: str, now: datetime | None = None) -> bool:
     """cdeck3b (builder A's request): whether an Indian company's shareholding and results filings (figures/filings_upkeep: the pledge,
     the results in XBRL with their related-party lines) were not looked at within its EVERY_DAYS, so the click reads them now instead of
     waiting for the idle turn. Never raises (False when it cannot tell)."""
+    if r == "US":                               # depth210: its filed lines out of the SEC's company facts (figures/us_lines)
+        from .figures import us_lines
+        try:
+            return us_lines.due(sym, now)
+        except Exception as e:
+            print("company engine reads: filed lines not checked:", type(e).__name__, str(e)[:120])
+            return False
     if r != "IN":
         return False
     try:

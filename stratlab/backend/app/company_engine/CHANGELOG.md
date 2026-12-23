@@ -3,6 +3,28 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## depth210 (the owner's MARUTI deck: graded A 100 over an industry page of "not stored yet" and "not disclosed")
+
+- 2026-12-23: figures 11 (depth210). The industry's own measures are matched to every figure the company's updates state, not the first
+  twelve (Maruti's exports and total sales came after its production lines), in thousand tonnes, offtake, deliveries and net cash too; the
+  units sold are read from the company's own document when no monthly update is stored; a measure with no words of its own no longer takes the
+  whole segment split as its value ("unit sales growth 100.0%"); and the measures its own filed figures allow are worked out
+  (figures/worked.py): revenue and EBITDA a vehicle, gross margin, raw materials', advertising's and fuel's share, EBIT margin, days sales
+  outstanding, net debt, cost to income, credit to deposits, yield on loans, cost of funds, spread, net interest margin, cost, fuel and
+  freight a tonne, order cover, price a square foot. The results filings' reader (results_xbrl.READER 2) keeps the cost lines, the balances
+  and the expenses itemised by name. A figure of a period over eighteen months old is not the current one, and a measure no document was
+  asked for is "not stored yet", never "not disclosed". A misread day of a date ("31 December 2024" kept as 31.0) is put right.
+  A US company's quarters out of the SEC's company facts are kept in the same shape (figures/us_lines.py) and its measures worked out by the
+  same rules: gross margin, advertising, net debt, and a bank's cost to income, loans to deposits, net interest income over assets, credit
+  cost and growth (JPMorgan's page held none of twenty).
+- 2026-12-23: model 12 (depth210). `LensKpi.worked`: the arithmetic of a worked-out measure (words around its filed figures, each with an id
+  of its own, "kpi:<id>:part:<i>"); a measure's history holds the monthly and quarterly updates' own points (their periods were not read, so
+  no monthly series was ever drawn) and a worked-out measure's earlier periods, each worked out from that period's filings.
+- 2026-12-23: docspec 20 (depth210). The industry page says a worked-out figure's arithmetic under it ("revenue ₹53,340 cr over 696,654
+  vehicles sold") or in its row of the table, the rest in the appendix; its title says "were" of a plural ("Units sold were").
+- 2026-12-23: gates 9 (depth210). W8: an industry page with a figure for under half of the measures it lists holds the grade under A and is
+  listed (never stops a deck being served); a kept grade says the version of the checks that made it.
+
 ## deep206deck (the owner's full deep check of the decks: 92 companies and 25 themes built, graded and read page by page)
 
 - 2026-12-23: docspec 19 (deep206deck). The industry page draws a tile only for a measure with a figure: one or two tiles sit beside a table

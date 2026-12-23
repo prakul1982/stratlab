@@ -167,7 +167,7 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     fig, where = S.with_family_kpis(fig, inputs, fp.family, row, F.segments_of(inputs) or None)
     # depth210: the measures its own filed figures allow (revenue a vehicle, gross margin, cost to income, net debt ...), worked out
     work = W.worked(inputs, fp.family, fig, row, S.ranges(fp.family))
-    fig = W.applied(fig, work)
+    fig = W.applied(fig, work, S.buckets(fp.family))
     lens, g_lens = S.company_lens(fig, fp.family, fp.diversified, lender, region, sym, where, S.collector_notes(inputs),
                                   S.asked_of(inputs))
     if row is None and region == "IN":

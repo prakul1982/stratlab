@@ -685,6 +685,14 @@
     "title": "Inputs Named",
     "type": "array"
    },
+   "issued": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Issued",
+    "type": "array"
+   },
    "metric": {
     "default": "",
     "title": "Metric",
@@ -694,6 +702,11 @@
     "default": "",
     "title": "Note",
     "type": "string"
+   },
+   "per_share": {
+    "default": false,
+    "title": "Per Share",
+    "type": "boolean"
    },
    "price": {
     "anyOf": [
@@ -2724,6 +2737,14 @@
       "title": "Inputs Named",
       "type": "array"
      },
+     "issued": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Issued",
+      "type": "array"
+     },
      "metric": {
       "default": "",
       "title": "Metric",
@@ -2733,6 +2754,11 @@
       "default": "",
       "title": "Note",
       "type": "string"
+     },
+     "per_share": {
+      "default": false,
+      "title": "Per Share",
+      "type": "boolean"
      },
      "price": {
       "anyOf": [
@@ -6827,8 +6853,10 @@
        "grid": [],
        "grows": "",
        "inputs_named": [],
+       "issued": [],
        "metric": "",
        "note": "",
+       "per_share": false,
        "price": null,
        "start": null,
        "state": "not_read_yet",
@@ -7385,8 +7413,10 @@
       "grid": [],
       "grows": "",
       "inputs_named": [],
+      "issued": [],
       "metric": "",
       "note": "",
+      "per_share": false,
       "price": null,
       "start": null,
       "state": "not_read_yet",
@@ -16432,6 +16462,14 @@
       "title": "Inputs Named",
       "type": "array"
      },
+     "issued": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Issued",
+      "type": "array"
+     },
      "metric": {
       "default": "",
       "title": "Metric",
@@ -16441,6 +16479,11 @@
       "default": "",
       "title": "Note",
       "type": "string"
+     },
+     "per_share": {
+      "default": false,
+      "title": "Per Share",
+      "type": "boolean"
      },
      "price": {
       "anyOf": [
@@ -16828,8 +16871,10 @@
      "grid": [],
      "grows": "",
      "inputs_named": [],
+     "issued": [],
      "metric": "",
      "note": "",
+     "per_share": false,
      "price": null,
      "start": null,
      "state": "not_read_yet",

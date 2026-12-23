@@ -3,6 +3,19 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## depth210 (the industry's own measures, not "not disclosed")
+
+- 2026-12-23: figures 5 (depth210). A member's measures are matched to every figure its updates state (not the first twelve), in thousand
+  tonnes, offtake, deliveries and net cash too, each with its own change on the year; and worked out from its own results filings where it
+  states none (the company engine's figures/worked.py, through the sources' `filed` reader), so a company reads the same figure in its theme
+  as on its own deck. A measure with no words of its own no longer takes a member's whole segment split as its value.
+- 2026-12-23: lens 7 (depth210). Eighteen more measures are an Indian company's only ("markets": pharma's India sales, their growth, chronic
+  share, market share and sales a representative; consumer staples' rural and urban sales and outlets reached; a life insurer's VNB margin, APE,
+  persistency, embedded value, solvency and channel shares as its regulator has them filed; distribution losses; payment devices), so Coca-Cola's
+  page never lists "Rural share of sales" and Eli Lilly's never "India share of revenue".
+- 2026-12-23: gates 3 (depth210). D24 (P1): a sector lens page with a figure for under half of its family's measures; a kept grade says the
+  version of the checks that made it, and a grade of older checks never outranks a newer one (best.py).
+
 ## deep206deck (the owner's full deep check of the decks)
 
 - 2026-12-23: lens 6 (deep206deck). Nine lens files' names and vetoes place a layer by what it makes, not a passing word: an equipment,

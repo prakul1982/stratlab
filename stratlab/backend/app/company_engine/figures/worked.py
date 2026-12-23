@@ -9,7 +9,9 @@ lines were all filed. A measure is worked out here only from figures of one comp
 - the monthly or quarterly updates (biz_updates.row_of): a quarter's units from its three months, never from fewer, so an automaker's revenue
   and EBITDA a vehicle; the shares of exports and utility vehicles month by month; a developer's price a square foot (bookings over the area
   booked, one filing);
-- the filed sector figures (sector_metrics): a bank's advances over its deposits at the same date.
+- the filed sector figures (sector_metrics): a bank's advances over its deposits at the same date;
+- a US company's quarters out of the SEC's company facts (figures/us_lines): gross margin, advertising, net debt, days sales outstanding, and a
+  bank's cost to income, loans to deposits, net interest income over assets, credit cost and growth.
 
 Rules: a figure the company states comes first (one worked out fills a gap, or replaces an older one: sector_reads' own rule); a formula one of
 whose parts is missing gives nothing; a result outside the measure's plausible range is not a figure (never printed); a rate over a
@@ -26,8 +28,7 @@ from ...theme_engine.contracts import CompanyFigures, FigureValue, Period, Sourc
 from ...theme_engine.figures import kpi_catalog as K
 from ...theme_engine.figures import measures as M
 
-LENDERS = ("banks", "nbfc", "insurance")
-SOURCE = "worked_out"
+CR = "₹ crore"
 
 
 @dataclass
@@ -78,6 +79,14 @@ class Filing:
     def b(self, k: str) -> float | None:
         return _n(self._b.get(k))
 
+    def year(self, k: str) -> float | None:
+        """A line of the fiscal year ended with this quarter, where only the annual report states it (a US company's advertising)."""
+        return _n((self.d.get("year") or {}).get(k))
+
+    @property
+    def money(self) -> str:
+        return str(self.d.get("unit") or CR)
+
     def named(self, rx: str, not_rx: str = "") -> float | None:
         got = [x["v"] for x in self.d.get("named") or [] if isinstance(x, dict) and re.search(rx, str(x.get("name") or ""), re.I)
                and not (not_rx and re.search(not_rx, str(x.get("name") or ""), re.I)) and _n(x.get("v")) is not None]
@@ -114,9 +123,6 @@ def _materials(f: Filing) -> float | None:
 def _ebitda(f: Filing) -> float | None:
     r, e = f.q("revenue"), f.q("expenses")
     return r - (e - (f.q("dep") or 0.0) - (f.q("finance_costs") or 0.0)) if r is not None and e is not None else None
-
-
-CR = "₹ crore"
 
 
 def _pct(a, b, words, parts) -> tuple | None:
@@ -244,6 +250,101 @@ ONE = {
     "nbfc": (("cost_income", nbfc_cost_income, "main"),),
     "asset_managers": (("cost_income", firm_cost_income, "main"),), "capital_markets": (("cost_income", firm_cost_income, "main"),),
 }
+# ---------- a US company's (figures/us_lines: the same record a quarter, in $ million) ----------
+def us_gross_margin(f: Filing):
+    r, c, g = f.q("revenue"), f.q("cost_of_sales"), f.q("gross_profit")
+    if r and g is not None and (c is None or abs(r - c - g) <= 0.005 * r):
+        return _pct(g, r, ("Gross profit ", " over revenue ", ""), (("Gross profit", g, f.money), ("Revenue", r, f.money)))
+    return _pct(r - c, r, ("Revenue ", " less cost of sales ", ", over revenue"), (("Revenue", r, f.money), ("Cost of sales", c, f.money))) \
+        if r and c is not None and g is None else None
+
+
+def us_ad_share(f: Filing):
+    a, r = f.year("advertising"), f.year("revenue")
+    return _pct(a, r, ("The year's advertising ", " over its revenue ", ""), (("Advertising", a, f.money), ("Revenue", r, f.money))) if a and r else None
+
+
+def us_net_debt(f: Filing):
+    d, c = f.b("debt"), f.b("cash")
+    if d is None or c is None:
+        return None
+    liquid = c + (f.b("current_investments") or 0.0)
+    return d - liquid, ("Debt ", " less cash and short-term investments ", ""), (("Debt", d, f.money), ("Cash and short-term investments", liquid, f.money))
+
+
+def us_dso(f: Filing):
+    got = dso(f)
+    return got and (got[0], got[1], tuple((n, v, f.money) for n, v, _u in got[2]))
+
+
+def us_cost_income(f: Filing):
+    o, n, i = f.q("nonint_expense"), f.q("net_interest"), f.q("other_income_bank")
+    return _pct(o, n + i, ("Costs other than interest ", " over net interest and other income ", ""),
+                (("Costs other than interest", o, f.money), ("Net interest and other income", n + i, f.money))) if o and None not in (n, i) and n + i > 0 else None
+
+
+def us_cd_ratio(f: Filing):
+    a, d = f.b("advances"), f.b("deposits")
+    return _pct(a, d, ("Loans ", " over deposits ", ""), (("Loans", a, f.money), ("Deposits", d, f.money))) if a and d else None
+
+
+def _quarter_rate(line: str, stock: str, what: str, of: str):
+    """A quarter's flow, four times over, over the average of the balance at its two ends."""
+    def fn(f: Filing, rows: dict[str, Filing]):
+        was = _before(rows, f, 1)
+        x, a, b = f.q(line), was.b(stock) if was else None, f.b(stock)
+        if x is None or not a or not b:
+            return None
+        return x * 4 / ((a + b) / 2) * 100, (f"{what} ", f" over average {of} (opening ", ", closing ", "), annualised"), \
+            ((what, x, f.money), ("Opening balance", a, f.money), ("Closing balance", b, f.money))
+    return fn
+
+
+def _on_year(read, what: str):
+    """A line's or a balance's change on the same quarter a year before."""
+    def fn(f: Filing, rows: dict[str, Filing]):
+        was = _before(rows, f, 4)
+        a, b = read(was) if was else None, read(f)
+        if not a or a < 0 or b is None:
+            return None
+        return (b / a - 1) * 100, (f"{what} ", ", against ", " a year before"), ((what, b, f.money), ("A year before", a, f.money))
+    return fn
+
+
+def _before(rows: dict[str, Filing], f: Filing, n: int) -> Filing | None:
+    """The filing `n` quarters before, by the calendar (fiscal quarter ends move a few days)."""
+    e = date.fromisoformat(f.end)
+    return next((g for k, g in rows.items() if abs((e - date.fromisoformat(k)).days - n * 91.3) <= 12), None)
+
+
+US_ONE = {
+    **{fam: (("gross_margin", us_gross_margin, 3),) for fam in ("durables", "chemicals", "pharma", "semiconductors")},
+    "fmcg": (("gross_margin", us_gross_margin, 3), ("ad_share", us_ad_share, 12)),
+    "it_services": (("dso", us_dso, None),),
+    "banks": (("cost_income", us_cost_income, 3), ("cd_ratio", us_cd_ratio, None)),
+}
+US_ROWS = {
+    "banks": (("nii_assets", _quarter_rate("net_interest", "assets", "Net interest income", "assets"), 3),
+              ("credit_cost", _quarter_rate("provision", "advances", "Provisions", "loans"), 3),
+              ("nii_growth", _on_year(lambda f: f.q("net_interest"), "Net interest income"), 3),
+              ("deposit_growth", _on_year(lambda f: f.b("deposits"), "Deposits"), None),
+              ("advances_growth", _on_year(lambda f: f.b("advances"), "Loans"), None)),
+    "insurance": (("premium_growth", _on_year(lambda f: f.q("premiums"), "Premiums earned"), 3),),
+}
+
+
+def from_sec(family: str, got: dict[str, dict[str, Filing]]) -> dict[str, Work]:
+    out: dict[str, Work] = {}
+    rows = _basis(got, "main")
+    for key, fn, months in US_ONE.get(family, ()) + ((("net_debt", us_net_debt, None),) if family in NET_DEBT else ()):
+        for _end, f in sorted(rows.items()):
+            _add(out, key, f, fn(f), months)
+    for key, fn, months in US_ROWS.get(family, ()):
+        for _end, f in sorted(rows.items()):
+            _add(out, key, f, fn(f, rows), months)
+    return out
+
+
 NET_DEBT = tuple(K.BY_KEY["net_debt"].families)
 AVERAGED = {"nbfc": (("yield_loans", yield_loans, "main"), ("cost_of_funds", cost_of_funds, "main"), ("nim", nim, "main")),
             "banks": (("yield_loans", bank_yield, "own"),)}
@@ -268,7 +369,8 @@ def _add(out: dict[str, Work], key: str, f: Filing, got, months: int | None) -> 
     if got is None:
         return
     v, words, parts = got
-    out.setdefault(key, Work(key, K.BY_KEY[key].unit if key in K.BY_KEY else "")).points.append(
+    unit = K.BY_KEY[key].unit if key in K.BY_KEY else "%"
+    out.setdefault(key, Work(key, f.money if unit == CR else unit)).points.append(
         Point(v, f.end, months, tuple(words), tuple(parts), f.source, f.basis))
 
 
@@ -512,6 +614,8 @@ def worked(inputs: dict, family: str, fig: CompanyFigures, row: dict | None = No
     over the catalogue's), worst case none. Never raises."""
     try:
         got = filings(inputs)
+        if str(inputs.get("region") or "") == "US":
+            return _bounded(from_sec(family, got), ranges)
         out = from_results(family, got)
         if family == "cement":
             out.update(per_tonne(fig, got))
@@ -534,6 +638,11 @@ def worked(inputs: dict, family: str, fig: CompanyFigures, row: dict | None = No
     except Exception as e:                      # a measure that can't be worked out is a gap, never a failed build
         print("company sector: measures not worked out:", inputs.get("symbol"), type(e).__name__, str(e)[:120])
         return {}
+    return _bounded(out, ranges)
+
+
+def _bounded(out: dict[str, Work], ranges: dict | None) -> dict[str, Work]:
+    """The points within each measure's plausible range; a measure left with none is not one."""
     for k in list(out):
         lo, hi = (ranges or {}).get(k) or ((K.BY_KEY[k].lo, K.BY_KEY[k].hi) if k in K.BY_KEY else (float("-inf"), float("inf")))
         out[k].points = [p for p in out[k].points if lo <= p.value <= hi]
@@ -543,17 +652,17 @@ def worked(inputs: dict, family: str, fig: CompanyFigures, row: dict | None = No
 
 
 def figure(w: Work, p: Point) -> FigureValue:
-    dp = 0 if w.unit.startswith("₹") else 4
+    dp = 0 if w.unit.startswith("₹") and p.parts[0][2] == CR else 4
     return FigureValue(key=w.key, value=round(p.value, dp), unit=w.unit, period=Period(label=_label(p.end, p.months), end=p.end, months=p.months), source=p.source,
                        flags=["worked out from the company's filed figures"], basis=p.basis if p.basis in ("standalone", "consolidated") else "consolidated")
 
 
-def applied(fig: CompanyFigures, work: dict[str, Work]) -> CompanyFigures:
-    """`fig` with the worked-out measures in their buckets where the company states none, or an older one (sector_reads.merged's rule)."""
+def applied(fig: CompanyFigures, work: dict[str, Work], buckets: dict[str, str] | None = None) -> CompanyFigures:
+    """`fig` (its measures' buckets: the catalogue's, else the lens file's, `buckets`) with the worked-out measures in their buckets where the company states none, or an older one (sector_reads.merged's rule)."""
     from ...theme_engine.figures import sector_reads as SR
     got: dict[str, dict[str, FigureValue]] = {}
     for k, w in work.items():
-        bucket = K.BY_KEY[k].bucket if k in K.BY_KEY else "ops"
+        bucket = K.BY_KEY[k].bucket if k in K.BY_KEY else (buckets or {}).get(k, "ops")
         got.setdefault(bucket, {})[k] = figure(w, w.points[-1])
     return SR.merged(fig, got)
 
