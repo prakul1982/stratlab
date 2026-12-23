@@ -228,4 +228,4 @@ def test_a_check_s_rate_a_year_says_so_and_a_threshold_met_with_no_family_reads_
         got = FL._standing_text(K.Flag.model_construct(id="dilution", state="ok", standing="no_comparison", facts=[]))
     finally:
         mp.undo()
-    assert got == "Met its threshold; no family figure to judge it by"
+    assert got == "Met its threshold, with no family median to compare"

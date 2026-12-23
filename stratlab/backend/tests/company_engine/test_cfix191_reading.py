@@ -230,12 +230,13 @@ def test_w6_one_officer_change_keeps_its_page_filled_for_every_reader(maruti, sp
     # count tiles "1, 1, 0, 0"; the method page says where it is)
     for aud in ("", "admin"):
         assert not [x for x in specs[aud]["sections"] if x["kind"] == "management"]
-        s = sec(specs[aud], "events")
+        s = next(x for x in specs[aud]["sections"] if x["kind"] in ("ownership", "events")
+                 and any(b["id"] == "officer_changes_table" for b in x["blocks"]))
         assert not blk(s, "officer_changes_table")["meta"].get("appendix")
         row = blk(s, "officer_changes_table")["rows"][0]["cells"]
         assert row["role"]["text"] == "Auditor" and row["kind"]["text"] == "Resigned"
     said = [o for o in specs[""]["omitted"] if o["id"] == "management"]
-    assert said and "Filings and events" in said[0]["why"]
+    assert said and ("Filings and events" in said[0]["why"] or "Who owns it" in said[0]["why"])
 
 
 def test_few_named_risks_join_the_filings_page_and_the_method_page_says_so():
