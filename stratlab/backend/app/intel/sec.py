@@ -150,6 +150,7 @@ DEBT_TOTAL = ("LongTermDebt", "DebtLongtermAndShorttermCombinedAmount", "Borrowi
 DEBT_PARTS = (("LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"),      # the latter: due after a year (Exxon)
               ("LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent", "DebtCurrent"))
 DEBT_SHORT = ("ShortTermBorrowings", "CommercialPaper")
+DEBT_FULLER = ("LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities", "DebtAndCapitalLeaseObligations")
 IFRS_DEBT_LINES = ("NoncurrentPortionOfNoncurrentBondsIssued", "CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued",
                    "LongtermBorrowings", "CurrentPortionOfLongtermBorrowings", "ShorttermBorrowings")
 # every concept a balance sheet's debt can sit under: a report with none of them tagged shows no debt
@@ -785,11 +786,23 @@ def _debt(facts: dict, unit: str = "USD") -> dict[str, float]:
     out = {}
     for d in set(total) | set(parts[0]) | set(parts[1]) | set(short):
         base = total.get(d)
-        if base is None and (d in parts[0] or d in parts[1]):
-            base = parts[0].get(d, 0) + parts[1].get(d, 0)
+        halves_ = parts[0].get(d, 0) + parts[1].get(d, 0)
+        # R211: a "LongTermDebt" smaller than the part due after a year is a line of a note, not the whole (Marriott's: $23 million of $16.8 billion)
+        if (base is None or d in parts[0] and base < parts[0][d]) and (d in parts[0] or d in parts[1]):
+            base = halves_
         if base is None and d not in short:
             continue
         out[d] = (base or 0) + short.get(d, 0)
+    # R211: the long-term debt stated with leases or with everything due, where the lines above miss most of it (Chevron tags only the part due
+    # within a year each quarter: $0.7 billion of $32.8 billion); and a date with the short-term part alone, of a filer that has long-term
+    # debt, is not its debt: left out, never printed as if it were all
+    fuller = [instants(facts, (c,), unit) for c in DEBT_FULLER]
+    for x in fuller:
+        for d, v in x.items():
+            if out.get(d, 0) < v / 2:
+                out[d] = v
+    long = set(total) | set(parts[0]) | set().union(*fuller)
+    out = {d: v for d, v in out.items() if d in long or not long}
     # an IFRS filer: its borrowings in two halves, else bonds and loans line by line (TSMC)
     halves = [instants(facts, (c,), unit) for c in ("NoncurrentBorrowings", "CurrentBorrowings")]
     lines = [instants(facts, (c,), unit) for c in IFRS_DEBT_LINES]
