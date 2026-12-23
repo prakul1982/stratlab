@@ -418,6 +418,9 @@ ASKS: dict[str, tuple] = {
         ("devices", "payment devices (sound boxes, card machines) deployed with merchants at the period's end, in millions (or lakh, as written)",
          r"devices|soundbox|\bPOS\b|terminals"),
     ),
+    "medtech": (                 # rel213: medical devices apart from hospitals
+        ("gross_margin", "gross margin of the period, in %", r"gross (?:profit )?margin"),
+    ),
     "pharma": (
         ("gross_margin", "gross margin of the period, in %", r"gross (?:profit )?margin"),
         ("india_growth", "India (domestic formulations) sales growth on the same period a year earlier, in %", "india|domestic"),
