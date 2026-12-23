@@ -37,6 +37,12 @@ const GROUP: Record<string, string> = { stocks: "Company pages", audit: "Company
 /** A stored group's plain name, or its own prefix without the store's mark. */
 export const groupWords = (p: string) => GROUP[p] ?? p.replace(/^cres:/, "");
 
+/** R211: the step that empties the old copies in one go, keeping the row that says users' data is on Railway: without it a start that can't
+ * reach Railway would serve Supabase's old (then empty) tables instead of waiting (backend maindb._moved_per_supabase). */
+export const reclaimSql = (tables: string[]) => `create temp table keep as select * from public.app_settings where key = 'maindb:state';
+truncate ${tables.join(", ")};
+insert into public.app_settings select * from keep on conflict (key) do nothing;`;
+
 /** Admin: how full each real database is against its own limit (DJ-020), what fills the main one, and the second
  * database on Railway that the bulky market data can move to. */
 export function StoragePanel() {
@@ -99,9 +105,9 @@ export function StoragePanel() {
           {reclaim && (
             // in plain words, with the exact step one click away (DJ-025: "run vacuum full …" as the instruction itself)
             <div className="k-stack k-small" data-testid="storage-reclaim">
-              <span>Supabase still holds {mb(reclaim.reclaimable!)} of copies left from before users' data moved to Railway ({(reclaim.reclaimable_tables ?? []).map((t) => t.replace(/^public\./, "")).join(", ")}). StratLab no longer reads them; Supabase gives the space back only once they are emptied and compacted.</span>
+              <span>Supabase still holds {mb(reclaim.reclaimable!)} of copies left from before users' data moved to Railway ({(reclaim.reclaimable_tables ?? []).map((t) => t.replace(/^public\./, "")).join(", ")}). StratLab no longer reads them; Supabase gives the space back once they are emptied.</span>
               <Disclosure summary="Show the step, for Supabase's SQL Editor" testId="storage-reclaim-sql">
-                <pre className="k-code adm-pre" tabIndex={0} aria-label="The step to run in Supabase">{`truncate ${(reclaim.reclaimable_tables ?? []).join(", ")};\nvacuum full ${(reclaim.reclaimable_tables ?? []).join(", ")};`}</pre>
+                <pre className="k-code adm-pre" tabIndex={0} aria-label="The step to run in Supabase">{reclaimSql(reclaim.reclaimable_tables ?? [])}</pre>
               </Disclosure>
             </div>
           )}

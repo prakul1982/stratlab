@@ -32,7 +32,8 @@ def positives(ctx: Ctx):
         # the page of the checks they balance
         ctx.join("positives", ("flags", "events", "ownership"), S.table(
             "positives_table", "Filed positives", [S.col("date", "Date"), S.col("what", "What"), S.col("fact", "As filed"), S.col("src", "Source")],
-            found, "Capacity commissioned, approvals, rating upgrades, debt repaid and the promoters' market purchases of the last three years.",
+            found, "Capacity commissioned, approvals, rating upgrades, debt repaid and the "
+            + ("insiders'" if ctx.model.header.region == "US" else "promoters'") + " market purchases of the last three years.",
             priority=2), "too few to fill a page of their own")
         return None
     blocks = [S.visual("event_line", "positives_line", "Filed positives, newest first", {"items": items, "cols": 1 if len(items) <= 3 else 2},

@@ -16,6 +16,8 @@ from ...narrative import headlines as H
 from .base import CARDS_MIN, Ctx, card_cols, cell, quoted, section, text, usable
 
 RESULT_WORDS = {"met": "Met", "missed": "Missed", "pending": "Pending", "unchecked": "Can't check yet"}
+NO_FIGURE = "No figure filed"        # R211: its period is over and reported, and no filed figure says whether it was kept
+REPORTED_DAYS = 75                   # as report_card.check: a year's or quarter's results are out within this many days of its end
 TILE_SUBS = {"met": "the filed figures reached what was said", "missed": "the filed figures fell short",
              "pending": "its period has not ended yet", "unchecked": "no filed figure says yet"}
 ROWS_ON_PAGE = 8
@@ -45,6 +47,24 @@ def no_reason(c) -> str:
     return "Not filed for this change" if st == "not_filed" else "No reason filed"
 
 
+def result_words(ctx: Ctx, p) -> str:
+    """R211 (Reliance's promises for the year to March 2023 still read "Can't check yet" in December 2026): a promise with no filed figure is
+    waited for only while its period may still be reported; once its results have been out, the word says no filed figure settles it."""
+    if p.result != "unchecked":
+        return RESULT_WORDS.get(p.result, RESULT_WORDS["unchecked"])
+    from datetime import date
+
+    from .... import report_card as RC
+    try:
+        h = ctx.model.header
+        today, said = date.fromisoformat(str(h.prices_as_of or h.built_at or "")[:10]), date.fromisoformat(str(p.said_on or "")[:10]) if p.said_on else None
+    except ValueError:
+        return RESULT_WORDS["unchecked"]
+    fye = h.fye_month or 3
+    per = RC.parse_period(p.period, said, fye)
+    return NO_FIGURE if per and (today - RC.period_end(per, fye)).days >= REPORTED_DAYS else RESULT_WORDS["unchecked"]
+
+
 def management(ctx: Ctx):
     m, sym = ctx.model, ctx.sym
     mg = m.management
@@ -69,7 +89,7 @@ def management(ctx: Ctx):
             rows.append(S.row(f"promise:{i}", {
                 "what": quoted(_cut(p.what, 90), "company"), "said": cell(ctx, f"mgmt:said_on@{i}") if usable(ctx, f"mgmt:said_on@{i}") else text("–"),
                 "target": quoted(_cut(p.target, 40) or "–", "company"), "actual": quoted(_cut(p.actual, 40) or "–", "company"),
-                "result": text(RESULT_WORDS.get(p.result, "Can't check yet"))}))
+                "result": text(result_words(ctx, p))}))
         if not settled:
             # R210 (the owner's look at BHARTIARTL's deck: tiles of 0, 0, 0 and 6 over a table whose every row said "Can't check yet"): with none
             # settled the promises themselves lead, a card each in the company's words, and the table of results waits in the appendix
@@ -77,7 +97,7 @@ def management(ctx: Ctx):
             items = [{"date": cell(ctx, f"mgmt:said_on@{i}") if usable(ctx, f"mgmt:said_on@{i}") else text("On a call"),
                       "name": quoted(_cut(mg.promises[i].what, 90), "company"),
                       "kind": quoted(f"Named: {_cut(mg.promises[i].target, 60)}", "company") if (mg.promises[i].target or "").strip()
-                      else text(RESULT_WORDS.get(mg.promises[i].result, "Can't check yet"))} for i in show]
+                      else text(result_words(ctx, mg.promises[i]))} for i in show]
             blocks.append(S.visual("event_line", "promises_line", "What management said on its calls", {"items": items, "cols": card_cols(len(items))},
                                    "Each card is one thing the company said it would do, with the day it said so. No filed figure settles any of "
                                    "them yet.", min_h=1.6))

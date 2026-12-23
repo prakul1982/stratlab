@@ -94,3 +94,10 @@ test("tailwinds and risks say 'no dated source' once under the table, not under 
   assert.equal((card.match(/no dated headline was found/g) || []).length, 1);
   assert.match(card, /rows\.some\(\(x\) => !\(x\.status === "current" && x\.source\)\) && <p className="k-note">General background:/);
 });
+
+test("us211: a theme's first page still being made is an answer to wait on, never drawn as a dive", async () => {
+  globalThis.window ??= { STRATLAB_CONFIG: { API_BASE: "", SUPABASE_URL: "", SUPABASE_ANON_KEY: "" } };
+  const { partWait } = await import("../src/lib/theme.ts");
+  assert.equal(partWait({ preparing: true, retry_after: 8, message: "Preparing" }), true);
+  assert.equal(partWait({ sector: "Software", layers: [] }), false);
+});

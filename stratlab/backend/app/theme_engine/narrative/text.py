@@ -13,7 +13,9 @@ Release 2 calls v1's sentence and prose rules (deck.sentences, whole_clause, pro
 so v1 and v2 read a sentence the same way while both run; release 3 moves their bodies here."""
 from __future__ import annotations
 
+import functools
 import re
+import weakref
 
 from ..contracts import ThemeModel
 
@@ -177,15 +179,25 @@ def grammar(text: str, theme: str = "") -> str | None:
 def former_name(text: str, model: ThemeModel) -> str | None:
     """N2: a company's former name in the text (a name it no longer trades under), unless it is part of a current name also there."""
     t = str(text or "")
-    for s, mc in model.companies.items():
-        cur = mc.company.name or ""
-        for old in mc.company.former_names or []:
-            old = str(old or "").strip()
-            if len(old) < 3 or old.lower() in cur.lower():
-                continue
-            if re.search(rf"(?<![\w&]){re.escape(old)}(?![\w&])", t):
-                return f"former name of {s}: {old}"
+    for s, old in _former_of(model):
+        if old in t and re.search(rf"(?<![\w&]){re.escape(old)}(?![\w&])", t):
+            return f"former name of {s}: {old}"
     return None
+
+
+_FORMER: list = [None, ()]          # us211: the last model's former names (a weak reference to it, [(symbol, former name)]), asked for each line
+
+
+def _former_of(model: ThemeModel) -> tuple:
+    ref, got = _FORMER
+    if ref is None or ref() is not model:
+        got = tuple((s, old) for s, mc in model.companies.items() for old in (str(x or "").strip() for x in mc.company.former_names or [])
+                    if len(old) >= 3 and old.lower() not in (mc.company.name or "").lower())
+        try:
+            _FORMER[:] = [weakref.ref(model), got]
+        except TypeError:                       # a stand-in that takes no weak reference: worked out each time
+            pass
+    return got
 
 
 def problems(text: str, model: ThemeModel | None = None, theme: str = "", ai: bool = True) -> list[str]:
@@ -233,6 +245,7 @@ def _wordy(t: str) -> int:
     return len(re.findall(r"[^\W\d_]{2,}|\w*\d\w*", t))
 
 
+@functools.lru_cache(maxsize=4096)          # us211: a theme's names, each read against every other's (D10): pure in the name
 def short_name(name: str) -> str:
     """A company's name as the pages print it (round 4, the coordinator: "Birla" for Birla Corporation): its legal form left off ("Ltd",
     "Inc", "N.V."), "Corporation", "Corp" or "Company" left off only when at least two words of the name remain ("Indian Oil", never a bare

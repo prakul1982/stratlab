@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 SEGMENT_MIN_PCT = 25.0
+POOL_BATCH = 100
 SCAN_MAX = 1500          # the most stored companies read for the segment pass in one run (bounded work, stored data only)
 _FILE = Path(__file__).resolve().parent.parent / "data" / "must_consider.json"
 _CACHE: dict = {}
@@ -60,19 +61,24 @@ def segment_recall(words: set, pool, min_pct: float = SEGMENT_MIN_PCT) -> list[d
 
 def stored_pool(region: str, symbols, limit: int = SCAN_MAX):
     """(symbol, name, segments) for up to `limit` symbols whose business segments are stored (stored reads only)."""
-    from .. import deepdive
-    n = 0
-    for s in symbols:
-        if n >= limit:
-            break
-        n += 1
+    from .. import db, deepdive
+    syms = [s for s in symbols][:limit]
+    # us211: the companies' stored reads a hundred in one call, not one or two round trips each (1,500 a theme's first build of the day)
+    for i in range(0, len(syms), POOL_BATCH):
+        part = syms[i:i + POOL_BATCH]
         try:
-            d = (deepdive.stored(s) or {})
-            segs = (d.get("business") or {}).get("segments")
-        except Exception:
-            continue
-        if segs:
-            yield s, (d.get("name") or s), segs
+            raw = db.get_settings([deepdive._key(s) for s in part])
+        except Exception as e:
+            print("must consider: stored reads not read together:", type(e).__name__, str(e)[:100])
+            raw = None
+        for s in part:
+            try:
+                d = (deepdive.stored(s) if raw is None else deepdive.stored_from(raw.get(deepdive._key(s)))) or {}
+                segs = (d.get("business") or {}).get("segments")
+            except Exception:
+                continue
+            if segs:
+                yield s, (d.get("name") or s), segs
 
 
 def wanted(region: str, theme: str, words: set, pool=None, described=None, layers=()) -> list[dict]:

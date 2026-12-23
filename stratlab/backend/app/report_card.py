@@ -89,6 +89,8 @@ def unit_of(g: dict) -> str:
     said = said_in(str(g.get("what") or "")) or said_in(str(g.get("quote") or ""))
     if given == "%" and said in ("crore", "million", "x"):
         return said                                  # the AI's "%" for an amount the target itself gives in money (or a multiple)
+    if given == "crore" and said == "million":
+        return said                                  # R211 (Deere's deck: "5000 to 5500 crore"): dollars, whatever unit the form offered
     return given or said
 
 
@@ -226,6 +228,15 @@ def segment_of(g: dict) -> str | None:
     return None
 
 
+def in_millions(low, high, text: str) -> tuple:
+    """R211: a dollar target given as its words write it in billions ("$5.0 to 5.5 billion", low 5) in millions, as the reported numbers are.
+    Only a figure the words themselves put beside "billion"; one already in millions is not found there, so it is never raised twice."""
+    def beside(v) -> bool:
+        return v is not None and bool(re.search(rf"(?<![\d.,]){re.escape(f'{float(v):g}')}(?:\.0+)?\s?(?:(?:to|and|-|–)\s?\$?\s?\d[\d.,]*\s?)?(?:billion|bn)\b", text, re.I))
+    k = 1000 if beside(low) or beside(high) else 1
+    return tuple(None if v is None else v * k for v in (low, high)) if k > 1 and all(v is None or v < 1000 for v in (low, high)) else (low, high)
+
+
 def fix(g: dict) -> dict | None:
     """One pulled-out target as management said it: its measure and unit read again from its own words, a percentage written as a
     percentage, nothing kept that isn't a target of the company's. Applied to a new read and to a card stored before (no second reading
@@ -239,6 +250,8 @@ def fix(g: dict) -> dict | None:
     low, high = g.get("low"), g.get("high")
     if unit in ("%", "") and metric in (*TOLERANCE, "gross_margin", "roce", "other") and low is not None:
         low, high = rescale(low, high, text)
+    if unit == "million":
+        low, high = in_millions(low, high, text)
     seg = segment_of(g)
     return {**g, "metric": metric, "low": low, "high": high, "unit": unit, **({"segment": seg} if seg else {})}
 
@@ -644,7 +657,7 @@ def check(g: dict, nums: dict, today: date | None = None) -> dict:
     per = parse_period(g.get("period"))
     us = (nums.get("unit") or "").endswith("million")      # US filings, in dollars or a foreign filer's own currency
     money = "million" if us else "crore"
-    unit = g.get("unit") or ""
+    unit = "million" if us and g.get("unit") == "crore" else g.get("unit") or ""
     unit = money if g["metric"] in ("capex", "revenue", "profit", "ebitda") else "%" if g["metric"] in (*TOLERANCE, "gross_margin", "roce") else unit
     res = {**g, "actual": None, "result": "unchecked", "unit": unit}
     dc = g.get("doc_check")

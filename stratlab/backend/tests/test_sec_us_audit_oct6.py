@@ -65,7 +65,8 @@ def _year_drift_facts():
 
 def test_a_year_end_filed_a_day_apart_is_one_year_with_its_revenue():
     out = _build(us=_year_drift_facts())
-    assert out["pl"]["cols"] == ["Dec 2023", "Nov 2024", "Nov 2025"]
+    # changed on purpose, R211: the 52/53-week year to 1 or 2 Dec 2023 is November's, as the years beside it are (data_rules.fiscal_month_end)
+    assert out["pl"]["cols"] == ["Nov 2023", "Nov 2024", "Nov 2025"]
     assert out["pl"]["rows"]["Sales"] == [3000.0, 3100.0, 3200.0]
     assert out["pl"]["rows"]["Net Profit"] == [100.0, 110.0, 120.0]
     assert out["no_revenue"] == []

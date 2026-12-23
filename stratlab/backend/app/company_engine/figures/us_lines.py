@@ -11,9 +11,13 @@ A line is taken as sec.py reads it (the first of its names with a value for the 
 in another currency, or whose facts are another registrant's, keeps none."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-READER = 4                       # R211: 4 keeps the lines every US family's own measures are worked out from (LINES, STOCKS, COUNTS)
+from ...data_rules import fiscal_month_end
+
+# R211: 2 reads the quarterly reports the SEC's facts lack and dates a fiscal quarter by its month; 3 keeps the years' cash returned to
+# shareholders (figures/us_returns); 4 the lines every US family's own measures are worked out from (LINES, STOCKS, COUNTS)
+READER = 4
 QUARTERS = 9                     # eight quarters and the one a year before the oldest rate's average needs
 EVERY_DAYS = 7
 MILLION = 1e6
@@ -142,6 +146,7 @@ def docs_from(facts: dict, url: str = "") -> dict[str, dict]:
     counts = {k: held.pop(k) for k in COUNTS}
     stocks.update(held)
     ads, sales_y = sec.flows(facts, ADS, "annual"), sec.revenue(facts, "annual")
+    fye = date.fromisoformat(fiscal_month_end(max(sales_y))).month if sales_y else None
     out: dict[str, dict] = {}
     for e in ends:
         d = {"end": e, "start": None, "ytd_start": None, "basis": "consolidated", "kind": "SEC", "filed": "", "url": url, "reader": READER, "unit": UNIT,
@@ -152,7 +157,8 @@ def docs_from(facts: dict, url: str = "") -> dict[str, dict]:
         if e in ads and e in sales_y:
             d["year"] = {"advertising": m(ads[e]), "revenue": m(sales_y[e])}
         if d["q"] or d["cost"]:
-            out[e] = d
+            d["end"] = fiscal_month_end(e, fye)        # R211: a quarter to 2 Oct is September's, as its column on the statements is
+            out[d["end"]] = d
     return out
 
 
@@ -169,16 +175,20 @@ def refresh(sym: str, client=None, now: datetime | None = None, put=None) -> dic
     cik = client.cik(sym)
     none = ""
     with memguard.heavy("company filings"):
-        facts = client._json(f"/api/xbrl/companyfacts/CIK{cik:010d}.json")
         try:
-            own = sec.own_name(facts, client.submissions(cik))
+            subs = client.submissions(cik)
         except Exception:
-            own = True
+            subs = {}
+        got = client.facts_of(cik, subs)             # R211: with the quarterly reports the SEC's company facts lack (sec.SEC.facts_of)
+        facts = got.get("facts") or {}
+        own = bool(got.get("filed_with") or got.get("before")) or sec.own_name(facts, subs)
+        from . import us_returns
+        returns = us_returns.years_from(facts or {}) if own else []            # us211: the years' dividends, buybacks and share count
         docs = docs_from(facts or {}, f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik:010d}&type=10-") if own else {}
-        del facts
+        del facts, got
     if not docs:
         none = "no quarter in the SEC's company facts" if own else "the SEC's company facts are another registrant's"
-    piece = {"schema": SCHEMA, "reader": READER, "listed_at": now_s, "rows": [], "docs": docs, "none": none}
+    piece = {"schema": SCHEMA, "reader": READER, "listed_at": now_s, "rows": [], "docs": docs, "none": none, "returns": returns}
     return {"listed": len(docs), "read": 1, "left": 0, "kept": bool((put or results_xbrl._store_put)("US", sym, piece))}
 
 

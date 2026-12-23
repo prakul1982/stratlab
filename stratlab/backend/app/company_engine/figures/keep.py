@@ -37,6 +37,7 @@ SUMMARY_ROWS = {"pl": ("Sales", "Revenue", "Net Profit"), "balance": ("Equity Ca
 RESTATED_PCT = 1.0
 RESTATED_MAX = 40
 SWEEP_DAYS = 180
+RESULTS_DAYS_MAX = 12
 
 
 def _table(t, cols_max: int) -> dict | None:
@@ -83,6 +84,8 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
            "basis_note": page.get("basis_note") or "", "name": page.get("name") or "", "industry_path": list(page.get("industry_path") or [])[:4],
            "about": str(page.get("about") or "")[:1200], "bank": bool(page.get("bank")), "unit": page.get("unit") or "",
            "url": page.get("url") or "", "fetched_at": page.get("fetched_at") or "", "tables": tables, "other": oth}
+    if page.get("results_days"):                 # R211: a US company's earnings releases' days (figures/us_long), for its results-day moves
+        out["results_days"] = [str(d)[:10] for d in page["results_days"]][-RESULTS_DAYS_MAX:]
     out["kept_at"] = kept_at or datetime.now(timezone.utc).isoformat(timespec="minutes")
     std = summary_of(oth, out["kept_at"])
     if std:
@@ -104,7 +107,7 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
 def piece_hash(piece: dict) -> str:
     """The content hash a piece is compared by: its basis, tables, other page and (phase 3) standalone summary; a piece with no summary
     hashes as before."""
-    return hashing.content_hash({k: piece.get(k) for k in ("basis", "tables", "other", *(("standalone",) if piece.get("standalone") else ()))})
+    return hashing.content_hash({k: piece.get(k) for k in ("basis", "tables", "other", *(k for k in ("standalone", "results_days") if piece.get(k)))})
 
 
 def carry_standalone(old: dict | None, new: dict) -> dict:

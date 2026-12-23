@@ -29,6 +29,7 @@ from datetime import date, datetime
 from xml.etree import ElementTree
 
 from .. import computed
+from ..data_rules import period_label
 from . import metric_registry as registry
 
 KIND = "sector:metrics"
@@ -169,7 +170,7 @@ def parse_results(data: bytes | str) -> dict:
 
 
 def _label(iso: str | None) -> str:
-    return datetime.strptime(iso, "%Y-%m-%d").strftime("%b %Y") if iso else ""
+    return period_label(iso) if iso else ""
 
 
 def _months(p: dict) -> int:
@@ -1063,11 +1064,16 @@ def reader(region: str, fresh: bool = False, budget: float = BUDGET):
     return get
 
 
-def any_stored(region: str, symbols: list) -> bool:
-    """Whether a figure a dive was waiting for has been kept since (the dive is then worked out again from the stored pieces)."""
+def index_entries() -> dict:
+    return computed.index(KIND).get("entries") or {}
+
+
+def any_stored(region: str, symbols: list, ix: dict | None = None) -> bool:
+    """Whether a figure a dive was waiting for has been kept since (the dive is then worked out again from the stored pieces). `ix`: the
+    kind's index entries when the caller has read them (us211: many companies asked one by one)."""
     if not symbols:
         return False
-    ix = computed.index(KIND).get("entries") or {}
+    ix = index_entries() if ix is None else ix
     # r69e: a pending piece counts once it is stored as read now (a property owner's re-read with its FFO lines, not its older piece)
     return any(computed.hkey(key(region, s)) in ix and current_piece(stored(region, s)) for s in symbols)
 

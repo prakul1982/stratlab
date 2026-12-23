@@ -27,6 +27,9 @@ def _who(t) -> str:
 
 
 def trades(ctx: Ctx):
+    if ctx.model.header.region == "US":            # us211: its insiders' purchases and sales, in that market's words
+        from . import us_pages
+        return us_pages.trades(ctx)
     m = ctx.model
     ts = m.ownership.trades
     order = [i for i in _order(ctx) if usable(ctx, f"trade:date@{i}")]

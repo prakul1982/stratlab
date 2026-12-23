@@ -73,6 +73,8 @@ def _figure(words: Any) -> str:
     if not isinstance(words, list):
         return ""
     for sp in words:
+        # R211: a fall's size after "fell" leads its card as the signed figure it is ("−8.0%")
+        sp = sp["lead"] if isinstance(sp, dict) and isinstance(sp.get("lead"), dict) else sp
         if isinstance(sp, dict) and sp.get("ref") and str(sp.get("kind") or "") in FIGURE_KINDS and str(sp.get("text") or "").strip():
             return str(sp["text"]).strip()
     return ""

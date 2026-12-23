@@ -80,7 +80,9 @@ def test_trades_not_stored_are_said_never_invented():
     _tr, _s, cov, gaps = T.trades(us)
     assert {c.kind: c.state for c in cov} == {"insider": "not_read_yet", "sast": "not_filed_in_market", "bulk": "not_filed_in_market",
                                              "block": "not_filed_in_market"}
-    assert sum(g.why == "not_filed_in_market" for g in gaps) == 3
+    # changed on purpose, R211: a US deck no longer lists India's kinds of filing ("SAST", bulk deals) as gaps of its own; only what its
+    # market has and is not read yet
+    assert [g.why for g in gaps] == ["not_read_yet"]
 
 
 def test_the_model_carries_the_trades():

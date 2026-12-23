@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 
 import httpx
 
+from ..data_rules import fiscal_month_end, period_label
 from .net import SizedDict, Source, SourceError
 
 # the SEC asks automated users to say who they are; 10 requests a second at most
@@ -211,9 +212,10 @@ def _days(a: str, b: str) -> int:
     return (date.fromisoformat(b) - date.fromisoformat(a)).days
 
 
-def _label(end: str) -> str:
-    """A period's column name, as on the Indian pages: the month its year or quarter ends ("Sep 2025")."""
-    return datetime.strptime(end, "%Y-%m-%d").strftime("%b %Y")
+def _label(end: str, fye_month: int | None = None) -> str:
+    """A period's column name, as on the Indian pages: the month its year or quarter ends ("Sep 2025"); one ending in the first days of a
+    month is the month before's (R211, data_rules.fiscal_month_end)."""
+    return period_label(end, fye_month)
 
 
 def _facts(facts: dict, concept: str, unit: str = "USD") -> list[dict]:
@@ -346,10 +348,16 @@ def instants(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, float
     return out
 
 
+TWELVE_WEEKS = (80, 86)          # days between the first and last day of a 12-week quarter, and a little
+LONG_QUARTER = 125              # ...and of the 16- or 17-week one beside it
+
+
 def quarterly(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, float]:
     """{quarter end: value}. Quarterly reports give some numbers for the quarter (3 months) and others only for the
     year so far (6 and 9 months, cash flow mostly); the annual report gives 12 months. Each quarter is the year-to-date
-    figure less the one before it, unless the quarter is reported on its own. First concept with a value wins."""
+    figure less the one before it, unless the quarter is reported on its own. First concept with a value wins.
+    R211 (Costco: three quarters a year, none to August): a year of 12-week quarters has one of 16 or 17 weeks, so where a concept's own
+    quarters show 12-week ones (TWELVE_WEEKS), a quarter may run to LONG_QUARTER days, and the year so far to 24 and 36 weeks."""
     out: dict[str, float] = {}
     for concept in concepts:
         latest: dict[tuple[str, str], tuple[str, float]] = {}
@@ -361,16 +369,18 @@ def quarterly(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, floa
                 latest[k] = (f.get("filed") or "", float(f["val"]))
         mine: dict[str, float] = {}
         by_start: dict[str, list[tuple[str, float]]] = {}
+        most = LONG_QUARTER if any(TWELVE_WEEKS[0] <= _days(*k) <= TWELVE_WEEKS[1] for k in latest) else 100
+        spans = ((80, most), (160, 200), (245, 285), (340, 380)) if most > 100 else ((80, 100), (170, 195), (260, 285), (340, 380))
         for (start, end), (_, v) in latest.items():
             d = _days(start, end)
-            if 80 <= d <= 100:
+            if 80 <= d <= most:
                 mine[end] = v
-            if any(lo <= d <= hi for lo, hi in ((80, 100), (170, 195), (260, 285), (340, 380))):
+            if any(lo <= d <= hi for lo, hi in spans):
                 by_start.setdefault(start, []).append((end, v))
         for start, runs in by_start.items():           # the year so far, quarter by quarter
             runs.sort()
             for (e0, v0), (e1, v1) in zip(runs, runs[1:]):
-                if 80 <= _days(e0, e1) <= 100 and e1 not in mine:
+                if 80 <= _days(e0, e1) <= most and e1 not in mine:
                     mine[e1] = v1 - v0
         for end, v in mine.items():
             out.setdefault(end, v)
@@ -970,7 +980,8 @@ def eps_ttm(facts: dict, cur: str, year_end: str, year: dict) -> dict | None:
     "year"; None without either. The four quarters must run back to back and reach the latest year end or past it."""
     q = quarterly(facts, EPS, f"{cur}/shares")
     last = sorted(e for e in q if q[e] is not None)[-4:]
-    if len(last) == 4 and last[-1] >= year_end and all(80 <= _days(a, b) <= 100 for a, b in zip(last, last[1:])):
+    if len(last) == 4 and last[-1] >= year_end and _days(last[0], last[-1]) <= 300 \
+            and all(80 <= _days(a, b) <= LONG_QUARTER for a, b in zip(last, last[1:])):
         return {"value": round(sum(q[e] for e in last), 4), "basis": "ttm", "end": last[-1]}
     if year.get(year_end) is not None:
         return {"value": year[year_end], "basis": "year", "end": year_end}
@@ -1149,6 +1160,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     sales_untagged = [_label(e) for e in ends if e in ni_a and e not in rev_a and _label(e) not in no_revenue
                       and not _sales_named(facts, e, cur)]
     profit_untagged = [_label(e) for e in ends if e in rev_a and e not in ni_a]
+    tagged_capex = bool(capex_a)
     for i, e in enumerate(ends):
         # a year whose cash flow statement shows no purchases of plant and equipment at all, and whose plant is known
         # and didn't grow, or which has no plant and no depreciation at all: capex was nil, not missing. Plant that
@@ -1158,7 +1170,9 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
             still = i > 0 and ends[i - 1] in ppe and ppe[e] <= ppe[ends[i - 1]]
         else:
             still = not ppe and not dep_a.get(e)
-        if e not in capex_a and e in cfo_a and still and _not_in_report(facts, CFO, CAPEX, e, cur):
+        # (R211: NextEra tags its capital spending under names of its own in every year, so a year its plant happened not to grow read as nil
+        # beside $3.9 bn of depreciation: with depreciation and no capex line read in any year, it is unknown)
+        if e not in capex_a and e in cfo_a and still and (tagged_capex or not dep_a.get(e)) and _not_in_report(facts, CFO, CAPEX, e, cur):
             capex_a[e] = 0.0
         # ...and a balance sheet with no borrowings on it, from a report with no interest expense either: no debt
         if e not in debt and e in equity and _not_in_report(facts, EQUITY + EQUITY_TOTAL, DEBT_ANY + INTEREST, e, cur, instant=True):
@@ -1204,7 +1218,8 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
                                  "Capex": [_mn(capex_a.get(e)) for e in ends],
                                  "Dividends paid": [_mn(div_a.get(e)) for e in ends]}}
     qends = sorted(rev_q)[-12:]
-    quarters = {"cols": [_label(e) for e in qends],
+    fye_month = date.fromisoformat(fiscal_month_end(ends[-1])).month
+    quarters = {"cols": [_label(e, fye_month) for e in qends],
                 "rows": {"Sales": [_mn(rev_q.get(e)) for e in qends], "Net Profit": [_mn(ni_q.get(e)) for e in qends],
                          "OPM %": [margin(eb_q.get(e), rev_q.get(e)) for e in qends]}}
     # the latest count on a report's cover page, else the balance sheet's or the year's average. A count from before the
@@ -1287,6 +1302,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     # year's average, its year-end count, a later report's): the page shows no market value then, and says why (stock_pages.cap_problem)
     counts = [c for c in [avg or 0.0, *year_end_held, *later] if c and c > 0]
     shares_apart = bool(shares and counts and not any(1 / 3 <= shares[1] / c <= 3 for c in counts))
+    eps_by = quarterly(facts, EPS, f"{cur}/shares")
     out = {"name": subs.get("name") or facts_json.get("entityName") or "", "ratios": {}, "growth": {}, "pros": [], "cons": [],
            "pl": {"cols": pl_cols, "rows": pl_rows}, "balance": bal, "cashflow": cf, "quarters": quarters,
            "basis": "consolidated", "unit": "$ million" if cur == "USD" else f"{cur} million", "currency": cur, "region": "US",
@@ -1298,7 +1314,9 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            "year_end": ends[-1], "ttm_end": max(rev_q) if has_ttm else None, "eps": eps_ttm(facts, cur, ends[-1], eps_a),
            # each quarter's diluted EPS from the filings ({quarter end: EPS}), to check and date the results-versus-estimates
            # rows by (DD-030, DD-031), and whether the latest annual report gives an interest expense at all (DD-035)
-           "eps_q": {e: round(v, 4) for e, v in sorted(quarterly(facts, EPS, f"{cur}/shares").items())[-8:] if v is not None},
+           "eps_q": {e: round(v, 4) for e, v in sorted(eps_by.items())[-8:] if v is not None},
+           # R211: and beside each quarter of the table, for a deck's multiple over time (company_engine/figures/us_long)
+           "eps_quarters": [round(eps_by[e], 4) if eps_by.get(e) is not None else None for e in qends],
            "interest_shown": None if lender else any(abs(_days(e, ends[-1])) <= 10 for e in read_a(INTEREST)),
            "industry_path": sic_path(sic, subs.get("sicDescription")) or KIND_PATHS.get(kind or "", []),
            # fix12 (CX2): the exchange each of its tickers is listed on, as the SEC's filing list names it ("AAPL": "Nasdaq")
@@ -1791,6 +1809,24 @@ class SEC(Source):
             return facts_json
         return merge_facts({"facts": got["facts"]}, facts_json)
 
+    def with_latest_quarters(self, cik: int, subs: dict, facts_json: dict) -> dict:
+        """R211 (the live US decks: NextEra's and Prologis's latest quarter "Mar 2026" in December, their reports for June and September
+        filed): the company facts with the figures of the quarterly reports they lack. The SEC's facts leave out some filers' newest reports,
+        those of a combined report first (NextEra with Florida Power & Light, Prologis with its partnership, Duke with its utilities): each
+        10-Q of the last QUARTER_DAYS days not in them is read from its own data file, as the annual report is (with_latest_annual), at most
+        QUARTER_READS of them, and cached by filing; a company whose facts are whole costs no read. A report that can't be read just now marks
+        the facts "quarters_unread" with its filing day, so the company is built again soon."""
+        due = missing_quarters(subs, facts_json)
+        unread = ""
+        for f in due:
+            got = self.filing_data(cik, f)
+            if got is None:
+                unread = max(unread, f["filed"])
+            elif got.get("facts") and not got.get("filed_with"):
+                facts_json = {**merge_facts({"facts": got["facts"]}, facts_json),
+                              **({"annual_unread": facts_json["annual_unread"]} if facts_json.get("annual_unread") else {})}
+        return {**facts_json, "quarters_unread": unread} if unread else facts_json
+
     def filed_with(self, cik: int, subs: dict, facts_json: dict | None) -> tuple[dict | None, dict | None]:
         """data100 (the deck audits: Connecticut Light & Power's and NSTAR Electric's pages, and every theme reading them, showed Eversource's
         revenue, profit and balance sheet, and a market value of a preferred share's price times Eversource's 375 million shares): (the
@@ -1807,8 +1843,7 @@ class SEC(Source):
         if not got or not got.get("filed_with"):
             return facts_json, None
         facts = {"facts": got.get("facts") or {}}
-        q = latest_filing(subs, ("10-Q",))
-        if facts["facts"] and q and q["filed"] > filing["filed"]:
+        for q in missing_quarters(subs, facts) if facts["facts"] else []:      # R211: every quarter since, not the latest alone
             gq = self.filing_data(cik, q)
             if gq and gq.get("filed_with") and gq.get("facts"):
                 facts = merge_facts(facts, {"facts": gq["facts"]})
@@ -1820,6 +1855,39 @@ class SEC(Source):
         filing = latest_filing(subs, ANNUAL_FORMS + ("10-Q",))
         got = self.filing_data(cik, filing) if filing else None
         return dict((got or {}).get("classes") or {})
+
+    def facts_of(self, cik: int, subs: dict) -> dict:
+        """R211: everything a company's figures are read from: {"facts": the SEC's company facts with its predecessor's (a new holding
+        company's), its own of a combined report, and the newest annual and quarterly reports they lack (None without any), "before":
+        predecessor(), "filed_with": filed_with()'s, "reporting_name": the predecessor registrant's own name}. The one reader of a company's
+        facts, for its page and for its decks' filed lines (company_engine/figures/us_lines)."""
+        try:
+            facts = self._json(f"/api/xbrl/companyfacts/CIK{cik:010d}.json")
+        except SourceError as e:
+            if e.busy:
+                raise
+            facts = None
+        before = self.predecessor(cik, subs) if _forms(subs) & {"8-K12B", "8-K12G3"} else None
+        reporting_name = ""
+        if before:                            # the years before a new holding company took over: the old company's
+            try:
+                old = self._json(f"/api/xbrl/companyfacts/CIK{before[0]:010d}.json")
+                # r69e (owner, 18 Nov: XOM shown as "ExxonMobil Holdings Corp"): the company whose reports the figures are, the
+                # registrant that still files them, named as its own filings name it (dei EntityRegistrantName: "Exxon Mobil
+                # Corporation"), never the new holding company's interim name
+                reporting_name = str(old.get("entityName") or (before[1] or {}).get("name") or "").strip()
+                self.cache.set(("reporting", cik), reporting_name, self.REPORTING_TTL)      # e77: reporting_name's, asked once
+                facts = merge_facts(old, facts) if facts else old
+            except SourceError as e:
+                if e.busy:
+                    raise
+        # data100: a subsidiary filing in its parent's combined report is built from its own figures alone (filed_with)
+        facts, own = (facts, None) if before else self.filed_with(cik, subs, facts)
+        if facts is not None and not own:
+            facts = self.with_latest_quarters(cik, subs, self.with_latest_annual(cik, subs, facts))
+            if before:                        # the old company's last reports before the new one's first
+                facts = self.with_latest_quarters(before[0], before[1], facts)
+        return {"facts": facts, "before": before, "filed_with": own, "reporting_name": reporting_name}
 
     def company(self, symbol: str) -> dict:
         """The company's numbers in the deep dive's shape (cached six hours), with its filing list under "filings"."""
@@ -1837,34 +1905,13 @@ class SEC(Source):
                 if e.busy:
                     raise
                 subs = {}                         # no filing list on record: classified from the ticker alone
-            try:
-                facts = self._json(f"/api/xbrl/companyfacts/CIK{cik:010d}.json")
-            except SourceError as e:
-                if e.busy:
-                    raise
-                facts = None
-            before = self.predecessor(cik, subs) if _forms(subs) & {"8-K12B", "8-K12G3"} else None
-            reporting_name = ""
-            if before:                            # the years before a new holding company took over: the old company's
-                try:
-                    old = self._json(f"/api/xbrl/companyfacts/CIK{before[0]:010d}.json")
-                    # r69e (owner, 18 Nov: XOM shown as "ExxonMobil Holdings Corp"): the company whose reports the figures are, the
-                    # registrant that still files them, named as its own filings name it (dei EntityRegistrantName: "Exxon Mobil
-                    # Corporation"), never the new holding company's interim name
-                    reporting_name = str(old.get("entityName") or (before[1] or {}).get("name") or "").strip()
-                    self.cache.set(("reporting", cik), reporting_name, self.REPORTING_TTL)      # e77: reporting_name's, asked once
-                    facts = merge_facts(old, facts) if facts else old
-                except SourceError as e:
-                    if e.busy:
-                        raise
-            # data100: a subsidiary filing in its parent's combined report is built from its own figures alone (filed_with)
-            facts, filed_with = (facts, None) if before else self.filed_with(cik, subs, facts)
+            got = self.facts_of(cik, subs)
+            facts, before, filed_with, reporting_name = got["facts"], got["before"], got["filed_with"], got["reporting_name"]
             if facts is None:                     # no figures filed as data at all
                 raise NoNumbers(self.name, no_results(subs, None, symbol))
             if filed_with and not facts.get("facts"):
                 raise NoNumbers(self.name, f"Its annual report is filed in {proper(filed_with['name']) or 'another company'}'s combined report, "
                                            "which gives no figures of its own.")
-            facts = facts if filed_with else self.with_latest_annual(cik, subs, facts)
             p = build(facts, subs, symbol=symbol.upper())
             if filed_with:
                 p["filed_with"] = {"cik": filed_with["cik"], "name": proper(filed_with["name"])}
@@ -1876,6 +1923,8 @@ class SEC(Source):
                 p["name"], p["registrant"] = reporting_name, p.get("name") or ""
             if facts.get("annual_unread"):
                 p["annual_unread"] = str(facts["annual_unread"].get("filed") or "")[:10] or True
+            if facts.get("quarters_unread"):
+                p["quarters_unread"] = facts["quarters_unread"]
             latest = latest_filing(subs, ANNUAL_FORMS)
             if latest:
                 p["annual_filed"] = latest["filed"]       # the page tells a table a year behind its newest report (annual_behind)
@@ -1943,7 +1992,7 @@ class SEC(Source):
                 self._built.pop(next(iter(self._built)))
             # a build without the latest annual report (it couldn't be read just now) is kept a quarter of an hour, not
             # six, so the next look reads the report
-            at = time.time() - (6 * 3600 - UNREAD_RETRY if p.get("annual_unread") else 0)
+            at = time.time() - (6 * 3600 - UNREAD_RETRY if p.get("annual_unread") or p.get("quarters_unread") else 0)
             self._built[str(cik)] = (at, p)
         return for_symbol(p, symbol)
 
@@ -1964,11 +2013,9 @@ def own_name(facts_json: dict | None, subs: dict | None) -> bool:
 
 def proper(name) -> str:
     """A registrant's name as the SEC's capitals write it, in proper case ("EVERSOURCE ENERGY" -> "Eversource Energy"); a name already in
-    mixed case as it is."""
-    t = " ".join(str(name or "").split())
-    if not t or t != t.upper():
-        return t
-    return " ".join(w if len(w) <= 3 and w.isalpha() and w not in ("THE", "AND", "CO", "INC", "NEW") else w.capitalize() for w in t.split())
+    mixed case as it is. R211: the one caser every US name goes through (stock_pages.proper_name)."""
+    from ..stock_pages import proper_name
+    return proper_name(" ".join(str(name or "").split())) or ""
 
 
 UNREAD_RETRY = 15 * 60         # seconds a company built without its latest annual report (unreadable just then) is kept
@@ -1991,6 +2038,33 @@ def latest_filing(subs: dict, forms: tuple) -> dict | None:
         if form in forms and acc and (best is None or filed > best["filed"]):
             best = {"form": form, "accn": acc, "filed": filed, "doc": doc or ""}
     return best
+
+
+QUARTER_READS = 3               # quarterly reports read from their own data files for one company (the three of a year)
+QUARTER_DAYS = 420              # ...filed within this many days of the newest report
+
+
+def missing_quarters(subs: dict | None, facts_json: dict | None) -> list[dict]:
+    """The quarterly reports (10-Q) filed within QUARTER_DAYS of the newest one that the facts hold no figure of, newest first, at most
+    QUARTER_READS: [{"form", "accn", "filed", "doc"}]."""
+    rec = ((subs or {}).get("filings") or {}).get("recent") or {}
+    names = rec.get("form") or []
+    docs = rec.get("primaryDocument") or [""] * len(names)
+    rows = sorted(({"form": f, "accn": a, "filed": d, "doc": doc or ""}
+                   for f, a, d, doc in zip(names, rec.get("accessionNumber") or [], rec.get("filingDate") or [], docs) if f == "10-Q" and a and d),
+                  key=lambda x: x["filed"], reverse=True)
+    if not rows:
+        return []
+    cut = (date.fromisoformat(rows[0]["filed"]) - timedelta(days=QUARTER_DAYS)).isoformat()
+    rows = [r for r in rows if r["filed"] >= cut][:QUARTER_READS + 1]
+    want = {r["accn"] for r in rows}
+    facts = (facts_json or {}).get("facts") or {}
+    for ns in ("us-gaap", "ifrs-full"):
+        for body in (facts.get(ns) or {}).values():
+            for figs in (body.get("units") or {}).values():
+                if want:
+                    want -= {f.get("accn") for f in figs if f.get("accn") in want}
+    return [r for r in rows if r["accn"] in want][:QUARTER_READS]
 
 
 def has_filing(facts_json: dict, accn: str) -> bool:

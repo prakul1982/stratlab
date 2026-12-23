@@ -37,6 +37,20 @@ class Count:
     many: str
 
 
+@dataclass(frozen=True)
+class Grew:
+    """R211 (the live DE and XOM decks: "Sales grew −8.0% a year"): `noun` and its growth in words: "Sales grew +6.0%", and for a fall "Sales
+    fell 8.0%" (refs.SIZE: the same figure as its size; the signed figure goes with it for the card that leads with it)."""
+    noun: str
+    id: str
+
+
+def falls(model, ref: str) -> bool:
+    """Whether a growth prints below nil."""
+    v = R.value(model, ref)
+    return isinstance(v, (int, float)) and round(float(v), 1) < 0
+
+
 def cell(model, ref: str) -> dict:
     from ...theme_engine.docs import spec as S
     return S.ref_cell(model, ref, R)
@@ -57,6 +71,12 @@ def spans(model, parts) -> list[dict] | None:
             if not R.usable(model, p.id):
                 return None
             out.append(cell(model, p.id))
+        elif isinstance(p, Grew):
+            if not R.usable(model, p.id):
+                return None
+            down = falls(model, p.id)
+            out.append({"text": f"{p.noun} {'fell' if down else 'grew'} "})
+            out.append({**cell(model, p.id + R.SIZE), "lead": cell(model, p.id)} if down else cell(model, p.id))
         elif isinstance(p, Count):
             if not R.usable(model, p.id):
                 return None
@@ -108,6 +128,8 @@ def revenue_words(model, parts):
                 said = True
                 p = p.replace(" were ", " was ")
             p = p.replace("Sales", "Revenue").replace(" sales", " revenue")
+        elif isinstance(p, Grew) and p.noun == "Sales":
+            p = Grew("Revenue", p.id)
         out.append(p)
     return out
 
@@ -127,9 +149,9 @@ def cover(model, sym: str, Y: str) -> list[dict] | None:
 
 def growth(model, sym: str, Y: str) -> list[dict] | None:
     return first(model,
-                 ["Sales grew ", Ref(f"co:{sym}:sales_cagr_10y"), " a year over ten years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
-                 ["Sales grew ", Ref(f"co:{sym}:sales_cagr_5y"), " a year over five years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
-                 ["Sales grew ", Ref(f"co:{sym}:sales_cagr_3y"), " a year over three years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
+                 [Grew("Sales", f"co:{sym}:sales_cagr_10y"), " a year over ten years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
+                 [Grew("Sales", f"co:{sym}:sales_cagr_5y"), " a year over five years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
+                 [Grew("Sales", f"co:{sym}:sales_cagr_3y"), " a year over three years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
                  ["Sales were ", Ref(f"st:sales@{Y}"), " in the year to ", Y, " and net profit ", Ref(f"st:profit@{Y}")])
 
 
@@ -189,6 +211,9 @@ def peers(model, sym: str, basis: str, metric_label: str, measures: list[tuple[s
     return first(model,
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label + " against a peer median of ",
                   Ref(f"co:peers:{basis}"), *dated],
+                 # us211: too few of the peers have the multiple: one of its returns or margins against their median beside it
+                 *([Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label, *dated, "; its " + words + " was ", Ref(f"co:{sym}:{k}"),
+                    ", against a peer median of ", Ref(f"co:peers:{k}")] for k, words in (measures or [])),
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label, *dated, "; its peers are compared below"],
                  *([*valued, "; its " + words + " was ", Ref(f"co:{sym}:{k}"), ", against a peer median of ", Ref(f"co:peers:{k}")]
                    for k, words in (measures or [])),
@@ -231,6 +256,9 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
                  ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
                   ", and profit before tax was ", Ref(f"st:pbt@{Y}")],
                  ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:pbt@{Y}"), " was left before tax"],
+                 # us211: a US account (figures/us_account): its costs against its sales, and what was left
+                 ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
+                  ", and net profit was ", Ref(f"st:profit@{Y}")],
                  # cdeck2b: a company whose profit before tax is not stored line by line (a US filer's page)
                  ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:ebitda@{Y}"), " was operating profit before depreciation of ",
                   Ref(f"st:dep@{Y}")],

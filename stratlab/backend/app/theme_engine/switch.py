@@ -363,12 +363,12 @@ def judge(v2: dict) -> tuple[bool | None, str]:
     return True, ""
 
 
-def doc_gate(model, about: dict | None = None, primer: dict | None = None):
+def doc_gate(model, about: dict | None = None, primer: dict | None = None, builders: dict | None = None):
     """The documents' gates on what the model makes (serve_web: its three documents, the web page's scenes at both widths, the analysis
     deck and guide laid out page by page); serve_web.NotReady when docs/ is not in this build."""
     from . import serve_web
     from .gates.run import run_docs
-    builders = serve_web.doc_builders(about, primer)
+    builders = serve_web.doc_builders(about, primer) if builders is None else builders
     if "web" not in builders:
         raise serve_web.NotReady("docs.web")
     docs = {k: serve_web._json(fn(model)) for k, fn in builders.items()}

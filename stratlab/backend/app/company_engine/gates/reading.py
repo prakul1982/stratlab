@@ -332,6 +332,7 @@ def w7(spec: dict, model=None) -> list[Finding]:
                 by_measure.setdefault(k, set()).add(r)
         for sp in s.get("headline_spans") or []:
             r = sp.get("ref") if isinstance(sp, dict) else None
+            r = r.removesuffix("#size") if isinstance(r, str) else r          # R211: a fall's size is the figure drawn (docs/refs.SIZE)
             k = _own_measure(r, sym) if isinstance(r, str) else None
             if k and k in by_measure and r not in by_measure[k]:
                 out.append(_f("W7", f"company:{s.get('id')}", f"the title states {k} as '{sp.get('text')}' ({r}), a figure its chart does "

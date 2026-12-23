@@ -387,6 +387,16 @@ FINDINGS = {
 }
 
 
+# R211: the growth titles where a company's figure is a fall: (some grew and some fell, the least; two companies; every one fell: the least
+# fall, the most; two companies; all the same). {v} and {w} print a fall as its size after "fell"
+FALLS = {
+    key: ("{B}'s fell {w}", "{A}'s " + noun + " grew {v} a year over five years; {B}'s fell {w}",
+          "{A}'s " + noun + " fell least over five years, {v} a year", "{B}'s most, {w}",
+          "{A}'s " + noun + " fell less over five years, {v} a year, against {w} for {B}",
+          "{A}'s " + noun + " fell at the same rate over five years, {v}")
+    for key, noun in (("sales_cagr_5y", "{top}"), ("profit_cagr_5y", "profit"))}
+
+
 def _fill(t: str, parts: dict, words: dict) -> list[dict]:
     """A sentence's spans: its words with each {X} put in (a list of spans for a company or a figure, words for the rest)."""
     import re
@@ -436,6 +446,17 @@ def finding(cmp: Cmp, key: str, inner_of, syms: list[str] | None = None, yr: str
     order = sorted(groups.values(), key=lambda gs: gs[0][2])
     lo, hi = order[0], order[-1]
     most, least, two, same = FINDINGS[key]
+    if key in FALLS and round(lo[0][2], 1) < 0:
+        some_least, some_two, f_most, f_least, f_two, f_same = FALLS[key]
+
+        def size(g):
+            return (g[0], g[1], g[2], cmp.cell(g[0], g[1] + R.CR.SIZE))
+        lo = [size(g) for g in lo]
+        if round(hi[0][2], 1) < 0:
+            hi = [size(g) for g in hi]
+            most, least, two, same = f_most, f_least, f_two, f_same
+        else:
+            least, two = some_least, some_two
 
     def names(gs):
         return name_spans(cmp, [g[0] for g in gs])
@@ -882,7 +903,8 @@ def ownership(cmp: Cmp):
                  if cmp.ok(s, f"hold:{q}@{c}")]
         bars_.append({"name": cmp.name(s), "key": s, "parts": parts})
     if len(bars_) < 2:
-        cmp.omit("ownership", "the shareholding pattern is stored for fewer than two of these companies")
+        cmp.omit("ownership", "a US company files no quarterly split of its owners; each company's own deck names its largest holders" if
+                 cmp.m(cmp.syms[0]).header.region == "US" else "the shareholding pattern is stored for fewer than two of these companies")
         return None
     blocks = [S.visual("ownership_bars", "holders_now", "Who owns the shares, latest quarter", {"bars": bars_},
                        "A bar a company, split by who holds its shares at its latest quarter's shareholding pattern.", min_h=1.2 + 0.4 * len(bars_))]

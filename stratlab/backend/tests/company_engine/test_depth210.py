@@ -571,6 +571,11 @@ def test_a_us_company_s_lines_are_read_once_a_week(monkeypatch):
 
         def submissions(self, cik):
             return {}
+
+        # changed on purpose, R211: the lines are read through the SEC client's one reader of a company's facts (sec.SEC.facts_of), which adds the
+        # quarterly reports the company facts lack; the document asked for is the same
+        def facts_of(self, cik, subs):
+            return {"facts": self._json(f"/api/xbrl/companyfacts/CIK{cik:010d}.json"), "before": None, "filed_with": None}
     got = U.refresh("KO", Sec(), now, put=lambda r, s, v: kept.update({(r, s): v}) or True)
     assert got["read"] == 1 and got["kept"] and len(kept[("US", "KO")]["docs"]) == 5
     assert not U.due("KO", now + timedelta(days=2), kept[("US", "KO")]) and U.due("KO", now + timedelta(days=8), kept[("US", "KO")])

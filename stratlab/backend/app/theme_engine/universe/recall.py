@@ -180,7 +180,13 @@ def live_descriptions(region: str, rows, theme: str, m: dict, index: "Index | No
     layers = [str(v.get("layer") or "") for v in (m or {}).get("value_chain") or [] if v.get("layer") and not v.get("official")]
     by = {str(r.get("symbol") or "").upper(): r for r in rows or [] if isinstance(r, dict) and r.get("symbol")}
     out = []
-    for sym, _w, _p in index.search(T.product_phrases(theme, layers), most):
+    found = index.search(T.product_phrases(theme, layers), most)
+    try:                                        # us211: their stored descriptions read together (within the build's db.reading)
+        from ... import db
+        db.prefetch_settings([f"theme:evidence:{region}:{x[0]}" for x in found])
+    except Exception as e:
+        print("theme engine: descriptions not read together:", type(e).__name__, str(e)[:100])
+    for sym, _w, _p in found:
         try:
             a = about(sym)
         except Exception:

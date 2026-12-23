@@ -168,6 +168,9 @@ def test_a_companys_own_facts_cost_no_extra_read_and_the_parent_is_as_before():
         "dei": {"EntityCommonStockSharesOutstanding": {"units": {"shares": [row("2026-01-31", 375_496_611)]}}},
         "us-gaap": {"Revenues": {"units": {"USD": [row("2025-12-31", 13547 * M, "2025-01-01"), row("2024-12-31", 11901 * M, "2024-01-01")]}},
                     "NetIncomeLoss": {"units": {"USD": [row("2025-12-31", 1692 * M, "2025-01-01"), row("2024-12-31", 812 * M, "2024-01-01")]}}}}}
+    # changed on purpose, R211: its latest quarterly report is in its facts too (this fixture had left it out, and a quarterly report the
+    # facts lack is now read, sec.with_latest_quarters); what is guarded, no read for facts that are whole, is unchanged
+    own["facts"]["us-gaap"]["Revenues"]["units"]["USD"].append({**row("2026-09-30", 3600 * M, "2026-07-01", QUARTER[0]), "form": "10-Q", "filed": QUARTER[1]})
     calls = []
     p = sec.SEC(transport=transport({ES: own, CLP: None, NST: None}, SUBS, calls)).company("ES")
     assert p["shares"] == 375_496_611 and not p.get("filed_with") and not p.get("cap_why")

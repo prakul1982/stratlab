@@ -104,7 +104,28 @@ def pledges(named: dict | None) -> list[PledgeQuarter]:
     return out
 
 
+def us_ownership(inputs: dict) -> tuple[Ownership, list[DataGap]]:
+    """us211: a US company's owners as the SEC has them filed (figures/us_owners): there is no holding by category in this market, so nothing is
+    said to be missing of one."""
+    from . import us_owners as UO
+    piece = inputs.get("us_owners") if isinstance(inputs.get("us_owners"), dict) else None
+    if piece is None:
+        return Ownership(pledge_state="not_filed"), [DataGap(section="ownership", what="holders above 5% and the directors' and officers' shares "
+                                                             "(the SEC's schedules and the proxy statement)", why="not_read_yet")]
+    named = UO.named(piece)
+    us = UO.owners(piece)
+    gaps = []
+    if not named:
+        gaps.append(DataGap(section="ownership", what="a holder above 5%: no schedule or proxy statement read names one", why="not_disclosed"))
+    if us is None or not us.officers:
+        gaps.append(DataGap(section="ownership", what="the directors' and officers' shares: the proxy statement's table could not be read plainly"
+                            if piece.get("proxy") else "the directors' and officers' shares: no proxy statement is filed", why="not_disclosed"))
+    return Ownership(named=named, us=us, pledge_state="not_filed"), gaps
+
+
 def ownership(inputs: dict) -> tuple[Ownership, list[DataGap]]:
+    if inputs.get("region") == "US":
+        return us_ownership(inputs)
     origin, piece = L.pick(inputs)
     tables = (piece.get("tables") if isinstance(piece.get("tables"), dict) else piece) if piece else {}
     sh = inputs.get("shareholding") if isinstance(inputs.get("shareholding"), dict) else {}
@@ -128,8 +149,6 @@ def ownership(inputs: dict) -> tuple[Ownership, list[DataGap]]:
                 "(stored filings read before pledges were parsed)" if pledge else "(no shareholding filing stored)"), why="not_read_yet"))
         by_end = {p.period_end: p.pledge_pct for p in pledge if p.state == "ok"}
         quarters = [x.model_copy(update={"pledge_pct": by_end[x.period_end]}) if by_end.get(x.period_end) is not None else x for x in quarters]
-    else:
-        gaps.append(DataGap(section="ownership", what="holding by category and promoter pledges", why="not_filed_in_market"))
     if not named and inputs.get("region") == "IN":
         gaps.append(DataGap(section="ownership", what="named holders of 1% or more", why="not_read_yet"))
     return Ownership(quarters=quarters, named=named, pledge=pledge, pledge_state=pstate), gaps

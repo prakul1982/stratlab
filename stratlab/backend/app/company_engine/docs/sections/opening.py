@@ -5,7 +5,7 @@ from ....theme_engine.docs import spec as S
 from ...gates.advice import banned_in
 from ...narrative import findings as FI
 from ...narrative import headlines as H
-from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, on_first_page, quoted, raw, section, series, text, tile, top_line, usable
+from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, on_first_page, quoted, raw, section, series, text, tile, top_line, usable, year_table
 
 BASIS_LABEL = {"pe": ("P/E", "earnings"), "pb": ("P/B", "book value"), "ev_ebitda": ("EV/EBITDA", "EBITDA"), "p_ev": ("P/EV", "embedded value")}
 
@@ -152,7 +152,7 @@ def findings(ctx: Ctx):
                                                                      # ui197: beside the scorecard the findings are a list led by their
                                                                      # figures; alone, cards each with its figure large
                                                                      **({"beside": True} if blocks else {})},
-                               "Each line is a filed figure; the peers' median is beside it where four or more peers have it.",
+                               "Each line is a filed figure; the peers' median is beside it where three or more peers have it.",
                                priority=2, min_h=2.0))
     if not blocks:
         ctx.omit("findings", "the model has no figure to state")
@@ -182,6 +182,28 @@ def _steps(ctx: Ctx, order: list | None = None) -> list[dict]:
         v = raw(ctx, ref)
         out.append({"name": name, "kind": kind, "value": sign * v if kind == "delta" else v, "cell": cell(ctx, ref)})
     return out
+
+
+US_STEPS = [("sales", "Sales", "total", 1), ("expenses", "Operating costs", "delta", -1), ("ebitda", "EBITDA", "total", 1),
+            ("dep", "Depreciation", "delta", -1), ("after_ebitda", "Interest, tax and other items", "delta", -1), ("profit", "Net profit", "total", 1)]
+
+
+def _us_steps(ctx: Ctx) -> list[dict]:
+    """us211: a US company's account from sales to net profit (figures/us_account), when every line is there and each total is the running
+    sum before it; [] else."""
+    from ....theme_engine.viz.waterfall import TOL
+    if ctx.model.header.region != "US" or ctx.lender or ctx.insurer:
+        return []
+    got = _steps(ctx, US_STEPS)
+    if len(got) != len(US_STEPS):
+        return []
+    run = got[0]["value"]
+    for s in got[1:]:
+        if s["kind"] == "delta":
+            run += s["value"]
+        elif abs(run - s["value"]) > TOL:
+            return []
+    return got
 
 
 def reconciles(steps: list[dict]) -> bool:
@@ -223,6 +245,10 @@ def business(ctx: Ctx):
     if reconciles(steps):
         lead = S.visual("waterfall", "where_sales_went", f"Where the {top_line(ctx, 'sales')} of the year to {Y} went", {"steps": steps, "unit": ""},
                         top_line(ctx, "Sales on the left; each cost drawn down and other income up, to the profit before tax left."), min_h=2.8)
+    elif us := _us_steps(ctx):             # us211: a US account, its costs line and what lies between EBITDA and net profit worked out
+        lead = S.visual("waterfall", "where_sales_went", f"Where the sales of the year to {Y} went", {"steps": us, "unit": ""},
+                        "Sales on the left; operating costs drawn down to EBITDA, then depreciation, interest, tax and other items to the net "
+                        "profit left.", min_h=2.8)
     elif reconciles(ebitda):               # the costs line is not stored: from the operating profit (EBITDA) as filed
         lead = S.visual("waterfall", "where_sales_went", f"From operating profit to profit before tax, the year to {Y}",
                         {"steps": ebitda, "unit": ""}, "Operating profit (EBITDA) on the left; other income drawn up and depreciation and "
@@ -248,6 +274,13 @@ def business(ctx: Ctx):
     if rows:
         blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents", [S.col("what", "Kind"), S.col("text", "In its own documents")], rows,
                               "Read by AI from the company's presentations and reports; no figure is taken from these words.", priority=2))
+    elif m.header.region == "US" and not (ctx.lender or ctx.insurer):
+        # us211: with no words read yet the picture stood alone on its page: the account's years stand under it
+        blocks.append(year_table(ctx, "account_years", "The account over the years", [y for y in ctx.years if usable(ctx, f"st:sales@{y}")][-6:],
+                                 [("Sales", "st:sales"), ("Operating costs", "st:expenses"), ("EBITDA", "st:ebitda"), ("Depreciation", "st:dep"),
+                                  ("Interest, tax and other items", "st:after_ebitda"), ("Net profit", "st:profit")],
+                                 "Operating costs are sales less EBITDA; the line before net profit is what lies between.", priority=2))
+        blocks = [b for b in blocks if b is not None]
     plans = [p for p in biz.capex_plans if p.what][:6]
     if plans:
         prow = [S.row(f"plan:{i}", {"what": quoted(p.what, "company"), "timeline": quoted(p.timeline or "–", "company"),

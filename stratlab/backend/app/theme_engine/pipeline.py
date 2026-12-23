@@ -60,6 +60,9 @@ def run(region: str, theme: str, m: dict, v1_dive: dict | None, src, page_facts,
         now = time.monotonic()
         took[stage], at = round(took.get(stage, 0.0) + now - at, 1), now
     mem, comps = membership or membership_for(region, theme, m, v1_dive, src)
+    prime = getattr(src, "prime", None)
+    if callable(prime):                         # us211: every member's stored reads in a few calls, not some each
+        prime([d.symbol for d in mem.decisions])
     lap("members")
     layer_family = {x.id: x.family for x in mem.layers}
     seg_reader = getattr(src, "segments", None)

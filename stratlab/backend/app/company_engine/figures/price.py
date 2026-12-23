@@ -10,6 +10,7 @@ rebased beside them, its 52-week range and the price moves on its results days.
 - Results-day moves, the last 12 results days: results.py's stored moves (the close on the results day against the close before it)
   where stored, else worked out the same way from the daily closes (the first session on or after the results day against the session
   before it); the index's move on the same days from its daily closes, None where they are not stored (never estimated).
+  R211: a US company's results days are also its earnings releases' filing days, kept with its long piece (figures/us_long).
 Pure: everything is read from the inputs passed in."""
 from __future__ import annotations
 
@@ -131,7 +132,8 @@ def price(inputs: dict) -> tuple[Price, list[DataGap]]:
     rng = Range52w(low=_n(pf.get("low52")), high=_n(pf.get("high52")), last=_n(pf.get("price")))
     f = inputs.get("filings") if isinstance(inputs.get("filings"), dict) else {}
     res = f.get("results") if isinstance(f.get("results"), dict) else None
-    moves = moves_from((res or {}).get("past"), daily, ix_daily, results_moves(res))
+    lp = inputs.get("long_piece") if isinstance(inputs.get("long_piece"), dict) else {}
+    moves = moves_from([*((res or {}).get("past") or []), *(lp.get("results_days") or [])], daily, ix_daily, results_moves(res))
     gaps = []
     if not daily:
         gaps.append(DataGap(section="risks", what="daily closes: none held in the server's price cache for the company", why="not_read_yet"))

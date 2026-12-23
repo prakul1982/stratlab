@@ -1,6 +1,9 @@
 """F: the company deck's market pages (company plan section 4): 11 peers and valuation, 15 who owns it (by category), 18 filings and
-events. A peer comparison needs four peers with figures (K6): with fewer the page says "too few peers" and prints no median."""
+events. A peer comparison needs three peers with figures (K6, us211: the one number every page uses, model/peers.MIN_PEERS): with fewer
+the page says so and prints no median, and a measure fewer than three of them have says how many do."""
 from __future__ import annotations
+
+import re
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
@@ -8,7 +11,10 @@ from .. import refs as R
 from .base import Ctx, card_cols, cell, name_cell, quoted, raw, section, text, top_line, usable
 from .opening import BASIS_LABEL, basis
 
-PEERS_MIN = 4
+# us211: how a US company's peers are chosen (figures/us_peers), by the last step taken
+NEAR_WORDS = {"layer": "Companies in the same part of a theme it is in, near its size.",
+              "industry": "Companies in the same line of business, those nearest its size (a tenth to ten times its market value first).",
+              "sector": "Companies in the same line of business near its size and, as too few are, the largest companies of its sector."}
 SCATTER_X = {"pe": "roce", "ev_ebitda": "roce", "pb": "roe", "p_ev": "roe"}
 # cfix191 (the live MARUTI deck: "valued at 31.8x times earnings"): the multiple's cell prints its "x", so the words after it never say
 # "times" again (gates/reading W1)
@@ -98,7 +104,7 @@ def peers(ctx: Ctx):
                 break
     blocks.append(table)
     med_rows = []
-    if len(members) >= PEERS_MIN:
+    if m.peers.enough:
         for k, lab in cols:
             if k == "cap" or not usable(ctx, f"co:peers:{k}"):
                 continue
@@ -112,20 +118,34 @@ def peers(ctx: Ctx):
         if named:           # sweep198: an industry named with a digit ("2/3 Wheelers") is printed as a name, never as a bare number (C1)
             blocks.append(S.words("peer_basis", _basis_spans(ctx), priority=3))
     else:
-        blocks.append(S.words("peer_note", [{"text": "Too few peers with figures to print a median (four are needed). "}, *_basis_spans(ctx)],
+        blocks.append(S.words("peer_note", [{"text": "Too few peers with figures to print a median (three are needed). "}, *_basis_spans(ctx)],
                               priority=3))
+    if m.peers.enough and (short := _short_of(ctx, b, cols, len(members))):
+        blocks.append(S.words("peer_short", [{"text": short}], priority=2))
     if link := [t for t in m.themes if t.name]:
         t = next((x for x in link if x.counted), link[0])
         blocks.append(S.words("theme_link", [{"text": f"Part of the {t.name} theme" + (f", in its {t.layer_name} part" if t.layer_name else "")
                                                        + ": its deck compares the whole part.", **({"url": t.url} if t.url else {})}], priority=3))
     measures = list({k: top_line(ctx, HEAD_WORDS[k]) for k in [x, *HEAD_WORDS] if k in HEAD_WORDS and k in dict(cols)}.items())   # the scatter's first
-    head = H.peers(m, sym, b, METRIC_WORDS.get(b, "earnings"), measures) if len(members) >= PEERS_MIN else H.first(
+    head = H.peers(m, sym, b, METRIC_WORDS.get(b, "earnings"), measures) if m.peers.enough else H.first(
         m, [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:{b}"), " " + METRIC_WORDS.get(b, "earnings") + " at the close of ",
             H.Ref("header:prices_as_of")],
         # cfix193: no multiple of its own at the close: its market value at the dated close (D5, S4)
         [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:cap"), " at the close of ", H.Ref("header:prices_as_of"),
          "; its peers are compared below"])
     return section("peers", "peers", "Peers and valuation", head, blocks)
+
+
+def _short_of(ctx: Ctx, b: str, cols: list, n: int) -> str:
+    """us211: why the page's own multiple has no median of the peers': how many of them have one, in words ("" when it has a median)."""
+    from ....theme_engine.narrative.text import number_word
+    if usable(ctx, f"co:peers:{b}") or b not in dict(PEER_COLS):
+        return ""
+    k = sum(1 for p in ctx.model.peers.members if usable(ctx, f"co:{p.symbol}:{b}"))
+    lab = _label(b, ctx)
+    have = "None" if not k else "Only " + number_word(k)
+    return (f"{have} of its {number_word(n)} peers {'has' if k == 1 else 'have'} a {lab} (a loss in the year, or no earnings a share on today's share count, leaves "
+            f"one out), so no median of it is printed: three are needed.")
 
 
 def _marked(ctx: Ctx, pts: list[dict], x: str, y: str) -> str:
@@ -175,6 +195,8 @@ def _basis_spans(ctx: Ctx) -> list[dict]:
 def _basis_words(ctx: Ctx, with_name: bool = True) -> str:
     b = ctx.model.peers.basis or ""
     kind, _, what = b.partition(":")
+    if kind == "near":
+        return "Peers: " + (w := NEAR_WORDS.get(what, NEAR_WORDS["industry"]))[:1].lower() + w[1:] + " The company itself is left out of every median."
     if kind == "industry" and what and with_name:
         return f"Peers: companies of the same industry ({what}), the company itself left out of every median."
     if kind == "theme":
@@ -217,6 +239,9 @@ def _named_only(ctx: Ctx):
 
 
 def ownership(ctx: Ctx):
+    if ctx.model.header.region == "US":            # us211: the SEC's filings, in that market's words
+        from . import us_pages
+        return us_pages.ownership(ctx)
     m = ctx.model
     qs = [R.holding_label(q.period_end) for q in m.ownership.quarters][-12:]
     qs = [q for q in qs if any(usable(ctx, f"hold:{q}@{k}") for _n, k in CATEGORIES)]
@@ -274,9 +299,23 @@ def card_sub(label: str, t: str) -> str:
     if tl.startswith(low + ":"):
         t = t[len(lab) + 1:].strip()
         tl = t.lower()
+    if _same_words(lab, t) or _same_words(lab.split(": ", 1)[0], t):
+        return ""
     if not t or tl in GENERIC or (low.endswith(": " + tl) and tl != low) or (tl == low and low.rsplit(": ", 1)[-1] in GENERIC):
         return ""
     return t
+
+
+def _same_words(a: str, b: str) -> bool:
+    def bare(t: str) -> list[str]:
+        return [w.rstrip("s") for w in re.findall(r"[a-z]+", t.lower())]
+    return bool(bare(a)) and bare(a) == bare(b)
+
+
+def card_name(label: str) -> str:
+    """R211 ("Shareholder meeting: Shareholders meeting" on HDFC Bank's filings page): a kind whose subject says the kind again is the kind."""
+    kind, _, subject = " ".join(str(label or "").split()).partition(": ")
+    return kind if subject and _same_words(kind, subject) else " ".join(str(label or "").split())
 
 
 def says_nothing(label: str, t: str) -> bool:
@@ -307,7 +346,7 @@ def events(ctx: Ctx):
         cards = sorted(cards + [x for x in evs if x not in said][:most - len(cards)], key=lambda x: x[0])
     items = []
     for i, e in cards:
-        name = e.label or e.kind.replace("_", " ").capitalize()
+        name = card_name(e.label) or e.kind.replace("_", " ").capitalize()
         sub = card_sub(name, _cut(e.text, CARD_WORDS))
         items.append({"date": cell(ctx, f"event:{i}:date"), "name": quoted(name, "filing"), "kind": quoted(sub, "filing") if sub else {"text": ""}})
     joined = any("events" in j["into"] for j in ctx.joins)          # cfix191: another page's few items join this page (base.join)

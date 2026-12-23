@@ -854,7 +854,7 @@ class _Builder:
         row += 2
         exits = list(a.exits.items())
         if not exits:
-            self.note(sh, row, 1, ["No exit multiple is stored for the company: the peers' median needs four peers with figures, the company's "
+            self.note(sh, row, 1, ["No exit multiple is stored for the company: the peers' median needs three peers with figures, the company's "
                                    "own median needs 36 month ends of history."])
             return row + 1
         sh.set(row, 1, "Discount rate (rows) by exit multiple (columns)", S_HEAD_L)
@@ -871,7 +871,7 @@ class _Builder:
             ex_cells.append(X.ref(row, 2 + j, True))
             if k == "family_median":
                 self.source(sh.name, f"Peers' {word} median", fv.period.label, fv, "x")
-        self.note(sh, row, 3 + len(exits), ["The company's own median over its month-end history, and the peers' median where four or more "
+        self.note(sh, row, 3 + len(exits), ["The company's own median over its month-end history, and the peers' median where three or more "
                                             "peers have the figure."], to=8)
         row += 1
         grid_at = []
