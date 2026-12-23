@@ -3,6 +3,15 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel212 (the live UNH deck of 23 Dec)
+
+- 2026-12-23: figures 16. A US company's promises are settled and printed in dollars with ten years of statements kept too ("$450.0 bn to $455.0 bn",
+  never "450000 to 455000 crore": the long tables say no unit, and none was read as rupees).
+  And the report card's own rules (app/report_card.py, one place for the page, the decks and the themes) no longer settle with a filed total
+  what it can't show: an amount or growth for each share, an adjusted measure (organic, comparable, non-GAAP, constant currency), a target for a
+  part of the company ("FPL", "Production & Precision Ag"), assets under management. A past result is no promise, a beaten range is met, the same
+  line in two releases counts once.
+
 ## usmeas211 (the owner: "sort out the full thing" for US decks; UnitedHealth was read as a non-bank lender, Apple as an appliance maker)
 
 - 2026-12-23: identity 11, model 15, flags 7, narrative 10. A US company's family comes from its SEC industry and its own words

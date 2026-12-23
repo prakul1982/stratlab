@@ -81,7 +81,7 @@ def _fence(vals: list[float]) -> tuple[float, float]:
 
 def margin_growth(points: list[dict], *, w: float, h: float, x_label: str = "Revenue growth, 3-year a year", y_label: str = "EBITDA margin",
                   unit: str = "%", label: list[str] | None = None, most: int = 8, medians: bool = True, title: str = "",
-                  how: str = "A dot a company: further right grew faster, higher earns more on each rupee of sales; dashed lines are the medians.",
+                  how: str = "A dot a company: further right grew faster, higher earns more on its sales; dashed lines are the medians.",
                   vid: str = "margin_growth", _reserve: bool = False) -> Scene:
     """points: [{"name", "x" (growth), "y" (margin), "group" (layer), "size" (revenue, for which to name), "display_x", "display_y"}].
     `label`: the names to print (default: the largest and the extremes, at most `most`)."""

@@ -15,7 +15,7 @@ KIND_PREFIX = "engine:company:"
 
 COMPANY_STAGE_VERSION = {
     "identity": 11,       # A: header, lens family with evidence, theme links, peer set
-    "figures": 15,        # B: long statements, quarters, ownership, trades, events, sector KPIs, segments, business read, prices
+    "figures": 16,        # B: long statements, quarters, ownership, trades, events, sector KPIs, segments, business read, prices
     "model": 15,           # C: ratios and growth once, peer aggregates, valuation history, family baselines
     "flags": 7,           # D: the filings checks and the cover's findings
     "narrative": 10,      # E: figure-free titles with slots, the company's own-words line

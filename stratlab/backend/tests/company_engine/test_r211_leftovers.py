@@ -38,3 +38,18 @@ def test_a_travel_company_is_no_hotel_owner():
     assert FA.by_industry(["Leisure Services", "Hotels & Resorts"]) == ("hotels", "Hotels & Resorts")
     assert not FA.no_lens(["Leisure Services"]) and not FA.no_lens([]) and not FA.no_lens(["Unheard of"])
     assert FA.problems() == []
+
+
+def test_a_us_companys_promises_are_in_dollars_beside_ten_years_of_tables():
+    """R212 (the live UNH deck): the long tables say no unit; India's stay in crore."""
+    from app.company_engine.figures import business as BU
+    ys = [f"Dec {y}" for y in range(2018, 2026)]
+    tables = {"pl": {"cols": ys, "rows": {"Sales": [2.0e5 + 3.5e4 * i for i in range(7)] + [447567.0], "Net Profit": [12000.0] * 8}}}
+    g = {"metric": "revenue", "low": 450000.0, "high": 455000.0, "unit": "million", "period": "FY25", "what": "2025 revenue outlook of $450 billion to $455 billion",
+         "quote": "including revenues of $450 billion to $455 billion", "said_at": "2025-01-16"}
+    card = {"guidance": [g], "read": []}
+    inputs = {"region": "US", "as_of": "2026-12-23", "report_card": card, "page_facts": {"currency": "USD", "unit": "$ million"}}
+    assert BU.numbers(inputs, tables, False, 12)["unit"] == "$ million" == BU.numbers({"region": "US"}, tables, False, 12)["unit"]
+    got = BU.promises(inputs, tables, False, 12)[0]
+    assert got and got[0].target == "$450.0 bn to $455.0 bn" and got[0].actual == "$447.6 bn" and got[0].result == "met"
+    assert BU.numbers({"region": "IN"}, tables, False, 3)["unit"] == "₹ crore"

@@ -34,6 +34,7 @@ type Source = { title: string; at: string; url: string; kind: string } | null;
 type Target = { metric: string; low: number | null; high: number | null; period: string | null; what: string; quote: string; said_at: string;
   source: { title: string; at: string; url: string }; actual: number | null; unit: string; result: "met" | "missed" | "pending" | "unchecked";
   revised?: { low: number | null; high: number | null; at: string; quote: string } | null;
+  each?: boolean;   // an amount for each share
   settled_by?: { actual: number; met: boolean; quote: string; source: { title: string; at: string; url: string } };
   /** one short line on why the numbers can't settle it (UI-CO item 7), and whether it is a plan with no figure at all */ why?: string | null; qualitative?: boolean; segment?: string };
 export type CheckState = "pass" | "watch" | "fail" | "na";
@@ -93,6 +94,11 @@ const METRIC: Record<string, string> = { revenue_growth: "Revenue growth", profi
 const RESULT: Record<string, [string, string]> = { met: ["Met", "pass"], missed: ["Missed", "fail"], pending: ["Not due yet", "next"], unchecked: ["Can't check", "skip"] };
 /** A target in its own unit: rupees crore, millions, a percentage, or a plain number, never a crore amount with a "%"
  * (DD-050: "INR 40,000–50,000 crore" read "Target 40000–50000%"). */
+/** An amount for each share, in its own money: "$3.45 – $3.70 a share". */
+const eachShare = (lo: number, hi: number | null, unit: string, cur: string) => {
+  const c = unit === "crore" ? "₹" : cur.length > 1 ? `${cur} ` : cur;
+  return `${c}${lo.toFixed(2)}${hi != null && hi !== lo ? ` – ${c}${hi.toFixed(2)}` : ""} a share`;
+};
 const target = (lo: number | null, hi: number | null, unit: string, cur = "$") =>
   lo == null ? "–" : unit === "crore" ? (hi != null ? `${inrAmount(lo)} – ${inrAmount(hi)}` : inrAmount(lo))
     : unit === "million" ? (hi != null ? `${usdAmount(lo, cur)} – ${usdAmount(hi, cur)}` : usdAmount(lo, cur))
@@ -123,12 +129,12 @@ function ReportCard({ c, cur = "$" }: { c: Card; cur?: string }) {
                 <span className="k-small">{METRIC[r.metric] ? <b>{METRIC[r.metric]}: </b> : null}{r.what}</span>
                 {r.quote && <span className="k-note rc-quote">"{r.quote}"</span>}
                 {r.settled_by && <span className="k-note rc-quote"><span className="k-muted">Result from the company's own words:</span> "{r.settled_by.quote}" <a className="link" href={safeHref(r.settled_by.source.url)} target="_blank" rel="noopener noreferrer">{r.settled_by.source.title}, {day(r.settled_by.source.at)} ↗</a></span>}
-                {r.revised && <span className="k-note">Later changed to {target(r.revised.low, r.revised.high, r.unit, cur)} ({day(r.revised.at)}).</span>}
+                {r.revised && <span className="k-note">Later changed to {r.each && r.revised.low != null ? eachShare(r.revised.low, r.revised.high, r.unit, cur) : target(r.revised.low, r.revised.high, r.unit, cur)} ({day(r.revised.at)}).</span>}
               </span>) },
             { key: "p", header: "For", cell: (r) => r.period ?? "–" },
             { key: "s", header: "Said", numeric: true, cell: (r) => (
               <span className="rc-said">
-                <b className="mono">{r.low != null ? target(r.low, r.high, r.unit, cur) : "No figure"}</b>
+                <b className="mono">{r.low == null ? "No figure" : r.each ? eachShare(r.low, r.high, r.unit, cur) : target(r.low, r.high, r.unit, cur)}</b>
                 <a className="link k-note" href={safeHref(r.source.url)} target="_blank" rel="noopener noreferrer" title={r.source.title}>{day(r.source.at)} ↗</a>
               </span>) },
             { key: "r", header: "Result", lead: true, cell: (r) => {
@@ -136,7 +142,7 @@ function ReportCard({ c, cur = "$" }: { c: Card; cur?: string }) {
               return (
                 <span className="rc-result">
                   <span className={`badge ${tone}`}>{label}</span>
-                  {r.actual != null && <span className="k-note">Actual <b className="mono">{actualText(r.actual, r.unit, cur)}</b></span>}
+                  {r.actual != null && <span className="k-note">Actual <b className="mono">{r.each ? eachShare(r.actual, null, r.unit, cur) : actualText(r.actual, r.unit, cur)}</b></span>}
                   {r.result === "unchecked" && r.why && <span className="k-note" data-testid="rc-why">{r.why}</span>}
                 </span>);
             } },
