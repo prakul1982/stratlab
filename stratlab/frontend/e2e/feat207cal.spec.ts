@@ -8,7 +8,9 @@ const SHOTS = process.env.E2E_SHOTS;
 const DATES = ["15 Dec 2026", "15 Mar 2027", "15 Jun 2027", "31 Jul 2027", "15 Sep 2027"];
 const base = { token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "r" };
 // each test, project and repeat its own Free account (backend/tests/fake_db.py cal207-*)
-const who = (n: number, phone: boolean, repeat: number) => { const i = n * 2 + (phone ? 1 : 0) + repeat * 12; return { token: `cal207-${i}`, id: `u-cal207-${i}`, email: `cal207${i}@example.com` }; };
+// (CAL207_RUN=1 moves to a second set, for a rerun against a world kept running: the delete test deletes its account for real)
+const RUN = Number(process.env.CAL207_RUN ?? 0) * 24;
+const who = (n: number, phone: boolean, repeat: number) => { const i = n * 2 + (phone ? 1 : 0) + repeat * 12 + RUN; return { token: `cal207-${i}`, id: `u-cal207-${i}`, email: `cal207${i}@example.com` }; };
 type Who = ReturnType<typeof who>;
 
 async function quiet(page: Page) {
@@ -239,7 +241,7 @@ test("exit survey: Admin → Feedback shows the answers by reason by week and th
 const SIZES = [[390, 844, "light"], [390, 844, "dark"], [1280, 800, "dark"], [1440, 900, "light"]] as const;
 test("feat207cal screenshots at 390, 1280 and 1440, light and dark", async ({ page, request }, info) => {
   test.skip(!SHOTS || info.project.name !== "desktop", "screenshots only, once");
-  test.setTimeout(300_000);
+  test.setTimeout(900_000);          // twelve pages and four sizes, on a busy machine
   // the landing, signed out
   await quiet(page);
   for (const [w, h, theme] of SIZES) {
