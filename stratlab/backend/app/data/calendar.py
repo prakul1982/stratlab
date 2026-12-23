@@ -33,6 +33,23 @@ FIXED_IN = [(1, 26), (5, 1), (8, 15), (10, 2), (12, 25)]
 SETTING = "holidays:"             # app_settings: holidays:IN = ["2027-03-22", ...], pasted by the admin
 AUTO = "holidays-auto:"           # app_settings: holidays-auto:IN = {"days": [...], "at": ISO}, fetched from the exchange
 _extra: dict[str, tuple[float, set]] = {}
+# hol207: a year's holidays as the exchange's circular gives them, for the days between the circular and the exchange's own list (the one the
+# daily read asks for) carrying that year: 22 Dec 2026's circulars had 2027 while the list still ended in Dec 2026. A year the list holds is
+# the list's alone (a holiday moved later is moved there). Weekdays only: NSE/CMTR/78111 (equity, the same days as F&O's 78112) and
+# NSE/CD/78114 (currency: the equity days and four of its own).
+CIRCULARS: dict[str, dict[str, str]] = {
+    "IN": {"2027-01-26": "Republic Day", "2027-03-10": "Id-Ul-Fitr (Ramadan Eid)", "2027-03-22": "Holi", "2027-03-26": "Good Friday",
+           "2027-04-14": "Dr. Baba Saheb Ambedkar Jayanti", "2027-04-15": "Shri Ram Navami", "2027-04-19": "Shri Mahavir Jayanti",
+           "2027-05-17": "Bakri Id", "2027-06-16": "Muharram", "2027-10-29": "Diwali Laxmi Pujan"},
+    "CDS": {"2027-02-19": "Chatrapati Shivaji Maharaj Jayanti", "2027-04-01": "Annual Bank Closing", "2027-04-07": "Gudi Padwa",
+            "2027-05-20": "Buddha Pournima"},
+}
+
+
+def circular_days(key: str, listed) -> dict[str, str]:
+    """The circular's holidays {day: name} of the years the exchange's own list (`listed`: its days) doesn't hold yet."""
+    years = {str(d)[:4] for d in listed or []}
+    return {d: n for d, n in CIRCULARS.get(key, {}).items() if d[:4] not in years}
 
 
 def extra_holidays(market: str) -> set:
@@ -51,9 +68,9 @@ def extra_holidays(market: str) -> set:
         raw = db.get_setting(SETTING + key)
         days = {str(d)[:10] for d in json.loads(raw)} if raw else set()
         auto = json.loads(db.get_setting(AUTO + key) or "{}")
-        days |= {str(d)[:10] for d in auto.get("days") or []}
+        days |= {str(d)[:10] for d in auto.get("days") or []} | set(circular_days(key, auto.get("days")))
     except Exception:                 # no database (tests, an outage): the built-in calendar alone, asked again in 30 s
-        days = hit[1] if hit else set()
+        days = hit[1] if hit else set(circular_days(key, None))
         _extra[key] = (time.time() - 570, days)
         return days
     _extra[key] = (time.time(), days)
@@ -68,9 +85,10 @@ def _stored(key: str) -> set:
         return hit[1]
     try:
         from .. import db
-        days = {str(d)[:10] for d in json.loads(db.get_setting(AUTO + key) or "{}").get("days") or []}
+        listed = json.loads(db.get_setting(AUTO + key) or "{}").get("days") or []
+        days = {str(d)[:10] for d in listed} | set(circular_days(key, listed))
     except Exception:
-        days = hit[1] if hit else set()
+        days = hit[1] if hit else set(circular_days(key, None))
         _extra[key] = (time.time() - 570, days)
         return days
     _extra[key] = (time.time(), days)
@@ -363,6 +381,7 @@ def covered_until(market: str) -> date | None:
         ends += [date.fromisoformat(d) for d in extra_holidays(market)]
         years = [int(str(d)[:4]) for k in (("IN", "CDS") if market == "CDS" else ("IN",))
                  for d in auto_status(k).get("days") or [] if _iso(str(d)[:10])]
+        years += [int(d[:4]) for d in CIRCULARS.get("CDS" if market == "CDS" else "IN", {})]        # hol207: a circular is the whole year's
         if years:
             ends.append(date(max(years), 12, 31))
     return max(ends) if ends else None
@@ -374,6 +393,9 @@ def holiday_name(market: str, day: date) -> str | None:
         listed = (auto_status("IN" if market == "MCX" else market).get("names") or {}).get(day.isoformat())
         if listed:
             return listed
+        for key in (("CDS", "IN") if market == "CDS" else ("IN",)):
+            if name := circular_days(key, auto_status(key).get("days")).get(day.isoformat()):
+                return name
     if market in LISTED and (day.month, day.day) in FIXED_IN_NAMES:
         return FIXED_IN_NAMES[(day.month, day.day)]
     cal = _calendar(CODES[market]) if market in CODES else None

@@ -3,7 +3,7 @@ stored DocSpec (the deck's figures and words, as the page prints them: the compa
 section it rests on and its source period. Nothing else is read: no live source, no web, no other company.
 
 The rules, in order (POST /ask-deck):
-- the admin switch (app_settings ASK_ROW, OFF until the owner turns it on) and the reader's plan: a daily number of questions a plan
+- the admin switch (app_settings ASK_ROW; the owner turned it on, 23 Dec 2026, so it is on until switched off there) and the reader's plan: a daily number of questions a plan
   (DEFAULTS["caps"], the owner sets them in Admin within MAX_PER_ACCOUNT), and one daily number for the whole site (DEFAULTS["global"],
   within MAX_GLOBAL), both counted on the server in usage_events (KIND) from midnight India time; the site's admins have no cap of
   their own but count in the site's;
@@ -41,7 +41,7 @@ admin_router = APIRouter(prefix="/admin/ask-deck", tags=["admin"])
 KIND = "ask_deck"                     # usage_events kind: one a question that reached the AI
 ASK_ROW = "askdeck:settings"          # app_settings: {"on", "caps": {plan: n}, "global"}
 DAYS_ROW = "askdeck:days"             # app_settings: the last DAYS_KEPT days' use, {day: {...}} (one small row, bounded)
-DEFAULTS = {"on": False, "caps": {"free": 2, "basic": 15, "pro": 40}, "global": 500}
+DEFAULTS = {"on": True, "caps": {"free": 2, "basic": 15, "pro": 40}, "global": 500}
 MAX_PER_ACCOUNT = 200                 # the most a plan may be given a day, whatever is saved
 MAX_GLOBAL = 3000                     # the site's hard daily ceiling, whatever is saved
 DAYS_KEPT = 14
@@ -73,14 +73,16 @@ def _clamp(v, hi: int, default: int) -> int:
 
 def settings() -> dict:
     """The owner's switch and caps, as saved (DEFAULTS for what was never saved), each cap within its ceiling."""
-    raw = None
+    raw, saved = None, True
     try:
-        raw = json.loads(db.get_setting(ASK_ROW) or "null")
-    except Exception as e:                       # noqa: BLE001  (a bad row reads as never saved: OFF)
-        print("ask deck: settings not read:", type(e).__name__)
+        row = db.get_setting(ASK_ROW)
+        saved = bool(row)
+        raw = json.loads(row or "null")
+    except Exception as e:                       # noqa: BLE001  (a row that can't be read is OFF, never the default: the owner may have
+        print("ask deck: settings not read:", type(e).__name__)          # switched it off)
     raw = raw if isinstance(raw, dict) else {}
     caps = raw.get("caps") if isinstance(raw.get("caps"), dict) else {}
-    return {"on": raw.get("on") is True,
+    return {"on": raw.get("on") is True if saved else DEFAULTS["on"],
             "caps": {p: _clamp(caps.get(p, d), MAX_PER_ACCOUNT, d) for p, d in DEFAULTS["caps"].items()},
             "global": _clamp(raw.get("global", DEFAULTS["global"]), MAX_GLOBAL, DEFAULTS["global"])}
 

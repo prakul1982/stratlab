@@ -54,6 +54,7 @@ jobs:
           cache-dependency-path: stratlab/frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+      - run: npm run test:unit
 
   browser:
     # every main page on desktop and phone against the fake world, checking what is drawn (e2e/pages-*.spec.ts and the rest).
