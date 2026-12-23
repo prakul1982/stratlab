@@ -2,7 +2,7 @@
  "family": "insurance",
  "precedence": 2,
  "name": "Insurers",
- "names": "insur|underwrit|reinsur|life cover|general cover|P&C|casualty",
+ "names": "insur|underwrit|reinsur|life cover|general cover",
  "theme": "insur",
  "vetoes": [],
  "kpis": [
@@ -546,5 +546,6 @@
    "pb",
    "roe"
   ]
- }
+ },
+ "place_names": "P&C|casualty"
 }

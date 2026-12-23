@@ -8,6 +8,7 @@ from ..layout.scene import Scene
 from .base import (
     Label,
     axis_labels,
+    axis_text,
     draw_axis_labels,
     drop,
     fmt,
@@ -202,7 +203,10 @@ def _columns(sc: Scene, box, qs: list[dict], unit: str, dp: int, vid: str, short
     ticks = nice_ticks(lo, hi, 4)
     lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
     size = tk.SMALL
-    tlabs = tick_text(ticks, money_unit(qs)) if money_unit(qs) else [fmt(t, "", 0) for t in ticks]      # deep206deck: a money axis in its words
+    # deep206deck: a money axis in its words where they fit the chart's width (axis_text), else the plain numbers as before
+    tlabs = axis_text(ticks, money_unit(qs), box.w, tk.SMALL) if money_unit(qs) else [fmt(t, "", 0) for t in ticks]
+    if tlabs == tick_text(ticks, "") and money_unit(qs):
+        tlabs = [fmt(t, "", 0) for t in ticks]
     tw = max(ms.width(t, size) for t in tlabs) + tk.S1
     lab_h = ms.lh(size)
     px0, px1 = box.x + tw + tk.S1, box.right

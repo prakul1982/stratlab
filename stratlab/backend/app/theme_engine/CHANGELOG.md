@@ -5,16 +5,18 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## deep206deck (the owner's full deep check of the decks)
 
-- 2026-12-23: lens 6 (deep206deck). Nine lens files' names and vetoes place a layer by what it makes, not a passing word: an equipment,
-  turbine, module or cable maker's layer is capital goods, never power or telecom ("Cables, transformers and electrical equipment makers",
-  "Wind turbine manufacturing", "Fibre and cable manufacturing"); "P&C carriers" are insurers, never telecom; "clinical-stage biotechs" are
-  pharma, never hospitals (pharma reads "biotech"); "TV broadcasting" is no auto-parts "casting"; a "battery, tractor and engine-part makers"
-  layer is auto parts; "city gas distribution" is oil and gas; an airport operator, tour seller or booking site is no airline or hotel. A
-  lens measure may name the markets whose filings state it ("markets": ["IN"] on a bank's CASA ratio, gross and net NPA, CRAR, slippage and
-  farm share of loans): a US theme's banks are read without them ("26 of the 28 measures are not disclosed" named Indian measures).
+- 2026-12-23: lens 6 (deep206deck). A lens measure may name the markets whose filings state it ("markets": ["IN"] on a bank's CASA ratio,
+  gross and net NPA, CRAR, slippage and farm share of loans): a US theme's banks are read without them ("26 of the 28 measures are not
+  disclosed" named Indian measures). Eleven lens files gain "place_names" and "place_vetoes", read only when a company is placed by its
+  theme layer (family_for(company=True), company_engine/family): an equipment, turbine or module maker's layer is capital goods for its
+  deck, "P&C carriers" insurers, "clinical-stage biotechs" pharma, "engine-part makers" auto parts, "city gas distribution" oil and gas, and
+  an airport operator, a tour seller, a broadcaster none of the airline, hotel or auto-parts families. The theme engine's own layers and
+  members are placed as before (golden diff: no change).
 - 2026-12-23: layout 11 (deep206deck). A money axis (every display an amount the docs formatter printed, in ₹ crore or $ million) says its
   ticks as the deck's figures do: "₹2 lakh cr", "₹4,000 cr", "$10 bn", one scale for the axis (columns, lines, small multiples, bars,
-  waterfalls); any other axis is as before.
+  waterfalls), where its labels take at most a sixth of the chart's width (else, a narrow panel or the web's narrow width, the plain
+  numbers as before); any other axis is as before. The guide's parts page, where its rows do not fit the page, keeps each part's first row of
+  chips and writes the smaller parts' names as one wrapped line, so it is one page (it ran onto a second page, D2, in ten of 25 guides).
 
 ## fix200 (the guide's lists keep their names' capitals; the money map left out of the explainer)
 
