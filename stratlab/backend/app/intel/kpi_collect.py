@@ -1869,7 +1869,7 @@ def _look(sym: str, w: dict, now: datetime, store=None, ask=None, cap: int | Non
         text = text or _text_of(st, doc, sym)
         if text:
             done = {"symbol": sym, "outcome": "series", "added": reseries(rec, text[:MAX_CHARS], w.get("fam") or rec.get("family") or "")}
-    if url and (done is None or done.get("outcome") == "failed") and rec.get("rows") != {"url": url, "v": ROWS_V} and held.get("url") in (None, url):
+    if url and (done is None or done.get("outcome") in ("failed", "series")) and rec.get("rows") != {"url": url, "v": ROWS_V} and held.get("url") in (None, url):
         text = text or _text_of(st, doc, sym)
         if text and (n := read_rows(rec, doc, url, text[:MAX_CHARS], w.get("fam") or "", now)):
             done = done or {"symbol": sym, "outcome": "rows", "added": n}

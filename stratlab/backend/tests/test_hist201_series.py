@@ -77,7 +77,9 @@ def test_the_idle_turn_adds_a_read_record_s_series_from_its_document_s_text_with
     rec = C.stored("HDFCBANK")
     assert calls == [] and C.used(T.at(13))["reads"] == 0                    # no AI read, none of the day's reads
     assert got == {"done": [{"symbol": "HDFCBANK", "outcome": "series", "added": 5}]}
-    assert rec["series_v"] == C.SERIES_V and len(rec["series"]["casa"]) == 6 and rec["measures"] == old["measures"]
+    assert rec["series_v"] == C.SERIES_V and len(rec["series"]["casa"]) == 6
+    # (changed on purpose, depth210: the same turn adds the document's own row of its capital ratio, with no AI; what was read stays as it was)
+    assert rec["measures"][:len(old["measures"])] == old["measures"] and [m["key"] for m in rec["measures"][len(old["measures"]):]] == ["crar"]
     assert C.tick(T.at(14), st, T._asker(calls), {"KPI_READS_PER_DAY": "2"}) is None and calls == []      # done once
 
 
