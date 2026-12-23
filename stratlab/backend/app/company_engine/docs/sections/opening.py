@@ -206,8 +206,9 @@ def _year_bars(ctx: Ctx):
     names = dict(PL_BARS)
     if ctx.lender or ctx.insurer:
         names.update(sales="Revenue", interest="Interest paid")
-    items = [{"name": names[k], "value": raw(ctx, f"pl:{Y}@{k}"), "cell": cell(ctx, f"pl:{Y}@{k}")} for k, _n in PL_BARS
-             if usable(ctx, f"pl:{Y}@{k}") and (raw(ctx, f"pl:{Y}@{k}") or 0) >= 0]
+    # deep206deck: a line filed as nil is no bar (an insurer's "Interest paid ₹0.0 cr" drew an empty row)
+    keys = [k for k, _n in PL_BARS if usable(ctx, f"pl:{Y}@{k}") and (raw(ctx, f"pl:{Y}@{k}") or 0) > 0]
+    items = [{"name": names[k], "value": raw(ctx, f"pl:{Y}@{k}"), "cell": cell(ctx, f"pl:{Y}@{k}")} for k in keys]
     if len(items) < 3:
         return None
     return S.visual("share_bars", "year_lines", f"The year to {Y}, line by line", {"items": items, "keep_order": True, "top_n": len(items)},
@@ -242,7 +243,7 @@ def business(ctx: Ctx):
     for i, d in enumerate(biz.drivers[:4]):
         from ....theme_engine.narrative.text import figures_in
         if d and not figures_in(d) and not banned_in(d):
-            rows.append(S.row(f"driver:{i}", {"what": text("What drives sales"), "text": text(d, ai=True)}))
+            rows.append(S.row(f"driver:{i}", {"what": text(top_line(ctx, "What drives sales")), "text": text(d, ai=True)}))
     if rows:
         blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents", [S.col("what", "Kind"), S.col("text", "In its own documents")], rows,
                               "Read by AI from the company's presentations and reports; no figure is taken from these words.", priority=2))

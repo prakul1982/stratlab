@@ -161,8 +161,8 @@ def test_every_golden_companys_workbook_builds_with_no_formula_error(slug):
     # where no growth makes the arithmetic give today's market value, no per-share figure shows until the reader types inputs
     if b.search_cell and got[("Valuation", *cell_of(b.search_cell))] in ("n.m.", ""):
         assert got[("Valuation", *cell_of(b.value_cell))] == "", slug
-    elif b.value_cell and m.valuation.cap is not None and m.valuation.cap.usable() and m.statements.lines["shares"][-1].usable():
-        assert got[("Valuation", *cell_of(b.value_cell))] == pytest.approx(m.valuation.cap.value / m.statements.lines["shares"][-1].value,
+    elif b.value_cell and m.valuation.cap is not None and m.valuation.cap.usable() and m.valuation.close.price:
+        assert got[("Valuation", *cell_of(b.value_cell))] == pytest.approx(m.valuation.close.price,
                                                                             rel=1e-6), slug
 
 
@@ -213,7 +213,8 @@ def test_the_car_makers_cash_flow_block_leads_with_the_growth_its_price_needs_an
     assert (r, tg) == (0.12, 0.04)
     st = m.statements.lines
     nd = st["borrowings"][-1].value - st["cash"][-1].value
-    shares, cap = st["shares"][-1].value, m.valuation.cap.value
+    # (rel207: the share count behind today's market value, so the sheet opens at the last close)
+    shares, cap = m.valuation.cap.value / m.valuation.close.price, m.valuation.cap.value
     ev = _cash(m, s0, mg, r, tg)
     need = val(book, "Valuation", *cell_of(b.search_cell))
     assert isinstance(need, float) and -0.5 < need < 1.0
@@ -254,7 +255,7 @@ def test_the_banks_book_value_block_leads_with_the_growth_its_price_needs(models
     need = val(book, "Valuation", *cell_of(b.search_cell))
     assert value(need) == pytest.approx(m.valuation.cap.value, rel=1e-6)
     assert inp["Book value growth a year, years 1 to 10"][1] == need
-    shares = m.statements.lines["shares"][-1].value
+    shares = m.valuation.cap.value / m.valuation.close.price
     assert val(book, "Valuation", *cell_of(b.value_cell)) == pytest.approx(m.valuation.cap.value / shares, rel=1e-6)
     v = book.get("Valuation")
     v.set(inp["Book value growth a year, years 1 to 10"][0], 2, 0.15, v.cells[(inp["Book value growth a year, years 1 to 10"][0], 2)].style)
@@ -274,7 +275,7 @@ def test_an_input_drives_the_outputs_and_a_blank_input_blanks_them(models):
     v.set(rate, 2, 0.14, v.cells[(rate, 2)].style)
     got = X.evaluate(book)
     assert got[("Valuation", *cell_of(b.search_cell))] > need0              # a higher rate asks more growth of today's price
-    shares, cap = m.statements.lines["shares"][-1].value, m.valuation.cap.value
+    shares, cap = m.valuation.cap.value / m.valuation.close.price, m.valuation.cap.value
     assert got[("Valuation", *cell_of(b.value_cell))] == pytest.approx(cap / shares, rel=1e-6)   # still today's market value
     g_row = inp["Sales growth a year, years 1 to 10"][0]
     v.set(g_row, 2, 0.10, v.cells[(g_row, 2)].style)                       # the reader's own growth moves it
@@ -465,3 +466,16 @@ def test_the_route_follows_a_company_decks_plan_rules_and_counts_only_a_file_sen
         assert seen["sym"] == "ACME" and seen["audience"] == "pro"
     finally:
         main.app.dependency_overrides.pop(current_profile, None)
+
+
+def test_growth_delivered_says_when_new_shares_were_issued(models):
+    """rel207 (HDFC Bank: its five years hold the July 2023 merger, paid in new shares): said beside the growth delivered, as the deck says it."""
+    from app.company_engine.model import ratios as RT
+    seen = set()
+    for m in models.values():
+        b, book = made(m)
+        said = any(isinstance(c.value, str) and c.value.startswith("New shares were issued in the year to") for c in book.get("Valuation").cells.values())
+        jumps = bool(RT.share_jumps(m.statements)) and b.value_cell is not None
+        assert said == jumps, m.header.symbol if hasattr(m.header, "symbol") else m
+        seen.add(said)
+    assert True in seen

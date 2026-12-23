@@ -52,6 +52,9 @@ USERS = {
     # lane feat207xls's e2e (e2e/feat207xls.spec.ts, a company's Excel model): its own accounts, one per test and project (0 to 7 Pro, 8 to
     # 15 Free: a company's deck and its Excel model are Basic's and up)
     **{f"feat207xls-{i}": (f"u-feat207xls-{i}", f"feat207xls{i}@example.com", "pro" if i < 8 else "free") for i in range(16)},
+    # lane feat207cal's e2e (e2e/feat207cal.spec.ts): its own Free accounts, one per test, project and repeat (an exit survey answer is
+    # limited per account, and one account is deleted for real)
+    **{f"cal207-{i}": (f"u-cal207-{i}", f"cal207{i}@example.com", "free") for i in range(40)},
     "free-token": ("u-free", "free@example.com", "free"),
     "basic-token": ("u-basic", "basic@example.com", "basic"),
     "pro-token": ("u-pro", "pro@example.com", "pro"),

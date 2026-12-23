@@ -35,6 +35,7 @@ from datetime import date
 from ... import xlsx_book as X
 from ...branding import HIDDEN_LINKS, public_text
 from ..contracts import CompanyModel
+from ..model import ratios as RT
 from . import refs as R
 from .sections import assumes as A_SEC
 from .sections import lens as L_SEC
@@ -954,6 +955,11 @@ class _Builder:
                 sh.set(row, 4, f"{g_from} to {self.years[-1]}, as filed (the Ratios sheet)", S_NOTE)
                 sh.merges.append(f"D{row}:H{row}")
             row += 1
+        issued = RT.share_jumps(self.m.statements)
+        if issued:          # rel207: as the deck's page says it (docs/sections/assumes.py)
+            self.note(sh, row, 4, [f"New shares were issued in the year to {' and '.join(issued[-2:])} (a merger or a large issue): the growth "
+                                   "over windows holding it is of the whole company, faster than a share's."], to=8)
+            row += 1
         return row
 
     def _lead(self, sh: X.Sheet, row: int, label: str, result: str | None, words: str) -> int:
@@ -1080,12 +1086,15 @@ class _Builder:
         sh.set(row, 1, f"Today's market value ({self.unit}), for reference", S_LABEL)
         sh.set(row, 5, None, X.Style(fmt=MONEY), formula=_link_f(at["cap"]) if at.get("cap") else None)
         row += 1
-        sh_c = at.get("shares")
+        cap, close = at.get("cap"), at.get("close")
         sh.set(row, 1, f"A share, from the arithmetic on the inputs above ({self.px})", S_LABEL_B)
-        sh.set(row, 5, None, S_OUT.but(fmt=PRICE), formula=(f'IF(AND(ISNUMBER({eq}),ISNUMBER({sh_c}),{sh_c}>0),{eq}/{sh_c},"")' if sh_c else None))
+        # rel207: by today's market value a share (the close), never over the statements' share count: that one is net profit over EPS, the
+        # year's average (HDFC Bank opened at 842.94 against a close of 876.45)
+        sh.set(row, 5, None, S_OUT.but(fmt=PRICE), formula=(f'IF(AND(ISNUMBER({eq}),ISNUMBER({cap}),ISNUMBER({close}),{cap}>0),{eq}/{cap}*{close},"")'
+                                                            if cap and close else None))
         self.value_cell = X.ref(row, 5)
-        self.note(sh, row, 7, ["The equity above over the shares: arithmetic on the inputs above, not a value StratLab puts on the share. At "
-                               "the growth today's market value needs it is today's market value a share."], to=8)
+        self.note(sh, row, 7, ["The equity above over today's market value, times the last close: arithmetic on the inputs above, not a value "
+                               "StratLab puts on the share. At the growth today's market value needs, it is the last close."], to=8)
         row += 1
         sh.set(row, 1, f"Last close ({self.px}), for reference", S_LABEL)
         sh.set(row, 5, None, X.Style(fmt=PRICE), formula=_link_f(at["close"]))

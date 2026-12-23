@@ -5,7 +5,38 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0b. State at 20 Dec 2026 17:00 UTC (latest; read before 0a)
+## 0c. State at 23 Dec 2026 06:20 UTC, and the handover to Opus 5.6 (latest; read first)
+
+- **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is now
+  `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other
+  model names in commits, code or PRs. The product's own AI (`app/ai_spend.py`, Sonnet and Haiku with a dollar cap) is a separate thing
+  and did not change: a dearer model there needs the owner's OK.
+- **Live:** R204 (0f40ea9). **R205 = PR 563**, head cb4a9c1b: web205 (web pages polished on real data), analytics that waits for /me before
+  it sends anything when a sign-in is saved (conv101's CI race), pypdf 7.2+ (Dependabot 16). It merges itself on green.
+- **The owner's orders, 23 Dec:** work fast, use as many agents as needed; build every parked idea except WhatsApp; deep checks as deep as
+  possible; bring the whole Admin up to date and remove old parts; clean up the whole repo; find what more can be done.
+- **Lanes running** (local branches lane-<name>, worktrees .claude/worktrees/<name>, never pushed; briefs and reports in scratchpad lanes20):
+
+  | Lane | Work |
+  |---|---|
+  | deep206web, deep206deck | deep checks of every web page and of the decks, with fixes |
+  | feat207cal | tax calendar button, exit survey |
+  | feat207cmp | comparison deck, 2-4 companies |
+  | feat207xls | Excel model download |
+  | feat207ask | ask-the-deck: ships OFF behind an admin switch with daily caps |
+  | feat207mf | mutual fund schemes |
+  | seo208 | public IPO pages, Indian company sub-pages, daily data pages |
+  | admin209 | the whole Admin |
+  | clean209 | dead code and files, everything but the Admin |
+
+- **How to ship them:** merge finished lanes a few at a time into claude/repo-setup-tdvo6x (features first, admin209 next, clean209 last, as it
+  deletes code), look at each lane's screenshots, run the full tests, `git fetch origin main && git merge origin/main`, push, open the release PR,
+  let the merge job merge it, then check it live. Never 02:00-03:00 UTC. New tables need their migration applied before the code is live.
+- **Many lanes at once slow this machine** (load 54 on 23 Dec): a timing test that fails there is rerun alone, then judged by CI.
+- **The owner decides:** Basic's yearly price after 31 Dec (founding 4,999 rupees against 6,999); turning ask-the-deck on and its cap;
+  "follow this company" by email (it sends mail); pay per deck (99-199 rupees). Ideas and evidence: lanes20/ideas207-report.md.
+
+## 0b. State at 20 Dec 2026 17:00 UTC (read after 0c)
 
 - Live: Release 201 (main df0ca4d); Release 202 (PR 560: bank catch-up log line + Vite 8.3.7) in CI, merges itself on green.
 - **The new engines serve everything.** rm199 (R198) deleted the v1 deck code (`deck.py`, `company_deck.py`, `guide_deck.py`, the v1_grade
@@ -22,7 +53,6 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - Open:
   - Verify R201's catch-up fills (HDFCBANK showed 1-2 periods on 20 Dec; the exchange feed refused requests that Sunday). Monday
     04:30 UTC check: trig_01RVNr6tVCCWgM5bjkVSa8Sm.
-  - Not built (owner may pick): ask-the-deck, comparison deck, Excel model, MF scheme level, WhatsApp, tax calendar button, exit survey.
 - The repo's merge job (tests.yml `merge`) merges claude/* PRs once backend, frontend, browser and ui-lint are green.
 
 - **21 Dec 05:00 UTC update** (usage at 97% for the week, resets Wed 10:30 IST; work may pause until then):
@@ -59,7 +89,7 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - Next: (1) verify first live reads of filings (store kind company:filed) and annual reports (company:ar_sections, company:annual_reads) — readers were built on fixtures (exchange 403 in the sandbox); (2) recapture the 15 golden companies a few days after 16 Dec (kept closes need time), regrade; (3) then decide the company auto switch; (4) phase-5 done-when: 10 goldens citing real AR pages + owner spot check of 20 pages.
 - Running notes: scratchpad lanes20/handoff.md (may be lost on machine replacement; this file is the durable copy).
 
-## 0. Owner approvals, 16 Dec 2026 (latest; read first)
+## 0. Owner approvals, 16 Dec 2026
 - **Switch to v2.** Switch hospital and private-bank to v2 once Release 171 (polish171: engine renderers for downloads plus 10 global
   fixes) is live and both decks read clean. Use `PUT /admin/theme-engine/mode`; rollback is one click.
 - **Daily failure check** (trig_01DjGNGMQJvhKubk85yEkxWe, 10:23 UTC). It reads the engine's failures, groups them by cause and fixes the
@@ -113,7 +143,7 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - Production writes only with the owner's OK. Reads are GET only.
 - Push only to `claude/repo-setup-tdvo6x`, fast-forward only. The Railway budget is $20/month: no always-on work.
 - Commit trailer, exactly these two lines:
-  - `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+  - `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`
   - `Claude-Session: https://claude.ai/code/session_01QCGeNSveSSmNFs12Q4F29N`
 - PR bodies end with the 🤖 Generated line, a blank line, then the session link.
 

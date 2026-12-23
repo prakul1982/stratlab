@@ -433,5 +433,11 @@
    "pe",
    "roce"
   ]
- }
+ },
+ "place_vetoes": [
+  {
+   "says": "\\bparts?\\b|component|batter",
+   "why": "deep206deck: a maker of parts or batteries is an auto-parts maker, never a vehicle maker"
+  }
+ ]
 }

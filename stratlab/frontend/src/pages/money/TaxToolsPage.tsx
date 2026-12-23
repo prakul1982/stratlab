@@ -15,6 +15,7 @@ import { b234Note, type PaidYear } from "../../lib/advanceTax";
 import { TaxesPaid, type Standing } from "../../components/TaxesPaid";
 import { FiledReturnLoader } from "../../components/FiledReturn";
 import { MemberScope, useActiveMember } from "../../components/MemberScope";
+import { TaxCalendar } from "../../components/TaxCalendar";
 
 /* /money/tax-tools: dividends and the TDS on them, advance tax by date, and the long-term exemption, built on the tax
  * report and My Holdings. Estimates and arithmetic on the user's own figures. Built from the kit (components/kit). */
@@ -351,6 +352,8 @@ function AdvanceTab() {
 
       <Card label="Advance tax due dates">
         <CardHead title={`Due dates, ${v.label}`} info={`Advance tax is due when the year's tax less TDS is ${inr(v.threshold)} or more (section 208; section 404 of the Income-tax Act, 2025 from FY 2026-27).`} />
+        {/* feat207cal: the coming due dates and the ITR date in your own calendar (every plan: dates of the law, nothing of yours in them) */}
+        <TaxCalendar channel="tools" />
         {/* a date already gone is marked, and the next one (DP2-013: 15 Jun and 15 Sep showed as if still ahead) */}
         {/* TABLE-SWEEP: the dates as a table (the date, the share due by it, what that is of your tax, passed or next); it was a list of sentences */}
         <DataTable label="Due dates" rows={v.dates} rowKey={(d) => String(d.n)} rowAttrs={(d): Record<string, string> => (d.date < today ? { "data-passed": "" } : {})} columns={[

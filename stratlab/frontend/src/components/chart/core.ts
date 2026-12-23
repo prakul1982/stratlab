@@ -18,9 +18,13 @@ export function useWidth<T extends HTMLElement>(initial = 720, min = 260) {
     // not laid out yet (a card still being drawn): measured again on the next frames as well as by the observer, so a
     // chart doesn't stay at a guessed width (R95-001: a phone chart drawn 240 px wide in a 310 px card until re-shown)
     const timers = [requestAnimationFrame(() => measure()), window.setTimeout(measure, 250)];
+    // deep206web (TCS's margins panels on a loaded machine: drawn at the full row's width inside a half-row cell, their text shrunk to 5 px,
+    // and never redrawn): measured again once the page has settled and once its fonts are in, whatever the observer saw
+    const later = [window.setTimeout(measure, 1000), window.setTimeout(measure, 3000)];
+    document.fonts?.ready.then(() => { if (ref.current === el) measure(); }).catch(() => undefined);
     // a frame later: no "ResizeObserver loop" page error (R7T-014)
     const stop = watchSize(el, (e) => { if (e) setW(Math.max(min, Math.round(e.contentRect.width))); });
-    return () => { cancelAnimationFrame(timers[0]); clearTimeout(timers[1]); stop(); };
+    return () => { cancelAnimationFrame(timers[0]); clearTimeout(timers[1]); later.forEach(clearTimeout); stop(); };
   }, [initial, min]);
   return [ref, w] as const;
 }

@@ -192,20 +192,37 @@ def _parts(sc: Scene, box: Box, shown: list[dict], vid: str) -> Scene:
     vw = max([ms.width(ln.get("display") or "", size, True) for ln in shown] + [0.0]) + tk.S2
     cx0 = box.x + lw + tk.S3 + (bw + vw + tk.S3 if top else 0.0)
     cw_ = box.right - cx0
-    plan = []
-    for ln in shown:
-        th = len(ms.wrap(ln["title"], lab, lw - 2 * tk.S2, True)) * ms.lh(lab)
-        ch = ms.lh(size) if ln.get("count") else 0.0
-        rows = _chip_rows(ln.get("chips") or [], cw_, size)
-        need = max(th + ch + 2 * tk.S1 + (tk.S1 if ch else 0.0), len(rows) * (CHIP_H + tk.S1) - tk.S1 + 2 * tk.S1)
-        plan.append((ln, th, ch, rows, need))
-    total = sum(p[4] for p in plan)
     gap = tk.S1
+
+    def planned(compact: bool):
+        out = []
+        for ln in shown:
+            th = len(ms.wrap(ln["title"], lab, lw - 2 * tk.S2, True)) * ms.lh(lab)
+            ch = ms.lh(size) if ln.get("count") else 0.0
+            rows = _chip_rows(ln.get("chips") or [], cw_, size)
+            words = None
+            if compact and len(rows) > 1:
+                # deep206deck (ten guides' parts page ran onto a second page, D2, its rows half the page each): where the rows do not fit
+                # the page, a part's largest companies are its first row of chips, and a row of the smaller parts' names (no revenue bar)
+                # is one line of words, wrapped, never a chip a line
+                if isinstance(ln.get("value"), (int, float)) and ln["value"] > 0:
+                    rows = rows[:1]
+                else:
+                    words = ms.wrap("; ".join(ln.get("chips") or []), size, cw_)
+                    rows = []
+            body = (len(words) * ms.lh(size) if words else len(rows) * (CHIP_H + tk.S1) - tk.S1) + 2 * tk.S1
+            need = max(th + ch + 2 * tk.S1 + (tk.S1 if ch else 0.0), body)
+            out.append((ln, th, ch, rows, need, words))
+        return out
+    plan = planned(False)
+    if sum(p[4] for p in plan) + gap * (len(plan) - 1) > box.h + 0.01:
+        plan = planned(True)
+    total = sum(p[4] for p in plan)
     _fits(sc, vid, total + gap * (len(plan) - 1), box)
     extra = max(0.0, (box.h - total - gap * (len(plan) - 1)) / len(plan))
     extra = min(extra, 0.5)
     y = box.y
-    for ln, th, ch, rows, need in plan:
+    for ln, th, ch, rows, need, words in plan:
         hh = need + extra
         sc.rect(box.x, y, lw, hh, tk.C["chip"], radius=0.04, role="band")
         ty = y + (hh - th - ch - (tk.S1 if ch else 0.0)) / 2
@@ -226,6 +243,10 @@ def _parts(sc: Scene, box: Box, shown: list[dict], vid: str) -> Scene:
                 wh = len(ms.wrap(why, size, bw + vw)) * ms.lh(size)
                 sc.text(bx + tk.S2, y + (hh - wh) / 2, bw + vw, why, size, h=wh, max_lines=2, color=tk.C["muted"], role="note")
             sc.line(bx, y, bx, y + hh, tk.C["line2"], 0.75, role="zero")
+        if words:
+            wh = len(words) * ms.lh(size)
+            sc.text(cx0, y + (hh - wh) / 2, cw_, "; ".join(ln.get("chips") or []), size, h=wh, max_lines=len(words), color=tk.C["ink"],
+                    role="label")
         cy = y + (hh - (len(rows) * (CHIP_H + tk.S1) - tk.S1)) / 2
         for r in rows:
             x = cx0
