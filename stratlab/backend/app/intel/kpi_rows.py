@@ -138,6 +138,14 @@ def _tokens(line: str, pct: bool) -> list[str]:
     return out
 
 
+def _change(line: str, before: str) -> str | None:
+    """A row's change on the year: its one percentage, under a heading row whose one change column is on the year ("YoY"); else None."""
+    pct, head = _tokens(line, True), next((x for x in reversed(before.split("\n")) if len(C.labels(x)) >= 2), "")
+    if len(pct) != 1 or len(re.findall(r"y-?\s?o-?\s?y", head, re.I)) != 1 or re.search(r"q-?\s?o-?\s?q|bps|chg|change|growth", re.sub(r"\([^)]*\)", "", head), re.I):
+        return None
+    return f"{pct[0]}% YoY"
+
+
 def _periods(line: str, before: str, after: str, n: int, own: date) -> list[tuple[date, str]]:
     """The periods a row's figures are of, those ending the document's own quarter, a quarter first."""
     said = [(d, s) for d, s, _, _ in C.labels(line)]
@@ -205,10 +213,11 @@ def figures(text: str, its, filed: date, packed=None) -> list[dict]:
             if unit is None or not toks or (alone and (_PART_TOO.search(it.key) or _ABOUT.search(line))):
                 continue
             quote = " ".join(line.split())
+            change = _change(line, text[max(0, start - C.WINDOW):start]) if it.change and it.kind != "pct" else None
             for per in _periods(line, text[max(0, start - C.WINDOW):start], text[end:end + C.AFTER], len(toks), own):
                 hits = []
                 for t in dict.fromkeys(toks):
-                    f = {"key": it.key, "value": t, "unit": unit, "period": C.canonical(*per), "quote": quote}
+                    f = {"key": it.key, "value": t, "unit": unit, "period": C.canonical(*per), "quote": quote, "change": change}
                     kept, _why = C.check_figure(it, f, text, packed, filed)
                     if kept is not None:
                         hits.append((f, kept))

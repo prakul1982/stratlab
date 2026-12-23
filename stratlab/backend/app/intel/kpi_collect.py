@@ -1165,7 +1165,7 @@ def in_unit(kind: str, v: float, unit: str, near: str) -> tuple[float | None, st
 
 def value_text(kind: str, v: float, word: str = "") -> str:
     """The figure written in its stored unit, as the readers parse it (measures.parse_value / in_unit); a count with its own word."""
-    x = f"{round(v, 4):g}"
+    x = f"{round(v, 4):.4f}".rstrip("0").rstrip(".")          # depth210: every digit (":g" wrote 1,214,118 sites as "1.21412e+06", read back as 1)
     return {"pct": f"{x}%", "money": f"₹ {x} crore", "rate": f"₹ {x}", "count": f"{x} {word}".strip(), "million": f"{x} million",
             "mtonnes": f"{x} million tonnes", "days": f"{x} days", "gb": f"{x} GB", "lakh": f"₹ {x} lakh", "usd_m": f"$ {x} million",
             "x": f"{x}x", "mw": f"{x} MW", "gwh": f"{x} GWh", "msqft": f"{x} million sq ft", "years": f"{x} years",
@@ -1399,7 +1399,7 @@ def _rows(text: str, its, filed: date, packed) -> list[dict]:
 
 
 def read_rows(rec: dict, doc: dict, url: str, text: str, family: str, now: datetime) -> int:
-    """depth210: the document's own table rows added to a company's record with no AI read (`rec` changed in place): for a document whose AI read
+    """depth210: the document's own table rows added to a company's record with no AI read (`rec` changed in place): after its AI read, for one whose
     is not made yet (the day's reads spent, no AI, a reply that failed), and once for one read before rows were (ROWS_V). A measure the
     record holds is never replaced; what the AI is still to be asked stays so ("asked" is not touched). How many were added."""
     filed = _iso_day(doc.get("filed_at"))
@@ -1438,9 +1438,7 @@ def read(symbol: str, family: str, doc: dict, text: str, ask, segments: bool = F
     src = _source(doc)
     by_key = {it.key: it for it in its}
     measures, held, seen, extra = [], [], set(), []
-    # depth210: the document's own table rows come first (kpi_rows, by rule), then what the AI copied; both through the same checks
-    said = (got.get("figures") or [])[:MAX_FIGURES] if isinstance(got, dict) else []
-    for f in _rows(text, its, filed, packed) + said:
+    for f in (got.get("figures") or [])[:MAX_FIGURES] if isinstance(got, dict) else []:
         it = by_key.get(str((f or {}).get("key") or "")) if isinstance(f, dict) else None
         if it is None:
             continue
@@ -1997,7 +1995,9 @@ def _read_one(sym: str, w: dict, doc: dict, url: str, text: str, ask, wanted: se
     got = {**got, "series": merged_series(base, got.get("series")), "series_v": SERIES_V}
     rec.update({"v": VERSION, "reader": READER, "family": w.get("fam") or "", "doc": {"url": url, "title": doc.get("title"), "filed_at": str(doc.get("filed_at"))[:10],
                                                                    "kind": doc.get("kind") or "presentation"},
-                "read_at": now.isoformat(timespec="seconds"), "rows": {"url": url, "v": ROWS_V}, **got})
+                "read_at": now.isoformat(timespec="seconds"), **got})
+    # depth210: what the read left or lost, where the document's own table rows state it (kpi_rows: by rule, the same checks)
+    read_rows(rec, doc, url, text, w.get("fam") or "", now)
     rec.pop("tried", None)
     return {"symbol": sym, "outcome": "read", "kept": len(got["measures"]), "segments": len(got["segments"]), "held": len(got["held"])}
 

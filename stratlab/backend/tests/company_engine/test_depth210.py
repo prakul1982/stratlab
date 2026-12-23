@@ -311,10 +311,10 @@ def test_an_industry_page_without_half_its_figures_is_listed_and_held_under_a(ha
     got = [f for f in run.docs(m, spec, laid=False).findings if f.code == "W8"]
     assert bool(got) is listed
     if listed:
-        assert got[0].severity == "P1" and f"{have} of the 12 measures" in got[0].message       # never a P0: the deck is still served
+        assert got[0].severity == "P1" and f"{have or 'none'} of the 12 measures" in got[0].message       # never a P0: the deck is still served
         from app.theme_engine.gates.run import grade
         r = run.held_under_a(grade(got))
-        assert (r.grade, r.score, r.passed) == ("B", run.HELD_SCORE, True)
+        assert (r.grade, r.score, r.passed) == ("B", run.HELD_SCORE if have else run.EMPTY_SCORE, True)
 
 
 def test_a_theme_s_industry_page_without_half_its_figures_is_listed():

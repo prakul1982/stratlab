@@ -17,13 +17,18 @@ and what its artifacts now hold differently. A test checks that every current ve
   A US company's quarters out of the SEC's company facts are kept in the same shape (figures/us_lines.py) and its measures worked out by the
   same rules: gross margin, advertising, net debt, and a bank's cost to income, loans to deposits, net interest income over assets, credit
   cost and growth (JPMorgan's page held none of twenty).
+  A presentation's own table rows are read by rule, with no AI (intel/kpi_rows: Siemens' "Order Backlog 419.8 470.3"), each through the
+  collector's checks; a document read's order book is matched by its name; orders won over the quarter's revenue, and against the year before's.
+  A diversified company's one business's measures are asked and printed as it states them (RELIANCE's refining margin and L&T's order book were
+  "Not applicable"), never worked out from the group's accounts; and its other reported businesses of 8% of revenue or more, two at most, are
+  asked the measures only their industries have (figures/parts: `LensKpi.part`, "Digital Services: ARPU").
 - 2026-12-23: model 12 (depth210). `LensKpi.worked`: the arithmetic of a worked-out measure (words around its filed figures, each with an id
   of its own, "kpi:<id>:part:<i>"); a measure's history holds the monthly and quarterly updates' own points (their periods were not read, so
   no monthly series was ever drawn) and a worked-out measure's earlier periods, each worked out from that period's filings.
 - 2026-12-23: docspec 21 (depth210). The industry page says a worked-out figure's arithmetic under it ("revenue ₹53,340 cr over 696,654
   vehicles sold") or in its row of the table, the rest in the appendix; its title says "were" of a plural ("Units sold were").
 - 2026-12-23: gates 9 (depth210). W8: an industry page with a figure for under half of the measures it lists holds the grade under A and is
-  listed (never stops a deck being served); a kept grade says the version of the checks that made it.
+  listed (never stops a deck being served), one with no figure at all at 88 at most (the live SIEMENS deck: A 97); a kept grade says the version of the checks that made it.
 
 ## live206 (the live HDFCBANK and ICICIBANK pages read after Release 206)
 

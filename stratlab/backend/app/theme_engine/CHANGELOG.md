@@ -8,7 +8,7 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-23: figures 6 (depth210). A member's measures are matched to every figure its updates state (not the first twelve), in thousand
   tonnes, offtake, deliveries and net cash too, each with its own change on the year; and worked out from its own results filings where it
   states none (the company engine's figures/worked.py, through the sources' `filed` reader), so a company reads the same figure in its theme
-  as on its own deck. A measure with no words of its own no longer takes a member's whole segment split as its value.
+  as on its own deck. A document read's order book, orders won, headcount and the like are matched by name. A measure with no words of its own no longer takes a member's whole segment split as its value.
 - 2026-12-23: lens 7 (depth210). Eighteen more measures are an Indian company's only ("markets": pharma's India sales, their growth, chronic
   share, market share and sales a representative; consumer staples' rural and urban sales and outlets reached; a life insurer's VNB margin, APE,
   persistency, embedded value, solvency and channel shares as its regulator has them filed; distribution losses; payment devices), so Coca-Cola's

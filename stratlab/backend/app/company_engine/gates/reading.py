@@ -30,6 +30,7 @@ from typing import Any, Iterator
 from ...theme_engine.contracts import Contract, Finding, to_json
 
 READER_CODES = frozenset({"W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"})
+NO_FIGURE = "the industry page has a figure for none of the"        # W8 on a page with no figure at all (run.EMPTY_SCORE)
 HALF_MEASURES = 0.5             # W8: the share of the industry's measures listed that must have a figure
 MEASURES_MIN = 4                # ... on a page that lists at least this many
 SENTENCE_WORDS = 3
@@ -342,14 +343,16 @@ def w7(spec: dict, model=None) -> list[Finding]:
 NOT_COUNTED = ("not applicable", "not filed")
 
 
-def industry_measures(spec: dict) -> tuple[int, int] | None:
+def industry_measures(spec: dict, model=None) -> tuple[int, int] | None:
     """(measures with a figure, measures listed) of the document's industry page, or None when it has none: read from its table of every
-    measure (a row's latest is a figure of the model's or the words why it has none)."""
+    measure (a row's latest is a figure of the model's or the words why it has none). With the model, the figures of its filed accounts (EBITDA
+    margin, inventory days: the lens files' "accounts" measures) count neither way: RELIANCE's six made up for the eight of its refineries."""
     s = next((s for s in spec.get("sections") or [] if s.get("kind") == "lens" and s.get("id") == "lens"), None)
     tables = [b for b in (s or {}).get("blocks") or [] if b.get("id") == "lens_table"]
     if not tables:
         return None
-    cells = [(r.get("cells") or {}).get("latest") for r in tables[0].get("rows") or []]
+    accounts = {k.id for k in getattr(getattr(model, "lens", None), "kpis", None) or [] if k.source_kind == "accounts"}
+    cells = [(r.get("cells") or {}).get("latest") for r in tables[0].get("rows") or [] if r.get("key") not in accounts]
     has = [bool(_refs(c, set())) for c in cells if not _joined_cell(c).lower().startswith(NOT_COUNTED)]
     return sum(has), len(has)
 
@@ -358,17 +361,19 @@ def _joined_cell(c) -> str:
     return _joined(c) if isinstance(c, list) else str(c.get("text") or c.get("display") or "") if isinstance(c, dict) else str(c or "")
 
 
-def w8(spec: dict) -> list[Finding]:
-    got = industry_measures(spec)
+def w8(spec: dict, model=None) -> list[Finding]:
+    got = industry_measures(spec, model)
     if got is None or got[1] < MEASURES_MIN or got[0] >= got[1] * HALF_MEASURES:
         return []
+    if not got[0]:
+        return [_f("W8", "company:lens", f"{NO_FIGURE} {got[1]} measures it lists")]
     return [_f("W8", "company:lens", f"the industry page has a figure for {got[0]} of the {got[1]} measures it lists: under half of them")]
 
 
 def check(spec: Any, model=None, laid: bool = True) -> list[Finding]:
     """W1-W8 on one company document (W6 only when it is laid out)."""
     js = _doc(spec)
-    out = w1(js) + w2(js) + w3(js, model) + w4(js) + w5(js) + w7(js, model) + w8(js)
+    out = w1(js) + w2(js) + w3(js, model) + w4(js) + w5(js) + w7(js, model) + w8(js, model)
     if laid:
         out += w6(js)
     return out

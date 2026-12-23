@@ -21,6 +21,7 @@ from .base import Ctx, cell, raw, section, text, usable
 
 TILES_MOST = 6
 TILES_WITH_LINES = 4
+TILES_A_ROW = 3                  # depth210: tiles side by side with no charts under them
 TABLE_DEF_WORDS = 60             # a definition in the appendix table of every measure
 WHY_WORDS = 48                   # a measure's reason for no value in the appendix table
 DEF_WORDS = 90                  # a measure's definition on the page, cut at a whole clause
@@ -45,6 +46,7 @@ FALLBACK = {"not_disclosed": "looked for in the company's stored filings and doc
 ROW_STATUS = {"not_disclosed": "Not found", "not_read_yet": "Not read yet", "source_unavailable": "Not applicable",
               "not_filed_in_market": "Not filed here"}
 PREFIXES = ("not stored yet: ", "not disclosed: ")
+ACCOUNTS = frozenset({"accounts"})                 # any company's filed accounts give it: after the industry's own measures
 STATEMENT_SOURCES = frozenset({"page"})            # read off the statements: on the financial pages already
 
 
@@ -121,6 +123,9 @@ def measures(ctx: Ctx) -> list[dict]:
         # depth210: a measure of another reported business says whose it is ("Retail: Stores")
         out.append({"id": kid, "name": f"{k.part}: {name}" if k.part else name, "unit": k.unit, "definition": k.definition if k.part else "",
                     "period": "", "source_kind": "", "kpi": k})
+    # depth210: the measures only the industry (or another of the company's businesses) has lead; those of any company's accounts (RELIANCE's
+    # EBITDA margin and inventory days took its page's tiles before its throughput, subscribers and ARPU) come after them
+    out.sort(key=lambda m: bool(m["kpi"] is not None and m["kpi"].source_kind in ACCOUNTS))
     for m in out:
         k = m["kpi"]
         # the measure's periods, oldest first by their end: its history (builder A's, phase 2: up to twelve periods) with its values
@@ -355,7 +360,10 @@ def lens(ctx: Ctx):
                        # deep206deck: one or two tiles sit beside the page's table of every measure, never one tile across the page
                        span=FEW_SPAN if few else 12)]
     rest_table = None
-    if not multi and len(groups) < 2:
+    # depth210: over a second row of tiles there is no room for the table (it went to a page of its own or was dropped, and the measures without a
+    # figure with it): they are named in a line, as over the charts
+    tall = len(tiles) > TILES_A_ROW and not ctx.on_variants
+    if not multi and len(groups) < 2 and not tall:
         # cdeck2b: with no lines to draw, what each measure on the tiles is, in a table on the page (every measure, with its value or why
         # it has none, is in the appendix)
         from ....theme_engine.narrative.text import whole_clause

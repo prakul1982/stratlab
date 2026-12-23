@@ -125,7 +125,7 @@ def test_a_diversified_companys_one_business_measures_are_off():
     by = {k.id: k for k in lz.kpis}
     # (changed on purpose, depth210: the owner's RELIANCE) a diversified company's one business's measures are asked, and printed as it states them;
     # only a measure of the group's own accounts is off
-    assert by["arpob"].gap != "source_unavailable" and by["occupancy"].status == "populated"
+    assert by["arpob"].gap == by["occupancy"].gap == "not_read_yet"          # (these figures are the page's alone: no document read is merged here)
     assert by["ebitda"].status == "populated"                    # the filed accounts' measures stay
 
 
