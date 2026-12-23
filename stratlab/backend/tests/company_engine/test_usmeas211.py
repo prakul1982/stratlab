@@ -65,6 +65,37 @@ def test_the_division_alone_places_no_us_company():
     assert F.pick({"region": "US", "symbol": "X", "page_facts": {"industry": ["Finance", "An industry nobody has heard of"]}}).family == ""
 
 
+def test_a_company_s_own_words_come_from_its_release_or_its_annual_report(monkeypatch):
+    """A SEC industry of many kinds ("business services") with no stored words left Uber, Booking and Accenture among the business services."""
+    about = "About Acme Holdings\nAcme Holdings is the world's leading provider of online travel and related services to consumers and local partners in many lands.\n"
+    assert R.about_of("Third quarter\n" + about).startswith("Acme Holdings is the world's")
+    assert R.about_of("Acme (NYSE: ACM), a global payments technology company working to connect people and firms everywhere.").startswith("a global payments")
+    assert R.about_of("Acme (NYSE: ACM) today reported results for the three months ended September 30, 2026.") == ""
+    assert R.about_of("About Non-GAAP financial measures\nWe use these measures in the ordinary course to look at how the business has done over time.\n") == ""
+    path = ["Transportation", "Transportation Services"]
+    assert UF.place(path)[0] == "logistics" and UF.undecided(path) and UF.place(path, about)[0] == "travel" and not UF.undecided(path, about)
+    assert not UF.undecided(["Finance", "National Commercial Banks"])
+
+    kept = {}
+    monkeypatch.setattr(R, "stored", kept.get)
+    monkeypatch.setattr(R, "save", lambda s, rec: kept.__setitem__(s, rec))
+    monkeypatch.setattr(memguard, "heavy", lambda *_a, **_k: contextlib.nullcontext())
+    monkeypatch.setattr(R, "newest", lambda _s, _d: {"accn": "0001", "doc": "x.htm", "at": "2026-10-13"})
+    monkeypatch.setattr(R, "exhibits", lambda *_a: [("https://www.sec.gov/0", "<p>Third Quarter 2026</p>")])
+    opened = []
+
+    class Sec:
+        def cik(self, _s): return 1
+        def submissions(self, _c): return {"name": "Acme", "fiscalYearEnd": "1231", "cik": "1", "filings": {"recent": {"form": ["10-K"], "accessionNumber": ["k1"]}}}
+        def business(self, _s): return opened.append(1) or {"text": about}
+    R.run("ACM", "logistics", NOW, Sec(), ai=False, place=lambda w: (UF.place(path, w)[0], UF.undecided(path, w)))
+    assert kept["ACM"]["family"] == "travel" and "online travel" in kept["ACM"]["about"] and opened == [1]             # its release says nothing of it: its 10-K does
+    R.run("ACM", "logistics", NOW + timedelta(days=2), Sec(), ai=False, place=lambda w: (UF.place(path, w)[0], UF.undecided(path, w)))
+    assert opened == [1] and kept["ACM"]["family"] == "travel"
+    inp = {"region": "US", "symbol": "ACM", "page_facts": {"industry": path}, "kpi_collect": kept["ACM"]}
+    assert F.pick(inp).family == "travel"                                                                                # the next build places it so
+
+
 def test_the_us_tables_are_whole():
     assert UF.problems() == [] and library.us_problems() == []
     fams = set(library.us_data()["families"])
@@ -265,6 +296,7 @@ def test_the_opened_company_is_read_first_and_a_few_of_its_peers_last_without_ai
     order = RD.KINDS
     assert order.index("measures") < order.index("documents") < order.index("peer_measures") == len(order) - 1 and RD.WORDS["peer_measures"]
     monkeypatch.setattr(MR, "_family", lambda r, s: ("managed_care", False))
+    monkeypatch.setattr(MR, "_placer", lambda s: None)
     got["measures"]()
     assert wired == [("lines", "UNH"), ("release", "UNH", "managed_care", True)] and MR.landed_at("US", "UNH") > 0
     wired.clear()
@@ -281,6 +313,7 @@ def test_peers_read_for_the_medians_are_of_the_family_and_at_most_four(wired, mo
     monkeypatch.setattr(I, "collect", lambda r, s: {"region": "US", "symbol": s, "page_facts": {"industry": ["Finance", "Hospital & Medical Service Plans"]}})
     ms = [NS(symbol=f"P{i}", family="managed_care" if i % 2 else "banks") for i in range(12)]
     monkeypatch.setattr(P, "peer_set", lambda *_a: (NS(members=ms), []))
+    monkeypatch.setattr(P, "production_peer_facts", lambda _r: lambda _s: {"industry": ["Finance", "National Commercial Banks"]})
     assert MR.peers_due("UNH", NOW) == [(s, "managed_care") for s in ("P1", "P3", "P5", "P7")]
     assert MR.PEERS == 4
 

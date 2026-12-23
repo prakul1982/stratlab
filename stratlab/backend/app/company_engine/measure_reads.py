@@ -180,20 +180,36 @@ def read_us(sym: str, now: datetime, ai: bool = True, family=None) -> dict:
     except Exception as e:
         out["filed lines"] = f"not read: {type(e).__name__}: {str(e)[:100]}"
     try:
-        fam = family if isinstance(family, str) else (family or _family)("US", sym)[0].split("+")[0]
+        fam, place = (family, None) if isinstance(family, str) else ((family or _family)("US", sym)[0].split("+")[0], _placer(sym))
         if us_release.due(sym, fam, now):
             with within_cap() if ai else nullcontext():
-                out["release"] = us_release.run(sym, fam, now=now, ai=ai)
+                out["release"] = us_release.run(sym, fam, now=now, ai=ai, place=place)
     except Exception as e:
         out["release"] = f"not read: {type(e).__name__}: {str(e)[:100]}"
     return out
 
 
+def _placer(sym: str):
+    """words -> (the company's family with those words of its own beside the stored ones, whether they leave it open): a SEC industry of many kinds
+    ("business services, not elsewhere classified") is told apart by what the company says of itself in its release (us_release.run)."""
+    from . import family as F
+    from . import inputs as I
+    from . import us_family
+    inp = I.collect("US", sym)
+
+    def place(words: str) -> tuple[str, bool]:
+        own = {**inp, "kpi_collect": {**(inp.get("kpi_collect") or {}), "about": words}}
+        return F.pick(own).family, us_family.undecided(F.industry_path(own), us_family.words_of(own))
+    return place
+
+
 def peers_due(sym: str, now: datetime | None = None) -> list[tuple[str, str]]:
-    """R211: [(company, family)] of the first PEERS companies of a US company's own family whose measures are not read (the store only)."""
+    """R211: [(company, family)] of the first PEERS companies of a US company's own family whose measures are not read (the store only), then
+    those that may be of it and have said nothing of themselves yet (family "")."""
     from ..intel import us_release
     from . import family as F
     from . import inputs as I
+    from . import us_family
     from .figures import us_lines
     from .figures.sector import MAX_MEDIAN_PEERS
     from .model import peers as P
@@ -202,9 +218,16 @@ def peers_due(sym: str, now: datetime | None = None) -> list[tuple[str, str]]:
     fam = F.pick(inp).family
     if not fam:
         return []
-    members = P.peer_set(inp, fam, fam in F.LENDER_FAMILIES, P.production_peer_facts("US"))[0].members
-    same = [m.symbol for m in members if m.family == fam][:MAX_MEDIAN_PEERS]
-    return [(s, fam) for s in same if us_lines.due(s, now) or us_release.stored(s) is None][:PEERS]
+    facts = P.production_peer_facts("US")
+    members = P.peer_set(inp, fam, fam in F.LENDER_FAMILIES, facts)[0].members
+
+    def may_be(s: str) -> bool:                   # its industry's name covers this family too, and nothing it says of itself is stored yet
+        path = [str(x) for x in (facts(s) or {}).get("industry") or [] if x]
+        line = us_family.line_of(path)
+        return us_family.undecided(path, P.us_words("US", s)) and fam in (line[0].get("or") or [])
+    same = [(m.symbol, fam) for m in members if m.family == fam][:MAX_MEDIAN_PEERS]
+    unsaid = [(m.symbol, "") for m in members if m.family != fam and us_release.stored(m.symbol) is None and may_be(m.symbol)]
+    return [(s, f) for s, f in same + unsaid if us_lines.due(s, now) or us_release.stored(s) is None][:PEERS]
 
 
 def read_peers(sym: str, now: datetime | None = None) -> dict:
@@ -213,7 +236,7 @@ def read_peers(sym: str, now: datetime | None = None) -> dict:
     done = []
     try:
         for s, fam in peers_due(sym, now):
-            got = read_us(s, now, ai=False, family=fam)
+            got = read_us(s, now, ai=False, family=fam or None)
             done += [s] if any(isinstance(x, dict) for x in got.values()) else []
     except Exception as e:
         print("company measures: peers not read:", sym, type(e).__name__, str(e)[:120])

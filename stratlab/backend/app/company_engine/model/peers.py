@@ -50,14 +50,16 @@ def basis_of(inputs: dict) -> str:
 
 
 def us_words(region: str, sym: str) -> str:
-    """R211: a US peer's own words (its stored document read's summary and segments), which tell the businesses one SEC industry name covers apart."""
+    """R211: a US peer's own words (its stored document read's summary and segments, its earnings release's "About"), which tell the businesses one SEC industry name covers apart."""
     if region != "US":
         return ""
     try:
         from ... import deepdive
         b = (deepdive.stored(f"US:{sym}") or {}).get("business") or {}
         segs = "; ".join(str(s.get("name") or "") for s in b.get("segments") or [] if isinstance(s, dict))
-        return f"{b.get('summary') or ''}\n{segs}"
+        from ...intel import us_release
+        about = (us_release.stored(sym) or {}).get("about") or ""
+        return f"{b.get('summary') or ''}\n{about}\n{segs}"
     except Exception as e:                      # a store down: placed by its industry's name alone
         print("company peers: words not read:", sym, type(e).__name__, str(e)[:100])
         return ""

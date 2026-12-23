@@ -104,9 +104,9 @@ def measures(ctx: Ctx) -> list[dict]:
     region = ctx.model.header.region
     held = {k.id: k for k in ctx.model.lens.kpis}
     fam = family_measures(ctx.family, region)
-    for x in family_measures(ctx.family) if str(region or "").upper() != "US" else []:          # deep206deck: another market's measure is not shown as one the model holds either
+    for x in family_measures(ctx.family):          # deep206deck: another market's measure is not shown as one the model holds either
         if other_market(_raw_kpi(ctx.family, x["id"]), region):
-            held.pop(x["id"], None)
+            held.pop(x["id"], None)                # (its Indian lens says which; a US company's own measures have ids of their own)
     out = []
     for m in fam:
         k = held.pop(m["id"], None)

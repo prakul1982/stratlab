@@ -105,8 +105,7 @@
    "is": "software",
    "or": [
     "payments",
-    "games",
-    "internet"
+    "games"
    ]
   },
   "Internet and data services": {
@@ -456,16 +455,16 @@
  },
  "words": {
   "mortgage_reits": "mortgage (?:REIT|real estate investment trust)|(?:agency|residential|commercial) (?:MBS\\b|mortgage[- ]backed)|(?:originat\\w+|invest\\w*).{0,80}\\b(?:mortgage loans|mortgage[- ]related|real estate debt|commercial real estate loans)",
-  "tower_reits": "\\b(?:cell|wireless|communications?) (?:towers?|sites?|infrastructure)|\\btowers? (?:and|,) ",
+  "tower_reits": "\\b(?:cell|wireless|communications?) (?:towers?|sites?|infrastructure)|\\btowers?(?: and|,) |\\btower (?:owners?|compan)",
   "managed_care": "health (?:plans?|insurance) (?:marketplace|members)|health benefits compan",
   "exchanges": "(?:operat\\w+|owns?|runs?).{0,60}\\b(?:exchanges?|marketplaces?|clearing ?houses?|trading venues?)\\b|\\b(?:derivatives|options|futures|stock|securities|crypto\\w*) exchanges?\\b|market infrastructure",
   "asset_managers": "asset manage(?:r|ment)|alternative (?:asset|investment)|investment management|global investment firm|private equity|assets under management",
   "payments": "\\bpayments? (?:technolog\\w+|network|processing|platform|solutions|compan\\w+|services|volume)|digital payments|(?:card|merchant) (?:network|acquir)|money transfer|accept (?:card )?payments|merchants? (?:and|to) .{0,40}payments?|digital wallets?",
-  "games": "video games?|interactive entertainment|(?:mobile|online|console) games?|gaming platform|immersive",
+  "games": "video games?|interactive entertainment|(?:mobile|online|console) games?|gaming platform|immersive (?:platform|gaming|games?|experiences?)",
   "software": "\\bsoftware\\b|\\bSaaS\\b|cyber ?security|cloud[- ](?:based|native) (?:platform|applications?|solutions?)|network security|subscription (?:platform|applications)|enterprise (?:AI|cloud) (?:platform|applications?)|cloud solutions with",
   "it_services": "(?:consulting|technology services|outsourcing|managed services|systems integration|IT services|digital engineering)",
   "info_services": "credit ratings?|benchmarks?\\b|\\bindices\\b|\\bindex(?:es)? (?:provider|and)|data,? (?:and )?analytics|financial (?:data|information)|market intelligence|\\bindexes\\b|investment decision|consumer credit (?:data|report)",
-  "internet": "\\bsearch\\b|social (?:media|network)|online marketplaces?|e-?commerce (?:platform|marketplace)|local commerce|(?:ride|food|grocery)[- ](?:shar\\w+|hail\\w+|deliver\\w+)|\\bmobility\\b|\\brides?\\b|advertising (?:platform|technology|solutions)|online (?:platform|services|dating)|mobile app|\\bMarketplaces?\\b|(?<!financial )technology platform|\\brides and\\b",
+  "internet": "\\bsearch\\b|ad-funded|sells? advertising|advertising (?:revenue|placements?)|social (?:media|network)|online marketplaces?|e-?commerce (?:platform|marketplace)|local commerce|(?:ride|food|grocery)[- ](?:shar\\w+|hail\\w+|deliver\\w+)|\\bmobility\\b|\\brides?\\b|advertising (?:platform|technology|solutions)|online (?:platform|services|dating)|mobile app|\\bMarketplaces?\\b|(?<!financial )technology platform|\\brides and\\b",
   "travel": "online travel|travel service reservations?|online reservations?|travel (?:bookings?|reservations?|platform|marketplace|and related)|accommodations?|vacation rentals?|short-term (?:stays?|rentals?)|\\bguests?\\b.{0,80}\\bhosts?\\b|\\bhosts?\\b.{0,80}\\bguests?\\b",
   "telecom": "broadband|wireless (?:service|communications|carrier|provider)|mobile (?:network|service|virtual)|internet service provider|high[- ]speed internet|fiber(?:-optic)? network|telecommunications",
   "media": "\\bnews\\b|television (?:network|programming|stations?)|broadcast|streaming|film|studios?\\b|entertainment (?:compan|content)|sports (?:media|league|entertainment)|live events?|theme parks?|advertising agenc",

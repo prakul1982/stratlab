@@ -78,9 +78,16 @@ def place(path, words: str = "") -> tuple[str, str] | None:
     return (line["is"], f"the SEC files it under {desc!r}") if line.get("is") else None
 
 
+def undecided(path, words: str = "") -> bool:
+    """Whether the industry's name covers several families and the words choose none of them (the family is its usual one, on the name alone)."""
+    hit = line_of(path)
+    return bool(hit) and isinstance(hit[0], dict) and not any(data()["words"][f].search(words or "") for f in hit[0].get("or") or [])
+
+
 def words_of(inputs: dict) -> str:
     """The company's own words the choice between families reads: its description, its segments' names, the theme layers it is listed in."""
     from . import family as F
     seg = "; ".join(str(s.get("name") or "") for s in F.segments_of(inputs) if isinstance(s, dict))
-    layers = "; ".join(f"{t.get('layer') or ''} ({t.get('theme') or ''})" for t in inputs.get("themes") or [] if isinstance(t, dict))
-    return "\n".join(x for x in (F.own_words(inputs), seg, layers) if x)
+    layers = "; ".join(str(t.get("layer") or "") for t in inputs.get("themes") or [] if isinstance(t, dict))     # the layer's words, never its theme's name
+    kc = inputs.get("kpi_collect") if isinstance(inputs.get("kpi_collect"), dict) else {}
+    return "\n".join(x for x in (F.own_words(inputs), str(kc.get("about") or ""), seg, layers) if x)                # "about": its earnings release's (us_release)

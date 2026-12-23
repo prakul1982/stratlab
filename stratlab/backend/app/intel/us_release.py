@@ -546,6 +546,35 @@ def text_of(html: str) -> str:
     return re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t]+", " ", t)).strip()
 
 
+_ABOUT = re.compile(r"(?m)^\s*About (?!Non-GAAP|Forward|this\b|these\b|our\b|the (?:call|webcast|conference|presentation)|key\b|financial\b)[^\n]{2,70}\n+((?:[^\n]{40,}\n?){1,2})")
+_IS_A = re.compile(r"(?m)^[^\n]{0,160}\((?:NYSE|Nasdaq|NASDAQ)[^)\n]{1,40}\)(?:,| is) ((?:a|an|the|one of the) (?![^\n]{0,60}\bended\b)[^\n.]{30,400}\.)")
+ABOUT_CHARS = 900
+
+
+def about_of(text: str) -> str:
+    """The company's own words about itself in its release ("About ..."; "Acme (NYSE: ACM), a global provider of ..."), "" when it has none: what a
+    SEC industry of many kinds ("business services, not elsewhere classified") is told apart by (company_engine/us_family)."""
+    m = _ABOUT.search(text) or _IS_A.search(text)
+    return " ".join(m.group(1).split())[:ABOUT_CHARS] if m else ""
+
+
+def own_words(client, subs: dict, about: str, old: dict, open_: bool) -> dict:
+    """{"about", "tenk"}: the release's words, and, where they leave the company's family open (`open_`), the opening of its annual report's business
+    section beside them (the SEC client's own reader; once an annual report)."""
+    rec = ((subs or {}).get("filings") or {}).get("recent") or {}
+    tenk = next((a for f, a in zip(rec.get("form") or [], rec.get("accessionNumber") or []) if f == "10-K"), "")
+    kept = str(old.get("opening") or "") if tenk and old.get("tenk") == tenk else ""
+    if open_ and tenk and not (old.get("tenk") == tenk) and hasattr(client, "business"):
+        try:
+            kept = " ".join(str((client.business(subs) or {}).get("text") or "").split())[:ABOUT_CHARS]
+        except Exception as e:                        # an annual report that can't be read: its industry's name decides, tried again with the next release
+            print("us release: annual report's opening not read:", type(e).__name__, str(e)[:100])
+            tenk = str(old.get("tenk") or "")
+    elif not open_ and old.get("tenk") != tenk:
+        tenk = str(old.get("tenk") or "")
+    return {"about": f"{about}\n{kept}".strip() if kept else about, "opening": kept, "tenk": tenk}
+
+
 def _table_words(m: re.Match) -> str:
     """A table used for layout (a bullet beside its sentence) is text; one with figures in cells is not."""
     s = re.sub(r"(?s)<[^>]+>", " ", m.group(0))
@@ -626,14 +655,15 @@ def due(sym: str, family: str = "", now: datetime | None = None, rec: dict | Non
     return now - looked > timedelta(hours=CHECK_HOURS)
 
 
-def run(sym: str, family: str, now: datetime | None = None, client=None, ask=None, ai: bool = True) -> dict:
+def run(sym: str, family: str, now: datetime | None = None, client=None, ask=None, ai: bool = True, place=None) -> dict:
     """The company's latest release looked for, and read when it is not the one kept: {"outcome": "read" | "same" | "none" | ...}. `ai` False: the
-    rules only (a peer's read). Raises when the SEC can't be reached (nothing kept)."""
+    rules only (a peer's read). `place(words)`: (the company's family with its release's own words about
+    itself beside what is stored, whether they leave it open). Raises when the SEC can't be reached (nothing kept)."""
     from .. import memguard
     from . import kpi_collect as K
     now = now or datetime.now(timezone.utc)
     client = client or (_wire["sec"]() if callable(_wire["sec"]) else None)
-    if client is None or not measures_of(family):
+    if client is None or not measures_of(family) and place is None:
         return {"outcome": "nothing asked"}
     old = stored(sym) or {}
     cik = client.cik(sym)
@@ -650,6 +680,8 @@ def run(sym: str, family: str, now: datetime | None = None, client=None, ask=Non
         return {"outcome": "none"}
     tries = old.get("tried") or {}
     owed = bool(old.get("left")) and ai and int(tries.get("n") or 0) < AI_TRIES and now.timestamp() - float(tries.get("at") or 0) > RETRY_HOURS * 3600
+    if place is not None and old.get("about"):
+        family = place(old["about"])[0] or family
     same = old.get("accn") == f["accn"] and old.get("family") == family and int(old.get("reader") or 0) >= READER
     if same and not owed:
         save(sym, {**old, "looked": look})
@@ -659,6 +691,10 @@ def run(sym: str, family: str, now: datetime | None = None, client=None, ask=Non
         asker = ask or _wire.get("ask") or K._default_ask
     with memguard.heavy("company measures: earnings release"):
         docs = exhibits(client, cik, f)
+        said = {"about": next((a for a in (about_of(text_of(h)) for _l, h in docs) if a), "")}
+        if place is not None:
+            said = own_words(client, subs, said["about"], old, place(said["about"])[1])
+            family = place(said["about"])[0] or family
         filed, fye = _day(f["at"]), fye_month(subs)
 
         def counted(system: str, text: str):          # asked only when something is left, and only within the collector's own caps
@@ -676,7 +712,7 @@ def run(sym: str, family: str, now: datetime | None = None, client=None, ask=Non
         rec["tried"] = {"n": int(tries.get("n") or 0) + (0 if "spent" in why else 1) if same else 1, "at": now.timestamp(), "why": why}
     if old.get("family") == family:                   # the quarters earlier releases stated stay in each measure's history
         rec["series"] = {**{k: v for k, v in (old.get("series") or {}).items() if k in rec["asked"] and k not in rec["series"]}, **{k: merged((old.get("series") or {}).get(k), v) for k, v in rec["series"].items()}}
-    rec.update({"accn": f["accn"], "looked": look, "read_at": look})
+    rec.update({"accn": f["accn"], "looked": look, "read_at": look, **said})
     save(sym, rec)
     return {"outcome": "read", "kept": len(rec["measures"]), "held": len(rec["held"]), "ai": rec["ai"], **({"why": why} if why else {})}
 

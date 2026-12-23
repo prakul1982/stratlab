@@ -314,6 +314,9 @@ def raw(family: str, region: str | None = "") -> dict:
 # a drug company its ANDAs. us.json holds, for each family a US company can be of, the measures US companies file or state in their earnings
 # releases, by their US names, units and definitions. The theme engine's layers, members and decks read the lens files as before.
 US_FILE = Path(__file__).with_name("us.json")
+# a measure -> the fiscal year's figure of it in the stored sector piece (intel/sector_metrics), shown while the filed quarters are not read yet
+US_YEARLY = {**{k: k for k in ("sbc_share", "fcf_margin", "capex_share", "rd_share")}, "inventory_days_q": "inventory_days", "deferred_growth_q": "deferred_growth",
+             "rpo_growth_q": "rpo_growth", "rpo_cover_q": "rpo_cover"}
 NOBODY = "(?!)"                             # a names pattern that matches nothing: a US-only family places no theme layer
 
 
@@ -334,7 +337,8 @@ def us_raw() -> dict[str, dict]:
         for key, core in [(k, True) for k in x["core"]] + [(k, False) for k in x["more"]]:
             m = ms[key]
             kpis.append({"id": key, **{f: m[f] for f in ("name", "definition", "unit", "direction", "range")}, "period": m["period"] if m["period"] in PERIODS else "quarter",
-                         "source_kind": "release" if m.get("read") else "sec_filing", "figure": [{"bucket": "ops", "key": key}], "core": core})
+                         "source_kind": "release" if m.get("read") else "sec_filing", "core": core,
+                         "figure": [{"bucket": "ops", "key": key}, *([{"bucket": "us", "key": US_YEARLY[key]}] if key in US_YEARLY else [])]})
         for k in x["page"]:
             kpis.insert(len(x["core"]), {"id": k, **page[k], "source_kind": "page", "figure": [{"bucket": "figures", "key": k}], "core": True})
         out[fam] = {"family": fam, "precedence": base.get("precedence", 99), "name": x["name"], "names": base.get("names") or NOBODY, "theme": base.get("theme") or NOBODY,

@@ -60,7 +60,8 @@ def test_a_us_company_deck_names_its_retail_measures_in_dollars():
     fig = CompanyFigures.model_validate({"symbol": "X", "region": "US"}) if hasattr(CompanyFigures, "model_validate") else None
     lz, _ = sector.company_lens(fig, "retail", False, False, "US", "X")
     units = {k.id: k.unit for k in lz.kpis}
-    assert "₹" not in "".join(units.values()) and "$" in units.values()
+    # (changed on purpose, R211: a US retailer has its US lens: comparable sales, shops, sales a square foot)
+    assert "₹" not in "".join(units.values()) and "$ a square foot" in units.values() and "comps" in units
     lz_in, _ = sector.company_lens(fig, "retail", False, False, "IN", "X")
     assert "₹" in {k.unit for k in lz_in.kpis}
     assert CL.family_measures("retail")          # the lens file itself stays in rupees

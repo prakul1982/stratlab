@@ -441,7 +441,7 @@ def test_the_weekly_job_builds_one_family_a_turn_oldest_first(monkeypatch):
     kept = {}
     monkeypatch.setattr(BL, "_load_state", lambda: {"done": {}})
     monkeypatch.setattr(BL, "_save_state", lambda s: kept.update(state=s))
-    monkeypatch.setattr(BL, "_families", lambda: ["cement"])
+    monkeypatch.setattr(BL, "_families", lambda _region="IN": ["cement"])          # (R211: a market's own families)
     monkeypatch.setattr(BL, "keep", lambda region, fam, entry, **k: kept.update(entry=(region, fam, entry)))
     rows = [{"symbol": f"C{i}", "industry": "Cement & Cement Products", "market_cap": 10} for i in range(8)]
     got = BL.tick(now, rows_of=lambda r: rows, read_facts=lambda s: _pf(s, 1.0))
