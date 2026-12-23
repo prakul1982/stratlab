@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 
 import httpx
 
-from ..data_rules import period_label
+from ..data_rules import fiscal_month_end, period_label
 from .net import SizedDict, Source, SourceError
 
 # the SEC asks automated users to say who they are; 10 requests a second at most
@@ -212,10 +212,10 @@ def _days(a: str, b: str) -> int:
     return (date.fromisoformat(b) - date.fromisoformat(a)).days
 
 
-def _label(end: str) -> str:
+def _label(end: str, fye_month: int | None = None) -> str:
     """A period's column name, as on the Indian pages: the month its year or quarter ends ("Sep 2025"); one ending in the first days of a
     month is the month before's (R211, data_rules.fiscal_month_end)."""
-    return period_label(end)
+    return period_label(end, fye_month)
 
 
 def _facts(facts: dict, concept: str, unit: str = "USD") -> list[dict]:
@@ -348,10 +348,16 @@ def instants(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, float
     return out
 
 
+TWELVE_WEEKS = (80, 86)          # days between the first and last day of a 12-week quarter, and a little
+LONG_QUARTER = 125              # ...and of the 16- or 17-week one beside it
+
+
 def quarterly(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, float]:
     """{quarter end: value}. Quarterly reports give some numbers for the quarter (3 months) and others only for the
     year so far (6 and 9 months, cash flow mostly); the annual report gives 12 months. Each quarter is the year-to-date
-    figure less the one before it, unless the quarter is reported on its own. First concept with a value wins."""
+    figure less the one before it, unless the quarter is reported on its own. First concept with a value wins.
+    R211 (Costco: three quarters a year, none to August): a year of 12-week quarters has one of 16 or 17 weeks, so where a concept's own
+    quarters show 12-week ones (TWELVE_WEEKS), a quarter may run to LONG_QUARTER days, and the year so far to 24 and 36 weeks."""
     out: dict[str, float] = {}
     for concept in concepts:
         latest: dict[tuple[str, str], tuple[str, float]] = {}
@@ -363,16 +369,18 @@ def quarterly(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, floa
                 latest[k] = (f.get("filed") or "", float(f["val"]))
         mine: dict[str, float] = {}
         by_start: dict[str, list[tuple[str, float]]] = {}
+        most = LONG_QUARTER if any(TWELVE_WEEKS[0] <= _days(*k) <= TWELVE_WEEKS[1] for k in latest) else 100
+        spans = ((80, most), (160, 200), (245, 285), (340, 380)) if most > 100 else ((80, 100), (170, 195), (260, 285), (340, 380))
         for (start, end), (_, v) in latest.items():
             d = _days(start, end)
-            if 80 <= d <= 100:
+            if 80 <= d <= most:
                 mine[end] = v
-            if any(lo <= d <= hi for lo, hi in ((80, 100), (170, 195), (260, 285), (340, 380))):
+            if any(lo <= d <= hi for lo, hi in spans):
                 by_start.setdefault(start, []).append((end, v))
         for start, runs in by_start.items():           # the year so far, quarter by quarter
             runs.sort()
             for (e0, v0), (e1, v1) in zip(runs, runs[1:]):
-                if 80 <= _days(e0, e1) <= 100 and e1 not in mine:
+                if 80 <= _days(e0, e1) <= most and e1 not in mine:
                     mine[e1] = v1 - v0
         for end, v in mine.items():
             out.setdefault(end, v)
@@ -972,7 +980,8 @@ def eps_ttm(facts: dict, cur: str, year_end: str, year: dict) -> dict | None:
     "year"; None without either. The four quarters must run back to back and reach the latest year end or past it."""
     q = quarterly(facts, EPS, f"{cur}/shares")
     last = sorted(e for e in q if q[e] is not None)[-4:]
-    if len(last) == 4 and last[-1] >= year_end and all(80 <= _days(a, b) <= 100 for a, b in zip(last, last[1:])):
+    if len(last) == 4 and last[-1] >= year_end and _days(last[0], last[-1]) <= 300 \
+            and all(80 <= _days(a, b) <= LONG_QUARTER for a, b in zip(last, last[1:])):
         return {"value": round(sum(q[e] for e in last), 4), "basis": "ttm", "end": last[-1]}
     if year.get(year_end) is not None:
         return {"value": year[year_end], "basis": "year", "end": year_end}
@@ -1151,6 +1160,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     sales_untagged = [_label(e) for e in ends if e in ni_a and e not in rev_a and _label(e) not in no_revenue
                       and not _sales_named(facts, e, cur)]
     profit_untagged = [_label(e) for e in ends if e in rev_a and e not in ni_a]
+    tagged_capex = bool(capex_a)
     for i, e in enumerate(ends):
         # a year whose cash flow statement shows no purchases of plant and equipment at all, and whose plant is known
         # and didn't grow, or which has no plant and no depreciation at all: capex was nil, not missing. Plant that
@@ -1160,7 +1170,9 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
             still = i > 0 and ends[i - 1] in ppe and ppe[e] <= ppe[ends[i - 1]]
         else:
             still = not ppe and not dep_a.get(e)
-        if e not in capex_a and e in cfo_a and still and _not_in_report(facts, CFO, CAPEX, e, cur):
+        # (R211: NextEra tags its capital spending under names of its own in every year, so a year its plant happened not to grow read as nil
+        # beside $3.9 bn of depreciation: with depreciation and no capex line read in any year, it is unknown)
+        if e not in capex_a and e in cfo_a and still and (tagged_capex or not dep_a.get(e)) and _not_in_report(facts, CFO, CAPEX, e, cur):
             capex_a[e] = 0.0
         # ...and a balance sheet with no borrowings on it, from a report with no interest expense either: no debt
         if e not in debt and e in equity and _not_in_report(facts, EQUITY + EQUITY_TOTAL, DEBT_ANY + INTEREST, e, cur, instant=True):
@@ -1206,7 +1218,8 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
                                  "Capex": [_mn(capex_a.get(e)) for e in ends],
                                  "Dividends paid": [_mn(div_a.get(e)) for e in ends]}}
     qends = sorted(rev_q)[-12:]
-    quarters = {"cols": [_label(e) for e in qends],
+    fye_month = date.fromisoformat(fiscal_month_end(ends[-1])).month
+    quarters = {"cols": [_label(e, fye_month) for e in qends],
                 "rows": {"Sales": [_mn(rev_q.get(e)) for e in qends], "Net Profit": [_mn(ni_q.get(e)) for e in qends],
                          "OPM %": [margin(eb_q.get(e), rev_q.get(e)) for e in qends]}}
     # the latest count on a report's cover page, else the balance sheet's or the year's average. A count from before the
@@ -1289,6 +1302,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     # year's average, its year-end count, a later report's): the page shows no market value then, and says why (stock_pages.cap_problem)
     counts = [c for c in [avg or 0.0, *year_end_held, *later] if c and c > 0]
     shares_apart = bool(shares and counts and not any(1 / 3 <= shares[1] / c <= 3 for c in counts))
+    eps_by = quarterly(facts, EPS, f"{cur}/shares")
     out = {"name": subs.get("name") or facts_json.get("entityName") or "", "ratios": {}, "growth": {}, "pros": [], "cons": [],
            "pl": {"cols": pl_cols, "rows": pl_rows}, "balance": bal, "cashflow": cf, "quarters": quarters,
            "basis": "consolidated", "unit": "$ million" if cur == "USD" else f"{cur} million", "currency": cur, "region": "US",
@@ -1300,7 +1314,9 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            "year_end": ends[-1], "ttm_end": max(rev_q) if has_ttm else None, "eps": eps_ttm(facts, cur, ends[-1], eps_a),
            # each quarter's diluted EPS from the filings ({quarter end: EPS}), to check and date the results-versus-estimates
            # rows by (DD-030, DD-031), and whether the latest annual report gives an interest expense at all (DD-035)
-           "eps_q": {e: round(v, 4) for e, v in sorted(quarterly(facts, EPS, f"{cur}/shares").items())[-8:] if v is not None},
+           "eps_q": {e: round(v, 4) for e, v in sorted(eps_by.items())[-8:] if v is not None},
+           # R211: and beside each quarter of the table, for a deck's multiple over time (company_engine/figures/us_long)
+           "eps_quarters": [round(eps_by[e], 4) if eps_by.get(e) is not None else None for e in qends],
            "interest_shown": None if lender else any(abs(_days(e, ends[-1])) <= 10 for e in read_a(INTEREST)),
            "industry_path": sic_path(sic, subs.get("sicDescription")) or KIND_PATHS.get(kind or "", []),
            # fix12 (CX2): the exchange each of its tickers is listed on, as the SEC's filing list names it ("AAPL": "Nasdaq")

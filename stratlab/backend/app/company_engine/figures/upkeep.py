@@ -117,18 +117,57 @@ def candidate(now: datetime, st: dict) -> str | None:
     return None
 
 
-def fill(region: str, sym: str, chart=None, now: datetime | None = None) -> dict | None:
-    """Read one company's daily closes once (its longest chart range) and keep their month ends."""
+def fill(region: str, sym: str, chart=None, now: datetime | None = None, rng: str = "max") -> dict | None:
+    """Read one company's daily closes once (its longest chart range, or `rng`) and keep their month ends."""
     try:
         if chart is None:
             from ... import main
             chart = main.research_hub.chart
-        got = chart(region, sym, "max", "1d")
+        got = chart(region, sym, rng, "1d")
         bars = (got or {}).get("candles") if isinstance(got, dict) else None
         return kept.keep_closes(region, sym, bars, (got or {}).get("source") or "the price chart's daily candles", now)
     except Exception as e:
         print("company upkeep: closes not read:", region, sym, type(e).__name__, str(e)[:100])
         return None
+
+
+INDEX_BEHIND = 4                    # days the index's kept daily closes may run behind before one short read (a long weekend)
+
+
+def index_daily(region: str, chart=None, now: datetime | None = None) -> dict | None:
+    """R211 (the live US decks: "The index's closes over the same days: not kept yet"): the market index's daily closes kept up to date by one
+    read of a year of them when the kept ones are more than INDEX_BEHIND days old, at most once a day (`index` in the state row); its long
+    history is the idle turn's fill."""
+    from ...deckkit.market import INDEX
+    code = INDEX.get(region, ("", ""))[0]
+    now = _now(now)
+    daily = ((kept.stored(kept.CLOSES_KIND, region, code) or {}).get("daily") or []) if code else []
+    if not code or daily and str(daily[-1][0]) >= (now - timedelta(days=INDEX_BEHIND)).date().isoformat():
+        return None
+    st, day = _load(), now.date().isoformat()
+    if (st.get("index") or {}).get(region) == day:
+        return None
+    st["index"] = {**(st.get("index") or {}), region: day}
+    _save(st)
+    return fill(region, code, chart, now, "1y")
+
+
+def fill_now(region: str, sym: str, chart=None, now: datetime | None = None) -> list[str]:
+    """R211: a deck's click for a US company: its long closes and its index's read now when they need filling (needs_closes), noted as filled so
+    the idle turn does not read them again. Which were filled."""
+    from ...deckkit.market import INDEX
+    now, out = _now(now), []
+    for s in (INDEX.get(region, ("", ""))[0], sym):
+        label = f"{region}:{s}"
+        filled = (_load().get("filled") or {}).get(label)
+        if not s or not needs_closes(kept.stored(kept.CLOSES_KIND, region, s), filled, now):
+            continue
+        fill(region, s, chart, now)
+        st = _load()
+        st["filled"] = dict(sorted({**(st.get("filled") or {}), label: now.isoformat(timespec="minutes")}.items(), key=lambda kv: kv[1])[-FILLED_MAX:])
+        _save(st)
+        out.append(label)
+    return out
 
 
 def due(now: datetime | None = None) -> bool:

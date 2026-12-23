@@ -95,7 +95,7 @@ def filings_missing(r: str, sym: str, now: datetime | None = None) -> bool:
     if r == "US":                               # depth210: its filed lines out of the SEC's company facts (figures/us_lines)
         from .figures import us_lines
         try:
-            return us_lines.due(sym, now)
+            return us_lines.due(sym, now) or closes_missing(r, sym, now)
         except Exception as e:
             print("company engine reads: filed lines not checked:", type(e).__name__, str(e)[:120])
             return False
@@ -108,6 +108,14 @@ def filings_missing(r: str, sym: str, now: datetime | None = None) -> bool:
     except Exception as e:
         print("company engine reads: filings not checked:", type(e).__name__, str(e)[:120])
         return False
+
+
+def closes_missing(r: str, sym: str, now: datetime | None = None) -> bool:
+    """R211: whether a company's month-end closes were never filled and are too few for its multiple over time (figures/upkeep)."""
+    from .figures import kept, upkeep
+    now = now or datetime.now(timezone.utc)
+    filled = (upkeep._load().get("filled") or {}).get(f"{r}:{sym}")
+    return not filled and len((kept.stored(kept.CLOSES_KIND, r, sym) or {}).get("rows") or []) < upkeep.WANT_MONTHS
 
 
 def old_filings(r: str, sym: str) -> bool:
