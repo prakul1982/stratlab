@@ -7,7 +7,7 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 - 2026-12-23: docspec 13, layout 14. The money page has both its sides in every deck and guide: a map with nobody paying the industry gets its
   customers, one with nobody paid its suppliers and staff, each box says what the one in it does, and the title asks what the page answers ("Who pays
-  vehicle makers, and where that money goes next").
+  vehicle makers, and where that money goes next"). A company's same event of a day is said once, and one or two events are no page of their own.
 
 ## usmeas211
 
