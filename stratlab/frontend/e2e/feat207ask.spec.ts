@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // feat207ask: "Ask this analysis" on a company's full analysis and a theme's engine page, and its Admin panel, in the fake world (the switch
 // is on there, and the AI's stand-in, tests/fake_ask_deck.py, quotes the page's own lines: nothing is paid for). A question gets an answer
 // whose sentences carry their section numbers, listed under it with period and source, each a link to the section's card; a buy/sell
-// question gets the fixed line; Admin → System shows the switch, the daily numbers and the day's questions. Screenshots, light and dark, at
+// question gets the fixed line; Admin → Decks and engines shows the switch, the daily numbers and the day's questions. Screenshots, light and dark, at
 // 1440, 1280 and a 390 px phone, go to E2E_SHOTS when it is set.
 const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
 const SHOTS = process.env.E2E_SHOTS;
@@ -100,7 +100,7 @@ test("a theme's page takes a starter question and answers it with its sections",
   await sane(page, errors);
 });
 
-test("Admin → System shows the switch, each plan's questions a day and today's questions", async ({ page }) => {
+test("Admin → Decks and engines shows the switch, each plan's questions a day and today's questions", async ({ page }) => {
   test.setTimeout(150_000);
   // one question first, so today has one
   let errors = await open(page, "/research/IN/TATASTEEL", "company-v2");

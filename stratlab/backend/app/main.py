@@ -1800,7 +1800,7 @@ WHERE_EMAILS = "in Settings → Notifications"       # where a reader changes th
 @app.get("/unsubscribe", response_class=HTMLResponse)
 def unsubscribe_page(t: str = ""):
     """Asks before unsubscribing: mail scanners open every link in an email, and shouldn't unsubscribe anyone."""
-    if t == email_kit.PREVIEW_TOKEN:          # the link in Admin → Email previews: what it does for a reader, nothing changed
+    if t == email_kit.PREVIEW_TOKEN:          # the link in Admin → Emails: what it does for a reader, nothing changed
         return mail_page("Unsubscribe (preview)", "In a real email this link opens a page with one Unsubscribe button: no "
                          "sign-in, and that one email type is turned off. This is a preview, so nothing was changed.")
     name = _unsubscribe(t, act=False)

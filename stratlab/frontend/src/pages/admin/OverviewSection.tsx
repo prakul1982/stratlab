@@ -134,7 +134,7 @@ export function OverviewSection() {
             note: quota?.left ?? (sv.admin_alerts?.via === "Brevo" ? "Brevo didn't say" : `Not read from ${sv.admin_alerts?.via ?? "the email service"}`) },
           // the month's two counts sit with the other counts, not alone in a full-width card (LIVE1C-005)
           { key: "exp", label: "Experiments this month", value: st.experiments_month, note: "all users" },
-          { key: "ai", label: "AI builds this month", value: st.ai_month, note: `all users${st.ai_reads_month != null ? `; ${st.ai_reads_month} AI read${st.ai_reads_month === 1 ? "" : "s"}` : ""}` },
+          { key: "ai", label: "AI builds this month", value: st.ai_month, note: `all users${st.ai_reads_month != null ? (st.ai_reads_month === 1 ? "; 1 AI read" : `; ${st.ai_reads_month} AI reads`) : ""}` },
         ]} />
         <p className="k-small k-muted" data-testid="cost-links">
           Bills StratLab can't read: <a className="link" href="https://railway.com/dashboard" target="_blank" rel="noopener noreferrer">Railway (usage and bill)</a>
