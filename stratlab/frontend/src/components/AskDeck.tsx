@@ -1,0 +1,107 @@
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { api } from "../lib/api";
+import { ApiError } from "../lib/http";
+import { ASK_FOOT, ASK_PATH, ASK_STATUS_PATH, MAX_QUESTION, askBody, askShown, canAsk, citeLabel, sectionAnchor, starters, usageLine,
+  type AskAnswer, type AskKind, type AskStatus } from "../lib/askDeck";
+import { Card, CardHead, Field, FormActions, FormGrid, Working } from "./kit";
+
+/* feat207ask: "Ask this analysis", the question box above a company's full analysis and a theme's page. Shown only while the owner has it
+ * on (the server says); the answer is the page's own figures and words, each sentence with its section numbers, and the sections listed
+ * under it with their period and source (a link scrolls to the section's card). A question asking for a call gets the server's one fixed
+ * line; what the server left out of an answer is said. */
+export function AskDeck({ kind, region, subject, name }: { kind: AskKind; region: string; subject: string; name: string }) {
+  const [status, setStatus] = useState<AskStatus | null>(null);
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [got, setGot] = useState<AskAnswer | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState("");
+  const listId = useId();
+
+  useEffect(() => {
+    let live = true;
+    setStatus(null); setGot(null); setError(null);
+    api<AskStatus>(ASK_STATUS_PATH).then((s) => { if (live) setStatus(s); }).catch(() => { if (live) setStatus(null); });
+    return () => { live = false; };
+  }, [kind, region, subject]);
+
+  if (!askShown(status)) return null;
+  const send = async (question: string) => {
+    const text = question.trim();
+    if (!text || busy) return;
+    setBusy(true); setError(null); setAsked(text);
+    try {
+      const a = await api<AskAnswer>(ASK_PATH, { method: "POST", body: askBody(kind, region, subject, text) });
+      setGot(a);
+      setStatus({ on: a.on, limit: a.limit, used: a.used, left: a.left, plan: a.plan });
+    } catch (e) {
+      setGot(null);
+      setError(e instanceof ApiError || e instanceof Error ? e.message : "It couldn't be asked just now. Try again in a minute.");
+      if (e instanceof ApiError && e.code === "ask_daily_limit") setStatus((s) => (s ? { ...s, left: 0, used: s.limit ?? s.used } : s));
+    } finally { setBusy(false); }
+  };
+  const submit = (e: FormEvent) => { e.preventDefault(); void send(q); };
+  const open = canAsk(status);
+  const usage = usageLine(status);
+  const jump = (id: string) => {
+    const el = document.getElementById(sectionAnchor(id));
+    if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); (el.querySelector("h2, h3") as HTMLElement | null)?.focus?.(); }
+  };
+
+  return (
+    <Card id="ask-deck" label={`Ask about ${name}`} testId="ask-deck">
+      <CardHead title="Ask this analysis" info={<>Ask about a figure, a period or a section of {name}'s analysis. The answer uses only what this analysis prints, each sentence numbered to the section it comes from; it never says whether to buy, sell or hold.</>} />
+      {status.limit === 0 ? (
+        <p className="k-small" data-testid="ask-deck-plan">Asking questions of an analysis isn't on your plan.</p>
+      ) : (
+        <>
+          <FormGrid inline onSubmit={submit} label={`Ask about ${name}`}>
+            <Field label="Your question" wide placeholder={starters(kind)[0]} value={q} maxLength={MAX_QUESTION} disabled={!open || busy}
+              onChange={(e) => setQ(e.target.value)} autoComplete="off" data-testid="ask-deck-input" />
+            <FormActions>
+              <button type="submit" className="btn sm" disabled={!open || busy || !q.trim()} data-testid="ask-deck-send">{busy ? "Asking…" : "Ask"}</button>
+            </FormActions>
+          </FormGrid>
+          {!got && !busy && !error && open && (
+            <div className="ask-starters" role="group" aria-label="Questions to start from">
+              {starters(kind).map((s) => <button key={s} type="button" className="k-chip" onClick={() => { setQ(s); void send(s); }}>{s}</button>)}
+            </div>
+          )}
+        </>
+      )}
+      <div aria-live="polite" className="ask-out">
+        {busy && <Working small label="Reading this analysis for the answer" />}
+        {error && <p className="k-small" role="alert" data-testid="ask-deck-error">{error}</p>}
+        {got && !busy && (
+          <div className="ask-answer" data-testid="ask-deck-answer" data-status={got.status}>
+            <p className="k-small k-muted ask-q">“{asked}”</p>
+            {got.status === "answered" ? (
+              <>
+                <p className="k-lede ask-text">
+                  {got.sentences.map((s, i) => (
+                    <span key={i}>{s.text}{s.cites.map((n) => {
+                      const c = got.citations.find((x) => x.n === n);
+                      return c ? <a key={n} className="ask-cite" href={`#${sectionAnchor(c.section_id)}`} aria-describedby={`${listId}-${n}`}
+                        onClick={(e) => { e.preventDefault(); jump(c.section_id); }}>[{n}]</a> : null;
+                    })}{i < got.sentences.length - 1 ? " " : ""}</span>
+                  ))}
+                </p>
+                <ol className="ask-cites" aria-label="Where the answer comes from" data-testid="ask-deck-cites">
+                  {got.citations.map((c) => (
+                    <li key={c.n} id={`${listId}-${c.n}`}>
+                      <a className="link" href={`#${sectionAnchor(c.section_id)}`} onClick={(e) => { e.preventDefault(); jump(c.section_id); }}>{citeLabel(c)}</a>
+                    </li>
+                  ))}
+                </ol>
+                {got.note && <p className="k-note" data-testid="ask-deck-note">{got.note}</p>}
+              </>
+            ) : (
+              <p className="k-small" data-testid="ask-deck-message">{got.message}</p>
+            )}
+          </div>
+        )}
+      </div>
+      <p className="k-note">{ASK_FOOT}{usage && <> <span data-testid="ask-deck-usage">{usage}</span></>}</p>
+    </Card>
+  );
+}

@@ -145,6 +145,11 @@ def build():
     from app import ai_writer
     from tests import fake_ai_writer
     mp.setattr(ai_writer, "complete", fake_ai_writer.complete)
+    # feat207ask: "Ask this analysis" on, answered by a stand-in that quotes the page's own lines (no model is asked, nothing is paid)
+    from app import ask_deck
+    from tests import fake_ask_deck
+    mp.setattr(ask_deck, "ASK", fake_ask_deck.answer)
+    ask_deck.save_settings(on=True)
     # keep that index: the background job would rebuild it from stored pages a few minutes in, mid-run
     mp.setattr(main.screen_indexer, "loop", lambda: None)
     connect_once(mp)

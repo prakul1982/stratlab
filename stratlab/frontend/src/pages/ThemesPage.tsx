@@ -11,6 +11,7 @@ import { ShareResearchButton } from "../components/ShareResearch";
 import { ThemeLinksCard } from "../components/ThemeLinks";
 import { ChainCard, ClaimsCard, isV2, KnownIssuesNote, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads, ThemeV2, V2LiveCards, v2Nav } from "../components/ThemeDive";
 import { ChangesCard } from "../components/ThemeChanges";
+import { AskDeck } from "../components/AskDeck";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { themeReady, themeSnap } from "../lib/savedSnap";
 import { Card, CardHead, CardNote, DataTable, ErrorState, Notice, PageHeader, PageNav, Skeleton, Working } from "../components/kit";
@@ -272,7 +273,8 @@ export function ThemesPage() {
                 </div>
               )}
               {/* r2c: the theme engine's v2 page, when the server sent one, in place of the v1 cards from here to the sub-themes */}
-              {v2Dive ? <ThemeV2 dive={v2Dive} /> : <>
+              {/* feat207ask: questions about the theme's analysis, answered from its own figures (shown only while the owner has it on) */}
+              {v2Dive ? <><AskDeck kind="theme" region={region} subject={q} name={q} /><ThemeV2 dive={v2Dive} /></> : <>
               {dive.members === 0 ? (working ? null :          /* e2e198: while the map is written, the Working bar says so; this line is for after */
                 <Card><p className="k-small">No company in this theme has stored figures yet: none is in an official industry of the theme, and none the map named has a description that shows it does the work. Try a more specific theme.</p></Card>
               ) : <ChainCard dive={dive} />}

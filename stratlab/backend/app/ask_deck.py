@@ -250,12 +250,12 @@ class Fact:
         """The period(s) its figures are for: from each ref's "@<period>", else the page's dates (prices or filed figures)."""
         ps: list[str] = []
         for r in self.refs:
-            if "@" in r:
-                for part in reversed(r.split("@")[1:]):
-                    lab = part.split(".")[0].strip()
-                    if _PERIOD.match(lab) and lab not in ps:
+            for part in reversed(re.split(r"[@:]", r)[1:]):          # "st:sales@Mar 2026", "hold:Sep 2026@promoter", "px:close@2026-01-12"
+                lab = part.split("#")[0].strip()
+                if _PERIOD.match(lab):
+                    if lab not in ps:
                         ps.append(lab)
-                        break
+                    break
         if ps:
             return ps[0] if len(ps) == 1 else f"{ps[0]} to {ps[-1]}"
         is_price = [r.startswith(("px:", "val:", "assume:")) or (r.startswith("co:") and r.split(":")[-1] in _PRICE_KEYS)
@@ -357,9 +357,9 @@ def _table_lines(b: dict) -> list[tuple[str, list[str]]]:
             parts.append(f"{lab} {t}".strip() if lab else t)
         if not parts:
             continue
-        name = name or str(r.get("key") or "")
         body = "; ".join(parts)
-        out.append((f"{title}: {name}: {body}" if title else f"{name}: {body}", _refs(cells)))
+        line = ": ".join(x for x in (title, name, body) if x)          # a row with no name of its own is its figures (its key is an id)
+        out.append((line, _refs(cells)))
     return out
 
 
