@@ -237,12 +237,13 @@ def us_notes(inputs: dict, family: str) -> dict[str, tuple[str, str]]:
     """R211: `collector_notes` of a US company, and, for a measure worked out from its filed lines alone, that it does not file them (when the SEC's
     lines of it are stored and give none)."""
     from . import results_xbrl
-    out = collector_notes(inputs)
+    # what isn't in the release or the filed lines may well be in the report itself: "not found so far", never "not disclosed"
+    out = {k: ("not_read_yet", t.replace("not disclosed: ", "not stored yet: ", 1)) if g == "not_disclosed" else (g, t) for k, (g, t) in collector_notes(inputs).items()}
     if not results_xbrl.docs_of(inputs.get("filed") if isinstance(inputs.get("filed"), dict) else None):
         return out
     for k in (lens.get(family, "US").kpis if lens.get(family, "US") else ()):
         if k.source_kind == "sec_filing":
-            out.setdefault(k.id, ("not_disclosed", "not disclosed: the lines it is worked out from are not among those the company files for its latest quarters"))
+            out.setdefault(k.id, ("not_read_yet", "not stored yet: the lines it is worked out from are not among those the company files for its latest quarters"))
     return out
 
 

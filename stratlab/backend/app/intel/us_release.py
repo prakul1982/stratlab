@@ -53,7 +53,7 @@ _SCALE = ((r"\bin thousands|\(\s*thousands|thousands of|\b000s\b|\(000['’]?s?\
           (r"\bin billions|billions of|\(\s*\$?\s*billions?|\(bill?ions\)|\$ ?billions|\$B\b", 1e9),
           (r"\bin millions|millions of|\(\s*\$?\s*millions?|\$ ?millions|\bdollars in millions|\(millions\)|\bMM\b|\$M\b|millions[,)]", 1e6))
 _SCALES = tuple((re.compile(rx, re.I), k) for rx, k in _SCALE)
-_FOOT = re.compile(r"\s*\((?:\d{1,2}|[a-z])\)(?:\s*,?\s*\((?:\d{1,2}|[a-z])\))*|[*†‡]+")
+_FOOT = re.compile(r"\s*\((?:\d{1,2}|[a-z])\)(?:\s*,?\s*\((?:\d{1,2}|[a-z])\))*|[*†‡¹²³⁰⁴-⁹]+")
 
 _wire: dict = {"sec": None, "ask": None}
 
@@ -87,6 +87,9 @@ def _scale(*texts) -> float | None:
         got = {k for rx, k in _SCALES if rx.search(t or "")}
         if len(got) == 1:
             return got.pop()
+        near = {k for rx, k in _SCALES if rx.search((t or "")[-400:])}
+        if len(near) == 1:                         # the text before a table runs on from the page before it: the words nearest the table
+            return near.pop()
         if got:                                    # "in millions, except shares in thousands": the first said is the amounts'
             return min(((rx.search(t).start(), k) for rx, k in _SCALES if rx.search(t)))[1]
     return None

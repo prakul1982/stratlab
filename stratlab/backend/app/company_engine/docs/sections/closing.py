@@ -77,7 +77,7 @@ def method(ctx: Ctx):
             continue
         done.add(o["id"])
         more = details.pop(o["id"], [])[:GAP_DETAILS]
-        where = top_line(ctx, SECTION_WORDS.get(o["id"], o["id"].replace("_", " ").capitalize()))     # deep206deck: a lender's revenue
+        where = top_line(ctx, page_name(ctx, o["id"]))     # deep206deck: a lender's revenue
         if not more and o["why"] in same:
             r = gaps[same[o["why"]]]
             r["key"] += f"+{o['id']}"
@@ -88,7 +88,7 @@ def method(ctx: Ctx):
         gaps.append(S.row(f"left:{o['id']}", {"where": text(where), "what": text("; ".join([f"Not drawn: {o['why']}"] + more) + ".")}))
     for sec, lines in details.items():
         for k in range(0, len(lines), GAP_DETAILS):
-            gaps.append(S.row(f"gap:{sec}:{k}", {"where": text(top_line(ctx, SECTION_WORDS.get(sec, sec.replace('_', ' ').capitalize()))),
+            gaps.append(S.row(f"gap:{sec}:{k}", {"where": text(top_line(ctx, page_name(ctx, sec))),
                                                  "what": text("; ".join(lines[k:k + GAP_DETAILS]) + ".")}))
     gaps += annual_gaps(ctx)
     for i, what in enumerate(ctx.unread):          # one click (plan 6.3): a read started with this deck that has not landed yet
@@ -107,6 +107,12 @@ def method(ctx: Ctx):
 # cdeck5b (phase 5): the annual report the checks of page 19 read, named with its date, and what of it was not read
 ANNUAL_READ = {"auditor": "the auditor's report and its CARO annexure", "contingent": "the note on contingent liabilities",
                "capex": "the notes on capital work in progress by age and on borrowing costs", "concentration": "the segment note"}
+
+
+def page_name(ctx: Ctx, sid: str) -> str:
+    """A page's name on the method page; R211: a US insurer's own pages by their US names (docs/sections/lenders.page_words)."""
+    from .lenders import US_PAGES, page_words
+    return page_words(ctx, sid)[0] if sid in US_PAGES else SECTION_WORDS.get(sid, sid.replace("_", " ").capitalize())
 
 
 def _month(d: str) -> str:

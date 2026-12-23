@@ -31,10 +31,17 @@ PAGES = {
                              ("persistency_13", "persistency_61", "vnb_margin", "ape_growth", "premium_growth", "protection_share", "roev",
                               "embedded_value")),
 }
+# R211: a US insurer is read on its underwriting and its book value; solvency margins and persistency are what Indian insurers file
+US_PAGES = {"insurers_solvency": ("Underwriting", "underwriting"), "insurers_persistency": ("Growth and capital", "growth and capital")}
 DEFAULT = {"banks": ("lenders_quality", "lenders_funding", "lenders_capital"), "nbfc": ("lenders_quality", "lenders_funding", "lenders_capital"),
-           "insurance": ("insurers_solvency", "insurers_persistency")}
+           **{f: ("insurers_solvency", "insurers_persistency") for f in INSURERS}}
 PANELS_MOST = 6
 TABLE_PERIODS = 6
+
+
+def page_words(ctx: Ctx, pid: str) -> tuple[str, str]:
+    """(the page's title, the same inside a sentence), as the company's market says it."""
+    return (US_PAGES.get(pid) if ctx.model.header.region == "US" else None) or PAGES[pid][:2]
 
 
 def pages_for(ctx: Ctx) -> tuple[str, ...]:
@@ -46,7 +53,7 @@ def pages_for(ctx: Ctx) -> tuple[str, ...]:
     if not named:
         try:
             from ....theme_engine.lens import library
-            named = [p for p in library.company_block(ctx.family).get("pages") or [] if p in PAGES]
+            named = [p for p in library.company_block(ctx.family, ctx.model.header.region).get("pages") or [] if p in PAGES]
         except Exception:
             named = []
     return tuple(named) or DEFAULT.get(ctx.family, ())
@@ -105,7 +112,7 @@ def prepare(ctx: Ctx) -> None:
 
 
 def _page(ctx: Ctx, pid: str):
-    title, words, ids = PAGES[pid]
+    title, words = page_words(ctx, pid)
     ms = plan(ctx).get(pid)
     if not ms:
         held = _measures(ctx, _ids(ctx, pid))
@@ -137,7 +144,8 @@ def _page(ctx: Ctx, pid: str):
                                {"items": items, "keep_order": True, "top_n": len(items)},
                                "A bar a year, oldest at the top: the shareholders' funds as filed.", min_h=2.4))
     rest = [m for m in ms if m not in lined] if len(lined) >= 1 else ms
-    tiles = [L._tile(ctx, m) for m in rest][:4]
+    # R211: one or two measures left over the lines are in the table by period: a tile across the whole page for one of them was a page of its own
+    tiles = [L._tile(ctx, m) for m in rest][:4] if len(rest) > 2 or not lined else []
     if tiles:
         blocks.append(S.visual("kpi_tiles", f"{pid}_tiles", f"{title}: the latest period", {"tiles": tiles},
                                "Each tile is one measure's latest value as the company disclosed it, with its period and the family "

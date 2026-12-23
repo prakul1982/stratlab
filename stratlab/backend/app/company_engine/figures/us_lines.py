@@ -79,7 +79,11 @@ def _own_lines(facts: dict, q, at) -> tuple[dict, dict]:
     flows["rd"] = {e: max(r[e] for r in rds if e in r) for e in {e for r in rds for e in r}}
     # an insurer's costs besides claims: what it paid to sell its policies and its other underwriting costs, both or neither
     uw = [q((c,)) for c in UW_COSTS]
-    flows["uw_other"] = {e: next(u[e] for u in uw if e in u) for e in flows["dac"] if any(e in u for u in uw)}
+    part = sector_metrics.life_part(facts)              # a property and casualty insurer's alone: its premiums aren't of life policies too
+    pc = part is not None and part <= sector_metrics.LIFE_PART
+    flows["uw_other"] = {e: next(u[e] for u in uw if e in u) for e in flows["dac"] if any(e in u for u in uw)} if pc else {}
+    if part is not None and sector_metrics.LIFE_PART < part <= 1:         # both kinds in one: its claims are of the first, its premiums of both
+        flows["claims"] = {}
     stocks = {k: at(cs) for k, cs in STOCKS.items()}
     dr = {}
     for cs in DEFERRED:

@@ -100,17 +100,11 @@ def test_a_bank_gets_casa_and_gross_npa_and_the_rest_of_its_measures_named():
         assert name.split()[0] in missing, missing
 
 
-def test_a_company_with_no_measure_disclosed_still_gets_its_industrys_page():
-    sec = section(deck.build(F.cement()), "lens")
-    # (changed on purpose, deep206deck: a measure with no figure is no tile saying "Not disclosed"; the page leads with a card a measure,
-    # its name, what it tells a reader and why its figure is not there, every measure still named)
-    assert not any(b.kind == "kpi_tiles" for b in sec.blocks)
-    cards = next(b for b in sec.blocks if b.id == "lens_cards")
-    names = [x["title"]["text"] for x in cards.meta["items"]]
-    assert names and all(x["sub"]["text"].startswith(L.NOT_DISCLOSED) or x["sub"]["text"].startswith(("Not found in the documents read so far", "Looked for in its documents"))
-                         for x in cards.meta["items"])
-    assert any("EBITDA a tonne" in k or "tonne" in k for k in names), names
-    assert "".join(x["text"] for x in sec.headline_spans).startswith("What Acme Cement discloses")
+def test_a_company_with_no_measure_read_has_its_industrys_page_left_out_and_said():
+    # (changed on purpose, R211: a page of measures with no figure says nothing; it is left out and the method page names them)
+    spec = deck.build(F.cement())
+    assert "lens" not in kinds(spec)
+    assert any(o["id"] == "lens" and "tonne" in o["why"] for o in spec.omitted)
 
 
 def test_no_industry_page_when_the_family_is_not_known():

@@ -633,14 +633,18 @@ def bank_ratio(piece: dict | None) -> list[Point]:
 
 
 # ---------- together ----------
-def worked(inputs: dict, family: str, fig: CompanyFigures, row: dict | None = None, ranges: dict | None = None) -> dict[str, Work]:
+def worked(inputs: dict, family: str, fig: CompanyFigures, row: dict | None = None, ranges: dict | None = None,
+           member: bool = False) -> dict[str, Work]:
     """{KPI key: Work} for the family (see the module's note), each point within the measure's plausible range (`ranges`: the lens file's own
-    over the catalogue's), worst case none. Never raises."""
+    over the catalogue's), worst case none. R211: a US company's own deck has its US lens's measures (us_measures); `member`: a theme's member, read by the
+    theme's lens (from_sec). Never raises."""
     try:
         got = filings(inputs)
         if str(inputs.get("region") or "") == "US":
+            if member:
+                return _bounded(from_sec(family, got), ranges)
             from . import us_measures
-            return us_measures.worked(inputs, family)            # R211: its US lens's own measures
+            return us_measures.worked(inputs, family)
         out = from_results(family, got)
         if family == "cement":
             out.update(per_tonne(fig, got))

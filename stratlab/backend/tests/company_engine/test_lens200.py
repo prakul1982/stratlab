@@ -16,6 +16,7 @@ import pathlib
 import pytest
 
 from app.company_engine import family as F
+from app.company_engine import us_family
 from app.company_engine import serve
 from app.company_engine.gates import run
 from app.company_engine.model import build as MB
@@ -76,7 +77,7 @@ def test_the_accounts_source_is_a_known_kind_and_the_barrel_a_known_unit():
 # ---------- the family ----------
 @pytest.mark.parametrize("slug,fam,kind", [
     ("reliance", "oil_gas", "theme_layer"), ("ongc", "oil_gas", "theme_layer"), ("bpcl", "oil_gas", "theme_layer"),
-    ("xom", "oil_gas", "theme_layer"), ("adaniports", "ports", "theme_layer"), ("delhivery", "logistics", "theme_layer"),
+    ("xom", "oil_majors", "industry"), ("adaniports", "ports", "theme_layer"), ("delhivery", "logistics", "theme_layer"),
     ("concor", "logistics", "theme_layer"), ("bse", "capital_markets", "theme_layer"), ("angelone", "capital_markets", "theme_layer"),
     ("mcx", "capital_markets", "theme_layer"), ("cdsl", "capital_markets", "theme_layer"), ("hdfcamc", "asset_managers", "theme_layer"),
     ("dmart", "retail", "industry"), ("trent", "retail", "industry"), ("nykaa", "retail", "industry"), ("eternal", "retail", "industry"),
@@ -85,7 +86,8 @@ def test_the_accounts_source_is_a_known_kind_and_the_barrel_a_known_unit():
 def test_the_sampled_companies_with_no_lens_are_placed_in_their_industry_s_family(slug, fam, kind):
     fp = F.pick(capture(slug))
     assert fp.family == fam and fp.evidence[0].kind == kind
-    ind = F.by_industry(F.industry_path(capture(slug)))
+    # (changed on purpose, R211: a US company is placed by its SEC industry, never by a theme's layer: ExxonMobil among the oil majors)
+    ind = F.by_industry(F.industry_path(capture(slug)), *(("US", us_family.words_of(capture(slug))) if slug == "xom" else ()))
     if slug == "pvrinox":
         # "Film Production, Distribution & Exhibition" also files producers and distributors: the cinema chain is placed by its theme layer
         assert ind is None

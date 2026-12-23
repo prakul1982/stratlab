@@ -31,7 +31,7 @@ LINES_MOST = 6
 POINTS_MOST = 12
 OTHERS_ON_PAGE = 8
 NAMES_MOST = 6                   # depth210: measures with no figure named in the page's line of them, a reason
-TILE_HOW = 70                    # depth210: characters of a tile's period and arithmetic over the charts of the page: two lines of a tile a quarter wide
+TILE_HOW = 66                    # depth210: characters of a tile's period and arithmetic over the charts of the page: two lines of a tile a quarter wide
 PAGE_ROWS_WITH_TILES = 8         # deep206deck: ... and under a row of tiles
 NOT_DISCLOSED = "Not disclosed"
 STATUS = {"not_disclosed": NOT_DISCLOSED, "not_read_yet": "Not found yet", "source_unavailable": "Not applicable",
@@ -424,7 +424,7 @@ def lens(ctx: Ctx):
             names = []
             for i, vm in enumerate(vms):
                 names += ([{"text": ", "}] if i else []) + [_name_cell(vm)]
-            vrows.append(S.row(pid, {"page": text(LV.PAGES[pid][0]), "names": names}))
+            vrows.append(S.row(pid, {"page": text(LV.page_words(ctx, pid)[0]), "names": names}))
         if vrows:
             blocks.append(S.table("lens_pages", "Where each measure is drawn over time", [S.col("page", "Page"), S.col("names", "Measures")],
                                   vrows, "Each of these pages draws its measures period by period, with the family median.", priority=2))
