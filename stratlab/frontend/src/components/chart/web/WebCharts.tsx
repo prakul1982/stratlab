@@ -619,8 +619,14 @@ function Money({ block }: { block: Block }) {
 
 function Cards({ block, region }: { block: Block; region?: string }) {
   const { items, cols } = cardsOf(block);
+  // deep206web (HDFCBANK's four findings: three and one alone): on a desktop the cards take as many columns (3, else 2, else 4) as leave
+  // no card alone on the last line
+  const phone = usePhone();
+  const n = items.length;
+  const across = n <= 3 ? n : [3, 2, 4].find((k) => n % k !== 1) ?? 3;
   return (
-    <ul className={`wc wc-cards${cols <= 1 ? " one" : ""}`} data-chart="icons" aria-label={block.title || "Findings"}>
+    <ul className={`wc wc-cards${cols <= 1 ? " one" : ""}`} data-chart="icons" aria-label={block.title || "Findings"}
+      style={!phone && cols > 1 && n > 1 ? { gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` } : undefined}>
       {items.map((it, i) => (
         <li key={i} className="wc-card">
           {it.badge && <span className="wc-badge">{it.badge}</span>}
