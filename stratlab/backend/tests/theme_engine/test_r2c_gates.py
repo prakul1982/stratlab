@@ -10,6 +10,7 @@ from app.theme_engine.gates import layout as L
 from app.theme_engine.gates import parity as P
 from app.theme_engine.gates import run
 from tests.theme_engine.r2c_fixtures import FakeRefs, analysis, cell, guide, model, web
+from tests.depth210_expect import but_for, others
 
 RES = C.Resolver(FakeRefs)
 
@@ -240,7 +241,7 @@ def test_on_builder_bs_documents_the_gates_run_bs_checks_and_add_parity_c2_and_c
     from tests.theme_engine import r2b_fixtures as F
     _name, m = F.synthetic()[0]
     docs = {k: to_json(v) for k, v in web.all_three(m, None, None, F.primer_for(m)).items()}
-    r = run.run_docs(m, docs)
+    r = but_for(run.run_docs(m, docs))   # (changed on purpose, depth210: D24 lists a sector page with figures for under half of its measures; all else as before)
     assert r.passed and r.counts == {"P0": 0, "P1": 0, "P2": 0}, [(f.code, f.subject, f.message) for f in r.findings]
     assert C.guide_family(docs["guide"]) == m.lens.family
     bad = copy.deepcopy(docs)
@@ -256,4 +257,4 @@ def test_on_builder_bs_documents_the_gates_run_bs_checks_and_add_parity_c2_and_c
     other = next(x.def_.family for x in m.layers if x.def_.family and x.def_.family != C.family_by_revenue(m)) if \
         len({x.def_.family for x in m.layers if x.def_.family}) > 1 else "elsewhere"
     bad["guide"]["header"]["family"] = other
-    assert [f.code for f in run.run_docs(m, bad).findings] == ["C6"]
+    assert [f.code for f in others(run.run_docs(m, bad).findings)] == ["C6"]

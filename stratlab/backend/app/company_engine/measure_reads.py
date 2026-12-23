@@ -89,6 +89,12 @@ def _read_updates(sym: str, now: datetime) -> dict:
     return {"found": len(ups), **got}
 
 
+def gained(out: dict) -> bool:
+    """Whether an Indian company's read brought anything a build made before it does not hold."""
+    u, p = out.get("updates"), out.get("presentation")
+    return bool(isinstance(u, dict) and u.get("read")) or bool(isinstance(p, dict) and p.get("outcome") in ("read", "rows", "series"))
+
+
 def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
     """One company's measures read now (see the module's note): {"updates": ..., "presentation": ...}. Each part's failure is said and leaves the
     other's read; raises nothing."""
@@ -117,6 +123,9 @@ def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
         out["presentation"] = kpi_collect.read_now(sym, fam, segments=seg, now=now) if kpi_collect.wants(sym, fam, now) else "read already"
     except Exception as e:
         out["presentation"] = f"not read: {type(e).__name__}: {str(e)[:100]}"
+    if not gained(out):                      # nothing new: a build made before is still the fullest
+        print("company measures:", r, sym, str(out)[:300])
+        return out
     with _lock:
         _landed[(r, sym)] = time.time()
         while len(_landed) > KEPT:

@@ -360,9 +360,9 @@ def lens(ctx: Ctx):
                        # deep206deck: one or two tiles sit beside the page's table of every measure, never one tile across the page
                        span=FEW_SPAN if few else 12)]
     rest_table = None
-    # depth210: over a second row of tiles there is no room for the table (it went to a page of its own or was dropped, and the measures without a
+    # depth210: over a second row of tiles that draw their last periods there is no room for the table (it went to a page of its own or was dropped, and the measures without a
     # figure with it): they are named in a line, as over the charts
-    tall = len(tiles) > TILES_A_ROW and not ctx.on_variants
+    tall = len(tiles) > TILES_A_ROW and any(len(t["series"]) >= 2 for t in tiles) and not ctx.on_variants
     if not multi and len(groups) < 2 and not tall:
         # cdeck2b: with no lines to draw, what each measure on the tiles is, in a table on the page (every measure, with its value or why
         # it has none, is in the appendix)
