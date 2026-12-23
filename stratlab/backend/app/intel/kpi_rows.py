@@ -37,6 +37,7 @@ NAMES = {
     "presales": r"pre-?sales(?: value)?|sales bookings?|booking value",
     "collections": r"collections",
     "room_occ": r"(?:average )?occupancy(?: rate)?", "arr": r"average room rate|\bARR\b|\bADR\b", "revpar_in": r"RevPAR",
+    "casa": r"(?:domestic )?\bCASA\b(?:\s*(?:ratio|share|%))*",
     "stores": r"^(?:number of |no\.? of |total |retail )*stores\b(?: count)?|store count",
     "tpv": r"\bGMV\b|\bTPV\b|(?:total |gross )?payment volume", "take_rate": r"take rate",
     "plf": r"(?:passenger )?load factor|\bPLF\b", "yield_km": r"(?:passenger )?yield", "ask": r"\bASKs?\b", "ebitda_q": r"(?:reported |operating )?EBITDA",
@@ -46,7 +47,7 @@ NOT_NAMES = {"collections": r"efficien"}
 _FILLER = re.compile(r"\b(?:total|the|of|for|in|at|as|on|and|end|closing|period|quarter|exit|company|group|consolidated|reported|overall|value|ratio|"
                      r"level|numbers?|nos|crores?|cr|billions?|bn|millions?|mn|mio|lakhs?|inr|rs|usd|us|mt|mnt|mmt|mtpa|tonnes?|tons?|per|month|months|day|bbl|"
                      r"barrel|x|times|days|gb|mw|gw|mus?|bus?|gwh|mmscmd|sq|ft|sqft|msf|percent|rate|units?)\b", re.I)
-_LINE = re.compile(r"^[^\w(]*(?P<label>[A-Za-z][^\n]*?)\s*(?=(?:[₹`$(+\-−–:~>]\s*|\b(?:Rs|INR|USD)\.?\s*)*\d)", re.I)
+_LINE = re.compile(r"^[^\w(]*(?:\d{1,2}[a-z]?[.)]?\s+(?=[A-Za-z]{3}))?(?P<label>[A-Za-z][^\n]*?)\s*(?=(?:[₹`$(+\-−–:~>]\s*|\b(?:Rs|INR|USD)\.?\s*)*\d)", re.I)
 # a figure and its unit alone on a line, as a tile prints one under (or over) its name: "₹ 1477 bn", "542.4 Mn", "38.2%"
 _VALUE_LINE = re.compile(r"\s*(?:(?:₹|`|\$|~|>|<|Rs\.?|INR|USD)\s*)*\d[\d,]*(?:\.\d+)?\s*(?:%|\+|\*)?\s*(?:[A-Za-z/'’.]{1,8}\s*){0,3}\+?\s*$", re.I)
 # a row that is its measure on another footing, or a sentence that goes on after its figure: left to the read
@@ -140,6 +141,16 @@ def _tokens(line: str, pct: bool) -> list[str]:
     return out
 
 
+def _dated(line: str, above: str, own: date) -> bool:
+    """Whether a share standing alone is dated the document's own quarter by its line or the title right above it ("Share of Domestic Deposits as on
+    Sep 26" over "CASA: 38.32%"), and is no change in points."""
+    if re.search(r"\bbps\b|basis points", line, re.I):
+        return False
+    # "as on Sep 26": a month and a two-figure year, which the headings' reader leaves alone (it may be a day)
+    spoken = re.search(rf"\b{own:%b}[a-z]*\.?\s*['’-]?\s*{own:%y}\b", f"{above}\n{line}", re.I)
+    return bool(spoken) or any((d.year, d.month) == (own.year, own.month) for d, *_ in C.labels(f"{above}\n{line}"))
+
+
 def _change(line: str, before: str) -> str | None:
     """A row's change on the year: its one percentage, under a heading row whose one change column is on the year ("YoY"); else None."""
     pct, head = _tokens(line, True), next((x for x in reversed(before.split("\n")) if len(C.labels(x)) >= 2), "")
@@ -224,8 +235,10 @@ def figures(text: str, its, filed: date, packed=None) -> list[dict]:
             if tile and it.kind != "count" and not re.search(r"[A-Za-z%]", lines[i + 1]):
                 continue                             # its unit is not written with it
             toks = _tokens(line, it.kind == "pct")
-            alone = len(toks) == 1 and len(C.numbers(line, it.kind != "pct")) == 0
+            alone = len(toks) == 1 and (it.kind == "pct" or not C.numbers(line, True))
             # a figure alone carries its unit itself: the page's other tables' unit is not its own (L&T's "Order Inflow 34", a chart's label)
+            if alone and it.kind in ("pct", "rate", "x") and not _dated(line, lines[i - 1] if i else "", own):
+                continue                             # a share in a sentence of its own: whose it is, only its page says (SBI's rural banks' margin)
             unit = unit_of(it.kind, re.sub(r"\d[\d,.]*", " ", line) if alone and it.kind != "x" else line, "" if alone else above, "" if alone else below)
             if unit is None or not toks or (alone and (_PART_TOO.search(it.key) or _ABOUT.search(line))):
                 if len(toks) > 1:

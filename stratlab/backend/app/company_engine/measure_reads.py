@@ -6,7 +6,11 @@ lists (biz_updates' evening job), its investor presentation when a theme that co
 day). A company in neither waited for good. Now the click on its deck, or on its page's own deck view, asks:
 1. its business updates: the exchange's list of its filings, and its newest unread monthly or quarterly updates read (biz_updates.read_new: at
    most READ_AT_ONCE filings, an AI read each, within that module's own cap of reads a day); a company that files none costs no AI read;
-2. its latest results presentation, asked for its lens family's measures (kpi_collect.read_now: one AI read).
+2. its latest results presentation, asked for its lens family's measures (kpi_collect.read_now: one AI read);
+3. a bank's CASA in the quarters before, from its earlier presentations (kpi_collect.read_earlier: by the documents' own tables first, an AI read
+   only of one whose tables say nothing; four documents a click, eight quarters in all, each document once).
+Every AI read is the app's own (ai_providers), so its cost is held back against the month's cap before it is sent and counted after (ai_spend);
+at the cap nothing more is asked (kpi_collect.ai_left, `within_cap`): what tables and filings give is still read.
 The results filings in XBRL, which the worked-out measures come from, are the click's "filings" read (reads.py; no AI).
 
 So a company costs at most UPDATES + 1 AI reads the first time (5), then one a new presentation and one a new update; all on the cheap bulk
@@ -20,6 +24,7 @@ from __future__ import annotations
 import os
 import threading
 import time
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 
 AGAIN = 6 * 3600.0               # a company looked at is not looked at again for this long
@@ -64,7 +69,7 @@ def due(r: str, sym: str, now: datetime | None = None) -> bool:
             from .figures import us_lines
             return us_lines.due(sym, now)
         from ..intel import kpi_collect
-        return kpi_collect.wants(sym, now=now) or _updates_due(sym, now)
+        return kpi_collect.wants(sym, now=now) or _updates_due(sym, now) or kpi_collect.wants_earlier(sym)
     except Exception as e:
         print("company measures: not checked:", r, sym, type(e).__name__, str(e)[:120])
         return False
@@ -85,8 +90,11 @@ def _read_updates(sym: str, now: datetime) -> dict:
     from .. import ai_providers as AI
     from .. import biz_updates as B
     from .. import memguard
+    from ..intel import kpi_collect
     items = B.feed_items(B._wire["feed"](), sym)
     ups = B.updates(items)
+    if B.candidates(items) and not kpi_collect.ai_left():      # the app's monthly AI cap is reached: nothing is asked, the updates wait
+        return {"found": len(ups), "read": 0, "waits": "the month's AI cap is reached"}
     B.mark_checked(sym, len(ups), now, max((u["at"] for u in ups), default=None))
     if not B.candidates(items):
         return {"found": 0, "read": 0}
@@ -95,10 +103,17 @@ def _read_updates(sym: str, now: datetime) -> dict:
     return {"found": len(ups), **got}
 
 
+def within_cap():
+    """The AI these reads may ask: the paid key's models only, whose every request is held back against the app's monthly cap (ai_spend.reserve). At
+    the cap a read stops; it never goes on to the free models that people's own questions fall back on. (With no such key set, as asked.)"""
+    from .. import ai_providers as AI
+    return AI.only("anthropic") if AI.configured("anthropic") else nullcontext()
+
+
 def gained(out: dict) -> bool:
     """Whether an Indian company's read brought anything a build made before it does not hold."""
-    u, p = out.get("updates"), out.get("presentation")
-    return bool(isinstance(u, dict) and u.get("read")) or bool(isinstance(p, dict) and p.get("outcome") in ("read", "rows", "series"))
+    u, p, e = out.get("updates"), out.get("presentation"), out.get("earlier")
+    return bool(isinstance(e, dict) and e.get("added")) or bool(isinstance(u, dict) and u.get("read")) or bool(isinstance(p, dict) and p.get("outcome") in ("read", "rows", "series"))
 
 
 def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
@@ -121,14 +136,23 @@ def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
             _landed[(r, sym)] = time.time()
         return out
     try:
-        out["updates"] = _read_updates(sym, now) if _updates_due(sym, now) else "looked through lately"
+        with within_cap():
+            out["updates"] = _read_updates(sym, now) if _updates_due(sym, now) else "looked through lately"
     except Exception as e:
         out["updates"] = f"not read: {type(e).__name__}: {str(e)[:100]}"
     try:
         fam, seg = (family or _family)(r, sym)
-        out["presentation"] = kpi_collect.read_now(sym, fam, segments=seg, now=now) if kpi_collect.wants(sym, fam, now) else "read already"
+        with within_cap():
+            out["presentation"] = kpi_collect.read_now(sym, fam, segments=seg, now=now) if kpi_collect.wants(sym, fam, now) else "read already"
     except Exception as e:
         out["presentation"] = f"not read: {type(e).__name__}: {str(e)[:100]}"
+    try:
+        if kpi_collect.wants_earlier(sym):
+            from .. import memguard
+            with memguard.heavy("company measures: earlier presentations"), within_cap():
+                out["earlier"] = kpi_collect.read_earlier(sym, (kpi_collect.stored(sym) or {}).get("family") or "", now)
+    except Exception as e:
+        out["earlier"] = f"not read: {type(e).__name__}: {str(e)[:100]}"
     if not gained(out):                      # nothing new: a build made before is still the fullest
         print("company measures:", r, sym, str(out)[:300])
         return out

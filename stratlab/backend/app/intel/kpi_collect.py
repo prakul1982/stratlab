@@ -100,6 +100,11 @@ MAX_FIGURES = 60                # figures of one reply checked (and held ones ke
 AGAIN_SHARE = 0.5               # lens174: reads of a document already read, for the measures added to the family since, take at most this
                                 # share of a day's reads (a newer document, or a company not yet read, always has the rest)
 KINDS = ("presentation",)
+EARLIER_KEYS = {"banks": ("casa",)}     # depth210: the measures whose earlier quarters are looked for in the company's earlier presentations
+EARLIER_QUARTERS = 7            # ...this many quarters before the latest (eight in all)
+EARLIER_DAYS = 760              # ...in the exchange's list of its filings this far back
+EARLIER_STEP = 6.0              # ...and points of a share an earlier quarter may stand from the kept quarter nearest to it
+EARLIER_A_TURN = 4              # ...documents a click, at most
 SEASON_DAYS = 62                # depth210: a presentation filed this soon after its quarter's end is the results' own (45 days for a quarter,
                                 # 60 for the year), read before a later one of the same quarter (an investor day, a conference)
 # hist201 (the owner: "Start bank history"): every quarter a kept figure's own quote states (a table row's other period columns, a sentence
@@ -1198,6 +1203,10 @@ def titled(it: Item, quote: str, text: str, packed) -> str:
     return f"{above} {quote}"[:400] if len(re.findall(r"[A-Za-z]", above)) >= 3 and re.search(it.words, above, re.I) else ""
 
 
+# depth210 (SBI's "CASA 27 bps YoY at 50.83%" is its nine rural banks', on a page that opens "9 RRBs operating in 9 States"; its own is 38.32%)
+_OTHERS_PAGE = re.compile(r"\b\d+\s+RRBs?\b|\bRRBs? (?:operating|sponsored)|\bRegional Rural Banks?\b", re.I)
+
+
 def check_figure(it: Item, f: dict, text: str, packed, filed: date, oldest: int = 400) -> tuple[dict | None, str]:
     """The figure as kept ({"key", "name", "value", "v", "period", "label", "change", "quote", "stated", "basis"}), or None and why it is
     held. `oldest`: the most days before the filing its period may end (hist201: an earlier column of a kept row, SERIES_DAYS)."""
@@ -1219,6 +1228,8 @@ def check_figure(it: Item, f: dict, text: str, packed, filed: date, oldest: int 
     if it.words and not re.search(it.words, quote, re.I) and not re.search(it.words, text[max(0, at[0] - NAMED):at[0]], re.I):
         return None, f"neither its quote nor its table's heading names it ({it.name})"
     before = text[max(0, at[0] - WINDOW):at[0]]
+    if _OTHERS_PAGE.search(before[-NAMED:] + " " + quote):
+        return None, "its page is of the rural banks it sponsors, not its own"
     if it.plan:
         # lens174: a pipeline (beds, capacity or rooms being added) or a figure stated at the document's date: as at its own quarter, the
         # number in its quote (once), whatever period the plan runs to
@@ -1426,11 +1437,11 @@ def read_rows(rec: dict, doc: dict, url: str, text: str, family: str, now: datet
     return len(new)
 
 
-def read(symbol: str, family: str, doc: dict, text: str, ask, segments: bool = False, name: str = "") -> dict:
+def read(symbol: str, family: str, doc: dict, text: str, ask, segments: bool = False, name: str = "", only: tuple[str, ...] = ()) -> dict:
     """One document read: the AI asked once, every figure checked (check_figure); cement's worked-out EBITDA a tonne checked against a
     stated one. {"measures", "segments", "held", "asked"}."""
     from ..ai_providers import extract_json
-    its = items_for(family)
+    its = tuple(it for it in items_for(family) if not only or it.key in only)      # `only`: these measures alone (an earlier document's, `earlier`)
     filed = date.fromisoformat(str(doc.get("filed_at"))[:10])
     raw = ask(SYSTEM, ask_text(name or symbol, symbol, family, its, segments, doc, text))
     got = extract_json(raw) if isinstance(raw, str) else (raw or {})
@@ -1858,7 +1869,7 @@ def _look(sym: str, w: dict, now: datetime, store=None, ask=None, cap: int | Non
         again = str(held.get("url") or "") == url        # the same document, for measures added since it was read
         asks = not (again and cap is not None and used(now)["again"] >= max(1, int(cap * AGAIN_SHARE)))
         text = text or _text_of(st, doc, sym)
-        if asks and text and (take("click", CLICKS_MOST, now) if cap is None else take("reads", cap, now)):
+        if asks and text and (ai_left() and take("click", CLICKS_MOST, now) if cap is None else take("reads", cap, now)):
             if again and cap is not None:
                 take("again", cap, now)
             rec.pop("none", None)
@@ -1907,6 +1918,119 @@ def read_now(symbol: str, family: str, segments: bool = False, now: datetime | N
     if not items_for(family) and not segments:
         return None
     return _look(symbol, {"fam": family, "seg": segments}, now or datetime.now(timezone.utc), store, ask)[0]
+
+
+# ---------- depth210: a measure's earlier quarters, from the company's earlier presentations ----------
+def _missing(rec: dict, key: str, own: date) -> list[date]:
+    """The quarter ends before `own` with no kept figure of the measure, newest first, EARLIER_QUARTERS back."""
+    have = {str(p.get("end"))[:7] for p in ((rec.get("series") or {}).get(key) or []) if isinstance(p, dict)}
+    out, y, m = [], own.year, own.month
+    for _ in range(EARLIER_QUARTERS):
+        m -= 3
+        if m <= 0:
+            y, m = y - 1, m + 12
+        if f"{y}-{m:02d}" not in have:
+            out.append(_month_end(y, m))
+    return out
+
+
+def wants_earlier(symbol: str, family: str = "") -> bool:
+    """Whether a company whose latest presentation is read has quarters of its family's EARLIER_KEYS measures still to look for in its earlier ones."""
+    rec = stored(symbol) or {}
+    keys = EARLIER_KEYS.get((family or rec.get("family") or "").split("+")[0], ())
+    filed = _iso_day((rec.get("doc") or {}).get("filed_at"))
+    own = own_period(filed) if filed else None
+    if not keys or own is None or (rec.get("earlier") or {}).get("own") == own.isoformat():
+        return False
+    if (rec.get("earlier") or {}).get("waits") and not ai_left():       # what is left needs the AI, and the month's cap is reached
+        return False
+    return any(_missing(rec, k, own) for k in keys)
+
+
+def read_earlier(symbol: str, family: str, now: datetime | None = None, ask=None) -> dict | None:
+    """SBI's and PNB's CASA history (hist201's leftover: one quarter kept, so their funding page drew no line): the earlier results presentations of
+    the quarters a measure of EARLIER_KEYS has no figure for, newest first, one a quarter, at most EARLIER_A_TURN a turn. Each is read by its own
+    rows first (kpi_rows, no AI: PNB's table states three quarters a document); only where those say nothing is the AI asked, for these
+    measures alone, inside the app's AI cap (`ai_left`) and the clicks' own count. Every figure through the same checks, kept in the
+    record's series. A document looked at is never looked at again ("earlier"); done once a quarter."""
+    if not wants_earlier(symbol, family):
+        return None
+    now = now or datetime.now(timezone.utc)
+    rec, fam = stored(symbol) or {}, family.split("+")[0]
+    keys, own = EARLIER_KEYS[fam], own_period(_iso_day(rec["doc"]["filed_at"]))
+    feed, docs_api = _get(_wire.get("feed")), _get(_wire.get("docs"))
+    if feed is None or docs_api is None:
+        return None
+    from .. import deepdive
+    try:
+        items = feed.announcements(symbol, EARLIER_DAYS)
+    except Exception as e:
+        return {"symbol": symbol, "outcome": "failed", "why": f"{type(e).__name__}: {str(e)[:100]}"}
+    kept = dict((rec.get("earlier") or {}).get("docs") or {})
+    of: dict[date, dict] = {}
+    for d in prefer([d for d in deepdive.documents(items) if d.get("kind") == "presentation"]):
+        q = own_period(_iso_day(d.get("at")) or now.date())
+        if q is not None and q < own:
+            of.setdefault(q, d)
+    its = tuple(it for it in items_for(fam) if it.key in keys)
+    by_key, base = {it.key: it for it in its}, rec.get("series") if rec.get("series_v") == SERIES_V else seeded_series(rec)
+    rec.update({"series": base or {}, "series_v": SERIES_V})
+    looked = asked = added = 0
+    held_back = waits = False
+    for q in sorted(of, reverse=True):
+        d = of[q]
+        want = tuple(k for k in keys if q in _missing(rec, k, own))
+        if not want or d["url"] in kept:
+            continue
+        if looked >= EARLIER_A_TURN:
+            held_back = True
+            break
+        looked += 1
+        got = deepdive.readable(docs_api, [d], 1, [])
+        text = got[0][1][:MAX_CHARS] if got else ""
+        doc = {"url": d["url"], "link": d["url"], "title": d.get("title"), "filed_at": str(d["at"])[:10], "kind": "presentation"}
+        filed, packed, src = _iso_day(doc["filed_at"]), compact(text), _source(doc)
+        found = [{**fig, "source": src} for f in _rows(text, its, filed, packed) if (fig := check_figure(by_key[f["key"]], f, text, packed, filed)[0]) is not None]
+        series, by = series_of(found, [], by_key, text, packed, filed, src), "rows"
+        left = tuple(k for k in want if k not in series)
+        if text and left:
+            if not ai_left() or not take("click", CLICKS_MOST, now):
+                held_back = waits = True                  # the AI's cap or the day's count is spent: this document waits, unread
+                left, by = (), "waits"
+            else:
+                asked += 1
+                try:
+                    series = {**read(symbol, fam, doc, text, ask or _get(_wire.get("ask")) or _default_ask, only=left)["series"], **series}
+                    by = "ai"
+                except Exception as e:
+                    held_back, by = True, f"failed: {type(e).__name__}"
+        before = sum(len(v) for v in rec["series"].values())
+        series = {k: [p for p in v if _near(p, (rec["series"].get(k) or []))] for k, v in series.items()}
+        rec["series"] = merged_series(rec["series"], series)
+        added += sum(len(v) for v in rec["series"].values()) - before
+        if by in ("rows", "ai"):
+            kept[d["url"]] = {"at": now.isoformat(timespec="seconds"), "by": by, "q": q.isoformat()}
+    rec["earlier"] = {"docs": dict(sorted(kept.items(), key=lambda kv: kv[1]["q"], reverse=True)[:EARLIER_QUARTERS + 2]), **({"waits": True} if waits else {} if held_back else {"own": own.isoformat()})}
+    save(symbol, rec)
+    return {"symbol": symbol, "outcome": "earlier", "looked": looked, "asked": asked, "added": added}
+
+
+def _near(p: dict, kept: list[dict]) -> bool:
+    """Whether an earlier quarter's share is within EARLIER_STEP points of the kept quarter nearest to it (a share a year apart never moves as far as
+    another business's stands: held otherwise)."""
+    day = _iso_day(p.get("end"))
+    got = [(abs((d - day).days), x) for x in kept if day and (d := _iso_day(x.get("end"))) is not None and x.get("v") is not None]
+    return not got or abs(float(p["v"]) - float(min(got, key=lambda g: g[0])[1]["v"])) <= EARLIER_STEP
+
+
+def ai_left() -> bool:
+    """Whether the app's own monthly AI cap (ai_spend: the keys' limits, the first model tier a background read may ask) leaves room to ask at all. At
+    the cap the reads behind a page stop; they never move on to the free models a person's own request falls back on."""
+    from .. import ai_spend
+    try:
+        return bool(ai_spend.claude_models("long", bulk=True))
+    except Exception:
+        return False
 
 
 # ---------- the idle turn ----------

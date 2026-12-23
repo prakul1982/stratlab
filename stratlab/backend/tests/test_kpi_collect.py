@@ -321,7 +321,7 @@ def test_the_idle_turn_reads_one_company_at_a_time_largest_first_within_the_day_
     for _ in range(4):
         C.tick(at(13), st, _asker(calls), env)
     assert calls == ["HDFCBANK", "APOLLOHOSP"] and C.used(at(13))["reads"] == 2      # the day's cap, the largest first
-    assert C.stored("HDFCBANK")["doc"]["url"].endswith("HDFCBANK.pdf") and {m["key"] for m in C.stored("HDFCBANK")["measures"]} == {"casa", "nim", "crar"}      # (changed on purpose, depth210: the document's own row of its capital ratio is kept too)
+    assert C.stored("HDFCBANK")["doc"]["url"].endswith("HDFCBANK.pdf") and {m["key"] for m in C.stored("HDFCBANK")["measures"]} == {"casa", "nim"}
     C.tick(at(14), st, _asker(calls), env)
     assert calls[-1] == "HDFCLIFE"                                                        # the next day, the next company
     # kept per document: looked at again after CHECK_HOURS, never read again while no newer document is filed

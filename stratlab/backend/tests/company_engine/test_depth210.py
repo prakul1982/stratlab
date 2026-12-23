@@ -296,7 +296,8 @@ def test_arithmetic_too_long_for_a_tile_over_the_charts_is_in_the_appendix_and_t
     short_, long_ = _autos(7, over_time=True), _autos(7, over_time=True, words=long)
     assert tile(short_) == "Quarter to Sep 2026: exports 35,319 over units sold 235,478"
     assert not [b for b in _lens(short_).blocks if b.id == "lens_worked_more"]
-    assert tile(long_) == "Quarter to Sep 2026; worked out, see the appendix"
+    assert tile(long_) == "Quarter to Sep 2026, worked out"
+    assert L.WORKED_LINE in _said(next(b for b in _lens(long_).blocks if b.id == "lens_missing").rows[0]["spans"])
     more = next(b for b in _lens(long_).blocks if b.id == "lens_worked_more")
     assert _said(more.rows[0]["cells"]["how"]) == "Exports of every kind of vehicle 35,319 over all of the units sold at home and abroad 235,478"
     assert tile(_autos(7, words=long)).startswith("Quarter to Sep 2026: exports of every kind")          # no charts on the page: said on it
@@ -601,3 +602,57 @@ def test_a_document_an_earlier_reader_left_mostly_unread_is_read_once_more():
     rec = {"doc": {"url": "u", "filed_at": "2026-12-07"}, "asked": asked, "measures": [], "family": "nbfc"}
     assert C._due(rec, "u", set(asked), 0.0) and not C._due({**rec, "reader": C.READER}, "u", set(asked), 0.0)
     assert not C._due({**rec, "measures": [{}] * len(asked)}, "u", set(asked), 0.0)
+
+
+# ---------- the pictures the coordinator read: a title's unit, tiles of one size in even rows, words a reader knows ----------
+@pytest.mark.parametrize("unit, name, want", [
+    ("million tonnes", "Crude throughput", ("", " million tonnes")), ("million sq ft", "Area sold", ("", " million sq ft")), ("MW", "Installed capacity", ("", " MW")),
+    ("days", "Average stay", ("", " days")), ("days", "Inventory days", ("", "")), ("units", "Units sold", ("", "")), ("million", "Subscribers", ("", " million")),
+    ("₹ a month", "ARPU", ("₹", " a month")), ("₹ lakh", "EBITDA per bed", ("₹", " lakh")), ("₹", "Revenue per vehicle", ("₹", "")), ("$ a barrel", "Gross refining margin", ("$", " a barrel")),
+    ("MTPA", "Cement capacity", ("", " million tonnes a year")), ("₹ crore", "Order book", ("", "")), ("%", "CASA ratio", ("", "")), ("x", "Book-to-bill", ("", "")), ("count", "Stores", ("", ""))])
+def test_a_title_says_the_unit_its_figure_does_not_print(unit, name, want):
+    assert L.unit_around(unit, name) == want
+
+
+def test_every_lens_unit_is_said_by_the_figure_or_by_the_title():
+    from app.theme_engine.docs import fmt
+    for u in {k.unit for sp in library.load().values() for k in sp.kpis if k.unit}:
+        printed = fmt.kind_of("x_measure", unit=u) in ("pct", "chg", "x", "amt") or u == "count"
+        assert printed or L.unit_around(u, "Measure") != ("", ""), u
+
+
+def test_a_title_reads_as_a_sentence_with_its_unit():
+    m = {"id": "throughput", "name": "Crude throughput", "unit": "million tonnes", "labels": ["Sep 2025", "Quarter to Sep 2026"], "median_ref": ""}
+    words = "".join(x if isinstance(x, str) else "20.6" for x in L.titled(m, "was"))
+    assert words == "Crude throughput was 20.6 million tonnes in the quarter to Sep 2026"
+    arpu = {**m, "name": "ARPU", "unit": "₹ a month"}
+    assert "".join(x if isinstance(x, str) else "219" for x in L.titled(arpu, "was", first="Sep 2025")) == "ARPU was ₹219 a month in the quarter to Sep 2026, from ₹219 in Sep 2025"
+
+
+def test_tiles_print_their_figures_at_one_size_and_fill_even_rows():
+    from app.theme_engine.layout import checks
+    from app.theme_engine.viz import tiles as T
+    assert [T.rows_of(n, 3) for n in (1, 3, 4, 5, 7)] == [[1], [3], [2, 2], [3, 2], [3, 2, 2]] and T.rows_of(7, 4) == [4, 3] and T.rows_of(4, 4) == [4]
+    ts = [{"label": "Crude throughput (million tonnes)", "value": "20.6", "sub": "Quarter to Sep 2026", "series": [20.8, 20.6]},
+          {"label": "Net debt", "value": "₹1.25 lakh cr", "sub": "Sep 2026, worked out", "series": [1, 2, 3]},
+          {"label": "Retail area (million sq ft)", "value": "78.4", "sub": "Quarter to Jun 2026"},
+          {"label": "Order inflow growth", "value": "+37.8%", "sub": "Quarter to Sep 2026: orders won ₹6,230 cr, against ₹4,520 cr a year before"},
+          {"label": "ARPU", "value": "219", "sub": "Quarter to Sep 2026"}]
+    for n, w, h in ((4, 12.0, 2.6), (4, 9.0, 3.1), (5, 12.0, 3.1)):
+        sc = T.kpi_tiles(ts[:n], w=w, h=h)
+        figures = [x for x in sc.texts() if x.role == "number"] if callable(getattr(sc, "texts", None)) else [x for x in sc.items if getattr(x, "role", "") == "number"]
+        assert len(figures) == n and len({x.size for x in figures}) == 1
+        boxes = [x for x in sc.items if getattr(x, "role", "") == "tile"]
+        for top in {round(b.y, 3) for b in boxes}:
+            row = [b for b in boxes if round(b.y, 3) == top]
+            assert max(b.x + b.w for b in row) == pytest.approx(max(b.x + b.w for b in boxes)) and min(b.x for b in row) == pytest.approx(min(b.x for b in boxes))
+        assert checks.check_scene(sc) == []
+
+
+def test_the_page_says_not_found_in_the_documents_read_so_far():
+    sec = _lens(_autos(7, over_time=True))
+    line = _said(next(b for b in sec.blocks if b.id == "lens_missing").rows[0]["spans"])
+    assert line.startswith("Not found in the documents read so far: ") and "stored" not in line
+    table = next(b for b in sec.blocks if b.id == "lens_table")
+    assert all(r["cells"]["why"]["text"] != "–" for r in table.rows if not r["cells"]["latest"].get("ref"))            # the reason stays in the table
+    assert "tored yet" not in str(_lens(_autos(0))) + str(_lens(_autos(3)))
