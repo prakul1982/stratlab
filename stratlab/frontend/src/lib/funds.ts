@@ -98,6 +98,15 @@ export function movesLine(counts: Record<string, number> | undefined, held: numb
   return parts.length ? `${head}: ${parts.join(", ")}.` : `${head}.`;
 }
 
+/** Which fund houses the counts are of, said beside them (a few houses are read, so a count is never the whole market's): "StratLab reads
+ *  DSP, PPFAS and Tata funds so far, so other funds that hold it aren't counted." */
+export function housesLine(houses: { name: string; month?: string | null }[] | undefined): string {
+  const names = (houses ?? []).filter((h) => h.month).map((h) => h.name).sort();
+  if (!names.length) return "";
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `StratLab reads ${list} funds so far, so other funds that hold it aren't counted.`;
+}
+
 /** Rupees from crore and from lakh. */
 export const fromCrore = (cr: number | null | undefined) => (cr == null ? null : cr * CRORE);
 export const fromLakh = (lakh: number | null | undefined) => (lakh == null ? null : lakh * LAKH);

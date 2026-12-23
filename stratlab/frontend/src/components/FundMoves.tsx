@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { inrCompact } from "../lib/format";
-import { aboutUsdBig, changeSign, changeWords, fromLakh, monthName, movesLine, type FundMove, type FundMoves } from "../lib/funds";
+import { aboutUsdBig, changeSign, changeWords, fromLakh, monthName, housesLine, movesLine, type FundMove, type FundMoves } from "../lib/funds";
 import { CardNote, DataTable, ErrorState, PlanNote, Signed, Skeleton, type Column } from "./kit";
 
 /* A company page's "Mutual funds that added or cut it" (feat207mf): the funds StratLab reads the monthly portfolios of that held
@@ -41,10 +41,10 @@ export function FundMovesPanel({ symbol, wrap }: { symbol: string; wrap: (body: 
   const right = <Link className="btn quiet sm" to="/invest/funds">All funds</Link>;
   return wrap(
     <div className="k-stack fund-moves">
-      <p className="k-small">{movesLine(v.counts, v.held, month)}</p>
+      <p className="k-small">{movesLine(v.counts, v.held, month)} {housesLine(v.coverage.houses)}</p>
       <DataTable csv={v.full ? { name: `${symbol} mutual fund moves` } : undefined} label={`${symbol} in mutual funds`} rows={v.rows}
         rowKey={(r) => `${r.house}-${r.fund}`} columns={cols} stack rowAttrs={(r) => ({ "data-fund-move": r.change })} empty="None of the funds read here holds it." />
-      {!v.full && (v.total_rows ?? 0) > v.rows.length && <PlanNote plan="basic">The {v.rows.length} largest stakes are shown. Every fund that holds it, added to it, cut it or left it is on the {v.plan_name} plan.</PlanNote>}
+      {!v.full && (v.total_rows ?? 0) > v.rows.length && <PlanNote plan="basic">The {v.rows.length} largest stakes are shown. Every fund of these houses that holds it, added to it, cut it or left it is on the {v.plan_name} plan.</PlanNote>}
       <CardNote><p>A change is in shares, not in %, since a % moves with the price. {v.coverage.note}</p></CardNote>
     </div>, right);
 }

@@ -99,7 +99,7 @@ test("a company page names the funds that added or cut it", async ({ page }, inf
   const card = page.locator("#fund-moves");
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByRole("heading", { name: "Mutual funds that added or cut it" })).toBeVisible({ timeout: 30_000 });
-  await expect(card).toContainText(/funds? read held it at the end of Nov 2026/);
+  await expect(card).toContainText(/funds? held it at the end of Nov 2026/);
   await expect(card.getByRole("table")).toContainText(/DSP|Tata|Parag/);
   await expect(card).toContainText("DSP, Tata, PPFAS");
   expect(await card.innerText()).not.toMatch(ADVICE);

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { aboutUsdBig, changeSign, changeWords, fromCrore, fromLakh, leadPlan, monthName, movesLine, periodName } from "../src/lib/funds.ts";
+import { aboutUsdBig, changeSign, changeWords, fromCrore, fromLakh, leadPlan, monthName, housesLine, movesLine, periodName } from "../src/lib/funds.ts";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -30,6 +30,9 @@ test("a company's counts as one sentence", () => {
   assert.equal(movesLine({ added: 3, cut: 2, new: 1, same: 4, exited: 1 }, 10, "2026-11-30"),
     "10 funds held it at the end of Nov 2026: 3 added shares, 2 cut shares, 1 new, 4 unchanged, 1 no longer hold it.");
   assert.equal(movesLine({ same: 1 }, 1, "2026-11-30"), "1 fund held it at the end of Nov 2026: 1 unchanged.");
+  assert.equal(housesLine([{ name: "Tata", month: "2026-11" }, { name: "DSP", month: "2026-11" }, { name: "PPFAS", month: "2026-11" }, { name: "HDFC", month: null }]),
+    "StratLab reads DSP, PPFAS and Tata funds so far, so other funds that hold it aren't counted.");
+  assert.equal(housesLine([]), "");
   assert.equal(movesLine(undefined, 0, null), "");
 });
 
