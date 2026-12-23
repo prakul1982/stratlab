@@ -1,0 +1,306 @@
+{
+ "family": "medtech",
+ "precedence": 31,
+ "name": "Medical devices",
+ "names": "medical devices?|medical equipment|medical technolog|med-?tech|\\bdevices?\\b|implant|orthop(?:a)?edic|surgical|stents?\\b|catheter|electrotherap|procedural|wearable|monitoring|disposables|consumables|medical suppl|imaging (?:equipment|systems)|diagnostic (?:equipment|instruments|kits)|in-?vitro",
+ "theme": "medical devices?|medical equipment|med-?tech|medical technolog",
+ "vetoes": [
+  {
+   "says": "hospital|clinics?\\b|care (?:operators?|providers?|facilit)|\\blabs?\\b|patholog|diagnostic (?:chains?|centres?|centers?|services|labs?)|genetic testing",
+   "why": "those who treat or test patients are the hospitals lens"
+  },
+  {
+   "says": "integrated device|semiconductor|chips?\\b|memory|consumer electronics|electronic|smart ?phone|mobile|networks?\\b|industrial",
+   "why": "chip and electronics makers have their own lenses"
+  },
+  {
+   "says": "biotech|clinical[- ]stage|drug|pharma|biosimilar",
+   "why": "a drug maker is the pharma lens"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "gross_margin",
+   "name": "Gross margin",
+   "definition": "Revenue less the cost of materials and goods bought, over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "results",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gross_margin"
+    }
+   ],
+   "reader": "results_lines",
+   "range": [
+    -50,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "rd_share",
+   "name": "R&D / revenue",
+   "definition": "Research and development spend over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "rd_share"
+    },
+    {
+     "bucket": "ops",
+     "key": "rd_share"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over cost of goods sold, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ],
+   "core": true
+  },
+  {
+   "id": "capex_share",
+   "name": "Capex / revenue",
+   "definition": "Capital spending over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "capex_share"
+    },
+    {
+     "bucket": "ops",
+     "key": "capex_share"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "fcf_margin",
+   "name": "FCF margin",
+   "definition": "Cash from operations less capital spending, over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "fcf_margin"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "sbc_share",
+   "name": "SBC / revenue",
+   "definition": "Stock-based compensation over revenue, the latest year",
+   "unit": "%",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "sbc_share"
+    }
+   ],
+   "core": false
+  }
+ ],
+ "segments": [
+  {
+   "id": "implants",
+   "name": "Implants and heart devices",
+   "means": "Devices placed in the body: stents, valves, pacemakers, nerve stimulators",
+   "words": [
+    "implant",
+    "cardio",
+    "cardiac",
+    "stent",
+    "valve",
+    "pacemaker",
+    "electrotherap",
+    "neuro"
+   ]
+  },
+  {
+   "id": "ortho",
+   "name": "Orthopaedics and surgical tools",
+   "means": "Joints, spine and trauma implants, and the instruments of surgery",
+   "words": [
+    "orthop",
+    "surgical",
+    "spine",
+    "trauma",
+    "joint",
+    "instrument",
+    "robot"
+   ]
+  },
+  {
+   "id": "monitoring",
+   "name": "Monitoring and home care devices",
+   "means": "Glucose monitors, insulin pumps, sleep and breathing devices, wearables",
+   "words": [
+    "monitor",
+    "wearable",
+    "home",
+    "glucose",
+    "insulin",
+    "sleep",
+    "respirat",
+    "dialysis"
+   ]
+  },
+  {
+   "id": "disposables",
+   "name": "Disposables and supplies",
+   "means": "Needles, syringes, catheters, infusion sets and other single-use supplies",
+   "words": [
+    "disposable",
+    "consumable",
+    "suppl",
+    "needle",
+    "syringe",
+    "catheter",
+    "infusion"
+   ]
+  },
+  {
+   "id": "imaging",
+   "name": "Imaging and diagnostic equipment",
+   "means": "Scanners, X-ray, ultrasound and laboratory test machines and kits",
+   "words": [
+    "imaging",
+    "diagnostic",
+    "x-?ray",
+    "ultrasound",
+    "scanner",
+    "in-?vitro"
+   ]
+  },
+  {
+   "id": "procedural",
+   "name": "Specialty and procedural devices",
+   "means": "Devices for one treatment: eyes, skin, teeth, blood vessels, cancer",
+   "words": [
+    "procedural",
+    "specialty",
+    "therap",
+    "dental",
+    "aesthetic",
+    "ophthalm",
+    "vascular"
+   ]
+  }
+ ],
+ "company": {
+  "valuation_basis": "pe",
+  "flags_extra": [
+   "inventory_days_rise"
+  ],
+  "peer_scatter": [
+   "pe",
+   "roce"
+  ]
+ }
+}

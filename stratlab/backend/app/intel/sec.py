@@ -1315,6 +1315,14 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     # year's average, its year-end count, a later report's): the page shows no market value then, and says why (stock_pages.cap_problem)
     counts = [c for c in [avg or 0.0, *year_end_held, *later] if c and c > 0]
     shares_apart = bool(shares and counts and not any(1 / 3 <= shares[1] / c <= 3 for c in counts))
+    # R213 (Nutanix, Tempus: no market value on any page): the averages tagged in thousands (268,691 for 268,691,000) against a cover count in full,
+    # the year's profit over its earnings per share bearing the cover count out
+    if shares_apart and ni_a.get(last) and abs(eps_basic.get(last) or 0) >= 0.05:
+        by_eps = ni_a[last] / eps_basic[last]
+        if 1 / 3 <= shares[1] / by_eps <= 3 and any(1 / 3 <= shares[1] / (c * 1000) <= 3 for c in counts):
+            shares_apart, counts = False, [*counts, *(c * 1000 for c in counts)]
+    # R213: a count of the company's own accounts within half as much again of the one the market value is worked out on (stock_pages.sales_backed)
+    shares_agree = bool(shares and not shares_apart and any(1 / 1.5 <= shares[1] / c <= 1.5 for c in counts))
     eps_by = quarterly(facts, EPS, f"{cur}/shares")
     out = {"name": subs.get("name") or facts_json.get("entityName") or "", "ratios": {}, "growth": {}, "pros": [], "cons": [],
            "pl": {"cols": pl_cols, "rows": pl_rows}, "balance": bal, "cashflow": cf, "quarters": quarters,
@@ -1322,7 +1330,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            "cik": facts_json.get("cik"), "sic": sic, "shares": shares[1] if shares else None, "shares_at": shares[0] if shares else None,
            "fiscal_year_end": subs.get("fiscalYearEnd"),
            "shares_from": "cover" if shares and from_cover else None, "avg_shares": avg, "no_cover_count": no_cover_count,
-           **({"shares_apart": True} if shares_apart else {}),
+           **({"shares_apart": True} if shares_apart else {}), **({"shares_agree": True} if shares_agree else {}),
            # the periods the latest figures run to, and earnings per share for the P/E (R7V-002, R7V-003)
            "year_end": ends[-1], "ttm_end": max(rev_q) if has_ttm else None, "eps": eps_ttm(facts, cur, ends[-1], eps_a),
            # each quarter's diluted EPS from the filings ({quarter end: EPS}), to check and date the results-versus-estimates

@@ -2,7 +2,7 @@
  "family": "hospitals",
  "precedence": 7,
  "name": "Hospitals",
- "names": "hospital|health ?care services|clinic|diagnostic|\\blabs?\\b|patholog|medical",
+ "names": "hospital|health ?care services|\\bclinics?\\b|diagnostic|\\blabs?\\b|patholog|medical",
  "theme": "hospital|health ?care",
  "vetoes": [],
  "kpis": [

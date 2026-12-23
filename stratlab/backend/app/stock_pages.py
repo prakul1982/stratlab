@@ -1312,6 +1312,21 @@ def pb_backed(f: dict, cap: float, pb: float) -> bool:
     return 1 / PB_ROE_GAP <= implied / roe <= PB_ROE_GAP
 
 
+# R213 (the live US Software and Semiconductors decks: Atlassian at 31 times its book, Roblox at 142 and Lattice at 37 had no market value): a US
+# company's book is often small (buybacks, stock pay, losses carried), so a year's revenue bears its value out too: a business of this many
+# $ million of revenue valued at no more than this many times it, on a share count a count of its own accounts agrees with (shares_agree)
+PB_SALES_MIN = 250.0
+PB_SALES_PS = 40.0
+
+
+def sales_backed(f: dict, cap: float) -> bool:
+    """R213: whether a US market value is borne out by the company's latest year of revenue, in dollars (PB_SALES_MIN, PB_SALES_PS)."""
+    sales = _num(f.get("sales_usd"))
+    if sales is None and str(f.get("unit") or "$").startswith("$"):
+        sales = _latest_sales(f)
+    return bool(f.get("shares_agree")) and not f.get("bank") and sales is not None and sales >= PB_SALES_MIN and 0 < cap / sales <= PB_SALES_PS
+
+
 def cap_problem(f: dict | None) -> str | None:
     """Why a page's market value can't be right, or None when it passes every check (or there is none). Checked:
     - depositary shares whose ratio to ordinary shares couldn't be read (the value counts ordinary shares at the ADS price);
@@ -1343,7 +1358,7 @@ def cap_problem(f: dict | None) -> str | None:
         return "price has not traded"
     pb = _num(f.get("pb"))
     if pb is not None and pb > (PB_MAX_BANK if f.get("bank") else PB_MAX) and (f.get("bank") or cap < PB_MAX_FREE.get(region, float("inf"))) \
-            and not pb_backed(f, cap, pb):
+            and not pb_backed(f, cap, pb) and not (region == "US" and sales_backed(f, cap)):
         return "price to book out of range"
     if region == "US" and foreign_filer(f):
         if _num(f.get("v")) is not None and f["v"] < ADR_CHECKED and not str(f.get("unit") or "$").startswith("$"):
@@ -1941,7 +1956,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "v": FACTS_VERSION, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
                                                       "foreign", "profit_usd", "annual_unread", "quarters_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
-                                                      "shares_apart", "cap_rule", "demerger_on", "acts")
+                                                      "shares_apart", "shares_agree", "cap_rule", "demerger_on", "acts")
                                if checks.get(k) is not None},
         "region": region, "symbol": symbol, "name": name, "exchange": exchange,
         # data100: a US company's SEC number, so an old ticker of it that has no page of its own finds its page now (renamed_to)

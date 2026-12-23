@@ -10,7 +10,9 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 **Release 211 is live** (PR 568, main 51bc430b, 20:50 UTC 23 Dec) and checked on the real site. **Release 212** (branch rel212): a promise is settled only
 by a figure that can show it (`app/report_card.py`: `out_of_reach`, `part_of`, `per_share`, `past_result`, `beaten`), a US company's in dollars; a US
 deck's chart note without "rupee". **Release 213** (branch rel213, rules 88): what a company's customers do with its products, and a word of the
-theme's own name, name no layer (`theme_base._THEIR_USE`, `kind_score(plain)`, `sells_layer`): Applied Materials out of the contract foundries. Any
+theme's own name, name no layer (`theme_base._THEIR_USE`, `kind_score(plain)`, `sells_layer`): Applied Materials out of the contract foundries. Also in it: a lens for
+medical devices (`lens/lenses/medtech.json`) and biotechs read as pharma; the industry measures ranked among the six largest; US market values kept
+for a small book borne out by revenue (`stock_pages.sales_backed`) or counts filed in thousands (`sec.shares_agree`). Any
 placement change is replayed on `tests/golden/*/inputs.json.gz` "placement" first (`tests/test_place213.py` shows how to put moved companies back).
 
 

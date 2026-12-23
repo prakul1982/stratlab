@@ -5,6 +5,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## rel213
 
+- 2026-12-23: lens 8. Medical devices are a family of their own in both markets (lenses/medtech.json: R&D, gross margin, inventory days, six segments): a
+  maker of implants, monitors or supplies was read as a hospital (beds, ARPOB). A segment mix of one segment is no page. Biotechs are read as drug makers ("clinical-stage" matched "clinic", a hospital's word).
 - 2026-12-23: docspec 15. The family's own measures are drawn for the six largest companies by revenue that disclose each (the best of all was a tiny
   company's odd ratio: "2,425.6x"), and the title says so.
 

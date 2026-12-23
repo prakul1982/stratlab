@@ -210,6 +210,8 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
         return []
     out: list[Block] = []
     mix = [x for x in seg.get("mix") or [] if refs.usable(m, x["share_ref"])]
+    if len([x for x in mix if (raw(ctx, x["share_ref"]) or 0) >= 0.5]) < 2:
+        mix = []                     # R213 (the live Medical devices deck: a page of one bar, "at 100.0% of their revenue"): one segment is no mix
     cov = coverage(ctx)
     if seg.get("basis") in ("reported", "layers") and mix and not cov["ok"]:
         # design round 3: one company's split is not the family's mix: too few companies, or too little of the revenue, report segments
