@@ -428,3 +428,33 @@ def test_a_nav_file_in_the_old_layout_still_gives_plans_and_options(sources, mon
     M.refresh()
     pp = M.funds()["by_id"]["parag-parikh-flexi-cap-fund"]
     assert [(p["code"], p["plan"], p["option"]) for p in pp["plans"]][:2] == [("122639", "direct", "Growth"), ("153964", "direct", "Monthly IDCW Payout")]
+
+
+def test_a_house_read_before_amfis_lists_stores_nothing_and_is_read_again(sources, monkeypatch):
+    """A portfolio read while no fund names are known (the NAV file not read yet, the performance table neither) keeps nothing,
+    so the month is read again once they are in, never kept empty for good."""
+    def down(url):
+        raise OSError("down")
+    monkeypatch.setattr(N, "fetch_text", down)
+    N.forget()
+    assert P.refresh() == {"dsp": 0, "tata": 0, "ppfas": 0}
+    assert P.status()["sources"]["tata"]["months"] == [] and "no scheme matched" in P.status()["sources"]["tata"]["error"]
+    monkeypatch.setattr(N, "fetch_text", lambda url: (FIX / "navall.txt").read_text())
+    N.forget()
+    M.refresh()
+    assert P.refresh() == {"dsp": 2, "tata": 2, "ppfas": 2}
+
+
+def test_a_month_listing_more_files_is_read_again(sources, monkeypatch):
+    M.refresh()
+    P.refresh()
+    page = (FIX / "ppfas_page.html").read_text().replace("</ul>", '<li><a href="/downloads/portfolio-disclosure/2026/PPLF_PPFAS_Monthly_Portfolio_Report_November_30_2026.xlsx">Liquid</a></li></ul>')
+    real = fake_fetch
+    monkeypatch.setattr(P, "fetch", lambda url: page.encode() if url == P.SOURCES["ppfas"]["page"] else real(url))
+    assert P.refresh()["ppfas"] == 1                                  # November again, now with two files; October stays
+    assert P._load("ppfas")["months"]["2026-11-30"]["files"] == 2
+
+
+def test_an_unknown_sub_category_lists_no_fund(sources):
+    M.refresh()
+    assert M.search(sub="No Such Category")["rows"] == []

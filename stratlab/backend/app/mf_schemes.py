@@ -483,6 +483,8 @@ def search(q: str = "", sub: str = "", limit: int = 300) -> dict:
     words = [w for w in re.findall(r"[a-z0-9]+", (q or "").lower()) if w not in _STOP]
     sub_i = next((i for i, s in enumerate(fs["subs"]) if s[1].lower() == (sub or "").strip().lower()), None) if sub else None
     hits = []
+    if sub and sub_i is None:
+        fs = {**fs, "by_id": {}}               # a sub-category the table doesn't have: no fund, not the funds without one
     for f in fs["by_id"].values():
         if sub and f["sub"] != sub_i:
             continue

@@ -498,14 +498,18 @@ def match_titles(src: str, titles: list[str]) -> dict[str, str | None]:
     return out
 
 
-def ingest(src: str, month_end: str, url: str, got: dict):
-    """Store one month of a house: the schemes matched to a fund, with the names of the companies; the rest listed."""
+def ingest(src: str, month_end: str, url: str, got: dict, files: int = 1) -> int:
+    """Store one month of a house: the schemes matched to a fund, with the names of the companies; the rest listed. Returns
+    how many funds were stored; with none (AMFI's lists not read yet, so no name could be matched) nothing is stored, and the
+    month is read again on the next run rather than kept empty for good."""
     titles = [s["title"] for s in got["schemes"]]
     keys = match_titles(src, titles)
+    if not any(keys.values()):
+        return 0
     d = _load(src)
     with _lock:
         names = d.setdefault("names", {})
-        month = {"read": time.time(), "url": url, "schemes": {}, "skipped": list(got["skipped"])}
+        month = {"read": time.time(), "url": url, "files": files, "schemes": {}, "skipped": list(got["skipped"])}
         for s in got["schemes"]:
             k = keys.get(s["title"])
             if not k:
@@ -523,6 +527,7 @@ def ingest(src: str, month_end: str, url: str, got: dict):
             d["months"].pop(m, None)
         held = {r[0] for m in d["months"].values() for s in m["schemes"].values() for r in s["rows"]}
         d["names"] = {i: v for i, v in names.items() if i in held}
+    return len(month["schemes"])
 
 
 def refresh_source(src: str, force: bool = False) -> int:
@@ -543,7 +548,9 @@ def refresh_source(src: str, force: bool = False) -> int:
     read = 0
     errors = []
     for m in newest:
-        if m in d["months"] and not force:
+        have = d["months"].get(m)
+        # a month is read once; again only when its page now lists more files than were read (a house publishing scheme by scheme)
+        if have and not force and len(links[m][:20]) <= int(have.get("files") or 1):
             continue
         merged = {"schemes": [], "skipped": []}
         for url in links[m][:20]:
@@ -559,7 +566,9 @@ def refresh_source(src: str, force: bool = False) -> int:
             merged["skipped"] += got["skipped"]
         if not merged["schemes"]:
             continue
-        ingest(src, m, links[m][0], merged)
+        if not ingest(src, m, links[m][0], merged, files=len(links[m][:20])):
+            errors.append(f"{m}: no scheme matched a fund in AMFI's lists (not read yet?)")
+            continue
         _save(src)
         read += 1
     _note(src, **{"try": now, "ok": time.time(), "error": "; ".join(errors) or None, "listing": newest})
