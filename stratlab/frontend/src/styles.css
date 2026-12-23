@@ -3741,6 +3741,7 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 
 /* feat207ask: "Ask this analysis" (components/AskDeck.tsx): the box and its button in one row, the starter questions as chips, the answer
    under a rule on its left with its section numbers raised, and the sections it comes from listed under it */
+.ask-form .k-form.k-form-inline > .k-field { flex: 1 1 260px; }      /* the question takes the row; the button sits level at its end */
 .ask-starters { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .ask-out:empty { display: none; }
 .ask-answer { display: flex; flex-direction: column; gap: var(--s2); border-left: 3px solid var(--blue); padding-left: var(--s3); }

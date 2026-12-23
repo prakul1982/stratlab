@@ -62,7 +62,7 @@ test("a company's full analysis answers a question from its own sections, each s
   await askIt(page, "What were sales in the latest year?");
   const ans = card.getByTestId("ask-deck-answer");
   await expect(ans).toHaveAttribute("data-status", "answered");
-  await expect(ans.locator(".ask-text")).toContainText("The analysis shows");
+  await expect(ans.locator(".ask-text")).toContainText("In this analysis:");
   const cites = card.getByTestId("ask-deck-cites").locator("li");
   expect(await cites.count()).toBeGreaterThan(0);
   const label = (await cites.first().innerText()).trim();

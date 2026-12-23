@@ -55,13 +55,15 @@ export function AskDeck({ kind, region, subject, name }: { kind: AskKind; region
         <p className="k-small" data-testid="ask-deck-plan">Asking questions of an analysis isn't on your plan.</p>
       ) : (
         <>
+          <div className="ask-form">
           <FormGrid inline onSubmit={submit} label={`Ask about ${name}`}>
-            <Field label="Your question" wide placeholder={starters(kind)[0]} value={q} maxLength={MAX_QUESTION} disabled={!open || busy}
+            <Field label="Your question" placeholder={starters(kind)[0]} value={q} maxLength={MAX_QUESTION} disabled={!open || busy}
               onChange={(e) => setQ(e.target.value)} autoComplete="off" data-testid="ask-deck-input" />
             <FormActions>
               <button type="submit" className="btn sm" disabled={!open || busy || !q.trim()} data-testid="ask-deck-send">{busy ? "Asking…" : "Ask"}</button>
             </FormActions>
           </FormGrid>
+          </div>
           {!got && !busy && !error && open && (
             <div className="ask-starters" role="group" aria-label="Questions to start from">
               {starters(kind).map((s) => <button key={s} type="button" className="k-chip" onClick={() => { setQ(s); void send(s); }}>{s}</button>)}

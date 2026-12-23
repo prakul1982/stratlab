@@ -61,7 +61,7 @@ test("Admin shows costs in dollars with their rupees, the daily numbers and what
   const a = { settings: { on: true, caps: { free: 2, basic: 15, pro: 40 }, global: 500 } };
   assert.equal(capsLine(a), "Free 2 · Basic 15 · Pro 40 a day each; the whole site 500 a day");
   assert.equal(leftLine({ day: "x" }), "None");
-  assert.equal(leftLine({ day: "x", left_figures: 2, left_advice: 1 }), "2 with a figure not in the analysis; 1 reading as advice");
+  assert.equal(leftLine({ day: "x", left_figures: 2, left_advice: 1 }), "2 with a figure not in the analysis; 1 reading as advice or opinion");
 });
 
 test("the box sits on the company's full analysis and on a theme's engine page, and Admin → System has the panel", () => {

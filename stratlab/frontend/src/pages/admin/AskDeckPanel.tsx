@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { fmtDateTime, IST } from "../../lib/format";
+import { fmtDate, fmtDateTime, IST } from "../../lib/format";
 import { capsLine, costLine, leftLine, type AskAdmin, type AskDay, type AskRecent } from "../../lib/askDeck";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Field, FormActions, FormGrid, Select, Skeleton, Stat, StatRow, type Column } from "../../components/kit";
 
@@ -35,7 +35,7 @@ export function AskDeckPanel() {
   };
   const fx = v?.usd_inr ?? null;
   const dayCols: Column<AskDay>[] = [
-    { key: "d", header: "Day", rowHeader: true, cell: (d) => d.day, sortValue: (d) => d.day },
+    { key: "d", header: "Day", rowHeader: true, cell: (d) => fmtDate(d.day), sortValue: (d) => d.day },
     { key: "q", header: "Questions", numeric: true, cell: (d) => d.questions ?? 0, sortValue: (d) => d.questions ?? 0 },
     { key: "a", header: "Answered", numeric: true, cell: (d) => d.answered ?? 0, sortValue: (d) => d.answered ?? 0 },
     { key: "u", header: "Not in it", numeric: true, cell: (d) => d.unanswerable ?? 0, sortValue: (d) => d.unanswerable ?? 0 },

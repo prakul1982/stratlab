@@ -28,4 +28,4 @@ def answer(system: str, text: str, max_tokens: int = 900) -> dict:
     if best is None:
         return {"answerable": False, "sentences": []}
     fid, body = best.split(" ", 1)[0], best.split("] ", 1)[1]
-    return {"answerable": True, "sentences": [{"text": f"The analysis shows {body.rstrip('.')}.", "facts": [fid]}]}
+    return {"answerable": True, "sentences": [{"text": f"In this analysis: {body.rstrip('.')}.", "facts": [fid]}]}

@@ -561,6 +561,35 @@ def ungrounded(sentence: str, context: str) -> list[str]:
     return [n for n in numbers(sentence) if n not in have]
 
 
+# a word that judges (a call in other words) is left out unless the lines it cites print it themselves (the analysis' own words)
+_JUDGE = re.compile(r"\b(cheap|cheaper|expensive|attractive|unattractive|bargain|undervalued|overvalued|healthy|unhealthy|risky|safe|safer|"
+                    r"good|bad|great|poor|excellent|impressive|worrying|concerning|solid|robust|weak|strong|stellar|disappointing|"
+                    r"best|worst|better|worse)\b", re.I)
+
+
+def judges(sentence: str, cited: str) -> bool:
+    """A judging word ("cheap", "strong", "worrying") the lines the sentence cites never print."""
+    have = {w.lower() for w in _JUDGE.findall(cited)}
+    return any(w.lower() not in have for w in _JUDGE.findall(sentence))
+
+
+def tied(sentence: str, cited: str, share: float = 0.4) -> bool:
+    """Whether a sentence's own words come from the lines it cites: at least `share` of its content words (four letters or more, its
+    figures aside) are in them, a word matching on its first five letters (paraphrase allowed, a claim from nowhere not)."""
+    def stems(t: str) -> list[str]:
+        return [w[:5] for w in re.findall(r"[a-z][a-z/&'-]{3,}", t.lower()) if w not in _STOP and w not in _TIE_SKIP]
+    words = stems(sentence)
+    if not words:
+        return True
+    have = set(stems(cited))
+    return sum(1 for w in words if w in have) >= share * len(words)
+
+
+_TIE_SKIP = {"analysis", "shows", "showed", "show", "this", "that", "with", "were", "was", "from", "against", "while", "also", "which",
+             "where", "when", "their", "there", "these", "those", "than", "then", "into", "over", "under", "since", "about", "each", "both",
+             "year", "years", "period", "periods", "latest", "figure", "figures", "company", "companies", "theme", "part", "parts"}
+
+
 # ---------- the AI ----------
 SYSTEM = """You answer a reader's question about one research document (a company's or an industry theme's analysis) using ONLY the
 numbered lines given (F1, F2, ...). Reply with JSON only:
@@ -622,11 +651,15 @@ def check(raw, chosen: list[Fact], header: dict) -> dict:
         if not mine:
             left["uncited"] += 1
             continue
-        if recommends(text) or asks_for_advice(text):
+        cited_text = " ".join(f.text for f in mine)
+        if recommends(text) or asks_for_advice(text) or judges(text, cited_text):
             left["advice"] += 1
             continue
         if ungrounded(text, context):
             left["figures"] += 1
+            continue
+        if not tied(text, cited_text):
+            left["uncited"] += 1
             continue
         nums = []
         for f in mine:
@@ -649,10 +682,10 @@ def note_of(left: dict) -> str:
         parts.append(f"{n} sentence{'s' if n > 1 else ''} with a figure the analysis doesn't print")
     if left.get("advice"):
         n = left["advice"]
-        parts.append(f"{n} sentence{'s' if n > 1 else ''} that read{'' if n > 1 else 's'} as advice")
+        parts.append(f"{n} sentence{'s' if n > 1 else ''} that read{'' if n > 1 else 's'} as advice or opinion")
     if left.get("uncited"):
         n = left["uncited"]
-        parts.append(f"{n} sentence{'s' if n > 1 else ''} not tied to a section")
+        parts.append(f"{n} sentence{'s' if n > 1 else ''} not tied to what the analysis says")
     return ("Left out of this answer: " + "; ".join(parts) + ".") if parts else ""
 
 

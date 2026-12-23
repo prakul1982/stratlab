@@ -80,7 +80,7 @@ export function capsLine(a: AskAdmin): string {
 
 /** Admin: what was left out of answers on a day, in words. */
 export function leftLine(d: AskDay): string {
-  const parts = [[d.left_figures, "with a figure not in the analysis"], [d.left_advice, "reading as advice"], [d.left_uncited, "not tied to a section"]]
+  const parts = [[d.left_figures, "with a figure not in the analysis"], [d.left_advice, "reading as advice or opinion"], [d.left_uncited, "not tied to what the analysis says"]]
     .filter(([n]) => Number(n) > 0).map(([n, w]) => `${n} ${w}`);
   return parts.length ? parts.join("; ") : "None";
 }

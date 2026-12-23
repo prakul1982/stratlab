@@ -152,6 +152,24 @@ def test_the_reply_keeps_only_cited_grounded_sentences_that_give_no_advice(compa
     assert A.check("not json", chosen, {})["answerable"] is False
 
 
+def test_a_judging_word_or_a_claim_from_nowhere_is_left_out_and_a_paraphrase_is_kept(company_spec):
+    facts, sections = A.facts_of(company_spec)
+    chosen = A.pick(facts, sections, "Who owns the shares and how much debt is there?")
+    own = next(f for f in chosen if f.text.startswith("Promoters held"))
+    debt = next(f for f in chosen if "Borrowings were" in f.text)
+    raw = {"answerable": True, "sentences": [
+        {"text": "Promoters owned 60.0% of the shares in Sep 2026.", "facts": [f"F{own.n}"]},                    # the line in other words
+        {"text": "Borrowings were ₹7,074 cr, a healthy level.", "facts": [f"F{debt.n}"]},                       # a judgement the line never makes
+        {"text": "The company plans to double its kiln capacity with new plants in Rajasthan.", "facts": [f"F{debt.n}"]},  # not in the line
+    ]}
+    got = A.check(raw, chosen, company_spec["header"])
+    assert [s["text"] for s in got["sentences"]] == ["Promoters owned 60.0% of the shares in Sep 2026."]
+    assert got["left_out"] == {"figures": 0, "advice": 1, "uncited": 1}
+    assert A.judges("Sales were strong.", "Sales were ₹10 cr") and not A.judges("Demand stayed strong, the company says.", "Demand stayed strong")
+    assert A.tied("Promoters owned 60.0% of the shares.", "Who owns the shares, by quarter: Sep 2026: Promoters 60.0%")
+    assert not A.tied("Management expects exports to triple.", "Who owns the shares, by quarter: Sep 2026: Promoters 60.0%")
+
+
 def test_the_prompt_holds_the_lines_and_the_question_and_only_those(company_spec, monkeypatch):
     ai = FakeAI()
     monkeypatch.setattr(A, "ASK", ai)
