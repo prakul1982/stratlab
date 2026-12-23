@@ -31,6 +31,9 @@ class TableSpec:
     tags: list[list[str]] | None = None                     # per cell precision tags ("" or "whole"), parallel to rows
     bands: list[bool] | None = None                         # design round 1: a band row (a group's name across the table), parallel to rows
     pad_y: float = 0.05                                     # a row's padding above and below (the appendix's dense tables: less)
+    # feat207cmp (additive): the name column as wide as its longest name (a third of the table at most) and the figure columns sharing the
+    # rest evenly, so a table of few columns is not a wide name column beside headers wrapped to many lines
+    even: bool = False
 
     def band(self, r: int) -> bool:
         return bool(self.bands and r < len(self.bands) and self.bands[r])
@@ -41,11 +44,12 @@ class TableSpec:
     def shortened(self) -> TableSpec:
         """The table with every name the dictionary knows said in its short form."""
         rows = [[self.short.get(c, c) if i == self.name_col else c for i, c in enumerate(r)] for r in self.rows]
-        return TableSpec(self.head, rows, self.numeric, self.name_col, {}, self.size, self.tags, self.bands, self.pad_y)
+        return TableSpec(self.head, rows, self.numeric, self.name_col, {}, self.size, self.tags, self.bands, self.pad_y, self.even)
 
     def part(self, start: int, end: int) -> TableSpec:
         return TableSpec(self.head, self.rows[start:end], self.numeric, self.name_col, self.short, self.size,
-                         self.tags[start:end] if self.tags else None, self.bands[start:end] if self.bands else None, self.pad_y)
+                         self.tags[start:end] if self.tags else None, self.bands[start:end] if self.bands else None, self.pad_y,
+                         self.even)
 
 
 @dataclass
@@ -137,6 +141,16 @@ def _measure_one(t: TableSpec, w: float) -> TableLayout:
     if others:
         for c, wd in zip(others, text_widths(body, others, rest)):
             widths[c] = wd
+    nums = [c for c in range(n) if t.numeric[c]]
+    if t.even and others == [t.name_col] and nums:
+        # feat207cmp: the name column as wide as its longest name (within a third of the table), the figures sharing the rest evenly
+        name_w = min(max([ms.width(r[t.name_col], s) for r in body.rows] + [ms.width(str(t.head[t.name_col]), s, True)]) + 2 * PAD_X + SLACK,
+                     w / 3)
+        share = (w - name_w) / len(nums)
+        if all(widths[c] <= share for c in nums):
+            for c in nums:
+                widths[c] = share
+            widths[t.name_col] = name_w
     if rest < 0.8 * max(1, len(others)):
         problems.append(f"numeric columns need {fixed:.2f} in of {w:.2f}")
     head_h = max(len(ms.wrap(h, s, widths[c] - 2 * PAD_X, True)) for c, h in enumerate(t.head)) * ms.lh(s) + 2 * PAD_Y
@@ -168,7 +182,7 @@ def sub_table(t: TableSpec, cols: list[int]) -> TableSpec:
     """The table with only `cols` (in order), its name column kept."""
     return TableSpec([t.head[c] for c in cols], [[r[c] for c in cols] for r in t.rows], [t.numeric[c] for c in cols],
                      cols.index(t.name_col) if t.name_col in cols else 0, t.short, t.size,
-                     [[tg[c] if c < len(tg) else "" for c in cols] for tg in t.tags] if t.tags else None, t.bands, t.pad_y)
+                     [[tg[c] if c < len(tg) else "" for c in cols] for tg in t.tags] if t.tags else None, t.bands, t.pad_y, t.even)
 
 
 def column_groups(t: TableSpec, k: int) -> list[list[int]]:

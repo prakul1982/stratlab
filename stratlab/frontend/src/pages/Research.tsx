@@ -27,6 +27,7 @@ import { loadFoChanges } from "../lib/foChanges";
 import { AlertButton } from "../components/AlertForm";
 import { FollowButton } from "../components/FollowCompany";
 import { CompanyDeckButton } from "../components/CompanyDeckButton";
+import { comparePage } from "../lib/compareDeck";
 import { CompanyWebPage } from "../components/company/CompanyWebPage";
 import { alertsApi } from "../lib/alerts";
 import { Trash } from "../components/Icons";
@@ -404,7 +405,8 @@ function CompanyView() {
             {!c.delisted && (lead === "deep" ? (c.testable && <button className="btn quiet sm" onClick={() => test(c)}>Test a strategy</button>) : deep("quiet"))}
             {/* cdeck2b (company plan 6.1): the whole deck for the company, one click away (the reads it needs start with the click) */}
             {!c.delisted && <CompanyDeckButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
-            {!c.delisted && <Link className="btn quiet sm" to={`/research/compare?region=${region}&a=${encodeURIComponent(c.symbol)}`}>Compare</Link>}
+            {/* feat207cmp: Compare opens the comparison with this company chosen (the two-company page with its AI read is one link from it) */}
+            {!c.delisted && <Link className="btn quiet sm" to={comparePage(region, [c.symbol])}>Compare</Link>}
             {!c.delisted && <StarButton region={region} symbol={c.symbol} name={c.name} />}
             {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}
             {/* follow211: what it files, by email, after a sheet that says what is sent and how often */}
@@ -760,6 +762,8 @@ export function ComparePage() {
           <Field label="Second company">{(id) => <StockPicker id={id} market={region} value={b} placeholder={b ? `Change ${b}…` : "Name or symbol, e.g. Infosys"} onPick={(s) => setSide("b", s)} />}</Field>
         </FormGrid>
       </Card>
+      {/* feat207cmp: the same two (and up to two more) page by page, as one deck */}
+      {a && b && !same && <p className="k-small" data-testid="cmp-to-deck"><Link className="link" to={comparePage(region, [a.toUpperCase(), b.toUpperCase()])}>Compare them page by page, with up to two more companies, as a deck →</Link></p>}
       {same && <EmptyState title={`${a.toUpperCase()} is in both boxes`}>Pick a different company in one of them to line the two up.</EmptyState>}
       {sameMsg && <EmptyState title="That's one company twice">{sameMsg}</EmptyState>}
       {error && <ErrorState title="The two couldn't be compared">{error}</ErrorState>}

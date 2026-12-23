@@ -8,7 +8,7 @@ import type { Block, SceneJSON, Span } from "../../theme/docspec";
 import { Spans } from "../../theme/blocks/Spans";
 import { TilesBlock } from "../../theme/blocks/TilesBlock";
 import {
-  CHART_PX, cardsOf, columnsOf, dotsOf, eventsOf, heightOf, layerBarsOf, matrixOf, moneyOf, multiplesOf, priceOf, scatterOf, scorecardOf,
+  CHART_PX, cardsOf, columnsOf, linesOf, type Lines, dotsOf, eventsOf, heightOf, layerBarsOf, matrixOf, moneyOf, multiplesOf, priceOf, scatterOf, scorecardOf,
   axisTicks, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
 } from "./model";
 import "./charts.css";
@@ -443,9 +443,13 @@ function Strip({ block }: { block: Block }) {
   const [ref, W] = useWidth<HTMLDivElement>(640, 240);
   const { on, el } = useTip();
   const ROW = 62, H = rows.length * ROW + 4, PL = 6, PR = 14;
+  // feat207cmp: a row's marks keep the words the server gave them (a company's own history: "Its own median"); a check's are the family's
+  const w = rows[0] ?? { value: { label: "The company" }, median: { label: "Family median" }, p10: { label: "Family's tenth" }, p90: { label: "Family's ninetieth" } };
+  const own = w.median.label !== "Family median";
+  const band = own ? `${w.p10.label} to ${w.p90.label.replace(/^Its own /, "")}` : "Family's tenth to ninetieth";
   return (
-    <Frame title={block.title} kind="flag_strip" label={block.title || "Checks"} legend={[{ label: "The company", color: "var(--series-1)" }, { label: "Beyond the family's tenth", color: "var(--orange)" }, { label: "Family median", color: "var(--ink)" }, { label: "Family's tenth to ninetieth", color: "color-mix(in srgb, var(--series-1) 28%, var(--card))" }]}
-      table={{ head: ["Check", "The company", "Family median", "Tenth", "Ninetieth"], rows: rows.map((r) => [r.name, <Num key="a" p={r.value} />, <Num key="b" p={r.median} />, r.p10.text || "–", r.p90.text || "–"]) }}>
+    <Frame title={block.title} kind="flag_strip" label={block.title || "Checks"} legend={[{ label: w.value.label, color: "var(--series-1)" }, { label: own ? "Outside its own band" : "Beyond the family's tenth", color: "var(--orange)" }, { label: w.median.label, color: "var(--ink)" }, { label: band, color: "color-mix(in srgb, var(--series-1) 28%, var(--card))" }]}
+      table={{ head: [own ? "Company" : "Check", w.value.label, w.median.label, own ? "Tenth percentile" : "Tenth", own ? "Ninetieth percentile" : "Ninetieth"], rows: rows.map((r) => [r.name, <Num key="a" p={r.value} />, <Num key="b" p={r.median} />, r.p10.text || "–", r.p90.text || "–"]) }}>
       <div className="wc-plot" ref={ref}>
         <svg className="wc-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={block.title || "Checks"}>
           {rows.map((r, i) => {
@@ -464,9 +468,9 @@ function Strip({ block }: { block: Block }) {
                 ))}
                 {r.p10.value != null && r.p90.value != null && <rect x={X(r.p10.value)} y={cy - 5} width={Math.max(2, X(r.p90.value) - X(r.p10.value))} height={10} rx={3} className="wc-band" />}
                 {r.median.value != null && <line x1={X(r.median.value)} x2={X(r.median.value)} y1={cy - 8} y2={cy + 8} className="wc-medtick" />}
-                <circle cx={X(r.value.value!)} cy={cy} r={6} fill={r.out ? "var(--orange)" : "var(--series-1)"} className="wc-dot wc-mark"
-                  {...on(r.name, [{ label: "The company", value: r.value.text }, { label: "Family median", value: r.median.text, color: "var(--ink)" },
-                    { label: "Family's tenth to ninetieth", value: `${r.p10.text} to ${r.p90.text}`, color: "var(--muted)" }])} />
+                <circle cx={X(r.value.value!)} cy={cy} r={6} fill={r.ci != null ? CAT(r.ci) : r.out ? "var(--orange)" : "var(--series-1)"} className="wc-dot wc-mark"
+                  {...on(r.name, [{ label: r.value.label, value: r.value.text }, { label: r.median.label, value: r.median.text, color: "var(--ink)" },
+                    { label: band, value: `${r.p10.text} to ${r.p90.text}`, color: "var(--muted)" }])} />
               </g>
             );
           })}
@@ -549,10 +553,12 @@ function HeatGrid({ block, s }: { block: Block; s: Score }) {
         </table>
       </div>}
       <div className="wc-heatkey" aria-label="Shading key">
-        {grid ? <span className="te-num" data-ref={h.lo.ref}>{h.lo.text}</span> : <span>Weaker</span>}
+        {/* feat207cmp: a shading of levels only (companies side by side: never which is better) says lower and higher */}
+        {grid ? <span className="te-num" data-ref={h.lo.ref}>{h.lo.text}</span> : <span>{h.level ? "Lower" : "Weaker"}</span>}
         <span className="wc-heatramp" style={{ background: `linear-gradient(90deg, ${shade(0)}, ${shade(1)})` }} aria-hidden="true" />
-        {grid ? <span className="te-num" data-ref={h.hi.ref}>{h.hi.text}</span> : <span>Stronger</span>}
-        <span className="wc-muted">{grid ? "lighter is lower, darker is higher" : `each column on its own, darker where the figure is better${lower.length ? ` (lower is better for ${lower.join(" and ")})` : ""}`}</span>
+        {grid ? <span className="te-num" data-ref={h.hi.ref}>{h.hi.text}</span> : <span>{h.level ? "Higher" : "Stronger"}</span>}
+        <span className="wc-muted">{grid ? "lighter is lower, darker is higher" : h.level ? "each column on its own, darker where the figure is higher; it says where a figure stands, not which is better"
+          : `each column on its own, darker where the figure is better${lower.length ? ` (lower is better for ${lower.join(" and ")})` : ""}`}</span>
       </div>
     </div>
   );
@@ -803,7 +809,29 @@ function Multiples({ block }: { block: Block }) {
 /* web205 (the cement theme's "EBITDA margin together, year by year": a line whose top point sat over the top tick, ticks without their
  * unit, its Table switch floating mid-right on a row of its own): a line over periods is a full-width panel, its title beside its Table
  * switch, ticks in its unit bracketing the data, its latest point labelled. */
-function Line({ block }: { block: Block }) {
+/* feat207cmp: a line a series over the same periods (a comparison's companies, one measure, one scale): the app's own chart, a colour and a
+ * legend entry a company, a gap where a company has no figure for a period (its block's note says which), each point's tooltip the server's
+ * own text, and a Table of the same figures. */
+function Lines({ block, l }: { block: Block; l: Lines }) {
+  const phone = usePhone();
+  const series = l.series.map((x, i) => {
+    const text = (v: number) => x.pts.find((p) => p?.value === v)?.text ?? tickText(v, l.kind);
+    return { label: x.name, values: x.pts.map((p) => p?.value ?? null), color: CAT(x.ci ?? i), format: text };
+  });
+  const table: TableT = { head: ["", ...l.labels], rows: l.series.map((x) => [x.name, ...x.pts.map((p, j) => (p ? <Num key={j} p={p} /> : "–"))]) };
+  return (
+    <Frame title={block.title} kind="lines" unit={l.unit || undefined} label={block.title || "Lines"} table={table}>
+      <div className="wc-plot">
+        <XYChart series={series} axisLabels={l.labels} labels={l.labels} format={(v) => tickText(v, l.kind)} axisFormat={(v) => tickText(v, l.kind)}
+          height={heightOf("line", l.labels.length, phone)} ariaLabel={block.title || "Lines"} ranges={false} zoom={false} table={false} legend />
+      </div>
+    </Frame>
+  );
+}
+
+function Line({ block, money }: { block: Block; money?: string }) {
+  const many = linesOf(block, money);
+  if (many) return <Lines block={block} l={many} />;
   const { pts } = columnsOf(block);
   const phone = usePhone();
   const kind = pts.find((p) => p.kind)?.kind ?? "";
@@ -860,7 +888,7 @@ export function WebChart({ kind, block, scene, region, money }: { kind: NativeKi
     case "money_flow": return <Money block={block} />;
     case "scatter": return <ScatterChart block={block} scene={scene} />;
     case "small_multiples": return <Multiples block={block} />;
-    case "time_line": return <Line block={block} />;
+    case "time_line": return <Line block={block} money={money} />;
     case "price_events": return <Price block={block} money={money} />;
     case "waterfall": return <Waterfall block={block} />;
     case "segment_mix": case "ownership_bars": return <Stacks block={block} />;
@@ -876,7 +904,8 @@ export function WebChart({ kind, block, scene, region, money }: { kind: NativeKi
       // a bar a period, oldest at the top as the server's words say, the latest highlighted; a ranking, bars across as given
       if (kind === "share_bars")
         return <Frame title={block.title} kind="bars" unit={c.unit} label={block.title || "Bars"} table={ptTable(c.pts, shareAsColumns(block) ? "Period" : "Item", "Figure")}>
-          <HBars pts={c.pts} label={block.title || "Bars"} highlightLast={shareAsColumns(block) && c.pts.length > 1} /></Frame>;
+          <HBars pts={c.pts} label={block.title || "Bars"} highlightLast={shareAsColumns(block) && c.pts.length > 1}
+            color={c.pts.some((p) => p.ci != null) ? (i) => CAT(c.pts[i].ci ?? i) : undefined} /></Frame>;
       return (
         <Frame title={block.title} kind="columns" unit={c.unit} label={block.title || "Columns"} table={ptTable(c.pts, kind === "seasonality" ? "Quarter" : "Period", "Figure")}>
           <ColumnChart pts={c.pts} highlightLast={c.highlightLast} height={heightOf("columns", c.pts.length, phone)} label={block.title || "Columns"} />

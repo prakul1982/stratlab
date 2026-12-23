@@ -28,7 +28,7 @@ export function TilesBlock({ block }: { block: Block }) {
   return (
     <ul className="te-tiles" data-n={ts.length} data-thirds={thirdsFit(ts.map((t) => String(t.value ?? ""))) ? "1" : undefined} aria-label={block.title || "Key figures"}>
       {ts.map((t, i) => (
-        <li key={`${t.label}-${i}`} className="te-tile">
+        <li key={`${t.label}-${i}`} className="te-tile" style={t.ci != null ? { borderTopColor: `var(--wc-cat-${(t.ci % 8) + 1})` } : undefined}>
           <span className="te-tile-label">{t.label}</span>
           {/* web205 (ui-lint R10 on a narrow tile: "Not applicable" at the figure's size ran into its neighbour): a value in words, not a
               figure, wraps at the label's weight */}

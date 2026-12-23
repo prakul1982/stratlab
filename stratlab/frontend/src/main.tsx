@@ -102,6 +102,7 @@ const ResearchHome = page(research, "ResearchHome");
 const ThemesPage = page(research, "ThemesPage");
 const PulsePage = page(research, "PulsePage");
 const ComparePage = page(research, "ComparePage");
+const CompareDeckPage = page(() => import("./pages/CompareDeck"), "CompareDeckPage");
 const WatchlistPage = page(research, "WatchlistPage");
 const ScanPage = page(research, "ScanPage");
 const deep = () => import("./pages/DeepDive");
@@ -364,6 +365,7 @@ function Routed() {
         <Route path="/research/themes" element={<ThemesPage />} />
         <Route path="/research/pulse" element={<PulsePage />} />
         <Route path="/research/compare" element={<ComparePage />} />
+        <Route path="/research/compare/deck" element={<CompareDeckPage />} />
         <Route path="/research/watchlist" element={<WatchlistPage />} />
         <Route path="/research/scan" element={<ScanPage />} />
         {/* "Scans" was a row of tabs: its pages are now Find stocks and Market view, so the old address opens the first scan */}
