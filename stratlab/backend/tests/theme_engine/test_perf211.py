@@ -40,3 +40,15 @@ def test_a_build_times_its_stages():
     b = pipeline.run(region, m["sector"], m, v1, src, f.get, None, store.Store(store.MemoryBackend(1000)), built_at=F.WHEN)
     assert set(b.took) == {"members", "companies", "operating measures", "documents", "events", "model", "checks"}
     assert all(v >= 0 for v in b.took.values())
+
+
+def test_a_scorecard_of_many_measures_fills_its_page():
+    """gap211: rows under their names (many measures) take the height the page leaves, and still fit it."""
+    from app.theme_engine.viz import multiples
+    cols = [{"id": f"m{i}", "label": f"Net interest margin {i}"} for i in range(10)]
+    rows = [{"name": f"Bank {i}", "cells": {c["id"]: {"value": i + j, "display": f"{i + j}.5%" if j else "Not disclosed"} for j, c in enumerate(cols)}} for i in range(3)]
+    small, big = (multiples.scorecard(rows, cols, w=10.0, h=h, vid="x") for h in (2.6, 4.2))
+    assert small.meta["layout"] == big.meta["layout"] == "over" and not small.overflow and not big.overflow
+    cells = [[e for e in sc.items if getattr(e, "role", "") == "cell"] for sc in (small, big)]
+    assert big.h == 4.2 and cells[1][0].h > cells[0][0].h * 1.5
+    assert max(e.y + e.h for e in cells[1]) <= 4.2

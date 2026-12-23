@@ -79,8 +79,8 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
         bottom = top + th
         # ui197: the v1 decks' card again: a rounded tile on the card colour with a soft border, the figure large in the serif
         sc.rect(x, top, tw, th, tk.C["card"], stroke=tk.C["line"], stroke_w=0.75, radius=0.06, role="tile")
-        if isinstance(t.get("ci"), int):      # feat207cmp (additive): a company's tile carries its colour, a short rule over its label
-            sc.rect(x + pad, top + 0.05, min(0.6, tw - 2 * pad), 0.05, tk.category(t["ci"]), role=tk.role(t["ci"]))
+        if isinstance(t.get("ci"), int):      # feat207cmp (additive): a company's tile carries its colour, a short rule on its top edge, clear of the label
+            sc.rect(x + pad, top, min(0.6, tw - 2 * pad), min(0.045, pad / 2), tk.category(t["ci"]), role=tk.role(t["ci"]))
         y = top + pad
         sc.text(x + pad, y, tw - 2 * pad, t["label"], tk.SMALL, max_lines=2, color=tk.C["muted"], role="label")
         y += names[r] + tk.S1

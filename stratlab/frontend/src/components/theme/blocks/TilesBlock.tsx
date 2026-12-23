@@ -34,7 +34,7 @@ export function TilesBlock({ block }: { block: Block }) {
               figure, wraps at the label's weight */}
           <span className={`te-tile-value te-num${/\d/.test(String(t.value ?? "")) ? "" : " is-words"}`} data-ref={t.ref}>{t.value}</span>
           {t.sub && <span className="te-tile-sub">{t.sub}</span>}
-          {(t.series?.length ?? 0) >= 3 && <Spark values={t.series} label={`${t.label} over the years`} />}
+          {t.series && t.series.length >= 3 && <Spark values={t.series} label={`${t.label} over the years`} />}
         </li>
       ))}
     </ul>
