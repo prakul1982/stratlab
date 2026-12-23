@@ -111,7 +111,7 @@ export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; 
   const issues = knownIssues({ known_issues: web?.known_issues });
   const after = (s: DocSection) => (grid && (s.kind === "assumes" || s.id === "assumes") ? <AssumesSliders grid={grid} /> : null);
   return (
-    <section aria-label={`${name}: the full analysis`} data-testid="company-web">
+    <section className="co-web" aria-label={`${name}: the full analysis`} data-testid="company-web">
       {issues && (
         <Card id="co-known-issues" label="Known issues" testId="company-v2-issues">
           <CardHead title={issues.title} />

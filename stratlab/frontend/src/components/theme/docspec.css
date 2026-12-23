@@ -1,3 +1,14 @@
+/* gap211 (the live pages, 23 Dec): an engine page's cards stood edge to edge, the as-of line squeezed between two of them, because the page's
+   own box had no style: a gap between cards as on every other page, and the as-of line close to the page it is about */
+.te-page, .co-web { display: flex; flex-direction: column; gap: var(--s5); }
+.te-page > *, .co-web > * { margin: 0; min-width: 0; }
+.te-page > .k-note:first-child { margin-bottom: calc(-1 * var(--s3)); }
+/* the note under a table stands clear of it; on a phone a two-column table's short labels take a quarter of it, not 40% */
+.te-block > .k-tbl-wrap + .k-note { margin-top: var(--s2); }
+@media (max-width: 640px) {
+  .te-block .k-tbl-wrap:not(.stack):not(.pinhead) .k-table:not(:has(thead th:nth-child(3))) :is(thead th, tbody th, tbody td:not(.k-empty-row)):first-child { width: 28vw; min-width: min(6rem, 28vw); max-width: 32vw; overflow-wrap: break-word; }
+}
+
 /* The v2 theme page (DocSpecView): a section's blocks on the 12-column grid of the design tokens (frontend/src/lib/designTokens.json), one
    column on a phone. A visual is drawn on the tokens' card colour, as in the PDF, in either theme. */
 .te-blocks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s4, 16px); }

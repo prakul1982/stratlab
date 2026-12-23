@@ -3053,6 +3053,12 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 .lp-save { display: block; color: var(--ink-2); font-weight: 600; }
 /* price102: the founding-member prices on the landing page's plans: the line above the cards, the struck yearly price, the card's note */
 .lp-founding { max-width: 760px; margin-inline: auto; color: var(--ink-2); }
+/* gap211: on the Plans page the heading, the switches and the cards start at the left, so its two lines do too, close together under the switches */
+.lp-sec-first .lp-founding, .lp-sec-first .lp-india { text-align: left; margin-inline: 0; max-width: 72ch; }
+.lp-sec-first .lp-period + .lp-founding, .lp-sec-first .lp-period + .lp-india { margin-top: -16px; }
+.lp-sec-first .lp-founding + .lp-india { margin-top: -24px; }
+/* the two switches stand at one height, side by side */
+@media (min-width: 721px) { .lp-period .k-seg button { min-height: 38px; } }
 .lp-was { font-family: var(--sans); margin-left: 8px; }
 .lp-offer-note { display: block; color: var(--muted); font-weight: 400; }
 .lp-price > .btn:disabled { opacity: .6; }

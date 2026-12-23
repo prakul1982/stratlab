@@ -746,7 +746,7 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
         </div>
         <AllFeatures />
         {/* on the landing page the line is under the hero (or, on a phone, in the footer) */}
-        {top && <p className="small muted lp-center" data-testid="plans-trust">{TRUST_LINE} {DATA_LINE}</p>}
+        {top && <p className="small muted" data-testid="plans-trust">{TRUST_LINE} {DATA_LINE}</p>}
         {/* LIVE14B-007 / LIVE14A-012: the table promises Free "a sample deck to download": the signed-out /plans gives the link too */}
         {/* conv101: on the landing page too, with the sample deck's own page (its link previews when shared) */}
         {/* price102 (GTM P2): Free makes one theme deck a month, a PDF marked "Made with StratLab"; on a phone on the landing page it sits in the prices' fold (live5) */}
