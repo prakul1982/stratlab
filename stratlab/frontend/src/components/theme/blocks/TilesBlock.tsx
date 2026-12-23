@@ -6,7 +6,8 @@ function Spark({ values, label }: { values: number[]; label: string }) {
   const W = 120, H = 26, P = 3;
   const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
   const x = (i: number) => P + ((W - 2 * P) * i) / (values.length - 1), y = (v: number) => H - P - ((H - 2 * P) * (v - lo)) / span;
-  const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const pts = values.map((v, i) => `${r1(x(i))},${r1(y(v))}`).join(" ");
   return (
     <svg className="te-tile-spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       <polyline points={pts} fill="none" stroke="var(--series-1)" strokeWidth={1.5} strokeLinejoin="round" />

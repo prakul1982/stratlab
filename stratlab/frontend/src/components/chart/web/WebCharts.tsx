@@ -703,7 +703,8 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   };
   const hasV = (i: number) => i >= 0 && i < n && g.pts[i].value != null;
   const order: number[] = [lastI];
-  if (hasV(0) && textWidth(g.pts[0].text, CHART_PX.value) <= band * 2 - 4) order.push(0);
+  // (a column's figure stays over its own column: the first is printed only where it fits its band, never over its neighbour's bar)
+  if (hasV(0) && textWidth(g.pts[0].text, CHART_PX.value) <= (cols ? band - 4 : band * 2 - 4)) order.push(0);
   const valued = g.pts.map((_, i) => i).filter(hasV);
   if (!cols && valued.length >= 6) {
     const hiI = valued.reduce((a, b) => ((g.pts[b].value as number) > (g.pts[a].value as number) ? b : a));
@@ -712,8 +713,11 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   }
   if (full) valued.forEach((i) => { if (fits(g.pts[i].text)) order.push(i); });
   const shown = new Map<number, ReturnType<typeof place>>();
+  const extreme = new Set(order.slice(order.indexOf(lastI) + 1).filter((i) => i !== 0));
   for (const i of order) {
     if (shown.has(i) || !hasV(i)) continue;
+    // (a high or low that reads the same as a figure already printed says nothing new: "4.7x" twice side by side)
+    if (extreme.has(i) && !full && [...shown.keys()].some((k) => g.pts[k].text === g.pts[i].text)) continue;
     const q = place(i);
     const clash = [...shown.values()].some((o) => q.box[0] < o.box[2] && o.box[0] < q.box[2] && q.box[1] < o.box[3] && o.box[1] < q.box[3]);
     if (!clash || i === lastI) shown.set(i, q);

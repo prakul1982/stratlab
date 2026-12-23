@@ -489,7 +489,8 @@ export function foldedTables(blocks: Block[]): Map<number, number> {
   const out = new Map<number, number>();
   blocks.forEach((t, i) => {
     if (t.kind !== "table") return;
-    const refs = (t.data_refs ?? []).filter(Boolean);
+    // (a bare "name:" names the rows' labels, not a figure)
+    const refs = (t.data_refs ?? []).filter((r) => r && !r.endsWith(":"));
     const j = blocks.findIndex((v, k) => {
       if (k === i || !v.visual) return false;
       const native = nativeKind(v);

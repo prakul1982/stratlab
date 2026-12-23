@@ -45,6 +45,8 @@ test("a table whose every model id a line with a Table switch carries folds into
   const line = { kind: "time_line", visual: true, data_refs: Q.map((q) => `theme:rev@${q}`), meta: { points: Q.map((q, i) => ({ label: q, cell: c(`₹${i}`, i, "amt", `theme:rev@${q}`) })) } };
   const t = { kind: "table", data_refs: Q.map((q) => `theme:rev@${q}`), rows: [] };
   assert.deepEqual([...M.foldedTables([line, t]).entries()], [[1, 0]]);
+  // RELIANCE's segment table beside its treemap: its rows' names come as a bare "name:" id, which is not a figure
+  assert.deepEqual([...M.foldedTables([line, { ...t, data_refs: ["name:", ...t.data_refs] }]).entries()], [[1, 0]]);
   assert.equal(M.foldedTables([line, { ...t, data_refs: [...t.data_refs, "theme:rev@Sep 2025"] }]).size, 0);
   // a table beside a block that is not a visual stays
   assert.equal(M.foldedTables([{ ...line, visual: false }, t]).size, 0);
