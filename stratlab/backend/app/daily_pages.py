@@ -200,9 +200,11 @@ def india_vix() -> Page:
             k = len(recent) - 1 - i
             before = recent[k - 1][1][3] if k > 0 else None
             c = (v[3] / before - 1) * 100 if v[3] and before else None
-            trs.append([(K.day(d), d), (f"{v[0]:,.2f}", v[0]), (f"{v[1]:,.2f}", v[1]), (f"{v[2]:,.2f}", v[2]), (f"{v[3]:,.2f}", v[3]),
-                        (K.change(c) if c is not None else "–", c if c is not None else 0)])
-        body.append(f"<h2>The last {len(recent)} sessions</h2>" + K.table("India VIX daily", [("Day", "l"), ("Open", ""), ("High", ""), ("Low", ""), ("Close", ""), ("Change", "")], trs))
+            trs.append([(K.day(d), d), (f"{v[3]:,.2f}", v[3]), (K.change(c) if c is not None else "–", c if c is not None else 0),
+                        (f"{v[2]:,.2f}", v[2]), (f"{v[1]:,.2f}", v[1])])
+        # five short columns: a plain table on a phone too (thirty cards of five lines each would run on for many screens)
+        body.append(f"<h2>The last {len(recent)} sessions</h2>" + K.table("India VIX daily", [("Day", "l"), ("Close", ""), ("Change", ""), ("Low", ""), ("High", "")],
+                                                                          trs, stack=False, cls="narrow"))
         body.append('<p class="small muted">India VIX is NSE\'s measure of the volatility the NIFTY 50 index options price in over the next 30 days, '
                     'in percent a year. A higher value means option buyers are paying for larger expected moves; it is not a forecast of direction.</p>')
         items.append((f"What is India VIX today?", f"India VIX closed at {close:,.2f} on {when}" + (f", {K.pct(chg, sign=True)} on the day" if chg is not None else "") + "."))

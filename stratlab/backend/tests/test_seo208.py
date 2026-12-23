@@ -404,7 +404,7 @@ def test_each_daily_page_draws_its_stored_list_with_the_date_in_its_title(w):
     checks = {
         "fo-ban-list": ("F&O ban list today: 27 Oct 2026", ("IDEA", "SAIL", "Entered the ban", "RBLBANK")),
         "fii-dii": ("FII DII data today: 27 Oct 2026", ("−₹1,499.75 crore", "₹2,000.00 crore")),
-        "india-vix": ("India VIX today: 27 Oct 2026", ("12.50", "The last 20 sessions" if False else "sessions")),
+        "india-vix": ("India VIX today: 27 Oct 2026", ("12.50", "sessions")),
         "results-calendar": ("Results calendar this week: 28 Oct 2026", ("30 Oct 2026", "after the close")),
         "ex-dividend": ("Ex-dividend dates this week: 28 Oct 2026", ("ITC", "₹6.50", "2 Nov 2026")),
         "bulk-block-deals": ("Bulk and block deals today: 27 Oct 2026", ("Some Fund", "10,00,000", "₹140.00 crore")),

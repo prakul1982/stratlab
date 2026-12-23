@@ -256,10 +256,12 @@ STYLE = ("<style>"
          ".dt [data-dir=up]{color:var(--up)}.dt [data-dir=down]{color:var(--down)}.dt td .muted{font-size:13px;font-weight:400}"
          "[data-dir=up]{color:var(--up)}[data-dir=down]{color:var(--down)}"
          ".links a{min-height:44px}"
+         ".dt.narrow td:first-child{min-width:0}@media (max-width:640px){.dt.narrow table{font-size:13.5px}.dt.narrow th,.dt.narrow td{padding:9px 5px}}"
          ".lede{font-size:16px;max-width:72ch;color:var(--ink-2)}.stage{display:inline-block;border-radius:999px;padding:2px 12px;font-size:13.5px;"
          "font-weight:600;border:1px solid var(--line-2);background:var(--chip);color:var(--ink)}.stage[data-s=open]{border-color:var(--up);color:var(--up)}"
          ".signin{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.signin p{margin:0;max-width:60ch}"
-         "@media (max-width:640px){.dt{max-height:none;overflow:visible;padding:4px 14px}.dt[data-stack] td:first-child{font-weight:600}}"
+         # a phone: the block still fits the screen and scrolls inside (a long list of cards never runs the page on for screens)
+         "@media (max-width:640px){.dt,.cotbl.dt[data-stack]{max-height:min(74vh,640px);overflow:auto;padding:4px 14px}.dt[data-stack] td:first-child{font-weight:600}}"
          "</style>")
 
 

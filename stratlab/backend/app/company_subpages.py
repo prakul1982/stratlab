@@ -353,18 +353,19 @@ def peers_page(symbol: str, co: dict, f: dict, have: list[str]) -> str:
     body = [f"<h2>{e(sec['title'] if sec else 'Peers')}</h2><p class=\"small muted\">{e(ind)} Market value and P/E at the last close; return on equity, net "
             "margin and revenue growth from each company's latest reported year.</p>"
             + K.table(f"{name} and its peers", [("Company", "l"), ("Market value", ""), ("P/E", ""), ("Return on equity", ""), ("Net margin", ""),
-                                               ("Revenue growth, 3 years a year", ""), ("Dividend yield", "")], trs, sort=False)]
+                                               ("Revenue growth a year, 3 years", ""), ("Dividend yield", "")], trs, sort=False)]
     site = settings.PUBLIC_SITE_URL
     body.append(f'<div class="card signin" data-signin><p><b>Sorting the peers</b>, ten of them beside the company in its deep dive and the peers as a CSV are on '
                 f'StratLab\'s Basic and Pro plans.</p><a class="btn" href="{e(site)}/research/IN/{e(symbol)}#co-peers">Sign in to compare peers</a></div>')
     rank = sp.industry_rank("IN", symbol, f)
-    items = [(f"Who are {name}'s peers?", f"The largest companies in its industry by market value: "
+    where = "its wider sector" if sec and sec["title"] == "Same sector" else "its industry"
+    items = [(f"Who are {name}'s peers?", f"The largest companies in {where} by market value: "
               + ", ".join(sp.tidy_in_name(r.get("name")) or r["symbol"] for r in rows[:6]) + ".")]
     if rank:
         place, n, indname = rank
         items.append((f"How large is {name} in its industry?", f"By market value at the last close, {name} is the {(sp.ordinal(place) + ' ') if place > 1 else ''}"
                       f"largest of the {n:,} companies in {indname} whose market value passed StratLab's checks against their reported figures."))
-    lede = f"{e(name)} beside the largest companies of its industry: market value, P/E, return on equity, net margin, revenue growth and dividend yield."
+    lede = f"{e(name)} beside the largest companies of {where}: market value, P/E, return on equity, net margin, revenue growth and dividend yield."
     title = f"{name} ({symbol}) peers and competitors: market value and P/E compared"
     desc = f"{name} compared with its peers: " + ", ".join(sp.tidy_in_name(r.get("name")) or r["symbol"] for r in rows[:5]) + ". Market value, P/E, ROE and margins."
     return _frame("peers", symbol, name, f, have, title, desc, f"{name} peers and competitors", lede, body, items, K.day(f.get("price_at")) or K.day(date.today().isoformat()),
