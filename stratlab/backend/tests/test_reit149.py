@@ -42,4 +42,3 @@ def test_the_deck_names_the_measure_it_ranked_on():
     chain = {"highest": "A", "lowest": "B", "line": "x"}
     assert "FFO as a share of revenue" in deckkit_figures.compare_note(chain, "ffo_share")
     assert "return on equity" in deckkit_figures.compare_note(chain, "roe") and "EBITDA margin" in deckkit_figures.compare_note(chain, "ebitda")
-    assert D.MEASURE_LABEL["ffo_share"] == "FFO / revenue"

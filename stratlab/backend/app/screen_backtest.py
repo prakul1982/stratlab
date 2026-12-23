@@ -32,8 +32,7 @@ import threading
 import time
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta, timezone
-from types import SimpleNamespace
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
@@ -90,7 +89,6 @@ class PlanError(BacktestError):
 def testable_ids() -> list[str]:
     """The field ids a screen may use and still be tested (the function fields are SMA, EMA and RSI of any length the formulas allow)."""
     return [*FUND_PIT, *PRICE_FIELDS, *(f"{k}{p}" for k, (_n, ps, _h) in FS.FUNCS.items() for p in ps)]
-
 
 
 def unsupported(fields: list[str]) -> list[str]:

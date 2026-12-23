@@ -14,7 +14,7 @@ from __future__ import annotations
 from .. import spec as S
 from ...narrative import text as T
 from .appendix import COMPANY_PAGE
-from .base import Ctx, layer_name, raw, usable
+from .base import Ctx, raw, usable
 
 NAMED_MOST = 24          # companies named in the carriers' table (the rest counted in its note)
 BARS_MOST = 10

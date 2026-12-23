@@ -234,13 +234,6 @@ def test_a_flagged_theme_is_an_admin_check(monkeypatch):
     assert checks[0].id not in st["open"] and st["history"][0]["event"] == "fixed"
 
 
-def test_the_deck_carries_the_dive_s_control_only_for_the_same_count(monkeypatch):
-    m = {"sector": "Consumer retail"}
-    monkeypatch.setattr(TR, "map_coverage", lambda m: {"informative": 58, "placed": 98, "share": 59})
-    assert TR.coverage_of(m, {"coverage": {"informative": 58, "placed": 98, "control": {"low": True}}})["control"] == {"low": True}
-    assert "control" not in TR.coverage_of(m, {"coverage": {"informative": 60, "placed": 98, "control": {"low": True}}})
-
-
 def test_a_coverage_flag_is_listed_in_admin_and_never_mailed(monkeypatch):
     # the owner's choice (13 Nov): the coverage control shows on the deck and under Needs your attention, without an email
     from app import autofix, db

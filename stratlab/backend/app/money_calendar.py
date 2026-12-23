@@ -36,7 +36,6 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from . import db, leader, run_marks, tax_due
-from .auth import current_profile
 from .branding import public_text
 from .responses import err as _err
 from .plans import FEATURE_PLAN, PLANS, allows, plan_of

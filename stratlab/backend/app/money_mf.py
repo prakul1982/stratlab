@@ -45,7 +45,6 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from . import db, money_mf_nav as navs, tax_lots
-from .auth import current_profile
 from .cii import CII          # the Cost Inflation Index, for long-term gains on non-equity funds sold before 23 July 2024
 from .responses import err, ok
 from .kite_service import IST

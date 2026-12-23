@@ -35,7 +35,7 @@ import statistics
 import threading
 import time
 import zipfile
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from urllib.parse import quote
 from xml.parsers import expat
 

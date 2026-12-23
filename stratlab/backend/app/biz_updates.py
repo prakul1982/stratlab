@@ -255,22 +255,6 @@ _LABEL = re.compile(rf"\b({MONTHS})\s*['’\-]?\s*(\d{{4}}|\d{{2}})\b(?!\s*[-–
 _MON = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 
 
-def header_periods(page: str, period: str) -> list[str]:
-    """The month columns of the first line on the page that heads columns for `period` and the same month a year
-    earlier, in their order ("Sep-25 Sep-26 Sep-25 Sep-26" → ["2025-09", "2026-09", "2025-09", "2026-09"]); [] when no
-    line does."""
-    want = {period, shift(period, -12)}
-    for line in (page or "").splitlines():
-        got = []
-        for m in _LABEL.finditer(line):
-            y = int(m.group(2))
-            y = y + 2000 if y < 100 else y
-            got.append(f"{y:04d}-{_MON[m.group(1)[:3].lower()]:02d}")
-        if len(got) >= 2 and set(got) <= want and len(set(got)) == 2:
-            return got
-    return []
-
-
 # a year-to-date or cumulative column heading: "Year to Date", "YTD", "Cumulative", "Apr-Oct 26", "April to October 2026"
 _TO_DATE = re.compile(rf"\byear[\s-]*to[\s-]*date\b|\bytd\b|\bcumulative\b|\bprogressive\b|"
                       rf"\b{MONTHS}\s*['’]?\s*(?:\d{{2,4}})?\s*(?:[-–]|\bto\b)\s*{MONTHS}(?:\s*['’\-]?\s*(?:\d{{4}}|\d{{2}})\b)?", re.I)
@@ -281,7 +265,7 @@ TO_DATE = "to date"
 def column_periods(page: str, period: str) -> list[str]:
     """The columns of the first line on the page that heads columns for `period` and at least one other month, in their order
     ("Oct-26 Sep-26" → ["2026-10", "2026-09"]; "Sep-25 Sep-26 Sep-25 Sep-26" → ["2025-09", "2026-09", "2025-09", "2026-09"]); [] when
-    no line does. Wider than header_periods: a table whose other column is the month before, not the year before, is read too (R17-005).
+    no line does. A table whose other column is the month before, not the year before, is read too (R17-005).
     A year-to-date column is a column too ("October -26 Year to Date October - 25 Year to Date" → ["2026-10", "to date", "2025-10",
     "to date"]): LIVE7B-001, a row "3519 33103 4664 32069" had its year-to-date 33,103 read as October 2025's."""
     for line in (page or "").splitlines():

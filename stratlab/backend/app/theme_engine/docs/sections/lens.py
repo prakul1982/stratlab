@@ -17,7 +17,7 @@ from ...narrative import headlines as H
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import Ctx, counted_layers, count_spans, raw, usable
+from .base import Ctx, count_spans, raw, usable
 
 FAMILY_NAMES = {"banks": "Banks", "nbfc": "Non-bank lenders", "insurance": "Insurers", "it_services": "IT services", "pharma": "Pharmaceuticals",
                 "hospitals": "Hospitals", "fmcg": "Consumer staples", "autos": "Automobiles", "chemicals": "Chemicals", "power": "Power",

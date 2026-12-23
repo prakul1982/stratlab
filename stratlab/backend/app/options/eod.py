@@ -32,7 +32,7 @@ import math
 import threading
 import time
 import zlib
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 from .. import db
 from ..intel.net import SourceError, TTLCache

@@ -5,7 +5,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
-from .base import Ctx, card_cols, cell, dated, name_cell, quoted, raw, section, text, top_line, usable
+from .base import Ctx, card_cols, cell, name_cell, quoted, raw, section, text, top_line, usable
 from .opening import BASIS_LABEL, basis
 
 PEERS_MIN = 4

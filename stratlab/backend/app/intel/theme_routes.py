@@ -7,7 +7,7 @@
   gentle pace and kept until the market's next close.
 - GET /theme-dive/news: the latest dated headlines and exchange filings for the theme's companies.
 
-No job of its own: everything is read when a page asks, through the caches the app already keeps. Memory: see DIVE_CACHE, PRICE_CACHE,
+No job of its own: everything is read when a page asks, through the caches the app already keeps. Memory: see PRICE_CACHE,
 EVIDENCE_CACHE and VERDICTS below."""
 import json
 import os
@@ -35,7 +35,6 @@ from .news import aggregator_url, company_headline, company_text, fits_company, 
 router = APIRouter(tags=["research"])
 admin_router = APIRouter(tags=["admin"])      # ex49: the owner's theme switches, at /admin/... (main)
 
-DIVE_CACHE = TTLCache(max_items=24, max_bytes=3 * 1024 * 1024)            # a dive is about 60 KB of numbers
 # one company's reduced closes: 160 weekly closes and a few numbers (about 6 KB). LIVE7A-002: room for a few large themes at once (300 held
 # less than the four themes a reader opened, 503 companies, so each one's companies pushed the last one's out and were read again)
 PRICE_CACHE = TTLCache(max_items=1200, max_bytes=7 * 1024 * 1024)
@@ -2472,16 +2471,6 @@ def members_of(m: dict, dive: dict) -> list[dict]:
                         # r62: a company the placement kept or placed on its own words alone, outside the exchange's list and the AI's additions
                         **({"source": "words"} if c.get("base") and c.get("basis") == "words" else {})})
     return out
-
-
-def coverage_of(m: dict, dive: dict) -> dict | None:
-    """The map's coverage (map_coverage) with the coverage control the dive worked out against the previous live read (cl48), when the
-    dive counted the same companies."""
-    cov = map_coverage(m)
-    d = (dive or {}).get("coverage") or {}
-    if cov and d.get("control") and (d.get("informative"), d.get("placed")) == (cov.get("informative"), cov.get("placed")):
-        cov = {**cov, "control": d["control"]}
-    return cov
 
 
 def coverage_checks() -> list:

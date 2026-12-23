@@ -91,21 +91,6 @@ def inr(v, dp: int = 0) -> str:
     return "–" if v is None else ("−" if v < 0 else "") + "₹" + indian(abs(float(v)), dp)
 
 
-def inr_compact(v) -> str:
-    """Indian units: ₹925, ₹5.2 lakh, ₹3,472 cr, ₹1.51 lakh cr (the app's own style)."""
-    if v is None:
-        return "–"
-    a, sign = abs(float(v)), ("−" if v < 0 else "")
-    trim = lambda x: f"{x:.2f}".rstrip("0").rstrip(".")  # noqa: E731
-    if a < 1e5:
-        return f"{sign}₹{indian(a, 0)}"
-    if a < 1e7:
-        return f"{sign}₹{trim(a / 1e5)} lakh"
-    if a < 1e12:
-        return f"{sign}₹{indian(round(a / 1e7), 0)} cr"
-    return f"{sign}₹{trim(a / 1e12)} lakh cr"
-
-
 def pct(x, dp: int = 2) -> str:
     """Signed percent with a real minus: +0.60%, −1.25%."""
     if x is None:
@@ -742,5 +727,3 @@ def message(subject: str, text: str, path: str, label: str, why: str, *, summary
     default = "Open the company page" if re.fullmatch(r"/research/(IN|US)/[^/?#]+", path) else "Open StratLab"
     return render(title, blocks, f, label=label, date=date, summary=first_para, subject=subject_line(subject),
                   cta=(button_label or BUTTONS.get(path, default), path))
-
-

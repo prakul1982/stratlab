@@ -316,7 +316,7 @@ def name_problem(full: str, short: str, others: dict[str, str] | None = None) ->
 
 def fill(template: str, model: ThemeModel) -> list[dict] | None:
     """The template's text as spans, every number a span naming its model id; None when a slot has no plain value or names nothing."""
-    from ..docs import fmt, refs
+    from ..docs import refs
     spans: list[dict] = []
     at = 0
     name = model.header.name

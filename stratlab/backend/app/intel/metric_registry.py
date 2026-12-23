@@ -295,10 +295,6 @@ METRICS += (
        "much profit turns into cash (no working-capital days are stored)", "x", "year", _YEAR_SRC, "None for a loss; one year", "*"),
 )
 BY_ID = {m.id: m for m in METRICS}
-# figures no source the app reads carries for these structures: listed so the report and the notes can say so, never filled by a proxy
-NOT_READ = {"pharma": ("R&D / revenue and the export and domestic mix aren't in any filing the app reads for Indian companies",),
-            "defence": ("The order book and order inflow are read only from a business update the company files and the app reads",),
-            "capital_goods": ("The order book and order inflow are read only from a business update the company files and the app reads",)}
 
 # the structures a company's official industry shows, and the family of theme_check.MODELS each maps to when its layer has no model (R27)
 STRUCTURES = (

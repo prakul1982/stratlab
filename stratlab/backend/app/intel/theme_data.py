@@ -2096,7 +2096,6 @@ def halves_rows(blocks: list[dict]) -> list[dict]:
 
 # reit149: what each measure a value chain can rank its layers on is called, in a sentence and on a chart or a column
 MEASURE_WORDS = {"ebitda": "EBITDA margin", "roe": "return on equity", "ffo_share": "FFO as a share of revenue"}
-MEASURE_LABEL = {"ebitda": "EBITDA margin", "roe": "ROE", "ffo_share": "FFO / revenue"}
 
 
 def _second_measure(rows: list[dict], ok, key: str) -> dict | None:
@@ -3786,9 +3785,6 @@ def membership(c: dict, words: set[str], about: str | None = None, segments=None
 #   "not_confirmed"           its own words were read and describe other work: listed, in no figure;
 #   "membership_unverified"   its membership was never checked (outside the companies checked so far, or a map from before the checks).
 EVIDENCE_STATES = ("description_verified", "industry_code_supported", "list_supported", "not_confirmed", "membership_unverified")
-EVIDENCE_ONE = {"description_verified": "Confirmed by its own description", "industry_code_supported": "Kept on its official industry only",
-                "list_supported": "Kept on the theme's own list only", "not_confirmed": "Its own words describe other work",
-                "membership_unverified": "Not checked yet"}
 
 
 # e83 (LIVE19A-003: the fresh "Gold miners" theme, its official industries picked by the AI (coal surface mining, primary aluminium,

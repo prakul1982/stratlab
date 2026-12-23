@@ -422,7 +422,6 @@ def test_a_checked_dive_asks_for_its_post_and_an_unchecked_one_does_not(monkeypa
     monkeypatch.setattr(T.theme_data, "build", lambda r, theme, fm, src: {"layers": []})
     monkeypatch.setattr(T, "sources", lambda r, theme: None)
     monkeypatch.setattr(T.theme_base, "for_figures", lambda m: ({"value_chain": []}, None))
-    T.DIVE_CACHE.clear() if hasattr(T.DIVE_CACHE, "clear") else None
     T.dive_of("IN", "Auto test theme", {"generated_at": 1, "placements": {"checked": False, "placed": 1}})
     assert asked == []
     T.dive_of("IN", "Auto test theme", {"generated_at": 1, "placements": {"checked": True, "placed": 2}})

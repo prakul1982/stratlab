@@ -45,8 +45,7 @@ from fastapi.responses import Response
 
 from . import instrument_kinds, money_advance_tax as adv, money_dividends as divs, money_routes, money_us_routes
 from . import money_us_tax as us, tax_due, tax_lots, tax_total, xlsx_write
-from .auth import current_profile
-from .plans import FEATURE_PLAN, PLANS, allows
+from .plans import FEATURE_PLAN, PLANS
 from .tax_lots import GF_DATE, RATE_CHANGE, fy_label, money
 from .email_kit import fmt_date as _day
 
