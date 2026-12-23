@@ -32,7 +32,7 @@ def _scatter_axes(ctx: Ctx, b: str, cols: list[str] | None = None) -> tuple[str,
     against its own return; with none, the family's pair (the company is then said not to be drawn)."""
     try:
         from ....theme_engine.lens import library
-        ps = library.company_block(ctx.family).get("peer_scatter") or []
+        ps = library.company_block(ctx.family, ctx.model.header.region).get("peer_scatter") or []
     except Exception:
         ps = []
     alias = {"sales_growth": "sales_cagr_5y"}

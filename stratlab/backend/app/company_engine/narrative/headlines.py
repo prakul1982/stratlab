@@ -113,7 +113,7 @@ def joined(sp: list[dict] | None) -> str:
     return "".join(str(s.get("text") or "") for s in sp or [])
 
 
-LENDING = frozenset({"banks", "nbfc", "insurance"})
+LENDING = frozenset({"banks", "nbfc", "insurance", "life_insurance", "mortgage_insurance"})
 
 
 def revenue_words(model, parts):

@@ -191,7 +191,7 @@ def _worked(region: str, s: str, fam: str, fig: CompanyFigures, row: dict | None
         if not piece and fam != "autos":
             return fig
         inputs = {"region": region, "symbol": s, "filed": piece, "business": {"read": {"business": doc}} if doc else None}
-        return worked.applied(fig, worked.worked(inputs, fam, fig, row, company_sector.ranges(fam)),
+        return worked.applied(fig, worked.worked(inputs, fam, fig, row, company_sector.ranges(fam), member=True),
                               company_sector.buckets(fam))
     except Exception as e:                      # a member's filings that can't be read are a data gap, never a failed build
         print("theme engine: measures not worked out:", s, type(e).__name__, str(e)[:100])

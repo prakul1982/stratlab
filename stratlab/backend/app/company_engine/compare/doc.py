@@ -52,6 +52,10 @@ class Cmp:
     def syms(self) -> list[str]:
         return list(self.cs.order)
 
+    @property
+    def region(self) -> str:
+        return self.m(self.syms[0]).header.region if self.syms else ""
+
     def m(self, s: str) -> CompanyModel:
         return self.cs.members[s]
 
@@ -726,7 +730,7 @@ def industry(cmp: Cmp):
                                "A line a company, a point a period, labelled by the month the period ends in, as each company reports it.",
                                excluded_note=note, span=6, min_h=2.4))
     fam = next(iter(fams)) if len(fams) == 1 else ""
-    title = f"The {L.family_word(fam)} industry's own measures" if fam else "Industry measures they share"
+    title = f"The {L.family_word(fam, cmp.region)} industry's own measures" if fam else "Industry measures they share"
     k0 = shared[0]
     head = None
     for k in shared:
@@ -1042,7 +1046,7 @@ def method(cmp: Cmp, warning: str):
     for s in cmp.syms:
         m = cmp.m(s)
         fam = cmp.family(s)
-        rows.append(S.row(s, {"co": cmp.name(s), "industry": {"text": L.family_word(fam).capitalize() if fam else "Not placed in an industry"},
+        rows.append(S.row(s, {"co": cmp.name(s), "industry": {"text": (lambda w: w[:1].upper() + w[1:])(L.family_word(fam, cmp.region)) if fam else "Not placed in an industry"},
                               "basis": {"text": m.header.basis.capitalize()}, "unit": {"text": R.CR.amount_unit(m)},
                               "years": cmp.shown(s, "header:figures_as_of"), "prices": cmp.shown(s, "header:prices_as_of"),
                               "filing": cmp.shown(s, "header:latest_filing_at")}))
@@ -1088,7 +1092,7 @@ def not_compared(cmp: Cmp) -> list[tuple[str, list, list[dict], str]]:
             continue
         seen.add(key)
         fam = cmp.family(s)
-        what = f"The {L.family_word(fam)} industry's measures: " if fam else "Measures of one industry: "
+        what = f"The {L.family_word(fam, cmp.region)} industry's measures: " if fam else "Measures of one industry: "
         listed = what + ", ".join(names[:4]) + (" and others" if len(names) > 4 else "")
         out.append((f"kpi_{len(out)}", [{"text": safe_words(listed, what.rstrip(": ").replace("measures", "own measures"))}],
                     [cmp.name(x) for x in lack], "Not measures of their industry: compared only between the companies that report them."))
@@ -1135,7 +1139,7 @@ def industry_of(cmp: Cmp, s: str) -> tuple[str, str]:
     path as filed ("Banks"); ("", "") when neither is known (an unknown industry is no difference)."""
     fam = cmp.family(s)
     if fam:
-        return fam, L.family_word(fam)
+        return fam, L.family_word(fam, cmp.region)
     path = [p for p in cmp.m(s).header.industry_path if p]
     if not path:
         return "", ""

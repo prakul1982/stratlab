@@ -311,7 +311,8 @@ def test_an_industry_page_without_half_its_figures_is_listed_and_held_under_a(ha
     m = _autos(have)                                             # twelve measures of its own
     spec = deck.build(m)
     js = reading._doc(spec)
-    assert reading.industry_measures(js) == (have, 12)
+    # (changed on purpose, R211: with none read the page is left out, and the check still counts what was looked for, from the model)
+    assert reading.industry_measures(js, None if have else m) == (have, 12)
     got = [f for f in run.docs(m, spec, laid=False).findings if f.code == "W8"]
     assert bool(got) is listed
     if listed:
@@ -369,7 +370,6 @@ def test_a_deck_s_click_reads_its_measures_sources_once(asked):
     assert asked["reads"] == [("MARUTI", "autos", True)] and asked["updates"] == ["MARUTI"] and got["presentation"]["outcome"] == "read"
     assert MR.landed_at("IN", "MARUTI") > 0 and MR.runners("IN", "MARUTI") == {}             # remembered: not looked at again for AGAIN
     assert MR.due("IN", "MARUTI", datetime.now(timezone.utc) + timedelta(hours=7))
-    assert MR.runners("US", "AAPL") == {}                                                   # US measures are the SEC filings'
     asked["wants"] = False
     MR.forget()
     MR.run("IN", "TCS")
@@ -546,14 +546,13 @@ def test_a_us_bank_s_and_a_us_maker_s_measures_from_their_filed_quarters():
                               FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss=b(1409488, 1430000, 1470000, 1520000, 1558369)))
     piece = {"docs": docs}
     fig = CompanyFigures(symbol="JPM", region="US")
-    work = W.worked({"region": "US", "symbol": "JPM", "filed": piece}, "banks", fig, None, S.ranges("banks"))
+    # (changed on purpose, R211: these are a theme's member's, read by the theme's lens; the company's own deck: test_usmeas211)
+    work = W.worked({"region": "US", "symbol": "JPM", "filed": piece}, "banks", fig, None, S.ranges("banks"), member=True)
     now = {k: round(w.points[-1].value, 1) for k, w in work.items()}
     assert now == {"cost_income": 54.4, "cd_ratio": 56.0, "nii_assets": 2.1, "nii_growth": 12.8, "deposit_growth": 9.1, "advances_growth": 10.6}
     assert work["cost_income"].points[-1].parts[0] == ("Costs other than interest", 27295.0, "$ million")
-    lz, _ = S.company_lens(W.applied(fig, work, S.buckets("banks")), "banks", False, True, "US", "JPM")
-    assert {k.id for k in lz.kpis if k.status == "populated"} == set(now)
     ko = U.docs_from(_facts(Revenues=q(12455, 11822, 12472, 12535, 13380), CostOfGoodsAndServicesSold=q(4600, 4500, 4700, 4800, 4930), GrossProfit=q(7855, 7322, 7772, 7735, 8450)))
-    got = W.worked({"region": "US", "symbol": "KO", "filed": {"docs": ko}}, "fmcg", CompanyFigures(symbol="KO", region="US"))
+    got = W.worked({"region": "US", "symbol": "KO", "filed": {"docs": ko}}, "fmcg", CompanyFigures(symbol="KO", region="US"), member=True)
     assert round(got["gross_margin"].points[-1].value, 1) == 63.2 and len(got["gross_margin"].points) == 5
 
 
@@ -663,4 +662,4 @@ def test_the_page_says_not_found_in_the_documents_read_so_far():
     assert line.startswith("Not found in the documents read so far: ") and "stored" not in line
     table = next(b for b in sec.blocks if b.id == "lens_table")
     assert all(r["cells"]["why"]["text"] != "–" for r in table.rows if not r["cells"]["latest"].get("ref"))            # the reason stays in the table
-    assert "tored yet" not in str(_lens(_autos(0))) + str(_lens(_autos(3)))
+    assert "tored yet" not in str(deck.build(_autos(0)).model_dump()) + str(_lens(_autos(3)))      # (R211: with none read the page is left out)

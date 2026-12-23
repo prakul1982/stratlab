@@ -3,6 +3,17 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel211 (the owner's Automotive deck of 24 Dec)
+
+- 2026-12-23: docspec 13, layout 14. The money page has both its sides in every deck and guide: a map with nobody paying the industry gets its
+  customers, one with nobody paid its suppliers and staff, each box says what the one in it does, and the title asks what the page answers ("Who pays
+  vehicle makers, and where that money goes next").
+
+## usmeas211
+
+- 2026-12-23: figures 7. A US insurer's expense and combined ratios need both its costs (what it paid to sell its policies and its other underwriting
+  or general costs) and property and casualty premiums alone; a stored piece read before is read once more, the two ratios withheld meanwhile.
+
 ## R210
 
 - 2026-12-23: layout 13. A table's room its names don't need is shared by its figure columns, so figures are not squeezed at the right edge under

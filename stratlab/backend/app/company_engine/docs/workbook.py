@@ -53,7 +53,7 @@ DISCOUNT_START = 0.12              # the deck's middle discount rate (model/valu
 TERMINAL = {"IN": (0.04, "4%, the consumer-price inflation the Reserve Bank of India's policy aims for: no growth above inflation after "
                          "year ten"),
             "US": (0.02, "2%, the inflation the Federal Reserve's policy aims for: no growth above inflation after year ten")}
-BOOK_FAMILIES = ("banks", "nbfc", "insurance")
+BOOK_FAMILIES = ("banks", "nbfc", "insurance", "life_insurance", "mortgage_insurance")
 # a band's basis ends with where its closes came from (model/valuation.band): the feeds are not named in print, so that part is left out
 BAND_SOURCES = re.compile(r"\s*\((?:kept month-end closes|the month ends of the stored daily closes).*\)\s*$")
 
@@ -630,7 +630,7 @@ class _Builder:
     # ---------- industry measures ----------
     def measures_sheet(self) -> None:
         sh = self.book.sheet("Industry measures", "00B0F0")
-        fam = L_SEC.family_word(self.h.family) if self.h.family else ""
+        fam = L_SEC.family_word(self.h.family, self.h.region) if self.h.family else ""
         self.title(sh, f"{self.h.name} ({self.h.symbol}): the industry's own measures",
                    (f"The measures the {fam} family is read by, as the deck's industry page chooses them: " if fam else "The industry's measures: ")
                    + "the latest value, its period and the family median, or why there is none. Every stored period is below.", 9)
@@ -1336,7 +1336,7 @@ class _Builder:
         sh.set(row, 2, "The company", S_SECTION)
         sh.style(row, 3, S_SECTION)
         row += 1
-        fam = L_SEC.family_word(h.family) if h.family else ""
+        fam = L_SEC.family_word(h.family, h.region) if h.family else ""
         facts = [("Market", (f"{h.exchange}, " if h.exchange else "") + ("India" if self.region == "IN" else "United States")),
                  ("Industry family (how its figures are read)", fam[:1].upper() + fam[1:] if fam else "Not placed in a family"),
                  ("Basis", f"{(h.basis or 'consolidated').capitalize()} statements" + (f": {h.basis_note}" if h.basis_note else "")),

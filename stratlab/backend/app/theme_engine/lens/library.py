@@ -50,7 +50,12 @@ UNIT_KIND = {"%": "pct", "% chg": "chg", "x": "x", "₹ crore": "amt", "$ millio
              "₹ lakh": "num", "₹ lakh a year": "num", "₹ a seat km": "num", "₹ a km": "num", "₹ a kWh": "num", "₹ a kg": "num", "₹ a sq ft": "whole",
              "years": "num",
              # lens200: a refiner's margin and a producer's realisation, in US dollars a barrel
-             "$ a barrel": "num", "mmscmd": "num"}
+             "$ a barrel": "num", "mmscmd": "num",
+             # R211: a US company's own units ("num2": two decimals, a figure of cents)
+             "cents": "num2", "$ a gallon": "num2", "$ a share": "num2", "$ an account": "num2", "$": "whole", "$ a day": "whole", "$ a boe": "num2", "$ a pound": "num2",
+             "$ a contract": "num2", "$ a parcel": "num2", "$ a hundredweight": "num2", "$ a night": "whole", "$ a year": "whole", "$ a square foot": "whole",
+             "$ a ton": "whole", "$ an ounce": "whole", "thousand": "num", "thousand tons": "whole", "thousand boe a day": "whole",
+             "thousand barrels a day": "whole", "billion cubic feet a day": "num"}
 DIRECTIONS = ("higher", "lower", "neutral")
 PERIODS = ("quarter", "year", "month", "ttm")
 SOURCE_KINDS = {"page": "Filed accounts", "sector_metrics": "Filed sector figures", "sector_ops": "Filings (operating figures)",
@@ -58,7 +63,8 @@ SOURCE_KINDS = {"page": "Filed accounts", "sector_metrics": "Filed sector figure
                 "monthly_filing": "Monthly sales filing", "regulator": "Regulator's data", "sec_filing": "SEC filing",
                 # lens200: a figure worked out from the filed accounts that the family's own page shows (EBITDA margin, asset turns,
                 # inventory days): read from the stored page like "page", which the company's industry page leaves to the financial pages
-                "accounts": "Worked out from the filed accounts"}
+                "accounts": "Worked out from the filed accounts",
+                "release": "Earnings release"}          # R211: a US company's earnings release (its 8-K's exhibit 99)
 BUCKETS = ("figures", "lender", "insurer", "us", "working_capital", "ops")
 KPI_FIELDS = frozenset({"id", "name", "definition", "unit", "direction", "period", "source_kind", "figure", "reader", "range", "core",
                         "markets"})
@@ -178,9 +184,10 @@ def company_problems(c, where: str = "") -> list[str]:
     return out
 
 
-def company_block(family: str) -> dict:
-    """The family's "company" block with the defaults filled in (the defaults alone for a family without one, or not in the library)."""
-    d = next((x for x in load_raw().values() if x.get("family") == family), None) or {}
+def company_block(family: str, region: str | None = "") -> dict:
+    """The family's "company" block with the defaults filled in (the defaults alone for a family without one, or not in the library); R211:
+    with `region` "US", the US lens's own."""
+    d = raw(family, region)
     c = d.get("company") if isinstance(d.get("company"), dict) else {}
     return {k: (list(c[k]) if isinstance(c.get(k), list) else c[k]) if k in c else (list(v) if isinstance(v, list) else v)
             for k, v in COMPANY_DEFAULT.items()}
@@ -288,8 +295,79 @@ def load() -> dict[str, LensSpec]:
     return {d["family"]: _spec(d) for d in raw.values()}
 
 
-def get(family: str) -> LensSpec | None:
+def get(family: str, region: str | None = "") -> LensSpec | None:
+    """The family's lens; R211: with `region` "US", as a US company of it is read (us.json), whose measures, names and pages are its own."""
+    if str(region or "").upper() == "US":
+        return load_us().get(str(family or ""))
     return load().get(str(family or ""))
+
+
+def raw(family: str, region: str | None = "") -> dict:
+    """The family's lens file as data ({} for none); R211: a US company's from us.json, in a lens file's shape."""
+    if str(region or "").upper() == "US":
+        return us_raw().get(str(family or "")) or {}
+    return next((x for x in load_raw().values() if x.get("family") == family), None) or {}
+
+
+# ---------- R211: how a US company is read ----------
+# The lens files were written for India: a US airline was asked its RASK in rupees a kilometre, a utility its PLF, a drinks company its modern trade,
+# a drug company its ANDAs. us.json holds, for each family a US company can be of, the measures US companies file or state in their earnings
+# releases, by their US names, units and definitions. The theme engine's layers, members and decks read the lens files as before.
+US_FILE = Path(__file__).with_name("us.json")
+# a measure -> the fiscal year's figure of it in the stored sector piece (intel/sector_metrics), shown while the filed quarters are not read yet
+US_YEARLY = {**{k: k for k in ("sbc_share", "fcf_margin", "capex_share", "rd_share")}, "inventory_days_q": "inventory_days", "deferred_growth_q": "deferred_growth",
+             "rpo_growth_q": "rpo_growth", "rpo_cover_q": "rpo_cover"}
+NOBODY = "(?!)"                             # a names pattern that matches nothing: a US-only family places no theme layer
+
+
+@lru_cache(maxsize=1)
+def us_data() -> dict:
+    return json.loads(US_FILE.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def us_raw() -> dict[str, dict]:
+    """{family: a lens file's data} for every family of us.json."""
+    d, own = us_data(), {x["family"]: x for x in load_raw().values()}
+    page, ms = d["page"], d["measures"]
+    out = {}
+    for fam, x in d["families"].items():
+        base = own.get(fam) or {}
+        kpis = []
+        for key, core in [(k, True) for k in x["core"]] + [(k, False) for k in x["more"]]:
+            m = ms[key]
+            kpis.append({"id": key, **{f: m[f] for f in ("name", "definition", "unit", "direction", "range")}, "period": m["period"] if m["period"] in PERIODS else "quarter",
+                         "source_kind": "release" if m.get("read") else "sec_filing", "core": core,
+                         "figure": [{"bucket": "ops", "key": key}, *([{"bucket": "us", "key": US_YEARLY[key]}] if key in US_YEARLY else [])]})
+        for k in x["page"]:
+            kpis.insert(len(x["core"]), {"id": k, **page[k], "source_kind": "page", "figure": [{"bucket": "figures", "key": k}], "core": True})
+        out[fam] = {"family": fam, "precedence": base.get("precedence", 99), "name": x["name"], "names": base.get("names") or NOBODY, "theme": base.get("theme") or NOBODY,
+                    "vetoes": base.get("vetoes") or [], "kpis": kpis, "segments": base.get("segments") or [], **({"company": x["company"]} if x.get("company") else {})}
+    return out
+
+
+def us_problems() -> list[str]:
+    """What is wrong with us.json (empty when it is whole): a lens file's own rules, and each measure found some way."""
+    d, out = us_data(), []
+    for fam, x in us_raw().items():
+        out += [p for p in problems(x) if not p.endswith("no segments")]
+    for k, m in d["measures"].items():
+        if not (m.get("calc") or m.get("read")):
+            out.append(f"{k}: neither worked out nor read")
+        if m["name"] != m["name"].strip() or any(c.isdigit() for c in m["definition"]):
+            out.append(f"{k}: its name or its meaning is not as it is printed")
+        rd = m.get("read") or {}
+        for rx in [rd.get("say"), rd.get("words")] + [a.get(f) for a in rd.get("at") or [] for f in ("row", "sect", "head", "top")]:
+            try:
+                re.compile(rx or "")
+            except re.error as e:
+                out.append(f"{k}: bad pattern {rx!r}: {e}")
+    return out
+
+
+@lru_cache(maxsize=1)
+def load_us() -> dict[str, LensSpec]:
+    return {fam: _spec(d) for fam, d in us_raw().items()}
 
 
 # int199: a lens measure's money unit follows the company's market. The lens files are written in rupees ("₹", "₹ crore", "₹ a sq ft");

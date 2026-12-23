@@ -47,7 +47,8 @@ from ..theme_engine.lens import library as lens
 from .contracts import FamilyEvidence
 
 INDUSTRIES = Path(__file__).with_name("industries.json")
-LENDER_FAMILIES = ("banks", "nbfc", "insurance")
+INSURER_FAMILIES = ("insurance", "life_insurance", "mortgage_insurance")      # R211: the last two are US families (us_industries.json)
+LENDER_FAMILIES = ("banks", "nbfc") + INSURER_FAMILIES
 CONGLOMERATE_MAX = 60.0
 OUTSIDE_MIN = 30.0                  # cdeck2a: more than this % of stated segment revenue outside the company's family marks it diversified
 REVENUE_MAJORITY = 50.0             # cdeck2a: % of stated segment revenue in one unrelated family that makes it the company's family
@@ -87,8 +88,13 @@ def problems() -> list[str]:
     return out
 
 
-def by_industry(path) -> tuple[str, str] | None:
-    """(family, the industry name that placed it) from an industry path, the most specific name first; None when none is mapped."""
+def by_industry(path, region: str | None = "", words: str = "") -> tuple[str, str] | None:
+    """(family, the industry name that placed it) from an industry path, the most specific name first; None when none is mapped. R211: a US
+    company's (`region` "US") by the SEC's description of it and its own `words` (us_family), never by its division's name."""
+    if str(region or "").upper() == "US":
+        from . import us_family
+        got = us_family.place(path, words)
+        return (got[0], str([p for p in path or [] if p][-1])) if got else None
     m = industries()
     if no_lens(path):
         return None
@@ -338,6 +344,8 @@ def without_subtotals(segments: list | None) -> list:
 def pick(inputs: dict) -> FamilyPick:
     """The company's family and its evidence from its inputs (the capture shape, company-inputs/1). Pure."""
     region, sym = str(inputs.get("region") or ""), str(inputs.get("symbol") or "")
+    if region == "US":
+        return pick_us(inputs)
     found: list[tuple[str, FamilyEvidence]] = []
     for fam, text in by_theme_layers(inputs.get("themes") or []):
         found.append((fam, FamilyEvidence(kind="theme_layer", text=text, source_ref=SourceRef(kind="themes", ref=f"{region}:{sym}"))))
@@ -377,6 +385,18 @@ def pick(inputs: dict) -> FamilyPick:
             found.insert(0, (family, FamilyEvidence(kind="words", text=out[1], source_ref=seg_ref)))
     evidence = [e for f, e in found if f == family]
     return FamilyPick(family=family, evidence=evidence, diversified=diversified)
+
+
+def pick_us(inputs: dict) -> FamilyPick:
+    """R211: a US company's family (us_family: the SEC's industry of it, and its own words where that name covers unlike businesses). Its theme
+    layers and the lens files' names, written for Indian layers and industries, and the conglomerate rules read through them (Apple's "Services", a
+    health insurer's "Employer & Individual"), decide nothing. None is said when the SEC names no industry the lenses know."""
+    from . import us_family
+    sym = str(inputs.get("symbol") or "")
+    got = us_family.place(industry_path(inputs), us_family.words_of(inputs))
+    if got is None:
+        return FamilyPick()
+    return FamilyPick(family=got[0], evidence=[FamilyEvidence(kind="industry", text=got[1], source_ref=SourceRef(kind="page", ref=f"US:{sym}:industry"))])
 
 
 def is_lender(family: str, page_facts: dict | None = None) -> bool:

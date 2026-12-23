@@ -40,7 +40,7 @@ METRICS = ("pe", "pb", "ev_ebitda", "div_yield")
 WORDS = {"pe": "P/E", "pb": "P/B", "ev_ebitda": "EV/EBITDA", "div_yield": "dividend yield"}
 UNITS = {"pe": "x", "pb": "x", "ev_ebitda": "x", "div_yield": "%"}
 NOTE = "Arithmetic on today's price, not a forecast."
-BOOK_FAMILIES = ("banks", "nbfc", "insurance")
+BOOK_FAMILIES = ("banks", "nbfc", "insurance", "life_insurance", "mortgage_insurance")
 
 
 def _n(v):

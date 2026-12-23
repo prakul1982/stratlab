@@ -67,10 +67,10 @@ def test_the_theme_engine_places_its_layers_as_before():
         assert library.family_for(LayerDef(id="x", name=layer), theme)[0] == was
 
 
-def test_an_electronic_computers_maker_is_read_with_durables_never_it_services():
+def test_an_electronic_computers_maker_is_read_with_hardware_never_it_services():
     got = FA.pick({"region": "US", "symbol": "AAPL", "page_facts": {"industry": ["Manufacturing", "Electronic Computers"],
                                                                      "about": "Apple designs phones, computers and digital services."}})
-    assert got.family == "durables"
+    assert got.family == "tech_hardware"                                    # (changed on purpose, R211: a US family of its own; "consumer durables" said appliances)
 
 
 # ---------- a measure of another market ----------
@@ -79,19 +79,19 @@ def test_a_us_bank_is_not_read_by_an_indian_bank_s_measures():
     casa = sp.kpi("casa")
     assert casa.markets == ("IN",) and not casa.in_market("US") and casa.in_market("IN") and sp.kpi("nim").in_market("US")
     ids = {m["id"] for m in L.family_measures("banks", "US")}
-    assert {"casa", "gnpa", "nnpa"}.isdisjoint(ids) and "nim" in ids
+    # (changed on purpose, R211: a US bank has its US lens: its margin is nim_us, with net charge-offs and CET1 beside it)
+    assert {"casa", "gnpa", "nnpa"}.isdisjoint(ids) and {"nim_us", "nco_rate", "cet1_us"} <= ids
     assert {"casa", "gnpa"} <= {m["id"] for m in L.family_measures("banks", "IN")}
     m = F.bank_with_measures()
     us = m.model_copy(update={"header": m.header.model_copy(update={"region": "US"})})
-    words = str(section(deck.build(us), "lens").model_dump())
-    assert "CASA ratio" not in words and "Gross NPA" not in words
+    assert "lens" not in [s.kind for s in deck.build(us).sections]          # (R211: it held only Indian banks' measures: no page of them)
     assert "CASA ratio" in str(section(deck.build(m), "lens").model_dump())
     assert any("markets must be" in p for p in library.problems({**library.load_raw()["banks.json"], "kpis": [
         {**library.load_raw()["banks.json"]["kpis"][0], "markets": ["UK"]}]}, "banks.json"))
 
 
 # ---------- the industry page ----------
-def test_the_industry_page_tiles_only_measures_with_a_figure_beside_a_table_of_every_measure():
+def test_the_industry_page_tiles_only_measures_with_a_figure_and_names_the_rest_in_a_line():
     sec = section(deck.build(F.hospital()), "lens")
     tiles = next(b for b in sec.blocks if b.kind == "kpi_tiles")
     assert all(t["value"].get("ref") for t in tiles.meta["tiles"])          # no "Not disclosed" tile
@@ -102,21 +102,21 @@ def test_the_industry_page_tiles_only_measures_with_a_figure_beside_a_table_of_e
     table = next(b for b in sec.blocks if b.id == "lens_rest")
     assert len(tiles.meta["tiles"]) == 1 and tiles.span == L.FEW_SPAN and table.span == 12 - L.FEW_SPAN
     rows = {r["key"]: r["cells"] for r in table.rows}
-    assert rows["beds_op"]["latest"].get("ref") and rows["alos"]["latest"]["text"] == "Not found"
-    assert list(rows)[0] == "beds_op"                                       # the measures with a figure first
+    # (changed on purpose, R211: the table holds the measures read; the others are named in one line, never a row each that says "Not found")
+    assert list(rows) == ["beds_op"] and rows["beds_op"]["latest"].get("ref")
+    line = "".join(x["text"] for x in next(b for b in sec.blocks if b.id == "lens_missing").rows[0]["spans"])
+    assert "Average length of stay" in line or "length of stay" in line.lower()
 
 
-def test_with_no_measure_stored_the_page_is_a_card_a_measure_with_its_drawn_sign():
-    sec = section(deck.build(F.cement()), "lens")
-    cards = next(b for b in sec.blocks if b.id == "lens_cards")
-    assert cards.kind == "icons" and cards.meta["drawn"] and sec.blocks[0].id == "lens_cards"
-    from app.theme_engine.viz import icons
-    assert all(icons.known(x["icon"]) for x in cards.meta["items"])
-    assert all(x["text"]["text"] for x in cards.meta["items"])
-    assert L.measure_icon({"name": "Headcount", "unit": "count"}) == "people"
-    assert L.measure_icon({"name": "Payment volume", "unit": "₹ crore"}) == "coins"
-    assert L.measure_icon({"name": "Deposit growth", "unit": "% chg"}) == "chart"
-    assert L.measure_icon({"name": "CASA ratio", "unit": "%"}) == "percent"
+def test_with_no_measure_read_the_page_is_left_out_and_the_method_page_names_what_was_looked_for():
+    # (changed on purpose, R211: the page was a card a measure, each saying it was not found: a page that tells a reader nothing)
+    spec = deck.build(F.cement())
+    assert "lens" not in [s.kind for s in spec.sections]
+    why = next(o["why"] for o in spec.omitted if o["id"] == "lens")
+    assert why.startswith("none of the measures its industry reports (") and "tonne" in why and not any(c.isdigit() for c in why)
+    method = next(s for s in spec.sections if s.kind == "method")
+    gaps = next(b for b in method.blocks if b.id == "gaps")
+    assert any("none of the measures its industry reports" in r["cells"]["what"]["text"] for r in gaps.rows)
 
 
 # ---------- a lender says revenue ----------

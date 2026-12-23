@@ -11,14 +11,6 @@ from . import flags as FL
 from .base import CARDS_MIN, Ctx, cell, section, text, usable
 
 
-def _opened(spans: list[dict]) -> list[dict]:
-    """A fact as a line of its own in the table: its first letter a capital (a card's reads on from its name)."""
-    if not spans or not str(spans[0].get("text") or "")[:1].islower() or spans[0].get("ref"):
-        return spans
-    t = spans[0]["text"]
-    return [{**spans[0], "text": t[:1].upper() + t[1:]}, *spans[1:]]
-
-
 def positives(ctx: Ctx):
     m = ctx.model
     if not FL.allowed(ctx.audience):
@@ -33,7 +25,7 @@ def positives(ctx: Ctx):
         d = next((s for s in ("date", "end") if s in fa.slots and usable(ctx, f"flf:{s}@{p.id}.{i0}")), None)
         items.append({"date": cell(ctx, f"flf:{d}@{p.id}.{i0}") if d else text(fa.slots.get("end") or p.period.label or ""),
                       "name": text(FL._name(p)), "kind": FL.fact_spans(ctx, p, [i0])})
-        found.append(S.row(f"positive:{p.id}", {"date": items[-1]["date"], "what": items[-1]["name"], "fact": _opened(items[-1]["kind"]),
+        found.append(S.row(f"positive:{p.id}", {"date": items[-1]["date"], "what": items[-1]["name"], "fact": items[-1]["kind"],
                                                 "src": FL._source_cell(fa)}))
     if len(got) < CARDS_MIN:
         # R210 (the owner's look at BHARTIARTL's deck: a page for one rating upgrade): one or two are lines, not a page of their own: they join

@@ -35,7 +35,8 @@ import threading
 import time
 from datetime import datetime, timezone
 
-KINDS = ("page", "filings", "documents", "measures", "card", "peers")
+# R211: its own industry's measures before its documents (a long read), so the page a reader opened the deck for is there with the first build
+KINDS = ("page", "filings", "measures", "documents", "card", "peers", "peer_measures")
 READS_PER_DAY = 60
 READ_WAIT_MAX = 90.0
 READ_AGAIN = 6 * 3600.0
@@ -49,7 +50,8 @@ WORDS = {"page": "the company's own page (its reported figures)",
          "peers": "the peers' own pages (their figures, for the peers page)",
          "documents": "the company's documents (its business, capex plans and measures)",
          "card": "the promises from its calls (the management report card)",
-         "measures": "its industry's own measures (its monthly or quarterly updates and its latest results presentation)",
+         "measures": "its industry's own measures (its latest results release or presentation and its updates)",
+         "peer_measures": "its industry's measures of companies like it (for the family's medians)",
          "filings": "its shareholding and results filings (the promoter pledge, related parties, exceptional items)"}
 
 _lock = threading.Lock()

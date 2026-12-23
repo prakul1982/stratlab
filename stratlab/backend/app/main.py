@@ -328,6 +328,8 @@ biz_updates.setup(lambda: filings_feed, lambda: deep_docs, lambda: (_gemini, _an
 # ai_providers' own, as a background job)
 from .intel import kpi_collect  # noqa: E402
 kpi_collect.setup(feed=lambda: filings_feed, docs=lambda: deep_docs)
+from .intel import us_release  # noqa: E402
+us_release.setup(sec=lambda: sec_feed)           # R211: a US company's own measures, from its earnings release (an 8-K's exhibits)
 # search inside filings and call transcripts: the nightly index (off until Admin turns it on) reads with the same sources
 from . import doc_index, doc_search  # noqa: E402
 doc_index.setup(lambda: filings_feed, lambda: sec_feed, lambda: deep_docs)

@@ -51,7 +51,11 @@ LENS_UNIT_KIND = {"% chg": "chg", "₹ crore": "amt", "$ million": "amt", "days"
                   "₹ a month": "whole", "₹": "whole", "units": "whole", "count": "whole", "beds": "whole", "rooms": "whole", "MW": "whole",
                   "GWh": "whole", "million": "num", "billion": "num", "million tonnes": "num", "MTPA": "num", "GB a month": "num",
                   "million sq ft": "num", "₹ lakh": "num", "₹ lakh a year": "num", "₹ a seat km": "num", "₹ a km": "num", "₹ a kWh": "num", "₹ a kg": "num",
-                  "₹ a sq ft": "whole", "years": "num", "$ a barrel": "num", "mmscmd": "num"}
+                  "₹ a sq ft": "whole", "years": "num", "$ a barrel": "num", "mmscmd": "num",
+                  "cents": "num2", "$ a gallon": "num2", "$ a share": "num2", "$ an account": "num2", "$": "whole", "$ a day": "whole", "$ a boe": "num2", "$ a pound": "num2", "$ a contract": "num2",
+                  "$ a parcel": "num2", "$ a hundredweight": "num2", "$ a night": "whole", "$ a year": "whole", "$ a square foot": "whole", "$ a ton": "whole",
+                  "$ an ounce": "whole", "thousand": "num", "thousand tons": "whole", "thousand boe a day": "whole", "thousand barrels a day": "whole",
+                  "billion cubic feet a day": "num"}
 
 
 def label(metric: str) -> str:
@@ -199,7 +203,7 @@ def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = Fals
         return month(value)
     v = float(value)
     text = {"pct": lambda: pct(v, whole=whole), "chg": lambda: chg(v), "size": lambda: pct(abs(v)), "x": lambda: times(v), "amt": lambda: amount(v, unit),
-            "count": lambda: count(v), "whole": lambda: count(v), "pts": lambda: pts(v),
+            "count": lambda: count(v), "whole": lambda: count(v), "pts": lambda: pts(v), "num2": lambda: _signed(_group(_half_up(abs(v), 2), 2), v < 0, False),
             "price": lambda: _signed(f"{unit or ''}{_group(_half_up(abs(v), 2), 2)}", v < 0, False)}.get(kind, lambda: _signed(_group(_half_up(abs(v), 1), 1), v < 0, False))()
     return text + mark
 

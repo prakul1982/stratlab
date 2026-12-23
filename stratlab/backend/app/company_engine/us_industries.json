@@ -1,0 +1,495 @@
+{
+ "note": "R211: which lens family a US company is read through. The stored page names a US company's industry as the SEC files it ([division, SIC description]); the division (\"Finance\", \"Manufacturing\") places nobody (read as an industry name, \"Finance\" made every health insurer and card network a non-bank lender). In order: `sic`, the description's own line; else its industry group's (`groups`, the groups of app/us_industry.py). A line is a family, or {\"is\": the family when nothing says otherwise (\"\" none), \"or\": [families]}: a description the SEC gives to unlike businesses (\"Services-Business Services, NEC\" is a card network, a consultant and a ride app), told apart by the company's own description of itself against `words`, in the order listed. Data, edited by the owner: no company is ever named here. Every family must have a US lens (theme_engine/lens/us.json); a test checks it.",
+ "version": 1,
+ "groups": {
+  "REITs": {
+   "is": "reits",
+   "or": [
+    "mortgage_reits",
+    "tower_reits"
+   ]
+  },
+  "Banks": "banks",
+  "Insurance brokers": {
+   "is": "insurance_brokers",
+   "or": [
+    "managed_care"
+   ]
+  },
+  "Insurance": "insurance",
+  "Brokers, exchanges and asset managers": {
+   "is": "capital_markets",
+   "or": [
+    "exchanges",
+    "capital_markets",
+    "asset_managers"
+   ]
+  },
+  "Consumer and specialty finance": {
+   "is": "nbfc",
+   "or": [
+    "exchanges",
+    "nbfc",
+    "asset_managers",
+    "payments",
+    "software"
+   ]
+  },
+  "Holding and investment companies": {
+   "is": "",
+   "or": [
+    "asset_managers",
+    "exchanges",
+    "nbfc"
+   ]
+  },
+  "Real estate": "real_estate",
+  "Drug and medical distribution": "drug_distributors",
+  "Restaurants": "restaurants",
+  "Grocery stores": "retail",
+  "General merchandise and department stores": "retail",
+  "Online and catalog retail": {
+   "is": "retail",
+   "or": [
+    "drug_distributors",
+    "internet"
+   ]
+  },
+  "Drug stores": "retail",
+  "Home and electronics retail": "retail",
+  "Apparel retail": "retail",
+  "Auto dealers and parts retail": "retail",
+  "Specialty retail": "retail",
+  "Wholesale distribution": "distributors",
+  "Biotechnology": "pharma",
+  "Diagnostics": "medtech",
+  "Pharmaceuticals": "pharma",
+  "Medical devices": {
+   "is": "medtech",
+   "or": [
+    "capital_goods"
+   ]
+  },
+  "Hospitals": "hospitals",
+  "Medical labs": "healthcare_services",
+  "Healthcare services": "healthcare_services",
+  "Contract research and testing": {
+   "is": "healthcare_services",
+   "or": [
+    "pharma",
+    "software"
+   ]
+  },
+  "Semiconductors": "semiconductors",
+  "Communications equipment": {
+   "is": "tech_hardware",
+   "or": [
+    "semiconductors"
+   ]
+  },
+  "Computer hardware": {
+   "is": "tech_hardware",
+   "or": [
+    "software",
+    "it_services"
+   ]
+  },
+  "Electronic components": {
+   "is": "electronic_components",
+   "or": [
+    "semiconductors",
+    "capital_goods"
+   ]
+  },
+  "Software": {
+   "is": "software",
+   "or": [
+    "payments",
+    "games"
+   ]
+  },
+  "Internet and data services": {
+   "is": "internet",
+   "or": [
+    "software",
+    "games",
+    "info_services",
+    "it_services"
+   ]
+  },
+  "IT services": {
+   "is": "it_services",
+   "or": [
+    "software",
+    "payments",
+    "info_services",
+    "business_services"
+   ]
+  },
+  "Telecom services": {
+   "is": "telecom",
+   "or": [
+    "software"
+   ]
+  },
+  "Broadcasting and cable": {
+   "is": "media",
+   "or": [
+    "telecom"
+   ]
+  },
+  "Oil and gas services and equipment": "oil_services",
+  "Oil and gas producers": "oil_gas",
+  "Oil refining": {
+   "is": "refiners",
+   "or": [
+    "oil_majors",
+    "oil_gas"
+   ]
+  },
+  "Pipelines": "midstream",
+  "Gas utilities": {
+   "is": "power",
+   "or": [
+    "midstream"
+   ]
+  },
+  "Electric utilities": {
+   "is": "power",
+   "or": [
+    "power_producers"
+   ]
+  },
+  "Water utilities": "power",
+  "Other utilities": "power",
+  "Waste management": "waste",
+  "Gold and silver mining": "metals",
+  "Coal": "metals",
+  "Metals mining": "metals",
+  "Mining": {
+   "is": "metals",
+   "or": [
+    "cement"
+   ]
+  },
+  "Metals and steel": {
+   "is": "metals",
+   "or": [
+    "defense",
+    "electronic_components"
+   ]
+  },
+  "Chemicals": "chemicals",
+  "Household and personal products": "fmcg",
+  "Paper and packaging": {
+   "is": "chemicals",
+   "or": [
+    "fmcg"
+   ]
+  },
+  "Building materials": "cement",
+  "Rubber and plastics": "chemicals",
+  "Aerospace and defense": "defense",
+  "Auto parts": "auto_components",
+  "Automakers": {
+   "is": "autos",
+   "or": [
+    "capital_goods"
+   ]
+  },
+  "Trucks and vehicles": "autos",
+  "Transport equipment": {
+   "is": "capital_goods",
+   "or": [
+    "defense"
+   ]
+  },
+  "Industrial machinery": "capital_goods",
+  "Electrical equipment": "capital_goods",
+  "Household appliances and electronics": "durables",
+  "Instruments and measurement": {
+   "is": "life_science_tools",
+   "or": [
+    "semiconductors",
+    "software",
+    "electronic_components",
+    "capital_goods"
+   ]
+  },
+  "Fabricated metal products": "capital_goods",
+  "Homebuilders": "homebuilders",
+  "Construction and engineering": {
+   "is": "capital_goods",
+   "or": [
+    "homebuilders"
+   ]
+  },
+  "Railroads": "railroads",
+  "Airlines and air transport": "airlines",
+  "Trucking, freight and logistics": "logistics",
+  "Shipping": {
+   "is": "logistics",
+   "or": [
+    "leisure"
+   ]
+  },
+  "Beverages": "fmcg",
+  "Tobacco": "fmcg",
+  "Food products": "fmcg",
+  "Textiles and apparel": {
+   "is": "textiles",
+   "or": [
+    "business_services"
+   ]
+  },
+  "Footwear and leather": "textiles",
+  "Furniture": "durables",
+  "Wood products": "chemicals",
+  "Publishing and printing": "media",
+  "Hotels and resorts": {
+   "is": "hotels",
+   "or": [
+    "casinos"
+   ]
+  },
+  "Casinos and leisure": {
+   "is": "leisure",
+   "or": [
+    "media",
+    "casinos"
+   ]
+  },
+  "Film and entertainment": {
+   "is": "media",
+   "or": [
+    "cinemas"
+   ]
+  },
+  "Advertising and marketing": {
+   "is": "business_services",
+   "or": [
+    "internet",
+    "media"
+   ]
+  },
+  "Staffing": "business_services",
+  "Education": "business_services",
+  "Rental and leasing": {
+   "is": "equipment_rental",
+   "or": [
+    "software"
+   ]
+  },
+  "Engineering and consulting": {
+   "is": "business_services",
+   "or": [
+    "it_services"
+   ]
+  },
+  "Consumer products": "durables",
+  "Agriculture": "fmcg",
+  "Transit and transport services": {
+   "is": "logistics",
+   "or": [
+    "travel"
+   ]
+  },
+  "Business services": {
+   "is": "business_services",
+   "or": [
+    "payments",
+    "travel",
+    "internet",
+    "info_services",
+    "it_services",
+    "software"
+   ]
+  }
+ },
+ "sic": {
+  "Hospital & Medical Service Plans": "managed_care",
+  "Life Insurance": "life_insurance",
+  "Accident & Health Insurance": "life_insurance",
+  "Surety Insurance": "mortgage_insurance",
+  "Title Insurance": "mortgage_insurance",
+  "Investment Advice": "asset_managers",
+  "Security Brokers, Dealers & Flotation Companies": {
+   "is": "capital_markets",
+   "or": [
+    "capital_markets",
+    "asset_managers"
+   ]
+  },
+  "Mortgage Bankers & Loan Correspondents": "nbfc",
+  "Laboratory Analytical Instruments": "life_science_tools",
+  "Auto Controls For Regulating Residential & Comml Environments": "capital_goods",
+  "Search, Detection, Navigation, Guidance, Aeronautical Sys": {
+   "is": "defense",
+   "or": [
+    "durables"
+   ]
+  },
+  "Electronic Components, NEC": {
+   "is": "electronic_components",
+   "or": [
+    "capital_goods"
+   ]
+  },
+  "Wholesale-Electronic Parts & Equipment, NEC": {
+   "is": "distributors",
+   "or": [
+    "electronic_components"
+   ]
+  },
+  "Special Industry Machinery, NEC": {
+   "is": "capital_goods",
+   "or": [
+    "semiconductors"
+   ]
+  },
+  "Soap, Detergents, Cleang Preparations, Perfumes, Cosmetics": {
+   "is": "fmcg",
+   "or": [
+    "chemicals"
+   ]
+  },
+  "Perfumes, Cosmetics & Other Toilet Preparations": "fmcg",
+  "Miscellaneous Food Preparations & Kindred Products": "fmcg",
+  "Transportation Services": {
+   "is": "logistics",
+   "or": [
+    "travel"
+   ]
+  },
+  "Services-Video Tape Rental": "media",
+  "Services-To Dwellings & Other Buildings": {
+   "is": "business_services",
+   "or": [
+    "travel"
+   ]
+  },
+  "Services-Consumer Credit Reporting, Collection Agencies": "info_services",
+  "Cable & Other Pay Television Services": {
+   "is": "telecom",
+   "or": [
+    "telecom",
+    "media"
+   ]
+  },
+  "Natural Gas Transmisison & Distribution": "midstream",
+  "Paper Mills": "chemicals",
+  "Converted Paper & Paperboard Prods (No Contaners/Boxes)": {
+   "is": "chemicals",
+   "or": [
+    "fmcg"
+   ]
+  },
+  "Electronic & Other Electrical Equipment (No Computer Equip)": {
+   "is": "capital_goods",
+   "or": [
+    "defense"
+   ]
+  },
+  "Aircraft Engines & Engine Parts": "defense",
+  "Farm Machinery & Equipment": "capital_goods",
+  "Retail-Building Materials, Hardware, Garden Supply": {
+   "is": "retail",
+   "or": [
+    "chemicals",
+    "distributors"
+   ]
+  },
+  "Oil & Gas Field Machinery & Equipment": "oil_services",
+  "Services-Computer Processing & Data Preparation": {
+   "is": "it_services",
+   "or": [
+    "payments",
+    "software",
+    "info_services",
+    "business_services"
+   ]
+  },
+  "Services-Computer Programming Services": "software",
+  "Services-Equipment Rental & Leasing, NEC": "equipment_rental",
+  "Services-Auto Rental & Leasing (No Drivers)": "equipment_rental",
+  "Air Courier Services": "logistics",
+  "Trucking & Courier Services (No Air)": "logistics",
+  "Trucking (No Local)": "trucking",
+  "Railroad Equipment": "capital_goods",
+  "Finance Services": {
+   "is": "nbfc",
+   "or": [
+    "exchanges",
+    "nbfc",
+    "asset_managers",
+    "software"
+   ]
+  },
+  "Security & Commodity Brokers, Dealers, Exchanges & Services": {
+   "is": "exchanges",
+   "or": [
+    "exchanges",
+    "capital_markets"
+   ]
+  },
+  "Rubber & Plastics Footwear": "textiles",
+  "Services-General Medical & Surgical Hospitals, NEC": "hospitals",
+  "Mining & Quarrying of Nonmetallic Minerals (No Fuels)": "cement",
+  "Gas & Other Services Combined": "power",
+  "Pharmaceutical Preparations": {
+   "is": "pharma",
+   "or": [
+    "medtech"
+   ]
+  },
+  "Services-Computer Programming, Data Processing, Etc.": {
+   "is": "internet",
+   "or": [
+    "games",
+    "info_services",
+    "internet",
+    "software",
+    "it_services"
+   ]
+  }
+ },
+ "words": {
+  "mortgage_reits": "mortgage (?:REIT|real estate investment trust)|(?:agency|residential|commercial) (?:MBS\\b|mortgage[- ]backed)|(?:originat\\w+|invest\\w*).{0,80}\\b(?:mortgage loans|mortgage[- ]related|real estate debt|commercial real estate loans)",
+  "tower_reits": "\\b(?:cell|wireless|communications?) (?:towers?|sites?|infrastructure)|\\btowers?(?: and|,) |\\btower (?:owners?|compan)",
+  "managed_care": "health (?:plans?|insurance) (?:marketplace|members)|health benefits compan",
+  "exchanges": "(?:operat\\w+|owns?|runs?).{0,60}\\b(?:exchanges?|marketplaces?|clearing ?houses?|trading venues?)\\b|\\b(?:derivatives|options|futures|stock|securities|crypto\\w*) exchanges?\\b|market infrastructure",
+  "asset_managers": "asset manage(?:r|ment)|alternative (?:asset|investment)|investment management|global investment firm|private equity|assets under management",
+  "payments": "\\bpayments? (?:technolog\\w+|network|processing|platform|solutions|compan\\w+|services|volume)|digital payments|(?:card|merchant) (?:network|acquir)|money transfer|accept (?:card )?payments|merchants? (?:and|to) .{0,40}payments?|digital wallets?",
+  "games": "video games?|interactive entertainment|(?:mobile|online|console) games?|gaming platform|immersive (?:platform|gaming|games?|experiences?)",
+  "software": "\\bsoftware\\b|\\bSaaS\\b|cyber ?security|cloud[- ](?:based|native) (?:platform|applications?|solutions?)|network security|subscription (?:platform|applications)|enterprise (?:AI|cloud) (?:platform|applications?)|cloud solutions with",
+  "it_services": "(?:consulting|technology services|outsourcing|managed services|systems integration|IT services|digital engineering)",
+  "info_services": "credit ratings?|benchmarks?\\b|\\bindices\\b|\\bindex(?:es)? (?:provider|and)|data,? (?:and )?analytics|financial (?:data|information)|market intelligence|\\bindexes\\b|investment decision|consumer credit (?:data|report)",
+  "internet": "\\bsearch\\b|ad-funded|sells? advertising|advertising (?:revenue|placements?)|social (?:media|network)|online marketplaces?|e-?commerce (?:platform|marketplace)|local commerce|(?:ride|food|grocery)[- ](?:shar\\w+|hail\\w+|deliver\\w+)|\\bmobility\\b|\\brides?\\b|advertising (?:platform|technology|solutions)|online (?:platform|services|dating)|mobile app|\\bMarketplaces?\\b|(?<!financial )technology platform|\\brides and\\b",
+  "travel": "online travel|travel service reservations?|online reservations?|travel (?:bookings?|reservations?|platform|marketplace|and related)|accommodations?|vacation rentals?|short-term (?:stays?|rentals?)|\\bguests?\\b.{0,80}\\bhosts?\\b|\\bhosts?\\b.{0,80}\\bguests?\\b",
+  "telecom": "broadband|wireless (?:service|communications|carrier|provider)|mobile (?:network|service|virtual)|internet service provider|high[- ]speed internet|fiber(?:-optic)? network|telecommunications",
+  "media": "\\bnews\\b|television (?:network|programming|stations?)|broadcast|streaming|film|studios?\\b|entertainment (?:compan|content)|sports (?:media|league|entertainment)|live events?|theme parks?|advertising agenc",
+  "oil_majors": "integrated (?:energy|oil|petroleum)|(?:explor\\w+|upstream).{0,200}(?:refin\\w+|chemical\\w*|downstream)",
+  "oil_gas": "exploration and production|\\bE&P\\b|(?:explores? for|produces?|production of|producer of) .{0,40}(?:crude oil|natural gas|bitumen)",
+  "midstream": "liquefied natural gas|\\bLNG\\b|pipelines? (?:system|network)|gather\\w+,? (?:and )?process\\w+|natural gas (?:gathering|transmission)|midstream",
+  "power_producers": "independent power producer|(?:largest|leading) (?:producer|generator)s? of (?:carbon-free|clean|emissions-free)[^.]{0,40}(?:United States|U\\.S|nation|country)|competitive (?:power|electricity) (?:generat\\w+|supplier)|integrated retail electricity|merchant (?:power|generation)",
+  "cement": "aggregates|cement|crushed stone|ready-mixed concrete",
+  "defense": "aerospace|jet engines?|aircraft|defen[cs]e|space (?:systems|launch)|law enforcement|warships?|submarines?|shipbuild\\w*|titanium|turbine engines?",
+  "electronic_components": "optical (?:fiber|communications|components)|connectors?|sensors?|specialty glass|printed circuit|electronic components|connectivity",
+  "semiconductors": "semiconductors?|\\bwafers?\\b|integrated circuits?|photonics|\\bchips?\\b|system-on-chip",
+  "capital_goods": "diversified (?:global )?(?:manufactur\\w*|technology|industrial)|industrial (?:technolog\\w+|automation|manufactur\\w*|compan\\w*|markets?)|safety and industrial|power (?:management|infrastructure|distribution)|thermal (?:management|infrastructure)|(?:commercial|medium and heavy|heavy)[- ](?:duty )?(?:commercial )?trucks?|critical digital infrastructure|engineered products|switchgear|fuel cells?|electrical infrastructure",
+  "homebuilders": "homebuild\\w*|home ?builders?|builds? (?:and sells? )?(?:single-family )?homes",
+  "business_services": "uniforms?|facility services|staffing|human (?:capital|resources)|payroll|workforce|education|auctions?|services to businesses",
+  "leisure": "cruise|leisure|recreation|fitness|theme parks?|golf",
+  "casinos": "casinos?|gaming (?:resorts?|operat\\w+)|sports betting|gambl\\w+|slot machines?",
+  "cinemas": "movie theat(?:re|er)s?|theat(?:re|er)s? .{0,30}screens?",
+  "fmcg": "consumer (?:products|brands|goods|essentials)|personal care|tissue|diapers|household (?:products|paper)|consumer packaged|unmet consumer needs",
+  "chemicals": "\\bpaints?\\b|\\bcoatings?\\b|water,? hygiene|hygiene and infection",
+  "distributors": "distribut(?:or|es|ion) of|industrial suppl(?:y|ies)|wholesale distribut|fasteners?",
+  "drug_distributors": "pharmaceutical distribut\\w+|pet (?:pharmac|health)",
+  "durables": "consumer (?:electronics|devices)|wearables?|smart ?watch\\w*|fitness",
+  "pharma": "clinical[- ]stage|biopharmaceutical|drug (?:discovery|candidates)|therapeutics",
+  "capital_markets": "brokerage|broker[- ]dealers?|investment bank\\w*|securities (?:trading|firm)",
+  "nbfc": "card ?members?|credit cards?|charge cards?|\\blend(?:ing|ers?)\\b|\\bloans?\\b|consumer financ\\w+|leas(?:es|ing)",
+  "medtech": "medical devices?.{0,80}diagnostic|diagnostics?\\b.{0,80}medical devices?"
+ }
+}

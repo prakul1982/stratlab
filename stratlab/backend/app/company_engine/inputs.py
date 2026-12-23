@@ -123,6 +123,9 @@ def business_read(region: str, sym: str) -> dict | None:
 
 
 def kpi_figures(region: str, sym: str) -> dict | None:
+    if region == "US":                          # R211: the measures its latest earnings release states (intel/us_release), in the same shape
+        from ..intel import us_release
+        return us_release.stored(sym)
     if region != "IN":
         return None
     from ..intel import kpi_collect

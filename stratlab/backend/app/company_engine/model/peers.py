@@ -28,7 +28,7 @@ from ...theme_engine.contracts import FigureValue, SourceRef
 from ...theme_engine.figures.rows import NOT_FOR_LENDERS
 from ...theme_engine.model import aggregates
 from ..contracts import DataGap, PeerMember, Peers
-from ..family import by_industry, industry_path
+from ..family import INSURER_FAMILIES, LENDER_FAMILIES, by_industry, industry_path
 
 MIN_PEERS = 3
 MAX_PEERS = 15
@@ -52,11 +52,27 @@ def basis_of(inputs: dict) -> str:
     return str(p.get("basis"))
 
 
+def us_words(region: str, sym: str) -> str:
+    """R211: a US peer's own words (its stored document read's summary and segments, its earnings release's "About"), which tell the businesses one SEC industry name covers apart."""
+    if region != "US":
+        return ""
+    try:
+        from ... import deepdive
+        b = (deepdive.stored(f"US:{sym}") or {}).get("business") or {}
+        segs = "; ".join(str(s.get("name") or "") for s in b.get("segments") or [] if isinstance(s, dict))
+        from ...intel import us_release
+        about = (us_release.stored(sym) or {}).get("about") or ""
+        return f"{b.get('summary') or ''}\n{about}\n{segs}"
+    except Exception as e:                      # a store down: placed by its industry's name alone
+        print("company peers: words not read:", sym, type(e).__name__, str(e)[:100])
+        return ""
+
+
 def kind_of(family: str, facts: dict | None = None) -> str:
     """The kind of accounts a company files: "insurer", "lender" or "company" (its page's own mark first, then its family)."""
-    if family == "insurance":
+    if family in INSURER_FAMILIES:
         return "insurer"
-    return "lender" if (facts or {}).get("bank") or family in ("banks", "nbfc") else "company"
+    return "lender" if (facts or {}).get("bank") or family in LENDER_FAMILIES else "company"
 
 
 def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
@@ -70,7 +86,7 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
         return PeerMember(symbol=sym, name=name)
     from ...theme_engine.figures import company as fig_company
     from ...theme_engine.figures.facts import Piece
-    fam = by_industry([str(x) for x in facts.get("industry") or [] if x])
+    fam = by_industry([str(x) for x in facts.get("industry") or [] if x], region, us_words(region, sym))
     family = fam[0] if fam else ""
     h = hashing.content_hash({"region": region, "symbol": sym, "facts": facts})
     try:
@@ -88,7 +104,7 @@ def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str]
     p = inputs.get("peers") if isinstance(inputs.get("peers"), dict) else {}
     listed = [m for m in p.get("members") or [] if isinstance(m, dict) and m.get("symbol") and m.get("symbol") != sym][:MAX_PEERS]
     members, other_kind = [], []
-    kind = "insurer" if family == "insurance" else "lender" if lender else "company"
+    kind = "insurer" if family in INSURER_FAMILIES else "lender" if lender else "company"
     for m in listed:
         facts = None
         if callable(peer_facts):

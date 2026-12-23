@@ -61,7 +61,7 @@ def varied(sections: list) -> list:
 def skipped(model: CompanyModel) -> set[str]:
     try:
         from ...theme_engine.lens import library
-        return set(library.company_block(model.header.family or model.lens.family).get("skip") or [])
+        return set(library.company_block(model.header.family or model.lens.family, model.header.region).get("skip") or [])
     except Exception:
         return set()
 

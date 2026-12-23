@@ -47,12 +47,15 @@ def test_each_golden_decks_numbers_reproduce(builds, slug):
 @pytest.mark.parametrize("slug", FX.slugs())
 def test_each_golden_deck_carries_its_industrys_measures_with_a_value_or_why(builds, slug):
     b = builds[slug]
-    fam = L.family_measures(b.model.header.family)
+    fam = L.family_measures(b.model.header.family, "US" if b.model.header.region == "US" else None)
     sec = next((s for s in b.spec.sections if s.kind == "lens"), None)
     if not fam:
         assert sec is None
         return
-    assert sec is not None, [o for o in b.spec.omitted if o["id"] == "lens"]
+    if sec is None:             # (changed on purpose, R211: with none of the measures read the page is left out, and the method page names them)
+        why = next(o["why"] for o in b.spec.omitted if o["id"] == "lens")
+        assert why.startswith("none of the measures its industry reports (") and not any(k.status == "populated" and k.source_kind != "page" for k in b.model.lens.kpis)
+        return
     table = next(x for x in sec.blocks if x.id == "lens_table")
     rows = {r["key"]: r["cells"] for r in table.rows}
     assert {m["id"] for m in fam} <= set(rows)

@@ -99,13 +99,14 @@ def _shorter(about: str) -> list[str]:
 
 
 def _about_table(ctx: Ctx, about: str):
+    from .lens import family_word
     lines = []
     if about:
         lines.append(S.row("about", {"what": text("What it does"), "text": text(about, ai=True)}))
     # cfix192: the family and the theme are said in one row ("Read as"), so the table keeps a row's height in hand beside the tiles. Live
     # ULTRACEMCO and HDFCBANK (a rating letter read, so a three-line AI row, and a two-line description) needed 2.80 in where the cover
     # has 2.66; the whole table, the disclaimer and the AI line with it, went to the appendix and left the cover half empty.
-    fam = ctx.family.replace("_", " ")
+    fam = family_word(ctx.family, ctx.model.header.region) if ctx.family else ""
     read_as = [{"text": f"A company of the {fam} family: its pages and measures are that family's."}] if fam else []
     if tl := _theme_line(ctx):
         read_as += [{"text": " "}, tl[0]] if read_as else [tl[0]]

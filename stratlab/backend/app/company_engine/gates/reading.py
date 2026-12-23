@@ -30,7 +30,7 @@ from typing import Any, Iterator
 from ...theme_engine.contracts import Contract, Finding, to_json
 
 READER_CODES = frozenset({"W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"})
-NO_FIGURE = "the industry page has a figure for none of the"        # W8 on a page with no figure at all (run.EMPTY_SCORE)
+NO_FIGURE = "the industry page is left out, with a figure for none of the"        # W8 with no figure at all (run.EMPTY_SCORE)
 HALF_MEASURES = 0.5             # W8: the share of the industry's measures listed that must have a figure
 MEASURES_MIN = 4                # ... on a page that lists at least this many
 SENTENCE_WORDS = 3
@@ -350,6 +350,10 @@ def industry_measures(spec: dict, model=None) -> tuple[int, int] | None:
     margin, inventory days: the lens files' "accounts" measures) count neither way: RELIANCE's six made up for the eight of its refineries."""
     s = next((s for s in spec.get("sections") or [] if s.get("kind") == "lens" and s.get("id") == "lens"), None)
     tables = [b for b in (s or {}).get("blocks") or [] if b.get("id") == "lens_table"]
+    if s is None and any(o.get("id") == "lens" for o in spec.get("omitted") or []):
+        # R211: with none read the page is not drawn (docs/sections/lens.py), and the document is still held for it: counted from the model's own list
+        kpis = getattr(getattr(model, "lens", None), "kpis", None) or []
+        return 0, sum(1 for k in kpis if k.source_kind not in ("accounts", "page") and k.gap not in ("source_unavailable", "not_filed_in_market"))
     if not tables:
         return None
     accounts = {k.id for k in getattr(getattr(model, "lens", None), "kpis", None) or [] if k.source_kind == "accounts"}
@@ -367,7 +371,7 @@ def w8(spec: dict, model=None) -> list[Finding]:
     if got is None or got[1] < MEASURES_MIN or got[0] >= got[1] * HALF_MEASURES:
         return []
     if not got[0]:
-        return [_f("W8", "company:lens", f"{NO_FIGURE} {got[1]} measures it lists")]
+        return [_f("W8", "company:lens", f"{NO_FIGURE} {got[1]} measures looked for")]
     return [_f("W8", "company:lens", f"the industry page has a figure for {got[0]} of the {got[1]} measures it lists: under half of them")]
 
 

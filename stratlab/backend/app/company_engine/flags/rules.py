@@ -1102,7 +1102,7 @@ def applies(rule: dict, model: CompanyModel) -> bool:
     if not skip and not extra:
         try:
             from ...theme_engine.lens import library
-            blk = library.company_block(model.header.family or model.lens.family) or {}
+            blk = library.company_block(model.header.family or model.lens.family, model.header.region) or {}
             skip, extra = set(blk.get("flags_skip") or []), set(blk.get("flags_extra") or [])
         except Exception:
             pass
