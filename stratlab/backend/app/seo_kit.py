@@ -289,7 +289,7 @@ def sort_js():
 
 def page(title: str, desc: str, canonical: str, body: str, *, ld: list[dict] | None = None, robots: str = "index,follow",
          src: str = "data", sign_in: str | None = None, sortable: bool = True) -> str:
-    """A whole page: the site's head (title "<title> · StratLab", description, canonical, robots), this kit's style, the structured
+    """A whole page: the site's head (the title with the site's name after it: titles.page_title; description, canonical, robots), this kit's style, the structured
     data, the site's header and footer, and the sorting script when a table sorts."""
     extra = (sp._ld(ld) if ld else "") + STYLE
     html = sp._page(sp._head(page_title(title), desc, canonical, extra, robots=robots), sign_in, body, src=src)

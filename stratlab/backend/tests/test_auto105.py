@@ -452,15 +452,16 @@ def test_the_usage_figure_leaves_out_the_owner_and_is_counted_once_an_hour(w, mo
 # ---------- LIVE20B-003/004/005: the founding offer's words, places left, the student line ----------
 def test_the_founding_words_say_the_saving_the_places_left_and_the_regular_prices(w, monkeypatch):
     from app import offers
-    words = offers.founding_words({"basic": 6999, "pro": 19999}, 97, {"basic": 699, "pro": 1999})
-    assert words["badge"] == "Save up to 40% · founding price ends 31 Dec"          # Basic: 1 - 4,999 / (699 x 12) = 40.4%
+    # (changed on purpose, price210: the owner, 23 Dec, "Keep Basic at 4,999"): the offer is Pro's alone, Basic has one price
+    words = offers.founding_words({"basic": 4999, "pro": 19999}, 97, {"basic": 699, "pro": 1999})
+    assert words["badge"] == "Pro: save 37% · founding price ends 31 Dec"          # 1 - 14,999 / (1,999 x 12) = 37.5%
     assert words["places"] == "97 of 100 places left"
-    assert words["card"] == {"basic": "Founding price until 31 Dec, kept on renewal", "pro": "Founding price until 31 Dec, kept on renewal"}
-    assert words["regular"] == "Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999."
+    assert words["card"] == {"basic": "", "pro": "Founding price until 31 Dec, kept on renewal"}
+    assert words["regular"] == "Pro is ₹19,999 a year after 31 Dec 2026. Basic is ₹4,999 a year, before and after."
     assert "rupees only" in words["inr_only"]
-    assert offers.founding_words({"basic": 6999, "pro": 19999})["places"] == "", "no count, no places line"
+    assert offers.founding_words({"basic": 4999, "pro": 19999})["places"] == "", "no count, no places line"
     # (changed on purpose, ux128 C21-3): nobody has paid yet, so "100 of 100 places left" is not shown
-    assert offers.founding_words({"basic": 6999, "pro": 19999}, 100)["places"] == ""
+    assert offers.founding_words({"basic": 4999, "pro": 19999}, 100)["places"] == ""
     # the places left come from the same count that closes the offer
     monkeypatch.setattr(offers, "founding_open", lambda now=None: True)
     monkeypatch.setattr(offers, "paying_customers", lambda: 3)

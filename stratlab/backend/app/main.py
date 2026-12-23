@@ -533,7 +533,7 @@ research_routes.corp_sources = corp_job.sources          # a US company page's d
 app.include_router(research_routes.router)
 from . import sample_deck  # noqa: E402  (FREE-TIER: the public sample deck, /pricing/sample-deck)
 app.include_router(sample_deck.router)
-from . import ask_deck  # noqa: E402  (feat207ask: ask the deck, /ask-deck and /admin/ask-deck; OFF until the owner turns it on)
+from . import ask_deck  # noqa: E402  (feat207ask: ask the deck, /ask-deck and /admin/ask-deck; on since 23 Dec, switched in Admin)
 app.include_router(ask_deck.router)
 app.include_router(ask_deck.admin_router)
 app.include_router(family.router)            # /family: Settings -> Family (feat111)
@@ -1204,13 +1204,14 @@ def admin_make_offer_plans(who=Depends(admin.admin_profile)):
         if have[field]:
             continue
         plan = field.split("_")[1]
-        kind = "founding member" if field.startswith("founding") else "student"
+        # price210: Basic's ₹4,999 is its yearly price for everyone, not an offer
+        kind = "founding member" if field == "founding_pro_year" else "student" if field.startswith("student") else ""
         try:
             got = billing.client().plan.create({
                 "period": "yearly", "interval": 1,
-                "item": {"name": f"StratLab {plan.title()} ({kind}, yearly)", "amount": offers.AMOUNT[field] * 100, "currency": "INR",
-                         "description": f"StratLab {plan.title()} plan, billed yearly, {kind} price"},
-                "notes": {"plan": plan, "period": "year", "currency": "INR", "offer": field.split("_")[0]}})
+                "item": {"name": f"StratLab {plan.title()} ({kind + ', ' if kind else ''}yearly)", "amount": offers.AMOUNT[field] * 100, "currency": "INR",
+                         "description": f"StratLab {plan.title()} plan, billed yearly" + (f", {kind} price" if kind else "")},
+                "notes": {"plan": plan, "period": "year", "currency": "INR", **({"offer": field.split("_")[0]} if kind else {})}})
             made[field] = got["id"]
         except Exception as e:
             error = public_text(str(e))[:200]

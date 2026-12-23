@@ -2961,6 +2961,10 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
   .legal-links[aria-label="Browse companies"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 0; }
   .legal-links[aria-label="Browse companies"] > span:first-child { grid-column: 1 / -1; }
 }
+/* seo208: eight links to explore (IPOs and Market data joined): three to a row on a usual phone, so the footer is as tall as with six */
+@media (min-width: 360px) and (max-width: 640px) {
+  .legal-links[aria-label="Explore"] { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 10px; }
+}
 /* LIVE12B-008: /login's form loads after the page's first frame; its place is held at the form's own height (134 and 186 px), so nothing under it moves */
 .email-slot { display: block; min-height: 134px; max-width: 460px; width: 100%; }
 @media (max-width: 640px) { .email-slot { min-height: 186px; } }

@@ -190,10 +190,10 @@ test("LIVE20B-001/003: a strategy page leads with its verdict; Plans opens on Ye
   // Plans with the founding offer running (the fake world has no Razorpay plans, so the offer is given in the answer, as the server sends it)
   const me = who(info, 6);
   await signedIn(page, me.session);
-  const F = { open: true, until: "2026-12-31T18:29:00+00:00", seats: 100, left: 97, prices: { basic: 4999, pro: 14999 }, was: { basic: 6999, pro: 19999 },
+  const F = { open: true, until: "2026-12-31T18:29:00+00:00", seats: 100, left: 97, prices: { basic: 4999, pro: 14999 }, was: { basic: 4999, pro: 19999 },
     deadline: "31 Dec 2026, 11:59 pm IST", line: "Founding-member prices for the first 100 members.", note: { basic: "n", pro: "n" }, year: { basic: "y", pro: "y" },
-    short: "31 Dec", card: { basic: "Founding price until 31 Dec, kept on renewal", pro: "Founding price until 31 Dec, kept on renewal" },
-    places: "97 of 100 places left", badge: "Save up to 40% · founding price ends 31 Dec", regular: "Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999.",
+    short: "31 Dec", card: { basic: "", pro: "Founding price until 31 Dec, kept on renewal" },
+    places: "97 of 100 places left", badge: "Pro: save 37% · founding price ends 31 Dec", regular: "Pro is ₹19,999 a year after 31 Dec 2026. Basic is ₹4,999 a year, before and after.",
     inr_only: "The founding-member prices are in rupees only; US dollar prices don't change." };
   for (const path of ["/me", "/pricing"]) {
     await page.route((u) => u.pathname === path, async (r) => {
@@ -203,11 +203,11 @@ test("LIVE20B-001/003: a strategy page leads with its verdict; Plans opens on Ye
     });
   }
   await page.goto("/plans");
-  await expect(page.getByTestId("founding-badge")).toHaveText("Save up to 40% · founding price ends 31 Dec", { timeout: 30_000 });
+  await expect(page.getByTestId("founding-badge")).toHaveText("Pro: save 37% · founding price ends 31 Dec", { timeout: 30_000 });
   await expect(page.getByRole("radio", { name: /Yearly/ }).first()).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("Founding-member prices for the first 100 members. 97 of 100 places left.")).toBeVisible();
-  await expect(page.getByTestId("founding-basic")).toHaveText("Founding price until 31 Dec, kept on renewal");
-  await expect(page.getByTestId("regular-yearly")).toHaveText("Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999.");
+  await expect(page.getByTestId("founding-pro")).toHaveText("Founding price until 31 Dec, kept on renewal");
+  await expect(page.getByTestId("regular-yearly")).toHaveText("Pro is ₹19,999 a year after 31 Dec 2026. Basic is ₹4,999 a year, before and after.");
   // a /me or /pricing refetch still in flight when the test ends must not fail it as the page closes
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });

@@ -82,9 +82,10 @@ export function landingAction(o: Offer | null | undefined, plan: PlanId): { labe
   return { label: `Continue with Google to get ${plan === "pro" ? "Pro" : "Basic"}`, buy: true };
 }
 
-/** The yearly choice's label. Basic's year is exactly ten months; Pro's is ₹9 over (19,999 against 1,999 × 10), so the
- * label says "about" and each yearly card states its own exact saving (`yearlySaving`). */
-export const YEARLY_LABEL = "Yearly · about 2 months free";
+/** The yearly choice's label in rupees (price210: Basic's year is ₹4,999 against 12 × ₹699, 40% less; Pro's saves 16%, 37% at the founding
+ * price) and in US dollars (ten months for both plans). Each yearly card states its own exact saving (`yearlySaving`). */
+export const YEARLY_LABEL = "Yearly · save up to 40%";
+export const YEARLY_LABEL_USD = "Yearly · about 2 months free";
 
 /** On a phone the choice is "Yearly" alone (owner, 20 Nov: the full label wrapped to two lines, or ran past its half): each yearly card states
  *  its own saving under its price (`yearlySaving`), so nothing is lost. */
@@ -97,7 +98,7 @@ export function yearlySaving(month: number, year: number): number | null {
   return save > 0 ? save : null;
 }
 
-/** The small print under the plans, for the currency shown. `year` is written in that currency ("₹6,999", "$80");
+/** The small print under the plans, for the currency shown. `year` is written in that currency ("₹4,999", "$80");
  * `charged` is the rupee price a card is charged while the currency isn't charged itself (`inRupees`). */
 export function finePrint(o: Offer | null | undefined, x: {
   currency: string; inRupees: boolean; inRupeesYear: boolean; year?: { basic: string; pro: string } | null; charged?: { basic: string; pro: string } | null;

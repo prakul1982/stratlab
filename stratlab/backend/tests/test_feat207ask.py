@@ -206,9 +206,12 @@ def turn_on(c, **kw):
     return r.json()
 
 
-def test_it_is_off_until_the_owner_turns_it_on_and_only_the_owner_can(w):
+def test_it_is_on_until_switched_off_and_only_the_owner_can(w):
+    # (changed on purpose, 23 Dec: the owner turned it on) never saved, it is on; switched off in Admin, it stays off
     c = w["client"]
-    assert A.settings() == {"on": False, "caps": {"free": 2, "basic": 15, "pro": 40}, "global": 500}
+    assert A.settings() == {"on": True, "caps": {"free": 2, "basic": 15, "pro": 40}, "global": 500}
+    assert c.get("/ask-deck/status", headers=headers("pro-token")).json()["on"] is True
+    c.put("/admin/ask-deck", json={"on": False}, headers=headers("admin-token"))
     st = c.get("/ask-deck/status", headers=headers("pro-token")).json()
     assert st["on"] is False and st["limit"] == 40
     r = ask(c, "pro-token")

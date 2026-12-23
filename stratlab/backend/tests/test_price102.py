@@ -49,14 +49,15 @@ def test_the_founding_offer_ends_exactly_at_the_deadline(store):
     # what the pages are told while it runs, and nothing after
     pub = offers.founding_public(DEADLINE - timedelta(minutes=1))
     assert {k: pub[k] for k in ("open", "until", "seats", "prices", "was")} == {"open": True, "until": "2026-12-31T18:29:00+00:00", "seats": 100,
-                                                                              "prices": {"basic": 4999, "pro": 14999}, "was": {"basic": 6999, "pro": 19999}}
+                                                                              "prices": {"basic": 4999, "pro": 14999}, "was": {"basic": 4999, "pro": 19999}}      # (changed on purpose, price210: the owner, 23 Dec, "Keep Basic at 4,999")
     # the words every page shows, facts only: the prices, what they replace, the deadline, the first 100 members
     assert pub["deadline"] == "31 Dec 2026, 11:59 pm IST"
-    assert pub["line"] == ("Founding-member prices for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Basic ₹4,999 a year (was ₹6,999), "
-                           "Pro ₹14,999 a year (was ₹19,999). The price stays the same for as long as you renew. Monthly prices don't change.")
+    assert pub["line"] == ("Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Pro ₹14,999 a year (was ₹19,999). "
+                           "The price stays the same for as long as you renew. Basic is ₹4,999 a year for everyone. Monthly prices don't change.")
     assert pub["note"]["pro"] == ("Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST. Renews at ₹14,999 a year "
                                   "for as long as you keep it.")
-    assert pub["year"]["basic"] == "₹4,999 a year (founding-member price until 31 Dec 2026, 11:59 pm IST, for the first 100 members; was ₹6,999)"
+    assert pub["year"]["basic"] == "₹4,999 a year" and pub["note"]["basic"] == ""
+    assert pub["year"]["pro"] == "₹14,999 a year (founding-member price until 31 Dec 2026, 11:59 pm IST, for the first 100 members; was ₹19,999)"
     assert not any(w in pub["line"].lower() for w in ("hurry", "only", "last chance", "buy", "sell"))
     assert offers.founding_public(DEADLINE) is None
     assert plans.offer_state(DEADLINE - timedelta(minutes=1))["founding"] == pub
@@ -128,11 +129,14 @@ def rz(monkeypatch):
 def test_a_yearly_checkout_in_rupees_is_on_the_founding_plan_while_it_runs(store, rz, time_machine):
     time_machine.move_to(DEADLINE - timedelta(days=3))
     who = {"id": "u1", "email": "a@x.com"}
-    out = billing.create_subscription(who, "basic", "year", "INR", expect_offer="founding")
-    assert out["offer"] == "founding" and rz.made[-1]["plan_id"] == "plan_FoundBasic1"
-    assert rz.made[-1]["notes"] == {"user_id": "u1", "plan": "basic", "period": "year", "currency": "INR", "offer": "founding"}
-    billing.create_subscription(who, "pro", "year", "INR", expect_offer="founding")
-    assert rz.made[-1]["plan_id"] == "plan_FoundPro1"
+    out = billing.create_subscription(who, "pro", "year", "INR", expect_offer="founding")
+    assert out["offer"] == "founding" and rz.made[-1]["plan_id"] == "plan_FoundPro1"
+    assert rz.made[-1]["notes"] == {"user_id": "u1", "plan": "pro", "period": "year", "currency": "INR", "offer": "founding"}
+    # (changed on purpose, price210: the owner, 23 Dec, "Keep Basic at 4,999"): Basic's year is one price, on the 4,999 plan and never the
+    # old 6,999 one; a page opened before the change that calls it the founding price buys the same thing
+    for said in (None, "founding"):
+        out = billing.create_subscription(who, "basic", "year", "INR", expect_offer=said)
+        assert out["offer"] is None and rz.made[-1]["plan_id"] == "plan_FoundBasic1" and "offer" not in rz.made[-1]["notes"]
     # monthly prices are unchanged
     out = billing.create_subscription(who, "basic", "month", "INR", expect_offer=None)
     assert out["offer"] is None and rz.made[-1]["plan_id"] == "plan_B" and "offer" not in rz.made[-1]["notes"]
@@ -150,14 +154,16 @@ def test_a_yearly_checkout_in_rupees_is_on_the_founding_plan_while_it_runs(store
 def test_a_page_showing_an_offer_that_ended_gets_no_checkout(store, rz, time_machine):
     time_machine.move_to(DEADLINE + timedelta(minutes=1))
     with pytest.raises(offers.OfferChanged):
-        billing.create_subscription({"id": "u1"}, "basic", "year", "INR", expect_offer="founding")
+        billing.create_subscription({"id": "u1"}, "pro", "year", "INR", expect_offer="founding")
     assert rz.made == []                                       # nothing made at Razorpay
-    out = billing.create_subscription({"id": "u1"}, "basic", "year", "INR", expect_offer=None)
-    assert out["offer"] is None and rz.made[-1]["plan_id"] == "plan_BY"
+    out = billing.create_subscription({"id": "u1"}, "pro", "year", "INR", expect_offer=None)
+    assert out["offer"] is None and rz.made[-1]["plan_id"] == "plan_PY"
+    out = billing.create_subscription({"id": "u1"}, "basic", "year", "INR", expect_offer=None)      # price210: 4,999 after the offer too
+    assert out["offer"] is None and rz.made[-1]["plan_id"] == "plan_FoundBasic1"
     # the other way too: a page that showed the standard price while the offer runs is told the price changed
     time_machine.move_to(DEADLINE - timedelta(days=1))
     with pytest.raises(offers.OfferChanged):
-        billing.create_subscription({"id": "u1"}, "basic", "year", "INR", expect_offer=None)
+        billing.create_subscription({"id": "u1"}, "pro", "year", "INR", expect_offer=None)
 
 
 def test_the_subscribe_route_answers_409_when_the_price_changed(store, rz, monkeypatch, time_machine):
@@ -168,7 +174,7 @@ def test_the_subscribe_route_answers_409_when_the_price_changed(store, rz, monke
     main.app.dependency_overrides[main.current_profile] = lambda: {"id": "u1", "plan": "free", "_plan": "free", "_paid_plan": "free"}
     try:
         c = TestClient(main.app)
-        r = c.post("/billing/subscribe", json={"plan": "basic", "period": "year", "currency": "INR", "offer": "founding"})
+        r = c.post("/billing/subscribe", json={"plan": "pro", "period": "year", "currency": "INR", "offer": "founding"})
         assert r.status_code == 409 and r.json()["detail"]["code"] == "price_changed"
         assert "founding-member price has ended" in r.json()["detail"]["message"] and rz.made == []
         r = c.post("/billing/subscribe", json={"plan": "basic", "period": "year", "currency": "INR"})      # an older page: no offer said
@@ -219,7 +225,7 @@ def test_a_student_request_is_checked_and_sent_once(store):
 def test_an_approved_student_checks_out_basic_yearly_at_the_student_price(store, rz, time_machine):
     time_machine.move_to(DEADLINE - timedelta(days=3))
     offers.apply({"id": "s1"}, "Delhi University", "", "Student ID 2024/1234, valid to June 2027")
-    assert offers.checkout_plan({"id": "s1"}, "basic", "year", "INR") == ("founding", "plan_FoundBasic1")     # pending: not yet
+    assert offers.checkout_plan({"id": "s1"}, "basic", "year", "INR") == (None, None)     # pending: not yet, Basic's own price
     offers.decide("s1", "price", "owner@x.com")
     assert offers.student_public("s1") == {**offers.student_public("s1"), "status": "approved", "mode": "price", "price": 2499}
     out = billing.create_subscription({"id": "s1"}, "basic", "year", "INR", expect_offer="student")
@@ -333,3 +339,17 @@ def test_the_free_deck_route_gives_one_marked_pdf_a_month(monkeypatch):
     theme_routes.theme_dive_deck("Defence", "IN", "pptx", profile=basic)
     assert made[-1] == ("Defence", "pptx", False)
 
+
+
+def test_basic_a_year_is_never_sold_at_the_old_price(store, rz, time_machine):
+    """price210: with the 4,999 plan not set, a Basic year can't be bought at all, before or after the deadline; the 6,999 plan is only
+    known for a subscription already on it."""
+    store.rows[offers.PLANS_KEY] = json.dumps({k: v for k, v in IDS.items() if k != "founding_basic_year"})
+    offers.forget()
+    for when in (DEADLINE - timedelta(days=3), DEADLINE + timedelta(days=3)):
+        time_machine.move_to(when)
+        assert not billing.plan_ids("year")["basic"]
+        with pytest.raises(Exception):
+            billing.create_subscription({"id": "u1"}, "basic", "year", "INR")
+        assert not any(m["plan_id"] == "plan_BY" for m in rz.made)
+    assert billing.price_of({"plan_id": "plan_BY", "notes": {"plan": "basic", "period": "year", "currency": "INR"}})["amount"] == 6999.0
