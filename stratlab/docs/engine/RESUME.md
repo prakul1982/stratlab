@@ -9,8 +9,9 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 
 **Release 211 is live** (PR 568, main 51bc430b, 20:50 UTC 23 Dec) and checked on the real site. **Release 212** (branch rel212): a promise is settled only
 by a figure that can show it (`app/report_card.py`: `out_of_reach`, `part_of`, `per_share`, `past_result`, `beaten`), a US company's in dollars; a US
-deck's chart note without "rupee". Next after it: the placement of chip-equipment makers (Applied Materials among foundries in the US Semiconductors
-theme: `theme_base.kind_home`/`sold_what` read what the customers do with the tools as its own business); replay every golden theme before it ships.
+deck's chart note without "rupee". **Release 213** (branch rel213, rules 88): what a company's customers do with its products, and a word of the
+theme's own name, name no layer (`theme_base._THEIR_USE`, `kind_score(plain)`, `sells_layer`): Applied Materials out of the contract foundries. Any
+placement change is replayed on `tests/golden/*/inputs.json.gz` "placement" first (`tests/test_place213.py` shows how to put moved companies back).
 
 
 - **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is

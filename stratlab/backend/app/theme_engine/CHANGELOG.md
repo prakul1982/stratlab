@@ -3,6 +3,11 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel213
+
+- 2026-12-23: docspec 15. The family's own measures are drawn for the six largest companies by revenue that disclose each (the best of all was a tiny
+  company's odd ratio: "2,425.6x"), and the title says so.
+
 ## rel212
 
 - 2026-12-23: docspec 14. A dot chart's note says "earns more on its sales" in both markets (a US deck said "on each rupee of sales").
