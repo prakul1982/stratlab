@@ -242,7 +242,7 @@ def business(ctx: Ctx):
     for i, d in enumerate(biz.drivers[:4]):
         from ....theme_engine.narrative.text import figures_in
         if d and not figures_in(d) and not banned_in(d):
-            rows.append(S.row(f"driver:{i}", {"what": text("What drives sales"), "text": text(d, ai=True)}))
+            rows.append(S.row(f"driver:{i}", {"what": text(top_line(ctx, "What drives sales")), "text": text(d, ai=True)}))
     if rows:
         blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents", [S.col("what", "Kind"), S.col("text", "In its own documents")], rows,
                               "Read by AI from the company's presentations and reports; no figure is taken from these words.", priority=2))

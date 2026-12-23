@@ -5,7 +5,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
-from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, section, text, usable, year_table
+from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, section, text, top_line, usable, year_table
 
 GAP_WORDS = {"not_disclosed": "not disclosed by the company", "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
              "source_unavailable": "its source could not be read", "too_few_peers": "too few peers to compare"}
@@ -211,6 +211,14 @@ CHUNK = 5
 QUARTER_COLS = 12
 
 
+def lender_line(ctx: Ctx, label: str) -> str:
+    """deep206deck (a bank's appendix said "Sales" and "Interest"): a lender's or an insurer's account line as its own pages name it
+    (opening._steps: "Revenue", "Interest paid"); anyone else's as it is."""
+    if not (ctx.lender or ctx.insurer):
+        return label
+    return {"Interest": "Interest paid"}.get(label, top_line(ctx, label))
+
+
 def appendix(ctx: Ctx):
     m = ctx.model
     years = ctx.years[-10:]
@@ -224,7 +232,8 @@ def appendix(ctx: Ctx):
         span = f"{ch[0]} to {ch[-1]}" if len(ch) > 1 else ch[0]
         rows = []
         for what, rows_def, bid in (("Profit and loss", PL, "pl"), ("Balance sheet", BS, "bs"), ("Cash flow and ratios", CF, "cf")):
-            rd = [(lab, p) for lab, p in rows_def if not ((ctx.lender or ctx.insurer) and p in LENDER_OUT)]
+            # deep206deck: a lender's or an insurer's lines in its own words (its revenue and the interest it pays, never "sales")
+            rd = [(lender_line(ctx, lab), p) for lab, p in rows_def if not ((ctx.lender or ctx.insurer) and p in LENDER_OUT)]
             t = year_table(ctx, f"app:{bid}:{k}", what, ch, rd)
             if t is not None:
                 if rows:                # the profit and loss account leads unnamed (the table's title says so); the others are named
@@ -234,7 +243,7 @@ def appendix(ctx: Ctx):
             cols = [S.col("line", "Line")] + [S.col(f"y{i}", y, True) for i, y in enumerate(ch)]
             blocks.append(S.table(f"app:statements:{k}", f"The profit and loss account, balance sheet and cash flow, {basis}, {span}", cols, rows,
                                   "As filed, a column a year; – where a line is not stored.", priority=3, appendix=True))
-    sa = [(lab, p) for lab, p in (("Sales, standalone", "sa:sales"), ("Sales, consolidated", "st:sales"), ("Net profit, standalone", "sa:profit"),
+    sa = [(top_line(ctx, lab), p) for lab, p in (("Sales, standalone", "sa:sales"), ("Sales, consolidated", "st:sales"), ("Net profit, standalone", "sa:profit"),
                                   ("Net profit, consolidated", "st:profit"), ("Net worth, standalone", "sa:net_worth"),
                                   ("Borrowings, standalone", "sa:borrowings"))]
     if any(usable(ctx, f"sa:{x}@{y}") for x in ("sales", "profit") for y in years):

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
-from .base import Ctx, cell, group, raw, section, text, usable, year_table, years_with
+from .base import Ctx, cell, group, raw, section, text, top_line, usable, year_table, years_with
 
 DEFERRED_WHY = "not a page of a lender's or an insurer's deck: its own pages (asset quality, funding and capital; or solvency and persistency) take its place"
 
@@ -216,7 +216,7 @@ def seasons(ctx: Ctx):
         ctx.omit("seasons", "no whole fiscal year of quarters is stored")
         return None
     if max(abs(sh[q] - 25.0) for q in qs) < SEASON_MIN_GAP:
-        ctx.omit("seasons", "its quarters carry about even shares of the year's sales")
+        ctx.omit("seasons", top_line(ctx, "its quarters carry about even shares of the year's sales"))
         return None
     fye = m.header.fye_month or 3
     items = [{"label": q, "q": i + 1, "value": raw(ctx, f"season:{q}"), "cell": cell(ctx, f"season:{q}")} for i, q in enumerate(qs)]

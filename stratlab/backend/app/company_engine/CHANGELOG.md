@@ -3,6 +3,16 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## deep206deck (the owner's full deep check of the decks: 92 companies and 25 themes built, graded and read page by page)
+
+- 2026-12-23: docspec 19 (deep206deck). The industry page draws a tile only for a measure with a figure: one or two tiles sit beside a table
+  of every measure (its latest figure, or "Not found"/"Not read yet", its period and what it is); a company with no measure stored yet gets
+  a drawn card a measure (what it tells a reader, why its figure is not there) instead of six tiles that each said "Not stored yet" (42 of
+  the 92 sampled decks). A lender's or insurer's appendix names its top line "Revenue" and its interest "Interest paid" (never "Sales"), and
+  its "what drives" rows and the seasons line say revenue. The filings page's cards are the newest filings that say what happened (an
+  "Other update: General" only fills a page with too few), and a card's second line is printed only when it says more than its kind
+  ("General" under "Other update: General", "Results filed" under "Results" are gone).
+
 ## web203 (a lender's top line in the peers' and the scorecard's columns)
 
 - 2026-12-21: docspec 18 (web203). A lender's or an insurer's peers table, scorecard ("beside the median of its peers"), peers' scatter
