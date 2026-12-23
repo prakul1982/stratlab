@@ -239,7 +239,10 @@ def test_a_monthly_measure_and_its_growth_are_drawn_over_their_months():
 
 
 # ---------- the page and its gate ----------
-def _autos(populated: int):
+QUARTERS = [("Quarter to Dec 2025", "2025-12-31"), ("Quarter to Mar 2026", "2026-03-31"), ("Quarter to Jun 2026", "2026-06-30"), ("Quarter to Sep 2026", "2026-09-30")]
+
+
+def _autos(populated: int, over_time: bool = False, words=("Exports ", " over units sold ", "")):
     """A carmaker's model whose industry page lists the autos measures, `populated` of them with a figure; the first worked out."""
     m = F.cement()
     base = library.load()["autos"].kpis
@@ -248,9 +251,10 @@ def _autos(populated: int):
         fv = FigureValue(key=k.figure[0].key, value=15.0 + i, unit=k.unit, period=Period(label="Quarter to Sep 2026", end="2026-09-30", months=3), source=SourceRef(kind="results_xbrl"))
         kw = dict(id=k.id, name=k.name, unit=k.unit, definition=k.definition, source_kind=k.source_kind)
         if i < populated:
-            worked = K.WorkedOut(words=["Exports ", " over units sold ", ""], parts=[
+            worked = K.WorkedOut(words=list(words), parts=[
                 FigureValue(key="part:0", value=35319, unit="units", period=fv.period), FigureValue(key="part:1", value=235478, unit="units", period=fv.period)]) if i == 0 else None
-            kpis.append(K.LensKpi(**kw, values=[fv], status="populated", history=[fv], worked=worked))
+            kpis.append(K.LensKpi(**kw, values=[fv], status="populated", worked=worked, history=[
+                fv.model_copy(update={"period": Period(label=lab, end=end, months=3)}) for lab, end in (QUARTERS if over_time else QUARTERS[-1:])]))
         else:
             kpis.append(K.LensKpi(**kw, values=[FigureValue(key=k.figure[0].key, state="unavailable", flags=["not stored yet: x"])], gap="not_read_yet"))
     return m.model_copy(update={"header": m.header.model_copy(update={"family": "autos"}), "lens": m.lens.model_copy(update={"family": "autos", "kpis": kpis})})
@@ -267,6 +271,35 @@ def test_the_page_says_a_worked_out_figure_s_arithmetic_with_figures_of_the_mode
     assert "".join(x["text"] for x in row) == "Exports 35,319 over units sold 235,478"
     assert (L._was("Units sold"), L._was("Cost of funds"), L._was("NII / assets"), L._was("Deal wins (total contract value)"), L._was("Gross NPA")) == (
         "were", "was", "was", "were", "was")
+
+
+def _lens(m):
+    return next(s for s in deck.build(m).sections if s.kind == "lens")
+
+
+def _said(spans):
+    return "".join(x["text"] for x in spans)
+
+
+def test_a_page_with_charts_names_at_most_six_measures_without_a_figure():
+    names = [k.name for k in _autos(3).lens.kpis if k.gap]
+    assert len(names) > L.NAMES_MOST + 1
+    said = _said(next(b for b in _lens(_autos(3, over_time=True)).blocks if b.id == "lens_missing").rows[0]["spans"])
+    assert " and others." in said and names[L.NAMES_MOST - 1] in said and names[L.NAMES_MOST] not in said
+    assert " and others" not in _said(next(b for b in _lens(_autos(7, over_time=True)).blocks if b.id == "lens_missing").rows[0]["spans"])
+
+
+def test_arithmetic_too_long_for_a_tile_over_the_charts_is_in_the_appendix_and_the_tile_says_so():
+    def tile(m):
+        return _said(next(b for b in _lens(m).blocks if b.kind == "kpi_tiles").meta["tiles"][0]["sub"])
+    long = ("Exports of every kind of vehicle ", " over all of the units sold at home and abroad ", "")
+    short_, long_ = _autos(7, over_time=True), _autos(7, over_time=True, words=long)
+    assert tile(short_) == "Quarter to Sep 2026: exports 35,319 over units sold 235,478"
+    assert not [b for b in _lens(short_).blocks if b.id == "lens_worked_more"]
+    assert tile(long_) == "Quarter to Sep 2026; worked out, see the appendix"
+    more = next(b for b in _lens(long_).blocks if b.id == "lens_worked_more")
+    assert _said(more.rows[0]["cells"]["how"]) == "Exports of every kind of vehicle 35,319 over all of the units sold at home and abroad 235,478"
+    assert tile(_autos(7, words=long)).startswith("Quarter to Sep 2026: exports of every kind")          # no charts on the page: said on it
 
 
 @pytest.mark.parametrize("have, listed", [(5, True), (6, False), (0, True)])

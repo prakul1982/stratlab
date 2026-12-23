@@ -29,6 +29,8 @@ LINES_MOST = 6
 POINTS_MOST = 12
 OTHERS_ON_PAGE = 8
 PAGE_ROWS = 12                   # deep206deck: measures in the page's table when no measure has a figure (no tiles above it)
+NAMES_MOST = 6                   # depth210: measures with no figure named in the page's line of them, a reason
+TILE_HOW = 70                    # depth210: characters of a tile's period and arithmetic over the charts of the page: two lines of a tile a quarter wide
 PAGE_ROWS_WITH_TILES = 8         # deep206deck: ... and under a row of tiles
 NOT_DISCLOSED = "Not disclosed"
 STATUS = {"not_disclosed": NOT_DISCLOSED, "not_read_yet": "Not stored yet", "source_unavailable": "Not applicable",
@@ -249,7 +251,14 @@ def history_note(ms: list[dict]) -> str:
             "none of them is drawn period by period here; the history fills as quarters are read.")
 
 
-def _tile(ctx: Ctx, m: dict) -> dict:
+def _said_on_tile(ctx: Ctx, m: dict, lined: bool) -> bool:
+    """Whether a worked-out measure's arithmetic is said on its tile: over the page's charts only when two lines hold it (a third made the
+    tiles two rows and sent the charts to a page of their own: Tata Steel's, JPMorgan's); else it is in the appendix, and the tile says so."""
+    how = arithmetic(ctx, m)
+    return bool(how) and (not lined or len(period_words(m["labels"][-1])) + 2 + sum(len(x["text"]) for x in how) <= TILE_HOW)
+
+
+def _tile(ctx: Ctx, m: dict, lined: bool = False) -> dict:
     if not m["shown"]:
         sub = "read, held by a check" if m["held"] else SHORT.get(m["gap"], SHORT["not_disclosed"])
         return {"label": _label(m), "value": text(STATUS.get(m["gap"], NOT_DISCLOSED)), "sub": [{"text": sub}], "series": []}
@@ -258,7 +267,7 @@ def _tile(ctx: Ctx, m: dict) -> dict:
     if m["median"]:
         sub += [{"text": "; family median "}, cell(ctx, m["median_ref"])]
     if how := arithmetic(ctx, m):              # depth210: a worked-out figure says what it was worked out from, under it
-        sub += [{"text": ": "}] + _inside(how)
+        sub += [{"text": ": "}] + _inside(how) if _said_on_tile(ctx, m, lined) else [{"text": "; worked out, see the appendix"}]
     return {"label": _label(m), "value": cell(ctx, f"kpi:{kid}@{last}"), "sub": sub,
             "series": [raw(ctx, f"kpi:{kid}@{lab}") for lab in m["labels"]]}
 
@@ -321,7 +330,7 @@ def lens(ctx: Ctx):
     # deep206deck (42 of 92 sampled decks drew a page of tiles that each said "Not stored yet"): a tile is a measure with a figure; the
     # measures with none are rows of the page's table of every measure (its latest, or why it has none, and what it is), never a tile
     tiled = shown[:TILES_WITH_LINES] if lined else shown[:TILES_MOST]
-    tiles = [_tile(ctx, m) for m in tiled]
+    tiles = [_tile(ctx, m, lined) for m in tiled]
     rest = [m for m in ms if m not in tiled and not m["shown"]]
     word = family_word(fam)
     few = 0 < len(tiles) <= 2 and not lined and not multi and len(groups) < 2 and not ctx.on_variants
@@ -367,9 +376,12 @@ def lens(ctx: Ctx):
             spans.append({"text": (" " if spans else "") + STATUS[gap] + ": "})
             # int198: the measures with no value are one compact line, their names only (units and why are in the table of every
             # measure), so a family with many such measures (retail names eleven) never pushes the page's charts onto a second page
-            for i, m in enumerate(ms_):
-                spans += ([{"text": ", " if i < len(ms_) - 1 else " and "}] if i else []) + [{"text": m["name"], "name": m["id"]}]
-            spans.append({"text": "."})
+            # depth210: at most NAMES_MOST of them by name (a bank's thirteen took three lines and sent its charts to a second page)
+            named = ms_ if len(ms_) <= NAMES_MOST + 1 else ms_[:NAMES_MOST]
+            for i, m in enumerate(named):
+                last = i == len(named) - 1 and len(named) == len(ms_)
+                spans += ([{"text": " and " if last else ", "}] if i else []) + [{"text": m["name"], "name": m["id"]}]
+            spans.append({"text": "." if len(named) == len(ms_) else " and others."})
         if rest_table is None:
             blocks.append(S.words("lens_missing", spans + [{"text": " Why each has no value is in the table of every measure."}],
                                   priority=2))
@@ -418,8 +430,8 @@ def lens(ctx: Ctx):
                                priority=2, min_h=1.9))
 
     # depth210: the arithmetic of the worked-out measures on the tiles and in the table is said there; of the others, in the appendix
-    drawn = [m for m in shown if m in tiled or m["id"] in {r["key"] for r in (rest_table.rows if rest_table is not None else [])}]
-    calc = [m for m in drawn if arithmetic(ctx, m)]
+    rows_on = {r["key"] for r in (rest_table.rows if rest_table is not None else [])}
+    calc = [m for m in shown if m["id"] in rows_on or (m in tiled and _said_on_tile(ctx, m, lined))]
     if (t := worked_table(ctx, [m for m in shown if m not in calc], "lens_worked_more", appendix=True)) is not None:
         blocks.append(t)
     rows = []
