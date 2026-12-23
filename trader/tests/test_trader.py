@@ -745,3 +745,75 @@ def test_account_snapshot_splits_owner_and_bot():
     account_snapshot(K(), store)            # unchanged: logged once
     ev = [e for e in store.events if e["kind"] == "account"]
     assert len(ev) == 1 and ev[0]["detail"]["owner_pnl"] == 52000 and ev[0]["detail"]["bot_pnl"] == 1130
+
+
+class BreakoutKite(FakeKite):
+    """60 flat days (7450-7550, ATR 100), then the closes in 'after'."""
+    after: list = []
+
+    def historical_data(self, token, frm, to, interval, continuous=False):
+        closes = [7500] * 60 + list(self.after)
+        end = to.date() - timedelta(days=1)
+        return [{"date": datetime(end.year, end.month, end.day) - timedelta(days=len(closes) - 1 - i), "open": c,
+                 "high": c + 50, "low": c - 50, "close": c} for i, c in enumerate(closes)]
+
+
+def _breakout(after, px):
+    from trader.strategies import CrudeBreakout
+    kite, store = BreakoutKite(), Store(None, "paper")
+    kite.after, kite.prices = after, {"CRUDEOILM27JANFUT": px, "CRUDEOILM27FEBFUT": px}
+    mcx = _crude_mcx() + [dict(_crude_mcx()[0], expiry=date(2027, 2, 18), tradingsymbol="CRUDEOILM27FEBFUT")]
+    return kite, store, CrudeBreakout(kite, Broker(kite, store, live=False), store), mcx
+
+
+@pytest.mark.parametrize("close,direction", [(7650, "up"), (7350, "down")])
+def test_crude_breakout_follows_the_side_that_breaks(close, direction):
+    kite, store, s, mcx = _breakout([close], (close, close + 1))
+    s.step(datetime(2026, 12, 24, 10, 0), mcx)                         # before 28 Dec: nothing at all
+    assert not store.get("crude_breakout")
+    s.step(datetime(2026, 12, 28, 10, 0), mcx)
+    st = store.get("crude_breakout")
+    assert st["open"] and st["direction"] == direction and st["tries"] == 1
+    assert (st["stop"] < st["entry"]) == (direction == "up")
+
+
+def test_crude_breakout_waits_inside_the_range_and_after_a_fake():
+    for after, px in (([], (7500, 7501)), ([7650], (7500, 7501))):      # no break; broke, but back inside
+        _, store, s, mcx = _breakout(after, px)
+        s.step(datetime(2026, 12, 28, 10, 0), mcx)
+        assert not store.get("crude_breakout").get("open")
+        assert any(e["kind"] == "forecast_waiting" for e in store.events)
+
+
+def test_crude_breakout_stops_after_three_tries():
+    _, store, s, mcx = _breakout([7650], (7650, 7651))
+    store.put("crude_breakout", {"tries": 3})
+    s.step(datetime(2026, 12, 28, 10, 0), mcx)
+    assert not store.get("crude_breakout").get("open")
+
+
+def test_crude_breakout_rolls_to_the_next_contract():
+    kite, store, s, mcx = _breakout([7650], (7650, 7651))
+    s.step(datetime(2026, 12, 28, 10, 0), mcx)
+    kite.after = [7650 + 20 * i for i in range(20)]
+    kite.prices = {k: (8030, 8031) for k in kite.prices}
+    s.step(datetime(2027, 1, 16, 10, 0), mcx)                          # 2 days to expiry: out, side remembered
+    st = store.get("crude_breakout")
+    assert not st["open"] and st["roll"] == "up"
+    s.step(datetime(2027, 1, 16, 10, 1), mcx)
+    st = store.get("crude_breakout")
+    assert st["open"] and st["inst"]["tradingsymbol"] == "CRUDEOILM27FEBFUT" and st["tries"] == 1 and "roll" not in st
+    s.step(datetime(2027, 4, 7, 10, 0), mcx)                           # past the call's 100 days: out for good
+    assert not store.get("crude_breakout")["open"]
+
+
+def test_gtt_stop_fill_counts_in_the_record(monkeypatch):
+    from trader.strategies import CrudeMini
+    store = Store(None, "paper")
+    s = CrudeMini(FakeKite(), None, store)
+    monkeypatch.setattr(s, "_still_held", lambda st: False)
+    s.manage({"open": True, "direction": "down", "inst": {}, "qty": 1, "entry": 7542, "stop": 7912, "risk0": 3947},
+             datetime(2026, 12, 23, 10, 0))
+    rec = store.get("stats")["crude_mini"]
+    assert (rec["n"], rec["wins"], rec["loss_sum"]) == (1, 0, 3700)
+    assert store.events[-1]["detail"]["pnl"] == -3700

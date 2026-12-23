@@ -60,7 +60,8 @@ def _candles(kite, token: int, days: int, now: datetime, continuous: bool = Fals
     return [r for r in rows if r["date"].date() < now.date()]
 
 
-ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "expiry_zone", "value_adjust", "gold_petal", "crude_mini", "usdinr")
+ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "expiry_zone", "value_adjust", "gold_petal", "crude_mini", "usdinr",
+             "crude_breakout")
 
 
 def budget(store, strategy: str, base: float) -> float:
@@ -750,6 +751,7 @@ class TrendFuture:
     HOURS = (dtime(10, 0), dtime(22, 0))      # when the daily decision is made
     WATCH = (dtime(9, 5), dtime(23, 20))      # when a stop without a GTT is watched
     STOP_ATR = 1.5
+    TRAIL_ATR = None     # distance of the trailing stop; None: the same as STOP_ATR
     MULT = 1             # Gold Petal: price is per gram and one lot is one gram
     MIN_DAYS = 7
     MAX_LOTS = 10
@@ -867,7 +869,10 @@ class TrendFuture:
         if not self._still_held(st):        # the GTT stop filled
             st.update({"open": False, "closed": now.isoformat(), "risk": 0})
             self.store.put(self.name, st)
-            self.store.log("closed", self.name, reason="stop_filled")
+            # the GTT's own fill isn't read back: the P&L is taken at the stop price
+            pnl = round((st["stop"] - st["entry"]) * (1 if up else -1) * int(st["qty"]) * self.MULT, 2)
+            record_result(self.store, self.name, pnl, float(st.get("risk0") or 0))
+            self.store.log("closed", self.name, reason="stop_filled", pnl=pnl, estimated=True)
             return
         direction, atr, candles = self._signal(inst, now)
         close = candles[-1]["close"]
@@ -883,7 +888,8 @@ class TrendFuture:
             self._exit(st, now, why, px)
             return
         if atr:     # trail the stop, only ever towards profit
-            new = close - self.STOP_ATR * atr if up else close + self.STOP_ATR * atr
+            trail = (self.TRAIL_ATR or self.STOP_ATR) * atr
+            new = close - trail if up else close + trail
             if (up and new > st["stop"]) or (not up and new < st["stop"]):
                 if st.get("gtt"):
                     st["gtt"] = self.broker.stop_gtt(inst, "SELL" if up else "BUY", int(st["qty"]), new, ltp, "NRML",
@@ -931,6 +937,73 @@ class CrudeMini(TrendFuture):
     MAX_LOTS = 3
 
 
+class CrudeBreakout(CrudeMini):
+    """TradeLikeBerlin's call #6 (whiteboard of 18 Dec 2026): after 27 Dec crude makes a sharp move of 33% or more
+    over about 100 days. The call gives no direction, so the price does: a daily close outside the range of the 20
+    days before it, with the price still outside it, is traded that way. A first stop of 1.5 ATR, then a wide 3 ATR
+    trail so that a long move can run. At a contract's expiry the position moves to the next contract. At most
+    MAX_TRIES entries (false breakouts), and out for good after END."""
+    name = "crude_breakout"
+    START, ENTRY_UNTIL, END = "2026-12-28", "2027-02-26", "2027-04-06"
+    RANGE, FRESH = 20, 3        # range length; a breakout counts for this many days
+    TRAIL_ATR = 3.0
+    MAX_TRIES = 3
+
+    def step(self, now: datetime, mcx: list[dict]) -> None:
+        st = self.store.get(self.name) or {}
+        if st.get("open") or self.START <= now.date().isoformat() <= self.END:
+            super().step(now, mcx)
+
+    @classmethod
+    def broke(cls, done: list[dict]) -> tuple[str | None, float | None]:
+        """(direction, broken level) of the latest close outside its previous RANGE days, if at most FRESH days old."""
+        for i in range(len(done) - 1, max(cls.RANGE, len(done) - cls.FRESH) - 1, -1):
+            prior, close = done[i - cls.RANGE:i], done[i]["close"]
+            hi, lo = max(c["high"] for c in prior), min(c["low"] for c in prior)
+            if close > hi:
+                return "up", hi
+            if close < lo:
+                return "down", lo
+        return None, None
+
+    def _signal(self, inst: dict, now: datetime):
+        _, atr, done = super()._signal(inst, now)
+        st, today = self.store.get(self.name) or {}, now.date().isoformat()
+        if today > self.END:
+            return None, atr, done
+        broke, level = self.broke(done)
+        if st.get("open"):              # held until its stop, unless the price breaks out the other way
+            return broke or st["direction"], atr, done
+        if st.get("roll"):
+            return st["roll"], atr, done
+        if today > self.ENTRY_UNTIL or int(st.get("tries") or 0) >= self.MAX_TRIES:
+            return None, atr, done
+        key = f"{inst['exchange']}:{inst['tradingsymbol']}"
+        ltp = float(self.kite.quote([key])[key]["last_price"])
+        ok = (broke == "up" and ltp > level) or (broke == "down" and ltp < level)
+        if not ok:
+            last = done[-self.RANGE:]
+            self.store.log("forecast_waiting", self.name, call="TLB 18/12 #6", price=ltp,
+                           reason="no confirmed breakout yet", buy_above=max((c["high"] for c in last), default=None),
+                           sell_below=min((c["low"] for c in last), default=None))
+        return (broke if ok else None), atr, done
+
+    def enter(self, now: datetime, mcx: list[dict]) -> None:
+        super().enter(now, mcx)
+        st = self.store.get(self.name) or {}
+        if st.get("open"):
+            if not st.pop("roll", None):
+                st["tries"] = int(st.get("tries") or 0) + 1
+            self.store.put(self.name, st)
+
+    def _exit(self, st: dict, now: datetime, why: str, px: float) -> bool:
+        done = super()._exit(st, now, why, px)
+        if done and why == "expiry" and now.date().isoformat() < self.END:
+            st.update({"roll": st["direction"], "last_day": None})      # next loop: the same side, next contract
+            self.store.put(self.name, st)
+        return done
+
+
 class UsdInr(TrendFuture):
     """NSE USD/INR futures (CDS): one lot is 1,000 dollars. Exchange hours 9:00-17:00."""
     name = "usdinr"
@@ -947,8 +1020,8 @@ class UsdInr(TrendFuture):
 # (a break below the previous day's low, the daily trend not up, and at least 2:1 room to the call's target), as a
 # small defined-risk bet with a hard stop that says "the call was wrong", a target from the call and a deadline.
 # Until confirmed it waits, checked every 15 minutes; a price through the stop first cancels the call. Hits and
-# misses are logged ("forecast_result") to judge the source. Calls with no direction (#6: crude "a sharp trending move of 33%+ after 27 Dec") or no price level
-# (#1: 24 Dec "trend reversal" in gold) are left to the trend strategies.
+# misses are logged ("forecast_result") to judge the source. Call #6 (crude: a sharp 33%+ move after 27 Dec, no direction) is the
+# CrudeBreakout strategy above; #1 (24 Dec "trend reversal" in gold, no level) is left to the trend strategy.
 FORECAST_CALLS = (
     # #5: by 25 Dec crude falls at least 6.5% from Friday 18 Dec's high. Wrong if it trades above that high.
     {"id": "crude_dec25", "symbol": "CRUDEOILM", "mult": 10, "max_lots": 4, "direction": "down",
