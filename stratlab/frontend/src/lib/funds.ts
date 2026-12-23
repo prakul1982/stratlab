@@ -94,7 +94,7 @@ export function movesLine(counts: Record<string, number> | undefined, held: numb
   if (!counts || !held && !counts.exited) return "";
   const parts = [counts.added ? `${counts.added} added shares` : "", counts.cut ? `${counts.cut} cut shares` : "",
     counts.new ? `${counts.new} new` : "", counts.same ? `${counts.same} unchanged` : "", counts.exited ? `${counts.exited} no longer hold it` : ""].filter(Boolean);
-  const head = `${held ?? 0} fund${held === 1 ? "" : "s"} read held it at the end of ${monthName(month)}`;
+  const head = `${held ?? 0} fund${held === 1 ? "" : "s"} held it at the end of ${monthName(month)}`;
   return parts.length ? `${head}: ${parts.join(", ")}.` : `${head}.`;
 }
 

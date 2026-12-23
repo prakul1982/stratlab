@@ -43,7 +43,7 @@ export function FundMovesPanel({ symbol, wrap }: { symbol: string; wrap: (body: 
     <div className="k-stack fund-moves">
       <p className="k-small">{movesLine(v.counts, v.held, month)}</p>
       <DataTable csv={v.full ? { name: `${symbol} mutual fund moves` } : undefined} label={`${symbol} in mutual funds`} rows={v.rows}
-        rowKey={(r) => `${r.house}-${r.fund}`} columns={cols} stack rowAttrs={(r) => ({ "data-fund-move": r.change })} empty="No fund read holds it." />
+        rowKey={(r) => `${r.house}-${r.fund}`} columns={cols} stack rowAttrs={(r) => ({ "data-fund-move": r.change })} empty="None of the funds read here holds it." />
       {!v.full && (v.total_rows ?? 0) > v.rows.length && <PlanNote plan="basic">The {v.rows.length} largest stakes are shown. Every fund that holds it, added to it, cut it or left it is on the {v.plan_name} plan.</PlanNote>}
       <CardNote><p>A change is in shares, not in %, since a % moves with the price. {v.coverage.note}</p></CardNote>
     </div>, right);

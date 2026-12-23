@@ -28,8 +28,8 @@ test("a month's change says what happened, in shares, never buy or sell", () => 
 
 test("a company's counts as one sentence", () => {
   assert.equal(movesLine({ added: 3, cut: 2, new: 1, same: 4, exited: 1 }, 10, "2026-11-30"),
-    "10 funds read held it at the end of Nov 2026: 3 added shares, 2 cut shares, 1 new, 4 unchanged, 1 no longer hold it.");
-  assert.equal(movesLine({ same: 1 }, 1, "2026-11-30"), "1 fund read held it at the end of Nov 2026: 1 unchanged.");
+    "10 funds held it at the end of Nov 2026: 3 added shares, 2 cut shares, 1 new, 4 unchanged, 1 no longer hold it.");
+  assert.equal(movesLine({ same: 1 }, 1, "2026-11-30"), "1 fund held it at the end of Nov 2026: 1 unchanged.");
   assert.equal(movesLine(undefined, 0, null), "");
 });
 
