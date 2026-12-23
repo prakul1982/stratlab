@@ -12,7 +12,7 @@ import os
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
-from .base import Ctx, cell, dated, section, usable
+from .base import Ctx, cell, dated, raw, section, usable
 
 AUDIENCES = ("basic", "pro", "owner", "admin")       # widest first
 DEFAULT_AUDIENCE = "admin"
@@ -75,9 +75,9 @@ def assumes(ctx: Ctx):
     blocks = [S.visual("scorecard", "assumes_grid", f"The {grow} a year over ten years today's price needs", {"rows": sc_rows, "cols": cols,
                        # web205: drawn as a heatmap, its axes named (the web page's corner and column header)
                        "heat": True, "row_axis": "Discount rate", "col_axis": "Exit multiple",
-                       # R211: the multiple the grid starts from, for the page's own inputs (frontend lib/priceAssumes.ts); never drawn here
+                       # R211: the multiple the grid starts from, for the page's own inputs (frontend lib/priceAssumes.ts); a bare number, never drawn
                        "metric": a.metric or "pe",
-                       **({"start": cell(ctx, f"co:{sym}:{a.metric or 'pe'}")} if usable(ctx, f"co:{sym}:{a.metric or 'pe'}") else {})},
+                       "start": raw(ctx, f"co:{sym}:{a.metric or 'pe'}") if usable(ctx, f"co:{sym}:{a.metric or 'pe'}") else None},
                        "A row a discount rate, a column an exit multiple: each cell is the growth a year for ten years that would make "
                        "today's price add up at those inputs; the darker the cell, the higher the growth it needs. Arithmetic on today's "
                        "price, not a forecast.", min_h=2.0)]

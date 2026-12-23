@@ -45,7 +45,7 @@ test("the inputs open at the grid's own middle, and the arithmetic there is the 
   assert.equal(A.assumesOf({ kind: "company_web", theme_id: "x", sections: [{ id: "cover", kind: "cover", blocks: [] }] }), null);
   // every cell of the server's grid comes back, to its printed decimal, from the multiple it names (or the one worked back from the cells)
   const named = structuredClone(grid); const meta = named.sections[1].blocks[0].meta;
-  meta.start = { text: "15.2x", value: 15.2 }; meta.metric = "pe";
+  meta.start = 15.2; meta.metric = "pe";
   const n = A.assumesOf(named);
   assert.equal(n.metric, "P/E"); assert.equal(n.base.start, 15.2);
   for (const from of [g, n]) {

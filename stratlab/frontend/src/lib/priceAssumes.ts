@@ -34,7 +34,7 @@ export function assumesOf(spec: DocSpecWeb | null | undefined): Assumes | null {
   const rows = Array.isArray(meta.rows) ? meta.rows : [], cols = Array.isArray(meta.cols) ? meta.cols : [];
   if (!rows.length || !cols.length) return null;
   const rate = num(rows[Math.floor(rows.length / 2)].name), exit = num(cols[Math.floor(cols.length / 2)].label);
-  let start = meta.start == null ? null : num(meta.start);
+  let start = typeof meta.start === "number" ? meta.start : null;
   if (start == null) {
     const back: number[] = [];
     for (const r of rows) for (const c of cols) {

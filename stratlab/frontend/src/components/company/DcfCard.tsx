@@ -3,6 +3,7 @@ import { api } from "../../lib/api";
 import { fmtDate, money } from "../../lib/format";
 import { around, dcf, GROWTH, opening, type DcfAnswer, type DcfFacts, type DcfInputs } from "../../lib/dcf";
 import { Card, CardHead, DataTable, Disclosure, ErrorState, Working } from "../kit";
+import { CompanyWorkbookButton } from "../CompanyWorkbookButton";
 import { InputRow } from "./InputRow";
 import "../theme/docspec.css";
 
@@ -70,16 +71,18 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
         </div>
       </div>
       {show && out && <>
-        <h3 className="k-sub">Your value a share at rates around yours</h3>
+        <h3 className="k-sub">Your value a share at rates around yours: discount rate down, growth forever across</h3>
         <DataTable label="Value a share by discount rate and growth forever" stack={false} rows={near.rates.map((r, i) => ({ r, cells: near.cells[i] }))} rowKey={(r) => String(r.r)}
-          columns={[{ key: "r", header: "Discount rate", rowHeader: true, cell: (r) => pct(r.r) },
-            ...near.forever.map((g, j) => ({ key: `g${j}`, header: `${pct(g)} forever`, numeric: true, cell: (r: { r: number; cells: (number | null)[] }) => (r.cells[j] == null ? "–" : px(r.cells[j] as number)) }))]} />
+          columns={[{ key: "r", header: "Rate", rowHeader: true, cell: (r) => pct(r.r) },
+            ...near.forever.map((g, j) => ({ key: `g${j}`, header: pct(g), numeric: true, cell: (r: { r: number; cells: (number | null)[] }) => (r.cells[j] == null ? "–" : px(r.cells[j] as number)) }))]} />
         <Disclosure summary="Year by year">
           <DataTable label="The ten years of the sum" stack={false} rows={out.rows} rowKey={(r) => String(r.n)} columns={[
             { key: "n", header: "Year", rowHeader: true, cell: (r) => r.n }, { key: "s", header: `Sales (${f.unit})`, numeric: true, cell: (r) => amount(r.sales) },
             { key: "f", header: "Free cash flow", numeric: true, cell: (r) => amount(r.fcf) }, { key: "t", header: "Worth today", numeric: true, cell: (r) => amount(r.today) }]} />
         </Disclosure>
       </>}
+      <div className="k-row"><span className="k-small k-muted">The same sum in Excel, with every filed figure filled in and the assumptions left for you:</span>
+        <CompanyWorkbookButton region={f.region} symbol={f.symbol} name={name} /></div>
       <p className="k-note">Your assumptions, your answer: StratLab doesn't put a value on any share. Free cash flow is cash from operations less capital spending{f.capex_estimated ? ", which is estimated from the balance sheet" : ""}, as filed. A small change in the rates moves the result a lot. Not investment advice.</p>
     </Card>
   );

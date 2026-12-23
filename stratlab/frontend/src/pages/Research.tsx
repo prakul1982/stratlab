@@ -538,8 +538,8 @@ function CompanyView() {
           : c.news_failed && !c.news.length ? <p className="k-small k-muted" data-testid="news-failed">The news couldn't be loaded just now. It is read again when you open the page.</p>
           : <NewsList items={c.news} />}</Card>
       </div>
-      </div>
       <p className="k-note">AI text is written from the numbers above and may contain mistakes. Facts, not advice.</p>
+      </div>
     </div>
   );
 }
