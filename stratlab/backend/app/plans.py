@@ -38,7 +38,9 @@ PLANS = {
     },
     "basic": {
         # rupee prices include GST (invoices.py backs the 18% out)
-        "name": "Basic", "price": 699, "price_year": 6999,
+        # price210 (owner, 23 Dec: "Keep Basic at 4,999"): ₹4,999 a year for good (₹6,999 was to come back on 1 Jan). Charged on the
+        # Razorpay plan in offers.plan_ids()["founding_basic_year"], never on the ₹6,999 one (billing.plan_ids)
+        "name": "Basic", "price": 699, "price_year": 4999,
         "backtests_per_month": 100,
         "ai_builds_per_month": 100,
         "live_limit": 2,
