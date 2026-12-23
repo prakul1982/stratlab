@@ -7,6 +7,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 - 2026-12-23: docspec 22. "What changed since the last deck" is no longer a page of the deck or a section of the web page (the owner: it said
   little; BHARTIARTL's was one count on an empty page). The card is still made for the results-day notes, their emails and the X-ray.
+- 2026-12-23: layout 9. One or two overlooked positives join the checks' page (or the filings' or owners') as a table; management's promises
+  lead as cards while no filed figure settles any (four tiles of 0, 0, 0 and 6 said nothing); gate X7 asks for every positive that stands out.
 
 ## gap211
 

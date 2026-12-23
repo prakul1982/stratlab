@@ -13,7 +13,7 @@ P0 check is held with why and never printed) and again on the DocSpec (`check_do
   never "shown".
 - X6 (P1) the company's side: where a filing the flag rests on carries an explanation (a resignation's reason, a rating's rationale), it is
   quoted.
-- X7 (P1) balance: the positives page is in the deck when a positive stands out; the flags page's headline says "N checks run; M stand out".
+- X7 (P1) balance: every positive that stands out is in the deck; the flags page's headline says "N checks run; M stand out".
 - X8 (P0) no verdict: no composite score, rank, letter or "red flag" label on the flags or positives pages.
 - X9 (P0) holds respected: a held flag (gate or owner) never prints."""
 from __future__ import annotations
@@ -242,8 +242,9 @@ def check_doc(model: CompanyModel, spec: Any, held: list | None = None, extra: d
         heads = " ".join(str(sp.get("text") or "") for sp in secs["flags"].get("headline_spans") or [])
         if "checks run" not in heads or not re.search(r"\bstands? out\b", heads):
             out.append(_f("X7", "P1", "company:flags", "the headline does not say how many checks ran and how many stand out"))
-        if any(R.stands_out(p) for p in model.positives) and "positives" not in secs:
-            out.append(_f("X7", "P1", "company:positives", "a positive stands out and the positives page is not in the deck"))
+        for p in model.positives:              # R210: on its own page or, with one or two, beside the checks; each one is printed
+            if R.stands_out(p) and p.id not in ids:
+                out.append(_f("X7", "P1", f"flag:{p.id}", "a positive stands out and is not in the deck"))
     for kind in FLAG_SECTIONS:
         s = secs.get(kind)
         if s is None:

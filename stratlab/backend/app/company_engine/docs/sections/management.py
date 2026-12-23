@@ -19,6 +19,7 @@ RESULT_WORDS = {"met": "Met", "missed": "Missed", "pending": "Pending", "uncheck
 TILE_SUBS = {"met": "the filed figures reached what was said", "missed": "the filed figures fell short",
              "pending": "its period has not ended yet", "unchecked": "no filed figure says yet"}
 ROWS_ON_PAGE = 8
+CARDS_ON_PAGE = 8                # R210: the promises a page shows as cards while none is settled
 ROWS_WITH_CHANGES = 5            # the promises on the page when the officers' changes share it
 CHANGES_ON_PAGE = 6
 CHANGES_TABLE = 3
@@ -54,9 +55,12 @@ def management(ctx: Ctx):
     if mg.promises:
         tiles = [{"label": RESULT_WORDS[k], "value": cell(ctx, f"mgmt:{k}"), "sub": [{"text": TILE_SUBS[k]}], "series": []}
                  for k in ("met", "missed", "pending", "unchecked")]
-        blocks.append(S.visual("kpi_tiles", "promise_counts", "What management said, and what the filings showed",
-                               {"tiles": tiles}, "Each tile counts the promises from the company's calls by what the filed figures "
-                                                 "showed later. Counts only: no score is kept or printed.", min_h=1.4))
+        show: list[int] = []
+        settled = any(p.result in ("met", "missed") for p in mg.promises)
+        if settled:
+            blocks.append(S.visual("kpi_tiles", "promise_counts", "What management said, and what the filings showed",
+                                   {"tiles": tiles}, "Each tile counts the promises from the company's calls by what the filed figures "
+                                                     "showed later. Counts only: no score is kept or printed.", min_h=1.4))
         order = sorted(range(len(mg.promises)), key=lambda i: (ORDER.get(mg.promises[i].result, 4), str(mg.promises[i].said_on or "")),
                        reverse=False)
         rows = []
@@ -66,9 +70,22 @@ def management(ctx: Ctx):
                 "what": quoted(_cut(p.what, 90), "company"), "said": cell(ctx, f"mgmt:said_on@{i}") if usable(ctx, f"mgmt:said_on@{i}") else text("–"),
                 "target": quoted(_cut(p.target, 40) or "–", "company"), "actual": quoted(_cut(p.actual, 40) or "–", "company"),
                 "result": text(RESULT_WORDS.get(p.result, "Can't check yet"))}))
-        blocks.append(S.table("promises", "The promises, as said", [S.col("what", "What was said"), S.col("said", "Said on"),
-                              S.col("target", "What it named"), S.col("actual", "What was filed"), S.col("result", "Result")], rows,
-                              "The company's own words on its calls, and the filed figure for the period; missed first.", priority=2))
+        if not settled:
+            # R210 (the owner's look at BHARTIARTL's deck: tiles of 0, 0, 0 and 6 over a table whose every row said "Can't check yet"): with none
+            # settled the promises themselves lead, a card each in the company's words, and the table of results waits in the appendix
+            show = order[:4 if mg.changes else CARDS_ON_PAGE]
+            items = [{"date": cell(ctx, f"mgmt:said_on@{i}") if usable(ctx, f"mgmt:said_on@{i}") else text("On a call"),
+                      "name": quoted(_cut(mg.promises[i].what, 90), "company"),
+                      "kind": quoted(f"Named: {_cut(mg.promises[i].target, 60)}", "company") if (mg.promises[i].target or "").strip()
+                      else text(RESULT_WORDS.get(mg.promises[i].result, "Can't check yet"))} for i in show]
+            blocks.append(S.visual("event_line", "promises_line", "What management said on its calls", {"items": items, "cols": card_cols(len(items))},
+                                   "Each card is one thing the company said it would do, with the day it said so. No filed figure settles any of "
+                                   "them yet.", min_h=1.6))
+        if settled or len(order) > len(show):
+            blocks.append(S.table("promises", "The promises, as said", [S.col("what", "What was said"), S.col("said", "Said on"),
+                                  S.col("target", "What it named"), S.col("actual", "What was filed"), S.col("result", "Result")], rows,
+                                  "The company's own words on its calls, and the filed figure for the period; missed first.",
+                                  priority=2 if settled else 3, appendix=not settled))
         quotes = []
         for i, p in enumerate(mg.promises):
             if not p.quote:

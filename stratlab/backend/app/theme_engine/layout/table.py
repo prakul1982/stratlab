@@ -151,6 +151,21 @@ def _measure_one(t: TableSpec, w: float) -> TableLayout:
             for c in nums:
                 widths[c] = share
             widths[t.name_col] = name_w
+    elif others == [t.name_col] and len(nums) > 1:
+        # R210 (the owner's look at BHARTIARTL's deck: figures squeezed at the right edge under headers of five lines): what the names don't need
+        # is shared by the figures; no name takes more lines than it did
+        spare = widths[t.name_col] - (max([ms.width(r[t.name_col], s) for r in body.rows]
+                                          + [ms.width(str(t.head[t.name_col]), s, True)]) + 2 * PAD_X + SLACK)
+        if spare > 0:
+            most = max(widths[c] for c in nums)
+            level = sum(most - widths[c] for c in nums)            # first to one width, then all alike
+            add = min(spare, level) / level if level > 0 else 0.0
+            for c in nums:
+                widths[c] += (most - widths[c]) * add + max(spare - level, 0.0) / len(nums)
+            widths[t.name_col] -= spare
+    elif not others and nums and rest > 0:         # every column a figure: the room is theirs alike
+        for c in nums:
+            widths[c] += rest / len(nums)
     if rest < 0.8 * max(1, len(others)):
         problems.append(f"numeric columns need {fixed:.2f} in of {w:.2f}")
     head_h = max(len(ms.wrap(h, s, widths[c] - 2 * PAD_X, True)) for c, h in enumerate(t.head)) * ms.lh(s) + 2 * PAD_Y

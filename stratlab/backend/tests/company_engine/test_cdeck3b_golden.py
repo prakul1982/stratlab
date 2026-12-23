@@ -135,8 +135,10 @@ def test_the_admin_deck_carries_the_checks_and_passes(builds, slug):
     assert advice.s1(spec) == []
     method = next(s for s in spec.sections if s.kind == "method")
     assert not any(row["key"] == "later:flags" for x in method.blocks if x.id == "gaps" for row in x.rows)
-    if any(R.stands_out(p) for p in b.model.positives):
-        assert "positives" in kinds                                         # X7: balance
+    out = [p for p in b.model.positives if R.stands_out(p)]
+    if out:         # X7: balance (changed on purpose, R210: one or two are a table beside the checks, three or more a page)
+        assert ("positives" in kinds) == (len(out) >= 3)
+        assert ("positives" in kinds) or any(x.id == "positives_table" for s in spec.sections for x in s.blocks)
 
 
 def test_builder_as_gensol_like_company_fires_and_the_steady_one_does_not():

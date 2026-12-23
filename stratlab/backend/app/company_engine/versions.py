@@ -20,7 +20,7 @@ COMPANY_STAGE_VERSION = {
     "flags": 5,           # D: the filings checks and the cover's findings
     "narrative": 7,       # E: figure-free titles with slots, the company's own-words line
     "docspec": 22,        # F: the company deck's and web page's DocSpecs
-    "layout": 8,          # G: pages, scenes and files (the theme engine's layout and renderers)
+    "layout": 9,          # G: pages, scenes and files (the theme engine's layout and renderers)
     "gates": 9,           # H: K, X and S checks with the reused C, N, L, D and F checks, grades
 }
 
