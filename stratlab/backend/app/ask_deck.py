@@ -595,7 +595,8 @@ SYSTEM = """You answer a reader's question about one research document (a compan
 numbered lines given (F1, F2, ...). Reply with JSON only:
 {"answerable": true or false, "sentences": [{"text": "...", "facts": ["F3", "F7"]}]}
 Rules:
-- 1 to 4 short sentences in plain English. Each sentence lists the lines it rests on in "facts".
+- 1 to 4 short, whole sentences in plain English, written as a reader would say them ("Promoters held 39.1% of the shares in Sep
+  2026."), never a line pasted as it is with its labels, colons and semicolons. Each sentence lists the lines it rests on in "facts".
 - Copy every figure exactly as a line prints it, with its unit and period. Never round, add, subtract, divide or work out a new figure,
   a change or a growth rate that no line prints.
 - If the lines do not answer the question, reply {"answerable": false, "sentences": []}.

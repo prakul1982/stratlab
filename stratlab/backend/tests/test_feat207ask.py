@@ -176,6 +176,7 @@ def test_the_prompt_holds_the_lines_and_the_question_and_only_those(company_spec
     got = A.answer(company_spec, "company", "How much debt does it have?")
     system, text = ai.calls[0]
     assert system == A.SYSTEM and "ONLY the" in system and "never say whether to buy" in system
+    assert "whole sentences in plain English" in system and "never a line pasted as it is" in system
     assert text.startswith("Document: Acme Cement Ltd (a company's analysis), figures to 31 Mar 2026, prices to the close of 15 Dec 2026.")
     assert text.endswith("Question: How much debt does it have?") and "§" in text and len(text) < A.MAX_CHARS + 3000
     assert got["answerable"] and got["citations"] and got["micros"] == 0
