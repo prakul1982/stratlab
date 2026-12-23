@@ -121,3 +121,11 @@ test("rel206: tiles go three to a phone's row only where every figure fits its t
   const css = readFileSync(new URL("../src/components/theme/docspec.css", import.meta.url), "utf8");
   assert.match(css, /\.te-tiles\[data-thirds\]\[data-n="3"\], \.te-tiles\[data-thirds\]\[data-n="5"\] \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
 });
+
+test("rel206: words that point to the table of every measure go when the page doesn't draw it (RELIANCE)", () => {
+  const b = { id: "lens_missing", kind: "text", rows: [{ spans: [{ text: "Not applicable: " }, { text: "Net debt", name: "net_debt" }, { text: "." }, { text: " Why each has no value is in the table of every measure." }] }] };
+  assert.equal(D.withoutTablePointer(b, true), b, "the table is on the page: the words stay");
+  assert.deepEqual(D.withoutTablePointer(b, false).rows[0].spans.map((x) => x.text).join(""), "Not applicable: Net debt.");
+  const other = { id: "x", kind: "text", rows: [{ spans: [{ text: "Debt was nil." }] }] };
+  assert.equal(D.withoutTablePointer(other, false), other);
+});

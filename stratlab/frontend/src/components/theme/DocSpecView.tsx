@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Card, CardHead, usePhone } from "../kit";
-import { composeCheckTables, fillRows, splitEmptyRows, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
+import { composeCheckTables, fillRows, splitEmptyRows, withoutTablePointer, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
 import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
@@ -75,8 +75,9 @@ export function DocSpecView({ spec, scenes, region, subject = "theme", after }: 
                 // deep206web: a measures table's rows with no figure (three or more) are said in a line under it, not as rows; a line the
                 // section already says (its "Not disclosed: …" text names every one of them) is not said twice
                 const said = (names: string, i: number) => all.some((o, k) => k !== i && o.kind !== "table" && names.split(/, | and /).every((n) => JSON.stringify(o).includes(n)));
+                const everyRow = all.some((b, i) => b.id === "lens_table" && !fold.has(i) && splitEmptyRows(b).lines.length === 0);
                 const bs = all.map((b0, i) => {
-                  if (b0.kind !== "table") return { b: b0, i, lines: [] as string[] };
+                  if (b0.kind !== "table") return { b: withoutTablePointer(b0, everyRow), i, lines: [] as string[] };
                   const sp = splitEmptyRows(b0);
                   return { b: sp.block, i, lines: [...(composed.lines.get(b0) ?? []), ...sp.lines.filter((l) => !said(l.slice(l.indexOf(": ") + 2).replace(/ \(.*$/, "").replace(/\.$/, ""), i))] };
                 }).filter(({ i }) => !fold.has(i));

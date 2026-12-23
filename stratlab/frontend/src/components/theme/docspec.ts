@@ -289,6 +289,20 @@ export function printed(spec: DocSpecWeb): { ref: string; text: string }[] {
   return out;
 }
 
+/** rel206 (RELIANCE: "Why each has no value is in the table of every measure", with that table folded into its chart): words that send a
+ *  reader to the table of every measure are left out where the page doesn't draw that table with its empty rows. */
+export function withoutTablePointer(b: Block, tableDrawn: boolean): Block {
+  if (tableDrawn || !b.rows?.length) return b;
+  const points = (t: unknown) => typeof t === "string" && /^\s*Why each has no value is in the table of every measure\.$/.test(t);
+  let cut = false;
+  const rows = b.rows.map((r) => {
+    if (!Array.isArray(r.spans)) return r;
+    const spans = (r.spans as { text?: unknown }[]).filter((x) => { const p = points(x?.text); cut = cut || p; return !p; });
+    return { ...r, spans };
+  });
+  return cut ? { ...b, rows: rows as Block["rows"] } : b;
+}
+
 /* deep206web (web205's leftover: RELIANCE's "Every oil and gas measure" had 8 of 14 rows saying "Not applicable"): in a table of measures
  * that says why a measure has no value (a "Why…" column), the rows with no figure at all are taken out of the table, three or more of
  * them, and said in a line under it, grouped by what they say ("Not applicable: A, B and C (does not apply here)."), so the table holds
