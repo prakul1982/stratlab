@@ -149,7 +149,8 @@ def _dots(rows, meta, b):
 def _lines(rows, meta, b):
     if meta.get("events"):                  # cdeck2b (additive): a dated line with its index, band and markers (viz/events.py)
         return _events(rows, meta, b)
-    series = [{"name": s, "points": [flat(r) for r in rs]} for s, rs in _grouped(rows, "series", field(b, "title", "") or "Series")]
+    series = [{"name": s, "points": [flat(r) for r in rs], **({"ci": rs[0]["ci"]} if isinstance(rs[0].get("ci"), int) else {})}
+              for s, rs in _grouped(rows, "series", field(b, "title", "") or "Series")]
     return lines.time_lines, (series,), _opts(meta, "unit", "dp", "zero", "short", "order")
 
 
@@ -337,7 +338,8 @@ def table_spec(block) -> TableSpec:
     name_col = meta.get("name_col", next((i for i, n in enumerate(numeric) if not n), 0))
     bands = [bool(isinstance(r, dict) and r.get("__band")) for r in block.rows or []]
     return TableSpec(head, rows, numeric, name_col, dict(meta.get("short") or {}), tags=tags if any(any(t) for t in tags) else None,
-                     bands=bands if any(bands) else None, pad_y=DENSE_PAD if meta.get("two_up") or meta.get("appendix") else 0.05)
+                     bands=bands if any(bands) else None, pad_y=DENSE_PAD if meta.get("two_up") or meta.get("appendix") else 0.05,
+                     even=bool(meta.get("even")))
 
 
 def precision_tag(v: Any) -> str:

@@ -37,13 +37,16 @@ const ref = (c: unknown) => cellRef(c);
 export const kindOf = (c: unknown): string => (isObj(c) && typeof c.kind === "string" ? c.kind : "");
 
 /** One printed figure of a chart: what it is (a year, a company), its number for drawing, the server's text and model id. */
-export type Pt = { label: string; value: number | null; text: string; ref?: string; kind?: string };
+export type Pt = { label: string; value: number | null; text: string; ref?: string; kind?: string;
+  /** feat207cmp: the company's colour index (its place in a comparison), the same on every chart of the page */
+  ci?: number };
 
 /** Points of a list of {label|name, value, cell}: the number is the cell's (else the item's), the text the cell's. */
 export function pointsOf(items: unknown): Pt[] {
   return list(items).map((it) => {
     const c = it.cell ?? it.value;
-    return { label: txt(it.label ?? it.name), value: num(it.cell) ?? num(it.value), text: txt(c), ref: ref(c), kind: kindOf(c) };
+    return { label: txt(it.label ?? it.name), value: num(it.cell) ?? num(it.value), text: txt(c), ref: ref(c), kind: kindOf(c),
+      ...(typeof it.ci === "number" ? { ci: it.ci } : {}) };
   }).filter((p) => p.label || p.text);
 }
 
@@ -103,7 +106,7 @@ export function columnsOf(b: Block, money?: string): Columns {
 /** feat207cmp: a line a series over the same periods (a comparison's companies, one measure): the periods in the order the server gave
  *  (meta.labels), each series' point in each period or null where it has none (a gap in its line, said in the block's note). Null when the
  *  block is a single line (meta.points). */
-export type Lines = { labels: string[]; series: { name: string; pts: (Pt | null)[] }[]; kind: string; unit: string };
+export type Lines = { labels: string[]; series: { name: string; pts: (Pt | null)[]; ci?: number }[]; kind: string; unit: string };
 export function linesOf(b: Block, money?: string): Lines | null {
   const m = meta(b);
   const ss = list(m.series);
@@ -112,7 +115,7 @@ export function linesOf(b: Block, money?: string): Lines | null {
   const labels = given.length ? given : [...new Set(ss.flatMap((x) => pointsOf(x.points).map((p) => p.label)))];
   const series = ss.map((x) => {
     const pts = pointsOf(x.points);
-    return { name: txt(x.name) || txt(x.key), pts: labels.map((l) => pts.find((p) => p.label === l) ?? null) };
+    return { name: txt(x.name) || txt(x.key), pts: labels.map((l) => pts.find((p) => p.label === l) ?? null), ...(typeof x.ci === "number" ? { ci: x.ci } : {}) };
   }).filter((x) => x.pts.some((p) => p?.value != null));
   const kind = series.flatMap((x) => x.pts).find((p) => p?.kind)?.kind ?? "";
   return { labels, series, kind, unit: unitWords(kind, money) };
@@ -318,6 +321,7 @@ export function scorecardOf(b: Block): Score {
     if (grid) return heatShare(c.value, lo!.value as number, hi!.value as number);
     const col = rows.map((x) => x.cells[j].value).filter((v): v is number => v != null);
     const a = Math.min(...col), z = Math.max(...col);
+    if (a === z) return -1;          // feat207cmp: every figure of the column the same: no shading (nothing stands apart)
     const t = heatShare(c.value, a, z);
     return cols[j].better === "lower" ? 1 - t : t;
   }));
@@ -417,7 +421,7 @@ export function matrixOf(b: Block): { cols: { id: string; name: string }[]; rows
   return { cols, rows };
 }
 
-export type StripRow = { name: string; value: Pt; median: Pt; p10: Pt; p90: Pt; out: boolean; lo: number; hi: number; ticks: number[]; kind: string };
+export type StripRow = { ci?: number; name: string; value: Pt; median: Pt; p10: Pt; p90: Pt; out: boolean; lo: number; hi: number; ticks: number[]; kind: string };
 /** A check a row on its own scale: the family's tenth to ninetieth as a band, its median a tick, the company a dot. */
 export function stripOf(b: Block): StripRow[] {
   const P = (c: unknown, label: string): Pt => ({ label, value: num(c), text: txt(c), ref: ref(c) });
@@ -425,7 +429,7 @@ export function stripOf(b: Block): StripRow[] {
     // feat207cmp: a row's own words for its marks where the server names them (a company's own history: "Its own median")
     const w = isObj(meta(b).labels) ? (meta(b).labels as Record<string, unknown>) : {};
     const L = (k: string, d: string) => txt(w[k]) || d;
-    const r = { name: txt(g.name), value: P(g.value, L("value", "The company")), median: P(g.median, L("median", "Family median")), p10: P(g.p10, L("p10", "Family's tenth")),
+    const r = { ...(typeof g.ci === "number" ? { ci: g.ci } : {}), name: txt(g.name), value: P(g.value, L("value", "The company")), median: P(g.median, L("median", "Family median")), p10: P(g.p10, L("p10", "Family's tenth")),
       p90: P(g.p90, L("p90", "Family's ninetieth")), out: !!g.out };
     const vs = [r.value, r.median, r.p10, r.p90].map((p) => p.value).filter((v): v is number => v != null);
     const lo = Math.min(...vs), hi = Math.max(...vs);

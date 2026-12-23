@@ -164,8 +164,9 @@ def share_bars(items: list[dict], *, w: float, h: float, top_n: int = 8, unit: s
         sc.meta["form"] = "columns"
         return sc
     # design round 1: one ink for the bars, the accent only where it means something (the largest, the one the page is about)
-    rows = [{"name": i["name"], "value": i["value"], "display": i.get("display"), "color": tk.category(0), "role": "cat:0",
-             "highlight": k == 0 and len(top) > 1} for k, i in enumerate(top)]
+    own = any(isinstance(i.get("ci"), int) for i in top)    # feat207cmp (additive): each bar its company's colour, none highlighted
+    rows = [{"name": i["name"], "value": i["value"], "display": i.get("display"), "color": tk.category(i["ci"] if own else 0),
+             "role": tk.role(i["ci"]) if own else "cat:0", "highlight": not own and k == 0 and len(top) > 1} for k, i in enumerate(top)]
     if rest:
         rows.append({"name": f"{rest_label} ({len(rest)})", "value": sum(i["value"] for i in rest), "color": tk.C["rest"], "role": "rest"})
     box = note(sc, box, names_note("No figure", [m["name"] for m in missing]))

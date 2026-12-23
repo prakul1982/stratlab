@@ -87,6 +87,10 @@ class Cmp:
         """A lender or an insurer: its EBITDA, ROCE, debt to equity and cash flow are not measures of its business (K7)."""
         return self.family(s) in LENDERS or self.family(s) in INSURERS
 
+    def ci(self, s: str) -> int:
+        """The company's colour: its place in the reader's order, the same on every page (bars, lines, tiles, dots)."""
+        return self.syms.index(s)
+
     def omit(self, sid: str, why: str) -> None:
         self.omitted.append({"kind": sid, "id": sid, "why": why})
 
@@ -198,26 +202,49 @@ def lines(cmp: Cmp, bid: str, title: str, prefix: str, how: str, syms: list[str]
         pts = [{"label": c["label"], "value": cmp.raw(s, f"{prefix}@{c['of'][s]}"), "cell": cmp.cell(s, f"{prefix}@{c['of'][s]}")}
                for c in cols if s in c["of"]]
         if pts:
-            series.append({"name": cmp.name(s), "key": s, "points": pts})
+            series.append({"name": cmp.name(s), "key": s, "ci": cmp.ci(s), "points": pts})
     if len(cols) < 2 or sum(1 for x in series if len(x["points"]) >= 2) < 1 or len(series) < min(2, len(syms)):
         return None
     note = gaps_note(cmp, cols, [x["key"] for x in series])
-    return S.visual("time_line", bid, title, {"series": series, "labels": [c["label"] for c in cols]}, how, excluded_note=note,
-                    span=span, min_h=2.6)
+    return S.visual("time_line", bid, title, {"series": series, "labels": [c["label"] for c in cols], **axis_unit(cmp, series)}, how,
+                    excluded_note=note, span=span, min_h=2.6)
+
+
+def axis_unit(cmp: Cmp, series: list[dict]) -> dict:
+    """The value axis's unit, from the figures' kind, so two charts side by side tick alike ("₹40,000 cr" on both, never "200,000" on one)."""
+    kind = next((p["cell"].get("kind") for x in series for p in x["points"] if isinstance(p.get("cell"), dict) and p["cell"].get("kind")), "")
+    u = {"amt": R.CR.amount_unit(cmp.m(cmp.syms[0])), "pct": "%", "chg": "%", "x": "x"}.get(kind, "")
+    return {"unit": u} if u else {}
 
 
 def bars(cmp: Cmp, bid: str, title: str, inner_of, how: str, syms: list[str] | None = None, span: int = 12) -> Block | None:
     """A bar a company of one figure (`inner_of(sym)`: its id, or None where it has none)."""
-    items = []
+    items, missing = [], []
     for s in syms or cmp.syms:
-        inner = ids(inner_of(s))
+        got = inner_of(s)
+        inner = ids(got)
         if inner and cmp.ok(s, inner):
-            items.append({"name": cmp.name(s), "key": s, "value": cmp.raw(s, inner), "cell": cmp.cell(s, inner)})
+            items.append({"name": cmp.name(s), "key": s, "ci": cmp.ci(s), "value": cmp.raw(s, inner), "cell": cmp.cell(s, inner)})
+        else:
+            missing.append((s, why_missing(cmp, s, got, inner)))
     if len(items) < 2:
         return None
-    # largest first, the largest in the accent (as every bar chart of the decks): the same order on the page and in the file
+    # largest first, each bar its company's colour (no bar set apart): the same order on the page and in the file
     items.sort(key=lambda i: -i["value"])
-    return S.visual("share_bars", bid, title, {"items": items, "keep_order": False, "top_n": len(items)}, how, span=span, min_h=1.4)
+    note = safe_words("Not drawn: " + "; ".join(f"{cmp.short(x)} ({w})" for x, w in missing) + ".", "Some companies have no such figure stored.") \
+        if missing else ""
+    return S.visual("share_bars", bid, title, {"items": items, "keep_order": False, "top_n": len(items)}, how, excluded_note=note,
+                    span=span, min_h=1.4)
+
+
+def why_missing(cmp: Cmp, s: str, got, inner: str | None) -> str:
+    """Why a company has no bar, in words: not a measure of its business, not filed for the year, or not stored (with its state)."""
+    if got is None:
+        return "not a measure of its business"
+    if isinstance(got, tuple):
+        return got[1][:1].lower() + got[1][1:]
+    st = R.state(cmp.cs, R.ref(s, inner)) if inner else ""
+    return {"not_meaningful": "not meaningful: its base is too small", "n.a.": "not applicable"}.get(st, "no figure stored for it")
 
 
 def table(cmp: Cmp, bid: str, title: str, cols_def: list[tuple[str, str, object]], how: str = "", priority: int = 2,
@@ -233,7 +260,9 @@ def table(cmp: Cmp, bid: str, title: str, cols_def: list[tuple[str, str, object]
     if not any(c.get("ref") for r in rows for c in r["cells"].values() if isinstance(c, dict)):
         return None
     cols = [S.col("co", "Company")] + [S.col(cid, lab, True) for cid, lab, _fn in cols_def]
-    return S.table(bid, title, cols, rows, how, priority=priority, appendix=appendix)
+    t = S.table(bid, title, cols, rows, how, priority=priority, appendix=appendix)
+    # the name column as wide as the longest name, the figures sharing the rest evenly (theme layout/table: TableSpec.even)
+    return t.model_copy(update={"meta": {**t.meta, "even": True}})
 
 
 def latest_year(cmp: Cmp, s: str, prefix: str) -> str:
@@ -319,6 +348,128 @@ def figures_line(cmp: Cmp, lead: str, inner_of, syms: list[str] | None = None, t
     return out
 
 
+# ---------- titles that state a finding (by rule, from the stored figures; no AI) ----------
+# a measure's sentences: (the most, the least, two companies, all the same). {A} and {B} are companies (several when tied), {v} and {w}
+# their figures as printed. Descriptive only: which is larger, never which is better.
+FINDINGS = {
+    "cap": ("{A} {is} the largest by market value, {v}", "{B} the smallest, {w}", "{A} {is} larger by market value, {v}, than {B}, {w}",
+            "{A} have the same market value, {v}"),
+    "sales": ("{A} had the largest {top}{yr}, {v}", "{B} the smallest, {w}", "{A} had the larger {top}{yr}, {v}, against {w} for {B}",
+              "{A} had the same {top}{yr}, {v}"),
+    "sales_cagr_5y": ("{A}'s {top} grew fastest over five years, {v} a year", "{B}'s slowest, {w}",
+                      "{A}'s {top} grew faster over five years, {v} a year, against {w} for {B}", "{A}'s {top} grew at the same rate over five years, {v}"),
+    "profit_cagr_5y": ("{A}'s profit grew fastest over five years, {v} a year", "{B}'s slowest, {w}",
+                       "{A}'s profit grew faster over five years, {v} a year, against {w} for {B}", "{A}'s profit grew at the same rate over five years, {v}"),
+    "net_margin": ("{A} kept the largest share of its {top} as profit{yr}, a net margin of {v}", "{B} the smallest, {w}",
+                   "{A} kept a larger share of its {top} as profit{yr}, a net margin of {v}, against {w} for {B}", "{A} had the same net margin{yr}, {v}"),
+    "ebitda_margin": ("{A} had the highest EBITDA margin{yr}, {v}", "{B} the lowest, {w}", "{A}'s EBITDA margin was higher{yr}, {v}, than {B}'s, {w}",
+                      "{A} had the same EBITDA margin{yr}, {v}"),
+    "roe": ("{A} earned the most on {its} equity{yr}, {v}", "{B} the least, {w}", "{A} earned more on {its} equity{yr}, {v}, than {B}, {w}",
+            "{A} earned the same on their equity{yr}, {v}"),
+    "roa": ("{A} earned the most on {its} assets{yr}, {v}", "{B} the least, {w}", "{A} earned more on {its} assets{yr}, {v}, than {B}, {w}",
+            "{A} earned the same on their assets{yr}, {v}"),
+    "net_worth": ("{A} {has} the largest net worth{yr}, {v}", "{B} the smallest, {w}", "{A} {has} the larger net worth{yr}, {v}, against {w} for {B}",
+                  "{A} have the same net worth{yr}, {v}"),
+    "debt_equity": ("{A} borrowed the most against {its} equity{yr}, {v} debt to equity", "{B} the least, {w}",
+                    "{A} borrowed more against {its} equity{yr}, {v} debt to equity, than {B}, {w}", "{A} had the same debt to equity{yr}, {v}"),
+    "fcf": ("{A} generated the most free cash{yr}, {v}", "{B} the least, {w}", "{A} generated more free cash{yr}, {v}, than {B}, {w}",
+            "{A} generated the same free cash{yr}, {v}"),
+    "pe": ("{A} {is} priced at the highest multiple of {its} earnings, {v}", "{B} at the lowest, {w}",
+           "{A} {is} priced at a higher multiple of {its} earnings, {v}, than {B}, {w}", "{A} are priced at the same multiple of their earnings, {v}"),
+    "pe_month": ("{A}'s P/E at the latest month end is the highest, {v}", "{B}'s the lowest, {w}", "{A}'s P/E at the latest month end, {v}, is higher than {B}'s, {w}",
+                 "{A} have the same P/E at the latest month end, {v}"),
+    "pb": ("{A} {is} priced at the highest multiple of {its} book, {v}", "{B} at the lowest, {w}",
+           "{A} {is} priced at a higher multiple of {its} book, {v}, than {B}, {w}", "{A} are priced at the same multiple of their book, {v}"),
+    "red": ("{A} filed the most red-flag filings over the years read, {v}", "{B} the fewest, {w}",
+            "{A} filed more red-flag filings over the years read, {v}, than {B}, {w}", "{A} filed the same number of red-flag filings over the years read, {v}"),
+    "growth_needed": ("Today's price needs the most growth from {A}, {v} a year", "the least from {B}, {w}",
+                      "Today's price needs more growth from {A}, {v} a year, than from {B}, {w}", "Today's price needs the same growth from {A}, {v} a year"),
+    "kpi": ("{m}: highest at {A}, {v}", "lowest at {B}, {w}", "{m}: higher at {A}, {v}, than at {B}, {w}", "{m}: the same at {A}, {v}"),
+}
+
+
+def _fill(t: str, parts: dict, words: dict) -> list[dict]:
+    """A sentence's spans: its words with each {X} put in (a list of spans for a company or a figure, words for the rest)."""
+    import re
+    out: list[dict] = []
+    for bit in re.split(r"(\{[a-zA-Z_]+\})", t):
+        if not bit:
+            continue
+        key = bit[1:-1] if bit.startswith("{") and bit.endswith("}") else None
+        if key in parts:
+            out += parts[key]
+        elif key in words:
+            if words[key]:
+                out.append({"text": words[key]})
+        else:
+            out.append({"text": bit})
+    # a name ending in s takes an apostrophe alone ("Voltas' P/E")
+    for i in range(1, len(out)):
+        if set(out[i]) == {"text"} and out[i]["text"].startswith("'s") and str(out[i - 1].get("text", "")).endswith("s") and "name" in out[i - 1]:
+            out[i] = {"text": "'" + out[i]["text"][2:]}
+    # joined words as one span each (N3 reads a line's words whole)
+    merged: list[dict] = []
+    for sp in out:
+        if merged and set(sp) == {"text"} and set(merged[-1]) == {"text"}:
+            merged[-1] = {"text": merged[-1]["text"] + sp["text"]}
+        else:
+            merged.append(sp)
+    return merged
+
+
+def finding(cmp: Cmp, key: str, inner_of, syms: list[str] | None = None, yr: str = "", measure: str = "", tkey: str = "") -> list[dict] | None:
+    """The page's title from the companies' figures of one measure (`inner_of`): the largest and the smallest (ties named together: two
+    figures that print the same are the same), or all the same. None when any company on the page has no plain figure of it (a title never
+    uses a measure only some companies have) or the measure has titled another page already."""
+    syms = list(syms or cmp.syms)
+    tkey = tkey or key
+    if len(syms) < 2 or tkey in cmp.__dict__.setdefault("_titled", set()):
+        return None
+    got = []
+    for s in syms:
+        i = ids(inner_of(s))
+        if not i or not cmp.ok(s, i):
+            return None
+        got.append((s, i, cmp.raw(s, i), cmp.cell(s, i)))
+    groups: dict[str, list] = {}
+    for g in got:
+        groups.setdefault(g[3]["text"], []).append(g)
+    order = sorted(groups.values(), key=lambda gs: gs[0][2])
+    lo, hi = order[0], order[-1]
+    most, least, two, same = FINDINGS[key]
+
+    def names(gs):
+        return name_spans(cmp, [g[0] for g in gs])
+    plural = len(hi) > 1
+    words = {"top": cmp.top_word().lower(), "yr": f" in the year to {yr}" if yr else "", "m": measure,
+             "is": "are" if plural else "is", "has": "have" if plural else "has", "its": "their" if plural else "its"}
+    if len(order) == 1:
+        spans = _fill(same, {"A": names(hi), "v": [hi[0][3]]}, words)
+    elif len(syms) == 2:
+        spans = _fill(two, {"A": names(hi), "v": [hi[0][3]], "B": names(lo), "w": [lo[0][3]]}, words)
+    else:
+        spans = _fill(most, {"A": names(hi), "v": [hi[0][3]]}, words) + [{"text": "; "}] + \
+            _fill(least, {"B": names(lo), "w": [lo[0][3]]}, {**words, "is": "is", "has": "has", "its": "its"})
+    if any(S.numbers_in(sp["text"]) for sp in spans if set(sp) == {"text"}):
+        return None
+    cmp._titled.add(tkey)
+    return spans
+
+
+def first_finding(cmp: Cmp, *tries) -> list[dict] | None:
+    """The first of `tries` [(key, inner_of, syms, yr)] that makes a title."""
+    for t in tries:
+        key, fn = t[0], t[1]
+        if not key:
+            continue
+        syms = t[2] if len(t) > 2 else None
+        yr = t[3] if len(t) > 3 else ""
+        got = finding(cmp, key, fn, syms, yr)
+        if got:
+            return got
+    return None
+
+
 # ---------- the pages ----------
 def when(cmp: Cmp, prefix: str) -> str:
     """", year to Mar 2026" for a title, "" when the line is not stored."""
@@ -359,7 +510,7 @@ def glance_card(cmp: Cmp, alone: bool = False):
 
 def cover(cmp: Cmp, warning: str):
     """The first page, at a glance: each company's market value (the tiles the cover prints too), the scorecard and who they are."""
-    tiles = [{"label": cmp.short(s), "value": cmp.cell(s, f"co:{s}:cap"), "sub": [{"text": "market value"}], "series": []}
+    tiles = [{"label": cmp.short(s), "ci": cmp.ci(s), "value": cmp.cell(s, f"co:{s}:cap"), "sub": [{"text": "market value"}], "series": []}
              for s in cmp.syms if cmp.ok(s, f"co:{s}:cap")]
     blocks = []
     if tiles:
@@ -372,7 +523,7 @@ def cover(cmp: Cmp, warning: str):
     else:
         blocks.append(glance_card(cmp))
         blocks.append(not_compared_table(cmp))
-    head = figures_line(cmp, "Market value", lambda s: f"co:{s}:cap") or \
+    head = first_finding(cmp, ("cap", own("cap"))) or figures_line(cmp, "Market value", lambda s: f"co:{s}:cap") or \
         name_spans(cmp, cmp.syms) + [{"text": " side by side, from their filed figures"}]
     return section("cover", "cover", "At a glance", head, blocks)
 
@@ -408,7 +559,9 @@ def size(cmp: Cmp):
         return None
     if a is None:
         a = bars(cmp, "sales_latest", f"{top}{when(cmp, 'st:sales')}", at_year("st:sales", cmp), "A bar a company, the largest first, every company in the same year.")
-    head = figures_line(cmp, f"{top}{when(cmp, 'st:sales')}", at_year("st:sales", cmp))
+    head = first_finding(cmp, ("sales_cagr_5y", own("sales_cagr_5y")), ("profit_cagr_5y", own("profit_cagr_5y")),
+                         ("sales", at_year("st:sales", cmp), None, year_of(cmp, "st:sales"))) or \
+        figures_line(cmp, f"{top}{when(cmp, 'st:sales')}", at_year("st:sales", cmp))
     return section("size", "size", "Size and growth", head, [a, b, t])
 
 
@@ -427,7 +580,9 @@ def margins(cmp: Cmp):
         ("oi", "Other income, share of profit before tax", at_year("rs:other_income_share_of_pbt", cmp, lambda s: not cmp.lender(s)))],
         "Every company in the same year. n.a.: EBITDA margin is not a measure of a lender's or an insurer's business (its interest is its "
         "cost of sales), and other income is part of a lender's business."))
-    head = figures_line(cmp, f"Net margin{when(cmp, 'rs:net_margin')}", at_year("rs:net_margin", cmp))
+    head = first_finding(cmp, ("net_margin", at_year("rs:net_margin", cmp), None, year_of(cmp, "rs:net_margin")),
+                         ("ebitda_margin", at_year("rs:ebitda_margin", cmp), ops, year_of(cmp, "rs:ebitda_margin")) if len(ops) == len(cmp.syms) else ("", None)) \
+        or figures_line(cmp, f"Net margin{when(cmp, 'rs:net_margin')}", at_year("rs:net_margin", cmp))
     sec = section("margins", "margins", "Margins", head, _lead_first(blocks))
     if sec is None:
         cmp.omit("margins", "no margin is stored for two years or more")
@@ -458,7 +613,8 @@ def returns(cmp: Cmp):
         ("roa", "Return on assets", at_year("rs:roa", cmp))],
         "Every company in the same year. n.a.: return on capital employed is not a measure of a lender's or an insurer's business (its "
         "borrowing is its business); return on assets is the one read for them."))
-    head = figures_line(cmp, f"Return on equity{when(cmp, 'rs:roe')}", at_year("rs:roe", cmp))
+    head = first_finding(cmp, ("roe", at_year("rs:roe", cmp), None, year_of(cmp, "rs:roe")), ("roa", at_year("rs:roa", cmp), None, year_of(cmp, "rs:roa"))) \
+        or figures_line(cmp, f"Return on equity{when(cmp, 'rs:roe')}", at_year("rs:roe", cmp))
     sec = section("returns", "returns", "Returns", head, _lead_first(blocks))
     if sec is None:
         cmp.omit("returns", "no return is stored for these companies")
@@ -514,8 +670,20 @@ def industry(cmp: Cmp):
                      "a company does not report says why.",
                      "A row a company, a column a measure, each company's latest reported period: the darker the cell, the higher the "
                      "figure among the companies shown. A measure a company does not report says why.")
-    blocks = [S.visual("scorecard", "industry_card", "The industry's measures, latest period", {"rows": rows, "cols": cols, "scale": "level"}, how,
-                       min_h=1.2 + 0.42 * len(rows))]
+    if len(shared) == 1:
+        # one measure: bars, a company without it named under them with why (a one-column heatmap is two blocks of colour)
+        kid = shared[0]
+
+        def of(x):
+            mm = per[x].get(kid)
+            return latest(x, kid) or (("text", "Not its industry's measure") if mm is None else
+                                      ("text", L.STATUS.get(mm["gap"] or "not_disclosed", L.NOT_DISCLOSED)))
+        blocks = [bars(cmp, "industry_card", safe_words(L._label(first[kid]), "An industry measure") + ", latest period", of,
+                       safe_words("A bar a company, its latest reported period (" + "; ".join(periods) + ").",
+                                  "A bar a company, its latest reported period."))]
+    else:
+        blocks = [S.visual("scorecard", "industry_card", "The industry's measures, latest period", {"rows": rows, "cols": cols, "scale": "level"},
+                           how, min_h=1.2 + 0.42 * len(rows))]
     for kid in shared[:KPIS_MOST]:
         hold = [s for s in cmp.syms if latest(s, kid)]
         pts = [(e, s, lab) for s in hold for lab in per[s][kid]["labels"] if (e := _kpi_end(cmp.m(s), kid, lab)) is not None]
@@ -528,7 +696,7 @@ def industry(cmp: Cmp):
             p = [{"label": c["label"], "value": cmp.raw(s, f"kpi:{kid}@{c['of'][s]}"), "cell": cmp.cell(s, f"kpi:{kid}@{c['of'][s]}")}
                  for c in cols_ if s in c["of"]]
             if len(p) >= 2:
-                series.append({"name": cmp.name(s), "key": s, "points": p})
+                series.append({"name": cmp.name(s), "key": s, "ci": cmp.ci(s), "points": p})
             elif p:
                 ones.append(s)
         if len(series) < 2:
@@ -538,13 +706,21 @@ def industry(cmp: Cmp):
             note = (note + " " if note else "") + safe_words(
                 "One period stored, so no line: " + names_said([cmp.short(x) for x in ones]) + " (its latest figure is in the card above).",
                 "A company with one period stored has no line; its latest figure is in the card above.")
-        blocks.append(S.visual("time_line", f"kpi_{kid}", title, {"series": series, "labels": [c["label"] for c in cols_]},
+        blocks.append(S.visual("time_line", f"kpi_{kid}", title, {"series": series, "labels": [c["label"] for c in cols_], **axis_unit(cmp, series)},
                                "A line a company, a point a period, labelled by the month the period ends in, as each company reports it.",
                                excluded_note=note, span=6, min_h=2.4))
     fam = next(iter(fams)) if len(fams) == 1 else ""
     title = f"The {L.family_word(fam)} industry's own measures" if fam else "Industry measures they share"
     k0 = shared[0]
-    head = figures_line(cmp, safe_words(L._label(first[k0]), "The first measure"), lambda s: latest(s, k0))
+    head = None
+    for k in shared:
+        hold = [x for x in cmp.syms if latest(x, k)]
+        if len(hold) >= 2:
+            head = finding(cmp, "kpi", lambda x, k=k: latest(x, k), hold, measure=safe_words(L._label(first[k]), "An industry measure"),
+                           tkey=f"kpi:{k}")
+            if head:
+                break
+    head = head or figures_line(cmp, safe_words(L._label(first[k0]), "The first measure"), lambda s: latest(s, k0))
     return section("industry", "industry", safe_words(title, "Industry measures they share"), head, blocks)
 
 
@@ -565,8 +741,9 @@ def balance(cmp: Cmp):
         ("ic", "Interest cover", at_year("rs:interest_cover", cmp, lambda s: not cmp.fin(s)))],
         "Every company in the same year. n.a.: a lender's or an insurer's borrowing and deposits are its business, so debt to equity, debt "
         "to EBITDA and interest cover are not read for it (its capital is on the industry page)."))
-    head = (figures_line(cmp, f"Debt to equity{when(cmp, 'rs:debt_equity')}", at_year("rs:debt_equity", cmp, lambda s: not cmp.fin(s)), ops)
-            if len(ops) >= 2 else []) or \
+    # a title never uses a measure only some of the companies have: debt to equity only when none is a lender or an insurer
+    head = first_finding(cmp, ("debt_equity", at_year("rs:debt_equity", cmp), None, year_of(cmp, "rs:debt_equity")) if len(ops) == len(cmp.syms)
+                         else ("", None), ("net_worth", at_year("st:net_worth", cmp), None, year_of(cmp, "st:net_worth"))) or \
         figures_line(cmp, f"Net worth{when(cmp, 'st:net_worth')}", at_year("st:net_worth", cmp))
     sec = section("balance", "balance", "Balance sheet strength", head, _lead_first(blocks))
     if sec is None:
@@ -590,7 +767,8 @@ def cash(cmp: Cmp):
                                                                        own("cfo_to_profit_5y"))],
                   "Every company in the same year; capex is the cash spent on fixed assets as filed, or worked out from the balance sheet where "
                   "none is filed.", syms=ops)]
-    head = figures_line(cmp, f"Free cash flow{when(cmp, 'st:fcf')}", at_year("st:fcf", cmp), ops)
+    head = first_finding(cmp, ("fcf", at_year("st:fcf", cmp), ops, year_of(cmp, "st:fcf"))) or \
+        figures_line(cmp, f"Free cash flow{when(cmp, 'st:fcf')}", at_year("st:fcf", cmp), ops)
     sec = section("cash", "cash", "Cash flow", head, _lead_first(blocks))
     if sec is None:
         cmp.omit("cash", "no cash flow is stored for two or more of these companies")
@@ -618,7 +796,7 @@ def valuation(cmp: Cmp):
             if not all(cmp.ok(s, f"val:{mt}:{p}") for p in ("current", "median", "p10", "p90")):
                 continue
             v, lo, hi = cmp.raw(s, f"val:{mt}:current"), cmp.raw(s, f"val:{mt}:p10"), cmp.raw(s, f"val:{mt}:p90")
-            groups.append({"name": cmp.name(s), "key": s, "value": cmp.cell(s, f"val:{mt}:current"), "median": cmp.cell(s, f"val:{mt}:median"),
+            groups.append({"name": cmp.name(s), "key": s, "ci": cmp.ci(s), "value": cmp.cell(s, f"val:{mt}:current"), "median": cmp.cell(s, f"val:{mt}:median"),
                            "p10": cmp.cell(s, f"val:{mt}:p10"), "p90": cmp.cell(s, f"val:{mt}:p90"), "out": bool(v > hi or v < lo)})
         if groups:
             w = METRIC_WORDS[mt]
@@ -628,11 +806,20 @@ def valuation(cmp: Cmp):
                                    f"A row a company, each on its own scale: the bar is the middle eight in ten of its own month-end {w} over "
                                    "the years stored, the tick its own median, the dot its latest month end (filled when outside the bar).",
                                    min_h=1.4 + 0.45 * len(groups)))
-    blocks.append(bars(cmp, "pe_now", "P/E at the latest close", own("pe"), "A bar a company: price over its latest year's earnings a share."))
+    def pe_now(x):
+        # a P/E the company's stored page does not give at its latest close says so, and where its month-end P/E is drawn instead
+        if cmp.ok(x, f"co:{x}:pe"):
+            return f"co:{x}:pe"
+        return ("text", "No P/E stored at its latest close; its latest month-end P/E is in the chart above"
+                if mt == "pe" and cmp.ok(x, "val:pe:current") else "No P/E stored at its latest close")
+    if not blocks:          # (with each company's own history drawn, its P/E at the latest close is in the table: one page, no repeat)
+        blocks.append(bars(cmp, "pe_now", "P/E at the latest close", pe_now, "A bar a company: price over its latest year's earnings a share."))
+    no_pe = [x for x in cmp.syms if isinstance(pe_now(x), tuple)]
     blocks.append(table(cmp, "multiples_now", "Multiples at the latest close", [
         ("cap", "Market value", own("cap")), ("pe", "P/E", own("pe")), ("pb", "P/B", own("pb")),
         ("ev", "EV/EBITDA", own("ev_ebitda", lambda s: not cmp.fin(s))), ("dy", "Dividend yield", own("div_yield"))],
-        "Each company at its latest stored close. n.a.: EV/EBITDA is not a measure of a lender's or an insurer's business."))
+        "Each company at its latest stored close. n.a.: EV/EBITDA is not a measure of a lender's or an insurer's business."
+        + "".join(safe_words(f" {cmp.short(x)}: {pe_now(x)[1][:1].lower() + pe_now(x)[1][1:]}.", " A company with no P/E at its latest close shows –.") for x in no_pe)))
     if mt:
         w = METRIC_WORDS[mt]
         blocks.append(table(cmp, "own_band", f"{w} against its own history", [
@@ -640,7 +827,8 @@ def valuation(cmp: Cmp):
             ("p10", "Own tenth percentile", lambda s: f"val:{mt}:p10"), ("p90", "Own ninetieth percentile", lambda s: f"val:{mt}:p90"),
             ("n", "Months", lambda s: f"band:{mt}#months")],
             f"Each company's month-end {w} over the months named, from its stored closes and filings.", priority=3))
-    head = figures_line(cmp, "P/E at the latest close", own("pe")) or figures_line(cmp, "P/B at the latest close", own("pb"))
+    head = first_finding(cmp, ("pe", own("pe")), ("pe_month", lambda s: "val:pe:current"), ("pb", own("pb"))) or \
+        figures_line(cmp, "P/E at the latest close", own("pe")) or figures_line(cmp, "P/B at the latest close", own("pb"))
     sec = section("valuation", "valuation", "Valuation now and against its own history", head, _lead_first(blocks))
     if sec is None:
         cmp.omit("valuation", "no multiple is stored for these companies")
@@ -661,6 +849,27 @@ def _year_before(labels: list[str], last: str) -> str:
         if e and x and 330 <= (e - x).days <= 400:
             return lab
     return ""
+
+
+def fii_finding(cmp: Cmp, span: dict) -> list[dict] | None:
+    """"Foreign institutions hold the most of A, 39.4% (−9.0 pts on a year); the least of B, 33.2% (−4.2 pts)": their share of each company
+    at its latest quarter and its change on a year where the quarter a year before is stored. None unless every company has the share."""
+    if any(not span[s][1] or not cmp.ok(s, f"hold:{span[s][1]}@fii") for s in cmp.syms):
+        return None
+    got = sorted(((cmp.raw(s, f"hold:{span[s][1]}@fii"), s) for s in cmp.syms))
+
+    def part(s):
+        out = [cmp.name(s), {"text": ", "}, cmp.cell(s, f"hold:{span[s][1]}@fii")]
+        if span[s][0] and cmp.ok(s, f"dhold:fii@{span[s][0]}>{span[s][1]}"):
+            out += [{"text": " ("}, cmp.cell(s, f"dhold:fii@{span[s][0]}>{span[s][1]}"), {"text": " on a year)"}]
+        return out
+    lo, hi = got[0][1], got[-1][1]
+    if cmp.cell(lo, f"hold:{span[lo][1]}@fii")["text"] == cmp.cell(hi, f"hold:{span[hi][1]}@fii")["text"]:
+        return [{"text": "Foreign institutions hold the same share of "}] + name_spans(cmp, cmp.syms) + [{"text": ", "},
+                                                                                                         cmp.cell(hi, f"hold:{span[hi][1]}@fii")]
+    if len(cmp.syms) == 2:
+        return [{"text": "Foreign institutions hold more of "}] + part(hi) + [{"text": ", than of "}] + part(lo)
+    return [{"text": "Foreign institutions hold the most of "}] + part(hi) + [{"text": "; the least of "}] + part(lo)
 
 
 def ownership(cmp: Cmp):
@@ -692,7 +901,8 @@ def ownership(cmp: Cmp):
     blocks.append(table(cmp, "holders_change", "Holdings and their change on a year", defs,
                         "Each company's latest quarter against the same quarter a year before, in percentage points of its shares; – where "
                         "the quarter a year before is not stored."))
-    head = figures_line(cmp, "Promoters' holding, latest quarter", lambda s: f"hold:{span[s][1]}@promoter" if span[s][1] else None)
+    head = fii_finding(cmp, span) or \
+        figures_line(cmp, "Promoters' holding, latest quarter", lambda s: f"hold:{span[s][1]}@promoter" if span[s][1] else None)
     return section("ownership", "ownership", "Ownership and its changes", head, blocks)
 
 
@@ -704,7 +914,7 @@ def flags(cmp: Cmp):
     if not read:
         cmp.omit("flags", "the companies' filings are not read for flags yet")
         return None
-    defs = [("red", "Red-flag filings", "events:red"), ("amber", "Filings to watch", "events:amber"), ("years", "Years read", "events:years")]
+    defs = [("red", "Red-flag filings", "events:red"), ("amber", "Filings to watch", "events:amber")]
     if wide:
         defs += [("out", "Checks that stand out", "flags:out"), ("pos", "Positives that stand out", "flags:positives")]
     rows = [{"key": s, "name": cmp.name(s), "cells": {cid: (cmp.shown(s, i) if s in read else {"text": "Not read yet"}) for cid, _l, i in defs}}
@@ -717,8 +927,33 @@ def flags(cmp: Cmp):
                        "or a large fund raise, by the app's rules. A count says what was filed, not what it means for the company."
                        + (" The checks that stand out are the company deck's checks of the filings, each against its industry." if wide else ""),
                        min_h=1.2 + 0.42 * len(rows))]
-    head = figures_line(cmp, "Red-flag filings over the years read", lambda s: "events:red")
+    # the years read are a span, not a finding: said in the note under the counts (a count of years, "2"), never shaded
+    yrs = [{"text": "Years of filings read: "}]
+    for k, x in enumerate(read):
+        if k:
+            yrs.append({"text": "; "})
+        yrs += [cmp.name(x), {"text": " "}, cmp.cell(x, "events:years")]
+    blocks.append(S.words("flag_years", yrs + [{"text": "."}], priority=2))
+    if len(read) == len(cmp.syms) and all((cmp.raw(x, "events:red") or 0) == 0 for x in read):
+        head = [{"text": "None of the companies filed a red-flag filing over the years read"}]
+    else:
+        head = (first_finding(cmp, ("red", lambda x: "events:red", read)) if len(read) == len(cmp.syms) else None) or \
+            figures_line(cmp, "Red-flag filings over the years read", lambda x: "events:red", read)
     return section("flags", "flags", "Flags in the filings", head, blocks)
+
+
+def grows_words(cmp: Cmp, s: str) -> str:
+    """What a company's price arithmetic grows, from its own history's measure: "Book value", "Book value a share", "Earnings a share",
+    else "Profit"."""
+    a = cmp.m(s).valuation.assumes
+    k = str(getattr(a.company_history.get("5y"), "key", "") or "")
+    if k.startswith("book_ps"):
+        return "Book value a share"
+    if k.startswith("book") or a.grows == "book":
+        return "Book value"
+    if k.startswith("eps"):
+        return "Earnings a share"
+    return "Profit"
 
 
 def assumes(cmp: Cmp):
@@ -743,11 +978,18 @@ def assumes(cmp: Cmp):
                    "A bar a company: the growth a year for ten years that makes its price add up at the discount rate and exit multiple "
                    "beside it in the table. Arithmetic on today's price, not a forecast.", syms=syms),
               table(cmp, "assumes_table", "What each price assumes", [
-                  ("rate", "Discount rate", lambda s: f"assume:rate@{pick[s]}"), ("mult", "Exit multiple", lambda s: f"assume:multiple@{pick[s]}"),
-                  ("g", "Growth needed a year", lambda s: f"assume:growth@{pick[s]}"), ("h5", "Delivered, five years", lambda s: "assume:history@5y")],
-                  "Each company at the middle discount rate of its own grid and an exit multiple from its own history; the rest of its grid is on "
-                  "its own deck. Profit growth for most companies, book value growth for a lender or an insurer.", syms=syms)]
-    head = figures_line(cmp, "Growth a year today's price needs", lambda s: f"assume:growth@{pick[s]}" if s in pick else None, syms)
+                  ("grows", "What grows", lambda s: ("text", grows_words(cmp, s))),
+                  ("rate", "Discount rate", lambda s: f"assume:rate@{pick[s]}"),
+                  ("basis", "Exit multiple of", lambda s: ("text", METRIC_WORDS.get(cmp.m(s).valuation.assumes.grid[pick[s]].metric
+                                                                                    or cmp.m(s).valuation.assumes.metric, "–"))),
+                  ("mult", "Exit multiple", lambda s: f"assume:multiple@{pick[s]}"),
+                  ("g", "Growth needed a year", lambda s: f"assume:growth@{pick[s]}"),
+                  ("h5", "Delivered a year, five years", lambda s: "assume:history@5y")],
+                  "Each company at the middle discount rate of its own grid and an exit multiple from its own history (P/E where profit "
+                  "grows, P/B where book value grows); the rest of its grid is on its own deck. What it delivered is the same measure's "
+                  "growth over five years, so a lender's is its book value's, not its profit's.", syms=syms)]
+    head = first_finding(cmp, ("growth_needed", lambda s: f"assume:growth@{pick[s]}" if s in pick else None, syms)) or \
+        figures_line(cmp, "Growth a year today's price needs", lambda s: f"assume:growth@{pick[s]}" if s in pick else None, syms)
     return section("assumes", "assumes", "What the price assumes", head, _lead_first(blocks))
 
 
@@ -931,8 +1173,9 @@ def build(cs: R.CompareSet, audience: str = "") -> DocSpec:
     warning = industry_warning(cmp)
     secs = [cover(cmp, warning)]
     if warning and (card := glance_card(cmp, alone=True)) is not None:
-        secs.append(S.section("glance", "glance", "At a glance", figures_line(cmp, f"Return on equity{when(cmp, 'rs:roe')}", at_year("rs:roe", cmp))
-                              or [{"text": "At a glance"}], [card]))
+        secs.append(S.section("glance", "glance", "At a glance", first_finding(cmp, ("sales", at_year("st:sales", cmp), None,
+                                                                                                    year_of(cmp, "st:sales")))
+                              or [{"text": "Each company's figures side by side, in the same year"}], [card]))
     for fn in PAGES:
         got = fn(cmp)
         if got is not None:

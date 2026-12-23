@@ -468,7 +468,7 @@ function Strip({ block }: { block: Block }) {
                 ))}
                 {r.p10.value != null && r.p90.value != null && <rect x={X(r.p10.value)} y={cy - 5} width={Math.max(2, X(r.p90.value) - X(r.p10.value))} height={10} rx={3} className="wc-band" />}
                 {r.median.value != null && <line x1={X(r.median.value)} x2={X(r.median.value)} y1={cy - 8} y2={cy + 8} className="wc-medtick" />}
-                <circle cx={X(r.value.value!)} cy={cy} r={6} fill={r.out ? "var(--orange)" : "var(--series-1)"} className="wc-dot wc-mark"
+                <circle cx={X(r.value.value!)} cy={cy} r={6} fill={r.ci != null ? CAT(r.ci) : r.out ? "var(--orange)" : "var(--series-1)"} className="wc-dot wc-mark"
                   {...on(r.name, [{ label: r.value.label, value: r.value.text }, { label: r.median.label, value: r.median.text, color: "var(--ink)" },
                     { label: band, value: `${r.p10.text} to ${r.p90.text}`, color: "var(--muted)" }])} />
               </g>
@@ -816,7 +816,7 @@ function Lines({ block, l }: { block: Block; l: Lines }) {
   const phone = usePhone();
   const series = l.series.map((x, i) => {
     const text = (v: number) => x.pts.find((p) => p?.value === v)?.text ?? tickText(v, l.kind);
-    return { label: x.name, values: x.pts.map((p) => p?.value ?? null), color: CAT(i), format: text };
+    return { label: x.name, values: x.pts.map((p) => p?.value ?? null), color: CAT(x.ci ?? i), format: text };
   });
   const table: TableT = { head: ["", ...l.labels], rows: l.series.map((x) => [x.name, ...x.pts.map((p, j) => (p ? <Num key={j} p={p} /> : "–"))]) };
   return (
@@ -904,7 +904,8 @@ export function WebChart({ kind, block, scene, region, money }: { kind: NativeKi
       // a bar a period, oldest at the top as the server's words say, the latest highlighted; a ranking, bars across as given
       if (kind === "share_bars")
         return <Frame title={block.title} kind="bars" unit={c.unit} label={block.title || "Bars"} table={ptTable(c.pts, shareAsColumns(block) ? "Period" : "Item", "Figure")}>
-          <HBars pts={c.pts} label={block.title || "Bars"} highlightLast={shareAsColumns(block) && c.pts.length > 1} /></Frame>;
+          <HBars pts={c.pts} label={block.title || "Bars"} highlightLast={shareAsColumns(block) && c.pts.length > 1}
+            color={c.pts.some((p) => p.ci != null) ? (i) => CAT(c.pts[i].ci ?? i) : undefined} /></Frame>;
       return (
         <Frame title={block.title} kind="columns" unit={c.unit} label={block.title || "Columns"} table={ptTable(c.pts, kind === "seasonality" ? "Quarter" : "Period", "Figure")}>
           <ColumnChart pts={c.pts} highlightLast={c.highlightLast} height={heightOf("columns", c.pts.length, phone)} label={block.title || "Columns"} />

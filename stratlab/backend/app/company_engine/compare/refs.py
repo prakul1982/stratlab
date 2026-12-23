@@ -7,7 +7,8 @@ An id here is one company's own id (docs/refs.py) with the company it is of afte
 ("st:sales@Mar 2026~TCS"), "<id>@~<SYM>" when it does not ("co:TCS:roe@~TCS"). So the measure a chart reads from an id (theme
 docs/spec.measure_of: the part before "@") is the same for every company of the set, and one chart stays one measure (C7).
 
-One id is the comparison's own, worked out here from two of the company's stored figures and never stored: "dhold:<category>@<from>><to>",
+Two ids print otherwise than on a company's own deck, by rule: a multiple under SMALL_X, and a debt ratio (debt to equity, debt to
+EBITDA) always, print two decimals ("0.04x" beside "0.20x", where one decimal would print "0.0x" beside "0.2x"), and the years of filings read print as a count ("2"). One id is the comparison's own, worked out here from two of the company's stored figures and never stored: "dhold:<category>@<from>><to>",
 a holder category's change in percentage points between two quarters of the shareholding pattern (both are "hold:<quarter>@<category>").
 Nothing else is computed."""
 from __future__ import annotations
@@ -79,16 +80,26 @@ def resolve(cs: CompareSet, r: str) -> Resolved:
     m = member(cs, sym)
     if inner.startswith("dhold:"):
         return _hold_change(m, inner)
-    return CR.resolve(m, inner)
+    x = CR.resolve(m, inner)
+    if inner == "events:years" and isinstance(x.value, (int, float)) and abs(float(x.value) - round(float(x.value))) < 0.05:
+        return Resolved(int(round(float(x.value))), "count")     # years of filings read, a count: "2", never "2.0"
+    return x
+
+
+SMALL_X = 0.095                 # a multiple under this prints two decimals ("0.04x"): at one it would print "0.0x" beside "0.2x"
 
 
 def display(cs: CompareSet, r: str) -> str:
+    from ...theme_engine.docs import fmt
     inner, sym = split(r)
     m = member(cs, sym)
-    if inner.startswith("dhold:"):
-        from ...theme_engine.docs import fmt
-        x = _hold_change(m, inner)
+    x = resolve(cs, r)
+    if inner.startswith("dhold:") or inner == "events:years":
         return fmt.show(x.value, x.kind, x.state, x.unit)
+    debt = "debt_equity" in inner or "debt_ebitda" in inner      # a debt ratio prints two decimals always: one column, one precision (L7)
+    if x.kind == "x" and x.state == "ok" and isinstance(x.value, (int, float)) and (debt or abs(float(x.value)) < SMALL_X):
+        v = float(x.value)
+        return ("−" if v < 0 else "") + f"{abs(v):.2f}x" + (x.mark or "")
     return CR.display(m, inner)
 
 

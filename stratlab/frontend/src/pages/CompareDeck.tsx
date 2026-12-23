@@ -117,6 +117,10 @@ export function CompareDeckPage() {
             <span className="k-small k-muted">One deck of the month, in either format.</span>
           </div>
         )}
+        <p className="k-small" data-testid="compare-to-two">
+          <Link className="link" to={`/research/compare?region=${region}${syms[0] ? `&a=${encodeURIComponent(syms[0])}` : ""}${syms[1] ? `&b=${encodeURIComponent(syms[1])}` : ""}`}>
+            Two companies with an AI read of where they differ →</Link>
+        </p>
         {making && fileNote && <Working small label={fileNote} />}
         {!making && fileNote && <p className="k-small k-muted" role="status">{fileNote}</p>}
       </Card>

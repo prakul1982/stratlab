@@ -104,10 +104,11 @@ test("the company page, the two-company page and the screener open the compariso
   await page.getByTestId("cmp-to-deck").getByRole("link").click();
   await expect(page).toHaveURL(/\/research\/compare\/deck\?symbols=TCS,INFY$/);
   await page.goto("/research/IN/TATASTEEL");
-  await page.getByRole("button", { name: "More", exact: true }).first().click({ timeout: 90_000 });
-  await page.getByRole("menuitem", { name: "Compare page by page" }).click();
+  await page.locator("main").getByRole("link", { name: "Compare", exact: true }).first().click({ timeout: 90_000 });
   await expect(page).toHaveURL(/\/research\/compare\/deck\?symbols=TATASTEEL$/);
   await expect(page.getByText("Add one more company")).toBeVisible();
+  await page.getByTestId("compare-to-two").getByRole("link").click();
+  await expect(page).toHaveURL(/\/research\/compare\?region=IN&a=TATASTEEL$/);
   await sane(page, errors);
 });
 

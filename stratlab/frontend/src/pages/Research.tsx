@@ -404,13 +404,12 @@ function CompanyView() {
             {!c.delisted && (lead === "deep" ? (c.testable && <button className="btn quiet sm" onClick={() => test(c)}>Test a strategy</button>) : deep("quiet"))}
             {/* cdeck2b (company plan 6.1): the whole deck for the company, one click away (the reads it needs start with the click) */}
             {!c.delisted && <CompanyDeckButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
-            {!c.delisted && <Link className="btn quiet sm" to={`/research/compare?region=${region}&a=${encodeURIComponent(c.symbol)}`}>Compare</Link>}
+            {/* feat207cmp: Compare opens the comparison with this company chosen (the two-company page with its AI read is one link from it) */}
+            {!c.delisted && <Link className="btn quiet sm" to={comparePage(region, [c.symbol])}>Compare</Link>}
             {!c.delisted && <StarButton region={region} symbol={c.symbol} name={c.name} />}
             {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}
             <MoreMenu items={[
               { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
-              // feat207cmp: this company and up to three others, page by page (the comparison deck)
-              ...(!c.delisted ? [{ label: "Compare page by page", run: () => nav(comparePage(region, [c.symbol])) }] : []),
               ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
               ...c.links.map((l) => ({ label: `${linkLabel(l)} ↗`, run: () => openOut(l.url) })),
               ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),

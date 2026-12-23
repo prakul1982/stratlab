@@ -82,13 +82,17 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
     # names and last values at the lines' ends while they take at most a quarter of the width; else (the narrow class, long names)
     # in a legend over the chart, the headline's value still printed at its point
     keyed = narrow(w) or end_w > box.w * 0.25
+    # feat207cmp (additive): series that carry their company's colour ("ci") keep it, all drawn alike (no first line set apart), and with
+    # a legend no line's end is labelled (each line's latest figure is in the legend): every line or none
+    own = len(shown) > 1 and all(isinstance(s.get("ci"), int) for s in shown)
+    cat = (lambda k: tk.category(shown[k]["ci"])) if own else tk.category
     if keyed and len(shown) > 1:          # round 4: one line needs no legend (the chart's title names it; its legend only repeated it)
-        entries = [(t, tk.category(k)) for k, t in enumerate(ends_text)]
+        entries = [(t, cat(k)) for k, t in enumerate(ends_text)]
         lg = legend_height(entries, box.w)
         legend(sc, box, entries)
         box = box.below(lg, tk.S2)
     if keyed:
-        end_w = ms.width(sc.meta["headline"]["display"], size, True) + tk.S2 + 0.1
+        end_w = 0.1 if own else ms.width(sc.meta["headline"]["display"], size, True) + tk.S2 + 0.1
     sc.meta["ends"] = "legend" if keyed else "lines"
     # the category axis decides its rows first (they set the plot's height)
     guess_slot = (box.w - end_w - 0.5) / max(1, len(labels_x))
@@ -115,7 +119,8 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
     ends = []
     obstacles = []
     for si, s in enumerate(shown):
-        col = tk.category(si)
+        col = cat(si)
+        lead = si == 0 and not own
         pos = {p["label"]: p for p in s["points"]}
         prev = None
         for i, lb in enumerate(labels_x):
@@ -125,23 +130,23 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
                 continue
             x, y = X(i), Y(p["value"])
             if prev:
-                sc.line(prev[0], prev[1], x, y, col, 2.0 if si == 0 else 1.5, role="series")
+                sc.line(prev[0], prev[1], x, y, col, 2.0 if si == 0 or own else 1.5, role="series")
             prev = (x, y)
-            sc.circle(x, y, 0.035, col, role=f"cat:{si}", tip=f"{s['name']}, {lb}: {show(p['value'], p.get('display'), unit, dp)}")
+            sc.circle(x, y, 0.035, col, role=tk.role(s["ci"]) if own else f"cat:{si}", tip=f"{s['name']}, {lb}: {show(p['value'], p.get('display'), unit, dp)}")
             obstacles.append(Box(x - 0.035, y - 0.035, 0.07, 0.07))
         lp = [p for p in s["points"] if p.get("value") is not None][-1]
         li = labels_x.index(lp["label"])
         x, y = X(li), Y(lp["value"])
-        if si == 0:
+        if lead:
             sc.circle(x, y, 0.07, col, stroke=tk.C["card"], role=f"cat:{si}")
         text = f"{s['name']} {show(lp['value'], lp.get('display'), unit, dp)}"
         if keyed:
-            if si:
+            if si or own:
                 continue
             text = sc.meta["headline"]["display"]
         ends.append(Label(text, size, (x, y), [(x + 0.1, y - lab_h / 2, "left"), (x + 0.1, y - lab_h * 1.4, "left"),
                                                (x + 0.1, y + lab_h * 0.4, "left"), (x + 0.1, y - lab_h * 2.4, "left"),
                                                (x + 0.1, y + lab_h * 1.4, "left"), (x, y - 0.1 - lab_h, "center")],
-                          color=col if si else tk.C["ink"], bold=si == 0, role="value", group=f"{vid}:ends"))
+                          color=col if si or own else tk.C["ink"], bold=lead, role="value", group=f"{vid}:ends"))
     place_labels(sc, ends, obstacles=obstacles, area=Box(px0, box.y, box.right - px0, box.h - ax_h))
     return sc

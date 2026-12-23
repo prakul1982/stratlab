@@ -11,6 +11,7 @@ hand-made banks), four companies of different industries, a lender, a non-bank l
 And the routes: 2 to 4 companies, a plan that makes company decks, one deck of the month a set (either format), 202 while a build runs."""
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import pytest
@@ -330,3 +331,94 @@ def test_a_us_pair_is_compared_in_dollars_with_its_market_named(built):
     assert both[doc.KIND].header["unit"].startswith("$")
     cover = blocks(both[doc.KIND], "cover")["cover_tiles"]
     assert all(t["value"]["text"].startswith("$") for t in cover.meta["tiles"])
+
+
+# ---------- feat207cmp visual round ----------
+def test_titles_state_a_finding_each_once_and_never_on_a_measure_only_some_have(built):
+    for key in ("four", "mixed", "banks"):
+        _cs, both, _plain = built[key]
+        heads = [s.headline for s in both[doc.KIND].sections if s.id != "method"]
+        assert len(heads) == len(set(heads)), heads                               # no two pages share a title
+    _cs, both, _p = built["four"]
+    h = {s.id: s.headline for s in both[doc.KIND].sections}
+    assert h["returns"] == "Hindustan Unilever earned the most on its equity in the year to Mar 2026, 30.7%; Voltas the least, 5.7%"
+    assert h["size"] == "Maruti Suzuki India's sales grew fastest over five years, +21.1% a year; Hindustan Unilever's slowest, +6.5%"
+    assert h["valuation"].startswith("Voltas' P/E")                             # a name ending in s takes the apostrophe alone
+    _cs, mixed, _p = built["mixed"]
+    hm = {s.id: s.headline for s in mixed[doc.KIND].sections}
+    assert "debt to equity" not in hm["balance"] and "net worth" in hm["balance"]   # the bank has no debt to equity: net worth titles it
+    assert hm["ownership"].startswith("Foreign institutions hold more of HDFC Bank, 39.4% (")
+    # ties: figures that print the same are named together, never one set above the other
+    _cs, banks, _p = built["banks"]
+    assert {s.id: s.headline for s in banks[doc.KIND].sections}["returns"].startswith("Acme Bank and Zed Bank earned the most on their equity")
+    for spec in (both[doc.KIND], mixed[doc.KIND]):
+        for s in spec.sections:
+            assert not re.search(r"\b(better|worse|buy|sell|cheap|expensive)\b", s.headline, re.I), s.headline
+
+
+def test_each_company_keeps_one_colour_on_every_chart_and_no_bar_is_set_apart(built):
+    from app.theme_engine.bridge import adapt
+    _cs, both, _p = built["four"]
+    order = both[doc.KIND].header["symbols"]
+    seen = {}
+    for sec in both[doc.KIND].sections:
+        for b in sec.blocks:
+            for x in (b.meta.get("items") or []) + (b.meta.get("series") or []) + (b.meta.get("groups") or []) + (b.meta.get("tiles") or []):
+                if "ci" in x and "key" in x:
+                    seen.setdefault(x["key"], set()).add(x["ci"])
+    assert {k: v for k, v in seen.items()} == {s: {i} for i, s in enumerate(order)}
+    bar = blocks(both[doc.KIND], "margins")["net_margin_now"]
+    kind, rows, m = adapt("share_bars", bar.meta, bar.title)
+    from app.theme_engine.viz import bars as VB
+    from app.theme_engine.layout import tokens as tk
+    scene = VB.share_bars([{"name": r["name"], "value": r["value"]["value"], "ci": r["ci"]} for r in rows], w=8, h=3, unit="%")
+    fills = {it.role: it.fill for it, *_ in scene.walk() if getattr(it, "role", "").startswith("cat:")}
+    assert "highlight" not in {getattr(it, "role", "") for it, *_ in scene.walk()}
+    assert set(fills) == {tk.role(r["ci"]) for r in rows}
+
+
+def test_tables_share_their_width_and_small_ratios_print_two_decimals(built):
+    from app.theme_engine.layout import blocks as LB
+    from app.theme_engine.layout.table import measure_table
+    from app.theme_engine.bridge import any_block
+    _cs, both, _p = built["four"]
+    t = blocks(both[doc.KIND], "margins")["margins_now"]
+    assert t.meta["even"] is True
+    lay = measure_table(LB.table_spec(any_block(to_json(t))), 12.0)
+    assert lay.widths[0] < 4.0 and max(lay.widths[1:]) - min(lay.widths[1:]) < 0.01          # the figures share the rest evenly
+    assert lay.head_h < 0.6                                                                    # headers on two lines at most
+    de = {r["key"]: r["cells"]["de"]["text"] for r in blocks(both[doc.KIND], "balance")["balance_now"].rows}
+    assert de["MARUTI"] == "0.00x" and de["HINDUNILVR"] == "0.03x" and de["VOLTAS"] == "0.16x"
+
+
+def test_one_shared_industry_measure_is_bars_with_the_others_named_and_flags_years_are_a_note(built):
+    _cs, both, _p = built["four"]
+    b = blocks(both[doc.KIND], "industry")["industry_card"]
+    assert b.kind == "share_bars"
+    assert b.excluded_note == "Not drawn: ITC (not disclosed); Maruti Suzuki India (not its industry's measure)."
+    f = blocks(both[doc.KIND], "flags")
+    assert "years" not in {c["id"] for c in f["flag_card"].meta["cols"]}
+    yrs = [sp for sp in f["flag_years"].rows[0]["spans"] if sp.get("ref", "").startswith("events:years")]
+    assert yrs and all(sp["text"].isdigit() for sp in yrs)
+
+
+def test_the_price_arithmetic_names_its_multiple_and_what_grew():
+    cmp = doc.Cmp(CF.compare_set("hdfcbank", "itc"), audience="admin")
+    t = blocks(doc.build(cmp.cs, audience="admin"), "assumes")["assumes_table"]
+    rows = {r["key"]: r["cells"] for r in t.rows}
+    assert rows["HDFCBANK"]["basis"]["text"] == "P/B" and rows["ITC"]["basis"]["text"] == "P/E"
+    assert rows["HDFCBANK"]["grows"]["text"].startswith("Book value") and rows["ITC"]["grows"]["text"] == "Profit"
+
+
+def test_a_p_e_missing_at_the_close_says_why():
+    spec = doc.build(CF.compare_set("hindunilvr", "itc"), audience="")
+    t = blocks(spec, "valuation")["multiples_now"]
+    assert "Hindustan Unilever: no P/E stored at its latest close; its latest month-end P/E is in the chart above." in t.how_to_read
+
+
+def test_the_cover_tiles_print_one_figure_size():
+    from app.theme_engine.layout.scene import Text
+    _cs, both, _p = (None, doc.both(CF.compare_set(*CF.FOUR)), None)
+    sc = files.cover_page(to_json(both[doc.KIND]))
+    sizes = {it.size for it, *_ in sc.walk() if isinstance(it, Text) and getattr(it, "role", "") == "number"}
+    assert len(sizes) == 1

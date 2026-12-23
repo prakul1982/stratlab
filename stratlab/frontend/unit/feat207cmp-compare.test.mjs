@@ -71,9 +71,9 @@ test("a company's own history keeps the words the server gave its marks", () => 
   assert.equal(flag[0].median.label, "Family median");          // a check's (the company deck's) unchanged
 });
 
-test("the entry points: a company page's menu, the two-company page and the screener's ticks open the comparison", () => {
+test("the entry points: a company page's Compare, the two-company page and the screener's ticks open the comparison", () => {
   const research = read("src/pages/Research.tsx");
-  assert.match(research, /label: "Compare page by page", run: \(\) => nav\(comparePage\(region, \[c\.symbol\]\)\)/);
+  assert.match(research, /<Link className="btn quiet sm" to=\{comparePage\(region, \[c\.symbol\]\)\}>Compare<\/Link>/);
   assert.match(research, /data-testid="cmp-to-deck"/);
   const screens = read("src/pages/Screens.tsx");
   assert.match(screens, /aria-label=\{`Compare \$\{r\.name\}`\}/);
@@ -84,6 +84,7 @@ test("the entry points: a company page's menu, the two-company page and the scre
   assert.match(main, /<Route path="\/research\/compare\/deck" element=\{<CompareDeckPage \/>\} \/>/);
   const page = read("src/pages/CompareDeck.tsx");
   assert.match(page, /subject="compare"/);
+  assert.match(page, /data-testid="compare-to-two"/);           // the two-company page with its AI read, one link away
   assert.match(page, /deckWhenReady\(\(\) => api<Response>\(deckPath\(region, syms, format\)/);
 });
 
