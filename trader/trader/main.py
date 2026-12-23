@@ -197,6 +197,15 @@ def main() -> None:
                         store.put("equity_peak", 0)
                         risk.update_drawdown(kite, store)
                         store.log("peak_reset", None, peak=store.get("equity_peak"), note=str(control.get("reset_peak")))
+                    rerun = control.get("rerun") or {}       # {"date": today, "names": [...]}: decide again today
+                    if rerun.get("date") == now.date().isoformat() and store.get("rerun_done") != str(rerun):
+                        store.put("rerun_done", str(rerun))
+                        for name in rerun.get("names") or []:
+                            st = store.get(name) or {}
+                            if st.get("last_day") == now.date().isoformat():
+                                st["last_day"] = None
+                                store.put(name, st)
+                        store.log("rerun", None, names=rerun.get("names"))
                     if control.get("ip_test") == now.date().isoformat() and \
                             store.get("ip_test_done") != f"{now.date()}@{my_ip}":
                         store.put("ip_test_done", f"{now.date()}@{my_ip}")
