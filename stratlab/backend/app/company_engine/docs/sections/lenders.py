@@ -246,16 +246,12 @@ def _headline(ctx: Ctx, ms: list[dict], drawn: set | None = None) -> list[dict] 
         name = x["name"]
         if any(ch.isdigit() for ch in name):
             continue
-        kid, last = x["id"], x["labels"][-1]
-        ws = []
-        if len(x["labels"]) >= L.LINE_MIN and kid in (drawn or set()):
-            first = x["labels"][0]
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.mid(L.period_words(last)) + ", from ", H.Ref(f"kpi:{kid}@{first}"),
-                       " in " + L.mid(L.period_words(first))])
+        ws, was = [], L._was(name)
+        if len(x["labels"]) >= L.LINE_MIN and x["id"] in (drawn or set()):
+            ws.append(L.titled(x, was, first=x["labels"][0]))
         if x["median"]:
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.mid(L.period_words(last)) + ", against a family median of ",
-                       H.Ref(x["median_ref"])])
-        ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.mid(L.period_words(last))])
+            ws.append(L.titled(x, was, median=True))
+        ws.append(L.titled(x, was))
         got = H.first(m, *ws)
         if got:
             return got
