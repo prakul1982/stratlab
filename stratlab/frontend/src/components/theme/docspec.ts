@@ -286,3 +286,34 @@ export function printed(spec: DocSpecWeb): { ref: string; text: string }[] {
   }
   return out;
 }
+
+/* deep206web (web205's leftover: RELIANCE's "Every oil and gas measure" had 8 of 14 rows saying "Not applicable"): in a table of measures
+ * that says why a measure has no value (a "Why…" column), the rows with no figure at all are taken out of the table, three or more of
+ * them, and said in a line under it, grouped by what they say ("Not applicable: A, B and C (does not apply here)."), so the table holds
+ * the figures; the "Why" column goes when no row left needs it. */
+export type EmptyRows = { block: Block; lines: string[] };
+const hasFigure = (c: unknown) => isObj(c) && typeof c.value === "number";
+const andList = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+export function splitEmptyRows(b: Block): EmptyRows {
+  const cols = tableColumns(b);
+  const rows = b.rows ?? [];
+  const why = cols.find((c) => /^why\b/i.test(c.label ?? ""));
+  if (!why || cols.length < 3) return { block: b, lines: [] };
+  const [nameCol, statusCol] = [cols[0], cols.find((c, i) => i > 0 && c !== why)!];
+  const empty = (r: Row) => { const cs = rowCells(r); return !Object.values(cs).some(hasFigure) && cellText(cs[statusCol.id]) !== DASH; };
+  const gone = rows.filter(empty);
+  if (gone.length < 3 || gone.length === rows.length) return { block: b, lines: [] };
+  const groups = new Map<string, { status: string; why: string; names: string[] }>();
+  for (const r of gone) {
+    const cs = rowCells(r);
+    const status = cellText(cs[statusCol.id]), w = cellText(cs[why.id]);
+    const k = `${status}|${w}`;
+    const g = groups.get(k) ?? { status, why: w === DASH ? "" : w, names: [] };
+    g.names.push(cellText(cs[nameCol.id]));
+    groups.set(k, g);
+  }
+  const lines = [...groups.values()].map((g) => `${g.status}: ${andList(g.names)}${g.why ? ` (${g.why.replace(/\.$/, "").replace(/^./, (x) => x.toLowerCase())})` : ""}.`);
+  const kept = rows.filter((r) => !empty(r));
+  const needWhy = kept.some((r) => cellText(rowCells(r)[why.id]) !== DASH);
+  return { block: { ...b, rows: kept, columns: needWhy ? cols : cols.filter((c) => c !== why) }, lines };
+}

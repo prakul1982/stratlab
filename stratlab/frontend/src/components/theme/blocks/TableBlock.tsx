@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 /** A table from the block's display rows: the server's columns and strings, numeric columns right-aligned and never wrapped. A cell that
  *  names a company links to its page. */
-export function TableBlock({ block, region }: { block: Block; region?: string }) {
+export function TableBlock({ block, region, lines }: { block: Block; region?: string; lines?: string[] }) {
   const rows = block.rows ?? [];
   const cols: Column<Row>[] = tableColumns(block).map((c, i) => ({
     key: c.id, header: c.label ?? c.id, numeric: !!c.numeric, rowHeader: i === 0, wrap: !c.numeric,
@@ -18,5 +18,7 @@ export function TableBlock({ block, region }: { block: Block; region?: string })
     },
   }));
   if (cols.length === 0) return null;
-  return <DataTable label={block.title || "Table"} columns={cols} rows={rows} rowKey={rowKey} />;
+  const table = <DataTable label={block.title || "Table"} columns={cols} rows={rows} rowKey={rowKey} />;
+  if (!lines?.length) return table;
+  return <>{table}{lines.map((l, i) => <p key={i} className="k-note te-folded" data-testid="te-folded-rows">{l}</p>)}</>;
 }

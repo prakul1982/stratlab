@@ -33,6 +33,7 @@
 .wc-col { fill: var(--series-1); }
 .wc-col.soft { fill: color-mix(in srgb, var(--series-1) 42%, var(--card)); }
 .wc-dot { stroke: var(--card); stroke-width: 1.5; }
+.wc-track { stroke: var(--line-2); stroke-width: 2; stroke-linecap: round; }
 .wc-band { fill: color-mix(in srgb, var(--series-1) 28%, var(--card)); }
 .wc-mark { cursor: default; outline: none; }
 .wc-mark:focus-visible rect, .wc-mark:focus-visible circle, circle.wc-mark:focus-visible { stroke: var(--ink); stroke-width: 2; }
@@ -93,6 +94,9 @@
 
 /* compact tables */
 .wc-tablewrap { overflow-x: auto; }
+/* deep206web: a chart's Table view of many points (a price line's month ends) fits the screen and scrolls inside, under a sticky head */
+.wc > .wc-tablewrap { max-height: min(70vh, 560px); overflow: auto; }
+.wc > .wc-tablewrap thead th { position: sticky; top: 0; z-index: 1; background: var(--card); }
 .wc-table, .wc-score { width: auto; min-width: min(100%, 420px); }
 .wc-score thead th, .wc-score tbody th, .wc-score td { padding: 8px 12px; font-size: 13px; }
 .wc-score td.num, .wc-table td.num, .wc-score th.num, .wc-table th.num { text-align: right; }

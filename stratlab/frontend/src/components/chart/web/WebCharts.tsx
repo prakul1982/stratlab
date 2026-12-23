@@ -442,23 +442,27 @@ function Strip({ block }: { block: Block }) {
   const rows = stripOf(block);
   const [ref, W] = useWidth<HTMLDivElement>(640, 240);
   const { on, el } = useTip();
-  const ROW = 54, H = rows.length * ROW + 4, PL = 6, PR = 10;
+  const ROW = 62, H = rows.length * ROW + 4, PL = 6, PR = 14;
   return (
     <Frame title={block.title} kind="flag_strip" label={block.title || "Checks"} legend={[{ label: "The company", color: "var(--series-1)" }, { label: "Beyond the family's tenth", color: "var(--orange)" }, { label: "Family median", color: "var(--ink)" }, { label: "Family's tenth to ninetieth", color: "color-mix(in srgb, var(--series-1) 28%, var(--card))" }]}
       table={{ head: ["Check", "The company", "Family median", "Tenth", "Ninetieth"], rows: rows.map((r) => [r.name, <Num key="a" p={r.value} />, <Num key="b" p={r.median} />, r.p10.text || "–", r.p90.text || "–"]) }}>
       <div className="wc-plot" ref={ref}>
         <svg className="wc-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={block.title || "Checks"}>
           {rows.map((r, i) => {
+            // deep206web: each row on a round axis of its own (2 or 3 ticks, from zero where zero is near), drawn as a light track with its
+            // ticks, so the family's band is as long as its spread, not the whole row
             const X = linear(r.lo, r.hi, PL, W - PR), cy = i * ROW + 30;
             return (
               <g key={i}>
-                <text x={PL} y={cy - 12} className="wc-lab">{r.name} <tspan className="wc-muted">· <tspan data-ref={r.value.ref}>{r.value.text}</tspan></tspan></text>
+                <text x={PL} y={cy - 14} className="wc-lab">{r.name} <tspan className="wc-muted">· <tspan data-ref={r.value.ref}>{r.value.text}</tspan></tspan></text>
+                <line x1={PL} x2={W - PR} y1={cy} y2={cy} className="wc-track" />
+                {r.ticks.map((t) => (
+                  <g key={t}>
+                    <line x1={X(t)} x2={X(t)} y1={cy - 7} y2={cy + 7} className={t === 0 ? "wc-zero" : "wc-grid"} />
+                    <text x={X(t)} y={cy + 21} textAnchor={X(t) - PL < 14 ? "start" : W - PR - X(t) < 14 ? "end" : "middle"} className="wc-tick">{tickText(t, r.kind)}</text>
+                  </g>
+                ))}
                 {r.p10.value != null && r.p90.value != null && <rect x={X(r.p10.value)} y={cy - 5} width={Math.max(2, X(r.p90.value) - X(r.p10.value))} height={10} rx={3} className="wc-band" />}
-                {/* web205: the band's ends say their figures, so a row's scale can be read */}
-                {r.p10.value != null && r.p90.value != null && X(r.p90.value) - X(r.p10.value) > textWidth(r.p10.text, CHART_PX.tick) + textWidth(r.p90.text, CHART_PX.tick) + 16 && <>
-                  <text x={X(r.p10.value)} y={cy + 20} className="wc-tick" data-ref={r.p10.ref}>{r.p10.text}</text>
-                  <text x={X(r.p90.value)} y={cy + 20} textAnchor="end" className="wc-tick" data-ref={r.p90.ref}>{r.p90.text}</text>
-                </>}
                 {r.median.value != null && <line x1={X(r.median.value)} x2={X(r.median.value)} y1={cy - 8} y2={cy + 8} className="wc-medtick" />}
                 <circle cx={X(r.value.value!)} cy={cy} r={6} fill={r.out ? "var(--orange)" : "var(--series-1)"} className="wc-dot wc-mark"
                   {...on(r.name, [{ label: "The company", value: r.value.text }, { label: "Family median", value: r.median.text, color: "var(--ink)" },
@@ -673,9 +677,47 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   const medPath = g.med.map((m, i) => (m?.value == null ? null : `${cx(i)},${y(m.value)}`));
   const segs: string[][] = [];
   medPath.forEach((p, i) => { if (!p) return; if (i === 0 || !medPath[i - 1]) segs.push([]); segs[segs.length - 1].push(p); });
-  const line = g.pts.map((p, i) => (p.value == null ? null : `${cx(i)},${y(p.value)}`)).filter(Boolean).join(" ");
+  // deep206web (the cement theme's quarters: "a break in the line is a quarter not every one of them reports", and the line ran straight
+  // across the gap): a period without a figure breaks the line
+  const lines: string[] = [];
+  g.pts.forEach((p, i) => { if (p.value == null) return; if (i === 0 || g.pts[i - 1].value == null) lines.push(""); lines[lines.length - 1] += `${cx(i)},${y(p.value)} `; });
   const fits = (s: string) => textWidth(s, CHART_PX.value) <= band - 4;
   const lastI = n - 1;
+  // which figures are printed, and where (a figure's box never overlaps another's): the latest, the first where it has room, then on a line
+  // of six points or more its highest and its lowest (deep206web, web205's leftover: "a 10-year line labels only its first and last"), then
+  // on a full-width panel every figure that fits its band
+  const place = (i: number) => {
+    const p = g.pts[i], v = p.value as number, last = i === lastI;
+    const base = zero ?? y(d.min);
+    const top = Math.min(y(v), base), h = Math.max(1, Math.abs(y(v) - base));
+    const below = cols && v < 0;
+    const prev = g.pts[i - 1]?.value, next = g.pts[i + 1]?.value;
+    const trough = !cols && (prev != null || next != null) && (prev == null || v < prev) && (next == null || v < next);
+    const under = trough && y(v) + 21 <= height - PB + 2;
+    const vy = cols ? (below ? (top + h + 16 <= height - PB + 2 ? top + h + 13 : top - 6) : top - 6) : under ? y(v) + 17 : y(v) - 9;
+    const w = textWidth(p.text, last ? CHART_PX.strong : CHART_PX.value);
+    const anchor: "end" | "start" | "middle" = last && cx(i) + w / 2 > W ? "end" : i === 0 && cx(i) - w / 2 < PL ? "start" : "middle";
+    const x = anchor === "end" ? W - PR : anchor === "start" ? PL : cx(i);
+    const x0 = anchor === "end" ? x - w : anchor === "start" ? x : x - w / 2;
+    return { i, x, y: vy, anchor, box: [x0 - 3, vy - 12, x0 + w + 3, vy + 3] as const };
+  };
+  const hasV = (i: number) => i >= 0 && i < n && g.pts[i].value != null;
+  const order: number[] = [lastI];
+  if (hasV(0) && textWidth(g.pts[0].text, CHART_PX.value) <= band * 2 - 4) order.push(0);
+  const valued = g.pts.map((_, i) => i).filter(hasV);
+  if (!cols && valued.length >= 6) {
+    const hiI = valued.reduce((a, b) => ((g.pts[b].value as number) > (g.pts[a].value as number) ? b : a));
+    const loI = valued.reduce((a, b) => ((g.pts[b].value as number) < (g.pts[a].value as number) ? b : a));
+    order.push(hiI, loI);
+  }
+  if (full) valued.forEach((i) => { if (fits(g.pts[i].text)) order.push(i); });
+  const shown = new Map<number, ReturnType<typeof place>>();
+  for (const i of order) {
+    if (shown.has(i) || !hasV(i)) continue;
+    const q = place(i);
+    const clash = [...shown.values()].some((o) => q.box[0] < o.box[2] && o.box[0] < q.box[2] && q.box[1] < o.box[3] && o.box[1] < q.box[3]);
+    if (!clash || i === lastI) shown.set(i, q);
+  }
   return (
     <div className="wc-plot" ref={ref}>
       <svg className="wc-svg" width={W} height={height} viewBox={`0 0 ${W} ${height}`} role="img" aria-label={label}>
@@ -686,7 +728,7 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
           </g>
         ))}
         {zero != null && <line x1={PL} x2={W - PR} y1={zero} y2={zero} className="wc-zero" />}
-        {!cols && line && <polyline points={line} className="wc-line" />}
+        {!cols && lines.map((l, k) => <polyline key={k} points={l.trim()} className="wc-line" />)}
         {g.pts.map((p, i) => {
           if (p.value == null) return null;
           const v = p.value, last = i === lastI;
@@ -694,24 +736,12 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
           const tip = on(p.label, [{ label: g.name, value: p.text }, ...(med ? [{ label: "Family median", value: med.text, color: "var(--muted)" }] : [])]);
           const base = zero ?? y(d.min);
           const top = Math.min(y(v), base), h = Math.max(1, Math.abs(y(v) - base));
-          // the first and the latest figure of a panel are printed (its start and its end), every figure that fits on a full-width one
-          // (the first only where it has room: within two of its panel's bands, so it never sits over its neighbours)
-          const showV = last || (i === 0 && textWidth(p.text, CHART_PX.value) <= band * 2 - 4) || (full && fits(p.text));
-          const below = cols && v < 0;
-          // a line's label sits under a point lower than its neighbours (a trough), else over it, so the line never runs through it
-          const prev = g.pts[i - 1]?.value, next = g.pts[i + 1]?.value;
-          const trough = !cols && (prev != null || next != null) && (prev == null || v < prev) && (next == null || v < next);
-          // (a trough too near the x labels keeps its label over it)
-          const under = trough && y(v) + 21 <= height - PB + 2;
-          // (a negative column's figure under its end where there is room above the x labels, else just over the zero line)
-          const vy = cols ? (below ? (top + h + 16 <= height - PB + 2 ? top + h + 13 : top - 6) : top - 6) : under ? y(v) + 17 : y(v) - 9;
-          const tw2 = textWidth(p.text, last ? CHART_PX.strong : CHART_PX.value) / 2;
-          const anchor = last && cx(i) + tw2 > W ? "end" : i === 0 && cx(i) - tw2 < PL ? "start" : "middle";
+          const lab = shown.get(i);
           return (
             <g key={i} className="wc-mark" {...tip}>
               {cols ? <rect x={cx(i) - bw / 2} y={top} width={bw} height={h} rx={2} className={last ? "wc-col" : "wc-col soft"} />
                 : <circle cx={cx(i)} cy={y(v)} r={last ? 4.5 : 3} className={last ? "wc-pt last" : "wc-pt"} />}
-              {showV && <text x={anchor === "end" ? W - PR : anchor === "start" ? PL : cx(i)} y={vy} textAnchor={anchor} className={`wc-val${last ? " strong" : ""}`} data-ref={p.ref}>{p.text}</text>}
+              {lab && <text x={lab.x} y={lab.y} textAnchor={lab.anchor} className={`wc-val${last ? " strong" : ""}`} data-ref={p.ref}>{p.text}</text>}
             </g>
           );
         })}
@@ -781,21 +811,26 @@ function Price({ block, money }: { block: Block; money?: string }) {
     ...(hasIndex ? [{ label: p.indexName || "Index", values: p.index, color: "var(--muted)", width: 1.5 }] : []),
   ];
   const fmt = (v: number) => { const i = p.values.indexOf(v); return i >= 0 && p.texts[i] ? p.texts[i] : tickText(v, p.kind === "price" ? "" : p.kind); };
+  // deep206web (web205's leftover: the line's "Table" switch sat alone on a row of its own over the chart): the title and the Table switch
+  // share the frame's head row, as every other chart's do; the table lists the drawn points
+  const when = (t: string) => (/^\d{4}-\d{2}-\d{2}/.test(t) ? new Date(`${t.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : t);
+  // (the server's figures only: the index is drawn rebased for the eye, not printed)
+  const table: TableT = { head: ["Date", p.name || "Figure"], rows: p.times.map((t, i) => [when(t), p.texts[i] || "–"]) };
   return (
-    <div className="wc" data-chart="price">
+    <Frame title={block.title} kind="price" label={block.title || "Price"} table={table}>
       <div className="wc-head"><span className="wc-unit">{p.kind === "price" ? unitWords("price", money) : unitWords(p.kind, money)}</span>
         {marks.length > 0 && <span className="wc-muted wc-small">{marks.map((m) => `${m.key}: ${m.name}`).join(" · ")}</span>}
         {p.band && <span className="wc-muted wc-small">Shaded: <span className="te-num" data-ref={p.band.lo.ref}>{p.band.lo.text}</span> to <span className="te-num" data-ref={p.band.hi.ref}>{p.band.hi.text}</span>{p.band.median ? <>; dashed: median <span className="te-num" data-ref={p.band.median.ref}>{p.band.median.text}</span></> : null}</span>}</div>
       <XYChart series={series} times={p.times} format={fmt} axisFormat={p.kind === "price" ? undefined : (v) => tickText(v, p.kind)} height={heightOf("line", n, phone)} ariaLabel={block.title || "Price"} ranges={false} zoom={false}
         legend={hasIndex} include={p.band ? [p.band.lo.value, p.band.hi.value] : undefined}
         refs={p.band?.median?.value != null ? [{ v: p.band.median.value, dash: true, color: "var(--muted)" }] : []}
-        xMarkers={p.markers.map((m) => ({ x: m.i, label: m.key, dash: true }))} />
-    </div>
+        xMarkers={p.markers.map((m) => ({ x: m.i, label: m.key, dash: true }))} table={false} />
+    </Frame>
   );
 }
 
 /** The kinds whose frame carries the block's title beside its "Table" switch (the figure's own head row). */
-export const FRAMED = new Set(["time_line", "scatter", "small_multiples", "waterfall", "segment_mix", "ownership_bars", "treemap", "valuation_dots", "layer_bars", "flag_strip", "share_bars", "seasonality"]);
+export const FRAMED = new Set(["price_events", "time_line", "scatter", "small_multiples", "waterfall", "segment_mix", "ownership_bars", "treemap", "valuation_dots", "layer_bars", "flag_strip", "share_bars", "seasonality"]);
 
 /** The web chart for a visual block of a covered kind (model.nativeKind). */
 export function WebChart({ kind, block, scene, region, money }: { kind: NativeKind; block: Block; scene?: SceneJSON | null; region?: string; money?: string }) {
