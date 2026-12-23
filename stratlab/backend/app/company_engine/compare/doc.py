@@ -214,6 +214,8 @@ def bars(cmp: Cmp, bid: str, title: str, inner_of, how: str, syms: list[str] | N
             items.append({"name": cmp.name(s), "key": s, "value": cmp.raw(s, inner), "cell": cmp.cell(s, inner)})
     if len(items) < 2:
         return None
+    # largest first, the largest in the accent (as every bar chart of the decks): the same order on the page and in the file
+    items.sort(key=lambda i: -i["value"])
     return S.visual("share_bars", bid, title, {"items": items, "keep_order": True, "top_n": len(items)}, how, span=span, min_h=1.4)
 
 
@@ -305,7 +307,7 @@ def glance_card(cmp: Cmp):
             cells[cid] = cmp.shown(s, i) if i else {"text": "n.a."}
         rows.append({"key": s, "name": cmp.name(s), "cells": cells})
     cols = [{"id": cid, "label": lab, "better": "higher"} for cid, lab, _fn in used]
-    return S.visual("scorecard", "glance", "At a glance", {"rows": rows, "cols": cols},
+    return S.visual("scorecard", "glance", "At a glance", {"rows": rows, "cols": cols, "scale": "level"},
                     "A row a company, a column a measure: the darker the cell, the higher the figure among the companies shown. It says "
                     "where each figure stands, not which company is better. Each company's latest year; P/E and P/B at its latest close; "
                     "n.a. where a measure is not one of its business, – where it is not stored.", min_h=1.2 + 0.42 * len(rows))
@@ -346,7 +348,7 @@ def size(cmp: Cmp):
         cmp.omit("size", "fewer than two years of sales are stored for these companies")
         return None
     if a is None:
-        a = bars(cmp, "sales_latest", f"{top}, latest year", at_year("st:sales", cmp), "A bar a company: its latest filed year.")
+        a = bars(cmp, "sales_latest", f"{top}, latest year", at_year("st:sales", cmp), "A bar a company, the largest first: its latest filed year.")
     head = figures_line(cmp, f"{top} in the latest year", at_year("st:sales", cmp),
                         tail=lambda s: [{"text": f" ({latest_year(cmp, s, 'st:sales')})"}] if latest_year(cmp, s, "st:sales") else [])
     return section("size", "size", "Size and growth", head, [a, b, t])
@@ -453,7 +455,7 @@ def industry(cmp: Cmp):
                      "a company does not report says why.",
                      "A row a company, a column a measure, each company's latest reported period: the darker the cell, the higher the "
                      "figure among the companies shown. A measure a company does not report says why.")
-    blocks = [S.visual("scorecard", "industry_card", "The industry's measures, latest period", {"rows": rows, "cols": cols}, how,
+    blocks = [S.visual("scorecard", "industry_card", "The industry's measures, latest period", {"rows": rows, "cols": cols, "scale": "level"}, how,
                        min_h=1.2 + 0.42 * len(rows))]
     for kid in shared[:KPIS_MOST]:
         hold = [s for s in cmp.syms if latest(s, kid)]

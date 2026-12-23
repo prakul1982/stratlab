@@ -86,3 +86,16 @@ test("the entry points: a company page's menu, the two-company page and the scre
   assert.match(page, /subject="compare"/);
   assert.match(page, /deckWhenReady\(\(\) => api<Response>\(deckPath\(region, syms, format\)/);
 });
+
+test("a comparison's scorecard shades levels, never better or worse", () => {
+  const b = { kind: "scorecard", id: "glance", visual: true, how_to_read: "A row a company, a column a measure: the darker the cell, the higher the figure among the companies shown.",
+    meta: { scale: "level", cols: [{ id: "roe", label: "Return on equity", better: "higher" }, { id: "pe", label: "P/E", better: "higher" }],
+      rows: [{ name: { text: "TCS", name: "TCS" }, cells: { roe: c("50.0%", 50, "pct"), pe: c("24.0x", 24, "x") } },
+        { name: { text: "Infosys", name: "INFY" }, cells: { roe: c("29.0%", 29, "pct"), pe: c("22.0x", 22, "x") } }] } };
+  const s = M.scorecardOf(b);
+  assert.equal(s.heat.mode, "columns");
+  assert.equal(s.heat.level, true);
+  const charts = read("src/components/chart/web/WebCharts.tsx");
+  assert.match(charts, /h\.level \? "Lower" : "Weaker"/);
+  assert.match(charts, /not which is better/);
+});

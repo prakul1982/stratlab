@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { companyDeckLock } from "../lib/account";
@@ -8,7 +8,7 @@ import { deckWhenReady, DeckNotReady } from "../lib/deckReady";
 import { download } from "../lib/share";
 import { eyebrowOf } from "../lib/eyebrow";
 import {
-  askLine, compareState, deckPath, deckTitle, LEAST, MOST, namesSaid, parseSymbols, webPath, withoutSymbol, withSymbol, type CompareWeb,
+  askLine, comparePage, compareState, deckPath, deckTitle, LEAST, MOST, namesSaid, parseSymbols, webPath, withoutSymbol, withSymbol, type CompareWeb,
 } from "../lib/compareDeck";
 import { Card, CardHead, EmptyState, ErrorState, Field, Notice, PageHeader, PlanNote, StockPicker, Working } from "../components/kit";
 import { RegionSwitch } from "../components/Research";
@@ -22,7 +22,7 @@ import { Download } from "../components/Icons";
 
 export function CompareDeckPage() {
   const { me, refreshMe } = useApp();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const region: "IN" | "US" = params.get("region") === "US" ? "US" : "IN";
   const syms = parseSymbols(params.get("symbols"));
   const key = `${region}:${syms.join(",")}`;
@@ -34,12 +34,9 @@ export function CompareDeckPage() {
   const kinds = me?.plan_info?.deck_kinds ?? ["company", "theme"];
   const locked = !kinds.includes("company");
 
-  const setSyms = (next: string[], r: "IN" | "US" = region) => {
-    const p = new URLSearchParams();
-    if (r === "US") p.set("region", "US");
-    if (next.length) p.set("symbols", next.join(","));
-    setParams(p, { replace: true });
-  };
+  // the picks in the address as the company page's and the screener's links write them ("symbols=TCS,INFY", the commas plain)
+  const nav = useNavigate();
+  const setSyms = (next: string[], r: "IN" | "US" = region) => nav(comparePage(r, next), { replace: true });
 
   const load = async (open = false): Promise<CompareWeb> => {
     const res = await api<Response>(webPath(region, syms, open), { raw: true });

@@ -290,7 +290,9 @@ export type Score = { cols: { id: string; label: string; better: string }[]; row
   heat: null | { rowAxis: string; colAxis: string; lo: Pt; hi: Pt;
     /** "grid": one scale over every cell (one measure, as the price's growth needed); "columns": each column ordered on its own, darker the
      *  better by the column's own direction (the theme's parts side by side, a measure a column) */
-    mode: "grid" | "columns"; share: number[][] } };
+    mode: "grid" | "columns"; share: number[][];
+    /** feat207cmp: the shading orders levels only (meta.scale "level": companies side by side), never better or worse */
+    level?: boolean } };
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** A scorecard (the company beside its peers' median; a grid of the price's assumptions): a compact table; where a column says which way
  *  is better and has two figures, the better one is marked (the shading only orders the cells of a column). */
@@ -321,7 +323,7 @@ export function scorecardOf(b: Block): Score {
   }));
   const heat = isHeat && lo && hi ? {
     rowAxis: txt(m.row_axis) || (axes ? cap(axes[1].trim()) : ""), colAxis: grid ? txt(m.col_axis) || (axes ? cap(axes[2].trim()) : "") : "",
-    lo, hi, mode: grid ? "grid" as const : "columns" as const, share,
+    lo, hi, mode: grid ? "grid" as const : "columns" as const, share, level: m.scale === "level",
   } : null;
   if (heat) return { cols, rows, heat };
   if (rows.length === 2) cols.forEach((c, i) => {

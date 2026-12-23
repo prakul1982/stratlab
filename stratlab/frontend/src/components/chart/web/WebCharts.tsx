@@ -549,10 +549,12 @@ function HeatGrid({ block, s }: { block: Block; s: Score }) {
         </table>
       </div>}
       <div className="wc-heatkey" aria-label="Shading key">
-        {grid ? <span className="te-num" data-ref={h.lo.ref}>{h.lo.text}</span> : <span>Weaker</span>}
+        {/* feat207cmp: a shading of levels only (companies side by side: never which is better) says lower and higher */}
+        {grid ? <span className="te-num" data-ref={h.lo.ref}>{h.lo.text}</span> : <span>{h.level ? "Lower" : "Weaker"}</span>}
         <span className="wc-heatramp" style={{ background: `linear-gradient(90deg, ${shade(0)}, ${shade(1)})` }} aria-hidden="true" />
-        {grid ? <span className="te-num" data-ref={h.hi.ref}>{h.hi.text}</span> : <span>Stronger</span>}
-        <span className="wc-muted">{grid ? "lighter is lower, darker is higher" : `each column on its own, darker where the figure is better${lower.length ? ` (lower is better for ${lower.join(" and ")})` : ""}`}</span>
+        {grid ? <span className="te-num" data-ref={h.hi.ref}>{h.hi.text}</span> : <span>{h.level ? "Higher" : "Stronger"}</span>}
+        <span className="wc-muted">{grid ? "lighter is lower, darker is higher" : h.level ? "each column on its own, darker where the figure is higher; it says where a figure stands, not which is better"
+          : `each column on its own, darker where the figure is better${lower.length ? ` (lower is better for ${lower.join(" and ")})` : ""}`}</span>
       </div>
     </div>
   );
