@@ -25,6 +25,7 @@ from app.theme_engine.contracts import to_json
 from app.theme_engine.docs import spec as S
 from tests.company_engine import cdeck1a_fixtures as FX
 from tests.company_engine import cdeck3b_fixtures as F3
+from tests.depth210_expect import but_for
 
 BUILT_AT = "2026-12-16T00:00:00+00:00"
 EXPECT = json.loads((Path(__file__).resolve().parents[1] / "golden_company" / "flags_expect.json").read_text(encoding="utf-8"))["companies"]
@@ -112,7 +113,7 @@ def test_the_gensol_recall_fires_every_filed_event_with_its_filing():
 @pytest.mark.parametrize("slug", FX.slugs())
 def test_the_served_deck_is_unchanged_and_keeps_its_grade(plain, slug):
     b = plain[slug]
-    r = run.whole(b, b.spec)
+    r = but_for(run.whole(b, b.spec))    # (changed on purpose, depth210: W8 lists the industry pages the captured inputs leave mostly without figures; all else as before)
     assert r.counts["P0"] == 0 and r.score >= PHASE2[slug], (slug, r.grade, r.score, [(f.code, f.subject) for f in r.findings])
     kinds = [s.kind for s in b.spec.sections]
     assert "flags" not in kinds and "positives" not in kinds

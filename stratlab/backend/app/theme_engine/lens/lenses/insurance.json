@@ -25,7 +25,10 @@
     -20,
     60
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "ape_growth",
@@ -46,7 +49,10 @@
     -100,
     300
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "persistency_13",
@@ -66,7 +72,10 @@
     0,
     100
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "combined_ratio",
@@ -126,7 +135,10 @@
     0,
     10
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "premium_growth",
@@ -163,7 +175,10 @@
     0,
     100
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "embedded_value",
@@ -184,7 +199,10 @@
     100,
     10000000
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "roev",
@@ -205,7 +223,10 @@
     -20,
     50
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "expense_ratio",
@@ -299,7 +320,10 @@
     0,
     100
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "banca_share",
@@ -320,7 +344,10 @@
     0,
     100
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "agency_share",
@@ -341,7 +368,10 @@
     0,
     100
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "market_share",

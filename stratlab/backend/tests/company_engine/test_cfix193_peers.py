@@ -29,6 +29,7 @@ from app.company_engine.narrative import headlines as H
 from app.theme_engine.contracts import to_json
 from tests.company_engine import cdeck1a_fixtures as FX
 from tests.company_engine import cdeck2a_fixtures as FX2
+from tests.depth210_expect import but_for
 
 BUILT_AT = "2026-12-16T00:00:00+00:00"
 
@@ -98,7 +99,7 @@ def test_the_scatter_says_plainly_the_company_is_not_drawn(built, spec):
 
 
 def test_the_whole_gensol_deck_grades_a(built):
-    r = run.whole(built, built.spec)
+    r = but_for(run.whole(built, built.spec))      # (changed on purpose, depth210: W8 lists the industry pages the captured inputs leave mostly without figures; all else as before)
     assert r.grade == "A" and not [f for f in r.findings if f.code in ("D5", "S4", "W3")], [(f.code, f.subject) for f in r.findings]
 
 

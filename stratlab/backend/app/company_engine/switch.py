@@ -334,12 +334,13 @@ def letter(score: int) -> str:
 
 def summary(report, findings_max: int = STORED_FINDINGS) -> dict:
     """A GateReport (or v1_grade's dict) as the switch keeps it (the theme switch's shape, which best.py and known_issues.py read)."""
+    from . import versions
     if isinstance(report, dict):
         return {k: report.get(k) for k in ("grade", "score", "counts", "source", "made_at", "key", "pages")} | {
             "passed": not (report.get("counts") or {}).get("P0"), "incomplete": [], "findings": list(report.get("findings") or [])[:findings_max]}
     order = {"P0": 0, "P1": 1, "P2": 2}
     fs = sorted(report.findings, key=lambda f: order.get(f.severity, 3))
-    return {"grade": report.grade, "score": report.score, "counts": dict(report.counts), "passed": report.passed,
+    return {"gates_v": versions.version("gates"), "grade": report.grade, "score": report.score, "counts": dict(report.counts), "passed": report.passed,
             "incomplete": list(report.incomplete)[:10],
             "findings": [{"code": f.code, "severity": f.severity, "subject": f.subject, "message": str(f.message)[:240]} for f in fs[:findings_max]]}
 

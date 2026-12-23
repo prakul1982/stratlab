@@ -35,6 +35,7 @@ from app.company_engine.narrative import headlines as H
 from app.theme_engine.contracts import Finding, GateReport, to_json
 from app.theme_engine.gates.run import grade
 from tests.company_engine import cdeck1a_fixtures as FX
+from tests.depth210_expect import others
 
 BUILT_AT = "2026-12-16T00:00:00+00:00"
 
@@ -87,7 +88,8 @@ def codes(fs) -> list[str]:
 # ---------- the fixed deck reads clean ----------
 @pytest.mark.parametrize("aud", ["", "admin"])
 def test_the_maruti_deck_has_no_reader_defect(maruti, specs, aud):
-    assert W.check(specs[aud], maruti) == [], [(f.code, f.subject, f.message) for f in W.check(specs[aud], maruti)]
+    # (changed on purpose, depth210: W8 lists the industry pages the captured inputs leave mostly without figures; all else as before)
+    assert others(W.check(specs[aud], maruti)) == [], [(f.code, f.subject, f.message) for f in W.check(specs[aud], maruti)]
 
 
 # ---------- W1 ----------
@@ -291,7 +293,7 @@ def test_w6_no_golden_findings_page_is_half_empty(slug):
     b = serve.build(c["region"], c["symbol"], built_at=BUILT_AT, inputs=FX.golden(slug), readers=MB.Readers())
     js = to_json(b.spec)
     assert not [f for f in W.w6(js) if f.subject == "company:page 2"], slug
-    got = W.check(js, b.model)
+    got = others(W.check(js, b.model))       # (changed on purpose, depth210: W8 lists the industry pages the captured inputs leave mostly without figures; all else as before)
     assert got == [], [(f.code, f.subject, f.message) for f in got]
 
 

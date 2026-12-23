@@ -318,7 +318,10 @@
     0,
     60
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "thermal_plf",

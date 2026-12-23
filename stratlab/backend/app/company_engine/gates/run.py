@@ -13,7 +13,8 @@ B >= 85, C >= 70; any P0 is an F and the build is not published). Company plan s
 - cdeck3b: X1-X9 (gates/flags.py) on the checks of the filings the document prints (pages 19 and 20, for COMPANY_FLAGS_AUDIENCE), the
   held ones (`held`: the build's, Built.flags) never among them;
 - cfix191: W1-W6 (gates/reading.py), what a reader sees on the pages: a unit said twice, an axis in another unit than its figures, the
-  company missing from its own comparison, a sentence printed twice, a count of one with a plural, a half-empty page. Any of them holds
+  company missing from its own comparison, a sentence printed twice, a count of one with a plural, a half-empty page; fix200: W7, a title's
+  figure its chart draws differently; depth210: W8, an industry page with figures for under half of its measures. Any of them holds
   the grade under A (`held_under_a`: grade B at best, its score at most HELD_SCORE), so a deck with one is never promoted (switch's
   PROMOTE_GRADE): the live MARUTI deck carried all six and graded A 100.
 
@@ -31,6 +32,8 @@ from ...theme_engine.contracts import Contract, Finding, GateReport, to_json
 from ...theme_engine.gates.run import _sorted, combined, grade
 
 DOC = "company"
+EMPTY_SCORE = 88                # depth210 (the live SIEMENS deck: A 97 over nine cards of "Not stored yet"): the best score of a deck whose industry page
+                                # holds no figure at all
 HELD_SCORE = 94                 # cfix191: the best score of a deck with a reader-visible defect (W1-W6): under A's 95
 
 
@@ -128,9 +131,11 @@ def docs(model, spec: Any, kind: str = DOC, laid: bool = True, held: list | None
 
 
 def held_under_a(r: GateReport) -> GateReport:
-    """cfix191: a report with a reader-visible defect (gates/reading W1-W6) graded B at best, its score at most HELD_SCORE; any other
+    """cfix191: a report with a reader-visible defect (gates/reading W1-W8) graded B at best, its score at most HELD_SCORE; any other
     grade (B, C, F, incomplete) is as the findings make it."""
-    from .reading import READER_CODES
+    from .reading import NO_FIGURE, READER_CODES
+    if any(f.code == "W8" and f.message.startswith(NO_FIGURE) for f in r.findings) and r.grade in ("A", "B"):
+        return r.model_copy(update={"grade": "B", "score": min(r.score, EMPTY_SCORE)})
     if r.grade == "A" and any(f.code in READER_CODES for f in r.findings):
         return r.model_copy(update={"grade": "B", "score": min(r.score, HELD_SCORE)})
     return r

@@ -12,13 +12,14 @@ from app.theme_engine.docs import web
 from app.theme_engine.gates import layout as L
 from tests.theme_engine import r2b_fixtures as F
 from tests.theme_engine.r2c_golden_run import report
+from tests.depth210_expect import but_for
 
 GOLDEN = F.golden_slugs()
 
 
 @pytest.mark.parametrize("slug", GOLDEN)
 def test_every_golden_themes_documents_agree_with_the_model_and_each_other(slug):
-    r = report(slug, layout=False)
+    r = but_for(report(slug, layout=False))       # (changed on purpose, depth210: D24 lists a sector page with figures for under half of its measures; all else as before)
     assert r.findings == [] and r.passed and r.grade == "A"
 
 
