@@ -8,7 +8,7 @@ theme re-check job's idle turn (leader only, inside the memory guard's turn; no 
 - built models of a theme or company past its newest KEEP_MODELS, never one a publish, last-good or "what changed" pointer names;
 - a theme's figures (dives) past its newest KEEP_DIVES, and its AI reads past its newest KEEP_READS (the newest one under older rules
   stays: a search finds a renamed theme by it);
-- company figures and headlines kept for themes that nobody has opened for UNREAD_DAYS.
+- company figures, headlines and pages kept for themes that nobody has opened for UNREAD_DAYS.
 
 Never touched: anybody's own data, payments, filings and their search index, company pages, prices, and any AI read that is still the newest
 of its subject. Nothing younger than MIN_DAYS goes, so a build being served or replaced now is never raced. Every removal is worked out
@@ -30,11 +30,12 @@ KEEP_MODELS = 2
 KEEP_DIVES = 2
 KEEP_READS = 2
 UNREAD_DAYS = 45
-UNREAD_KINDS = ("theme:facts", "theme:news")
+UNREAD_KINDS = ("theme:facts", "theme:news", "engine:served")      # us211: a theme's page as served, written over at most twice a day while it is viewed
 MAX_ROWS = 5000
 MODEL = "engine:model"
 WORDS = {MODEL: "older builds", "engine:figures": "unused daily figures", "deck:theme": "old theme decks", "theme:dive": "older theme figures",
-         "theme": "older theme reads", "theme:facts": "company figures nobody opened", "theme:news": "headlines nobody opened"}
+         "theme": "older theme reads", "theme:facts": "company figures nobody opened", "theme:news": "headlines nobody opened",
+         "engine:served": "theme pages nobody opened"}
 
 
 def _entries(kind: str) -> dict:

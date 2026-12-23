@@ -33,7 +33,8 @@ ENTRY_MAX = 600 * 1024              # bytes: a result bigger than this isn't kep
 # ops20 (live 12 Dec 22:48 UTC: "computed: not kept (too big): engine:universe 1266572"): the theme engine's description index for a market,
 # already zlib-compressed by its store (theme_engine/store.py), outgrew ENTRY_MAX, so the nightly build was thrown away and every engine
 # build read every stored description again; its built models are of the same order. Both kept up to the dive's bound
-KIND_MAX = {"theme:dive": 4 * 1024 * 1024, "engine:universe": 4 * 1024 * 1024, "engine:model": 4 * 1024 * 1024}
+KIND_MAX = {"theme:dive": 4 * 1024 * 1024, "engine:universe": 4 * 1024 * 1024, "engine:model": 4 * 1024 * 1024,
+            "engine:served": 4 * 1024 * 1024}          # us211: a theme's page as served, compressed (US software, the largest: 0.5 MB)
 last_unkept: dict = {}              # kind -> the size of the last result not kept as too big (the re-check says why)
 
 
@@ -69,7 +70,8 @@ ENGINE_LABELS = {"engine:model": "Themes and companies: built models (what a pag
                  "engine:membership": "Themes: companies' places in a theme, and the AI's answers about them",
                  "engine:universe": "Themes: the index of company descriptions a build searches",
                  "engine:lens": "Themes: names of measures matched to an industry's own",
-                 "engine:docspec": "Themes: the page last served"}
+                 "engine:docspec": "Themes: the page last served",
+                 "engine:served": "Themes: what a page and its decks are served from, one a theme"}
 # kinds nothing writes or reads any more, with why: Admin -> Library says so and offers "Remove all" (remove_batch), pressed by the owner;
 # (R210) the nightly cleaner removes it too (storage_clean). engine:figures: perf211 (theme_engine/store.NOT_KEPT) works each company's figures out in the build instead
 RETIRED = {"engine:figures": ("Themes: one company's figures, kept for each day", "No longer used: each build works these out itself, in a few milliseconds a company")}

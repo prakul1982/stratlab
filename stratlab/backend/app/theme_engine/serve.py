@@ -269,6 +269,8 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
         line = f"built in {spent:.0f}s{f' ({slow})' if slow else ''}: {_outcome(rec, b)}" + (f"; not kept as too big: {', '.join(big)}" if big else "")
         print(f"theme engine shadow: {r} {tid}: {line}")
         _note(r, tid, "built", line)
+        from . import served
+        served.mark_due(r, tid)                 # us211: the kept page is made again with the answers this build kept
     def work_then_next():
         try:
             work()
@@ -315,38 +317,52 @@ def _drain() -> None:
 def dive_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, env: dict | None = None, profile: dict | None = None) -> dict:
     """The dive served (see the module's note). The model is the viewer's (plan_gate.for_viewer: no business-update or document-read
     figure unless their plan has business updates, as v1's rule; no `profile` is not allowed)."""
+    from . import plan_gate
+    return _dives(r, theme, m, dive, store, readers, env, lambda model: [plan_gate.allowed(profile)])[0]
+
+
+def dives_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, env: dict | None = None) -> dict:
+    """us211: one build served to every plan: {"all": the dive a plan with business updates is shown, "gated": the one without them, or None
+    when the version served holds no such figure} (served.py keeps them; a request reads what is kept)."""
+    from . import plan_gate
+    got = _dives(r, theme, m, dive, store, readers, env, lambda model: [True] if model is not None and not plan_gate.has_gated(model) else [True, False])
+    return {"all": got[0], "gated": got[1] if len(got) > 1 and got[1].get("engine_plan") == "gated" else None}
+
+
+def _dives(r: str, theme: str, m: dict, dive: dict, store, readers, env: dict | None, plans) -> list[dict]:
+    """One build, and the dive served from it for each of `plans(the new build's model, or None)`: whether the plan has business updates."""
     tid = theme_id(theme, m)
     md = served_mode(r, tid, env)
     try:
-        from . import plan_gate
+        from .. import db
         from .store import Store
         store = store if store is not None else Store()
         live = readers is None
-        readers = readers or _readers(r, theme)
-        ok = plan_gate.allowed(profile)
-        if md == "last_good":                   # the rollback: the last passing build only, nothing built
-            return _best(md, r, tid, theme, m, dive, None, store, readers, ok,
-                         "the rollback serves the last passing build only, and none is kept")
-        asker = lens_asker(store)
-        b, crashed = None, ""
-        try:
-            b = build(r, theme, m, dive, store, readers, asker=asker)
-            keep(b, store, r, tid)
-        except Exception as e:              # rm199: a build that crashed gives way to the last passing build
-            crashed = f"the newest build crashed ({type(e).__name__}: {str(e)[:120]})"
-            print(f"theme engine: {r} {tid}: build failed: {type(e).__name__}: {str(e)[:160]}{_where(e)}")
-            b = None
-        if b is not None and live:
-            note_opened(r, tid, b)
-        if b is not None and asker.skipped and hasattr(readers[0], "pieces"):
-            # names the lens rules left and no kept answer maps: asked behind the page (the app's own sources only, as universe/ does:
-            # theme_routes.sources marks them with `pieces`), within the background builds' hourly budget and the lens's call budget
-            shadow(r, theme, m, dive, store, readers)
-        # serve170: the best version served (best.py): the new build and the last good one, graded with the same checks
-        return _best(md, r, tid, theme, m, dive, b, store, readers, ok, crashed)
+        with db.reading():                          # us211: each stored setting read once, for the build and what is drawn from it
+            readers = readers or _readers(r, theme)
+            if md == "last_good":                   # the rollback: the last passing build only, nothing built
+                return [_best(md, r, tid, theme, m, dive, None, store, readers, ok,
+                              "the rollback serves the last passing build only, and none is kept") for ok in plans(None)]
+            asker = lens_asker(store)
+            b, crashed = None, ""
+            try:
+                b = build(r, theme, m, dive, store, readers, asker=asker)
+                keep(b, store, r, tid)
+            except Exception as e:              # rm199: a build that crashed gives way to the last passing build
+                crashed = f"the newest build crashed ({type(e).__name__}: {str(e)[:120]})"
+                print(f"theme engine: {r} {tid}: build failed: {type(e).__name__}: {str(e)[:160]}{_where(e)}")
+                b = None
+            if b is not None and live:
+                note_opened(r, tid, b)
+            if b is not None and asker.skipped and hasattr(readers[0], "pieces"):
+                # names the lens rules left and no kept answer maps: asked behind the page (the app's own sources only, as universe/ does:
+                # theme_routes.sources marks them with `pieces`), within the background builds' hourly budget and the lens's call budget
+                shadow(r, theme, m, dive, store, readers)
+            # serve170: the best version served (best.py): the new build and the last good one, graded with the same checks
+            return [_best(md, r, tid, theme, m, dive, b, store, readers, ok, crashed) for ok in plans(b.model if b is not None else None)]
     except Exception as e:                  # the engine never breaks a page: the theme's own dive, said not ready (rm199)
         print("theme engine: not served:", type(e).__name__, str(e)[:160])
-        return not_ready(dive, r, tid, theme, m, md, f"not served: {type(e).__name__}: {str(e)[:120]}")
+        return [not_ready(dive, r, tid, theme, m, md, f"not served: {type(e).__name__}: {str(e)[:120]}")]
 
 
 def not_ready(dive: dict, r: str, tid: str, theme: str, m: dict | None, md: str, why: str, cands: list | None = None,
