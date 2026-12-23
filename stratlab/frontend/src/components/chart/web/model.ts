@@ -449,7 +449,7 @@ export function heightOf(kind: string, n: number, phone: boolean): number {
   switch (kind) {
     case "columns": return phone ? 200 : 240;
     case "multiple": return phone ? 150 : 160;
-    case "line": return phone ? 210 : 260;
+    case "line": return phone ? 250 : 260;      // deep206web: a phone draws it 20% shorter again (plotHeight): 200, not a 130 px plot
     case "scatter": return phone ? 260 : 290;
     case "waterfall": return phone ? 230 : 270;
     case "treemap": return phone ? 220 : 260;

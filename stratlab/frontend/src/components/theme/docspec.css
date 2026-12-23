@@ -50,3 +50,10 @@
 .te-withsrc { display: flex; flex-direction: column; gap: 2px; }
 .te-src { font-size: 12px; color: var(--muted); }
 .te-src .link { font-weight: 500; }
+/* deep206web (HDFCBANK's valuation tiles at 390: "P/B, latest month end" on two lines put its 2.4x a line lower than its neighbours'):
+   the tiles of a row share their lines (a subgrid), so every figure of the row sits on one line whatever its label's length */
+.te-tile { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+.te-tile-label { grid-row: 1; }
+.te-tile-value { grid-row: 2; align-self: start; }
+.te-tile-sub { grid-row: 3; align-self: start; }
+.te-tile-spark { grid-row: 4; }
