@@ -506,12 +506,12 @@ def per_vehicle(row: dict | None, doc_units: dict[str, float], got: dict[str, di
     """Revenue and EBITDA a vehicle: the standalone results of a quarter over the units sold in its three months (or the quarter's units the
     company's document states)."""
     rows = got.get("standalone") or {}
-    units, src = {}, None
+    units = {}
     if _is_sales_row(row):
         if not TRACTOR.search(str(row.get("metric") or "")) and any(TRACTOR.search(str(x.get("metric") or "")) for x in row.get("series") or []
                                                                     if isinstance(x, dict) and x.get("own") is not False):
             return {}                     # tractors sold are in the revenue and not in the vehicle total: no per-vehicle figure
-        units, src = {_ym_end(k): v for k, v in quarter_sums(_joined(row, row)).items()}, _src(row)
+        units = {_ym_end(k): v for k, v in quarter_sums(_joined(row, row)).items()}
         for x in row.get("series") or []:                 # a quarter's own total, filed as one figure
             if isinstance(x, dict) and x.get("span") == "quarter" and x.get("own") is not False and not x.get("segment") and _same(x.get("metric"), row.get("metric")):
                 for ym, v in _points(x).items():
