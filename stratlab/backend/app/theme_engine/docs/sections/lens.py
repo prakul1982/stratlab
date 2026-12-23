@@ -210,14 +210,17 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
         return []
     out: list[Block] = []
     mix = [x for x in seg.get("mix") or [] if refs.usable(m, x["share_ref"])]
-    if len([x for x in mix if (raw(ctx, x["share_ref"]) or 0) >= 0.5]) < 2:
-        mix = []                     # R213 (the live Medical devices deck: a page of one bar, "at 100.0% of their revenue"): one segment is no mix
     cov = coverage(ctx)
     if seg.get("basis") in ("reported", "layers") and mix and not cov["ok"]:
         # design round 3: one company's split is not the family's mix: too few companies, or too little of the revenue, report segments
         out.append(S.words(f"{prefix}segment_mix", [{"text": "Segment mix: not disclosed widely enough (fewer than three companies, or "
                                                              "under half the revenue, have a split stored)."}],
                            priority=3, span=6))
+        mix = []
+    elif seg.get("basis") in ("reported", "layers") and mix and len([x for x in mix if (raw(ctx, x["share_ref"]) or 0) >= 0.5]) < 2:
+        # R213 (the live Medical devices deck: a page of one bar, "at 100.0% of their revenue"): one segment is no mix
+        out.append(S.words(f"{prefix}segment_mix", [{"text": f"Segment mix: all of it is one segment, {mix[0]['name'][:1].lower() + mix[0]['name'][1:]}, so there "
+                                                             "is no mix to draw."}], priority=3, span=6))
         mix = []
     elif seg.get("basis") in ("reported", "layers") and mix:
         items = [{"key": x["id"], "name": x["name"], "value": raw(ctx, x["share_ref"]), "cell": S.ref_cell(m, x["share_ref"]),

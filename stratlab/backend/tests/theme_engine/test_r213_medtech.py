@@ -33,4 +33,5 @@ def test_one_segment_is_no_mix(monkeypatch):
     monkeypatch.setattr(DL.refs, "usable", lambda m, r: True)
     monkeypatch.setattr(DL, "raw", lambda c, r: 100.0)
     monkeypatch.setattr(DL, "coverage", lambda c: {"ok": True, "n": 5, "of": 5, "share": 1.0, "spans": []})
-    assert not any(b.visual and "mix" in b.id for b in DL.segment_blocks(ctx, "lens_"))
+    mix = next(b for b in DL.segment_blocks(ctx, "lens_") if "mix" in b.id)
+    assert not mix.visual and "one segment, medical devices" in mix.rows[0]["spans"][0]["text"]
