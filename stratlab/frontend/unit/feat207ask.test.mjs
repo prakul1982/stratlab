@@ -68,7 +68,7 @@ test("the box sits on the company's full analysis and on a theme's engine page, 
   const co = read("src/components/company/CompanyWebPage.tsx");
   assert.match(co, /<AskDeck kind="company" region=\{region\} subject=\{symbol\} name=\{name\} \/>/);
   const th = read("src/pages/ThemesPage.tsx");
-  assert.match(th, /<AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/><ThemeV2 dive=\{v2Dive\} \/>/);
+  assert.match(th, /\{v2Dive && <AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/>\}\n\s+\{v2Dive \? <ThemeV2 dive=\{v2Dive\} \/> : <>/);
   const sys = read("src/pages/admin/SystemSection.tsx");
   assert.match(sys, /<AIPanel \/>\n\s+<AskDeckPanel \/>/);
   const card = read("src/components/AskDeck.tsx");

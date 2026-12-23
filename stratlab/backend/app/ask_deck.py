@@ -18,7 +18,7 @@ The rules, in order (POST /ask-deck):
   left, or the AI says the lines can't answer it, the answer is that the deck does not hold it.
 
 Every question that reaches the AI counts (an answer or "the deck does not hold that"); a refusal, an error or a refused cap never does.
-Admin -> System -> Ask the deck shows the switch, the caps and the day's use (questions by plan, what was left out, the AI's cost)."""
+Admin -> System -> Ask this analysis (frontend AskDeckPanel) shows the switch, the caps and the day's use (questions by plan, what was left out, the AI's cost)."""
 from __future__ import annotations
 
 import json
@@ -572,7 +572,8 @@ Rules:
 - If the lines do not answer the question, reply {"answerable": false, "sentences": []}.
 - Facts only: never say whether to buy, sell or hold, never give a price target, a fair value or a forecast, never call anything cheap,
   expensive, good or bad.
-- Never mention the line numbers, "the lines" or "the facts" in a sentence's text; say "the analysis shows" if you must."""
+- Never mention the line numbers, the section numbers, "the lines" or "the facts" in a sentence's text; say "the analysis shows" if
+  you must."""
 
 
 def _ask_ai(system: str, text: str) -> dict:
