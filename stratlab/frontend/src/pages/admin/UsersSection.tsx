@@ -292,12 +292,11 @@ export function UsersSection() {
 
       <AccountsCard test={showTest} />
 
-      <TestAccountsCard />
-
-      <GrowthPanel />
-      <MakerPanel />
+      {/* admin209: what waits for you first (invite rewards and student requests to review), then the growth loops and the offer, then
+          the tools (test accounts, the landing page's maker block) */}
       <InviteRewards onChanged={() => loadUsers(q, plan)} />
       <StudentRequests />
+      <GrowthPanel />
 
       <Card label="Launch offer">
         {/* nothing until the overview is read: "Off … Start now" flashed for 2 s while the offer was on (R70-009) */}
@@ -323,6 +322,9 @@ export function UsersSection() {
           : !sessions.length ? <p className="k-small k-muted" data-testid="sessions-none">No paper trading session is running{showTest ? "" : " (test accounts' sessions are left out unless shown)"}.</p>
             : <DataTable label="Paper trading sessions" rows={sessions} rowKey={(s) => s.id} columns={sess} stack />}
       </Card>
+
+      <TestAccountsCard />
+      <MakerPanel />
 
       {open && <UserDialog user={open} onClose={() => setOpen(null)} onChanged={() => { void loadUsers(q, plan); void reload(); }} />}
       {promo === "start" && <ConfirmDialog title={`Start the launch offer for ${days} days?`} confirmLabel="Start the offer" danger={false} busy={busy} onConfirm={doPromo} onClose={() => setPromo(null)}>Every user gets every Pro feature, free, for {days} days starting now.</ConfirmDialog>}
