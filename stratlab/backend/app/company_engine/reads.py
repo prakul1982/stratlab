@@ -95,7 +95,8 @@ def filings_missing(r: str, sym: str, now: datetime | None = None) -> bool:
     if r == "US":                               # depth210: its filed lines out of the SEC's company facts (figures/us_lines)
         from .figures import us_lines
         try:
-            return us_lines.due(sym, now)
+            from .figures import us_owners
+            return us_lines.due(sym, now) or us_owners.due(sym, now)
         except Exception as e:
             print("company engine reads: filed lines not checked:", type(e).__name__, str(e)[:120])
             return False

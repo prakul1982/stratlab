@@ -157,8 +157,13 @@ def price_bars(region: str, sym: str) -> list[dict] | None:
 
 
 def peers(region: str, sym: str) -> dict | None:
-    """The peers' identities from the stored index (company_tables.peers_view), never their pages."""
+    """The peers' identities from the stored index (company_tables.peers_view; us211: a US company's by business and size,
+    figures/us_peers), never their pages."""
     from .. import company_tables
+    if region == "US":
+        from .figures import us_peers
+        if (got := us_peers.stored(sym)) is not None:
+            return got
     v = company_tables._peers(region, sym, {"full": True, "export": False})
     if not isinstance(v, dict):
         return None
@@ -186,6 +191,12 @@ def filed_piece(region: str, sym: str) -> dict | None:
     (figures/us_lines.py) under the same kind."""
     from .figures import results_xbrl
     return results_xbrl.stored(region, sym)
+
+
+def us_owners(sym: str) -> dict | None:
+    """us211: the kept schedules of holders above 5%, insiders' forms and proxy table (figures/us_owners), None when not read yet."""
+    from .figures import us_owners as UO
+    return UO.stored(sym)
 
 
 def rating_reads(region: str, sym: str) -> dict | None:
@@ -232,6 +243,8 @@ def collect(region: str, sym: str, today: date | None = None) -> dict:
         "filed": _quiet(filed_piece, region, sym),
         "rating_reads": _quiet(rating_reads, region, sym),
     }
+    if region == "US":                          # us211: its owners and its insiders' transactions (figures/us_owners)
+        data["us_owners"] = _quiet(us_owners, sym)
     if not (facts or {}).get("name"):
         # R209 (the comparison page while Reliance's page was being rebuilt: titled "Reliance", its symbol): the statements page's own name,
         # else the market list's

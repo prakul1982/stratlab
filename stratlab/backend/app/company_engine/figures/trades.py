@@ -9,8 +9,8 @@ Where the rows come from (nothing is read here):
 Rows are the exchange's as filings.py reads them (filings._deal: kind, day, who, relation, side, mode, quantity, price, value), one per id.
 
 What is said for each kind (`trade_coverage`, never a blank): "ok" with the days covered, "none_filed" when the stored reads covered the
-window and none was filed, "not_read_yet" when nothing covers it, "not_filed_in_market" (a US company's SAST, bulk and block deals; its
-Form 4 trades are not stored yet). A window shorter than 24 months is said as a data gap with the days it does cover.
+window and none was filed, "not_read_yet" when nothing covers it. us211: a US company's are its insiders' purchases and sales in the market
+(Form 4, figures/us_owners, twelve months); the other kinds do not exist in its market and are not mentioned. A window shorter than 24 months is said as a data gap with the days it does cover.
 
 Values: the exchange's filed values (rupees) in ₹ crore; a row with no value has none (never a quantity times a guessed price). The
 promoter group's and insiders' (directors, key officers, employees) net value is bought less sold over the window and by calendar
@@ -28,6 +28,8 @@ CRORE = 1e7
 KINDS = ("insider", "sast", "bulk", "block")
 SIDES = ("bought", "sold", "pledged", "released", "invoked")
 INSIDERS = ("director", "kmp", "employee")
+US_WINDOW_DAYS = 365                    # us211: twelve months of Form 4 filings
+US_INSIDERS = ("director", "kmp", "holder", "other")
 CATEGORY_WORDS = {"promoter": "promoter group", "director": "director", "kmp": "key officer", "employee": "employee", "other": "other"}
 KIND_WORDS = {"insider": "insider trades and pledges", "sast": "substantial acquisitions and sales (SAST)", "bulk": "bulk deals",
               "block": "block deals"}
@@ -67,16 +69,30 @@ def trade_of(r: dict, region: str) -> Trade | None:
     div = CRORE if region == "IN" else 1e6
     return Trade(date=d, kind=kind, who=str(r.get("who") or ""), category=str(r.get("relation") or "other"), side=side,
                  qty=_n(r.get("qty")), value=round(v / div, 4) if v is not None else None, pct_after=_n(r.get("pct_after")),
-                 url=str(r.get("url") or ""), filed=_day(r.get("filed")), mode=str(r.get("mode") or ""), price=_n(r.get("price")))
+                 url=str(r.get("url") or ""), filed=_day(r.get("filed")), mode=str(r.get("mode") or ""), price=_n(r.get("price")),
+                 title=str(r.get("title") or ""), planned=bool(r.get("planned")))
 
 
 def _rows(inputs: dict) -> tuple[list[dict], dict | None, dict | None]:
+    if inputs.get("region") == "US":
+        from . import us_owners as UO
+        piece = inputs.get("us_owners") if isinstance(inputs.get("us_owners"), dict) else None
+        return UO.trade_rows(piece) if piece else [], piece, None
     kept = ((inputs.get("kept") or {}).get("trades")) if isinstance(inputs.get("kept"), dict) else None
     kept = kept if isinstance(kept, dict) else None
     deals = inputs.get("deals") if isinstance(inputs.get("deals"), dict) else None
     rows = [r for r in (kept or {}).get("rows") or [] if isinstance(r, dict)]
     rows += [r for r in (deals or {}).get("items") or [] if isinstance(r, dict) and (not r.get("symbol") or r.get("symbol") == inputs.get("symbol"))]
     return rows, kept, deals
+
+
+def piece_left(kept: dict | None) -> bool:
+    return bool((kept or {}).get("left"))
+
+
+def _sum(trades: list[Trade], side: str, planned: bool | None = None) -> float | None:
+    vals = [t.value for t in trades if t.side == side and t.value is not None and (planned is None or t.planned == planned)]
+    return round(sum(vals), 4) if vals else None
 
 
 def _net(trades: list[Trade], cats) -> float | None:
@@ -87,10 +103,11 @@ def _net(trades: list[Trade], cats) -> float | None:
 
 def coverage(kind: str, region: str, as_of: str, kept: dict | None, deals: dict | None, n: int) -> TradeCoverage:
     """What is stored for one kind of trade, and over which days (see the module's note)."""
-    if region != "IN":
-        if kind != "insider":
-            return TradeCoverage(kind=kind, state="not_filed_in_market", source="no such filing in this market")
-        return TradeCoverage(kind=kind, state="not_read_yet", source="Form 4 filings are not stored yet")
+    if region != "IN":                          # us211: `kept` is the company's forms (figures/us_owners)
+        if kept is None:
+            return TradeCoverage(kind=kind, state="not_read_yet", source="the insiders' forms filed with the SEC")
+        return TradeCoverage(kind=kind, state="ok" if n else "none_filed", since=kept.get("covered_since"), until=as_of, n=n,
+                             source="the insiders' forms filed with the SEC (Form 4)")
     spans = []
     if kind == "insider" and kept and kept.get("covered_since"):
         spans.append((kept["covered_since"], kept.get("covered_until") or as_of, "the company's insider-trading disclosures (kept)"))
@@ -108,7 +125,8 @@ def trades(inputs: dict) -> tuple[list[Trade], TradeSummary, list[TradeCoverage]
     """The company's trades over WINDOW_DAYS before its inputs' day, newest first, their summary, what is stored of each kind, the gaps."""
     region = str(inputs.get("region") or "")
     as_of = _day(inputs.get("as_of")) or date.today().isoformat()
-    start = (date.fromisoformat(as_of) - timedelta(days=WINDOW_DAYS)).isoformat()
+    us = region == "US"
+    start = (date.fromisoformat(as_of) - timedelta(days=US_WINDOW_DAYS if us else WINDOW_DAYS)).isoformat()
     rows, kept, deals = _rows(inputs)
     seen, out = set(), []
     for r in rows:
@@ -123,7 +141,9 @@ def trades(inputs: dict) -> tuple[list[Trade], TradeSummary, list[TradeCoverage]
     out.sort(key=lambda t: (t.date, t.kind, t.who, t.side), reverse=True)
     out = out[:MAX_TRADES]
     counts = {k: sum(1 for t in out if t.kind == k) for k in KINDS}
-    cov = [coverage(k, region, as_of, kept, deals, counts[k]) for k in KINDS]
+    cov = [coverage(k, region, as_of, kept, deals, counts[k]) for k in (("insider",) if us else KINDS)]
+    if us and cov[0].since and cov[0].since > start:         # as far back as the forms read go
+        start = cov[0].since
     by_q: dict[str, list[Trade]] = {}
     for t in out:
         by_q.setdefault(quarter_end(t.date), []).append(t)
@@ -132,13 +152,17 @@ def trades(inputs: dict) -> tuple[list[Trade], TradeSummary, list[TradeCoverage]
     while q <= quarter_end(as_of):
         ts = by_q.get(q, [])
         quarters.append(TradeQuarter(quarter=quarter_label(q), end=q, promoter_net_value=_net(ts, ("promoter",)),
-                                     insider_net_value=_net(ts, INSIDERS),
+                                     insider_net_value=_net(ts, US_INSIDERS if us else INSIDERS),
+                                     **({"bought_value": _sum(ts, "bought"), "sold_value": _sum(ts, "sold")} if us else {}),
                                      **{s: sum(1 for t in ts if t.side == s) for s in SIDES}))
         q = quarter_end((date.fromisoformat(q) + timedelta(days=1)).isoformat())
     largest = sorted((i for i, t in enumerate(out) if t.value is not None), key=lambda i: (-abs(out[i].value or 0), i))[:LARGEST]
     covered = [c.since for c in cov if c.since]
     summary = TradeSummary(window=f"{start} to {as_of}", since=start, until=as_of,
-                           promoter_net_value=_net(out, ("promoter",)), insider_net_value=_net(out, INSIDERS),
+                           promoter_net_value=_net(out, ("promoter",)), insider_net_value=_net(out, US_INSIDERS if us else INSIDERS),
+                           **({"bought_value": _sum(out, "bought"), "sold_value": _sum(out, "sold"), "planned_value": _sum(out, "sold", True),
+                               "bought_n": sum(1 for t in out if t.side == "bought"), "sold_n": sum(1 for t in out if t.side == "sold"),
+                               "planned_n": sum(1 for t in out if t.side == "sold" and t.planned)} if us else {}),
                            pledges=sum(1 for t in out if t.side == "pledged"), releases=sum(1 for t in out if t.side == "released"),
                            invocations=sum(1 for t in out if t.side == "invoked"), by_quarter=quarters, counts=counts, largest=largest,
                            unit="₹ crore" if region == "IN" else "$ million")
@@ -147,9 +171,11 @@ def trades(inputs: dict) -> tuple[list[Trade], TradeSummary, list[TradeCoverage]
         if c.state == "not_filed_in_market":
             gaps.append(DataGap(section="trades", what=f"{KIND_WORDS[c.kind]}: not filed in this market", why="not_filed_in_market"))
         elif c.state == "not_read_yet":
-            gaps.append(DataGap(section="trades", what=f"{KIND_WORDS[c.kind]}: not stored yet" + (f" ({c.source})" if c.source else ""),
+            gaps.append(DataGap(section="trades", what=("insiders' trades" if us else KIND_WORDS[c.kind]) + ": not stored yet" + (f" ({c.source})" if c.source else ""),
                                 why="not_read_yet"))
-        elif c.since and c.since > start:
+        elif us and c.since and piece_left(kept):
+            gaps.append(DataGap(section="trades", what=f"insiders' trades: the forms filed since {c.since} are read so far", why="not_read_yet"))
+        elif not us and c.since and c.since > start:
             gaps.append(DataGap(section="trades", what=f"{KIND_WORDS[c.kind]}: stored from {c.since} only (24 months wanted)",
                                 why="not_read_yet"))
     if not covered and region == "IN" and not out:

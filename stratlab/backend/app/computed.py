@@ -56,6 +56,7 @@ LABELS = {"ai:company": "Company AI reads", "ai:compare": "Head-to-head AI reads
           "company:rating_reads": "Company decks: credit rating letters read by AI",
           "theme:intro": "Theme introductions (AI)",
           "company:filed": "Company decks: results filings in XBRL read (with related-party lines)",
+          "company:us_owners": "Company decks: US holders above 5%, insiders' forms and proxy tables, as filed",
           "company:baselines": "Company decks: the families' medians, p10 and p90 for the checks of the filings",
           "company:flagset": "Company decks: each company's checks of the filings, as its last published deck shows them (flag sets)",
           "company:versions": "Company decks: the last two published versions (for what changed)",

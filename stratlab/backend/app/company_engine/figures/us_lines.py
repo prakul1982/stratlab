@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-READER = 1
+READER = 3                       # us211: 3 keeps the years' cash returned to shareholders (figures/us_returns)
 QUARTERS = 9                     # eight quarters and the one a year before the oldest rate's average needs
 EVERY_DAYS = 7
 MILLION = 1e6
@@ -83,11 +83,13 @@ def refresh(sym: str, client=None, now: datetime | None = None, put=None) -> dic
             own = sec.own_name(facts, client.submissions(cik))
         except Exception:
             own = True
+        from . import us_returns
+        returns = us_returns.years_from(facts or {}) if own else []            # us211: the years' dividends, buybacks and share count
         docs = docs_from(facts or {}, f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik:010d}&type=10-") if own else {}
         del facts
     if not docs:
         none = "no quarter in the SEC's company facts" if own else "the SEC's company facts are another registrant's"
-    piece = {"schema": SCHEMA, "reader": READER, "listed_at": now_s, "rows": [], "docs": docs, "none": none}
+    piece = {"schema": SCHEMA, "reader": READER, "listed_at": now_s, "rows": [], "docs": docs, "none": none, "returns": returns}
     return {"listed": len(docs), "read": 1, "left": 0, "kept": bool((put or results_xbrl._store_put)("US", sym, piece))}
 
 

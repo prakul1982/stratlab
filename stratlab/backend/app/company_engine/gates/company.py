@@ -186,18 +186,20 @@ def k6(m: CompanyModel) -> list[Finding]:
         out.append(_f("K6", "P0", sym, "the company is in its own peer set"))
     if (p.members or p.aggregates) and not p.basis:
         out.append(_f("K6", "P0", sym, "the peer set's basis is not named"))
-    fam = {x.symbol: x.family for x in p.members}
-    with_figs = sorted(x.symbol for x in p.members if x.family and x.family == m.header.family and any(fv.usable() for fv in x.figures.values()))
+    # us211: every peer listed is counted (model/peers): the set itself holds only companies that file the same kind of accounts
+    with_figs = sorted(x.symbol for x in p.members if any(fv.usable() for fv in x.figures.values()))
     if p.aggregates and (not p.enough or len(with_figs) < p.min_peers):
-        out.append(_f("K6", "P0", sym, f"a peer median from {len(with_figs)} same-family peers with figures; {p.min_peers} are needed"))
+        out.append(_f("K6", "P0", sym, f"a peer median from {len(with_figs)} peers with figures; {p.min_peers} are needed"))
     if p.enough and len(with_figs) < p.min_peers:
         out.append(_f("K6", "P0", sym, f"said enough peers with {len(with_figs)} of {p.min_peers}"))
     if p.family and p.family != m.header.family:
         out.append(_f("K6", "P0", sym, f"peers of the {p.family} family for a company of the {m.header.family or 'unplaced'} family"))
     for a in p.aggregates.values():
-        bad = sorted(s for s in a.members if s == sym or fam.get(s) != m.header.family)
+        bad = sorted(s for s in a.members if s == sym or s not in with_figs)
         if bad:
-            out.append(_f("K6", "P0", sym, f"{a.id}: counts {', '.join(bad)}, not same-family peers", bad))
+            out.append(_f("K6", "P0", sym, f"{a.id}: counts {', '.join(bad)}, not among the peers listed with figures", bad))
+        if a.method == "median" and int(a.n or 0) < p.min_peers:
+            out.append(_f("K6", "P0", sym, f"{a.id}: a median of {a.n} peers; {p.min_peers} are needed"))
     return out
 
 
