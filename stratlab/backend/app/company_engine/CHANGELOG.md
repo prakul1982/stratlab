@@ -6,7 +6,7 @@ and what its artifacts now hold differently. A test checks that every current ve
 ## gap211
 
 - 2026-12-23: figures 12, docspec 21, layout 8 (not live before this). A holder's name filed in capitals reads in ordinary case ("President of
-  India"). Multiples, tiles and scorecards as the theme engine's gap211.
+  India"). Tiles and scorecards as the theme engine's gap211.
 
 ## depth210 (the owner's MARUTI deck: graded A 100 over an industry page of "not stored yet" and "not disclosed")
 

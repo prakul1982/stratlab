@@ -116,8 +116,6 @@ def chg(v) -> str:
 def times(v, dp: int = 1) -> str:
     if v is None:
         return DASH
-    if abs(v) >= 100:           # gap211 (F32, F37): "1,080x" interest cover, never "1,079.5x": a tenth of a multiple this large says nothing
-        dp = 0
     return _signed(_group(_half_up(abs(v), dp), dp), v < 0, False) + "x"
 
 

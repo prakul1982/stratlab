@@ -5,7 +5,7 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## gap211 (small rules, both engines)
 
-- 2026-12-23: docspec 12, layout 12. A multiple of 100 or more prints whole ("1,080x"). A tile's line is drawn from three periods, not two. A
+- 2026-12-23: docspec 12, layout 12. A tile's line is drawn from three periods, not two. A
   scorecard whose names stand over their rows (many measures) fills the height its page leaves; a company's colour rule stands on its tile's
   top edge. A company's figures are worked out in each build and no longer kept in the shared store (perf211).
 
