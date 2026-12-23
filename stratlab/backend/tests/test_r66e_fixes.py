@@ -237,7 +237,6 @@ def test_a_dated_head_count_or_a_history_line_is_not_a_companys_own_words_about_
 def test_a_removed_layer_says_the_one_reason_its_companies_moves_give(w):
     """agro p.7: "“Commodity chemicals” removed (18 companies: 18 to “Other fertilizers and agrochemical companies”)", no reason."""
     from app.intel import theme_changes
-    from scripts import deck_check
     why = "“Commodity chemicals” is made of its companies' official industry, and none of their own words says a word of its name: listed in the theme's “Other” group"
     was = {"layers": ["Commodity chemicals", "Crop protection", "Other fertilizers and agrochemical companies"],
            "cos": {s_: [s_, 0] for s_ in "ABCDE"} | {"F": ["F", 1], "G": ["G", 2]}}

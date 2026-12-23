@@ -99,11 +99,8 @@ test("DF-020: the calculator checks each box against the server's limits, and an
   assert.doesNotMatch(page, /fail\(err\)/);                               // no toast: the problem sits under its box
 });
 
-test("DF-021: a range is offered only well past its length, and the axis is in crore", async () => {
-  const { rangesFor, axisCrore } = await import("../src/lib/mtfCost.ts");
-  assert.deepEqual(rangesFor(44), []);                                     // 44 days: "All" only, no look-alike "1M"
-  assert.deepEqual(rangesFor(50).map(([v]) => v), ["1m"]);
-  assert.deepEqual(rangesFor(400).map(([v]) => v), ["1m", "3m"]);
+test("DF-021: the axis is in crore", async () => {
+  const { axisCrore } = await import("../src/lib/mtfCost.ts");
   assert.equal(axisCrore(142500), "₹1,42,500 cr");
   assert.doesNotMatch(read("src/pages/MarginFundingPage.tsx"), /axisInr\(v \* CRORE\)/);
 });

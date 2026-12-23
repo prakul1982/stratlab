@@ -71,7 +71,6 @@ for (const theme of THEMES) {
     await settle(page);
     await page.screenshot({ path: `${OUT}/landing-${theme}.png` });
     const noNav = ".lp-nav { visibility: hidden; }";     // the sticky menu would sit over a section scrolled to the top
-    await page.locator("section#money").screenshot({ path: `${OUT}/landing-money-${theme}.png`, style: noNav });
     await page.locator("section#pricing").screenshot({ path: `${OUT}/pricing-${theme}.png`, style: noNav });
     await ctx.close();
   });

@@ -379,7 +379,6 @@ def test_margin_funding_for_a_stock_and_the_market(w):
     assert mtf.for_symbol("NOSUCH")["funded"] is False
     m = mtf.market(full=True)
     assert m["end"] and m["history"][-1]["end"] == m["end"] and m["stocks"] == len(FS.STOCKS) + len(FS.CASH_ONLY)
-    assert mtf.screen_values()["SBIN"] == pytest.approx(1.2, abs=0.01)
 
 
 def test_a_split_between_two_days_drops_the_share_change_and_old_pct(w, monkeypatch):

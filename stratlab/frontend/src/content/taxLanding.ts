@@ -137,8 +137,6 @@ export const taxSample234C = (due: AdvanceDue) => Math.round((TAX_SAMPLE_LADDER[
 export const taxMissLine = (due: AdvanceDue) =>
   `Miss ${due.short} and section 234C adds 1% a month on the shortfall: ₹${taxSample234C(due).toLocaleString("en-IN")} on the sample below.`;
 export const TAX_BTN_SAMPLE = "See how this is worked out";
-export const TAX_BTN_OWN = "Use my own file";
-export const TAX_BTN_TYPED = "Type my own numbers";
 /** calc134: the calculator first: the visitor's own figures, typed, before the sample. */
 export const taxCalcTitle = (due: AdvanceDue) => `Your ${due.short} amount, from one number`;
 export const taxBtnCalc = (due: AdvanceDue) => `Show my ${due.short} amount`;

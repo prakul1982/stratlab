@@ -2,15 +2,11 @@
 marked as guards."""
 import copy
 import json
-import pathlib
-import sys
 
 from app import public_themes
 from app.intel import theme_base, theme_changes, theme_data, theme_routes
 from tests.test_d53_fixes import inputs, replay
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-import deck_check  # noqa: E402,F401
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 REST = "Other real estate investment trust companies"

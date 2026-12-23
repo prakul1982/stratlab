@@ -1071,8 +1071,6 @@ def apply(row: dict, piece: dict | None) -> None:
 
 
 INSURER_TYPES = ("life", "general", "health", "reinsurance")
-TYPE_NAMES = {"life": ("life insurer", "life insurers"), "general": ("general insurer", "general insurers"),
-              "health": ("health insurer", "health insurers"), "reinsurance": ("reinsurer", "reinsurers")}
 
 
 def _summary(rows: list[dict], keys: list[str], region: str, tagsets: list[set], stat, rest: list[set] | None = None) -> dict:

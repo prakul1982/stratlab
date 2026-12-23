@@ -6,7 +6,6 @@ import type { IpoRow } from "./ipo";
 
 export type CalType = "results" | "action" | "ipo" | "event" | "money";
 export const TYPE_NAME: Record<CalType, string> = { results: "Results", action: "Corporate action", ipo: "IPO", event: "Market event", money: "My money date" };
-export const TYPE_CHIP: Record<CalType, string> = { results: "Results", action: "Corporate actions", ipo: "IPOs", event: "Market events", money: "My money dates" };
 export const TYPES = Object.keys(TYPE_NAME) as CalType[];
 
 export interface CalRow { id: string; date: string; type: CalType; name: string; to: string; detail: string; mine?: boolean; symbol?: string }

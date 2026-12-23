@@ -37,7 +37,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from ..contracts import Aggregate, CompanyFigures, FigureValue, LayerDef, Lens, ThemeModel
+from ..contracts import Aggregate, CompanyFigures, FigureValue, LayerDef, ThemeModel
 
 LENS_DIR = Path(__file__).with_name("lenses")
 

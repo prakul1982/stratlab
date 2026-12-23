@@ -562,11 +562,6 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
     }
 
 
-def _years_of(p: dict) -> int:
-    pl = p.get("pl") or {}
-    return sum(1 for c in pl.get("cols") or [] if str(c).upper() != "TTM")
-
-
 def _last_year(p: dict | None):
     """The latest full year a page's results table gives ("Mar 2026" -> (2026, 3)), None without one."""
     for c in reversed((p or {}).get("pl", {}).get("cols") or []):

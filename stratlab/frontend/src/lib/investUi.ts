@@ -1,6 +1,5 @@
 /* Review 5c: the Invest and Research screens' small pieces with no page or request in them (the unit tests load this file
- * alone): the watchlist's quotes asked in batches, the Invest home's links carrying its market, a request counter that
- * keeps only the newest answer, the screener's and the rotation's choices in the address, and a brief's links into the app. */
+ * alone): the watchlist's quotes asked in batches, the Invest home's links carrying its market, the screener's and the rotation's choices in the address, and a brief's links into the app. */
 import type { Bound, Filters, RangeId } from "./screens";
 
 export type Region = "IN" | "US";
@@ -33,13 +32,6 @@ export async function quotesInBatches<Q>(ask: (syms: string[]) => Promise<Record
     onPart(soFar);
   }
   return soFar;
-}
-
-/* ---------- a request counter: only the newest answer is used ---------- */
-/** `next()` before asking; `latest(n)` whether the answer for ticket `n` is still the one wanted (no newer ask, no reset). */
-export function makeLatest() {
-  let n = 0;
-  return { next: () => ++n, latest: (t: number) => t === n, reset: () => { n++; } };
 }
 
 /** The compare page's request key: a late answer for another market or pair is never put on this one. */

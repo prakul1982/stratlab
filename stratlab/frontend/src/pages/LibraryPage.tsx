@@ -11,10 +11,6 @@ import { Card, ChipBar, ConfirmDialog, EmptyState, ErrorState, FilterSheet, Page
 import { LIBRARY_DATES } from "../lib/libraryText";
 import "./trade/trade.css";
 
-
-/** How many strategies a phone shows before "Show 12 more" (VR6-024): the table's own phone paging (LibraryBits PHONE_ROWS). */
-export { PHONE_ROWS as PHONE_CARDS } from "../components/LibraryBits";
-
 /* /library: rules people published with the verdict they earned, luck included. Copy any of them and re-test it
  * yourself. Built from the kit (components/kit). */
 export function LibraryPage() {

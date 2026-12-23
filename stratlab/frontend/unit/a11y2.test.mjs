@@ -44,7 +44,7 @@ test("A11Y-2: on a phone the footer's short links, a one-word chip and the rupee
   const css = read("src/styles.css");
   assert.match(css, /\.legal-links a, \.lp-foot \.legal-links a \{ display: inline-flex; align-items: center; min-height: 44px; padding-block: 12px; min-width: 44px;/);
   assert.match(css, /\.k-chip \{ min-width: 44px; \}/);
-  assert.match(css, /@media \(max-width: 640px\) \{ \.link-btn\.inr-pick \{ min-height: 44px; \} \}/);
+  // (changed on purpose, clean209: the rupee link .inr-pick is used by no page; its rules went)
 });
 
 test("A11Y-2: a loading placeholder that has a name also has a role, so axe allows the label (aria-prohibited-attr on /plans)", () => {

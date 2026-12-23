@@ -67,7 +67,7 @@ test("R9R-010: the lower cards of My space read their data after the first paint
   assert.match(mine, /const coming = useComingUpAll\(later\);/);         // all of them, scrolling inside the card (site86; was six and a count, DI-009)
   assert.match(mine, /<MarketsCard later=\{later\} \/>/);
   const lib = read("src/lib/mine.ts");
-  assert.match(lib, /export function useComingUp\(limit = 6, enabled = true\)/);
+  // (changed on purpose, clean209: the six-row useComingUp went; My space reads useComingUpAll, above)
   assert.match(lib, /export function useMarketStrip\(enabled = true, live = false\)/);
   // the helper waits for a frame, then a pause, and can be cancelled
   const { afterPaint, DEFER_MS } = await import("../src/lib/defer.ts");

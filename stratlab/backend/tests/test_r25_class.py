@@ -3,14 +3,12 @@ models just because they belong to the same broad theme"): every company carries
 a layer holds one way of earning (outliers move to the layer of their model, or a new layer named by it), no catch-all above 40% when a split is
 possible, "Other" only for what the evidence can't place, and each layer's page says in one line what its companies have in common. Generic:
 every synthetic theme, India and the US; synthetic data only, no figure or name tuned to a real company."""
-import copy
 
 import pytest
 
 from app.intel import ai as A
 from app.intel import theme_base as B
 from app.intel import theme_check as C
-from tests.test_export import texts
 from tests.test_r17_fixes import theme_a, theme_b
 from tests.test_r18_deck import bank_theme, maker_theme, us_list_theme
 from tests.test_r20_deck import it_theme, long_theme, nbfc_theme, pharma_actions, pharma_theme, sparse_theme, us_map_theme
@@ -201,9 +199,6 @@ def synthetic():
     yield "60 companies (IN)", long_theme(), {}
     r, m, f, _ = it_mixed()
     yield "IT services, mixed (IN)", (r, m, f), {}
-
-
-POOL = ["manufacturing", "lending", "software", "project_services", "underwriting", "capacity", "distribution"]
 
 
 # ---------- a layer named by a stand-in ("placeholder" in the live R24 Insurance map) is nameless ----------

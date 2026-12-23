@@ -11,7 +11,6 @@
 Generic: synthetic themes only."""
 import copy
 
-import pytest
 
 from app.intel import metric_registry as Reg
 from app.intel import sector_metrics as S
@@ -19,10 +18,6 @@ from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
-from tests import test_r23_metrics as R23
-from tests.synth_structures_r29 import structures
-from tests.synthetic_themes_r27 import chemicals_in, telecom_in
-from tests.test_export import plain, texts
 from tests.test_r18_deck import bank_theme
 from tests.test_theme1 import TODAY
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
@@ -33,11 +28,6 @@ def card_lines(slides):
 
 
 # ---------- 1. the operating-data sample ----------
-def half_read_banks():
-    region, m, f = bank_theme()[:3]
-    pieces = R23.bank_pieces(f)
-    keep = [s for s in sorted(pieces) if s.startswith("PVT")][:3]          # three confirmed banks read, the rest still being read
-    return region, m, f, {s: pieces[s] for s in keep}
 
 
 def test_a_kept_deck_is_keyed_by_the_figures_still_being_read_and_one_made_meanwhile_is_not_stored(monkeypatch):
@@ -97,11 +87,6 @@ def members(n_with, n_without, cap_with=100.0, cap_without=10.0):
     ms = [{"symbol": f"W{i}", "name": f"W{i}", "cap": cap_with, "revenue": 50.0, "net": 5.0} for i in range(n_with)]
     ms += [{"symbol": f"X{i}", "name": f"X{i}", "cap": cap_without} for i in range(n_without)]
     return {"members": ms, "placements": {"total": n_with + n_without + 2}, "status": {}, "with_figures": n_with, "members_with_figures": n_with}
-
-
-def test_relative_valuation_stays_where_peers_cover_half_or_more():
-    assert D.relative_ok({"pe": {"n": 10}, "peers": {"pe": {"n": 5}}}) and not D.relative_ok({"pe": {"n": 10}, "peers": {"pe": {"n": 4}}})
-    assert not D.relative_ok({"pe": None, "peers": {}})
 
 
 # ---------- 4. business models inside broad themes ----------

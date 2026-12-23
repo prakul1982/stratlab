@@ -126,7 +126,6 @@ def ai_reads_today(profile) -> int:
 LIMIT_CODE = "research_ai_limit"
 
 
-SEARCH_AI_PER_DAY = 40         # Basic's and Pro's search box AI calls (ideas, ask) a day; Free's is 10 (search_cap, plans.PLANS)
 SEARCH_KIND = "search_ai"
 
 

@@ -18,7 +18,6 @@ from app.intel import theme_library as L
 from tests import test_c54_fixes as K
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-import deck_check  # noqa: E402
 
 
 # ---------- P0-1 the core vs adjacent population ----------
@@ -217,4 +216,3 @@ def test_a_company_whose_words_were_read_as_another_companys_says_so_where_it_is
     why = D.unchecked_why({"name": "TOYO Co., Ltd"}, None, "Toyo Tire Corporation is a Japanese tire maker.")
     assert "opens on another company's name (“Toyo Tire Corporation is a Japanese tire maker.”)" in why
     assert D.unchecked_why({"name": "X Ltd"}, None) == "no description of its own is stored yet, so its membership is not checked yet"
-

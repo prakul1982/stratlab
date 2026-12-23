@@ -15,7 +15,7 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
-from .base import axis_text, drop, frame, money_unit, names_note, narrow, nice_ticks, note, show, span_domain, tick_text
+from .base import axis_text, drop, frame, money_unit, names_note, narrow, nice_ticks, note, show, span_domain
 from .mix import text_on
 
 PANEL_GAP = 0.22

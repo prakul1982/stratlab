@@ -606,9 +606,6 @@ def card_levels(text, indices: list[dict]):
     return _INDEX_LEVEL.sub(one, text)
 
 
-_COUNT_NAMES = {2: "both", 3: "all three", 4: "all four"}
-
-
 def mood_line(indices: list[dict], sectors: dict | None = None, compare: dict | None = None, breadth: dict | None = None) -> str:
     """The mood in plain words, worked out from the day's index moves (and StratLab's sector count and how big a day it is
     against the index's usual one, when there are those), so it is a fact of the numbers and never the AI's impression

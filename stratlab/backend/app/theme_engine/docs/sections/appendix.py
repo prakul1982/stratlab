@@ -16,8 +16,6 @@ LENDER_KEYS = ("revenue", "roa", "pb", "cap")
 FULL_KEYS = ("revenue", "ebitda", "net", "roce", "roe", "pe", "cap")          # up to FEW_ROWS companies counted: every figure, one table a page
 FULL_LENDER_KEYS = ("revenue", "roa", "roe", "gnpa", "nii_assets", "pb", "pe", "cap")
 FEW_ROWS = 100
-ROLE = {"core": "Counted", "conglomerate_segment": "Counted by segment", "adjacent": "Listed: adjacent", "supplier": "Listed: supplier",
-        "customer": "Listed: customer", "unconfirmed": "Listed: under review", "excluded": "Left out"}
 WHY = {"adjacent": "adjacent to the theme", "supplier": "suppliers", "customer": "customers", "unconfirmed": "under review",
        "conglomerate_segment": "their theme segment is not counted", "core": "under review (low confidence)", "excluded": "left out"}
 

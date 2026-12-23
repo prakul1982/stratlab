@@ -15,7 +15,6 @@ from . import corp_actions, holdings, holdings_file, instrument_kinds, tax_due, 
 from . import money_advance_tax as adv
 from . import money_dividends as divs
 from . import money_ltcg as ltcg
-from .auth import current_profile
 from .kite_service import IST
 from .plans import FEATURE_PLAN, PLANS, allows
 from .tax_lots import money

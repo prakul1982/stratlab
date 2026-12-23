@@ -32,7 +32,6 @@ from typing import Any
 
 SHADOW_AGAIN = 6 * 3600.0        # seconds a click's build stays fresh (a later click is served from it)
 CLICK_WAIT = 8.0                 # seconds a v2 click waits for its build before answering 202
-CLICK_TURN_WAIT = 60.0           # seconds a click's build waits for the memory guard's turn
 RETRY_AFTER = 10
 LAST_KEPT = 200
 FILES_KEPT = 6

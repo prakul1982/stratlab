@@ -4,13 +4,9 @@ before Release 154 stopped a bank's fee and treasury income marking its P/E gain
 again, and a company the theme reads as a bank, lender or insurer keeps its P/E whatever flag its stored page has. (2) the live NBFC
 deck's "Layers side by side" table split over two half-empty pages (4 and 3 rows): a table whose rows fit one page set close is never
 split. Synthetic data only."""
-import copy
-import io
 
-import pytest
 
 from app.intel import theme_data as D
-from tests import deck171_fixture as F
 from tests.test_r18_deck import TODAY, bank_facts
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
@@ -68,8 +64,6 @@ def test_every_theme_is_worked_out_again():
 
 
 # ---------- 2. "Layers side by side" on one page ----------
-LONGER = {"Housing finance": "Housing finance companies, affordable-housing lenders and loans-against-property specialists",
-          "Microfinance lenders": "Microfinance lenders, small finance companies and joint-liability group lenders in rural India"}
 
 
 def test_the_versions_are_bumped():
@@ -77,6 +71,3 @@ def test_the_versions_are_bumped():
 
 
 # ---------- 3. a headline its outlet cut, in the deck and the guide ----------
-CUT = ("Hormuz disruption emerges as key risk for India; chemical sector faces feedstock, energy and export cost pre…")
-WHOLE = "Hormuz disruption emerges as key risk for India; chemical sector faces feedstock, energy and export cost"
-

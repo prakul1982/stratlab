@@ -31,11 +31,6 @@ export function syncedNote(via: string): string {
     `An average price typed alone is replaced by ${name}'s average on its next read.`;
 }
 
-/** Whether to say "live prices are offline": prices are missing and at least one stock really has no value to show. */
-export function unpricedNote(prices: boolean, rows: { value: number | null }[]): boolean {
-  return !prices && rows.some((r) => r.value == null);
-}
-
 /** The closes the holdings are valued at while live prices are off (DP2-001, DG-002): how many are at the exchange's close
  * of which day, and how many at the close in the uploaded file. */
 export type Closes = { day: string | null; close: number; file: number } | null | undefined;

@@ -148,32 +148,6 @@ def test_the_sector_view_has_a_total_and_chart_points(w, paid):
     assert len(m["points"]) == 24 and m["points"][-1] == {"period": "2026-09", "value": 378000.0}
 
 
-# ---------- the read API ----------
-def test_the_series_api_gives_category_company_series(w, paid):
-    store("MARUTI", scale=3)
-    store("TVSMOTOR", scale=2)
-    c = w["client"]
-    assert c.get("/invest/business-updates/series/autos", headers=headers("free-token")).status_code == 402
-    assert c.get("/invest/business-updates/series/nope", headers=headers("basic-token")).status_code == 404
-    assert c.get("/invest/business-updates/series/autos?symbol=TCS", headers=headers("basic-token")).status_code == 404       # not on that list
-    assert c.get("/invest/business-updates/series/autos?symbol=%27%3Bdrop", headers=headers("basic-token")).status_code == 400
-    assert c.get("/invest/business-updates/series/autos").status_code == 401
-    r = c.get("/invest/business-updates/series/autos", headers=headers("basic-token"))
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert body["category"] == "autos" and body["span"] == "month" and body["months"] == 24 and body["total"] is None      # two companies: no total
-    maruti = next(x for x in body["companies"] if x["symbol"] == "MARUTI")
-    assert maruti["status"] == "read" and maruti["metric"] == "Total sales" and maruti["unit"] == "units" and maruti["step"] == "month"
-    p = maruti["points"][-1]
-    assert p["period"] == "2026-09" and p["value"] == 378000.0 and p["filed"] == "2026-10-01" and p["url"].endswith("SAMPLE_2026-09.pdf") and p["year_change"] is not None
-    assert len(maruti["points"]) == 24 and maruti["points"][0]["period"] == "2024-10"
-    ola = next(x for x in body["companies"] if x["symbol"] == "OLAELEC")
-    assert ola == {"symbol": "OLAELEC", "name": "Ola Electric Mobility", "status": "unchecked", "metric": None, "unit": None, "step": None, "points": []}
-    one = c.get("/invest/business-updates/series/autos?symbol=MARUTI&months=6&every=true", headers=headers("basic-token")).json()
-    assert [x["symbol"] for x in one["companies"]] == ["MARUTI"] and len(one["companies"][0]["points"]) == 6 and one["companies"][0]["measures"][0]["metric"] == "Total sales"
-    assert len(c.get("/invest/business-updates/series/autos?months=500", headers=headers("basic-token")).json()["companies"][0]["points"]) <= 24
-
-
 def test_the_admin_audit_is_for_the_admin(w):
     c = w["client"]
     assert c.get("/admin/business-updates/coverage", headers=headers("basic-token")).status_code == 403

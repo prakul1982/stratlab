@@ -16,7 +16,6 @@ decks print them, in inputs_r53/moved.json).
 import json
 import pathlib
 import re
-import sys
 
 import pytest
 
@@ -37,8 +36,6 @@ ALUMINIUM = ["ARFIN", "MAANALU", "MANAKALUCO", "HINDALUMI", "MMP", "BMAL", "JIVI
              "SUDAI"]                 # the 14 companies of "Aluminium" on the live R52 Metals deck (its R53 change log names where each went)
 _CACHE: dict = {}
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-import deck_check  # noqa: E402
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
@@ -265,26 +262,7 @@ def test_figures_under_a_symbol_whose_description_names_the_other_company_are_ke
     assert D.same_company(rows, about=lambda s: "") == {}                 # no description naming the other: two companies
 
 
-# ---------- deck_check ----------
 R53 = pathlib.Path("/nonexistent")
-
-
-def test_deck_check_finds_moves_without_a_reason_scope_layers_counted_core_and_lost_layers():
-    move = ("On 14 Nov 2026, against the version stored before it, after a re-check under new placement rules: moved between layers 1: "
-            "Intel Corp (from “Makers of their own products” to “Chip equipment and subsystem suppliers”).")
-    got = deck_check.check_text(move)
-    assert got["counts"]["move unexplained"] == 1
-    fixed = move.replace("suppliers”).", "suppliers”: its own words say it sells what “Chip equipment and subsystem suppliers” is).")
-    assert not deck_check.check_text(fixed)["counts"]["move unexplained"]
-    into_how = move.replace("“Makers of their own products” to “Chip equipment and subsystem suppliers”", "“Fabless” to “Makers of their own products”")
-    assert not deck_check.check_text(into_how)["counts"]["move unexplained"]
-    lost = "Since the previous version: layers changed 1: “Aluminium” removed (14 companies)."
-    assert deck_check.check_text(lost)["counts"]["layer lost unsaid"] == 1
-    scope = "Automotive\nIndia (NSE and BSE) · Theme deep dive\nx\fLayer 6 · Vehicle financiers\nBajaj Finance"
-    assert deck_check.check_text(scope)["counts"]["scope core"] == 1
-    assert not deck_check.check_text(scope + "\fCore and adjacent\n3 companies ... adjacent participants")["counts"]["scope core"]
-    assert not deck_check.check_text(scope.replace("Automotive", "Consumer finance"))["counts"]["scope core"]
-    assert not deck_check.check_text(scope.replace("Vehicle financiers", "Agri-processing and edible oil refining"))["counts"]["scope core"]
 
 
 def test_the_rules_version_and_the_new_inputs():

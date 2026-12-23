@@ -4,29 +4,12 @@ headlines only on enough companies, enough coverage, one business model and one 
 never the whole market; and a publication gate runs before a deck is stored, its result kept with the deck and shown in Admin -> Library.
 Generic: every synthetic theme (the earlier ones, the eight benchmark families and the R27 structures: chemicals, real estate, telecom in
 India and the US, US retail, utilities, metals and mining). Synthetic data only."""
-import logging
-import re
 
-import pytest
 
-from app import computed, library_admin
 from app.intel import theme_data as D
-from tests.test_export import plain, table_of, texts
 from tests.test_r19_library import lib, store  # noqa: F401  (the shared store in memory, and the research pages' fake world)
 from tests.test_research_api import api  # noqa: F401
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
-
-
-def engine_text(slides) -> str:
-    """Every line the engine writes (the AI's tailwinds and risks, each with its own dated source, apart)."""
-    return texts([s for s in slides if s.title != "Tailwinds and risks"])
-
-
-def test_rounding_is_reconciled_a_sentence_never_states_more_precision_than_its_table():
-    shown = D.shown_numbers(["19%", "12.4%"])
-    assert D.claim_mismatches("a median of 19%", shown) == [] and D.claim_mismatches("a median of 12%", shown) == []
-    assert D.claim_mismatches("a median of 19.4%", shown) == ["19.4%"]                # the table printed it whole
-    assert D.claim_mismatches("a median of 12.6%", shown) == ["12.6%"]
 
 
 def test_a_net_margin_above_the_ebitda_margin_is_flagged_as_an_anomaly_never_explained():
@@ -133,4 +116,3 @@ def test_layers_that_tie_get_no_comparison_sentence_and_no_line_quotes_the_whole
     assert "within 0.5 points" in near["line"]
     b = {"layer": "X", "stats": {"ebitda": {"median": 30.0, "n": 4}}, "left_out": 0, "stats_over": "own", "companies": [1]}
     assert D.margin_line(b, 20.0) is None
-

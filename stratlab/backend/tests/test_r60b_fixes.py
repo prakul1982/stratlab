@@ -9,14 +9,12 @@ passes after, unless marked a guard.
 2. P1 an operating-model check apart from the capital-intensity proxy: branded consumer products are never ranked against commodity
    processing and refining, whatever their capital figures.
 3. P1 core and adjacent populations said the same way in every count line (never "14 members" for 12 core banks and 2 adjacent financiers).
-4. P2 no sparse continuation page (one note and the footer); deck_check's new "sparse page" row.
-5. deck_check's "outlier range" on the live Software deck p.30: a company spending ahead of its revenue (−1080.1% EBITDA margin on $7 m),
+4. P2 no sparse continuation page (one note and the footer).
+5. The outlier range on the live Software deck p.30: a company spending ahead of its revenue (−1080.1% EBITDA margin on $7 m),
    counted apart from every median and range, was charted beside the layer's others.
 """
 import gzip
-import importlib.util
 import json
-import os
 import pathlib
 import re
 
@@ -29,10 +27,6 @@ from tests.test_export import table_of
 from tests.test_r18_deck import bank_theme
 
 SEC_FIX = pathlib.Path(__file__).parent / "fixtures" / "sec_r58"
-PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py")
-spec = importlib.util.spec_from_file_location("deck_check_r60b", PATH)
-DC = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(DC)
 
 
 def sec_facts(name):
@@ -151,16 +145,6 @@ LIVE = pathlib.Path(__file__).parent / "fixtures" / "themes_live" / "r60b"
 _DECKS: dict = {}
 
 
-def test_4_deck_check_flags_a_continuation_page_of_one_note():
-    page = ("MEDICAL DEVICES · THE VALUE CHAIN\n\nLayer 7 · Hospital and care facility operators (notes)\nWho is in the layer's calculations, and "
-            "what its table's marks mean\n\n\nMembership of its 8 companies: 7 description-verified, 1 industry-supported, 0 not checked.\n\n\n" + FOOT)
-    assert DC.check_pages([page])["counts"]["sparse page"] == 1
-    full = page.replace("0 not checked.", "0 not checked.\n" + "\n".join(f"note line {i} of a longer page of notes" for i in range(3)))
-    assert DC.check_pages([full])["counts"]["sparse page"] == 0                # a page of notes (guard)
-    other = page.replace(" (notes)", "")
-    assert DC.check_pages([other])["counts"]["sparse page"] == 0               # not a continuation page (guard)
-
-
 # ---------- LIVE9A-012 (the live review of R59): absurd margins never printed as margins ----------
 def test_live9a_012_a_margin_beyond_100_percent_of_revenue_is_printed_nm_and_out_of_every_median():
     assert D.in_median({"net": 151.3}, "net") is None and D.in_median({"ebitda": -1811.0}, "ebitda") is None
@@ -170,4 +154,3 @@ def test_live9a_012_a_margin_beyond_100_percent_of_revenue_is_printed_nm_and_out
     y = f["SEC1"]["years"][-1]
     y.update(opm=-32423.1, profit=-y["sales"] * 50)
     f["SEC1"]["opm"] = -32423.1
-

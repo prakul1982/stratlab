@@ -44,7 +44,6 @@ HEADLINE_MIN = 5
 COVERAGE_MIN = 0.5
 MIN_LAYER = 2                 # companies a layer needs for its median to be called a layer's figure (a post, the chain's highest and lowest)
 ROUNDING = 1.0                # points: EBITDA margins are filed in whole points, so two medians this close may be the same figure rounded
-FINANCIAL_KEYS = ("ebitda", "roce", "debt_equity")
 # a lender's own measures (R18, the owner: banks' EBITDA margin, ROCE and EV/EBITDA were "–" everywhere): return on equity, net interest income
 # and profit over assets, gross and net NPA and price to book, each where the company's stored figures have it
 LENDER_KEYS = ("roe", "nii_assets", "roa", "gnpa", "nnpa", "nii_growth", "deposit_growth", "pb")
@@ -662,7 +661,6 @@ def distress_of(r: dict) -> str:
     if r.get("neg_equity") and r.get("net") is not None and r["net"] <= DISTRESS_LOSS:
         return "negative equity and a net loss larger than its revenue"
     return ""
-DEVELOPER_SAID = "costs over twice its revenue (a company spending ahead of its revenue), counted apart from margin medians"
 
 
 def amount(v, unit) -> str:
@@ -743,13 +741,6 @@ def missing_said(br: dict | None) -> str:
         return (f"still missing: {_and(gone)} (the stored page was built before {_and(old)} {'was' if len(old) == 1 else 'were'} kept; "
                 "read again once it is rebuilt)")
     return f"still missing: {_and(gone)} (none stored for the year)"
-
-
-def gap_explained(sales, profit, opm, other, **lines) -> bool | None:
-    """Whether a year's net profit above its EBITDA is covered by its stored lines (R44: income outside operations; R46: with other items
-    before tax, a tax credit and items after tax, where the year's statement is stored: bridge); None when no line beyond EBITDA is stored."""
-    got = bridge({"sales": sales, "profit": profit, "opm": opm, "other_income": other, **lines})
-    return got["covered"] if got else None
 
 
 def source_record(region: str, symbol: str, f: dict, last: dict | None) -> dict | None:
@@ -2105,7 +2096,6 @@ def halves_rows(blocks: list[dict]) -> list[dict]:
 
 # reit149: what each measure a value chain can rank its layers on is called, in a sentence and on a chart or a column
 MEASURE_WORDS = {"ebitda": "EBITDA margin", "roe": "return on equity", "ffo_share": "FFO as a share of revenue"}
-MEASURE_LABEL = {"ebitda": "EBITDA margin", "roe": "ROE", "ffo_share": "FFO / revenue"}
 
 
 def _second_measure(rows: list[dict], ok, key: str) -> dict | None:
@@ -2425,13 +2415,6 @@ def few(n: int, of: int | None = None) -> str:
     if of and n and n < of:
         return f", {n} of {of} companies"
     return f", {n} companies" if n and n <= FEW_BASE else ""
-
-
-def of_words(n: int, of: int | None, one: str = "company", many: str = "companies") -> str:
-    """"3 companies", or "3 of 5 companies" when the figure is of fewer companies than the group has (R25)."""
-    if of and n < of:
-        return f"{n} of {of} {many}"
-    return f"{n} {one if n == 1 else many}"
 
 
 def headline_ok(n: int, of: int | None = None, model: dict | None = None, floor: int | None = None) -> bool:
@@ -2787,15 +2770,6 @@ def comparable_rows(rows: list, value, count, floor: int | None = None, of=None,
     return have
 
 
-def rank_top(rows: list, value, count, floor: int | None = None, of=None, model=None, basis=None, intensity=None):
-    """(the row with the highest `value(row)`, the rows it was ranked among) under comparable_rows' rule; None when fewer than two qualify
-    or the highest is tied."""
-    have = comparable_rows(rows, value, count, floor, of, model, basis, intensity)
-    if len(have) < 2 or value(have[-1]) == value(have[-2]):
-        return None
-    return have[-1], have
-
-
 def layer_history(rows: list[dict]) -> dict | None:
     """A layer's aggregate EBITDA margin (operating profit over revenue, all its companies together) for each year in which at least
     two of its companies report, with the same companies throughout: {"years": [...], "ebitda": [...], "net": [...], "n"}."""
@@ -3008,8 +2982,6 @@ def round_to_sum(values: list[float], total: float, dp: int = 1) -> list[float]:
 
 PEER_BAND = 2.0               # companies of similar market value: between half and twice a company's own
 PEER_MIN = 5                  # comparable peers a company needs for its relative comparison; with fewer it has none (R27: no whole-market set); ai117 (024): was 10, now at least 5
-PEER_SETS = {"sector": "own sector, similar market value, outside the theme", "sector_theme": "own sector, similar market value, the theme's other companies counted",
-             "none": "no comparable peer set"}
 
 
 def comparable_peers(r: dict, market: list[dict], theme: set) -> tuple[list[dict], str]:
@@ -3184,17 +3156,6 @@ def p_ffo_of(rows: list[dict]) -> dict:
     basis = "reported" if rep_n and rep_n * 2 >= len(with_) else "derived"
     same = [r["p_ffo"] for r in with_ if (r.get("ffo_basis") or "derived") == basis]
     return {"p_ffo": stat_mid(same), "p_ffo_basis": basis, "p_ffo_apart": len(with_) - len(same)}
-
-
-def relative_ok(val: dict) -> bool:
-    """Whether a theme's valuation may be relative (R29, the owner's review of the live R27 Telecom deck: 24 companies with a P/E, none with a
-    comparable peer set): comparable peers cover at least half of the companies with a P/E. Otherwise the valuation is descriptive (the
-    theme's own medians and spread, by layer and over time), never set against peers or the whole market."""
-    pe_n = (val.get("pe") or {}).get("n") or 0
-    pp = (val.get("peers") or {}).get("pe") or {}
-    with_peers = pp.get("n") or 0
-    # d1: and the peers are like for like (most of them of the companies' own official industries) and named; else no relative figure
-    return bool(pe_n) and with_peers * 2 >= pe_n and pp.get("like") is not False
 
 
 def layer_valuation(blocks: list[dict], counted: set) -> list[dict]:
@@ -3824,12 +3785,6 @@ def membership(c: dict, words: set[str], about: str | None = None, segments=None
 #   "not_confirmed"           its own words were read and describe other work: listed, in no figure;
 #   "membership_unverified"   its membership was never checked (outside the companies checked so far, or a map from before the checks).
 EVIDENCE_STATES = ("description_verified", "industry_code_supported", "list_supported", "not_confirmed", "membership_unverified")
-EVIDENCE_SAID = {"description_verified": "confirmed by their own description", "industry_code_supported": "kept on their official industry only",
-                 "list_supported": "kept on the theme's own list only", "not_confirmed": "whose own words describe other work",
-                 "membership_unverified": "not checked yet"}
-EVIDENCE_ONE = {"description_verified": "Confirmed by its own description", "industry_code_supported": "Kept on its official industry only",
-                "list_supported": "Kept on the theme's own list only", "not_confirmed": "Its own words describe other work",
-                "membership_unverified": "Not checked yet"}
 
 
 # e83 (LIVE19A-003: the fresh "Gold miners" theme, its official industries picked by the AI (coal surface mining, primary aluminium,
@@ -5443,22 +5398,7 @@ _FOREIGN_FORM = re.compile(r"^\s*(20-F|40-F)\b")
 # fix20 (the live R75 US Oil and gas and US Telecom decks: "most of its companies' principal business is of listed in the US, based abroad"):
 # the two adjacent kinds that are no kind of business, each said in a sentence of its own wherever the adjacent kind is put into one: a
 # company listed in the US but based abroad (r69e), and a holding company of other members (r60)
-FOREIGN_SAID = "listed in the US but based abroad (a foreign issuer's annual report, 20-F or 40-F)"
 HOLDING_KIND = "holding companies of other members"
-
-
-def adjacent_layer_said(adj: dict) -> str:
-    """fix20: what most of an adjacent layer's companies are, after "Adjacent participants: " and before "; shown here": "most of its
-    companies' principal business is of lenders and financiers, not of the theme's own business (Payments and fintech)"; a layer of companies
-    based abroad and one of holding companies said as what they are."""
-    kind, theme = (adj or {}).get("kind") or "", (adj or {}).get("theme") or ""
-    if kind == FOREIGN_KIND:
-        return f"most of its companies are {FOREIGN_SAID}, apart from the theme's US companies"
-    if kind == MINOR_KIND:
-        return f"most of its companies are diversified groups with a small share in the theme's {theme}"
-    if kind == HOLDING_KIND:
-        return f"most of its companies are holding companies of other members of the theme, not companies of the theme's {theme}"
-    return f"most of its companies' principal business is of {kind}, not of the theme's {theme}"
 
 
 def adjacent_label(a: dict) -> str:
@@ -6461,88 +6401,12 @@ def business_section(blocks: list[dict], subs: list[dict], names: dict, read, to
             "companies": len(every), "of": total, "held": [{"symbol": r["symbol"], "name": r["name"], "why": r["held"]} for r in checked.values() if r.get("held")]}
 
 
-# ---------- R25: every number a sentence states is one the tables show ----------
-# a deck's headlines and findings are written from the same rows as its tables; before a deck is stored each of their percentages, multiples,
-# gaps in points and counts is looked for again among the figures its tables, charts and tiles show, and a sentence with one that isn't there
-# is dropped, never shipped wrong (the owner's outside review, 7 Nov)
-_C_PCT = re.compile(r"(?<![\w.,])([+−-]?)(\d[\d,]*(?:\.\d+)?)%")
-_C_X = re.compile(r"(?<![\w.,])(\d[\d,]*(?:\.\d+)?)x\b")
-_C_PTS = re.compile(r"(?<![\w.,])([+−-]?)(\d+(?:\.\d+)?) (?:pts|points?)\b")
-_C_OF = re.compile(r"(?<![\w.,])(\d[\d,]*) of (?:the |all )?(\d[\d,]*)\b(?! ?%)")
-_C_N = re.compile(r"(?<![\w.,])(\d[\d,]*) (?:more )?(?:compan(?:y|ies)|banks?|insurers?|general insurers|layers?|loss-makers?)\b|\((\d[\d,]*)\)")
-_C_ANY = re.compile(r"(?<![\w.])([+−-]?)(\d[\d,]*(?:\.\d+)?)")
-_C_MONEY = re.compile(r"(?<![\w.])(?:[₹$]\d[\d,]*(?:\.\d+)?(?: lakh)?(?: cr| tn| bn| m| million| billion| trillion)?|[A-Z]{3} \d[\d,]*(?:\.\d+)? (?:tn|bn|m|million|billion|trillion)\b)")
-
-
-def _cnum(sign: str, digits: str) -> float:
-    return float(digits.replace(",", "")) * (-1 if sign in ("−", "-") else 1)
-
-
-def shown_numbers(texts) -> dict:
-    """The figures a deck's tables, charts and tiles show, from their cells as printed (`texts`: strings and numbers): {"pct", "x", "pts",
-    "n", "money", "gaps"}, each a set (money as printed: "₹8,855 cr"; "gaps" is filled by the caller: the differences within a column). A chart's plotted values come as numbers and count as percentages and multiples."""
-    out = {"pct": set(), "x": set(), "pts": set(), "n": set(), "money": set(), "gaps": set()}
-    for t in texts:
-        if t is None or isinstance(t, bool):
-            continue
-        if isinstance(t, (int, float)):
-            out["pct"].add(round(float(t), 2))
-            out["x"].add(round(float(t), 2))
-            if float(t).is_integer():
-                out["n"].add(int(t))
-            continue
-        t = str(t)
-        for sign, d in _C_PCT.findall(t):
-            out["pct"].add(_cnum(sign, d))
-        for d in _C_X.findall(t):
-            out["x"].add(_cnum("", d))
-        for sign, d in _C_PTS.findall(t):
-            out["pts"].add(_cnum(sign, d))
-        out["money"].update(_C_MONEY.findall(t))
-        for sign, d in _C_ANY.findall(t):
-            v = _cnum("", d)
-            if v.is_integer():
-                out["n"].add(int(v))
-    return out
-
-
 def _near(value: float, digits: str, pool) -> bool:
     """Whether a figure printed with `digits` is one of `pool` at that precision (a whole 19% is 19.0 to 19.4 and 18.5 shown whole)."""
     dp = len(digits.split(".")[1]) if "." in digits else 0
     tol = 0.5 if dp == 0 else 0.5 * 10 ** -dp + 1e-9
     return any(abs(p - value) <= tol + 1e-9 for p in pool)
 
-
-def claim_mismatches(text: str, shown: dict, floor: int = COMPARE_MIN) -> list[str]:
-    """The figures a headline or finding states that the deck's tables don't show (`shown`: shown_numbers): a percentage or multiple not among
-    the table figures; a gap in points that is neither the difference of two percentages the sentence states, nor of two in one table column,
-    nor a figure shown; a count of
-    companies not among the shown counts; a money figure not printed in a table. Empty when every figure is there. Rules' own constants (5% of a high, 25% or more) are not figures."""
-    bad = []
-    pcts = []
-    for sign, d in _C_PCT.findall(text):
-        v = _cnum(sign, d)
-        pcts.append(v)
-        if not _near(v, d, shown["pct"]):
-            bad.append(f"{sign}{d}%")
-    for d in _C_X.findall(text):
-        if not _near(_cnum("", d), d, shown["x"]):
-            bad.append(f"{d}x")
-    for sign, d in _C_PTS.findall(text):
-        v = abs(_cnum(sign, d))
-        gaps = {round(abs(a - b), 2) for a in pcts for b in pcts} | set(shown.get("gaps", ()))
-        if not (_near(v, d, gaps) or _near(_cnum(sign, d), d, shown["pts"])):
-            bad.append(f"{sign}{d} points")
-    counts = [int(a.replace(",", "")) for pair in _C_OF.findall(text) for a in pair] + \
-        [int((a or b).replace(",", "")) for a, b in _C_N.findall(text)]
-    for n in counts:
-        if n not in shown["n"] and n != floor:
-            bad.append(str(n))
-    for a, b in _C_OF.findall(text):
-        if int(a.replace(",", "")) > int(b.replace(",", "")):
-            bad.append(f"{a} of {b}")
-    bad += [m for m in _C_MONEY.findall(text) if m not in shown.get("money", ())]
-    return bad
 
 # r64e (LIVE11A-005): the words a sub-theme or a layer says making with, read as one ("Vehicle assembly" of "vehicle makers")
 SUB_MAKING = {w: "maker" for w in ("assembly", "assembler", "assemblers", "manufacturing", "manufacturer", "manufacturers", "making", "makers",

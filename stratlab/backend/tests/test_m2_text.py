@@ -8,14 +8,10 @@
 5. A description cell ends on a whole clause with no ellipsis; a compact table never cuts a name or a figure.
 6. A theme with no comparable peers names the price date of its own P/E.
 Generic: synthetic themes only, no real company's name or figure."""
-import re
-from datetime import date, datetime, timezone
 
 import pytest
 
 from app.intel import theme_data as D
-from tests.test_export import table_of, texts
-from tests.test_r31_bound import metals_layers, split
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
@@ -97,13 +93,6 @@ def test_whole_sentences_are_still_kept_whole_and_a_short_text_as_it_is():
     assert deckkit_text.whole_clause("", 110) == ""
     cut = deckkit_text.whole_clause("word " * 60, 100)
     assert not cut.endswith("…") and len(cut) <= 100
-
-
-SECTOR_HEAD = ["Company", "SBC / revenue", "Capex / revenue", "Capex", "Inventory days", "R&D / revenue", "RPO / revenue", "RPO growth",
-               "Deferred revenue growth", "FCF margin", "Period"]
-SECTOR_ROWS = [["Chipdesign Semiconductor, Inc.", "29.9%", "6.6%", "$14 m", "136 days", "70.9%", "n/a", "n/a", "n/a", "−32.9%", "FY Dec 2025"],
-               ["Median (companies)", "4.4% (83 of 98)", "4.4% (83 of 95)", "$34 m (82 of 95)", "127 days (79 of 95)", "18.8% (81 of 97)",
-                "1.47x (5 of 6)", "+17.1% (5 of 6)", "+35.2% (4 of 5)", "7.6% (83 of 98)", ""]]
 
 
 def test_the_versions_are_bumped_so_kept_dives_and_decks_are_made_again():

@@ -9,8 +9,7 @@ Everything comes from what the IPO job already stores (ipo:rows:IN, ipo:history:
 nothing from any exchange. The signed-in extras stay in the app: the summary of the offer document (Basic) and IPO alerts (Basic), with a
 plain "Sign in" link. The IPO lists, each issue's facts, its bids and its trading since listing are for everyone in the app too (plans.py),
 so the public page shows no more than a Free account sees. No grey market premium: it is not an official figure (said on the page)."""
-import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timezone
 from html import escape as e
 
 from fastapi import APIRouter, Request

@@ -1,9 +1,8 @@
 """Lane g57 (Release 57, the owner's review of the live R56 decks): the release gates run before decks go out.
 
-scripts/release_gate.py replays the current placement engine offline on stored placement inputs and flags what must never ship;
-scripts/deck_diff.py compares two folders of decks and flags the same classes from the decks' own text. Fixtures: the live R56 Payments
-placement inputs (GET /research/theme-dive/placement-inputs, 15 Nov 2026), the live R56 Software and Biotech inputs trimmed to the
-companies in question, and the pages of the live R55 and R56 Payments, Software and Biotech decks the deck gate reads (pdftotext -layout)."""
+scripts/release_gate.py replays the current placement engine offline on stored placement inputs and flags what must never ship
+(clean209: the v1 decks' own gate, scripts/deck_diff.py, went with those decks). Fixtures: the live R56 Payments placement inputs (GET
+/research/theme-dive/placement-inputs, 15 Nov 2026) and the live R56 Software and Biotech inputs trimmed to the companies in question."""
 import copy
 import json
 import pathlib
@@ -15,12 +14,10 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import deck_diff as D          # noqa: E402
 import release_gate as G       # noqa: E402
 
 FIX = pathlib.Path(__file__).parent / "fixtures" / "g57"
 INPUTS = FIX / "inputs"
-DECKS = FIX / "decks"
 
 
 def _input(name: str) -> dict:
@@ -197,61 +194,3 @@ def test_exit_codes(tmp_path, monkeypatch, capsys):
     capsys.readouterr()
     assert G.main([str(tmp_path), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["payments"]["fails"] == []
-
-
-# ---------- the deck gate: R55 against R56 must flag Capital One, Sarepta and Duolingo ----------
-@pytest.fixture(scope="module")
-def r55_r56():
-    return {k: D.diff_theme(D.DC.pages_of(str(DECKS / "r55" / f"{k}.txt")), D.DC.pages_of(str(DECKS / "r56" / f"{k}.txt")))
-            for k in ("payments", "software", "biotech")}
-
-
-def test_deck_gate_flags_capital_one(r55_r56):
-    g = r55_r56["payments"]
-    assert "Capital One Financial Corp" in _fails(g["fails"], "layer-only removal")
-    assert any(r["kind"] == "removed" and r["company"] == "Capital One Financial Corp" and "Card issuers and lenders" in r["reason"]
-               for r in g["changes"])
-    assert "“Digital banks”" in _fails(g["fails"], "one-company layer")
-
-
-def test_deck_gate_flags_sarepta(r55_r56):
-    g = r55_r56["biotech"]
-    assert "Sarepta Therapeutics, Inc." in _fails(g["fails"], "layer-only removal")
-    assert "Sarepta Therapeutics, Inc." in _fails(g["fails"], "own industry out")      # the R55 deck: filed under Pharmaceuticals
-
-
-def test_deck_gate_flags_duolingo(r55_r56):
-    g = r55_r56["software"]
-    assert "“Hotels, travel and consumer services”" in _fails(g["fails"], "layer words")
-    assert "“Hotels, travel and consumer services”" in _fails(g["fails"], "one-company layer")
-    moved = [r for r in g["changes"] if r["kind"] == "moved" and r["company"] == "Duolingo, Inc."]
-    assert moved and moved[0]["to"] == "Hotels, travel and consumer services"
-    assert not any(r["kind"] == "table moved" and r["company"].startswith("Meta Platforms") for r in g["changes"])  # the renamed layer
-
-
-def test_deck_gate_reads_the_decks_tables(r55_r56):
-    pages = D.DC.pages_of(str(DECKS / "r56" / "payments.txt"))
-    counts = D.layer_counts(pages)
-    assert counts["Card issuers and consumer lenders"] == 3 and counts["Digital banks"] == 1     # a wrapped name, "(adjacent)" off
-    table = D.appendix(D.DC.pages_of(str(DECKS / "r56" / "software.txt")))
-    assert table["Duolingo, Inc."] == "Hotels, travel and consumer services"
-    assert table["Elastic N.V."] == "Data and developer infrastructure software"                # a short name given in full
-    rows = D.log_rows("On 1 Jan, against the version stored before it: removed 2: A Inc. (why one), B, Inc. (why two); moved between "
-                      "layers 1: C Ltd (from “X” to “Y”: its words) and 3 more; layers changed 1: “X” renamed “Z”.")
-    assert rows["removed"] == [("A Inc.", "why one"), ("B, Inc.", "why two")]
-    assert rows["moved"] == [("C Ltd", "from “X” to “Y”: its words")] and rows["unnamed"] == [("moved", 3)]
-
-
-def test_deck_gate_exit_codes(tmp_path):
-    assert D.main([str(tmp_path / "a"), str(tmp_path / "b")]) == 2
-    (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
-    assert D.main([str(tmp_path / "a"), str(tmp_path / "b")]) == 2
-    for side in ("a", "b"):
-        (tmp_path / side / "software.txt").write_text((DECKS / ("r55" if side == "a" else "r56") / "software.txt").read_text())
-    assert D.main([str(tmp_path / "a"), str(tmp_path / "b")]) == 1
-    (tmp_path / "b" / "software.txt").write_text((DECKS / "r55" / "software.txt").read_text())
-    assert D.main([str(tmp_path / "a"), str(tmp_path / "b")]) == 0         # the R55 deck against itself: no FAIL
-    g = D.diff_theme(*[D.DC.pages_of(str(DECKS / "r55" / "software.txt"))] * 2)
-    assert g["fails"] == [] and not [r for r in g["changes"] if r["kind"].startswith(("table", "layer +", "layer -"))]
-    assert [r["kind"] for r in g["changes"]] == ["layer"]                   # only the R55 deck's own change-log row (from R54)

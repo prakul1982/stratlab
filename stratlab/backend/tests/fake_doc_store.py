@@ -106,10 +106,6 @@ class MemoryDocStore:
         for k in [k for k in self.chunks if k[0] == doc_id]:
             self.chunks.pop(k)
 
-    def stored_urls(self, urls):
-        have = {d["url"] for d in self.docs.values()} | set(self.queue)
-        return {u for u in urls if u in have}
-
     # ---- searching
     def _match(self, body: str, groups, excluded) -> tuple[int, int] | None:
         stems = [_stem(w) for w in _words(body)]

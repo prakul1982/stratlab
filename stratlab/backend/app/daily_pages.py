@@ -387,7 +387,7 @@ def hub() -> str:
         p = _safe(s)
         rows.append([(f'<a href="{e(path(s))}">{e(NAMES[s])}</a>', NAMES[s].lower()), e(p.summary if p else "–"), (e(p.as_of or "–") if p else "–")])
     try:
-        from . import ipo_pages, ipo as I
+        from . import ipo as I
         now = datetime.now(timezone.utc)
         live = I.load("IN")
         n_open = sum(1 for r in live["rows"] if I.stage_of(r, now) == "open")

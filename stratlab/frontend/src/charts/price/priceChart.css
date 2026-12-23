@@ -109,7 +109,6 @@
 @media (pointer: coarse) {
   .pc-legend .study button { min-width: 32px; min-height: 32px; }
 }
-@media (min-width: 641px) { .pc-only-phone { display: none !important; } }
 @media (forced-colors: active) {
   .pc-btn[aria-pressed="true"], .pc-btn[aria-checked="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

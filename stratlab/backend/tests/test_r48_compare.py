@@ -13,10 +13,7 @@ page reference finds no page (the live decks' findings cards pointed to "The lat
 decks don't have, printed as nothing).
 
 Every company here is synthetic; the layer names and margins are those of the live R46 Chemicals headline."""
-from app.intel import theme_data as D
-from scripts import deck_check
-from tests.test_export import texts
-from tests.test_r48_reconcile import chem_facts, chem_map, co
+from tests.test_r48_reconcile import co
 
 LAYERS = (("Custom synthesis manufacturers", "CS", 6, 22.0, 0.20), ("Basic organic intermediates", "BO", 8, 9.5, 0.04),
           ("Chlor-alkali and soda ash producers", "CA", 6, 15.0, 0.10))
@@ -43,13 +40,6 @@ def chem(debt=None, model=None):
     return m, f
 
 
-def it_text(b):
-    return next(r["text"] for r in b["rules"] if r["rule"] == "capital intensity")
-
-
 def table(slides, title):
     return [r for s in slides if s.title == title or s.title.startswith(title + " (") for b in s.blocks if b["kind"] == "table"
             for r in b["rows"] if not isinstance(r, dict)]
-
-
-

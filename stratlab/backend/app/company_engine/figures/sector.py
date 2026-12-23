@@ -373,10 +373,6 @@ def sector_pairs(kpi: lens.KPI, piece: dict | None) -> list[tuple[FigureValue, s
     return out
 
 
-def sector_points(kpi: lens.KPI, piece: dict | None) -> list[FigureValue]:
-    return [p for p, _ in sector_pairs(kpi, piece)]
-
-
 def collected_pairs(kpi: lens.KPI, rec: dict | None) -> list[tuple[FigureValue, str]]:
     """The KPI's figures the sector collector read from the company's presentations, each with its basis as its page says it: hist201's
     series first (every period a kept figure's quote states, a restated period at its restated figure), then the latest document's
@@ -403,10 +399,6 @@ def collected_pairs(kpi: lens.KPI, rec: dict | None) -> list[tuple[FigureValue, 
                 if p is not None:
                     out.append((p, str(m.get("basis") or "")))
     return out
-
-
-def collected_points(kpi: lens.KPI, rec: dict | None) -> list[FigureValue]:
-    return [p for p, _ in collected_pairs(kpi, rec)]
 
 
 def one_basis(*lists: list[tuple[FigureValue, str]]) -> list[list[FigureValue]]:

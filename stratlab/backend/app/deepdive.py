@@ -73,20 +73,6 @@ def in_billions(text: str | None) -> str | None:
     return _MILLIONS.sub(big, text)
 
 
-def scale_for(values, us: bool, unit: str | None = None) -> tuple[int, str, int]:
-    """(divide by, unit, decimals) for one chart or table: $ billion or ₹ lakh crore only when the numbers are large and
-    every one of them still shows to within 1% (a small loss never prints as 0.00). The same rule as the page.
-    `unit`: a foreign filer's own ("CAD million"), which reads "CAD billion" when large."""
-    nz = [abs(x) for x in values if x]
-    hi, lo = (max(nz), min(nz)) if nz else (0, 0)
-    cur = unit.split()[0] if us and unit and unit.endswith(" million") and not unit.startswith("$") else "$"
-    if us and hi >= 10000 and lo >= 500:
-        return 1000, f"{cur} billion", 1 if lo >= 5000 else 2
-    if not us and hi >= 100000 and lo >= 50000:
-        return 100000, "₹ lakh crore", 2
-    return 1, f"{cur} million" if us else "₹ crore", 0
-
-
 def _series(table: dict | None, *prefixes: str) -> list:
     if not table:
         return []

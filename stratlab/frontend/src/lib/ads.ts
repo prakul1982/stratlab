@@ -95,12 +95,6 @@ export function consentWords(cfg: AdsConfig, adsOnly = false): { title: string; 
     short: `${title}: with your OK, StratLab uses ${and(brief)}, which set cookies.` };
 }
 
-/** A sign-up: the account was made in the last 15 minutes (as lib/analytics trackSignup counts it). */
-export const isNewSignUp = (createdAt: string | null | undefined, now = Date.now()): boolean => {
-  const t = createdAt ? new Date(createdAt).getTime() : NaN;
-  return Number.isFinite(t) && now - t <= 15 * 60_000;
-};
-
 /** The visitor's saved answer from the stored text: "yes" or "no", or null for no answer, a damaged one or one over a year old. */
 export function parseChoice(raw: string | null | undefined, now = Date.now()): Choice {
   if (!raw) return null;

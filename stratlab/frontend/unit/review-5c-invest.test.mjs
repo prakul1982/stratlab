@@ -173,12 +173,6 @@ test("R5C-006: every Invest home link opens its page on the market picked there"
 /* ---------- 7. search races ---------- */
 
 test("R5C-007: a search answer for an earlier keystroke never replaces a newer one's", () => {
-  const l = ui.makeLatest();
-  const first = l.next(), second = l.next();
-  assert.equal(l.latest(first), false);
-  assert.equal(l.latest(second), true);
-  l.reset();
-  assert.equal(l.latest(second), false);                                      // a market switch drops what's on its way
   const box = read("src/components/CompanySearch.tsx");
   assert.match(box, /useEffect\(\(\) => \{ asked\.current\+\+; setQ\(""\); setRows\(null\); setActive\(0\); \}, \[region\]\);/);
   assert.match(box, /const n = \+\+asked\.current;/);

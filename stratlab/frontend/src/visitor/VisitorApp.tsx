@@ -33,14 +33,6 @@ const PublicLibraryEntry = page(loadLibrary, "PublicLibraryEntry");
 const AdLanding = page(loadAd, "AdLanding");
 const TaxLanding = page(loadTax, "TaxLanding");
 
-/** The first page's code, started at once (in parallel with the rest of the start-up) for an address. */
-export function warmVisitorPage(path: string): Promise<unknown> {
-  const v = visitorView(path);
-  const load = v.kind === "tax" ? loadTax : v.kind === "landing" ? loadLogin : v.kind === "legal" ? loadLegal : v.kind === "verdict" ? loadVerdict
-    : v.kind === "library" || v.kind === "libraryEntry" ? loadLibrary : loadGate;
-  return load().catch(() => undefined);       // only a head start: the page itself reports a failed download
-}
-
 const BOOT_PATH = location.pathname;
 
 /** `userId`: someone signed in who opened a page anyone sees (a policy, a shared verdict): their Market Watch, not the visitor's board. */

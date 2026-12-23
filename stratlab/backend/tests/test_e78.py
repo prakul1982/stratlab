@@ -1,9 +1,7 @@
 """Lane e78: the owner's review of the live R76 decks (8.85/10): the REIT revenue denominator, metric eligibility, the residential layer,
 moves into "Other" with their effect, derived FFO, cross-theme terminology and a page of one dated update."""
-import json
 import pathlib
 import sys
-from datetime import datetime, timezone
 
 import pytest
 
@@ -182,13 +180,6 @@ def test_ffo_is_labelled_derived_with_what_it_leaves_out_of_nareit_ffo():
 
 
 # ---------- 6. another theme's terminology only on membership evidence ----------
-def _fert(with_figures: bool):
-    devs = [{"symbol": s, "name": s, "status": "confirmed", "revenue": 22.0 if with_figures and s == "BHARATAGRI" else None, "profit": None}
-            for s in ("GENUSPRIME", "BHARATAGRI", "SFPIL")]
-    return {"region": "IN", "layers": [
-        {"layer": "Urea and nitrogen fertiliser makers", "model": {"family": "making"},
-         "companies": [{"symbol": "CHAMBLFERT", "name": "Chambal", "status": "confirmed", "revenue": 20000.0, "profit": 1500.0}]},
-        {"layer": "Property developers", "model": {"family": "development"}, "companies": devs}]}
 
 
 def test_versions():

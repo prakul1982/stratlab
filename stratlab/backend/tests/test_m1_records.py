@@ -111,13 +111,10 @@ def test_the_rules_version_moved_so_kept_checks_and_dives_are_worked_out_again_a
 
 
 # ---------- 2. one set of records behind every count of a layer ----------
-import copy                                                                      # noqa: E402
-import re                                                                        # noqa: E402
 
-import pytest                                                                    # noqa: E402
 
 from app.intel import theme_data as D                                            # noqa: E402
-from tests.synth_structures_r27class import banks_in, it_in, structures as class_structures      # noqa: E402
+from tests.synth_structures_r27class import structures as class_structures      # noqa: E402
 from tests.synth_structures_r29 import structures as broad_structures            # noqa: E402
 
 
@@ -167,55 +164,13 @@ def test_the_versions_moved_with_the_records():
 
 
 # ---------- 4. only layers of one way of earning are ranked together ----------
-from tests.synth_structures_r27class import build                               # noqa: E402
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
-from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
-
-RANKING = re.compile(r"\b(?:highest|lowest|fastest|slowest)\b", re.I)
-
-
-def _mk(prefix, n, name, what, ind, model):
-    return [(f"{prefix}{i}", f"{name} {i} Ltd", what, ind, model, (), "high") for i in range(n)]
-
-
-def realty_live_shape():
-    """The live R32 Real estate deck's layers: developers, contractors, landlords and lenders, each with enough companies to be ranked."""
-    return build("IN", "Real estate", [
-        ("Residential developers", "Sell homes.", _mk("DEV", 8, "Homecrest", "develops and sells residential apartments", "Residential, Commercial Projects",
-                                                     "property_development")),
-        ("Engineering and construction contracts", "Build for clients.", _mk("EPC", 7, "Buildco", "builds buildings under EPC contracts for clients",
-                                                                              "Civil Construction", "construction")),
-        ("Office and mall landlords", "Rent.", _mk("LSE", 6, "Mallhold", "owns malls and office space and earns rent on leases", "Realty", "property")),
-        ("Home loan lenders", "Lend.", _mk("HFC", 6, "Homeloan", "provides home loans to salaried buyers", "Housing Finance Company", "lending")),
-    ], [])
-
-
-def utilities_live_shape():
-    """The live R32 Utilities deck's layers: generators, a regulated network, and two layers of makers (equipment, cables)."""
-    return build("IN", "Utilities", [
-        ("Thermal and hydro generation", "Generate.", _mk("GEN", 7, "Voltgen", "generates electricity at its thermal plants and sells power", "Power Generation",
-                                                           "power_generation")),
-        ("Integrated power distribution", "Distribute.", _mk("DIS", 6, "Gridco", "distributes electricity over its network at regulated tariffs",
-                                                              "Power Distribution", "regulated_utility")),
-        ("Power and grid equipment makers", "Equipment.", _mk("HEQ", 8, "Transfo", "manufactures transformers and switchgear in its plants",
-                                                               "Heavy Electrical Equipment", "manufacturing")),
-        ("Cables and wires makers", "Cables.", _mk("CAB", 6, "Wirewell", "manufactures power cables and wires in its plants", "Cables - Electricals",
-                                                    "manufacturing")),
-    ], [])
-
 
 def test_the_one_rule_is_behind_the_side_by_side_headline():
     rows = [{"layer": "A", "roce": 10.0, "n": 8, "k": 8, "model": {"family": "making"}, "basis": "full", "intensity": 1.0},
             {"layer": "B", "roce": 30.0, "n": 8, "k": 8, "model": {"family": "generation"}, "basis": "full", "intensity": 1.0},
             {"layer": "C", "roce": 20.0, "n": 8, "k": 8, "model": {"family": "making"}, "basis": "full", "intensity": 1.2}]
     kw = dict(of=lambda r: r["n"], model=lambda r: r["model"], basis=lambda r: r["basis"], intensity=lambda r: r["intensity"])
-    top, among = D.rank_top(rows, lambda r: r["roce"], lambda r: r["k"], **kw)
-    assert top["layer"] == "C" and [r["layer"] for r in among] == ["A", "C"]      # B earns another way: not ranked, though its figure is highest
-    assert D.rank_top(rows[:2], lambda r: r["roce"], lambda r: r["k"], **kw) is None           # one of each family: nothing to rank
-    few = [{**r, "k": 4} for r in rows]
-    assert D.rank_top(few, lambda r: r["roce"], lambda r: r["k"], **kw) is None                 # under the headline floor of 5
-    far = [rows[0], {**rows[2], "intensity": 9.0}]
-    assert D.rank_top(far, lambda r: r["roce"], lambda r: r["k"], **kw) is None                 # unlike in asset intensity
+    # (changed on purpose, clean209: rank_top went with the v1 deck that asked it; the pair's rule stays)
     assert D.rank_pair(rows, lambda r: r["roce"], lambda r: r["k"], **kw) == (rows[2], rows[0])  # the pair's rule is the same one
-

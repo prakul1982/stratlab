@@ -4,7 +4,7 @@ against the market's own index (its relative strength over time).
 
 Each company's candles are reduced at once to a few numbers and 160 weekly closes (`reduce_bars`), so a theme never keeps a company's
 whole history; the reduced figures are what the caller keeps for the rest of the session. Facts and arithmetic only."""
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from statistics import median
 
 # LIVE6-002: every period is a calendar one, counted back from the last close: one month is the close on or before the same day a month back

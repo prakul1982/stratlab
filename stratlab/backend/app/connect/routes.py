@@ -128,16 +128,6 @@ def inbox_password_delete(profile=Depends(family.person_profile)):
     return ok(view(profile))
 
 
-@router.post("/inbox/new-address")
-def inbox_new_address(profile=Depends(family.person_profile)):
-    """A new forwarding address; the old one stops working at once."""
-    _limit(profile, "connect_addr", 6)
-    if not inbound.configured():
-        err(503, "not_set_up", "Not set up yet.")
-    inbound.new_address(profile["id"])
-    return ok(view(profile))
-
-
 @router.delete("/inbox")
 def inbox_delete(profile=Depends(family.person_profile)):
     """Turn the inbox off: the address stops working and the stored password is deleted."""

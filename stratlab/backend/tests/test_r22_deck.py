@@ -2,14 +2,12 @@
 same metric with the same number and count wherever it is shown, layer names that fit the companies placed in them, extra layers when "Other"
 is broad, the residual group never compared, counts never above their population, a contract-services company that fits a layer stays
 confirmed, and a small base said beside a highest median. Generic: every sector, India and the US; synthetic data only."""
-import re
 
 import pytest
 
 from app.intel import sec
 from app.intel import theme_base as B
 from app.intel import theme_data as D
-from tests.test_export import plain, table_of, texts
 from tests.test_theme1 import facts
 from tests.gl50_read import blocks as read_blocks
 
@@ -67,18 +65,6 @@ def test_an_adr_market_value_counts_adrs_not_ordinary_shares():
 
 
 # ---------- 2. one number per metric per population ----------
-def _measures(slides):
-    out = {}
-    for title, label_col, val_col, n_col in (("Growth and profitability", 0, 1, 2), ("Valuation", 0, 1, 3)):
-        for s in slides:
-            if s.title != title:
-                continue
-            for b in s.blocks:
-                if b["kind"] != "table" or b["head"][0] not in ("Median", "Measure"):
-                    continue
-                for r in plain(b["rows"]):
-                    out.setdefault(r[label_col], set()).add((r[val_col], r[n_col] if n_col < len(r) else ""))
-    return out
 
 
 # ---------- 3, 4: layer names fit their companies; extra layers when "Other" is broad ----------

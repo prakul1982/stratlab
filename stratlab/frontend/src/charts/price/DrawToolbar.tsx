@@ -3,7 +3,7 @@
  * the shortcut list behind an (i). Plain props in, events out: the chart owns the state. */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Modal } from "../../components/ui";
-import { COLOR_KEYS, DASH_KEYS, DRAW_TOOLS, drawingTitle, SHORTCUTS, TOOL, TOOL_GROUPS, TOOL_HINT, type ColorKey, type DashStyle, type Drawing, type DrawingKind } from "./drawings";
+import { COLOR_KEYS, DASH_KEYS, drawingTitle, SHORTCUTS, TOOL, TOOL_GROUPS, type ColorKey, type DashStyle, type Drawing, type DrawingKind } from "./drawings";
 
 const I = (d: ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 export const DRAW_ICON: Record<string, ReactNode> = {
@@ -259,5 +259,3 @@ export function SelectionBar({ d, symbol, onUpdate, onDelete, onDuplicate, focus
     </div>
   );
 }
-
-export { DRAW_TOOLS, TOOL_HINT };

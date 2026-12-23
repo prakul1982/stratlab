@@ -44,8 +44,7 @@ export const shownStats = (e: LibEntry) => {
   return { ran, ret: ran ? e.stats.ret : null, unseen: ran ? e.stats.unseen : null, mdd: ran ? e.stats.mdd : null, buy_hold: e.stats.buy_hold };
 };
 
-import { TOTAL_NOTE } from "../lib/libraryText";
-export { CHECK_RESULT, pricesStop, testedRange, TOTAL_AFTER_COSTS, TOTAL_HOLD, TOTAL_NOTE, whereShown } from "../lib/libraryText";
+export { CHECK_RESULT, pricesStop, testedRange, whereShown } from "../lib/libraryText";
 
 /** The verdict filter, in the words of the checks rather than a judgement of the strategy (R5O-014). */
 // the filter says what "passed" is about: the checks test whether a result holds up, not whether it beat buying and
@@ -71,20 +70,7 @@ export function checksBeyond(line: string, label: string | null | undefined): st
 }
 
 export { checksOf, headTone, trails, unseenLabel } from "../lib/tradeUi";
-export { holdResult, libMeta, LIBRARY_FRAME, libraryTally, liveOptions, marketChoices, marketName, strategyName, verdictLead } from "../lib/libraryList";
-
-/** The return beside buy and hold, as the notebook's verdict says it (R5O-014). */
-export function HoldLine({ e }: { e: LibEntry }) {
-  const h = e.vs_hold;
-  if (!h) return null;
-  const gap = Math.abs(h.gap);
-  return (
-    <p className="k-note lib-hold" data-testid="lib-hold">
-      <Signed value={h.ret} fmt={(v) => pct(v)} /> {TOTAL_NOTE} against <Signed value={h.hold} fmt={(v) => pct(v)} /> total for buying and holding over the same dates:{" "}
-      {gap < 0.05 ? "about the same." : <b>{num(gap, 1)} points {h.gap < 0 ? "behind" : "ahead"}.</b>}
-    </p>
-  );
-}
+export { libMeta, LIBRARY_FRAME, libraryTally, liveOptions, marketChoices, strategyName, verdictLead } from "../lib/libraryList";
 
 const line = (c: Cond) => `${refName(c.l)} ${opSay(c.op)} ${refName(c.r)}`;
 
@@ -100,10 +86,6 @@ export function Rules({ s }: { s: Strategy }) {
     </div>
   );
 }
-
-/** No longer used (site87, owner: no "Show 12 more"): every row is drawn, on a phone too (a search engine's phone browser reads them
- * all), in a block sized to the screen that scrolls inside itself. Kept for importers. */
-export const PHONE_ROWS = 12;
 
 type SortKey = "ret" | "bh" | "gap" | "mdd" | "unseen" | "checks";
 const sortValue: Record<SortKey, (e: LibEntry) => number | null> = {
@@ -177,4 +159,3 @@ export function LibraryTable({ rows, actions, extra, label = "Strategies", rules
     </>
   );
 }
-

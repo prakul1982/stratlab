@@ -15,7 +15,6 @@ N = "{agg:theme:members:count|company|companies}"
 P = "{agg:model:layers|part|parts}"
 PM = "{agg:model:layers|part makes up|parts make up}"      # polish171: "1 part makes up", never "1 part make up"
 PMI = "{agg:model:layers|part makes it up|parts make it up}"
-PC = "{agg:model:layers:counted|part|parts}"      # vet: "122 companies counted in 6 parts", never in the parts of listed companies only
 # vet round 2: every page counts the parts one way, "10 parts make up FMCG, 6 with companies counted"; the clause is dropped when every part
 # shown has a company counted
 WITH = ", {agg:model:layers:counted} with companies counted"

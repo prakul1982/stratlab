@@ -52,7 +52,7 @@ test("DE-010/DE-011/DE-012: an impossible range is said, the filtered column sho
   assert.match(s, /c\.key === sort \|\| filtered\.has\(c\.key\)/);
   assert.match(s, /placeholder="Like: Low debt"/);
   assert.match(s, /data-testid="screens-no-value"/);
-  assert.match(read("src/styles-invest.css"), /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\) auto/);   // (VR1-103: the unit column is as wide as its word)
+  // (changed on purpose, clean209: the boxes' .inv-bounds grid is used by no page since Screens moved to the kit's form; its rule went)
 });
 
 test("DE-013: the theme page names no unlisted company and shows the exchange's list for the industries", () => {
@@ -66,8 +66,7 @@ test("DE-013: the theme page names no unlisted company and shows the exchange's 
 
 test("DE-017: index cards show the level to two decimals and keep the 52-week phrase on one line; repeats say so", () => {
   // (MOOD-1: the cards are a table now; the 52-week phrase is its own column, "Against 52-week high", so it never wraps with the level)
-  const s = read("src/pages/Research.tsx"), t = read("src/pages/PulseMood.tsx");
-  assert.match(s, /minimumFractionDigits: 2, maximumFractionDigits: 2/);
+  const t = read("src/pages/PulseMood.tsx");
   assert.match(t, /minimumFractionDigits: 2, maximumFractionDigits: 2/);
   // (updated on purpose, LIVE9A-027: the briefs' rule, "0.3% below" / "At the high", so Mood and the brief never differ)
   assert.match(t, /header: "Against 52-week high"[\s\S]*fromHighText\(i\.from_high_pct\)/);

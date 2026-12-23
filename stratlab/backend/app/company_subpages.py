@@ -15,7 +15,7 @@ and drops the address cleanly), it is not linked from the company's page and it 
 
 Plan gates follow the app's (plans.py "tables"): a visitor sees what a Free account sees: the latest quarter's shareholding (twelve
 quarters and the chart are Basic), and the peers as the public company page already lists them, unsorted (sorting them is Basic)."""
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from html import escape as e
 
 from fastapi import APIRouter, Request

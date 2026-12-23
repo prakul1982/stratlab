@@ -18,8 +18,6 @@ only part of a name, goes to Admin's review queue and shows as plain text meanwh
 railway zone, a private firm) is kept as text, never linked. Facts as filed: nothing here scores a link or a company."""
 from __future__ import annotations
 
-import csv
-import io
 import json
 import re
 import threading
@@ -27,7 +25,6 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import Response
 
 from . import db, job_status, leader, name_search, run_marks
 from . import supply_extract as X
@@ -484,22 +481,6 @@ def links_for(region: str, symbol: str, profile=Depends(current_profile)):
     return ok({"region": region, "symbol": symbol, "items": shown, "total": len(items), "locked": len(items) - len(shown),
                "full": full, "csv": allows(plan, FEATURE_PRO), "plan_for_all": PLANS[FEATURE_PLAN[FEATURE]]["name"],
                "plan_for_csv": PLANS[FEATURE_PLAN[FEATURE_PRO]]["name"], "note": NOTE})
-
-
-@router.get("/research/links/{region}/{symbol}/csv")
-def links_csv(region: str, symbol: str, profile=Depends(current_profile)):
-    """The same links as a CSV (Pro)."""
-    region, symbol = _symbol(region, symbol)
-    if not allows(plan_of(profile), FEATURE_PRO):
-        err(402, "upgrade_required", f"The links as a CSV are on the {PLANS[FEATURE_PLAN[FEATURE_PRO]]['name']} plan.")
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow(["Section", "Company", "Symbol", "Basis", "Amount", "Said on", "Quote", "Document", "Link"])
-    for i in company_links(region, symbol):
-        w.writerow([i["relation"], i["name"], i["symbol"] or "", i["basis"], i["amount"] or "", i["said_on"] or "",
-                    i["quote"], i["doc_title"] or "", i["doc_url"]])
-    return Response(buf.getvalue(), media_type="text/csv",
-                    headers={"Content-Disposition": f'attachment; filename="{symbol.lower()}-customers-suppliers.csv"'})
 
 
 def theme_view(region: str, members: dict[str, str]) -> dict:

@@ -798,9 +798,8 @@ policies that exist; leave out anything you aren't sure of.
 
 
 # the map prompt's version (R21: 4-6 layers that follow the industry's own chain, as many risks as tailwinds): a map kept from an older prompt
-# with fewer than MAP_LAYERS named layers is written again once (routes.sector_map). R25: 23, a layer's companies earn the same way
+# is written again once (routes.sector_map, map_due). R25: 23, a layer's companies earn the same way
 MAP_V = 23
-MAP_LAYERS = 4
 
 
 def map_due(m: dict | None) -> bool:

@@ -28,12 +28,6 @@ test("VR4-008: the welcome pop-up no longer says the four spaces, which the tour
   assert.match(src, /pick \$\{SPACES\[here\]\.label\} to stay, or another to open its home\./);           // the part that is about where they are stays
 });
 
-test("VR4-011: the Invest breadth card dates nothing under its figures when all three are today's (the rule itself is in breadth-thrusts.test.mjs)", () => {
-  const src = read("src/lib/breadth.ts");
-  assert.match(src, /if \(d\.today\?\.day === live\.day\) return null;/);
-  assert.doesNotMatch(src, /sameDay \? `Today, /);
-});
-
 test("VR4-012: the cookie question's two buttons are one width", () => {
   assert.match(read("src/styles.css"), /\.consent-btns \.btn \{ min-width: 104px; justify-content: center; \}/);
 });

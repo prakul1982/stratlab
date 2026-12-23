@@ -18,7 +18,6 @@ names the kept answer holds are applied as on live (their key is a signature of 
 """
 import json
 import pathlib
-import sys
 
 import pytest
 
@@ -38,8 +37,6 @@ REST = {"metals": "Other metals and mining companies", "retail": "Other consumer
 LOST = {"metals": "Aluminium", "retail": "Catalog and mail-order houses"}
 _CACHE: dict = {}
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-import deck_check  # noqa: E402
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
@@ -228,35 +225,6 @@ def test_every_removal_of_an_established_category_is_said_with_where_its_compani
     line = C.control_line({**cov, "control": ctl})
     assert "20 points fewer, a fall of 5 or more. Why: its layer “Aluminium” is gone: 2." in line
     assert "“Aluminium” (6 companies: 3 to “Pipes”, 2 to “Other metals companies”, 1 to “Online”; none restored: 2 of its 6 ...)" in line
-    assert not deck_check.check_text(f"Coverage flag {line}")["counts"]["share fall unsaid"]
-    assert not deck_check.check_text(f"Coverage flag {line}")["counts"]["layer vanished"]
-
-
-# ---------- deck_check ----------
-def test_deck_check_fails_the_live_r55_metals_retail_and_payments_lines():
-    """The live R55 deck lines (pdftotext of the decks): Metals' lost "Aluminium" said with no restore or reason, and its fall with no why;
-    Retail's "removed (6 companies ...), none restored: 0 of its 5" (a reason of another count); Payments' Adyen "no longer in the theme's
-    map" (neither a listing nor a business reason)."""
-    metals = ("Coverage flag 59% 39 of 66 companies placed (59%) are in informative layers, against 52 of 66 (79%) in the previous live "
-              "placement: 20 points fewer, a fall of 8 or more. Layers of the previous live placement gone, their companies taken by no new "
-              "layer: “Aluminium” (13 companies). Since the previous version 14 On 14 Nov 2026, against the version stored before it: layers "
-              "changed 1: “Aluminium” removed (13 companies: 12 to “Other metals and mining companies”, 1 to “Steel and alloy pipe and tube makers”).")
-    r = deck_check.check_text(metals)["counts"]
-    assert r["layer vanished"] == 2 and r["share fall unsaid"] == 1 and r["layer lost unsaid"] == 0       # c54's rule passed it
-    retail = ("Since the previous version 6 On 14 Nov 2026, against the version stored before it: layers changed 1: “Catalog and mail-order "
-              "houses” removed (6 companies: 6 to “Other consumer retail companies”), none restored: 0 of its 5 companies' own words or official "
-              "industry still say what it sells, fewer than 3.")
-    assert deck_check.check_text(retail)["counts"]["layer vanished"] == 1
-    payments = ("Since the previous version 1 On 14 Nov 2026, against the version stored before it, after a re-check under new placement "
-                "rules: removed 1: Adyen Nv-Unspon ADR (no longer in the theme's map).")
-    assert deck_check.check_text(payments)["counts"]["removal unnamed"] == 1
-    fixed = payments.replace("(no longer in the theme's map)", "(" + C.dropped_why({"said": "no", "groups": ["Merchant acquiring and processing"],
-                                                                                 "listing": "listed as an unsponsored depositary receipt of Adyen",
-                                                                                 "issuer": "Adyen"}) + ")")
-    assert deck_check.check_text(fixed)["counts"]["removal unnamed"] == 0
-    named = ("Since the previous version: removed 2: High Energy Batteries (India) Ltd, Indo National Ltd (outside the theme's definition: "
-             "batteries); X Ltd (another business (filed under Y)).")
-    assert deck_check.check_text(named)["counts"]["removal unnamed"] == 0
 
 
 # ---------- 2 P1 listing apart from business membership ----------

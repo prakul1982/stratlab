@@ -800,7 +800,6 @@ async def filed_read(request: Request, profile=Depends(person_profile)):
 
 
 def _paid_ok(profile) -> bool:
-    from .plans import allows
     return tax_pass.allows(profile, "tax_tools")
 
 

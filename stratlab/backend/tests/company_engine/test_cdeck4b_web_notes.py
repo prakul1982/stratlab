@@ -2,8 +2,7 @@
 
 - results day: a company with a published version whose results filing the results calendar has seen (its row's "out") gets the dated
   card within hours, kept as its note (bounded, a few a day); a build that does not hold the new quarter yet keeps the note "waiting" and
-  is tried again later; at most one short AI line, with no figure and no advice word, within the reads budget; nothing is sent anywhere
-  (`note_text` gives a later sender its words);
+  is tried again later; at most one short AI line, with no figure and no advice word, within the reads budget; nothing is sent from here;
 - the web page: the deck's own sections from the same model (parity P1: one id, one string; every fact of the deck on the page), in the
   deck's order, page 13 and its grid only for COMPANY_ASSUMES_AUDIENCE; served only under v2 and only when its gates pass;
 - the route: today's page unless the company is on v2; a plan without company decks gets nothing; a capped plan is asked before its
@@ -146,9 +145,6 @@ def test_a_note_is_the_dated_card_of_the_new_build_against_the_last_published_ve
     assert note["lines"][0].startswith("Sales: ₹7,200 cr in Sep 2026 (+1.4% on Jun 2026; +5.9% on Sep 2025)")
     assert c["summary"] == {"text": "Hospx filed its September results and a rating upgrade.", "ai": True}
     assert "7,200" not in asked[0] and "₹" not in asked[0] and "%" not in asked[0]          # the AI is given no figure
-    text = CH.note_text(note)
-    assert text.startswith("Hospx Hospitals Ltd: what changed since the deck of 2 Nov 2026") and "Not investment advice." in text
-    assert "https://nsearchives.nseindia.com/res.pdf" in text and "In short (written by AI from the facts below)" in text
     # the build that published is now the latest version: the deck's own card is the same diff
     assert [v["key"] for v in CH.versions("IN", "HOSPX", store)][0] != "k1"
 

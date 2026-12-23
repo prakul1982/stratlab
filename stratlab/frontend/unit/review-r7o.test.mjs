@@ -45,12 +45,7 @@ test("Admin: a running job says Running on Overview too, and only errors since t
   assert.ok(selfFixing(sv, null, [job]).some((a) => a.text === "1 server error since the last restart."));
 });
 
-test("Plans: a price converted from the rupee charge is said as 'about', beside the rupee price; dollars stay as set (R7O-008, DK-001)", async () => {
-  // changed on purpose in DK-001: the card shows the rupee price, and the converted amount (the "≈ SAR 27" it used to lead with) is "about SAR 27 at today's rate" beside it
-  const { aboutLine } = await import("../src/lib/rupeeCharge.ts");
-  const sar = { symbol: "SAR ", basic: 27, pro: 77, basic_year: 270, pro_year: 770, charged_in: "INR", yearly_charged_in: "INR", converted: true };
-  assert.equal(aboutLine(sar, "SAR", "basic"), "about SAR 27 at today's rate");
-  assert.equal(aboutLine({ ...sar, symbol: "$", converted: false }, "USD", "basic"), null);   // dollars: $8 and $20 as the owner set them, no conversion claimed
+test("Plans: a price converted from the rupee charge is said as 'about', beside the rupee price; dollars stay as set (R7O-008, DK-001)", () => {
   // item 34: the Plans cards' "about" figure is the dollar at the app's USD/INR rate, beside every rupee price
   // (updated on purpose: owner 16 Nov, the card is drawn by lib/priceCurrency cardPrice, with the same "about $" beside a rupee price)
   // (updated on purpose, LIVE11B: beside a rupee price, StratLab's own US price when the table has one, not the rupees converted)

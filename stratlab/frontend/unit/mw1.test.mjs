@@ -154,7 +154,6 @@ test("where an item's chart is and how it reads its candles", () => {
   assert.equal(W.currencyOf({ market: "IN", symbol: "X" }), "INR");
   assert.equal(W.currencyOf({ market: "CRYPTO", symbol: "BTC-EUR" }), "EUR");
   assert.equal(W.currencyOf({ market: "FX", symbol: "USDJPY=X" }), "JPY");
-  assert.ok(W.STREAMED.includes("IN") && !W.STREAMED.includes("US"));
 });
 
 test("sorting by the day's change, moving, and the numbers shown", () => {

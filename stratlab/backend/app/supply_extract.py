@@ -163,12 +163,6 @@ def names_found(s: str) -> list[str]:
     return out
 
 
-def name_before(s: str) -> str | None:
-    """The last name in the words before a verb ("During fiscal 2025, sales to Walmart Inc. and its affiliates" → "Walmart Inc.")."""
-    got = names_found(s)
-    return got[-1] if got else None
-
-
 # ---------- what gives no link ----------
 PROSPECT = re.compile(r"\b(?:in (?:talks|discussions|negotiations) with|potential (?:customer|client|order)s?|prospective|"
                       r"expects? to (?:receive|win|sign|secure)|expected to (?:receive|win|sign|secure)|lowest bidder|\bL-?1\b|emerged as|"

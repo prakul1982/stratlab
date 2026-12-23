@@ -25,7 +25,6 @@ LIST_FRESH_DAYS = 3        # a kept list older than this (days before today) isn
 # boards' companies listed on NSE alone (EQUITY_L.csv is the main board; the BSE-only list carries BSE's), so a thinly traded one there gets
 # a month before a list without it counts (the replay of 27 Nov: Laxmipati Engineering's last trade 11 Nov)
 TRADED_DAYS = {"US": 10, "IN": 30}
-NOT_LISTED_KIND = "no longer listed"
 _NAME_DROP = {"inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "the", "holdings", "holding", "group",
               "sa", "nv", "ag", "lp", "llc"}
 # what the lists never carry, so a list without it is no proof it left: India's trusts (REITs and InvITs: the equity list is of companies),

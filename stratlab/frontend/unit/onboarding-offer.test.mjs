@@ -64,8 +64,6 @@ test("the launch offer names its end; an unknown offer promises nothing", () => 
   const i = offer.pricingIntro(promo, LIMITS.pro, "landing");
   assert.match(i.title, /^Every Pro feature, free until Sat 31 Oct at 5:30 am IST\.$/);
   assert.match(i.lede, /ask us at support@stratlab\.studio for early access/);
-  assert.equal(offer.promoUntil(promo, Date.parse("2099-10-30")), promo.promo_until);
-  assert.equal(offer.promoUntil(promo, Date.parse("2099-11-01")), null);
   assert.equal(offer.offerMode(null), "unknown");
   // the offer couldn't be read: the same cards, a real button and no promise (R5V-006: one pricing look, not a second old one)
   assert.deepEqual(offer.landingAction(null, "pro"), { label: "Continue with Google to get Pro", buy: true });   // (changed on purpose, conv101 P7: the plan the button is for)

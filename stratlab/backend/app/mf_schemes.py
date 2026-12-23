@@ -27,7 +27,7 @@ import json
 import re
 import threading
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
 import httpx
 

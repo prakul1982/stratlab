@@ -477,4 +477,4 @@ def test_an_index_lot_comes_from_the_contract_file_when_the_feed_has_none(w):
 
 # ---------- DC-006: "Prop desks", not "Pro" ----------
 def test_the_exchanges_pro_participants_are_named_prop_desks():
-    assert P.PARTICIPANT_NAME["pro"] == "Prop desks"
+    assert dict(P.PARTICIPANTS)["pro"] == "Prop desks"

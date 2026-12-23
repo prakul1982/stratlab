@@ -113,16 +113,11 @@ def test_chart_drawings_stored_per_user_stay_small(w):
     assert CD.drawings("u-big", f"SYM{CD.MAX_SYMBOLS + 19}")             # the newest symbol is kept
 
 
-def test_chart_drawings_reject_odd_input(w):
-    c = w["client"]
-    for sym in ("../x", "a b", "x" * 41, "<script>", ""):
-        assert c.get("/chart/drawings", params={"symbol": sym}, headers=PRO).status_code in (400, 422), sym
+def test_chart_drawings_reject_odd_input():
+    # (changed on purpose, clean209: the older chart's route went; what its store keeps is still checked)
     bad = [{"kind": "trend", "points": [{"t": float("nan"), "p": 1}, {"t": 1, "p": float("inf")}]},
            {"kind": "<img>", "points": [{"t": 1, "p": 1}]}, {"kind": "text", "points": [{"t": True, "p": 1}]}]
-    r = c.put("/chart/drawings", headers=PRO, content=json.dumps({"symbol": "INFY", "items": bad}),
-              params=None, )
-    assert r.status_code in (200, 422) and (r.status_code == 422 or r.json()["items"] == [])
-    assert c.put("/chart/drawings", headers=PRO, json={"symbol": "INFY", "items": [{}] * (CD.MAX_DRAWINGS + 1)}).status_code == 422
+    assert CD.clean(bad) == []
 
 
 # ---------- options: numbers that aren't numbers ----------

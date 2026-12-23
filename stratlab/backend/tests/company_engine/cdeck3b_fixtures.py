@@ -60,10 +60,6 @@ def gensol_history_inputs(inp: dict) -> dict:
     return out
 
 
-def with_ratings(model, ratings: list):
-    return model.model_copy(update={"ratings": list(ratings)})
-
-
 def gensol_built(audience: str = "admin"):
     """GENSOL built whole from its golden inputs and frozen history through every reader (builder A's rating, exits and pledge readers
     included): (Built, the deck's DocSpec for `audience`)."""

@@ -116,11 +116,8 @@ const NOTICE = {
 
 test("the one-time notice says exactly what changes and when", () => {
   assert.equal(fc.changeTitle(NOTICE), "Your Free plan changes on 30 Nov 2026");
-  assert.deepEqual(fc.changeLines(NOTICE), [
-    "Fresh AI reads a day: 60 now, 5 from 30 Nov 2026",
-    "New themes mapped a month: no limit now, 1 from 30 Nov 2026",
-    "Slide decks a month: 1 now, 0 from 30 Nov 2026",
-    "The tax report's CSV and PDF downloads move to Basic (the report on screen stays free), from 30 Nov 2026",
+  assert.deepEqual(fc.changeRows(NOTICE), [          // (changed on purpose, clean209: the table the notice draws; changeLines' sentences went, nothing drew them)
+    ["Fresh AI reads a day", "60", "5"], ["New themes mapped a month", "no limit", "1"], ["Slide decks a month", "1", "0"],
   ]);
   assert.equal(fc.changeSeenKey(NOTICE), "stratlab:free-change-seen:2026-11-30");
   // on Account and on My space, once (a "Got it" kept on the device), and never emailed

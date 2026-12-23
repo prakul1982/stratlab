@@ -39,7 +39,6 @@ UNDERLYINGS = (("NFO", "NIFTY"), ("NFO", "BANKNIFTY"), ("NFO", "FINNIFTY"), ("NF
 NAMES = {n: ex for ex, n in UNDERLYINGS}
 # the exchange's "Pro" (brokers trading their own money) is named "Prop desks": "Pro" sat beside the account's Pro plan (DC-006)
 PARTICIPANTS = (("client", "Client"), ("dii", "DII"), ("fii", "FII"), ("pro", "Prop desks"))
-PARTICIPANT_NAME = dict(PARTICIPANTS) | {"total": "Total"}
 # the exchange's column names (lower case, spaces collapsed) -> our keys
 COLUMNS = {
     "future index long": "fut_idx_long", "future index short": "fut_idx_short",

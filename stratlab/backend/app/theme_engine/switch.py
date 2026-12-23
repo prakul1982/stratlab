@@ -200,11 +200,6 @@ def is_strict(r: str, tid: str) -> bool:
         return False
 
 
-def any_on_engine(env: dict | None = None) -> tuple[bool, set[str]]:
-    """(every market, the markets with a theme) on the engine, for the nightly index: every market (rm199: every theme is on the engine)."""
-    return True, set()
-
-
 # ---------- the owner's changes, audited ----------
 def audit(line: dict) -> dict:
     line = {"at": _now_iso(), **line}
@@ -427,9 +422,8 @@ def _listed(summ: dict | None) -> dict | None:
 
 
 def after_build(r: str, theme: str, m: dict, dive: dict | None, built, store, readers=None, *, base: str | None = None, env: dict | None = None,
-                gate=None, v1_grader=None, rebuild=None, words=None, alert=None, keep=None) -> dict | None:
-    """Grade one engine build of a theme and record it (see the module's note); returns the theme's record. `v1_grader` is ignored (rm199:
-    v1's deck is gone; the argument stays for old callers). Never raises."""
+                gate=None, rebuild=None, words=None, alert=None, keep=None) -> dict | None:
+    """Grade one engine build of a theme and record it (see the module's note); returns the theme's record. Never raises."""
     from . import serve
     tid = serve.theme_id(theme, m)
     try:

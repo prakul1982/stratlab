@@ -159,20 +159,17 @@ def test_instrument_candles_for_notebooks_and_paper(w):
 
 
 def test_drawings_per_user_and_symbol(w):
-    c = w["client"]
+    # (changed on purpose, clean209: the older chart's /chart/drawings routes went, no page asked for them; its store, read by /me/drawings, stays)
     line = {"id": "d1", "kind": "trend", "points": [{"t": 1700000000000, "p": 100}, {"t": 1710000000000, "p": 120}]}
-    assert c.get("/chart/drawings?symbol=IN:INFY", headers=PRO).json()["items"] == []
-    saved = c.put("/chart/drawings", headers=PRO, json={"symbol": "in:infy", "items": [line]}).json()
-    assert saved["symbol"] == "IN:INFY" and saved["items"][0]["kind"] == "trend"
-    assert c.get("/chart/drawings?symbol=IN:INFY", headers=PRO).json()["items"][0]["id"] == "d1"
-    assert c.get("/chart/drawings?symbol=IN:INFY", headers=FREE).json()["items"] == []      # someone else's
-    c.put("/chart/drawings", headers=PRO, json={"symbol": "IN:INFY", "items": []})
-    assert c.get("/chart/drawings?symbol=IN:INFY", headers=PRO).json()["items"] == []
-    c.put("/chart/drawings", headers=PRO, json={"symbol": "AAPL", "items": [line]})
-    assert c.delete("/chart/drawings", headers=PRO).json()["deleted"]
-    assert c.get("/chart/drawings?symbol=AAPL", headers=PRO).json()["items"] == []
-    assert c.get("/chart/drawings?symbol=../x", headers=PRO).status_code == 400
-    assert c.get("/chart/drawings?symbol=IN:INFY").status_code == 401
+    assert CD.drawings("u-pro", "IN:INFY") == []
+    assert CD.save("u-pro", "IN:INFY", [line])[0]["kind"] == "trend"
+    assert CD.drawings("u-pro", "IN:INFY")[0]["id"] == "d1"
+    assert CD.drawings("u-free", "IN:INFY") == []      # someone else's
+    CD.save("u-pro", "IN:INFY", [])
+    assert CD.drawings("u-pro", "IN:INFY") == []
+    CD.save("u-pro", "AAPL", [line])
+    CD.forget("u-pro")
+    assert CD.drawings("u-pro", "AAPL") == []
 
 
 if __name__ == "__main__":

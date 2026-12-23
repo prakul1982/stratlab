@@ -285,7 +285,7 @@ METRICS += (
        "As stated; some count contractors", ("ops:it",), headline=False, group="it"),
     _m("attrition", "Attrition", "People who left over the average headcount, as the company states it (a rolling twelve months' where it says so)",
        "pct", "quarter", _DOC, "As stated; voluntary or all leavers, quarterly annualised or twelve months", ("ops:it",), group="it"),
-    # m57: the page figures a layer's financial profile reads (layer_profiles.FIN), each from the company's stored annual figures
+    # m57: a layer's financial figures, each from the company's stored annual figures
     _m("debt_ebitda", "Debt / EBITDA", "Borrowings at the latest full year's end over that year's EBITDA (revenue times the EBITDA margin), both "
        "from the same year's filed lines", "x", "year", _YEAR_SRC,
        "None for a year whose EBITDA isn't positive; lease liabilities as the company files them", "*"),
@@ -295,10 +295,6 @@ METRICS += (
        "much profit turns into cash (no working-capital days are stored)", "x", "year", _YEAR_SRC, "None for a loss; one year", "*"),
 )
 BY_ID = {m.id: m for m in METRICS}
-# figures no source the app reads carries for these structures: listed so the report and the notes can say so, never filled by a proxy
-NOT_READ = {"pharma": ("R&D / revenue and the export and domestic mix aren't in any filing the app reads for Indian companies",),
-            "defence": ("The order book and order inflow are read only from a business update the company files and the app reads",),
-            "capital_goods": ("The order book and order inflow are read only from a business update the company files and the app reads",)}
 
 # the structures a company's official industry shows, and the family of theme_check.MODELS each maps to when its layer has no model (R27)
 STRUCTURES = (
@@ -468,44 +464,3 @@ def is_extreme(growth, base_from=None, median_from=None) -> bool:
     if abs(growth) > GROWTH_EXTREME:
         return True
     return base_from is not None and median_from is not None and median_from > 0 and 0 < base_from < SMALL_BASE * median_from
-
-
-def dominated(values) -> bool:
-    """Whether unusual growth figures (above GROWTH_EXTREME either way) make up a third or more of a group's values: its median isn't headlined."""
-    vals = [v for v in values if v is not None]
-    return bool(vals) and sum(1 for v in vals if abs(v) > GROWTH_EXTREME) * 3 >= len(vals)
-
-
-def year_bases(row: dict) -> tuple | None:
-    """A company's revenue growth's base: the revenue of the year before and of the latest year, from its stored years."""
-    ys = [y for y in row.get("years") or [] if y.get("sales") is not None]
-    return (ys[-2]["sales"], ys[-1]["sales"]) if len(ys) >= 2 else None
-
-
-_ORDER_RX = {"order_book": re.compile(r"order ?book|orders? (?:in hand|on hand)|outstanding orders|unexecuted orders|backlog", re.I),
-             "order_inflow": re.compile(r"order (?:inflow|intake)|new orders|orders? (?:received|won|secured|booked)", re.I)}
-
-
-def orders_from_business(business: dict | None) -> dict:
-    """The order book and order inflow each company's own business update states (the headline figure the app read from it: biz_updates), in ₹
-    crore with its period and filing date: {symbol: {metric id: {"v", "period", "source"}}}. Nothing inferred: a figure in another unit, or
-    with no period, isn't taken; future revenue is never worked out from it."""
-    out: dict = {}
-    for grp in ((business or {}).get("layers") or []) + ((business or {}).get("subs") or []):
-        for r in grp.get("rows") or []:
-            name, unit = str(r.get("metric") or ""), str(r.get("unit") or "").lower()
-            if r.get("value") is None or not r.get("period") or "crore" not in unit or r.get("held_latest"):
-                continue
-            for k, rx in _ORDER_RX.items():
-                if rx.search(name) and k not in out.get(r["symbol"], {}):
-                    out.setdefault(r["symbol"], {})[k] = {"v": float(r["value"]), "period": str(r["period"]),
-                                                          "source": "Business update filed with the exchange" + (f" on {r['filed']}" if r.get("filed") else "")}
-                    break
-    return out
-
-
-def note_row(metric_id: str, financials: bool = True, plain_limits: dict | None = None) -> list[str]:
-    """The notes page's row for a figure: name, what it measures and how it is worked out, its period and source, its limitation."""
-    m = BY_ID[metric_id]
-    limit = (plain_limits or {}).get(metric_id, m.limit) if not financials else m.limit
-    return [m.label, m.definition.rstrip("."), m.source, limit]

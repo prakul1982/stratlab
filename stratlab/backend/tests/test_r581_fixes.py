@@ -172,27 +172,6 @@ def test_a_layer_kept_from_the_published_version_is_back_not_added():
     assert snap["kept_layers"] == {"Distribution and aggregation": "kept"}
 
 
-def test_the_deck_check_reads_a_row_s_lines_above_its_layer_cell_as_the_layer_s():
-    import deck_check as K
-    page = "\n".join([
-        " Layer                            Company                  What it does                     Revenue",
-        "",
-        "                                                           It provides endpoint security, threat",
-        " Endpoint and detection           CrowdStrike Holdings,",
-        "                                                           intelligence, and cyberattack       $4.81 bn",
-        " platforms                        Inc.",
-        "",
-        "                                  SentinelOne, Inc.        for monitoring personal computers   $1.00 bn",
-        "",
-        "                                                           It provides cloud software that",
-        " Identity and access              Okta, Inc.               helps companies manage identity     $2.92 bn",
-        " software",
-        ""])
-    got = dict(K._small_layer_chunks(page))
-    assert "endpoint security" in got["Endpoint and detection platforms"] and "SentinelOne" in got["Endpoint and detection platforms"]
-    assert "cloud software" in got["Identity and access software"] and "cloud software" not in got["Endpoint and detection platforms"]
-
-
 # ---- P0: a bank's revenue line below its net profit, from a page stored before R58, never reaches a deck ----
 def _bank_theme():
     from tests.fake_theme_structures import _theme, _us
@@ -237,20 +216,6 @@ def test_a_mismatched_financial_page_is_built_again_and_its_theme_piece_taken_ag
     assert got is new and put["v"] is new and at == 2.0
     monkeypatch.setattr(RR, "public_facts", lambda r, s: old)          # its page not rebuilt yet: the piece kept, the dive withholds
     assert T.facts_piece("US", "FITB")[0] is old
-
-
-def test_deck_check_fails_a_bank_net_margin_above_100_percent():
-    import deck_check as K
-    cover = "     StratLab\n\nUS · THEME DEEP DIVE\nRegional banks\nBanks take deposits."
-    page = ("Company                       Revenue        Net margin        ROE    Year\n"
-            " Fifth Third Bancorp             $80 m          3152.5%†        11.6%     Dec 2025\n"
-            " Truist Financial Corp        $59.9 bn $30.4 bn     +125.5%          16.3%       7.6%\n")
-    got = K.check_text(cover + "\f" + page)
-    assert got["counts"]["financial margin"] == 1 and "3152.5%" in got["findings"][[f["kind"] for f in got["findings"]].index("financial margin")]["text"]
-    # (guards) a non-financial theme's 132% return on capital, and a share "228% of the net profit", are no bank margin
-    it = "     StratLab\n\nINDIA · THEME DEEP DIVE\nIT services\nFirms serve global banks."
-    assert K.check_text(it + "\f" + " Ksolves India Ltd ₹505 cr ₹163 cr +19.0% 30.1% 20.9% 132.0% 14.1x\n")["counts"]["financial margin"] == 0
-    assert K.check_text(cover + "\f" + " Its other income of ₹1,200 crore is 228% of the net profit\n")["counts"]["financial margin"] == 0
 
 
 def test_release_gate_fails_a_bank_net_margin_above_100_percent():

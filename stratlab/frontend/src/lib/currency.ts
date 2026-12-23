@@ -90,14 +90,6 @@ export function planPriceFor(plan: "basic" | "pro"): Promise<string | null> {
 }
 
 export { money, planPriceLine } from "./planPrice";
-export { aboutLine, aboutMoney, chargedInRupees } from "./rupeeCharge";
+export { aboutMoney } from "./rupeeCharge";
 export { aboutUsd, inrWithUsd, rupees, usdNote, usdRate, USD_INR_FALLBACK } from "./usdAbout";
 import { planPriceLine } from "./planPrice";
-
-/** The page's note while a currency is charged in rupees, with the actual amounts when its price is a fixed one
- * (R8O-006: "can differ slightly" under €8 for a ₹699 charge of about €6.40). */
-export function rupeesNote(code: string, about: { basic: string; pro: string } | null): string {
-  if (about) return `Paid in rupees for now: your card is charged the rupee price shown for each plan, about ${about.basic} for Basic and ${about.pro} for Pro at today's rate. Your bank converts it at its own rate and may add a fee.`;
-  return `Paid in rupees for now: your card is charged the rupee price shown for each plan, and your bank converts it at its own rate and may add a fee, so the amount in ${code} can differ from the one beside it.`;
-}
-

@@ -63,8 +63,6 @@ def test_a_figure_headlines_only_where_it_applies_to_the_main_model_and_covers_h
     assert not R.headline_ok("rpo_growth", {"n": 6, "of": 6}, True, extreme=2)         # unusual growth is a third of its values
 
 
-
-
 # ---------- 3. profiles by sector ----------
 def test_us_company_facts_give_capex_inventory_days_and_rd_only_where_filed():
     got = S.us_figures(F.companyfacts(capex=100e6, inv=150e6, cost=600e6, rd=180e6))
@@ -73,16 +71,6 @@ def test_us_company_facts_give_capex_inventory_days_and_rd_only_where_filed():
     assert got["inventory_days"]["period"] == "Dec 2025, over the fiscal year to Dec 2025"
     bare = S.us_figures(F.companyfacts())
     assert "inventory_days" not in bare and "rd_share" not in bare                     # not filed: unavailable, never a proxy
-
-
-
-
-
-
-def test_indian_themes_of_the_new_structures_show_generic_figures_only():
-    assert R.NOT_READ["pharma"] and R.NOT_READ["defence"]
-
-
 
 
 def test_the_deck_version_is_27():

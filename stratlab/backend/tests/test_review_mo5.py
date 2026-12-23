@@ -11,9 +11,6 @@ from tests.fake_db import headers
 from tests.test_breadth import w  # noqa: F401  (fixture)
 from tests.test_library_seed import ADVICE, PROVIDERS, main_markets
 
-OPEN_MARKETS = {"US", "UK", "EU", "JP", "CRYPTO", "FX", "CMDTY"}      # read from sources that need no broker login
-
-
 @pytest.fixture
 def tiny(monkeypatch):
     """Four members in every ready-made group and a shorter period, so every market seeds in seconds."""

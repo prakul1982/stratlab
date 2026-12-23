@@ -11,13 +11,6 @@ from .intel.screener import summary
 STATE_WORDS = {"pass": "Meets threshold", "watch": "Between thresholds", "fail": "Outside threshold", "na": "No data"}
 
 
-def counts_line(c: dict) -> str:
-    """"11 meet the stated threshold · 3 between the two thresholds · 0 outside the stated threshold"."""
-    na = c.get("na") or 0
-    return (f"{c['pass']} meet the stated threshold · {c['watch']} between the two thresholds · "
-            f"{c['fail']} outside the stated threshold" + (f" · {na} without data" if na else ""))
-
-
 GROUPS = ["Trend", "Growth", "Quality", "Balance sheet", "Cash", "Promoters", "Insiders", "Filings", "Management"]
 
 

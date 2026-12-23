@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
-const { ALL_GROUPS, ALL_PAGES, CALENDAR, NAV, locate, locateGroup, placeName, startOf } = await import("../src/lib/nav.ts");
+const { ALL_GROUPS, ALL_PAGES, CALENDAR, NAV, locate, locateGroup, startOf } = await import("../src/lib/nav.ts");
 const { match } = await import("../src/lib/features.ts");
 const { PAGE_GATES } = await import("../src/lib/gates.ts");
 const { isAppPath } = await import("../src/lib/deepLinks.ts");
@@ -102,7 +102,6 @@ test("IA-1: search finds every page by its old name and its new one, and says wh
   }
   const screener = match("Screener", 1)[0];
   assert.equal(screener.title, "Find stocks › Screener (Figures)"); // (changed on purpose, site115 LIVE20B-008: one name per tool)
-  assert.equal(placeName(locate("/research/themes")), "Themes");
   // a renamed tab's browser title names its entry; an unchanged one keeps its title
   assert.equal(titleFor("/research/screens"), "Screener · StratLab"); // (changed on purpose, site115 LIVE20B-008: one name per tool)      // (updated on purpose, owner 18 Nov: one tab-title pattern, "Page · StratLab")
   assert.equal(titleFor("/holdings"), "Holdings · StratLab");

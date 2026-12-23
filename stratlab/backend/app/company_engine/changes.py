@@ -20,7 +20,7 @@ What is kept (the shared store, app/computed.py; bounded, nothing always-on):
   (`note_published`, from serve.keep when the publish pointer moves); a model kept under a version's key that falls off the list is
   removed from the store unless the good or the publish pointer names it (`_drop_model`), so a company keeps at most a few models;
 - KIND [region, symbol]: {"schema", "card": the latest published version's card, "notes": the last NOTES_KEEP results-day notes}: what
-  builder A's Portfolio X-ray and a later sender read (`latest_card`, `latest_note`, `note_text`).
+  builder A's Portfolio X-ray and the results-day email (engine_mail.py) read (`latest_card`, `latest_note`).
 
 A build (serve.build) picks the version to diff against (`previous`: the newest kept version whose inputs differ from the build's), sets
 `model.changes` to the card and names the version in `header.input_hashes["changes"]`, so a new card is a new model key and nothing stale
@@ -30,8 +30,8 @@ Results day (`results_tick`, the theme re-check's idle turn, leader only, inside
 version whose results filing the results calendar has seen (results.py: the row's "out", stored by its own refresh) since its last note
 gets its results XBRL read (figures/results_xbrl.refresh, the reader the filings upkeep already runs, its own caps) and a build from what
 is stored; the card of that build against its last published version is kept as the dated note, at most NOTES_PER_DAY a day. When the
-build does not hold the new quarter yet, the note is kept "waiting" and tried again RETRY_HOURS later, for NOTE_DAYS. Nothing is sent:
-`note_text` gives the words a sender (email, Telegram) would send once the owner allows it."""
+build does not hold the new quarter yet, the note is kept "waiting" and tried again RETRY_HOURS later, for NOTE_DAYS. Nothing is sent
+from here: engine_mail.py writes the email."""
 from __future__ import annotations
 
 import json
@@ -568,24 +568,6 @@ def lines(model) -> list[str]:
     for f in fl.get("cleared") or []:
         out.append(f"{FLAG_LINE}: {f['name']} no longer stands out")
     return out
-
-
-def note_text(note: dict) -> str:
-    """A note as the words a sender would send (one fact a line, the filing's link, the small print). Nothing here sends anything."""
-    if not note:
-        return ""
-    c = note.get("card") or {}
-    from ..theme_engine.docs import fmt
-    since = fmt.show(c.get("since"), "date") if c.get("since") else "its last version"
-    head = f"{c.get('name') or c.get('symbol') or ''}: what changed since the deck of {since}"
-    f = note.get("filing") or c.get("filing") or {}
-    body = list(note.get("lines") or [])
-    s = (c.get("summary") or {}).get("text") if isinstance(c.get("summary"), dict) else None
-    out = [head, *([f"In short (written by AI from the facts below): {s}"] if s else []), *body]
-    if f.get("url"):
-        out.append(f"Results filing of {fmt.show(f['date'], 'date') if f.get('date') else 'its day'}: {f['url']}")
-    out.append("From the company's filings and stored figures. Not investment advice.")
-    return "\n".join(x for x in out if x)
 
 
 # ---------- one short AI line (results-day notes only) ----------

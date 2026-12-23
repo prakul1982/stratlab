@@ -41,7 +41,6 @@ CATEGORICAL = list(T["categorical"])
 MIN_FILL = T["fill"]["min_page_fill"]
 TARGET_FILL = T["fill"]["target_page_fill"]          # design round 1: what the paginator fills a page to (the gate's D1 floor is 60%)
 MIN_PART_ROWS = T["fill"]["min_table_part_rows"]
-APPENDIX_COMBINE_ROWS = T["fill"]["appendix_combine_max_rows"]
 WIDTH_CLASSES = dict(T["width_classes"])
 
 # the content area of a page: below the title band, above the footer, inside the margins
