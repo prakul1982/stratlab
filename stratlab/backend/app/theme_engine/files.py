@@ -153,7 +153,8 @@ def cover_line(scene, line: str) -> None:
 
 COVER_MARK_Y = 0.5
 REGION = {"IN": "India", "US": "United States"}
-KIND_WORDS = {"company": "COMPANY DEEP DIVE", "analysis": "THEME DEEP DIVE", "guide": "INDUSTRY GUIDE"}
+KIND_WORDS = {"company": "COMPANY DEEP DIVE", "analysis": "THEME DEEP DIVE", "guide": "INDUSTRY GUIDE",
+              "compare": "COMPANY COMPARISON"}         # feat207cmp (additive): the comparison deck's cover
 COVER_TILES = 6
 
 

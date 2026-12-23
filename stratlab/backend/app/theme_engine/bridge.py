@@ -100,6 +100,12 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     if kind == "seasonality":
         return kind, [{"label": txt(q.get("label")), "q": q.get("q"), "value": num(q.get("value"), q.get("cell"))}
                       for q in meta.get("quarters") or []], m
+    if kind == "time_line" and meta.get("series"):
+        # feat207cmp (additive): a line a series over the same periods (a comparison's companies side by side, one measure), the periods in
+        # the order given (meta "labels"), so a series that lacks an early period never moves it to the end of the axis
+        rows = [{"series": txt(s.get("name")) or "Series", "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell"))}
+                for s in meta.get("series") or [] for p in s.get("points") or []]
+        return "time_lines", rows, {**m, **({"order": [txt(x) for x in meta["labels"]]} if meta.get("labels") else {})}
     if kind == "time_line":
         return "time_lines", [{"series": title or "Series", "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell"))}
                               for p in meta.get("points") or []], m

@@ -31,11 +31,12 @@ MIN_SPAN = 0.1
 
 
 def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: int = 1, title: str = "", zero: bool = False,
-               short: dict[str, str] | None = None,
+               short: dict[str, str] | None = None, order: list[str] | None = None,
                how: str = "Each line is one measure over time, oldest on the left; the bold dot and figure is the latest.",
                vid: str = "time_lines") -> Scene:
     """series: [{"name", "points": [{"label", "value", "display"}]}], every series over the same labels in time order; zero=True keeps
-    zero on the scale (a level, not a ratio)."""
+    zero on the scale (a level, not a ratio); `order` (feat207cmp, additive): the periods' order on the axis when the series do not each
+    hold every period."""
     sc, box = frame("time_lines", w, h, title, how, vid)
     shown = []
     gaps = []
@@ -63,6 +64,8 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
         for p in s["points"]:
             if p["label"] not in labels_x:
                 labels_x.append(p["label"])
+    if order:          # feat207cmp (additive): the periods in the order given, any others after them
+        labels_x = [lb for lb in order if lb in labels_x] + [lb for lb in labels_x if lb not in order]
     first = shown[0]
     last = [p for p in first["points"] if p.get("value") is not None][-1]
     sc.meta["headline"] = {"series": first["name"], "label": last["label"], "value": last["value"],
