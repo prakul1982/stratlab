@@ -21,27 +21,50 @@ from .base import Ctx, cell, raw, section, text, usable
 
 TILES_MOST = 6
 TILES_WITH_LINES = 4
+TALL_H = 3.4                     # depth210: the least height of two rows of tiles that lead a page with no charts
+TILES_A_ROW = 3                  # depth210: tiles side by side with no charts under them
 TABLE_DEF_WORDS = 60             # a definition in the appendix table of every measure
 WHY_WORDS = 48                   # a measure's reason for no value in the appendix table
 DEF_WORDS = 90                  # a measure's definition on the page, cut at a whole clause
-LINE_MIN = 3                     # cdeck2b: a measure is drawn over time from three periods (two are its tile's sparkline and the table)
+LINE_MIN = 3                     # cdeck2b: a measure is drawn over time from three periods (as its tile's own line is; two are in the table)
 LINES_MOST = 6
 POINTS_MOST = 12
 OTHERS_ON_PAGE = 8
+PAGE_ROWS = 12                   # deep206deck: measures in the page's table when no measure has a figure (no tiles above it)
+NAMES_MOST = 6                   # depth210: measures with no figure named in the page's line of them, a reason
+TILE_HOW = 70                    # depth210: characters of a tile's period and arithmetic over the charts of the page: two lines of a tile a quarter wide
+PAGE_ROWS_WITH_TILES = 8         # deep206deck: ... and under a row of tiles
 NOT_DISCLOSED = "Not disclosed"
-STATUS = {"not_disclosed": NOT_DISCLOSED, "not_read_yet": "Not stored yet", "source_unavailable": "Not applicable",
+STATUS = {"not_disclosed": NOT_DISCLOSED, "not_read_yet": "Not found yet", "source_unavailable": "Not applicable",
           "not_filed_in_market": "Not filed in this market"}
-SHORT = {"not_disclosed": "looked for, not found", "not_read_yet": "its source is not stored yet", "source_unavailable": "does not apply here",
+# depth210 (the owner: "Not stored yet" is our word, not a reader's): what the page says before the names of the measures with no figure
+LINE = {**STATUS, "not_read_yet": "Not found in the documents read so far"}
+SHORT = {"not_disclosed": "looked for, not found", "not_read_yet": "not in the documents read so far", "source_unavailable": "does not apply here",
          "not_filed_in_market": "not filed in this market"}
 FALLBACK = {"not_disclosed": "looked for in the company's stored filings and documents, not found",
-            "not_read_yet": "none of its sources is stored for the company yet", "source_unavailable": "does not apply to the company",
+            "not_read_yet": "none of the documents that state it has been read yet", "source_unavailable": "does not apply to the company",
             "not_filed_in_market": "not filed in this market"}
+# deep206deck: a measure with no figure in the page's table, in two short words (its column stays narrow; the appendix says why in full):
+# "not found" is what the read found, never a claim that the company does not disclose it
+ROW_STATUS = {"not_disclosed": "Not found", "not_read_yet": "Not read yet", "source_unavailable": "Not applicable",
+              "not_filed_in_market": "Not filed here"}
+CARD = {"not_disclosed": "Looked for in its documents, not found", "not_read_yet": "Not found in the documents read so far",
+        "source_unavailable": "Does not apply here", "not_filed_in_market": "Not filed in this market"}
 PREFIXES = ("not stored yet: ", "not disclosed: ")
+ACCOUNTS = frozenset({"accounts"})                 # any company's filed accounts give it: after the industry's own measures
 STATEMENT_SOURCES = frozenset({"page"})            # read off the statements: on the financial pages already
 
 
-def family_measures(family: str) -> list[dict]:
-    """The family's own measures as its lens file names them: [{"id", "name", "unit", "definition", "period", "source_kind"}]."""
+def other_market(k: dict, region: str | None) -> bool:
+    """deep206deck (a US bank's industry page named CASA ratio and gross NPA, an Indian bank's filings' measures): a lens measure only
+    another market's filings state ("markets" in the lens file) is no measure of this company's industry here."""
+    mk = k.get("markets") if isinstance(k, dict) else None
+    return bool(region and mk and region not in mk)
+
+
+def family_measures(family: str, region: str | None = None) -> list[dict]:
+    """The family's own measures as its lens file names them: [{"id", "name", "unit", "definition", "period", "source_kind"}]; with
+    `region`, the measures another market's filings alone state are left out (other_market)."""
     if not family:
         return []
     try:
@@ -51,7 +74,7 @@ def family_measures(family: str) -> list[dict]:
         return []
     out = []
     for k in d.get("kpis") or []:
-        if not isinstance(k, dict) or not k.get("id") or k.get("source_kind") in STATEMENT_SOURCES:
+        if not isinstance(k, dict) or not k.get("id") or k.get("source_kind") in STATEMENT_SOURCES or other_market(k, region):
             continue
         out.append({"id": str(k["id"]), "name": str(k.get("name") or k["id"]), "unit": str(k.get("unit") or ""),
                     "definition": str(k.get("definition") or ""), "period": str(k.get("period") or ""),
@@ -59,6 +82,17 @@ def family_measures(family: str) -> list[dict]:
     return out
 
 
+def _raw_kpi(family: str, kid: str) -> dict:
+    try:
+        from ....theme_engine.lens import library
+        d = next((x for x in library.load_raw().values() if x.get("family") == family), None) or {}
+    except Exception:
+        return {}
+    return next((k for k in d.get("kpis") or [] if isinstance(k, dict) and k.get("id") == kid), {})
+
+
+# deep206web (HDFCBANK live: "Every banks measure", "The other banks measures disclosed"): a family's name is a plural noun ("banks",
+# "non-bank lenders", "insurers"), so the titles name it after "for", never as an adjective.
 def family_word(fam: str) -> str:
     """lens200: the family as the page's titles say it, its lens file's own name in a sentence ("oil and gas", "non-bank lenders", "IT
     services"), never its id with the underscores dropped ("oil gas", "nbfc"); the id's words when the library has no file for it."""
@@ -74,8 +108,12 @@ def family_word(fam: str) -> str:
 def measures(ctx: Ctx) -> list[dict]:
     """The page's measures in order: the family's, each with the model's KPI (or None), then the model's others. A measure is "shown"
     when the model has at least one period of it with a plain value."""
+    region = ctx.model.header.region
     held = {k.id: k for k in ctx.model.lens.kpis}
-    fam = family_measures(ctx.family)
+    fam = family_measures(ctx.family, region)
+    for x in family_measures(ctx.family):          # deep206deck: another market's measure is not shown as one the model holds either
+        if other_market(_raw_kpi(ctx.family, x["id"]), region):
+            held.pop(x["id"], None)
     out = []
     for m in fam:
         k = held.pop(m["id"], None)
@@ -86,8 +124,13 @@ def measures(ctx: Ctx) -> list[dict]:
     for kid, k in held.items():
         if k.source_kind in STATEMENT_SOURCES:            # a statements figure (EBITDA margin, ROCE, P/B): on its own page already
             continue
-        out.append({"id": kid, "name": k.name or kid.replace("_", " ").capitalize(), "unit": k.unit, "definition": "", "period": "",
-                    "source_kind": "", "kpi": k})
+        name = k.name or kid.replace("_", " ").capitalize()
+        # depth210: a measure of another reported business says whose it is ("Retail: Stores")
+        out.append({"id": kid, "name": f"{k.part}: {name}" if k.part else name, "unit": k.unit, "definition": k.definition if k.part else "",
+                    "period": "", "source_kind": "", "kpi": k})
+    # depth210: the measures only the industry (or another of the company's businesses) has lead; those of any company's accounts (RELIANCE's
+    # EBITDA margin and inventory days took its page's tiles before its throughput, subscribers and ARPU) come after them
+    out.sort(key=lambda m: bool(m["kpi"] is not None and m["kpi"].source_kind in ACCOUNTS))
     for m in out:
         k = m["kpi"]
         # the measure's periods, oldest first by their end: its history (builder A's, phase 2: up to twelve periods) with its values
@@ -180,9 +223,17 @@ def period_words(label: str) -> str:
     return t
 
 
+# deep206web (TCS live: "Deal wins (total contract value) ($ million)" printed beside "$9.6 bn"; "Inventory days (days)", "Headcount
+# (count)"): a measure's name carries its unit only where its printed figure doesn't say it already: not a ratio or a change, not an
+# amount in the market's money (the figure prints "₹4,120 cr", "$9.6 bn"), not a plain count, not a unit its name already says.
+_SAID_UNITS = ("%", "x", "% chg", "₹ crore", "$ million", "count")
+
+
 def _label(m: dict) -> str:
     u = m["unit"]
-    return f"{m['name']} ({u})" if u and u not in ("%", "x", "% chg") else m["name"]
+    if not u or u in _SAID_UNITS or re.search(rf"\b{re.escape(u)}\b", m["name"], re.I):
+        return m["name"]
+    return f"{m['name']} ({u})"
 
 
 def _name_cell(m: dict) -> dict:
@@ -218,11 +269,21 @@ def history_note(ms: list[dict]) -> str:
         return ""
     # web205 (owner: "'One period of these measures is stored so far…' shows while a chart with several periods is drawn"): the note says
     # only what this block holds, the latest period of each measure, and that none of these is drawn over time here
-    return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of these measures {'is' if most == 1 else 'are'} stored, so "
-            "none of them is drawn period by period here; the history fills as quarters are read.")
+    return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of these measures {'has' if most == 1 else 'have'} been read so far, so "
+            "none of them is drawn over time here; the history fills as quarters are read.")
 
 
-def _tile(ctx: Ctx, m: dict) -> dict:
+WORKED_LINE = "How the figures worked out here were reached is in the appendix."
+
+
+def _said_on_tile(ctx: Ctx, m: dict, lined: bool) -> bool:
+    """Whether a worked-out measure's arithmetic is said on its tile: over the page's charts only when two lines hold it (a third made the
+    tiles two rows and sent the charts to a page of their own: Tata Steel's, JPMorgan's); else it is in the appendix, the tile says it is worked out and the line under the tiles where (WORKED_LINE)."""
+    how = arithmetic(ctx, m)
+    return bool(how) and (not lined or len(period_words(m["labels"][-1])) + 2 + sum(len(x["text"]) for x in how) <= TILE_HOW)
+
+
+def _tile(ctx: Ctx, m: dict, lined: bool = False, in_table: bool = False) -> dict:
     if not m["shown"]:
         sub = "read, held by a check" if m["held"] else SHORT.get(m["gap"], SHORT["not_disclosed"])
         return {"label": _label(m), "value": text(STATUS.get(m["gap"], NOT_DISCLOSED)), "sub": [{"text": sub}], "series": []}
@@ -230,8 +291,44 @@ def _tile(ctx: Ctx, m: dict) -> dict:
     sub = [{"text": period_words(last)}]
     if m["median"]:
         sub += [{"text": "; family median "}, cell(ctx, m["median_ref"])]
+    if not in_table and (how := arithmetic(ctx, m)):              # depth210: a worked-out figure says what it was worked out from, under it
+        sub += [{"text": ": "}] + _inside(how) if _said_on_tile(ctx, m, lined) else [{"text": ", worked out"}]
     return {"label": _label(m), "value": cell(ctx, f"kpi:{kid}@{last}"), "sub": sub,
             "series": [raw(ctx, f"kpi:{kid}@{lab}") for lab in m["labels"]]}
+
+
+def arithmetic(ctx: Ctx, m: dict) -> list[dict]:
+    """depth210: how a worked-out measure was worked out, as a sentence of the model's own figures ("Revenue of ₹53,338 cr over 696,654
+    vehicles sold"); [] for a measure the company states."""
+    k = m["kpi"]
+    w = k.worked if k is not None else None
+    if w is None or len(w.words) != len(w.parts) + 1:
+        return []
+    out = [{"text": w.words[0]}] if w.words[0] else []
+    for i in range(len(w.parts)):
+        ref = f"kpi:{k.id}:part:{i}"
+        if not usable(ctx, ref):
+            return []
+        out.append(cell(ctx, ref))
+        if w.words[i + 1]:
+            out.append({"text": w.words[i + 1]})
+    return out
+
+
+def _inside(spans: list[dict]) -> list[dict]:
+    """Spans said inside a sentence: the first word in lower case, unless it is an abbreviation ("EBITDA")."""
+    t = spans[0]["text"] if spans and "ref" not in spans[0] else ""
+    return [{**spans[0], "text": t[:1].lower() + t[1:]}] + spans[1:] if t and not t[1:2].isupper() else spans
+
+
+def worked_table(ctx: Ctx, ms: list[dict], bid: str, appendix: bool = False):
+    """The arithmetic of the measures of `ms` that are worked out, a row each, or None."""
+    rows = [S.row(m["id"], {"m": _name_cell(m), "how": how}) for m in ms if m["shown"] and (how := arithmetic(ctx, m))]
+    if not rows:
+        return None
+    return S.table(bid, "How the worked-out measures were worked out", [S.col("m", "Measure"), S.col("how", "From the company's own filed figures")], rows,
+                   "The company does not state these itself where we read: each is arithmetic on figures it filed, all of one period and one "
+                   "set of accounts.", priority=3 if appendix else 2, appendix=appendix)
 
 
 def lens(ctx: Ctx):
@@ -255,43 +352,92 @@ def lens(ctx: Ctx):
     # under them; else every measure has its tile, the undisclosed ones saying so
     lined = len(groups) >= 2
     # cdeck2b: with no lines on this page (a lender's or insurer's own pages draw them), the disclosed measures each have a tile
-    tiled = shown[:TILES_WITH_LINES] if lined else shown[:TILES_MOST] if multi else (shown + hidden)[:TILES_MOST]
-    tiles = [_tile(ctx, m) for m in tiled]
+    # deep206deck (42 of 92 sampled decks drew a page of tiles that each said "Not stored yet"): a tile is a measure with a figure; the
+    # measures with none are rows of the page's table of every measure (its latest, or why it has none, and what it is), never a tile
+    tiled = shown[:TILES_WITH_LINES] if lined else shown[:TILES_MOST]
+    tiles = [_tile(ctx, m, lined) for m in tiled]
     rest = [m for m in ms if m not in tiled and not m["shown"]]
+    tall = len(tiles) > TILES_A_ROW and any(len(t["series"]) >= 2 for t in tiles) and not ctx.on_variants and not multi and len(groups) < 2
+    if len(tiles) > TILES_A_ROW and not lined and not tall and not multi and not ctx.on_variants:
+        # the page's table under the tiles says each one's arithmetic in its row: said on the tiles too, it made them two rows and left no
+        # room for the table (Maruti's five)
+        tiles = [_tile(ctx, m, in_table=True) for m in tiled]
     word = family_word(fam)
-    blocks = [S.visual("kpi_tiles", "lens_tiles", f"The {word} measures, latest period", {"tiles": tiles},
+    few = 0 < len(tiles) <= 2 and not lined and not multi and len(groups) < 2 and not ctx.on_variants
+    blocks = [] if not tiles else [S.visual("kpi_tiles", "lens_tiles", f"Measures for {word}, latest period", {"tiles": tiles},
                        "Each tile is one of the industry's own measures: its latest value as the company disclosed it, the period it is "
-                       "for and the family median where enough companies disclose it. A measure with no value says why: not stored yet, "
+                       "for and the family median where enough companies disclose it. A measure with no value says why: not found yet, "
                        "not disclosed (looked for, not found) or not applicable.",
                        (history_note(shown) if shown and len(groups) < 2 and not ctx.on_variants else "").strip(),
-                       min_h=1.6 if lined else 2.3 if any(len(t["series"]) >= 2 for t in tiles) else 1.9)]
+                       min_h=1.6 if lined else TALL_H if tall else 2.3 if any(len(t["series"]) >= 2 for t in tiles) else 1.9,
+                       # deep206deck: one or two tiles sit beside the page's table of every measure, never one tile across the page
+                       span=FEW_SPAN if few else 12)]
     rest_table = None
-    if not multi and len(groups) < 2:
+    # depth210 (`tall`): over a second row of tiles that draw their last periods there is no room for the table (it went to a page of its own or was dropped, and the measures without a
+    # figure with it): they are named in a line, as over the charts
+    if not multi and len(groups) < 2 and not tall:
         # cdeck2b: with no lines to draw, what each measure on the tiles is, in a table on the page (every measure, with its value or why
         # it has none, is in the appendix)
         from ....theme_engine.narrative.text import whole_clause
 
         def what(m):
+            if how := arithmetic(ctx, m):           # depth210: a worked-out measure's row says what it was worked out from
+                return how
             d = " ".join(str(m["definition"] or "").split())
             return text(whole_clause(d, DEF_WORDS) if len(d) > DEF_WORDS else d) if d and not _digits(d) else None
-        rrows = [S.row(m["id"], {"m": _name_cell(m), "what": what(m)}) for m in tiled if what(m) is not None]
+        # deep206deck: every measure of the family on the page (those with a figure first), its latest figure or why it has none, its
+        # period and what it is (the page's tiles draw only the measures with a figure)
+        listed = (shown + hidden)[:PAGE_ROWS_WITH_TILES if tiles else PAGE_ROWS]
+        rrows = [S.row(m["id"], {"m": _name_cell(m), "latest": cell(ctx, f"kpi:{m['id']}@{m['labels'][-1]}") if m["shown"] else
+                                 text(ROW_STATUS.get(m["gap"], ROW_STATUS["not_disclosed"])),
+                                 "period": text(period_words(m["labels"][-1]) if m["shown"] else "–"), "what": what(m) or text("–")})
+                 for m in listed]
         if len(rrows) >= 2:
-            rest_table = S.table("lens_rest", f"The {word} measures, and what each one means", [S.col("m", "Measure"), S.col("what", "What it is")],
-                                 rrows, "Every measure of the family, with its value or why it has none, is in the appendix.", priority=2)
+            cols = [S.col("m", "Measure"), S.col("latest", "Latest")] + ([S.col("period", "Period")] if shown else []) + [
+                S.col("what", "What it is")]
+            rest_table = S.table("lens_rest", f"Measures for {word}: each one's latest figure and meaning", cols, rrows,
+                                 "Every measure of the family, with why any has no value, is in the appendix." if len(ms) > len(listed) or hidden
+                                 else "", priority=2, span=12 - FEW_SPAN if few else 12)
+            rest = [m for m in rest if m not in listed]
     if rest:
         spans = []
         for gap in STATUS:
             ms_ = [m for m in rest if m["gap"] == gap]
             if not ms_:
                 continue
-            spans.append({"text": (" " if spans else "") + STATUS[gap] + ": "})
+            spans.append({"text": (" " if spans else "") + LINE[gap] + ": "})
             # int198: the measures with no value are one compact line, their names only (units and why are in the table of every
             # measure), so a family with many such measures (retail names eleven) never pushes the page's charts onto a second page
-            for i, m in enumerate(ms_):
-                spans += ([{"text": ", " if i < len(ms_) - 1 else " and "}] if i else []) + [{"text": m["name"], "name": m["id"]}]
-            spans.append({"text": "."})
+            # depth210: at most NAMES_MOST of them by name (a bank's thirteen took three lines and sent its charts to a second page)
+            named = ms_ if len(ms_) <= NAMES_MOST + 1 else ms_[:NAMES_MOST]
+            for i, m in enumerate(named):
+                last = i == len(named) - 1 and len(named) == len(ms_)
+                spans += ([{"text": " and " if last else ", "}] if i else []) + [{"text": m["name"], "name": m["id"]}]
+            spans.append({"text": "." if len(named) == len(ms_) else " and others."})
         if rest_table is None:
             blocks.append(S.words("lens_missing", spans + [{"text": " Why each has no value is in the table of every measure."}],
+                                  priority=2))
+    if rest_table is not None and not shown:
+        # deep206deck: with no figure stored yet, the page leads with a card a measure (a drawn sign of its kind, its name, what it tells a
+        # reader and why it has no figure yet), never a page of tiles that each say "Not stored yet"
+        listed = rest_table.rows
+        by = {m["id"]: m for m in ms}
+        items = [{"key": r["key"], "icon": measure_icon(by[r["key"]]), "title": _name_cell(by[r["key"]]),
+                  "text": text(_short(by[r["key"]]["definition"], DEF_WORDS) if by[r["key"]]["definition"]
+                               and not _digits(by[r["key"]]["definition"]) else "–"),
+                  "sub": text(CARD.get(by[r["key"]]["gap"], CARD["not_disclosed"]))}
+                 for r in listed[:CARDS_MOST]]
+        blocks.insert(0, S.visual("icons", "lens_cards", f"Measures for {word}, and what each one tells you",
+                                  {"items": items, "drawn": True, "cols": 3},
+                                  "Each card is one of the industry's own measures: what it tells a reader, and why the company's figure is not "
+                                  "on this page yet.", min_h=3.2))
+        rest_table = None
+        rest = [m for m in ms if m["id"] not in {x["key"] for x in items}]
+        if rest:
+            spans = [{"text": "Also measured in this industry: "}]
+            for i, m in enumerate(rest):
+                spans += ([{"text": ", " if i < len(rest) - 1 else " and "}] if i else []) + [{"text": m["name"], "name": m["id"]}]
+            blocks.append(S.words("lens_missing", spans + [{"text": ". Each, with why it has no figure yet, is in the appendix."}],
                                   priority=2))
     if rest_table is not None:
         blocks.append(rest_table)
@@ -315,6 +461,17 @@ def lens(ctx: Ctx):
                                   else "."),
                                priority=2, min_h=1.9))
 
+    # depth210: the arithmetic of the worked-out measures on the tiles and in the table is said there; of the others, in the appendix
+    rows_on = {r["key"] for r in (rest_table.rows if rest_table is not None else [])}
+    calc = [m for m in shown if m["id"] in rows_on or (m in tiled and _said_on_tile(ctx, m, lined))]
+    if any(m not in calc and arithmetic(ctx, m) for m in tiled):
+        at = next((b for b in blocks if b.id == "lens_missing"), None)
+        if at is not None:
+            at.rows[0]["spans"].append({"text": " " + WORKED_LINE})
+        else:
+            blocks.insert(1, S.words("lens_missing", [{"text": WORKED_LINE}], priority=2))
+    if (t := worked_table(ctx, [m for m in shown if m not in calc], "lens_worked_more", appendix=True)) is not None:
+        blocks.append(t)
     rows = []
     for m in ms:
         kid = m["id"]
@@ -330,9 +487,11 @@ def lens(ctx: Ctx):
         rows.append(S.row(kid, {"m": _name_cell(m), "what": text(_short(m["definition"], TABLE_DEF_WORDS) if m["definition"] and not _digits(m["definition"]) else "–"),
                                 **got, "why": text(why[:1].upper() + why[1:] + "." if why else "–")}))
     lines = len(groups) >= 2 or len(ms) > TILES_MOST     # with the lines on the page, the full list is in the appendix (one page, never continued)
-    others = [r for r, m in zip(rows, ms) if m["shown"] and m not in tiled and m["id"] not in ctx.on_variants][:OTHERS_ON_PAGE]
+    on_page = {r["key"] for r in (rest_table.rows if rest_table is not None else [])}
+    others = [r for r, m in zip(rows, ms) if m["shown"] and m not in tiled and m["id"] not in ctx.on_variants
+              and m["id"] not in on_page][:OTHERS_ON_PAGE]
     if len(groups) < 2 and others:          # no lines to draw: the disclosed measures the tiles leave out are listed on the page
-        blocks.append(S.table("lens_more", f"The other {word} measures disclosed", [S.col("m", "Measure"), S.col("latest", "Latest"),
+        blocks.append(S.table("lens_more", f"The other measures disclosed for {word}", [S.col("m", "Measure"), S.col("latest", "Latest"),
                               S.col("period", "Period"), S.col("median", "Family median")],
                               [S.row(r["key"], {k: r["cells"][k] for k in ("m", "latest", "period", "median")}) for r in others],
                               "Every measure, with what it is and why any has no value, is in the appendix.", priority=2))
@@ -342,11 +501,36 @@ def lens(ctx: Ctx):
     tcols += [S.col("period", "Period")] if shown else []                      # cdeck2b: no column that no row fills
     tcols += [S.col("median", "Family median")] if any(m["median"] for m in ms) else []
     tcols += [S.col("why", "Why no value")] if hidden else []
-    blocks.append(S.table("lens_table", f"Every {word} measure", tcols, rows,
+    blocks.append(S.table("lens_table", f"Every measure for {word}", tcols, rows,
                           "As the company disclosed it in its results, presentations or regulatory filings; the family median is printed "
                           "only where enough companies of the family disclose the measure.", priority=3 if lines else 2, appendix=lines))
     return section("lens", "lens", "The industry's own measures", _headline(ctx, shown, {g["key"] for g in groups} if len(groups) >= 2 else set()),
                    blocks)
+
+
+FEW_SPAN = 4                     # deep206deck: the columns one or two tiles take beside the table of every measure
+CARDS_MOST = 9                   # deep206deck: cards on the page of a company with no measure stored yet
+
+
+def measure_icon(m: dict) -> str:
+    """deep206deck: a drawn sign of what kind of figure a measure is (viz/icons keys): people for a count of people, coins for money, a
+    calendar for days, a percent sign for a share, a chart for a growth or anything else."""
+    name, unit = str(m.get("name") or "").lower(), str(m.get("unit") or "").lower()
+    if re.search(r"headcount|employee|staff|users|customers|clients|subscriber|merchants|people|branches|stores|beds", name):
+        return "people"
+    if "growth" in name or unit == "% chg":
+        return "chart"
+    if re.search(r"day", unit) or "days" in name:
+        return "calendar"
+    if re.search(r"tonne|\bt\b", unit + " " + name):
+        return "ingot"
+    if re.search(r"\bmw\b|gw|kwh|units? of power|generation", unit + " " + name):
+        return "bolt"
+    if re.search(r"₹|\$|rupee|dollar|\bcr\b|crore|\bbn\b|million|lakh", unit + " " + name):
+        return "coins"
+    if unit.startswith("%") or "share" in name or "ratio" in name or "margin" in name:
+        return "percent"
+    return "chart"
 
 
 def _short(t: str, n: int) -> str:
@@ -360,24 +544,67 @@ def _digits(t: str) -> bool:
     return any(ch.isdigit() for ch in str(t or ""))
 
 
+_AFTER_NOUN = re.compile(r"\s+(?:of|on|in|to|per|a|over|under|being|sold|held|won|filed|pending|served|handled|distributed|reached)\b.*$", re.I)
+
+
+def _was(name: str) -> str:
+    """depth210: "was" or "were" for a measure's name by its own noun ("Units sold were", "Cost of funds was", "NII / assets was")."""
+    n = _AFTER_NOUN.sub("", re.sub(r"\s*\(.*?\)", "", str(name or ""))).strip()
+    return "were" if "/" not in n and re.search(r"[a-z]s$", n) and not n.endswith("ss") else "was"
+
+
+_UNIT_SAID = {"MTPA": "million tonnes a year"}
+
+
+def unit_around(unit: str, name: str = "") -> tuple[str, str]:
+    """depth210 (the owner: "Crude throughput was 20.6" says no unit): the words a title prints before and after a measure's figure for a unit its
+    format does not print: ("", " million tonnes"), ("₹", " a month"). None for one it does (%, x, crore), for a plain count, and for one the
+    measure's own name says ("Units sold were 235,478")."""
+    u = str(unit or "").strip()
+    if not u or u in ("%", "x", "% chg", "₹ crore", "$ million", "count"):
+        return "", ""
+    if u[0] in "₹$":
+        return u[0], u[1:] if u[1:2] in ("", " ") else " " + u[1:]
+    word = _UNIT_SAID.get(u, u)
+    return "", "" if re.search(rf"\b{re.escape(word)}\b", name, re.I) else " " + word
+
+
+def in_period(label: str) -> str:
+    """" in the quarter to Sep 2026", " in Sep 2026": a period inside a title's sentence."""
+    t = mid(period_words(label))
+    return " in " + ("the " if re.match(r"(?:quarter|half year|nine months|year|months) to\b", t) else "") + t
+
+
+def said(m: dict, ref: str, unit: bool = True) -> list:
+    """A measure's figure in a title, with its unit's words around it (`unit` False: only what stands before it, where the unit was just said)."""
+    a, b = unit_around(m["unit"], m["name"])
+    return ([a] if a else []) + [H.Ref(ref)] + ([b] if b and unit else [])
+
+
+def titled(m: dict, was: str, median: bool = False, first: str = "") -> list:
+    """depth210: a measure's title in words: its latest figure and period, then the family median or its first drawn period's figure."""
+    kid, last = m["id"], m["labels"][-1]
+    out = [f"{m['name']} {was} ", *said(m, f"kpi:{kid}@{last}"), in_period(last)]
+    if median:
+        return [*out, ", against a family median of ", *said(m, m["median_ref"], False)]
+    return [*out, ", from ", *said(m, f"kpi:{kid}@{first}", False), in_period(first)] if first else out
+
+
 def _headline(ctx: Ctx, shown: list[dict], drawn: set | None = None) -> list[dict] | None:
     """The page's title: its lead measure's latest value against the family median, or from its first period when the page draws that
     measure's line (hist201, W7: never a period's figure the page does not draw), else its latest value."""
     m, sym = ctx.model, ctx.sym
     heads = [x for x in shown if x["id"] not in ctx.variant_heads] or shown       # cdeck2b: a lender page leads with the others
     for x in heads:
-        kid, last = x["id"], x["labels"][-1]
-        name = x["name"]
+        kid, name = x["id"], x["name"]
         if _digits(name):
             continue
         ws = []
         if x["median"]:
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", against a family median of ",
-                       H.Ref(x["median_ref"])])
+            ws.append(titled(x, _was(name), median=True))
         if len(x["labels"]) >= LINE_MIN and kid in (drawn or set()):
-            first = x["labels"][0]
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", from ", H.Ref(f"kpi:{kid}@{first}"), " in " + mid(period_words(first))])
-        ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last))])
+            ws.append(titled(x, _was(name), first=x["labels"][0]))
+        ws.append(titled(x, _was(name)))
         got = H.first(m, *ws)
         if got:
             return got

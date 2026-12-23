@@ -497,5 +497,11 @@
    "ev_ebitda",
    "ebitda_margin"
   ]
- }
+ },
+ "place_vetoes": [
+  {
+   "says": "insur|casualty|P&C",
+   "why": "deep206deck: an insurer's 'carriers' are no network operator"
+  }
+ ]
 }

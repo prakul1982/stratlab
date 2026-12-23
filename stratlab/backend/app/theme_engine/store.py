@@ -55,14 +55,22 @@ class MemoryBackend:
         return len(self._d)
 
 
+# perf211 (the live US software build, 23 Dec: 794 s holding the heavy-work turn): one company's figures take 2 to 4 ms to work out from its
+# stored pieces and are keyed by its close, so each day's build kept every company's again: a row and a rewrite of the kind's whole index (one
+# entry a company a day, never trimmed) for each of some hundreds of companies. They are worked out in the build instead, never kept
+NOT_KEPT = frozenset({KIND_PREFIX + "figures"})
+
+
 class ComputedBackend:
     """The shared store (app/computed.py): kind "engine:<stage>", key [stage key]. A value it refuses (too large, store down) is kept in a
-    bounded memory backend instead, so a build is never lost within the process."""
+    bounded memory backend instead, so a build is never lost within the process. The stages in NOT_KEPT are never read or kept."""
 
     def __init__(self, spill: MemoryBackend | None = None):
         self.spill = spill if spill is not None else MemoryBackend(32)
 
     def get(self, kind: str, key: str) -> dict | None:
+        if kind in NOT_KEPT:
+            return None
         from .. import computed
         got = computed.get(kind, [key], count=False)
         if got is not None and isinstance(got.get("value"), dict):
@@ -70,6 +78,8 @@ class ComputedBackend:
         return self.spill.get(kind, key)
 
     def put(self, kind: str, key: str, entry: dict, label: str = "", region: str = "") -> bool:
+        if kind in NOT_KEPT:
+            return True
         from .. import computed
         kept = computed.put(kind, [key], entry, label=label, region=region, meta={"rules": versions.ENGINE_VERSION})
         if kept is None:

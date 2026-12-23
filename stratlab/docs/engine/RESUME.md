@@ -5,7 +5,38 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0b. State at 20 Dec 2026 17:00 UTC (latest; read before 0a)
+## 0c. State at 23 Dec 2026 13:30 UTC (latest; read first)
+
+- **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is
+  `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other
+  model names in commits, code or PRs. The product's own AI (`app/ai_spend.py`, Sonnet and Haiku with a dollar cap) is a separate thing
+  and did not change: a dearer model there needs the owner's OK.
+- **Live:** Releases 207 and 208 (main 09e3abc, PR 565), checked on the site: the bank figure fixes, public IPO and market pages, mutual funds,
+  the Excel model, ask-the-deck ON (daily limits Free 2, Basic 15, Pro 40), Basic at 4,999 rupees a year for good, NSE's 2027 holidays,
+  the web unit tests in CI. A corrupt ask-the-deck settings row reads as OFF.
+- **The owner's orders, 23 Dec:** build every parked idea except WhatsApp; deep checks; the whole Admin up to date and old parts removed;
+  clean the whole repo; send the results of reviews. SBI's and PNB's deposit history: use the free AI credit, no need to ask, inside the
+  app's own cap. Build "follow this company" emails and a single deck for 99 rupees. "Finish everything else, let me know once done."
+- **Lanes** (local branches lane-<name>, worktrees .claude/worktrees/<name>; two or three at a time):
+
+  | Lane | Work | State |
+  |---|---|---|
+  | depth210 | industry figures the decks lack, a stricter grade, SBI/PNB deposit history | finishing; next release |
+  | feat207cmp | comparison deck, 2-4 companies | finishing |
+  | follow211 | follow-a-company emails (double opt-in), a single deck for 99 rupees | building |
+  | admin209 | the whole Admin | paused |
+  | clean209 | dead code and files, last (it deletes code) | paused |
+
+- **After the lanes:** deck review leftovers, US software's 13-minute build, pypdf 7 (compare on real filings first; it joins a table's row
+  into one line), more fund houses (SBI, ICICI, HDFC, Nippon, Kotak).
+- **Check on 24 Dec:** a fund page's direct NAV, and a company's shareholding page (404 until its stored page is rebuilt).
+- **How to ship them:** merge a finished lane into claude/repo-setup-tdvo6x, look at its screenshots, run its related tests (CI runs the full
+  suite in about 40 minutes; never run it here beside other lanes), `git fetch origin main && git merge origin/main`, push, open the release
+  PR, let the merge job merge it, then check it live. Never 02:00-03:00 UTC. New tables need their migration applied before the code is live.
+- **Left by the deck review** (lanes20/deep206deck-findings.md): a holding-company lens (F20); 19 of 25 theme guides have no beginner's explainer until opened; US software takes about 13 minutes to build and
+  holds the heavy-work lock meanwhile.
+
+## 0b. State at 20 Dec 2026 17:00 UTC (read after 0c)
 
 - Live: Release 201 (main df0ca4d); Release 202 (PR 560: bank catch-up log line + Vite 8.3.7) in CI, merges itself on green.
 - **The new engines serve everything.** rm199 (R198) deleted the v1 deck code (`deck.py`, `company_deck.py`, `guide_deck.py`, the v1_grade
@@ -22,7 +53,6 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - Open:
   - Verify R201's catch-up fills (HDFCBANK showed 1-2 periods on 20 Dec; the exchange feed refused requests that Sunday). Monday
     04:30 UTC check: trig_01RVNr6tVCCWgM5bjkVSa8Sm.
-  - Not built (owner may pick): ask-the-deck, comparison deck, Excel model, MF scheme level, WhatsApp, tax calendar button, exit survey.
 - The repo's merge job (tests.yml `merge`) merges claude/* PRs once backend, frontend, browser and ui-lint are green.
 
 - **21 Dec 05:00 UTC update** (usage at 97% for the week, resets Wed 10:30 IST; work may pause until then):
@@ -59,7 +89,7 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - Next: (1) verify first live reads of filings (store kind company:filed) and annual reports (company:ar_sections, company:annual_reads) — readers were built on fixtures (exchange 403 in the sandbox); (2) recapture the 15 golden companies a few days after 16 Dec (kept closes need time), regrade; (3) then decide the company auto switch; (4) phase-5 done-when: 10 goldens citing real AR pages + owner spot check of 20 pages.
 - Running notes: scratchpad lanes20/handoff.md (may be lost on machine replacement; this file is the durable copy).
 
-## 0. Owner approvals, 16 Dec 2026 (latest; read first)
+## 0. Owner approvals, 16 Dec 2026
 - **Switch to v2.** Switch hospital and private-bank to v2 once Release 171 (polish171: engine renderers for downloads plus 10 global
   fixes) is live and both decks read clean. Use `PUT /admin/theme-engine/mode`; rollback is one click.
 - **Daily failure check** (trig_01DjGNGMQJvhKubk85yEkxWe, 10:23 UTC). It reads the engine's failures, groups them by cause and fixes the
@@ -113,7 +143,7 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - Production writes only with the owner's OK. Reads are GET only.
 - Push only to `claude/repo-setup-tdvo6x`, fast-forward only. The Railway budget is $20/month: no always-on work.
 - Commit trailer, exactly these two lines:
-  - `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+  - `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`
   - `Claude-Session: https://claude.ai/code/session_01QCGeNSveSSmNFs12Q4F29N`
 - PR bodies end with the 🤖 Generated line, a blank line, then the session link.
 

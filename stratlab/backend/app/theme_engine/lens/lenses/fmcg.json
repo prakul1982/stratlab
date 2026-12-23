@@ -88,7 +88,10 @@
     0,
     100
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "price_growth",
@@ -265,7 +268,10 @@
     -30,
     60
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "urban_growth",
@@ -286,7 +292,10 @@
     -30,
     60
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "direct_reach",
@@ -307,7 +316,10 @@
     0.001,
     20
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "ecom_share",

@@ -111,6 +111,11 @@ def room(now: datetime) -> bool:
             return False
     except Exception:
         return False
+    return service_room()
+
+
+def service_room() -> bool:
+    """Whether the mail service has RESERVE sends left today, when it is Brevo and says so (the follow emails keep to it too: follow211)."""
     try:
         from . import alerts
         q = alerts.brevo_quota()
@@ -269,11 +274,12 @@ class Pass:
 
     def results_for(self, profile: dict, record: dict) -> tuple[list[str], dict] | None:
         """(keys, ctx) of the results-day notes due for this person, newest first, at most NOTES_MAX; None when none."""
-        from . import lifecycle
+        from . import follow_mail, lifecycle
         uid = profile.get("id")
         if not self.ready() or not uid or not wants(uid, "results_note") or not _alerts_on(uid):
             return None
-        mine = [(r, s) for r, s in self.ready() if uid in (self.who().get((r, s)) or [])]
+        mine = [(r, s) for r, s in self.ready() if uid in (self.who().get((r, s)) or [])
+                and not follow_mail.covers(profile, r, s)]          # follow211: their follow email carries these results, once
         if not mine:
             return None
         aud = audience(profile)

@@ -181,12 +181,17 @@ export function cellName(c: unknown): string | undefined {
   return isObj(c) && typeof c.name === "string" && c.name ? c.name : undefined;
 }
 
-export type Tile = { label: string; value: string; ref?: string; sub?: string };
+export type Tile = { label: string; value: string; ref?: string; sub?: string; series?: number[];
+  /** feat207cmp: a company's colour index (its place in a comparison): the tile's top rule in its colour */
+  ci?: number };
 export function tiles(b: Block): Tile[] {
   const rows = (b.rows ?? []).length ? (b.rows ?? []) : Array.isArray(b.meta?.tiles) ? (b.meta?.tiles as Row[]) : [];
   return rows.map((r) => {
     const sub = r.sub == null || (Array.isArray(r.sub) && r.sub.length === 0) ? undefined : cellText(r.sub);
-    return { label: cellText(r.label), value: cellText(r.value), ref: cellRef(r.value), sub };
+    // deep206web: the figure over the years, where the server sent it (the cover's "the line under a tile is the same figure over the years")
+    const series = Array.isArray(r.series) ? (r.series as unknown[]).map((v) => (typeof v === "number" ? v : isObj(v) && typeof v.value === "number" ? v.value : null)).filter((v): v is number => v != null && Number.isFinite(v)) : [];
+    return { label: cellText(r.label), value: cellText(r.value), ref: cellRef(r.value), sub, ...(series.length >= 2 ? { series } : {}),
+      ...(typeof r.ci === "number" ? { ci: r.ci } : {}) };
   });
 }
 
@@ -285,4 +290,118 @@ export function printed(spec: DocSpecWeb): { ref: string; text: string }[] {
     for (const b of s.blocks ?? []) { walk(b.rows ?? []); walk(b.meta ?? {}); }
   }
   return out;
+}
+
+/** rel206 (RELIANCE: "Why each has no value is in the table of every measure", with that table folded into its chart): words that send a
+ *  reader to the table of every measure are left out where the page doesn't draw that table with its empty rows. */
+export function withoutTablePointer(b: Block, tableDrawn: boolean): Block {
+  if (tableDrawn || !b.rows?.length) return b;
+  const points = (t: unknown) => typeof t === "string" && /^\s*Why each has no value is in the table of every measure\.$/.test(t);
+  let cut = false;
+  const rows = b.rows.map((r) => {
+    if (!Array.isArray(r.spans)) return r;
+    const spans = (r.spans as { text?: unknown }[]).filter((x) => { const p = points(x?.text); cut = cut || p; return !p; });
+    return { ...r, spans };
+  });
+  return cut ? { ...b, rows: rows as Block["rows"] } : b;
+}
+
+/* deep206web (web205's leftover: RELIANCE's "Every oil and gas measure" had 8 of 14 rows saying "Not applicable"): in a table of measures
+ * that says why a measure has no value (a "Why…" column), the rows with no figure at all are taken out of the table, three or more of
+ * them, and said in a line under it, grouped by what they say ("Not applicable: A, B and C (does not apply here)."), so the table holds
+ * the figures; the "Why" column goes when no row left needs it. */
+export type EmptyRows = { block: Block; lines: string[] };
+const hasFigure = (c: unknown) => isObj(c) && typeof c.value === "number";
+const andList = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+export function splitEmptyRows(b: Block): EmptyRows {
+  const cols = tableColumns(b);
+  const rows = b.rows ?? [];
+  const why = cols.find((c) => /^why\b/i.test(c.label ?? ""));
+  if (!why || cols.length < 3) return { block: b, lines: [] };
+  const [nameCol, statusCol] = [cols[0], cols.find((c, i) => i > 0 && c !== why)!];
+  const empty = (r: Row) => { const cs = rowCells(r); return !Object.values(cs).some(hasFigure) && cellText(cs[statusCol.id]) !== DASH; };
+  const gone = rows.filter(empty);
+  if (gone.length < 3 || gone.length === rows.length) return { block: b, lines: [] };
+  const groups = new Map<string, { status: string; why: string; names: string[] }>();
+  for (const r of gone) {
+    const cs = rowCells(r);
+    const status = cellText(cs[statusCol.id]), w = cellText(cs[why.id]);
+    const k = `${status}|${w}`;
+    const g = groups.get(k) ?? { status, why: w === DASH ? "" : w, names: [] };
+    g.names.push(cellText(cs[nameCol.id]));
+    groups.set(k, g);
+  }
+  const lines = [...groups.values()].map((g) => `${g.status}: ${andList(g.names)}${g.why ? ` (${g.why.replace(/\.$/, "").replace(/^./, (x) => x.toLowerCase())})` : ""}.`);
+  const kept = rows.filter((r) => !empty(r));
+  const needWhy = kept.some((r) => cellText(rowCells(r)[why.id]) !== DASH);
+  return { block: { ...b, rows: kept, columns: needWhy ? cols : cols.filter((c) => c !== why) }, lines };
+}
+
+/* deep206web (coordinator, HDFCBANK's "What most investors miss": 1,960 px of five stacked blocks, "Every check run" and "More checks run"
+ * one list split in two, a filing table repeating the checks, all-dash checks as full rows): the section's check tables become one.
+ *  - a table whose columns are a subset of an earlier table's, keyed by the same first column, joins it (its missing cells a dash);
+ *  - a two-column table keyed by that first column ("Where each fact is filed") puts its sources under the names of the rows it names,
+ *    each a link where the server gave one (`sources`), and goes;
+ *  - in the joined table, rows that stand out come first; rows with no figure that don't stand out are said in a line under it, grouped
+ *    by where they stand ("Checked, nothing to show. Not filed in the filings stored: A and B."). */
+export type LinkPart = { text: string; url?: string };
+const keyText = (r: Row, col: string) => cellText(rowCells(r)[col]);
+export function composeCheckTables(all: Block[]): { blocks: Block[]; lines: Map<Block, string[]> } {
+  const lines = new Map<Block, string[]>();
+  const tables = all.filter((b) => b.kind === "table" && tableColumns(b).length >= 2);
+  let out = [...all];
+  for (const main of tables) {
+    if (!out.includes(main)) continue;
+    const mc = tableColumns(main), key = mc[0].id;
+    let merged: Block = main;
+    let changed = false;
+    for (const t of tables) {
+      if (t === main || !out.includes(t) || out.indexOf(t) < out.indexOf(main)) continue;
+      const tc = tableColumns(t);
+      if (tc[0].id !== key) continue;
+      if (tc.length >= 3 && tc.every((c) => mc.some((m) => m.id === c.id))) {
+        merged = { ...merged, rows: [...(merged.rows ?? []), ...(t.rows ?? [])] };
+        out = out.filter((b) => b !== t); changed = true;
+        continue;
+      }
+      const names = new Set((merged.rows ?? []).map((r) => keyText(r, key)));
+      if (tc.length === 2 && (t.rows ?? []).length > 0 && (t.rows ?? []).every((r) => names.has(keyText(r, key)))) {
+        const col = tc[1];
+        const by = new Map<string, LinkPart[]>();
+        for (const r of t.rows ?? []) {
+          const c = rowCells(r)[col.id];
+          const url = isObj(c) && typeof c.url === "string" ? c.url : undefined;
+          const list = by.get(keyText(r, key)) ?? [];
+          list.push({ text: cellText(c), url });
+          by.set(keyText(r, key), list);
+        }
+        // (each source under its check's name, a link where the server gave one: no column of its own, mostly empty)
+        const first = (c: unknown) => (isObj(c) ? c : { text: cellText(c) });
+        merged = { ...merged, rows: (merged.rows ?? []).map((r) => { const ps = by.get(keyText(r, key)); return ps ? { ...r, cells: { ...rowCells(r), [key]: { ...first(rowCells(r)[key]), sources: ps, sources_label: col.label } } } : r; }) };
+        out = out.filter((b) => b !== t); changed = true;
+      }
+    }
+    if (!changed) continue;
+    // what stands out first, then the rest as the server ordered them; rows with no figure and nothing standing out said in a line
+    const cols = tableColumns(merged);
+    const outCol = cols.find((c) => /^stands out$/i.test(c.label ?? ""));
+    const whereCol = cols.find((c) => /^where it stands$/i.test(c.label ?? ""));
+    const figCols = cols.filter((c) => (merged.rows ?? []).some((r) => typeof (rowCells(r)[c.id] as { value?: unknown } | undefined)?.value === "number"));
+    const stands = (r: Row) => !!outCol && /^yes$/i.test(keyText(r, outCol.id));
+    const quiet = (r: Row) => !stands(r) && figCols.length > 0 && figCols.every((c) => keyText(r, c.id) === DASH) 
+      && !Object.values(rowCells(r)).some((c) => isObj(c) && Array.isArray(c.sources));     // (a row with its filing's link stays a row)
+    let rows = [...(merged.rows ?? [])].sort((a, b) => Number(stands(b)) - Number(stands(a)));
+    const q = whereCol ? rows.filter(quiet) : [];
+    let said: string[] = [];
+    if (q.length >= 2 && q.length < rows.length) {
+      const groups = new Map<string, string[]>();
+      for (const r of q) { const w = keyText(r, whereCol!.id); groups.set(w, [...(groups.get(w) ?? []), keyText(r, key)]); }
+      rows = rows.filter((r) => !quiet(r));
+      said = [`Checked, nothing to show. ${[...groups.entries()].map(([w, ns]) => `${w}: ${andList(ns)}.`).join(" ")}`];
+    }
+    merged = { ...merged, rows };
+    if (said.length) lines.set(merged, said);
+    out = out.map((b) => (b === main ? merged : b));
+  }
+  return { blocks: out, lines };
 }

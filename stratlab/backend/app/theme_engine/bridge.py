@@ -83,12 +83,15 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short", "headline_spans", "appendix_ok", "keep_order", "beside",
                                                      "fallback")}
     if kind == "kpi_tiles":
-        return kind, [{"label": txt(t.get("label")), "value": t.get("value"), "sub": txt(t.get("sub")), "series": t.get("series") or []}
-                      for t in meta.get("tiles") or []], m
+        # feat207cmp (additive): a tile's company colour ("ci"), a mark on the tile
+        return kind, [{"label": txt(t.get("label")), "value": t.get("value"), "sub": txt(t.get("sub")), "series": t.get("series") or [],
+                       **({"ci": t["ci"]} if isinstance(t.get("ci"), int) else {})} for t in meta.get("tiles") or []], m
     if kind == "value_chain":
         return kind, [{"name": txt(x.get("name")), "text": txt(x.get("text")), "sub": txt(x.get("sub"))} for x in meta.get("stages") or []], m
     if kind == "share_bars":
-        return kind, [{"name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell"))} for x in meta.get("items") or []], m
+        # feat207cmp (additive): a bar's company colour ("ci"): every bar its company's colour, none highlighted
+        return kind, [{"name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell")),
+                       **({"ci": x["ci"]} if isinstance(x.get("ci"), int) else {})} for x in meta.get("items") or []], m
     if kind == "layer_bars" or (kind == "valuation_dots" and meta.get("layers")):
         return "layer_bars", _range_rows(meta.get("layers") or []), m
     if kind == "valuation_dots":
@@ -100,6 +103,13 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     if kind == "seasonality":
         return kind, [{"label": txt(q.get("label")), "q": q.get("q"), "value": num(q.get("value"), q.get("cell"))}
                       for q in meta.get("quarters") or []], m
+    if kind == "time_line" and meta.get("series"):
+        # feat207cmp (additive): a line a series over the same periods (a comparison's companies side by side, one measure), the periods in
+        # the order given (meta "labels"), so a series that lacks an early period never moves it to the end of the axis
+        rows = [{"series": txt(s.get("name")) or "Series", "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell")),
+                 **({"ci": s["ci"]} if isinstance(s.get("ci"), int) else {})}
+                for s in meta.get("series") or [] for p in s.get("points") or []]
+        return "time_lines", rows, {**m, **({"order": [txt(x) for x in meta["labels"]]} if meta.get("labels") else {})}
     if kind == "time_line":
         return "time_lines", [{"series": title or "Series", "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell"))}
                               for p in meta.get("points") or []], m
@@ -200,7 +210,8 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         def cv(c):
             return num((c or {}).get("value"), c) if isinstance(c, dict) else {"value": None}
         return "valuation_dots", [{"name": txt(r.get("name")), "value": cv(r.get("value")), "lo": cv(r.get("p10")), "hi": cv(r.get("p90")),
-                                   "median": cv(r.get("median")), "out": bool(r.get("out"))} for r in meta.get("groups") or []], \
+                                   "median": cv(r.get("median")), "out": bool(r.get("out")),
+                                   **({"ci": r["ci"]} if isinstance(r.get("ci"), int) else {})} for r in meta.get("groups") or []], \
             {**m, "strip": True}
     return kind, [], m
 

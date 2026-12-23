@@ -685,6 +685,14 @@
     "title": "Inputs Named",
     "type": "array"
    },
+   "issued": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Issued",
+    "type": "array"
+   },
    "metric": {
     "default": "",
     "title": "Metric",
@@ -694,6 +702,11 @@
     "default": "",
     "title": "Note",
     "type": "string"
+   },
+   "per_share": {
+    "default": false,
+    "title": "Per Share",
+    "type": "boolean"
    },
    "price": {
     "anyOf": [
@@ -2089,6 +2102,11 @@
       "title": "Name",
       "type": "string"
      },
+     "part": {
+      "default": "",
+      "title": "Part",
+      "type": "string"
+     },
      "period": {
       "default": "",
       "title": "Period",
@@ -2120,6 +2138,17 @@
       },
       "title": "Values",
       "type": "array"
+     },
+     "worked": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/WorkedOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      }
     },
     "required": [
@@ -2199,6 +2228,30 @@
      "kind"
     ],
     "title": "SourceRef",
+    "type": "object"
+   },
+   "WorkedOut": {
+    "additionalProperties": false,
+    "description": "depth210: how a measure the company does not state was worked out from its own filed figures: `words` around `parts` (one more word\nthan parts), each part a figure of its own (\"kpi:<id>:part:<i>\"), so the page says the arithmetic and prints no number in words.",
+    "properties": {
+     "parts": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "words": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "title": "WorkedOut",
     "type": "object"
    }
   },
@@ -2689,6 +2742,14 @@
       "title": "Inputs Named",
       "type": "array"
      },
+     "issued": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Issued",
+      "type": "array"
+     },
      "metric": {
       "default": "",
       "title": "Metric",
@@ -2698,6 +2759,11 @@
       "default": "",
       "title": "Note",
       "type": "string"
+     },
+     "per_share": {
+      "default": false,
+      "title": "Per Share",
+      "type": "boolean"
      },
      "price": {
       "anyOf": [
@@ -4422,6 +4488,11 @@
       "title": "Name",
       "type": "string"
      },
+     "part": {
+      "default": "",
+      "title": "Part",
+      "type": "string"
+     },
      "period": {
       "default": "",
       "title": "Period",
@@ -4453,6 +4524,17 @@
       },
       "title": "Values",
       "type": "array"
+     },
+     "worked": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/WorkedOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      }
     },
     "required": [
@@ -6096,6 +6178,11 @@
       "title": "Segments",
       "type": "array"
      },
+     "share_of": {
+      "default": "revenue",
+      "title": "Share Of",
+      "type": "string"
+     },
      "source_ref": {
       "anyOf": [
        {
@@ -6781,8 +6868,10 @@
        "grid": [],
        "grows": "",
        "inputs_named": [],
+       "issued": [],
        "metric": "",
        "note": "",
+       "per_share": false,
        "price": null,
        "start": null,
        "state": "not_read_yet",
@@ -6981,6 +7070,30 @@
      }
     },
     "title": "ValuationBand",
+    "type": "object"
+   },
+   "WorkedOut": {
+    "additionalProperties": false,
+    "description": "depth210: how a measure the company does not state was worked out from its own filed figures: `words` around `parts` (one more word\nthan parts), each part a figure of its own (\"kpi:<id>:part:<i>\"), so the page says the arithmetic and prints no number in words.",
+    "properties": {
+     "parts": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "words": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "title": "WorkedOut",
     "type": "object"
    },
    "YearCol": {
@@ -7315,8 +7428,10 @@
       "grid": [],
       "grows": "",
       "inputs_named": [],
+      "issued": [],
       "metric": "",
       "note": "",
+      "per_share": false,
       "price": null,
       "start": null,
       "state": "not_read_yet",
@@ -9750,6 +9865,30 @@
     ],
     "title": "SourceRef",
     "type": "object"
+   },
+   "WorkedOut": {
+    "additionalProperties": false,
+    "description": "depth210: how a measure the company does not state was worked out from its own filed figures: `words` around `parts` (one more word\nthan parts), each part a figure of its own (\"kpi:<id>:part:<i>\"), so the page says the arithmetic and prints no number in words.",
+    "properties": {
+     "parts": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "words": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "title": "WorkedOut",
+    "type": "object"
    }
   },
   "additionalProperties": false,
@@ -9824,6 +9963,11 @@
     "title": "Name",
     "type": "string"
    },
+   "part": {
+    "default": "",
+    "title": "Part",
+    "type": "string"
+   },
    "period": {
     "default": "",
     "title": "Period",
@@ -9855,6 +9999,17 @@
     },
     "title": "Values",
     "type": "array"
+   },
+   "worked": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/WorkedOut"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    }
   },
   "required": [
@@ -13690,6 +13845,11 @@
       "title": "Segments",
       "type": "array"
      },
+     "share_of": {
+      "default": "revenue",
+      "title": "Share Of",
+      "type": "string"
+     },
      "source_ref": {
       "anyOf": [
        {
@@ -14950,6 +15110,11 @@
     "title": "Segments",
     "type": "array"
    },
+   "share_of": {
+    "default": "revenue",
+    "title": "Share Of",
+    "type": "string"
+   },
    "source_ref": {
     "anyOf": [
      {
@@ -15078,6 +15243,11 @@
       },
       "title": "Segments",
       "type": "array"
+     },
+     "share_of": {
+      "default": "revenue",
+      "title": "Share Of",
+      "type": "string"
      },
      "source_ref": {
       "anyOf": [
@@ -16327,6 +16497,14 @@
       "title": "Inputs Named",
       "type": "array"
      },
+     "issued": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Issued",
+      "type": "array"
+     },
      "metric": {
       "default": "",
       "title": "Metric",
@@ -16336,6 +16514,11 @@
       "default": "",
       "title": "Note",
       "type": "string"
+     },
+     "per_share": {
+      "default": false,
+      "title": "Per Share",
+      "type": "boolean"
      },
      "price": {
       "anyOf": [
@@ -16723,8 +16906,10 @@
      "grid": [],
      "grows": "",
      "inputs_named": [],
+     "issued": [],
      "metric": "",
      "note": "",
+     "per_share": false,
      "price": null,
      "start": null,
      "state": "not_read_yet",

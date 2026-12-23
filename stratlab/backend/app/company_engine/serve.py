@@ -226,11 +226,12 @@ def _click_build(r: str, sym: str, store, builder) -> None:
 
 def _built_for_click(r: str, sym: str, store, builder, wait: float) -> Built | str | None:
     """The click's build: a Built when it is ready, "running" while it is under way (the route answers 202), None when it failed."""
-    from . import reads
+    from . import measure_reads, reads
     k = (r, sym)
+    landed = max(reads.landed_at(r, sym), measure_reads.landed_at(r, sym))
     with _lock:
         j = _clicks.get(k)
-        fresh = j is not None and j["state"] == "done" and time.time() - j["at"] < SHADOW_AGAIN and j["at"] >= reads.landed_at(r, sym)
+        fresh = j is not None and j["state"] == "done" and time.time() - j["at"] < SHADOW_AGAIN and j["at"] >= landed
         if j is None or (j["state"] != "running" and not fresh and not (j["state"] == "failed" and time.time() - j["at"] < 60)):
             j = {"state": "running", "at": time.time(), "built": None}
             _clicks[k] = j
@@ -342,11 +343,23 @@ def _want_history(r: str, sym: str) -> None:
         pass
 
 
+def _want_measures(r: str, sym: str) -> None:
+    """depth210: a company whose industry measures have a source not read for it has it read once, on demand (measure_reads.want: one company
+    at a time, within the decks' daily budget); the page is served as it is meanwhile, and built again once the read lands. Never raises."""
+    try:
+        from . import measure_reads
+        measure_reads.want(r, sym)
+    except Exception as e:
+        print("company engine: measures not asked for:", type(e).__name__, str(e)[:120])
+
+
 def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dict | None, last_good: bool = False):
     """The best graded version for a click (shared by the file and the web page): the 202 body while the reads or the build run, Final
     when there is nothing to serve (no stored figures; no build passes), else Picked. Never today's deck (rm199). `last_good` (the
     rollback): the last passing build only, nothing read or built."""
     _want_history(r, sym)
+    if not last_good and not runners:            # depth210: a page's open, or a deck whose other reads are current: its measures' sources
+        _want_measures(r, sym)
     from ..theme_engine import best, known_issues
     b = None
     new = None
@@ -419,6 +432,48 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
         print("company engine: v2 file not drawn:", type(e).__name__, str(e)[:160])
         not_served(r, sym, name, f"the file could not be drawn: {type(e).__name__}: {str(e)[:120]}")
         return not_ready(name, sym)
+
+
+# ---------- feat207xls: the company's model as an Excel workbook ----------
+XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def workbook_not_ready(name: str, sym: str) -> Final:
+    who = name or sym
+    return Final(503, "workbook_not_ready", f"{who}'s Excel model couldn't be made just now. Try again in a few minutes.")
+
+
+def v2_workbook(r: str, sym: str, name: str = "", store=None, builder=None, wait: float = CLICK_WAIT, audience: str = "",
+                last_good: bool = False, usd: tuple[float | None, str | None] = (None, None)) -> bytes | dict | Final:
+    """feat207xls: the company's Excel model (docs/workbook.py), built from the version the deck serves (`_pick`: the click's build or
+    the last passing one, so a figure in the workbook is the figure in the deck), or the 202 body while the build runs, or a Final answer
+    (no stored figures; no build passes). Starts no read of its own: what is stored is what it holds (the deck's click starts the reads).
+    `audience` as v2_file's: the valuation arithmetic is in the workbook only for COMPANY_ASSUMES_AUDIENCE and above. `usd`: the stored
+    rupees a dollar and when it was read, for the market value in dollars. Kept in memory as the deck's files are. Never raises."""
+    try:
+        if store is None:
+            from ..theme_engine.store import Store
+            store = Store()
+        got = _pick(r, sym, name, store, builder, wait, None, last_good)
+        if isinstance(got, dict):                 # the build is under way: said of the workbook
+            return {**got, "message": str(got.get("message") or "").replace("deck: reading its filings", "Excel model: building its figures")}
+        if isinstance(got, Final):
+            return Final(got.status, got.code, got.message.replace("deck", "Excel model"))
+        if not isinstance(got, Picked):
+            return workbook_not_ready(name, sym)
+        from .docs import workbook
+        from .docs.sections import assumes
+        rate, at = usd if r == "IN" else (None, None)
+        fk = (r, sym, "xlsx", got.chosen.get("model_key") or (got.built.model_key if got.built is not None else ""),
+              "assumes" if assumes.allowed(audience) else "", round(rate, 4) if rate else None)
+        body = _file_get(fk)
+        if body is None:
+            body = workbook.to_bytes(got.model, audience, rate, at)
+            _file_put(fk, body)
+        return body
+    except Exception as e:
+        print("company engine: workbook not made:", r, sym, type(e).__name__, str(e)[:160])
+        return workbook_not_ready(name, sym)
 
 
 # ---------- cdeck4b (company plan 2.1, 6.2, phase 4): the company's web page under v2 ----------

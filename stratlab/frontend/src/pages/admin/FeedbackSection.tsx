@@ -5,6 +5,7 @@ import { fmtDateTime, IST } from "../../lib/format";
 import { ADMIN_TYPES, type FeedbackRow } from "../../lib/feedback";
 import { Card, CardHead, DataTable, EmptyState, Select, Skeleton, type Column } from "../../components/kit";
 import { useAdmin } from "./AdminContext";
+import { ExitSurveyPanel } from "./ExitSurveyPanel";
 
 const TYPE_NAME = Object.fromEntries(ADMIN_TYPES) as Record<string, string>;
 const STATUS: [FeedbackRow["status"], string][] = [["new", "New"], ["seen", "Seen"], ["fixed", "Fixed"]];
@@ -51,6 +52,7 @@ export function FeedbackSection() {
       {r.type === "data_error" && r.status === "fixed" && r.noted && <span className="k-note k-muted">Reporter told</span>}</>) },
   ];
   return (
+    <>
     <Card label="Feedback inbox">
       <CardHead title={`Feedback (${counts.new ?? 0} new, ${counts.seen ?? 0} seen, ${counts.fixed ?? 0} fixed)`}
         info="Reports from the Feedback button, and data errors sent from the flag beside a figure (with the figure as the page showed it): the page, the app's version, the browser and screen size and the plan come with each. Nothing else about the person is kept, and a reply address only when they asked for a reply. Marking a data error Fixed sends its reporter a one-line note in the app (and an email if they get alert emails)." />
@@ -62,5 +64,7 @@ export function FeedbackSection() {
         : !rows.length ? <EmptyState title={type || status ? "No reports match" : "No feedback yet"}>Reports sent from the Feedback button show here, newest first.</EmptyState>
           : <DataTable label="Feedback reports" rows={rows} rowKey={(r) => r.id} columns={cols} stack />}
     </Card>
+    <ExitSurveyPanel />
+    </>
   );
 }

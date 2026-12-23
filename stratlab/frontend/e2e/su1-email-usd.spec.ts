@@ -140,10 +140,10 @@ test.describe("US dollar prices", () => {
       await expect(page.getByTestId("usd-note")).toContainText("payment is in rupees for now");
       await page.getByRole("radio", { name: /^Yearly/ }).click();
       await expect(basic.locator(".lp-amount")).toContainText("$80");
-      await expect(page.getByTestId("about-basic")).toHaveText("Charged as ₹6,999 in rupees");
+      await expect(page.getByTestId("about-basic")).toHaveText("Charged as ₹4,999 in rupees");
       // rupees, kept for the next visit, and no "automatic" line once chosen
       await sw.getByRole("radio", { name: "₹ INR" }).click();
-      await expect(basic.locator(".lp-amount")).toContainText("₹6,999");
+      await expect(basic.locator(".lp-amount")).toContainText("₹4,999");
       await expect(page.getByTestId("about-basic")).toHaveText("US price $80");          // (updated on purpose, LIVE11B: beside a rupee price, StratLab's own US price when it has one, not the rupees converted)
       await expect(page.getByTestId("cur-auto")).toHaveCount(0);
       await page.reload();

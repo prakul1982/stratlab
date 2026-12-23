@@ -23,6 +23,7 @@ Ids (each reads only the model; the measure C7 reads from it in brackets, theme 
   as "st:<line>@<year>": one measure a chart);
 - "kpi:<id>@<label>" (kpi:<id>), "kpi:<id>:median": a lens measure's value in a period (its values, else its history), and its
   family median; "kpi:<id>:median@<label>" its family median in one period (LensKpi.medians; "few" under three companies);
+  "kpi:<id>:part:<i>" a figure a worked-out measure was worked out from (LensKpi.worked);
 - cdeck2b (phase 2's pages; each "<kind>:<measure>@<key>", so a chart is one measure):
   "seg:<share|revenue|ebit|ebit_margin>@<period i>.<segment i>",
   "val:<metric>@<month>" | "val:<metric>:median|p10|p90|current", "assume:<growth|rate|multiple>@<i>" | "assume:history@<3y|5y|10y>" |
@@ -331,6 +332,12 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         kid, _, part = head.partition(":")
         k = _kpi(model, kid)
         kind = fmt.kind_of(kid, unit=k.unit)
+        if part.startswith("part:") and not lab:      # depth210: a figure a worked-out measure was worked out from (LensKpi.worked)
+            i = part[5:]
+            if k.worked is None or not i.isdigit() or int(i) >= len(k.worked.parts):
+                raise UnknownRef(ref)
+            fv = k.worked.parts[int(i)]
+            return _fv(fv, fmt.kind_of(f"part:{i}", unit=fv.unit), fv.unit)
         if lab and not part:
             # a period of the measure: its value as the model holds it, else a period of its history (builder A's, phase 2)
             fv = next((x for x in k.values if x.period.label == lab), None) or next((x for x in k.history if x.period.label == lab), None)

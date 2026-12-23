@@ -102,6 +102,7 @@ const ResearchHome = page(research, "ResearchHome");
 const ThemesPage = page(research, "ThemesPage");
 const PulsePage = page(research, "PulsePage");
 const ComparePage = page(research, "ComparePage");
+const CompareDeckPage = page(() => import("./pages/CompareDeck"), "CompareDeckPage");
 const WatchlistPage = page(research, "WatchlistPage");
 const ScanPage = page(research, "ScanPage");
 const deep = () => import("./pages/DeepDive");
@@ -134,6 +135,8 @@ const BreadthPage = page(breadthPage, "BreadthPage");
 const HeatmapPage = page(() => import("./pages/HeatmapPage"), "HeatmapPage");
 const MoversPage = page(() => import("./pages/MoversPage"), "MoversPage");
 const EtfGapsPage = page(() => import("./pages/EtfGapsPage"), "EtfGapsPage");
+const FundsPage = page(() => import("./pages/FundsPage"), "FundsPage");       // feat207mf: mutual funds, one fund at a time
+const FundPage = page(() => import("./pages/FundPage"), "FundPage");
 const HoldersPage = page(() => import("./pages/HoldersPage"), "HoldersPage");
 const EarningsCallsPage = page(() => import("./pages/EarningsCallsPage"), "EarningsCallsPage");
 const BusinessGroupsPage = page(() => import("./pages/BusinessGroupsPage"), "BusinessGroupsPage");
@@ -362,6 +365,7 @@ function Routed() {
         <Route path="/research/themes" element={<ThemesPage />} />
         <Route path="/research/pulse" element={<PulsePage />} />
         <Route path="/research/compare" element={<ComparePage />} />
+        <Route path="/research/compare/deck" element={<CompareDeckPage />} />
         <Route path="/research/watchlist" element={<WatchlistPage />} />
         <Route path="/research/scan" element={<ScanPage />} />
         {/* "Scans" was a row of tabs: its pages are now Find stocks and Market view, so the old address opens the first scan */}
@@ -374,6 +378,8 @@ function Routed() {
         <Route path="/invest/heatmap" element={<HeatmapPage />} />
         <Route path="/invest/movers" element={<MoversPage />} />
         <Route path="/invest/etf-gaps" element={<EtfGapsPage />} />
+        <Route path="/invest/funds" element={<FundsPage />} />
+        <Route path="/invest/funds/:id" element={<FundPage />} />
         <Route path="/invest/holders" element={<HoldersPage />} />
         <Route path="/invest/groups" element={<BusinessGroupsPage />} />
         <Route path="/invest/groups/:slug" element={<BusinessGroupPage />} />

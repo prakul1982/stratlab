@@ -163,9 +163,23 @@ create table if not exists app.supply_docs (
   error text,
   read_at timestamptz not null default now()
 );
+-- feat207cal: the exit survey's answers (app/exit_survey.py): the reason, a few cleaned words, where it was asked, the plan, and the
+-- account id only (none once an account is deleted). Server only.
+create table if not exists app.exit_survey (
+  id text primary key default gen_random_uuid()::text,
+  user_id text,
+  where_asked text not null,
+  reason text not null,
+  detail text,
+  plan text,
+  internal boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists exit_survey_time on app.exit_survey (created_at);
+create index if not exists exit_survey_user on app.exit_survey (user_id);
 """
 
-TABLES = ("profiles", "usage_events", "strategies", "live_sessions", "live_orders", "app_settings", "option_snapshots", "blog_posts", "watchlists", "supply_links", "supply_docs")
+TABLES = ("profiles", "usage_events", "strategies", "live_sessions", "live_orders", "app_settings", "option_snapshots", "blog_posts", "watchlists", "supply_links", "supply_docs", "exit_survey")
 KEY = {"app_settings": "key", "blog_posts": "slug"}                       # each table's primary key (the rest: id)
 JSON_COLS = {"strategies": {"body"}, "live_sessions": {"strategy", "instrument", "state"}, "option_snapshots": {"chain"}, "blog_posts": {"body"}, "watchlists": {"items", "order_ids"}, "supply_links": {"candidates"}}
 

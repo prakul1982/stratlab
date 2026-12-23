@@ -3,6 +3,87 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## depth210 (the owner's MARUTI deck: graded A 100 over an industry page of "not stored yet" and "not disclosed")
+
+- 2026-12-23: figures 12 (depth210). The industry's own measures are matched to every figure the company's updates state, not the first
+  twelve (Maruti's exports and total sales came after its production lines), in thousand tonnes, offtake, deliveries and net cash too; the
+  units sold are read from the company's own document when no monthly update is stored; a measure with no words of its own no longer takes the
+  whole segment split as its value ("unit sales growth 100.0%"); and the measures its own filed figures allow are worked out
+  (figures/worked.py): revenue and EBITDA a vehicle, gross margin, raw materials', advertising's and fuel's share, EBIT margin, days sales
+  outstanding, net debt, cost to income, credit to deposits, yield on loans, cost of funds, spread, net interest margin, cost, fuel and
+  freight a tonne, order cover, price a square foot. The results filings' reader (results_xbrl.READER 2) keeps the cost lines, the balances
+  and the expenses itemised by name. A figure of a period over eighteen months old is not the current one, and a measure no document was
+  asked for is "not stored yet", never "not disclosed". A misread day of a date ("31 December 2024" kept as 31.0) is put right.
+  A US company's quarters out of the SEC's company facts are kept in the same shape (figures/us_lines.py) and its measures worked out by the
+  same rules: gross margin, advertising, net debt, and a bank's cost to income, loans to deposits, net interest income over assets, credit
+  cost and growth (JPMorgan's page held none of twenty).
+  A presentation's own table rows are read by rule, with no AI (intel/kpi_rows: Siemens' "Order Backlog 419.8 470.3"), each through the
+  collector's checks; a document read's order book is matched by its name; orders won over the quarter's revenue, and against the year before's.
+  A diversified company's one business's measures are asked and printed as it states them (RELIANCE's refining margin and L&T's order book were
+  "Not applicable"), never worked out from the group's accounts; and its other reported businesses of 8% of revenue or more, two at most, are
+  asked the measures only their industries have (figures/parts: `LensKpi.part`, "Digital Services: ARPU").
+- 2026-12-23: model 12 (depth210). `LensKpi.worked`: the arithmetic of a worked-out measure (words around its filed figures, each with an id
+  of its own, "kpi:<id>:part:<i>"); a measure's history holds the monthly and quarterly updates' own points (their periods were not read, so
+  no monthly series was ever drawn) and a worked-out measure's earlier periods, each worked out from that period's filings.
+- 2026-12-23: docspec 21 (depth210). A title says its measure's unit ("Crude throughput was 20.6 million tonnes in the quarter to Sep 2026"); a
+  measure with no figure is "not found in the documents read so far", its reason in the table.
+- 2026-12-23: docspec 21 (depth210), too. The industry page says a worked-out figure's arithmetic under it ("revenue ₹53,340 cr over 696,654
+  vehicles sold") or in its row of the table, the rest in the appendix; its title says "were" of a plural ("Units sold were").
+- 2026-12-23: layout 8 (depth210). The tiles of a block print their figures at one size, the largest they all fit, and take even rows that fill the
+  width: four are four across or two by two, five are three and two, never one alone under three.
+- 2026-12-23: gates 9 (depth210). W8: an industry page with a figure for under half of the measures it lists holds the grade under A and is
+  listed (never stops a deck being served), one with no figure at all at 88 at most (the live SIEMENS deck: A 97); a kept grade says the version of the checks that made it.
+
+## live206 (the live HDFCBANK and ICICIBANK pages read after Release 206)
+
+- 2026-12-23: identity 8 (live206). "Figures to" is the latest filed year's end, not the day the page was read ("company filings (years to
+  22 Dec 2026)").
+- 2026-12-23: figures 11 (live206). A measure of a document read is dated by the year its period names, never by the day of the month
+  ("Sep 30, 2026" was read as Sep 2030, so ICICI Bank's CASA and capital ratio stood under a 2030 column), and a period that ends after its
+  document's own month is no period. A bank's filed CET1 that is the total capital adequacy ratio it states for the same period is left
+  out (HDFC Bank's results filing gives its total ratio on the CET1 line). A stated segment split says what its shares are of
+  (SegmentPeriod.share_of): a bank's split by kind of loan is of its loan book, never "of revenue".
+- 2026-12-23: docspec 20 (live206). The segments page's title, headline, chart and table name what the shares are of.
+
+## deep206deck (the owner's full deep check of the decks: 92 companies and 25 themes built, graded and read page by page)
+
+- 2026-12-23: docspec 19 (deep206deck). The industry page draws a tile only for a measure with a figure: one or two tiles sit beside a table
+  of every measure (its latest figure, or "Not found"/"Not read yet", its period and what it is); a company with no measure stored yet gets
+  a drawn card a measure (what it tells a reader, why its figure is not there) instead of six tiles that each said "Not stored yet" (42 of
+  the 92 sampled decks). A lender's or insurer's appendix names its top line "Revenue" and its interest "Interest paid" (never "Sales"), and
+  its "what drives" rows and the seasons line say revenue. The filings page's cards are the newest filings that say what happened (an
+  "Other update: General" only fills a page with too few), and a card's second line is printed only when it says more than its kind
+  ("General" under "Other update: General", "Results filed" under "Results" are gone).
+- 2026-12-23: identity 7 (deep206deck). The family picker places an equipment maker as a capital-goods company, never a power company
+  (Siemens, ABB, CG Power, Polycab, Suzlon, Waaree), a P&C insurer as an insurer, never telecom (Allstate's "P&C carriers"), a drug developer
+  as pharma, never a hospital (Moderna's "clinical-stage biotechs"), a battery and engine-part maker as an auto-parts maker (Exide), a
+  a city gas distributor as oil and gas (IGL), and a broadcaster, a conglomerate with an airport
+  arm and a tour seller as none of the auto-parts, airline or hotel families (the theme engine's lens 6: the lens files' "place_names" and
+  "place_vetoes", read only for a company's placement); industries.json places "Electronic Computers" (Apple) with durables, never IT
+  services by its description's "digital".
+- 2026-12-23: figures 10 (deep206deck). A lens measure only another market's filings state (an Indian bank's CASA ratio, gross and net NPA,
+  CRAR, slippage and farm share of loans: "markets" in the lens file) is not a measure of a US bank: it is neither read nor named.
+- 2026-12-23: model 11 (deep206deck). A net margin above 100% (net profit larger than the year's sales: a holding company's associates'
+  profits) is n.m. ("net profit is larger than sales"), never "a net margin of 873.2%" (Bajaj Holdings).
+- 2026-12-23: narrative 7 (deep206deck). The business page of a filer whose account is stored as its top line and net profit alone (a US
+  bank) states its net margin, not the bare page name (D5).
+- 2026-12-23: docspec 19, continued (deep206deck). A lender's method page names "Revenue and profit over the years"; an insurer's account
+  line filed as nil ("Interest paid ₹0.0 cr") is no bar; one or two officer changes with no promise read are a table on the filings page
+  (never a page of count tiles 1, 1, 0, 0), and one or two trades with nothing summed are a table on the ownership page.
+- 2026-12-23: model 11, continued (deep206deck, the coordinator's HDFC Bank read). What the price assumes compares the growth the price
+  needs with the growth delivered a share (book value or profit over the year's share count, which the store adjusts for splits and
+  bonuses) where new shares were issued in the years stored and the counts are stated (elsewhere a share's growth and the company's are
+  one, and the peers' median stays beside them): HDFC Bank's five years were "+22.8% a year" of total book value with the July 2023 merger's new
+  shares in it, and are +14.0% a share. The years whose share count rose 15% or more on the year before (a merger, a large issue) are kept
+  (`Assumes.issued`) and said on the page and under the growth tiles of the sales page.
+- 2026-12-23: flags 5 (deep206deck). A filing titled only by its category ("General", "Updates") is no reason: the words and their colon are
+  left off a check's line ("An independent director resigned on 19 Mar 2026: General." -> "... on 19 Mar 2026."), linked as "The filing"
+  in the sources; an annual-report row with neither words nor a figure ("The auditor's report, read | 482 | –") is not printed; a check's
+  rate a year says "a year" in its period; "Own threshold met" beside "Stands out: No" reads "Met its threshold, with no family median to
+  compare".
+- 2026-12-23: layout 7 (deep206deck, the theme engine's layout 11). A money axis says its amounts as the deck's figures do ("₹2 lakh cr",
+  "₹4,000 cr", "$10 bn"), never "200,000" in crore with no unit, where the labels fit a sixth of the chart's width.
+
 ## web203 (a lender's top line in the peers' and the scorecard's columns)
 
 - 2026-12-21: docspec 18 (web203). A lender's or an insurer's peers table, scorecard ("beside the median of its peers"), peers' scatter

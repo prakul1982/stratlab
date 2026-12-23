@@ -32,6 +32,7 @@ from app.theme_engine.figures import kpi_catalog as KC
 from app.theme_engine.figures import measures as M
 from app.theme_engine.gates.layout import laid_out
 from tests.company_engine import cdeck1a_fixtures as FX
+from tests.depth210_expect import but_for, others
 
 BUILT_AT = "2026-12-16T00:00:00+00:00"
 
@@ -104,11 +105,13 @@ def test_the_collectors_read_of_a_kpi_comes_before_a_total_matched_by_name():
 # ---------- a monthly KPI whose filings are not stored ----------
 def test_a_monthly_kpi_with_its_filings_not_stored_is_not_stored_yet_not_undisclosed():
     m = MB.build(FX.golden("maruti"), BUILT_AT)
-    units = next(k for k in m.lens.kpis if k.id == "unit_sales")
-    assert units.gap == "not_read_yet" and "monthly sales filings" in units.values[0].flags[0]
-    assert "looked for in the read of its own documents" in units.values[0].flags[0]
-    other = next(k for k in m.lens.kpis if k.id == "market_share")       # a presentation's measure looked for and not found
-    assert other.gap == "not_disclosed"
+    # (changed on purpose, depth210: the quarter's units its document read states are read now, so the monthly measure with its filings not stored is
+    # its electric share; and a presentation's measure no read ever asked its presentation for is not stored yet, never "not disclosed")
+    ev = next(k for k in m.lens.kpis if k.id == "ev_share")
+    assert ev.gap == "not_read_yet" and "monthly sales filings" in ev.values[0].flags[0]
+    assert "looked for in the read of its own documents" in ev.values[0].flags[0]
+    other = next(k for k in m.lens.kpis if k.id == "market_share")
+    assert other.gap == "not_read_yet" and "has not been read for it" in other.values[0].flags[0]
 
 
 # ---------- the description ----------
@@ -156,7 +159,8 @@ def test_a_flags_page_of_one_card_keeps_the_checks_run():
     more = next((x for x in fl["blocks"] if x["id"] == "flags_more"), None)
     assert more is None or more["meta"].get("appendix")
     assert len(body["rows"]) + (len(more["rows"]) if more else 0) == len(b.model.flags)
-    assert W.w6(js) == [] and run.whole(b, spec).grade == "A"
+    # (changed on purpose, depth210: W8 lists the industry pages the captured inputs leave mostly without figures; all else as before)
+    assert W.w6(js) == [] and but_for(run.whole(b, spec)).grade == "A"
 
 
 # ---------- short cards lead no page ----------
@@ -175,4 +179,5 @@ def test_every_golden_deck_has_no_p0_and_grades_a_or_b_for_both_readers(slug):
     for spec in (b.spec, deck.build(b.model, audience="admin")):
         r = run.whole(b, spec)
         assert r.counts["P0"] == 0 and r.grade in ("A", "B"), (slug, r.grade, r.score, [(f.code, f.subject) for f in r.findings])
-        assert [f for f in r.findings if f.code.startswith("W")] == [], slug
+        # (changed on purpose, depth210: W8 lists the industry pages the captured inputs leave mostly without figures; all else as before)
+        assert [f for f in others(r.findings) if f.code.startswith("W")] == [], slug

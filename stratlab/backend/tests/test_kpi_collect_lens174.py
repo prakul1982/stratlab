@@ -266,7 +266,7 @@ def test_a_document_read_before_the_wider_measures_is_read_again_within_half_the
     env = {"KPI_READS_PER_DAY": "4"}
     for _ in range(4):
         C.tick(now, st, ask, env)
-    assert calls == ["HOSPX", "BANKX"] and C.used(now) == {"reads": 2, "lookups": 0, "again": 2}       # half of four reads
+    assert calls == ["HOSPX", "BANKX"] and C.used(now) == {"reads": 2, "lookups": 0, "again": 2, "click": 0}   # half of four reads (changed on purpose, depth210: a click's reads counted apart)
     assert {m["key"] for m in C.stored("HOSPX")["measures"]} >= {"payor_cash", "beds_pipeline"}
     assert "payor_cash" in C.stored("HOSPX")["asked"]
     C.setup()

@@ -1,0 +1,61 @@
+{
+"totalMatches": 342,
+"count": 342,
+"executionTimeMs": 62,
+"results": [
+{
+"path": "/content/dam/motilal-mf/downloads/mf/month-end-portfolio/2026/dec/Copy of Fortnightly Portfolio Report 15th Dec 2026.xlsx",
+"title": "fortnightly portfolio report 15th dec 2026",
+"year": "2026",
+"month": "dec",
+"category": "month end portfolio",
+"publishDate": "18-12-2026",
+"mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+},
+{
+"path": "/content/dam/motilal-mf/downloads/mf/month-end-portfolio/2026/dec/Scheme Portfolio Details November 2026.xlsx",
+"title": "scheme portfolio details november 2026",
+"year": "2026",
+"month": "dec",
+"category": "month end portfolio",
+"publishDate": "09-12-2026",
+"mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+},
+{
+"path": "/content/dam/motilal-mf/downloads/mf/month-end-portfolio/2026/dec/Fortnightly Portfolio Report 30th Nov 2026.xlsx",
+"title": "Fortnightly Portfolio Report 30th Nov 2026",
+"year": "2026",
+"month": "dec",
+"category": "month end portfolio",
+"publishDate": "04-12-2026",
+"mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+},
+{
+"path": "/content/dam/motilal-mf/downloads/mf/month-end-portfolio/2026/nov/Copy of Fortnightly Portfolio Report 15th Nov 2026.xlsx",
+"title": "fortnightly portfolio report 15th nov 2026",
+"year": "2026",
+"month": "nov",
+"category": "month end portfolio",
+"publishDate": "20-11-2026",
+"mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+},
+{
+"path": "/content/dam/motilal-mf/downloads/mf/month-end-portfolio/2026/nov/Scheme Portfolio Details October 20261.xlsx",
+"title": "scheme portfolio details october 2026",
+"year": "2026",
+"month": "nov",
+"category": "month end portfolio",
+"publishDate": "08-11-2026",
+"mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+},
+{
+"path": "/content/dam/motilal-mf/downloads/mf/month-end-portfolio/2026/nov/Copy of Fortnightly Portfolio Report 31st Oct 2026.xlsx",
+"title": "fortnightly portfolio report 31st oct 2026",
+"year": "2026",
+"month": "nov",
+"category": "month end portfolio",
+"publishDate": "04-11-2026",
+"mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+}
+]
+}

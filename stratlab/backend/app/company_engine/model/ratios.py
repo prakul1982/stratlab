@@ -136,11 +136,25 @@ def _span_period(st: Statements, i_old: int, i_new: int) -> Period:
     return Period(label=f"{a.label} to {b.label}", end=b.end, months=months)
 
 
-def growth(st: Statements, line: str, years: int, rid: str, breaks: list[str] | None = None) -> FigureValue:
+SHARE_JUMP = 15.0          # deep206deck: a year's share count up this much (%) on the year before is new shares issued (a merger, a large issue)
+
+
+def share_jumps(st: Statements) -> list[str]:
+    """deep206deck (HDFC Bank's book value "+22.8% a year over five years" holds the July 2023 merger, paid in new shares): the years whose
+    share count rose SHARE_JUMP% or more on the year before (the stored counts are adjusted for splits and bonuses), oldest first."""
+    sh = _vals(st, "shares")
+    return [st.years[i].label for i in range(1, len(sh)) if sh[i] and sh[i - 1] and sh[i - 1] > 0 and (sh[i] / sh[i - 1] - 1) * 100 >= SHARE_JUMP]
+
+
+def growth(st: Statements, line: str, years: int, rid: str, breaks: list[str] | None = None, per_share: bool = False) -> FigureValue:
     """A line's compound growth over `years` years to the latest year (the rules in the module's note). `breaks`: ISO dates that break
-    a series (a demerger or merger, K10)."""
+    a series (a demerger or merger, K10). deep206deck: `per_share`, the line over the year's share count (book value or profit a share):
+    unavailable where a count is not stated."""
     vals, n = _vals(st, line), len(st.years)
-    inputs = f"{line}:{years}y"
+    if per_share:
+        sh = _vals(st, "shares")
+        vals = [v / c if v is not None and c else None for v, c in zip(vals, sh)]
+    inputs = f"{line}{'/shares' if per_share else ''}:{years}y"
     if n <= years:
         per = Period(label=f"{years} years to {st.years[-1].label}" if n else f"{years} years", end=st.years[-1].end if n else None)
         return _fv(rid, None, per, st, inputs, "unavailable", f"{n} year{'s' if n != 1 else ''} stored: a {years}-year rate needs {years + 1}")
@@ -180,6 +194,9 @@ def _per_year(st: Statements, rid: str, fn, lender: bool) -> list[FigureValue]:
         state, value, why = fn(i)
         out.append(_fv(rid, value, per, st, f"{rid}:{per.label}", state, why))
     return out
+
+
+MARGIN_MAX = 100.0          # deep206deck: a net margin above this (profit larger than sales) is not meaningful
 
 
 def _div(a, b, scale=100.0, nm_if_not_positive=True, b_name="the denominator"):
@@ -226,6 +243,14 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
             return "n.a.", None, "no interest paid in the year"
         return "ok", ratio(pbt + it, it, 1.0), ""
 
+    def net_margin(i):
+        # deep206deck (Bajaj Holdings' deck: "on a net margin of 873.2%"): a profit larger than the year's sales is mostly income that is
+        # not sales (associates' profits, dividends, gains), so profit over sales measures nothing: n.m., never a margin over 100%
+        got = _div(S["profit"][i], S["sales"][i], b_name="sales")
+        if got[0] == "ok" and got[1] is not None and got[1] > MARGIN_MAX:
+            return "not_meaningful", None, "n.m.: net profit is larger than sales (most of it is income other than sales)"
+        return got
+
     def fcf_margin(i):
         f = S["fcf"][i]
         if f is None and S["cfo"][i] is not None and S["capex"][i] is not None:
@@ -234,7 +259,7 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
 
     makers = {
         "ebitda_margin": lambda i: _div(S["ebitda"][i], S["sales"][i], b_name="sales"),
-        "net_margin": lambda i: _div(S["profit"][i], S["sales"][i], b_name="sales"),
+        "net_margin": net_margin,
         "roe": roe,
         "roce": stated_line("roce"),
         "cfo_to_profit": lambda i: _div(S["cfo"][i], S["profit"][i], b_name="net profit"),

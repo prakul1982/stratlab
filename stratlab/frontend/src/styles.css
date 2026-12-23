@@ -1222,6 +1222,17 @@ body:has(main .k-state.error button, main .k-state.error a.btn) .banner .account
 /* LIVE7B-021: the results table and its Download CSV keep the card's inner padding, as the Filters card beside it does (it ran to the card's
    edges, "vs 52-week high" and the CSV button touching the border) */
 .screens-table { margin: 0; }
+/* feat207cmp: a company ticked to compare (the screener's last column), and the comparison page's picks */
+.scr-cmp { width: 18px; height: 18px; accent-color: var(--ink); cursor: pointer; }
+.cmpd-picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.cmpd-picks:empty { display: none; }
+.cmpd-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 6px 0 14px; border: 1px solid var(--line-2);
+  border-radius: 999px; background: var(--card); max-width: 100%; }
+.cmpd-pick .link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmpd-x { width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 18px; line-height: 1;
+  cursor: pointer; }
+.cmpd-x:hover, .cmpd-x:focus-visible { background: var(--chip); color: var(--ink); }
+.cmpd-files { margin-top: 12px; flex-wrap: wrap; align-items: center; gap: 8px; }
 .screens-table td:first-child { white-space: normal; min-width: 180px; }
 .screens-table th[scope="row"] { min-width: 200px; }
 .screens-table td { white-space: normal; }
@@ -2961,6 +2972,10 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
   .legal-links[aria-label="Browse companies"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 0; }
   .legal-links[aria-label="Browse companies"] > span:first-child { grid-column: 1 / -1; }
 }
+/* seo208: eight links to explore (IPOs and Market data joined): three to a row on a usual phone, so the footer is as tall as with six */
+@media (min-width: 360px) and (max-width: 640px) {
+  .legal-links[aria-label="Explore"] { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 10px; }
+}
 /* LIVE12B-008: /login's form loads after the page's first frame; its place is held at the form's own height (134 and 186 px), so nothing under it moves */
 .email-slot { display: block; min-height: 134px; max-width: 460px; width: 100%; }
 @media (max-width: 640px) { .email-slot { min-height: 186px; } }
@@ -3049,6 +3064,12 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 .lp-save { display: block; color: var(--ink-2); font-weight: 600; }
 /* price102: the founding-member prices on the landing page's plans: the line above the cards, the struck yearly price, the card's note */
 .lp-founding { max-width: 760px; margin-inline: auto; color: var(--ink-2); }
+/* gap211: on the Plans page the heading, the switches and the cards start at the left, so its two lines do too, close together under the switches */
+.lp-sec-first .lp-founding, .lp-sec-first .lp-india { text-align: left; margin-inline: 0; max-width: 72ch; }
+.lp-sec-first .lp-period + .lp-founding, .lp-sec-first .lp-period + .lp-india { margin-top: -16px; }
+.lp-sec-first .lp-founding + .lp-india { margin-top: -24px; }
+/* the two switches stand at one height, side by side */
+@media (min-width: 721px) { .lp-period .k-seg button { min-height: 38px; } }
 .lp-was { font-family: var(--sans); margin-left: 8px; }
 .lp-offer-note { display: block; color: var(--muted); font-weight: 400; }
 .lp-price > .btn:disabled { opacity: .6; }
@@ -3730,6 +3751,10 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 /* pass146: the tax pass card (Plans, Tax tools) */
 .tax-pass-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; align-items: center; }
 .tax-pass-words { display: grid; gap: 4px; flex: 1 1 280px; }
+/* follow211: one company's deck for one payment, under the plans in the same box */
+.deck-pass { border-top: 1px solid var(--line); padding-top: var(--s3); }
+.k-card > .deck-pass { border-top: 0; padding-top: 0; }
+.deck-pass-price { margin: 0; font-weight: 600; }
 
 /* broker148: Place on Zerodha */
 .zerodha-send { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
@@ -3738,3 +3763,15 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 .update-banner { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px;
   padding: 10px 12px 10px 16px; background: var(--ink); color: var(--paper); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.25); font-size: var(--t-label); }
 .update-banner .btn { background: var(--paper); color: var(--ink); }
+
+/* feat207ask: "Ask this analysis" (components/AskDeck.tsx): the box and its button in one row, the starter questions as chips, the answer
+   under a rule on its left with its section numbers raised, and the sections it comes from listed under it */
+.ask-form .k-form.k-form-inline > .k-field { flex: 1 1 260px; }      /* the question takes the row; the button sits level at its end */
+.ask-starters { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ask-out:empty { display: none; }
+.ask-answer { display: flex; flex-direction: column; gap: var(--s2); border-left: 3px solid var(--blue); padding-left: var(--s3); }
+.ask-answer > p { margin: 0; }
+.ask-text { overflow-wrap: anywhere; }
+.ask-cite { font-size: 0.72em; vertical-align: super; line-height: 0; margin-left: 2px; color: var(--blue); text-decoration: none; font-weight: 600; }
+.ask-cite:hover, .ask-cite:focus-visible { text-decoration: underline; }
+.ask-cites { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: var(--s1); font-size: var(--t-note); }

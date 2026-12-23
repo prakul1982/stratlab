@@ -11,6 +11,7 @@ import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_FULL, T
   taxExampleAnswer, taxExampleBody, taxExampleBox, taxExampleLead, nextAdvanceTaxDue, taxBtnCalc, taxCalcTitle, taxDescription, taxHeadline, taxMissLine, taxRemindMeLine,
   taxSampleNext, taxTitle } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
+import { TaxCalendar } from "../components/TaxCalendar";
 import { inr } from "../lib/format";
 import { doNotTrack, track, trackLeave } from "../lib/analytics";
 import { readAdsOnly, readChoice, trackersFor } from "../lib/ads";
@@ -434,6 +435,9 @@ export function TaxLanding() {
           <p className="small txl-trust" data-testid="tax-trust"><b>{TAX_TRUST[0]}</b></p>
           <p className="serif txl-lede">{TAX_LEDE}</p>
           <p className="small muted txl-files">{TAX_FILES_LINE}</p>
+          {/* feat207cal (owner, 23 Dec): every coming due date, advance tax and the ITR, in the visitor's own calendar (under the
+              file line, so on a phone the sample's button and the words about a broker's file stay on one screen) */}
+          <TaxCalendar channel="landing" extra={src} />
         </section>
 
         {done && <Result r={done} />}

@@ -291,7 +291,8 @@ test("the live client joins every subscriber's keys, reads quotes, and streams t
   const b = client.subscribe({});
   a.set(["IN:AAA", "US:BBB"]);
   b.set(["IN:AAA", "CRYPTO:BTC-USD"]);
-  await sleep(120);
+  // two reads and the feed's hello, waited for (a busy machine takes longer than any fixed time)
+  for (let i = 0; i < 200 && !(calls.quotes.length >= 2 && ticks.filter(([k]) => k === "US:BBB").length >= 2 && client.state().streamed.length); i++) await sleep(20);
   assert.deepEqual(client.keys().sort(), ["CRYPTO:BTC-USD", "IN:AAA", "US:BBB"]);
   assert.deepEqual(calls.open, [["IN:AAA"]]);                                    // only the broker's feed is asked for, once, for everyone
   assert.ok(calls.quotes.length >= 2 && calls.quotes[0].length === 3);           // one read for all three keys

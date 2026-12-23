@@ -37,7 +37,7 @@ from ..contracts import FILED_LINES, AuditOpinion, DataGap, FiledPeriod, Results
 
 KIND = "company:filed"
 SCHEMA = "company-filed/1"
-READER = 1
+READER = 2                       # depth210: 2 also keeps the cost lines, the balances and the named expenses (EXTRA, BALANCES, `named`)
 WANT_QUARTERS = 8
 DOCS_PER_TURN = 4
 PAUSE = 1.0
@@ -64,6 +64,20 @@ LINES = {
     "eps": (("BasicEarningsLossPerShareFromContinuingAndDiscontinuedOperations", "BasicEarningsLossPerShareFromContinuingOperations",
              "BasicEarningsPerShare"), r"^BasicEarnings\w*PerShare"),
 }
+# depth210: what the industry's own measures are worked out from (figures/worked.py): the cost lines the results format itself holds (never a
+# FILED_LINES line: no page prints them on their own), exact element names, ₹ crore
+EXTRA = {"materials": ("CostOfMaterialsConsumed",), "purchases": ("PurchasesOfStockInTrade",),
+         "stock_change": ("ChangesInInventoriesOfFinishedGoodsWorkInProgressAndStockInTrade",),
+         "interest_earned": ("InterestEarned",), "interest_expended": ("InterestExpended",),
+         "interest_on_loans": ("InterestOrDiscountOnAdvancesOrBills",), "operating_expenses": ("OperatingExpenses",),
+         "impairment": ("ImpairmentOnFinancialInstruments",)}
+# ... and the balances at the filing's period end (the half-year's and the year's results hold them)
+BALANCES = {"borrowings_long": ("BorrowingsNoncurrent",), "borrowings_short": ("BorrowingsCurrent",), "borrowings": ("Borrowings",),
+            "debt_securities": ("DebtSecurities",), "subordinated": ("SubordinatedLiabilities",), "deposits": ("Deposits",),
+            "cash": ("CashAndCashEquivalents",), "bank_balances": ("BankBalanceOtherThanCashAndCashEquivalents",),
+            "current_investments": ("CurrentInvestments",), "receivables": ("TradeReceivablesCurrent", "TradeReceivables"),
+            "loans": ("Loans",), "advances": ("Advances",)}
+NAMED_MAX = 12                   # expenses the company itemises by name ("Power and Fuel Expense", "Advertising and promotion") kept a filing
 SEGMENT_AXIS = re.compile(r"segment", re.I)
 SEGMENT_NAME = re.compile(r"^(?:DescriptionOf(?:Reportable)?Segment|NameOf(?:The)?(?:Reportable)?Segment|SegmentName|DescriptionOfSegments?)$", re.I)
 SEGMENT_REVENUE = re.compile(r"^(?:SegmentRevenue|SegmentRevenueFromOperations|RevenueFromOperations|Revenue|RevenueFromSegment\w*)$", re.I)
@@ -150,6 +164,31 @@ def _lines(values: dict[str, float]) -> dict[str, float]:
     return out
 
 
+def _named(ctx: dict, facts: list, qk: str | None) -> list[dict]:
+    """depth210: the expenses the filing itemises by name for the quarter, [{"name", "v"}] in ₹ crore, as filed ("Power and Fuel Expense",
+    "Advertising and promotion"); a line only called other expenses is left out."""
+    if qk is None:
+        return []
+    want = (ctx[qk]["start"], ctx[qk]["end"])
+    rows: dict[str, dict] = {}
+    for cid, name, text in facts:
+        c = ctx.get(cid) or {}
+        if (c.get("start"), c.get("end")) != want or len(c.get("dims") or []) != 1:
+            continue
+        if name in ("DescriptionOfOtherExpenses", "DescriptionOfOperatingExpenses") and text:
+            rows.setdefault(cid, {})["name"] = text[:80]
+        elif name in ("OtherExpenses", "OtherOperatingExpenses") and _num(text) is not None:
+            rows.setdefault(cid, {})["v"] = round(_num(text) / CRORE, 2)
+    return [r for r in rows.values() if r.get("name") and r.get("v") is not None
+            and not re.fullmatch(r"\W*(?:any )?others?(?: operating)?(?: expen[sc]es?| expenditures?)?\W*", r["name"], re.I)][:NAMED_MAX]
+
+
+def _exact(values: dict[str, float], table: dict) -> dict[str, float]:
+    """The table's lines by their exact element names (the first of each a filing holds), in ₹ crore."""
+    got = {k: next((values[n] for n in names if n in values), None) for k, names in table.items()}
+    return {k: round(v / CRORE, 2) + 0.0 for k, v in got.items() if v is not None}
+
+
 def _segments(ctx: dict, facts: list, start: str | None, end: str) -> list[dict]:
     """The quarter's segments: contexts on a segment axis over the quarter (or ending at `end` when no quarter span is known)."""
     rows: dict[str, dict] = {}
@@ -205,7 +244,9 @@ def parse(data: bytes | str) -> dict:
     qk = next((cid for cid, c in sorted(at_end.items(), key=lambda t: t[1]["start"], reverse=True)
                if 80 <= (date.fromisoformat(c["end"]) - date.fromisoformat(c["start"])).days <= 100), None)
     yk = min(at_end, key=lambda cid: at_end[cid]["start"]) if at_end else None
+    at_day = {cid for cid, c in plain.items() if c["instant"] == end}
     vals: dict[str, dict[str, float]] = {}
+    held: dict[str, float] = {}
     meta: dict[str, str] = {}
     for cid, name, text in facts:
         if name in ("Symbol", "NatureOfReportStandaloneConsolidated", "ScripCode") and text and name not in meta:
@@ -214,6 +255,10 @@ def parse(data: bytes | str) -> dict:
             x = _num(text)
             if x is not None:
                 vals.setdefault(cid, {}).setdefault(name, x)
+        elif cid in at_day:
+            x = _num(text)
+            if x is not None:
+                held.setdefault(name, x)
     q, ytd = _lines(vals.get(qk) or {}), _lines(vals.get(yk) or {})
     if not q and not ytd:
         raise BadFiling("no results line the reader knows")
@@ -222,7 +267,8 @@ def parse(data: bytes | str) -> dict:
     return {"symbol": str(meta.get("Symbol") or "").upper(), "end": end, "start": start,
             "ytd_start": at_end[yk]["start"] if yk else None, "basis": "standalone" if "standalone" in nature else "consolidated",
             "q": q, "ytd": ytd if yk != qk else {}, "segments": _segments(ctx, facts, start, end), "audit": _audit(facts),
-            "rpt": rpt.rows_of(ctx, facts)}
+            "rpt": rpt.rows_of(ctx, facts), "cost": _exact(vals.get(qk) or {}, EXTRA),
+            "cost_ytd": _exact(vals.get(yk) or {}, EXTRA) if yk != qk else {}, "balance": _exact(held, BALANCES), "named": _named(ctx, facts, qk)}
 
 
 # ---------- the exchange's list, and one company's refresh ----------
@@ -293,7 +339,8 @@ def compact(parsed: dict, row: dict) -> dict:
     return {"end": parsed.get("end") or row["end"], "start": parsed.get("start"), "ytd_start": parsed.get("ytd_start"),
             "basis": row["basis"], "kind": row.get("kind") or "", "filed": row.get("filed") or "", "url": row["url"], "reader": READER,
             "q": parsed.get("q") or {}, "ytd": parsed.get("ytd") or {}, "segments": parsed.get("segments") or [],
-            "audit": parsed.get("audit"), "rpt": rpt.kept(parsed.get("rpt"))}
+            "audit": parsed.get("audit"), "rpt": rpt.kept(parsed.get("rpt")),
+            **{k: parsed[k] for k in ("cost", "cost_ytd", "balance", "named") if parsed.get(k)}}
 
 
 def piece_of(old: dict | None, rows: list[dict], docs: dict[str, dict], now: str) -> dict:
@@ -334,8 +381,10 @@ def refresh(region: str, symbol: str, nse=None, fetch=None, limit: int = DOCS_PE
                     circuit="metrics")
     rows = list_rows(data)
     old = (get or _store_get)(region, symbol)
-    docs = {u: d for u, d in ((old or {}).get("docs") or {}).items() if isinstance(d, dict) and int(d.get("reader") or 0) >= READER}
-    todo = [r for r in wanted(rows) if r["url"] not in docs]
+    docs = {u: d for u, d in ((old or {}).get("docs") or {}).items() if isinstance(d, dict)}
+    # depth210: a document an earlier reader read is read again, newest first, and kept as it was read until then (a raised READER never
+    # empties the piece: only DOCS_PER_TURN documents are read a turn)
+    todo = [r for r in wanted(rows) if int((docs.get(r["url"]) or {}).get("reader") or 0) < READER]
     read = 0
     for r in todo[:max(0, limit)]:
         try:

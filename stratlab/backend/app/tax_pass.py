@@ -12,7 +12,7 @@ closed tab still gets the pass. One grant per payment; a full refund or a lost d
 import json
 from datetime import date, datetime, timezone
 
-from . import db
+from . import db, one_time
 
 TAX_PASS_INR = 499
 AMOUNT = TAX_PASS_INR * 100                 # paise
@@ -83,16 +83,14 @@ def create_order(profile: dict, client, key_id: str, today: date | None = None) 
     have = active_until(uid, today)
     if have and have >= end:
         raise PassError(f"Your tax pass already runs to {have:%-d %b %Y}.")
-    order = client.order.create({"amount": AMOUNT, "currency": "INR", "receipt": f"taxpass-{uid[:12]}-{int(datetime.now(timezone.utc).timestamp())}",
-                                 "notes": {"user_id": uid, "kind": "tax_pass", "until": end.isoformat()}})
-    db.set_setting(ORDER + order["id"], uid)
+    order = one_time.create_order(client, AMOUNT, f"taxpass-{uid[:12]}-{int(datetime.now(timezone.utc).timestamp())}",
+                                  {"user_id": uid, "kind": "tax_pass", "until": end.isoformat()}, ORDER, uid)
     return {"order_id": order["id"], "key_id": key_id, "amount": AMOUNT, "currency": "INR", "email": profile.get("email"),
             "name": "StratLab", "description": f"{NAME}: tax tools until {end:%-d %b %Y}", "until": end.isoformat()}
 
 
 def _paid(payment: dict | None, order_id: str) -> bool:
-    return (isinstance(payment, dict) and payment.get("order_id") == order_id and payment.get("status") in ("captured", "authorized")
-            and int(payment.get("amount") or 0) == AMOUNT and (payment.get("currency") or "INR") == "INR")
+    return one_time.paid(payment, order_id, AMOUNT)
 
 
 def verify(profile: dict, order_id: str, payment_id: str, signature: str, client) -> dict:
@@ -119,36 +117,17 @@ def grant(profile: dict, payment: dict) -> dict:
     db.set_setting(KEY + uid, json.dumps({"until": end.isoformat(), "payment": payment["id"], "order": payment.get("order_id"),
                                           "amount": int(payment.get("amount") or 0), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}))
     db.set_setting(PAYMENT + payment["id"], uid)
-    _invoice(profile, payment, end)
+    one_time.invoice(profile, payment, "tax_pass", end.isoformat())
     return {"until": end.isoformat(), "features": sorted(FEATURES)}
-
-
-def _invoice(profile: dict, payment: dict, end: date) -> None:
-    """The payment's invoice and its receipt email; a failure is logged (the pass stands, and Admin can issue the invoice)."""
-    try:
-        from . import invoices, lifecycle
-        inv = invoices.make(payment, profile, "tax_pass", end.isoformat())
-        lifecycle.later(lifecycle.receipt, profile, inv, "tax_pass", end.isoformat())
-    except Exception as e:
-        print("tax pass invoice failed:", type(e).__name__, str(e)[:160])
 
 
 def from_webhook(name: str, event: dict, client) -> bool:
     """A signed order.paid / payment.captured event for a pass: the order as Razorpay has it, then the grant. True when it was a pass's."""
-    payload = event.get("payload") or {}
-    payment = ((payload.get("payment") or {}).get("entity")) or {}
-    order_id = payment.get("order_id") or ((payload.get("order") or {}).get("entity") or {}).get("id")
-    uid = db.get_setting(ORDER + str(order_id or "")) if order_id else None
-    if not uid:
+    uid, notes, payment = one_time.webhook(event, client, ORDER, "tax_pass", AMOUNT)
+    if uid is None:
         return False                                   # not an order this server made for a pass
-    order = client.order.fetch(order_id)               # Razorpay's own copy, never only the event's word
-    notes = order.get("notes") or {}
-    if notes.get("kind") != "tax_pass" or notes.get("user_id") != uid or int(order.get("amount") or 0) != AMOUNT:
+    if not payment or notes.get("user_id") != uid:
         return True
-    if not _paid(payment, order_id):
-        payment = next((p for p in (client.order.payments(order_id) or {}).get("items") or [] if _paid(p, order_id)), None)
-        if not payment:
-            return True
     profile = db.find_profile(uid)
     if profile:
         grant(profile, payment)

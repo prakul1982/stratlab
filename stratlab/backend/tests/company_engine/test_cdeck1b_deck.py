@@ -70,7 +70,8 @@ def test_the_industrys_own_measures_are_on_a_hospitals_deck_with_what_is_not_dis
     sec = section(spec, "lens")
     assert sec is not None and kinds(spec).index("lens") == 3
     t = tiles(sec)
-    assert set(t) == {"ARPOB (₹ a day)", "Bed occupancy", "Operational beds (beds)"}
+    # (changed on purpose, deep206web: a unit its name already says is not said again: "Operational beds", not "Operational beds (beds)")
+    assert set(t) == {"ARPOB (₹ a day)", "Bed occupancy", "Operational beds"}
     assert t["Bed occupancy"]["value"]["ref"] == "kpi:occupancy@Sep 2026" and t["Bed occupancy"]["value"]["text"] == "69.0%"
     assert any(c.get("ref") == "kpi:occupancy:median" for c in t["Bed occupancy"]["sub"])
     assert len(t["ARPOB (₹ a day)"]["series"]) == 6
@@ -101,9 +102,14 @@ def test_a_bank_gets_casa_and_gross_npa_and_the_rest_of_its_measures_named():
 
 def test_a_company_with_no_measure_disclosed_still_gets_its_industrys_page():
     sec = section(deck.build(F.cement()), "lens")
-    t = tiles(sec)
-    assert t and all(x["value"]["text"] == L.NOT_DISCLOSED for x in t.values())
-    assert any("EBITDA a tonne" in k or "tonne" in k for k in t), t
+    # (changed on purpose, deep206deck: a measure with no figure is no tile saying "Not disclosed"; the page leads with a card a measure,
+    # its name, what it tells a reader and why its figure is not there, every measure still named)
+    assert not any(b.kind == "kpi_tiles" for b in sec.blocks)
+    cards = next(b for b in sec.blocks if b.id == "lens_cards")
+    names = [x["title"]["text"] for x in cards.meta["items"]]
+    assert names and all(x["sub"]["text"].startswith(L.NOT_DISCLOSED) or x["sub"]["text"].startswith(("Not found in the documents read so far", "Looked for in its documents"))
+                         for x in cards.meta["items"])
+    assert any("EBITDA a tonne" in k or "tonne" in k for k in names), names
     assert "".join(x["text"] for x in sec.headline_spans).startswith("What Acme Cement discloses")
 
 

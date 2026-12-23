@@ -115,7 +115,8 @@ def test_oil_and_gas_shows_its_worked_out_figures_and_names_the_refiners_measure
         assert k.status == "not_disclosed" and k.gap == "not_read_yet" and k.values[0].value is None
         assert k.values[0].flags[0].startswith("not stored yet")
     _, ks, shown = _shown_and_named("reliance")                                            # its document read stored, its GRM not in it
-    assert shown["ebitda"] == 17.0 and ks["grm"].gap == "not_disclosed" and ks["grm"].values[0].value is None
+    # (changed on purpose, depth210: that read never asked its presentation for the refining margin, so it is not stored yet)
+    assert shown["ebitda"] == 17.0 and ks["grm"].gap == "not_read_yet" and ks["grm"].values[0].value is None
 
 
 def test_ports_show_margin_leverage_and_asset_turns_each_over_its_years():
@@ -154,7 +155,8 @@ def test_a_measure_the_company_states_in_its_document_read_is_read_with_its_peri
     cargo, box = ks["cargo_volume"], ks["container_volume"]
     assert cargo.status == "populated" and cargo.values[0].value == 121.5 and cargo.values[0].period.end == "2026-09-30"
     assert box.values[0].value == 2.6
-    assert ks["realisation"].gap == "not_disclosed"                       # looked for in the stored read, not found there
+    # (changed on purpose, depth210: not in the stored read, which was never asked for it, so it is not stored yet)
+    assert ks["realisation"].gap == "not_read_yet" and "looked for in the read of its own documents" in ks["realisation"].values[0].flags[0]
 
 
 @pytest.mark.parametrize("slug", ["bpcl", "adaniports", "delhivery", "bse", "hdfcamc", "dmart", "pvrinox"])
@@ -166,7 +168,8 @@ def test_the_deck_draws_the_industry_page_with_its_figures_and_passes_its_gates(
     tiles = next(bl for bl in sec.blocks if bl.id == "lens_tiles").meta["tiles"]
     assert len(tiles) >= 4 and all(t["value"].get("ref", "").startswith("kpi:") for t in tiles[:4])     # real figures, each an id
     words = " ".join(str(x.get("text", "")) for bl in sec.blocks if bl.id == "lens_missing" for x in bl.rows[0]["spans"])
-    assert "Not stored yet" in words or "Not disclosed" in words
+    # (changed on purpose, depth210: the owner's words for a reader, never "stored")
+    assert "Not found in the documents read so far" in words or "Not disclosed" in words
     r = run.whole(b, b.spec)
     assert r.grade in ("A", "B") and not [f for f in r.findings if f.severity == "P0"], [(f.code, f.message) for f in r.findings][:5]
 

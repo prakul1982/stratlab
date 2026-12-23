@@ -26,6 +26,7 @@ import { setSectionUser } from "../lib/sections";
 import { callsInFlight, onIdle } from "../lib/inflight";
 import { CAL_KEPT, calEntry, type CalKept } from "../lib/calendarShow";
 import { MenuSpace } from "../lib/menuSpace";
+import { ExitSurveyHost } from "./ExitSurveyHost";
 
 // the pop-ups load when they first open, so they don't slow down the first page
 const SearchPalette = lazy(() => importWithRetry(() => import("./SearchPalette")).then((m) => ({ default: m.SearchPalette })));
@@ -408,6 +409,8 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
       <Onboarding main={main.label} />
       {/* Market Watch: drawn once here, so it stays open and keeps its place from page to page (MW-1) */}
       <MarketsLauncher mode="app" userId={me?.id} />
+      {/* feat207cal: "What stopped you?" after leaving Plans, when lib/exitSurvey.ts queues it */}
+      <ExitSurveyHost />
     </div>
   );
 }

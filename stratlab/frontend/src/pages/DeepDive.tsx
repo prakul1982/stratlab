@@ -21,6 +21,9 @@ import { track } from "../lib/analytics";
 import { CHECK_BADGE, checkCountsLine } from "../lib/checklistText";
 import { busyLine, busyRetryIn } from "../lib/busyRetry";
 import { DeckButton } from "../components/DeckButton";
+import { DeckPassCard, DeckPassDialog, DeckPassHeld, DeckPassRecovery, useDeckPass } from "../components/DeckPass";
+import { heldDeck, passAnswers } from "../lib/deckPass";
+import { CompanyWorkbookButton } from "../components/CompanyWorkbookButton";
 import { DECK_WAIT_MS, DeckNotReady } from "../lib/deckReady";
 
 type Year = { year: string; sales: number | null; profit: number | null; opm: number | null; capex: number | null;
@@ -209,7 +212,11 @@ export function DeepDivePage() {
   const auto = useRef(0);                                  // automatic tries since the last one a person asked for
   const u = me?.usage;
   // price102: Free's one deck a month is a theme's PDF (plans.DECK_RULES); a company's deck is Basic's
-  const companyDecks = (me?.plan_info?.deck_kinds ?? ["company", "theme"]).includes("company");
+  const bought = heldDeck(me, region, sym);          // follow211: this company's deck, bought for one payment, is open whatever the plan
+  const planDecks = (me?.plan_info?.deck_kinds ?? ["company", "theme"]).includes("company");
+  const companyDecks = planDecks || !!bought;
+  const pass = useDeckPass(region, sym);
+  const [passFor, setPassFor] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [carding, setCarding] = useState(false);
   const [decking, setDecking] = useState<"pptx" | "pdf" | null>(null);
@@ -237,7 +244,8 @@ export function DeepDivePage() {
       download(await r.blob(), deckFileName(`${v?.name ?? sym} deep dive`, format));
       void refreshMe();                               // the deck count in Account
     } catch (e) {
-      fail(e instanceof DeckNotReady ? new Error(`${v?.name ?? sym}'s deck is still being prepared from its filings. Try again in a few minutes.`) : e);
+      if (pass && passAnswers(e)) setPassFor((e as Error).message);
+      else fail(e instanceof DeckNotReady ? new Error(`${v?.name ?? sym}'s deck is still being prepared from its filings. Try again in a few minutes.`) : e);
     } finally { setDecking(null); setPreparing(null); }
   };
 
@@ -311,13 +319,18 @@ export function DeepDivePage() {
         {v && <>
           {/* FREE-TIER: no company decks on Free (price102: its one deck a month is a theme's PDF): a locked button that says where they are,
               and the sample deck beside it */}
-          {u?.deck_limit === 0 || !companyDecks ? <>
+          {(u?.deck_limit === 0 && !bought) || !companyDecks ? <>
             <Link className="btn quiet sm" to="/plans" title={u?.deck_limit === 0 ? deckLock() : companyDeckLock()} data-testid="deck-locked">🔒 Slides: on Basic</Link>
+            {/* follow211: beside the plans' lock, this one company's deck for one payment */}
+            {pass && <button type="button" className="btn quiet sm" aria-haspopup="dialog" onClick={() => setPassFor(companyDeckLock())} data-testid="deck-pass-open">Only this company: ₹{pass.price}</button>}
             <SampleDeckLink className="btn quiet sm" label="Sample deck" />
           </> : <>
           <DeckButton format="pptx" making={decking === "pptx"} disabled={!!decking} onClick={() => downloadDeck("pptx")} title="Numbers, business, plans, report card and checklist as slides, with sources" />
           <DeckButton format="pdf" making={decking === "pdf"} disabled={!!decking} onClick={() => downloadDeck("pdf")} title="The same slides as a PDF, to read or share anywhere" />
+          {/* feat207xls: the company's model in Excel, from the version the deck is drawn from (counted with its slides as one deck) */}
+          <CompanyWorkbookButton region={us ? "US" : "IN"} symbol={sym} name={v?.name ?? sym} />
           {preparing && <Working small label={preparing} />}
+          <DeckPassHeld region={region} symbol={sym} />
           </>}
           {/* EXPORT: every reported year's figures, as numbers in the reporting unit (the company page's 10 years) */}
           {(n?.years.length ?? 0) > 0 && <CsvButton name={`${sym} figures by year`} label="every reported year's figures" text="Figures (CSV)" rows={n!.years}
@@ -333,11 +346,14 @@ export function DeepDivePage() {
       {v && <p className="k-small k-muted" data-testid="dd-elsewhere">Price, valuation, peers, the statements, shareholding, business updates and filings are on the{" "}
         <Link className="link" to={`/research/${region}/${encodeURIComponent(sym)}`}>company page</Link>.</p>}
       {limited && <PlanNote>{error}</PlanNote>}
+      {limited && <DeckPassCard region={region} symbol={sym} name={v?.name ?? sym} source="deep_dive_limit" onDone={() => setTries((n) => n + 1)} />}
+      <DeckPassRecovery region={region} symbol={sym} onDone={() => { if (limited) setTries((n) => n + 1); }} />
+      {passFor && <DeckPassDialog region={region} symbol={sym} name={v?.name ?? sym} source="deep_dive" why={passFor} onClose={() => setPassFor(null)} />}
       {!limited && error && <ErrorState title="The deep dive couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
       {!v && !error && <Card>{busy && <p className="k-small" role="status" data-testid="deep-busy">{busy}</p>}<Skeleton label="Reading the reported numbers" lines={5} /></Card>}
       {v?.figures_kept && <p className="k-small k-muted" data-figures-kept>These are the company's figures as read on {fmtDate(v.numbers_at ?? "")}: the latest couldn't be read just now.</p>}
       {v && u?.deepdive_limit != null && (
-        <p className="k-note">{deepDiveLimitLine(u.deepdive_used ?? 0, u.deepdive_limit, u.deck_used ?? 0, u.deck_limit, companyDecks)} <Link className="link" to="/plans">Plans</Link></p>
+        <p className="k-note">{deepDiveLimitLine(u.deepdive_used ?? 0, u.deepdive_limit, u.deck_used ?? 0, u.deck_limit, planDecks)}{bought ? " This one is bought and counts for nothing here." : ""} <Link className="link" to="/plans">Plans</Link></p>
       )}
       {v && n && (
         <>

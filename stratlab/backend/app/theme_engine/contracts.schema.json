@@ -1510,7 +1510,9 @@
      "analysis",
      "guide",
      "company",
-     "company_web"
+     "company_web",
+     "compare",
+     "compare_web"
     ],
     "title": "Kind",
     "type": "string"

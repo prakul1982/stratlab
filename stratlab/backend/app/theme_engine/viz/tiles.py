@@ -9,7 +9,20 @@ from .base import drop, frame, names_note, note, two_line_width
 MIN_SPAN = 0.1            # a sparkline's value span is at least 10% of its largest absolute value
 TILE_MIN = 1.45           # the narrowest a tile may be: tiles wrap onto another row before they get narrower
 SPARK_MIN = 0.35           # round 2: the least height a tile's line keeps under a larger figure
+SPARK_LEAST = 0.24         # depth210: ... under a figure of the title size, where a sub line takes two lines
+VALUE_SIZES = (48, 40, 36, 30)
 VALUE_SIZE = 24           # ui197: a tile's figure, in the serif, where the tile has room (else the title size, else the heading's)
+
+
+SPARK_POINTS = 3     # gap211: a line between two figures (Siemens' order book, two quarters read) looks like a trend and is not one
+
+
+def rows_of(n: int, per: int) -> list[int]:
+    """depth210 (the live SIEMENS page: three tiles, one under them and half the page empty): how many tiles each row holds, at most `per`: as few
+    rows as they take, as even as they can be, the fuller rows first (4 at three a row: 2 and 2; 5: 3 and 2; 7 at four: 4 and 3). Each row's
+    tiles fill the width."""
+    k = -(-n // max(1, per))
+    return [n // k + (1 if i < n % k else 0) for i in range(k)]
 
 
 def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
@@ -35,33 +48,48 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
     per = n
     while per > 1 and (box.w - gap * (per - 1)) / per < need:
         per -= 1
-    rows = -(-n // per)
-    tw = (box.w - gap * (per - 1)) / per
+    grid = rows_of(n, per)
+    rows = len(grid)
     th = (box.h - gap * (rows - 1)) / rows
-    sc.meta["tiles_per_row"] = per
+    sc.meta["tiles_per_row"] = grid[0]
     pad = tk.S2
+    places = [(r, c, (box.w - gap * (k - 1)) / k) for r, k in enumerate(grid) for c in range(k)]
+    lines = [len([v for v in (t.get("series") or []) if v is not None]) >= SPARK_POINTS for t in shown]
+    # depth210: the names of one row take the same height, so its figures stand on one line
+    names = [max(min(ms.text_height([t["label"]], tk.SMALL, w_ - 2 * pad), 2 * ms.lh(tk.SMALL)) for t, (r_, _c, w_) in zip(shown, places) if r_ == r) for r in range(rows)]
+
+    def room_of(t, line: bool, r: int, tw: float) -> float:
+        sub_h = (ms.text_height([t["sub"]], tk.SMALL, tw - 2 * pad) + tk.S1) if t.get("sub") else 0.0
+        return th - 2 * pad - names[r] - 2 * tk.S1 - sub_h - (SPARK_MIN if line else 0.0)
+
+    def largest(t, line: bool, r: int, tw: float) -> float:
+        # round 2: the figure as large as the tile's height and width allow
+        room = room_of(t, line, r, tw)
+        for z in (*VALUE_SIZES, VALUE_SIZE, tk.TITLE):
+            if ms.width(t["value"], z, head=True) <= tw - 2 * pad and ms.lh(z) <= room + (SPARK_MIN - SPARK_LEAST if line and z == tk.TITLE else 0.0):
+                return z
+        return tk.HEADING
+    figures = [any(ch.isdigit() for ch in str(t["value"])) for t in shown]
+    # depth210 (78.4 printed twice the size of 20.6 beside it): every figure of the block at one size, the largest that all of them fit
+    one = min((largest(t, ln, r, w_) for t, ln, f, (r, _c, w_) in zip(shown, lines, figures, places) if f), default=tk.HEADING)
     for i, t in enumerate(shown):
-        r, c = divmod(i, per)
+        r, c, tw = places[i]
         x = box.x + c * (tw + gap)
         top = box.y + r * (th + gap)
         bottom = top + th
         # ui197: the v1 decks' card again: a rounded tile on the card colour with a soft border, the figure large in the serif
         sc.rect(x, top, tw, th, tk.C["card"], stroke=tk.C["line"], stroke_w=0.75, radius=0.06, role="tile")
+        if isinstance(t.get("ci"), int):      # feat207cmp (additive): a company's tile carries its colour, a short rule over its label
+            sc.rect(x + pad, top + 0.05, min(0.6, tw - 2 * pad), 0.05, tk.category(t["ci"]), role=tk.role(t["ci"]))
         y = top + pad
-        lab = sc.text(x + pad, y, tw - 2 * pad, t["label"], tk.SMALL, max_lines=2, color=tk.C["muted"], role="label")
-        y += lab.need_h() + tk.S1
-        sub_h = (ms.text_height([t["sub"]], tk.SMALL, tw - 2 * pad) + tk.S1) if t.get("sub") else 0.0
-        room = bottom - pad - y - tk.S1 - sub_h - (SPARK_MIN if len([v for v in (t.get("series") or []) if v is not None]) >= 2 else 0.0)
-        # round 2: the figure as large as the tile's height and width allow (a tile given more height shows a larger figure, never more
-        # empty card)
-        vsize = next((z for z in (48, 40, 36, 30, VALUE_SIZE, tk.TITLE, tk.HEADING) if ms.width(t["value"], z, head=True) <= tw - 2 * pad
-                      and ms.lh(z) <= room), tk.HEADING)
-        figure = any(ch.isdigit() for ch in str(t["value"]))
+        sc.text(x + pad, y, tw - 2 * pad, t["label"], tk.SMALL, max_lines=2, color=tk.C["muted"], role="label")
+        y += names[r] + tk.S1
+        figure, vsize = figures[i], one
         if not figure:          # ui197: a value that is no figure ("Not disclosed") in the muted ink, never set as a big figure
             vsize = tk.HEADING if ms.width(t["value"], tk.HEADING) <= tw - 2 * pad else tk.BODY
-        has_line = len([v for v in (t.get("series") or []) if v is not None]) >= 2
-        if not has_line:        # round 2: a tile with no line sets its figure and sub line in the middle of the room under its label
-            spare = room - ms.lh(vsize)
+        if not any(ln for ln, (r_, _c, _w) in zip(lines, places) if r_ == r):
+            # round 2: in a row with no lines, the figures and sub lines stand in the middle of the room under their labels
+            spare = min(room_of(u, False, r, w_) for u, (r_, _c, w_) in zip(shown, places) if r_ == r) - ms.lh(max(one, vsize))
             if spare > 0.1:
                 y += spare / 2
         sc.text(x + pad, y, tw - 2 * pad, t["value"], vsize, max_lines=1, head=figure, color=tk.C["ink"] if figure else tk.C["muted"],
@@ -74,7 +102,7 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
             sc.overflow.append(f"{vid}: tile '{t['label']}' needs {y + pad - top:.2f} in, has {th:.2f}")
         series = [v for v in (t.get("series") or []) if v is not None]
         sh = bottom - pad - y
-        if len(series) >= 2 and sh >= 0.2:
+        if len(series) >= SPARK_POINTS and sh >= 0.2:
             pm = t.get("peer_median")
             vals = series + ([pm] if pm is not None else [])
             lo, hi = min(vals), max(vals)

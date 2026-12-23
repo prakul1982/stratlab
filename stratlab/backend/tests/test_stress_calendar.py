@@ -94,6 +94,7 @@ def test_pasted_exchange_holidays_close_those_days(monkeypatch):
 
 
 def test_the_exchanges_holiday_list_is_read_by_itself(monkeypatch):
+    monkeypatch.setattr(calendar, "CIRCULARS", {})      # hol207: without a circular beside the list, as this test means it
     from tests import world as W
     w = W.build(monkeypatch)
     try:
