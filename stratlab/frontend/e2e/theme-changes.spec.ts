@@ -24,7 +24,9 @@ test("theme: Pro has no 'What changed' card and saves the theme as an Excel work
   const bytes = await readFile((await file.path())!);
   expect(bytes.subarray(0, 2).toString()).toBe("PK");
   const text = bytes.toString("latin1");
-  for (const part of ["xl/worksheets/sheet7.xml", "xl/styles.xml"]) expect(text).toContain(part);
+  // (changed on purpose, R211, the owner 24 Dec: the workbook is made from the deck's model, a sheet only where the model holds something for
+  // it; the cover, the summary, the companies and the method are always there, with the summary's charts)
+  for (const part of ["xl/worksheets/sheet4.xml", "xl/styles.xml", "xl/charts/chart1.xml"]) expect(text).toContain(part);
   expect(errors).toEqual([]);
 });
 

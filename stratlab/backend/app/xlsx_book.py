@@ -6,9 +6,14 @@ red, inputs in blue on a highlighted fill, column widths, wrapped notes) and the
 
 Every formula is written with the value it gives (its cached value), worked out here by a small evaluator of the formulas this app writes
 (`evaluate`): arithmetic, comparisons, text joins, ranges and IF, IFERROR, AND, OR, NOT, ISNUMBER, ISBLANK, ABS, SIGN, SUM, AVERAGE,
-MIN, MAX, COUNT, ROUND and POWER. So a file opens with its figures in every viewer (a phone's preview, a mail attachment's quick look,
+MIN, MAX, COUNT, ROUND and POWER; wb211: MEDIAN, LARGE, SUMIFS, COUNTIFS, SUBTOTAL, named ranges and array formulas (a condition over a
+column, `Cell.array`). So a file opens with its figures in every viewer (a phone's preview, a mail attachment's quick look,
 which never calculate), and Excel and LibreOffice work every formula out again when it is opened (fullCalcOnLoad) and whenever an input is
 changed. A test opens the workbook in LibreOffice, has it recalculate everything and checks its answers are these cached values.
+
+wb211 (additive, a theme's workbook): a sheet can carry a filter on its header row, links to other sheets, data bars, a list to pick a
+cell's value from, header rows repeated on every printed page, and native charts (`Chart`: columns, bars or lines over ranges of the
+workbook, their points stored in the file too); a book can name its ranges (`Book.names`), so a formula reads as words.
 
 Coordinates are Excel's own: rows and columns from 1 (`ref(5, 3)` is "C5")."""
 from __future__ import annotations
@@ -18,6 +23,8 @@ import math
 import re
 import zipfile
 from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
+from statistics import median as _median
 from xml.sax.saxutils import escape
 
 NS = ('xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
@@ -90,6 +97,22 @@ class Cell:
     value: object = None              # a number, text, True/False or None
     formula: str | None = None        # without its "=" sign
     style: Style = PLAIN
+    array: bool = False               # wb211: an array formula ({=...} in Excel): a range in it is worked through value by value
+
+
+@dataclass
+class Chart:
+    """wb211: a native chart over the workbook's own cells: "column", "bar" (sideways) or "line". `series`: (name, category range, value
+    range, colour, line width in points or None), each range as a formula names it ("'Five years'!$C$6:$G$6"); at a cell (row, col), a
+    size in pixels. Columns and bars print each value at their end (in `fmt`, whose zero part is best left empty: a cell of words is drawn
+    as nothing, valued nil) in place of a value axis; a line has its axis."""
+    kind: str
+    title: str
+    series: list
+    at: tuple[int, int]
+    size: tuple[int, int] = (560, 300)
+    fmt: str = "General"
+    legend: bool = False
 
 
 @dataclass
@@ -102,12 +125,20 @@ class Sheet:
     tab: str | None = None
     grid: bool = True
     merges: list = field(default_factory=list)          # "A1:F1"
+    # wb211 (additive)
+    filter: str | None = None                           # "A5:X184": the header row and its rows, with Excel's filter buttons
+    links: list = field(default_factory=list)           # (cell, "'Companies'!A1", tip): a link to a place in this workbook
+    bars: list = field(default_factory=list)            # (range, colour): a data bar in each cell, from zero to the range's largest
+    pick: list = field(default_factory=list)            # (range, [choices]): a list to pick the cell's value from
+    repeat: tuple[int, int] | None = None               # (first, last) row printed again at the top of every page
+    one_page: bool = False                              # printed on one page, not one page wide
+    charts: list = field(default_factory=list)          # Chart
 
-    def set(self, row: int, col: int, value=None, style: Style = PLAIN, formula: str | None = None) -> str:
+    def set(self, row: int, col: int, value=None, style: Style = PLAIN, formula: str | None = None, array: bool = False) -> str:
         """Put a value or a formula (`formula`, no "=") in a cell; returns the cell's reference ("C5")."""
         if formula is not None and formula.startswith("="):
             formula = formula[1:]
-        self.cells[(row, col)] = Cell(value, formula, style)
+        self.cells[(row, col)] = Cell(value, formula, style, array)
         return ref(row, col)
 
     def style(self, row: int, col: int, style: Style) -> None:
@@ -125,6 +156,7 @@ class Book:
     def __init__(self) -> None:
         self.sheets: list[Sheet] = []
         self._used: set[str] = set()
+        self.names: dict[str, str] = {}          # wb211: a range's name -> the range ("Revenue" -> "'Companies'!$F$6:$F$184")
 
     def sheet(self, name: str, tab: str | None = None) -> Sheet:
         s = Sheet(sheet_name(name, self._used), tab=tab)
@@ -149,6 +181,8 @@ class Book:
             self.calculate()
         st = _Styles()
         out = io.BytesIO()
+        drawn = [s for s in self.sheets if s.charts]
+        charts = [c for s in drawn for c in s.charts]
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             n = len(self.sheets)
             z.writestr("[Content_Types].xml", HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -158,7 +192,11 @@ class Book:
                        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
                        '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
                        + "".join(f'<Override PartName="/xl/worksheets/sheet{i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
-                                 for i in range(n)) + "</Types>")
+                                 for i in range(n))
+                       + "".join(f'<Override PartName="/xl/drawings/drawing{i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'
+                                 for i in range(len(drawn)))
+                       + "".join(f'<Override PartName="/xl/charts/chart{i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>'
+                                 for i in range(len(charts))) + "</Types>")
             z.writestr("_rels/.rels", HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
                        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
                        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
@@ -168,16 +206,123 @@ class Book:
             z.writestr("xl/workbook.xml", HEAD + f'<workbook {NS}><bookViews><workbookView activeTab="0"/></bookViews><sheets>'
                        + "".join(f'<sheet name="{escape(s.name, {chr(34): "&quot;"})}" sheetId="{i + 1}" r:id="rId{i + 1}"/>'
                                  for i, s in enumerate(self.sheets))
-                       + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>')
+                       + "</sheets>" + self._names_xml() + '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>')
             z.writestr("xl/_rels/workbook.xml.rels", HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
                        + "".join(f'<Relationship Id="rId{i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i + 1}.xml"/>'
                                  for i in range(n))
                        + f'<Relationship Id="rId{n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>')
             bodies = [_sheet_xml(s, st, i == 0, cached) for i, s in enumerate(self.sheets)]
+            self._draw(z, drawn)
             z.writestr("xl/styles.xml", st.xml())
             for i, b in enumerate(bodies):
                 z.writestr(f"xl/worksheets/sheet{i + 1}.xml", b)
         return out.getvalue()
+
+    def _names_xml(self) -> str:
+        """The named ranges, each sheet's filter and the rows it prints on every page (Excel keeps the last two as names too)."""
+        xs = [f'<definedName name="{escape(k)}">{escape(v)}</definedName>' for k, v in self.names.items()]
+        for i, s in enumerate(self.sheets):
+            if s.filter:
+                a, _, b = s.filter.partition(":")
+                at = ":".join("$" + re.sub(r"(\d+)", r"$\1", x) for x in (a, b))
+                xs.append(f'<definedName name="_xlnm._FilterDatabase" localSheetId="{i}" hidden="1">{escape(quoted(s.name))}!{at}</definedName>')
+            if s.repeat:
+                xs.append(f'<definedName name="_xlnm.Print_Titles" localSheetId="{i}">{escape(quoted(s.name))}!${s.repeat[0]}:${s.repeat[1]}</definedName>')
+        return f'<definedNames>{"".join(xs)}</definedNames>' if xs else ""
+
+    def _draw(self, z, drawn: list) -> None:
+        """Each sheet's charts: its drawing (where each stands) and a file for each chart."""
+        rel = 'xmlns="http://schemas.openxmlformats.org/package/2006/relationships"'
+        base = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        ev, k = Evaluator(self), 0
+        for i, s in enumerate(drawn):
+            z.writestr(f"xl/worksheets/_rels/sheet{self.sheets.index(s) + 1}.xml.rels",
+                       HEAD + f'<Relationships {rel}><Relationship Id="rId1" Type="{base}/drawing" Target="../drawings/drawing{i + 1}.xml"/></Relationships>')
+            z.writestr(f"xl/drawings/drawing{i + 1}.xml", HEAD + _drawing_xml(s.charts))
+            z.writestr(f"xl/drawings/_rels/drawing{i + 1}.xml.rels", HEAD + f"<Relationships {rel}>" + "".join(
+                f'<Relationship Id="rId{j + 1}" Type="{base}/chart" Target="../charts/chart{k + j + 1}.xml"/>' for j in range(len(s.charts))) + "</Relationships>")
+            for c in s.charts:
+                k += 1
+                z.writestr(f"xl/charts/chart{k}.xml", HEAD + _chart_xml(c, ev, s.name))
+
+
+# ---------- charts (wb211) ----------
+_DML = "http://schemas.openxmlformats.org/drawingml/2006"
+EMU = 9525                        # a pixel
+CHART_INK, CHART_GRID = "5F6B7A", "E3E7EC"
+
+
+def _drawing_xml(charts: list) -> str:
+    out = []
+    for i, c in enumerate(charts):
+        out.append(f'<xdr:oneCellAnchor><xdr:from><xdr:col>{c.at[1] - 1}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{c.at[0] - 1}</xdr:row>'
+                   f'<xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="{c.size[0] * EMU}" cy="{c.size[1] * EMU}"/><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr>'
+                   f'<xdr:cNvPr id="{i + 2}" name="Chart {i + 1}" descr="{escape(c.title, {chr(34): "&quot;"})}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>'
+                   '<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>'
+                   f'<a:graphic><a:graphicData uri="{_DML}/chart"><c:chart xmlns:c="{_DML}/chart" r:id="rId{i + 1}"/></a:graphicData></a:graphic>'
+                   "</xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>")
+    return (f'<xdr:wsDr xmlns:xdr="{_DML}/spreadsheetDrawing" xmlns:a="{_DML}/main" '
+            f'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">{"".join(out)}</xdr:wsDr>')
+
+
+def _tx_pr(size: int, bold: bool = False, color: str = CHART_INK) -> str:
+    return (f'<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="{size * 100}" b="{int(bold)}"><a:solidFill><a:srgbClr val="{color}"/></a:solidFill>'
+            '</a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>')
+
+
+def _labels(code: str) -> str:
+    """Each column's or bar's value at its end."""
+    off = "".join(f'<c:{k} val="0"/>' for k in ("showCatName", "showSerName", "showPercent", "showBubbleSize"))
+    return (f'<c:dLbls><c:numFmt formatCode="{escape(code, {chr(34): "&quot;"})}" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>{_tx_pr(9)}'
+            f'<c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/>{off}</c:dLbls>')
+
+
+def _chart_xml(c: Chart, ev: "Evaluator", here: str) -> str:
+    """One chart: thin marks, one value axis from zero for columns and bars, a light grid, its points kept beside its ranges."""
+    line = c.kind == "line"
+    sers = []
+    for i, (name, cats, vals, color, width) in enumerate(c.series):
+        cv, vv = ev.rng(cats, here), ev.rng(vals, here)
+        cat = (f'<c:cat><c:strRef><c:f>{escape(cats)}</c:f><c:strCache><c:ptCount val="{len(cv)}"/>'
+               + "".join(f'<c:pt idx="{j}"><c:v>{_text(_join(v))}</c:v></c:pt>' for j, v in enumerate(cv) if v is not None) + "</c:strCache></c:strRef></c:cat>")
+        val = (f'<c:val><c:numRef><c:f>{escape(vals)}</c:f><c:numCache><c:formatCode>{escape(c.fmt)}</c:formatCode><c:ptCount val="{len(vv)}"/>'
+               + "".join(f'<c:pt idx="{j}"><c:v>{float(v)!r}</c:v></c:pt>' for j, v in enumerate(vv)
+                         if isinstance(v, (int, float)) and not isinstance(v, bool)) + "</c:numCache></c:numRef></c:val>")
+        fill = f'<a:solidFill><a:srgbClr val="{color}"/></a:solidFill>'
+        look = (f'<c:spPr><a:ln w="{int((width or 2) * 12700)}" cap="rnd">{fill}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="5"/>'
+                f'<c:spPr>{fill}<a:ln w="9525"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:marker>' if line
+                else f'<c:spPr>{fill}</c:spPr><c:invertIfNegative val="0"/>{_labels(c.fmt)}')
+        sers.append(f'<c:ser><c:idx val="{i}"/><c:order val="{i}"/><c:tx><c:v>{_text(name)}</c:v></c:tx>{look}{cat}{val}'
+                    + ('<c:smooth val="0"/>' if line else "") + "</c:ser>")
+    if line:
+        plot = f'<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>{"".join(sers)}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>'
+    else:
+        plot = (f'<c:barChart><c:barDir val="{"bar" if c.kind == "bar" else "col"}"/><c:grouping val="clustered"/><c:varyColors val="0"/>{"".join(sers)}'
+                '<c:gapWidth val="60"/><c:axId val="1"/><c:axId val="2"/></c:barChart>')
+    side = c.kind == "bar"
+    # a bar below nil: room at the left for its value, clear of the names there
+    nums = [v for s in c.series for v in ev.rng(s[2], here) if isinstance(v, (int, float)) and not isinstance(v, bool)] if side else []
+    low = f'<c:min val="{min(nums) - 0.12 * (max(max(nums), 0) - min(nums))!r}"/>' if nums and min(nums) < 0 else ""
+    grid = f'<a:ln w="6350"><a:solidFill><a:srgbClr val="{CHART_GRID}"/></a:solidFill></a:ln>'
+    cat_ax = (f'<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="{"maxMin" if side else "minMax"}"/></c:scaling><c:delete val="0"/>'
+              f'<c:axPos val="{"l" if side else "b"}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/>'
+              f'<c:tickLblPos val="low"/><c:spPr>{grid}</c:spPr>{_tx_pr(9)}<c:crossAx val="2"/><c:crosses val="autoZero"/><c:auto val="0"/>'
+              '<c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="1"/></c:catAx>')
+    val_ax = (f'<c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/>{low}</c:scaling><c:delete val="{int(not line)}"/><c:axPos val="{"b" if side else "l"}"/>'
+              + (f'<c:majorGridlines><c:spPr>{grid}</c:spPr></c:majorGridlines>' if line else "") + f'<c:numFmt formatCode="{escape(c.fmt, {chr(34): "&quot;"})}" sourceLinked="0"/>'
+              f'<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>{_tx_pr(9)}'
+              f'<c:crossAx val="1"/><c:crosses val="{"max" if side else "autoZero"}"/><c:crossBetween val="between"/></c:valAx>')
+    title = (f'<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="1100" b="1">'
+             f'<a:solidFill><a:srgbClr val="1F3A5F"/></a:solidFill></a:rPr><a:t>{_text(c.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>')
+    # sideways bars leave room at the right for the longest one's value
+    room = ('<c:layout><c:manualLayout><c:layoutTarget val="outer"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0.01"/><c:y val="0.13"/>'
+            '<c:w val="0.88"/><c:h val="0.84"/></c:manualLayout></c:layout>') if side else "<c:layout/>"
+    legend = f'<c:legend><c:legendPos val="b"/><c:overlay val="0"/>{_tx_pr(9)}</c:legend>' if c.legend else ""
+    return (f'<c:chartSpace xmlns:c="{_DML}/chart" xmlns:a="{_DML}/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            f'<c:roundedCorners val="0"/><c:chart>{title}<c:autoTitleDeleted val="0"/><c:plotArea>{room}{plot}{cat_ax}{val_ax}</c:plotArea>{legend}'
+            '<c:plotVisOnly val="0"/><c:dispBlanksAs val="gap"/></c:chart>'
+            f'<c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="6350"><a:solidFill><a:srgbClr val="{CHART_GRID}"/></a:solidFill></a:ln></c:spPr>'
+            "</c:chartSpace>")
 
 
 # ---------- styles ----------
@@ -258,7 +403,7 @@ def _cell_xml(r: int, c: int, cell: Cell, s: int, cached: bool) -> str:
     at = f'r="{ref(r, c)}"' + (f' s="{s}"' if s else "")
     v = cell.value
     if cell.formula is not None:
-        f = f"<f>{escape(cell.formula)}</f>"
+        f = f'<f t="array" ref="{ref(r, c)}">{escape(cell.formula)}</f>' if cell.array else f"<f>{escape(cell.formula)}</f>"
         if not cached:
             return f"<c {at}>{f}</c>"
         if isinstance(v, XErr):
@@ -302,9 +447,25 @@ def _sheet_xml(sh: Sheet, st: _Styles, first: bool, cached: bool) -> str:
     cols = "".join(f'<col min="{c}" max="{c}" width="{w}" customWidth="1"/>' for c, w in sorted(sh.widths.items()))
     merges = (f'<mergeCells count="{len(sh.merges)}">' + "".join(f'<mergeCell ref="{m}"/>' for m in sh.merges) + "</mergeCells>") if sh.merges else ""
     return (HEAD + f"<worksheet {NS}>{pr}{view}" + '<sheetFormatPr defaultRowHeight="15"/>' + (f"<cols>{cols}</cols>" if cols else "")
-            + f'<sheetData>{"".join(body)}</sheetData>{merges}'
+            + f'<sheetData>{"".join(body)}</sheetData>' + (f'<autoFilter ref="{sh.filter}"/>' if sh.filter else "") + merges + _extras_xml(sh)
             + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
-            + '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>')
+            + '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="' + str(int(sh.one_page)) + '"/>' + ('<drawing r:id="rId1"/>' if sh.charts else "")
+            + "</worksheet>")
+
+
+def _extras_xml(sh: Sheet) -> str:
+    """A sheet's data bars, lists to pick from and links (wb211), in the order the file format asks for."""
+    q = {chr(34): "&quot;"}
+    out = [f'<conditionalFormatting sqref="{at}"><cfRule type="dataBar" priority="{i + 1}"><dataBar><cfvo type="num" val="0"/><cfvo type="max"/>'
+           f'<color rgb="FF{color}"/></dataBar></cfRule></conditionalFormatting>' for i, (at, color) in enumerate(sh.bars)]
+    if sh.pick:
+        out.append(f'<dataValidations count="{len(sh.pick)}">' + "".join(
+            f'<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="{at}"><formula1>"{escape(",".join(xs), q)}"</formula1></dataValidation>'
+            for at, xs in sh.pick) + "</dataValidations>")
+    if sh.links:
+        out.append("<hyperlinks>" + "".join(f'<hyperlink ref="{at}" location="{escape(to, q)}" tooltip="{escape(tip, q)}" display="{escape(tip, q)}"/>'
+                                            for at, to, tip in sh.links) + "</hyperlinks>")
+    return "".join(out)
 
 
 # ---------- the evaluator ----------
@@ -335,6 +496,7 @@ _TOK = re.compile(r"""\s*(?:
   | (?P<ref>(?:(?:'(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_ .]*?)!)?\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)(?![A-Za-z0-9_(])
   | (?P<fn>[A-Z][A-Z0-9.]*)\s*\(
   | (?P<bool>TRUE|FALSE)\b
+  | (?P<name>[A-Za-z_][A-Za-z0-9_]*)(?![A-Za-z0-9_(!])
   | (?P<op><=|>=|<>|[-+*/^&=<>(),:%])
 )""", re.X)
 _CELL = re.compile(r"\$?([A-Z]{1,3})\$?(\d+)")
@@ -409,18 +571,18 @@ class _Parser:
             return ("str", v[1:-1].replace('""', '"'))
         if kind == "bool":
             return ("num_bool", v == "TRUE")
-        if kind == "ref":
-            return ("ref", v)
+        if kind in ("ref", "name"):
+            return (kind, v)
         if kind == "fn":
             args = []
             if self.peek() == ("op", ")"):
                 self.take()
-                return ("fn", v, args)
+                return ("fn", v, ())
             while True:
                 args.append(self.expr())
                 k, x = self.take()
                 if (k, x) == ("op", ")"):
-                    return ("fn", v, args)
+                    return ("fn", v, tuple(args))
                 if (k, x) != ("op", ","):
                     raise FormulaError(f"expected , or ) in {v}(…), found {x!r}")
         if (kind, v) == ("op", "("):
@@ -493,9 +655,9 @@ def _compare(op: str, a, b):
 
 
 def _round(x: float, n: int) -> float:
-    """Excel's ROUND: half away from zero."""
-    m = 10 ** n
-    return math.floor(abs(x) * m + 0.5) / m * (1 if x >= 0 else -1)
+    """Excel's ROUND: half away from zero, of the fifteen digits a cell holds (wb211: 0.01045 to four places is 0.0105, whatever the last
+    binary digit of the float says)."""
+    return float(Decimal(f"{x:.15g}").quantize(Decimal(1).scaleb(-n), ROUND_HALF_UP))
 
 
 class Evaluator:
@@ -505,6 +667,9 @@ class Evaluator:
         self.memo: dict[tuple, object] = {}
         self.busy: set[tuple] = set()
         self.trees: dict[str, object] = {}
+        self.array = False                                # wb211: the cell being worked out holds an array formula
+        self.ranges: dict[tuple, list] = {}               # (sheet, "A5:A20") -> its values
+        self.parts: dict[tuple, object] = {}              # an array formula's conditions, each worked out once (a part's row asks many times)
 
     def cell(self, sheet: str, r: int, c: int):
         k = (sheet, r, c)
@@ -521,6 +686,7 @@ class Evaluator:
         if k in self.busy:
             raise FormulaError(f"circular reference at {sheet}!{ref(r, c)}")
         self.busy.add(k)
+        outer, self.array = self.array, cell.array
         try:
             tree = self.trees.get(cell.formula)
             if tree is None:
@@ -531,6 +697,7 @@ class Evaluator:
             if isinstance(v, float) and not math.isfinite(v):
                 v = XErr("#NUM!")
         finally:
+            self.array = outer
             self.busy.discard(k)
         self.memo[k] = v
         return v
@@ -545,11 +712,14 @@ class Evaluator:
 
     def rng(self, text: str, here: str) -> list:
         sh, rest = self._where(text, here)
+        if (sh, rest) in self.ranges:
+            return self.ranges[(sh, rest)]
         a, _, b = rest.partition(":")
         ma, mb = _CELL.fullmatch(a), _CELL.fullmatch(b or a)
         r1, r2 = sorted((int(ma.group(2)), int(mb.group(2))))
         c1, c2 = sorted((col_index(ma.group(1)), col_index(mb.group(1))))
-        return [self.cell(sh, r, c) for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)]
+        out = self.ranges[(sh, rest)] = [self.cell(sh, r, c) for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)]
+        return out
 
     def ev(self, t, here: str):
         kind = t[0]
@@ -565,6 +735,11 @@ class Evaluator:
             sh, rest = self._where(t[1], here)
             m = _CELL.fullmatch(rest)
             return self.cell(sh, int(m.group(2)), col_index(m.group(1)))
+        if kind == "name":
+            at = self.book.names.get(t[1])
+            if at is None:
+                return XErr("#NAME?")
+            return self.ev(("ref", at), here)
         if kind == "neg":
             v = _num(self.ev(t[1], here))
             return v if isinstance(v, XErr) else -v
@@ -572,7 +747,12 @@ class Evaluator:
             v = _num(self.ev(t[1], here))
             return v if isinstance(v, XErr) else v / 100
         if kind == "bin":
-            return self.binary(t[1], self.ev(t[2], here), self.ev(t[3], here))
+            if not self.array:
+                return self.binary(t[1], self.ev(t[2], here), self.ev(t[3], here))
+            k = (here, t)
+            if k not in self.parts:
+                self.parts[k] = _each(lambda a, b: self.binary(t[1], a, b), self.ev(t[2], here), self.ev(t[3], here))
+            return self.parts[k]
         if kind == "fn":
             return self.call(t[1], t[2], here)
         raise FormulaError(f"unknown node {kind}")
@@ -621,7 +801,17 @@ class Evaluator:
         if name == "IF":
             if not 1 <= len(args) <= 3:
                 raise FormulaError("IF takes 1 to 3 arguments")
-            c = _truth(self.ev(args[0], here))
+            got = self.ev(args[0], here)
+            if self.array and isinstance(got, list):       # wb211: value by value; an error in the half not taken is not carried
+                a = self.ev(args[1], here) if len(args) > 1 else True
+                b = self.ev(args[2], here) if len(args) > 2 else False
+
+                def one(c, x, y):
+                    c = _truth(c)
+                    v = c if isinstance(c, XErr) else x if c else y
+                    return 0.0 if v is None else v         # an empty cell taken out of a range is a zero, as Excel gives it
+                return _each(one, got, a, b)
+            c = _truth(got)
             if isinstance(c, XErr):
                 return c
             if c:
@@ -651,6 +841,8 @@ class Evaluator:
             return t if isinstance(t, XErr) else not t
         if name == "ISNUMBER":
             v = self.ev(args[0], here)
+            if self.array and isinstance(v, list):
+                return [isinstance(x, (int, float)) and not isinstance(x, bool) for x in v]
             return isinstance(v, (int, float)) and not isinstance(v, bool)
         if name == "ISBLANK":
             return self.ev(args[0], here) is None
@@ -673,6 +865,37 @@ class Evaluator:
             if not vals:
                 return 0.0
             return min(vals) if name == "MIN" else max(vals)
+        if name == "MEDIAN":
+            vals = self._flat(args, here)
+            err = next((v for v in vals if isinstance(v, XErr)), None)
+            return err if err is not None else float(_median(vals)) if vals else XErr("#NUM!")
+        if name == "LARGE":
+            vals, k = self._flat(args[:1], here), _num(self.ev(args[1], here))
+            err = next((v for v in [k, *vals] if isinstance(v, XErr)), None)
+            if err is not None:
+                return err
+            return float(sorted(vals, reverse=True)[int(k) - 1]) if 1 <= int(k) <= len(vals) else XErr("#NUM!")
+        if name in ("SUMIFS", "COUNTIFS"):
+            head = 1 if name == "SUMIFS" else 0
+            keep = None
+            for i in range(head, len(args), 2):
+                hit = _criterion(self.ev(args[i + 1], here))
+                got = [hit(v) for v in self.ev(args[i], here)]
+                keep = got if keep is None else [a and b for a, b in zip(keep, got)]
+            if not head:
+                return float(sum(keep or []))
+            xs = [v for v, k in zip(self.ev(args[0], here), keep or []) if k]
+            err = next((v for v in xs if isinstance(v, XErr)), None)
+            return err if err is not None else float(sum(v for v in xs if isinstance(v, (int, float)) and not isinstance(v, bool)))
+        if name == "SUBTOTAL":                            # of the rows a filter shows: a file is written with every row shown
+            what = int(_num(self.ev(args[0], here))) % 100
+            vals = [x for a in args[1:] for v in [self.ev(a, here)] for x in (v if isinstance(v, list) else [v])]
+            nums = [float(v) for v in vals if isinstance(v, (int, float)) and not isinstance(v, bool)]
+            if what == 3:
+                return float(sum(1 for v in vals if v is not None))
+            if what in (2, 9):
+                return float(len(nums)) if what == 2 else sum(nums, 0.0)
+            raise FormulaError(f"SUBTOTAL {what} is not one the evaluator knows")
         if name == "ROUND":
             x, n = _num(self.ev(args[0], here)), _num(self.ev(args[1], here))
             for v in (x, n):
@@ -686,6 +909,37 @@ class Evaluator:
                     return v
             return _power(x, y)
         raise FormulaError(f"function {name} is not one the evaluator knows")
+
+
+def _each(f, *xs):
+    """f over its arguments value by value (a single value stands beside every value of a range); one value when none is a range."""
+    n = max((len(x) for x in xs if isinstance(x, list)), default=None)
+    if n is None:
+        return f(*xs)
+    if any(isinstance(x, list) and len(x) != n for x in xs):
+        raise FormulaError("ranges of different lengths in one array formula")
+    return [f(*(x[i] if isinstance(x, list) else x for x in xs)) for i in range(n)]
+
+
+def _criterion(c):
+    """SUMIFS' and COUNTIFS' test: "<>No", ">1", or a value to equal (words in any case; no wildcard is written here)."""
+    text = _join(c)
+    m = re.match(r"(<>|<=|>=|=|<|>)(.*)$", text, re.S)
+    op, want = m.groups() if m else ("=", text)
+    try:
+        num = float(want)
+    except ValueError:
+        num = None
+
+    def hit(v) -> bool:
+        if num is not None:
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                return op == "<>"
+            return bool(_compare(op, float(v), num))
+        if op in ("=", "<>"):
+            return (_join(v).lower() == want.lower()) == (op == "=")
+        return isinstance(v, str) and bool(_compare(op, v, want))
+    return hit
 
 
 def _join(v) -> str:

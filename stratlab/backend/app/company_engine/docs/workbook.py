@@ -36,6 +36,9 @@ from datetime import date
 
 from ... import xlsx_book as X
 from ...branding import HIDDEN_LINKS, public_text
+from ...xlsx_styles import (DAYS, FACTOR, INPUT_BLUE, INPUT_FILL, MISSING_FILL, MONEY, MUTED, NAVY, NUM2, PCT, PCT2, PRICE,
+                            S_HEAD, S_HEAD_L, S_INPUT, S_LABEL, S_LABEL_B, S_MISSING, S_NOTE, S_OUT, S_SECTION, S_STATE, S_SUB,
+                            S_TEXT, S_TITLE, S_UNIT, S_WORKED, TIMES, fit)          # noqa: F401  (every one is this module's to its tests)
 from ..contracts import CompanyModel
 from ..model import ratios as RT
 from . import refs as R
@@ -57,35 +60,7 @@ BOOK_FAMILIES = ("banks", "nbfc", "insurance", "life_insurance", "mortgage_insur
 # a band's basis ends with where its closes came from (model/valuation.band): the feeds are not named in print, so that part is left out
 BAND_SOURCES = re.compile(r"\s*\((?:kept month-end closes|the month ends of the stored daily closes).*\)\s*$")
 
-# colours (RGB) and styles
-NAVY, INK, MUTED, RED_ = "1F3A5F", "1B1F24", "5F6B7A", "C00000"
-HEAD_FILL, INPUT_FILL, MISSING_FILL, OUT_FILL, SECTION_FILL = "E8EEF5", "FFF2CC", "EDEDED", "E2F0D9", "F4F6F9"
-INPUT_BLUE = "0000FF"
-MONEY = "#,##0;[Red]-#,##0"
-PRICE = "#,##0.00;[Red]-#,##0.00"
-PCT = "0.0%;[Red]-0.0%"
-PCT2 = "0.00%;[Red]-0.00%"
-TIMES = '0.00"x";[Red]-0.00"x"'
-DAYS = "0;[Red]-0"
-NUM2 = "#,##0.00;[Red]-#,##0.00"
-FACTOR = "0.0000"
-
-S_TITLE = X.Style(bold=True, size=15, color=NAVY)
-S_SUB = X.Style(color=MUTED, italic=True)
-S_HEAD = X.Style(bold=True, color=NAVY, fill=HEAD_FILL, border="bottom", align="center", valign="center", wrap=True)
-S_HEAD_L = S_HEAD.but(align="left")
-S_SECTION = X.Style(bold=True, color=NAVY, fill=SECTION_FILL)
-S_LABEL = X.Style(color=INK)
-S_LABEL_B = X.Style(bold=True, color=INK)
-S_WORKED = X.Style(color=INK, italic=True)
-S_UNIT = X.Style(color=MUTED, align="center")
-S_NOTE = X.Style(color=MUTED, wrap=True, valign="top")
-S_TEXT = X.Style(color=INK, wrap=True)
-S_MISSING = X.Style(fill=MISSING_FILL)
-S_STATE = X.Style(color=MUTED, italic=True, align="right")
-S_INPUT = X.Style(color=INPUT_BLUE, fill=INPUT_FILL, bold=True, border="bottom")
-S_OUT = X.Style(bold=True, fill=OUT_FILL, border="top")
-
+# wb211: the colours, number formats and styles are shared with a theme's workbook (app/xlsx_styles.py)
 KIND_FMT = {"amt": MONEY, "pct": PCT, "chg": PCT, "x": TIMES, "price": PRICE, "whole": DAYS, "num": NUM2, "count": "#,##0"}
 SOURCE_WORDS = {
     "company:long": "the company's annual statements as filed, kept from its fundamentals page",
@@ -1450,14 +1425,6 @@ def sh_cells_text(book: X.Book, at: tuple[str, int], col: int) -> str:
     sh = book.get(at[0])
     c = sh.cells.get((at[1], col)) if sh is not None else None
     return str(c.value) if c is not None and isinstance(c.value, str) else ""
-
-
-def fit(sh: X.Sheet, row: int, text: str, width: float) -> None:
-    """The row's height for `text` wrapped in a column `width` characters wide (about 1.1 characters of text a width unit), never lower
-    than another cell of the row already asked for."""
-    lines = max(1, -(-len(text) // max(10, int(width * 1.1))))
-    if lines > 1:
-        sh.heights[row] = max(sh.heights.get(row, 0), min(409, 15 * lines + 2))
 
 
 # ---------- formula pieces ----------

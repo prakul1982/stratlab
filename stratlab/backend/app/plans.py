@@ -82,7 +82,7 @@ PLANS = {
                      "doc_search",
                      "tables",
                      "tax_export",
-                     "theme_changes", "theme_workbook",
+                     "theme_workbook",
                      "supply",
                      "watchlist_import",
                      "formula_alerts",
@@ -132,7 +132,7 @@ PLANS = {
                      "doc_search", "doc_search_all",
                      "tables",
                      "tax_export",
-                     "theme_changes", "theme_workbook",
+                     "theme_workbook",
                      "supply", "supply_pro",
                      "watchlist_import",
                      "formula_alerts",
@@ -180,7 +180,7 @@ FEATURES = ("indicators", "fno", "group_live", "options", "options_signal", "fas
             "doc_search", "doc_search_all",
             "tables",
             "tax_export",
-            "theme_changes", "theme_workbook",
+            "theme_workbook",
             "supply", "supply_pro",
             "watchlist_import",
             "formula_alerts",
@@ -203,7 +203,6 @@ DOC_SEARCH = {"free": {"hits": 3, "days": 365}, "basic": {"hits": None, "days": 
 # shareholding with its chart (the three nearest peers, the latest three years of profit and loss and the latest quarter's shareholding
 # are for everyone); a company's statements as Excel or CSV and its peers as CSV are Pro's export (company_tables.py)
 # tax_export: the tax report's CSV and PDF downloads (the report on screen is for everyone)
-# theme_changes: a theme's whole change log, "What changed" (the latest refresh's counts and first 5 rows are on Free);
 # theme_workbook: a theme as an Excel workbook, counted as that theme's deck of the month (its PDF, PowerPoint and workbook are one deck); and a theme's companies as a CSV
 # (not counted; Free sees every company on the theme's page)
 # supply: every customer and supplier link named in filings on a company page, each with its quote and source (Free: the latest

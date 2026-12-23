@@ -227,10 +227,8 @@ def test_the_change_log_says_where_a_lost_layer_s_companies_went_and_reads_back_
     assert next(x for x in d["moved"] if x["symbol"] == "C")["why"].startswith("its own words say")
     log = {"log": [{"moved": [{"symbol": "INTC", "from": MAKERS, "to": EQUIP}]}, {"moved": [{"symbol": "X", "from": "A", "to": "B"}]}]}
     assert C.move_memory(log) == {"INTC": [MAKERS, EQUIP], "X": ["A", "B"]}
-    from app.intel import theme_workbook as WB
-    _, rows, _, _ = WB.changes({"entries": [{"d": "2026-11-14", "cause": "rules", **d}]}, "IN")
-    assert [str(r[7])[:67] for r in rows if r[2] == "Layer removed"] == ["3 companies: 2 to Other metals companies; 1 to Pipes; none restored"]
-    assert any(len(r) == 8 and r[7].startswith("its own words say") for r in rows if r[2] == "Company moved")
+    # (changed on purpose, R211, the owner 24 Dec: "What changed" is removed everywhere, so the workbook has no such sheet to read these rows
+    # from; the log itself, which the placement checks read, is checked above)
 
 
 # ---------- 4 P1 missing figures, a merged symbol ----------

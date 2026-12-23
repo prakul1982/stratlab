@@ -3,13 +3,10 @@
 "confirmed" total (FMCG "160 checked" was 97 confirmed by their own description + 63 kept on their official industry, MedDev 110 + 50); a
 layer's companies and the informative layers' count say their evidence mix (Biotech: 242 in informative layers while 160 had the membership
 check); the membership check's count is said apart from the count with figures. Synthetic themes only; no company or theme name in app code."""
-from datetime import date
-
 from app import public_themes
-from app.intel import theme_workbook as W
 
 
-def test_the_public_page_and_the_workbook_say_each_state_by_name_and_each_layer_its_mix(monkeypatch):
+def test_the_public_page_says_each_state_by_name_and_each_layer_its_mix(monkeypatch):
     dive = {"evidence": {"A": "description_verified", "B": "industry_code_supported"}, "membership_check": {"outside": {"C": "industry_code_supported"}},
             "membership_evidence": {"description_verified": 1, "industry_code_supported": 1}}
     payload = {"value_chain": [{"layer": "Ships", "companies": [{"ticker": "A", "name": "A Ltd", "verified": True, "what": "builds ships"},
@@ -25,16 +22,5 @@ def test_the_public_page_and_the_workbook_say_each_state_by_name_and_each_layer_
     assert page.count("data-layer-evidence") == 2 and "1 description-verified, 1 industry-supported, 0 not checked</p>" in page \
         and "0 description-verified, 1 industry-supported, 1 not checked</p>" in page
     assert "confirmed by its own description" not in page and "description-verified (its own description was checked" in public_themes.METHOD
-    # the workbook: each company's state, and each layer's companies by state
-    wdive = {"evidence": {"A": "description_verified", "B": "industry_code_supported"}, "unit": "₹ crore", "sections": {},
-             "layers": [{"layer": "Ships", "companies": [{"symbol": "A", "name": "A Ltd"}, {"symbol": "B", "name": "B Ltd"}]}]}
-    name, rows, _, _ = W.companies(wdive, "IN")
-    assert rows[0][-1] == "Membership evidence" and [r[-1] for r in rows[1:]] == ["Description-verified", "Industry-supported (official industry only)"]
-    name, rows, _, _ = W.layer_medians(wdive, "IN")
-    head = rows[0]
-    at = head.index("Companies listed: Description-verified")
-    assert head[at:at + 5] == ["Companies listed: Description-verified", "Companies listed: Industry-supported", "Companies listed: List-supported",
-                               "Companies listed: Own words describe other work", "Companies listed: Not checked"]
-    assert rows[1][at:at + 5] == [1, 1, 0, 0, 0] and rows[-1][at:at + 5] == [1, 1, 0, 0, 0]
-    method = dict(W.method(wdive, "IN", "Ships", date(2026, 11, 14), {})[1][1:])
-    assert "confirmed" not in method["How a layer's median is built"] and "description-verified" in method["Membership evidence"]
+    # (changed on purpose, R211, the owner 24 Dec: the workbook is made from the deck's model; each company's state and the theme's mix of them
+    # are checked on it in tests/theme_engine/test_wb211_workbook.py)

@@ -81,7 +81,7 @@ export const EVERYONE = ["Every market, and your own CSV",
  * table, the cheapest plan that has it]; every plan above has it too. plans.py says the same, and backend/tests/test_plan_copy.py reads
  * these with plans.ts's LIMITS and FLAGS. */
 export const MORE_FLAGS: [string, string, PlanId][] = [
-  ["theme_workbook", "A theme as an Excel workbook: every table of its page and deck, with sources and method (counts as the theme's deck of the month), and its companies as a CSV", "basic"],
+  ["theme_workbook", "A theme as an Excel workbook: every company counted, each part's totals and medians as live formulas, five years with charts, and the method (counts as the theme's deck of the month), and its companies as a CSV", "basic"],
   // feat108: a saved formula screen's message after the close with the companies that newly match it, and a formula screen's results as a CSV
   ["formula_alerts", "Formula screens: a daily message after the close with the companies that newly match a saved formula, and the results as a CSV", "basic"],
   // feat207mf: every holding of a fund with the month's change in shares, and every fund on a company's "funds that added or cut it" block

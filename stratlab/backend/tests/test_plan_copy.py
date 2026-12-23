@@ -119,8 +119,7 @@ CARD_WORDS = {
     # (updated on purpose, f3: a new Basic feature, the watchlist import from a file)
     "watchlist_import": "watchlist import from a file",
     "tax_export": "tax report downloads",          # (updated on purpose, FREE-TIER: the tax report's CSV and PDF move to Basic)
-    # (updated on purpose, f4: two new Basic features, a theme's full change log and its workbook)
-    "theme_changes": "theme change logs",
+    # (updated on purpose, f4: a new Basic feature, a theme's workbook; changed on purpose, R211: its change log is shown to nobody any more)
     "theme_workbook": "theme's workbook in Excel",
     # (updated on purpose: lane b2's new features)
     "supply": "customers and suppliers named in filings",

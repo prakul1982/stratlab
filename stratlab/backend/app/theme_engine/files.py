@@ -335,6 +335,21 @@ def title_of(kind: str, sector: str) -> str:
     return f"{sector}: theme deep dive" if kind == "analysis" else f"{sector}: how the industry works"
 
 
+def workbook_for(r: str, theme: str, m: dict, dive: dict, profile: dict | None, made, store=None) -> bytes | None:
+    """wb211: the served dive's model as an Excel workbook (docs/workbook.py): the model its deck and page are drawn from, as the viewer's
+    plan is shown it, with the same known-issues notice; None (no engine version, no model kept, any error: "not ready") as `file_for`."""
+    if not (dive or {}).get("engine_key"):
+        return None
+    try:
+        from .docs import workbook
+        from .store import Store
+        model = model_of(dive, profile, store if store is not None else Store())
+        return None if model is None else workbook.to_bytes(model, made, dive.get("known_issues"))
+    except Exception as e:                      # the download never breaks: the route answers "not ready" (rm199)
+        print("theme engine: workbook not made:", type(e).__name__, str(e)[:160])
+        return None
+
+
 def file_for(kind: str, fmt: str, r: str, theme: str, m: dict, dive: dict, profile: dict | None, marked: bool = False,
              primer: dict | None = None, store=None, readers=None) -> bytes | None:
     """The engine's file of `kind` ("analysis" | "guide") in `fmt` ("pdf" | "pptx") for the served dive, or None (not an engine version,
