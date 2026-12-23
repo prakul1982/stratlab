@@ -37,7 +37,7 @@ export const FEATURES: Record<PlanId, string[]> = {
     `${L.basic.deepdives_per_month} company deep dives, ${L.basic.decks_per_month} slide decks and ${L.basic.themes_per_month} new themes a month (a theme's workbook in Excel counts as its deck), ${SHARE_LINKS.basic} public share links, theme change logs and business group figures`,
     "Company pages: every peer and ten years of statements and shareholding, customers and suppliers named in filings, business updates in numbers, named-holder search, IPO offer document summaries and search inside filings and call transcripts",
     `Scans: ${FORMULA_SCREENS.basic} saved formula screens with formula screen alerts, the Stage 2 scan and every other trend scan, watchlist red flags, Watchlist at a glance, X-ray look-through, market breadth charts, margin funding history`,
-    "Money: tax report downloads, every mutual fund and net worth entry, fund capital gains, fund costs in rupees, fund behaviour, dividends with TDS, deposit rates after your own tax, a floating-rate loan check"],
+    "Money: tax report downloads, every mutual fund and net worth entry, fund capital gains, fund costs in rupees, fund behaviour, mutual fund portfolios in full, dividends with TDS, deposit rates after your own tax, a floating-rate loan check"],
   pro: ["Everything in Basic, plus:", `Unlimited backtests, deep dives and decks, with unlimited share links; up to ${AI_BUILDS_PER_DAY} AI builds a day; filings search over every year of a company's filings, with the results as a CSV`,
     `Paper trade ${L.pro.live_limit} strategies at a time; group tests of up to ${L.pro.group_size}, with faster entries and a spread limit`,
     "Indian F&O contracts (futures and options on stocks and indices) in notebooks, each backtested on its own past prices; the stocks themselves are on every plan",
@@ -73,7 +73,9 @@ export const EVERYONE = ["Every market, and your own CSV",
   "Margin-funded positions per stock today, and your own MTF cost worked out",
   "IPOs in India and the US: dates, price bands, lot sizes, the bids by category while an issue is open, the offer documents' key facts, and listings against the issue price",
   "This week's earnings calls and analyst meets, each with its notice and webcast or dial-in link",
-  "Business group pages: each group's listed companies, their market value and the day's change"];
+  "Business group pages: each group's listed companies, their market value and the day's change",
+  // feat207mf: the funds list and each fund's page; every holding with its change is Basic's mf_portfolios
+  "Mutual fund pages: each open-ended fund's category, size, costs and returns against its benchmark and category, with its largest holdings"];
 
 /** Paid features added after plans.ts's lists were held for the landing page's JavaScript budget (f4): [flag, its row in the comparison
  * table, the cheapest plan that has it]; every plan above has it too. plans.py says the same, and backend/tests/test_plan_copy.py reads
@@ -83,6 +85,8 @@ export const MORE_FLAGS: [string, string, PlanId][] = [
   ["theme_workbook", "A theme as an Excel workbook: every table of its page and deck, with sources and method (counts as the theme's deck of the month), and its companies as a CSV", "basic"],
   // feat108: a saved formula screen's message after the close with the companies that newly match it, and a formula screen's results as a CSV
   ["formula_alerts", "Formula screens: a daily message after the close with the companies that newly match a saved formula, and the results as a CSV", "basic"],
+  // feat207mf: every holding of a fund with the month's change in shares, and every fund on a company's "funds that added or cut it" block
+  ["mf_portfolios", "Mutual fund portfolios in full: every holding with the change in shares since the month before, and every fund that added to, cut or left a company", "basic"],
 ];
 
 const RANK: Record<PlanId, number> = { free: 0, basic: 1, pro: 2 };
