@@ -707,3 +707,26 @@ def test_ip_alert_against_last_accepted_ip():
     store.put("good_ip", "106.219.120.57")         # an order filled from it: it is now the reference
     check_ip(store, "106.219.120.57")
     assert len(alerts()) == 1
+
+
+def test_trend_future_retries_after_an_ip_refusal():
+    from datetime import datetime
+    from trader.strategies import UsdInr
+    store = Store(None, "paper")
+    s = UsdInr.__new__(UsdInr)
+    s.store, s.name = store, "usdinr"
+    store.put("usdinr", {"open": True, "gtt": 1})
+    calls = []
+    def manage(st, now):
+        calls.append(now)
+        if len(calls) == 1:
+            raise RuntimeError("IP (1.2.3.4) is not allowed to place orders for this app")
+    s.manage = manage
+    t = datetime(2026, 12, 23, 10, 0)
+    with pytest.raises(RuntimeError):
+        s.step(t, [])
+    s.step(datetime(2026, 12, 23, 10, 5), [])      # too soon
+    assert len(calls) == 1
+    s.step(datetime(2026, 12, 23, 10, 16), [])     # retried
+    s.step(datetime(2026, 12, 23, 10, 40), [])     # done for the day
+    assert len(calls) == 2

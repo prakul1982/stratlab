@@ -777,12 +777,25 @@ class TrendFuture:
                 return
         if not (self.HOURS[0] <= now.time() <= self.HOURS[1]) or st.get("last_day") == today:
             return
+        if st.get("retry_at") and now.isoformat() < st["retry_at"]:
+            return
         st["last_day"] = today          # once a day: the signal is on daily candles
+        st.pop("retry_at", None)
         self.store.put(self.name, st)
-        if st.get("open"):
-            self.manage(st, now)
-        else:
-            self.enter(now, mcx)
+        try:
+            if st.get("open"):
+                self.manage(st, now)
+            else:
+                self.enter(now, mcx)
+        except Exception as e:
+            # Zerodha refused the order for the IP, so nothing was placed: decide again in 15 minutes, not tomorrow
+            if "not allowed to place orders" not in str(e):
+                raise
+            st = self.store.get(self.name) or {}
+            st["last_day"] = None
+            st["retry_at"] = (now + timedelta(minutes=15)).isoformat()
+            self.store.put(self.name, st)
+            raise
 
     def _signal(self, inst: dict, now: datetime):
         candles = _candles(self.kite, int(inst["instrument_token"]), 120, now, continuous=True)
