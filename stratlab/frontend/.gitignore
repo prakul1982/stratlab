@@ -1,4 +1,6 @@
 node_modules/
+# a shared install linked in (node_modules as a symlink) is a file, not a folder: "node_modules/" misses it
+node_modules
 dist/
 tsconfig.tsbuildinfo
 test-results/
