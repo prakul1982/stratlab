@@ -129,8 +129,8 @@ test("Admin → System shows the switch, each plan's questions a day and today's
 // screenshots for the lane's report (only with E2E_SHOTS): the card answered, light and dark, at 1440, 1280 and a 390 px phone
 for (const [w, h, tag] of [[1440, 1000, "1440"], [1280, 900, "1280"], [390, 844, "phone390"]] as const) {
   for (const scheme of ["light", "dark"] as const) {
-    test(`screenshots of the card at ${tag} (${scheme})`, async ({ page }) => {
-      test.skip(!SHOTS, "screenshots only when E2E_SHOTS names a folder");
+    test(`screenshots of the card at ${tag} (${scheme})`, async ({ page }, info) => {
+      test.skip(!SHOTS || info.project.name !== "desktop", "screenshots only when E2E_SHOTS names a folder, once (the desktop project sets each size)");
       test.setTimeout(180_000);
       await page.setViewportSize({ width: w, height: h });
       const errors = await open(page, "/research/IN/TATASTEEL", "company-v2", scheme);
