@@ -32,7 +32,9 @@ def test_the_measures_with_no_value_are_one_compact_line_of_names():
     sec = next(s for s in b.spec.sections if s.kind == "lens")
     spans = next(bl for bl in sec.blocks if bl.id == "lens_missing").rows[0]["spans"]
     names = [x for x in spans if x.get("name")]
-    assert len(names) >= 8
+    assert len(names) == 6                                  # (changed on purpose, depth210: at most six of them named, then "and others")
     assert all("(" not in x["text"] for x in names)        # names only: units are in the table of every measure
     words = "".join(x["text"] for x in spans)
-    assert words.startswith("Not stored yet: ") and len(words) < 330, words
+    assert " and others." in words
+    # (changed on purpose, depth210: the owner's words for a reader, never "stored")
+    assert words.startswith("Not found in the documents read so far: ") and len(words) < 330, words

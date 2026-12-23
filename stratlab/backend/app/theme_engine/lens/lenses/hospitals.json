@@ -618,5 +618,11 @@
    "ev_ebitda",
    "roce"
   ]
- }
+ },
+ "place_vetoes": [
+  {
+   "says": "biotech|clinical[- ]stage|drug|pharma",
+   "why": "deep206deck: a drug developer ('clinical-stage biotechs') is no hospital"
+  }
+ ]
 }

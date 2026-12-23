@@ -14,14 +14,14 @@ CHANGELOG = Path(__file__).with_name("CHANGELOG.md")
 KIND_PREFIX = "engine:company:"
 
 COMPANY_STAGE_VERSION = {
-    "identity": 6,        # A: header, lens family with evidence, theme links, peer set
-    "figures": 9,         # B: long statements, quarters, ownership, trades, events, sector KPIs, segments, business read, prices
-    "model": 10,           # C: ratios and growth once, peer aggregates, valuation history, family baselines
-    "flags": 4,           # D: the filings checks and the cover's findings
-    "narrative": 6,       # E: figure-free titles with slots, the company's own-words line
-    "docspec": 18,        # F: the company deck's and web page's DocSpecs
-    "layout": 6,          # G: pages, scenes and files (the theme engine's layout and renderers)
-    "gates": 8,           # H: K, X and S checks with the reused C, N, L, D and F checks, grades
+    "identity": 8,        # A: header, lens family with evidence, theme links, peer set
+    "figures": 12,        # B: long statements, quarters, ownership, trades, events, sector KPIs, segments, business read, prices
+    "model": 12,           # C: ratios and growth once, peer aggregates, valuation history, family baselines
+    "flags": 5,           # D: the filings checks and the cover's findings
+    "narrative": 7,       # E: figure-free titles with slots, the company's own-words line
+    "docspec": 21,        # F: the company deck's and web page's DocSpecs
+    "layout": 8,          # G: pages, scenes and files (the theme engine's layout and renderers)
+    "gates": 9,           # H: K, X and S checks with the reused C, N, L, D and F checks, grades
 }
 
 

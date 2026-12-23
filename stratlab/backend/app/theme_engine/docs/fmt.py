@@ -50,7 +50,7 @@ LABEL = {"revenue": "Revenue", "cap": "Market value", "profit": "Net profit", "e
 LENS_UNIT_KIND = {"% chg": "chg", "₹ crore": "amt", "$ million": "amt", "days": "whole", "₹ a day": "whole", "₹ a tonne": "whole",
                   "₹ a month": "whole", "₹": "whole", "units": "whole", "count": "whole", "beds": "whole", "rooms": "whole", "MW": "whole",
                   "GWh": "whole", "million": "num", "billion": "num", "million tonnes": "num", "MTPA": "num", "GB a month": "num",
-                  "million sq ft": "num", "₹ lakh": "num", "₹ lakh a year": "num", "₹ a seat km": "num", "₹ a kWh": "num", "₹ a kg": "num",
+                  "million sq ft": "num", "₹ lakh": "num", "₹ lakh a year": "num", "₹ a seat km": "num", "₹ a km": "num", "₹ a kWh": "num", "₹ a kg": "num",
                   "₹ a sq ft": "whole", "years": "num", "$ a barrel": "num", "mmscmd": "num"}
 
 
@@ -116,6 +116,8 @@ def chg(v) -> str:
 def times(v, dp: int = 1) -> str:
     if v is None:
         return DASH
+    if abs(v) >= 100:           # gap211 (F32, F37): "1,080x" interest cover, never "1,079.5x": a tenth of a multiple this large says nothing
+        dp = 0
     return _signed(_group(_half_up(abs(v), dp), dp), v < 0, False) + "x"
 
 

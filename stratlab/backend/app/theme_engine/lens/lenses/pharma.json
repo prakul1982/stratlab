@@ -46,7 +46,10 @@
     0,
     100
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "india_growth",
@@ -67,7 +70,10 @@
     -50,
     200
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "rd_share",
@@ -374,7 +380,10 @@
     0,
     100
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "market_share",
@@ -395,7 +404,10 @@
     0,
     100
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "mr_productivity",
@@ -416,7 +428,10 @@
     1,
     50
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "price_erosion",
@@ -549,5 +564,6 @@
    "pe",
    "roce"
   ]
- }
+ },
+ "place_names": "biotech|biolog(?:ic|ics|ical)|vaccine"
 }

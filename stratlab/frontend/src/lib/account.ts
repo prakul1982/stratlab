@@ -102,6 +102,11 @@ export function deckLock(next = "Basic", cap: number | null = 5): string {
 export function companyDeckLock(next = "Basic", cap: number | null = 5, free = 1): string {
   return `A company's slide deck is on ${next}${cap == null ? ", with no limit" : `: ${cap} a month`}, as PDF or PowerPoint. Free makes ${free} theme deck a month, as a PDF.`;
 }
+/** feat207xls: a company's Excel model follows a company deck's plan rules (the server's main.WORKBOOK_LOCK): Basic and up, counted as the
+ * company's deck of the month. */
+export function companyWorkbookLock(next = "Basic"): string {
+  return `A company's Excel model is on ${next}, as its slide deck is: its statements, ratios as live formulas, the industry's measures, valuation and sources. It counts as that company's deck of the month.`;
+}
 export function pptxLock(next = "Basic", cap: number | null = 5, free = 1): string {
   return `PowerPoint decks are on ${next}${cap == null ? ", with no limit" : `: ${cap} a month`}. Free makes ${free} theme deck a month as a PDF, each page marked "Made with StratLab · stratlab.studio" with the theme's link.`;
 }

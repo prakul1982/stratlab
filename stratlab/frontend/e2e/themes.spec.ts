@@ -85,6 +85,12 @@ test("the theme page is a deep dive made of tables, with each company only where
   // the theme in numbers: sections that are tables
   for (const name of ["Size and valuation", "Balance sheets", "The latest quarters", "Events", "Prices"]) {
     await expect(section(name)).toBeVisible();
+    // (changed on purpose, deep206web: the quarters' table repeated the line's own figures, so it folds into the line, whose Table switch
+    // shows the same figures as a table)
+    if (name === "The latest quarters") {
+      expect(await section(name).locator("table").count(), "the quarters' figures are drawn once, as the line").toBe(0);
+      await section(name).getByRole("button", { name: "Show the figures as a table" }).click();
+    }
     expect(await section(name).locator("table").count(), `${name} has a table`).toBeGreaterThan(0);
   }
   const val = section("Size and valuation").getByRole("table", { name: "Size and valuation, part by part" });

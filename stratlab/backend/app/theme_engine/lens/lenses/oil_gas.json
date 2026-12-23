@@ -392,5 +392,6 @@
    "ev_ebitda",
    "ebitda_margin"
   ]
- }
+ },
+ "place_names": "city gas|gas distribution|\\bCGD\\b"
 }

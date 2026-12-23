@@ -26,7 +26,7 @@ export function siteColor(c: string | undefined): string | undefined {
   return BY_HEX.get(c.slice(1).toUpperCase()) ?? c;
 }
 
-export function VisualBlock({ block, scenes, cls, region, money }: { block: Block; scenes?: SceneSet | null; cls: WidthClass; region?: string; money?: string }) {
+export function VisualBlock({ block, scenes, cls, region, money, note }: { block: Block; scenes?: SceneSet | null; cls: WidthClass; region?: string; money?: string; note?: string }) {
   const sc = pickScene(scenes, cls);
   const native = nativeKind(block);
   if (native) {
@@ -34,11 +34,12 @@ export function VisualBlock({ block, scenes, cls, region, money }: { block: Bloc
       <figure className="te-visual" data-scene={block.id} data-native={native}>
         {block.title && native !== "kpi_tiles" && !FRAMED.has(native) && <h3 className="te-block-title">{block.title}</h3>}
         <WebChart kind={native} block={block} scene={sc} region={region} money={money} />
-        {(block.how_to_read || block.excluded_note || (sc?.dropped ?? []).length > 0) && (
+        {(block.how_to_read || block.excluded_note || note || (sc?.dropped ?? []).length > 0) && (
           <figcaption className="k-note">
             {block.how_to_read && <>{block.how_to_read} </>}
             {(sc?.dropped ?? []).length > 0 && <>Not shown: {(sc?.dropped ?? []).map((d) => `${d.member} (${d.why})`).join("; ")}. </>}
             {block.excluded_note}
+            {note && <>{block.excluded_note ? " " : ""}{note}</>}
           </figcaption>
         )}
       </figure>

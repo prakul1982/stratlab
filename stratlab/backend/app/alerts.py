@@ -394,6 +394,7 @@ NEWSLETTER_NAMES = {"market_in": "the India market brief", "market_us": "the US 
                     # mail188: the company engine's emails (engine_mail.NAMES), each with its own link
                     "results_notes": "the results-day notes on your stocks",
                     "xray_weekly": "the weekly Portfolio X-ray email",
+                    "follows": "emails about the companies you follow",       # follow211: one company's own link is follow_mail.link_name
                     "all": "all StratLab newsletters, tips and reminders"}
 
 

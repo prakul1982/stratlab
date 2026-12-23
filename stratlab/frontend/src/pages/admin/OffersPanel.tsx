@@ -18,7 +18,7 @@ export type OffersView = { plans: OfferPlan[]; student_price: number; students: 
 
 const rupee = (v: number) => `₹${v.toLocaleString("en-IN")}`;
 /** A plan box's label on one line (the amount goes under the box). */
-const SHORT: Record<string, string> = { founding_basic_year: "Founding Basic plan ID", founding_pro_year: "Founding Pro plan ID", student_basic_year: "Student Basic plan ID" };
+const SHORT: Record<string, string> = { founding_basic_year: "Basic yearly plan ID", founding_pro_year: "Founding Pro plan ID", student_basic_year: "Student Basic plan ID" };
 
 /** Why the founding prices are or aren't on the pages, in one line. */
 export function foundingState(f: OffersView["founding"]): { tone: "ok" | "warn"; text: string } {
@@ -26,7 +26,7 @@ export function foundingState(f: OffersView["founding"]): { tone: "ok" | "warn";
   if (f.closed === "date") return { tone: "warn", text: `Ended at ${endsAt(f.until)}. Founding members keep their price on renewal.` };
   if (f.closed === "seats") return { tone: "warn", text: `Ended: ${f.seats} paying customers reached. Founding members keep their price on renewal.` };
   if (!f.payments) return { tone: "warn", text: "Not shown: payments aren't set up on the server." };
-  return { tone: "warn", text: "Not shown yet: set both founding plans below (make them here, or paste their IDs from the Razorpay dashboard)." };
+  return { tone: "warn", text: "Not shown yet: set the founding Pro plan below (make it here, or paste its ID from the Razorpay dashboard)." };
 }
 
 /** Admin → Money: the offer plans and the founding offer's state. */
@@ -60,7 +60,7 @@ export function OffersPanel() {
   return (
     <Card label="Founding-member and student prices" testId="offers-panel">
       <CardHead title="Founding-member and student prices"
-        info={<>Founding members pay {rupee(f.prices.basic)} (Basic) or {rupee(f.prices.pro)} (Pro) a year until {endsAt(f.until)} or the first {f.seats} paying customers, whichever comes first, and keep that price for as long as their subscription renews (each is on its own Razorpay plan). Approved students pay {rupee(v.student_price)} a year for Basic. Monthly prices don't change. The prices include GST, like every rupee price.</>}
+        info={<>Founding members pay {rupee(f.prices.pro)} a year for Pro until {endsAt(f.until)} or the first {f.seats} paying customers, whichever comes first, and keep that price for as long as their subscription renews (each is on its own Razorpay plan). Approved students pay {rupee(v.student_price)} a year for Basic. Monthly prices don't change. The prices include GST, like every rupee price.</>}
         actions={<>
           <button type="button" className="btn quiet sm" disabled={busy || !missing.length} onClick={() => setAsk(true)}>Make the offer plans</button>
           <button type="button" className="btn sm" disabled={busy || !Object.keys(edit).length} onClick={save}>{busy ? "Saving…" : "Save plan IDs"}</button>
@@ -77,7 +77,7 @@ export function OffersPanel() {
       {ask && (
         <ConfirmDialog title="Make the offer plans at Razorpay?" confirmLabel={`Make ${missing.length} plan${missing.length === 1 ? "" : "s"}`} danger={false}
           onClose={() => setAsk(false)} onConfirm={() => void make()}>
-          This makes {missing.map((p) => `${p.label} at ${rupee(p.amount)} a year`).join(", ")} in your Razorpay account with the server's key, and saves their IDs here. Nothing is charged; the founding prices show on the pages once both founding plans are set.
+          This makes {missing.map((p) => `${p.label} at ${rupee(p.amount)} a year`).join(", ")} in your Razorpay account with the server's key, and saves their IDs here. Nothing is charged; Basic can be bought yearly once its plan is set, and the founding price shows once the founding Pro plan is.
         </ConfirmDialog>
       )}
     </Card>

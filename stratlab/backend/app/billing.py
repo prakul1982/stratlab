@@ -19,9 +19,15 @@ def client() -> razorpay.Client:
     return _client
 
 
+OLD_BASIC_YEAR = 6999          # price210: the yearly price RAZORPAY_PLAN_BASIC_YEAR was made at; only a subscription already on it is charged it
+
+
 def plan_ids(period: str = "month") -> dict:
+    """The Razorpay plans the standard prices are charged on. price210 (owner, 23 Dec: "Keep Basic at 4,999"): Basic's year is the ₹4,999 plan
+    (offers.py); RAZORPAY_PLAN_BASIC_YEAR charges ₹6,999, so without the ₹4,999 plan a Basic year can't be bought, never at the old price."""
     if period == "year":
-        return {"basic": settings.RAZORPAY_PLAN_BASIC_YEAR, "pro": settings.RAZORPAY_PLAN_PRO_YEAR}
+        from . import offers
+        return {"basic": offers.plan_ids()["founding_basic_year"], "pro": settings.RAZORPAY_PLAN_PRO_YEAR}
     return {"basic": settings.RAZORPAY_PLAN_BASIC, "pro": settings.RAZORPAY_PLAN_PRO}
 
 
@@ -40,6 +46,8 @@ def plan_for(sub: dict) -> str | None:
     ids = {v: k for period in ("month", "year") for k, v in plan_ids(period).items() if v}
     if sub.get("plan_id") in ids:
         return ids[sub["plan_id"]]
+    if sub.get("plan_id") and sub["plan_id"] == settings.RAZORPAY_PLAN_BASIC_YEAR:      # a year bought at the old price
+        return "basic"
     from . import offers                                          # a founding-member or student plan (price102)
     offer = offers.all_offer_ids().get(sub.get("plan_id"))
     if offer:
@@ -105,6 +113,8 @@ def price_of(sub: dict) -> dict:
     from . import offers
     if notes.get("offer") and offers.amount(notes.get("offer"), plan) is not None:     # price102: a founding or student price
         return {"amount": float(offers.amount(notes["offer"], plan)), "currency": "INR", "period": "year", "offer": notes["offer"]}
+    if sub.get("plan_id") and sub["plan_id"] == settings.RAZORPAY_PLAN_BASIC_YEAR and sub["plan_id"] != plan_ids("year")["basic"]:
+        return {"amount": float(OLD_BASIC_YEAR), "currency": "INR", "period": "year"}
     try:
         amount = (pricing.table().get(cur) or {}).get(plan + ("_year" if period == "year" else ""))
     except Exception:
@@ -180,7 +190,7 @@ def check_setup() -> dict:
     out["international"] = international_status(key, secret)
     currencies = set()
     for label, pid in (("Basic monthly", settings.RAZORPAY_PLAN_BASIC), ("Pro monthly", settings.RAZORPAY_PLAN_PRO),
-                       ("Basic yearly", settings.RAZORPAY_PLAN_BASIC_YEAR), ("Pro yearly", settings.RAZORPAY_PLAN_PRO_YEAR)):
+                       ("Pro yearly", settings.RAZORPAY_PLAN_PRO_YEAR)):
         row = {"label": label, "id": pid or None, "ok": False, "detail": "Not set" if not pid else None}
         if pid:
             try:
@@ -197,6 +207,8 @@ def check_setup() -> dict:
     from . import offers
     for field, pid in offers.plan_ids().items():          # price102: the founding-member and student plans, at their amounts
         if not pid:
+            if field == "founding_basic_year":            # price210: every Basic year is charged on it
+                out["plans"].append({"label": offers.LABEL[field], "id": None, "ok": False, "detail": "Not set"})
             continue
         row = {"label": offers.LABEL[field], "id": pid, "ok": False, "detail": None}
         try:
@@ -247,6 +259,8 @@ def create_subscription(profile: dict, plan: str, period: str = "month", currenc
     own = pricing.plan_id(currency, plan, period)
     charged = currency if own else "INR"
     offer, offer_plan = offers.checkout_plan(profile, plan, period, charged)
+    if plan == "basic" and expect_offer == "founding":
+        expect_offer = None          # price210: a page opened before the change calls Basic's ₹4,999 the founding price: the same price and plan
     if expect_offer is not _UNSET and (expect_offer or None) != offer:
         raise offers.OfferChanged(offer)
     if period == "year" and not yearly_enabled() and not own and not offer_plan:
@@ -549,8 +563,8 @@ def _paid_in_full(event: dict, payment_id: str) -> bool:
 def _end_plan(event: dict, payment_id: str):
     """A full refund or a lost chargeback ends the plan, if the payment was for the current subscription (pass146: or the tax pass, if it
     paid for one)."""
-    from . import tax_pass
-    if tax_pass.reversed_payment(payment_id):
+    from . import deck_pass, tax_pass
+    if tax_pass.reversed_payment(payment_id) or deck_pass.reversed_payment(payment_id):      # (follow211: or one company's deck)
         return
     sub_id, profile = _payment_owner(event, payment_id)
     if not sub_id or not profile or profile.get("razorpay_subscription_id") != sub_id or profile.get("plan_status") == "refunded":
@@ -583,8 +597,9 @@ _confirmed = _confirmed_check          # what _act calls (tests, which have no R
 def _act(event: dict):
     name = event.get("event", "")
     if name in ("order.paid", "payment.captured"):     # pass146: a tax pass paid by a one-time order (subscriptions' payments are no orders of ours)
-        from . import tax_pass
-        tax_pass.from_webhook(name, event, client())
+        from . import deck_pass, tax_pass
+        if not tax_pass.from_webhook(name, event, client()):
+            deck_pass.from_webhook(event, client())        # follow211: one company's deck
         return
     if name in REVERSALS:                      # these carry no subscription: invite rewards, and a full refund or lost dispute
         pid = _reversed_payment(event)

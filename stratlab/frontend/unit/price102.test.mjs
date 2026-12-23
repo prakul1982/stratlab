@@ -7,21 +7,21 @@ import { readFileSync } from "node:fs";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
-const { FOUNDING_YEARLY, foundingOf } = await import("../src/lib/founding.ts");
+const { foundingOf, foundingPrice } = await import("../src/lib/founding.ts");
 const studentLine = (p = 2499) => `Student? Basic is ₹${p.toLocaleString("en-IN")} a year for students, approved by hand: send your college email or a note about your student ID.`;
 const { planPriceLine } = await import("../src/lib/planPrice.ts");
 const { companyDeckLock, deepDiveLimitLine, pptxLock } = await import("../src/lib/account.ts");
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 
 // the server's words (backend offers.founding_words, tested in tests/test_price102.py)
-const F = { open: true, until: "2026-12-31T18:29:00+00:00", seats: 100, prices: { basic: 4999, pro: 14999 }, was: { basic: 6999, pro: 19999 },
+const F = { open: true, until: "2026-12-31T18:29:00+00:00", seats: 100, prices: { basic: 4999, pro: 14999 }, was: { basic: 4999, pro: 19999 },
   deadline: "31 Dec 2026, 11:59 pm IST",
-  line: "Founding-member prices for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Basic ₹4,999 a year (was ₹6,999), Pro ₹14,999 a year (was ₹19,999). The price stays the same for as long as you renew. Monthly prices don't change.",
-  note: { basic: "Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST. Renews at ₹4,999 a year for as long as you keep it.",
+  line: "Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Pro ₹14,999 a year (was ₹19,999). The price stays the same for as long as you renew. Basic is ₹4,999 a year for everyone. Monthly prices don't change.",
+  note: { basic: "",
     pro: "Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST. Renews at ₹14,999 a year for as long as you keep it." },
-  year: { basic: "₹4,999 a year (founding-member price until 31 Dec 2026, 11:59 pm IST, for the first 100 members; was ₹6,999)",
+  year: { basic: "₹4,999 a year",
     pro: "₹14,999 a year (founding-member price until 31 Dec 2026, 11:59 pm IST, for the first 100 members; was ₹19,999)" } };
-const INR = { symbol: "₹", name: "Indian rupee", basic: 699, pro: 1999, basic_year: 6999, pro_year: 19999, charged_in: "INR", yearly_charged_in: "INR" };
+const INR = { symbol: "₹", name: "Indian rupee", basic: 699, pro: 1999, basic_year: 4999, pro_year: 19999, charged_in: "INR", yearly_charged_in: "INR" };
 
 test("the founding offer runs while the server says so and not past its end on this page's clock", () => {
   assert.equal(foundingOf({ founding: F }, Date.parse("2026-12-31T18:28:59Z")), F);
@@ -31,8 +31,15 @@ test("the founding offer runs while the server says so and not past its end on t
   assert.equal(foundingOf(null), null);
 });
 
-test("the pages show the server's words, and the yearly label says founding prices, facts only", () => {
-  assert.equal(FOUNDING_YEARLY, "Yearly · founding-member prices");
+test("the founding price is Pro's alone; Basic has one yearly price", () => {
+  // (changed on purpose, price210: the owner, 23 Dec, "Keep Basic at 4,999")
+  assert.equal(foundingPrice(F, "pro"), 14999);
+  assert.equal(foundingPrice(F, "basic"), null);
+  assert.equal(foundingPrice(F, "free"), null);
+  assert.equal(foundingPrice(null, "pro"), null);
+});
+
+test("the pages show the server's words, facts only", () => {
   assert.match(studentLine(), /^Student\? Basic is ₹2,499 a year for students, approved by hand/);
   assert.doesNotMatch(studentLine(), /\b(hurry|only|last chance|buy|sell)\b/i);
   for (const f of ["src/pages/PlansPage.tsx", "src/pages/Login.tsx"]) {
@@ -41,16 +48,17 @@ test("the pages show the server's words, and the yearly label says founding pric
     // line; a card's note is the server's one-line `card`, falling back to `note`)
     assert.match(src, /founding\.line/, f);
     assert.match(src, /founding!?\.card\?\.\[p\] \?\? founding!?\.note\[p\]/, f);
-    assert.match(src, /label: founding \? FOUNDING_YEARLY : YEARLY_LABEL/, f);
+    assert.match(src, /label: cur === "USD" \? YEARLY_LABEL_USD : YEARLY_LABEL/, f);      // price210: the switch says the most a year saves
   }
   assert.equal(foundingOf({ founding: { ...F, note: undefined } }), null);          // an older server's answer without the words: nothing shown
 });
 
 test("a lock's price line gives the founding year while it runs, and the standard one after", () => {
   const p = { currencies: { INR }, offer: { mode: "paid", payments: true, yearly: true, founding: F }, usd_inr: { rate: 88 } };
-  assert.equal(planPriceLine("basic", p), "Basic is ₹699 a month (about $8) or ₹4,999 a year (founding-member price until 31 Dec 2026, 11:59 pm IST, for the first 100 members; was ₹6,999).");
+  assert.equal(planPriceLine("basic", p), "Basic is ₹699 a month (about $8) or ₹4,999 a year (about $57).");
+  assert.match(planPriceLine("pro", p), /or ₹14,999 a year \(founding-member price until 31 Dec 2026, 11:59 pm IST, for the first 100 members; was ₹19,999\)\.$/);
   const after = { ...p, offer: { ...p.offer, founding: null } };
-  assert.equal(planPriceLine("basic", after), "Basic is ₹699 a month (about $8) or ₹6,999 a year (about $80).");
+  assert.equal(planPriceLine("basic", after), "Basic is ₹699 a month (about $8) or ₹4,999 a year (about $57).");
 });
 
 test("Free's one theme deck a month: the locks say where a company's deck and PowerPoint are", () => {

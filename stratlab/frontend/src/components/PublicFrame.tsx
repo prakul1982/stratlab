@@ -15,7 +15,8 @@ export const PUBLIC_MENU: [string, string][] = [["/library", "Library"], ["/stoc
 /** The footer's way to the public pages that show real work: the strategy library with the verdict each earned, the
  * company pages (DK-008: the library was reachable from one link far down the landing page) and the blog, the daily
  * market briefs and research (BLOG-1; a page of the API, like the companies, so a plain link). Under them, the company
- * directories (SEO-1), so every company page is a few links from any public page: plain links, the API serves them. */
+ * directories (SEO-1), so every company page is a few links from any public page: plain links, the API serves them. seo208: India's IPOs
+ * and market data pages too. */
 export const SiteLinks = () => (
   <>
     <nav className="k-row k-small legal-links" aria-label="Explore">
@@ -25,6 +26,9 @@ export const SiteLinks = () => (
       <a className="muted" href="/blog">Blog</a>
       <Link className="muted" to="/plans">Plans</Link>
       <a className="muted" href="/status">Data status</a>
+      {/* seo208: India's public IPO and market data pages (the API draws them, so plain links), as the server's own footer has them */}
+      <a className="muted" href="/ipo/in">IPOs</a>
+      <a className="muted" href="/market/in">Market data</a>
     </nav>
     <nav className="k-row k-small legal-links" aria-label="Browse companies" data-browse-companies>
       <span className="muted">Browse companies:</span>

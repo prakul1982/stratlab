@@ -21,7 +21,7 @@ Admin has a left menu of sections:
 | **Money** | Payments, subscriptions, prices outside India and invoices |
 | **Data and jobs** | The background jobs (status, last run, schedule, a log), the India broker data login, exchange holidays, the blog (each post's state, and a theme post whose figures were worked out under older theme rules) and storage |
 | **Quality** | The data audits, strategies people reported, and rates and rules |
-| **System** | Recent server errors, alert channels, which build each host runs, the AI providers' status and **Check every feature** |
+| **System** | Recent server errors, alert channels, which build each host runs, the AI providers' status, **Ask this analysis** (its switch, off until you turn it on; each plan's questions a day and the whole site's; today's and the last two weeks' questions and their AI cost) and **Check every feature** |
 | **Library** | Everything worked out once and kept for every user (theme reads, theme figures and decks, AI reads): how often each was served, its size and date, **Refresh now** and **Remove**; each kept theme deck with its publication check; a row no longer served (kept under older rules, or an earlier day's deck) says so |
 | **Feedback** | What people sent from the Feedback button; each new one is also emailed to you |
 | **Email previews** | Every email StratLab sends, as a reader gets it |

@@ -81,7 +81,7 @@ class Settings:
     RAZORPAY_WEBHOOK_SECRET = _env("RAZORPAY_WEBHOOK_SECRET")
     RAZORPAY_PLAN_BASIC = _env("RAZORPAY_PLAN_BASIC")
     RAZORPAY_PLAN_PRO = _env("RAZORPAY_PLAN_PRO")
-    RAZORPAY_PLAN_BASIC_YEAR = _env("RAZORPAY_PLAN_BASIC_YEAR")     # optional: yearly plans (two months free)
+    RAZORPAY_PLAN_BASIC_YEAR = _env("RAZORPAY_PLAN_BASIC_YEAR")     # Basic's old ₹6,999 year: only to know a subscription already on it (price210, billing.plan_ids)
     RAZORPAY_PLAN_PRO_YEAR = _env("RAZORPAY_PLAN_PRO_YEAR")
     # price102 (offers.py): the founding-member and student yearly plans, when they are set as Railway variables rather than in
     # Admin -> Prices (Admin's value wins)

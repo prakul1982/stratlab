@@ -137,6 +137,8 @@ def test_every_paid_feature_is_refused_somewhere_on_the_server():
                  "supply": "company card rows beyond the Free teaser",
                  # (changed on purpose, clean209: the server's links CSV went, no page asked for it; the card makes its CSV when the
                  # answer's "csv" says Pro, and the theme's links answer "allowed": false below Pro: test_supply_links)
-                 "supply_pro": "the theme's links and the card's CSV button"}
+                 "supply_pro": "the theme's links and the card's CSV button",
+                 # (changed on purpose, feat207mf) trimmed rather than refused: a fund's holdings past the largest 5, and a company's funds past 5 (test_mf207.py)
+                 "mf_portfolios": "fund page holdings and the company page's fund moves beyond the Free 5"}
     covered = {r[0] for r in ROUTES} | set(elsewhere)
     assert covered == set(FEATURES), set(FEATURES) ^ covered

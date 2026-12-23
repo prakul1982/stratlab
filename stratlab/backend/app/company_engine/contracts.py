@@ -231,6 +231,13 @@ class KpiMedian(Contract):
     members: list[str] = []
 
 
+class WorkedOut(Contract):
+    """depth210: how a measure the company does not state was worked out from its own filed figures: `words` around `parts` (one more word
+    than parts), each part a figure of its own ("kpi:<id>:part:<i>"), so the page says the arithmetic and prints no number in words."""
+    words: list[str] = []
+    parts: list[FigureValue] = []
+
+
 class LensKpi(Contract):
     id: str
     name: str = ""
@@ -253,6 +260,8 @@ class LensKpi(Contract):
     history: list[FigureValue] = []
     medians: list[KpiMedian] = []
     core: bool = True                    # the lens file's core flag (lens174): core measures lead the page, the rest go to the appendix
+    part: str = ""                       # depth210 (additive): the reported business it is a measure of ("Retail"), "" for the company's own industry's
+    worked: WorkedOut | None = None      # depth210 (additive): the arithmetic of values[0] when it is worked out (figures/worked.py)
 
 
 class CompanyLens(Contract):
@@ -291,6 +300,7 @@ class SegmentPeriod(Contract):
     label: str = ""                      # phase 2 (additive): "Sep 2026", from the period end ("" when the source names none)
     unit: str = ""                       # the revenue's unit ("₹ crore"); "" when only shares are stated
     basis: str = ""                      # "revenue" | "share": what the source states for the segments
+    share_of: str = "revenue"            # live206 (additive): what the stated shares are of (figures/segments.SHARE_OF's ids)
 
 
 class Segments(Contract):
@@ -371,6 +381,10 @@ class Assumes(Contract):
     note: str = ""
     state: BandState = "not_read_yet"
     why: str = ""
+    # deep206deck (additive): the growth delivered is a share's (book value or profit over the year's share count), and the years whose
+    # share count rose ratios.SHARE_JUMP% or more (new shares issued: a merger, a large issue)
+    per_share: bool = False
+    issued: list[str] = []
 
 
 class Valuation(Contract):

@@ -64,8 +64,9 @@ def flag_strip(rows: list[dict], *, w: float, h: float, title: str = "", how: st
         xm = X(r["md_v"])
         sc.line(xm, cy - 0.11, xm, cy + 0.11, tk.C["ink"], 2.0, role="median")
         out = bool(r.get("out"))
-        col = tk.C["accent"] if out else tk.category(0)
-        sc.circle(X(r["v"]), cy, DOT, col, stroke=tk.C["card"], role="cat:0" if not out else "accent",
+        ci = r.get("ci")              # feat207cmp (additive): a company's own colour (outside its band said by its bold figure)
+        col = tk.category(ci) if isinstance(ci, int) else tk.C["accent"] if out else tk.category(0)
+        sc.circle(X(r["v"]), cy, DOT, col, stroke=tk.C["card"], role=tk.role(ci) if isinstance(ci, int) else "cat:0" if not out else "accent",
                   tip=f"{r.get('name')}: {val_txt[i]}")
         sc.text(px1 + tk.S2, cy - lab_h / 2, rw - tk.S2, val_txt[i], size, h=lab_h, max_lines=1, bold=out, color=tk.C["ink"], role="value",
                 group=f"{vid}:values")

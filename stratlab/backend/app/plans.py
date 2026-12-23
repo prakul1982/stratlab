@@ -13,6 +13,7 @@ PLANS = {
         "group_size": 5,              # instruments in one group test
         "holdings": 30,               # stocks in My Holdings
         "stock_alerts": 3,            # active price and indicator alerts on stocks
+        "follows": 3,                 # follow211: companies followed by email (one email a morning at most, whatever the plan)
         "screens": 1,                 # saved stock screens (running a screen has no limit on any plan)
         "screen_backtests_per_day": 1,    # feat118: backtests of a screen a day (monthly rebalancing only, the last 5 years)
         "screen_backtest_years": 5,       # feat118: how far back a screen backtest goes (None: the longest history kept)
@@ -38,7 +39,9 @@ PLANS = {
     },
     "basic": {
         # rupee prices include GST (invoices.py backs the 18% out)
-        "name": "Basic", "price": 699, "price_year": 6999,
+        # price210 (owner, 23 Dec: "Keep Basic at 4,999"): ₹4,999 a year for good (₹6,999 was to come back on 1 Jan). Charged on the
+        # Razorpay plan in offers.plan_ids()["founding_basic_year"], never on the ₹6,999 one (billing.plan_ids)
+        "name": "Basic", "price": 699, "price_year": 4999,
         "backtests_per_month": 100,
         "ai_builds_per_month": 100,
         "live_limit": 2,
@@ -46,6 +49,7 @@ PLANS = {
         "group_size": 25,
         "holdings": 100,
         "stock_alerts": 25,
+        "follows": 25,
         "screens": 10,
         "screen_backtests_per_day": 10,
         "screen_backtest_years": 10,
@@ -81,7 +85,8 @@ PLANS = {
                      "theme_changes", "theme_workbook",
                      "supply",
                      "watchlist_import",
-                     "formula_alerts"},
+                     "formula_alerts",
+                     "mf_portfolios"},
     },
     "pro": {
         "name": "Pro", "price": 1999, "price_year": 19999,
@@ -92,6 +97,7 @@ PLANS = {
         "group_size": 50,
         "holdings": 300,
         "stock_alerts": 100,
+        "follows": 100,
         "screens": 25,
         "screen_backtests_per_day": None,   # unlimited (a bounded job each: one at a time a person)
         "screen_backtest_years": None,      # the longest history kept (about ten years in India)
@@ -129,7 +135,8 @@ PLANS = {
                      "theme_changes", "theme_workbook",
                      "supply", "supply_pro",
                      "watchlist_import",
-                     "formula_alerts"},
+                     "formula_alerts",
+                     "mf_portfolios"},
     },
 }
 # indicators: every indicator beyond price, SMA, EMA and RSI; fno: Indian futures and options;
@@ -176,7 +183,12 @@ FEATURES = ("indicators", "fno", "group_live", "options", "options_signal", "fas
             "theme_changes", "theme_workbook",
             "supply", "supply_pro",
             "watchlist_import",
-            "formula_alerts")
+            "formula_alerts",
+            "mf_portfolios")
+# mf_portfolios (feat207mf): a mutual fund's every holding from its house's monthly portfolio, with the change in shares since the
+# month before and the holdings it left, and on a company page every fund read that holds it, added, cut or left it (the funds
+# list, each fund's category, AUM, TER and returns against its benchmark and category, its largest 5 holdings, and a company's
+# counts with its largest 5 fund holders are for everyone; mf_routes.py)
 # formula_alerts (feat108): a saved formula screen's daily message after the close with the companies that newly match it, and a formula
 # screen's results as a CSV (writing and running a formula, the ready-made scans and saving formula_screens of them are for everyone)
 # xray_lookthrough: the Portfolio X-ray's look-through (the stocks inside your funds added to yours; the XIRR against the index and the

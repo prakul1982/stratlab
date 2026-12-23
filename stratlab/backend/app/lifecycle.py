@@ -54,12 +54,14 @@ EMAILS = {
     # "emails") after approving the words ("no mail without my OK"); until then the welcome and day-2 emails above go as before
     "growth_welcome": ("Welcome, new wording (off until you approve it)", False),
     "growth_day2": ("Day 2: your first test, new wording (off until you approve it)", False),
-    "founding_reminder": ("Founding-member prices end in 7 days, Free accounts (off until you approve it)", False),
+    "founding_reminder": ("Pro's founding-member price ends in 7 days, Free accounts (off until you approve it)", False),
     "free_deck": ("Your free theme deck this month, Free accounts (off until you approve it)", False),
     # mail188 (owner, 17 Dec: "keep sending mails"): the company engine's results-day note and the weekly Portfolio X-ray, each with its own
     # one-click unsubscribe and an Admin switch (on unless turned off); built and chosen in engine_mail.py
     "results_note": ("Results-day note, to people who watch or hold the company", False),
     "xray_weekly": ("Portfolio X-ray, weekly (Saturday), to people with holdings", False),
+    # follow211: what is new for the companies a person pressed Follow on, one a morning at most; chosen, capped and sent by follow_mail.py
+    "company_follow": ("Companies you follow, each morning something is new", False),
 }
 ORDER = ("trial_end", "promo_end", "trial_before", "promo_before", "founding_reminder", "welcome", "day2", "free_deck", "inactive")   # most urgent first
 FOUNDING_REMIND_DAYS = 7                                 # the founding reminder goes this many days before the offer ends
@@ -121,8 +123,8 @@ def set_tips(uid: str, on: bool) -> dict:
 
 def category(kind: str) -> str:
     """The one-click unsubscribe type of a tips email: "tips", or the engine emails' own (engine_mail.CATEGORY)."""
-    from . import engine_mail
-    return engine_mail.CATEGORY.get(kind, CATEGORY)
+    from . import engine_mail, follow_mail
+    return follow_mail.CATEGORY if kind == follow_mail.KIND else engine_mail.CATEGORY.get(kind, CATEGORY)
 
 
 def sent(uid: str) -> dict:
@@ -345,6 +347,20 @@ def build(kind: str, profile: dict, ctx: dict | None = None) -> tuple[str, str, 
             transactional=tx, label="Receipt", extra=receipt_blocks(inv),
             tiles=[kit.Tile("Amount paid", kit.money(total, cur, 2) if isinstance(total, (int, float)) else "See the invoice"),
                    kit.Tile("Runs until", end)])
+    if kind == "receipt" and ctx.get("plan") == "deck_pass":      # follow211: one company's deck, one payment
+        from .deck_pass import period_words
+        inv = ctx.get("invoice") or {}
+        total, cur = inv.get("total"), inv.get("currency") or "INR"
+        symbol, end = period_words(ctx.get("period"))
+        return _compose(f"Receipt: StratLab company deck, {symbol}", [
+            f"Thanks for your payment. {symbol}'s full analysis is yours until {end}: its page, the PDF, the PowerPoint and the Excel model, made again "
+            "with what it files in that time.",
+            "It was a one-time payment: nothing renews and there is nothing to cancel.",
+            f"Invoice number {inv.get('number') or ''}. It is saved in Account, where you can print it or save it as a PDF."],
+            ("Open the company", f"/research/{'US' if str(ctx.get('period')).endswith('|US') else 'IN'}/{symbol}" if symbol else "/research"),
+            transactional=tx, label="Receipt", extra=receipt_blocks(inv),
+            tiles=[kit.Tile("Amount paid", kit.money(total, cur, 2) if isinstance(total, (int, float)) else "See the invoice"),
+                   kit.Tile("Yours until", end)])
     if kind == "receipt":
         inv = ctx.get("invoice") or {}
         plan = PLANS.get(ctx.get("plan") or "pro", PLANS["pro"])["name"]
@@ -414,6 +430,9 @@ def build(kind: str, profile: dict, ctx: dict | None = None) -> tuple[str, str, 
     if kind in ("results_note", "xray_weekly"):
         from . import engine_mail
         return engine_mail.build(kind, ctx)
+    if kind == "company_follow":
+        from . import follow_mail
+        return follow_mail.email(ctx)
     raise ValueError(f"Unknown email: {kind}")
 
 
@@ -450,19 +469,19 @@ def growth_email(kind: str, profile: dict, ctx: dict) -> tuple[str, str, str]:
             ("Test an idea", "/new"), label="Getting started")
     if kind == "founding_reminder":
         from . import offers
-        p, was = offers.FOUNDING_PRICE, ctx.get("was") or {k: PLANS[k]["price_year"] for k in ("basic", "pro")}
+        p, was = offers.FOUNDING_PRICE, ctx.get("was") or {"pro": PLANS["pro"]["price_year"]}
         end = ctx.get("end") or offers.FOUNDING_UNTIL
         b = PLANS["basic"]
         money = lambda v: kit.money(v, "INR", 0)        # noqa: E731
-        return _compose("Founding-member prices end in 7 days", [
-            f"StratLab's founding-member yearly prices end {_end_text(end)}, or when {offers.FOUNDING_SEATS} members have paid, if that "
+        return _compose("Pro's founding-member price ends in 7 days", [
+            f"The founding-member yearly price for StratLab Pro ends {_end_text(end)}, or when {offers.FOUNDING_SEATS} members have paid, if that "
             "comes first.",
             "The price stays the same for as long as you renew. Monthly prices don't change.",
-            f"Basic gives {b['backtests_per_month']} backtests a month, {b['deepdives_per_month']} company deep dives and "
+            f"Basic stays {money(b['price_year'])} a year. It gives {b['backtests_per_month']} backtests a month, {b['deepdives_per_month']} company deep dives and "
             f"{b['decks_per_month']} theme or company decks a month, in PowerPoint too.",
             "If you do nothing, your Free plan stays as it is."],
-            ("See plans", "/plans"), label="Founding-member prices",
-            tiles=[kit.Tile("Basic, a year", f"{money(p['basic'])} (was {money(was['basic'])})"),
+            ("See plans", "/plans"), label="Founding-member price",
+            tiles=[kit.Tile("Basic, a year", money(b["price_year"])),
                    kit.Tile("Pro, a year", f"{money(p['pro'])} (was {money(was['pro'])})")])
     month_name = ctx.get("month") or datetime.now(IST).strftime("%B")
     return _compose(f"Your free theme deck for {month_name}", [
@@ -535,6 +554,9 @@ def sample(kind: str, now: datetime | None = None) -> dict:
     if kind in ("results_note", "xray_weekly"):
         from . import engine_mail
         return engine_mail.sample(kind, now)
+    if kind == "company_follow":
+        from . import follow_mail
+        return follow_mail.sample(now)
     return {}
 
 
@@ -897,4 +919,10 @@ class Job:
             outreach.run(now)
         except Exception as e:
             print("outreach:", str(e)[:200])
+        try:                                         # follow211: the companies people follow, on the morning's passes
+            from . import follow_mail
+            sent_now += follow_mail.run(now)
+            self.status["sent"] = sent_now
+        except Exception as e:
+            print("follow emails:", str(e)[:200])
         return sent_now

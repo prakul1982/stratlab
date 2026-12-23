@@ -139,7 +139,7 @@ export interface PlanInfo {
   indicators: boolean;
   /** Indian futures and options (Pro) */
   fno: boolean;
-  price_year?: number; group_size?: number; holdings?: number; stock_alerts?: number; screens?: number;
+  price_year?: number; group_size?: number; holdings?: number; stock_alerts?: number; follows?: number; screens?: number;
   deepdives_per_month?: number | null; decks_per_month?: number | null; features?: Record<string, boolean>;
   /** FREE-TIER: new themes mapped a month, and the daily AI caps (null: none). */
   themes_per_month?: number | null; ai_reads_per_day?: number | null; search_ai_per_day?: number | null;
@@ -188,6 +188,10 @@ export interface Me {
   pro_trial?: { until: string; days_left: number; days: number } | null;
   /** pass146: the tax pass while it runs (the tax features are then on in plan_info.features too), else null */
   tax_pass?: { until: string; features: string[] } | null;
+  /** follow211: the companies whose deck was bought for one payment, while each runs (lib/deckPass.ts) */
+  deck_passes?: { region: string; symbol: string; name: string; until: string }[];
+  /** ...and those with an order made lately and not settled: their page asks the server once whether it was paid (a tab closed after paying) */
+  deck_orders?: { region: string; symbol: string }[];
   /** FREE-TIER: an account made before the smaller Free plan keeps the old counts until `on`; the notice lists each change (lib/freeChange.ts). */
   free_change?: FreeChange | null;
   prefs?: { level: Level | null; focus?: Focus | null; space?: "trade" | "invest" | "money" | "all" | null; mine?: { order: string[]; hidden: string[] } | null; broker?: string | null;

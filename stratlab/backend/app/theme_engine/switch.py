@@ -365,6 +365,7 @@ def letter(score: int) -> str:
 
 def summary(report, findings_max: int = STORED_FINDINGS) -> dict:
     """A GateReport (or v1_grade's dict) as the switch keeps it."""
+    from . import versions
     if isinstance(report, dict):
         return {k: report.get(k) for k in ("grade", "score", "counts", "source", "made_at", "key", "pages")} | {
             "passed": not (report.get("counts") or {}).get("P0"), "incomplete": [], "findings": list(report.get("findings") or [])[:findings_max]}
@@ -375,7 +376,7 @@ def summary(report, findings_max: int = STORED_FINDINGS) -> dict:
     grade = report.grade
     if grade == "incomplete" and not blocking:
         grade = letter(report.score)              # only data-coverage caveats: graded by its score, the caveats kept beside the grade
-    return {"grade": grade, "score": report.score, "counts": dict(report.counts), "passed": report.passed,
+    return {"gates_v": versions.version("gates"), "grade": grade, "score": report.score, "counts": dict(report.counts), "passed": report.passed,
             "incomplete": blocking[:10], "caveats": [n for n in notes if n.startswith(CAVEATS)][:10],
             "findings": [{"code": f.code, "severity": f.severity, "subject": f.subject, "message": str(f.message)[:240]} for f in fs[:findings_max]]}
 

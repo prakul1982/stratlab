@@ -3091,21 +3091,7 @@ def business_reader():
         reads = biz_updates.stored(sym)
         if not reads:
             return None
-        ms = biz_updates.series(reads)
-        h = biz_updates.headline(ms)
-        if not h:
-            return None
-        src = h["latest"]["source"]
-        return {"metric": h["metric"], "unit": h["unit"], "span": h["span"], "step": h["step"], "period": h["latest"]["period"], "value": h["latest"]["value"],
-                "prev": h["prev"]["value"] if h.get("prev") else None, "year_ago": h["year_ago"]["value"] if h.get("year_ago") else None,
-                "change_prev": h["change_prev"], "change_year": h["change_year"], "filed": src["at"][:10], "url": src["url"], "page": src.get("page"),
-                "exchange": src.get("exchange"), "points": [{"period": p["period"], "value": p["value"]} for p in h["points"]],
-                # m53: every measure's latest figure as read (the deck's sector operating measures: sector_ops.from_business)
-                "measures": [{"metric": x["metric"], "segment": x.get("segment"), "unit": x["unit"], "span": x.get("span"), "own": x.get("own"),
-                              "period": x["latest"]["period"], "value": x["latest"]["value"], "filed": (x["latest"].get("source") or {}).get("at", "")[:10],
-                              "quote": (x["latest"].get("source") or {}).get("quote"), "page": (x["latest"].get("source") or {}).get("page"),
-                              "url": (x["latest"].get("source") or {}).get("url")}
-                             for x in ms[:biz_updates.MAX_FIGURES]]}
+        return biz_updates.row_of(biz_updates.series(reads))
     return read
 
 

@@ -710,13 +710,79 @@ def key(region: str, symbol: str) -> list:
     return [region, symbol, VERSION]
 
 
-def stored(region: str, symbol: str) -> dict | None:
+def as_read(region: str, symbol: str) -> dict | None:
+    """The piece as it was read and kept, before any check (what a new read adds its history to)."""
     hit = computed.get(KIND, key(region, symbol), count=False)
     return hit["value"] if hit and isinstance(hit.get("value"), dict) else None
 
 
-def read(region: str, symbol: str, family: str) -> dict | None:
-    """Read a company's figures from its filings now and keep them; None when the source couldn't be reached (nothing kept, read again later)."""
+CRAR_NAME = re.compile(r"\bCRAR\b|\bCAR\b|(?i:capital adequacy|total capital ratio)")
+CRAR_PART = re.compile(r"tier|\bCET", re.I)
+
+
+def stated_crar(collected: dict | None, business: dict | None) -> list[tuple[str, str, float]]:
+    """live206: the total capital adequacy ratios a bank states in its own documents, as [(period end "YYYY-MM", as written, value)]: the
+    sector collector's (kpi_collect: its series, latest document and earlier ones) and the document read's (deepdive business measures)."""
+    from ..theme_engine.figures import measures as M
+    out = []
+
+    def add(end, v):
+        v = _num(v)
+        if v is not None and end and 3 <= v <= 60:
+            out.append((str(end)[:7], f"{v:g}", v))
+    kc = collected if isinstance(collected, dict) else {}
+    series = kc.get("series") if isinstance(kc.get("series"), dict) else {}
+    for x in series.get("crar") or []:
+        if isinstance(x, dict):
+            add(x.get("end"), x.get("v"))
+    for r in [kc] + [h for h in kc.get("history") or [] if isinstance(h, dict)]:
+        for m in r.get("measures") or []:
+            if isinstance(m, dict) and m.get("key") == "crar":
+                add(m.get("end"), m.get("v"))
+    for m in M.from_document(business if isinstance(business, dict) else None):
+        if m.end and m.unit.startswith("%") and CRAR_NAME.search(m.name) and not CRAR_PART.search(m.name):
+            add(m.end.isoformat(), m.value)
+    return out
+
+
+def without_total_as_cet1(piece: dict, stated: list[tuple[str, str, float]]) -> dict:
+    """live206 (HDFC Bank: its results filing gives 18.87% under CET1, its own presentation "Capital adequacy ratio at 18.9%" for the same
+    quarter): a bank's filed CET1 that is the total capital adequacy ratio it states for the same period, at the decimals it states it to,
+    is the total filed on the CET1 line. Tier 2 capital is never nil, so the two can't be equal. That company's filed CET1 is then left
+    out, the latest and the earlier periods read off the same line, never renamed; a CET1 its documents state differently is kept."""
+    periods = [piece] + [h for h in piece.get("history") or [] if isinstance(h, dict)]
+
+    def same(per) -> bool:
+        v = ((per.get("metrics") or {}).get("cet1") or {}).get("v")
+        at = str(per.get("end") or "")[:7]
+        return v is not None and any(e == at and round(v, max(1, len(t.partition(".")[2]))) == s for e, t, s in stated)
+    if not any(same(p) for p in periods):
+        return piece
+    drop = lambda per: {**per, "metrics": {k: m for k, m in (per.get("metrics") or {}).items() if k != "cet1"}}      # noqa: E731
+    out = drop(piece)
+    if piece.get("history"):
+        out["history"] = [drop(h) if isinstance(h, dict) else h for h in piece["history"]]
+    return out
+
+
+def stored(region: str, symbol: str) -> dict | None:
+    """A company's kept piece, as every page and deck reads it: a bank's filed CET1 checked against the total ratio it states."""
+    piece = as_read(region, symbol)
+    if region != "IN" or not isinstance((piece or {}).get("metrics"), dict) or "cet1" not in piece["metrics"]:
+        return piece
+    try:
+        from .. import deepdive
+        from . import kpi_collect
+        return without_total_as_cet1(piece, stated_crar(kpi_collect.stored(symbol), (deepdive.stored(symbol) or {}).get("business")))
+    except Exception as e:                      # the check's own sources down: the figures as filed
+        print("sector metrics: capital not checked:", symbol, type(e).__name__, str(e)[:100])
+        return piece
+
+
+def read(region: str, symbol: str, family: str, kept: dict | None = None) -> dict | None:
+    """Read a company's figures from its filings now and keep them; None when the source couldn't be reached (nothing kept, read again later).
+    deep206deck: `kept`, when given, gets "earlier": the periods of history the read added (new_periods), for the worker's log line; the
+    piece itself is returned and kept as before."""
     try:
         if family == "us":
             client = _feeds["sec"]() if _feeds["sec"] else None
@@ -728,7 +794,7 @@ def read(region: str, symbol: str, family: str) -> dict | None:
             nse = getattr(feed, "nse", feed)
             if nse is None:
                 return None
-            old = stored(region, symbol) or {}
+            old = as_read(region, symbol) or {}
             have = {str(h.get("end")) for h in [old] + list(old.get("history") or []) if isinstance(h, dict) and h.get("end")}
             got = read_india(symbol, family, nse, have=have, backfill=BACKFILL)
             if got.get("metrics"):
@@ -738,12 +804,26 @@ def read(region: str, symbol: str, family: str) -> dict | None:
         return None
     if family == "us":
         got = {**got, "reit_v": REIT_V, "rev_v": REV_V}          # r69e: read with a property owner's FFO lines; e79: with its revenue
+    was = as_read(region, symbol)
     try:
-        got = with_history(got, stored(region, symbol))
+        got = with_history(got, was)
     except Exception as e:                      # the earlier periods are a nicety: never a reason not to keep the new read
         print("sector metrics: history not kept:", region, symbol, type(e).__name__, str(e)[:100])
     computed.put(KIND, key(region, symbol), got, label=symbol, region=region)
+    if kept is not None:
+        kept["earlier"] = new_periods(got, was)
     return got
+
+
+def new_periods(got: dict | None, was: dict | None) -> int:
+    """deep206deck: how many periods of history `got` (a read as kept, with_history done) holds that the piece kept before (`was`) held
+    neither as its latest period nor in its history: the earlier quarters a read added. with_history takes the read's "earlier" list into
+    the history, so the worker's log line counts the history, never that list (it printed 0 on every read)."""
+    if not isinstance(got, dict):
+        return 0
+    was = was if isinstance(was, dict) else {}
+    before = {str(h.get("end")) for h in [was] + list(was.get("history") or []) if isinstance(h, dict) and h.get("end")}
+    return sum(1 for h in got.get("history") or [] if isinstance(h, dict) and h.get("end") and str(h["end"]) not in before)
 
 
 HISTORY_MAX = 11                # cdeck2a: earlier periods' figures kept beside the latest (12 periods in all)
@@ -859,11 +939,12 @@ def _work():
             # hist201: a bank's or insurer's piece kept before its earlier quarters were read: read once more, with them
             if hist_due(stored(region, symbol), family):
                 from .. import memguard
+                said: dict = {}
                 with memguard.heavy("sector metrics: earlier quarters"):
-                    got = read(region, symbol, family)
+                    got = read(region, symbol, family, kept=said)
                 # rel202: the catch-up says what it kept, or why not, in the logs (R201's reads left no line either way)
                 print("sector metrics earlier quarters:", region, symbol,
-                      f"{len((got or {}).get('earlier') or [])} earlier quarter(s) kept" if (got or {}).get("metrics")
+                      f"{said.get('earlier', 0)} earlier quarter(s) kept" if (got or {}).get("metrics")
                       else ((got or {}).get("none") or "not read (the exchange feed didn't answer)"), (got or {}).get("earlier_why") or "")
         elif again and again[0]:
             # r69e: a property owner's piece read again for its FFO lines, once (it is kept with them), in the memory guard's turn; e79: or

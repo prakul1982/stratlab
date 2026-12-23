@@ -80,17 +80,24 @@ def management(ctx: Ctx):
         if quotes:
             blocks.append(S.table("promise_quotes", "Every promise, in the company's words", [S.col("said", "Said on"), S.col("quote", "Quote"),
                                   S.col("src", "Source")], quotes, priority=3, appendix=True))
-    # cfix191 (the live MARUTI deck's page 16: one card on an empty page): a change filed is material and stays on the page for every
-    # reader; with no promise read and fewer than base.CARDS_MIN changes, the page leads with the changes counted by kind (as the promises
-    # are counted by result), then a card each, one to a row, and the table with each reason and its filing on the page itself
+    # cfix191 (the live MARUTI deck's page 16: one card on an empty page): a change filed is material and stays in the body for every
+    # reader; deep206deck: with no promise read and fewer than base.CARDS_MIN changes, they are a table on the filings page (below)
     few = not mg.promises and len(mg.changes) < CARDS_MIN
     if few:
-        tiles = [{"label": label, "value": cell(ctx, f"mgmt:{k}"), "sub": [{"text": "filed over the window read"}], "series": []}
-                 for k, label in (("changes", "Changes of officers"), ("resigned", "Resignations"), ("appointed", "Appointments"),
-                                  ("term_ended", "Terms ended"))]
-        blocks.append(S.visual("kpi_tiles", "change_counts", "The changes of its officers, by kind", {"tiles": tiles},
-                               "Each tile counts the changes of its officers (chief financial officer, company secretary, managing director "
-                               "or CEO, independent directors, auditor) filed with the exchange over the window read.", min_h=1.4))
+        # deep206deck (Maruti: a page of four count tiles, 1, 1, 0 and 0, over one auditor's resignation): one or two changes and no promise
+        # read are a few lines, not a page: they join the filings page (base.join; the method page says where), as the risks named do
+        order = sorted(range(len(mg.changes)), key=lambda j: str(mg.changes[j].date or ""), reverse=True)
+        rows = [S.row(f"change:{c}", {"date": cell(ctx, f"mgmt:change_on@{c}"),
+                                      "role": text(ROLE_WORDS.get(mg.changes[c].role, mg.changes[c].role)),
+                                      "kind": text(KIND_WORDS.get(mg.changes[c].kind, mg.changes[c].kind).capitalize()),
+                                      "why": quoted(_cut(mg.changes[c].reason_quote, 70), "filing") if mg.changes[c].reason_quote
+                                      else text(no_reason(mg.changes[c]))}) for c in order]
+        ctx.join("management", ("events", "ownership"), S.table(
+            "officer_changes_table", "Changes of officers filed", [S.col("date", "Date"), S.col("role", "Role"), S.col("kind", "Change"),
+                                                                    S.col("why", "Reason filed")], rows,
+            "As filed with the exchange, with the reason where the filing gives one.", priority=2),
+            "no promise from its calls has been read yet, and its changes of officers are too few to fill a page of their own")
+        return None
     if mg.changes:
         order = sorted(range(len(mg.changes)), key=lambda j: str(mg.changes[j].date or ""), reverse=True)
         if not mg.promises:             # no promise read: the changes lead (after their counts when few), a card each
@@ -110,10 +117,10 @@ def management(ctx: Ctx):
                 for c in order]
         on_page = CHANGES_TABLE if mg.promises else CHANGES_ON_PAGE
         cols = [S.col("date", "Date"), S.col("role", "Role"), S.col("kind", "Change"), S.col("why", "Reason filed"), S.col("src", "Source")]
-        if mg.promises or few:
+        if mg.promises:
             blocks.append(S.table("officer_changes_table", "Changes of officers, newest first", cols, rows[:on_page],
                                   "As filed with the exchange, with the reason where the filing gives one.", priority=2))
-        if len(rows) > on_page or not (mg.promises or few):
+        if len(rows) > on_page or not mg.promises:
             blocks.append(S.table("officer_changes_all", "Every change of officers filed", cols, rows, priority=3, appendix=True))
     return section("management", "management", "Management: said and done", _headline(ctx), blocks)
 

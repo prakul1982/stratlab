@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { api, loadRazorpay } from "../lib/api";
+import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { usePricing } from "../lib/currency";
+import { openCheckout, type OneTimeOrder } from "../lib/checkout";
 import { track } from "../lib/analytics";
 import { Card, Notice } from "./kit";
 
@@ -25,13 +26,9 @@ export function TaxPassCard({ source }: { source: "plans" | "tax_tools" }) {
     track("tax_pass_clicked", { source });
     setBusy(true);
     try {
-      const d = await api<{ order_id: string; key_id: string; amount: number; currency: string; email: string; name: string; description: string }>(
-        "/billing/tax-pass/order", { method: "POST" });
-      await loadRazorpay();
-      const rz = new window.Razorpay({
-        key: d.key_id, order_id: d.order_id, amount: d.amount, currency: d.currency, name: `${d.name} · Tax pass`, description: d.description,
-        prefill: { email: d.email || "" }, theme: { color: "#1D1B17" },
-        handler: async (resp: unknown) => {
+      const d = await api<OneTimeOrder>("/billing/tax-pass/order", { method: "POST" });
+      await openCheckout(d, "Tax pass", {
+        onPaid: async (resp) => {
           try {
             const got = await api<{ tax_pass: { until: string } }>("/billing/tax-pass/verify", { method: "POST", body: resp });
             await refreshMe();
@@ -39,10 +36,9 @@ export function TaxPassCard({ source }: { source: "plans" | "tax_tools" }) {
           } catch (e) { fail(e); }
           finally { setBusy(false); }
         },
-        modal: { ondismiss: () => setBusy(false) },
+        onClosed: () => setBusy(false),
+        onFailed: (why) => { notify(`Payment failed: ${why}`); setBusy(false); },
       });
-      rz.on("payment.failed", (r: { error: { description: string } }) => { notify(`Payment failed: ${r.error.description}`); setBusy(false); });
-      rz.open();
     } catch (e) { fail(e); setBusy(false); }
   };
   return (

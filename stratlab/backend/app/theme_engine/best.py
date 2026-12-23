@@ -8,6 +8,9 @@ chosen among candidates graded with the same checks (the switch's: switch.summar
 (rm199: v1's deck is gone, and with it the third candidate, "v1", and the earlier rule, `legacy`, that could fall back to it.)
 
 - The candidate with no P0 and the highest score is served; on equal scores the newer build.
+- depth210: a grade carries the version of the checks that made it (switch.summary's "gates_v"): grades of two versions are not compared
+  (a build kept as A 100 before a check existed would be served for good over every newer build the check marks), the newer checks' first;
+  a kept grade of an earlier version is worked out again when its build is the one being served.
 - rm199 (the owner: "scrap the old one fully"): a candidate with a P0 is never served. When every candidate has a P0 (or there is none),
   nothing is served (`served` None): the caller answers "not ready" and records it (served "none", urgent), and Admin lists it.
 
@@ -80,8 +83,24 @@ def graded(store, r: str, tid: str, model_key: str, subject: str = "theme") -> d
         return None
     for x in got.get("items") or []:
         if isinstance(x, dict) and x.get("model_key") == model_key:
-            return x.get("graded")
+            return x.get("graded") if gates_v(x.get("graded")) >= _gates_now(subject) or not gates_v(x.get("graded")) else None
     return None
+
+
+def gates_v(c: dict | None) -> int:
+    """The version of the checks a kept grade was made by; 0 for one kept before grades said it."""
+    try:
+        return int((c or {}).get("gates_v") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _gates_now(subject: str = "theme") -> int:
+    if subject == "theme":
+        from . import versions
+        return versions.version("gates")
+    from ..company_engine import versions as CV
+    return CV.version("gates")
 
 
 def remember(store, r: str, tid: str, model_key: str, summ: dict, subject: str = "theme") -> None:
@@ -166,10 +185,11 @@ def choose(cands: list[dict]) -> dict:
         return {"served": None, "urgent": True, "legacy": False, "why": "no build has a grade yet"}
     clean = [c for c in cands if not p0(c)]
     if clean:
-        best = max(clean, key=lambda c: (score(c), PRIO[c["id"]]))
+        best = max(clean, key=lambda c: (gates_v(c), score(c), PRIO[c["id"]]))
         others = [c for c in cands if c is not best]
         beat = "; ".join(f"{WORDS[c['id']]} {c.get('grade') or '?'} ({score(c)}{', ' + str(p0(c)) + ' P0' if p0(c) else ''})" for c in others)
-        why = f"{WORDS[best['id']]} has no P0 and the highest score ({best.get('grade') or '?'}, {score(best)})" + (f"; against {beat}" if beat else "")
+        by = "the newest checks' grade" if any(gates_v(c) < gates_v(best) and score(c) > score(best) for c in clean) else "the highest score"
+        why = f"{WORDS[best['id']]} has no P0 and {by} ({best.get('grade') or '?'}, {score(best)})" + (f"; against {beat}" if beat else "")
         return {"served": best["id"], "urgent": False, "legacy": False, "why": why}
     least = min(cands, key=lambda c: (p0(c), -score(c), -PRIO[c["id"]]))
     return {"served": None, "urgent": True, "legacy": False,

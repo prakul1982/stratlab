@@ -299,12 +299,37 @@ def column_periods(page: str, period: str) -> list[str]:
     return []
 
 
+# depth210: a day of the month ("31 December 2024", "30th June 2026"), never a figure
+_DAY_OF = re.compile(rf"\s*(?:st|nd|rd|th)?\s+(?:of\s+)?{MONTHS}\b", re.I)
+
+
+def _is_day(quote: str, m: re.Match) -> bool:
+    return bool(re.fullmatch(r"\d{1,2}", m.group(1)) and _DAY_OF.match(quote, m.end(1)))
+
+
+def day_read(f: dict) -> dict:
+    """depth210 (Bajaj Finance's "Customer franchise as of 31 December 2024 stood at 97.12 MM", kept as 31.0): a stored figure whose value is
+    only a day of a date in its own quote, put right from the quote: its first number that is no date's, the year-ago figure its second when
+    it holds exactly two; no value at all when the quote holds no other."""
+    q, v = str(f.get("quote") or ""), f.get("value")
+    if not isinstance(v, (int, float)) or not 1 <= v <= 31 or v != int(v):
+        return f
+    hits = [m for m in _NUM.finditer(q) if m.group(1).replace(",", "") == str(int(v))]
+    if not hits or not all(_is_day(q, m) for m in hits):
+        return f
+    years = [(m.start(2), m.end(2)) for m in _LABEL.finditer(q)]
+    rest = [float(m.group(1).replace(",", "")) for m in _NUM.finditer(q)
+            if not _is_day(q, m) and not any(a <= m.start(1) < b for a, b in years)]
+    return {**f, "value": rest[0] if rest else None, "prior": rest[1] if len(rest) == 2 else None}
+
+
 def _plain_numbers(quote: str) -> list[tuple[float, int, int]]:
-    """The plain numbers in a line (no scale word, no percentage, not the year of a month's name), with where each is."""
+    """The plain numbers in a line (no scale word, no percentage, not the year of a month's name nor a date's day), with where each is."""
     out = []
     years = [(m.start(2), m.end(2)) for m in _LABEL.finditer(quote or "")]
     for m in _NUM.finditer(quote or ""):
-        if m.group(2) or (quote or "")[m.end():m.end() + 2].lstrip().startswith("%") or any(a <= m.start() < b for a, b in years):
+        if m.group(2) or (quote or "")[m.end():m.end() + 2].lstrip().startswith("%") or any(a <= m.start() < b for a, b in years) \
+                or _is_day(quote, m):
             continue
         try:
             out.append((float(m.group(1).replace(",", "")), m.start(), m.end()))
@@ -764,7 +789,9 @@ def series(reads: dict) -> list[dict]:
         for f in r.get("figures") or []:
             if ONE_OFF.search(str(f.get("metric") or "")):
                 continue
-            f = tidy_figure(as_read_now(r, f))
+            f = tidy_figure(as_read_now(r, day_read(f)))
+            if f.get("value") is None:
+                continue
             k = metric_key(f["metric"], f.get("segment"), f["unit"], f["basis"])
             m = metrics.setdefault(k, {"key": k, "metric": f["metric"], "segment": f.get("segment"), "unit": f["unit"],
                                        "basis": f["basis"], "span": r.get("span") or "month", "headline": False, "own": True, "points": {}})
@@ -849,6 +876,31 @@ def headline(metrics: list[dict]) -> dict | None:
         made = bool(PRODUCTION.search(name)) and not SALES.search(name)
         return (m["latest"]["period"] != newest, m.get("own") is False, made, not m["headline"], "total" not in name.lower())
     return min(metrics, key=rank)
+
+
+def row_of(ms: list[dict]) -> dict | None:
+    """A company's row for the engines' readers (theme_routes.business_reader) from its measures (`series`): the headline figure with its
+    points, the first MAX_FIGURES measures' latest figures (`measures`, as the dive reads them) and, depth210, every measure with its own
+    change on the year and its points (`series`: Maruti's exports and total sales came thirteenth and fourteenth behind its production
+    filing's lines, so the engine's industry page never saw them). None when no measure is read."""
+    h = headline(ms)
+    if not h:
+        return None
+    src = h["latest"]["source"]
+
+    def one(x: dict) -> dict:
+        s = x["latest"].get("source") or {}
+        return {"metric": x["metric"], "segment": x.get("segment"), "unit": x["unit"], "span": x.get("span"), "own": x.get("own"),
+                "period": x["latest"]["period"], "value": x["latest"]["value"], "filed": s.get("at", "")[:10], "quote": s.get("quote"),
+                "page": s.get("page"), "url": s.get("url")}
+    return {"metric": h["metric"], "unit": h["unit"], "span": h["span"], "step": h["step"], "period": h["latest"]["period"], "value": h["latest"]["value"],
+            "prev": h["prev"]["value"] if h.get("prev") else None, "year_ago": h["year_ago"]["value"] if h.get("year_ago") else None,
+            "change_prev": h["change_prev"], "change_year": h["change_year"], "filed": src["at"][:10], "url": src["url"], "page": src.get("page"),
+            "exchange": src.get("exchange"), "points": [{"period": p["period"], "value": p["value"]} for p in h["points"]],
+            # m53: every measure's latest figure as read (the deck's sector operating measures: sector_ops.from_business)
+            "measures": [one(x) for x in ms[:MAX_FIGURES]],
+            "series": [{**one(x), "change_year": x.get("change_year"), "step": x.get("step"),
+                        "points": [{"period": p["period"], "value": p["value"]} for p in x.get("points") or []]} for x in ms]}
 
 
 def words(m: dict | None) -> str | None:

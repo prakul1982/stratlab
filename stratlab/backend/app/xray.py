@@ -7,7 +7,7 @@ Never a score and never advice.
    worth its latest close at the end. NIFTY 50 TRI and NIFTY 500 TRI are not stored, so the price indices stand in and are
    labelled so (a price index leaves out the dividends a TRI reinvests). US holdings are compared with the S&P 500 in dollars.
 2. Concentration: the shares of the top 5 and top 10 holdings, with the stocks inside equity funds where a fund's monthly
-   portfolio disclosure is stored. StratLab does not store those disclosures yet, so a fund is one line, and the page says so.
+   portfolio disclosure is stored (feat207mf: mf_portfolio.py reads a few fund houses; a fund of another house is one line, and the page says so).
 3. The sector mix, the size mix of Indian stocks (NIFTY 50, Midcap 150 and Smallcap 250, from the last stored index lists)
    and the funds by their SEBI category from the AMFI list.
 4. Overlap of each pair of equity funds, where both have a stored disclosure.
@@ -426,8 +426,12 @@ def build(level, view: dict, items: list[dict], mf_data: dict, trades: list[dict
     conc["funds"] = [{"name": f["name"], "value": r(f["value"]), "equity": f["equity"],
                       "stored": bool(through and f["equity"] and (disclosures.get(f.get("isin") or "") or {}).get("holdings")),
                       "as_of": (disclosures.get(f.get("isin") or "") or {}).get("as_of") if through else None} for f in funds]
-    conc["note"] = (("Funds are shown as single lines: StratLab doesn't store a fund's monthly portfolio disclosure yet, so the stocks inside "
-                     "them aren't added to yours." if funds and counts["funds_single"] else None) if through else
+    # feat207mf: StratLab now reads a few fund houses' monthly portfolios (mf_portfolio.py); a fund of another house stays one line
+    single = ("Funds are shown as single lines: StratLab doesn't store a fund's monthly portfolio disclosure yet, so the stocks inside "
+              "them aren't added to yours." if not disclosures else
+              "Funds shown as single lines are from fund houses whose monthly portfolios StratLab doesn't read yet (it reads "
+              + ", ".join(sorted({d.get("house") for d in disclosures.values() if d.get("house")})) + "), so the stocks inside them aren't added to yours.")
+    conc["note"] = ((single if funds and counts["funds_single"] else None) if through else
                     ("Funds are single lines here; adding the stocks inside your funds to yours is on the Basic plan." if funds else None))
     conc["us_left_out"] = left_us
     out["concentration"] = conc
@@ -445,7 +449,8 @@ def build(level, view: dict, items: list[dict], mf_data: dict, trades: list[dict
     if level != "pro":
         return out
     out["overlap"] = {"pairs": overlaps(funds, disclosures), "funds": len([f for f in funds if f["equity"]]),
-                      "note": "Overlap needs each fund's monthly portfolio disclosure, which StratLab doesn't store yet." if not disclosures else None}
+                      "note": "Overlap needs each fund's monthly portfolio disclosure, which StratLab doesn't store yet." if not disclosures else
+                      "Overlap is worked out where both funds' monthly portfolios are stored; StratLab reads a few fund houses so far."}
     # 5. the deepest fall
     start = window_start(now)
     parts, skipped, used = [], [], 0
