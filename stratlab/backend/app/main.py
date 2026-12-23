@@ -5190,6 +5190,81 @@ def deep_dive_web(symbol: str, region: str = "IN", open: bool = False, profile=D
     return ok(got)
 
 
+# ---------- feat207cmp: a comparison of two to four companies (company_engine/compare) ----------
+def compare_symbols(symbols: str, region: str) -> list[str]:
+    """The companies of a comparison, in the reader's order, each as its deep dive names it; 2 to 4 of them, all of `region` (one region
+    a comparison: the route takes one), else a plain 400."""
+    from .company_engine.compare import doc as compare_doc
+    out: list[str] = []
+    for raw in str(symbols or "").split(","):
+        raw = raw.strip()
+        if not raw:
+            continue
+        sym = deep_symbol(raw, region)
+        if sym and sym not in out:
+            out.append(sym)
+    if not compare_doc.LEAST <= len(out) <= compare_doc.MOST:
+        err(400, "compare_count", f"Pick {compare_doc.WORDS_N[compare_doc.LEAST].lower()} to {compare_doc.WORDS_N[compare_doc.MOST].lower()} "
+                                  "different companies to compare.")
+    return out
+
+
+def compare_mark(region: str, syms: list[str]) -> str:
+    """A comparison counts as one deck of the month (the companies in any order: one set, one mark), as a theme's deck does."""
+    return f"deck:compare:{region}:{'+'.join(sorted(syms))}"
+
+
+@app.get("/research/compare/deck")
+def compare_deck(symbols: str, region: str = "IN", format: str = "pdf", profile=Depends(current_profile)):
+    """feat207cmp: two to four companies of one region side by side, one deck (PDF or PowerPoint, as a company's deck): each company's own
+    model from the company engine, its figures as its own deck prints them. A plan that makes company decks (plans.deck_refusal); counted as
+    one deck of the month once the file is sent (the same set again this month, in either format, counts nothing more). 202 while a
+    company's build runs; a company that cannot be compared yet is named."""
+    from .company_engine import serve as company_serve
+    from .company_engine.compare import serve as compare_serve
+    region = deep_region(region)
+    syms = compare_symbols(symbols, region)
+    fmt_ = "pdf" if format == "pdf" else "pptx"
+    if why := deck_refusal(profile, "company", fmt_):
+        upgrade(why, "deck_limit")
+    mark = check_deep(profile, "deck", syms[0], region, mark=compare_mark(region, syms))
+    got = compare_serve.v2_file(region, syms, fmt_, {s: s for s in syms}, audience=company_deck_audience(profile))
+    if isinstance(got, dict):
+        return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
+    if isinstance(got, bytes):
+        if mark:
+            db.add_usage(profile["id"], "deck")
+            db.add_usage(profile["id"], mark)
+        return Response(got, media_type=company_serve.MIME[fmt_],
+                        headers={"Content-Disposition": f'attachment; filename="{"-vs-".join(syms)}-comparison.{fmt_}"'})
+    got = got if isinstance(got, company_serve.Final) else company_serve.Final(503, "compare_not_ready", "The comparison couldn't be made just now.")
+    err(got.status, got.code, got.message)
+
+
+@app.get("/research/compare/web")
+def compare_web(symbols: str, region: str = "IN", open: bool = False, profile=Depends(current_profile)):
+    """feat207cmp: the comparison as a web page (the deck's own sections, drawn as the company page draws its deck). It is the deck on the
+    page, so it follows the deck's rules: a plan without company decks gets {"locked"}; a reader whose month has not counted this set yet,
+    on a plan with a monthly cap, is asked first ({"ask"}) and counted only when they open it (`open=1`)."""
+    from .company_engine.compare import serve as compare_serve
+    region = deep_region(region)
+    syms = compare_symbols(symbols, region)
+    if deck_refusal(profile, "company", "pdf"):
+        return ok({"locked": True, "symbols": syms})
+    mark = compare_mark(region, syms)
+    counted = admin.is_admin(profile) or decks_limit(profile) is None or bool(db.count_usage(profile["id"], mark, month_start_iso()))
+    if not counted:
+        if not open:
+            return ok({"ask": True, "symbols": syms})
+        if got := check_deep(profile, "deck", syms[0], region, mark=mark):
+            db.add_usage(profile["id"], "deck")
+            db.add_usage(profile["id"], got)
+    got = compare_serve.v2_web(region, syms, {s: s for s in syms}, audience=company_deck_audience(profile))
+    if got.get("preparing"):
+        return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
+    return ok({**got, "symbols": syms})
+
+
 @app.post("/research/deep/{symbol}/card")
 def deep_dive_card(symbol: str, refresh: bool = False, region: str = "IN", years: int = 2, profile=Depends(current_profile)):
     """The management report card: targets management gave (India: on earnings calls; US: in earnings releases),
