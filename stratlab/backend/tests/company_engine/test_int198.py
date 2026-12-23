@@ -36,4 +36,5 @@ def test_the_measures_with_no_value_are_one_compact_line_of_names():
     assert all("(" not in x["text"] for x in names)        # names only: units are in the table of every measure
     words = "".join(x["text"] for x in spans)
     assert " and others." in words
-    assert words.startswith("Not stored yet: ") and len(words) < 330, words
+    # (changed on purpose, depth210: the owner's words for a reader, never "stored")
+    assert words.startswith("Not found in the documents read so far: ") and len(words) < 330, words

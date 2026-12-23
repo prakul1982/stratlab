@@ -25,8 +25,12 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-23: model 12 (depth210). `LensKpi.worked`: the arithmetic of a worked-out measure (words around its filed figures, each with an id
   of its own, "kpi:<id>:part:<i>"); a measure's history holds the monthly and quarterly updates' own points (their periods were not read, so
   no monthly series was ever drawn) and a worked-out measure's earlier periods, each worked out from that period's filings.
-- 2026-12-23: docspec 21 (depth210). The industry page says a worked-out figure's arithmetic under it ("revenue ₹53,340 cr over 696,654
+- 2026-12-23: docspec 21 (depth210). A title says its measure's unit ("Crude throughput was 20.6 million tonnes in the quarter to Sep 2026"); a
+  measure with no figure is "not found in the documents read so far", its reason in the table.
+- 2026-12-23: docspec 21 (depth210), too. The industry page says a worked-out figure's arithmetic under it ("revenue ₹53,340 cr over 696,654
   vehicles sold") or in its row of the table, the rest in the appendix; its title says "were" of a plural ("Units sold were").
+- 2026-12-23: layout 8 (depth210). The tiles of a block print their figures at one size, the largest they all fit, and take even rows that fill the
+  width: four are four across or two by two, five are three and two, never one alone under three.
 - 2026-12-23: gates 9 (depth210). W8: an industry page with a figure for under half of the measures it lists holds the grade under A and is
   listed (never stops a deck being served), one with no figure at all at 88 at most (the live SIEMENS deck: A 97); a kept grade says the version of the checks that made it.
 

@@ -21,7 +21,7 @@ from .base import Ctx, cell, raw, section, text, usable
 
 TILES_MOST = 6
 TILES_WITH_LINES = 4
-TALL_H = 3.1                     # depth210: the least height of two rows of tiles that lead a page with no charts
+TALL_H = 3.4                     # depth210: the least height of two rows of tiles that lead a page with no charts
 TILES_A_ROW = 3                  # depth210: tiles side by side with no charts under them
 TABLE_DEF_WORDS = 60             # a definition in the appendix table of every measure
 WHY_WORDS = 48                   # a measure's reason for no value in the appendix table
@@ -270,7 +270,7 @@ def history_note(ms: list[dict]) -> str:
     # web205 (owner: "'One period of these measures is stored so far…' shows while a chart with several periods is drawn"): the note says
     # only what this block holds, the latest period of each measure, and that none of these is drawn over time here
     return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of these measures {'has' if most == 1 else 'have'} been read so far, so "
-            "none of them is drawn over time here.")
+            "none of them is drawn over time here; the history fills as quarters are read.")
 
 
 WORKED_LINE = "How the figures worked out here were reached is in the appendix."
@@ -283,7 +283,7 @@ def _said_on_tile(ctx: Ctx, m: dict, lined: bool) -> bool:
     return bool(how) and (not lined or len(period_words(m["labels"][-1])) + 2 + sum(len(x["text"]) for x in how) <= TILE_HOW)
 
 
-def _tile(ctx: Ctx, m: dict, lined: bool = False) -> dict:
+def _tile(ctx: Ctx, m: dict, lined: bool = False, in_table: bool = False) -> dict:
     if not m["shown"]:
         sub = "read, held by a check" if m["held"] else SHORT.get(m["gap"], SHORT["not_disclosed"])
         return {"label": _label(m), "value": text(STATUS.get(m["gap"], NOT_DISCLOSED)), "sub": [{"text": sub}], "series": []}
@@ -291,7 +291,7 @@ def _tile(ctx: Ctx, m: dict, lined: bool = False) -> dict:
     sub = [{"text": period_words(last)}]
     if m["median"]:
         sub += [{"text": "; family median "}, cell(ctx, m["median_ref"])]
-    if how := arithmetic(ctx, m):              # depth210: a worked-out figure says what it was worked out from, under it
+    if not in_table and (how := arithmetic(ctx, m)):              # depth210: a worked-out figure says what it was worked out from, under it
         sub += [{"text": ": "}] + _inside(how) if _said_on_tile(ctx, m, lined) else [{"text": ", worked out"}]
     return {"label": _label(m), "value": cell(ctx, f"kpi:{kid}@{last}"), "sub": sub,
             "series": [raw(ctx, f"kpi:{kid}@{lab}") for lab in m["labels"]]}
@@ -358,6 +358,10 @@ def lens(ctx: Ctx):
     tiles = [_tile(ctx, m, lined) for m in tiled]
     rest = [m for m in ms if m not in tiled and not m["shown"]]
     tall = len(tiles) > TILES_A_ROW and any(len(t["series"]) >= 2 for t in tiles) and not ctx.on_variants and not multi and len(groups) < 2
+    if len(tiles) > TILES_A_ROW and not lined and not tall and not multi and not ctx.on_variants:
+        # the page's table under the tiles says each one's arithmetic in its row: said on the tiles too, it made them two rows and left no
+        # room for the table (Maruti's five)
+        tiles = [_tile(ctx, m, in_table=True) for m in tiled]
     word = family_word(fam)
     few = 0 < len(tiles) <= 2 and not lined and not multi and len(groups) < 2 and not ctx.on_variants
     blocks = [] if not tiles else [S.visual("kpi_tiles", "lens_tiles", f"Measures for {word}, latest period", {"tiles": tiles},

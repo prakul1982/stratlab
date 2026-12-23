@@ -13,6 +13,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   share, market share and sales a representative; consumer staples' rural and urban sales and outlets reached; a life insurer's VNB margin, APE,
   persistency, embedded value, solvency and channel shares as its regulator has them filed; distribution losses; payment devices), so Coca-Cola's
   page never lists "Rural share of sales" and Eli Lilly's never "India share of revenue".
+- 2026-12-23: layout 12 (depth210). The tiles of a block print their figures at one size, the largest they all fit, and take even rows that fill the
+  width: four are four across or two by two, five are three and two, never one alone under three.
 - 2026-12-23: gates 3 (depth210). D24 (P1): a sector lens page with a figure for under half of its family's measures; a kept grade says the
   version of the checks that made it, and a grade of older checks never outranks a newer one (best.py).
 

@@ -168,7 +168,8 @@ def test_the_deck_draws_the_industry_page_with_its_figures_and_passes_its_gates(
     tiles = next(bl for bl in sec.blocks if bl.id == "lens_tiles").meta["tiles"]
     assert len(tiles) >= 4 and all(t["value"].get("ref", "").startswith("kpi:") for t in tiles[:4])     # real figures, each an id
     words = " ".join(str(x.get("text", "")) for bl in sec.blocks if bl.id == "lens_missing" for x in bl.rows[0]["spans"])
-    assert "Not stored yet" in words or "Not disclosed" in words
+    # (changed on purpose, depth210: the owner's words for a reader, never "stored")
+    assert "Not found in the documents read so far" in words or "Not disclosed" in words
     r = run.whole(b, b.spec)
     assert r.grade in ("A", "B") and not [f for f in r.findings if f.severity == "P0"], [(f.code, f.message) for f in r.findings][:5]
 

@@ -261,7 +261,7 @@ def _autos(populated: int, over_time: bool = False, words=("Exports ", " over un
 
 
 def test_the_page_says_a_worked_out_figure_s_arithmetic_with_figures_of_the_model():
-    m = _autos(7)
+    m = _autos(3)
     sec = next(s for s in deck.build(m).sections if s.kind == "lens")
     tile = next(b for b in sec.blocks if b.kind == "kpi_tiles").meta["tiles"][0]
     refs = [x["ref"] for x in tile["sub"] if x.get("ref")]
@@ -300,7 +300,10 @@ def test_arithmetic_too_long_for_a_tile_over_the_charts_is_in_the_appendix_and_t
     assert L.WORKED_LINE in _said(next(b for b in _lens(long_).blocks if b.id == "lens_missing").rows[0]["spans"])
     more = next(b for b in _lens(long_).blocks if b.id == "lens_worked_more")
     assert _said(more.rows[0]["cells"]["how"]) == "Exports of every kind of vehicle 35,319 over all of the units sold at home and abroad 235,478"
-    assert tile(_autos(7, words=long)).startswith("Quarter to Sep 2026: exports of every kind")          # no charts on the page: said on it
+    assert tile(_autos(3, words=long)).startswith("Quarter to Sep 2026: exports of every kind")          # no charts on the page: said on it
+    five = _lens(_autos(5, words=long))                                                   # a full row of tiles: the table's row under them says it
+    assert tile(_autos(5, words=long)) == "Quarter to Sep 2026"
+    assert _said(next(b for b in five.blocks if b.id == "lens_rest").rows[0]["cells"]["what"]).startswith("Exports of every kind")
 
 
 @pytest.mark.parametrize("have, listed", [(5, True), (6, False), (0, True)])

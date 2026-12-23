@@ -98,7 +98,7 @@ def test_one_reported_segment_or_none_stored_leaves_the_page_out_and_says_why():
     assert "segments" not in kinds(spec)
     assert [o["why"] for o in spec.omitted if o["id"] == "segments"] == ["the company reports one segment"]
     none = deck.build(F.cement())
-    assert [o["why"] for o in none.omitted if o["id"] == "segments"] == ["its segments are not stored yet"]
+    assert [o["why"] for o in none.omitted if o["id"] == "segments"] == ["its segments are not in the documents read so far"]      # (changed on purpose, depth210: the owner's words for a reader, never "stored")
 
 
 def test_the_industry_page_draws_its_measures_over_eight_periods_with_the_family_median(built):
