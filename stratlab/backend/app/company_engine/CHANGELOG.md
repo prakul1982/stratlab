@@ -3,6 +3,17 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## live206 (the live HDFCBANK and ICICIBANK pages read after Release 206)
+
+- 2026-12-23: identity 8 (live206). "Figures to" is the latest filed year's end, not the day the page was read ("company filings (years to
+  22 Dec 2026)").
+- 2026-12-23: figures 11 (live206). A measure of a document read is dated by the year its period names, never by the day of the month
+  ("Sep 30, 2026" was read as Sep 2030, so ICICI Bank's CASA and capital ratio stood under a 2030 column), and a period that ends after its
+  document's own month is no period. A bank's filed CET1 that is the total capital adequacy ratio it states for the same period is left
+  out (HDFC Bank's results filing gives its total ratio on the CET1 line). A stated segment split says what its shares are of
+  (SegmentPeriod.share_of): a bank's split by kind of loan is of its loan book, never "of revenue".
+- 2026-12-23: docspec 20 (live206). The segments page's title, headline, chart and table name what the shares are of.
+
 ## deep206deck (the owner's full deep check of the decks: 92 companies and 25 themes built, graded and read page by page)
 
 - 2026-12-23: docspec 19 (deep206deck). The industry page draws a tile only for a measure with a figure: one or two tiles sit beside a table

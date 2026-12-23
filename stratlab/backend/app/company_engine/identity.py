@@ -111,7 +111,7 @@ def header(inputs: dict, fp: FamilyPick, st: Statements, q: Quarterly, built_at:
         currency=str(pf.get("currency") or ("USD" if region == "US" else "INR")),
         unit=str(pf.get("unit") or lp.get("unit") or ("$ million" if region == "US" else "₹ crore")),
         figures_before=before, engine_version=engine_version, built_at=built_at, prices_as_of=_day(pf.get("price_at")),
-        figures_as_of=(st.source.as_of if st.source else None), latest_filing_at=latest_filing(inputs), input_hashes=input_hashes(inputs))
+        figures_as_of=last_end or (st.source.as_of if st.source else None), latest_filing_at=latest_filing(inputs), input_hashes=input_hashes(inputs))
     gaps = [DataGap(section="method", what="listing date and corporate actions (demergers and mergers): not stored yet, so no series is "
                     "broken by one (K10)", why="not_read_yet")]
     if not fp.family:

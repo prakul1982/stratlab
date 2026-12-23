@@ -3,6 +3,12 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## live206 (the live HDFCBANK and ICICIBANK pages read after Release 206)
+
+- 2026-12-23: figures 5 (live206). A document read's measure is dated by its year, never by its day ("Sep 30, 2026" was read as Sep 2030),
+  "half year ended" is six months, and a period ending after its document's own month is no period. A bank's filed CET1 that is the total
+  capital adequacy ratio it states for the same period is left out of its row and of the medians (intel/sector_metrics.stored).
+
 ## deep206deck (the owner's full deep check of the decks)
 
 - 2026-12-23: lens 6 (deep206deck). A lens measure may name the markets whose filings state it ("markets": ["IN"] on a bank's CASA ratio,
