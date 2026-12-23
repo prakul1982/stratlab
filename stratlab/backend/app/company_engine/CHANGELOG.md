@@ -3,6 +3,21 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## usdata211 (the live US decks of 23 Dec: five years, "Nextera Energy", "Nov 2026", "Mar 2026" in December, "Sales grew −8.0%")
+
+- 2026-12-23: identity 9. A US company is named by the one caser of US names (stock_pages.proper_name), which writes a word the kept US market
+  list spells its own way as the list does ("NextEra Energy", "UnitedHealth Group", "Coca-Cola", "Delta Air Lines").
+- 2026-12-23: figures 13. A US company keeps a long piece as an Indian one does (figures/us_long): ten years from its SEC facts, with capex,
+  cash, ROCE by year, earnings a share on today's share basis and its earnings releases' days; its month-end closes and the S&P 500's daily and
+  month-end closes are kept (figures/upkeep), so the multiple over time, the company's own median as an exit multiple, the index line and the
+  index's move on each results day are drawn. A period ending in the first days of a month is the month before's (data_rules.fiscal_month_end:
+  Deere's year to 1 Nov is October's). Quarterly reports the SEC's company facts lack are read from their own data files (sec.SEC.facts_of; US
+  filed lines, READER 2), and a year of 12- and 16-week quarters has its four quarters. A US company's statements name no standalone gap.
+- 2026-12-23: model 13. A US peer is named as every US company is.
+- 2026-12-23: flags 6. A share count that fell is said to fall ("fell 2.4% a year"), template dilution.fewer.
+- 2026-12-23: narrative 8. A growth below nil reads "Sales fell 8.0% a year", in both markets (headlines.Grew, docs/refs.SIZE); its card leads
+  with the signed figure. A comparison's growth titles say "fell" of a fall.
+
 ## R210
 
 - 2026-12-23: docspec 22. "What changed since the last deck" is no longer a page of the deck or a section of the web page (the owner: it said

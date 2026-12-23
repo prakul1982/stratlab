@@ -251,9 +251,17 @@ def _company(model: CompanyModel, sym: str, key: str) -> Resolved:
     return _fv(fv, kind, amount_unit(model) if kind == "amt" else (fv.unit if fv else ""))
 
 
+SIZE = "#size"                # R211: "<a growth's id>#size": the same figure printed as its size, after words that say it fell ("fell 8.0% a year")
+
+
 def resolve(model: CompanyModel, ref: str) -> Resolved:
     if not isinstance(ref, str) or not ref:
         raise UnknownRef(ref)
+    if ref.endswith(SIZE):
+        r = resolve(model, ref[:-len(SIZE)])
+        if r.kind != "chg":
+            raise UnknownRef(ref)
+        return Resolved(r.value, "size", r.state, r.unit, r.whole, r.mark)
     if ref.startswith("header:"):
         k = ref.split(":", 1)[1]
         if k in HEADER_DATES:
@@ -696,7 +704,7 @@ PHASE2 = (("seg:", _segment), ("val:", _band), ("assume:", _assume), ("mgmt:", _
 
 
 # ---------- cdeck3b (company plan section 5, phase 3): "What most investors miss" ----------
-FLAG_KINDS = {"pct": "pct", "pts": "pts", "chg": "chg", "whole": "whole", "count": "count", "amt": "amt", "x": "x", "num": "num", "date": "date"}
+FLAG_KINDS = {"pct": "pct", "pts": "pts", "chg": "chg", "size": "size", "whole": "whole", "count": "count", "amt": "amt", "x": "x", "num": "num", "date": "date"}
 
 
 def _flag(model: CompanyModel, fid: str):

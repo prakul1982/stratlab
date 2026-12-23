@@ -359,7 +359,8 @@ def _c_dilution(rule, model, ms, since: str, **_):
     st = model.statements
     if m is not None:
         grew = m.value >= th["growth_pct"]
-        facts.append(_fact("dilution.grew" if grew else "dilution.count", {"growth": m.value, "n": 5, "end": m.end},
+        # R211: a count that fell (a buy-back) is said to fall, never to grow by a minus
+        facts.append(_fact("dilution.grew" if grew else "dilution.fewer" if round(m.value, 1) < 0 else "dilution.count", {"growth": m.value, "n": 5, "end": m.end},
                            statement_source(st, m.start or m.end, m.end)))
         res_measure = _fv("share_count_growth_5y", m.value, "% a year", f"5 years to {m.end}", m.end_date, st.source, st.basis)
         cmp_v, cmp_e, per = m.value, m.end_date, Period(label=m.end, end=m.end_date)
