@@ -90,11 +90,25 @@ def problems() -> list[str]:
 def by_industry(path) -> tuple[str, str] | None:
     """(family, the industry name that placed it) from an industry path, the most specific name first; None when none is mapped."""
     m = industries()
+    if no_lens(path):
+        return None
     for name in reversed([p for p in path or [] if p]):
         fam = m.get(norm(name))
         if fam:
             return fam, str(name)
     return None
+
+
+@lru_cache(maxsize=1)
+def _no_lens() -> frozenset:
+    return frozenset(norm(n) for n in json.loads(INDUSTRIES.read_text(encoding="utf-8")).get("no_lens") or [])
+
+
+def no_lens(path) -> bool:
+    """R211 (IRCTC, filed as "Tour, Travel Related Services" under "Leisure Services", was read as a hotel owner: rooms, occupancy): whether the
+    most specific name of its path the file knows is one no lens family reads: neither a broader name nor its words place it then."""
+    m, none = industries(), _no_lens()
+    return next((norm(n) in none for n in reversed([p for p in path or [] if p]) if norm(n) in none or norm(n) in m), False)
 
 
 def by_words(text: str) -> tuple[str, str] | None:
@@ -331,7 +345,7 @@ def pick(inputs: dict) -> FamilyPick:
     if ind:
         found.append((ind[0], FamilyEvidence(kind="industry", text=f"industry {ind[1]!r} (industries.json)",
                                              source_ref=SourceRef(kind="page", ref=f"{region}:{sym}:industry"))))
-    words = by_words(own_words(inputs))
+    words = None if no_lens(industry_path(inputs)) else by_words(own_words(inputs))
     if words:
         found.append((words[0], FamilyEvidence(kind="words", text=f"its own description says {words[1]!r}",
                                                source_ref=SourceRef(kind="description", ref=f"{region}:{sym}"))))

@@ -1,6 +1,7 @@
 {
- "note": "cdeck1a (company plan 3.5, step 2 of the family picker): an exchange or Screener industry name, or a US SIC description, read lower-case with '&' and 'and' kept as written and spaces collapsed, mapped to the lens family a company of it is read through. Data, edited by the owner: a new industry needs a line here, no code. The most specific name of a company's industry path is tried first. A family must be a lens family (theme_engine/lens/lenses/<family>.json); a test checks it.",
+ "note": "cdeck1a (company plan 3.5, step 2 of the family picker): an exchange or Screener industry name, or a US SIC description, read lower-case with '&' and 'and' kept as written and spaces collapsed, mapped to the lens family a company of it is read through. Data, edited by the owner: a new industry needs a line here, no code. The most specific name of a company's industry path is tried first. A family must be a lens family (theme_engine/lens/lenses/<family>.json); a test checks it. no_lens (R211): industries no lens family reads (a travel agent is no hotel): their companies get the standard pages, whatever a broader name of the path or their own words say.",
  "version": 1,
+ "no_lens": ["tour, travel related services"],
  "map": {
   "2/3 wheelers": "autos",
   "accident & health insurance": "insurance",

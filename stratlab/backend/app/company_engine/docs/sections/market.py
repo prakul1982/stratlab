@@ -2,6 +2,8 @@
 events. A peer comparison needs four peers with figures (K6): with fewer the page says "too few peers" and prints no median."""
 from __future__ import annotations
 
+import re
+
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
@@ -274,9 +276,23 @@ def card_sub(label: str, t: str) -> str:
     if tl.startswith(low + ":"):
         t = t[len(lab) + 1:].strip()
         tl = t.lower()
+    if _same_words(lab, t) or _same_words(lab.split(": ", 1)[0], t):
+        return ""
     if not t or tl in GENERIC or (low.endswith(": " + tl) and tl != low) or (tl == low and low.rsplit(": ", 1)[-1] in GENERIC):
         return ""
     return t
+
+
+def _same_words(a: str, b: str) -> bool:
+    def bare(t: str) -> list[str]:
+        return [w.rstrip("s") for w in re.findall(r"[a-z]+", t.lower())]
+    return bool(bare(a)) and bare(a) == bare(b)
+
+
+def card_name(label: str) -> str:
+    """R211 ("Shareholder meeting: Shareholders meeting" on HDFC Bank's filings page): a kind whose subject says the kind again is the kind."""
+    kind, _, subject = " ".join(str(label or "").split()).partition(": ")
+    return kind if subject and _same_words(kind, subject) else " ".join(str(label or "").split())
 
 
 def says_nothing(label: str, t: str) -> bool:
@@ -307,7 +323,7 @@ def events(ctx: Ctx):
         cards = sorted(cards + [x for x in evs if x not in said][:most - len(cards)], key=lambda x: x[0])
     items = []
     for i, e in cards:
-        name = e.label or e.kind.replace("_", " ").capitalize()
+        name = card_name(e.label) or e.kind.replace("_", " ").capitalize()
         sub = card_sub(name, _cut(e.text, CARD_WORDS))
         items.append({"date": cell(ctx, f"event:{i}:date"), "name": quoted(name, "filing"), "kind": quoted(sub, "filing") if sub else {"text": ""}})
     joined = any("events" in j["into"] for j in ctx.joins)          # cfix191: another page's few items join this page (base.join)
