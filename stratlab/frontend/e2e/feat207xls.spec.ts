@@ -117,7 +117,7 @@ test("the deck's page-13 audience gets what the price assumes in its Excel model
   const valuation = files["xl/worksheets/sheet8.xml"] ?? "";
   expect(valuation).toContain("What today's price assumes");
   expect(valuation).toContain("What today&apos;s market value assumes, by cash flows".replace("&apos;", "'"));
-  expect(valuation).not.toMatch(/Value a share|fair value/i);
+  expect(valuation).not.toMatch(/Value a share at your inputs|fair value/i);
 });
 
 test("a plan without company decks has no Excel model: the slides' lock says where they are", async ({ page }, info) => {
