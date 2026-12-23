@@ -3775,3 +3775,5 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 .ask-cite { font-size: 0.72em; vertical-align: super; line-height: 0; margin-left: 2px; color: var(--blue); text-decoration: none; font-weight: 600; }
 .ask-cite:hover, .ask-cite:focus-visible { text-decoration: underline; }
 .ask-cites { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: var(--s1); font-size: var(--t-note); }
+/* follow211: the Follow button's place while the list of followed companies is read */
+.follow-hold { visibility: hidden; }
