@@ -3199,24 +3199,66 @@ def workbook_file(r: str, theme: str, m: dict, profile: dict, wait: float | None
     return _file_behind(key, make, wait, theme, "workbook")
 
 
-def companies_csv(m: dict, dive: dict, r: str) -> bytes:
+def served_model(dive: dict, profile: dict | None):
+    """The engine's model behind the served dive, as this reader is shown it; None with no engine version or when it can't be read."""
+    if not (dive or {}).get("engine_key"):
+        return None
+    try:
+        from ..theme_engine import files
+        from ..theme_engine.store import Store
+        return files.model_of(dive, profile, Store())
+    except Exception as e:
+        print("theme: the companies' list has no model:", type(e).__name__, str(e)[:120])
+        return None
+
+
+def engine_rows(model) -> dict[str, dict]:
+    """R212: {symbol: its figures as the theme's deck, page and workbook print them} for every company the served model counts. A figure the medians
+    leave out keeps the word the deck prints for it ("n.m.", "n.a."); one not stored is blank."""
+    from ..theme_engine.docs import refs
+    out: dict[str, dict] = {}
+    for x in model.layers:
+        for sym in x.members:
+            row = {"layer": x.def_.name, "year": None}
+            for key, k in (("revenue", "revenue"), ("cap", "cap"), ("ebitda", "ebitda"), ("net", "net"), ("roce", "roce")):
+                fv = refs.company_figure(model, sym, k)
+                word = "" if fv is None else refs.display(model, f"co:{sym}:{k}")
+                row[key] = float(fv.value) if fv is not None and fv.usable() else (word if word.startswith("n.") else None)
+                if key == "revenue" and fv is not None:
+                    row["year"] = fv.period.label or None
+            out[sym] = row
+    return out
+
+
+def companies_csv(m: dict, dive: dict, r: str, model=None) -> bytes:
     """Every company in the theme as a CSV, the rows of the page's company list (members_of): raw figures, each with its unit in the
-    column's name, and a cell that starts like a formula written as text."""
+    column's name, and a cell that starts like a formula written as text. R212 (the owner's Automotive downloads of 24 Dec disagreed): with the
+    engine's `model`, a company it counts has the deck's own part and figures, and the last column says which companies those are."""
     import csv
     import io
     unit = dive.get("unit") or ("₹ crore" if r == "IN" else "$ million")
     cap = "₹ crore" if r == "IN" else "$ million"
     head = ["Company", "Symbol", "Layer", "Industry", f"Market value ({cap})", f"Revenue ({unit})", "EBITDA margin (%)", "Net margin (%)",
-            "ROCE (%)", "Year of the figures", "In the theme by", "What it does, in its own words"]
+            "ROCE (%)", "Year of the figures", "In the theme by", "What it does, in its own words", "Counted in the theme's figures"]
+    counted = engine_rows(model) if model is not None else {}
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(head)
-    for x in members_of(m, dive):
+
+    def line(x: dict, yes) -> None:
         nm = x.get("nm") or []                # r62 (LIVE10A-018): n.m. as on the deck, never "−32423.1"
         row = [x["name"], x["symbol"], x["layer"], x.get("industry"), x.get("cap"), x.get("revenue"),
                "n.m." if "ebitda" in nm else x.get("ebitda"), "n.m." if "net" in nm else x.get("net"),
-               x.get("roce"), x.get("year"), x.get("by"), x.get("what")]
+               x.get("roce"), x.get("year"), x.get("by"), x.get("what"), yes]
         w.writerow(["" if v is None else (f"'{v}" if isinstance(v, str) and v[:1] in "=+-@" else v) for v in row])
+    done = set()
+    for x in members_of(m, dive):
+        own = counted.get(x["symbol"])
+        done.add(x["symbol"])
+        line({**x, "nm": [], **own} if own else x, None if model is None else "Yes" if own else "No")
+    for sym, own in counted.items():          # counted by the deck, not on the older list
+        if sym not in done:
+            line({"name": model.companies[sym].company.name or sym, "symbol": sym, **own}, "Yes")
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
 
 
@@ -3234,7 +3276,8 @@ def theme_dive_companies_csv(q: str, region: str = "IN", profile=Depends(current
         return JSONResponse({"preparing": True, "retry_after": DECK_RETRY,
                              "message": "Preparing the list: the AI map is being written."}, status_code=202)
     try:
-        body = companies_csv(m, kept_or_preparing(r, theme, m), r)
+        rows = kept_or_preparing(r, theme, m)
+        body = companies_csv(m, rows, r, served_model(page_dive(r, theme, m, profile, wait=PAGE_WAIT), profile))
     except Preparing as e:
         return preparing(str(e))
     today = datetime.now(R.IST).date()

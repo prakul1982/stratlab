@@ -29,9 +29,9 @@ def test_basic_gets_every_company_of_the_page_with_its_figures_and_no_deck_is_co
     assert disp.startswith('attachment; filename="stratlab-theme-ai-data-centers-us-companies-') and disp.endswith('.csv"')
     rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
     assert rows[0] == ["Company", "Symbol", "Layer", "Industry", "Market value ($ million)", rows[0][5], "EBITDA margin (%)", "Net margin (%)",
-                       "ROCE (%)", "Year of the figures", "In the theme by", "What it does, in its own words"]
+                       "ROCE (%)", "Year of the figures", "In the theme by", "What it does, in its own words", "Counted in the theme's figures"]      # (changed on purpose, R212)
     assert rows[0][5].startswith("Revenue (")
-    assert len(rows) > 1 and all(len(x) == 12 and x[0] and x[1] and x[2] for x in rows[1:])
+    assert len(rows) > 1 and all(len(x) == 13 and x[0] and x[1] and x[2] for x in rows[1:])
     assert not any(u.startswith("deck") for u in api.usage)
 
 
@@ -40,3 +40,28 @@ def test_a_cell_that_starts_like_a_formula_is_written_as_text():
     m = {"sector": "T", "value_chain": [{"layer": "L", "companies": [{"ticker": "AAA", "name": "=HYPERLINK(1)", "base": True}]}], "sub_themes": []}
     rows = list(csv.reader(io.StringIO(theme_routes.companies_csv(m, {"layers": [], "subs": []}, "US").decode("utf-8-sig"))))
     assert rows[1][0] == "'=HYPERLINK(1)" and rows[1][10] == "Official industry"
+
+
+def test_a_company_the_deck_counts_has_the_decks_part_and_figures():
+    """R212 (the owner's Automotive downloads of 24 Dec disagreed with the deck): the served model's figures, id by id, and every company it counts."""
+    from app.intel import theme_routes as TR
+    from app.theme_engine.docs import refs
+    from tests.theme_engine.r2b_fixtures import synthetic
+    model = synthetic()[0][1]
+    counted = {s: x for x in model.layers for s in x.members}
+    first = next(iter(counted))
+    m = {"sector": "T", "sub_themes": [], "value_chain": [{"layer": "An older part", "companies": [{"ticker": first, "name": "First"}, {"ticker": "ZZZ", "name": "Left out"}]}]}
+    dive = {"layers": [{"layer": "An older part", "companies": [{"symbol": first, "name": "First", "revenue": 1.0, "ebitda": 1.0, "net": 1.0}]}]}
+    rows = {x["Symbol"]: x for x in csv.DictReader(io.StringIO(TR.companies_csv(m, dive, model.header.region, model).decode("utf-8-sig")))}
+    assert set(counted) <= set(rows) and rows["ZZZ"]["Counted in the theme's figures"] == "No"
+    seen = 0
+    for sym, x in counted.items():
+        assert rows[sym]["Layer"] == x.def_.name and rows[sym]["Counted in the theme's figures"] == "Yes"
+        for col, k in (("EBITDA margin (%)", "ebitda"), ("Net margin (%)", "net"), ("ROCE (%)", "roce")):
+            fv = refs.company_figure(model, sym, k)
+            if fv is not None and fv.usable():
+                assert float(rows[sym][col]) == float(fv.value), (sym, k)
+                seen += 1
+            else:
+                assert rows[sym][col] == "" or rows[sym][col].startswith("n."), (sym, k)
+    assert seen > 5
