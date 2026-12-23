@@ -534,10 +534,10 @@ def _graded(store, r: str, tid: str, model_key: str, summ: dict) -> None:
 
 def known_issues_list(env: dict | None = None) -> dict:
     """Admin: the themes whose served version has known issues or that no build passes (served "none", urgent: rm199's "not ready"), worst
-    first (most P0, then the lowest score). ("shadow" stays in the answer, empty: there is no shadow any more.)"""
+    first (most P0, then the lowest score)."""
     forget()
     cfg, st = stored(), states()
-    served, would = [], []
+    served = []
     for k, rec in st.items():
         sv = (rec or {}).get("serve") if isinstance(rec, dict) else None
         if not isinstance(sv, dict) or ":" not in k or not (sv.get("known_issues") or sv.get("urgent")):
@@ -556,11 +556,12 @@ def known_issues_list(env: dict | None = None) -> dict:
         except (TypeError, ValueError):
             sc = 0
         return (-x["known_issues"], not x["urgent"], sc, x["region"], x["theme"].lower())
-    return {"themes": sorted(served, key=worst), "shadow": sorted(would, key=worst)}
+    return {"themes": sorted(served, key=worst)}
 
 
 # ---------- Admin -> Library ----------
 def row(k: str, rec: dict | None, cfg: dict, env: dict | None = None, st: dict | None = None) -> dict:
+    from .serve import shadow_status
     r, _, tid = k.partition(":")
     mode, why, base = resolve(r, tid, env, cfg, st)
     rec = rec or {}
@@ -569,8 +570,10 @@ def row(k: str, rec: dict | None, cfg: dict, env: dict | None = None, st: dict |
             "stored": ((cfg.get("themes") or {}).get(k) or {}).get("mode"), "v2": rec.get("v2"),
             "streak": int(rec.get("streak") or 0), "strict": bool(rec.get("strict")), "held": rec.get("held"),
             "last_ok": rec.get("last_ok"), "last_why": rec.get("last_why") or "", "at": rec.get("at"), "builds": list(rec.get("builds") or [])[-5:],
-            # serve170: the version served (or, under shadow, the one that would be) and why, and whether no candidate passes
-            "serve": rec.get("serve"), "urgent": bool((rec.get("serve") or {}).get("urgent"))}
+            # serve170: the version served and why, and whether no candidate passes
+            "serve": rec.get("serve"), "urgent": bool((rec.get("serve") or {}).get("urgent")),
+            # admin209: this process's last background build and what came of it; a slow one's line names its stages (perf211)
+            "last_build": shadow_status(r, tid)}
 
 
 def overview(env: dict | None = None) -> dict:
@@ -665,6 +668,4 @@ def switch_route(region: str, theme_id: str, _=Depends(_admin())):
     forget()
     cfg, st = stored(), states()
     st_ = Store()
-    from .serve import shadow_status
-    return {**row(f"{r}:{tid}", st.get(f"{r}:{tid}"), cfg, None, st), "findings": {"v2": kept_findings(st_, r, tid, "v2")},
-            "shadow_last": shadow_status(r, tid)}         # ops20: this process's last shadow attempt for the theme, and what came of it
+    return {**row(f"{r}:{tid}", st.get(f"{r}:{tid}"), cfg, None, st), "findings": {"v2": kept_findings(st_, r, tid, "v2")}}

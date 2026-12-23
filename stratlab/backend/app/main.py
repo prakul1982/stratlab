@@ -8317,7 +8317,7 @@ def calendar_status() -> dict:
             "note": trading_calendar.AWAITED if any(r.get("hint") == trading_calendar.AWAITED for r in listed) else None,
             "auto": {"at": auto.get("at"), "tried_at": auto.get("tried_at"), "error": public_text(auto.get("error")),
                      "count": len(auto.get("days") or [])},
-            "markets": markets}
+            "markets": markets, "years": trading_calendar.years(today)}
 
 
 RETRY_AFTER_FAIL = 3600           # a daily job whose read failed asks again in an hour, not tomorrow...

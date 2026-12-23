@@ -223,6 +223,23 @@ def library_remove_old_decks(_=Depends(admin.admin_profile)):
     return {"removed": removed, "of": len(ids)}
 
 
+class KindReq(BaseModel):
+    kind: str = Field(..., max_length=40)
+
+
+@router.post("/remove-kind")
+def library_remove_kind(req: KindReq, _=Depends(admin.admin_profile)):
+    """admin209: Admin's "Remove all" for a kind that is no longer used (computed.RETIRED only): one bounded batch a request
+    (computed.REMOVE_BATCH), its index written once; the page asks again until nothing is left. Pressed by the owner, no job of its own."""
+    if req.kind not in computed.RETIRED:
+        err(400, "bad_kind", "Only a kind that is no longer used can be removed whole.")
+    try:
+        return computed.remove_batch(req.kind)
+    except Exception as e:
+        print("library: kind not removed:", req.kind, type(e).__name__, str(e)[:120])
+        err(503, "not_removed", "The store didn't answer. What was removed so far stays removed; press Remove all again to carry on.")
+
+
 @router.get("/entries")
 def library_entries(kind: str, q: str = "", region: str = "", _=Depends(admin.admin_profile)):
     if kind not in computed.LABELS:

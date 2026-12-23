@@ -222,10 +222,10 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
     pool_max = theme_routes.POOL_MAX.get("engine-shadow", 1)
     if theme_routes.running("engine-shadow") >= pool_max:
         _queue(r, theme, m, dive, store, readers)
-        _skip(r, tid, "another shadow build is running (queued: it starts when that one ends)", now)
+        _skip(r, tid, "another background build is running (queued: it starts when that one ends)", now)
         return
     if not _shadow_allowed(now):
-        _skip(r, tid, f"{SHADOW_PER_HOUR} shadow builds started this hour already", now)
+        _skip(r, tid, f"{SHADOW_PER_HOUR} background builds started this hour already", now)
         return
     from .store import Store
     store = store if store is not None else Store()
@@ -235,7 +235,7 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
         began = time.monotonic()
         unkept = {k: v for k, v in computed.last_unkept.items() if k.startswith("engine:")}
         try:
-            with memguard.heavy(f"theme engine: shadow build {r} {tid}", force_release=True):
+            with memguard.heavy(f"theme engine: background build {r} {tid}", force_release=True):
                 rd = readers or _readers(r, theme)
                 b = build(r, theme, m, dive, store, rd, asker=lens_asker(store, live=True))
                 keep(b, store, r, tid)
@@ -272,7 +272,7 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
     j = theme_routes.later(key, work_then_next, wait=wait)
     if isinstance(j, dict) and j.get("code") == "busy":
         _queue(r, theme, m, dive, store, readers)
-        _skip(r, tid, "another shadow build is running (queued: it starts when that one ends)", now)
+        _skip(r, tid, "another background build is running (queued: it starts when that one ends)", now)
 
 
 # a shadow build asked for while another runs waits here (one entry a theme, the newest read; at most PENDING_MAX themes, the oldest

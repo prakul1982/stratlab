@@ -418,11 +418,10 @@ def overview(env: dict | None = None) -> dict:
 
 
 def known_issues_list(env: dict | None = None) -> dict:
-    """Admin: the companies whose served version has known issues or that have no version to serve (served "none", urgent), worst first.
-    ("shadow" stays in the answer, empty: there is no shadow any more.)"""
+    """Admin: the companies whose served version has known issues or that have no version to serve (served "none", urgent), worst first."""
     forget()
     cfg, st = stored(), states()
-    served, would = [], []
+    served = []
     for k, rec in st.items():
         sv = (rec or {}).get("serve") if isinstance(rec, dict) else None
         if not isinstance(sv, dict) or ":" not in k or not (sv.get("known_issues") or sv.get("urgent")):
@@ -441,7 +440,7 @@ def known_issues_list(env: dict | None = None) -> dict:
         except (TypeError, ValueError):
             sc = 0
         return (-x["known_issues"], not x["urgent"], sc, x["region"], x["symbol"])
-    return {"companies": sorted(served, key=worst), "shadow": sorted(would, key=worst)}
+    return {"companies": sorted(served, key=worst)}
 
 
 router = APIRouter(prefix="/admin/company-engine", tags=["admin"])
