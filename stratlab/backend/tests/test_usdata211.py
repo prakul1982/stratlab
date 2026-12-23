@@ -367,3 +367,36 @@ def test_a_share_count_that_fell_is_said_to_fall():
     assert W.TEMPLATES["dilution.fewer"][0].startswith("The share count fell {growth} a year") and W.kind_of("dilution.fewer", "growth", {}) == "size"
     from app.theme_engine.docs import fmt
     assert fmt.show(-2.4, "size") == "2.4%"
+
+
+@pytest.mark.parametrize("rates, want", [
+    ((6.0, -8.0), "One's sales grew +6.0% a year over five years; Two's fell 8.0%"),
+    ((-3.0, -8.0), "One's sales fell less over five years, 3.0% a year, against 8.0% for Two"),
+    ((-8.0, -8.0), "One and Two's sales fell at the same rate over five years, 8.0%"),
+    ((6.0, 2.0, -8.0), "One's sales grew fastest over five years, +6.0% a year; Three's fell 8.0%"),
+    ((-1.0, -2.0, -8.0), "One's sales fell least over five years, 1.0% a year; Three's most, 8.0%"),
+    ((6.0, 2.0), "One's sales grew faster over five years, +6.0% a year, against +2.0% for Two")])
+def test_a_comparison_s_growth_title_says_fell_of_a_fall(rates, want):
+    from app.company_engine.compare import doc as D
+    from app.company_engine.compare import refs as CR
+    from tests.company_engine.compare_fixtures import renamed
+    ms = {s: renamed(_spans({"sales_cagr_5y": v}), s, name) for (s, name), v in zip((("ONE", "One"), ("TWO", "Two"), ("THREE", "Three")), rates)}
+    cmp = D.Cmp(CR.CompareSet(ms, list(ms)))
+    got = D.finding(cmp, "sales_cagr_5y", lambda s: f"co:{s}:sales_cagr_5y")
+    assert "".join(x["text"] for x in got) == want
+
+
+def test_the_deep_dive_keeps_the_statements_and_a_page_build_only_refreshes_kept_ones(monkeypatch):
+    from app import main
+    stored = {}
+    monkeypatch.setattr(keep.ComputedStore, "get", lambda self, r, s: stored.get((r, s)))
+    monkeypatch.setattr(keep.ComputedStore, "put", lambda self, r, s, v: stored.__setitem__((r, s), v) or True)
+    monkeypatch.setattr(us_long, "kept", lambda s: ("US", s) in stored)
+    p = deere()
+    main._keep_long_us("DE", p, only_kept=True)
+    assert not stored                                              # a public page's build alone never fills the store
+    main._keep_long_us("DE", p)
+    assert stored[("US", "DE")]["tables"]["pl"]["cols"][-1] == "Oct 2026"
+    main._keep_long_us("DE", {**p, "name": "Deere"}, only_kept=True)
+    main._keep_long_us("BAC-PL", p)                                # a preferred share is no company of its own
+    assert list(stored) == [("US", "DE")]
