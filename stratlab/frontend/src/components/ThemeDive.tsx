@@ -180,10 +180,6 @@ function MemberGroup({ name, official, rows, cols, evidence, byOnce }: { name: s
   );
 }
 
-/** EXPORT: how a company is in the theme, in the words of the deck and the CSV (theme_routes.by_of says the same). */
-export const memberBy = (c: Co) => (c.base ? (c.basis === "list" ? "Named in the theme's list" : "Official industry")
-  : c.verified ? "Added, confirmed by its own words" : "Added, not yet confirmed");
-
 export type MemberRow = { co: Co; layer: string; fig: Partial<DiveRow> | null };
 /** EXPORT: every company in the theme as the page lists it (each layer's companies, then those named in a sub-theme only), with the
  * figures the dive worked out for it where it has them: the rows of the members CSV and of the deck's company slides (theme_routes.members_of). */

@@ -18,13 +18,5 @@ export const COST_LIMITS: Record<CostField, Limits> = {
 export const costProblems = (f: Record<CostField, string>): Partial<Record<CostField, string>> =>
   problems(Object.fromEntries((Object.keys(COST_LIMITS) as CostField[]).map((k) => [k, numberProblem(f[k], COST_LIMITS[k])])) as Record<CostField, string | null>);
 
-export const RANGE_DAYS: [string, string, number][] = [["1m", "1M", 31], ["3m", "3M", 93], ["1y", "1Y", 366]];
-
-/** The range switch for a daily history: 1M / 3M / 1Y only where the stored days are well past them (one and a half
- * times), always "All" beside them. 44 days offered "1M" and "All", two charts that looked alike (DF-021). */
-export function rangesFor(spanDays: number): [string, string][] {
-  return RANGE_DAYS.filter(([, , d]) => spanDays >= d * 1.5).map(([value, label]) => [value, label]);
-}
-
 /** A chart's axis in crore, as the figures are: "₹1,42,500 cr", never "₹1.425L cr" (DF-021). */
 export const axisCrore = (v: number): string => `₹${num(v, 0)} cr`;

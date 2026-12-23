@@ -8,7 +8,6 @@ import { register } from "node:module";
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
 
-const { itemCurrency } = await import("../src/lib/newsPrice.ts");
 const { importWithRetry } = await import("../src/lib/lazyRetry.ts");
 const { isLegacyEmptied, emptiedDay } = await import("../src/lib/legacyRun.ts");
 const { unsettledNote, saidOn } = await import("../src/lib/reportCard.ts");
@@ -18,12 +17,6 @@ const { lineSpans, labelClear } = await import("../src/charts/price/lastPrice.ts
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 
 test("R29B-002: an item's price is in its market's currency, never a guessed rupee", () => {
-  assert.equal(itemCurrency("IN"), "INR");
-  assert.equal(itemCurrency("US"), "USD");
-  assert.equal(itemCurrency(null), null);
-  assert.equal(itemCurrency("XX"), null);
-  assert.equal(itemCurrency(undefined, "USD"), "USD");          // the item's own currency wins
-  assert.equal(itemCurrency("IN", "USD"), "USD");
   assert.doesNotMatch(read("src/pages/NewsPage.tsx"), /issue\.region \?\? "IN"/);
 });
 

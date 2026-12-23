@@ -89,12 +89,6 @@ function sessionOf(q: { change_day?: string | null; at?: string | null } | null 
   return d && today && d < today ? d : null;
 }
 
-/** An index level as the exchange states it, to two decimals (22,600.00; 73,123.83): the same figure the mood's text
- * quotes, not a rounded one beside it (DE-017: the cards said 22,600 and 73,124 while the text said 73,123.83). */
-export function indexLevel(name: string, price: number): string {
-  return price.toLocaleString(name.includes("NIFTY") || name === "SENSEX" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
 /** An index's market zone, from its name (India's are NIFTY and SENSEX), for the time of a delayed level. */
 const indexTz = (name: string) => marketTz(/NIFTY|SENSEX/.test(name) ? "IN" : "US");
 

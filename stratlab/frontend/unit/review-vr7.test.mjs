@@ -20,7 +20,6 @@ test("VR7-004: the signed-out library keeps every card in the page and a phone s
   assert.match(src, /<LibraryTable key=\{`[^`]*`\} rows=\{shown\}/);
   assert.doesNotMatch(src, /shown\.slice\(/);
   const bits = read("src/components/LibraryBits.tsx");
-  assert.match(bits, /export const PHONE_ROWS = 12;/);
   // (changed on purpose, site87, owner: no "Show 12 more": every row is drawn on a phone too, the table a block sized to the screen)
   assert.doesNotMatch(bits, /lib-extra|data-testid="lib-show-more"/);
   assert.doesNotMatch(bits, /<DataTable label=\{label\}[^>]*phonePage/, "no slicing: the rows stay in the page");

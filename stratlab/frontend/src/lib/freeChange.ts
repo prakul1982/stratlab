@@ -15,13 +15,6 @@ export function changeDay(iso: string): string {
 /** The notice's heading: "Your Free plan changes on 30 Nov 2026". */
 export const changeTitle = (fc: FreeChange): string => `Your Free plan changes on ${changeDay(fc.on)}`;
 
-/** Each change, one line: "Fresh AI reads a day: 60 now, 5 from 30 Nov 2026"; then what moves to Basic. Rows that don't change are left out. */
-export function changeLines(fc: FreeChange): string[] {
-  const day = changeDay(fc.on);
-  return [...fc.rows.filter((r) => r.before !== r.after).map((r) => `${r.label}: ${changeCount(r.before)} now, ${changeCount(r.after)} from ${day}`),
-    ...fc.moves.map((m) => `${m}, from ${day}`)];
-}
-
 /** The line under the list: what stays. */
 export const CHANGE_KEEPS = "Everything you've saved stays, and reads and themes already written still open. Basic keeps the higher limits.";
 

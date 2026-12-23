@@ -37,7 +37,7 @@ test("R61-003: legs of your own rename a made-up strategy name", () => {
 test("R61-004/005/019: the journal verdict says what it covers; the countdown stays one line; the invite rule has its cap", async () => {
   assert.match(read("src/pages/trade/JournalPage.tsx"), /aren't trade by trade, so they aren't part of this verdict/);
   assert.match(read("src/styles.css"), /\.k-notice\.promo-countdown > span:first-child \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/);
-  const { youGet } = await import("../src/lib/invite.ts");
-  assert.match(youGet({}, "free"), /adds 8 days, up to 8 times in a year\./);
-  assert.match(youGet({ extra_cap: 5, extra_days: 10 }, "pro"), /adds 10 days, up to 5 times in a year\./);
+  const { youGetLines } = await import("../src/lib/invite.ts");
+  assert.match(youGetLines({}, "free").join(" "), /8 more days for each friend who subscribes, up to 8 times a year\./);
+  assert.match(youGetLines({ extra_cap: 5, extra_days: 10 }, "pro").join(" "), /10 more days for each friend who subscribes, up to 5 times a year\./);
 });

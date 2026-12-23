@@ -17,8 +17,3 @@ export function shareCountLine(used: number, limit: number | null): string {
 export function shareKindLabel(r: Pick<ShareRow, "kind" | "region">): string {
   return `${r.kind === "theme" ? "Theme" : "Deep dive"} · ${r.region === "US" ? "US" : "India"}`;
 }
-
-/** The note after a link is copied: what the person shared and who can see it. */
-export function sharedNote(kind: "deep" | "theme"): string {
-  return `Link copied. Anyone with it sees a dated snapshot of this ${kind === "theme" ? "theme" : "deep dive"}, not your account; turn it off any time in Account.`;
-}

@@ -25,8 +25,6 @@ type Filter = "all" | Buildup | "mwpl" | "roll";
 type SortKey = "symbol" | "pc" | "oc" | "m" | "r" | "ba";
 const SORTS: [SortKey, string][] = [["symbol", "Stock (A–Z)"], ["pc", "Price change"], ["oc", "OI change"], ["m", "MWPL use"], ["r", "Rollover"], ["ba", "Basis, annualised"]];
 const BUILDUPS: Buildup[] = ["LB", "SB", "SC", "LU"];
-/** No longer used (site87): every row is drawn in a block sized to the screen. Kept for importers. */
-export const SF_PAGE = 50;
 
 /** A stock's open interest in contracts (lots), as the participant table and the option chain count them (DC-009: shares
  * with the lot beside them); null without a lot. */

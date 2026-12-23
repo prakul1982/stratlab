@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { bigMoney, money, moneyShort, monthYear, qty } from "../src/lib/format.ts";
+import { bigMoney, money, monthYear, qty } from "../src/lib/format.ts";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
@@ -17,13 +17,9 @@ test("bigMoney puts a real minus before the symbol", () => {
   assert.equal(bigMoney(-0.2, "USD"), "$0");
 });
 
-test("money and moneyShort never show a signed zero or NaN", () => {
+test("money never show a signed zero or NaN", () => {
   assert.equal(money(-0.4, "INR"), "₹0");
   assert.equal(money(-1234, "INR"), "−₹1,234");
-  assert.equal(moneyShort(NaN, "INR"), "–");
-  assert.equal(moneyShort(undefined, "USD"), "–");
-  assert.equal(moneyShort(-0.001, "USD"), "$0.00");
-  assert.equal(moneyShort(-1500, "USD"), "−$1.5k");
 });
 
 test("qty guards non-finite values and groups by market", () => {

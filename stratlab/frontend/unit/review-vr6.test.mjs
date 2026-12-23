@@ -103,11 +103,7 @@ test("VR6-023: a figure too long for half a line (an eight-digit rupee total) is
 });
 
 test("VR6-024: a phone shows twelve strategy cards, ten positions and eight dividends at a time, with Show more", () => {
-  const lib = read("src/pages/LibraryPage.tsx");
-  // the library is one table (TABLES EVERYWHERE, owner 4 Nov): twelve rows at a time on a phone, then Show 12 more (LibraryTable)
-  assert.match(lib, /export \{ PHONE_ROWS as PHONE_CARDS \} from "\.\.\/components\/LibraryBits";/);
   const bits = read("src/components/LibraryBits.tsx");
-  assert.match(bits, /export const PHONE_ROWS = 12;/);
   // (changed on purpose, site87, owner: no "Show 12 more": every strategy is drawn, the table a block sized to the screen)
   assert.doesNotMatch(bits, /const extraRow|data-testid="lib-show-more"/);
   assert.match(read("src/pages/HoldingsPage.tsx"), /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label="Positions".*stack \/>/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
