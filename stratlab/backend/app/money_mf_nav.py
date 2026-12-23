@@ -102,6 +102,10 @@ def _columns(header: str) -> dict[str, int] | None:
             out["isin"] = i
         elif "net asset value" in c:
             out["nav"] = i
+        elif c == "plan":                   # since late 2026 the daily file names the plan and the option in columns of their own
+            out["plan"] = i
+        elif c == "option":
+            out["option"] = i
         elif c == "date":
             out["date"] = i
     return out if {"code", "nav"} <= out.keys() else None
@@ -109,8 +113,10 @@ def _columns(header: str) -> dict[str, int] | None:
 
 def parse(text: str) -> dict:
     """The daily NAV file (or the NAV history report) as {"schemes": {code: {code, isin, isin2, name, nav, date,
-    category, amc}}, "isin": {isin: code}}. Section lines carry the scheme category ("Open Ended Schemes(Equity Scheme
-    - Large Cap Fund)") and the fund house; a scheme without a NAV is left out."""
+    category, amc, plan, option}}, "isin": {isin: code}}. Section lines carry the scheme category ("Open Ended Schemes(Equity Scheme
+    - Large Cap Fund)") and the fund house; a scheme without a NAV is left out. feat207mf: since late 2026 the file has
+    "Plan" and "Option" columns and the name is the fund's alone ("Parag Parikh Flexi Cap Fund"; it was "... - Direct Plan -
+    Growth"): `name` stays as filed, `plan` and `option` carry the rest ("" in a file without those columns)."""
     cols, category, amc = None, "", ""
     schemes: dict[str, dict] = {}
     by_isin: dict[str, str] = {}
@@ -135,7 +141,8 @@ def parse(text: str) -> dict:
         if not code.isdigit() or nav is None:
             continue
         row = {"code": code, "isin": _isin(get("isin")), "isin2": _isin(get("isin2")), "name": " ".join(get("name").split())[:200],
-               "nav": nav, "date": _day(get("date")), "category": category[:120], "amc": amc[:120]}
+               "nav": nav, "date": _day(get("date")), "category": category[:120], "amc": amc[:120],
+               "plan": " ".join(get("plan").split())[:60], "option": " ".join(get("option").split())[:80]}
         schemes[code] = row
         for i in (row["isin"], row["isin2"]):
             if i:
@@ -144,30 +151,35 @@ def parse(text: str) -> dict:
 
 
 def _pack(data: dict, at: float) -> str:
-    cats, amcs, rows = [], [], []
-    ci, ai = {}, {}
+    """Compact: categories, fund houses and the plan and option words as lists, each row pointing into them."""
+    cats, amcs, words, rows = [], [], [], []
+    ci, ai, wi = {}, {}, {}
+
+    def idx(v, seen, out):
+        i = seen.setdefault(v, len(seen))
+        if i == len(out):
+            out.append(v)
+        return i
     for r in data["schemes"].values():
-        c = ci.setdefault(r["category"], len(ci))
-        if c == len(cats):
-            cats.append(r["category"])
-        a = ai.setdefault(r["amc"], len(ai))
-        if a == len(amcs):
-            amcs.append(r["amc"])
-        rows.append([r["code"], r["isin"], r["isin2"], r["name"], r["nav"], r["date"], c, a])
-    return json.dumps({"at": at, "cats": cats, "amcs": amcs, "rows": rows}, separators=(",", ":"))
+        rows.append([r["code"], r["isin"], r["isin2"], r["name"], r["nav"], r["date"], idx(r["category"], ci, cats), idx(r["amc"], ai, amcs),
+                     idx(r.get("plan") or "", wi, words), idx(r.get("option") or "", wi, words)])
+    return json.dumps({"at": at, "cats": cats, "amcs": amcs, "words": words, "rows": rows}, separators=(",", ":"))
 
 
 def _unpack(raw) -> tuple[dict, float] | None:
     got = db.json_value(raw, {})
     if not isinstance(got, dict) or not isinstance(got.get("rows"), list):
         return None
-    cats, amcs = got.get("cats") or [], got.get("amcs") or []
+    cats, amcs, words = got.get("cats") or [], got.get("amcs") or [], got.get("words") or []
+    word = lambda i: words[i] if isinstance(i, int) and 0 <= i < len(words) else ""     # noqa: E731
     schemes, by_isin = {}, {}
     for r in got["rows"]:
         try:
-            code, isin, isin2, name, nav, day, c, a = r
+            code, isin, isin2, name, nav, day, c, a = r[:8]          # a copy saved before feat207mf has no plan and option
+            p, o = (r[8], r[9]) if len(r) >= 10 else (None, None)
             schemes[code] = {"code": code, "isin": isin, "isin2": isin2, "name": name, "nav": float(nav), "date": day,
-                             "category": cats[c] if 0 <= c < len(cats) else "", "amc": amcs[a] if 0 <= a < len(amcs) else ""}
+                             "category": cats[c] if 0 <= c < len(cats) else "", "amc": amcs[a] if 0 <= a < len(amcs) else "",
+                             "plan": word(p), "option": word(o)}
         except (TypeError, ValueError, IndexError):
             continue
         for i in (isin, isin2):
@@ -382,7 +394,9 @@ def find(data: dict, isin: str = "", code: str = "", name: str = "") -> dict | N
         return None
     best, second, hit = 0.0, 0.0, None
     for r in schemes.values():
-        have = tokens(r["name"])
+        # feat207mf: the plan and option are columns of their own in the file since late 2026; without them every plan of a
+        # fund had the same words and a "Direct Growth" name never matched (its "direct" was in no row's name)
+        have = tokens(" ".join((r["name"], r.get("plan") or "", r.get("option") or "")))
         if _flags(have) != _flags(want):
             continue
         score = len(want & have) / len(want | have)
