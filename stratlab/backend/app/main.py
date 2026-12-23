@@ -5198,6 +5198,51 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     err(got.status, got.code, got.message)
 
 
+WORKBOOK_LOCK = ("A company's Excel model is on {plan}, as its slide deck is: its statements, ratios as live formulas, the industry's "
+                 "measures, valuation and sources. It counts as that company's deck of the month.")
+
+
+@app.get("/research/deep/{symbol}/workbook")
+def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_profile)):
+    """feat207xls: the company's model as an Excel workbook (company_engine/docs/workbook.py): its statements a year, the quarters, every
+    ratio as a live formula over the statement cells, the industry's own measures, valuation (and, for the deck's page-13 audience, the
+    arithmetic of what the price assumes on inputs the reader can change) and the source of every figure. Built from the version the deck
+    serves, from what is stored only (no read is started). The plan rules are a company deck's (plans.DECK_RULES: Basic and Pro), and it
+    counts as the company's deck of the month, so its PDF, PowerPoint and workbook are one deck; counted only once a file is sent."""
+    region = deep_region(region)
+    sym = deep_symbol(symbol, region)
+    if deck_refusal(profile, "company", "pdf"):
+        from .plans import plan_of
+        upgrade(WORKBOOK_LOCK.format(plan=bigger_plan(plan_of(profile), "decks_per_month") or "Basic"), "deck_limit")
+    marks = {k: check_deep(profile, k, sym, region) for k in ("deepdive", "deck")}   # both limits before either counts
+    name = ""
+    try:
+        from .company_engine import inputs as company_inputs
+        name = str((company_inputs.page_facts(region, sym) or {}).get("name") or "")
+    except Exception:
+        name = ""
+    usd: tuple = (None, None)
+    if region == "IN":
+        try:                                   # the stored rate only (never a read): the market value in dollars beside rupees
+            got = pricing.rates().get("USD")
+            usd = (float(got), pricing.rate_at("USD")) if got else (None, None)
+        except Exception:
+            usd = (None, None)
+    md = company_serve.served_mode(region, sym)
+    got = company_serve.v2_workbook(region, sym, name, audience=company_deck_audience(profile), last_good=md == "last_good", usd=usd)
+    if isinstance(got, dict):
+        return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
+    if isinstance(got, bytes):
+        for k, mark in marks.items():
+            if mark:
+                db.add_usage(profile["id"], k)
+                db.add_usage(profile["id"], mark)
+        return Response(got, media_type=company_serve.XLSX_MIME,
+                        headers={"Content-Disposition": f'attachment; filename="{sym}-model.xlsx"', "Cache-Control": "private, no-store"})
+    got = got if isinstance(got, company_serve.Final) else company_serve.workbook_not_ready(name, sym)
+    err(got.status, got.code, got.message)
+
+
 @app.get("/research/deep/{symbol}/web")
 def deep_dive_web(symbol: str, region: str = "IN", open: bool = False, profile=Depends(current_profile)):
     """cdeck4b (company plan 2.1, phase 4): the company deck's facts as the company page draws them (the web page DocSpec, its scenes and

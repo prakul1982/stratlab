@@ -21,6 +21,7 @@ import { track } from "../lib/analytics";
 import { CHECK_BADGE, checkCountsLine } from "../lib/checklistText";
 import { busyLine, busyRetryIn } from "../lib/busyRetry";
 import { DeckButton } from "../components/DeckButton";
+import { CompanyWorkbookButton } from "../components/CompanyWorkbookButton";
 import { DECK_WAIT_MS, DeckNotReady } from "../lib/deckReady";
 
 type Year = { year: string; sales: number | null; profit: number | null; opm: number | null; capex: number | null;
@@ -317,6 +318,8 @@ export function DeepDivePage() {
           </> : <>
           <DeckButton format="pptx" making={decking === "pptx"} disabled={!!decking} onClick={() => downloadDeck("pptx")} title="Numbers, business, plans, report card and checklist as slides, with sources" />
           <DeckButton format="pdf" making={decking === "pdf"} disabled={!!decking} onClick={() => downloadDeck("pdf")} title="The same slides as a PDF, to read or share anywhere" />
+          {/* feat207xls: the company's model in Excel, from the version the deck is drawn from (counted with its slides as one deck) */}
+          <CompanyWorkbookButton region={us ? "US" : "IN"} symbol={sym} name={v?.name ?? sym} />
           {preparing && <Working small label={preparing} />}
           </>}
           {/* EXPORT: every reported year's figures, as numbers in the reporting unit (the company page's 10 years) */}
