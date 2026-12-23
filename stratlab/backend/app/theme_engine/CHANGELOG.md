@@ -3,6 +3,12 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## gap211 (small rules, both engines)
+
+- 2026-12-23: docspec 12, layout 12. A tile's line is drawn from three periods, not two. A
+  scorecard whose names stand over their rows (many measures) fills the height its page leaves; a company's colour rule stands on its tile's
+  top edge. A company's figures are worked out in each build and no longer kept in the shared store (perf211).
+
 ## depth210 (the industry's own measures, not "not disclosed")
 
 - 2026-12-23: figures 6 (depth210). A member's measures are matched to every figure its updates state (not the first twelve), in thousand

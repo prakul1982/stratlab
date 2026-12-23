@@ -3,6 +3,11 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## gap211
+
+- 2026-12-23: figures 12, docspec 21, layout 8 (not live before this). A holder's name filed in capitals reads in ordinary case ("President of
+  India"). Tiles and scorecards as the theme engine's gap211.
+
 ## depth210 (the owner's MARUTI deck: graded A 100 over an industry page of "not stored yet" and "not disclosed")
 
 - 2026-12-23: figures 12 (depth210). The industry's own measures are matched to every figure the company's updates state, not the first

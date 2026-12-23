@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from ...deals import tidy_party
 from ...theme_engine.figures.rows import period_end
 from ..contracts import DataGap, NamedHolder, Ownership, OwnershipQuarter, PledgeQuarter
 from . import long as L
@@ -72,7 +73,8 @@ def named_holders(named: dict | None) -> tuple[list[NamedHolder], list[Ownership
     for name, r in last.items():
         pct = _n(r[4])
         before = _n(prev[name][4]) if name in prev else None
-        out.append(NamedHolder(holder=name, pct=pct, change_pts=round(pct - before, 4) if pct is not None and before is not None else None,
+        # gap211 (F34): "PRESIDENT OF INDIA" as a reader writes it; a name in its own case is kept
+        out.append(NamedHolder(holder=tidy_party(name) or name, pct=pct, change_pts=round(pct - before, 4) if pct is not None and before is not None else None,
                                quarter=_q_label(days[-1]), kind=f"{r[2]} ({r[1]})" if r[1] else str(r[2])))
     out.sort(key=lambda h: (-(h.pct or 0.0), h.holder))
     return out, promoter

@@ -17,18 +17,16 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - **The owner's orders, 23 Dec:** build every parked idea except WhatsApp; deep checks; the whole Admin up to date and old parts removed;
   clean the whole repo; send the results of reviews. SBI's and PNB's deposit history: use the free AI credit, no need to ask, inside the
   app's own cap. Build "follow this company" emails and a single deck for 99 rupees. "Finish everything else, let me know once done."
-- **Lanes** (local branches lane-<name>, worktrees .claude/worktrees/<name>; two or three at a time):
+- **Release 209 (this branch):** the industries' own measures in every deck and a stricter grade (depth210, with SBI's and PNB's deposit
+  history), follow a company by email and one company's deck for 99 rupees (follow211), the 2-4 company comparison (feat207cmp), Motilal Oswal,
+  Mirae Asset and Invesco portfolios with index funds counted apart (funds211), page spacing and a phone's sideways slide (gap211), theme builds
+  that keep no row a company (perf211: after it is live read the US software build's log line, which names its stages), pypdf 7.4.
+- **Lanes** (local branches lane-<name>, worktrees .claude/worktrees/<name>): admin209 (the whole Admin; running), then clean209 (dead code and
+  files, last: it deletes code; commits to 0db4a511). Everything else above is merged.
 
-  | Lane | Work | State |
-  |---|---|---|
-  | depth210 | industry figures the decks lack, a stricter grade, SBI/PNB deposit history | finishing; next release |
-  | feat207cmp | comparison deck, 2-4 companies | finishing |
-  | follow211 | follow-a-company emails (double opt-in), a single deck for 99 rupees | building |
-  | admin209 | the whole Admin | paused |
-  | clean209 | dead code and files, last (it deletes code) | paused |
-
-- **After the lanes:** deck review leftovers, US software's 13-minute build, pypdf 7 (compare on real filings first; it joins a table's row
-  into one line), more fund houses (SBI, ICICI, HDFC, Nippon, Kotak).
+- **Left:** deck review leftovers (F20 a holding-company lens, F26, F31, F33, F35, F36), rows of kind "engine:figures" in the shared store
+  (no longer written; Admin -> Library will offer to remove them). SBI's, Nippon's and Kotak's robots.txt keep their fund files from readers
+  like ours, HDFC's site refuses, ICICI Prudential's shows no plain file.
 - **Check on 24 Dec:** a fund page's direct NAV, and a company's shareholding page (404 until its stored page is rebuilt).
 - **How to ship them:** merge a finished lane into claude/repo-setup-tdvo6x, look at its screenshots, run its related tests (CI runs the full
   suite in about 40 minutes; never run it here beside other lanes), `git fetch origin main && git merge origin/main`, push, open the release
