@@ -705,12 +705,20 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
     const anchor: "end" | "start" | "middle" = last && cx(i) + w / 2 > W ? "end" : i === 0 && cx(i) - w / 2 < PL ? "start" : "middle";
     const x = anchor === "end" ? W - PR : anchor === "start" ? PL : cx(i);
     const x0 = anchor === "end" ? x - w : anchor === "start" ? x : x - w / 2;
-    return { i, x, y: vy, anchor, box: [x0 - 3, vy - 12, x0 + w + 3, vy + 3] as const };
+    // (RELIANCE's first growth figure, wider than its column, ran under the next, taller bar: a column's figure that reaches over its
+    // neighbour's bar is lifted clear of it)
+    let ly = vy;
+    for (const k of [i - 1, i + 1]) {
+      const o = g.pts[k]?.value;
+      if (!cols || o == null || k < 0 || k >= n || vy > base) continue;
+      const left = cx(k) - bw / 2, right = cx(k) + bw / 2, topK = Math.min(y(o), base);
+      if (x0 + w > left && x0 < right && ly + 3 > topK) ly = Math.max(12, topK - 6);
+    }
+    return { i, x, y: ly, anchor, box: [x0 - 3, ly - 12, x0 + w + 3, ly + 3] as const };
   };
   const hasV = (i: number) => i >= 0 && i < n && g.pts[i].value != null;
   const order: number[] = [lastI];
-  // (a column's figure stays over its own column: the first is printed only where it fits its band, never over its neighbour's bar)
-  if (hasV(0) && textWidth(g.pts[0].text, CHART_PX.value) <= (cols ? band - 4 : band * 2 - 4)) order.push(0);
+  if (hasV(0) && textWidth(g.pts[0].text, CHART_PX.value) <= band * 2 - 4) order.push(0);
   const valued = g.pts.map((_, i) => i).filter(hasV);
   if (!cols && valued.length >= 6) {
     const hiI = valued.reduce((a, b) => ((g.pts[b].value as number) > (g.pts[a].value as number) ? b : a));
