@@ -129,6 +129,7 @@ def test_storage_measures_railway_and_supabase_each_against_its_own_limit(monkey
     assert rail["link"] == "https://railway.com/project/proj-1" and "Railway" in rail["note"]        # a link, not a guess
     assert sb["used"] == 70 * MB and sb["limit"] == 500 * MB and sb["share"] == 0.14
     assert sb["reclaimable"] == 57 * MB and sb["reclaimable_tables"] == ["public.app_settings"]
+    assert storage.COPIES_LEAST == 2 * MB          # R211: emptied tables' few kilobytes are not said
     assert sb["link"] == "https://supabase.com/dashboard/project/abcdref/settings/usage"
     assert r["share"] is None                                   # the 7.5 MB app schema is never set against Supabase's limit
     c = storage.check()                                         # System's line: the same figures

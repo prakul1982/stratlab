@@ -35,6 +35,7 @@ def usage_sql() -> str:
 
 
 MB = 1024 * 1024
+COPIES_LEAST = 2 * MB      # old copies in Supabase worth the owner's time
 
 
 def railway_link() -> str:
@@ -97,9 +98,10 @@ def report() -> dict:
             su, su_error = None, str(e)[:200]
         else:
             su_error = None if su else "Supabase's size function isn't set up."
-        left = [t for t in (su or {}).get("tables") or [] if t.get("name") in {f"public.{x}" for x in pgdb.TABLES}]
+        left = [t for t in (su or {}).get("tables") or [] if t.get("name") in {f"public.{x}" for x in pgdb.TABLES if x != "profiles"}]
+        copies = sum(int(t.get("bytes") or 0) for t in left)          # (emptied tables keep a few kB each: nothing to say)
         dbs.append(_meter("Supabase", int(su["total"]) if su and su.get("total") is not None else None, limit, supabase_link(),
-                          error=su_error, reclaimable=sum(int(t.get("bytes") or 0) for t in left) or None,
+                          error=su_error, reclaimable=copies if copies > COPIES_LEAST else None,
                           reclaimable_tables=[t["name"] for t in left]))
     elif u is not None:
         dbs.append(_meter("Supabase", out["total"], limit, supabase_link()))

@@ -212,6 +212,9 @@ test("DJ-020, DJ-025: storage shows a meter per real database, and the reclaim s
   assert.match(src, /copies left from before users' data moved to Railway/);
   assert.match(src, /<Disclosure summary="Show the step, for Supabase's SQL Editor"/);
   assert.doesNotMatch(src, /run <code>vacuum full/);
+  // R211: the step keeps the row that says users' data is on Railway, and never touches the sign-ups' own table
+  assert.match(src, /create temp table keep as select \* from public\.app_settings where key = 'maindb:state';/);
+  assert.match(src, /insert into public\.app_settings select \* from keep on conflict \(key\) do nothing;/);
 });
 
 test("DJ-013, DJ-023: the job buttons are quiet and the tables are cards on a phone; session cells break inside the card", () => {
