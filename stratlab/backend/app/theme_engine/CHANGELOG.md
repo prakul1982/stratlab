@@ -12,6 +12,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   deck, "P&C carriers" insurers, "clinical-stage biotechs" pharma, "engine-part makers" auto parts, "city gas distribution" oil and gas, and
   an airport operator, a tour seller, a broadcaster none of the airline, hotel or auto-parts families. The theme engine's own layers and
   members are placed as before (golden diff: no change).
+- 2026-12-23: docspec 11 (deep206deck). A printed company name that two companies of the theme share ("First Bancorp", "Farmers & Merchants
+  Bancorp" in US Regional banks, D10) carries the company's symbol: "First Bancorp (FBP)".
 - 2026-12-23: layout 11 (deep206deck). A money axis (every display an amount the docs formatter printed, in ₹ crore or $ million) says its
   ticks as the deck's figures do: "₹2 lakh cr", "₹4,000 cr", "$10 bn", one scale for the axis (columns, lines, small multiples, bars,
   waterfalls), where its labels take at most a sixth of the chart's width (else, a narrow panel or the web's narrow width, the plain
