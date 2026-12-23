@@ -795,7 +795,7 @@
    "core": [
     "operating_margin",
     "ebitda_margin_adj",
-    "backlog",
+    "order_backlog",
     "book_to_bill_us",
     "orders",
     "capex_share",
@@ -1000,7 +1000,7 @@
     "gross_margin",
     "labor_share",
     "dso_q",
-    "backlog"
+    "order_backlog"
    ],
    "more": [
     "fcf_margin",
@@ -1165,6 +1165,7 @@
    "name": "Internet platforms",
    "core": [
     "active_accounts",
+    "ad_revenue_us",
     "ad_growth",
     "gross_bookings",
     "take_rate_us",
@@ -1246,7 +1247,7 @@
    ],
    "more": [
     "book_to_bill_us",
-    "backlog",
+    "order_backlog",
     "fcf_margin",
     "rpo_growth_q"
    ],
@@ -1309,8 +1310,6 @@
    "core": [
     "paid_members",
     "operating_margin",
-    "content_share",
-    "ad_growth",
     "sm_share",
     "fcf_margin"
    ],
@@ -1804,7 +1803,7 @@
   "capital_goods": {
    "name": "Machinery and electrical equipment",
    "core": [
-    "backlog",
+    "order_backlog",
     "orders",
     "organic_growth",
     "gross_margin",
@@ -1814,7 +1813,8 @@
    ],
    "more": [
     "book_to_bill_us",
-    "backlog_growth",
+    "rpo",
+    "rpo_growth_q",
     "dso_q",
     "fcf_conversion"
    ],
@@ -2010,6 +2010,7 @@
   "equipment_rental": {
    "name": "Equipment rental",
    "core": [
+    "rental_revenue_us",
     "rental_growth",
     "time_use",
     "ebitda_margin_adj",
@@ -2531,6 +2532,29 @@
      }
     ],
     "say": "(?:total |company |ending |record )*backlog(?: at (?:the end of the quarter|quarter[- ]end))?",
+    "ask": "total company backlog at the quarter's end, in US dollars",
+    "words": "backlog",
+    "kind": "usd_m"
+   }
+  },
+  "order_backlog": {
+   "name": "Order backlog",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    1,
+    5000000.0
+   ],
+   "definition": "Orders signed and not yet delivered, as the company states them",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |company |ending |period[- ]end )*(?:order )?backlog(?:, (?:end|as) of (?:the )?period)?(?: \\(.*\\))?$",
+      "sect": null
+     }
+    ],
+    "say": "(?:total |company |ending |record )*(?:order )?backlog(?: at (?:the end of the quarter|quarter[- ]end))?",
     "ask": "total company backlog at the quarter's end, in US dollars",
     "words": "backlog",
     "kind": "usd_m"
@@ -3086,7 +3110,7 @@
    "read": {
     "at": [
      {
-      "row": "^30\\+? ?(?:days?|day)(?: plus)? (?:or more )?(?:performing )?(?:delinquency rate|delinquenc\\w+|past due(?: loans)? as a % of total)(?!.*performing)(?:.{0,50})$"
+      "row": "^30\\+? ?(?:days?|day)(?: plus)? (?:or more )?(?:performing )?(?:delinquency rate|delinquenc\\w+|past due(?: loans)? as a % of total)(?!.*performing)(?!\\W*(?:small business|commercial))(?:.{0,50})$"
      },
      {
       "row": "^loan receivables delinquent over 30 days as a % of total.*$"
@@ -3454,6 +3478,10 @@
      },
      {
       "row": "^companywide(?: total)?(?: policies in force)?$"
+     },
+     {
+      "row": "^total$",
+      "sect": "^policies in force"
      }
     ],
     "ask": "total policies in force at the quarter's end",
@@ -3605,6 +3633,8 @@
       "row": "^total at-risk membership$"
      }
     ],
+    "say": "(?:total )?medical membership(?: totall?ed)?",
+    "led": "served (?P<v>\\d+(?:\\.\\d+)?) (?P<u>million) people",
     "ask": "total medical members (people served) at the quarter's end",
     "words": "membership|members|people served",
     "kind": "million"
@@ -3798,7 +3828,7 @@
       "row": "^(?:diluted )?(?:core|normalized|adjusted|company) (?:FFO|funds from operations)\\*?(?: attributable to .{0,60})?(?:[ ,-]*(?:per|/) ?(?:common |diluted )*share.{0,40}|,? diluted)$"
      }
     ],
-    "say": "(?:core|normalized) FFO\\*? per (?:diluted )?share",
+    "say": "(?:core|normalized)(?: funds from operations \\(core)? FFO\\)?\\*? per (?:diluted )?share",
     "ask": "core (or normalized) FFO per diluted share of the quarter, in US dollars",
     "words": "core FFO|normalized FFO",
     "kind": "usd"
@@ -4036,7 +4066,7 @@
    "read": {
     "at": [
      {
-      "row": "^(?:total )?(?:net )?(?:worldwide )?(?:oil[- ]equivalent|equivalent) production(?: ?\\(.*\\))?$"
+      "row": "^(?:total )?(?:net )?(?:worldwide )?(?:oil[- ]equivalent|equivalent) production(?: ?\\(.*\\))?\\W*$"
      },
      {
       "row": "^(?:total )?(?:company )?(?:net )?production(?: volumes?)?(?: ?\\((?:MBOED?|MBoe/d|koebd).*\\))?$"
@@ -4126,6 +4156,10 @@
      },
      {
       "row": "^(?:refinery crude unit inputs|total refinery throughput|worldwide refinery throughput)(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^worldwide$|^total$",
+      "top": "refinery throughput"
      }
     ],
     "ask": "total refinery throughput of the quarter, in thousand barrels a day",
@@ -4328,6 +4362,7 @@
      }
     ],
     "say": "(?:global )?(?:unit case volume|sales volumes?|organic volume)(?: growth)?",
+    "led": "(?P<v>\\d+(?:\\.\\d+)?)\\s?(?P<u>%) (?P<w>increase|growth|decrease|decline) in (?:sales )?volumes?\\b",
     "ask": "company-wide volume growth of the quarter against a year earlier, in %",
     "words": "volume",
     "kind": "pct"
@@ -4358,6 +4393,7 @@
      }
     ],
     "say": "(?:price/mix|pricing|effective net pricing)(?: growth)?",
+    "led": "(?P<v>\\d+(?:\\.\\d+)?)\\s?(?P<u>%) (?P<w>increase|growth|decrease|decline) in (?:net |realized )*prices?\\b",
     "ask": "company-wide price (or price and mix) growth of the quarter against a year earlier, in %",
     "words": "\\bpric|mix",
     "kind": "pct"
@@ -5261,6 +5297,27 @@
     "kind": "count"
    }
   },
+  "ad_revenue_us": {
+   "name": "Advertising revenue",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    500000.0
+   ],
+   "definition": "Revenue from advertising in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |GAAP |google )*advertising(?: revenues?)?$"
+     }
+    ],
+    "ask": "total advertising revenue of the quarter, in US dollars",
+    "words": "advertising",
+    "kind": "usd_m"
+   }
+  },
   "ad_growth": {
    "name": "Advertising revenue growth",
    "unit": "% chg",
@@ -5272,11 +5329,8 @@
    ],
    "definition": "Advertising revenue against a year before",
    "calc": {
-    "how": "growth",
-    "a": "ad_revenue",
-    "words": [
-     "Advertising revenue"
-    ]
+    "how": "of",
+    "a": "ad_revenue_us"
    }
   },
   "paid_members": {
@@ -5298,26 +5352,6 @@
     "ask": "paying subscribers at the quarter's end",
     "words": "subscribers|memberships",
     "kind": "million"
-   }
-  },
-  "content_share": {
-   "name": "Content costs / revenue",
-   "unit": "%",
-   "direction": "neutral",
-   "period": "quarter",
-   "range": [
-    0,
-    100
-   ],
-   "definition": "Cost of films, shows and sports over revenue",
-   "calc": {
-    "how": "share",
-    "a": "content",
-    "b": "revenue",
-    "words": [
-     "Programming and content costs",
-     "revenue"
-    ]
    }
   },
   "net_bookings": {
@@ -6140,6 +6174,27 @@
     "kind": "count"
    }
   },
+  "rental_revenue_us": {
+   "name": "Rental revenue",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    50000.0
+   ],
+   "definition": "Revenue from renting out equipment in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:equipment )?rentals?(?: revenues?)?$"
+     }
+    ],
+    "ask": "equipment rental revenue of the quarter, in US dollars",
+    "words": "rental revenue|equipment rental",
+    "kind": "usd_m"
+   }
+  },
   "rental_growth": {
    "name": "Rental revenue growth",
    "unit": "% chg",
@@ -6151,11 +6206,8 @@
    ],
    "definition": "Rental revenue against a year before",
    "calc": {
-    "how": "growth",
-    "a": "rental_revenue",
-    "words": [
-     "Rental revenue"
-    ]
+    "how": "of",
+    "a": "rental_revenue_us"
    }
   },
   "time_use": {

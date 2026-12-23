@@ -309,11 +309,14 @@ def _headish(row: list[Cell]) -> bool:
                or re.search(_M, c.text, re.I) for c in row)
 
 
+NOTE_CHARS = 140
+
+
 def _heads(row: list[Cell], begun: bool) -> bool:
     """A heading row: headish with something over the figures' columns (not one label in the first column alone); or, above the first figure,
     a row of words over the columns ("Price/Mix", "Unit Case Volume")."""
     over = [x for x in row if x.at > 0 or x.to > 3]
-    if not over:
+    if not over or len(row) == 1 and len(row[0].text) > NOTE_CHARS:             # a paragraph across the table is a note, never the figures' heading
         return False
     if _headish(row):
         return True
@@ -338,9 +341,11 @@ def rows(t: Table, c: Ctx) -> list[Row]:
             heads.append(row)
             continue
         label = row[0].text if number(row[0].text) is None and not _MARK.match(row[0].text) else ""
+        if not label and len(words := [x for x in row if re.search(r"[A-Za-z]{3}", x.text) and number(x.text) is None]) == 1:
+            label = words[0].text                 # a table that names its rows between two periods' figures ("3Q26 | 2Q26 | Dollars in millions | YTD 2026")
         figs: list[Fig] = []
         for i, x in enumerate(row):
-            got = number(x.text) if i or not label else None
+            got = number(x.text) if x.text != label else None
             if got is None:
                 continue
             v, u = got
@@ -353,8 +358,9 @@ def rows(t: Table, c: Ctx) -> list[Row]:
                 v = -v
             figs.append(Fig(v, x.text.strip(), u, None, x.at if x.to - x.at == 1 else x.to - 1))
         if not figs:
-            if label and len(row) == 1:
-                section = waiting = label
+            if label and len(row) == 1 and len(label) <= NOTE_CHARS:
+                section = f"{section} / {label}" if waiting and waiting == section.split(" / ")[-1] and section.count(" / ") < 3 else label
+                waiting = label                       # "Policies in Force", then "Personal Lines": the second is under the first
             continue
         fresh, begun = False, True
         if not label and waiting:
@@ -365,7 +371,7 @@ def rows(t: Table, c: Ctx) -> list[Row]:
             if words not in memo:
                 memo[words] = _of(words, titled, c)
             f.col, f.head = memo[words], " ".join(x for x in words if x)
-        out.append(Row(label, section, figs, t.before + "\n" + "\n".join(" ".join(x.text for x in h) for h in heads), " ".join(x.text for x in row), titled,
+        out.append(Row(label, section, figs, t.before + "\n" + wide + "\n" + "\n".join(" ".join(x.text for x in h) for h in heads), " ".join(x.text for x in row), titled,
                        "\n".join(" ".join(x.text for x in h) for h in heads)))
     return out
 

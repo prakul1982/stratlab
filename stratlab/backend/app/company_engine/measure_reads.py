@@ -16,8 +16,11 @@ The results filings in XBRL, which the worked-out measures come from, are the cl
 So a company costs at most UPDATES + 1 AI reads the first time (5), then one a new presentation and one a new update; all on the cheap bulk
 model the jobs use. Bounded as the deck's other reads are: one company at a time (reads.READS_AT_ONCE for a deck's click, one worker for the
 pages'), counted against the same day's budget of companies (COMPANY_READS_PER_DAY, reads._spend), remembered for AGAIN (in memory; what was
-read is kept in the store and is never read twice), no thread while nothing waits. A US company's measures come from its filed lines in the
-SEC's company facts (figures/us_lines: one document, no AI).
+read is kept in the store and is never read twice), no thread while nothing waits. 
+R211: a US company's measures come from its filed lines in the SEC's company facts (figures/us_lines: one document, no AI) and from its latest
+earnings release (intel/us_release: its tables and sentences by rule; one AI read, within the collector's own click cap, only of a core measure
+neither gave). The opened company is read first; after everything else its deck asks, at most PEERS of its own family's companies are read by rule
+alone (no AI), so its measures can stand beside a family median.
 Never raises into a click."""
 from __future__ import annotations
 
@@ -32,6 +35,7 @@ UPDATES_DAYS = 7                 # its filings looked through for updates this r
 UPDATES = 4                      # updates read a time (biz_updates.READ_AT_ONCE)
 MAX_QUEUE = 20
 KEPT = 500
+PEERS = 4                        # R211: companies of a US company's family read for its medians, a click or a page's open
 
 _lock = threading.Lock()
 _q: list[tuple[str, str]] = []
@@ -66,8 +70,9 @@ def due(r: str, sym: str, now: datetime | None = None) -> bool:
         return False
     try:
         if r == "US":
+            from ..intel import us_release
             from .figures import us_lines
-            return us_lines.due(sym, now)
+            return us_lines.due(sym, now) or us_release.due(sym, now=now)
         from ..intel import kpi_collect
         return kpi_collect.wants(sym, now=now) or _updates_due(sym, now) or kpi_collect.wants_earlier(sym)
     except Exception as e:
@@ -127,14 +132,12 @@ def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
             _tried.pop(next(iter(_tried)))
     out: dict = {}
     if r == "US":
-        from . import reads
-        try:
-            out["filed lines"] = reads.read_filings(r, sym, now=now)
-        except Exception as e:
-            out["filed lines"] = f"not read: {type(e).__name__}: {str(e)[:100]}"
-        with _lock:
-            _landed[(r, sym)] = time.time()
-        return out
+        got = read_us(sym, now, family=family)
+        if any(isinstance(x, dict) for x in got.values()):
+            with _lock:
+                _landed[(r, sym)] = time.time()
+        print("company measures:", r, sym, str(got)[:300])
+        return got
     try:
         with within_cap():
             out["updates"] = _read_updates(sym, now) if _updates_due(sym, now) else "looked through lately"
@@ -164,10 +167,69 @@ def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
     return out
 
 
+def read_us(sym: str, now: datetime, ai: bool = True, family=None) -> dict:
+    """R211: a US company's filed lines (when a week old) and its latest earnings release; each part's failure is said and leaves the other's."""
+    from ..intel import us_release
+    from . import reads
+    from .figures import us_lines
+    out: dict = {}
+    try:
+        if us_lines.due(sym, now):
+            # the opened company's read is noted as the click's own; a peer's is its lines alone
+            out["filed lines"] = reads.read_filings("US", sym, now=now) if ai else us_lines.refresh(sym, now=now)
+    except Exception as e:
+        out["filed lines"] = f"not read: {type(e).__name__}: {str(e)[:100]}"
+    try:
+        fam = family if isinstance(family, str) else (family or _family)("US", sym)[0].split("+")[0]
+        if us_release.due(sym, fam, now):
+            with within_cap() if ai else nullcontext():
+                out["release"] = us_release.run(sym, fam, now=now, ai=ai)
+    except Exception as e:
+        out["release"] = f"not read: {type(e).__name__}: {str(e)[:100]}"
+    return out
+
+
+def peers_due(sym: str, now: datetime | None = None) -> list[tuple[str, str]]:
+    """R211: [(company, family)] of the first PEERS companies of a US company's own family whose measures are not read (the store only)."""
+    from ..intel import us_release
+    from . import family as F
+    from . import inputs as I
+    from .figures import us_lines
+    from .figures.sector import MAX_MEDIAN_PEERS
+    from .model import peers as P
+    now = now or datetime.now(timezone.utc)
+    inp = I.collect("US", sym)
+    fam = F.pick(inp).family
+    if not fam:
+        return []
+    members = P.peer_set(inp, fam, fam in F.LENDER_FAMILIES, P.production_peer_facts("US"))[0].members
+    same = [m.symbol for m in members if m.family == fam][:MAX_MEDIAN_PEERS]
+    return [(s, fam) for s in same if us_lines.due(s, now) or us_release.stored(s) is None][:PEERS]
+
+
+def read_peers(sym: str, now: datetime | None = None) -> dict:
+    """R211: those companies read, one after another, by rule alone: {"read": [...]}. Raises nothing."""
+    now = now or datetime.now(timezone.utc)
+    done = []
+    try:
+        for s, fam in peers_due(sym, now):
+            got = read_us(s, now, ai=False, family=fam)
+            done += [s] if any(isinstance(x, dict) for x in got.values()) else []
+    except Exception as e:
+        print("company measures: peers not read:", sym, type(e).__name__, str(e)[:120])
+    if done:
+        with _lock:
+            _landed[("US", sym)] = time.time()
+        print("company measures: peers of US", sym, "read:", ", ".join(done))
+    return {"read": done}
+
+
 def runners(r: str, sym: str) -> dict:
-    """The deck's click: {"measures": callable} when the company's measures have a source not read (reads.py runs it), else {}. (A US
-    company's are its filed lines, the click's "filings" read.)"""
-    return {"measures": lambda: run(r, sym)} if r == "IN" and on() and due(r, sym) else {}
+    """The deck's click: {"measures": callable} when the company's measures have a source not read (reads.py runs it), else {}; R211: with a US
+    company's, {"peer_measures": ...}, its family's companies' after every other read."""
+    if not on() or not due(r, sym):
+        return {}
+    return {"measures": lambda: run(r, sym), **({"peer_measures": lambda: read_peers(sym)} if r == "US" else {})}
 
 
 def want(r: str, sym: str) -> bool:
@@ -206,6 +268,8 @@ def _work() -> None:
         try:
             with reads._sem:                    # one company's reads at a time in the process, a deck's or a page's
                 run(r, sym)
+                if r == "US":
+                    read_peers(sym)
         except Exception as e:
             print("company measures: not read:", r, sym, type(e).__name__, str(e)[:120])
 

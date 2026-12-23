@@ -9,8 +9,8 @@ family has and the model does not is printed by name with why, never dropped and
 read and held by the collector's check), "Not disclosed" (looked for in the stored sources, not found) or "Not applicable" (a one-business
 measure of a diversified company). A reason's own dates and counts are left out of the words (they would be numbers with no id: C1).
 
-The page is drawn whenever the company has a family with measures: even when none is disclosed, the page names them (the lead tiles say
-"Not disclosed"). Nothing here computes a number: every figure is a "kpi:<id>@<period>" or "kpi:<id>:median" id of the model."""
+R211: the page is drawn when at least one of the measures has a figure; the measures without one are named in one line, and with none read the
+page is left out and the method page names what was looked for. Nothing here computes a number: every figure is a "kpi:<id>@<period>" or "kpi:<id>:median" id of the model."""
 from __future__ import annotations
 
 import re
@@ -30,7 +30,6 @@ LINE_MIN = 3                     # cdeck2b: a measure is drawn over time from th
 LINES_MOST = 6
 POINTS_MOST = 12
 OTHERS_ON_PAGE = 8
-PAGE_ROWS = 12                   # deep206deck: measures in the page's table when no measure has a figure (no tiles above it)
 NAMES_MOST = 6                   # depth210: measures with no figure named in the page's line of them, a reason
 TILE_HOW = 70                    # depth210: characters of a tile's period and arithmetic over the charts of the page: two lines of a tile a quarter wide
 PAGE_ROWS_WITH_TILES = 8         # deep206deck: ... and under a row of tiles
@@ -44,12 +43,6 @@ SHORT = {"not_disclosed": "looked for, not found", "not_read_yet": "not in the d
 FALLBACK = {"not_disclosed": "looked for in the company's stored filings and documents, not found",
             "not_read_yet": "none of the documents that state it has been read yet", "source_unavailable": "does not apply to the company",
             "not_filed_in_market": "not filed in this market"}
-# deep206deck: a measure with no figure in the page's table, in two short words (its column stays narrow; the appendix says why in full):
-# "not found" is what the read found, never a claim that the company does not disclose it
-ROW_STATUS = {"not_disclosed": "Not found", "not_read_yet": "Not read yet", "source_unavailable": "Not applicable",
-              "not_filed_in_market": "Not filed here"}
-CARD = {"not_disclosed": "Looked for in its documents, not found", "not_read_yet": "Not found in the documents read so far",
-        "source_unavailable": "Does not apply here", "not_filed_in_market": "Not filed in this market"}
 PREFIXES = ("not stored yet: ", "not disclosed: ")
 ACCOUNTS = frozenset({"accounts"})                 # any company's filed accounts give it: after the industry's own measures
 STATEMENT_SOURCES = frozenset({"page"})            # read off the statements: on the financial pages already
@@ -67,11 +60,7 @@ def family_measures(family: str, region: str | None = None) -> list[dict]:
     `region`, the measures another market's filings alone state are left out (other_market)."""
     if not family:
         return []
-    try:
-        from ....theme_engine.lens import library
-        d = next((x for x in library.load_raw().values() if x.get("family") == family), None) or {}
-    except Exception:
-        return []
+    d = _file(family, region)
     out = []
     for k in d.get("kpis") or []:
         if not isinstance(k, dict) or not k.get("id") or k.get("source_kind") in STATEMENT_SOURCES or other_market(k, region):
@@ -82,27 +71,31 @@ def family_measures(family: str, region: str | None = None) -> list[dict]:
     return out
 
 
-def _raw_kpi(family: str, kid: str) -> dict:
+def _file(family: str, region: str | None = None) -> dict:
+    """The family's lens file as data; R211: a US company's is its US one (its measures, names and units are what US companies report)."""
     try:
         from ....theme_engine.lens import library
-        d = next((x for x in library.load_raw().values() if x.get("family") == family), None) or {}
+        return library.raw(family, region or "")
     except Exception:
         return {}
-    return next((k for k in d.get("kpis") or [] if isinstance(k, dict) and k.get("id") == kid), {})
+
+
+def _raw_kpi(family: str, kid: str) -> dict:
+    return next((k for k in _file(family).get("kpis") or [] if isinstance(k, dict) and k.get("id") == kid), {})
 
 
 # deep206web (HDFCBANK live: "Every banks measure", "The other banks measures disclosed"): a family's name is a plural noun ("banks",
 # "non-bank lenders", "insurers"), so the titles name it after "for", never as an adjective.
-def family_word(fam: str) -> str:
+def family_word(fam: str, region: str | None = "") -> str:
     """lens200: the family as the page's titles say it, its lens file's own name in a sentence ("oil and gas", "non-bank lenders", "IT
     services"), never its id with the underscores dropped ("oil gas", "nbfc"); the id's words when the library has no file for it."""
     try:
         from ....theme_engine.lens import library
-        sp = library.get(fam)
+        sp = library.get(fam, region or "")
     except Exception:
         sp = None
     name = sp.name if sp is not None and sp.name else str(fam or "").replace("_", " ")
-    return name if name[:2].isupper() else name[:1].lower() + name[1:]
+    return name if name[:2].isupper() or name[1:2] == "&" else name[:1].lower() + name[1:]
 
 
 def measures(ctx: Ctx) -> list[dict]:
@@ -111,7 +104,7 @@ def measures(ctx: Ctx) -> list[dict]:
     region = ctx.model.header.region
     held = {k.id: k for k in ctx.model.lens.kpis}
     fam = family_measures(ctx.family, region)
-    for x in family_measures(ctx.family):          # deep206deck: another market's measure is not shown as one the model holds either
+    for x in family_measures(ctx.family) if str(region or "").upper() != "US" else []:          # deep206deck: another market's measure is not shown as one the model holds either
         if other_market(_raw_kpi(ctx.family, x["id"]), region):
             held.pop(x["id"], None)
     out = []
@@ -340,6 +333,11 @@ def lens(ctx: Ctx):
         return None
     shown = [m for m in ms if m["shown"]]
     hidden = [m for m in ms if not m["shown"]]
+    if not shown:
+        # R211 (the owner: a page of boxes that each say "not found" tells a reader nothing): with no figure the page is not drawn, in either
+        # market; the method page names the measures looked for
+        ctx.omit("lens", none_words(hidden))
+        return None
     multi = sum(1 for m in shown if len(m["labels"]) >= LINE_MIN) >= 2
     groups = []
     for m in shown:
@@ -362,7 +360,7 @@ def lens(ctx: Ctx):
         # the page's table under the tiles says each one's arithmetic in its row: said on the tiles too, it made them two rows and left no
         # room for the table (Maruti's five)
         tiles = [_tile(ctx, m, in_table=True) for m in tiled]
-    word = family_word(fam)
+    word = family_word(fam, ctx.model.header.region)
     few = 0 < len(tiles) <= 2 and not lined and not multi and len(groups) < 2 and not ctx.on_variants
     blocks = [] if not tiles else [S.visual("kpi_tiles", "lens_tiles", f"Measures for {word}, latest period", {"tiles": tiles},
                        "Each tile is one of the industry's own measures: its latest value as the company disclosed it, the period it is "
@@ -385,16 +383,13 @@ def lens(ctx: Ctx):
                 return how
             d = " ".join(str(m["definition"] or "").split())
             return text(whole_clause(d, DEF_WORDS) if len(d) > DEF_WORDS else d) if d and not _digits(d) else None
-        # deep206deck: every measure of the family on the page (those with a figure first), its latest figure or why it has none, its
-        # period and what it is (the page's tiles draw only the measures with a figure)
-        listed = (shown + hidden)[:PAGE_ROWS_WITH_TILES if tiles else PAGE_ROWS]
-        rrows = [S.row(m["id"], {"m": _name_cell(m), "latest": cell(ctx, f"kpi:{m['id']}@{m['labels'][-1]}") if m["shown"] else
-                                 text(ROW_STATUS.get(m["gap"], ROW_STATUS["not_disclosed"])),
-                                 "period": text(period_words(m["labels"][-1]) if m["shown"] else "–"), "what": what(m) or text("–")})
+        # R211: the measures with a figure, a row each: its latest, its period and what it is; the others are named in one line under it
+        listed = shown[:PAGE_ROWS_WITH_TILES]
+        rrows = [S.row(m["id"], {"m": _name_cell(m), "latest": cell(ctx, f"kpi:{m['id']}@{m['labels'][-1]}"),
+                                 "period": text(period_words(m["labels"][-1])), "what": what(m) or text("–")})
                  for m in listed]
-        if len(rrows) >= 2:
-            cols = [S.col("m", "Measure"), S.col("latest", "Latest")] + ([S.col("period", "Period")] if shown else []) + [
-                S.col("what", "What it is")]
+        if rrows:
+            cols = [S.col("m", "Measure"), S.col("latest", "Latest"), S.col("period", "Period"), S.col("what", "What it is")]
             rest_table = S.table("lens_rest", f"Measures for {word}: each one's latest figure and meaning", cols, rrows,
                                  "Every measure of the family, with why any has no value, is in the appendix." if len(ms) > len(listed) or hidden
                                  else "", priority=2, span=12 - FEW_SPAN if few else 12)
@@ -414,33 +409,13 @@ def lens(ctx: Ctx):
                 last = i == len(named) - 1 and len(named) == len(ms_)
                 spans += ([{"text": " and " if last else ", "}] if i else []) + [{"text": m["name"], "name": m["id"]}]
             spans.append({"text": "." if len(named) == len(ms_) else " and others."})
+        names_line = S.words("lens_missing", spans + [{"text": " Why each has no value is in the table of every measure."}], priority=2)
         if rest_table is None:
-            blocks.append(S.words("lens_missing", spans + [{"text": " Why each has no value is in the table of every measure."}],
-                                  priority=2))
-    if rest_table is not None and not shown:
-        # deep206deck: with no figure stored yet, the page leads with a card a measure (a drawn sign of its kind, its name, what it tells a
-        # reader and why it has no figure yet), never a page of tiles that each say "Not stored yet"
-        listed = rest_table.rows
-        by = {m["id"]: m for m in ms}
-        items = [{"key": r["key"], "icon": measure_icon(by[r["key"]]), "title": _name_cell(by[r["key"]]),
-                  "text": text(_short(by[r["key"]]["definition"], DEF_WORDS) if by[r["key"]]["definition"]
-                               and not _digits(by[r["key"]]["definition"]) else "–"),
-                  "sub": text(CARD.get(by[r["key"]]["gap"], CARD["not_disclosed"]))}
-                 for r in listed[:CARDS_MOST]]
-        blocks.insert(0, S.visual("icons", "lens_cards", f"Measures for {word}, and what each one tells you",
-                                  {"items": items, "drawn": True, "cols": 3},
-                                  "Each card is one of the industry's own measures: what it tells a reader, and why the company's figure is not "
-                                  "on this page yet.", min_h=3.2))
-        rest_table = None
-        rest = [m for m in ms if m["id"] not in {x["key"] for x in items}]
-        if rest:
-            spans = [{"text": "Also measured in this industry: "}]
-            for i, m in enumerate(rest):
-                spans += ([{"text": ", " if i < len(rest) - 1 else " and "}] if i else []) + [{"text": m["name"], "name": m["id"]}]
-            blocks.append(S.words("lens_missing", spans + [{"text": ". Each, with why it has no figure yet, is in the appendix."}],
-                                  priority=2))
+            blocks.append(names_line)
     if rest_table is not None:
         blocks.append(rest_table)
+        if rest:
+            blocks.append(names_line)
     if len(groups) < 2 and ctx.on_variants:
         # cdeck2b: a lender's or insurer's measures over time are on its own pages: which page draws which
         from . import lenders as LV
@@ -509,28 +484,13 @@ def lens(ctx: Ctx):
 
 
 FEW_SPAN = 4                     # deep206deck: the columns one or two tiles take beside the table of every measure
-CARDS_MOST = 9                   # deep206deck: cards on the page of a company with no measure stored yet
 
 
-def measure_icon(m: dict) -> str:
-    """deep206deck: a drawn sign of what kind of figure a measure is (viz/icons keys): people for a count of people, coins for money, a
-    calendar for days, a percent sign for a share, a chart for a growth or anything else."""
-    name, unit = str(m.get("name") or "").lower(), str(m.get("unit") or "").lower()
-    if re.search(r"headcount|employee|staff|users|customers|clients|subscriber|merchants|people|branches|stores|beds", name):
-        return "people"
-    if "growth" in name or unit == "% chg":
-        return "chart"
-    if re.search(r"day", unit) or "days" in name:
-        return "calendar"
-    if re.search(r"tonne|\bt\b", unit + " " + name):
-        return "ingot"
-    if re.search(r"\bmw\b|gw|kwh|units? of power|generation", unit + " " + name):
-        return "bolt"
-    if re.search(r"₹|\$|rupee|dollar|\bcr\b|crore|\bbn\b|million|lakh", unit + " " + name):
-        return "coins"
-    if unit.startswith("%") or "share" in name or "ratio" in name or "margin" in name:
-        return "percent"
-    return "chart"
+def none_words(ms: list[dict]) -> str:
+    """R211: why the page is not drawn, for the method page: the measures looked for, by name (no name with a digit: a digit is a figure)."""
+    names = [m["name"][:1].lower() + m["name"][1:] if not m["name"][1:2].isupper() else m["name"] for m in ms if not _digits(m["name"])][:NAMES_MOST]
+    named = f" ({', '.join(names)})" if names else ""
+    return f"none of the measures its industry reports{named} was found in the documents read so far"
 
 
 def _short(t: str, n: int) -> str:

@@ -71,7 +71,8 @@ def lead_facts(f) -> list[int]:
 def industry_spans(ctx: Ctx, f) -> list[dict]:
     """The family's figure beside the check: its median, p10 to p90 and n; or "no industry comparison" and why."""
     if f.industry is not None and f.measure is not None and usable(ctx, f"fl:median@{f.id}"):
-        fam = (f.industry.family or ctx.family).replace("_", " ")
+        from .lens import family_word
+        fam = family_word(f.industry.family or ctx.family, ctx.model.header.region)
         what = MEASURE_WORDS.get(f.measure.unit, "")
         return [{"text": f"The {fam} median{(' ' + what) if what else ''} is "}, cell(ctx, f"fl:median@{f.id}"), {"text": ", its middle eight in ten from "},
                 cell(ctx, f"fl:p10@{f.id}"), {"text": " to "}, cell(ctx, f"fl:p90@{f.id}"), {"text": ", over "}, cell(ctx, f"fl:n@{f.id}"),

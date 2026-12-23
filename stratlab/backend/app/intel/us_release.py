@@ -167,12 +167,15 @@ def _hits(r: "T.Row", m: dict, c: "T.Ctx") -> tuple[list["T.Fig"], bool, dict] |
     is; None."""
     label = label_of(r.label)
     for a in m["read"].get("at") or []:
-        if not re.search(a.get("row", ""), label, re.I) or (a.get("sect") and not re.search(a["sect"], r.section, re.I)):
+        if not re.search(a.get("row", ""), label, re.I) or (a.get("sect") and not any(re.search(a["sect"], x, re.I) for x in {r.section, r.section.split(" / ")[-1]})):
             continue
         if a.get("top") and not re.search(a["top"], f"{r.section} {r.over}", re.I):
             continue
         figs = [f for f in r.figs if not a.get("head") or re.search(a["head"], label_of(f.head), re.I)]
         dated = [f for f in figs if _accepts(m["period"], f.col, c)]
+        if m["period"] == "point":                    # a level: never what was added in the quarter beside it, nor its average when the day's own is there
+            dated = [f for f in dated if not re.search(r"\bnet (?:add|loss|gain)|\badditions\b", f.head, re.I)]
+            dated = [f for f in dated if f.col.kind == "point"] or dated
         if any(f.col.end == c.own for f in dated):
             return dated, False, a
         if a.get("col") and (r.table is not None and r.table.end == c.own and r.table.kind in ("quarter", "point") or r.table is None and _unsaid(r)):
@@ -194,9 +197,10 @@ def _part_of(r: "T.Row", m: dict) -> bool:
     words = m["read"].get("words")
     if _PLACE.search(r.over):                      # "U.S. Upstream" over the columns
         return True
-    if not words or not r.section or not re.search(words, r.section, re.I):
+    here = r.section.split(" / ")[-1]
+    if not words or not here or not re.search(words, here, re.I):
         return False
-    return bool(re.search(r"[A-Za-z]{3,}", _PLAIN.sub(" ", re.sub(words, " ", label_of(r.section), flags=re.I))))
+    return bool(re.search(r"[A-Za-z]{3,}", _PLAIN.sub(" ", re.sub(words, " ", label_of(here), flags=re.I))))
 
 
 _PLAIN = re.compile(r"\b(?:total|consolidated|company|ratios?|the|and|of|for|in|per|by|average|net|gross|quarter\w*|period|ended?|months?|three|statistics|data|summary|operating|key|metrics|information|detail|"
@@ -330,17 +334,38 @@ _LINK = re.compile(r"\b(?:was|were|is|of|at|to|totall?ed|reached|by|increas\w+|d
 _COMPANY = re.compile(r"\b(?:global|consolidated|total company|company-?wide|worldwide|enterprise|system-?wide|the company's)\b", re.I)
 
 
+def _led(text: str, led: str, m: dict, c: "T.Ctx") -> list[tuple]:
+    """[(whole, value, sentence)] of sentences whose figure stands before the measure's name ("driven by a 53% increase in volume"; "served 48.3 million
+    people"): `led` names it v, its unit u and its direction w. A growth is taken only from a sentence about the whole company's revenue."""
+    out = []
+    kind, (lo, hi) = m["read"]["kind"], m["range"]
+    for hit in re.finditer(led, text, re.I):
+        g = hit.groupdict()
+        sentence = _sentence(text, hit.start(), hit.end())
+        lead = sentence[:max(0, sentence.find(hit.group(0)))]
+        if len(sentence) > 700 or not said_of_quarter(sentence, text[max(0, hit.start() - WINDOW):hit.start()], c):
+            continue
+        whole = bool(_COMPANY.search(lead))
+        if m["unit"] == "% chg" and (not whole or _PLACE.search(lead)):
+            continue
+        v = _value(kind, g["v"], g.get("u") or "")
+        if v is None:
+            continue
+        v = -v if g.get("w") and _DOWN.search(g["w"]) else v
+        if lo <= v <= hi:
+            out.append((whole, round(v, 4), " ".join(sentence.split())))
+    return out
+
+
 def from_words(text: str, ms: dict[str, dict], c: "T.Ctx", link: str) -> dict[str, list[dict]]:
     """{measure: [its point]} a sentence of the release states for its own quarter (`say`: the words it is stated in, its figure the first of its kind
     after them, before any word of comparison)."""
     out = {}
     for key, m in ms.items():
-        say = m["read"].get("say")
-        if not say:
-            continue
+        say, led = m["read"].get("say"), m["read"].get("led")
         kind, (lo, hi) = m["read"]["kind"], m["range"]
-        got: list[tuple[float, str]] = []
-        for hit in re.finditer(rf"(?:{say})(?P<mid>[^.;:$%•\n]{{0,70}}?(?:\d+ basis points to )?)\s*{_NUM}", text, re.I):
+        got: list[tuple[float, str]] = [*_led(text, led, m, c)] if led else []
+        for hit in [] if not say else re.finditer(rf"(?:{say})(?P<mid>[^.;:$%•\n]{{0,70}}?(?:\d+ basis points to )?)\s*{_NUM}", text, re.I):
             sentence = _sentence(text, hit.start(), hit.end())
             mid = hit.group("mid")
             if not said_of_quarter(sentence, text[max(0, hit.start() - WINDOW):hit.start()], c) or _BEFORE_WORDS.search(re.sub(r"\bfrom\b.*?\bto\b", "", mid)) \
