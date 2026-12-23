@@ -44,7 +44,6 @@ HEADLINE_MIN = 5
 COVERAGE_MIN = 0.5
 MIN_LAYER = 2                 # companies a layer needs for its median to be called a layer's figure (a post, the chain's highest and lowest)
 ROUNDING = 1.0                # points: EBITDA margins are filed in whole points, so two medians this close may be the same figure rounded
-FINANCIAL_KEYS = ("ebitda", "roce", "debt_equity")
 # a lender's own measures (R18, the owner: banks' EBITDA margin, ROCE and EV/EBITDA were "–" everywhere): return on equity, net interest income
 # and profit over assets, gross and net NPA and price to book, each where the company's stored figures have it
 LENDER_KEYS = ("roe", "nii_assets", "roa", "gnpa", "nnpa", "nii_growth", "deposit_growth", "pb")
@@ -662,7 +661,6 @@ def distress_of(r: dict) -> str:
     if r.get("neg_equity") and r.get("net") is not None and r["net"] <= DISTRESS_LOSS:
         return "negative equity and a net loss larger than its revenue"
     return ""
-DEVELOPER_SAID = "costs over twice its revenue (a company spending ahead of its revenue), counted apart from margin medians"
 
 
 def amount(v, unit) -> str:
@@ -743,13 +741,6 @@ def missing_said(br: dict | None) -> str:
         return (f"still missing: {_and(gone)} (the stored page was built before {_and(old)} {'was' if len(old) == 1 else 'were'} kept; "
                 "read again once it is rebuilt)")
     return f"still missing: {_and(gone)} (none stored for the year)"
-
-
-def gap_explained(sales, profit, opm, other, **lines) -> bool | None:
-    """Whether a year's net profit above its EBITDA is covered by its stored lines (R44: income outside operations; R46: with other items
-    before tax, a tax credit and items after tax, where the year's statement is stored: bridge); None when no line beyond EBITDA is stored."""
-    got = bridge({"sales": sales, "profit": profit, "opm": opm, "other_income": other, **lines})
-    return got["covered"] if got else None
 
 
 def source_record(region: str, symbol: str, f: dict, last: dict | None) -> dict | None:
@@ -3008,8 +2999,6 @@ def round_to_sum(values: list[float], total: float, dp: int = 1) -> list[float]:
 
 PEER_BAND = 2.0               # companies of similar market value: between half and twice a company's own
 PEER_MIN = 5                  # comparable peers a company needs for its relative comparison; with fewer it has none (R27: no whole-market set); ai117 (024): was 10, now at least 5
-PEER_SETS = {"sector": "own sector, similar market value, outside the theme", "sector_theme": "own sector, similar market value, the theme's other companies counted",
-             "none": "no comparable peer set"}
 
 
 def comparable_peers(r: dict, market: list[dict], theme: set) -> tuple[list[dict], str]:
@@ -3824,9 +3813,6 @@ def membership(c: dict, words: set[str], about: str | None = None, segments=None
 #   "not_confirmed"           its own words were read and describe other work: listed, in no figure;
 #   "membership_unverified"   its membership was never checked (outside the companies checked so far, or a map from before the checks).
 EVIDENCE_STATES = ("description_verified", "industry_code_supported", "list_supported", "not_confirmed", "membership_unverified")
-EVIDENCE_SAID = {"description_verified": "confirmed by their own description", "industry_code_supported": "kept on their official industry only",
-                 "list_supported": "kept on the theme's own list only", "not_confirmed": "whose own words describe other work",
-                 "membership_unverified": "not checked yet"}
 EVIDENCE_ONE = {"description_verified": "Confirmed by its own description", "industry_code_supported": "Kept on its official industry only",
                 "list_supported": "Kept on the theme's own list only", "not_confirmed": "Its own words describe other work",
                 "membership_unverified": "Not checked yet"}

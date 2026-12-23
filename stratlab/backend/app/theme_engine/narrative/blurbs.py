@@ -199,7 +199,6 @@ _VERBS = re.compile(r"\b(?:is|are|was|has|have|makes?|manufactures?|provides?|of
                     r"invests?|lends?|insures?|generates?|transmits?|mines?|refines?|processes|delivers?|manages?|holds?|leases?|rents?|"
                     r"acquires?|markets?|explores?|brews?|retails?|prints?|ships?|carries|transports?|treats?|tests?|grows?|processes|"
                     r"constructs?|executes?|installs?|maintains?|licenses?|publishes?|broadcasts?|hosts?|connects?|caters?|underwrites?)\b", re.I)
-_SHORT_WORDS = 5
 # round 4: a line on the company's past ("was the first 'scheduled bank' in Kerala", "before acquiring its licence, operated as ...")
 _HISTORY = re.compile(r"^(?:was|were)\s+(?:the\s+first|established|incorporated|founded|set up|formed|originally|earlier|formerly)\b|"
                       r"\bbefore\s+(?:acquiring|becoming|converting|getting|receiving)\b|^(?:went into|was declared|has been granted)\b", re.I)
@@ -431,8 +430,6 @@ _MID_OPENER = re.compile(r"(?<=[a-z,)])(?<!\bis)(?<!\bare)(?<!\balso)(\s+(?:is|a
                          rf"(?:the\s+)?({_ACT}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:the\s+)?{_ACT})*)\b(\s+of\s+(?:the\s+)?)?", re.I)
 _SUBJ_ANY = re.compile(r"^(?:The\s+Co\b\.?|The\s+Company\b|The\s+company\b|Company\b|The\s+Group\b|The\s+group\b|The\s+Bank\b|The\s+bank\b|"
                        r"(?:The\s+)?\(?the\s+[“\"]Company[”\"]\)?)", re.I)
-_VERB_AFTER = re.compile(r"^(?:is|are|was|has|have|does|deals|operates|makes|manufactures|provides|offers|designs|develops|produces|sells|"
-                         r"supplies|engages|carries|runs|owns|builds|trades|distributes|markets|serves)\b", re.I)
 _GARBLED = (
     (re.compile(r"\b(?:across|around|over|throughout|all over|in)\s+(?:globe|world)\b", re.I), "a missing 'the' ('across globe')"),
     (re.compile(r"\b(?:Buisness|bussiness|busines|Manufacturering|activites|compnay)\b", re.I), "a misspelt word"),

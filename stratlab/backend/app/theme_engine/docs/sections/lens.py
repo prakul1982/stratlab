@@ -47,11 +47,6 @@ def core_rows(ctx: Ctx) -> list[dict]:
     return [k for k in kpi_rows(ctx) if k.get("core", True)]
 
 
-def extended_rows(ctx: Ctx) -> list[dict]:
-    """lens174: the family's extended measures: their figures in the appendix's table of measures and the guide's measure cards."""
-    return [k for k in kpi_rows(ctx) if not k.get("core", True)]
-
-
 def extended_figure(ctx: Ctx, k: dict) -> list[dict]:
     """lens174: an extended measure's figure as the appendix prints it after its definition: its median and how many disclose it (or
     "few"), else that no company counted has it stored."""

@@ -202,14 +202,6 @@ def problems(text: str, model: ThemeModel | None = None, theme: str = "", ai: bo
     return out
 
 
-def clean_ai(text, limit: int) -> str:
-    """AI prose for a page: its sentences that state no figure and pass the prose and advice rules (guide_primer.plain), whole, up to
-    `limit` characters; "" when none do."""
-    from ...deckkit import primer as P
-    got = P.plain(text, limit)
-    return got if got and not problems(got) else ""
-
-
 # ---------- slots ----------
 _LEGAL_FORM = re.compile(r"[\s,]+(?:ltd|limited|inc|incorporated|plc|llc|l\.?l\.?c|pvt|private|"
                          r"(?-i:N\.?V|S\.?A|S\.?E|A\.?G|S\.?p\.?A|GmbH|B\.?V|AB|ASA|Oyj|KGaA|Tbk|Bhd|L\.?P))\.?,?$", re.I)
@@ -373,15 +365,6 @@ def _merge(spans: list[dict]) -> list[dict]:
 
 def joined(spans: list[dict] | None) -> str:
     return "".join(s["text"] for s in spans or [])
-
-
-def first_fill(templates, model: ThemeModel) -> list[dict] | None:
-    """The first template whose every slot resolves."""
-    for t in templates:
-        got = fill(t, model)
-        if got:
-            return got
-    return None
 
 
 def slots(template: str) -> list[str]:

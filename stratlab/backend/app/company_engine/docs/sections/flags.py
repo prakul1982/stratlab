@@ -24,7 +24,6 @@ from .base import CARDS_MIN, Ctx, cell, quoted, section, text, usable
 AUDIENCES = ("basic", "pro", "owner", "admin")       # widest first
 DEFAULT_AUDIENCE = "admin"
 STRIP_MIN = 2
-LOOKS_MOST = 6
 BODY_ROWS = 8
 
 
@@ -336,4 +335,3 @@ def _headline(m, head: list) -> list[dict] | None:
     return H.first(m, [H.Ref("flags:out"), " of the ", H.Ref("flags:run"), " checks run on the stored filings " + ("stands" if one else "stand")
                        + " out against the family or as filed events"] if head else [H.Ref("flags:run"), " checks run on the stored filings; none stand out against the family "
                                                     "or as filed events"])
-

@@ -14,7 +14,6 @@ from .overview import _insight_item, kpi_tiles
 LARGEST = 3
 MEANS_MAX = 12        # design round 2: cards on the page of what each measure means
 MEANS_NAMED = 9       # lens174: the cards when the lens reads more measures than that (the others named in a line under them)
-BESIDE_MAX = 4        # design round 2: up to this many cards stand beside a chart, more go under it
 QUESTIONS_MAX, GLOSSARY_MAX = 5, 15   # guide201: five questions, each with what good looks like; up to fifteen words to know, a page of their own
 EARNS_PAGE = 4        # guide201: more parts than this: the picture's own title is left off, so they fit one page
 WHY_MAX = 5           # guide201: the drivers on the page of why the industry behaves as it does
@@ -357,15 +356,6 @@ CARD_HEADS = {"costs": ("A typical company's largest cost is ", ", of the costs 
 # guide201: the model's margin bridge in plain words, for a reader who meets it first here
 PLAIN_BRIDGE = {"Revenue": "Revenue", "Operating costs": "Running costs", "EBITDA": "Left after running costs",
                 "Depreciation, interest, tax": "Wear of plant, interest and tax", "Net profit": "Profit kept"}
-
-
-def _card_block(ctx: Ctx, kind: str, title: str, key: str, how: str, span: int = 12, cols: int | None = None, priority: int = 1):
-    xs = (ctx.primer or {}).get(key) or []
-    if not xs:
-        return None
-    items = [{"title": S.text_cell(x["title"], ai=True), "text": S.text_cell(x["text"], ai=True),
-              **({"badge": x["kind"][:1].upper()} if x.get("kind") else {})} for x in xs]
-    return S.visual("icons", kind, title, {"items": items, "cols": cols or (2 if len(items) <= 4 else 3)}, how, span=span, priority=priority)
 
 
 def _stored(ctx: Ctx, fig: str) -> list | None:

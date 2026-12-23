@@ -678,7 +678,7 @@ def from_business(business: dict | None, pid: str, region: str) -> dict:
 
 def merged_figs(pid: str, prof: dict, region: str, business: dict | None = None) -> dict:
     """{symbol: {measure: figure}}: the dive's figures from the companies' stored documents, a business update's where it is as recent or newer
-    (m57: shared by the profile's page and each layer's line, layer_profiles)."""
+    (m57)."""
     figs = {s: dict(f) for s, f in (prof.get("figs") or {}).items()}
     for s, f in from_business(business, pid, region).items():
         for k, fig in f.items():

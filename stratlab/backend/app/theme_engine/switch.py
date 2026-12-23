@@ -219,11 +219,6 @@ def is_strict(r: str, tid: str) -> bool:
         return False
 
 
-def any_on_engine(env: dict | None = None) -> tuple[bool, set[str]]:
-    """(every market, the markets with a theme) on the engine, for the nightly index: every market (rm199: every theme is on the engine)."""
-    return True, set()
-
-
 # ---------- the owner's changes, audited ----------
 def audit(line: dict) -> dict:
     line = {"at": _now_iso(), **line}

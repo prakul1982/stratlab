@@ -26,7 +26,6 @@ from .bridge import a_block
 from .bridge import adapt as _adapt  # noqa: F401  (the mapping, bridge.py)
 from .contracts import Contract, ThemeModel, to_json
 
-DEFAULT_H = 3.0
 WIDTH_CLASSES = {"wide": 12.133, "narrow": 5.0}      # tokens.json's, used only until layout/tokens.py is in the build
 
 

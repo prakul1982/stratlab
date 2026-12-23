@@ -14,7 +14,6 @@ import subprocess
 
 import pytest
 
-from app.intel import layer_profiles as LP
 from app.intel import metric_registry as R
 from app.intel import sector_ops as O
 from app.intel import theme_data as D
@@ -108,14 +107,6 @@ def _synthetic_passages(mapping, kind="presentation", filed=FILED):
     return lambda syms, q: [r for r in out if r["symbol"] in syms]
 
 
-def test_rows_group_layers_of_one_way_of_earning_together_and_leave_out_a_group_of_no_one_way():
-    v = {"region": "IN", "layers": [{"layer": "A", "model": {"family": "making"}, "companies": []},
-                                    {"layer": "B", "model": {"family": "construction"}, "companies": []},
-                                    {"layer": "C", "model": {"family": "making"}, "companies": []},
-                                    {"layer": "Other", "model": {"family": ""}, "companies": []}]}
-    assert [r["layer"] for r in LP.rows(v)] == ["A", "C", "B"]
-
-
 # ---------- 4. deck_check ----------
 LAYER_PAGE = ("AIRLINES AND TRAVEL · THE VALUE CHAIN\n\n\nLayer 1 · Airlines and air charter operators\n4 companies\n\n"
               "In common: they earn mainly from fees for moving and storing goods or people.\n")
@@ -184,7 +175,3 @@ def test_r_and_d_not_filed_is_a_dash_for_any_us_company_and_the_pe_and_pb_words_
     assert R.applies("rd_share", "US", {"us", "payments"})              # a payments company that files no R&D line: "–", never "n/a"
     assert R.BY_ID["pe"].definition.startswith("Price over earnings per share of the last four quarters")
     assert "latest year's end (US)" in R.BY_ID["pb"].source
-
-
-def test_power_layers_say_how_the_source_classifies_ebitda_and_regulated_networks_lead_on_return_on_equity():
-    assert LP.FIN["regulated_utility"][0] == "roe"

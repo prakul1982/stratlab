@@ -177,7 +177,6 @@ _OTHER = re.compile(r"(\d[\d,]*) of (\d[\d,]*)\s+(?:companies\s+)?fit\s+none\s+o
 # R44: the coverage's one count of the companies placed, "In informative layers 137 of 252 (54%)", and how many of the rest fit none
 _INFORMATIVE = re.compile(r"(?m)^\s*In informative(?: layers)?\b")     # gl50: the label wrapped ("In informative" above "layers": the live Biotech deck)
 _INF_COUNT = re.compile(r"(?<![\w.,])(\d[\d,]*) of (\d[\d,]*)(?![\d,])")    # its count, a cell that may wrap above or below the label's line
-_FIT_NONE = re.compile(r"(\d[\d,]*)\s+fit\s+none\s+of\s+the\s+map's")     # (the row's text wraps around its label's line)
 _APPENDIX = "Every company's figures"
 _UNREAD = re.compile(r"no way of earning read|How these layers' companies earn is not read", re.I)
 _RANKED = re.compile(r"\b(?:highest|lowest) in [A-Z]")
@@ -456,7 +455,6 @@ _WORDS_CLAIM = "Every company with figures has words of its own"
 _NO_WORDS = re.compile(r"No description in its own words yet|no description in their own words yet")
 # (l55: "membership checked 160 of 821 (the map's own picks, ...): ..., 661 not checked" as well as the form before it)
 _CHECKED = re.compile(r"(?:(\d[\d,]*) checked|membership checked (\d[\d,]*) of [\d,]+) \(the map's own picks.*?(\d[\d,]*) not checked\b")
-_CONSIDERED = re.compile(r"(\d[\d,]*) companies \(|(\d[\d,]*) in the exchange's industry list")
 _PARTIAL = "A partial map"
 _BIG = re.compile(r"(?<![\w.,])[−-](\d[\d,]*(?:\.\d+)?)%|(?<![\w.,−-])(\d[\d,]*(?:\.\d+)?)%")
 _RANGE_LINE = re.compile(r"(?:^|\s)(?:Range|range|median|Median)\b|[−-]?\d[\d,]*(?:\.\d+)?% to [−-]?\d")

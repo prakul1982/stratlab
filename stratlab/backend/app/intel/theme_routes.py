@@ -35,7 +35,6 @@ from .news import aggregator_url, company_headline, company_text, fits_company, 
 router = APIRouter(tags=["research"])
 admin_router = APIRouter(tags=["admin"])      # ex49: the owner's theme switches, at /admin/... (main)
 
-DIVE_TTL = 30 * 60
 DIVE_CACHE = TTLCache(max_items=24, max_bytes=3 * 1024 * 1024)            # a dive is about 60 KB of numbers
 # one company's reduced closes: 160 weekly closes and a few numbers (about 6 KB). LIVE7A-002: room for a few large themes at once (300 held
 # less than the four themes a reader opened, 503 companies, so each one's companies pushed the last one's out and were read again)
