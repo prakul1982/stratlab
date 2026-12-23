@@ -6,6 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
+import { readFileSync } from "node:fs";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
@@ -108,4 +109,15 @@ test("the checks of 'What most investors miss' are one table: the split list joi
   const one = D.composeCheckTables([all]);
   assert.equal(one.blocks[0], all);
   assert.equal(one.lines.size, 0);
+});
+
+test("rel206: tiles go three to a phone's row only where every figure fits its third", () => {
+  const tsx = readFileSync(new URL("../src/components/theme/blocks/TilesBlock.tsx", import.meta.url), "utf8");
+  const max = Number(/SHORT_FIGURE = (\d+)/.exec(tsx)[1]);
+  const fits = (vs) => vs.every((v) => !/\d/.test(v) || v.length <= max);
+  assert.ok(fits(["+26.5%", "+22.8%", "+22.9%"]) && fits(["Not applicable", "1,340", "4.7x"]));
+  assert.ok(!fits(["₹9.77 lakh cr", "₹12.61 lakh cr", "6"]), "the steel theme's amounts at 390 px");
+  assert.match(tsx, /values\.every\(\(v\) => !\/\\d\/\.test\(v\) \|\| v\.length <= SHORT_FIGURE\)/);
+  const css = readFileSync(new URL("../src/components/theme/docspec.css", import.meta.url), "utf8");
+  assert.match(css, /\.te-tiles\[data-thirds\]\[data-n="3"\], \.te-tiles\[data-thirds\]\[data-n="5"\] \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
 });
