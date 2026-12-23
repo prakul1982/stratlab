@@ -131,8 +131,8 @@ def test_every_paid_feature_is_refused_somewhere_on_the_server():
                  "tables": "peers, statements and shareholding views",
                  # (updated on purpose, FREE-TIER) the tax report's downloads: tests/test_free_tier.py checks the 402
                  "tax_export": "GET /tax/export",
-                 # f4 (test_f4_theme_changes): the whole change log on the theme's dive, and GET /research/theme-dive/workbook
-                 "theme_changes": "the theme dive's change log", "theme_workbook": "GET /research/theme-dive/workbook",
+                 # f4 (test_f4_theme_changes): GET /research/theme-dive/workbook (changed on purpose, R211: the change log is shown to nobody)
+                 "theme_workbook": "GET /research/theme-dive/workbook",
                  # (updated on purpose: lane b2) Free sees the latest links on the company card, Basic every one (test_supply_links)
                  "supply": "company card rows beyond the Free teaser",
                  # (changed on purpose, clean209: the server's links CSV went, no page asked for it; the card makes its CSV when the
