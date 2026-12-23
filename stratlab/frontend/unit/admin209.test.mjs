@@ -66,10 +66,10 @@ test("Overview opens on what needs you today, then the key numbers", () => {
 
 test("sign-ups by week: this week's count, last week's and the weeks' total", () => {
   const weeks = [1, 0, 3, 2, 5, 4, 7, 6].map((count, i) => ({ week: `2026-11-${String(2 + i * 7).padStart(2, "0")}`, count }));
-  assert.deepEqual(k.weeksLine(weeks), { value: "6 this week", note: "7 last week · 28 in 8 weeks", counts: [1, 0, 3, 2, 5, 4, 7, 6] });
+  assert.deepEqual(k.weeksLine(weeks), { value: "6", note: "this week · 7 last week · 28 in 8 weeks", counts: [1, 0, 3, 2, 5, 4, 7, 6] });
   assert.equal(k.weeksLine([]), null);
   assert.equal(k.weeksLine(null), null);
-  assert.deepEqual(k.weeksLine([{ week: "2026-12-21", count: 2 }]), { value: "2 this week", note: "2 in 1 weeks", counts: [2] });
+  assert.deepEqual(k.weeksLine([{ week: "2026-12-21", count: 2 }]), { value: "2", note: "this week · 2 in 1 week", counts: [2] });
 });
 
 test("Claude's spend against its credit, and the cap said when it is reached", () => {

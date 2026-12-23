@@ -8,13 +8,13 @@ import type { SourceRow } from "./AdminContext";
 export type Week = { week: string; count: number };
 export type AiSpend = { month?: string | null; usd: number | null; budget_usd: number | null; tier?: string | null };
 
-/** "6 this week": the current week's sign-ups (so far), with last week's and the eight weeks' counts, oldest first. */
+/** "6", "this week · 7 last week · 28 in 8 weeks": the current week's sign-ups (so far), with last week's and the eight weeks' counts, oldest first. */
 export function weeksLine(weeks: Week[] | null | undefined): { value: string; note: string; counts: number[] } | null {
   if (!weeks?.length) return null;
   const counts = weeks.map((w) => w.count);
   const now = counts[counts.length - 1], last = counts.length > 1 ? counts[counts.length - 2] : null;
   const total = counts.reduce((a, n) => a + n, 0);
-  return { value: `${now} this week`, note: [last != null ? `${last} last week` : "", `${total} in ${counts.length} weeks`].filter(Boolean).join(" · "), counts };
+  return { value: String(now), note: ["this week", last != null ? `${last} last week` : "", `${total} in ${counts.length} week${counts.length === 1 ? "" : "s"}`].filter(Boolean).join(" · "), counts };
 }
 
 /** "$12.40", "of $200.00 this month (6% used)": Claude's spend (both keys together) against the credit they have; null when the meter

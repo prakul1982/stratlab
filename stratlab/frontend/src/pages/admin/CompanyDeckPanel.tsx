@@ -67,7 +67,7 @@ export function CompanyDeckPanel() {
     { key: "s", header: "Builds in a row", wrap: true, cell: (r) => `${r.clean_streak ?? 0} at grade A, ${r.streak} passing${r.last_why ? `; ${r.last_why}` : ""}` },
     { key: "f", header: "Last findings", wrap: true, cell: (r) => findingsText(r.v2 ?? undefined) },
     { key: "x", header: "", action: true, cell: (r) => (
-      <div className="k-row">
+      <div className="k-stack tight">
         <Select label={`Mode of ${r.symbol}`} small value={shownMode(r.stored)} disabled={busy} onChange={(v) => setMode(r, v)} options={MODES} />
         <button type="button" className="btn quiet sm" disabled={busy || r.mode === "last_good"} onClick={() => setAsk({ scope: "company", row: r })}>Roll back</button>
       </div>) },

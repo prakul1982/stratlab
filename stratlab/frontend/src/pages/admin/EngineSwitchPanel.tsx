@@ -48,7 +48,7 @@ export function EngineSwitchPanel({ onLoad }: { onLoad?: (s: Switches) => void }
       {buildText(r.last_build) && <span className="k-sub-line" data-testid="last-build">{buildText(r.last_build)}</span>}</> },
     { key: "f", header: "Last findings", wrap: true, cell: (r) => findingsText(r.v2 ?? undefined) },
     { key: "x", header: "", action: true, cell: (r) => (
-      <div className="k-row">
+      <div className="k-stack tight">
         <Select label={`Mode of ${r.theme}`} small value={shownMode(r.stored)} disabled={busy} onChange={(v) => setMode(r, v)} options={MODES} />
         <button type="button" className="btn quiet sm" disabled={busy || r.mode === "last_good"} onClick={() => setAsk({ scope: "theme", row: r })}>Roll back</button>
       </div>) },
