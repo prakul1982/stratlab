@@ -39,7 +39,9 @@ polish171, the classes of problem read on the live hospital and private-bank dec
 guide201, the guide's explainer (owner, 19 Dec):
 - D21 (P2) an icon key the library does not draw (viz/icons: drawn as a neutral dot), counted a key;
 - D22 (P1) how each part earns told with steps that would fit any business, or the same steps given to two parts;
-- D23 (P2) the words to know with fewer than ten words (guide_primer.GLOSSARY_MIN)."""
+- D23 (P2) the words to know with fewer than ten words (guide_primer.GLOSSARY_MIN).
+- D24 (P1, depth210: a deck graded A 100 over an industry page of "not disclosed") an industry page without the industry's figures: a sector
+  lens page with a median (of three companies or more) for under half of the family's measures it lists. Listed once a document."""
 from __future__ import annotations
 
 import re
@@ -203,6 +205,32 @@ def scope_findings(model, subj: str, spans: list) -> list[Finding]:
         r, (n, of) = part[0]
         out.append(_f("D8", subj, f"the title says all the companies over a figure {n} of {of} have ({r}): '{text[:90]}'"))
     return out
+
+
+HALF_MEASURES = 0.5
+MEASURES_MIN = 4
+
+
+def lens_figures(model) -> tuple[int, int]:
+    """D24: (measures with a figure, measures listed) of the theme's sector lens page: its family's core measures (the ones the page shows); a
+    figure is a median of MEDIAN_MIN_N companies or more (under that the page prints "few")."""
+    lens = getattr(model, "lens", None)
+    rows = [k for k in ((getattr(lens, "kpi_status", None) or {}).get(getattr(lens, "family", "")) or []) if k.get("core", True)]
+
+    def has(k) -> bool:
+        a = (getattr(model, "aggregates", None) or {}).get(str(k.get("ref") or "").split("@")[0])
+        return k.get("status") == "populated" and (a is None or (a.n or 0) >= MEDIAN_MIN_N)
+    return sum(1 for k in rows if has(k)), len(rows)
+
+
+def lens_findings(model, subj: str, s: dict) -> list[Finding]:
+    """D24 on a document's sector lens section."""
+    if s.get("kind") != "sector_lens":
+        return []
+    n, of = lens_figures(model)
+    if of < MEASURES_MIN or n >= of * HALF_MEASURES:
+        return []
+    return [_f("D24", subj, f"the industry page has a figure for {n} of the {of} measures it lists: under half of them")]
 
 
 def coverage_findings(model, subj: str, blocks: list) -> list[Finding]:
@@ -445,7 +473,7 @@ def _plain_text(c) -> str:
 
 
 def doc_checks(model, docs: dict) -> list[Finding]:
-    """D5-D10 and D12-D16 and D19 on each document; guide201: D21-D23 on the guide."""
+    """D5-D10 and D12-D16 and D19 on each document; guide201: D21-D23 on the guide; depth210: D24 on the sector lens page."""
     from ..narrative import blurbs as BL
     out: list[Finding] = []
     named: set = set()
@@ -472,7 +500,7 @@ def doc_checks(model, docs: dict) -> list[Finding]:
                     for it in (b.get("meta") or {}).get("items") or []:
                         if isinstance(it.get("text"), list):
                             out += scope_findings(model, f"{subj}.{b.get('id')}:{it.get('key')}", it["text"])
-            out += coverage_findings(model, subj, blocks)
+            out += coverage_findings(model, subj, blocks) + lens_findings(model, subj, s)
             out += name_findings(model, subj, s, named)
             if s.get("kind") not in NO_FINDING_OK and not any(b.get("visual") or b.get("kind") == "table" for b in blocks):
                 out.append(_f("D7", subj, "an empty section: no picture and no table"))

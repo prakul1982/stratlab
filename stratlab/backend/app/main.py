@@ -25,6 +25,8 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from . import follow_mail  # noqa: E402  (follow211: a company followed by email)
+from . import deck_pass  # noqa: E402  (follow211: one company's deck for one payment)
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
 from fastapi.concurrency import run_in_threadpool
@@ -1106,7 +1108,8 @@ def prices():
     in force today (payments on or not, the launch offer), so the public pages say what the app does."""
     # `invoice.gst`: invoices carry GST (a GSTIN is set in Admin → Money), so the pages only promise a GST invoice then (R7M-001)
     return {**pricing.public(), "offer": offer_state(), "invoice": {"gst": invoices.gst_registered()},
-            "tax_pass": tax_pass.offer() if billing.enabled() else None}       # pass146: the price and the day a pass bought today runs to
+            "tax_pass": tax_pass.offer() if billing.enabled() else None,       # pass146: the price and the day a pass bought today runs to
+            "deck_pass": deck_pass.offer() if billing.enabled() else None}     # follow211: one company's deck: its price and its days
 
 
 def fx_rate(code: str) -> float:
@@ -1293,6 +1296,7 @@ def me(profile=Depends(current_profile)):
                           push.KEYS, feedback.NOTE_KEY + uid, admin.TEST_ACCOUNTS,       # (conv101: the test accounts, for `internal`)
                           offers.STUDENT_KEY + uid,                                      # (price102: the person's student request)
                           growth.BONUS_KEY + uid,                                        # (auto105: extra backtests from invites)
+                          deck_pass.KEY + uid,                                           # (follow211: the companies whose deck was bought)
                           tax_pass.KEY + uid])                                           # (pass146: the tax pass)
     try:
         lifecycle.seen(profile)       # remembers the visit; welcomes a brand-new account
@@ -1325,6 +1329,8 @@ def me(profile=Depends(current_profile)):
                      # a paid plan the site owner gave by hand (Admin → Change plan): nothing renews and nothing to cancel
                      "given_by_owner": profile.get("_paid_plan", plan) != "free" and not profile.get("razorpay_subscription_id")}),
         "signed_in_with": profile.get("_signed_in_with"),
+        "deck_passes": deck_pass.held(uid),        # follow211: the companies whose deck was bought and still runs
+        "deck_orders": deck_pass.waiting(uid),     # ...and those with an order not settled yet: their page asks once if it was paid
         "tax_pass": tax_pass.status(uid),          # pass146: {"until", "features"} while a tax pass runs, else None
         "usage": {"backtests_used": used["backtest"], "backtests_limit": info["backtests_per_month"],
                   "ai_used": used["ai"], "ai_limit": info["ai_builds_per_month"],
@@ -1764,9 +1770,15 @@ def _unsubscribe(t: str, act: bool = True) -> str | None:
         if act:
             tax_remind.off(got[0])
         return tax_remind.NAME
+    if got and (named := follow_mail.link_name(got[1])):          # follow211: one followed company, or all of them
+        if act:
+            follow_mail.unsubscribe(got[0], got[1])
+        return named
     if not got or got[1] not in alerts.NEWSLETTER_NAMES:
         return None
     uid, what = got
+    if act and what == "all":
+        follow_mail.unsubscribe(uid, follow_mail.CATEGORY)
     if act and what in ("tips", "all"):
         lifecycle.set_tips(uid, False)
     if act and what in engine_mail.NAMES:                  # mail188: one of the engine's emails, the rest stay
@@ -3743,6 +3755,8 @@ def use_deep(profile, kind: str, sym: str, region: str) -> None:
 def check_deep(profile, kind: str, sym: str, region: str, mark: str | None = None) -> str | None:
     """use_deep's check alone: the usage mark to record, None when this company already counted this month. `mark`: what is counted
     when it isn't a company (a theme's deck, "deck:theme:IN:india-defence": EXPORT), from the same monthly decks."""
+    if mark is None and deck_pass.active_until(profile["id"], region, sym):
+        return None                        # follow211: this company was bought: its deep dive and its deck open, and count against nothing
     key, limit_of = DEEP_KINDS[kind]
     mark, since = mark or f"{kind}:{region}:{sym}", month_start_iso()
     if db.count_usage(profile["id"], mark, since):
@@ -5118,6 +5132,9 @@ def company_deck_reads(sym: str, region: str, base: dict) -> dict:
             want.append("filings")
         # rm199: the company's own page when none is stored, and its peers' pages not stored (the peers page), by the same rules
         pages = company_reads.page_runners(region, sym)
+        # depth210: its industry's own measures' sources not read for it (its updates filed with the exchange, its results presentation)
+        from .company_engine import measure_reads
+        pages = {**pages, **measure_reads.runners(region, sym)}
     except Exception as e:
         print("company deck reads: not checked:", type(e).__name__, str(e)[:120])
         return {}
@@ -5168,7 +5185,7 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     sym = deep_symbol(symbol, region)
     base = deep_base(sym, region)
     # price102: Free's one deck a month is a theme's PDF; a company's deck is Basic's (plans.DECK_RULES), refused before anything counts
-    if why := deck_refusal(profile, "company", "pdf" if format == "pdf" else "pptx"):
+    if (why := deck_refusal(profile, "company", "pdf" if format == "pdf" else "pptx")) and not deck_pass.active_until(profile["id"], region, sym):
         upgrade(why, "deck_limit")
     marks = {k: check_deep(profile, k, sym, region) for k in ("deepdive", "deck")}   # both limits before either counts
 
@@ -5215,7 +5232,7 @@ def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_
     counts as the company's deck of the month, so its PDF, PowerPoint and workbook are one deck; counted only once a file is sent."""
     region = deep_region(region)
     sym = deep_symbol(symbol, region)
-    if deck_refusal(profile, "company", "pdf"):
+    if deck_refusal(profile, "company", "pdf") and not deck_pass.active_until(profile["id"], region, sym):
         from .plans import plan_of
         upgrade(WORKBOOK_LOCK.format(plan=bigger_plan(plan_of(profile), "decks_per_month") or "Basic"), "deck_limit")
     marks = {k: check_deep(profile, k, sym, region) for k in ("deepdive", "deck")}   # both limits before either counts
@@ -5254,14 +5271,16 @@ def deep_dive_web(symbol: str, region: str = "IN", open: bool = False, profile=D
     today. It is the deck on the page, so it follows the deck's rules: a plan that makes company decks (plans.deck_refusal), counted as
     the company's deck this month (one mark per company a month, shared with the PDF and the PowerPoint): a reader whose deck of the
     company is not counted yet, on a plan with a monthly cap, is asked first ({"ask": true}) and counted only when they open it
-    (`open=1`). Built from what is stored only: no live read, and no read started (the deck's click starts those)."""
+    (`open=1`). Built from what is stored only: no live read; the reads of its business and calls are the deck's click's, and only its
+    industry measures' sources not read yet are queued behind it, once (depth210: measure_reads)."""
     region = deep_region(region)
     sym = deep_symbol(symbol, region)
     md = company_serve.served_mode(region, sym)          # rm199: "v2" or "last_good" (the rollback): the engine's page either way
-    if deck_refusal(profile, "company", "pdf"):
+    bought = deck_pass.active_until(profile["id"], region, sym) is not None          # follow211
+    if deck_refusal(profile, "company", "pdf") and not bought:
         return ok({"engine_mode": "v2", "locked": True})
     mark = f"deck:{region}:{sym}"
-    counted = admin.is_admin(profile) or decks_limit(profile) is None or bool(db.count_usage(profile["id"], mark, month_start_iso()))
+    counted = bought or admin.is_admin(profile) or decks_limit(profile) is None or bool(db.count_usage(profile["id"], mark, month_start_iso()))
     if not counted:
         if not open:
             return ok({"engine_mode": "v2", "ask": True})
@@ -5272,6 +5291,81 @@ def deep_dive_web(symbol: str, region: str = "IN", open: bool = False, profile=D
     if got.get("preparing"):
         return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
     return ok(got)
+
+
+# ---------- feat207cmp: a comparison of two to four companies (company_engine/compare) ----------
+def compare_symbols(symbols: str, region: str) -> list[str]:
+    """The companies of a comparison, in the reader's order, each as its deep dive names it; 2 to 4 of them, all of `region` (one region
+    a comparison: the route takes one), else a plain 400."""
+    from .company_engine.compare import doc as compare_doc
+    out: list[str] = []
+    for raw in str(symbols or "").split(","):
+        raw = raw.strip()
+        if not raw:
+            continue
+        sym = deep_symbol(raw, region)
+        if sym and sym not in out:
+            out.append(sym)
+    if not compare_doc.LEAST <= len(out) <= compare_doc.MOST:
+        err(400, "compare_count", f"Pick {compare_doc.WORDS_N[compare_doc.LEAST].lower()} to {compare_doc.WORDS_N[compare_doc.MOST].lower()} "
+                                  "different companies to compare.")
+    return out
+
+
+def compare_mark(region: str, syms: list[str]) -> str:
+    """A comparison counts as one deck of the month (the companies in any order: one set, one mark), as a theme's deck does."""
+    return f"deck:compare:{region}:{'+'.join(sorted(syms))}"
+
+
+@app.get("/research/compare/deck")
+def compare_deck(symbols: str, region: str = "IN", format: str = "pdf", profile=Depends(current_profile)):
+    """feat207cmp: two to four companies of one region side by side, one deck (PDF or PowerPoint, as a company's deck): each company's own
+    model from the company engine, its figures as its own deck prints them. A plan that makes company decks (plans.deck_refusal); counted as
+    one deck of the month once the file is sent (the same set again this month, in either format, counts nothing more). 202 while a
+    company's build runs; a company that cannot be compared yet is named."""
+    from .company_engine import serve as company_serve
+    from .company_engine.compare import serve as compare_serve
+    region = deep_region(region)
+    syms = compare_symbols(symbols, region)
+    fmt_ = "pdf" if format == "pdf" else "pptx"
+    if why := deck_refusal(profile, "company", fmt_):
+        upgrade(why, "deck_limit")
+    mark = check_deep(profile, "deck", syms[0], region, mark=compare_mark(region, syms))
+    got = compare_serve.v2_file(region, syms, fmt_, {s: s for s in syms}, audience=company_deck_audience(profile))
+    if isinstance(got, dict):
+        return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
+    if isinstance(got, bytes):
+        if mark:
+            db.add_usage(profile["id"], "deck")
+            db.add_usage(profile["id"], mark)
+        return Response(got, media_type=company_serve.MIME[fmt_],
+                        headers={"Content-Disposition": f'attachment; filename="{"-vs-".join(syms)}-comparison.{fmt_}"'})
+    got = got if isinstance(got, company_serve.Final) else company_serve.Final(503, "compare_not_ready", "The comparison couldn't be made just now.")
+    err(got.status, got.code, got.message)
+
+
+@app.get("/research/compare/web")
+def compare_web(symbols: str, region: str = "IN", open: bool = False, profile=Depends(current_profile)):
+    """feat207cmp: the comparison as a web page (the deck's own sections, drawn as the company page draws its deck). It is the deck on the
+    page, so it follows the deck's rules: a plan without company decks gets {"locked"}; a reader whose month has not counted this set yet,
+    on a plan with a monthly cap, is asked first ({"ask"}) and counted only when they open it (`open=1`)."""
+    from .company_engine.compare import serve as compare_serve
+    region = deep_region(region)
+    syms = compare_symbols(symbols, region)
+    if deck_refusal(profile, "company", "pdf"):
+        return ok({"locked": True, "symbols": syms})
+    mark = compare_mark(region, syms)
+    counted = admin.is_admin(profile) or decks_limit(profile) is None or bool(db.count_usage(profile["id"], mark, month_start_iso()))
+    if not counted:
+        if not open:
+            return ok({"ask": True, "symbols": syms})
+        if got := check_deep(profile, "deck", syms[0], region, mark=mark):
+            db.add_usage(profile["id"], "deck")
+            db.add_usage(profile["id"], got)
+    got = compare_serve.v2_web(region, syms, {s: s for s in syms}, audience=company_deck_audience(profile))
+    if got.get("preparing"):
+        return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
+    return ok({**got, "symbols": syms})
 
 
 @app.post("/research/deep/{symbol}/card")
@@ -7901,6 +7995,102 @@ def tax_pass_verify(req: TaxPassVerifyReq, profile=Depends(current_profile)):
         err(502, "payment_pending", "Payment received. Your tax pass will switch on within a few minutes; refresh this page shortly.")
 
 
+# ---------- follow211: one company's deck, one payment (deck_pass) ----------
+class DeckPassReq(BaseModel):
+    region: str = Field("IN", max_length=2)
+    symbol: str = Field(..., max_length=20)
+
+
+def deck_covered(profile, region: str, sym: str) -> bool:
+    """Whether this person's plan makes this company's deck now (then nothing is sold): the plan makes company decks, and the month's decks
+    and deep dives aren't used up, or already count this company."""
+    if deck_refusal(profile, "company", "pdf"):
+        return False
+    try:
+        for k in ("deepdive", "deck"):
+            check_deep(profile, k, sym, region)
+    except HTTPException as e:
+        if e.status_code != 402:
+            raise
+        return False
+    return True
+
+
+@app.get("/billing/deck-pass/{region}/{symbol}")
+def deck_pass_state(region: str, symbol: str, profile=Depends(current_profile)):
+    """Whether this person holds this company's deck now: what the page asks while it waits after Checkout."""
+    region = deep_region(region)
+    sym = deep_symbol(symbol, region)
+    return ok({"held": deck_pass.holding(profile["id"], region, sym)})
+
+
+@app.post("/billing/deck-pass/verify")
+def deck_pass_verify(req: TaxPassVerifyReq, profile=Depends(current_profile)):
+    """Checkout's answer for a company's deck: checked with Razorpay, then granted by the webhook's own path (whichever comes first)."""
+    not_viewing(profile)
+    try:
+        return {"held": deck_pass.verify(profile, req.razorpay_order_id, req.razorpay_payment_id, req.razorpay_signature, billing.client())}
+    except SignatureVerificationError:
+        err(400, "payment_not_verified", "Payment could not be verified. If money was taken, the deck opens within a few minutes or Razorpay refunds it.")
+    except deck_pass.PassError as e:
+        err(409, e.code, str(e))
+    except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
+        print("deck pass verify fetch failed:", e)
+        err(502, "payment_pending", "Payment received. Your deck opens within a few minutes; refresh this page shortly.")
+
+
+@app.post("/billing/deck-pass/check")
+def deck_pass_check(req: DeckPassReq, profile=Depends(current_profile)):
+    """Look this person's own recent orders for this company up at Razorpay (the page still waiting, or opened again after a closed tab)."""
+    not_viewing(profile)
+    region = deep_region(req.region)
+    sym = deep_symbol(req.symbol, region)
+    if (have := deck_pass.holding(profile["id"], region, sym)) or not deck_pass.open_orders(profile["id"], region, sym):
+        return ok({"held": have})
+    throttle(profile, "deck_pass_check", 20, 600, "Asked Razorpay a few times just now. Try again in a few minutes.")
+    try:
+        return ok({"held": deck_pass.recheck(profile, region, sym, billing.client())})
+    except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
+        print("deck pass recheck failed:", e)
+        err(502, "payment_pending", "Razorpay didn't answer just now. Try again in a minute.")
+
+
+@app.post("/billing/deck-pass/order")
+def deck_pass_order(req: DeckPassReq, profile=Depends(current_profile)):
+    """A one-time order for one company's deck, and what Checkout needs to open it: refused for a deck the plan already makes, and for one
+    that can't be made (deck_pass.check draws its files first); 202 while its first build runs. The price is the server's; the request only
+    names the company."""
+    not_viewing(profile)
+    if not billing.enabled():
+        err(503, "payments_off", "Payments aren't switched on yet.")
+    region = deep_region(req.region)
+    sym = deep_symbol(req.symbol, region)
+    hit = stock_pages.find(region, sym)
+    if not hit:
+        err(404, "not_found", "There is no company page for that symbol.")
+    name = follow_mail.name_of(region, sym, hit[1].get("name"))
+    if have := deck_pass.active_until(profile["id"], region, sym):
+        err(409, "deck_pass_held", f"You already have {name}'s deck until {have:%-d %b %Y}.")
+    if deck_covered(profile, region, sym):
+        err(409, "deck_pass_not_needed", f"Your plan already makes {name}'s deck: download it from its page.")
+    throttle(profile, "deck_pass_order", 40, 3600, "That's a lot of tries in an hour. Try again later.")
+    try:
+        if waiting := deck_pass.check(region, sym, name):
+            return JSONResponse(status_code=202, content=waiting, headers={"Retry-After": str(waiting.get("retry_after") or 10)})
+        return deck_pass.create_order(profile, region, sym, name, billing.client(), settings.RAZORPAY_KEY_ID)
+    except deck_pass.PassError as e:
+        err(409, e.code, str(e))
+    except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
+        print("deck pass order failed:", e)
+        err(502, "payment_start_failed", "Razorpay couldn't start the payment. Try again in a minute.")
+
+
+@app.get("/admin/deck-passes")
+def admin_deck_passes(_=Depends(admin.admin_profile)):
+    """The company decks sold, for Admin → Money. A refund is made in Razorpay, as the tax pass's is; its webhook ends the days."""
+    return ok(deck_pass.admin_view())
+
+
 @app.get("/billing/invoices")
 def my_invoices(profile=Depends(current_profile)):
     """Your invoices, newest first, and the billing details printed on future ones."""
@@ -9373,7 +9563,7 @@ def admin_moderate_library(eid: str, req: ModerateReq, _=Depends(admin.admin_pro
 
 
 # the owner's test sends an hour: every lifecycle email and the plain test in one sitting (R93-006: 5 left 6 unsent)
-TEST_MAILS_HOUR = 17
+TEST_MAILS_HOUR = 18
 
 
 @app.post("/admin/alerts/test")
@@ -9711,6 +9901,73 @@ def my_emails(profile=Depends(current_profile)):
 @app.put("/me/emails")
 def set_my_emails(req: EmailPrefsReq, profile=Depends(current_profile)):
     return {**lifecycle.set_tips(profile["id"], req.tips), "email": lifecycle.address(profile)}
+
+
+# ---------- follow211: a company followed by email (follow_mail) ----------
+class FollowReq(BaseModel):
+    region: str = Field("IN", max_length=2)
+    symbol: str = Field(..., max_length=20)
+
+
+class FollowPauseReq(BaseModel):
+    paused: bool
+
+
+@app.get("/me/follows")
+def my_follows(profile=Depends(current_profile)):
+    """The companies this person follows by email, their plan's number, and whether the emails are paused."""
+    return ok(follow_mail.view(profile))
+
+
+@app.post("/me/follows")
+def follow_company(req: FollowReq, profile=Depends(current_profile)):
+    """Follow one company, after the sheet that says what is mailed and how often. The name is the company's stored one, never the request's."""
+    if not follow_mail.available():
+        err(503, "follow_off", "Follow emails aren't switched on right now.")
+    region = deep_region(req.region)
+    sym = deep_symbol(req.symbol, region)
+    hit = stock_pages.find(region, sym)
+    if not hit:
+        if stock_pages.list_degraded(region):
+            err(503, "busy", "The list of companies is briefly unavailable. Try again in a minute.")
+        err(404, "not_found", "There is no company page for that symbol.")
+    try:
+        return ok(follow_mail.follow(profile, region, hit[0], follow_mail.name_of(region, hit[0], hit[1].get("name"))))
+    except follow_mail.FollowError as e:
+        if e.limit:
+            upgrade(str(e), "follow_limit")
+        err(400, "follow_refused", str(e))
+
+
+@app.delete("/me/follows/{region}/{symbol}")
+def unfollow_company(region: str, symbol: str, profile=Depends(current_profile)):
+    follow_mail.unfollow(profile["id"], region.upper()[:2], symbol.upper()[:20])
+    return ok(follow_mail.view(profile))
+
+
+@app.put("/me/follows")
+def pause_follows(req: FollowPauseReq, profile=Depends(current_profile)):
+    """Pause or restart every follow email; the list stays."""
+    follow_mail.set_paused(profile["id"], req.paused)
+    return ok(follow_mail.view(profile))
+
+
+class FollowAdminReq(BaseModel):
+    on: bool | None = None
+    daily_max: int | None = Field(None, ge=0, le=follow_mail.DAILY_CEILING)
+
+
+@app.get("/admin/follows")
+def admin_follows(_=Depends(admin.admin_profile)):
+    """The follow emails: the switch, the daily cap and the counts. Nobody's list of companies is in it."""
+    return ok(follow_mail.admin_view())
+
+
+@app.put("/admin/follows")
+def set_admin_follows(req: FollowAdminReq, profile=Depends(admin.admin_profile)):
+    got = follow_mail.set_conf(req.on, req.daily_max)
+    log.info("admin %s: follow emails %s", profile.get("email"), got)
+    return ok(follow_mail.admin_view())
 
 
 @app.get("/me/first-steps")

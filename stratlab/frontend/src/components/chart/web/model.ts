@@ -37,13 +37,16 @@ const ref = (c: unknown) => cellRef(c);
 export const kindOf = (c: unknown): string => (isObj(c) && typeof c.kind === "string" ? c.kind : "");
 
 /** One printed figure of a chart: what it is (a year, a company), its number for drawing, the server's text and model id. */
-export type Pt = { label: string; value: number | null; text: string; ref?: string; kind?: string };
+export type Pt = { label: string; value: number | null; text: string; ref?: string; kind?: string;
+  /** feat207cmp: the company's colour index (its place in a comparison), the same on every chart of the page */
+  ci?: number };
 
 /** Points of a list of {label|name, value, cell}: the number is the cell's (else the item's), the text the cell's. */
 export function pointsOf(items: unknown): Pt[] {
   return list(items).map((it) => {
     const c = it.cell ?? it.value;
-    return { label: txt(it.label ?? it.name), value: num(it.cell) ?? num(it.value), text: txt(c), ref: ref(c), kind: kindOf(c) };
+    return { label: txt(it.label ?? it.name), value: num(it.cell) ?? num(it.value), text: txt(c), ref: ref(c), kind: kindOf(c),
+      ...(typeof it.ci === "number" ? { ci: it.ci } : {}) };
   }).filter((p) => p.label || p.text);
 }
 
@@ -75,7 +78,7 @@ export function nativeKind(b: Block): NativeKind | null {
     small_multiples: () => list(m.groups).some((g) => list(g.points).length > 0),
     share_bars: () => pointsOf(m.items).some((p) => p.value != null),
     layer_bars: () => list(m.layers).length > 0,
-    time_line: () => pointsOf(m.points).some((p) => p.value != null),
+    time_line: () => pointsOf(m.points).some((p) => p.value != null) || list(m.series).some((x) => pointsOf(x.points).some((p) => p.value != null)),
     waterfall: () => list(m.steps).length >= 2,
     segment_mix: () => pointsOf(m.items).length > 0 || list(m.groups).length > 0,
     treemap: () => pointsOf(m.items).some((p) => (p.value ?? 0) > 0),
@@ -98,6 +101,24 @@ export function columnsOf(b: Block, money?: string): Columns {
   const m = meta(b);
   const pts = pointsOf(b.kind === "seasonality" ? m.quarters : b.kind === "time_line" ? m.points : m.items);
   return { pts, highlightLast: b.kind !== "seasonality" && pts.length > 1, unit: unitWords(pts.find((p) => p.kind)?.kind, money) };
+}
+
+/** feat207cmp: a line a series over the same periods (a comparison's companies, one measure): the periods in the order the server gave
+ *  (meta.labels), each series' point in each period or null where it has none (a gap in its line, said in the block's note). Null when the
+ *  block is a single line (meta.points). */
+export type Lines = { labels: string[]; series: { name: string; pts: (Pt | null)[]; ci?: number }[]; kind: string; unit: string };
+export function linesOf(b: Block, money?: string): Lines | null {
+  const m = meta(b);
+  const ss = list(m.series);
+  if (!ss.length) return null;
+  const given = Array.isArray(m.labels) ? m.labels.map((x) => txt(x)).filter(Boolean) : [];
+  const labels = given.length ? given : [...new Set(ss.flatMap((x) => pointsOf(x.points).map((p) => p.label)))];
+  const series = ss.map((x) => {
+    const pts = pointsOf(x.points);
+    return { name: txt(x.name) || txt(x.key), pts: labels.map((l) => pts.find((p) => p.label === l) ?? null), ...(typeof x.ci === "number" ? { ci: x.ci } : {}) };
+  }).filter((x) => x.pts.some((p) => p?.value != null));
+  const kind = series.flatMap((x) => x.pts).find((p) => p?.kind)?.kind ?? "";
+  return { labels, series, kind, unit: unitWords(kind, money) };
 }
 
 /** share_bars: a bar a period in time's order (keep_order) draws as columns; a ranking draws as bars across. */
@@ -272,7 +293,9 @@ export type Score = { cols: { id: string; label: string; better: string }[]; row
   heat: null | { rowAxis: string; colAxis: string; lo: Pt; hi: Pt;
     /** "grid": one scale over every cell (one measure, as the price's growth needed); "columns": each column ordered on its own, darker the
      *  better by the column's own direction (the theme's parts side by side, a measure a column) */
-    mode: "grid" | "columns"; share: number[][] } };
+    mode: "grid" | "columns"; share: number[][];
+    /** feat207cmp: the shading orders levels only (meta.scale "level": companies side by side), never better or worse */
+    level?: boolean } };
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** A scorecard (the company beside its peers' median; a grid of the price's assumptions): a compact table; where a column says which way
  *  is better and has two figures, the better one is marked (the shading only orders the cells of a column). */
@@ -298,12 +321,13 @@ export function scorecardOf(b: Block): Score {
     if (grid) return heatShare(c.value, lo!.value as number, hi!.value as number);
     const col = rows.map((x) => x.cells[j].value).filter((v): v is number => v != null);
     const a = Math.min(...col), z = Math.max(...col);
+    if (a === z) return -1;          // feat207cmp: every figure of the column the same: no shading (nothing stands apart)
     const t = heatShare(c.value, a, z);
     return cols[j].better === "lower" ? 1 - t : t;
   }));
   const heat = isHeat && lo && hi ? {
     rowAxis: txt(m.row_axis) || (axes ? cap(axes[1].trim()) : ""), colAxis: grid ? txt(m.col_axis) || (axes ? cap(axes[2].trim()) : "") : "",
-    lo, hi, mode: grid ? "grid" as const : "columns" as const, share,
+    lo, hi, mode: grid ? "grid" as const : "columns" as const, share, level: m.scale === "level",
   } : null;
   if (heat) return { cols, rows, heat };
   if (rows.length === 2) cols.forEach((c, i) => {
@@ -397,12 +421,16 @@ export function matrixOf(b: Block): { cols: { id: string; name: string }[]; rows
   return { cols, rows };
 }
 
-export type StripRow = { name: string; value: Pt; median: Pt; p10: Pt; p90: Pt; out: boolean; lo: number; hi: number; ticks: number[]; kind: string };
+export type StripRow = { ci?: number; name: string; value: Pt; median: Pt; p10: Pt; p90: Pt; out: boolean; lo: number; hi: number; ticks: number[]; kind: string };
 /** A check a row on its own scale: the family's tenth to ninetieth as a band, its median a tick, the company a dot. */
 export function stripOf(b: Block): StripRow[] {
   const P = (c: unknown, label: string): Pt => ({ label, value: num(c), text: txt(c), ref: ref(c) });
   return list(meta(b).groups).map((g) => {
-    const r = { name: txt(g.name), value: P(g.value, "The company"), median: P(g.median, "Family median"), p10: P(g.p10, "Family's tenth"), p90: P(g.p90, "Family's ninetieth"), out: !!g.out };
+    // feat207cmp: a row's own words for its marks where the server names them (a company's own history: "Its own median")
+    const w = isObj(meta(b).labels) ? (meta(b).labels as Record<string, unknown>) : {};
+    const L = (k: string, d: string) => txt(w[k]) || d;
+    const r = { ...(typeof g.ci === "number" ? { ci: g.ci } : {}), name: txt(g.name), value: P(g.value, L("value", "The company")), median: P(g.median, L("median", "Family median")), p10: P(g.p10, L("p10", "Family's tenth")),
+      p90: P(g.p90, L("p90", "Family's ninetieth")), out: !!g.out };
     const vs = [r.value, r.median, r.p10, r.p90].map((p) => p.value).filter((v): v is number => v != null);
     const lo = Math.min(...vs), hi = Math.max(...vs);
     // deep206web (web205's leftover: "each row is its own band padded 8%, so every band looks the same length"): a row's scale is a round

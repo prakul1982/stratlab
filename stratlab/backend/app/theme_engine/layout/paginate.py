@@ -1234,7 +1234,7 @@ def with_band(t: TableSpec, start: int, end: int) -> TableSpec:
         return part
     return TableSpec(t.head, [t.rows[b]] + part.rows, t.numeric, t.name_col, t.short, t.size,
                      ([t.tags[b]] + part.tags) if t.tags and part.tags else None, [True] + list(part.bands or [False] * len(part.rows)),
-                     t.pad_y)
+                     t.pad_y, t.even)
 
 
 def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0, subject: str = "", start: int = 1) -> list[Scene]:

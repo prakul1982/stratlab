@@ -13,7 +13,7 @@ export const APP_ROUTES = [
   "/research/search", "/plans", "/pricing", "/upgrade", "/help", "/faq", "/tour", "/account", "/settings", "/assistant", "/app", "/invite", "/admin/*", "/news",
   "/holdings", "/tax-report", "/money/net-worth", "/money/mutual-funds", "/money/tax-tools", "/money/calendar",
   "/money/us-tax", "/money/itr", "/money/sip-test", "/money/rates", "/alerts", "/research", "/research/themes",
-  "/research/pulse", "/research/compare", "/research/watchlist", "/research/scan", "/research/scans", "/scans",
+  "/research/pulse", "/research/compare", "/research/compare/deck", "/research/watchlist", "/research/scan", "/research/scans", "/scans",
   "/watchlist", "/research/screens", "/research/rotation", "/invest/breadth", "/invest/etf-gaps", "/invest/holders",
   "/invest/business-updates", "/invest/stock-lending", "/invest/margin-funding", "/invest/ipos", "/invest/ipos/:id", "/dev/kit", "/research/filings",
   "/research/results", "/research/corporate-actions", "/research/IN/:symbol/deep", "/research/US/:symbol/deep",

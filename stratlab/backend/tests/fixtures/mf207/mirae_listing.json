@@ -1,0 +1,59 @@
+{
+"Data": [
+{
+"Id": "a6dd8e0f-e4a8-4314-80c8-0d23ec12b4c1",
+"Title": "Portfolio Details as on 30th November 2026 for Mirae Asset Nifty 50 ETF",
+"URL": "/docs/default-source/portfolios/man50etf_nov2026.xlsx",
+"PublishDate": "/Date(1796860800000)/",
+"ImageURL": null,
+"Description": null
+},
+{
+"Id": "0904a076-9113-40ff-8fa0-52d986ad9108",
+"Title": "Portfolio Details as on 30th November 2026 for Mirae Asset Liquid Fund",
+"URL": "/docs/default-source/portfolios/macmf_nov2026.xlsx",
+"PublishDate": "/Date(1796860800000)/",
+"ImageURL": null,
+"Description": null
+},
+{
+"Id": "46bd2841-8f89-450b-aacd-e791b7e5918a",
+"Title": "Portfolio Details as on 30th November 2026 for Mirae Asset Large Cap Fund",
+"URL": "/docs/default-source/portfolios/miiof_nov2026.xlsx",
+"PublishDate": "/Date(1796860800000)/",
+"ImageURL": null,
+"Description": null
+},
+{
+"Id": "9aabb934-ece2-4d77-8ed2-1cebd6378d05",
+"Title": "Portfolio Details as on 31st October 2026 for Mirae Asset Liquid Fund",
+"URL": "/docs/default-source/portfolios/macmf_oct2026.xlsx",
+"PublishDate": "/Date(1794182400000)/",
+"ImageURL": null,
+"Description": null
+},
+{
+"Id": "1b7955d4-8eed-4603-9157-4bf23fe37c69",
+"Title": "Portfolio Details as on 31st October 2026 for Mirae Asset Large Cap Fund",
+"URL": "/docs/default-source/portfolios/miiof_oct2026.xlsx",
+"PublishDate": "/Date(1794182400000)/",
+"ImageURL": null,
+"Description": null
+},
+{
+"Id": "3bf83a1f-4092-4845-a393-ac5569606ab6",
+"Title": "Portfolio Details as on 31st October 2026 for Mirae Asset Nifty 50 ETF",
+"URL": "/docs/default-source/portfolios/man50etf_oct2026.xlsx",
+"PublishDate": "/Date(1794182400000)/",
+"ImageURL": null,
+"Description": null
+}
+],
+"DataCount": 4015,
+"access_token": null,
+"token_type": null,
+"expires_in": null,
+"ReturnCode": "0",
+"ReturnMsg": "success",
+"ErrorMsg": null
+}

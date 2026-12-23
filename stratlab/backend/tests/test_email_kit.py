@@ -25,7 +25,8 @@ def test_every_email_type_renders_html_and_text(built, kind):
     assert d["subject"] and d["html"].startswith("<!doctype html>") and d["text"].strip()
     assert 'name="color-scheme"' in d["html"] and "max-width:600px" in d["html"] and "StratLab" in d["html"]
     # each kind's "Manage emails" opens its own card in Settings → Notifications (test_email_links checks the card is there)
-    assert "Manage emails" in d["html"] and re.search(r"^Manage emails: \S+(/settings#(alerts|newsletters|emails)|/alerts|/money/tax-tools\?tab=advance|/money/calendar|/research/(screens|scan|filings)|/trade/(events|fo-changes)|/invest/holders)$", d["text"], re.M)
+    # (changed on purpose, follow211: the follow emails' own card in Settings)
+    assert "Manage emails" in d["html"] and re.search(r"^Manage emails: \S+(/settings#(alerts|newsletters|emails|follows)|/alerts|/money/tax-tools\?tab=advance|/money/calendar|/research/(screens|scan|filings)|/trade/(events|fo-changes)|/invest/holders)$", d["text"], re.M)
     # (changed on purpose, logo180, 11 Dec: the owner asked for the logo in every email): exactly one image, the site's own logo in the header,
     # and no other image or script
     imgs = re.findall(r"<img[^>]*>", d["html"])

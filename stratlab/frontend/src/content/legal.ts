@@ -15,7 +15,7 @@ export const DEFAULT_BUSINESS: Business = { name: "StratLab", email: "support@st
   privacy: "privacy@stratlab.studio", address: "", gstin: "" };
 
 /** The day each page's words last changed (the sitemap's dates, backend/app/site_pages.py, say the same). */
-export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "6 December 2026", "/privacy": "10 December 2026", "/refunds": "6 December 2026", "/contact": "26 September 2026" };
+export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "23 December 2026", "/privacy": "23 December 2026", "/refunds": "23 December 2026", "/contact": "26 September 2026" };
 
 export type Tok = { t: "text" | "b" | "code"; s: string } | { t: "link"; s: string; to: string } | { t: "mail"; s: string; to: string };
 
@@ -58,6 +58,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
       "Payments are processed by Razorpay. {name} never sees or stores your card or bank details.",
       "A subscription renews automatically at the end of each period until you cancel it. You can cancel any time from the Account page; see [Cancellation and refunds](/refunds).",
       "The **tax pass** is one payment, not a subscription: it opens the paid tax tools until the date shown when you buy it (the 31 July after the purchase) and never renews.",
+      "A **company deck** bought on its own is one payment too: it opens that one company's full analysis (its page, PDF, PowerPoint and Excel model) for 30 days, made again with what the company files in that time, and never renews.",
       "If we change a price, it applies from your next renewal after we've told you, and you can cancel before then.",
     ] },
     { h: "Fair use" },
@@ -81,6 +82,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
       "**What you create:** notebooks, strategies, experiments, paper trading sessions, watchlists and settings.",
       "**Usage counts**, such as experiments and AI builds this month, to apply plan limits.",
       "**Alert contacts you choose to add:** an email address, each device's notification address if you turn on phone notifications, and a Telegram chat ID if Telegram is offered in Settings and you connect it.",
+      "**Companies you follow by email:** which companies you chose and which updates were sent to you, so none is sent twice. They are used only for those emails, sent through our email provider to the address you sign in with, and kept until you stop following (one click in any of them) or close your account.",
       "**Advance tax reminders without an account:** the email address you type on the advance tax page, if you tick the box and confirm it from the email we send. It is used only for those reminders, sent through our email provider, and kept until you unsubscribe (one click in any reminder).",
       "**Billing records:** your plan and Razorpay subscription ID. Card, UPI and bank details go to Razorpay only.",
       "**Usage analytics:** which pages you open and which features you use (such as running a backtest or saving a screen), and when a page breaks, the error's type and message with any addresses, IDs and long numbers removed; without your holdings, symbols you search or amounts. No screen recordings or typed text. Before you sign in, this is tied only to a random ID made in your browser, not to any account. Once you sign in, it is linked to your account's internal ID, never your email or name. Not collected at all if your browser sends Do Not Track or Global Privacy Control.",
@@ -140,6 +142,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
       "Changed your mind? Ask within 7 days of any payment, monthly or yearly, and we refund it in full. The plan then ends and your account moves to the Free plan.",
       "After those 7 days, the period you've paid for isn't refunded; you can still cancel any time so it doesn't renew.",
       "The tax pass: ask within 7 days of paying and we refund it in full, and the pass ends. After that it isn't refunded; it never renews, so there is nothing to cancel.",
+      "A company deck bought on its own: ask within 7 days of paying and we refund it in full, and the deck closes. After that it isn't refunded; it never renews.",
       "Whenever it happens, we refund in full if you were charged twice, charged after cancelling, or charged but your plan didn't activate and we can't fix it.",
       "To ask for a refund, email [{billing}](mail:billing) from your account's email with the payment date. We reply within 2 working days. Approved refunds go back to the original payment method within 5–7 working days (your bank may take longer to show it).",
     ] },

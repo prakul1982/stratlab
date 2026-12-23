@@ -67,7 +67,8 @@ def test_the_idle_turn_adds_a_read_record_s_series_from_its_document_s_text_with
     st = T._store("HDFCBANK")
     T._want(kv, HDFCBANK="banks")
     first = T.read("HDFCBANK")
-    old = {"v": 1, "family": "banks", "doc": T.doc("HDFCBANK"), "read_at": "2026-07-20T00:00:00+00:00",
+    # (changed on purpose, depth210: a document an earlier reader left mostly unread is read once more, test_depth210; this one is the current reader's)
+    old = {"v": 1, "reader": C.READER, "family": "banks", "doc": T.doc("HDFCBANK"), "read_at": "2026-07-20T00:00:00+00:00",
            **{k: v for k, v in first.items() if k != "series"}}
     old["measures"] = [{k: v for k, v in m.items() if k != "basis"} for m in old["measures"]]      # as a record read before hist201
     C.save("HDFCBANK", old)

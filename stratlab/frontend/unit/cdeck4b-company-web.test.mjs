@@ -66,6 +66,8 @@ test("the company page carries the web page under the deck button's company, dra
   assert.match(s, /\{web\?\.results_note && <ResultsNoteCard note=\{web\.results_note\} \/>\}/);
   assert.ok(!/\bbuy\b|\bsell\b|target price|undervalued|fair value/i.test(s), "no advice words");
   const v = read("src/components/theme/DocSpecView.tsx");
-  assert.match(v, /data-testid=\{co \? "company-v2" : "theme-v2"\}/);
+  // (changed on purpose, feat207cmp: a comparison of companies is drawn by the same view, with its own test id)
+  assert.match(v, /const tid = cmp \? "compare-v2" : co \? "company-v2" : "theme-v2";/);
+  assert.match(v, /data-testid=\{tid\}/);
   assert.match(v, /\{after\?\.\(s\)\}/);
 });

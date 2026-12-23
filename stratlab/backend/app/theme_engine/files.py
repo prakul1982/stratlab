@@ -153,7 +153,8 @@ def cover_line(scene, line: str) -> None:
 
 COVER_MARK_Y = 0.5
 REGION = {"IN": "India", "US": "United States"}
-KIND_WORDS = {"company": "COMPANY DEEP DIVE", "analysis": "THEME DEEP DIVE", "guide": "INDUSTRY GUIDE"}
+KIND_WORDS = {"company": "COMPANY DEEP DIVE", "analysis": "THEME DEEP DIVE", "guide": "INDUSTRY GUIDE",
+              "compare": "COMPANY COMPARISON"}         # feat207cmp (additive): the comparison deck's cover
 COVER_TILES = 6
 
 
@@ -248,12 +249,14 @@ def cover_page(spec: dict) -> Any:
         gap = tk.S3
         tw = min(2.1, (W - gap * (n - 1)) / n)
         pad = 0.14
+        # feat207cmp: every figure of the row at one size, the largest all of them fit (a short figure is never set larger than its neighbours)
+        one = min(next((z for z in (24, 22, 20, 18, 16, 14, 12) if ms.width(v, z, head=True) <= tw - 2 * pad), 12) for _l, v in f["tiles"])
         for i, (lab, val) in enumerate(f["tiles"]):
             x = M + i * (tw + gap)
             sc.rect(x, tiles_y, tw, tile_h, C["dark2"], stroke=C["dark_line"], stroke_w=0.75, radius=0.06, role="tile")
             if ms.fit_lines(lab, tk.SMALL, tw - 2 * pad, 2)[1]:      # a label on up to two lines ("Return on capital employed")
                 sc.text(x + pad, tiles_y + pad, tw - 2 * pad, lab, tk.SMALL, max_lines=2, color=C["dark_muted"], role="label")
-            vz = next((z for z in (24, 22, 20, 18, 16, 14, 12) if ms.width(val, z, head=True) <= tw - 2 * pad), 12)
+            vz = one
             sc.text(x + pad, tiles_y + tile_h - pad - ms.lh(vz), tw - 2 * pad, val, vz, max_lines=1, head=True, color=C["on_dark"],
                     role="number")
     fy = tk.PAGE_H - tk.MARGIN / 2 - tk.FOOTER

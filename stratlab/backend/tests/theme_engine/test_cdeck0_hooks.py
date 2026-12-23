@@ -94,12 +94,13 @@ def test_without_a_refs_module_a_themes_checks_are_exactly_as_before():
 
 # ---------- contracts.py: the company kinds of DocSpec ----------
 def test_a_docspec_may_be_a_company_deck_or_a_company_web_page_and_nothing_else_new():
-    for k in ("web", "analysis", "guide", "company", "company_web"):
+    for k in ("web", "analysis", "guide", "company", "company_web", "compare", "compare_web"):          # feat207cmp: the comparison and its page
         assert DocSpec(kind=k, theme_id="x").kind == k
     with pytest.raises(Exception):
         DocSpec(kind="company_pdf", theme_id="x")
     from app.theme_engine import contracts as K
-    assert set(K.json_schema()["DocSpec"]["properties"]["kind"]["enum"]) == {"web", "analysis", "guide", "company", "company_web"}
+    assert set(K.json_schema()["DocSpec"]["properties"]["kind"]["enum"]) == {"web", "analysis", "guide", "company", "company_web", "compare",
+                                                                                 "compare_web"}
 
 
 # ---------- gates/design.py: D4's company range ----------

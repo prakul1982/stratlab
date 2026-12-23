@@ -107,7 +107,7 @@ def test_a_company_with_no_measure_disclosed_still_gets_its_industrys_page():
     assert not any(b.kind == "kpi_tiles" for b in sec.blocks)
     cards = next(b for b in sec.blocks if b.id == "lens_cards")
     names = [x["title"]["text"] for x in cards.meta["items"]]
-    assert names and all(x["sub"]["text"].startswith(L.NOT_DISCLOSED) or x["sub"]["text"].startswith("Not stored yet")
+    assert names and all(x["sub"]["text"].startswith(L.NOT_DISCLOSED) or x["sub"]["text"].startswith(("Not found in the documents read so far", "Looked for in its documents"))
                          for x in cards.meta["items"])
     assert any("EBITDA a tonne" in k or "tonne" in k for k in names), names
     assert "".join(x["text"] for x in sec.headline_spans).startswith("What Acme Cement discloses")

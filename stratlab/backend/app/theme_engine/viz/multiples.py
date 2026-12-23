@@ -223,6 +223,9 @@ def _shade(rows, c, v):
     return _mix(tk.C["chip"], tk.C["bar"], 0.12 + 0.88 * t)
 
 
+CELL_MORE = 0.6         # the most a row of cells under its name grows past one line, in inches
+
+
 def _scorecard_over(sc, box, rows, cols, size, lab_h, vid):
     cw = box.w / len(cols)
     head_h = max(len(ms.wrap(c["label"], size, cw - tk.S1, True)) for c in cols) * lab_h + tk.S1
@@ -234,6 +237,8 @@ def _scorecard_over(sc, box, rows, cols, size, lab_h, vid):
     need = head_h + sum(n_ + lab_h + 0.14 for n_ in nh)
     if need > box.h + 0.01:
         sc.overflow.append(f"{vid}: needs {need:.2f} in, has {box.h:.2f}")
+    # gap211 (a three-bank comparison: ten measures as thin strips over an empty half page): the cells take the height the page leaves
+    ch = lab_h + 0.06 + min(max(box.h - need, 0.0) / len(rows), CELL_MORE)
     for r, n_ in zip(rows, nh):
         sc.text(box.x, y + 0.03, box.w, r["name"], size, h=n_, max_lines=2, bold=True, color=tk.C["ink"], role="name")
         y += n_ + 0.04
@@ -241,11 +246,11 @@ def _scorecard_over(sc, box, rows, cols, size, lab_h, vid):
             cell = r["cells"].get(c["id"]) or {}
             v = cell.get("value")
             fill = _shade(rows, c, v)
-            sc.rect(box.x + j * cw + 0.02, y, cw - 0.04, lab_h + 0.06, fill, role="cell")
+            sc.rect(box.x + j * cw + 0.02, y, cw - 0.04, ch, fill, role="cell")
             txt = show(v, cell.get("display")) if v is not None else (cell.get("display") or "–")
-            sc.text(box.x + j * cw, y + 0.03, cw, txt, size, h=lab_h, max_lines=1, align="center", color=text_on(fill), role="number",
+            sc.text(box.x + j * cw, y + (ch - lab_h) / 2, cw, txt, size, h=lab_h, max_lines=1, align="center", color=text_on(fill), role="number",
                     group=f"{vid}:{c['id']}")
-        y += lab_h + 0.1
+        y += ch + 0.04
     sc.meta["layout"] = "over"
     return sc
 

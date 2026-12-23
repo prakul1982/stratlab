@@ -419,7 +419,8 @@ class DocSection(Contract):
 
 class DocSpec(Contract):
     # cdeck0 (company plan 3.2, additive): a company's deck and web page are DocSpecs of their own kinds, drawn by the same layout and renderers
-    kind: Literal["web", "analysis", "guide", "company", "company_web"]
+    # feat207cmp (additive): a comparison deck of two to four companies and its web page (company_engine/compare)
+    kind: Literal["web", "analysis", "guide", "company", "company_web", "compare", "compare_web"]
     theme_id: str
     sections: list[DocSection] = []
     # release 2 (additive): the theme's header (name, region, dates as model refs), the counts every surface prints (C4, parity), and the

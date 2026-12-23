@@ -10,9 +10,9 @@ PAGES = [
     ("/plans", "2026-10-24"),
     ("/faq", "2026-10-08"),
     ("/library", "2026-10-24"),
-    ("/terms", "2026-12-06"),
-    ("/privacy", "2026-12-10"),          # tax165: the Meta Pixel's Lead on the advance-tax page
-    ("/refunds", "2026-12-06"),
+    ("/terms", "2026-12-23"),          # follow211: one company's deck
+    ("/privacy", "2026-12-23"),          # follow211: companies followed by email
+    ("/refunds", "2026-12-23"),
     ("/contact", "2026-09-26"),
     ("/about", "2026-11-13"),
     ("/tax/advance-tax", "2026-12-03"),          # tax122: the advance-tax try-out landing (frontend/src/content/taxLanding.ts; /tax names it as canonical)

@@ -25,8 +25,8 @@ test("R29A-005: Privacy quotes the Account buttons as they read, with one update
     assert.ok(account.includes(label), label);
   }
   assert.doesNotMatch(legal, /"Download everything"/);
-  assert.match(legal, /"\/privacy": "10 December 2026"/);          // (changed on purpose, remind145/pass146: reminders without an account; tax165: the pixel's Lead)
-  assert.match(read("../backend/app/site_pages.py"), /\("\/privacy", "2026-12-10"\)/);          // (changed on purpose, remind145/pass146; tax165: the pixel's Lead)
+  assert.match(legal, /"\/privacy": "23 December 2026"/);          // (changed on purpose, follow211: companies followed and one company's deck; remind145/pass146: reminders without an account; tax165: the pixel's Lead)
+  assert.match(read("../backend/app/site_pages.py"), /\("\/privacy", "2026-12-23"\)/);          // (changed on purpose, follow211: companies followed and one company's deck; remind145/pass146; tax165: the pixel's Lead)
 });
 
 test("R29A-008: the description's options are paper trading's", () => {

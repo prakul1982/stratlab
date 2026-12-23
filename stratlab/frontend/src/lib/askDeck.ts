@@ -51,7 +51,7 @@ export const sectionAnchor = (sectionId: string) => `te-${sectionId}`;
 /** A few questions to start from, of the kind the page answers (figures, periods, sections; never a call). */
 export function starters(kind: AskKind): string[] {
   return kind === "company"
-    ? ["How much debt does it have?", "Who owns the shares?", "How did sales grow?"]
+    ? ["How much debt does it have?", "Who owns the shares?", "How did revenue grow?"]
     : ["Which part has the widest margin?", "Which companies are the largest?", "How much debt do the companies carry?"];
 }
 

@@ -12,6 +12,7 @@ import type { Focus, Level } from "../lib/types";
 import { FOCUSES, LEVELS } from "../components/LevelPrompt";
 import { AlertSettingsCard } from "../components/AlertSettings";
 import { NewslettersCard } from "../components/NewslettersCard";
+import { FollowsCard } from "../components/FollowsCard";
 import { TipsCard } from "../components/TipsCard";
 import { UsageTable } from "../components/StoredStamp";
 import { ConnectCards } from "../components/ConnectedAccounts";
@@ -32,7 +33,7 @@ const SECTIONS = [
   { value: "usage", label: "Your usage" },
 ];
 /** Older links and the ids of the cards inside a section. */
-const ALIAS: Record<string, string> = { quota: "usage", limits: "usage", theme: "experience", newsletters: "notifications", emails: "notifications", alerts: "notifications", connected: "accounts", inbox: "accounts", zerodha: "accounts", connection: "check", members: "family", portfolios: "family" };
+const ALIAS: Record<string, string> = { quota: "usage", limits: "usage", theme: "experience", newsletters: "notifications", emails: "notifications", follows: "notifications", alerts: "notifications", connected: "accounts", inbox: "accounts", zerodha: "accounts", connection: "check", members: "family", portfolios: "family" };
 
 type Row = { t: string; s: "pass" | "fail" | "warn"; d: string };
 const TONE = { pass: "ok", warn: "warn", fail: "warn" } as const;
@@ -65,7 +66,7 @@ export function SettingsPage() {
       <PageHeader title="Settings" lede="Where your alerts and emails go, what you see first, the accounts and files StratLab reads, and what your plan allows." />
       <div className="k-section-nav"><Seg label="Settings sections" options={SECTIONS} value={section} onChange={go} /></div>
       {!me ? <Card label="Loading your settings"><AccountWait label="Loading your settings" /></Card> : <>
-        {section === "notifications" && <><AlertSettingsCard /><TipsCard /><NewslettersCard /></>}
+        {section === "notifications" && <><AlertSettingsCard /><FollowsCard /><TipsCard /><NewslettersCard /></>}
         {section === "experience" && <ExperienceCards />}
         {section === "accounts" && <><ConnectedAccounts /><ConnectCards /></>}
         {section === "family" && <FamilyCard />}

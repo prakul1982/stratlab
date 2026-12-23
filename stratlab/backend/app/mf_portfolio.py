@@ -4,8 +4,10 @@ since the month before, and, on a company's page, which funds added to it or cut
 Every fund house must publish each scheme's portfolio within ten days of a month's end, in the SEBI format (instrument,
 ISIN, industry or rating, quantity, market value in ₹ lakh, % to net assets), on its own site: there is no one public file
 for the industry, and each house lays its files out its own way. StratLab reads the houses in SOURCES, whose files are
-plain .xlsx at addresses their portfolio page links to, and says on every page which houses those are. Adding a house is
-an entry in SOURCES (its page, the pattern of its monthly file's link and, for a zip, which file inside it).
+plain .xlsx at addresses their portfolio page (or the list that page loads: "listing") links to, and says on every page which
+houses those are. Adding a house is an entry in SOURCES (its page, the pattern of its monthly file's link and, for a zip, which
+file inside it). A house is added only when its robots.txt leaves the files open to readers like this one: SBI's, Nippon's and
+Kotak's don't (looked at 23 Dec 2026), and HDFC's and ICICI Prudential's sites refuse or show no plain file.
 
 Reading a workbook is by rules, the same for every house: in each sheet, the scheme's name (the first line naming a fund),
 the date it is "as on", and the line of column names with ISIN, quantity and % to net assets; every line under it whose ISIN
@@ -34,6 +36,7 @@ import threading
 import time
 import zipfile
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote
 from xml.parsers import expat
 
 import httpx
@@ -50,6 +53,7 @@ RETRY = 3600
 PAUSE = 2.0
 TIMEOUT = 90.0
 MAX_FILE = 40 * 1024 * 1024        # a month's workbook or zip
+MAX_FILES = 90                     # files of one month: Mirae Asset and Invesco publish one a scheme
 MONTHS = 3                         # month-ends kept per house (the latest, the one before for the change, one spare)
 NEW_MONTHS = 2                     # month-ends looked for on each read
 MAX_SHEET_ROWS = 4000
@@ -60,6 +64,7 @@ NA_MIN_PCT = 0.5                   # ...for holdings of at least this % (a small
 BACKGROUND = True
 EQUITY_ISIN = re.compile(r"^INE[A-Z0-9]{4}01[A-Z0-9]{2}[0-9]$")
 FUND_WORD = re.compile(r"\b(fund|etf|fof)\b", re.I)
+HOUSE_NAME = re.compile(r"(?:name of the )?[a-z ]*\bmutual fund\.?(?: name)?", re.I)     # "INVESCO MUTUAL FUND" heads each sheet: the house, not a scheme
 CUT = "\x00cut"                      # the last line of a sheet read only in part
 MONTH_NAMES = {m.lower(): i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
@@ -107,18 +112,90 @@ def _links_ppfas(html: str, page: str) -> dict[str, list[str]]:
     return out
 
 
+# a scheme that holds no company's shares: its file is not asked for (Mirae Asset lists every scheme's)
+NO_SHARES = re.compile(r"\b(liquid|overnight|bond|gilt|g-?sec|sdl|money market|duration|debt|credit|floater|crisil|target maturity|gold|silver|fofs?|fund of funds?)\b",
+                       re.I)
+
+
+def _links_motilal(text: str, page: str) -> dict[str, list[str]]:
+    """The house's list of files: its month's end workbook of every scheme ("Scheme Portfolio Details November 2026.xlsx"), not
+    the fortnightly debt reports beside it. The newest of two for one month is listed first."""
+    out: dict[str, list[str]] = {}
+    for m in re.finditer(r"""(/content/dam/motilal-mf/[^"<>]*?/(?:copy of )?scheme portfolio details? ([a-z]+) (\d{4})[^"/<>]*?\.xlsx)""", text, re.I):
+        mo = _month(m.group(2))
+        if mo:
+            lst = out.setdefault(_month_end(int(m.group(3)), mo).isoformat(), [])
+            if not lst:
+                lst.append("https://www.motilaloswalmf.com" + quote(m.group(1)))
+    return out
+
+
+def _links_mirae(text: str, page: str) -> dict[str, list[str]]:
+    """One workbook a scheme, named by its title ("Portfolio Details as on 30th November 2026 for Mirae Asset ...")."""
+    out: dict[str, list[str]] = {}
+    for part in text.split(LISTING_BREAK):
+        try:
+            rows = json.loads(part).get("Data") or []
+        except (ValueError, AttributeError):
+            continue
+        for r in rows:
+            t, u = str(r.get("Title") or ""), str(r.get("URL") or "")
+            m = re.search(r"as on (\d{1,2})(?:st|nd|rd|th)? ([a-z]+),? (\d{4}) for (.+)", t, re.I)
+            mo = _month(m.group(2)) if m else None
+            if mo and u.startswith("/docs/") and u.lower().endswith(".xlsx") and not NO_SHARES.search(m.group(4)):
+                lst = out.setdefault(_month_end(int(m.group(3)), mo).isoformat(), [])
+                if "https://www.miraeassetmf.co.in" + u not in lst:
+                    lst.append("https://www.miraeassetmf.co.in" + u)
+    return out
+
+
+def _links_invesco(text: str, page: str) -> dict[str, list[str]]:
+    """One workbook a scheme and a month, in the list the house's page loads: {"NovUrl": ..., "NovName": "11/26"}."""
+    out: dict[str, list[str]] = {}
+    for part in text.split(LISTING_BREAK):
+        try:
+            rows = json.loads(part)
+        except ValueError:
+            continue
+        for r in rows if isinstance(rows, list) else []:
+            for k, u in r.items():
+                m = re.fullmatch(r"(\d{1,2})/(\d{2})", str(r.get(k[:-3] + "Name") or "")) if k.endswith("Url") else None
+                u = str(u or "")
+                u = "https://www.invescomutualfund.com" + u if u.startswith("/docs/") else u
+                if m and u.startswith("https://www.invescomutualfund.com/") and 1 <= int(m.group(1)) <= 12:
+                    out.setdefault(_month_end(2000 + int(m.group(2)), int(m.group(1))).isoformat(), []).append(u)
+    return out
+
+
+def _list_invesco() -> list[tuple[str, dict | None]]:
+    """This year's lists; in January, last year's too (December's files)."""
+    t = date.today()
+    years = [t.year] + ([t.year - 1] if t.month <= 2 else [])
+    return [(f"https://www.invescomutualfund.com/api/CompleteMonthlyHoldings?year={y}&classification={c}", None)
+            for y in years for c in ("equity", "hybrid")]
+
+
+LISTING_BREAK = "\n\x00\n"            # between the parts of a listing of more than one request
 SOURCES = {
     "dsp": {"name": "DSP", "amc": "DSP Mutual Fund", "page": "https://www.dspim.com/mandatory-disclosures/portfolio-disclosures",
             "links": _links_dsp, "member": re.compile(r"equity.*\.xlsx$", re.I)},
     "tata": {"name": "Tata", "amc": "Tata Mutual Fund", "page": "https://www.tatamutualfund.com/schemes-related/portfolio", "links": _links_tata},
     "ppfas": {"name": "PPFAS", "amc": "PPFAS Mutual Fund", "page": "https://amc.ppfas.com/downloads/portfolio-disclosure/", "links": _links_ppfas},
+    "motilal": {"name": "Motilal Oswal", "amc": "Motilal Oswal Mutual Fund", "page": "https://www.motilaloswalmf.com/downloads/scheme-portfolio-details",
+                "listing": lambda: [("https://www.motilaloswalmf.com/content/aem-cloud-dept-backend-motilal-oswal/api/search-documents.json"
+                                     "?year=&category=month%20end%20portfolio&month=&type=mf", None)], "links": _links_motilal},
+    "mirae": {"name": "Mirae Asset", "amc": "Mirae Asset Mutual Fund", "page": "https://www.miraeassetmf.co.in/downloads/portfolio",
+              "listing": lambda: [("https://www.miraeassetmf.co.in/AjaxService/GetDownloadsData",
+                                   {"request": {"modulename": "portfolio_tab1", "pgno": 1, "pgsize": 200}})], "links": _links_mirae},
+    "invesco": {"name": "Invesco", "amc": "Invesco Mutual Fund", "page": "https://www.invescomutualfund.com/literature-forms/monthly-holdings",
+                "listing": _list_invesco, "links": _links_invesco},
 }
 
 
-def fetch(url: str) -> bytes:
-    """One page or file. Tests replace this."""
+def fetch(url: str, payload: dict | None = None) -> bytes:
+    """One page, list or file (with a payload, a list asked for by POST). Tests replace this."""
     with httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers={"User-Agent": UA}) as c:
-        with c.stream("GET", url) as r:
+        with c.stream("POST" if payload is not None else "GET", url, **({"json": payload} if payload is not None else {})) as r:
             r.raise_for_status()
             buf = bytearray()
             for chunk in r.iter_bytes():
@@ -260,10 +337,11 @@ def _title(rows: list[list[str]]) -> str:
     for r in rows[:15]:
         for c in r:
             t = " ".join(str(c or "").split())
-            if len(t) < 6 or not FUND_WORD.search(t) or re.search(r"portfolio (statement|as on|as at)|as on|suitable|riskometer|investors should",
+            if len(t) < 6 or not FUND_WORD.search(t) or HOUSE_NAME.fullmatch(t) or re.search(r"portfolio (statement|as on|as at)|as on|suitable|riskometer|investors should|investment manager|asset management",
                                                                   t, re.I):
                 continue
-            t = re.sub(r"\s*\((?:an?\s+open|an?\s+close|an?\s+interval)[^)]*\)?\s*$", "", t, flags=re.I).strip()
+            t = re.sub(r"\s*\((?:an?\s+open|an?\s+close|an?\s+interval).*$", "", t, flags=re.I).strip()
+            t = re.sub(r"^(?:name of the )?scheme(?: name)?\s*[:\-]\s*", "", t, flags=re.I)
             return t[:160]
     return ""
 
@@ -530,14 +608,25 @@ def ingest(src: str, month_end: str, url: str, got: dict, files: int = 1) -> int
     return len(month["schemes"])
 
 
+def listing_of(cfg: dict) -> str:
+    """The text a house's file addresses are in: its page, or each list that page loads."""
+    if not cfg.get("listing"):
+        return fetch(cfg["page"]).decode("utf-8", "replace")
+    parts = []
+    for i, (url, payload) in enumerate(cfg["listing"]()):
+        if i:
+            time.sleep(PAUSE)
+        parts.append((fetch(url) if payload is None else fetch(url, payload)).decode("utf-8", "replace"))
+    return LISTING_BREAK.join(parts)
+
+
 def refresh_source(src: str, force: bool = False) -> int:
     """Look at a house's portfolio page and read the newest NEW_MONTHS month-ends not yet stored. Returns months read."""
     cfg = SOURCES[src]
     d = _load(src)
     now = time.time()
     try:
-        html = fetch(cfg["page"]).decode("utf-8", "replace")
-        links = cfg["links"](html, cfg["page"])
+        links = cfg["links"](listing_of(cfg), cfg["page"])
         if not links:
             raise ValueError("no monthly portfolio link found on the page")
     except Exception as e:
@@ -550,10 +639,10 @@ def refresh_source(src: str, force: bool = False) -> int:
     for m in newest:
         have = d["months"].get(m)
         # a month is read once; again only when its page now lists more files than were read (a house publishing scheme by scheme)
-        if have and not force and len(links[m][:20]) <= int(have.get("files") or 1):
+        if have and not force and len(links[m][:MAX_FILES]) <= int(have.get("files") or 1):
             continue
         merged = {"schemes": [], "skipped": []}
-        for url in links[m][:20]:
+        for url in links[m][:MAX_FILES]:
             time.sleep(PAUSE)
             try:
                 got = read_workbook(fetch(url), m, cfg.get("member"))
@@ -566,7 +655,7 @@ def refresh_source(src: str, force: bool = False) -> int:
             merged["skipped"] += got["skipped"]
         if not merged["schemes"]:
             continue
-        if not ingest(src, m, links[m][0], merged, files=len(links[m][:20])):
+        if not ingest(src, m, links[m][0], merged, files=len(links[m][:MAX_FILES])):
             errors.append(f"{m}: no scheme matched a fund in AMFI's lists (not read yet?)")
             continue
         _save(src)
@@ -758,9 +847,19 @@ def coverage() -> dict:
                      "reads so far. Funds of other houses aren't in these counts.")}
 
 
+# a fund that holds a share because its index does, or against a future: its shares move with the money in the fund, not with a view of
+# the company, so a company's page counts it apart ("12 funds added shares" would mostly be index funds taking in deposits)
+BY_RULE = re.compile(r"\b(index funds?|etfs?|exchange traded|arbitrage)\b", re.I)
+
+
+def by_rule(name: str, category: str) -> bool:
+    return bool(BY_RULE.search(name or "") or BY_RULE.search(category or ""))
+
+
 def stock_view(isin: str) -> dict:
     """The funds read that held a company at their latest month-end, and those that held it the month before and no longer do:
-    each with its quantity, its % of the fund, the change in shares and whether it added, cut, is new or exited."""
+    each with its quantity, its % of the fund, the change in shares and whether it added, cut, is new or exited. "counts" and
+    "held" are of the funds a manager picks shares for; index and arbitrage funds (by_rule) are counted apart, and listed last."""
     fs = schemes.funds()
     by_key = fs["by_key"]
     ratio = ratios().get(_issuer(isin), 1.0)
@@ -771,14 +870,16 @@ def stock_view(isin: str) -> dict:
         fid = by_key.get(k)
         f = fs["by_id"].get(fid) if fid else None
         cur, prev = _months_of(src)
-        rows.append({"fund": f["name"] if f else k, "id": fid, "house": SOURCES[src]["name"], "month": cur, "prev_month": prev,
+        rows.append({"by_rule": by_rule(f["name"] if f else k, (f or {}).get("category") or ""), "fund": f["name"] if f else k, "id": fid, "house": SOURCES[src]["name"], "month": cur, "prev_month": prev,
                      "category": (f or {}).get("category") or "", "qty": q, "pct": p, "value_lakh": v, "change": ch,
                      "prev_qty": wq, "prev_pct": wp, "restated": ratio != 1.0,
                      "qty_change": round((q or 0) - wq * ratio) if wq is not None and ch != "no_prev" else None})
     order = {"new": 0, "added": 1, "cut": 2, "exited": 3, "same": 4, "no_prev": 5}
-    rows.sort(key=lambda r: (-(r["pct"] or 0), r["fund"]))
-    counts = {k: sum(1 for r in rows if r["change"] == k) for k in order}
-    return {"rows": rows, "counts": counts, "held": sum(1 for r in rows if r["qty"]), "coverage": coverage()}
+    rows.sort(key=lambda r: (r["by_rule"], -(r["pct"] or 0), r["fund"]))
+    picked = [r for r in rows if not r["by_rule"]]
+    counts = {k: sum(1 for r in picked if r["change"] == k) for k in order}
+    return {"rows": rows, "counts": counts, "held": sum(1 for r in picked if r["qty"]),
+            "by_rule_held": sum(1 for r in rows if r["by_rule"] and r["qty"]), "coverage": coverage()}
 
 
 def disclosures(isins: list[str], symbol_of) -> dict[str, dict]:

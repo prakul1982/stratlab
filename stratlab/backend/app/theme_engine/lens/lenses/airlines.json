@@ -30,7 +30,7 @@
    "id": "yield",
    "name": "Yield",
    "definition": "Passenger revenue per kilometre flown by a paying passenger",
-   "unit": "₹",
+   "unit": "₹ a km",
    "direction": "higher",
    "period": "quarter",
    "source_kind": "sector_ops",

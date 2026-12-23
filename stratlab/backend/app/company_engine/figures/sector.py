@@ -27,11 +27,16 @@ import copy
 from ...theme_engine import hashing
 from ...theme_engine.contracts import CompanyFigures, FigureValue, Period, Segment, SourceRef
 from ...theme_engine.lens import library as lens
-from ..contracts import CompanyLens, DataGap, LensKpi
+from ..contracts import CompanyLens, DataGap, LensKpi, WorkedOut
+from . import parts as PT
+from . import worked
 
 NOT_STORED = "not stored yet"
-DIVERSIFIED_OFF = ("a diversified company (plan 3.5): a measure of one business is not shown for the whole group")
-# lens source kinds that read one business's operations (turned off for a diversified company); the filed accounts' figures stay
+# lens source kinds that read one business's operations. depth210 (the owner's RELIANCE and L&T: refining margin, order book and seven more "Not
+# applicable" while L&T states its order book every quarter): a diversified company's is asked and printed as the company states it, for that
+# business; it is never worked out from the whole group's accounts (`build`: parts.GROUP_WIDE aside), and when none is stated the reason is any
+# company's own (not stored yet, not disclosed), never "does not apply"
+DIVERSIFIED_OFF = "a diversified company: its accounts give this for the whole group, not for the one business"      # a "results" measure
 ONE_BUSINESS_SOURCES = ("sector_ops", "presentation", "monthly_filing", "sector_metrics", "regulator", "annual_report", "results")
 SOURCE_WORDS = {"page": "the stored page", "sector_metrics": "the filed sector figures", "sector_ops": "the operating figures read from filings",
                 "results": "the quarterly results", "annual_report": "the annual report", "presentation": "the investor presentation read",
@@ -39,7 +44,12 @@ SOURCE_WORDS = {"page": "the stored page", "sector_metrics": "the filed sector f
                 "sec_filing": "the SEC filings", "accounts": "the stored page's filed accounts"}
 # a lens source kind -> the words sector_reads.checked_in says when that source was looked in (the monthly sales filings are the business
 # updates): a KPI whose own source is not among those looked in is "not stored yet", never "not disclosed"
+WHOLE_GROUP = ("results_xbrl", "deepdive", "page")      # depth210: where a figure is the whole group's, never one business's own
 OWN_SOURCE_LOOKED = {"monthly_filing": "its business updates"}
+# depth210 (DMart, 16 of 16 "not disclosed" with no presentation of it ever read): a measure its presentation, its annual report or its
+# regulator's filings would state is "not disclosed" only when the collector asked that document for it; anything else is not read yet
+ASKED_SOURCES = ("presentation", "annual_report", "regulator", "sector_ops", "sec_filing")
+STALE_DAYS = 548                 # depth210: an operating figure of a period this far behind the inputs is not the company's current one
 FAMILY_VALUATION = {"banks": "pb", "nbfc": "pb", "insurance": "pb"}     # only where the family's lens file has no "company" block
 
 
@@ -103,7 +113,45 @@ def with_family_kpis(fig: CompanyFigures, inputs: dict, family: str, row: dict |
     except Exception as e:                      # a reader that fails is a data gap, never a failed build
         print("company sector: family figures not read:", sym, type(e).__name__, str(e)[:100])
         return fig, where
-    return sector_reads.merged(fig, got), where
+    return current_only(sector_reads.merged(fig, got), str(inputs.get("as_of") or "")), where
+
+
+def current_only(fig: CompanyFigures, as_of: str) -> CompanyFigures:
+    """depth210 (Ola Electric's "units sold" of Mar 2025 printed as its latest in Dec 2026): an operating figure read from an update or a
+    document whose period ended more than STALE_DAYS before the inputs' date is left out, its measure "not stored yet" with why."""
+    from datetime import date, timedelta
+    try:
+        cut = (date.fromisoformat(as_of[:10]) - timedelta(days=STALE_DAYS)).isoformat()
+    except ValueError:
+        return fig
+    def fresh(d: dict[str, FigureValue]) -> dict[str, FigureValue]:
+        return {k: fv.model_copy(update={"value": None, "state": "unavailable", "flags": [f"{NOT_STORED}: the latest one read is of an old period"]})
+                if fv.value is not None and fv.period.end and fv.period.end < cut and fv.source.kind in ("business_update", "document_read", "sector_ops")
+                else fv for k, fv in d.items()}
+    return fig.model_copy(update={"ops": fig.ops.model_copy(update={"kpis": fresh(fig.ops.kpis)}), "lender": fresh(fig.lender),
+                                  "insurer": fresh(fig.insurer)})
+
+
+# depth210 (ICICI Lombard's page listed VNB margin and persistency as "not stored yet"): the measures of one kind of insurer, by the format its
+# results are filed in (sector_metrics' "kind": LI life, GI general and health)
+LIFE_ONLY = frozenset({"vnb_margin", "ape_growth", "persistency_13", "persistency_61", "embedded_value", "roev", "protection_share", "ulip_share"})
+GENERAL_ONLY = frozenset({"combined_ratio", "claims_ratio", "health_share"})
+
+
+def other_kind(inputs: dict, family: str) -> dict[str, str]:
+    """{KPI id: why} of the family's measures that belong to another kind of company than this one."""
+    kind = str((inputs.get("sector_metrics") or {}).get("kind") or "") if family == "insurance" and isinstance(inputs.get("sector_metrics"), dict) else ""
+    if kind == "LI":
+        return {k: "a general insurer's measure: the company is a life insurer" for k in GENERAL_ONLY}
+    if kind == "GI":
+        return {k: "a life insurer's measure: the company is a general insurer" for k in LIFE_ONLY}
+    return {}
+
+
+def asked_of(inputs: dict) -> frozenset:
+    """The measures the sector collector asked the company's latest document for (intel/kpi_collect's stored "asked")."""
+    kc = inputs.get("kpi_collect") if isinstance(inputs.get("kpi_collect"), dict) else {}
+    return frozenset(str(k) for k in kc.get("asked") or [])
 
 
 def _bucket(fig: CompanyFigures, bucket: str) -> dict[str, FigureValue]:
@@ -136,8 +184,8 @@ def found(fig: CompanyFigures, kpi: lens.KPI) -> FigureValue | None:
     return next((fv for fv in cands if fv.value is not None), cands[0] if cands else None)
 
 
-def _why(fv: FigureValue | None, kpi: lens.KPI) -> tuple[str, list[str]]:
-    """(gap, flags) for a KPI whose figure has no value."""
+def _why(fv: FigureValue | None, kpi: lens.KPI, asked: frozenset = frozenset()) -> tuple[str, list[str]]:
+    """(gap, flags) for a KPI whose figure has no value. `asked`: the measures the collector asked the company's own document for."""
     flags = list(fv.flags) if fv is not None else []
     if fv is None:
         return "not_read_yet", [f"{NOT_STORED}: {SOURCE_WORDS.get(kpi.source_kind, 'its source')} is not stored for the company"]
@@ -151,6 +199,9 @@ def _why(fv: FigureValue | None, kpi: lens.KPI) -> tuple[str, list[str]]:
         # gold196 (the recaptured MARUTI, 19 Dec: its document read and segment split now stored, the month's units sold, read only from
         # the monthly sales filings, printed "not disclosed"): looked for in other sources while its own is not stored is not stored yet
         return "not_read_yet", [f"{NOT_STORED}: {SOURCE_WORDS.get(kpi.source_kind, 'its source')} is not stored for the company; "
+                                f"{first[len('not disclosed: '):]}", *flags[1:]]
+    if first.startswith("not disclosed") and kpi.source_kind in ASKED_SOURCES and not {f.key for f in kpi.figure} & asked:
+        return "not_read_yet", [f"{NOT_STORED}: its latest presentation or results report has not been read for it; "
                                 f"{first[len('not disclosed: '):]}", *flags[1:]]
     if first.startswith("not disclosed"):
         return "not_disclosed", flags
@@ -175,6 +226,18 @@ def collector_notes(inputs: dict) -> dict[str, tuple[str, str]]:
     return out
 
 
+def ranges(family: str) -> dict[str, tuple]:
+    """{figure key: (lo, hi)} the family's lens file bounds its measures by, for the measures worked out here (figures/worked)."""
+    spec = lens.get(family)
+    return {f.key: tuple(k.range) for k in (spec.kpis if spec else []) if getattr(k, "range", None) and len(k.range) == 2 for f in k.figure}
+
+
+def buckets(family: str) -> dict[str, str]:
+    """{figure key: the bucket the family's lens file reads it from}."""
+    spec = lens.get(family)
+    return {f.key: f.bucket for k in (spec.kpis if spec else []) for f in k.figure}
+
+
 def in_range(fv: FigureValue, kpi: lens.KPI) -> FigureValue:
     """sweep198 (SBICARD's stored page: NII over assets 25.52% against the NBFC lens's 0 to 25): an "ok" figure outside its lens KPI's own
     plausible range is kept for display in state "check" with its F7 flag, never counted (the module's note; K7), whichever reader wrote it
@@ -190,18 +253,22 @@ def in_range(fv: FigureValue, kpi: lens.KPI) -> FigureValue:
 
 
 def lens_kpi(fig: CompanyFigures, kpi: lens.KPI, family: str, diversified: bool, region: str, sym: str,
-             notes: dict[str, tuple[str, str]] | None = None) -> LensKpi:
+             notes: dict[str, tuple[str, str]] | None = None, asked: frozenset = frozenset(), off: dict[str, str] | None = None) -> LensKpi:
     base = dict(id=kpi.id, name=kpi.name, unit=kpi.unit, definition=kpi.definition, direction=kpi.direction, period=kpi.period,
                 source_kind=kpi.source_kind)
     fv = found(fig, kpi)
-    if diversified and kpi.source_kind in ONE_BUSINESS_SOURCES:
-        off = FigureValue(key=kpi.figure[0].key, unit=kpi.unit, state="n.a.", flags=[DIVERSIFIED_OFF],
-                          source=SourceRef(kind="lens", ref=f"{region}:{sym}:{family}:{kpi.id}"))
-        return LensKpi(**base, values=[off], status="not_disclosed", gap="source_unavailable")
+    if (diversified and kpi.source_kind in ONE_BUSINESS_SOURCES and fv is not None and fv.source.kind in WHOLE_GROUP
+            and not {f.key for f in kpi.figure} & PT.GROUP_WIDE):
+        fv = None                               # the whole group's accounts or split, not the one business's measure
+    why = (off or {}).get(kpi.id) or (DIVERSIFIED_OFF if diversified and kpi.source_kind == "results" and (fv is None or fv.value is None) else None)
+    if why:
+        none = FigureValue(key=kpi.figure[0].key, unit=kpi.unit, state="n.a.", flags=[why],
+                           source=SourceRef(kind="lens", ref=f"{region}:{sym}:{family}:{kpi.id}"))
+        return LensKpi(**base, values=[none], status="not_disclosed", gap="source_unavailable")
     if fv is not None and fv.value is not None:
         fv = in_range(fv, kpi)
         return LensKpi(**base, values=[fv], status="populated")       # a "check" figure keeps its state and F7 flag (K7 reads them)
-    gap, flags = _why(fv, kpi)
+    gap, flags = _why(fv, kpi, asked)
     note = next(((notes or {})[f.key] for f in kpi.figure if f.key in (notes or {})), None)
     if note and gap == "not_read_yet":                   # what the collector's read of its presentation says comes first
         gap, flags = note[0], [note[1], *[x for x in flags if not x.startswith(NOT_STORED)]]
@@ -211,9 +278,19 @@ def lens_kpi(fig: CompanyFigures, kpi: lens.KPI, family: str, diversified: bool,
     return LensKpi(**base, values=[stub], status="not_disclosed", gap=gap)
 
 
+def part_specs(family: str, region: str) -> list:
+    """The lens KPIs another reported business of `family` is asked for (parts.keys_of)."""
+    spec, keys = lens.get(family), PT.keys_of(family)
+    return [lens.local_kpi(k, region) for k in (spec.kpis if spec else []) if k.figure and k.figure[0].key in keys]
+
+
 def company_lens(fig: CompanyFigures, family: str, diversified: bool, lender: bool, region: str, sym: str,
-                 checked_in: str = "", notes: dict[str, tuple[str, str]] | None = None) -> tuple[CompanyLens, list[DataGap]]:
-    """The company's lens: each KPI of its family's lens file (see the module's note), the family's "company" block, the gaps."""
+                 checked_in: str = "", notes: dict[str, tuple[str, str]] | None = None,
+                 asked: frozenset = frozenset(), off: dict[str, str] | None = None,
+                 other: list[tuple[str, str, CompanyFigures]] | None = None) -> tuple[CompanyLens, list[DataGap]]:
+    """The company's lens: each KPI of its family's lens file (see the module's note), the family's "company" block, the gaps. depth210: `other`:
+    its other reported businesses, [(their lens family, the segment's name, the figures read for that family)]: each one's own measures
+    (figures/parts.keys_of) after the family's, named with the business ("Stores", part "Retail")."""
     spec = lens.get(family)
     if spec is None:
         return CompanyLens(family=family), [DataGap(section="lens", what="the industry's own measures: no lens family places the company"
@@ -221,8 +298,12 @@ def company_lens(fig: CompanyFigures, family: str, diversified: bool, lender: bo
     raw = next((d for d in lens.load_raw().values() if d.get("family") == family), {})
     block = lens.company_block(family)
     basis = block["valuation_basis"] if isinstance(raw.get("company"), dict) else FAMILY_VALUATION.get(family, "pb" if lender else "pe")
-    kpis = [lens_kpi(fig, lens.local_kpi(k, region), family, diversified, region, sym, notes) for k in spec.kpis   # int199: market's units
+    kpis = [lens_kpi(fig, lens.local_kpi(k, region), family, diversified, region, sym, notes, asked, off) for k in spec.kpis   # int199
             if k.in_market(region)]                    # deep206deck: another market's measure (a US bank's CASA) is none of its own
+    for fam, name, part_fig in other or []:
+        have = {k.id for k in kpis}
+        kpis += [lens_kpi(part_fig, k, fam, True, region, sym, notes, asked).model_copy(update={"part": name})
+                 for k in part_specs(fam, region) if k.id not in have]
     gaps = [DataGap(section="lens", what=f"{k.name} ({k.id}): " + (k.values[0].flags[0] if k.values and k.values[0].flags else k.gap or ""),
                     why=k.gap) for k in kpis if k.status != "populated" and k.gap]
     return CompanyLens(family=family, kpis=kpis, valuation_basis=basis, pages=list(block["pages"]), skip=list(block["skip"]),
@@ -336,21 +417,83 @@ def one_basis(*lists: list[tuple[FigureValue, str]]) -> list[list[FigureValue]]:
     return [[p for p, b in xs if not (keep and b and b != keep)] for xs in lists]
 
 
+def _amount_in(kpi: lens.KPI, m) -> float | None:
+    """depth210: a filed measure's value in the KPI's own unit (measures.in_unit over the catalogue's entry of the KPI's figure), or None."""
+    from ...theme_engine.figures import kpi_catalog, measures
+    k = next((kpi_catalog.BY_KEY[f.key] for f in kpi.figure if f.key in kpi_catalog.BY_KEY), None)
+    return measures.in_unit(k, m) if k is not None and k.kind else None
+
+
+def _filed_series(kpi: lens.KPI, current: FigureValue, row: dict) -> tuple[dict, float] | None:
+    """The business update's measure this KPI's current figure is, with what turns its filed values into the KPI's unit: the headline when it
+    is the row's own value, else (depth210) the one measure of its "series" of the same period whose value, or whose change on the year (a
+    growth KPI has no series of its own), is the current one."""
+    from ...theme_engine.figures import measures
+    if row.get("value") is not None and abs(float(row["value"]) - float(current.value)) <= 1e-6 * max(1.0, abs(float(current.value))):
+        return row, 1.0
+    for x in row.get("series") or []:
+        if not isinstance(x, dict) or x.get("own") is False or not isinstance(x.get("value"), (int, float)) or not x["value"] \
+                or str(x.get("period") or "")[:7] != str(current.period.end or "")[:7]:
+            continue
+        m = measures.from_business_row({"measures": [x]})
+        v = _amount_in(kpi, m[-1]) if m else None
+        for got in (v, float(x["value"])):
+            if got and abs(got - float(current.value)) <= 1e-6 * max(1.0, abs(float(current.value))):
+                return x, float(current.value) / float(x["value"])
+    return None
+
+
 def business_points(kpi: lens.KPI, current: FigureValue | None, row: dict | None) -> list[FigureValue]:
-    """The headline business-update measure's points (biz_updates, monthly or quarterly) when this KPI is that measure (its current value is
-    the row's)."""
-    from ...theme_engine.figures.rows import period_end
+    """The business-update measure's points (biz_updates, monthly or quarterly) when this KPI is that measure: the headline, or (depth210)
+    any measure the updates state month by month (a port's containers, a miner's offtake, a retailer's stores)."""
     if not isinstance(row, dict) or current is None or not current.usable() or current.source.kind not in ("business_update", "sector_ops"):
         return []
-    if row.get("value") is None or abs(float(row["value"]) - float(current.value)) > 1e-6 * max(1.0, abs(float(current.value))):
+    if any("growth" in f.key for f in kpi.figure):
+        return _growth_points(kpi, current, row)
+    hit = _filed_series(kpi, current, row)
+    if hit is None:
         return []
-    out = []
-    for p in row.get("points") or []:
-        if isinstance(p, dict):
-            fv = _point(kpi.figure[0].key, p.get("value"), period_end(p.get("period")), kpi.unit, "business_update", str(row.get("url") or ""))
-            if fv is not None:
-                out.append(fv)
-    return out
+    x, k = hit
+    out = [_point(kpi.figure[0].key, p["value"] * k, _month_end(p.get("period")), kpi.unit, "business_update", str(x.get("url") or ""))
+           for p in x.get("points") or [] if isinstance(p, dict) and isinstance(p.get("value"), (int, float))]
+    return [p for p in out if p is not None]
+
+
+def _month_end(period) -> str | None:
+    """A business update's period ("2026-11", as biz_updates keys its points; a stored row's older "Nov 2026") as its month's last day.
+    depth210: only the second form was read, so no monthly series was ever drawn."""
+    from ...theme_engine.figures import measures
+    from ...theme_engine.figures.rows import period_end
+    d = measures._ym(period)
+    return d.isoformat() if d else period_end(period)
+
+
+def _growth_points(kpi: lens.KPI, current: FigureValue, row: dict) -> list[FigureValue]:
+    """depth210: a filed measure's change on the year, period by period, from its own points twelve months apart, when the KPI's current
+    figure is that change (biz_updates' own rule holds a move too large to take as filed: YOY_UP, YOY_DOWN)."""
+    from ... import biz_updates as B
+    for x in [row, *(row.get("series") or [])]:
+        if not isinstance(x, dict) or not isinstance(x.get("change_year"), (int, float)) or abs(x["change_year"] - float(current.value)) > 0.051 \
+                or str(x.get("period") or "")[:7] != str(current.period.end or "")[:7]:
+            continue
+        by = {str(p.get("period"))[:7]: p["value"] for p in x.get("points") or [] if isinstance(p, dict) and isinstance(p.get("value"), (int, float))}
+        out = []
+        for ym in sorted(by):
+            g = B.change(by[ym], by.get(B.shift(ym, -12)), str(x.get("unit") or "")) if len(ym) == 7 else None
+            if g is not None and B.YOY_DOWN <= g <= B.YOY_UP:
+                out.append(_point(kpi.figure[0].key, g, _month_end(ym), kpi.unit, "business_update", str(x.get("url") or "")))
+        return [p for p in out if p is not None]
+    return []
+
+
+def worked_points(kpi: lens.KPI, hit) -> list[FigureValue]:
+    """depth210: a worked-out measure's earlier periods (figures/worked.Work), each worked out the same way from that period's filings."""
+    if not hit:
+        return []
+    w, _now = hit
+    out = [_point(kpi.figure[0].key, round(p.value, 0 if w.unit.startswith("₹") else 4), p.end, kpi.unit, p.source.kind, p.source.ref, p.source.as_of, p.basis)
+           for p in w.points]
+    return [p for p in out if p is not None]
 
 
 def _year_points(key: str, unit: str, xs: list[FigureValue]) -> list[FigureValue]:
@@ -414,8 +557,11 @@ def merged_history(points: list[list[FigureValue]], current: FigureValue | None)
 
 
 def kpi_history(kpi: lens.KPI, current: FigureValue | None, inputs: dict, row: dict | None, st=None, ratios=None, valuation=None,
-                fye_month: int | None = None) -> list[FigureValue]:
-    """The KPI over its stored periods (see the module's phase 2 note)."""
+                fye_month: int | None = None, hit=None) -> list[FigureValue]:
+    """The KPI over its stored periods (see the module's phase 2 note). `hit`: the worked-out measure its current figure is, whose line is
+    its own periods only (never joined to figures the company states another way)."""
+    if hit:
+        return merged_history([worked_points(kpi, hit)], current)
     kc = inputs.get("kpi_collect") if isinstance(inputs.get("kpi_collect"), dict) else None
     sm = inputs.get("sector_metrics") if isinstance(inputs.get("sector_metrics"), dict) else None
     filed, collected = one_basis(sector_pairs(kpi, sm), collected_pairs(kpi, kc))
@@ -497,7 +643,7 @@ def groups_for(family: str, kpis: list[LensKpi], lender: bool) -> dict[str, list
 
 
 def with_history(lz: CompanyLens, inputs: dict, row: dict | None, st=None, ratios=None, valuation=None, fye_month: int | None = None,
-                 peers: dict[str, dict] | None = None, lender: bool = False) -> CompanyLens:
+                 peers: dict[str, dict] | None = None, lender: bool = False, work: dict | None = None, other: list | None = None) -> CompanyLens:
     """The lens with each KPI's history and the family's median in each of its periods, the lender's and insurer's page groups and the
     "company" block's checks (phase 2)."""
     spec = lens.get(lz.family)
@@ -505,6 +651,9 @@ def with_history(lz: CompanyLens, inputs: dict, row: dict | None, st=None, ratio
         return lz
     region = str(inputs.get("region") or "")
     by = {k.id: lens.local_kpi(k, region) for k in spec.kpis}          # int199: a US company's money units in dollars
+    for fam, _name, _fig in other or []:
+        for k in part_specs(fam, region):
+            by.setdefault(k.id, k)
     out = []
     for k in lz.kpis:
         kpi = by.get(k.id)
@@ -512,11 +661,14 @@ def with_history(lz: CompanyLens, inputs: dict, row: dict | None, st=None, ratio
             out.append(k)
             continue
         cur = k.values[0] if k.values and k.status == "populated" else None
-        hist = [] if k.gap == "source_unavailable" else kpi_history(kpi, cur, inputs, row, st, ratios, valuation, fye_month)
-        peer_h = {s: peer_history(kpi, p) for s, p in (peers or {}).items()}
+        hit = worked.of(work or {}, [f.key for f in kpi.figure], cur)
+        hist = [] if k.gap == "source_unavailable" else kpi_history(kpi, cur, inputs, row, st, ratios, valuation, fye_month, hit)
+        peer_h = {s: peer_history(kpi, p) for s, p in ({} if k.part else peers or {}).items()}      # the peers are its own industry's
         med = medians(hist, peer_h)
         fm = next((m for m in reversed(med) if m.state == "ok"), None)
         upd = {"history": hist, "medians": med, "core": bool(kpi.core)}
+        if hit:
+            upd["worked"] = WorkedOut(words=list(hit[1].words), parts=worked.parts(hit[1]))
         if k.family_median is None and fm is not None and cur is not None and fm.end == (cur.period.end or "")[:10]:
             upd["family_median"] = FigureValue(key=kpi.figure[0].key, value=fm.value, unit=kpi.unit,
                                                period=Period(label=fm.label, end=fm.end),

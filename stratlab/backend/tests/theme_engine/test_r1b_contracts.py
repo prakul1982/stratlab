@@ -132,8 +132,8 @@ def test_the_shared_store_backend_spills_to_memory_when_the_store_refuses(monkey
     monkeypatch.setattr(computed, "put", lambda *a, **k: None)
     monkeypatch.setattr(computed, "get", lambda *a, **k: None)
     s = store.Store(store.ComputedBackend())
-    s.put("figures", ["sha256:q"], {"a": 1})
-    assert s.get("figures", ["sha256:q"]) == {"a": 1}
+    s.put("lens", ["sha256:q"], {"a": 1})          # (changed on purpose, admin209 after perf211: "figures" is never kept now)
+    assert s.get("lens", ["sha256:q"]) == {"a": 1}
 
 
 def test_every_stage_version_is_named_in_the_changelog():

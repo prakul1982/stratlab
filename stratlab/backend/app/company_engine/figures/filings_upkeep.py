@@ -79,6 +79,13 @@ def fill(region: str, sym: str, nse=None, now: datetime | None = None) -> dict:
     from ... import shareholders
     from . import results_xbrl
     out: dict = {"left": False}
+    if region == "US":                          # depth210: the SEC's company facts, the lines its industry's measures are worked out from
+        from . import us_lines
+        try:
+            out["results"] = us_lines.refresh(sym, now=now)
+        except Exception as e:
+            out["results"] = f"not read: {type(e).__name__}: {str(e)[:80]}"
+        return out
     try:
         shareholders.mark_deck(sym)
         got = shareholders.deck_backfill(sym, nse)

@@ -252,8 +252,12 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
             print(f"theme engine shadow: {r} {tid}: {line}")
             _note(r, tid, "failed", line)
             raise theme_routes.Logged(line) from e
+        spent = time.monotonic() - began
+        stages = dict(getattr(b, "took", {}) or {})
+        stages["waiting, saving and grading"] = spent - sum(stages.values())
+        slow = ", ".join(f"{k} {v:.0f}s" for k, v in sorted(stages.items(), key=lambda x: -x[1]) if v >= 1) if spent > SLOW_BUILD else ""
         big = [f"{k} {v:,} bytes" for k, v in computed.last_unkept.items() if k.startswith("engine:") and unkept.get(k) != v]
-        line = f"built in {time.monotonic() - began:.0f}s: {_outcome(rec, b)}" + (f"; not kept as too big: {', '.join(big)}" if big else "")
+        line = f"built in {spent:.0f}s{f' ({slow})' if slow else ''}: {_outcome(rec, b)}" + (f"; not kept as too big: {', '.join(big)}" if big else "")
         print(f"theme engine shadow: {r} {tid}: {line}")
         _note(r, tid, "built", line)
     def work_then_next():
@@ -274,6 +278,7 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
 # a shadow build asked for while another runs waits here (one entry a theme, the newest read; at most PENDING_MAX themes, the oldest
 # dropped first) and starts when the running one ends: shadow builds stay one at a time, and a theme opened meanwhile is never lost
 PENDING_MAX = 4
+SLOW_BUILD = 60.0      # perf211: a build longer than this says in its log line how long each stage took
 _pending: "collections.OrderedDict[tuple, tuple]" = collections.OrderedDict()
 
 

@@ -182,9 +182,8 @@ def kept_pieces(region: str, sym: str) -> dict | None:
 
 
 def filed_piece(region: str, sym: str) -> dict | None:
-    """cdeck3a: the kept results filings (figures/results_xbrl.py), None when not read yet. IN only."""
-    if region != "IN":
-        return None
+    """cdeck3a: the kept results filings (figures/results_xbrl.py), None when not read yet; depth210: a US company's filed lines
+    (figures/us_lines.py) under the same kind."""
     from .figures import results_xbrl
     return results_xbrl.stored(region, sym)
 
@@ -233,7 +232,18 @@ def collect(region: str, sym: str, today: date | None = None) -> dict:
         "filed": _quiet(filed_piece, region, sym),
         "rating_reads": _quiet(rating_reads, region, sym),
     }
+    if not (facts or {}).get("name"):
+        # R209 (the comparison page while Reliance's page was being rebuilt: titled "Reliance", its symbol): the statements page's own name,
+        # else the market list's
+        data["listed_name"] = (long or {}).get("name") or _quiet(listed_name, region, sym)
     return bounded(data)
+
+
+def listed_name(region: str, sym: str) -> str | None:
+    """The company's name in the market's kept list of companies, a name in capitals in ordinary case."""
+    from .. import stock_pages
+    hit = stock_pages.find(region, sym)
+    return stock_pages.proper_name(hit[1].get("name"), sym) if hit else None
 
 
 def _sector_metrics(region: str, sym: str):

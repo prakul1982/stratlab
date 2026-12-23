@@ -2102,6 +2102,11 @@
       "title": "Name",
       "type": "string"
      },
+     "part": {
+      "default": "",
+      "title": "Part",
+      "type": "string"
+     },
      "period": {
       "default": "",
       "title": "Period",
@@ -2133,6 +2138,17 @@
       },
       "title": "Values",
       "type": "array"
+     },
+     "worked": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/WorkedOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      }
     },
     "required": [
@@ -2212,6 +2228,30 @@
      "kind"
     ],
     "title": "SourceRef",
+    "type": "object"
+   },
+   "WorkedOut": {
+    "additionalProperties": false,
+    "description": "depth210: how a measure the company does not state was worked out from its own filed figures: `words` around `parts` (one more word\nthan parts), each part a figure of its own (\"kpi:<id>:part:<i>\"), so the page says the arithmetic and prints no number in words.",
+    "properties": {
+     "parts": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "words": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "title": "WorkedOut",
     "type": "object"
    }
   },
@@ -4448,6 +4488,11 @@
       "title": "Name",
       "type": "string"
      },
+     "part": {
+      "default": "",
+      "title": "Part",
+      "type": "string"
+     },
      "period": {
       "default": "",
       "title": "Period",
@@ -4479,6 +4524,17 @@
       },
       "title": "Values",
       "type": "array"
+     },
+     "worked": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/WorkedOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      }
     },
     "required": [
@@ -7014,6 +7070,30 @@
      }
     },
     "title": "ValuationBand",
+    "type": "object"
+   },
+   "WorkedOut": {
+    "additionalProperties": false,
+    "description": "depth210: how a measure the company does not state was worked out from its own filed figures: `words` around `parts` (one more word\nthan parts), each part a figure of its own (\"kpi:<id>:part:<i>\"), so the page says the arithmetic and prints no number in words.",
+    "properties": {
+     "parts": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "words": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "title": "WorkedOut",
     "type": "object"
    },
    "YearCol": {
@@ -9785,6 +9865,30 @@
     ],
     "title": "SourceRef",
     "type": "object"
+   },
+   "WorkedOut": {
+    "additionalProperties": false,
+    "description": "depth210: how a measure the company does not state was worked out from its own filed figures: `words` around `parts` (one more word\nthan parts), each part a figure of its own (\"kpi:<id>:part:<i>\"), so the page says the arithmetic and prints no number in words.",
+    "properties": {
+     "parts": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "words": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "title": "WorkedOut",
+    "type": "object"
    }
   },
   "additionalProperties": false,
@@ -9859,6 +9963,11 @@
     "title": "Name",
     "type": "string"
    },
+   "part": {
+    "default": "",
+    "title": "Part",
+    "type": "string"
+   },
    "period": {
     "default": "",
     "title": "Period",
@@ -9890,6 +9999,17 @@
     },
     "title": "Values",
     "type": "array"
+   },
+   "worked": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/WorkedOut"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    }
   },
   "required": [

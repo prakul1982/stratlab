@@ -6,6 +6,7 @@ import { fmtDateTime } from "../../lib/format";
 import { Card, CardHead, DataTable, Disclosure, EmptyState, Skeleton, StatusList, StatusRow, type Column } from "../../components/kit";
 import { useAdmin } from "./AdminContext";
 import { AIPanel } from "./AIPanel";
+import { FollowsPanel } from "./FollowsPanel";
 import { AskDeckPanel } from "./AskDeckPanel";
 import { errorBuild, errorCounts, groupErrors, mailFix, service, type ErrorGroup } from "./attention";
 import { PlatformPanel } from "./PlatformPanel";
@@ -152,6 +153,7 @@ export function SystemSection() {
 
       <AIPanel />
       <AskDeckPanel />
+      <FollowsPanel />
       <PlatformPanel />
 
       <Card label="Real prices for testing">

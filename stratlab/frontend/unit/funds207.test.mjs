@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { aboutUsdBig, changeSign, changeWords, fromCrore, fromLakh, leadPlan, monthName, housesLine, movesLine, periodName } from "../src/lib/funds.ts";
+import { aboutUsdBig, byRuleLine, changeSign, changeWords, fromCrore, fromLakh, leadPlan, monthName, housesLine, movesLine, periodName } from "../src/lib/funds.ts";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -34,6 +34,9 @@ test("a company's counts as one sentence", () => {
     "StratLab reads DSP, PPFAS and Tata funds so far, so other funds that hold it aren't counted.");
   assert.equal(housesLine([]), "");
   assert.equal(movesLine(undefined, 0, null), "");
+  assert.equal(byRuleLine(0), "");
+  assert.match(byRuleLine(14), /^14 index and arbitrage funds hold it too; their shares move with the money in the fund/);
+  assert.match(byRuleLine(1), /^1 index or arbitrage fund holds it too; its shares/);
 });
 
 test("rupees from crore and lakh, with the dollar figure", () => {

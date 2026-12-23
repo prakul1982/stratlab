@@ -93,7 +93,7 @@
 .wc-multi-name { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
 
 /* compact tables */
-.wc-tablewrap { overflow-x: auto; }
+.wc-tablewrap { position: relative; overflow-x: auto; }   /* gap211: relative, so a cell's words for a screen reader stay inside the scroll (a bank's page slid 67px sideways on a phone) */
 /* deep206web: a chart's Table view of many points (a price line's month ends) fits the screen and scrolls inside, under a sticky head */
 .wc > .wc-tablewrap { max-height: min(70vh, 560px); overflow: auto; }
 .wc > .wc-tablewrap thead th { position: sticky; top: 0; z-index: 1; background: var(--card); }
