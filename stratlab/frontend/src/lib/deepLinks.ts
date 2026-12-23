@@ -26,6 +26,8 @@ export const APP_ROUTES = [
   "/tax", "/tax/advance-tax",
   // f5: the Calendar's earnings calls and Invest's business groups
   "/research/earnings-calls", "/invest/groups", "/invest/groups/:slug",
+  // feat207mf: mutual funds and one fund's page
+  "/invest/funds", "/invest/funds/:id",
 ];
 
 const PATTERNS = APP_ROUTES.map((r) => new RegExp("^" + r.replace(/\/\*$/, "(/.*)?").replace(/:[A-Za-z]+/g, "[^/]+") + "/?$"));

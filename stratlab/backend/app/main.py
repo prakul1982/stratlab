@@ -56,6 +56,7 @@ from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
 from . import money_dividends, xray
+from . import mf_portfolio, mf_routes  # noqa: E402  (feat207mf: mutual fund schemes, their monthly portfolios and the company block)
 from . import engine_mail  # noqa: E402  (mail188: the company engine's results-day note and weekly X-ray emails)
 from . import sip_test
 from . import seo_kit, ipo_pages, company_subpages, daily_pages  # noqa: E402  (seo208: public IPO pages, company sub-pages and daily market pages)
@@ -577,6 +578,8 @@ app.include_router(closing_auction.router)     # /trade/closing-auction
 app.include_router(vix.router)                 # /trade/vix
 app.include_router(biz_updates.router)         # /research/business-updates, /invest/business-updates
 app.include_router(shareholders.router)        # /research/holders, /invest/holders
+app.include_router(mf_routes.router)           # /invest/funds, /invest/funds/<fund>, /research/fund-moves/<symbol> (feat207mf)
+app.include_router(mf_routes.admin_router)     # /admin/funds (feat207mf)
 app.include_router(ipo.router)                 # /invest/ipos
 app.include_router(ipo_history.router)         # /admin/ipos/history
 app.include_router(redflags_routes.router)     # /research/redflags, /research/holders-us
@@ -3910,6 +3913,26 @@ def isin_list() -> dict[str, list]:
     return _isin["map"]
 
 
+def _isin_symbol(isin: str) -> str | None:
+    """The NSE symbol of an ISIN, from the exchange's list (feat207mf)."""
+    got = isin_list().get(isin or "")
+    return got[0] if isinstance(got, list) and got else None
+
+
+_SYM_ISIN: dict = {"src": None, "map": {}}
+
+
+def _symbol_isin(symbol: str) -> str | None:
+    """The ISIN of an NSE symbol, from the exchange's list, inverted once per list (feat207mf)."""
+    src = isin_list()
+    if _SYM_ISIN["src"] is not src:
+        _SYM_ISIN.update(src=src, map={v[0]: k for k, v in src.items() if isinstance(v, list) and v})
+    return _SYM_ISIN["map"].get((symbol or "").upper())
+
+
+mf_routes.setup(lambda s: _quiet(_symbol_isin, s), lambda i: _quiet(_isin_symbol, i))
+
+
 def _quiet(fn, *a):
     try:
         return fn(*a)
@@ -4358,7 +4381,9 @@ def holdings_xray(profile=Depends(family.family_profile)):
             _XRAY_CACHE.move_to_end(key)
             return ok(hit[1])
     lists = {"Large": set(breadth.members("nifty50")), "Mid": set(breadth.members("midcap150")), "Small": set(breadth.members("smallcap250"))}
-    got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, pool_map=_investor_pool.map)
+    # feat207mf: the monthly portfolios StratLab reads (a few fund houses) look the user's funds through; other funds stay single lines
+    disclosures = _quiet(mf_portfolio.disclosures, [x.get("isin") for x in mfd.get("schemes") or []], _isin_symbol) if level != "free" else None
+    got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, disclosures=disclosures or None, pool_map=_investor_pool.map)
     got["flags_themes"] = xray_flags_themes(view, audience)
     got = {**got, "plan": PLANS[FEATURE_PLAN["xray_lookthrough"]]["name"], "plan_pro": PLANS[FEATURE_PLAN["xray_pro"]]["name"]}
     with _XRAY_LOCK:

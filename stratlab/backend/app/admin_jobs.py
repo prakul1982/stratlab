@@ -438,6 +438,22 @@ def rows() -> list[dict]:
                     [{"label": "Read now", "path": "/admin/ter/read"}], running=bool(s.get("running")))
     add("Fund costs (TER)", ter)
 
+    def funds():
+        # feat207mf: AMFI's fund performance table and scheme list, and the fund houses' monthly portfolios, read when a page asks
+        from . import mf_portfolio, mf_schemes
+        s, p = mf_schemes.status(), mf_portfolio.status()
+        houses = p.get("sources") or {}
+        bad = [f"{h['name']}: {h['error']}" for h in houses.values() if h.get("error")]
+        log = [f"{s.get('funds_in_table', 0)} funds in AMFI's performance table of {s.get('report')}" if s.get("perf_at") else "",
+               f"{s.get('schemes_in_list', 0)} schemes in AMFI's scheme list" if s.get("master_at") else ""]
+        log += [f"{h['name']}: " + (", ".join(f"{m} ({h['schemes'].get(m, 0)} funds, {len(h['skipped'].get(m) or [])} sheets not used)"
+                                             for m in h.get("months") or []) or "no month stored") for h in houses.values()]
+        err = s.get("perf_error") or (bad[0] if bad else None)
+        return _row("funds", "Mutual fund schemes and portfolios", "Every 20 hours (AMFI) and 12 hours (fund houses) when someone opens a fund page",
+                    _iso(s.get("perf_at")), err, log + bad, [{"label": "Read now", "path": "/admin/funds/read"}],
+                    running=bool(s.get("running") or p.get("running")))
+    add("Mutual fund schemes and portfolios", funds)
+
     def holidays():
         cal = m.calendar_status()
         a = cal.get("auto") or {}
