@@ -72,6 +72,23 @@ NOT_NAMES = {"we", "our", "its", "it", "this", "these", "that", "such", "each", 
 UNNAMED = re.compile(r"^(?:customer|client|vendor|supplier)\s+[A-Z0-9]\b|^(?:a|an|one|two|three|several|certain|some|its|our|their|leading|"
                      r"reputed|large|major|domestic|international|overseas|global|foreign|private|public|prestigious|renowned)\b", re.I)
 WHOLE_NOT = {"u.s.", "us", "government", "united states", "india", "the government"}     # never a name on their own
+# R210 (live, Admin's queue: "Indian" of "from Indian ports" offered Indian Bank, "Delhi" of a tax officer's address offered Delhivery): a
+# place or a nationality on its own names no company
+PLACES = frozenset(("indian american british german french japanese chinese european asian african russian korean italian australian canadian "
+                    "arab saudi israeli domestic delhi mumbai kolkata chennai bengaluru bangalore hyderabad pune ahmedabad jaipur lucknow surat "
+                    "kanpur nagpur indore bhopal patna vadodara noida gurugram gurgaon chandigarh kochi goa gujarat maharashtra karnataka "
+                    "rajasthan punjab haryana kerala odisha bihar assam telangana jharkhand uttarakhand chhattisgarh bharat japan china "
+                    "germany france russia singapore dubai uae nepal bangladesh europe asia africa").split()) | {
+    "new delhi", "navi mumbai", "tamil nadu", "uttar pradesh", "madhya pradesh", "andhra pradesh", "himachal pradesh", "west bengal", "saudi arabia",
+    "south africa", "sri lanka", "united kingdom", "middle east", "north america", "south korea", "united arab emirates"}
+
+
+def is_name(name: str | None) -> bool:
+    """Whether words read as a counterparty can name one: not a place or a nationality alone, nor a word that starts a phrase."""
+    n = plain(name).lower().strip(" .,")
+    return bool(n) and n not in PLACES and n not in NOT_NAMES and n not in WHOLE_NOT
+
+
 BAD_NAME = re.compile(r"^(?:FY|CY|Q[1-4]|H[12])?['\s]?\d|^Item\b|^Note\b|^Part\b", re.I)
 _ENDS = {"ltd.", "inc.", "co.", "corp.", "pvt.", "l.p.", "n.v.", "s.a.", "plc."}
 
@@ -118,7 +135,7 @@ def take_name(s: str, india: bool = False) -> str | None:
     if name.endswith(".") and got[-1].lower() not in _ENDS and not re.fullmatch(r"(?:[A-Z]\.)+", got[-1]):
         name = name[:-1]
     first = got[0].lower().rstrip(".,")
-    if (first in NOT_NAMES or name.lower() in NOT_NAMES or name.lower() in WHOLE_NOT or len(name) < 2 or UNNAMED.match(name)
+    if (first in NOT_NAMES or name.lower() in NOT_NAMES or name.lower() in WHOLE_NOT or name.lower() in PLACES or len(name) < 2 or UNNAMED.match(name)
             or BAD_NAME.match(name)):
         return None
     return name

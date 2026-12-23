@@ -8,7 +8,7 @@ export type BlogPost = { slug: string; kind: "brief" | "research"; market: strin
    * the public site answers "not found" for (a theme post with no layers to chart); older servers send neither */
   stale_figures?: boolean; not_shown?: boolean };
 export type BlogRun = { at?: string; made?: { post: string; slug: string | null; result: string }[]; problems?: string[] };
-export type Blog = { posts: BlogPost[]; run: BlogRun; running: boolean; site: string; counts: { posts: number; shown: number; hidden: number; not_indexed: number } };
+export type Blog = { posts: BlogPost[]; run: BlogRun; running: boolean; site: string; /** the daily tidy-up in a line (R210; older servers don't send it) */ tidy?: string; counts: { posts: number; shown: number; hidden: number; not_indexed: number } };
 
 const RESULT: Record<string, string> = { new: "written", updated: "updated", same: "unchanged", "nothing to say": "not enough data" };
 

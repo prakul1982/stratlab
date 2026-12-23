@@ -129,7 +129,7 @@ export function LibrarySection() {
   const storeCols: Column<Store>[] = [
     { key: "l", header: "What", rowHeader: true, wrap: true, lead: true, cell: (s) => (
       <span className="k-stack k-tight">{s.label}{s.entries > 0 && <span className="k-note">Kept {span(s.oldest, s.newest)}</span>}
-        {s.retired && <span className="k-stack k-tight" data-testid="retired-kind"><span className="k-note">{s.retired}. Nothing is removed on its own.</span>
+        {s.retired && <span className="k-stack k-tight" data-testid="retired-kind"><span className="k-note">{s.retired}. The storage cleaner removes them at night.</span>
           <span><button type="button" className="btn quiet sm" disabled={busy === s.kind} onClick={() => setRetiring(s)} aria-label={`Remove all: ${s.label}`}>
             {gone?.kind === s.kind ? `Removing… ${gone.left.toLocaleString("en-IN")} left` : "Remove all"}</button></span></span>}</span>) },
     { key: "n", header: "Kept", numeric: true, cell: (s) => s.entries.toLocaleString("en-IN") },
@@ -213,7 +213,7 @@ export function LibrarySection() {
       {/* admin209: how each theme and company is served (the engines' switches, grades and roll-up) moved to Decks and engines */}
       {!!view?.flagged?.length && (
         <Card label="Flagged placements">
-          <CardHead title={`Flagged placements (${view.flagged.length})`} info="Companies the AI map placed in a layer whose name the company's own business words don't match (a navigation-device maker as a space launch company). Each is kept out of its layer's figures until the theme is re-mapped. Re-map writes the theme's map again, the same as Refresh now on its row above." />
+          <CardHead title={`Flagged placements (${view.flagged.length})`} info="Companies the AI map placed in a layer whose name the company's own business words don't match (a navigation-device maker as a space launch company). Each is kept out of its layer's figures until the theme is re-mapped. Re-map writes the theme's map again, the same as Refresh now on its row above. Nothing has to be done here: the figures already leave them out." />
           <DataTable label="Placements flagged as not fitting their layer" rows={view.flagged} rowKey={(f) => `${f.theme_id}-${f.symbol}`} columns={flagCols} stack />
         </Card>
       )}
@@ -231,7 +231,7 @@ export function LibrarySection() {
       </Card>
       <Card label="Theme decks">
         <CardHead title={`Theme decks${view?.decks ? ` (${view.decks_total != null && view.decks_total > view.decks.length ? `newest ${view.decks.length} of ${view.decks_total}` : view.decks.length})` : ""}`}
-          info="Every kept theme deck with its publication check: figures sourced, headlines that reproduce, counts that reconcile, comparable peers, headline samples, clear marks and plain facts. A sentence or figure that fails is dropped before the deck is kept; this shows what was. A deck is kept for the day it was made, so each day's stays behind once the next is made: those, and decks made by older code, are never downloaded again and can be removed."
+          info="Every kept theme deck with its publication check: figures sourced, headlines that reproduce, counts that reconcile, comparable peers, headline samples, clear marks and plain facts. A sentence or figure that fails is dropped before the deck is kept; this shows what was. A deck is kept for the day it was made, so each day's stays behind once the next is made: those, and decks made by older code, are never downloaded again and the storage cleaner removes them at night."
           actions={view?.decks_old ? <button type="button" className="btn quiet sm" disabled={busy === "old-decks"} onClick={() => setClearing(true)} data-testid="remove-old-decks">Remove {view.decks_old} old deck{view.decks_old === 1 ? "" : "s"}</button> : undefined} />
         {!view ? <Skeleton label="Reading the decks" lines={3} />
           : !view.decks?.length ? <EmptyState title={q || region ? "No deck matches" : "No deck kept yet"}>A theme's deck is kept here once someone downloads it.</EmptyState>

@@ -7229,6 +7229,15 @@ def admin_storage(_=Depends(admin.admin_profile)):
     return storage.report()
 
 
+@app.post("/admin/storage/clean")
+def admin_storage_clean(_=Depends(admin.leader_admin)):
+    """R210: the nightly storage cleaner's run now, in the background (storage_clean)."""
+    from . import storage_clean
+    if not storage_clean.start():
+        err(409, "busy", "A clean-up is already running.")
+    return {"started": True, "message": "Cleaning up: Storage says what was removed in a minute or two."}
+
+
 @app.post("/admin/storage/move")
 def admin_storage_move(_=Depends(admin.admin_profile)):
     """Move the market-wide data to the second database, in the background."""

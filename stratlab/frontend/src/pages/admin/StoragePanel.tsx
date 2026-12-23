@@ -14,7 +14,10 @@ export type DbMeter = { name: string; used: number | null; limit: number | null;
 export type Storage = {
   limit: number; warn_at: number; total?: number; share?: number | null; tables?: Sized[]; settings?: Group[]; databases?: DbMeter[]; main?: "railway" | "supabase";
   missing?: boolean; sql?: string; error?: string;
-  market: { enabled: boolean; total?: number; tables?: Sized[]; error?: string };
+  /** `groups`, `free` (R210): what fills the settings table, and about how much of it is empty room new rows fill first (older servers send neither) */
+  market: { enabled: boolean; total?: number; tables?: Sized[]; error?: string; groups?: Group[]; free?: number };
+  /** the nightly cleaner's last run (storage_clean) */
+  clean?: { words: string; at: string | null; running: boolean };
   move: { running?: boolean; started_at?: string; finished_at?: string; moved?: { settings: number; snapshots: number }; error?: string | null };
   users?: { on: "railway" | "supabase"; forced?: boolean; state?: "pending" | "done" | "failed"; asked_at?: string; done_at?: string;
     failed_at?: string; copied?: Record<string, number>; error?: string | null };
@@ -27,10 +30,17 @@ export const movesDone = (s: Storage): boolean =>
 
 export const mb = (n: number) => `${(n / 1024 / 1024).toLocaleString("en-IN", { maximumFractionDigits: n < 10 * 1024 * 1024 ? 1 : 0 })} MB`;
 
+const GROUP: Record<string, string> = { stocks: "Company pages", audit: "Company checks", deep: "Company deep dives", "cres:engine:model": "Theme and company builds",
+  "cres:deck:theme": "Theme decks", "cres:theme:dive": "Theme figures", "cres:theme:facts": "Company figures for themes", "cres:theme": "Theme library", mfport: "Fund portfolios",
+  results: "Results", corpact: "Corporate actions", shp: "Shareholding", "cres:company:long": "10-year statements", "cres:company:filings": "Company announcements",
+  "cres:ai:company": "Company AI reads", "cres:engine:figures": "Unused daily figures" };
+/** A stored group's plain name, or its own prefix without the store's mark. */
+export const groupWords = (p: string) => GROUP[p] ?? p.replace(/^cres:/, "");
+
 /** Admin: how full each real database is against its own limit (DJ-020), what fills the main one, and the second
  * database on Railway that the bulky market data can move to. */
 export function StoragePanel() {
-  const { fail } = useApp();
+  const { fail, notify } = useApp();
   const [s, setS] = useState<Storage | null>(null);
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -55,6 +65,9 @@ export function StoragePanel() {
       setRestarting(true);
       window.setTimeout(() => { setRestarting(false); void load(); }, 90000);     // the server is back in about a minute
     } catch (e) { fail(e); }
+  };
+  const cleanNow = async () => {
+    try { const r = await api<{ message?: string }>("/admin/storage/clean", { method: "POST" }); notify(r.message ?? "Cleaning up."); void load(); } catch (e) { fail(e); }
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(s?.sql ?? ""); setCopied(true); } catch { /* the SQL stays shown to copy by hand */ }
@@ -99,10 +112,18 @@ export function StoragePanel() {
               Railway Postgres {mb(s.market.total)} = users' data {mb(s.total)} + market data and the rest {mb(Math.max(0, s.market.total - s.total))}.
             </p>
           )}
+          {s.clean && (
+            <div className="k-row" data-testid="storage-clean">
+              <span className="k-small">Storage cleaner, each night from 4 AM IST: {s.clean.running ? "running now." : s.clean.words}
+                {(s.market.free ?? 0) > 5 * 1024 * 1024 && <> About {mb(s.market.free!)} of the database is free room that new data fills first.</>}</span>
+              <button type="button" className="btn quiet sm" disabled={s.clean.running} onClick={() => void cleanNow()}>Clean up now</button>
+            </div>
+          )}
           <div className="adm-sizes">
             <Sizes title={s.main === "railway" ? "Biggest tables: users' data (Railway)" : "Biggest tables (Supabase)"} rows={(s.tables ?? []).slice(0, 6).map((t) => [t.name.replace(/^public\./, ""), t.bytes])} />
             <Sizes title={s.main === "railway" ? "Biggest stored data: users' data (Railway)" : "Biggest stored data (Supabase)"} rows={(s.settings ?? []).slice(0, 6).map((g) => [`${g.prefix} (${g.rows.toLocaleString("en-IN")})`, g.bytes])} />
             {s.main === "railway" && <Sizes title="Biggest tables: market data (Railway)" rows={(s.market.tables ?? []).slice(0, 6).map((t) => [t.name, t.bytes])} />}
+            {!!s.market.groups?.length && <Sizes title="Biggest stored data: market data (Railway)" rows={s.market.groups.slice(0, 6).map((g) => [`${groupWords(g.prefix)} (${g.rows.toLocaleString("en-IN")})`, g.bytes])} />}
           </div>
         </div>
       )}

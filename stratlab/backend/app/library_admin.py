@@ -192,7 +192,7 @@ def _decks(q: str = "", region: str = "") -> list[dict]:
 
 def old_decks() -> list[str]:
     """The kept theme decks nobody is served any more (deck_served: an earlier day's, or made by older code), by id: a deck is kept for
-    the India day it was made on, so each day's leaves one behind for good (computed.py removes nothing on its own)."""
+    the India day it was made on, so each day's leaves one behind for good (storage_clean removes them at night)."""
     return [hk for hk, e in computed.index("deck:theme")["entries"].items() if deck_served(e.get("meta") or {}, computed._iso(e.get("at")))]
 
 
@@ -231,7 +231,7 @@ class KindReq(BaseModel):
 @router.post("/remove-kind")
 def library_remove_kind(req: KindReq, _=Depends(admin.admin_profile)):
     """admin209: Admin's "Remove all" for a kind that is no longer used (computed.RETIRED only): one bounded batch a request
-    (computed.REMOVE_BATCH), its index written once; the page asks again until nothing is left. Pressed by the owner, no job of its own."""
+    (computed.REMOVE_BATCH), its index written once; the page asks again until nothing is left. The nightly cleaner removes them too (storage_clean)."""
     if req.kind not in computed.RETIRED:
         err(400, "bad_kind", "Only a kind that is no longer used can be removed whole.")
     try:

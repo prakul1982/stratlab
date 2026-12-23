@@ -10,8 +10,8 @@ doesn't name), so nothing worked out under old rules is served.
 
 Where: app_settings under "cres:" (a market prefix: on Railway's market database once MARKET_DATABASE_URL is set, else the main one),
 one row a result and one index row a kind ("cres:idx:<kind>": each entry's label, market, size, when, hits and refreshes, and the kind's
-totals). A result over ENTRY_MAX isn't kept; nothing else is removed on its own (owner, 7 Nov: "we'll see how to manage the storage
-later"): each entry's size and every kind's total are recorded and shown in Admin → Library, where the owner removes entries. Hit counts
+totals). A result over ENTRY_MAX isn't kept. What nobody can be served any more is removed once a night (storage_clean, owner 23 Dec: "set
+up an automator to remove useless stuff"); nothing served is: each entry's size and every kind's total are recorded and shown in Admin → Library, where the owner removes entries. Hit counts
 are added up in this process and written into the index at most every FLUSH_EVERY seconds (a few numbers; no job of its own)."""
 import hashlib
 import json
@@ -70,9 +70,9 @@ ENGINE_LABELS = {"engine:model": "Themes and companies: built models (what a pag
                  "engine:lens": "Themes: names of measures matched to an industry's own",
                  "engine:docspec": "Themes: the page last served"}
 # kinds nothing writes or reads any more, with why: Admin -> Library says so and offers "Remove all" (remove_batch), pressed by the owner;
-# nothing is removed on its own. engine:figures: perf211 (theme_engine/store.NOT_KEPT) works each company's figures out in the build instead
+# (R210) the nightly cleaner removes it too (storage_clean). engine:figures: perf211 (theme_engine/store.NOT_KEPT) works each company's figures out in the build instead
 RETIRED = {"engine:figures": ("Themes: one company's figures, kept for each day", "No longer used: each build works these out itself, in a few milliseconds a company")}
-REMOVE_BATCH = 500                  # entries of a retired kind removed at once (one write of its index)
+REMOVE_BATCH = 500                  # entries removed at once (one write of the kind's index)
 # what one hit saves: (seconds of work, AI calls), rough figures from the reads' own timings, for Admin's estimate
 SAVES = {"ai:company": (25, 1), "ai:compare": (20, 1), "ai:ideas": (15, 1), "ai:ask": (15, 1), "ai:sector": (45, 1),
          "ai:sector_claims": (30, 1), "ai:sector_checked3": (120, 12), "ai:pulse": (20, 1), "theme": (180, 14), "theme:dive": (8, 0),
@@ -299,17 +299,12 @@ def remove(kind: str, hk: str) -> bool:
         return False
 
 
-def remove_batch(kind: str, most: int | None = None) -> dict:
-    """admin209: remove up to `most` (REMOVE_BATCH) entries of a retired kind (RETIRED only), the oldest first: their rows first (db.delete_settings), then the kind's
-    index written once. {"removed", "left"}. A stop half-way leaves entries listed (removed again next time), never rows nobody lists. A failure raises: the owner is told, and what was removed stays removed."""
-    if kind not in RETIRED:
-        raise ValueError("only a kind that is no longer used can be removed whole")
-    es = index(kind)["entries"]
-    hks = sorted(es, key=lambda hk: float(es[hk].get("at") or 0))[:max(1, REMOVE_BATCH if most is None else most)]
+def remove_many(kind: str, hks: list[str]) -> int:
+    """R210: these entries of a kind removed together (storage_clean): their rows first (db.delete_settings), then the kind's index written
+    once. A stop half-way leaves entries listed (removed again next time), never rows nobody lists. A failure raises. How many are left."""
     if not hks:
-        return {"removed": 0, "left": 0}
+        return len(index(kind)["entries"])
     db.delete_settings([_row(kind, hk) for hk in hks])
-    _take(kind)
     left = 0
 
     def change(cur):
@@ -320,6 +315,20 @@ def remove_batch(kind: str, most: int | None = None) -> dict:
         left = len(ix["entries"])
         return json.dumps(ix, separators=(",", ":"))
     db.update_setting(INDEX + kind, change)
+    return left
+
+
+def remove_batch(kind: str, most: int | None = None) -> dict:
+    """admin209: remove up to `most` (REMOVE_BATCH) entries of a retired kind (RETIRED only), the oldest first: their rows first (db.delete_settings), then the kind's
+    index written once. {"removed", "left"}. A stop half-way leaves entries listed (removed again next time), never rows nobody lists. A failure raises: the owner is told, and what was removed stays removed."""
+    if kind not in RETIRED:
+        raise ValueError("only a kind that is no longer used can be removed whole")
+    es = index(kind)["entries"]
+    hks = sorted(es, key=lambda hk: float(es[hk].get("at") or 0))[:max(1, REMOVE_BATCH if most is None else most)]
+    if not hks:
+        return {"removed": 0, "left": 0}
+    _take(kind)
+    left = remove_many(kind, hks)
     return {"removed": len(hks), "left": left}
 
 

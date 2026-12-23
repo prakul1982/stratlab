@@ -48,6 +48,8 @@ create table if not exists app_leader (
 );
 """
 
+ROW_ROOM = 1.1             # what a stored value takes in its table beside its own bytes (row heads, the key's index), as a share
+
 SNAP_COLS = ("taken_at", "exchange", "name", "expiry", "spot", "lot", "chain")
 
 
@@ -176,7 +178,14 @@ class Store:
         total = self._run("select pg_database_size(current_database())", fetch=True)[0][0]
         tables = self._run("select c.relname, pg_total_relation_size(c.oid) from pg_class c join pg_namespace n on "
                            "n.oid = c.relnamespace where c.relkind = 'r' and n.nspname = 'public' order by 2 desc", fetch=True)
-        return {"total": int(total), "tables": [{"name": n, "bytes": int(b)} for n, b in tables]}
+        # R210: what fills the settings table, by group ("stocks", "cres:theme:dive"), as Postgres stores each value (compressed), and so how much
+        # of the table is empty room that new rows fill first (removed rows leave it: the file doesn't shrink)
+        groups = self._run("select case when key like 'cres:%%' then regexp_replace(key, ':[^:]*$', '') else split_part(key, ':', 1) end g, "
+                           "coalesce(sum(pg_column_size(value)), 0), count(*) from app_settings group by 1 order by 2 desc", (), fetch=True)
+        live = sum(int(b) for _, b, _ in groups)
+        size = next((int(b) for n, b in tables if n == "app_settings"), 0)
+        return {"total": int(total), "tables": [{"name": n, "bytes": int(b)} for n, b in tables],
+                "groups": [{"prefix": g, "bytes": int(b), "rows": int(n)} for g, b, n in groups[:12]], "free": max(0, int(size - live * ROW_ROOM))}
 
 
 def _like(prefix: str) -> str:

@@ -43,6 +43,7 @@ export function BlogPanel() {
     { key: "s", header: "Status", wrap: true, cell: (p) => (
       <span className="k-stack">
         {p.published ? <Badge tone="ok">Published</Badge> : <Badge tone="warn">Hidden</Badge>}
+        {!p.published && p.slug.startsWith("theme-") && <span className="k-note k-muted">A draft goes up by itself when its turn comes</span>}
         {!p.indexable && <span className="k-note k-muted">Not for search: too little to say</span>}
         {p.not_shown && <span className="k-note k-muted">Not on the site: no layers to chart</span>}
         {p.stale_figures && <span className="k-note k-muted">Figures from older theme rules: worked out again at the theme's next read</span>}
@@ -64,6 +65,7 @@ export function BlogPanel() {
             {b.counts.posts} post{b.counts.posts === 1 ? "" : "s"}: {b.counts.shown} on the site{b.counts.hidden ? `, ${b.counts.hidden} hidden` : ""}{b.counts.not_indexed ? `, ${b.counts.not_indexed} kept out of search` : ""}.
             {" "}<a className="link" href="/blog" target="_blank" rel="noreferrer">Open the blog<span className="sr-only"> (opens in a new tab)</span></a>
           </p>
+          {b.tidy && <p className="k-small" data-testid="blog-tidy">{b.tidy}</p>}
           <p className={`k-small ${b.run.problems?.length ? "k-down" : "k-muted"}`} data-testid="blog-run">{runLine(b.run)}</p>
           {b.posts.length === 0 && <Notice>No posts yet. The first market brief is saved after the next close; "Add posts for stored briefs" saves the ones already built.</Notice>}
           {b.posts.length > 0 && <DataTable label="Blog posts" rows={b.posts} rowKey={(p) => p.slug} columns={cols} stack />}

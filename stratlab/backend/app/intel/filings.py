@@ -1102,7 +1102,7 @@ class NSEFilings:
             v = str(info.get(k) or "").strip()
             if v and v not in path:
                 path.append(v)
-        self.cache.set(key, path, 7 * 86400)
+        self.cache.set(key, path, 7 * 86400 if path else 3600)       # (R210: an empty answer is not kept for a week)
         return path
 
     # each index's constituent file in the exchange's archive (the same host as the list of companies). The live
@@ -1781,7 +1781,7 @@ class BSEFilings:
             v = str(_field(data, *names) or "").strip()
             if v and v not in path and v.upper() not in ("NA", "N.A.", "-"):
                 path.append(v)
-        self.cache.set(("industry", code), path, 7 * 86400)
+        self.cache.set(("industry", code), path, 7 * 86400 if path else 3600)
         return path
 
     def corporate_actions(self, code: str) -> list[dict]:
@@ -1869,8 +1869,19 @@ class IndiaFilings:
         return rows
 
     def industry(self, symbol: str) -> list[str]:
+        """The classification of the exchange a company trades on; when that one gives none (or doesn't answer), the other exchange's for a
+        company listed there too (R210: 53 companies stood in Admin's market check with "No industry classification")."""
         code = self.code_of(symbol)
-        return self.bse.industry(code) if code else self.nse.industry(symbol)
+        if code:
+            return self.bse.industry(code)
+        twin = self.twin_of(symbol) if self.twin_of else None
+        try:
+            path = self.nse.industry(symbol)
+        except SourceError:
+            if not twin:
+                raise
+            path = []
+        return path or (self.bse.industry(twin) if twin else [])
 
     def last_price(self, symbol: str) -> float | None:
         return None if self.code_of(symbol) else self.nse.last_price(symbol)

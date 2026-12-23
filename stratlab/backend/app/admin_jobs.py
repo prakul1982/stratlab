@@ -663,6 +663,11 @@ def rows() -> list[dict]:
         return K.admin_row()
     add("Sector figures from filings", sector_figures)
 
+    def storage_cleaner():
+        from . import storage_clean
+        return storage_clean.admin_row()
+    add("Storage cleaner", storage_cleaner)
+
     import contextvars
     from concurrent.futures import ThreadPoolExecutor
 
