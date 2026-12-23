@@ -221,7 +221,7 @@ def k7(m: CompanyModel, inputs: dict | None = None) -> list[Finding]:
         ks = sorted(k.id for k in m.lens.kpis if k.status == "populated" and any(f.key in NOT_FOR_LENDERS for f in k.values))
         if ks:
             out.append(_f("K7", "P0", sym, f"a lender's lens shows {', '.join(ks)}", ks))
-    spec = lens.get(m.lens.family)
+    spec = lens.get(m.lens.family, m.header.region)
     for k in m.lens.kpis:
         kd = spec.kpi(k.id) if spec else None
         if kd is None or not kd.range:

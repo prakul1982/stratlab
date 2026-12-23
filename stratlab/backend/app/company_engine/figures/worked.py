@@ -639,7 +639,8 @@ def worked(inputs: dict, family: str, fig: CompanyFigures, row: dict | None = No
     try:
         got = filings(inputs)
         if str(inputs.get("region") or "") == "US":
-            return _bounded(from_sec(family, got), ranges)
+            from . import us_measures
+            return us_measures.worked(inputs, family)            # R211: its US lens's own measures
         out = from_results(family, got)
         if family == "cement":
             out.update(per_tonne(fig, got))
@@ -695,12 +696,12 @@ def _stands(have: FigureValue | None, p: Point) -> bool:
         return False
 
 
-def applied(fig: CompanyFigures, work: dict[str, Work], buckets: dict[str, str] | None = None) -> CompanyFigures:
+def applied(fig: CompanyFigures, work: dict[str, Work], buckets: dict[str, str] | None = None, us: bool = False) -> CompanyFigures:
     """`fig` (its measures' buckets: the catalogue's, else the lens file's, `buckets`) with the worked-out measures in their buckets where the company states none, or one over STATED_DAYS older."""
     from ...theme_engine.figures import sector_reads as SR
     got: dict[str, dict[str, FigureValue]] = {}
     for k, w in work.items():
-        bucket = K.BY_KEY[k].bucket if k in K.BY_KEY else (buckets or {}).get(k, "ops")
+        bucket = K.BY_KEY[k].bucket if k in K.BY_KEY and not us else (buckets or {}).get(k, "ops")
         have = (fig.ops.kpis if bucket == "ops" else getattr(fig, bucket, None) or {}).get(k)
         if not _stands(have, w.points[-1]):
             got.setdefault(bucket, {})[k] = figure(w, w.points[-1])

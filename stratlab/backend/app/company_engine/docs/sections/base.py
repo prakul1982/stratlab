@@ -12,7 +12,7 @@ from ...contracts import CompanyModel
 from .. import refs as R
 
 LENDERS = frozenset({"banks", "nbfc"})
-INSURERS = frozenset({"insurance"})
+INSURERS = frozenset({"insurance", "life_insurance", "mortgage_insurance"})
 DISCLAIMER = ("For information only: reported figures, filed facts and the company's own words, with their sources. Not investment advice, "
               "not a recommendation and not a valuation.")
 AI_USE = ("How AI was used: AI read the company's documents and wrote the description of the business in plain words; it wrote no figure. "

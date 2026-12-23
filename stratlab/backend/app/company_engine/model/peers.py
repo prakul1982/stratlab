@@ -49,13 +49,27 @@ def basis_of(inputs: dict) -> str:
     return str(p.get("basis"))
 
 
+def us_words(region: str, sym: str) -> str:
+    """R211: a US peer's own words (its stored document read's summary and segments), which tell the businesses one SEC industry name covers apart."""
+    if region != "US":
+        return ""
+    try:
+        from ... import deepdive
+        b = (deepdive.stored(f"US:{sym}") or {}).get("business") or {}
+        segs = "; ".join(str(s.get("name") or "") for s in b.get("segments") or [] if isinstance(s, dict))
+        return f"{b.get('summary') or ''}\n{segs}"
+    except Exception as e:                      # a store down: placed by its industry's name alone
+        print("company peers: words not read:", sym, type(e).__name__, str(e)[:100])
+        return ""
+
+
 def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
     """One peer with its figures (the theme engine's, of its stored page) and its own family."""
     if not isinstance(facts, dict) or not facts:
         return PeerMember(symbol=sym, name=name)
     from ...theme_engine.figures import company as fig_company
     from ...theme_engine.figures.facts import Piece
-    fam = by_industry([str(x) for x in facts.get("industry") or [] if x])
+    fam = by_industry([str(x) for x in facts.get("industry") or [] if x], region, us_words(region, sym))
     family = fam[0] if fam else ""
     h = hashing.content_hash({"region": region, "symbol": sym, "facts": facts})
     try:

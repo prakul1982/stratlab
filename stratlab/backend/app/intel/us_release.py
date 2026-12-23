@@ -262,7 +262,7 @@ def from_tables(docs: list[tuple[str, str]], ms: dict[str, dict], c: "T.Ctx") ->
         if len(vals) > 1 and size:
             hit = max(top, key=lambda h: (abs(h[2]), -h[1]))                 # a size: the whole is the largest, and no less than the rest together
             rest = sum(abs(v) for v in vals) - abs(hit[2])
-            if abs(hit[2]) < 0.98 * rest and not hit[0][1] and hit[1] != min(h[1] for h in top):
+            if abs(hit[2]) < 0.9 * rest and not hit[0][1] and hit[1] != min(h[1] for h in top):
                 continue
         else:
             hit = min(top, key=lambda h: h[1])
@@ -346,7 +346,8 @@ def from_words(text: str, ms: dict[str, dict], c: "T.Ctx", link: str) -> dict[st
             if not said_of_quarter(sentence, text[max(0, hit.start() - WINDOW):hit.start()], c) or _BEFORE_WORDS.search(re.sub(r"\bfrom\b.*?\bto\b", "", mid)) \
                     or re.search(r"\bex\b\.?|\bexcluding\b|\bconstant currency\b", mid, re.I) and "currency" not in say:
                 continue
-            if re.search(r"\b(?:segment|excluding|except)\b", sentence[:sentence.find(hit.group(0)) if hit.group(0) in sentence else 0][-60:], re.I):
+            lead = sentence[:max(0, sentence.find(hit.group(0)))][-80:]
+            if re.search(r"\b(?:segment|excluding|except)\b", lead, re.I) or not _COMPANY.search(hit.group(0)) and (_PLACE.search(lead) or re.search(r"\bIn [A-Z]\w+,?\s", lead)):
                 continue
             if len(sentence) > 700 or not (_LINK.search(hit.group(0)[:hit.start("v") - hit.start()]) or "(?=" in say):
                 continue                               # a figure beside a name with no word between them: a chart's label, a run of tiles

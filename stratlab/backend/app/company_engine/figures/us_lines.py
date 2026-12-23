@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-READER = 1
+READER = 4                       # R211: 4 keeps the lines every US family's own measures are worked out from (LINES, STOCKS, COUNTS)
 QUARTERS = 9                     # eight quarters and the one a year before the oldest rate's average needs
 EVERY_DAYS = 7
 MILLION = 1e6
@@ -30,6 +30,72 @@ PROVISION = ("ProvisionForLoanLeaseAndOtherLosses", "ProvisionForCreditLosses", 
              "FinancingReceivableCreditLossExpenseReversal")
 COSTS_NONINT = ("NoninterestExpense",)
 PREMIUMS = ("PremiumsEarnedNet",)
+
+# R211: the lines the US families' measures are worked out from (theme_engine/lens/us.json, `calc`; figures/us_measures.py), by their short names:
+# the quarter's flows, the balances at its end, and the counts a filer tags ("NumberOfRestaurants", in its own unit)
+UW_COSTS = ("OtherUnderwritingExpense", "SellingGeneralAndAdministrativeExpense", "GeneralAndAdministrativeExpense", "GeneralInsuranceExpense",
+            "OtherCostAndExpenseOperating")
+LINES = {
+    "operating_income": ("OperatingIncomeLoss",), "sga": ("SellingGeneralAndAdministrativeExpense",),
+    "ga": ("GeneralAndAdministrativeExpense",), "sm": ("SellingAndMarketingExpense", "MarketingExpense"),
+    "sbc": ("ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"),
+    "capex": ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsToAcquireOilAndGasPropertyAndEquipment",
+              "PaymentsForCapitalImprovements", "PaymentsToAcquireOtherPropertyPlantAndEquipment"),
+    "cfo": ("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"),
+    "depreciation": ("DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet", "DepreciationAndAmortization", "Depreciation",
+                     "UtilitiesOperatingExpenseDepreciationAndAmortization"),
+    "dividends": ("PaymentsOfDividends", "PaymentsOfDividendsCommonStock", "PaymentsOfOrdinaryDividends"),
+    "buybacks": ("PaymentsForRepurchaseOfCommonStock", "PaymentsForRepurchaseOfEquity"),
+    "claims": ("PolicyholderBenefitsAndClaimsIncurredNet",), "dac": ("DeferredPolicyAcquisitionCostAmortizationExpense",),
+    "premiums_written": ("PremiumsWrittenNet",), "investment_income": ("NetInvestmentIncome",),
+    "nco": ("FinancingReceivableExcludingAccruedInterestAllowanceForCreditLossWriteoffAfterRecovery", "FinancingReceivableAllowanceForCreditLossesWriteOffsNet",
+            "AllowanceForLoanAndLeaseLossesWriteoffsNet"),
+    "interest_deposits": ("InterestExpenseDeposits",),
+    "interest": ("InterestExpense", "InterestExpenseNonoperating", "InterestAndDebtExpense", "InterestExpenseDebt"),
+    "labor": ("LaborAndRelatedExpense",), "fuel": ("FuelCosts", "AircraftFuelExpense"), "exploration": ("ExplorationExpense",),
+    "om": ("UtilitiesOperatingExpenseMaintenanceAndOperations", "UtilitiesOperatingExpenseMaintenanceOperationsAndOtherCostsAndExpenses"),
+    "costs": ("CostsAndExpenses", "OperatingExpenses"),
+}
+STOCKS = {
+    "inventory": ("InventoryNet",), "rpo": ("RevenueRemainingPerformanceObligation",), "equity": ("StockholdersEquity", "PartnersCapital"),
+    "ppe": ("PropertyPlantAndEquipmentNet", "PublicUtilitiesPropertyPlantAndEquipmentNet",
+            "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization"),
+    "allowance": ("FinancingReceivableAllowanceForCreditLossExcludingAccruedInterest", "FinancingReceivableAllowanceForCreditLosses",
+                  "LoansAndLeasesReceivableAllowance"),
+    "loans_gross": ("FinancingReceivableExcludingAccruedInterestBeforeAllowanceForCreditLoss", "LoansAndLeasesReceivableNetOfDeferredIncome"),
+    "nonaccrual": ("FinancingReceivableExcludingAccruedInterestNonaccrual", "FinancingReceivableRecordedInvestmentNonaccrualStatus"),
+}
+DEFERRED = (("ContractWithCustomerLiability",), ("DeferredRevenue",))
+DEFERRED_PARTS = (("ContractWithCustomerLiabilityCurrent", "ContractWithCustomerLiabilityNoncurrent"), ("DeferredRevenueCurrent", "DeferredRevenueNoncurrent"))
+COUNTS = {"restaurants": ("NumberOfRestaurants",), "stores_n": ("NumberOfStores",)}
+
+
+def _own_lines(facts: dict, q, at) -> tuple[dict, dict]:
+    """R211: ({line: {quarter end: value}}, {balance: {date: value}}) of LINES, STOCKS and what is made of two of them. The larger of the two R&D
+    lines (sector_metrics.RD: a total tagged below its own part); a deferred revenue in its two parts when no total is filed."""
+    from ...intel import sec, sector_metrics
+    flows = {k: q(cs) for k, cs in LINES.items()}
+    rds = [q((c,)) for c in sector_metrics.RD]
+    flows["rd"] = {e: max(r[e] for r in rds if e in r) for e in {e for r in rds for e in r}}
+    # an insurer's costs besides claims: what it paid to sell its policies and its other underwriting costs, both or neither
+    uw = [q((c,)) for c in UW_COSTS]
+    flows["uw_other"] = {e: next(u[e] for u in uw if e in u) for e in flows["dac"] if any(e in u for u in uw)}
+    stocks = {k: at(cs) for k, cs in STOCKS.items()}
+    dr = {}
+    for cs in DEFERRED:
+        dr = {**at(cs), **dr}
+    for a, b in DEFERRED_PARTS:
+        ca, cb = at((a,)), at((b,))
+        dr = {**{e: v + cb.get(e, 0.0) for e, v in ca.items()}, **dr}
+    stocks["deferred"] = dr
+    for k, cs in COUNTS.items():
+        got: dict[str, float] = {}
+        for c in cs:
+            for unit in ((facts.get("us-gaap") or {}).get(c) or {}).get("units") or {}:
+                for e, v in sec.instants(facts, (c,), unit).items():
+                    got[e] = max(v, got.get(e, 0.0))            # tagged for the whole and for its parts: the whole is the largest
+        stocks[k] = got
+    return flows, stocks
 
 
 def docs_from(facts: dict, url: str = "") -> dict[str, dict]:
@@ -52,12 +118,18 @@ def docs_from(facts: dict, url: str = "") -> dict[str, dict]:
     debt = {**at(DEBT_WITH_LEASES), **sec._debt(facts)}
     stocks = {"debt": debt, "cash": at(sec.CASH[:1]), "current_investments": at(STI), "receivables": at(RECEIVABLES), "deposits": at(("Deposits",)),
               "advances": at(LOANS), "assets": at(("Assets",))}
+    more, held = _own_lines(facts, q, at)
+    costs.update(more)
+    counts = {k: held.pop(k) for k in COUNTS}
+    stocks.update(held)
     ads, sales_y = sec.flows(facts, ADS, "annual"), sec.revenue(facts, "annual")
     out: dict[str, dict] = {}
     for e in ends:
         d = {"end": e, "start": None, "ytd_start": None, "basis": "consolidated", "kind": "SEC", "filed": "", "url": url, "reader": READER, "unit": UNIT,
              "q": {k: m(v[e]) for k, v in flows.items() if e in v}, "cost": {k: m(v[e]) for k, v in costs.items() if e in v},
              "balance": {k: m(v[e]) for k, v in stocks.items() if e in v}}
+        if (n := {k: v[e] for k, v in counts.items() if e in v}):
+            d["count"] = n
         if e in ads and e in sales_y:
             d["year"] = {"advertising": m(ads[e]), "revenue": m(sales_y[e])}
         if d["q"] or d["cost"]:
