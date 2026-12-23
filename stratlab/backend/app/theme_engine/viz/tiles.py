@@ -14,6 +14,9 @@ VALUE_SIZES = (48, 40, 36, 30)
 VALUE_SIZE = 24           # ui197: a tile's figure, in the serif, where the tile has room (else the title size, else the heading's)
 
 
+SPARK_POINTS = 3     # gap211: a line between two figures (Siemens' order book, two quarters read) looks like a trend and is not one
+
+
 def rows_of(n: int, per: int) -> list[int]:
     """depth210 (the live SIEMENS page: three tiles, one under them and half the page empty): how many tiles each row holds, at most `per`: as few
     rows as they take, as even as they can be, the fuller rows first (4 at three a row: 2 and 2; 5: 3 and 2; 7 at four: 4 and 3). Each row's
@@ -51,7 +54,7 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
     sc.meta["tiles_per_row"] = grid[0]
     pad = tk.S2
     places = [(r, c, (box.w - gap * (k - 1)) / k) for r, k in enumerate(grid) for c in range(k)]
-    lines = [len([v for v in (t.get("series") or []) if v is not None]) >= 2 for t in shown]
+    lines = [len([v for v in (t.get("series") or []) if v is not None]) >= SPARK_POINTS for t in shown]
     # depth210: the names of one row take the same height, so its figures stand on one line
     names = [max(min(ms.text_height([t["label"]], tk.SMALL, w_ - 2 * pad), 2 * ms.lh(tk.SMALL)) for t, (r_, _c, w_) in zip(shown, places) if r_ == r) for r in range(rows)]
 
@@ -97,7 +100,7 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
             sc.overflow.append(f"{vid}: tile '{t['label']}' needs {y + pad - top:.2f} in, has {th:.2f}")
         series = [v for v in (t.get("series") or []) if v is not None]
         sh = bottom - pad - y
-        if len(series) >= 2 and sh >= 0.2:
+        if len(series) >= SPARK_POINTS and sh >= 0.2:
             pm = t.get("peer_median")
             vals = series + ([pm] if pm is not None else [])
             lo, hi = min(vals), max(vals)
