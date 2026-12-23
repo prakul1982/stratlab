@@ -291,6 +291,7 @@ class SegmentPeriod(Contract):
     label: str = ""                      # phase 2 (additive): "Sep 2026", from the period end ("" when the source names none)
     unit: str = ""                       # the revenue's unit ("₹ crore"); "" when only shares are stated
     basis: str = ""                      # "revenue" | "share": what the source states for the segments
+    share_of: str = "revenue"            # live206 (additive): what the stated shares are of (figures/segments.SHARE_OF's ids)
 
 
 class Segments(Contract):
@@ -371,6 +372,10 @@ class Assumes(Contract):
     note: str = ""
     state: BandState = "not_read_yet"
     why: str = ""
+    # deep206deck (additive): the growth delivered is a share's (book value or profit over the year's share count), and the years whose
+    # share count rose ratios.SHARE_JUMP% or more (new shares issued: a merger, a large issue)
+    per_share: bool = False
+    issued: list[str] = []
 
 
 class Valuation(Contract):

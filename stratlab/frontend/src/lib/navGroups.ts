@@ -13,6 +13,8 @@ export const NAV_GROUPS: Record<string, NavEntry[]> = {
   Invest: [
     { to: "/invest/breadth", label: "Market breadth", icon: "pulse", title: "How many stocks rise, fall, sit above their averages or make new highs",
       blurb: "Advances and declines, stocks above their 20/50/200-day averages, 52-week highs and lows, McClellan and sectors." },
+    { to: "/invest/funds", label: "Mutual funds", icon: "layers", title: "Each mutual fund's size, costs and returns against its benchmark, and the stocks it holds",
+      blurb: "Every open-ended fund by category: its size, expense ratio, returns against its benchmark and category, and its monthly portfolio." },
     { to: "/invest/etf-gaps", label: "ETF vs NAV", icon: "lens", title: "Each Indian ETF's price against its last published NAV",
       blurb: "How far each ETF's price is from what a unit holds, the widest gap first, with 30 days of history and alerts." },
     { to: "/invest/business-updates", label: "Business updates", icon: "calendar", title: "Automakers' monthly sales and lenders' quarterly figures, read into numbers",

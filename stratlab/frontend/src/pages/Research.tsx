@@ -41,6 +41,7 @@ import { SaveButton } from "../components/SavedSearches";
 import { readSnap } from "../lib/savedSnap";
 import { BizUpdatesPanel } from "../components/BizUpdates";
 import { NamedHoldersPanel } from "../components/NamedHolders";
+import { FundMovesPanel } from "../components/FundMoves";
 import { CompanyLinksCard } from "../components/CompanyLinks";
 import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge, EtfGapDetailView } from "../components/EtfGap";
@@ -504,6 +505,10 @@ function CompanyView() {
 
       {region === "IN" && <NamedHoldersPanel symbol={c.symbol} wrap={wrap("Named holders", "named-holders",
         "From the latest quarterly shareholding pattern: the promoter group's members and every public holder above 1%, with the change since the quarter before.")} />}
+
+      {/* feat207mf: the mutual funds read that hold it, and which added shares or cut them last month */}
+      {region === "IN" && !c.delisted && <FundMovesPanel symbol={c.symbol} wrap={wrap("Mutual funds that added or cut it", "fund-moves",
+        "From the fund houses' monthly portfolios StratLab reads: each fund's stake at the last month-end, and the change in shares since the month before.")} />}
 
       {!c.delisted && <CompanyLinksCard region={region} symbol={c.symbol} />}
 

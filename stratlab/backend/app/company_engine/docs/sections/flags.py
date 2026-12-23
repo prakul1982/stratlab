@@ -120,7 +120,9 @@ def _strip_rows(ctx: Ctx, flags: list) -> list[dict]:
 
 def _source_cell(fa) -> dict:
     s = fa.source
-    c = quoted(s.title or s.kind, "filing")
+    from ...flags.wording import category_only
+    # deep206deck: a filing titled only by its category ("General") is linked as "The filing", never under a word that says nothing
+    c = text("The filing") if category_only(s.title) else quoted(s.title or s.kind, "filing")
     if str(s.ref or "").startswith("http"):
         c["url"] = s.ref + (f"#page={int(s.page)}" if s.page and "#" not in s.ref else "")      # cdeck5b: an annual report opens at its page
     return c
@@ -153,6 +155,8 @@ def annual_table(ctx: Ctx, flags: list, bid: str = "flags_annual"):
             if fa.source.kind != "annual_report" or fa.text_template_id not in ANNUAL_WHAT:
                 continue
             what, slot = ANNUAL_WHAT[fa.text_template_id]
+            if not fa.slots.get("quote") and not (slot and usable(ctx, f"flf:{slot}@{f.id}.{i}")):
+                continue                    # deep206deck ("The auditor's report, read | 482 | –"): a row with neither words nor a figure
             words = quoted(str(fa.slots.get("quote") or ""), "filing") if fa.slots.get("quote") else text("–")
             if str(fa.source.ref or "").startswith("http"):
                 words["url"] = _source_cell(fa)["url"]
@@ -189,6 +193,9 @@ def sources_table(ctx: Ctx, flags: list, bid: str, appendix: bool = True):
             k = (fa.source.title, fa.source.ref)
             if k in seen:
                 continue
+            from ...flags.wording import category_only
+            if category_only(fa.source.title) and not str(fa.source.ref or "").startswith("http"):
+                continue                    # deep206deck: a filing named only by its category ("General"), with no link, says nothing
             seen.add(k)
             rows.append(S.row(f"flag:{f.id}:src{i}", {"check": text(_name(f)), "src": _source_cell(fa)}))
     if not rows:
@@ -222,7 +229,8 @@ def _standing_text(f) -> str:
     if RL.absolute_fired(f) and f.standing == "no_comparison":
         return "Above its fixed level"
     if f.standing == "no_comparison" and RL.fired(f):
-        return "Own threshold met"
+        # deep206deck: "Own threshold met" beside "Stands out: No" read as a contradiction: met, with no family to judge it by
+        return "Met its threshold, with no family median to compare"
     return W.STANDING_WORDS.get(f.standing, f.standing)
 
 
@@ -244,7 +252,8 @@ def period_text(f) -> str:
         return f"{what}, {two.group(1)} to {two.group(2)}" if what != "From" else f"{two.group(1)} to {two.group(2)}"
     m = re.fullmatch(r"(\d+) (years|quarters) to ((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})", lab)
     if m and m.group(1) in NUMBER_WORDS:
-        return f"{NUMBER_WORDS[m.group(1)]} {m.group(2)} to {m.group(3)}"
+        # deep206deck (HDFC Bank's "Share count ... five years to Mar 2026: +7.8%" read as a five-year total): a rate a year says so
+        return f"{NUMBER_WORDS[m.group(1)]} {m.group(2)} to {m.group(3)}" + (", a year" if str(unit or "").endswith("a year") else "")
     if S._PERIOD.fullmatch(lab):
         return lab
     return f.period.label if S._PERIOD.fullmatch(f.period.label or "") else "As stored"

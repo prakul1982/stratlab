@@ -402,5 +402,11 @@
    "ev_ebitda",
    "ebitda_margin"
   ]
- }
+ },
+ "place_vetoes": [
+  {
+   "says": "airport|\\btour|holiday|travel (?:agen|services|booking)|booking|hotel|\\brail",
+   "why": "deep206deck: an airport, a tour operator or a booking site is no airline"
+  }
+ ]
 }

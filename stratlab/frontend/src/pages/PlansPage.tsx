@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { LegalLinks } from "../components/LegalLinks";
 import { api, loadRazorpay } from "../lib/api";
 import { useApp } from "../lib/app";
+import { usePlansLeave } from "../lib/exitSurvey";
 import { dateOnly } from "../lib/format";
 import { aboutUsd, usdCheckoutOn, usdNote, usePriceCur, usePricing } from "../lib/currency";
 import { cardPrice, checkoutCur, dollarText, freePrice, usdPricesNote, usdRowOf } from "../lib/priceCurrency";
@@ -17,7 +18,7 @@ import { SampleDeckLink, SampleDeckPageLink } from "../components/SampleDeck";
 import { PlanInterestButton } from "../components/PlanInterest";
 import { StudentApply } from "../components/StudentApply";
 import { TaxPassCard } from "../components/TaxPass";
-import { FOUNDING_YEARLY, foundingOf } from "../lib/founding";
+import { foundingOf, foundingPrice } from "../lib/founding";
 import { SeparateTools } from "../components/SeparateTools";
 import { track } from "../lib/analytics";
 import { inAndroidApp, MANAGE_LINE } from "../lib/androidApp";
@@ -25,7 +26,7 @@ import { PRO_WHO } from "../lib/planCore";
 import { LIMITS, PRICE, WHO, type Limits, type PlanId } from "../lib/plans";
 import { KEY } from "../lib/planKeys";
 import { readViewAs } from "../lib/viewAs";
-import { canBuy, checkoutDescription, finePrint, paymentWindowLine, pricingIntro, rupeeCharge, switchEndsNote, viewingPlansNote, YEARLY_LABEL, YEARLY_SHORT, yearlySaving } from "../lib/offer";
+import { canBuy, checkoutDescription, finePrint, paymentWindowLine, pricingIntro, rupeeCharge, switchEndsNote, viewingPlansNote, YEARLY_LABEL, YEARLY_LABEL_USD, YEARLY_SHORT, yearlySaving } from "../lib/offer";
 
 const planName = (p: PlanId) => ({ free: "Free", basic: "Basic", pro: "Pro" }[p]);
 
@@ -34,6 +35,9 @@ export function PlansPage() {
   // "View as" from /me once it has answered, and from this device's own choice before then: the page draws the buy
   // buttons from the public prices while /me is still on its way, and they must already be off (R7M-010, again in R8)
   const viewAs = me ? viewAsMe : readViewAs();
+  // feat207cal: a signed-in Free account that looks at the plans for a while and leaves without starting a checkout is asked, once in 30 days
+  // on this device, what stopped them (lib/exitSurvey.ts; the card is the app frame's, after the next page opens)
+  const buying = usePlansLeave(me);
   const [busy, setBusy] = useState<string | null>(null);
   // rupees with "about $" beside each price (item 34), or US dollars on the "Prices in" switch (owner, 16 Nov): dollars for the US
   // region until the visitor picks, and a dollar price that checkout still charges in rupees says the rupee amount beside it
@@ -67,12 +71,12 @@ export function PlansPage() {
   const offerFor = (p: PlanId, per: string): "founding" | "student" | null => {
     if (p === "free" || per !== "year" || checkoutCur(cur, usd, "year", usdOn) !== "INR") return null;
     if (p === "basic" && studentPrice) return "student";
-    return founding ? "founding" : null;
+    return foundingPrice(founding, p) != null ? "founding" : null;
   };
   /** What the card is charged in rupees: the offer's price when one applies, else the plan's. */
   const charge = (p: PlanId, per: string) => {
     const o = offerFor(p, per);
-    return o === "student" && studentPrice ? studentPrice : o === "founding" && founding && p !== "free" ? founding.prices[p] : rupees(p, per);
+    return o === "student" && studentPrice ? studentPrice : o === "founding" ? foundingPrice(founding, p) ?? rupees(p, per) : rupees(p, per);
   };
   /** A paid card's price in the currency shown (lib/priceCurrency): the main price, the line beside it, and what the card is charged. */
   const paidPrice = (p: "basic" | "pro", per: string) =>
@@ -93,6 +97,7 @@ export function PlansPage() {
 
   const subscribe = async (plan: "basic" | "pro") => {
     track("upgrade clicked", { plan, period, source: "plans" });
+    buying();
     setBusy(plan);
     try {
       // the rupee plan, as before, unless dollar checkout is switched on and the server has the USD plans for this period (lib/priceCurrency)
@@ -196,7 +201,7 @@ export function PlansPage() {
         <div className="k-plan-opts"><FormGrid label="Price options">
           {billing && yearlyOk && <FieldGroup label="Billed">
             <Seg label="Billing period" value={yearly ? "year" : "month"} onChange={(v) => setYearly(v === "year")}
-              options={[{ value: "month", label: "Monthly" }, { value: "year", label: founding ? FOUNDING_YEARLY : YEARLY_LABEL, short: YEARLY_SHORT }]} />
+              options={[{ value: "month", label: "Monthly" }, { value: "year", label: cur === "USD" ? YEARLY_LABEL_USD : YEARLY_LABEL, short: YEARLY_SHORT }]} />
             {founding?.badge && <span data-testid="founding-badge"><Badge tone="ok" dot={false}>{founding.badge}</Badge></span>}
           </FieldGroup>}
           {(usd || pricingStatus === "loading") && <FieldGroup label="Prices in"><CurrencySwitch cur={cur} auto={pc.auto} onChange={pc.choose} /></FieldGroup>}
@@ -204,9 +209,9 @@ export function PlansPage() {
       )}
       {/* price102 (GTM P1): the founding-member prices, said once above the cards with the deadline and the seats; the yearly cards show them */}
       {founding && billing && (
-        <div data-testid="founding-banner"><Notice label="Founding-member prices" top={false} actions={!yearly && yearlyOk ? <button type="button" className="btn sm" onClick={() => setYearly(true)}>See yearly prices</button> : undefined}>
+        <div data-testid="founding-banner"><Notice label="Founding-member price" top={false} actions={!yearly && yearlyOk ? <button type="button" className="btn sm" onClick={() => setYearly(true)}>See yearly prices</button> : undefined}>
           {founding.line}{founding.places ? ` ${founding.places}.` : ""}
-          {cur === "USD" && founding.inr_only ? ` ${founding.inr_only} In US dollars that is about ${aboutUsd(founding.prices.basic, rate)} for Basic and ${aboutUsd(founding.prices.pro, rate)} for Pro.` : ""}
+          {cur === "USD" && founding.inr_only ? ` ${founding.inr_only} In US dollars that is ${aboutUsd(founding.prices.pro, rate)}.` : ""}
         </Notice></div>
       )}
       {viewAs && billing && <div id="plans-viewas" data-testid="plans-viewas"><Notice tone="warn" role="status">{viewingPlansNote(planName(viewAs))}</Notice></div>}

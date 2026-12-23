@@ -66,9 +66,30 @@ test("T2: an account the server marks as StratLab's own is left out, and marks t
   gate.markInternal(false);
   for (const f of ["src/lib/analyticsGate.ts", "src/lib/analytics.ts", "src/lib/app.tsx"]) assert.doesNotMatch(read(f), /@(stratlab|gmail|example)\.|ADMIN_EMAILS/, f);
   assert.match(read("src/lib/app.tsx"), /internal: me\.internal === true/);
-  assert.match(read("src/lib/analytics.ts"), /if \(o\.internal\) \{ setAccountInternal\(true\); return; \}/);
+  // (changed on purpose, R205: the account's answer also lets go of what waited for it, which the answer turned off)
+  assert.match(read("src/lib/analytics.ts"), /if \(o\.internal\) \{ setAccountInternal\(true\); accountSettled\(\); return; \}/);
   // the rarely needed half loads only when the address asks for it
   assert.match(read("src/lib/analytics.ts"), /typeof location !== "undefined" && \/\[\?&\]\(internal\|from\)=\/\.test\(location\.search\)\) \{\n  import\("\.\/analyticsExtras"\)/);
+});
+
+test("R205: with a saved sign-in, nothing goes before the server's /me answer; an own account drops what waited", () => {
+  browser();
+  const ran = [];
+  gate.holdForAccount();
+  assert.equal(gate.accountPending(), true);
+  gate.whenAccountSettled(() => ran.push("flush"));
+  assert.deepEqual(ran, [], "held until the answer");
+  gate.accountSettled();
+  assert.deepEqual(ran, ["flush"]);
+  assert.equal(gate.accountPending(), false);
+  gate.whenAccountSettled(() => ran.push("now"));
+  assert.deepEqual(ran, ["flush", "now"], "nothing waits once answered");
+  const a = read("src/lib/analytics.ts");
+  assert.match(a, /if \(ph && !accountPending\(\)\) \{ f\(ph\); return; \}/, "a loaded client still waits while the answer is pending");
+  assert.match(a, /const waiting = queue\.splice\(0\);\n    if \(analyticsOff\(\)\) return;/, "an own account's answer drops the queue");
+  const app = read("src/lib/app.tsx");
+  assert.match(app, /holdForAccount\(\);/);
+  assert.match(app, /if \(ready && !session\) accountSettled\(\);/);
 });
 
 test("T1: ?from= on a link from a page the server draws is kept for the sign-up, one plain word only, 30 days", () => {

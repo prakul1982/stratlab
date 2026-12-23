@@ -146,7 +146,7 @@ JOIN = re.compile(r"diamondpass|choruscall|zoom\.us|webex|teams\.microsoft|teams
                   r"register|registration|gotowebinar|bigmarker|meet\.google|vimeo\.com|on24|streamyard|airmeet|hubilo|"
                   r"globalmeet|webinar|join", re.I)
 AUDIO_FILE = re.compile(r"\.(?:mp3|m4a|wav|aac|ogg|mp4|wma)(?:$|\?)", re.I)
-EXCHANGE_HOSTS = re.compile(r"(?:^|\.)(?:nseindia\.com|bseindia\.com|sebi\.gov\.in)$", re.I)
+EXCHANGE_HOSTS = re.compile(r"(?:^|\.)(?:nseindia\.(?:com|in)|bseindia\.com|sebi\.gov\.in)$", re.I)
 
 
 def _clean(url: str) -> str | None:

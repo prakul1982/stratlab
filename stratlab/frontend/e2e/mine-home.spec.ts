@@ -181,7 +181,7 @@ test("my space: the menu has My space, Pinned, Briefs, Watchlist, Stock alerts, 
   await crumb.getByRole("button", { name: /Margin funding/ }).click();
   const menu = page.getByRole("menu", { name: /Pages near Margin funding/ });
   // IA-1: on a laptop the neighbours are the row of tabs beside the trail, so its menu is the pin; on a phone it lists the tabs too
-  await expect(menu.getByRole("menuitem")).toHaveText(phone ? ["ETF vs NAV", "Margin funding", "Stock lending fees", "Pin to My space"] : ["Pin to My space"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(phone ? ["ETF vs NAV", "Mutual funds", "Margin funding", "Stock lending fees", "Pin to My space"] : ["Pin to My space"]);
   await expect(page.getByTestId("hub-tabs").locator("a", { hasText: "Margin funding" })).toHaveAttribute("aria-current", "page");
   await menu.getByRole("menuitem", { name: "Pin to My space" }).click();
   await expect(menu).toHaveCount(0);

@@ -135,6 +135,8 @@ const BreadthPage = page(breadthPage, "BreadthPage");
 const HeatmapPage = page(() => import("./pages/HeatmapPage"), "HeatmapPage");
 const MoversPage = page(() => import("./pages/MoversPage"), "MoversPage");
 const EtfGapsPage = page(() => import("./pages/EtfGapsPage"), "EtfGapsPage");
+const FundsPage = page(() => import("./pages/FundsPage"), "FundsPage");       // feat207mf: mutual funds, one fund at a time
+const FundPage = page(() => import("./pages/FundPage"), "FundPage");
 const HoldersPage = page(() => import("./pages/HoldersPage"), "HoldersPage");
 const EarningsCallsPage = page(() => import("./pages/EarningsCallsPage"), "EarningsCallsPage");
 const BusinessGroupsPage = page(() => import("./pages/BusinessGroupsPage"), "BusinessGroupsPage");
@@ -376,6 +378,8 @@ function Routed() {
         <Route path="/invest/heatmap" element={<HeatmapPage />} />
         <Route path="/invest/movers" element={<MoversPage />} />
         <Route path="/invest/etf-gaps" element={<EtfGapsPage />} />
+        <Route path="/invest/funds" element={<FundsPage />} />
+        <Route path="/invest/funds/:id" element={<FundPage />} />
         <Route path="/invest/holders" element={<HoldersPage />} />
         <Route path="/invest/groups" element={<BusinessGroupsPage />} />
         <Route path="/invest/groups/:slug" element={<BusinessGroupPage />} />

@@ -191,6 +191,8 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
       ] },
       { id: "market-data", label: "Market data", icon: "wallet", blurb: "The exchange's own data on prices and borrowing: ETFs against their NAV, margin-funded positions and stock lending fees.", pages: [
         page("/invest/etf-gaps", "ETF vs NAV", "lens", "etf nav premium discount gap price iopv nifty bees goldbees fund unit value"),
+        page("/invest/funds", "Mutual funds", "layers", "mutual funds mf scheme schemes amc fund house aum expense ratio ter returns benchmark category portfolio holdings nav",
+          { also: /^\/invest\/funds\/[^/]+$/ }),
         page("/invest/margin-funding", "Margin funding", "wallet", "margin funding mtf margin trading facility borrowed money broker funding leverage loan to buy shares interest pledge exposure", { flag: "mtf" }),
         page("/invest/stock-lending", "Stock lending fees", "receipt", "stock lending fees slb securities lending borrowing borrowed shares lend my shares earn on holdings"),
       ] },

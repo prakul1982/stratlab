@@ -713,7 +713,7 @@ _MONTHS = (r"(january|february|march|april|may|june|july|august|september|octobe
 LABEL = re.compile(
     r"\b(?P<fy>[QH][1-4]|9M)\s?['’]?\s?FY\s?['’]?(?P<fyy>\d{2}(?:\d{2})?)\b"
     r"|\b(?P<qn>[1-4])Q\s?['’]?\s?FY\s?['’]?(?P<qny>\d{2}(?:\d{2})?)\b"
-    r"|\b(?P<eword>quarter|three months|six months|nine months|year) ended\s+(?:on\s+)?" + _MONTHS.replace("(", "(?P<emon>", 1)
+    r"|\b(?P<eword>quarter|three months|half[ -]year|six months|nine months|year) ended\s+(?:on\s+)?" + _MONTHS.replace("(", "(?P<emon>", 1)
     + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s+(?P<ey>20\d{2})\b"
     r"|\b" + _MONTHS.replace("(", "(?P<dmon>", 1) + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s+(?P<dy>20\d{2})\b"
     r"|\b\d{1,2}(?:st|nd|rd|th)?\s+" + _MONTHS.replace("(", "(?P<dmon2>", 1) + r",?\s+(?P<dy2>20\d{2})\b"
@@ -744,8 +744,8 @@ def _label_of(m: re.Match) -> tuple[date, str] | None:
             k, y = int(g["qn"]), int(g["qny"][-2:]) + 2000
             return _month_end(y if k == 4 else y - 1, {1: 6, 2: 9, 3: 12, 4: 3}[k]), "quarter"
         if g.get("emon"):
-            word = g["eword"].split()[0].lower()
-            span = {"quarter": "quarter", "three": "quarter", "six": "half", "nine": "nine_months", "year": "year"}[word]
+            word = re.split(r"[\s-]", g["eword"])[0].lower()
+            span = {"quarter": "quarter", "three": "quarter", "half": "half", "six": "half", "nine": "nine_months", "year": "year"}[word]
             return _month_end(int(g["ey"]), _MON[g["emon"][:3].lower()]), span
         if g.get("dmon") or g.get("dmon2"):
             return _month_end(int(g.get("dy") or g["dy2"]), _MON[(g.get("dmon") or g["dmon2"])[:3].lower()]), "point"

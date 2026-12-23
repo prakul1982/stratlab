@@ -19,11 +19,11 @@ test("the map has the owner's menu entries, in order (IA-1: 42 entries became 14
   assert.deepEqual(NAV.money.groups.map((g) => g.label), ["Portfolio", "Tax", "Plan"]);
   assert.deepEqual(NAV.invest.groups.find((g) => g.id === "find-stocks").pages.map((p) => p.label), ["Screener", "Trend scan", "Filings"]); // (changed on purpose, site115 LIVE20B-008: one name per tool)
   assert.deepEqual(NAV.invest.groups.find((g) => g.id === "market-today").pages.map((p) => p.label), ["Market mood", "Breadth", "Heatmap", "Movers", "Sector rotation", "Flows", "Today's brief"]); // (changed on purpose, site115 LIVE20B-008)
-  assert.deepEqual(NAV.invest.groups.find((g) => g.id === "market-data").pages.map((p) => p.label), ["ETF vs NAV", "Margin funding", "Stock lending fees"]);
+  assert.deepEqual(NAV.invest.groups.find((g) => g.id === "market-data").pages.map((p) => p.label), ["ETF vs NAV", "Mutual funds", "Margin funding", "Stock lending fees"]);   // (changed on purpose, feat207mf: Mutual funds, a new page)
   // nothing removed: the 42 pages the menu had, plus Flows, the Calendar's All dates, the Heatmap (L4) and Movers beside it
   // (updated on purpose: Movers is a new page), and (updated on purpose, f5) the Calendar's Earnings calls and Companies' Business groups
   // (updated on purpose, lane b1: plus Search filings, a new page under Companies)
-  assert.equal(ALL_PAGES.length, 50);   // (changed on purpose, feat109: plus Options backtest, a new tab under Strategies)
+  assert.equal(ALL_PAGES.length, 51);   // (changed on purpose, feat109: plus Options backtest, a new tab under Strategies; feat207mf: plus Mutual funds under Market data)
 });
 
 test("each page has one address, a one-liner and a place", () => {

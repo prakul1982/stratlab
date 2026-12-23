@@ -103,14 +103,14 @@ test("every page has a breadcrumb: space, entry and tab; the entry's tabs are th
   const menu = page.getByRole("menu", { name: /Pages near Margin funding/ });
   // IA-1: on a laptop the neighbours are the row of tabs beside the trail, so the menu holds the pin alone (said once, not twice);
   // on a phone, where that row is folded away, the menu lists the entry's tabs, as it listed a group's pages before
-  await expect(menu.getByRole("menuitem")).toHaveText(phone ? ["ETF vs NAV", "Margin funding", "Stock lending fees", "Pin to My space"] : ["Pin to My space"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(phone ? ["ETF vs NAV", "Mutual funds", "Margin funding", "Stock lending fees", "Pin to My space"] : ["Pin to My space"]);
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(button).toBeFocused();
   // a neighbour is one tab away, and the current tab is the one marked
   const tabs = page.getByTestId("hub-tabs");
-  await expect(tabs.locator("a")).toHaveText(["ETF vs NAV", "Margin funding", "Stock lending fees"]);
+  await expect(tabs.locator("a")).toHaveText(["ETF vs NAV", "Mutual funds", "Margin funding", "Stock lending fees"]);
   await expect(tabs.locator("a", { hasText: "Margin funding" })).toHaveAttribute("aria-current", "page");
   if (phone) {
     await expect(tabs).toBeHidden();

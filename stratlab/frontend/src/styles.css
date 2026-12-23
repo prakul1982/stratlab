@@ -2972,6 +2972,10 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
   .legal-links[aria-label="Browse companies"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 0; }
   .legal-links[aria-label="Browse companies"] > span:first-child { grid-column: 1 / -1; }
 }
+/* seo208: eight links to explore (IPOs and Market data joined): three to a row on a usual phone, so the footer is as tall as with six */
+@media (min-width: 360px) and (max-width: 640px) {
+  .legal-links[aria-label="Explore"] { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 10px; }
+}
 /* LIVE12B-008: /login's form loads after the page's first frame; its place is held at the form's own height (134 and 186 px), so nothing under it moves */
 .email-slot { display: block; min-height: 134px; max-width: 460px; width: 100%; }
 @media (max-width: 640px) { .email-slot { min-height: 186px; } }
@@ -3749,3 +3753,15 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 .update-banner { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px;
   padding: 10px 12px 10px 16px; background: var(--ink); color: var(--paper); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.25); font-size: var(--t-label); }
 .update-banner .btn { background: var(--paper); color: var(--ink); }
+
+/* feat207ask: "Ask this analysis" (components/AskDeck.tsx): the box and its button in one row, the starter questions as chips, the answer
+   under a rule on its left with its section numbers raised, and the sections it comes from listed under it */
+.ask-form .k-form.k-form-inline > .k-field { flex: 1 1 260px; }      /* the question takes the row; the button sits level at its end */
+.ask-starters { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ask-out:empty { display: none; }
+.ask-answer { display: flex; flex-direction: column; gap: var(--s2); border-left: 3px solid var(--blue); padding-left: var(--s3); }
+.ask-answer > p { margin: 0; }
+.ask-text { overflow-wrap: anywhere; }
+.ask-cite { font-size: 0.72em; vertical-align: super; line-height: 0; margin-left: 2px; color: var(--blue); text-decoration: none; font-weight: 600; }
+.ask-cite:hover, .ask-cite:focus-visible { text-decoration: underline; }
+.ask-cites { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: var(--s1); font-size: var(--t-note); }

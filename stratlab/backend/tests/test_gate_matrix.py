@@ -136,6 +136,8 @@ def test_every_paid_feature_is_refused_somewhere_on_the_server():
                  # f4 (test_f4_theme_changes): the whole change log on the theme's dive, and GET /research/theme-dive/workbook
                  "theme_changes": "the theme dive's change log", "theme_workbook": "GET /research/theme-dive/workbook",
                  # (updated on purpose: lane b2) Free sees the latest links on the company card, Basic every one (test_supply_links)
-                 "supply": "company card rows beyond the Free teaser"}
+                 "supply": "company card rows beyond the Free teaser",
+                 # (changed on purpose, feat207mf) trimmed rather than refused: a fund's holdings past the largest 5, and a company's funds past 5 (test_mf207.py)
+                 "mf_portfolios": "fund page holdings and the company page's fund moves beyond the Free 5"}
     covered = {r[0] for r in ROUTES} | set(elsewhere)
     assert covered == set(FEATURES), set(FEATURES) ^ covered

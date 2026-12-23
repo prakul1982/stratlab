@@ -46,6 +46,8 @@ from . import guest_try  # noqa: E402  (conv101: try one idea without signing in
 from . import outreach  # noqa: E402  (outreach138: StratLab's approved outreach email, from outreach@)
 from . import tax_tryout  # noqa: E402  (tax122: the advance-tax try-out, no sign-in)
 from . import tax_remind  # noqa: E402  (remind145: advance tax reminders for a visitor, no sign-in)
+from . import tax_calendar  # noqa: E402  (feat207cal: the tax due dates as a calendar file and Google links, no sign-in)
+from . import exit_survey  # noqa: E402  (feat207cal: "What stopped you?" after a cancel, a delete or leaving Plans)
 from . import social
 from . import money_mf
 from . import offers  # noqa: E402  (price102: founding-member and student prices)
@@ -54,8 +56,10 @@ from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
 from . import money_dividends, xray
+from . import mf_portfolio, mf_routes  # noqa: E402  (feat207mf: mutual fund schemes, their monthly portfolios and the company block)
 from . import engine_mail  # noqa: E402  (mail188: the company engine's results-day note and weekly X-ray emails)
 from . import sip_test
+from . import seo_kit, ipo_pages, company_subpages, daily_pages  # noqa: E402  (seo208: public IPO pages, company sub-pages and daily market pages)
 from . import run_marks
 from . import fixed_income
 from . import loan_check
@@ -529,10 +533,14 @@ research_routes.corp_sources = corp_job.sources          # a US company page's d
 app.include_router(research_routes.router)
 from . import sample_deck  # noqa: E402  (FREE-TIER: the public sample deck, /pricing/sample-deck)
 app.include_router(sample_deck.router)
+from . import ask_deck  # noqa: E402  (feat207ask: ask the deck, /ask-deck and /admin/ask-deck; on since 23 Dec, switched in Admin)
+app.include_router(ask_deck.router)
+app.include_router(ask_deck.admin_router)
 app.include_router(family.router)            # /family: Settings -> Family (feat111)
 app.include_router(money_mf.router)          # /money/mutual-funds
 app.include_router(social.router)            # /admin/social: X and LinkedIn's daily theme post (social103)
 app.include_router(feedback.router)          # /feedback from anyone, /admin/feedback the inbox (owner, 4 Nov)
+app.include_router(exit_survey.router)       # feat207cal: /me/exit-survey, /public/exit-survey (after a delete), /admin/exit-survey
 app.include_router(money_mf_ter.router)      # /money/mutual-funds/costs
 app.include_router(money_mf_ter.admin_router)  # /admin/ter
 app.include_router(money_mf_behaviour.router)  # /money/mutual-funds/behaviour
@@ -573,6 +581,8 @@ app.include_router(closing_auction.router)     # /trade/closing-auction
 app.include_router(vix.router)                 # /trade/vix
 app.include_router(biz_updates.router)         # /research/business-updates, /invest/business-updates
 app.include_router(shareholders.router)        # /research/holders, /invest/holders
+app.include_router(mf_routes.router)           # /invest/funds, /invest/funds/<fund>, /research/fund-moves/<symbol> (feat207mf)
+app.include_router(mf_routes.admin_router)     # /admin/funds (feat207mf)
 app.include_router(ipo.router)                 # /invest/ipos
 app.include_router(ipo_history.router)         # /admin/ipos/history
 app.include_router(redflags_routes.router)     # /research/redflags, /research/holders-us
@@ -584,6 +594,10 @@ app.include_router(mtf.router)                 # /invest/margin-funding
 app.include_router(heatmap.router)             # /invest/heatmap: the stock heatmap's tiles, from the daily run's stored rows
 app.include_router(movers.router)              # /invest/movers: gainers, losers, most traded, volume spikes, 52-week highs and lows
 app.include_router(movers.public_router)       # /stocks/<in|us>/movers: the same lists as a public page (before /stocks/<region>/<symbol>)
+app.include_router(seo_kit.router)             # seo208: /stocks/sort.js, the public data pages' table sorting (before /stocks/<region>)
+app.include_router(ipo_pages.router)           # seo208: /ipo/in, /ipo/in/listed, /ipo/in/<issue>: public IPO pages
+app.include_router(company_subpages.router)    # seo208: /stocks/in/<SYM>/dividends, /shareholding, /results, /peers, /corporate-actions
+app.include_router(daily_pages.router)         # seo208: /market/in, /market/in/fo-ban-list, /fii-dii, /india-vix...
 app.include_router(data_status.router)         # /status and /public/data-status: each dataset's last update and next due time, for anyone
 app.include_router(stock_desks.admin_router)   # /admin/stock-desks
 app.include_router(ai_admin.router)            # /admin/ai: the AI panel
@@ -786,7 +800,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.FRONTEND_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"], max_age=7200)   # a browser asks before each call only every 2 h, not 10 min
 
 
-HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|investors(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
+HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|ipo(?:/.*)?|market(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|investors(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
 
 
 class HeadAsGet:
@@ -1190,13 +1204,14 @@ def admin_make_offer_plans(who=Depends(admin.admin_profile)):
         if have[field]:
             continue
         plan = field.split("_")[1]
-        kind = "founding member" if field.startswith("founding") else "student"
+        # price210: Basic's ₹4,999 is its yearly price for everyone, not an offer
+        kind = "founding member" if field == "founding_pro_year" else "student" if field.startswith("student") else ""
         try:
             got = billing.client().plan.create({
                 "period": "yearly", "interval": 1,
-                "item": {"name": f"StratLab {plan.title()} ({kind}, yearly)", "amount": offers.AMOUNT[field] * 100, "currency": "INR",
-                         "description": f"StratLab {plan.title()} plan, billed yearly, {kind} price"},
-                "notes": {"plan": plan, "period": "year", "currency": "INR", "offer": field.split("_")[0]}})
+                "item": {"name": f"StratLab {plan.title()} ({kind + ', ' if kind else ''}yearly)", "amount": offers.AMOUNT[field] * 100, "currency": "INR",
+                         "description": f"StratLab {plan.title()} plan, billed yearly" + (f", {kind} price" if kind else "")},
+                "notes": {"plan": plan, "period": "year", "currency": "INR", **({"offer": field.split("_")[0]} if kind else {})}})
             made[field] = got["id"]
         except Exception as e:
             error = public_text(str(e))[:200]
@@ -1536,7 +1551,9 @@ def delete_my_account(req: DeleteMyDataReq, profile=Depends(current_profile)):
     throttle(profile, "delete-my-account", 5, 3600, "Too many tries. Try again in an hour.")
     out = user_data.close_account(profile["id"])
     log.info("user %s closed their account: closed=%s, %d areas done, %d failed", profile["id"], out["closed"], len(out["done"]), len(out["failed"]))
-    return {"ok": out["closed"], **out}
+    # feat207cal: the page may ask "What stopped you?" once the account is gone; this one-hour ticket lets it send the one answer
+    survey = exit_survey.ticket_for(profile["id"]) if out["closed"] and not product_analytics.internal(profile) else None
+    return {"ok": out["closed"], **out, "survey": survey}
 
 
 @app.put("/me/prefs")
@@ -3900,6 +3917,26 @@ def isin_list() -> dict[str, list]:
     return _isin["map"]
 
 
+def _isin_symbol(isin: str) -> str | None:
+    """The NSE symbol of an ISIN, from the exchange's list (feat207mf)."""
+    got = isin_list().get(isin or "")
+    return got[0] if isinstance(got, list) and got else None
+
+
+_SYM_ISIN: dict = {"src": None, "map": {}}
+
+
+def _symbol_isin(symbol: str) -> str | None:
+    """The ISIN of an NSE symbol, from the exchange's list, inverted once per list (feat207mf)."""
+    src = isin_list()
+    if _SYM_ISIN["src"] is not src:
+        _SYM_ISIN.update(src=src, map={v[0]: k for k, v in src.items() if isinstance(v, list) and v})
+    return _SYM_ISIN["map"].get((symbol or "").upper())
+
+
+mf_routes.setup(lambda s: _quiet(_symbol_isin, s), lambda i: _quiet(_isin_symbol, i))
+
+
 def _quiet(fn, *a):
     try:
         return fn(*a)
@@ -4348,7 +4385,9 @@ def holdings_xray(profile=Depends(family.family_profile)):
             _XRAY_CACHE.move_to_end(key)
             return ok(hit[1])
     lists = {"Large": set(breadth.members("nifty50")), "Mid": set(breadth.members("midcap150")), "Small": set(breadth.members("smallcap250"))}
-    got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, pool_map=_investor_pool.map)
+    # feat207mf: the monthly portfolios StratLab reads (a few fund houses) look the user's funds through; other funds stay single lines
+    disclosures = _quiet(mf_portfolio.disclosures, [x.get("isin") for x in mfd.get("schemes") or []], _isin_symbol) if level != "free" else None
+    got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, disclosures=disclosures or None, pool_map=_investor_pool.map)
     got["flags_themes"] = xray_flags_themes(view, audience)
     got = {**got, "plan": PLANS[FEATURE_PLAN["xray_lookthrough"]]["name"], "plan_pro": PLANS[FEATURE_PLAN["xray_pro"]]["name"]}
     with _XRAY_LOCK:
@@ -5163,6 +5202,51 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     err(got.status, got.code, got.message)
 
 
+WORKBOOK_LOCK = ("A company's Excel model is on {plan}, as its slide deck is: its statements, ratios as live formulas, the industry's "
+                 "measures, valuation and sources. It counts as that company's deck of the month.")
+
+
+@app.get("/research/deep/{symbol}/workbook")
+def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_profile)):
+    """feat207xls: the company's model as an Excel workbook (company_engine/docs/workbook.py): its statements a year, the quarters, every
+    ratio as a live formula over the statement cells, the industry's own measures, valuation (and, for the deck's page-13 audience, the
+    arithmetic of what the price assumes on inputs the reader can change) and the source of every figure. Built from the version the deck
+    serves, from what is stored only (no read is started). The plan rules are a company deck's (plans.DECK_RULES: Basic and Pro), and it
+    counts as the company's deck of the month, so its PDF, PowerPoint and workbook are one deck; counted only once a file is sent."""
+    region = deep_region(region)
+    sym = deep_symbol(symbol, region)
+    if deck_refusal(profile, "company", "pdf"):
+        from .plans import plan_of
+        upgrade(WORKBOOK_LOCK.format(plan=bigger_plan(plan_of(profile), "decks_per_month") or "Basic"), "deck_limit")
+    marks = {k: check_deep(profile, k, sym, region) for k in ("deepdive", "deck")}   # both limits before either counts
+    name = ""
+    try:
+        from .company_engine import inputs as company_inputs
+        name = str((company_inputs.page_facts(region, sym) or {}).get("name") or "")
+    except Exception:
+        name = ""
+    usd: tuple = (None, None)
+    if region == "IN":
+        try:                                   # the stored rate only (never a read): the market value in dollars beside rupees
+            got = pricing.rates().get("USD")
+            usd = (float(got), pricing.rate_at("USD")) if got else (None, None)
+        except Exception:
+            usd = (None, None)
+    md = company_serve.served_mode(region, sym)
+    got = company_serve.v2_workbook(region, sym, name, audience=company_deck_audience(profile), last_good=md == "last_good", usd=usd)
+    if isinstance(got, dict):
+        return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
+    if isinstance(got, bytes):
+        for k, mark in marks.items():
+            if mark:
+                db.add_usage(profile["id"], k)
+                db.add_usage(profile["id"], mark)
+        return Response(got, media_type=company_serve.XLSX_MIME,
+                        headers={"Content-Disposition": f'attachment; filename="{sym}-model.xlsx"', "Cache-Control": "private, no-store"})
+    got = got if isinstance(got, company_serve.Final) else company_serve.workbook_not_ready(name, sym)
+    err(got.status, got.code, got.message)
+
+
 @app.get("/research/deep/{symbol}/web")
 def deep_dive_web(symbol: str, region: str = "IN", open: bool = False, profile=Depends(current_profile)):
     """cdeck4b (company plan 2.1, phase 4): the company deck's facts as the company page draws them (the web page DocSpec, its scenes and
@@ -5649,8 +5733,9 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
     try:
         from .corp_actions import actions_for
         today_ = datetime.now(timezone.utc).date().isoformat()
-        cut = max((str(a.get("ex_date") or "")[:10] for a in actions_for(region, sym, None, fetch=False)
-                   if isinstance(a, dict) and a.get("kind") == "demerger" and str(a.get("ex_date") or "")[:10] <= today_), default="")
+        acts = [a for a in actions_for(region, sym, None, fetch=False) if isinstance(a, dict)]
+        cut = max((str(a.get("ex_date") or "")[:10] for a in acts
+                   if a.get("kind") == "demerger" and str(a.get("ex_date") or "")[:10] <= today_), default="")
         if cut:
             checks["demerger_on"] = cut
     except Exception:
@@ -5676,6 +5761,15 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
         dy = page_dividend_yield("IN", sym, close, (prices or {}).get("price_at"), co)
         spec = stock_pages.special_in_year(india_page_dividends(sym, co, False) or [], (prices or {}).get("price_at")) if dy else None
         snap = {**snap, "div_yield": dy, "div_special": spec}
+        try:
+            # seo208: how many dividends and other actions are stored for it (after the yield above has read its history), so the sitemap
+            # lists its dividends and corporate-actions pages without reading every company's history (the screens' gathering keeps them)
+            from .corp_actions import actions_for as _acts_for
+            acts = [a for a in _acts_for("IN", sym, None, fetch=False) if isinstance(a, dict)]
+            checks["acts"] = {"div": sum(1 for a in acts if a.get("kind") == "dividend" and a.get("amount")),
+                              "other": sum(1 for a in acts if a.get("kind") not in (None, "dividend"))}
+        except Exception:
+            pass
         if snap.get("pe") is not None and snap.get("pe_basis") == "ttm":
             from .intel.company import base_effects, pe_one_off_note
             checks["pe_oneoff"] = pe_one_off_note(base_effects(p), p)      # other income lifting one of the four quarters behind the P/E (RC6-012)
@@ -5933,6 +6027,7 @@ def build_page(region: str, sym: str) -> dict | None:
 research_routes.build_page = build_page
 # lane c-f2: a company's peers, statements and shareholding by quarter (company_tables.py), from the same stored readers
 from . import company_tables  # noqa: E402
+company_subpages.setup(lambda r, s, co: stock_page_store.get(r, s, co))     # seo208: a company's sub-pages read its stored page facts
 company_tables.setup(screener=lambda: research_hub.screener, sec=lambda: sec_feed, facts=lambda r, s: stock_page_store.peek(r, s),
                      bse_code=lambda s: bse_code(s))
 app.include_router(company_tables.router)
@@ -6127,6 +6222,21 @@ def tryout_actions(symbols: list[str]) -> dict[str, list[dict]]:
     except Exception as e:
         print("try-out corporate actions:", type(e).__name__)
         return {}
+
+
+@app.get("/public/tax-calendar")
+def tax_calendar_dates():
+    """feat207cal: the next four advance-tax due dates and the next return due date, each with a Google Calendar link, and where the
+    calendar file is. The same for everyone on a day: cached until midnight in India (at most an hour)."""
+    return JSONResponse(tax_calendar.public(), headers={"Cache-Control": f"public, max-age={tax_calendar.seconds_to_midnight()}"})
+
+
+@app.get("/public/tax-calendar.ics")
+def tax_calendar_file():
+    """feat207cal: the same dates as a calendar file (all-day events, a reminder three days before each, a link back to the calculator)."""
+    return Response(tax_calendar.to_ics(tax_calendar.events()), media_type="text/calendar; charset=utf-8",
+                    headers={"Cache-Control": f"public, max-age={tax_calendar.seconds_to_midnight()}",
+                             "Content-Disposition": f'attachment; filename="{tax_calendar.FILENAME}"', "X-Robots-Tag": "noindex"})
 
 
 @app.get("/public/tax-tryout/sample")

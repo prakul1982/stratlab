@@ -8,6 +8,7 @@ import { clearSignInEnded, noteSignInEnded, noteSignInUnfinished } from "./signi
 import type { Focus, Level, Market, Me, NotebookItem } from "./types";
 import { takeRef } from "./share";
 import { identify, resetAnalytics, track, trackSignup } from "./analytics";
+import { accountSettled, holdForAccount } from "./analyticsGate";
 import { canBuy, plansCall } from "./offer";
 import { planPriceFor } from "./currency";
 import { JOINED, JOIN_LABEL, joinInterest, resetInterest } from "./planInterest";
@@ -231,6 +232,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   useEffect(() => {
     if (!session) { setMe(null); setNotebooks(null); resetAnalytics(); resetInterest(); return; }
     uidRef.current = session.user?.id;
+    holdForAccount();         // R205: this account's events wait for /me to say whose it is (lib/analyticsGate)
     // perf116: the copy of /me this tab kept a moment ago draws the pages at once; the answer asked for below replaces it
     const kept = readMe<Me>(session.user?.id);
     if (kept) { setMe((cur) => cur ?? kept); }
@@ -247,6 +249,9 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   useLiveRefresh(!!session, () => {
     api<Market[]>("/markets").then((m) => setMarkets((cur) => (JSON.stringify(cur) === JSON.stringify(m) ? cur : m))).catch(() => undefined);
   });
+
+  // R205: no session once the saved sign-in was checked: nothing waits for an account's answer any more
+  useEffect(() => { if (ready && !session) accountSettled(); }, [ready, session]);
 
   // usage analytics: this account by its id only, with its plan (does nothing without a key)
   useEffect(() => {

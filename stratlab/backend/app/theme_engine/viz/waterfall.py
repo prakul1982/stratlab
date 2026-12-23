@@ -12,6 +12,7 @@ from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
 from .base import (
+    money_unit,
     Label,
     axis_labels,
     draw_axis_labels,
@@ -83,7 +84,9 @@ def margin_waterfall(steps: list[dict], *, w: float, h: float, unit: str = "%", 
         slot_guess = (box.w - 0.6) / len(shown)
         ax = axis_labels([s["name"] for s in shown], slot_guess, size)
         ax_h = ax["rows"] * lab_h + tk.S1
-        px0, Y, _ = y_axis(sc, Box(box.x, box.y + lab_h, box.w, box.h - ax_h - lab_h), lo, hi, unit, vid)
+        # deep206deck: a money axis says its amounts in their words (a total's display is the amount; a step's is signed)
+        axis_u = money_unit([{"value": abs(st["value"]), "display": str(st.get("display") or "").lstrip("+−-")} for st in shown]) or unit
+        px0, Y, _ = y_axis(sc, Box(box.x, box.y + lab_h, box.w, box.h - ax_h - lab_h), lo, hi, axis_u, vid)
         slot = (box.right - px0) / len(shown)
         ax = axis_labels([s["name"] for s in shown], slot, size)
         draw_axis_labels(sc, ax, px0, slot, box.bottom - ax_h + tk.S1, size, vid)

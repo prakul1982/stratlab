@@ -62,6 +62,8 @@ export interface IpoDetail {
   };
   documents: DocLink[]; facts: Facts; summary: Summary; subscription: Subscription | null; perf: (Perf & { issue_price?: number; day_close?: number; day_change_pct?: number; listed?: string; basis?: string }) | null;
   note: string; prefs: AlertPrefs;
+  /** seo208: the issue's public page on the site (/ipo/in/<issue>), for sharing; none for a US offering or a raise with no page */
+  public_page?: string | null;
 }
 
 export const ipoApi = {

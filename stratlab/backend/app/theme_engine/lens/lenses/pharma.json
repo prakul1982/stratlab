@@ -549,5 +549,6 @@
    "pe",
    "roce"
   ]
- }
+ },
+ "place_names": "biotech|biolog(?:ic|ics|ical)|vaccine"
 }

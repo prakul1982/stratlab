@@ -12,6 +12,7 @@ from ..layout.grid import Box
 from ..layout.scene import Scene
 from .base import (
     Label,
+    money_unit,
     axis_labels,
     draw_axis_labels,
     drop,
@@ -72,6 +73,7 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
                            "display": show(last["value"], last.get("display"), unit, dp)}
     size = tk.SMALL
     lab_h = ms.lh(size)
+    axis_u = money_unit([p for s in shown for p in s["points"]]) or unit     # deep206deck: a money axis says its amounts in their words
     vals = [p["value"] for s in shown for p in s["points"] if p.get("value") is not None]
     lo, hi = span_domain(vals, MIN_SPAN, zero=zero)
     lasts = [[q for q in s["points"] if q.get("value") is not None][-1] for s in shown]
@@ -95,7 +97,7 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
     # round 4: the y axis's tick width sets the slot, and the slot may want more label rows than were kept (a narrow page's year rows ran
     # into the caption): the rows are worked out on a scratch scene until they agree, then drawn once
     for _ in range(3):
-        px0, _Y, _d = y_axis(Scene(sc.w, sc.h), Box(box.x, box.y, box.w - end_w, box.h - ax_h), lo, hi, unit, vid)
+        px0, _Y, _d = y_axis(Scene(sc.w, sc.h), Box(box.x, box.y, box.w - end_w, box.h - ax_h), lo, hi, axis_u, vid)
         slot = (box.right - end_w - px0) / max(1, len(labels_x))
         ax2 = axis_labels(labels_x, slot, size, short)
         h2 = ax2["rows"] * lab_h + (0.04 if ax2["groups"] else 0.0) + tk.S1
@@ -103,7 +105,7 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
         if h2 <= ax_h + 1e-9:
             break
         ax_h = h2
-    px0, Y, (lo, hi) = y_axis(sc, Box(box.x, box.y, box.w - end_w, box.h - ax_h), lo, hi, unit, vid)
+    px0, Y, (lo, hi) = y_axis(sc, Box(box.x, box.y, box.w - end_w, box.h - ax_h), lo, hi, axis_u, vid)
     slot = (box.right - end_w - px0) / max(1, len(labels_x))
     if abs(slot - guess_slot) > 1e-6:
         ax = axis_labels(labels_x, slot, size, short)

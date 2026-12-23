@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { Card, CardHead, usePhone } from "../kit";
-import { fillRows, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
+import { composeCheckTables, fillRows, splitEmptyRows, withoutTablePointer, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
 import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
 import { TilesBlock } from "./blocks/TilesBlock";
 import { VisualBlock } from "./blocks/VisualBlock";
-import { nativeKind } from "../chart/web/model";
+import { foldedTables, nativeKind, scorecardOf } from "../chart/web/model";
 import "./docspec.css";
 
 /* The theme page from the server's web DocSpec (theme engine release 2): every section is a card, its headline the server's words and
@@ -18,12 +18,12 @@ function roleOf(section: DocSection, block: Block, scenes: Record<string, SceneS
   return block.visual && nativeKind(block) ? "visual" : blockRole(block, scenes[blockKey(section, block)]);
 }
 
-function BlockView({ section, block, scenes, cls, region, money, span }: { section: DocSection; block: Block; scenes: Record<string, SceneSet>; cls: WidthClass; region?: string; money?: string; span: number }) {
+function BlockView({ section, block, scenes, cls, region, money, span, note, lines }: { section: DocSection; block: Block; scenes: Record<string, SceneSet>; cls: WidthClass; region?: string; money?: string; span: number; note?: string; lines?: string[] }) {
   const set = scenes[blockKey(section, block)];
   const role = roleOf(section, block, scenes);
-  const body = role === "visual" ? <VisualBlock block={block} scenes={set} cls={cls} region={region} money={money} />
+  const body = role === "visual" ? <VisualBlock block={block} scenes={set} cls={cls} region={region} money={money} note={note} />
     : role === "tiles" ? <TilesBlock block={block} />
-    : role === "table" ? <TableBlock block={block} region={region} />
+    : role === "table" ? <TableBlock block={block} region={region} lines={lines} />
     : role === "text" ? <TextBlock block={block} region={region} />
     : <ListBlock block={block} />;
   const action = blockHeadlineSpans(block);
@@ -69,9 +69,32 @@ export function DocSpecView({ spec, scenes, region, subject = "theme", after }: 
             {head.length > 0 && <p className="k-lede" data-testid="te-headline"><Spans spans={head} region={region} /></p>}
             <div className="te-blocks">
               {(() => {
-                const bs = s.blocks ?? [];
-                const spans = fillRows(bs.map((b) => webSpan(b, roleOf(s, b, sc))));
-                return bs.map((b, i) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} money={money} span={spans[i]} />);
+                // deep206web: a table that only repeats a chart beside it is folded into that chart (its note moves under the chart)
+                const composed = composeCheckTables(s.blocks ?? []);
+                const all = composed.blocks;
+                const fold = foldedTables(all);
+                const notes = new Map<number, string>();
+                fold.forEach((j, i) => { const n = [all[i].how_to_read, all[i].excluded_note].filter(Boolean).join(" "); if (n) notes.set(j, [notes.get(j), n].filter(Boolean).join(" ")); });
+                // deep206web: a measures table's rows with no figure (three or more) are said in a line under it, not as rows; a line the
+                // section already says (its "Not disclosed: …" text names every one of them) is not said twice
+                const said = (names: string, i: number) => all.some((o, k) => k !== i && o.kind !== "table" && names.split(/, | and /).every((n) => JSON.stringify(o).includes(n)));
+                const everyRow = all.some((b, i) => b.id === "lens_table" && !fold.has(i) && splitEmptyRows(b).lines.length === 0);
+                const bs = all.map((b0, i) => {
+                  if (b0.kind !== "table") return { b: withoutTablePointer(b0, everyRow), i, lines: [] as string[] };
+                  const sp = splitEmptyRows(b0);
+                  return { b: sp.block, i, lines: [...(composed.lines.get(b0) ?? []), ...sp.lines.filter((l) => !said(l.slice(l.indexOf(": ") + 2).replace(/ \(.*$/, "").replace(/\.$/, ""), i))] };
+                }).filter(({ i }) => !fold.has(i));
+                const raw = bs.map(({ b }) => webSpan(b, roleOf(s, b, sc)));
+                // deep206web (HDFCBANK's price grid: two columns in the left half of the card, the right half empty, the tiles under it):
+                // a heat grid of three columns or fewer takes half the row, and tiles that follow it sit beside it
+                bs.forEach(({ b }, k) => {
+                  const nx = bs[k + 1];
+                  if (b.kind !== "scorecard" || !nx || (nx.b.kind !== "kpi_tiles" && roleOf(s, nx.b, sc) !== "tiles")) return;
+                  const g = scorecardOf(b);
+                  if (g.heat?.mode === "grid" && g.cols.length <= 3) { raw[k] = 6; raw[k + 1] = 6; }
+                });
+                const spans = fillRows(raw);
+                return bs.map(({ b, i, lines: bl }, k) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} money={money} span={spans[k]} note={notes.get(i)} lines={bl} />);
               })()}
             </div>
             {after?.(s)}
