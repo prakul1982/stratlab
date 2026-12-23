@@ -1222,6 +1222,17 @@ body:has(main .k-state.error button, main .k-state.error a.btn) .banner .account
 /* LIVE7B-021: the results table and its Download CSV keep the card's inner padding, as the Filters card beside it does (it ran to the card's
    edges, "vs 52-week high" and the CSV button touching the border) */
 .screens-table { margin: 0; }
+/* feat207cmp: a company ticked to compare (the screener's last column), and the comparison page's picks */
+.scr-cmp { width: 18px; height: 18px; accent-color: var(--ink); cursor: pointer; }
+.cmpd-picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.cmpd-picks:empty { display: none; }
+.cmpd-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 6px 0 14px; border: 1px solid var(--line-2);
+  border-radius: 999px; background: var(--card); max-width: 100%; }
+.cmpd-pick .link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmpd-x { width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 18px; line-height: 1;
+  cursor: pointer; }
+.cmpd-x:hover, .cmpd-x:focus-visible { background: var(--chip); color: var(--ink); }
+.cmpd-files { margin-top: 12px; flex-wrap: wrap; align-items: center; gap: 8px; }
 .screens-table td:first-child { white-space: normal; min-width: 180px; }
 .screens-table th[scope="row"] { min-width: 200px; }
 .screens-table td { white-space: normal; }

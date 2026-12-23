@@ -19,6 +19,7 @@ import {
   type Column,
 } from "../components/kit";
 import { limitLine, planIdOf } from "../lib/lockText";
+import { comparePage, MOST as MOST_COMPARED } from "../lib/compareDeck";
 
 type Draft = Partial<Record<RangeId, { min: string; max: string }>>;
 type Col = { id: keyof ScreenRow; label: string; short?: string; cell: (r: ScreenRow, region: Region) => ReactNode; india?: boolean; text?: boolean };
@@ -121,6 +122,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
   const [meta, setMeta] = useState<ScreenMeta | null>(null);
   const [filters, setFilters] = useState<Filters>(start.filters);
   const [draft, setDraft] = useState<Draft>(() => toDraft(start.filters));
+  const [picks, setPicks] = useState<{ region: Region; symbol: string }[]>([]);    // feat207cmp: the companies ticked to compare
   const [sort, setSort] = useState(start.sort);               // the largest companies first (R5O-012)
   const [desc, setDesc] = useState(start.desc);
   const [out, setOut] = useState<ScreenResult | null>(null);
@@ -234,6 +236,14 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
   const filtered = new Set<string>([...Object.keys(current.ranges), ...(current.stage.length ? ["stage"] : []), ...(current.red_flags ? ["red_flags"] : [])]);
   const shownCols = more.on ? tableCols : tableCols.filter((c, i) => i < 5 || c.key === sort || filtered.has(c.key));
   const unvalued = Object.entries(out?.no_value ?? {}).filter(([, k]) => k > 0);
+  // feat207cmp: tick two to four companies to compare them page by page (the comparison deck); the ticks are this market's only
+  const pickable = picks.filter((x) => x.region === region).map((x) => x.symbol);
+  const pickCol: Column<ScreenRow> = { key: "cmp", header: "Compare", sortable: false, action: true, cell: (r: ScreenRow) => {
+    const on = pickable.includes(r.symbol);
+    return <input type="checkbox" className="scr-cmp" checked={on} disabled={!on && pickable.length >= MOST_COMPARED}
+      aria-label={`Compare ${r.name}`} onChange={() => setPicks((ps) => (on ? ps.filter((x) => !(x.region === region && x.symbol === r.symbol))
+        : [...ps.filter((x) => x.region === region), { region, symbol: r.symbol }]))} />;
+  } };
   return (
     <div className="k-page">
       <PageHeader eyebrow={eyebrowOf("/research/screens")} title="Screener" asOf={out?.as_of} asOfPending={!out} asOfLabel={out?.as_of_newest && out.as_of && out.as_of_newest.slice(0, 10) !== out.as_of.slice(0, 10) ? "Oldest close" : "Prices as of"} asOfTz={marketTz(region)}
@@ -342,7 +352,10 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
                 <Select label="Sort by" small value={sort} onChange={(v) => { setSort(v); setDesc(false); }} options={cols.map((c) => ({ value: c.id, label: c.short ?? c.label }))} />
                 <button className="btn quiet sm" onClick={() => setDesc((d) => !d)}>{desc ? "High to low ↓" : sort === "name" || sort === "sector" ? "A to Z ↑" : "Low to high ↑"}</button>{more.toggle}
                 {/* the CSV in the header row with the sort, not alone on a line over the table (LIVE9B-012) */}
-                {rows.length > 0 && <CsvButton name="screen results" label="Companies that match" columns={shownCols} rows={rows} />}</>} />
+                {rows.length > 0 && <CsvButton name="screen results" label="Companies that match" columns={shownCols} rows={rows} />}
+                {pickable.length > 0 && (pickable.length >= 2
+                  ? <Link className="btn sm" to={comparePage(region, pickable)} data-testid="screens-compare">Compare {pickable.length}</Link>
+                  : <span className="k-small k-muted" data-testid="screens-compare-more">Tick one more to compare</span>)}</>} />
             {!out && !error && <div className="screens-wait"><Skeleton label="Finding the companies" lines={8} /></div>}
             {error && <ErrorState title="The companies couldn't be read" action={{ label: "Try again", onClick: () => { setMetaTries((t) => t + 1); run(0); } }}>{error}</ErrorState>}
             {out && out.indexed === 0 && <EmptyState title="Still gathering company numbers">StratLab is still gathering company numbers for {REGION_NAME[region]}. Check back in a little while.</EmptyState>}
@@ -353,7 +366,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
             {rows.length > 0 && (
               <div className="screens-table">
                 {/* AUTO-LOAD (site87, owner: no "Show more"): the server's next page comes on its own as the reader nears the end of the block */}
-                <DataTable label="Companies that match" rows={rows} rowKey={(r) => r.symbol} stack columns={shownCols} sort={{ key: sort, desc, onSort: sortBy }}
+                <DataTable label="Companies that match" rows={rows} rowKey={(r) => r.symbol} stack columns={[...shownCols, pickCol]} sort={{ key: sort, desc, onSort: sortBy }}
                   more={out ? { total: out.rows.length ? out.total : rows.length, load: () => run(rows.length), busy: loading, noun: "companies" } : undefined} />
               </div>
             )}

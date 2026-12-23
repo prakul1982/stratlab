@@ -26,6 +26,7 @@ import { loadEtfGaps } from "../lib/etfGaps";
 import { loadFoChanges } from "../lib/foChanges";
 import { AlertButton } from "../components/AlertForm";
 import { CompanyDeckButton } from "../components/CompanyDeckButton";
+import { comparePage } from "../lib/compareDeck";
 import { CompanyWebPage } from "../components/company/CompanyWebPage";
 import { alertsApi } from "../lib/alerts";
 import { Trash } from "../components/Icons";
@@ -407,6 +408,8 @@ function CompanyView() {
             {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}
             <MoreMenu items={[
               { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
+              // feat207cmp: this company and up to three others, page by page (the comparison deck)
+              ...(!c.delisted ? [{ label: "Compare page by page", run: () => nav(comparePage(region, [c.symbol])) }] : []),
               ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
               ...c.links.map((l) => ({ label: `${linkLabel(l)} ↗`, run: () => openOut(l.url) })),
               ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
@@ -752,6 +755,8 @@ export function ComparePage() {
           <Field label="Second company">{(id) => <StockPicker id={id} market={region} value={b} placeholder={b ? `Change ${b}…` : "Name or symbol, e.g. Infosys"} onPick={(s) => setSide("b", s)} />}</Field>
         </FormGrid>
       </Card>
+      {/* feat207cmp: the same two (and up to two more) page by page, as one deck */}
+      {a && b && !same && <p className="k-small" data-testid="cmp-to-deck"><Link className="link" to={comparePage(region, [a.toUpperCase(), b.toUpperCase()])}>Compare them page by page, with up to two more companies, as a deck →</Link></p>}
       {same && <EmptyState title={`${a.toUpperCase()} is in both boxes`}>Pick a different company in one of them to line the two up.</EmptyState>}
       {sameMsg && <EmptyState title="That's one company twice">{sameMsg}</EmptyState>}
       {error && <ErrorState title="The two couldn't be compared">{error}</ErrorState>}

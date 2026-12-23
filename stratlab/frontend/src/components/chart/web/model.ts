@@ -75,7 +75,7 @@ export function nativeKind(b: Block): NativeKind | null {
     small_multiples: () => list(m.groups).some((g) => list(g.points).length > 0),
     share_bars: () => pointsOf(m.items).some((p) => p.value != null),
     layer_bars: () => list(m.layers).length > 0,
-    time_line: () => pointsOf(m.points).some((p) => p.value != null),
+    time_line: () => pointsOf(m.points).some((p) => p.value != null) || list(m.series).some((x) => pointsOf(x.points).some((p) => p.value != null)),
     waterfall: () => list(m.steps).length >= 2,
     segment_mix: () => pointsOf(m.items).length > 0 || list(m.groups).length > 0,
     treemap: () => pointsOf(m.items).some((p) => (p.value ?? 0) > 0),
@@ -98,6 +98,24 @@ export function columnsOf(b: Block, money?: string): Columns {
   const m = meta(b);
   const pts = pointsOf(b.kind === "seasonality" ? m.quarters : b.kind === "time_line" ? m.points : m.items);
   return { pts, highlightLast: b.kind !== "seasonality" && pts.length > 1, unit: unitWords(pts.find((p) => p.kind)?.kind, money) };
+}
+
+/** feat207cmp: a line a series over the same periods (a comparison's companies, one measure): the periods in the order the server gave
+ *  (meta.labels), each series' point in each period or null where it has none (a gap in its line, said in the block's note). Null when the
+ *  block is a single line (meta.points). */
+export type Lines = { labels: string[]; series: { name: string; pts: (Pt | null)[] }[]; kind: string; unit: string };
+export function linesOf(b: Block, money?: string): Lines | null {
+  const m = meta(b);
+  const ss = list(m.series);
+  if (!ss.length) return null;
+  const given = Array.isArray(m.labels) ? m.labels.map((x) => txt(x)).filter(Boolean) : [];
+  const labels = given.length ? given : [...new Set(ss.flatMap((x) => pointsOf(x.points).map((p) => p.label)))];
+  const series = ss.map((x) => {
+    const pts = pointsOf(x.points);
+    return { name: txt(x.name) || txt(x.key), pts: labels.map((l) => pts.find((p) => p.label === l) ?? null) };
+  }).filter((x) => x.pts.some((p) => p?.value != null));
+  const kind = series.flatMap((x) => x.pts).find((p) => p?.kind)?.kind ?? "";
+  return { labels, series, kind, unit: unitWords(kind, money) };
 }
 
 /** share_bars: a bar a period in time's order (keep_order) draws as columns; a ranking draws as bars across. */
@@ -402,7 +420,11 @@ export type StripRow = { name: string; value: Pt; median: Pt; p10: Pt; p90: Pt; 
 export function stripOf(b: Block): StripRow[] {
   const P = (c: unknown, label: string): Pt => ({ label, value: num(c), text: txt(c), ref: ref(c) });
   return list(meta(b).groups).map((g) => {
-    const r = { name: txt(g.name), value: P(g.value, "The company"), median: P(g.median, "Family median"), p10: P(g.p10, "Family's tenth"), p90: P(g.p90, "Family's ninetieth"), out: !!g.out };
+    // feat207cmp: a row's own words for its marks where the server names them (a company's own history: "Its own median")
+    const w = isObj(meta(b).labels) ? (meta(b).labels as Record<string, unknown>) : {};
+    const L = (k: string, d: string) => txt(w[k]) || d;
+    const r = { name: txt(g.name), value: P(g.value, L("value", "The company")), median: P(g.median, L("median", "Family median")), p10: P(g.p10, L("p10", "Family's tenth")),
+      p90: P(g.p90, L("p90", "Family's ninetieth")), out: !!g.out };
     const vs = [r.value, r.median, r.p10, r.p90].map((p) => p.value).filter((v): v is number => v != null);
     const lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.1 || 1;
     return { ...r, lo: lo - pad, hi: hi + pad };

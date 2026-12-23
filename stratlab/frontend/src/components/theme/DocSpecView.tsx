@@ -48,16 +48,19 @@ function webSpan(block: Block, role: string): 12 | 8 | 6 | 4 {
 }
 
 export function DocSpecView({ spec, scenes, region, subject = "theme", after }: { spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null;
-  region?: string; subject?: "theme" | "company"; after?: (section: DocSection) => ReactNode }) {
+  region?: string; subject?: "theme" | "company" | "compare"; after?: (section: DocSection) => ReactNode }) {
   const cls = widthClass(usePhone());
   const sc = scenes ?? {};
   const asOf = spec.header?.prices_as_of;
   const source = sourceLine(spec.header);
   const co = subject === "company";
+  // feat207cmp: a comparison of companies is drawn as a company's deck is; its test ids and words name it
+  const cmp = subject === "compare";
+  const tid = cmp ? "compare-v2" : co ? "company-v2" : "theme-v2";
   const money = typeof spec.header?.unit === "string" && spec.header.unit ? spec.header.unit : undefined;
   return (
-    <div className="te-page" data-testid={co ? "company-v2" : "theme-v2"} data-theme-id={spec.theme_id}>
-      {asOf != null && <p className="k-note" data-testid={co ? "company-v2-asof" : "theme-v2-asof"}>{co ? "Figures from the company's filings" : "Figures from the theme's model"}, prices to the {cellText(asOf)} close.</p>}
+    <div className="te-page" data-testid={tid} data-theme-id={spec.theme_id}>
+      {asOf != null && <p className="k-note" data-testid={`${tid}-asof`}>{cmp ? "Figures from each company's filings" : co ? "Figures from the company's filings" : "Figures from the theme's model"}, prices to the {cellText(asOf)} close.</p>}
       {spec.sections.map((s) => {
         const head = headlineSpans(s);
         return (
@@ -77,7 +80,7 @@ export function DocSpecView({ spec, scenes, region, subject = "theme", after }: 
         );
       })}
       {(spec.omitted ?? []).length > 0 && (
-        <p className="k-note" data-testid={co ? "company-v2-omitted" : "theme-v2-omitted"}>Not shown for this {co ? "company" : "theme"}: {(spec.omitted ?? []).map((o) => `${o.title || o.section || o.id || ""}${o.why ? ` (${o.why})` : ""}`).join("; ")}.</p>
+        <p className="k-note" data-testid={`${tid}-omitted`}>Not shown for this {cmp ? "comparison" : co ? "company" : "theme"}: {(spec.omitted ?? []).map((o) => `${o.title || o.section || o.id || ""}${o.why ? ` (${o.why})` : ""}`).join("; ")}.</p>
       )}
     </div>
   );
