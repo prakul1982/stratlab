@@ -107,8 +107,20 @@ def build():
     # the public NAV files, from the test fixtures, for the mutual funds page
     from app import money_mf_nav
     navs = Path(__file__).parent / "fixtures" / "mf"
-    mp.setattr(money_mf_nav, "fetch_text", lambda url: (navs / ("NAVAll.txt" if url == money_mf_nav.DAILY_URL else "nav_2018-01-31.txt")).read_text())
+    # feat207mf: with the fund pages' real funds (trimmed real copies of December 2026's files) added to the made-up ones
+    from tests import fake_mf207
+    mp.setattr(money_mf_nav, "fetch_text", lambda url: fake_mf207.with_old_nav((navs / "NAVAll.txt").read_text()) if url == money_mf_nav.DAILY_URL
+               else (navs / "nav_2018-01-31.txt").read_text())
     mp.setattr(money_mf_nav, "MIN_SCHEMES", 1)
+    # feat207mf: AMFI's fund performance table and scheme list, and three fund houses' monthly portfolios, from the same copies
+    from app import mf_portfolio, mf_routes, mf_schemes
+    mp.setattr(mf_schemes, "post_json", fake_mf207.post)
+    mp.setattr(mf_schemes, "fetch_text", lambda url: fake_mf207.master())
+    mp.setattr(mf_portfolio, "fetch", fake_mf207.fetch)
+    for mod, k, v in ((mf_schemes, "MIN_ROWS", 1), (mf_schemes, "PAUSE", 0), (mf_schemes, "BACKGROUND", False), (mf_portfolio, "PAUSE", 0),
+                      (mf_portfolio, "BACKGROUND", False)):
+        mp.setattr(mod, k, v)
+    mp.setattr(mf_routes, "_isin_of", {"fn": fake_mf207.ISINS.get, "symbol_of": fake_mf207.SYMBOLS.get})
     # the public TER disclosure (made-up schemes), the same table for every month, for the fund costs
     from app import money_mf_ter
     mp.setattr(money_mf_ter, "fetch_month", lambda m, y: (navs / "ter_disclosure.html").read_text())

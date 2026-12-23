@@ -13,38 +13,14 @@ from app import db, mf_portfolio as P, mf_routes as R, mf_schemes as M, money_mf
 from app.config import settings
 from tests import world as W
 from tests.fake_db import headers
+from tests import fake_mf207 as F
 
 FIX = Path(__file__).parent / "fixtures" / "mf207"
 ADVICE = re.compile(r"\b(buy|sell|accumulate|avoid|best|top pick|star|recommend(?:ed)?|outperform(?:er)?|winner|loser)\b", re.I)
-ISINS = {"HDFCBANK": "INE040A01034", "ICICIBANK": "INE090A01021", "RELIANCE": "INE002A01018", "ITC": "INE154A01025"}
+ISINS = F.ISINS
 
 
-def answer(name: str) -> dict:
-    return json.loads((FIX / name).read_text())
-
-
-def fake_post(path: str, body):
-    if path == "fundperformancefilters":
-        return answer("perf_filters.json")
-    if path == "getsubcategory":
-        subs = answer("perf_subs.json").get(str(body["category"]), [])
-        return {"validationStatus": "SUCCESS", "validationMsg": "SUCCESS", "data": subs}
-    if path == "fundperformance":
-        rows = answer("perf_rows.json").get(f"{body['category']}:{body['subCategory']}", [])
-        assert body["maturityType"] == 1 and body["mfid"] == 0 and body["reportDate"] == "21-Dec-2026"
-        return {"validationStatus": "SUCCESS", "validationMsg": "SUCCESS", "data": rows}
-    raise AssertionError(path)
-
-
-def fake_fetch(url: str) -> bytes:
-    for src, cfg in P.SOURCES.items():
-        if url == cfg["page"]:
-            return (FIX / f"{src}_page.html").read_bytes()
-    m = re.search(r"(dsp|tatamutualfund|ppfas).*?(october|november|October|November)", url)
-    assert m, url
-    src = {"dsp": "dsp", "tatamutualfund": "tata", "ppfas": "ppfas"}[m.group(1)]
-    day = "2026-10-31" if m.group(2).lower() == "october" else "2026-11-30"
-    return (FIX / f"{src}_{day}.{'zip' if src == 'dsp' else 'xlsx'}").read_bytes()
+answer, fake_post, fake_fetch = F.answer, F.post, F.fetch
 
 
 @pytest.fixture
@@ -85,8 +61,15 @@ def test_nav_file_with_plan_and_option_columns():
 
 
 # ---------- AMFI's tables ----------
-def test_reads_the_performance_table_and_scheme_list(sources):
+def test_reads_the_performance_table_and_scheme_list(sources, monkeypatch):
+    asked = []
+    monkeypatch.setattr(M, "post_json", lambda path, body: asked.append((path, body)) or fake_post(path, body))
     done = M.refresh()
+    # what the Fund performance page itself asks: the filters, each category's sub-categories, then each open-ended sub-category
+    # for every fund house at the table's own report date
+    assert asked[0] == ("fundperformancefilters", '""') and ("getsubcategory", {"category": 1}) in asked
+    perf = [b for p, b in asked if p == "fundperformance"]
+    assert perf and all(b["maturityType"] == 1 and b["mfid"] == 0 and b["reportDate"] == "21-Dec-2026" for b in perf)
     assert done == {"perf": True, "master": True}
     st = M.status()
     assert st["funds_in_table"] == 9 and st["report"] == "2026-12-21" and st["schemes_in_list"] >= 30
@@ -435,3 +418,13 @@ def test_admin_routes(w):
     jobs = c.get("/admin/jobs", headers=headers("admin-token")).json()
     row = next(j for j in jobs["jobs"] if j["id"] == "funds")
     assert row["run"] == [{"label": "Read now", "path": "/admin/funds/read"}]
+
+
+def test_a_nav_file_in_the_old_layout_still_gives_plans_and_options(sources, monkeypatch):
+    """Before late 2026 the file wrote "X Fund - Direct Plan - Growth" in one column: the fund, plan and option are read from it."""
+    old = (Path(__file__).parent / "fixtures" / "mf" / "NAVAll.txt").read_text()
+    monkeypatch.setattr(N, "fetch_text", lambda url: F.with_old_nav(old))
+    N.forget()
+    M.refresh()
+    pp = M.funds()["by_id"]["parag-parikh-flexi-cap-fund"]
+    assert [(p["code"], p["plan"], p["option"]) for p in pp["plans"]][:2] == [("122639", "direct", "Growth"), ("153964", "direct", "Monthly IDCW Payout")]

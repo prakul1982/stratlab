@@ -333,9 +333,14 @@ def _fresh_codes(daily: dict) -> dict[str, list[dict]]:
     for r in rows:
         if not r.get("date") or date.fromisoformat(r["date"]).toordinal() < cut:
             continue
-        # a file without plan columns names the plan in the name: keep the fund's part, before " - Direct" / " - Regular"
-        name = r["name"] if r.get("plan") else re.split(r"\s+-\s+(?:direct|regular)\b", r["name"], flags=re.I)[0]
-        out.setdefault(fund_key(name), []).append({**r, "fund": name})
+        # a file without plan columns names the plan and option in the name ("X Fund - Direct Plan - Growth"): the fund is the part
+        # before the plan, the option the part after it
+        name, option = r["name"], r.get("option") or ""
+        if not r.get("plan"):
+            parts = re.split(r"\s+-\s+((?:direct|regular)\b[^-]*)", r["name"], maxsplit=1, flags=re.I)
+            name = parts[0]
+            option = option or (parts[2].strip(" -") if len(parts) > 2 else "")
+        out.setdefault(fund_key(name), []).append({**r, "fund": name, "option": option})
     return out
 
 
