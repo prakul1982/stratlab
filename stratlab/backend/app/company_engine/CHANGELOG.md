@@ -3,6 +3,23 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## usmeas211 (the owner: "sort out the full thing" for US decks; UnitedHealth was read as a non-bank lender, Apple as an appliance maker)
+
+- 2026-12-23: identity 11, model 15, flags 7, narrative 10. A US company's family comes from its SEC industry and its own words
+  (us_family.py, us_industries.json), never from a theme's layer or its division: 64 families, among them health insurers, technology hardware,
+  payments, railroads, oil majors, refiners, homebuilders, restaurants, and property and casualty, life and mortgage insurers apart. Peers and
+  baselines are of those families.
+- 2026-12-23: figures 15. A US company's industry measures are its own market's (theme_engine/lens/us.json: net charge-offs, CET1, medical cost
+  ratio, comparable sales, cost a seat mile, core FFO a share, organic growth, production a day ...): stated in its latest earnings release (an 8-K's
+  exhibit 99, intel/us_release.py: its tables by rule, then its sentences, then one quote-checked AI read within the collector's own caps), else
+  worked out from its filed quarters (figures/us_measures.py; us_lines.READER 4 keeps the lines). A measure not found is "not found so far", never
+  "not disclosed". An insurer's expense ratio needs both its costs, and premiums of property and casualty policies alone
+  (sector_metrics.INS_V): peers had been counted on their selling costs only, a median combined ratio of 77.5%.
+- 2026-12-23: docspec 24, gates 11 (both markets). The industry page draws the measures that were read and names the others in one line; with none
+  read it is left out, the method page naming what was looked for, and W8 still holds the deck under an A. A lender's or insurer's page leaves out
+  the tiles of one or two measures its table holds; a US insurer's pages are "Underwriting" and "Growth and capital". A click reads the opened
+  company's own measures before its long documents, and up to four companies of its family for the medians after everything else.
+
 ## R210
 
 - 2026-12-23: docspec 22. "What changed since the last deck" is no longer a page of the deck or a section of the web page (the owner: it said

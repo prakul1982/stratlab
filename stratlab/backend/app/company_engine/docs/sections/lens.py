@@ -226,6 +226,8 @@ def _label(m: dict) -> str:
     u = m["unit"]
     if not u or u in _SAID_UNITS or re.search(rf"\b{re.escape(u)}\b", m["name"], re.I):
         return m["name"]
+    if u[0] in "₹$" and u[1:2] == " " and re.search(rf"\b{re.escape(u[2:])}\b", m["name"], re.I):
+        return f"{m['name']} ({u[0]})"                 # R211: "Core FFO a share ($)", never "a share ($ a share)"
     return f"{m['name']} ({u})"
 
 
@@ -541,6 +543,12 @@ def said(m: dict, ref: str, unit: bool = True) -> list:
     return ([a] if a else []) + [H.Ref(ref)] + ([b] if b and unit else [])
 
 
+def moved(ctx: Ctx, m: dict) -> bool:
+    """R211: whether a measure's first and latest drawn figures print differently ("was 2.5%, from 2.5%" says nothing)."""
+    a, b = (cell(ctx, f"kpi:{m['id']}@{m['labels'][i]}") for i in (0, -1))
+    return a.get("text") != b.get("text")
+
+
 def titled(m: dict, was: str, median: bool = False, first: str = "") -> list:
     """depth210: a measure's title in words: its latest figure and period, then the family median or its first drawn period's figure."""
     kid, last = m["id"], m["labels"][-1]
@@ -562,7 +570,7 @@ def _headline(ctx: Ctx, shown: list[dict], drawn: set | None = None) -> list[dic
         ws = []
         if x["median"]:
             ws.append(titled(x, _was(name), median=True))
-        if len(x["labels"]) >= LINE_MIN and kid in (drawn or set()):
+        if len(x["labels"]) >= LINE_MIN and kid in (drawn or set()) and moved(ctx, x):
             ws.append(titled(x, _was(name), first=x["labels"][0]))
         ws.append(titled(x, _was(name)))
         got = H.first(m, *ws)

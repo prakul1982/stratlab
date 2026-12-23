@@ -255,7 +255,7 @@ def _headline(ctx: Ctx, ms: list[dict], drawn: set | None = None) -> list[dict] 
         if any(ch.isdigit() for ch in name):
             continue
         ws, was = [], L._was(name)
-        if len(x["labels"]) >= L.LINE_MIN and x["id"] in (drawn or set()):
+        if len(x["labels"]) >= L.LINE_MIN and x["id"] in (drawn or set()) and L.moved(ctx, x):
             ws.append(L.titled(x, was, first=x["labels"][0]))
         if x["median"]:
             ws.append(L.titled(x, was, median=True))

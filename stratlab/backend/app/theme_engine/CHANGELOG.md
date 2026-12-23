@@ -3,6 +3,11 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## usmeas211
+
+- 2026-12-23: figures 7. A US insurer's expense and combined ratios need both its costs (what it paid to sell its policies and its other underwriting
+  or general costs) and property and casualty premiums alone; a stored piece read before is read once more, the two ratios withheld meanwhile.
+
 ## R210
 
 - 2026-12-23: layout 13. A table's room its names don't need is shared by its figure columns, so figures are not squeezed at the right edge under
