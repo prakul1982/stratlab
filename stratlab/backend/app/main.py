@@ -56,6 +56,7 @@ from . import money_mf_behaviour
 from . import money_dividends, xray
 from . import engine_mail  # noqa: E402  (mail188: the company engine's results-day note and weekly X-ray emails)
 from . import sip_test
+from . import seo_kit, ipo_pages, company_subpages, daily_pages  # noqa: E402  (seo208: public IPO pages, company sub-pages and daily market pages)
 from . import run_marks
 from . import fixed_income
 from . import loan_check
@@ -584,6 +585,10 @@ app.include_router(mtf.router)                 # /invest/margin-funding
 app.include_router(heatmap.router)             # /invest/heatmap: the stock heatmap's tiles, from the daily run's stored rows
 app.include_router(movers.router)              # /invest/movers: gainers, losers, most traded, volume spikes, 52-week highs and lows
 app.include_router(movers.public_router)       # /stocks/<in|us>/movers: the same lists as a public page (before /stocks/<region>/<symbol>)
+app.include_router(seo_kit.router)             # seo208: /stocks/sort.js, the public data pages' table sorting (before /stocks/<region>)
+app.include_router(ipo_pages.router)           # seo208: /ipo/in, /ipo/in/listed, /ipo/in/<issue>: public IPO pages
+app.include_router(company_subpages.router)    # seo208: /stocks/in/<SYM>/dividends, /shareholding, /results, /peers, /corporate-actions
+app.include_router(daily_pages.router)         # seo208: /stocks/in/market-data, /fo-ban-list, /fii-dii, /india-vix... (before /stocks/<region>/<symbol>)
 app.include_router(data_status.router)         # /status and /public/data-status: each dataset's last update and next due time, for anyone
 app.include_router(stock_desks.admin_router)   # /admin/stock-desks
 app.include_router(ai_admin.router)            # /admin/ai: the AI panel
@@ -786,7 +791,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.FRONTEND_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"], max_age=7200)   # a browser asks before each call only every 2 h, not 10 min
 
 
-HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|investors(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
+HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|ipo(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|investors(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
 
 
 class HeadAsGet:
@@ -5574,10 +5579,16 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
     try:
         from .corp_actions import actions_for
         today_ = datetime.now(timezone.utc).date().isoformat()
-        cut = max((str(a.get("ex_date") or "")[:10] for a in actions_for(region, sym, None, fetch=False)
-                   if isinstance(a, dict) and a.get("kind") == "demerger" and str(a.get("ex_date") or "")[:10] <= today_), default="")
+        acts = [a for a in actions_for(region, sym, None, fetch=False) if isinstance(a, dict)]
+        cut = max((str(a.get("ex_date") or "")[:10] for a in acts
+                   if a.get("kind") == "demerger" and str(a.get("ex_date") or "")[:10] <= today_), default="")
         if cut:
             checks["demerger_on"] = cut
+        if region == "IN":
+            # seo208: how many dividends and other actions are stored for it, so the sitemap lists its dividends and corporate-actions pages
+            # without reading every company's history (screens' gathering keeps them per company)
+            checks["acts"] = {"div": sum(1 for a in acts if a.get("kind") == "dividend" and a.get("amount")),
+                              "other": sum(1 for a in acts if a.get("kind") not in (None, "dividend"))}
     except Exception:
         pass
     nums = deepdive.numbers(p)
@@ -5858,6 +5869,7 @@ def build_page(region: str, sym: str) -> dict | None:
 research_routes.build_page = build_page
 # lane c-f2: a company's peers, statements and shareholding by quarter (company_tables.py), from the same stored readers
 from . import company_tables  # noqa: E402
+company_subpages.setup(lambda r, s, co: stock_page_store.get(r, s, co))     # seo208: a company's sub-pages read its stored page facts
 company_tables.setup(screener=lambda: research_hub.screener, sec=lambda: sec_feed, facts=lambda r, s: stock_page_store.peek(r, s),
                      bse_code=lambda s: bse_code(s))
 app.include_router(company_tables.router)

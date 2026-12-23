@@ -162,6 +162,24 @@
       ]
     },
     {
+      "source": "/ipo",
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "source": "/ipo/:path*",
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "source": "/embed/:path*",
       "headers": [
         {
@@ -259,6 +277,14 @@
     {
       "source": "/investors/:path*",
       "destination": "https://stratlab-production-ca25.up.railway.app/investors/:path*"
+    },
+    {
+      "source": "/ipo",
+      "destination": "https://stratlab-production-ca25.up.railway.app/ipo"
+    },
+    {
+      "source": "/ipo/:path*",
+      "destination": "https://stratlab-production-ca25.up.railway.app/ipo/:path*"
     },
     {
       "source": "/embed/:path*",

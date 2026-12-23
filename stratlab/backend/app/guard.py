@@ -25,7 +25,7 @@ BAD_TOKENS_PER_MINUTE = 120         # refused bearer tokens from one address (ge
 # engines without signing in. They reach the API through the site's host (vercel.json rewrites), so every visitor arriving
 # through one of its edge addresses shares one allowance: 240 a minute turned a search crawler away with 429 (10 Dec). Stored
 # copies are cheap to send and fresh builds are rationed on their own (stock_pages), so these get the per-address allowance.
-PUBLIC_PAGE = re.compile(r"^/(?:stocks|themes|investors|blog)(?:/.*)?$|^/sitemap\.xml$|^/sitemaps/[^/]+$|^/robots\.txt$", re.I)
+PUBLIC_PAGE = re.compile(r"^/(?:stocks|themes|investors|blog|ipo)(?:/.*)?$|^/sitemap\.xml$|^/sitemaps/[^/]+$|^/robots\.txt$", re.I)
 PER_MINUTE_PAGES = PER_MINUTE_ADDRESS
 EXEMPT = ("/health",)               # the host's health check
 HOOKS = "/hooks/signal/"            # signal webhooks (signals_routes.py): limited per secret URL, not per address
@@ -49,7 +49,7 @@ COMPANY_PAGE = re.compile(r"^/stocks/(?:in|us)/[^/]+$", re.I)
 # conv101 (T1): every other page the site shows from the API (the company directories, themes, the blog, data status, the sample deck) runs one
 # script of the site's own, the pageview beacon (/stocks/pv.js), which posts to the site's own /ingest: script-src and connect-src 'self',
 # nothing inline, no other origin. Share previews, mail pages and the rest of the API's pages stay script-free.
-SITE_PAGE = re.compile(r"^/(?:stocks|themes|investors|blog)(?:/.*)?$|^/status$|^/sample-deck$", re.I)
+SITE_PAGE = re.compile(r"^/(?:stocks|themes|investors|blog|ipo)(?:/.*)?$|^/status$|^/sample-deck$", re.I)
 # embeddable charts (embeds.py) are the only pages another site may frame: no X-Frame-Options, and frame-ancestors * (bet 3)
 EMBED = re.compile(r"^/embed/")
 EMBED_CSP = (b"content-security-policy", HTML_CSP[1].replace(b"frame-ancestors 'none'", b"frame-ancestors *"))
