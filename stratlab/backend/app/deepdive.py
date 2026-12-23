@@ -247,6 +247,7 @@ def numbers(p: dict) -> dict:
                       for k, vals, scale in (("sales", full(sales), None), ("profit", full(profit), sales), ("eps", full(eps), None))
                       for y in (3, 5) if (i := tiny_base(vals, y, scale)) is not None and (k != "eps" or tiny_base(full(profit), y, sales) is not None)},
         "capex_3y_total": round(sum(recent_capex), 1) if recent_capex else None, "capex_years": len(recent_capex),     # of the last 3
+        "names": [str(p[k]) for k in ("symbol", "name") if p.get(k)],          # R212: the company's own name in a target is no part of it
         "unit": p.get("unit") or "₹ crore", "fye": _fye(p), "capex_reported": any(v is not None for v in reported), "bank": bank, "basis": p.get("basis"), "notes": notes,
         "no_revenue": list(p.get("no_revenue") or []),
         # years whose sales or profit isn't in the structured data under any standard label (US), and years whose operating

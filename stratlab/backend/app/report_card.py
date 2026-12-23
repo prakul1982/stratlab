@@ -68,6 +68,15 @@ _PCT = re.compile(r"%|\bper ?cent\b|\bbasis points\b|\bbps\b", re.I)
 _MULTIPLE = re.compile(r"\b\d+(?:\.\d+)?\s?(?:x|times)\b", re.I)      # "3x or 4x of our overall growth": a multiple, not a percentage
 
 
+def said_as_pct(g: dict) -> bool:
+    """Whether the target's own low figure is written as a percentage in its words ("growth of 2% to 3%", "2 to 3 percent")."""
+    lo = g.get("low")
+    if lo is None or abs(float(lo)) >= 1000:
+        return False
+    return bool(re.search(rf"(?<![\d.,$₹]){re.escape(f'{abs(float(lo)):g}')}(?:\.0+)?\s?(?:(?:to|and|-|–)\s?\d[\d.]*\s?)?(?:%|per ?cent\b)",
+                          f"{g.get('what') or ''} . {g.get('quote') or ''}", re.I))
+
+
 def unit_of(g: dict) -> str:
     """A target's unit: "%", "crore" (rupees), "million" (dollars or a foreign filer's own) or "" (a plain number, such as
     a count), from what the AI gave, else from the words of the target itself. A target in rupees crore is never printed
@@ -87,6 +96,8 @@ def unit_of(g: dict) -> str:
         return "%" if _PCT.search(text) else "crore" if _CRORE.search(text) else "million" if _MILLION.search(text) else "x" if _MULTIPLE.search(text) else ""
     # the target's own line first ("20% margin"), its quote only when the line gives no unit
     said = said_in(str(g.get("what") or "")) or said_in(str(g.get("quote") or ""))
+    if given in ("%", "crore", "million") and said_as_pct(g):
+        return "%"                                   # R212 (Coca-Cola: "EPS growth of 2% to 3% versus $2.88" kept as 2 to 3 million)
     if given == "%" and said in ("crore", "million", "x"):
         return said                                  # the AI's "%" for an amount the target itself gives in money (or a multiple)
     if given == "crore" and said == "million":
@@ -205,7 +216,29 @@ def is_target(g: dict) -> bool:
         return False
     if _HISTORY.search(quote) and not _AHEAD.search(quote):
         return False
-    return True
+    return not past_result(g)
+
+
+_PAST_VERB = re.compile(r"\b(?:was|were|grew|delivered|rose|fell|increased|decreased|declined|achieved|reported|posted|totall?ed|generated|spent|invested)\b", re.I)
+_LOOKS_ON = re.compile(r"\b(?:guidance|outlook|forecast\w*|estimate\w*|range|to be)\b", re.I)
+_CLAUSE = re.compile(r"(?<!\d)[,;]|[,;](?!\d)|\.\s|\n|\band (?=(?:is|are|we|it|raised|expects?|full)\b)", re.I)
+
+
+def past_result(g: dict) -> bool:
+    """R212 (the live NEE, LLY and DAL cards): the figure itself is told as done ("FPL's capital expenditures were approximately $2.4 billion for the
+    third quarter, and full-year ... are expected"; "we delivered 56% revenue growth in the first quarter and raised our guidance"): its own clause
+    has a past verb before the figure and nothing that looks ahead."""
+    lo = g.get("low")
+    if lo is None:
+        return False
+    v = abs(float(lo))
+    for clause in _CLAUSE.split(str(g.get("quote") or "")):
+        for m in _NUM.finditer(clause):
+            x = float(m.group(0).replace(",", "") or 0)
+            if any(abs(x * k - v) < 0.001 for k in (1, 1000)):
+                before = clause[:m.start()]
+                return bool(_PAST_VERB.search(before)) and not _AHEAD.search(clause) and not _LOOKS_ON.search(clause)
+    return False
 
 
 _GENERIC = {"our", "the", "this", "that", "overall", "entire", "whole", "total", "your", "its", "their", "my", "a", "any", "each", "every",
@@ -226,6 +259,74 @@ def segment_of(g: dict) -> str | None:
         if words:
             return " ".join(words)[:60]
     return None
+
+
+# R212: what a filed total can't settle, read from the target's own line
+_A_SHARE = re.compile(r"\bper (?:diluted |common )?share\b|\ba share\b|\bEPS\b", re.I)
+_ADJUSTED = re.compile(r"\bnon[- ]?gaap\b|\badjusted\b|\borganic\w*|\bcomparable\b|\bcurrency[- ]neutral\b|\bconstant[- ]currency\b|\bcore (?:eps|earnings|profit|ffo|operating)\b|"
+                       r"\bunderlying\b|\bexcluding\b|\bperformance margin\b", re.I)
+_FFO = re.compile(r"\bffo\b|\bdividends?\b", re.I)
+_REPORTED = re.compile(r"\bcomparable to\b|\bnot adjusted\b", re.I)
+_VOLUME = re.compile(r"\b(aum|assets under management|loan book|order (?:book|inflow|intake)s?|volumes?|deposits?|advances|bookings|backlog|arr)\b", re.I)
+_MEASURE = re.compile(r"\b(?:net )?(?:revenues?|sales|top ?line|turnover|capex|capital (?:expenditures?|investments?|spending)|(?:expected )?investments?)\b", re.I)
+_PLAIN = set("""total net gross overall consolidated consolidate company companys group groups full year years yearly annual annually quarter quarters quarterly half first second
+third fourth fiscal fy calendar next this last current coming the a an of in for and to its our their on about around approximately roughly at least more than over up down low mid high
+single double digit digits teens percent worldwide global reported standalone gaap operating operational expected expects expect target targeted targets guidance guided guide outlook
+forecast projected planned plans plan aim aims strong robust healthy steady sustained profitable medium long near short term revenue growth grow growing increase range corridor
+january february march april may june july august september october november december spring summer autumn fall winter reach achieve deliver delivering cross crossing maintain
+continue continued incremental additional cumulative average cagr compound rate by with as per management managements will be is are q1 q2 q3 q4 h1 h2 usd inr rs crore million billion
+income new record capital organic adjusted comparable non yoy between each every from through towards toward closer rest remainder remaining same both""".split())
+
+
+def per_share(g: dict) -> bool:
+    """A target for each share: an amount of a few dollars or rupees, or growth in it. No filed total settles it (UnitedHealth's "$24.65 to $25.15 per share"
+    was set beside a profit of $12.1 bn and called met)."""
+    if g.get("low") is None or not _A_SHARE.search(str(g.get("what") or "")):
+        return False
+    return g.get("metric") in ("profit_growth", "revenue_growth", "ebitda_growth") or g.get("unit") in ("million", "crore") and abs(float(g["low"])) < 1000
+
+
+def part_of(g: dict, nums: dict) -> str | None:
+    """The part of the company a revenue or spending target is about, from the words its own line puts before the measure ("FPL full-year capital
+    investments", "Production & Precision Ag net sales", "Strategic capital revenue"): words that are neither plain ones nor the company's name."""
+    if g.get("metric") not in ("revenue", "revenue_growth", "capex"):
+        return None
+    what = str(g.get("what") or "")
+    m = _MEASURE.search(what)
+    head = what[:m.start()] if m else ""
+    own = {w.lower() for w in re.findall(r"[A-Za-z]+", " ".join(nums.get("names") or []))}
+    words = re.findall(r"[A-Za-z][A-Za-z&]*(?:['’]s)?", head)
+    left = [w for w in words if (b := re.sub(r"['’]s$", "", w).lower()) not in _PLAIN and b not in own and len(b) > 1]
+    if not left or len(words) > 8 or len(left) > 4:
+        return None                          # a whole sentence before the measure is no name
+    if len(left) == 1 and left[0].islower():
+        return None                          # one plain word this list doesn't have names no business
+    return re.sub(r"['’]s\b", "", " ".join(head.split(left[0], 1)[1:2] and (left[0] + head.split(left[0], 1)[1]).split()[:len(left) + head.count("&")]))[:60].strip() or None
+
+
+def out_of_reach(g: dict, nums: dict) -> str | None:
+    """Why the company's filed totals can't settle a target that has a figure and a period, or None."""
+    what = str(g.get("what") or "")
+    if per_share(g):
+        return WHY["share"]
+    if g.get("metric") in ("other", "gross_margin", "roce"):
+        return None
+    if _ADJUSTED.search(what) and not _REPORTED.search(what):
+        return WHY["adjusted"]
+    m = _VOLUME.search(what)
+    if m and g.get("metric") == "revenue_growth" and not re.search(r"\b(?:revenues?|sales|turnover|income)\b", what, re.I):
+        return f"A target for {m.group(1) if m.group(1).isupper() else m.group(1).lower()}, which the reported revenue doesn't show."
+    part = part_of(g, nums)
+    return f"A target for one part of the company ({part}); the reported numbers are for the whole company." if part else None
+
+
+def beaten(g: dict, dc: dict) -> bool:
+    """Whether the result the company itself stated is at or above the target's low end, for a measure where more is better."""
+    lo, a, what = g.get("low"), dc.get("actual"), str(g.get("what") or "")
+    if lo is None or a is None or a < lo or not (a < 1000) == (lo < 1000):
+        return False
+    return g.get("metric") in ("revenue", "profit", "ebitda", *TOLERANCE, "gross_margin", "roce") or per_share(g) or bool(_FFO.search(what)) \
+        or unit_of(g) == "%" and bool(re.search(r"\b(?:growth|margin|return)\b", what, re.I))
 
 
 def in_millions(low, high, text: str) -> tuple:
@@ -647,6 +748,8 @@ WHY = {"qualitative": "A plan with no figure to check.",
        "no_period": "No year or quarter was named, so there is no reported figure to set it against.",
        "gross_margin": "Gross margin isn't in the reported tables.",
        "roce": "Return on capital employed by year isn't in the reported tables.",
+       "share": "An amount for each share; the reported numbers here are the company's totals.",
+       "adjusted": "An adjusted measure of the company's own; the reported numbers are the figures as filed.",
        "bank": "A lender's margin and capex aren't in its reported tables."}
 
 
@@ -660,7 +763,11 @@ def check(g: dict, nums: dict, today: date | None = None) -> dict:
     unit = "million" if us and g.get("unit") == "crore" else g.get("unit") or ""
     unit = money if g["metric"] in ("capex", "revenue", "profit", "ebitda") else "%" if g["metric"] in (*TOLERANCE, "gross_margin", "roce") else unit
     res = {**g, "actual": None, "result": "unchecked", "unit": unit}
+    if per_share(g) and unit in ("million", "crore"):
+        res["each"] = True               # an amount for each share: the pages print it as one, never as millions
     dc = g.get("doc_check")
+    if dc and not dc.get("met") and beaten(g, dc):
+        dc = {**dc, "met": True}     # R212 (Coca-Cola's "2% to 3%", 4% delivered, and NextEra's $3.71 on "$3.45 to $3.70": "missed"): beating it is met, as below
 
     def undone(why: str, **extra):    # unsettled by the numbers; the company's own later statement of the result settles it, quote checked
         r = {**res, "why": why, **extra}
@@ -677,7 +784,12 @@ def check(g: dict, nums: dict, today: date | None = None) -> dict:
         return undone(WHY["no_period"])
     if nums.get("bank") and g["metric"] in ("margin", "capex"):
         return undone(WHY["bank"])
+    why = out_of_reach(g, nums)
+    if why:
+        return undone(why)
     a = _actual(g["metric"], per, nums)
+    if g["metric"] == "margin" and dc and a is not None and abs(a - dc["actual"]) > 0.5:
+        a = None                         # R212 (Delta: 9.4% in its own release, 10.5% worked out here): the company's own statement of the margin it promised
     if a is None and dc:
         return undone("")
     if a is None:
@@ -704,9 +816,13 @@ def _dedupe(items: list[dict]) -> list[dict]:
     """The same target repeated on later calls counts once: the first time it was said, noting a later change."""
     first: dict[tuple, dict] = {}
     rest = []
+    said = set()
     for g in sorted(items, key=lambda g: g["said_at"]):
         if g["metric"] == "other" or not g["period"]:
-            rest.append(g)
+            k = (" ".join(str(g.get("what") or "").lower().split()), g.get("period"), g.get("low"), g.get("high"))
+            if g.get("low") is None or k not in said:          # R212: the same line in two releases is one target
+                rest.append(g)
+            said.add(k)
             continue
         k = (g["metric"], g["period"])
         if k not in first:

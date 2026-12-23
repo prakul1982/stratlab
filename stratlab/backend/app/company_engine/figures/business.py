@@ -89,15 +89,24 @@ def numbers(inputs: dict, tables: dict | None, lender: bool, fye: int) -> dict:
     region = str(inputs.get("region") or "IN")
     if tables:
         from ... import deepdive
+        # R212 (the live UNH deck: "450000 to 455000 crore" for a revenue outlook of $450 to $455 billion): the ten years' tables don't say their
+        # unit, and deepdive.numbers reads none as rupees: the page's own unit, else the market's
+        pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
+        unit = tables.get("unit") or pf.get("unit") or ("$ million" if region == "US" else "₹ crore")
         try:
-            return {**deepdive.numbers({**tables, "region": region, "bank": lender}), "fye": fye}
+            return {**deepdive.numbers({**tables, "region": region, "bank": lender, "unit": unit}), "fye": fye, "names": _names(inputs)}
         except Exception as e:                                  # tables the deep dive can't read: settled against the page instead
             print("company business: deepdive.numbers:", type(e).__name__, str(e)[:100])
     pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
     years = [{"year": y.get("year"), "sales": y.get("sales"), "profit": y.get("profit"), "opm": y.get("opm"), "roe": y.get("roe")}
              for y in pf.get("years") or [] if isinstance(y, dict)]
     quarters = [{"quarter": q.get("quarter"), "sales": q.get("sales"), "profit": q.get("profit")} for q in pf.get("quarters") or [] if isinstance(q, dict)]
-    return {"years": years, "quarters": quarters, "fye": fye, "bank": lender, "unit": pf.get("unit") or ""}
+    return {"years": years, "quarters": quarters, "fye": fye, "bank": lender, "unit": pf.get("unit") or "", "names": _names(inputs)}
+
+
+def _names(inputs: dict) -> list[str]:
+    pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
+    return [str(x) for x in (inputs.get("symbol"), inputs.get("name"), pf.get("name"), pf.get("symbol")) if x]
 
 
 def _money(v: float) -> str:
@@ -121,13 +130,10 @@ def _target(r: dict, dollars: bool = False) -> str:
     return f"{lo:g}{sep}{unit}" if hi in (None, lo) else f"{lo:g} to {hi:g}{sep}{unit}"
 
 
-_A_SHARE = re.compile(r"\bper (?:diluted |common )?share\b|\ba share\b|\bEPS\b", re.I)
-
-
 def per_share(r: dict) -> bool:
-    """R211 (UnitedHealth's "net earnings of $24.65 to $25.15 per share" was printed "$25 mn", set beside a profit of $12.1 bn and called met): an outlook
-    for each share kept as an amount of the company's: no filed total settles it."""
-    return str(r.get("unit") or "") in ("million", "crore") and r.get("low") is not None and abs(float(r["low"])) < 1000 and bool(_A_SHARE.search(str(r.get("what") or "")))
+    """R211: an outlook for each share kept as an amount of the company's; R212: the rule is the report card's own (a growth in it stays a percentage)."""
+    from ... import report_card
+    return report_card.per_share(r) and str(r.get("unit") or "") in ("million", "crore")
 
 
 def _each(r: dict, dollars: bool) -> str:
@@ -154,7 +160,9 @@ def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple
             continue
         act = r.get("actual")
         if per_share(r):
-            out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_each(r, dollars), actual="", result="unchecked",
+            done = r.get("result") in ("met", "missed") and act is not None      # R212: settled by the company's own later words ("$3.71 per share")
+            out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_each(r, dollars),
+                               actual=_each({"low": act}, dollars) if done else "", result=r["result"] if done else "unchecked",
                                quote=str(r.get("quote") or ""), said_on=_day(r.get("said_at")), source_ref=_src(r.get("source"), "transcript")))
             continue
         out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_target(r, dollars),

@@ -5,7 +5,13 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0c. State at 23 Dec 2026 20:00 UTC (latest; read first)
+## 0c. State at 23 Dec 2026 22:30 UTC (latest; read first)
+
+**Release 211 is live** (PR 568, main 51bc430b, 20:50 UTC 23 Dec) and checked on the real site. **Release 212** (branch rel212): a promise is settled only
+by a figure that can show it (`app/report_card.py`: `out_of_reach`, `part_of`, `per_share`, `past_result`, `beaten`), a US company's in dollars; a US
+deck's chart note without "rupee". Next after it: the placement of chip-equipment makers (Applied Materials among foundries in the US Semiconductors
+theme: `theme_base.kind_home`/`sold_what` read what the customers do with the tools as its own business); replay every golden theme before it ships.
+
 
 - **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other
@@ -40,7 +46,6 @@ Read this file first, then act. Do not re-derive state from the long handoff log
   and names the closest section; the company page has three views (?view=analysis, ?view=dcf); a DCF calculator (GET /research/deep/{sym}/dcf,
   app/dcf_inputs.py, frontend lib/dcf.ts) that opens on today's price, StratLab putting no value on a share; a DCF sheet in every copy of the company
   Excel, its assumptions blank outside the page-13 audience; the theme Excel made from the deck's model (theme_engine/docs/workbook.py, wb211).
-- **Next, small:** a theme's companies CSV (theme_routes.companies_csv) still reads the older dive, so its figures can differ from the deck's.
 - **Known, not fixed:** theme_routes' segments reader looks a US company up without "US:", so US themes never see a segment split; mending it would
   change US themes' membership through rules written for Indian segment names, so test it on every US theme first.
 

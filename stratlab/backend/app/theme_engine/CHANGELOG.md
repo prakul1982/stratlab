@@ -3,6 +3,10 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel212
+
+- 2026-12-23: docspec 14. A dot chart's note says "earns more on its sales" in both markets (a US deck said "on each rupee of sales").
+
 ## rel211 (the owner's Automotive deck of 24 Dec)
 
 - 2026-12-23: docspec 13, layout 14. The money page has both its sides in every deck and guide: a map with nobody paying the industry gets its

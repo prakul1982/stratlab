@@ -138,7 +138,7 @@ def _member_row(ctx: Ctx, sym: str, lid: str, lender: bool) -> dict:
 
 PAIRS = (("ebitda", "roce"), ("net", "roe"), ("roe", "pb"), ("net", "pe"))         # where a maker's companies stand, the first pair they have
 LENDER_PAIRS = (("roa", "pb"), ("roe", "pb"), ("roa", "pe"))
-_ABOUT = {"ebitda": "earns more on each rupee of sales", "net": "keeps more of each rupee of sales", "roce": "earns more on the capital it uses",
+_ABOUT = {"ebitda": "earns more on its sales", "net": "keeps more of its sales", "roce": "earns more on the capital it uses",
           "roe": "earns more on its shareholders' money", "roa": "earns more on its assets", "pb": "is valued more on its book",
           "pe": "is valued more on its earnings"}
 
