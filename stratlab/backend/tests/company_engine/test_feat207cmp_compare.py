@@ -265,3 +265,15 @@ def test_the_routes_follow_the_company_deck_s_plan_rules_and_count_one_deck_a_se
     assert w["docspec_web"]["kind"] == "compare_web" and usage.count("deck") == 2
     w = c.get("/research/compare/web?symbols=HINDUNILVR,ITC").json()
     assert "docspec_web" in w and usage.count("deck") == 2                       # its deck already counted it
+
+
+def test_an_industry_not_known_is_no_difference_and_a_filed_industry_path_stands_in_for_a_family():
+    def placed(key, family, path):
+        m = CF.model(key)
+        return m.model_copy(update={"header": m.header.model_copy(update={"family": family, "industry_path": path}),
+                                    "lens": m.lens.model_copy(update={"family": family})})
+    a, b = placed("hindunilvr", "", []), placed("itc", "", [])
+    assert doc.industry_warning(doc.Cmp(R.CompareSet({"HINDUNILVR": a, "ITC": b}))) == ""
+    a, b = placed("hindunilvr", "", ["FMCG"]), placed("itc", "", ["Tobacco"])
+    w = doc.industry_warning(doc.Cmp(R.CompareSet({"HINDUNILVR": a, "ITC": b})))
+    assert w.startswith("These companies are in different industries (Hindustan Unilever: FMCG; ITC: tobacco).")

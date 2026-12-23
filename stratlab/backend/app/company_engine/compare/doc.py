@@ -736,12 +736,26 @@ def method(cmp: Cmp, warning: str):
 
 
 # ---------- the document ----------
+def industry_of(cmp: Cmp, s: str) -> tuple[str, str]:
+    """(a key two companies of one industry share, the industry in words): the company's lens family, else the first step of its industry
+    path as filed ("Banks"); ("", "") when neither is known (an unknown industry is no difference)."""
+    fam = cmp.family(s)
+    if fam:
+        return fam, L.family_word(fam)
+    path = [p for p in cmp.m(s).header.industry_path if p]
+    if not path:
+        return "", ""
+    w = path[0] if path[0][1:2].isupper() else path[0][:1].lower() + path[0][1:]       # "FMCG" stays as filed, "Banks" -> "banks"
+    return f"path:{path[0].lower()}", w
+
+
 def industry_warning(cmp: Cmp) -> str:
-    """A plain line when the companies are not all of one industry (a warning, never a refusal); "" when they are."""
-    fams = {s: cmp.family(s) for s in cmp.syms}
-    if len(set(fams.values())) <= 1 and all(fams.values()):
+    """A plain line when two or more of the companies are known to be of different industries (a warning, never a refusal); "" when they
+    are of one, or their industries are not known."""
+    got = {s: industry_of(cmp, s) for s in cmp.syms}
+    if len({k for k, _w in got.values() if k}) <= 1:
         return ""
-    said = "; ".join(f"{cmp.short(s)}: {L.family_word(f) if f else 'not placed in an industry'}" for s, f in fams.items())
+    said = "; ".join(f"{cmp.short(s)}: {w or 'not placed in an industry'}" for s, (_k, w) in got.items())
     t = (f"These companies are in different industries ({said}). Their filed figures are set side by side as they are; a measure of an "
          "industry's own is compared only where two or more of them report it, and measures that are not of a business (a lender's "
          "EBITDA, say) are left out for it.")

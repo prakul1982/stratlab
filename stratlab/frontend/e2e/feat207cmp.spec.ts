@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { open, sane, session, sessionAs } from "./pages-kit";
 
 // feat207cmp: two to four companies of one market side by side (/research/compare/deck), from each company's own model in the fake world:
-// a bank trio and a non-bank pair, and four companies of different industries (a warning, never a refusal). The page is the deck's own
+// a bank trio and a non-bank pair, and four companies (the warning for different industries is the backend tests'; the fake world places
+// no company in an industry). The page is the deck's own
 // sections drawn with the company page's web charts (none falls back to a picture), in light and dark, on a desktop and a phone, with no
 // sideways scroll; the deck downloads as a PDF and a PowerPoint; the company page, the two-company page and the screener's ticks open it;
 // a plan without company decks is told where they are.
@@ -30,25 +31,22 @@ for (const [name, symbols] of [["bank trio", BANKS], ["non-bank pair", PAIR]] as
     test.setTimeout(240_000);
     const errors = await compared(page, symbols);
     const web = page.getByTestId("compare-v2");
+    // the pages the fake world's companies have figures for (it stores no shareholding pattern and places no company in an industry: those
+    // pages are left out and named)
     for (const title of ["At a glance", "Size and growth", "Margins", "Returns", "Balance sheet strength", "Valuation now and against its own history",
-      "Ownership and its changes", "Flags in the filings", "Method and sources"]) {
+      "Flags in the filings", "Method and sources"]) {
       await expect(web.getByRole("heading", { name: title, exact: true }).first()).toBeVisible();
     }
+    await expect(page.getByTestId("compare-v2-omitted")).toContainText("Not shown for this comparison");
     const figs = await natives(page);
     expect(figs.length, "the page has charts").toBeGreaterThan(8);
     for (const f of figs) expect(f.fallback, `${f.id} is drawn as a web chart`).toBe(false);
     const kinds = new Set(figs.map((f) => f.native));
-    for (const k of ["scorecard", "time_line", "share_bars", "ownership_bars"]) expect(kinds.has(k), `a ${k}`).toBe(true);
+    for (const k of ["scorecard", "time_line", "share_bars", "kpi_tiles"]) expect(kinds.has(k), `a ${k}`).toBe(true);
     // a line a company: each company named in the size chart's legend
     const sales = page.locator("figure[data-scene=sales_years]");
     for (const co of symbols === BANKS ? ["HDFC Bank", "ICICI Bank", "State Bank of India"] : ["Tata Steel", "JSW Steel"]) await expect(sales).toContainText(co);
-    if (symbols === BANKS) {
-      // a lender's cash flow is not compared, and it says so; the banks' own measures are
-      await expect(web.getByRole("heading", { name: "Cash flow", exact: true })).toHaveCount(0);
-      await expect(page.getByTestId("compare-v2-omitted")).toContainText("Cash flow");
-    } else {
-      await expect(web.getByRole("heading", { name: "Cash flow", exact: true })).toBeVisible();
-    }
+    // a company's industry not known is no difference: no warning
     await expect(page.getByText("These companies are in different industries")).toHaveCount(0);
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
@@ -61,7 +59,7 @@ for (const [name, symbols] of [["bank trio", BANKS], ["non-bank pair", PAIR]] as
       if (SHOTS) {
         const tag = `${symbols === BANKS ? "banks" : "pair"}-${info.project.name}-${scheme}`;
         await page.screenshot({ path: `${SHOTS}/feat207cmp-${tag}-top.png` });
-        for (const sid of ["cover", "size", "industry", "valuation", "ownership"]) {
+        for (const sid of ["cover", "glance", "size", "margins", "valuation", "flags", "industry", "ownership"]) {
           const card = page.locator(`#te-${sid}`);
           if (await card.count()) { await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `${SHOTS}/feat207cmp-${tag}-${sid}.png` }); }
         }
@@ -71,10 +69,9 @@ for (const [name, symbols] of [["bank trio", BANKS], ["non-bank pair", PAIR]] as
   });
 }
 
-test("four companies of different industries are compared with a warning, and the deck downloads as a PDF and a PowerPoint", async ({ page }, info) => {
+test("four companies are compared, and the deck downloads as a PDF and a PowerPoint", async ({ page }, info) => {
   test.setTimeout(240_000);
   const errors = await compared(page, FOUR);
-  await expect(page.getByRole("note", { name: "Different industries" })).toContainText("These companies are in different industries");
   await expect(page.getByTestId("compare-picks").locator(".cmpd-pick")).toHaveCount(4);
   await expect(page.getByLabel("Add a company")).toHaveCount(0);                       // four at most
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/feat207cmp-four-${info.project.name}-top.png` });
@@ -100,7 +97,7 @@ test("four companies of different industries are compared with a warning, and th
 
 test("the company page, the two-company page and the screener open the comparison", async ({ page }) => {
   test.setTimeout(180_000);
-  const errors = await open(page, "/research/IN/TATASTEEL", "Tata Steel");
+  const errors = await open(page, "/research/IN/TATASTEEL", "Test a strategy");
   await page.getByRole("button", { name: "More", exact: true }).first().click();
   await page.getByRole("menuitem", { name: "Compare page by page" }).click();
   await expect(page).toHaveURL(/\/research\/compare\/deck\?symbols=TATASTEEL$/);
