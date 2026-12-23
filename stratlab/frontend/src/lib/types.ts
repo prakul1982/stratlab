@@ -188,6 +188,8 @@ export interface Me {
   pro_trial?: { until: string; days_left: number; days: number } | null;
   /** pass146: the tax pass while it runs (the tax features are then on in plan_info.features too), else null */
   tax_pass?: { until: string; features: string[] } | null;
+  /** follow211: the companies whose deck was bought for one payment, while each runs (lib/deckPass.ts) */
+  deck_passes?: { region: string; symbol: string; name: string; until: string }[];
   /** FREE-TIER: an account made before the smaller Free plan keeps the old counts until `on`; the notice lists each change (lib/freeChange.ts). */
   free_change?: FreeChange | null;
   prefs?: { level: Level | null; focus?: Focus | null; space?: "trade" | "invest" | "money" | "all" | null; mine?: { order: string[]; hidden: string[] } | null; broker?: string | null;

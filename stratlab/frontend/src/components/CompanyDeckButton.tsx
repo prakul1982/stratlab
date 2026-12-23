@@ -4,8 +4,10 @@ import { useApp } from "../lib/app";
 import { deckFileName } from "../lib/deckName";
 import { deckWhenReady, DeckNotReady } from "../lib/deckReady";
 import { companyDeckLock } from "../lib/account";
+import { companyDeckOpen, passAnswers } from "../lib/deckPass";
 import { download } from "../lib/share";
 import { Working } from "./kit";
+import { DeckPassDialog, useDeckPass } from "./DeckPass";
 import { Download } from "./Icons";
 
 /** cdeck2b (company plan 6.1 and 6.3): "Company deck" on a company's page: one click gives the whole deck for the company. The server may
@@ -17,10 +19,12 @@ export function CompanyDeckButton({ region, symbol, name }: { region: "IN" | "US
   const [making, setMaking] = useState(false);
   const [preparing, setPreparing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const kinds = me?.plan_info?.deck_kinds ?? ["company", "theme"];
-  const locked = !kinds.includes("company");
+  // follow211: a company bought for one payment is open whatever the plan; locked or used up, the button offers this one beside the plans
+  const locked = !companyDeckOpen(me, region, symbol);
+  const pass = useDeckPass(region, symbol);
+  const [offer, setOffer] = useState<string | null>(null);
   const run = async () => {
-    if (locked) { setError(companyDeckLock()); return; }
+    if (locked) { if (pass) setOffer(companyDeckLock()); else setError(companyDeckLock()); return; }
     setMaking(true); setError(null);
     try {
       const path = `/research/deep/${encodeURIComponent(symbol)}/deck?format=pdf${region === "US" ? "&region=US" : ""}`;
@@ -29,7 +33,8 @@ export function CompanyDeckButton({ region, symbol, name }: { region: "IN" | "US
       download(blob, deckFileName(`${name} company deck`, "pdf"));
       void refreshMe();
     } catch (e) {
-      setError(e instanceof DeckNotReady ? `${name}'s deck is still being prepared from its filings. Try again in a few minutes.`
+      if (pass && passAnswers(e)) setOffer((e as Error).message);
+      else setError(e instanceof DeckNotReady ? `${name}'s deck is still being prepared from its filings. Try again in a few minutes.`
         : (e as Error)?.message || "The deck could not be made just now. Try again in a minute.");
     } finally { setMaking(false); setPreparing(null); }
   };
@@ -39,6 +44,7 @@ export function CompanyDeckButton({ region, symbol, name }: { region: "IN" | "US
         title={locked ? companyDeckLock() : "The whole deck for this company, as a PDF: its figures over the years, its industry's own measures, valuation, management and filings, with sources"}>
         <Download size={16} />{making ? "Making the deck…" : "Company deck"}
       </button>
+      {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_deck" why={offer} onClose={() => setOffer(null)} />}
       {preparing && <Working small label={preparing} />}
       {error && <span className="k-small k-muted" role="status">{error}</span>}
     </>

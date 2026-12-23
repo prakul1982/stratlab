@@ -21,7 +21,9 @@ export type Pricing = { currencies: Record<string, CurrencyRow>; countries: Reco
   /** rupees per dollar for the "about $" beside every rupee price (item 34): the daily read, or the server's fixed rate (`fallback`) */
   usd_inr?: { rate: number; fallback?: boolean };
   /** pass146: the tax pass's price and the day one bought today runs to; null while payments are off */
-  tax_pass?: { price: number; currency: "INR"; until: string; features: string[] } | null };
+  tax_pass?: { price: number; currency: "INR"; until: string; features: string[] } | null;
+  /** follow211: one company's deck for one payment: its price and its days; null while payments are off */
+  deck_pass?: { price: number; currency: "INR"; days: number } | null };
 
 /** The currency picker's old choice on this device: no longer read (item 34: every price is in rupees, with the dollar beside it),
  * and cleared so a stale "USD" can't come back. */

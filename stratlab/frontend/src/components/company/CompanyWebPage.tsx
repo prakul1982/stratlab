@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
+import { useApp } from "../../lib/app";
+import { heldDeck } from "../../lib/deckPass";
 import { askLine, assumesGrid, noteHeading, webPath, webState, type CompanyWeb, type Grid, type ResultsNote } from "../../lib/companyPage";
 import { resultDay } from "../../lib/resultDay";
 import { safeHref } from "../../lib/format";
@@ -60,6 +62,8 @@ export function ResultsNoteCard({ note }: { note: ResultsNote }) {
 }
 
 export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; symbol: string; name: string }) {
+  const { me } = useApp();
+  const bought = !!heldDeck(me, region, symbol);      // follow211: bought while the page is open, it is asked for again and shows
   const [web, setWeb] = useState<CompanyWeb | null>(null);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +89,7 @@ export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; 
     setWeb(null);
     void tick(0);
     return () => { live = false; if (timer) clearTimeout(timer); };
-  }, [symbol, region]);    // eslint-disable-line react-hooks/exhaustive-deps
+  }, [symbol, region, bought]);    // eslint-disable-line react-hooks/exhaustive-deps
 
   const grid = useMemo(() => assumesGrid(web?.docspec_web), [web]);
   const state = webState(web);

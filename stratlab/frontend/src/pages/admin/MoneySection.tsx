@@ -8,6 +8,7 @@ import { invoiceWarning, withUsd } from "./attention";
 import { usePricing } from "../../lib/currency";
 import { InvoiceAdminPanel } from "./InvoiceAdminPanel";
 import { PricesPanel } from "./PricesPanel";
+import { DeckPassPanel } from "./DeckPassPanel";
 import { OffersPanel } from "./OffersPanel";
 import { subsSummary } from "./subs";
 
@@ -127,6 +128,7 @@ export function MoneySection() {
           </div>
         )}
       </Card>
+      <DeckPassPanel />
       <OffersPanel />
       <PricesPanel />
       <InvoiceAdminPanel />
