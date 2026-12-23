@@ -31,6 +31,3 @@ export async function loadTaxCal(today = new Date().toISOString().slice(0, 10)):
   cached = { day: today, v };
   return v;
 }
-
-/** "Advance tax, 4th instalment · FY 2026-27": a row's words. */
-export const rowWords = (e: TaxCalEvent) => `${e.short} · ${e.fy}`;

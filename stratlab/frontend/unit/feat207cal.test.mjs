@@ -74,7 +74,6 @@ test("the tax calendar: the dates from the server, the file at its public addres
   await C.loadTaxCal("2026-12-23");
   assert.deepEqual(asked, ["http://api.test/public/tax-calendar"], "asked once a day");
   assert.equal(C.icsUrl(v), "http://api.test/public/tax-calendar.ics");
-  assert.equal(C.rowWords(v.events[0]), "Advance tax, 4th instalment · FY 2026-27");
   assert.equal(C.TAX_CAL_LABEL, "Add to my calendar");
   assert.match(C.TAX_CAL_LEAD, /reminder 3 days before/);
   globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });

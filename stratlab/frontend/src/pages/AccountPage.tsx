@@ -66,7 +66,7 @@ export function AccountPage() {
 
   const cancel = async () => {
     setBusy(true);
-    try { await api("/billing/cancel", { method: "POST" }); await refreshMe(); setAsk(null); setWhy(true); notify(`Cancelled. Your plan stays until the end of the paid period${until}.`); } catch (e) { fail(e); } finally { setBusy(false); }
+    try { await api("/billing/cancel", { method: "POST" }); await refreshMe(); setAsk(null); setWhy(true); /* feat207cal: said in the question's card, not a toast over its buttons */ } catch (e) { fail(e); } finally { setBusy(false); }
   };
   const exportAll = async () => {
     setExporting(true);
@@ -141,7 +141,7 @@ export function AccountPage() {
               : <><Link to="/plans" className="btn outline">Change plan</Link><button type="button" className="btn quiet danger" onClick={() => setAsk("cancel")}>Cancel subscription</button></>}
         </div>
         {why && <div className="xs-panel"><ExitSurvey send={(reason, text) => api("/me/exit-survey", { method: "POST", body: { reason, text, where: "cancel" } })}
-          lede="Your plan is cancelled. One tap, optional." onDone={() => setWhy(false)} /></div>}
+          lede={`Cancelled: your plan stays until the end of the paid period${until}, and you won't be charged again. One tap, optional.`} onDone={() => setWhy(false)} /></div>}
       </Card>
 
       {/* the invite page was reachable from the account menu only (DP2-035) */}

@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { base, Download } from "./IconsLite";
 import { track, type Props } from "../lib/analytics";
-import { icsUrl, loadTaxCal, rowWords, TAX_CAL_GOOGLE_NOTE, TAX_CAL_LABEL, TAX_CAL_LEAD, TAX_CAL_SOURCE, TAX_CAL_TRACK, type TaxCal } from "../lib/taxCal";
+import { icsUrl, loadTaxCal, TAX_CAL_GOOGLE_NOTE, TAX_CAL_LABEL, TAX_CAL_LEAD, TAX_CAL_SOURCE, TAX_CAL_TRACK, type TaxCal } from "../lib/taxCal";
 import "./taxcal.css";
 
 /* feat207cal: "Add to my calendar" on the tax pages (the advance-tax landing, Tax tools' advance-tax tab). A button that opens a small panel
@@ -48,7 +48,7 @@ export function TaxCalendar({ channel, extra, className }: { channel: "landing" 
             <ul className="tcal-list" aria-label="The dates">
               {st.v.events.map((e) => (
                 <li key={e.id} className={`tcal-row tcal-${e.kind}`} data-testid="tax-cal-row">
-                  <span className="tcal-when"><b>{e.label}</b><span className="small muted">{rowWords(e)}</span></span>
+                  <span className="tcal-when"><b>{e.label}</b><span className="small muted">{e.short}<span className="tcal-fy">{e.fy}</span></span></span>
                   <a className="btn outline sm tcal-g" href={e.google} target="_blank" rel="noopener noreferrer"
                     onClick={() => track(TAX_CAL_TRACK, { ...props, kind: "google" })} aria-label={`Add ${e.label}, ${e.short}, to Google Calendar (opens in a new tab)`}>Google Calendar</a>
                 </li>
