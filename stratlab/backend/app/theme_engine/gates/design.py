@@ -41,7 +41,7 @@ guide201, the guide's explainer (owner, 19 Dec):
 - D22 (P1) how each part earns told with steps that would fit any business, or the same steps given to two parts;
 - D23 (P2) the words to know with fewer than ten words (guide_primer.GLOSSARY_MIN).
 - D24 (P1, depth210: a deck graded A 100 over an industry page of "not disclosed") an industry page without the industry's figures: a sector
-  lens page whose family's own measures have a figure from any company counted for under half of those it lists. Listed once a document."""
+  lens page with a median (of three companies or more) for under half of the family's measures it lists. Listed once a document."""
 from __future__ import annotations
 
 import re
@@ -212,11 +212,15 @@ MEASURES_MIN = 4
 
 
 def lens_figures(model) -> tuple[int, int]:
-    """D24: (measures with a figure from at least one company counted, measures listed) of the theme's sector lens page: its family's core
-    measures (the ones the page shows)."""
+    """D24: (measures with a figure, measures listed) of the theme's sector lens page: its family's core measures (the ones the page shows); a
+    figure is a median of MEDIAN_MIN_N companies or more (under that the page prints "few")."""
     lens = getattr(model, "lens", None)
     rows = [k for k in ((getattr(lens, "kpi_status", None) or {}).get(getattr(lens, "family", "")) or []) if k.get("core", True)]
-    return sum(1 for k in rows if k.get("status") == "populated"), len(rows)
+
+    def has(k) -> bool:
+        a = (getattr(model, "aggregates", None) or {}).get(str(k.get("ref") or "").split("@")[0])
+        return k.get("status") == "populated" and (a is None or (a.n or 0) >= MEDIAN_MIN_N)
+    return sum(1 for k in rows if has(k)), len(rows)
 
 
 def lens_findings(model, subj: str, s: dict) -> list[Finding]:

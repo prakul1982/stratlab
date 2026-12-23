@@ -443,3 +443,120 @@ def test_a_member_s_measure_is_worked_out_as_on_its_own_deck():
     got = pipeline._worked("IN", "HINDUNILVR", "fmcg", fig, None, None, NS(filed=lambda s: piece))
     assert round(got.ops.kpis["gross_margin"].value, 1) == 47.6
     assert pipeline._worked("IN", "HINDUNILVR", "fmcg", fig, None, None, NS()) is fig
+
+
+# ---------- found on the sample's own pages ----------
+def test_a_stated_figure_stands_against_a_later_one_worked_out_for_half_a_year():
+    f = CompanyFigures(symbol="DLF", region="IN")
+    def at(end):
+        fv = FigureValue(key="net_debt", value=-15200.0, unit="₹ crore", period=Period(label="x", end=end), source=SourceRef(kind="business_update"))
+        return f.model_copy(update={"ops": f.ops.model_copy(update={"kpis": {"net_debt": fv}})})
+    d = filing(basis="consolidated", balance={"borrowings_long": 200.0, "borrowings_short": 114.0, "cash": 3966.0})
+    work = W.worked(inputs([d]), "real_estate", f)
+    assert work["net_debt"].points[0].value == -3652.0
+    assert W.applied(at("2026-06-30"), work).ops.kpis["net_debt"].value == -15200.0
+    assert W.applied(at("2025-12-31"), work).ops.kpis["net_debt"].value == -3652.0
+
+
+def test_a_general_insurer_is_not_asked_a_life_insurer_s_measures():
+    off = S.other_kind({"sector_metrics": {"kind": "GI"}}, "insurance")
+    assert "vnb_margin" in off and "combined_ratio" not in off and "solvency" not in off
+    assert "combined_ratio" in S.other_kind({"sector_metrics": {"kind": "LI"}}, "insurance") and S.other_kind({"sector_metrics": {"kind": "LI"}}, "banks") == {}
+    lz, _ = S.company_lens(CompanyFigures(symbol="ICICIGI", region="IN"), "insurance", False, True, "IN", "ICICIGI", off=off)
+    assert next(k for k in lz.kpis if k.id == "vnb_margin").gap == "source_unavailable"
+    assert next(k for k in lz.kpis if k.id == "combined_ratio").gap == "not_read_yet"
+
+
+def test_a_us_company_lists_no_measure_only_indian_filings_state():
+    ids = {m["id"] for m in L.family_measures("fmcg", "US")}
+    assert "rural_share" not in ids and "gross_margin" in ids and "rural_share" in {m["id"] for m in L.family_measures("fmcg", "IN")}
+    assert "india_share" not in {m["id"] for m in L.family_measures("pharma", "US")}
+
+
+# ---------- a US company, out of the SEC's company facts ----------
+def _facts(**series):
+    """Company facts: {tag: {period end: value in $ million}}, a quarter's flow or (a tag in capitals of BAL) a balance."""
+    from datetime import date
+    out = {}
+    for tag, (kind, vals) in series.items():
+        rows = []
+        for end, v in vals.items():
+            e = date.fromisoformat(end)
+            start = {"q": e - timedelta(days=91), "y": e - timedelta(days=364)}.get(kind)
+            rows.append({"end": end, "val": v * 1e6, "filed": end, "form": "10-K" if kind == "y" else "10-Q", **({"start": start.isoformat()} if start else {})})
+        out[tag] = {"units": {"USD": rows}}
+    return {"facts": {"us-gaap": out}}
+
+
+QS = ("2025-09-30", "2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30")
+
+
+def test_a_us_bank_s_and_a_us_maker_s_measures_from_their_filed_quarters():
+    from app.company_engine.figures import us_lines as U
+    q = lambda *v: ("q", dict(zip(QS, v)))                       # noqa: E731
+    b = lambda *v: ("i", dict(zip(QS, v)))                       # noqa: E731
+    docs = U.docs_from(_facts(InterestIncomeExpenseNet=q(23966, 24500, 25200, 26100, 27036), NoninterestIncome=q(22000, 21000, 23000, 24000, 23136),
+                              NoninterestExpense=q(24000, 24500, 25000, 26000, 27295), Deposits=b(2548476, 2600000, 2650000, 2700000, 2780793),
+                              Assets=b(4560205, 4600000, 4800000, 5015000, 5091545), RevenuesNetOfInterestExpense=q(45966, 45500, 48200, 50100, 50172),
+                              FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss=b(1409488, 1430000, 1470000, 1520000, 1558369)))
+    piece = {"docs": docs}
+    fig = CompanyFigures(symbol="JPM", region="US")
+    work = W.worked({"region": "US", "symbol": "JPM", "filed": piece}, "banks", fig, None, S.ranges("banks"))
+    now = {k: round(w.points[-1].value, 1) for k, w in work.items()}
+    assert now == {"cost_income": 54.4, "cd_ratio": 56.0, "nii_assets": 2.1, "nii_growth": 12.8, "deposit_growth": 9.1, "advances_growth": 10.6}
+    assert work["cost_income"].points[-1].parts[0] == ("Costs other than interest", 27295.0, "$ million")
+    lz, _ = S.company_lens(W.applied(fig, work, S.buckets("banks")), "banks", False, True, "US", "JPM")
+    assert {k.id for k in lz.kpis if k.status == "populated"} == set(now)
+    ko = U.docs_from(_facts(Revenues=q(12455, 11822, 12472, 12535, 13380), CostOfGoodsAndServicesSold=q(4600, 4500, 4700, 4800, 4930), GrossProfit=q(7855, 7322, 7772, 7735, 8450)))
+    got = W.worked({"region": "US", "symbol": "KO", "filed": {"docs": ko}}, "fmcg", CompanyFigures(symbol="KO", region="US"))
+    assert round(got["gross_margin"].points[-1].value, 1) == 63.2 and len(got["gross_margin"].points) == 5
+
+
+def test_a_us_company_s_lines_are_read_once_a_week(monkeypatch):
+    from app.company_engine.figures import us_lines as U
+    now = datetime(2026, 12, 23, tzinfo=timezone.utc)
+    kept = {}
+
+    class Sec:
+        def cik(self, s):
+            return 21344
+
+        def _json(self, path):
+            assert path == "/api/xbrl/companyfacts/CIK0000021344.json"
+            return _facts(Revenues=("q", dict(zip(QS, (1.0, 2.0, 3.0, 4.0, 5.0)))))
+
+        def submissions(self, cik):
+            return {}
+    got = U.refresh("KO", Sec(), now, put=lambda r, s, v: kept.update({(r, s): v}) or True)
+    assert got["read"] == 1 and got["kept"] and len(kept[("US", "KO")]["docs"]) == 5
+    assert not U.due("KO", now + timedelta(days=2), kept[("US", "KO")]) and U.due("KO", now + timedelta(days=8), kept[("US", "KO")])
+    monkeypatch.setattr(RX, "stored", lambda r, s: None)
+    assert U.due("KO", now) and RD.filings_missing("US", "KO", now)
+
+
+# ---------- the collector's reading of a chart ----------
+CHART = ("CONSOLIDATED HIGHLIGHTS\nSales Volume (MnT)\n16.6 17.1 16.5\nQ2FY’26 Q1FY’27 Q2FY’27\nNSP (₹/bag Cement)\n258 257 255\nQ2FY’26 Q1FY’27 Q2FY’27\n")
+
+
+def test_a_chart_s_row_is_read_by_the_axis_under_it():
+    from datetime import date
+    from app.intel import kpi_collect as C
+    it = next(i for i in C.items_for("cement") if i.key == "cem_volume")
+    filed, packed = date(2026, 10, 29), C.compact(CHART)
+    def read(value, quote="Sales Volume (MnT) 16.6 17.1 16.5", period="Q2 FY27"):
+        return C.check_figure(it, {"value": value, "unit": "MnT", "period": period, "quote": quote}, CHART, packed, filed)
+    fig, why = read("16.5")
+    assert (fig["v"], fig["period"]) == (16.5, "Q2 FY27")                                   # was held: "headings name Q2 FY27 nowhere"
+    assert [(x["period"], x["v"]) for x in C.stated_periods(it, fig, CHART, packed, filed)] == [("Q2 FY26", 16.6), ("Q1 FY27", 17.1)]
+    assert read("16.6")[0] is None and "not in Q2 FY27's column" in read("16.6")[1]         # the year-ago bar is never this quarter's
+    assert read("16.5", quote="16.6 17.1 16.5")[0]["quote"] == "Sales Volume (MnT) 16.6 17.1 16.5"      # quoted without its title
+    assert read("257", quote="258 257 255")[0] is None                                      # another chart's row: its title is not this measure's
+    assert C.period_of("Q2-2027")[0].isoformat() == "2026-09-30" and C.period_of("30-Sept-2026")[0].isoformat() == "2026-09-30"
+
+
+def test_a_document_an_earlier_reader_left_mostly_unread_is_read_once_more():
+    from app.intel import kpi_collect as C
+    asked = [i.key for i in C.items_for("nbfc")]
+    rec = {"doc": {"url": "u", "filed_at": "2026-12-07"}, "asked": asked, "measures": [], "family": "nbfc"}
+    assert C._due(rec, "u", set(asked), 0.0) and not C._due({**rec, "reader": C.READER}, "u", set(asked), 0.0)
+    assert not C._due({**rec, "measures": [{}] * len(asked)}, "u", set(asked), 0.0)

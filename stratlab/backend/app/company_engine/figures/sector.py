@@ -127,6 +127,22 @@ def current_only(fig: CompanyFigures, as_of: str) -> CompanyFigures:
                                   "insurer": fresh(fig.insurer)})
 
 
+# depth210 (ICICI Lombard's page listed VNB margin and persistency as "not stored yet"): the measures of one kind of insurer, by the format its
+# results are filed in (sector_metrics' "kind": LI life, GI general and health)
+LIFE_ONLY = frozenset({"vnb_margin", "ape_growth", "persistency_13", "persistency_61", "embedded_value", "roev", "protection_share", "ulip_share"})
+GENERAL_ONLY = frozenset({"combined_ratio", "claims_ratio", "health_share"})
+
+
+def other_kind(inputs: dict, family: str) -> dict[str, str]:
+    """{KPI id: why} of the family's measures that belong to another kind of company than this one."""
+    kind = str((inputs.get("sector_metrics") or {}).get("kind") or "") if family == "insurance" and isinstance(inputs.get("sector_metrics"), dict) else ""
+    if kind == "LI":
+        return {k: "a general insurer's measure: the company is a life insurer" for k in GENERAL_ONLY}
+    if kind == "GI":
+        return {k: "a life insurer's measure: the company is a general insurer" for k in LIFE_ONLY}
+    return {}
+
+
 def asked_of(inputs: dict) -> frozenset:
     """The measures the sector collector asked the company's latest document for (intel/kpi_collect's stored "asked")."""
     kc = inputs.get("kpi_collect") if isinstance(inputs.get("kpi_collect"), dict) else {}
@@ -232,14 +248,15 @@ def in_range(fv: FigureValue, kpi: lens.KPI) -> FigureValue:
 
 
 def lens_kpi(fig: CompanyFigures, kpi: lens.KPI, family: str, diversified: bool, region: str, sym: str,
-             notes: dict[str, tuple[str, str]] | None = None, asked: frozenset = frozenset()) -> LensKpi:
+             notes: dict[str, tuple[str, str]] | None = None, asked: frozenset = frozenset(), off: dict[str, str] | None = None) -> LensKpi:
     base = dict(id=kpi.id, name=kpi.name, unit=kpi.unit, definition=kpi.definition, direction=kpi.direction, period=kpi.period,
                 source_kind=kpi.source_kind)
     fv = found(fig, kpi)
-    if diversified and kpi.source_kind in ONE_BUSINESS_SOURCES:
-        off = FigureValue(key=kpi.figure[0].key, unit=kpi.unit, state="n.a.", flags=[DIVERSIFIED_OFF],
-                          source=SourceRef(kind="lens", ref=f"{region}:{sym}:{family}:{kpi.id}"))
-        return LensKpi(**base, values=[off], status="not_disclosed", gap="source_unavailable")
+    why = DIVERSIFIED_OFF if diversified and kpi.source_kind in ONE_BUSINESS_SOURCES else (off or {}).get(kpi.id)
+    if why:
+        none = FigureValue(key=kpi.figure[0].key, unit=kpi.unit, state="n.a.", flags=[why],
+                           source=SourceRef(kind="lens", ref=f"{region}:{sym}:{family}:{kpi.id}"))
+        return LensKpi(**base, values=[none], status="not_disclosed", gap="source_unavailable")
     if fv is not None and fv.value is not None:
         fv = in_range(fv, kpi)
         return LensKpi(**base, values=[fv], status="populated")       # a "check" figure keeps its state and F7 flag (K7 reads them)
@@ -255,7 +272,7 @@ def lens_kpi(fig: CompanyFigures, kpi: lens.KPI, family: str, diversified: bool,
 
 def company_lens(fig: CompanyFigures, family: str, diversified: bool, lender: bool, region: str, sym: str,
                  checked_in: str = "", notes: dict[str, tuple[str, str]] | None = None,
-                 asked: frozenset = frozenset()) -> tuple[CompanyLens, list[DataGap]]:
+                 asked: frozenset = frozenset(), off: dict[str, str] | None = None) -> tuple[CompanyLens, list[DataGap]]:
     """The company's lens: each KPI of its family's lens file (see the module's note), the family's "company" block, the gaps."""
     spec = lens.get(family)
     if spec is None:
@@ -264,7 +281,7 @@ def company_lens(fig: CompanyFigures, family: str, diversified: bool, lender: bo
     raw = next((d for d in lens.load_raw().values() if d.get("family") == family), {})
     block = lens.company_block(family)
     basis = block["valuation_basis"] if isinstance(raw.get("company"), dict) else FAMILY_VALUATION.get(family, "pb" if lender else "pe")
-    kpis = [lens_kpi(fig, lens.local_kpi(k, region), family, diversified, region, sym, notes, asked) for k in spec.kpis   # int199: units
+    kpis = [lens_kpi(fig, lens.local_kpi(k, region), family, diversified, region, sym, notes, asked, off) for k in spec.kpis   # int199
             if k.in_market(region)]                    # deep206deck: another market's measure (a US bank's CASA) is none of its own
     gaps = [DataGap(section="lens", what=f"{k.name} ({k.id}): " + (k.values[0].flags[0] if k.values and k.values[0].flags else k.gap or ""),
                     why=k.gap) for k in kpis if k.status != "populated" and k.gap]

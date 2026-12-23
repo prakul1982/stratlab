@@ -65,6 +65,8 @@ from typing import NamedTuple
 
 IST = timezone(timedelta(hours=5, minutes=30))
 VERSION = 1
+READER = 2                      # depth210: how a reply is checked and asked (2: a chart's row by its own axis; the quote from the measure's name). A
+                                # document an earlier reader read, most of whose measures it left, is read once more within AGAIN_SHARE
 KEY = "kpiread:v1:"             # kpiread:v1:<SYMBOL>: the company's read (its document, figures, segments, held figures, tries)
 WANT_KEY = "kpiread:want"       # {"<SYMBOL>": {"fam", "rev", "rank", "seg", "themes", "day"}}: the companies the opened themes count
 DAY_KEY = "kpiread:day:"        # kpiread:day:<YYYY-MM-DD (IST)>: {"reads", "lookups"}
@@ -245,7 +247,8 @@ ASKS: dict[str, tuple] = {
     ),
     "cement": (
         ("volume_growth", "cement sales volume growth on the same period a year earlier, in %", r"volume"),
-        ("cem_cost_t", "total operating cost per tonne of the period, in rupees", r"cost\s*(?:per|/)\s*(?:tonne|ton|t\b|mt)"),
+        ("cem_cost_t", "total operating cost per tonne of the period, in rupees",
+         r"cost\s*(?:per|/)\s*(?:tonne|ton|t\b|mt)|\bcost\s*\((?:rs\.?|₹)\s*/\s*(?:t|mt|tonne)\)|\bcost PMT\b"),
         ("capacity_pipeline", "the capacity the company is adding (under construction or announced expansion), in million tonnes a year, as the document states it at its date",
          "expansion|pipeline|under construction|capacity addition|being added|to be added", "pipeline"),
         ("fuel_t", "power and fuel cost per tonne of the period, in rupees", "fuel"),
@@ -628,6 +631,7 @@ Rules:
 - Only the keys asked for, at most one figure each, for the company as a whole and for the latest period the excerpts report.
 - Never a target, guidance, plan, an industry's or a peer's figure, and never a figure you worked out: copy what is written.
 - In a table, take the figure in the latest period's column; the quote is the row as it is written.
+- The quote starts at the measure's own name (the row's label, or the chart's title) and runs to the figure: never bare numbers.
 - Leave a key out when you are not sure. An empty list is a good answer.
 - "segments" only when asked: each reported business segment's revenue for the latest period, in one unit; no eliminations, no total.
 - Reply with ONLY one JSON object."""
@@ -729,7 +733,8 @@ LABEL = re.compile(
     r"|\b(?P<eword>quarter|three months|six months|nine months|year) ended\s+(?:on\s+)?" + _MONTHS.replace("(", "(?P<emon>", 1)
     + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s+(?P<ey>20\d{2})\b"
     r"|\b" + _MONTHS.replace("(", "(?P<dmon>", 1) + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s+(?P<dy>20\d{2})\b"
-    r"|\b\d{1,2}(?:st|nd|rd|th)?\s+" + _MONTHS.replace("(", "(?P<dmon2>", 1) + r",?\s+(?P<dy2>20\d{2})\b"
+    r"|\b\d{1,2}(?:st|nd|rd|th)?[\s-]+" + _MONTHS.replace("(", "(?P<dmon2>", 1) + r",?[\s-]+(?P<dy2>20\d{2})\b"
+    r"|\b(?P<qd>[QH][1-4])\s?-\s?(?P<qdy>(?:20)?\d{2})\b"             # depth210: "Q2-2027", "H1-27", an Indian filer's fiscal quarter
     r"|\b(?P<dd>[0-3]\d)[./-](?P<dm>[01]\d)[./-](?P<dyy>20\d{2})\b"
     r"|\b(?P<fyonly>FY)\s?['’]?(?P<fyo>\d{2}(?:\d{2})?)\b"
     r"|\b" + _MONTHS.replace("(", "(?P<mon>", 1) + r"(?:\s?['’\-]\s?(?P<my>\d{2})|\s?(?P<my4>20\d{2})|(?P<my2>\d{2}))\b(?!\s?,?\s?\d)", re.I)
@@ -745,9 +750,9 @@ def _label_of(m: re.Match) -> tuple[date, str] | None:
     """A period heading as (its last day, its span)."""
     g = m.groupdict()
     try:
-        if g.get("fy"):
-            y = int(g["fyy"][-2:]) + 2000
-            k = g["fy"].upper()
+        if g.get("fy") or g.get("qd"):
+            y = int((g.get("fyy") or g["qdy"])[-2:]) + 2000
+            k = (g.get("fy") or g["qd"]).upper()
             if k in ("Q1", "Q2", "Q3", "Q4"):
                 return _month_end(y if k == "Q4" else y - 1, {"Q1": 6, "Q2": 9, "Q3": 12, "Q4": 3}[k]), "quarter"
             if k in ("H1", "H2"):
@@ -936,6 +941,27 @@ def aligned(n: int, cols: list, period: tuple[date, str]) -> int | None:
     return got.pop() if len(got) == 1 else None
 
 
+def axis(after: str, n: int) -> list[tuple[date, str]]:
+    """depth210 (Ambuja's "Sales Volume (MnT) / 16.6 17.1 16.5 / Q2FY'26 Q1FY'27 Q2FY'27", held for "its table's headings name Q2 FY27 nowhere"):
+    a chart's own axis: the lines right under its row of `n` figures, made of period headings and nothing else, as many as the figures and
+    each once; [] when there is none."""
+    head, _, rest = (after or "").partition("\n")
+    if n < 2 or head.strip():
+        return []
+    out: list[tuple[date, str]] = []
+    for line in rest.split("\n"):
+        got = labels(line)
+        left = line
+        for _d, _s, a, b in reversed(got):
+            left = left[:a] + left[b:]
+        if not got or re.search(r"[A-Za-z0-9]", left):
+            break
+        out += [(d, sp) for d, sp, _, _ in got]
+        if len(out) >= n:
+            break
+    return out if len(out) == n and len(set(out)) == n else []
+
+
 def own_period(filed: date) -> date | None:
     """The document's own quarter: the latest quarter end before it was filed, at most LAG_DAYS before (sector_ops' rule)."""
     y, m = filed.year, filed.month
@@ -948,8 +974,25 @@ def own_period(filed: date) -> date | None:
             y, m = y - 1, 12
 
 
-def column(value: tuple[str, float], period: tuple[date, str], quote: str, before: str, pct: bool, filed: date) -> str | None:
-    """None when the figure is its period's in its quote, else why not (see the module's rule)."""
+def column(value: tuple[str, float], period: tuple[date, str], quote: str, before: str, pct: bool, filed: date, after: str = "") -> str | None:
+    """None when the figure is its period's in its quote, else why not (see the module's rule). depth210: a chart's row is read by its own axis,
+    the period headings right under it (`after`, `axis`), before any heading above it; the two saying different things hold it."""
+    why = _column(value, period, quote, before, pct, filed)
+    toks = numbers(quote, pct)
+    heads = axis(after, len(toks)) if len(labels(_THOUSANDS.sub(" ", quote))) < 2 else []
+    if not heads:
+        return why
+    hits = [i for i, (shown, v) in enumerate(toks) if _equal(v, abs(value[1]), shown) or _equal(abs(value[1]), v, value[0])]
+    cols = [i for i, h in enumerate(heads) if _same(h, period)]
+    if len(cols) != 1:
+        return f"its chart's axis names {canonical(*period)} {'more than once' if cols else 'nowhere'}"
+    above = heading(before)
+    if len(above) == len(toks) and above != heads and why is not None and cols[0] in hits:
+        return "the headings above it and the axis under it name different periods"
+    return None if cols[0] in hits else f"the figure is not in {canonical(*period)}'s column"
+
+
+def _column(value: tuple[str, float], period: tuple[date, str], quote: str, before: str, pct: bool, filed: date) -> str | None:
     toks = numbers(quote, pct)
     hits = [i for i, (shown, v) in enumerate(toks) if _equal(v, abs(value[1]), shown) or _equal(abs(value[1]), v, value[0])]
     if not hits:
@@ -1122,11 +1165,25 @@ def change_of(change, quote: str) -> float | None:
 
 
 # ---------- checking one figure ----------
+def titled(it: Item, quote: str, text: str, packed) -> str:
+    """depth210: a chart's row of figures quoted without its title ("16.6 17.1 16.5") with the line right above it, when that line is the
+    measure's own name (`it.words`) and the row stands in the document once; else "" (held, as before)."""
+    if not quote or not it.words or len(numbers(quote, it.kind == "pct")) < 2:
+        return ""
+    at = locate(quote, text, packed)
+    if at is None or locate(quote, text[at[1]:]) is not None:
+        return ""
+    above = next((x.strip() for x in reversed(text[max(0, at[0] - NAMED):at[0]].split("\n")) if x.strip()), "")
+    return f"{above} {quote}"[:400] if len(re.findall(r"[A-Za-z]", above)) >= 3 and re.search(it.words, above, re.I) else ""
+
+
 def check_figure(it: Item, f: dict, text: str, packed, filed: date, oldest: int = 400) -> tuple[dict | None, str]:
     """The figure as kept ({"key", "name", "value", "v", "period", "label", "change", "quote", "stated", "basis"}), or None and why it is
     held. `oldest`: the most days before the filing its period may end (hist201: an earlier column of a kept row, SERIES_DAYS)."""
     quote = " ".join(str(f.get("quote") or "").split())[:400]
     if not quote or len(re.findall(r"[A-Za-z]", quote)) < 3:
+        quote = titled(it, quote, text, packed)
+    if not quote:
         return None, "no quote with words"
     w = written(f.get("value"))
     if w is None:
@@ -1157,7 +1214,7 @@ def check_figure(it: Item, f: dict, text: str, packed, filed: date, oldest: int 
             return None, f"no period is named: {str(f.get('period'))[:30]}"
         if per[0] > filed or (filed - per[0]).days > oldest:
             return None, f"{canonical(*per)} is not a period this document, filed {filed.isoformat()}, reports"
-        why = column(w, per, quote, before, it.kind == "pct", filed)
+        why = column(w, per, quote, before, it.kind == "pct", filed, text[at[1]:at[1] + AFTER])
         if why:
             return None, why
     near = before + " " + quote + " " + text[at[1]:at[1] + AFTER]
@@ -1202,7 +1259,7 @@ def stated_periods(it: Item, fig: dict, text: str, packed, filed: date) -> list[
     toks = numbers(quote, it.kind == "pct")
     in_quote = [(d, s) for d, s, _, _ in labels(_THOUSANDS.sub(" ", quote))]
     before = text[max(0, at[0] - WINDOW):at[0]]
-    heads = in_quote if len(in_quote) >= 2 else [] if len(in_quote) == 1 else heading(before)
+    heads = in_quote if len(in_quote) >= 2 else axis(text[at[1]:at[1] + AFTER], len(toks)) or ([] if len(in_quote) == 1 else heading(before))
     if len(heads) < 2:
         return []
     own = (date.fromisoformat(str(fig["end"])[:10]), str(fig.get("span") or "point"))
@@ -1665,7 +1722,12 @@ def _due(rec: dict | None, doc_url: str, want: set, now: float) -> bool:
         return False
     if (rec.get("doc") or {}).get("url") != doc_url:
         return True
-    return not want <= set(rec.get("asked") or [])
+    return not want <= set(rec.get("asked") or []) or thin(rec)
+
+
+def thin(rec: dict) -> bool:
+    """depth210: whether an earlier reader read the document and kept under half of what it was asked."""
+    return int(rec.get("reader") or 1) < READER and bool(rec.get("asked")) and len(rec.get("measures") or []) * 2 < len(rec["asked"])
 
 
 # ---------- one company looked at ----------
@@ -1751,7 +1813,7 @@ def wants(symbol: str, family: str = "", now: datetime | None = None) -> bool:
     today = (now or datetime.now(timezone.utc)).astimezone(IST).date()
     filed = _iso_day((rec.get("doc") or {}).get("filed_at"))
     if rec.get("asked") and filed and filed >= today - timedelta(days=FRESH_DAYS):
-        return not {it.key for it in items_for(fam)} <= set(rec["asked"])
+        return not {it.key for it in items_for(fam)} <= set(rec["asked"]) or thin(rec)
     return True
 
 
@@ -1847,7 +1909,7 @@ def _read_one(sym: str, w: dict, doc: dict, url: str, text: str, ask, wanted: se
     base = rec.get("series") if isinstance(rec.get("series"), dict) and rec.get("series_v") == SERIES_V else seeded_series(rec)
     with_history(rec, url)
     got = {**got, "series": merged_series(base, got.get("series")), "series_v": SERIES_V}
-    rec.update({"v": VERSION, "family": w.get("fam") or "", "doc": {"url": url, "title": doc.get("title"), "filed_at": str(doc.get("filed_at"))[:10],
+    rec.update({"v": VERSION, "reader": READER, "family": w.get("fam") or "", "doc": {"url": url, "title": doc.get("title"), "filed_at": str(doc.get("filed_at"))[:10],
                                                                    "kind": doc.get("kind") or "presentation"},
                 "read_at": now.isoformat(timespec="seconds"), **got})
     rec.pop("tried", None)

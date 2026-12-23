@@ -13,7 +13,7 @@ lines were all filed. A measure is worked out here only from figures of one comp
 - a US company's quarters out of the SEC's company facts (figures/us_lines): gross margin, advertising, net debt, days sales outstanding, and a
   bank's cost to income, loans to deposits, net interest income over assets, credit cost and growth.
 
-Rules: a figure the company states comes first (one worked out fills a gap, or replaces an older one: sector_reads' own rule); a formula one of
+Rules: a figure the company states comes first (one worked out fills a gap, or replaces one over STATED_DAYS older); a formula one of
 whose parts is missing gives nothing; a result outside the measure's plausible range is not a figure (never printed); a rate over a
 half-year is annualised and says so. A per-vehicle figure takes the standalone results (the monthly sales are the listed company's own), and
 none is made for a company that also files tractors its vehicle total leaves out. `Work.words` and `Work.parts` are the sentence the page
@@ -657,13 +657,28 @@ def figure(w: Work, p: Point) -> FigureValue:
                        flags=["worked out from the company's filed figures"], basis=p.basis if p.basis in ("standalone", "consolidated") else "consolidated")
 
 
+STATED_DAYS = 200                # a figure the company states stands against one worked out for a period this much later at most (DLF states a net
+                                 # cash of ₹15,200 crore in June, its own definition: September's balance sheet, by ours, does not replace it)
+
+
+def _stands(have: FigureValue | None, p: Point) -> bool:
+    if have is None or have.value is None or have.state != "ok" or have.source.kind == "results_xbrl":
+        return False
+    try:
+        return (date.fromisoformat(p.end) - date.fromisoformat(str(have.period.end)[:10])).days <= STATED_DAYS
+    except ValueError:
+        return False
+
+
 def applied(fig: CompanyFigures, work: dict[str, Work], buckets: dict[str, str] | None = None) -> CompanyFigures:
-    """`fig` (its measures' buckets: the catalogue's, else the lens file's, `buckets`) with the worked-out measures in their buckets where the company states none, or an older one (sector_reads.merged's rule)."""
+    """`fig` (its measures' buckets: the catalogue's, else the lens file's, `buckets`) with the worked-out measures in their buckets where the company states none, or one over STATED_DAYS older."""
     from ...theme_engine.figures import sector_reads as SR
     got: dict[str, dict[str, FigureValue]] = {}
     for k, w in work.items():
         bucket = K.BY_KEY[k].bucket if k in K.BY_KEY else (buckets or {}).get(k, "ops")
-        got.setdefault(bucket, {})[k] = figure(w, w.points[-1])
+        have = (fig.ops.kpis if bucket == "ops" else getattr(fig, bucket, None) or {}).get(k)
+        if not _stands(have, w.points[-1]):
+            got.setdefault(bucket, {})[k] = figure(w, w.points[-1])
     return SR.merged(fig, got)
 
 

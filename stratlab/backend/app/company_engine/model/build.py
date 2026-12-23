@@ -169,7 +169,7 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     work = W.worked(inputs, fp.family, fig, row, S.ranges(fp.family))
     fig = W.applied(fig, work, S.buckets(fp.family))
     lens, g_lens = S.company_lens(fig, fp.family, fp.diversified, lender, region, sym, where, S.collector_notes(inputs),
-                                  S.asked_of(inputs))
+                                  S.asked_of(inputs), S.other_kind(inputs, fp.family))
     if row is None and region == "IN":
         g_lens.append(DataGap(section="lens", what="the company's monthly business updates (not in this build's inputs)", why="not_read_yet"))
 
