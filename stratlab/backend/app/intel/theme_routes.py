@@ -2820,10 +2820,15 @@ def _file_behind(key: tuple, draw, wait: float | None, theme: str, kind: str = "
         except DeckNotReady as e:
             box["not_ready"] = e
             raise Logged(str(e)) from e
+        except Exception as e:
+            box["error"] = e
+            raise
     j = later(("theme-file",) + key, work, wait=wait)
     body = box.get("body") or DECK_CACHE.get(key)
     if body is not None:
         return body
+    if "error" in box:                          # it could not be drawn: the route's own error, as when it was drawn in the call
+        raise box["error"]
     if "not_ready" in box or (j["state"] == "failed" and time.time() - float(j.get("at") or 0) < FAIL_WAIT):
         raise box.get("not_ready") or DeckNotReady(theme, kind)
     raise Preparing(f"Preparing the {theme} {'industry guide' if kind == 'guide' else 'deck'}: drawing its pages.")
