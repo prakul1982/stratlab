@@ -106,10 +106,19 @@ def lens_asker(store, live: bool = False):
 def build(r: str, theme: str, m: dict, dive: dict | None, store=None, readers=None, asker=None, strict: bool | None = None):
     """One engine build of the theme. `strict` (None: the switch's record says, switch.is_strict): industry layers only (strict.py), the
     stricter rebuild a theme gets after a failed build."""
-    from . import pipeline
+    from .. import db
     from .store import Store
     store = store if store is not None else Store()
+    with db.reading():                          # us211: each stored setting read once a build, a theme's companies' many in one call
+        return _build(r, theme, m, dive, store, readers, asker, strict)
+
+
+def _build(r: str, theme: str, m: dict, dive: dict | None, store, readers, asker, strict: bool | None):
+    from . import pipeline
     src, page_facts, index_row = readers or _readers(r, theme)
+    prime = getattr(src, "prime", None)
+    if callable(prime):
+        prime([c.get("ticker") for v in (m or {}).get("value_chain") or [] for c in v.get("companies") or []])
     asker = asker if asker is not None else lens_asker(store)
     if strict is None:
         from . import switch
@@ -260,6 +269,8 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
         line = f"built in {spent:.0f}s{f' ({slow})' if slow else ''}: {_outcome(rec, b)}" + (f"; not kept as too big: {', '.join(big)}" if big else "")
         print(f"theme engine shadow: {r} {tid}: {line}")
         _note(r, tid, "built", line)
+        from . import served
+        served.mark_due(r, tid)                 # us211: the kept page is made again with the answers this build kept
     def work_then_next():
         try:
             work()
@@ -306,38 +317,52 @@ def _drain() -> None:
 def dive_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, env: dict | None = None, profile: dict | None = None) -> dict:
     """The dive served (see the module's note). The model is the viewer's (plan_gate.for_viewer: no business-update or document-read
     figure unless their plan has business updates, as v1's rule; no `profile` is not allowed)."""
+    from . import plan_gate
+    return _dives(r, theme, m, dive, store, readers, env, lambda model: [plan_gate.allowed(profile)])[0]
+
+
+def dives_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, env: dict | None = None) -> dict:
+    """us211: one build served to every plan: {"all": the dive a plan with business updates is shown, "gated": the one without them, or None
+    when the version served holds no such figure} (served.py keeps them; a request reads what is kept)."""
+    from . import plan_gate
+    got = _dives(r, theme, m, dive, store, readers, env, lambda model: [True] if model is not None and not plan_gate.has_gated(model) else [True, False])
+    return {"all": got[0], "gated": got[1] if len(got) > 1 and got[1].get("engine_plan") == "gated" else None}
+
+
+def _dives(r: str, theme: str, m: dict, dive: dict, store, readers, env: dict | None, plans) -> list[dict]:
+    """One build, and the dive served from it for each of `plans(the new build's model, or None)`: whether the plan has business updates."""
     tid = theme_id(theme, m)
     md = served_mode(r, tid, env)
     try:
-        from . import plan_gate
+        from .. import db
         from .store import Store
         store = store if store is not None else Store()
         live = readers is None
-        readers = readers or _readers(r, theme)
-        ok = plan_gate.allowed(profile)
-        if md == "last_good":                   # the rollback: the last passing build only, nothing built
-            return _best(md, r, tid, theme, m, dive, None, store, readers, ok,
-                         "the rollback serves the last passing build only, and none is kept")
-        asker = lens_asker(store)
-        b, crashed = None, ""
-        try:
-            b = build(r, theme, m, dive, store, readers, asker=asker)
-            keep(b, store, r, tid)
-        except Exception as e:              # rm199: a build that crashed gives way to the last passing build
-            crashed = f"the newest build crashed ({type(e).__name__}: {str(e)[:120]})"
-            print(f"theme engine: {r} {tid}: build failed: {type(e).__name__}: {str(e)[:160]}{_where(e)}")
-            b = None
-        if b is not None and live:
-            note_opened(r, tid, b)
-        if b is not None and asker.skipped and hasattr(readers[0], "pieces"):
-            # names the lens rules left and no kept answer maps: asked behind the page (the app's own sources only, as universe/ does:
-            # theme_routes.sources marks them with `pieces`), within the background builds' hourly budget and the lens's call budget
-            shadow(r, theme, m, dive, store, readers)
-        # serve170: the best version served (best.py): the new build and the last good one, graded with the same checks
-        return _best(md, r, tid, theme, m, dive, b, store, readers, ok, crashed)
+        with db.reading():                          # us211: each stored setting read once, for the build and what is drawn from it
+            readers = readers or _readers(r, theme)
+            if md == "last_good":                   # the rollback: the last passing build only, nothing built
+                return [_best(md, r, tid, theme, m, dive, None, store, readers, ok,
+                              "the rollback serves the last passing build only, and none is kept") for ok in plans(None)]
+            asker = lens_asker(store)
+            b, crashed = None, ""
+            try:
+                b = build(r, theme, m, dive, store, readers, asker=asker)
+                keep(b, store, r, tid)
+            except Exception as e:              # rm199: a build that crashed gives way to the last passing build
+                crashed = f"the newest build crashed ({type(e).__name__}: {str(e)[:120]})"
+                print(f"theme engine: {r} {tid}: build failed: {type(e).__name__}: {str(e)[:160]}{_where(e)}")
+                b = None
+            if b is not None and live:
+                note_opened(r, tid, b)
+            if b is not None and asker.skipped and hasattr(readers[0], "pieces"):
+                # names the lens rules left and no kept answer maps: asked behind the page (the app's own sources only, as universe/ does:
+                # theme_routes.sources marks them with `pieces`), within the background builds' hourly budget and the lens's call budget
+                shadow(r, theme, m, dive, store, readers)
+            # serve170: the best version served (best.py): the new build and the last good one, graded with the same checks
+            return [_best(md, r, tid, theme, m, dive, b, store, readers, ok, crashed) for ok in plans(b.model if b is not None else None)]
     except Exception as e:                  # the engine never breaks a page: the theme's own dive, said not ready (rm199)
         print("theme engine: not served:", type(e).__name__, str(e)[:160])
-        return not_ready(dive, r, tid, theme, m, md, f"not served: {type(e).__name__}: {str(e)[:120]}")
+        return [not_ready(dive, r, tid, theme, m, md, f"not served: {type(e).__name__}: {str(e)[:120]}")]
 
 
 def not_ready(dive: dict, r: str, tid: str, theme: str, m: dict | None, md: str, why: str, cands: list | None = None,
@@ -360,13 +385,16 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
     earlier build passes), `not_ready`. Never raises."""
     try:
         from . import best, compat, known_issues, plan_gate
-        words = None
+        words = builders = None
         new = None
         if b is not None:
             summ = best.graded(store, r, tid, b.model_key)
             if summ is None:                            # graded once a model: the words are read only then
                 words = words_for(r, theme, m, b.model, readers)
-                summ = best.grade_build(store, r, tid, b, words)
+                # us211: the documents graded are the ones the page is made from, built once
+                from . import serve_web, switch
+                builders = serve_web.doc_builders(*words)
+                summ = best.grade_build(store, r, tid, b, words, gate=lambda model, a, p: switch.doc_gate(model, a, p, builders))
             new = {**summ, "id": "new", "model_key": b.model_key}
             best.note_good(store, r, tid, b.model_key, new)
         good, good_model = best.good_candidate(store, r, tid, b.model_key if b is not None else "",
@@ -388,7 +416,8 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
             got = {**compat.model_to_dive(shown, r, dive), "engine_grade": chosen.get("grade"), "engine_key": chosen["model_key"],
                    "engine_fallback": "last_known_good"}
         got = {**got, "engine_served": served, **({"engine_plan": "gated"} if shown is not model else {}), **({"known_issues": note} if note else {})}
-        return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not model, words=words if served == "new" and words is not None else None)
+        return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not model, words=words if served == "new" and words is not None else None,
+                    builders=builders if served == "new" else None)
     except Exception as e:
         print("theme engine: best version not chosen:", type(e).__name__, str(e)[:160])
         return not_ready(dive, r, tid, theme, m, md, f"the version served could not be chosen: {type(e).__name__}: {str(e)[:120]}")
@@ -418,12 +447,13 @@ def words_for(r: str, theme: str, m: dict, model, readers) -> tuple[dict, dict |
 
 
 def _web(md: str, got: dict, model, r: str, tid: str, store, theme: str = "", m: dict | None = None, readers=None, gated: bool = False,
-         words: tuple | None = None) -> dict:
+         words: tuple | None = None, builders: dict | None = None) -> dict:
     """The model's web page added to the engine's dive (serve_web.with_page), from the companies' stored words and the kept primer
     (`words`, when already read)."""
     from . import serve_web
-    about, primer = words if words is not None else words_for(r, theme, m or {}, model, readers)
-    return serve_web.with_page(got, model, r, tid, store, builders=serve_web.doc_builders(about, primer), variant="gated" if gated else "all")
+    if builders is None:
+        builders = serve_web.doc_builders(*(words if words is not None else words_for(r, theme, m or {}, model, readers)))
+    return serve_web.with_page(got, model, r, tid, store, builders=builders, variant="gated" if gated else "all")
 
 
 def deck_key_part(r: str, theme: str, m: dict, dive: dict, env: dict | None = None) -> tuple:

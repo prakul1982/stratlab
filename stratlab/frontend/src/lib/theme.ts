@@ -156,8 +156,12 @@ export interface Business { allowed: boolean; layers: { layer: string; rows: Biz
 const q = (r: Region, theme: string) => `region=${r}&q=${encodeURIComponent(theme)}`;
 export type LibraryTheme = { name: string; q: string; region: Region; at: string | null; day?: string | null; members: number | null; searched: number };
 
+export type PartWait = { preparing: true; retry_after?: number; message?: string };
+export const partWait = (x: Dive | PartWait): x is PartWait => (x as PartWait).preparing === true;
+
 export const themeApi = {
-  dive: (r: Region, theme: string, refresh = false) => api<Dive>(`/research/theme-dive?${q(r, theme)}${refresh ? "&refresh=true" : ""}`),
+  /** us211: a theme read for the first time answers 202 {"preparing", "retry_after"} while its page is made; the page asks again */
+  dive: (r: Region, theme: string, refresh = false) => api<Dive | PartWait>(`/research/theme-dive?${q(r, theme)}${refresh ? "&refresh=true" : ""}`),
   prices: (r: Region, theme: string) => api<Prices>(`/research/theme-dive/prices?${q(r, theme)}`),
   news: (r: Region, theme: string) => api<{ items: NewsRow[]; as_of: string }>(`/research/theme-dive/news?${q(r, theme)}`),
   listings: (r: Region, theme: string) => api<{ items: Listing[]; checked: boolean; pending?: boolean }>(`/research/theme-dive/listings?${q(r, theme)}`),

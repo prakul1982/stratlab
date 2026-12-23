@@ -87,6 +87,11 @@ def fill(region: str, sym: str, nse=None, now: datetime | None = None) -> dict:
             out["results"] = f"not read: {type(e).__name__}: {str(e)[:80]}"
         from . import upkeep                    # R211: and its closes and the S&P 500's, for the multiple over time and the results days
         out["closes"] = upkeep.fill_now(region, sym, now=now)
+        from . import us_owners                 # us211: its owners and its insiders' transactions, the SEC's schedules, forms and proxy
+        try:
+            out["owners"] = us_owners.refresh(sym, now=now) if us_owners.due(sym, now) else "current"
+        except Exception as e:
+            out["owners"] = f"not read: {type(e).__name__}: {str(e)[:80]}"
         return out
     try:
         shareholders.mark_deck(sym)

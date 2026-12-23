@@ -192,14 +192,18 @@ class _Turns:
         self.name: str | None = None
         self.since: float | None = None
 
-    def acquire(self, name: str, timeout: float) -> bool:
+    def acquire(self, name: str, timeout: float, first: bool = False) -> bool:
+        """`first` (us211): work a person's page is waiting for goes before the background jobs in the queue, never before the one at work."""
         me = threading.get_ident()
         with self._cond:
             if self._owner == me:
                 self._depth += 1
                 return True
             ticket = object()
-            self._queue.append(ticket)
+            if first:
+                self._queue.appendleft(ticket)
+            else:
+                self._queue.append(ticket)
             deadline = time.monotonic() + timeout
             try:
                 while not (self._owner is None and self._queue[0] is ticket):
@@ -265,13 +269,13 @@ def _wait() -> float:
 
 
 @contextlib.contextmanager
-def heavy(name: str, force_release: bool = False):
+def heavy(name: str, force_release: bool = False, first: bool = False):
     """Run a heavy piece of background work (a whole-market read, an index build, a document read) with the lock held,
     so no other heavy job builds its big structures meanwhile; the memory is handed back afterwards. Put the lock around
     the work itself, not around the pauses between steps, so the others get their turn. `force_release`: always
     collect afterwards (a long job), else at most every couple of minutes (a short step run every few seconds)."""
     began, holder = time.monotonic(), TURNS.name
-    got = TURNS.acquire(name, _wait())
+    got = TURNS.acquire(name, _wait(), first)
     if time.monotonic() - began > 5:
         print(f"memguard: {name} waited {time.monotonic() - began:.0f}s for {holder}" + ("" if got else " and ran without its turn"))
     try:

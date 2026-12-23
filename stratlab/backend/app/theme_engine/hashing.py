@@ -40,7 +40,11 @@ def _plain(x: Any) -> Any:
 
 def canonical(x: Any) -> bytes:
     """The canonical JSON bytes of `x`."""
-    return json.dumps(_plain(x), sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+    return _dumped(_plain(x))
+
+
+def _dumped(plain: Any) -> bytes:
+    return json.dumps(plain, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
 
 
 def content_hash(x: Any) -> str:
@@ -59,4 +63,4 @@ def model_hash(model) -> str:
     d = _plain(model)
     if isinstance(d, dict) and isinstance(d.get("header"), dict):
         d = {**d, "header": {k: v for k, v in d["header"].items() if k != "built_at"}}
-    return content_hash(d)
+    return PREFIX + hashlib.sha256(_dumped(d)).hexdigest()          # us211: `d` is plain already

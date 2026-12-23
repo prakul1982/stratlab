@@ -51,6 +51,9 @@ class MemoryBackend:
             self._d.popitem(last=False)
         return True
 
+    def drop(self, kind: str, key: str) -> None:
+        self._d.pop((kind, key), None)
+
     def __len__(self) -> int:
         return len(self._d)
 
@@ -85,6 +88,12 @@ class ComputedBackend:
         if kept is None:
             self.spill.put(kind, key, entry)
         return True
+
+    def drop(self, kind: str, key: str) -> None:
+        from .. import computed
+        self.spill.drop(kind, key)
+        if computed.has(kind, [key]):
+            computed.remove(kind, computed.hkey([key]))
 
 
 def _pack(value: Any) -> dict:

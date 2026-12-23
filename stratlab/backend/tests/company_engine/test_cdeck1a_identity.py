@@ -150,22 +150,29 @@ def peers_input(n=6):
     return {"basis": "industry", "members": [{"symbol": "EXAMPLE", "name": "Itself"}] + [{"symbol": f"P{i}", "name": f"Peer {i}"} for i in range(n)]}
 
 
-def test_a_peer_median_needs_four_same_family_peers_with_figures_and_never_the_company():
+def test_a_peer_median_counts_every_listed_peer_of_the_same_kind_of_accounts_and_never_the_company():
     inp = FX.capture(peers=peers_input(6))
     p, gaps = P.peer_set(inp, "hospitals", False, peer_facts({"P5": ("Cement & Cement Products",)}))
     assert p.basis == "industry:Hospital" and p.enough and p.self_excluded and "EXAMPLE" not in [m.symbol for m in p.members]
     assert [m.family for m in p.members] == ["hospitals"] * 5 + ["cement"]
     roce = p.aggregates["roce"]
-    assert roce.n == 5 and roce.value == 14.0 and "P5" not in roce.members          # 10, 12, 14, 16, 18: the cement peer left out
+    # changed on purpose, R211: a peer listed on the page is counted in the page's median, whatever its family (it was listed and left out,
+    # so one page said "4 peers" and another gave no median): 10, 12, 14, 16, 18, 20
+    assert roce.n == 6 and roce.value == 15.0 and "P5" in roce.members
+    lender = lambda s: {**peer_facts({})(s), "bank": s == "P5"}          # one that files another kind of accounts is no peer on any page  # noqa: E731
+    p, gaps = P.peer_set(inp, "hospitals", False, lender)
+    assert [m.symbol for m in p.members] == ["P0", "P1", "P2", "P3", "P4"] and p.aggregates["roce"].n == 5
+    assert any("P5" in g.what for g in gaps)
+    p, gaps = P.peer_set(inp, "hospitals", False, peer_facts({}))
     assert not [g for g in gaps if g.why == "too_few_peers"]
 
 
 def test_too_few_peers_means_no_median():
-    inp = FX.capture(peers=peers_input(3))
+    inp = FX.capture(peers=peers_input(2))                       # changed on purpose, R211: three peers make a median on every page (it was four)
     p, gaps = P.peer_set(inp, "hospitals", False, peer_facts({}))
     assert not p.enough and p.aggregates == {} and [g.why for g in gaps] == ["too_few_peers"]
     p, gaps = P.peer_set(inp, "hospitals", False, None)          # no peer figures in the inputs: listed, never counted
-    assert len(p.members) == 3 and not p.enough and all(m.figures == {} for m in p.members)
+    assert len(p.members) == 2 and not p.enough and all(m.figures == {} for m in p.members)
     assert {g.why for g in gaps} == {"not_read_yet", "too_few_peers"}
 
 

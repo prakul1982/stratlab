@@ -69,6 +69,8 @@ STATEMENT_LINES = (
     "receivable_days", "inventory_days", "payable_days", "ccc", "wc_days", "roce",
     # derived
     "roe", "shares",
+    # us211: worked out for a US company (figures/us_account): EBITDA less depreciation and net profit
+    "after_ebitda",
 )
 STANDALONE_LINES = ("sales", "profit", "net_worth", "borrowings")
 # the ratios worked out once (model/ratios.py, the only writer), plan 3.3
@@ -323,9 +325,9 @@ class PeerMember(Contract):
 
 class Peers(Contract):
     basis: str = ""                      # "theme:<id>/layer:<id>" | "industry:<name>"
-    family: str = ""                     # phase 1 (additive, K6): the family every counted peer shares with the company
-    min_peers: int = 4                   # phase 1 (additive, K6): peers with figures a median needs
-    enough: bool = False                 # phase 1 (additive, K6): min_peers or more same-family peers with figures; else "too few peers"
+    family: str = ""                     # phase 1 (additive, K6): the company's own family
+    min_peers: int = 3                   # K6: peers with a figure its median needs (us211: one number on every page; it was 4, over medians of 3)
+    enough: bool = False                 # phase 1 (additive, K6): min_peers or more peers with figures; else "too few peers"
     members: list[PeerMember] = []
     aggregates: dict[str, Aggregate] = {}
     self_excluded: bool = True           # the company is never in its own peers' median (K6)
@@ -416,6 +418,10 @@ class NamedHolder(Contract):
     change_pts: float | None = None
     quarter: str = ""
     kind: str = ""
+    # us211 (additive): a US holder above 5%: its shares, the day its filing was made and the filing
+    shares: float | None = None
+    filed: str | None = None
+    url: str = ""
 
 
 class Trade(Contract):
@@ -431,6 +437,8 @@ class Trade(Contract):
     filed: str | None = None             # phase 2 (additive): the day it was disclosed
     mode: str = ""                       # "market" | "off_market" | "pledge" | ... (the exchange's mode, as filings.py reads it)
     price: float | None = None
+    title: str = ""                      # us211 (additive): a US insider's office as filed ("Chief Financial Officer")
+    planned: bool = False                # us211 (additive): under a trading plan adopted beforehand (SEC Rule 10b5-1)
 
 
 class TradeQuarter(Contract):
@@ -440,6 +448,8 @@ class TradeQuarter(Contract):
     end: str
     promoter_net_value: float | None = None
     insider_net_value: float | None = None
+    bought_value: float | None = None    # us211 (additive): insiders' purchases and sales apart
+    sold_value: float | None = None
     bought: int = 0
     sold: int = 0
     pledged: int = 0
@@ -472,6 +482,13 @@ class TradeSummary(Contract):
     counts: dict[str, int] = {}          # trade kind -> rows in the window
     largest: list[int] = []              # indexes into Ownership.trades of the largest by value, largest first (at most 5)
     unit: str = ""                       # the values' unit ("₹ crore")
+    # us211 (additive): insiders' purchases and sales in the market, each summed and counted, and the sales made under a plan
+    bought_value: float | None = None
+    sold_value: float | None = None
+    planned_value: float | None = None
+    bought_n: int = 0
+    sold_n: int = 0
+    planned_n: int = 0
 
 
 class PledgeQuarter(Contract):
@@ -493,6 +510,56 @@ class PledgeQuarter(Contract):
     url: str = ""
 
 
+class OfficerHolding(Contract):
+    """us211: a US director's or officer's shares in the company's proxy statement (its table of beneficial ownership)."""
+    name: str
+    shares: float | None = None
+    pct: float | None = None             # of the class, where the table states one
+    under_one: bool = False              # the table marks it as under 1%
+
+
+class OtherTrades(Contract):
+    """us211: a US insider's filed transactions that are no purchase or sale in the market, counted by what they are."""
+    kind: str                            # "grant" | "exercise" | "tax" | "gift" | "other"
+    n: int = 0
+    shares: float = 0.0
+
+
+class UsOwners(Contract):
+    """us211: who owns a US company as the SEC has it filed (figures/us_owners.py): the holders above 5% are Ownership.named."""
+    officers: list[OfficerHolding] = []
+    group: OfficerHolding | None = None          # "all directors and executive officers as a group"
+    group_n: int | None = None
+    proxy_date: str | None = None
+    proxy_url: str = ""
+    others: list[OtherTrades] = []
+
+
+class ReturnYear(Contract):
+    """us211: one fiscal year's cash returned to shareholders ($ million; the diluted share count in million shares)."""
+    end: str
+    label: str = ""
+    dividends: float | None = None
+    buybacks: float | None = None
+    issued: float | None = None
+    total: float | None = None
+    cfo: float | None = None
+    capex: float | None = None
+    fcf: float | None = None
+    of_fcf: float | None = None          # the total over free cash flow, %
+    profit: float | None = None
+    of_profit: float | None = None       # the total over net profit, % (a lender's or an insurer's)
+    shares: float | None = None
+
+
+class Returns(Contract):
+    years: list[ReturnYear] = []
+    unit: str = ""
+    share_change: float | None = None    # the share count's change over the years kept, %
+    shares_from: str = ""
+    shares_to: str = ""
+
+
 class Ownership(Contract):
     quarters: list[OwnershipQuarter] = []
     named: list[NamedHolder] = []
@@ -503,6 +570,7 @@ class Ownership(Contract):
     # stored filing was read for pledges, "not_read" when none was, "not_filed" outside India (no shareholding pattern is filed)
     pledge: list[PledgeQuarter] = []
     pledge_state: ReadState = "not_read"
+    us: UsOwners | None = None                        # us211 (additive)
 
 
 class Promise(Contract):
@@ -933,6 +1001,7 @@ class CompanyModel(Contract):
     results_filed: ResultsFiled | None = None
     related_party: RelatedParty | None = None
     annual_report: AnnualReport | None = None        # phase 5 (additive, builder B)
+    returns: Returns = Returns()                      # us211 (additive): cash returned to shareholders, by fiscal year (a US company's)
 
     @model_validator(mode="after")
     def _no_held_flags(self):

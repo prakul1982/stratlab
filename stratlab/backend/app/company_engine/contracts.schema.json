@@ -4667,6 +4667,18 @@
       "default": null,
       "title": "Change Pts"
      },
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
      "holder": {
       "title": "Holder",
       "type": "string"
@@ -4691,6 +4703,23 @@
      "quarter": {
       "default": "",
       "title": "Quarter",
+      "type": "string"
+     },
+     "shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Shares"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
       "type": "string"
      }
     },
@@ -4743,6 +4772,75 @@
     "title": "NotComparable",
     "type": "object"
    },
+   "OfficerHolding": {
+    "additionalProperties": false,
+    "description": "us211: a US director's or officer's shares in the company's proxy statement (its table of beneficial ownership).",
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pct"
+     },
+     "shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Shares"
+     },
+     "under_one": {
+      "default": false,
+      "title": "Under One",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "OfficerHolding",
+    "type": "object"
+   },
+   "OtherTrades": {
+    "additionalProperties": false,
+    "description": "us211: a US insider's filed transactions that are no purchase or sale in the market, counted by what they are.",
+    "properties": {
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "shares": {
+      "default": 0.0,
+      "title": "Shares",
+      "type": "number"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "OtherTrades",
+    "type": "object"
+   },
    "Ownership": {
     "additionalProperties": false,
     "properties": {
@@ -4791,15 +4889,21 @@
      "trade_summary": {
       "$ref": "#/$defs/TradeSummary",
       "default": {
+       "bought_n": 0,
+       "bought_value": null,
        "by_quarter": [],
        "counts": {},
        "insider_net_value": null,
        "invocations": 0,
        "largest": [],
+       "planned_n": 0,
+       "planned_value": null,
        "pledges": 0,
        "promoter_net_value": null,
        "releases": 0,
        "since": null,
+       "sold_n": 0,
+       "sold_value": null,
        "unit": "",
        "until": null,
        "window": ""
@@ -4812,6 +4916,17 @@
       },
       "title": "Trades",
       "type": "array"
+     },
+     "us": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/UsOwners"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      }
     },
     "title": "Ownership",
@@ -5005,7 +5120,7 @@
       "type": "array"
      },
      "min_peers": {
-      "default": 4,
+      "default": 3,
       "title": "Min Peers",
       "type": "integer"
      },
@@ -5895,6 +6010,200 @@
     "title": "ResultsMove",
     "type": "object"
    },
+   "ReturnYear": {
+    "additionalProperties": false,
+    "description": "us211: one fiscal year's cash returned to shareholders ($ million; the diluted share count in million shares).",
+    "properties": {
+     "buybacks": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Buybacks"
+     },
+     "capex": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Capex"
+     },
+     "cfo": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Cfo"
+     },
+     "dividends": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Dividends"
+     },
+     "end": {
+      "title": "End",
+      "type": "string"
+     },
+     "fcf": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fcf"
+     },
+     "issued": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Issued"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "of_fcf": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Of Fcf"
+     },
+     "of_profit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Of Profit"
+     },
+     "profit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Profit"
+     },
+     "shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Shares"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Total"
+     }
+    },
+    "required": [
+     "end"
+    ],
+    "title": "ReturnYear",
+    "type": "object"
+   },
+   "Returns": {
+    "additionalProperties": false,
+    "properties": {
+     "share_change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Share Change"
+     },
+     "shares_from": {
+      "default": "",
+      "title": "Shares From",
+      "type": "string"
+     },
+     "shares_to": {
+      "default": "",
+      "title": "Shares To",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "years": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/ReturnYear"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "title": "Returns",
+    "type": "object"
+   },
    "RptPeriod": {
     "additionalProperties": false,
     "description": "One half-year's related-party transactions (Reg 23(9), consolidated): the total of the transactions' values, the part with the\npromoter group, the loans, deposits, advances, guarantees and investments given (their closing balance where filed, else the\nhalf-year's value) in all and to the promoter group, the half-year's revenue from the same filings and the total's share of it.\n`rows`: the largest lines (at most RPT_ROWS), `n_rows` all the filing's lines.",
@@ -6550,6 +6859,11 @@
       "default": null,
       "title": "Pct After"
      },
+     "planned": {
+      "default": false,
+      "title": "Planned",
+      "type": "boolean"
+     },
      "price": {
       "anyOf": [
        {
@@ -6583,6 +6897,11 @@
        "invoked"
       ],
       "title": "Side",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
       "type": "string"
      },
      "url": {
@@ -6691,6 +7010,18 @@
       "title": "Bought",
       "type": "integer"
      },
+     "bought_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bought Value"
+     },
      "end": {
       "title": "End",
       "type": "string"
@@ -6742,6 +7073,18 @@
       "default": 0,
       "title": "Sold",
       "type": "integer"
+     },
+     "sold_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sold Value"
      }
     },
     "required": [
@@ -6754,6 +7097,23 @@
    "TradeSummary": {
     "additionalProperties": false,
     "properties": {
+     "bought_n": {
+      "default": 0,
+      "title": "Bought N",
+      "type": "integer"
+     },
+     "bought_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bought Value"
+     },
      "by_quarter": {
       "default": [],
       "items": {
@@ -6795,6 +7155,23 @@
       "title": "Largest",
       "type": "array"
      },
+     "planned_n": {
+      "default": 0,
+      "title": "Planned N",
+      "type": "integer"
+     },
+     "planned_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Planned Value"
+     },
      "pledges": {
       "default": 0,
       "title": "Pledges",
@@ -6829,6 +7206,23 @@
       "default": null,
       "title": "Since"
      },
+     "sold_n": {
+      "default": 0,
+      "title": "Sold N",
+      "type": "integer"
+     },
+     "sold_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sold Value"
+     },
      "unit": {
       "default": "",
       "title": "Unit",
@@ -6853,6 +7247,70 @@
      }
     },
     "title": "TradeSummary",
+    "type": "object"
+   },
+   "UsOwners": {
+    "additionalProperties": false,
+    "description": "us211: who owns a US company as the SEC has it filed (figures/us_owners.py): the holders above 5% are Ownership.named.",
+    "properties": {
+     "group": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/OfficerHolding"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "group_n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Group N"
+     },
+     "officers": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/OfficerHolding"
+      },
+      "title": "Officers",
+      "type": "array"
+     },
+     "others": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/OtherTrades"
+      },
+      "title": "Others",
+      "type": "array"
+     },
+     "proxy_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Proxy Date"
+     },
+     "proxy_url": {
+      "default": "",
+      "title": "Proxy Url",
+      "type": "string"
+     }
+    },
+    "title": "UsOwners",
     "type": "object"
    },
    "Valuation": {
@@ -7263,20 +7721,27 @@
      "quarters": [],
      "trade_coverage": [],
      "trade_summary": {
+      "bought_n": 0,
+      "bought_value": null,
       "by_quarter": [],
       "counts": {},
       "insider_net_value": null,
       "invocations": 0,
       "largest": [],
+      "planned_n": 0,
+      "planned_value": null,
       "pledges": 0,
       "promoter_net_value": null,
       "releases": 0,
       "since": null,
+      "sold_n": 0,
+      "sold_value": null,
       "unit": "",
       "until": null,
       "window": ""
      },
-     "trades": []
+     "trades": [],
+     "us": null
     }
    },
    "peers": {
@@ -7287,7 +7752,7 @@
      "enough": false,
      "family": "",
      "members": [],
-     "min_peers": 4,
+     "min_peers": 3,
      "self_excluded": true
     }
    },
@@ -7373,6 +7838,16 @@
      }
     ],
     "default": null
+   },
+   "returns": {
+    "$ref": "#/$defs/Returns",
+    "default": {
+     "share_change": null,
+     "shares_from": "",
+     "shares_to": "",
+     "unit": "",
+     "years": []
+    }
    },
    "sector_inputs": {
     "anyOf": [
@@ -10334,6 +10809,18 @@
     "default": null,
     "title": "Change Pts"
    },
+   "filed": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Filed"
+   },
    "holder": {
     "title": "Holder",
     "type": "string"
@@ -10358,6 +10845,23 @@
    "quarter": {
     "default": "",
     "title": "Quarter",
+    "type": "string"
+   },
+   "shares": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Shares"
+   },
+   "url": {
+    "default": "",
+    "title": "Url",
     "type": "string"
    }
   },
@@ -10427,6 +10931,18 @@
       "default": null,
       "title": "Change Pts"
      },
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
      "holder": {
       "title": "Holder",
       "type": "string"
@@ -10452,12 +10968,98 @@
       "default": "",
       "title": "Quarter",
       "type": "string"
+     },
+     "shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Shares"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
      }
     },
     "required": [
      "holder"
     ],
     "title": "NamedHolder",
+    "type": "object"
+   },
+   "OfficerHolding": {
+    "additionalProperties": false,
+    "description": "us211: a US director's or officer's shares in the company's proxy statement (its table of beneficial ownership).",
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pct"
+     },
+     "shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Shares"
+     },
+     "under_one": {
+      "default": false,
+      "title": "Under One",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "OfficerHolding",
+    "type": "object"
+   },
+   "OtherTrades": {
+    "additionalProperties": false,
+    "description": "us211: a US insider's filed transactions that are no purchase or sale in the market, counted by what they are.",
+    "properties": {
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "shares": {
+      "default": 0.0,
+      "title": "Shares",
+      "type": "number"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "OtherTrades",
     "type": "object"
    },
    "OwnershipQuarter": {
@@ -10740,6 +11342,11 @@
       "default": null,
       "title": "Pct After"
      },
+     "planned": {
+      "default": false,
+      "title": "Planned",
+      "type": "boolean"
+     },
      "price": {
       "anyOf": [
        {
@@ -10773,6 +11380,11 @@
        "invoked"
       ],
       "title": "Side",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
       "type": "string"
      },
      "url": {
@@ -10881,6 +11493,18 @@
       "title": "Bought",
       "type": "integer"
      },
+     "bought_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bought Value"
+     },
      "end": {
       "title": "End",
       "type": "string"
@@ -10932,6 +11556,18 @@
       "default": 0,
       "title": "Sold",
       "type": "integer"
+     },
+     "sold_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sold Value"
      }
     },
     "required": [
@@ -10944,6 +11580,23 @@
    "TradeSummary": {
     "additionalProperties": false,
     "properties": {
+     "bought_n": {
+      "default": 0,
+      "title": "Bought N",
+      "type": "integer"
+     },
+     "bought_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bought Value"
+     },
      "by_quarter": {
       "default": [],
       "items": {
@@ -10985,6 +11638,23 @@
       "title": "Largest",
       "type": "array"
      },
+     "planned_n": {
+      "default": 0,
+      "title": "Planned N",
+      "type": "integer"
+     },
+     "planned_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Planned Value"
+     },
      "pledges": {
       "default": 0,
       "title": "Pledges",
@@ -11019,6 +11689,23 @@
       "default": null,
       "title": "Since"
      },
+     "sold_n": {
+      "default": 0,
+      "title": "Sold N",
+      "type": "integer"
+     },
+     "sold_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sold Value"
+     },
      "unit": {
       "default": "",
       "title": "Unit",
@@ -11043,6 +11730,70 @@
      }
     },
     "title": "TradeSummary",
+    "type": "object"
+   },
+   "UsOwners": {
+    "additionalProperties": false,
+    "description": "us211: who owns a US company as the SEC has it filed (figures/us_owners.py): the holders above 5% are Ownership.named.",
+    "properties": {
+     "group": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/OfficerHolding"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "group_n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Group N"
+     },
+     "officers": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/OfficerHolding"
+      },
+      "title": "Officers",
+      "type": "array"
+     },
+     "others": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/OtherTrades"
+      },
+      "title": "Others",
+      "type": "array"
+     },
+     "proxy_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Proxy Date"
+     },
+     "proxy_url": {
+      "default": "",
+      "title": "Proxy Url",
+      "type": "string"
+     }
+    },
+    "title": "UsOwners",
     "type": "object"
    }
   },
@@ -11093,15 +11844,21 @@
    "trade_summary": {
     "$ref": "#/$defs/TradeSummary",
     "default": {
+     "bought_n": 0,
+     "bought_value": null,
      "by_quarter": [],
      "counts": {},
      "insider_net_value": null,
      "invocations": 0,
      "largest": [],
+     "planned_n": 0,
+     "planned_value": null,
      "pledges": 0,
      "promoter_net_value": null,
      "releases": 0,
      "since": null,
+     "sold_n": 0,
+     "sold_value": null,
      "unit": "",
      "until": null,
      "window": ""
@@ -11114,6 +11871,17 @@
     },
     "title": "Trades",
     "type": "array"
+   },
+   "us": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/UsOwners"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    }
   },
   "title": "Ownership",
@@ -11823,7 +12591,7 @@
     "type": "array"
    },
    "min_peers": {
-    "default": 4,
+    "default": 3,
     "title": "Min Peers",
     "type": "integer"
    },
@@ -16018,6 +16786,11 @@
     "default": null,
     "title": "Pct After"
    },
+   "planned": {
+    "default": false,
+    "title": "Planned",
+    "type": "boolean"
+   },
    "price": {
     "anyOf": [
      {
@@ -16051,6 +16824,11 @@
      "invoked"
     ],
     "title": "Side",
+    "type": "string"
+   },
+   "title": {
+    "default": "",
+    "title": "Title",
     "type": "string"
    },
    "url": {
@@ -16159,6 +16937,18 @@
     "title": "Bought",
     "type": "integer"
    },
+   "bought_value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Bought Value"
+   },
    "end": {
     "title": "End",
     "type": "string"
@@ -16210,6 +17000,18 @@
     "default": 0,
     "title": "Sold",
     "type": "integer"
+   },
+   "sold_value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Sold Value"
    }
   },
   "required": [
@@ -16229,6 +17031,18 @@
       "default": 0,
       "title": "Bought",
       "type": "integer"
+     },
+     "bought_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bought Value"
      },
      "end": {
       "title": "End",
@@ -16281,6 +17095,18 @@
       "default": 0,
       "title": "Sold",
       "type": "integer"
+     },
+     "sold_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sold Value"
      }
     },
     "required": [
@@ -16293,6 +17119,23 @@
   },
   "additionalProperties": false,
   "properties": {
+   "bought_n": {
+    "default": 0,
+    "title": "Bought N",
+    "type": "integer"
+   },
+   "bought_value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Bought Value"
+   },
    "by_quarter": {
     "default": [],
     "items": {
@@ -16334,6 +17177,23 @@
     "title": "Largest",
     "type": "array"
    },
+   "planned_n": {
+    "default": 0,
+    "title": "Planned N",
+    "type": "integer"
+   },
+   "planned_value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Planned Value"
+   },
    "pledges": {
     "default": 0,
     "title": "Pledges",
@@ -16367,6 +17227,23 @@
     ],
     "default": null,
     "title": "Since"
+   },
+   "sold_n": {
+    "default": 0,
+    "title": "Sold N",
+    "type": "integer"
+   },
+   "sold_value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Sold Value"
    },
    "unit": {
     "default": "",

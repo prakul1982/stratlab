@@ -13,6 +13,7 @@ one row a result and one index row a kind ("cres:idx:<kind>": each entry's label
 totals). A result over ENTRY_MAX isn't kept. What nobody can be served any more is removed once a night (storage_clean, owner 23 Dec: "set
 up an automator to remove useless stuff"); nothing served is: each entry's size and every kind's total are recorded and shown in Admin → Library, where the owner removes entries. Hit counts
 are added up in this process and written into the index at most every FLUSH_EVERY seconds (a few numbers; no job of its own)."""
+import contextlib
 import hashlib
 import json
 import threading
@@ -32,7 +33,8 @@ ENTRY_MAX = 600 * 1024              # bytes: a result bigger than this isn't kep
 # ops20 (live 12 Dec 22:48 UTC: "computed: not kept (too big): engine:universe 1266572"): the theme engine's description index for a market,
 # already zlib-compressed by its store (theme_engine/store.py), outgrew ENTRY_MAX, so the nightly build was thrown away and every engine
 # build read every stored description again; its built models are of the same order. Both kept up to the dive's bound
-KIND_MAX = {"theme:dive": 4 * 1024 * 1024, "engine:universe": 4 * 1024 * 1024, "engine:model": 4 * 1024 * 1024}
+KIND_MAX = {"theme:dive": 4 * 1024 * 1024, "engine:universe": 4 * 1024 * 1024, "engine:model": 4 * 1024 * 1024,
+            "engine:served": 4 * 1024 * 1024}          # us211: a theme's page as served, compressed (US software, the largest: 0.5 MB)
 last_unkept: dict = {}              # kind -> the size of the last result not kept as too big (the re-check says why)
 
 
@@ -54,6 +56,7 @@ LABELS = {"ai:company": "Company AI reads", "ai:compare": "Head-to-head AI reads
           "company:rating_reads": "Company decks: credit rating letters read by AI",
           "theme:intro": "Theme introductions (AI)",
           "company:filed": "Company decks: results filings in XBRL read (with related-party lines)",
+          "company:us_owners": "Company decks: US holders above 5%, insiders' forms and proxy tables, as filed",
           "company:baselines": "Company decks: the families' medians, p10 and p90 for the checks of the filings",
           "company:flagset": "Company decks: each company's checks of the filings, as its last published deck shows them (flag sets)",
           "company:versions": "Company decks: the last two published versions (for what changed)",
@@ -68,7 +71,8 @@ ENGINE_LABELS = {"engine:model": "Themes and companies: built models (what a pag
                  "engine:membership": "Themes: companies' places in a theme, and the AI's answers about them",
                  "engine:universe": "Themes: the index of company descriptions a build searches",
                  "engine:lens": "Themes: names of measures matched to an industry's own",
-                 "engine:docspec": "Themes: the page last served"}
+                 "engine:docspec": "Themes: the page last served",
+                 "engine:served": "Themes: what a page and its decks are served from, one a theme"}
 # kinds nothing writes or reads any more, with why: Admin -> Library says so and offers "Remove all" (remove_batch), pressed by the owner;
 # (R210) the nightly cleaner removes it too (storage_clean). engine:figures: perf211 (theme_engine/store.NOT_KEPT) works each company's figures out in the build instead
 RETIRED = {"engine:figures": ("Themes: one company's figures, kept for each day", "No longer used: each build works these out itself, in a few milliseconds a company")}
@@ -221,6 +225,54 @@ def _merged(cur, p) -> dict:
     return ix
 
 
+# us211 (a theme read again after its companies' pages were rebuilt: one rewrite of the kind's whole index, some megabytes, a company): inside
+# `together(kind)` each result of the kind is kept at once and the index is written once, when the block ends
+_open = threading.local()
+
+
+@contextlib.contextmanager
+def together(kind: str):
+    """Results of `kind` put by this thread inside the block: each row written as it is put, the kind's index once at the end."""
+    held = getattr(_open, "held", None)
+    if held is None:
+        held = _open.held = {}
+    if kind in held:                    # already open further out
+        yield
+        return
+    held[kind] = {}
+    try:
+        yield
+    finally:
+        new = held.pop(kind)
+        if new:
+            p = _take(kind)
+
+            def change(cur):
+                ix = _index(cur)
+                _apply_pending(ix, p)
+                for hk, (fresh, by) in new.items():
+                    ix["entries"][hk] = _entry(fresh, ix["entries"].get(hk) or {}, by)
+                    if by:
+                        ix["refreshes"] += 1
+                        ix["by"][by] = ix["by"].get(by, 0) + 1
+                return json.dumps(ix, separators=(",", ":"))
+            try:
+                db.update_setting(INDEX + kind, change)
+            except Exception as ex:
+                print("computed: index not written:", kind, len(new), type(ex).__name__, str(ex)[:100])
+
+
+def _entry(fresh: dict, old: dict, by: str | None) -> dict:
+    """An index entry: the new one with what its older one counted."""
+    return {**fresh, "first": old.get("first") or fresh["at"], "hits": old.get("hits", 0), "last": old.get("last") or fresh["at"],
+            "refreshes": old.get("refreshes", 0) + (1 if by else 0)}
+
+
+def rows_of(kind: str, keys) -> list[str]:
+    """The settings these results are kept under, for db.prefetch_settings (many read in one call)."""
+    return [_row(kind, hkey(_keyed(kind, k))) for k in keys]
+
+
 def put(kind: str, key, value, label: str = "", region: str = "", meta: dict | None = None, by: str | None = None) -> dict | None:
     """Keep `value` for everyone under (kind, key), replacing what was there. `by`: a Refresh asked by someone on this plan
     ("free", "basic", "pro", "admin"), counted (in aggregate) in the index. Returns the index entry, or None when not kept."""
@@ -246,18 +298,26 @@ def put(kind: str, key, value, label: str = "", region: str = "", meta: dict | N
         nonlocal entry
         ix = _index(cur)
         _apply_pending(ix, p)
-        old = ix["entries"].get(hk) or {}
-        entry = {"label": str(label)[:120], "region": region, "size": len(text), "at": at, "first": old.get("first") or at,
-                 "hits": old.get("hits", 0), "last": old.get("last") or at, "refreshes": old.get("refreshes", 0) + (1 if by else 0),
-                 # e83 (LIVE19A-001): "broad" (theme_library.keep's gate mark) and "generated_at" kept too: the public gate read no "broad"
-                 # from the index, so it judged every entry as one kept before the gate
-                 "meta": {k: v for k, v in (meta or {}).items() if k in ("aliases", "members", "q", "searched", "rules", "gate", "versions", "pub", "dups",
-                                                                         "broad", "generated_at", "prices", "flagged", "missing")}}
+        entry = _entry(fresh, ix["entries"].get(hk) or {}, by)
         ix["entries"][hk] = entry
         if by:
             ix["refreshes"] += 1
             ix["by"][by] = ix["by"].get(by, 0) + 1
         return json.dumps(ix, separators=(",", ":"))
+    fresh = {"label": str(label)[:120], "region": region, "size": len(text), "at": at,
+                 # e83 (LIVE19A-001): "broad" (theme_library.keep's gate mark) and "generated_at" kept too: the public gate read no "broad"
+                 # from the index, so it judged every entry as one kept before the gate
+                 "meta": {k: v for k, v in (meta or {}).items() if k in ("aliases", "members", "q", "searched", "rules", "gate", "versions", "pub", "dups",
+                                                                         "broad", "generated_at", "prices", "flagged", "missing")}}
+    held = getattr(_open, "held", None) or {}
+    if kind in held:                    # us211: its line of the index is written with the others when the block ends
+        try:
+            db.set_setting(_row(kind, hk), text)
+        except Exception as ex:
+            print("computed: not kept:", kind, type(ex).__name__, str(ex)[:100])
+            return None
+        held[kind][hk] = (fresh, by)
+        return {**_entry(fresh, {}, by), "hk": hk}
     p = _take(kind)
     try:
         db.set_setting(_row(kind, hk), text)

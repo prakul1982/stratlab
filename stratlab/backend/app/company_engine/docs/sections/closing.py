@@ -17,7 +17,7 @@ SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "busines
                  "risks": "What moves the stock", "flags": "What most investors miss", "assumes": "What the price assumes",
                  "lenders_quality": "Asset quality", "lenders_funding": "Funding and growth", "lenders_capital": "Capital and returns",
                  "insurers_solvency": "Solvency and claims", "insurers_persistency": "Persistency and new business",
-                 "seasons": "The seasons", "positives": "Overlooked positives"}
+                 "returned": "Cash returned to shareholders", "seasons": "The seasons", "positives": "Overlooked positives"}
 # cdeck2b: phase 2 draws segments, the multiple over the years, management, trades and what moves the stock (each named above when it has
 # nothing to show); the checks of the filings that most investors miss come in a later release (plan section 11, phase 3)
 LATER = [("flags", "The checks of the filings that most investors miss: a later release")]
@@ -186,10 +186,13 @@ def _evidence(kind: str) -> str:
 def _peer_words(basis: str) -> str:
     kind, _, what = basis.partition(":")
     if kind == "industry" and what and not _digits(what):
-        return f"Companies of the same industry ({what}), the company itself left out of every median; four peers with figures are needed."
+        return f"Companies of the same industry ({what}), the company itself left out of every median; three peers with a figure make a median."
+    if kind == "near":
+        from .market import NEAR_WORDS
+        return NEAR_WORDS.get(what, NEAR_WORDS["industry"]) + " The company itself is left out of every median; three peers with a figure make one."
     if kind == "theme":
-        return "Companies counted in the same part of its theme, the company itself left out of every median; four are needed."
-    return "Companies of the same industry, the company itself left out of every median; four peers with figures are needed."
+        return "Companies counted in the same part of its theme, the company itself left out of every median; three make one."
+    return "Companies of the same industry, the company itself left out of every median; three peers with a figure make a median."
 
 
 PL = [("Sales", "st:sales"), ("Operating costs", "st:expenses"), ("EBITDA", "st:ebitda"), ("Operating margin", "st:opm"),

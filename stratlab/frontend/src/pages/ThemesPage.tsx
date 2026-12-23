@@ -4,7 +4,7 @@ import { useApp } from "../lib/app";
 import { fmtDate, marketTz, writtenAt } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { THEME_IDEAS, researchApi, useRegion, type SectorAI } from "../lib/research";
-import { bizFor, DIVE_UPDATING, LIBRARY_HEAD, libraryLabel, mapStamp, olderNote, shortTheme, themeApi, type Business, type Dive, type LibraryTheme, type Listing, type NewsRow, type Prices } from "../lib/theme";
+import { bizFor, DIVE_UPDATING, LIBRARY_HEAD, libraryLabel, mapStamp, olderNote, partWait, shortTheme, themeApi, type Business, type Dive, type LibraryTheme, type Listing, type NewsRow, type Prices } from "../lib/theme";
 import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredStamp";
 import { RegionSwitch } from "../components/Research";
 import { ShareResearchButton } from "../components/ShareResearch";
@@ -29,6 +29,7 @@ const PRICE_EVERY_MS = 8000;
 const LISTING_TRIES = 8;
 const DIVE_TRIES = 6;              // LIVE10A-008: asks for a dive being read again behind the page, 20 s apart
 const DIVE_EVERY_MS = 20_000;
+const FIRST_TRIES = 60;            // us211: asks for a theme's first page while it is made, the server's few seconds apart (some minutes at most)
 // a map whose AI parts are still being written behind it is asked again on its own, every 5 s for 90 s, then the page stops asking
 // (THEMES item 6; LIVE3-001: the base shows at once, the AI's layers, explanations and checks fill in after)
 const CHECK_TRIES = 18;
@@ -117,9 +118,14 @@ export function ThemesPage() {
     const again = refreshed.current; refreshed.current = false;
     // LIVE10A-008: a kept dive behind a newer close comes at once marked "updating" while the server reads the new one; the page asks
     // again a few times, quietly, and takes the new one when it is in
-    let diveTimer: ReturnType<typeof setTimeout> | undefined, diveTries = 0;
+    let diveTimer: ReturnType<typeof setTimeout> | undefined, diveTries = 0, firstTries = 0;
     const getDive = (fresh: boolean) => themeApi.dive(region, q, fresh).then((d) => {
       if (!live) return;
+      if (partWait(d)) {
+        if (++firstTries > FIRST_TRIES) { setDiveError("This theme's figures are still being worked out. Try again in a few minutes."); return; }
+        diveTimer = setTimeout(() => getDive(false), Math.min(30, Math.max(3, Number(d.retry_after) || 8)) * 1000);
+        return;
+      }
       setDive(d);
       if (d.updating && ++diveTries <= DIVE_TRIES) diveTimer = setTimeout(() => getDive(false), DIVE_EVERY_MS);
     }).catch((e) => { if (live && !diveTries) setDiveError((e as Error).message); });

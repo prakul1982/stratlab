@@ -105,9 +105,10 @@ def deck_routes(monkeypatch, kept):  # noqa: F811
     monkeypatch.setattr(T, "map_for_deck", lambda R_, profile, region, q, wait=8.0, pending=None: (region, q, {"sector": q, "generated_at": 1}))
     monkeypatch.setattr(T, "primer_for", lambda r, theme, m, wait=None: ({}, False))
     made = []
-    monkeypatch.setattr(T, "deck_file", lambda R_, r, theme, m, profile, fmt, biz, marked=False: made.append(("deck", fmt)) or
+    # (changed on purpose, R211: the route says how long it waits for the file; the stand-ins take it)
+    monkeypatch.setattr(T, "deck_file", lambda R_, r, theme, m, profile, fmt, biz, marked=False, wait=None: made.append(("deck", fmt)) or
                         (b"%PDF-engine" if fmt == "pdf" else b"PK-engine"))
-    monkeypatch.setattr(T, "guide_file", lambda R_, r, theme, m, profile, fmt, marked=False, primer=None: made.append(("guide", fmt)) or
+    monkeypatch.setattr(T, "guide_file", lambda R_, r, theme, m, profile, fmt, marked=False, primer=None, wait=None: made.append(("guide", fmt)) or
                         (b"%PDF-guide" if fmt == "pdf" else b"PK-guide"))
     who = {"p": {"id": "u1", "_plan": "basic", "plan": "basic"}}
     main.app.dependency_overrides[current_profile] = lambda: who["p"]

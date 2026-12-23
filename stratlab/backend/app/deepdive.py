@@ -909,8 +909,13 @@ def _key(symbol: str) -> str:
 
 
 def stored(symbol: str) -> dict | None:
+    return stored_from(db.get_setting(_key(symbol)))
+
+
+def stored_from(raw: str | None) -> dict | None:
+    """The stored read from its text (`stored`; many companies' texts read in one call: db.get_settings)."""
     try:
-        v = json.loads(db.get_setting(_key(symbol)) or "null")
+        v = json.loads(raw or "null")
     except (ValueError, TypeError):
         return None
     return tidy(v) if isinstance(v, dict) and v.get("at") else None

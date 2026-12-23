@@ -97,6 +97,10 @@ class Store:
         rows = self._run("select value from app_settings where key = %s", (key,), fetch=True)
         return rows[0][0] if rows else None
 
+    def get_many(self, keys: list[str]) -> dict[str, str]:
+        """us211: the values of these keys that are stored here, in one call."""
+        return dict(self._run("select key, value from app_settings where key = any(%s)", (list(keys),), fetch=True)) if keys else {}
+
     def set(self, key: str, value: str) -> None:
         self._run("insert into app_settings (key, value, updated_at) values (%s, %s, now()) "
                   "on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at", (key, value))

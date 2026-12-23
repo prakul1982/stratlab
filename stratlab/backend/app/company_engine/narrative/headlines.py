@@ -211,6 +211,9 @@ def peers(model, sym: str, basis: str, metric_label: str, measures: list[tuple[s
     return first(model,
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label + " against a peer median of ",
                   Ref(f"co:peers:{basis}"), *dated],
+                 # us211: too few of the peers have the multiple: one of its returns or margins against their median beside it
+                 *([Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label, *dated, "; its " + words + " was ", Ref(f"co:{sym}:{k}"),
+                    ", against a peer median of ", Ref(f"co:peers:{k}")] for k, words in (measures or [])),
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label, *dated, "; its peers are compared below"],
                  *([*valued, "; its " + words + " was ", Ref(f"co:{sym}:{k}"), ", against a peer median of ", Ref(f"co:peers:{k}")]
                    for k, words in (measures or [])),
@@ -253,6 +256,9 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
                  ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
                   ", and profit before tax was ", Ref(f"st:pbt@{Y}")],
                  ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:pbt@{Y}"), " was left before tax"],
+                 # us211: a US account (figures/us_account): its costs against its sales, and what was left
+                 ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
+                  ", and net profit was ", Ref(f"st:profit@{Y}")],
                  # cdeck2b: a company whose profit before tax is not stored line by line (a US filer's page)
                  ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:ebitda@{Y}"), " was operating profit before depreciation of ",
                   Ref(f"st:dep@{Y}")],

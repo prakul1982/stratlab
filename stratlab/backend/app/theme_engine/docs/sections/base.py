@@ -130,7 +130,8 @@ def ctx_for(model: ThemeModel, kind: str, about: dict | None = None, ai_blurbs: 
     stored words handed in; pure."""
     from ...lens.insights import insights
     from ...narrative import blurbs, layer_text, primer
-    return Ctx(model=model, kind=kind, blurbs=blurbs.blurbs(model, about, ai_blurbs), lines=blurbs.candidates(model, about, ai_blurbs),
+    lines = blurbs.candidates(model, about, ai_blurbs)
+    return Ctx(model=model, kind=kind, blurbs=blurbs.first_lines(lines), lines=lines,
                layer_text=layer_text.layer_text(model),
                insights=insights(model), primer=primer.validate(primer_raw, model) if primer_raw else None)
 
