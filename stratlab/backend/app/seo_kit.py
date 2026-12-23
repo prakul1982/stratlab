@@ -243,8 +243,9 @@ def links(items: list[tuple[str, str]], label: str) -> str:
 
 
 STYLE = ("<style>"
-         ".kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;margin:12px 0;padding:6px 20px 4px;background:var(--card);"
-         "border:1px solid var(--line);border-radius:14px}.kf div{padding:10px 0;border-bottom:1px solid var(--line);min-width:0}"
+         ".kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;margin:12px 0;padding:6px 20px 0;overflow:hidden;background:var(--card);"
+         "border:1px solid var(--line);border-radius:14px}.kf div{padding:10px 0 12px;margin-bottom:-1px;border-bottom:1px solid var(--line);min-width:0}"
+         ".dt tbody tr:last-child,.dt tbody tr:last-child>*{border-bottom:0!important}"
          ".kf dt{font-size:13.5px;color:var(--muted)}.kf dd{margin:2px 0 0;font-weight:600;font-size:16px;overflow-wrap:anywhere}"
          "@media (max-width:900px){.kf{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:480px){.kf{grid-template-columns:1fr}}"
          ".dt{margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 12px;max-height:min(78vh,760px);overflow:auto}"
