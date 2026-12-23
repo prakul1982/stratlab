@@ -363,6 +363,12 @@ def spans(tid: str, slots: dict, ref_of: Callable[[str], dict]) -> list[dict]:
             out.append(ref_of(x))
         elif k == "quoted":
             from ..words import uncut          # sweep198: a stored cut ("... Limited, a…") is printed to its last whole clause (L1)
+            if category_only(slots.get(x)):
+                # deep206deck ("An independent director resigned on 19 Mar 2026: General."): a filing titled only by its category is no
+                # reason or subject: the words and the colon before them are left off
+                if out and set(out[-1]) == {"text"} and out[-1]["text"].rstrip().endswith(":"):
+                    out[-1] = {"text": out[-1]["text"].rstrip()[:-1]}
+                continue
             out.append({"text": uncut(str(slots.get(x) or "")), "outlet": "filing"})
         else:
             out.append({"text": label_text(k, slots.get(x))})
@@ -375,6 +381,14 @@ def spans(tid: str, slots: dict, ref_of: Callable[[str], dict]) -> list[dict]:
     if merged and set(merged[0]) == {"text"}:
         merged[0] = {"text": merged[0]["text"][:1].upper() + merged[0]["text"][1:]}
     return merged
+
+
+CATEGORY_ONLY = frozenset({"general", "updates", "general updates", "others", "other", "update", "intimation"})
+
+
+def category_only(v) -> bool:
+    """deep206deck: an exchange filing's title that is only its category ("General", "Updates"), which says nothing of what was filed."""
+    return " ".join(str(v or "").split()).strip(" .:").lower() in CATEGORY_ONLY
 
 
 def text(tid: str, slots: dict, show: Callable[[str, object], str] | None = None) -> str:

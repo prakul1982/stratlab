@@ -339,5 +339,11 @@
    "ev_ebitda",
    "ebitda_margin"
   ]
- }
+ },
+ "place_vetoes": [
+  {
+   "says": "booking|\\btours?\\b|ticketing|travel (?:agen|services)",
+   "why": "deep206deck: a booking site or a tour seller is no hotel"
+  }
+ ]
 }

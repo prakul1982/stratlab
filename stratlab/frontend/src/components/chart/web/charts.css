@@ -33,6 +33,7 @@
 .wc-col { fill: var(--series-1); }
 .wc-col.soft { fill: color-mix(in srgb, var(--series-1) 42%, var(--card)); }
 .wc-dot { stroke: var(--card); stroke-width: 1.5; }
+.wc-track { stroke: var(--line-2); stroke-width: 2; stroke-linecap: round; }
 .wc-band { fill: color-mix(in srgb, var(--series-1) 28%, var(--card)); }
 .wc-mark { cursor: default; outline: none; }
 .wc-mark:focus-visible rect, .wc-mark:focus-visible circle, circle.wc-mark:focus-visible { stroke: var(--ink); stroke-width: 2; }
@@ -93,6 +94,9 @@
 
 /* compact tables */
 .wc-tablewrap { overflow-x: auto; }
+/* deep206web: a chart's Table view of many points (a price line's month ends) fits the screen and scrolls inside, under a sticky head */
+.wc > .wc-tablewrap { max-height: min(70vh, 560px); overflow: auto; }
+.wc > .wc-tablewrap thead th { position: sticky; top: 0; z-index: 1; background: var(--card); }
 .wc-table, .wc-score { width: auto; min-width: min(100%, 420px); }
 .wc-score thead th, .wc-score tbody th, .wc-score td { padding: 8px 12px; font-size: 13px; }
 .wc-score td.num, .wc-table td.num, .wc-score th.num, .wc-table th.num { text-align: right; }
@@ -124,6 +128,8 @@
 .wc-stepname { font-size: 13px; font-weight: 600; color: var(--ink); }
 .wc-steptext { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
 .wc-stepsub { font-size: 12px; color: var(--muted); }
+/* deep206web (the cement value chain at 1440: "4 companies counted, revenue ₹1." cut at the card edge): a step's count line wraps */
+.wc-stepsub.te-num { white-space: normal; overflow-wrap: anywhere; }
 .wc-stepsize { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
 .wc-stepbar { display: block; height: 8px; border-radius: 3px; background: var(--series-1); min-width: 2px; }
 @media (min-width: 900px) { .wc-step:not(:last-child)::after { content: "→"; position: absolute; right: -11px; top: 12px; color: var(--muted); font-size: 13px; } }
@@ -164,3 +170,7 @@
   .wc-flow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .wc-arrow { text-align: left; }
 }
+/* deep206web (axe on a phone: a table that scrolls sideways could not be reached by keyboard; a heat card's measure name in ink-2 on its
+   darkest cell fell under 4.5:1): a chart's table box takes focus, and a shaded cell's words are in the ink its figure is */
+.wc-tablewrap:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.wc-heatcard .wc-heatcell dt { color: var(--ink); }

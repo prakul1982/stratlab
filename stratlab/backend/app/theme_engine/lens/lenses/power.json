@@ -490,5 +490,11 @@
    "ev_ebitda",
    "roe"
   ]
- }
+ },
+ "place_vetoes": [
+  {
+   "says": "equipment|makers?\\b|manufactur",
+   "why": "deep206deck: a maker of power equipment (transformers, turbines, modules) is a capital-goods maker, never a generator"
+  }
+ ]
 }

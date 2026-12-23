@@ -152,6 +152,21 @@ create table if not exists public.watchlists (
 );
 create index if not exists watchlists_user on public.watchlists (user_id, position);
 
+-- The exit survey's answers (feat207cal, backend/app/exit_survey.py): the reason, a few cleaned words, where it was asked, the plan,
+-- and the account id only (none once an account is deleted). Server only: no client policy. (The live copy is in Railway's Postgres,
+-- backend/app/pgdb.py, made by its schema at start.)
+create table if not exists public.exit_survey (
+  id text primary key default gen_random_uuid()::text,
+  user_id text,
+  where_asked text not null,
+  reason text not null,
+  detail text,
+  plan text,
+  internal boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists exit_survey_time on public.exit_survey (created_at);
+
 -- Row level security: the browser only ever talks to the FastAPI backend,
 -- which uses the service-role key. Users may read their own rows; nothing else.
 alter table public.profiles      enable row level security;
@@ -163,6 +178,7 @@ alter table public.app_settings  enable row level security;
 alter table public.option_snapshots enable row level security;
 alter table public.blog_posts    enable row level security;
 alter table public.watchlists    enable row level security;
+alter table public.exit_survey   enable row level security;
 
 drop policy if exists "own profile" on public.profiles;
 create policy "own profile" on public.profiles for select using (auth.uid() = id);

@@ -49,6 +49,9 @@ USERS = {
     **{f"inv96-{i}": (f"u-inv96-{i}", f"inv96{i}@example.com", "pro") for i in range(8)},
     # lane auto105's e2e (e2e/auto105.spec.ts): its own Free accounts, one per test and project (a guest test is saved once per account)
     **{f"auto105-{i}": (f"u-auto105-{i}", f"auto105{i}@example.com", "free") for i in range(24)},
+    # lane feat207cal's e2e (e2e/feat207cal.spec.ts): its own Free accounts, one per test, project and repeat (an exit survey answer is
+    # limited per account, and one account is deleted for real)
+    **{f"cal207-{i}": (f"u-cal207-{i}", f"cal207{i}@example.com", "free") for i in range(40)},
     "free-token": ("u-free", "free@example.com", "free"),
     "basic-token": ("u-basic", "basic@example.com", "basic"),
     "pro-token": ("u-pro", "pro@example.com", "pro"),

@@ -715,8 +715,10 @@ def stored(region: str, symbol: str) -> dict | None:
     return hit["value"] if hit and isinstance(hit.get("value"), dict) else None
 
 
-def read(region: str, symbol: str, family: str) -> dict | None:
-    """Read a company's figures from its filings now and keep them; None when the source couldn't be reached (nothing kept, read again later)."""
+def read(region: str, symbol: str, family: str, kept: dict | None = None) -> dict | None:
+    """Read a company's figures from its filings now and keep them; None when the source couldn't be reached (nothing kept, read again later).
+    deep206deck: `kept`, when given, gets "earlier": the periods of history the read added (new_periods), for the worker's log line; the
+    piece itself is returned and kept as before."""
     try:
         if family == "us":
             client = _feeds["sec"]() if _feeds["sec"] else None
@@ -738,12 +740,26 @@ def read(region: str, symbol: str, family: str) -> dict | None:
         return None
     if family == "us":
         got = {**got, "reit_v": REIT_V, "rev_v": REV_V}          # r69e: read with a property owner's FFO lines; e79: with its revenue
+    was = stored(region, symbol)
     try:
-        got = with_history(got, stored(region, symbol))
+        got = with_history(got, was)
     except Exception as e:                      # the earlier periods are a nicety: never a reason not to keep the new read
         print("sector metrics: history not kept:", region, symbol, type(e).__name__, str(e)[:100])
     computed.put(KIND, key(region, symbol), got, label=symbol, region=region)
+    if kept is not None:
+        kept["earlier"] = new_periods(got, was)
     return got
+
+
+def new_periods(got: dict | None, was: dict | None) -> int:
+    """deep206deck: how many periods of history `got` (a read as kept, with_history done) holds that the piece kept before (`was`) held
+    neither as its latest period nor in its history: the earlier quarters a read added. with_history takes the read's "earlier" list into
+    the history, so the worker's log line counts the history, never that list (it printed 0 on every read)."""
+    if not isinstance(got, dict):
+        return 0
+    was = was if isinstance(was, dict) else {}
+    before = {str(h.get("end")) for h in [was] + list(was.get("history") or []) if isinstance(h, dict) and h.get("end")}
+    return sum(1 for h in got.get("history") or [] if isinstance(h, dict) and h.get("end") and str(h["end"]) not in before)
 
 
 HISTORY_MAX = 11                # cdeck2a: earlier periods' figures kept beside the latest (12 periods in all)
@@ -859,11 +875,12 @@ def _work():
             # hist201: a bank's or insurer's piece kept before its earlier quarters were read: read once more, with them
             if hist_due(stored(region, symbol), family):
                 from .. import memguard
+                said: dict = {}
                 with memguard.heavy("sector metrics: earlier quarters"):
-                    got = read(region, symbol, family)
+                    got = read(region, symbol, family, kept=said)
                 # rel202: the catch-up says what it kept, or why not, in the logs (R201's reads left no line either way)
                 print("sector metrics earlier quarters:", region, symbol,
-                      f"{len((got or {}).get('earlier') or [])} earlier quarter(s) kept" if (got or {}).get("metrics")
+                      f"{said.get('earlier', 0)} earlier quarter(s) kept" if (got or {}).get("metrics")
                       else ((got or {}).get("none") or "not read (the exchange feed didn't answer)"), (got or {}).get("earlier_why") or "")
         elif again and again[0]:
             # r69e: a property owner's piece read again for its FFO lines, once (it is kept with them), in the memory guard's turn; e79: or
