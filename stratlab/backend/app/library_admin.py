@@ -21,7 +21,8 @@ router = APIRouter(prefix="/admin/stored", tags=["admin"])       # (/admin/libra
 STORED = (("stocks:", "Company pages"), ("deep:", "Company deep dives"), ("audit:", "Company checks"), ("results:", "Results calendar and past results"),
           ("bizupd:", "Business updates"), ("deals:", "Bulk and block deals"), ("corpact:", "Corporate actions"), ("shp:", "Shareholding"),
           ("redflags:", "Red flags"), ("screens:index:", "Screener index"), ("ipo:", "IPOs"), ("breadth:", "Market breadth"),
-          ("theme:evidence:", "Company descriptions (themes)"), ("theme:hist:", "Theme valuation history"), ("mfnav:", "Mutual fund NAVs"))
+          ("theme:evidence:", "Company descriptions (themes)"), ("theme:hist:", "Theme valuation history"), ("mfnav:", "Mutual fund NAVs"),
+          ("mfsch:", "Mutual fund schemes (AMFI's lists)"), ("mfport:", "Fund houses' monthly portfolios"), ("mfter:", "Mutual fund costs (TER)"))
 
 
 class RowReq(BaseModel):
@@ -221,6 +222,23 @@ def library_remove_old_decks(_=Depends(admin.admin_profile)):
     ids = old_decks()
     removed = sum(1 for hk in ids if computed.remove("deck:theme", hk))
     return {"removed": removed, "of": len(ids)}
+
+
+class KindReq(BaseModel):
+    kind: str = Field(..., max_length=40)
+
+
+@router.post("/remove-kind")
+def library_remove_kind(req: KindReq, _=Depends(admin.admin_profile)):
+    """admin209: Admin's "Remove all" for a kind that is no longer used (computed.RETIRED only): one bounded batch a request
+    (computed.REMOVE_BATCH), its index written once; the page asks again until nothing is left. Pressed by the owner, no job of its own."""
+    if req.kind not in computed.RETIRED:
+        err(400, "bad_kind", "Only a kind that is no longer used can be removed whole.")
+    try:
+        return computed.remove_batch(req.kind)
+    except Exception as e:
+        print("library: kind not removed:", req.kind, type(e).__name__, str(e)[:120])
+        err(503, "not_removed", "The store didn't answer. What was removed so far stays removed; press Remove all again to carry on.")
 
 
 @router.get("/entries")

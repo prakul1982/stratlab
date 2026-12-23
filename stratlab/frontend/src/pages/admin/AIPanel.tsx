@@ -85,8 +85,8 @@ export function ClaudeKeys({ c }: { c: ClaudeSpend }) {
 }
 
 const TIER: Record<string, string> = {
-  sonnet: "Research reads and long documents use Claude Sonnet 5.5 first",
-  haiku: "Past the Sonnet limit: research reads and long documents use Claude Haiku 5.5 first",
+  sonnet: "Research reads and long documents use Claude Sonnet first",
+  haiku: "Past the Sonnet limit: research reads and long documents use Claude Haiku first",
   off: "The cap is reached: Claude is skipped and the free providers answer until the month turns",
 };
 

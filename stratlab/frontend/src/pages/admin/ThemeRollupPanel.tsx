@@ -5,7 +5,7 @@ import { useApp } from "../../lib/app";
 import { download } from "../../lib/share";
 import { Card, CardHead, DataTable, Select, Working, type Column } from "../../components/kit";
 
-/* Admin → Library → Theme roll-up (cdeck4a, company plan 5.4): a kept theme's "which companies in this theme carry these" and its hidden
+/* Admin → Decks and engines → Theme roll-up (cdeck4a, company plan 5.4): a kept theme's "which companies in this theme carry these" and its hidden
  * trends, read from its counted members' stored company flag sets (never a filing), with the admin variant's gate grade and its deck
  * (GET /admin/theme-engine/rollup, /rollup/deck). For COMPANY_FLAGS_AUDIENCE only: users' theme decks and pages do not change. */
 
@@ -59,8 +59,8 @@ export function ThemeRollupPanel({ themes }: { themes: ThemeRef[] }) {
     { key: "c", header: "Carrying one", numeric: true, cell: (x) => String(x.carry) },
   ];
   const findCols: Column<Finding>[] = [
-    { key: "c", header: "Check", rowHeader: true, cell: (f) => `${f.code} (${f.severity})` },
-    { key: "s", header: "Where", wrap: true, cell: (f) => f.subject },
+    { key: "s", header: "Where", rowHeader: true, wrap: true, cell: (f) => f.subject },
+    { key: "c", header: "Serious", cell: (f) => (f.severity === "P0" ? "Yes" : "No") },
     { key: "m", header: "What", wrap: true, cell: (f) => f.message },
   ];
   return (
@@ -71,16 +71,16 @@ export function ThemeRollupPanel({ themes }: { themes: ThemeRef[] }) {
         <button type="button" className="btn quiet sm" disabled={!pick || busy} onClick={() => void run()} data-testid="theme-rollup-run">Read</button>
         <button type="button" className="btn quiet sm" disabled={!pick || busy} onClick={() => void deck()} data-testid="theme-rollup-deck">Deck with the roll-up (PDF)</button>
       </div>
-      {busy && <Working small label="Reading the companies' flag sets…" />}
-      {got && !busy && (got.state !== "built" ? <p className="k-note">{got.state === "no_model" ? "No engine model is kept for this theme yet." : "Not open to this reader."}</p> : (
+      {busy && <Working small label="Reading the companies' checks…" />}
+      {got && !busy && (got.state !== "built" ? <p className="k-note">{got.state === "no_model" ? "This theme has no build kept yet: open its page once." : "Not open to this reader."}</p> : (
         <>
-          <p className="k-small" data-testid="theme-rollup-head">{got.carry} of the {got.decks} companies with a company deck built carry a check that stands out, of the {got.counted} counted. Engine model {got.kept}, grade {got.grade ?? "–"}. {got.gate?.grade ? `This variant grades ${got.gate.grade} (${got.gate.score}).` : got.gate?.error ?? ""}</p>
+          <p className="k-small" data-testid="theme-rollup-head">{got.carry} of the {got.decks} companies with a company deck built carry a check that stands out, of the {got.counted} counted. The theme's own build has grade {got.grade ?? "–"}. {got.gate?.grade ? `With the roll-up added, the deck's grade is ${got.gate.grade} (${got.gate.score}).` : got.gate?.error ?? ""}</p>
           {(got.trends ?? []).map((x) => <p key={x.id} className="k-small">{x.text}</p>)}
           {(got.omitted ?? []).map((o) => <p key={o.kind} className="k-note">Not drawn: {o.why}.</p>)}
           {(got.checks ?? []).length > 0 && <DataTable label="By check" columns={checkCols} rows={got.checks ?? []} rowKey={(x) => x.id} />}
           {(got.layers ?? []).length > 0 && <DataTable label="By part" columns={layerCols} rows={got.layers ?? []} rowKey={(x) => x.id} />}
           {(got.companies ?? []).length > 0 && <DataTable label="The companies with a deck built" columns={coCols} rows={got.companies ?? []} rowKey={(x) => x.symbol} />}
-          {(got.gate?.findings ?? []).length > 0 && <DataTable label="The variant's findings" columns={findCols} rows={got.gate?.findings ?? []} rowKey={(f, i) => `${f.code}-${i}`} />}
+          {(got.gate?.findings ?? []).length > 0 && <DataTable label="What the checks found in the deck with the roll-up" columns={findCols} rows={got.gate?.findings ?? []} rowKey={(f, i) => `${f.code}-${i}`} />}
         </>
       ))}
     </Card>

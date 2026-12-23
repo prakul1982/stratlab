@@ -430,5 +430,21 @@ def coverage(market: str, today: date) -> dict:
             "next_name": holiday_name(market, nxt) if nxt else None, "state": "ok" if ok else "warn", "hint": hint}
 
 
+def years(today: date, ahead: int = 2) -> list[dict]:
+    """admin209: India's weekday holidays by calendar year, this year and the next (Admin -> Exchange holidays): how many the exchange is
+    shut and how many the currency segment is, and whether the whole year is known yet (None: its list is not out)."""
+    out = []
+    for y in range(today.year, today.year + ahead):
+        row = {"year": y}
+        for market, key in (("IN", "shares"), ("CDS", "currency")):
+            until = covered_until(market)
+            start = date(y, 1, 1)
+            row[key] = len(holidays(market, start, (date(y + 1, 1, 1) - start).days)) if until and until >= date(y, 12, 31) else None
+        row["listed"] = any(_iso(str(d)[:10]) and int(str(d)[:4]) == y for d in auto_status("IN").get("days") or [])
+        row["circular"] = any(int(d[:4]) == y for d in CIRCULARS.get("IN", {}))
+        out.append(row)
+    return out
+
+
 def all_coverage(today: date) -> list[dict]:
     return [coverage(m, today) for m in NAMES]

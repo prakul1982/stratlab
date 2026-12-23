@@ -47,15 +47,16 @@ async function shot(page: Page, name: string, info: { project: { name: string } 
 }
 
 // Feedback added (owner, 4 Nov: the Help & feedback inbox); Social added (changed on purpose, social103: the daily X and LinkedIn post)
-const SECTIONS = ["Overview", "Users and growth", "Money", "Data and jobs", "Quality", "System", "Library", "Feedback", "Social", "Email previews"];
+// (changed on purpose, admin209: the sections in four groups, Customers, Outreach, Data and decks and Site, and Decks and engines added)
+const SECTIONS = ["Overview", "Users and growth", "Money", "Feedback", "Social", "Emails", "Data and jobs", "Quality", "Library", "Decks and engines", "System"];
 
-test("admin: a left menu with nine sections (R19: Library), each its own address, and the old tab links still land", async ({ page }) => {
+test("admin: a left menu of grouped sections, each its own address, and the old tab links still land", async ({ page }) => {
   const errors = await open(page, "/admin", "Needs your attention");
   const menu = page.getByRole("navigation", { name: "Admin sections" });
   await expect(menu.getByRole("link")).toHaveText(SECTIONS.map((s) => new RegExp(`^${s}`)));
   await expect(menu.getByRole("link", { name: /^Overview/ })).toHaveAttribute("aria-current", "page");
   for (const [name, path, heading] of [["Users and growth", "/admin/users", "Paper trading now"], ["Money", "/admin/money", "Prices outside India"], ["Data and jobs", "/admin/data", "Background jobs"],
-    ["Quality", "/admin/quality", "Rates and rules"], ["System", "/admin/system", "Check every feature"], ["Library", "/admin/library", "Kept for everyone"], ["Feedback", "/admin/feedback", "Feedback ("], ["Social", "/admin/social", "Last posts"], ["Email previews", "/admin/emails", "Confirm your email"]] as const) {
+    ["Quality", "/admin/quality", "Rates and rules"], ["System", "/admin/system", "Check every feature"], ["Library", "/admin/library", "Kept for everyone"], ["Decks and engines", "/admin/engines", "Themes: how each is served"], ["Feedback", "/admin/feedback", "Feedback ("], ["Social", "/admin/social", "Last posts"], ["Emails", "/admin/emails", "Confirm your email"]] as const) {
     await menu.getByRole("link", { name }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
@@ -96,9 +97,16 @@ test("admin: the breadcrumb says Mine > Admin, and only an admin gets in", async
 
 test("admin overview: what needs you, a light with a word on every service and feed, and today's numbers", async ({ page }, info) => {
   const errors = await open(page, "/admin", "Needs your attention");
-  await expect(page.getByRole("region", { name: "Today's numbers" }).getByText(/Sign-ups today|Paying users|Revenue today|Server errors/)).toHaveCount(4);
+  // (changed on purpose, admin209: the key numbers come first as eight tiles; today's revenue and the server errors sit in Today and this month)
+  const key = page.getByRole("list", { name: "Key numbers" });
+  await expect(key.getByRole("listitem")).toHaveCount(8);
+  for (const label of ["Users", "Sign-ups by week", "Active users, last 7 days", "Paying users", "Revenue, last 30 days", "Claude spend", "Data freshness", "Jobs failing"])
+    await expect(key.getByText(label, { exact: true })).toBeVisible();
+  await expect(page.getByTestId("key-weeks")).toContainText(/\d+ this week/);
+  await expect(page.getByTestId("key-fresh")).toContainText(/\d+ of \d+ OK/, { timeout: 30_000 });
   // paid plans the owner gave are told apart from paying users (no payments are connected in the fake world)
-  await expect(page.getByRole("region", { name: "Today's numbers" })).toContainText(/\d+ on a plan you gave, not paying/);
+  await expect(page.getByTestId("key-paid")).toContainText(/\d+ on a plan you gave, not paying/);
+  await expect(page.getByRole("region", { name: "Today and this month" }).getByText(/Revenue today|Server errors/)).toHaveCount(2);
   const services = page.getByRole("list", { name: "Services" });
   await expect(services.getByRole("listitem").first()).toBeVisible({ timeout: 30_000 });
   // the feeds that need a look are in view; the OK ones are one line until opened (DJ-008)
@@ -300,8 +308,8 @@ test("admin: Overview, Data and jobs and System tell a service's state in the sa
 
 test("admin emails: 36 kinds listed, each shown in a frame with no scripts at a desktop or a phone width, or as text", async ({ page }, info) => {
   const errors = await open(page, "/admin/emails", "Confirm your email");
-  const list = page.getByRole("list", { name: "Emails" });
-  await expect(list.getByRole("listitem")).toHaveCount(36, { timeout: 30_000 });   // (changed on purpose, follow211: the mail of what followed companies filed; rel188: mail188 adds the results-day note and the weekly Portfolio X-ray, owner "keep sending mails"; rel105: auto105 adds four emails that stay off until the owner approves them: growth welcome, growth day 2, founding reminder, free deck)
+  const list = page.getByRole("list", { name: "Emails", exact: true });
+  await expect(list.getByRole("listitem")).toHaveCount(36, { timeout: 30_000 });   // (changed on purpose, admin209: follow211 added the follow email; rel188: mail188 adds the results-day note and the weekly Portfolio X-ray, owner "keep sending mails"; rel105: auto105 adds four emails that stay off until the owner approves them: growth welcome, growth day 2, founding reminder, free deck)
   await shot(page, "admin-emails", info);
   await list.getByRole("link", { name: /Market brief, India \(daily\)/ }).click();
   await expect(page).toHaveURL(/\/admin\/emails\/market_in$/);

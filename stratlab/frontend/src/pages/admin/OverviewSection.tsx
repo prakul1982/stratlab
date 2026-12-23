@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { analyticsDashboard } from "../../lib/analytics";
 import { IST, fmtDateTime, money, safeHref } from "../../lib/format";
-import { Badge, Card, CardHead, DataTable, Disclosure, EmptyState, ErrorState, FigureTable, HealthGrid, HealthTile, Skeleton, StatusList, StatusRow, type Column } from "../../components/kit";
+import { Badge, Card, CardHead, DataTable, Disclosure, EmptyState, ErrorState, FigureTable, HealthGrid, HealthTile, Skeleton, Stat, StatRow, StatusList, StatusRow, type Column } from "../../components/kit";
 import { ViewAsCard } from "../../components/ViewAs";
 import { useAdmin } from "./AdminContext";
 import { errorCounts, fixRows, lights, paidUsers, quotaLine, revenueText, triage, withUsd, type FixRow } from "./attention";
 import { usePricing } from "../../lib/currency";
+import { aiSpendLine, failingLine, freshLine, usersNote, weeksLine } from "./keyNumbers";
 
 type InvoiceRow = { date: string; total: number; currency: string };
 
@@ -21,7 +22,22 @@ const FIXES: Column<FixRow>[] = [
 
 const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
-/** Admin → Overview: what needs you, a light for every service and data feed, and today's numbers. */
+/** admin209: the eight weeks' sign-ups as small columns, this week's last and darker (each column's count in its title). */
+function WeekBars({ counts }: { counts: number[] }) {
+  const top = Math.max(1, ...counts);
+  const w = 8, gap = 4, h = 28;
+  return (
+    <svg className="adm-weeks" viewBox={`0 0 ${counts.length * (w + gap) - gap} ${h}`} width={counts.length * (w + gap) - gap} height={h} role="img"
+      aria-label={`Sign-ups by week, oldest first: ${counts.join(", ")}`}>
+      {counts.map((n, i) => {
+        const bh = n ? Math.max(2, Math.round((n / top) * h)) : 1;
+        return <rect key={i} x={i * (w + gap)} y={h - bh} width={w} height={bh} rx={1.5} className={i === counts.length - 1 ? "now" : undefined}><title>{n}</title></rect>;
+      })}
+    </svg>
+  );
+}
+
+/** Admin → Overview: the key numbers, what needs you, today's and this month's figures, and a light for every service and data feed. */
 export function OverviewSection() {
   const { fail } = useApp();
   const { ov, jobs, reported, loading, reload, showTest } = useAdmin();
@@ -55,10 +71,24 @@ export function OverviewSection() {
   const tested = st.test_accounts ? (showTest ? `${st.test_accounts} test accounts counted` : `${st.test_accounts} test accounts left out`) : "";
   // when the counts were read: the server keeps them 45 s, and Refresh reads them again (admin90: the numbers had no time beside them)
   const counted = st.counted_at ? `Counted ${fmtDateTime(st.counted_at, { tz: IST, zone: true, year: false })}` : "";
+  // admin209: the key numbers, eight tiles (two rows of four on a desktop, two across on a phone); a figure not read says so
+  const weeks = weeksLine(st.signups_weeks), spend = aiSpendLine(st.ai_spend), fresh = freshLine(sv.sources, jobs), failing = failingLine(jobs);
+  const keys: { key: string; label: string; value: ReactNode; note: ReactNode }[] = [
+    { key: "users", label: "Users", value: st.users, note: usersNote(st) },
+    { key: "weeks", label: "Sign-ups by week", value: weeks?.value ?? `${st.new_7d} in 7 days`,
+      note: weeks ? <><WeekBars counts={weeks.counts} /><span className="adm-key-note">{weeks.note}</span></> : "By week: not counted by this server" },
+    { key: "active", label: "Active users, last 7 days", value: st.active_7d ?? "–", note: st.active_7d == null ? "Not read" : "signed in, or ran an experiment, an AI build or an AI read" },
+    { key: "paid", label: paidStat.label, value: paidStat.value, note: paidStat.note },
+    { key: "rev30", label: "Revenue, last 30 days", value: st.revenue_30d ? revenueText(st.revenue_30d.by_currency, inr) : "–",
+      note: st.revenue_30d ? `${st.revenue_30d.count} invoice${st.revenue_30d.count === 1 ? "" : "s"}` : "Not read" },
+    { key: "ai", label: "Claude spend", value: spend?.value ?? "–", note: spend ? <Link className="link" to="/admin/system">{spend.note}</Link> : "Not read" },
+    { key: "fresh", label: "Data freshness", value: fresh?.value ?? "–", note: fresh ? <Link className="link" to="/admin/data">{fresh.note}</Link> : "Loading the jobs" },
+    { key: "failing", label: "Jobs failing", value: failing?.value ?? "–", note: failing ? <Link className="link" to="/admin/data">{failing.note}</Link> : "Loading the jobs" },
+  ];
 
   return (
     <>
-      {/* what needs you first, on a phone too; View as further down (DJ-006) */}
+      {/* what needs you today first, on a phone too (failed jobs, money, mail limits); View as further down (DJ-006) */}
       <Card label="Needs your attention">
         <CardHead title="Needs your attention" actions={todo.length ? <Badge tone="warn">{todo.length} need{todo.length === 1 ? "s" : ""} a look</Badge> : <Badge tone="ok">All clear</Badge>} />
         {!todo.length ? (
@@ -82,37 +112,29 @@ export function OverviewSection() {
         )}
       </Card>
 
-      <Card label="Automatic fixes">
-        <CardHead title="Automatic fixes" info="A failed or stuck job is re-run by itself (up to three times, 15 minutes, 45 minutes and 2 hours apart), the exchange holidays read again, an AI provider measured again. Only what that can't fix is emailed to you, once per issue, and listed under Needs your attention." />
-        {fixes.length ? <DataTable label="Automatic fixes" rows={fixes} rowKey={(r) => r.key} columns={FIXES} stack />
-          : <p className="k-small k-muted">Nothing needed fixing in the last 7 days.</p>}
+      {/* admin209 (owner 23 Dec): the figures the owner reads first, under what needs them */}
+      <Card label="Key numbers" testId="key-numbers" className="adm-key">
+        <CardHead title="Key numbers" info={`Users and sign-ups count sign-in accounts (sign-ups by week run Monday to Sunday, India time). Paying users have a subscription behind them; plans you gave by hand are told apart. Revenue is StratLab's own invoices. Claude's spend is both keys' meters this month against their credit. Data freshness counts every outside source and background job whose light is OK. Test accounts (the +sl- addresses made for reviewers) are ${showTest ? "counted, as asked in Users and growth" : "left out of every count; Users and growth can show them"}.`}
+          actions={tested || counted ? <span className="k-small k-muted" data-testid="counted-at">{[counted, tested].filter(Boolean).join(" · ")}</span> : undefined} />
+        <StatRow label="Key numbers">
+          {keys.map((k) => <Stat key={k.key} label={k.label} value={k.value} note={k.note} testId={`key-${k.key}`} />)}
+        </StatRow>
       </Card>
 
-      <Card label="Today's numbers">
-        <CardHead title="Today's numbers" info={`Sign-ups and revenue are for today in India (IST). Server errors are the crashes since the server last started. Test accounts (the +sl- addresses made for reviewers) are ${showTest ? "counted, as asked in Users and growth" : "left out of every count; Users and growth can show them"}.`}
-          actions={tested || counted ? <span className="k-small k-muted" data-testid="counted-at">{[counted, tested].filter(Boolean).join(" · ")}</span> : undefined} />
-        <FigureTable label="Today" rows={[
-          { key: "signups", label: "Sign-ups today", value: st.signups_today, note: `${st.new_7d} in the last 7 days · ${st.users} in all${st.stray_profiles ? ` · ${st.stray_profiles} stray profile row${st.stray_profiles === 1 ? "" : "s"} left out` : ""}` },
-          { key: "paid", label: paidStat.label, value: paidStat.value, note: paidStat.note },
+      <Card label="Today and this month">
+        <CardHead title="Today and this month" info="Revenue today is for today in India (IST). Server errors are the crashes since the server last started. Bills StratLab can't read (hosting, payments, the database) are linked to their own dashboards rather than guessed." />
+        <FigureTable label="Today and this month" rows={[
           { key: "revenue", label: "Revenue today", value: invoices ? inr(rupees, "INR") : "–",
             note: invoices ? `${todays.length} invoice${todays.length === 1 ? "" : "s"}${others.length ? ` · also in ${others.join(", ")}` : ""}` : undefined },
           // named for what it counts, which isn't today (DJ-005)
           { key: "errors", label: "Server errors (since restart)", value: errors.since, note: <Link className="link" to="/admin/system">{errors.before ? `${errors.before} kept from before it` : "see System"}</Link> },
-        ]} />
-      </Card>
-
-      <Card label="Money, use and limits">
-        <CardHead title="Money, use and limits" info="What StratLab itself can read: its own invoices, who used it, this month's experiments and AI builds, and the email service's daily limit. Bills it can't read (hosting, AI, payments) are linked to their own dashboards rather than guessed." />
-        <FigureTable label="Money and use" rows={[
-          { key: "rev30", label: "Revenue, last 30 days", value: st.revenue_30d ? revenueText(st.revenue_30d.by_currency, inr) : "–",
-            note: st.revenue_30d ? `${st.revenue_30d.count} invoice${st.revenue_30d.count === 1 ? "" : "s"}` : "Not read" },
-          { key: "active", label: "Active users, last 7 days", value: st.active_7d ?? "–", note: st.active_7d == null ? "Not read" : "signed in, or ran an experiment, an AI build or an AI read" },
-          ...(st.plan_interest != null ? [{ key: "plans", label: "Waiting for plans", value: st.plan_interest, note: st.plan_interest === 1 ? "person asked to be told when plans open" : "people asked to be told when plans open" }] : []),
+          // only while paid plans aren't open: nobody waits for them once they are (admin209)
+          ...(st.plan_interest != null && !sv.billing_enabled ? [{ key: "plans", label: "Waiting for plans", value: st.plan_interest, note: st.plan_interest === 1 ? "person asked to be told when plans open" : "people asked to be told when plans open" }] : []),
           { key: "emails", label: "Emails sent today", value: sv.admin_alerts?.quota?.sent_today ?? "–",
             note: quota?.left ?? (sv.admin_alerts?.via === "Brevo" ? "Brevo didn't say" : `Not read from ${sv.admin_alerts?.via ?? "the email service"}`) },
           // the month's two counts sit with the other counts, not alone in a full-width card (LIVE1C-005)
           { key: "exp", label: "Experiments this month", value: st.experiments_month, note: "all users" },
-          { key: "ai", label: "AI builds this month", value: st.ai_month, note: `all users${st.ai_reads_month != null ? `; ${st.ai_reads_month} AI reads` : ""}` },
+          { key: "ai", label: "AI builds this month", value: st.ai_month, note: `all users${st.ai_reads_month != null ? (st.ai_reads_month === 1 ? "; 1 AI read" : `; ${st.ai_reads_month} AI reads`) : ""}` },
         ]} />
         <p className="k-small k-muted" data-testid="cost-links">
           Bills StratLab can't read: <a className="link" href="https://railway.com/dashboard" target="_blank" rel="noopener noreferrer">Railway (usage and bill)</a>
@@ -122,6 +144,12 @@ export function OverviewSection() {
           {aiOut > 0 && <>{" · "}{aiOut} AI provider{aiOut === 1 ? " is" : "s are"} out of free quota (<Link className="link" to="/admin/system">System</Link>)</>}
           {dash && <>{" · "}<a className="link" href={safeHref(dash)} target="_blank" rel="noopener noreferrer" data-testid="posthog-dashboard">Usage analytics dashboard</a></>}
         </p>
+      </Card>
+
+      <Card label="Automatic fixes">
+        <CardHead title="Automatic fixes" info="A failed or stuck job is re-run by itself (up to three times, 15 minutes, 45 minutes and 2 hours apart), the exchange holidays read again, an AI provider measured again. Only what that can't fix is emailed to you, once per issue, and listed under Needs your attention." />
+        {fixes.length ? <DataTable label="Automatic fixes" rows={fixes} rowKey={(r) => r.key} columns={FIXES} stack />
+          : <p className="k-small k-muted">Nothing needed fixing in the last 7 days.</p>}
       </Card>
 
       <Card label="Services">

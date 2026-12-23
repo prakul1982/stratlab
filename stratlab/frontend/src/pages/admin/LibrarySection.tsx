@@ -1,13 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { fmtDateTime, IST } from "../../lib/format";
+import { fmtDateTime, IST, plainDates } from "../../lib/format";
 import { deckStaleText, keptSpan } from "./library";
-import { ThemeComparePanel } from "./ThemeComparePanel";
-import { ThemeRollupPanel } from "./ThemeRollupPanel";
-import { EngineSwitchPanel } from "./EngineSwitchPanel";
-import { CompanyDeckPanel } from "./CompanyDeckPanel";
 import { bytesText, hoursText } from "../../lib/usageText";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState, Field, Select, Skeleton, Working, type Column, ScrollList } from "../../components/kit";
 
@@ -16,7 +12,9 @@ import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState
  * Refresh now and Remove; the other shared data the app keeps (company pages, deep dives, results ...); people's saved searches as counts. */
 
 type Store = { kind: string; label: string; entries: number; bytes: number; hits: number; misses: number; hit_rate: number | null; refreshes: number;
-  by: Record<string, number>; oldest: string | null; newest: string | null; saved_seconds: number; saved_ai_calls: number };
+  by: Record<string, number>;
+  /** false for the engines' own kinds, whose reads aren't counted; `retired`: why a kind is no longer used (admin209; older servers send neither) */
+  counted?: boolean; retired?: string | null; oldest: string | null; newest: string | null; saved_seconds: number; saved_ai_calls: number };
 type Theme = { id: string; label: string; q: string; region: string; aliases: string[]; members: number | null; size: number; hits: number;
   searched: number; refreshes: number; at: string | null; last: string | null; refreshing: boolean;
   /** kept under today's membership rules, so a search is served it (older servers don't send it) */
@@ -53,6 +51,27 @@ export function LibrarySection() {
   const [busy, setBusy] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Theme | null>(null);
   const [clearing, setClearing] = useState(false);
+  // admin209: a kind that is no longer used, asked about, then removed a batch at a time while this page is open
+  const [retiring, setRetiring] = useState<Store | null>(null);
+  const [gone, setGone] = useState<{ kind: string; removed: number; left: number } | null>(null);
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  const removeKind = async (s: Store) => {
+    setRetiring(null);
+    setBusy(s.kind);
+    let removed = 0;
+    try {
+      setGone({ kind: s.kind, removed: 0, left: s.entries });
+      for (;;) {
+        const r = await api<{ removed: number; left: number }>("/admin/stored/remove-kind", { method: "POST", body: { kind: s.kind } });
+        removed += r.removed;
+        if (!here.current) return;
+        setGone({ kind: s.kind, removed, left: r.left });
+        if (!r.left || !r.removed) break;
+      }
+      notify(`Removed ${removed.toLocaleString("en-IN")} from ${s.label}.`);
+    } catch (e) { fail(e); } finally { setBusy(null); setGone(null); setAgain((n) => n + 1); }
+  };
   const [strangers, setStrangers] = useState<{ rows: Stranger[]; n: number } | null>(null);
   const checkStrangers = async () => {
     setBusy("strangers");
@@ -109,10 +128,13 @@ export function LibrarySection() {
 
   const storeCols: Column<Store>[] = [
     { key: "l", header: "What", rowHeader: true, wrap: true, lead: true, cell: (s) => (
-      <span className="k-stack k-tight">{s.label}{s.entries > 0 && <span className="k-note">Kept {span(s.oldest, s.newest)}</span>}</span>) },
+      <span className="k-stack k-tight">{s.label}{s.entries > 0 && <span className="k-note">Kept {span(s.oldest, s.newest)}</span>}
+        {s.retired && <span className="k-stack k-tight" data-testid="retired-kind"><span className="k-note">{s.retired}. Nothing is removed on its own.</span>
+          <span><button type="button" className="btn quiet sm" disabled={busy === s.kind} onClick={() => setRetiring(s)} aria-label={`Remove all: ${s.label}`}>
+            {gone?.kind === s.kind ? `Removing… ${gone.left.toLocaleString("en-IN")} left` : "Remove all"}</button></span></span>}</span>) },
     { key: "n", header: "Kept", numeric: true, cell: (s) => s.entries.toLocaleString("en-IN") },
     { key: "b", header: "Size", numeric: true, cell: (s) => bytesText(s.bytes) },
-    { key: "h", header: "Served (hit rate)", numeric: true, wrap: true, cell: (s) => `${s.hits.toLocaleString("en-IN")}${s.hit_rate == null ? "" : ` (${s.hit_rate}%)`}` },
+    { key: "h", header: "Served (hit rate)", numeric: true, wrap: true, cell: (s) => s.counted === false || s.retired ? "Not counted" : `${s.hits.toLocaleString("en-IN")}${s.hit_rate == null ? "" : ` (${s.hit_rate}%)`}` },
     { key: "f", header: "Refreshes", wrap: true, cell: (s) => (s.refreshes ? `${s.refreshes.toLocaleString("en-IN")} (${byText(s.by)})` : "0") },
     { key: "s", header: "Work saved", wrap: true, cell: (s) => (s.hits ? `${hoursText(s.saved_seconds)}${s.saved_ai_calls ? `, ${s.saved_ai_calls.toLocaleString("en-IN")} AI calls` : ""}` : "–") },
   ];
@@ -135,7 +157,7 @@ export function LibrarySection() {
   const itemLabel = (g: Gate, id: string) => g.items.find((i) => i.id === id)?.label ?? id;
   const deckCols: Column<Deck>[] = [
     { key: "n", header: "Deck", rowHeader: true, wrap: true, lead: true, cell: (d) => (
-      <span className="k-stack k-tight"><b>{d.label}</b><span className="k-note">{REGION_WORD[d.region] ?? d.region} · made {when(d.at)}</span>
+      <span className="k-stack k-tight"><b>{plainDates(d.label)}</b><span className="k-note">{REGION_WORD[d.region] ?? d.region} · made {when(d.at)}</span>
         {deckStaleText(d.stale) && <span className="k-note">{deckStaleText(d.stale)}</span>}</span>) },
     { key: "c", header: "Check", cell: (d) => (!d.gate ? <span className="k-note">Kept before the check</span>
       : <Badge tone={d.gate.passed === d.gate.of ? "ok" : "warn"}>{`${d.gate.passed} of ${d.gate.of} passed`}</Badge>) },
@@ -170,11 +192,11 @@ export function LibrarySection() {
   return (
     <>
       <Card label="Kept for everyone">
-        <CardHead title="Kept for everyone" info="Results worked out once and served to every user until someone presses Refresh (or you refresh or remove them here). Work saved is an estimate: each time one was served instead of worked out again, the time and AI calls that read usually takes." />
+        <CardHead title="Kept for everyone" info="Results worked out once and served to every user until someone presses Refresh (or you refresh or remove them here), and the builds behind the theme and company decks. Work saved is an estimate: each time one was served instead of worked out again, the time and AI calls that read usually takes." />
         {!view || !total ? <Skeleton label="Reading the library" lines={4} /> : (
           <>
             <p className="k-small k-muted" data-testid="library-total">Served {total.hits.toLocaleString("en-IN")} times from the library: about {hoursText(total.sec)} of work and {total.calls.toLocaleString("en-IN")} AI calls saved. {bytesText(total.bytes)} kept.</p>
-            <DataTable label="Shared stores" rows={view.stores} rowKey={(s) => s.kind} columns={storeCols} stack />
+            <DataTable label="Shared stores" rows={[...view.stores].sort((a, b) => Number(!!b.retired) - Number(!!a.retired))} rowKey={(s) => s.kind} columns={storeCols} stack />
           </>
         )}
       </Card>
@@ -188,14 +210,7 @@ export function LibrarySection() {
           : !view.themes.length ? <EmptyState title={q || region ? "No theme matches" : "No theme kept yet"}>A theme is kept here once its read is finished: its map written and every company checked.</EmptyState>
             : <DataTable label="Themes in the library" rows={view.themes} rowKey={(t) => t.id} columns={themeCols} stack />}
       </Card>
-      {/* r2c (theme engine release 2): a kept theme's v1 figures beside the engine's, and its v2 page's checks */}
-      {view && view.themes.length > 0 && <ThemeComparePanel themes={view.themes} />}
-      {/* cdeck4a (company plan 5.4): which companies of a kept theme carry the checks of the filings, and their trends (admin only) */}
-      {view && view.themes.length > 0 && <ThemeRollupPanel themes={view.themes} />}
-      {/* r3c (theme engine release 3): which engine serves each theme, both grades, promotion and rollback */}
-      {view && <EngineSwitchPanel themes={view.themes} />}
-      {/* cdeck1b (company plan 6.1): which deck a company's download is, today's grade beside the engine's, and rollback */}
-      <CompanyDeckPanel />
+      {/* admin209: how each theme and company is served (the engines' switches, grades and roll-up) moved to Decks and engines */}
       {!!view?.flagged?.length && (
         <Card label="Flagged placements">
           <CardHead title={`Flagged placements (${view.flagged.length})`} info="Companies the AI map placed in a layer whose name the company's own business words don't match (a navigation-device maker as a space launch company). Each is kept out of its layer's figures until the theme is re-mapped. Re-map writes the theme's map again, the same as Refresh now on its row above." />
@@ -239,6 +254,11 @@ export function LibrarySection() {
           Only decks nobody is served any more go: an earlier day's, or one made by older code. Today's decks stay.
         </ConfirmDialog>
       ) : null}
+      {retiring && (
+        <ConfirmDialog title={`Remove all ${retiring.entries.toLocaleString("en-IN")} from ${retiring.label}?`} confirmLabel="Remove all" onClose={() => setRetiring(null)} onConfirm={() => { void removeKind(retiring); }}>
+          Nothing in StratLab reads these any more, so no page or deck changes; {bytesText(retiring.bytes)} is freed. They go in batches: keep this page open until it says it is done. If you leave, what is left stays and can be removed later.
+        </ConfirmDialog>
+      )}
       {removing && (
         <ConfirmDialog title={`Remove ${removing.label}?`} confirmLabel="Remove" onClose={() => setRemoving(null)}
           onConfirm={() => { const t = removing; setRemoving(null); void act("remove", "theme", t.id); }}>

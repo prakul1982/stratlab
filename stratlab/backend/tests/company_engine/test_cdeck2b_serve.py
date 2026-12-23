@@ -1,8 +1,8 @@
 """cdeck2b (company plan 6.3 and 6.4, phase 2): one click and the switch.
 
 - (changed on purpose, rm199: there is no shadow and no automatic promotion out of it; every company is on v2) each build is graded and
-  its streak of passing and clean builds recorded for Admin; the owner's rollback and own mode are kept, and the automatic switch is
-  stored and shown, serving nothing;
+  its streak of passing and clean builds recorded for Admin; the owner's rollback and own mode are kept (changed on purpose, admin209:
+  the automatic switch, which served nothing, is removed with its route and its test; the row has no "need", "promoted" or "v1");
 - one click: the reads a deck is missing start with the click (within a daily budget counted per company), the click answers 202 while
   they run, the build waits for them, and a read that has not landed is named on the method page;
 - page 13 is in the served file only for its audience."""
@@ -52,7 +52,8 @@ def test_builds_are_counted_and_nothing_is_promoted_a_company_stored_in_shadow_i
     assert switch.resolve("IN", "ACME") == ("v2", "env_company")
     assert not [x for x in switch.audit_log() if x.get("action") in ("promoted", "demoted")]
     row = next(r for r in switch.overview()["companies"] if r["symbol"] == "ACME")
-    assert row["promoted"] is False and row["clean_streak"] == 3 and row["need"] == 3 and row["v1"] is None
+    # (changed on purpose, admin209: no "promoted", "need" or "v1" on the row: the automatic switch they belonged to is gone)
+    assert row["clean_streak"] == 3 and not {"promoted", "need", "v1"} & set(row) and "auto" not in switch.overview()
     b = built()
     b.model_key = "engine:company:model:acme2"
     assert switch.after_build("IN", "ACME", b, shadow_acme, gate=gate("A"))["clean_streak"] == 3     # the same build counted twice: nothing
@@ -73,16 +74,6 @@ def test_rollback_and_the_owners_own_mode(shadow_acme, monkeypatch):
     switch.set_mode("company", "last_good", "IN", "ACME", by="owner")
     # a company's mode changed by hand starts its streak again
     assert switch.states()["IN:ACME"]["clean_streak"] == 0 and switch.resolve("IN", "ACME") == ("last_good", "company")
-
-
-def test_the_owners_stored_automatic_switch_is_kept_and_shown_and_serves_nothing(shadow_acme, monkeypatch):
-    # (changed on purpose, rm199: it promoted shadow companies; there are none)
-    build_n(shadow_acme, 3)
-    switch.set_auto(False, 3, by="owner", reason="hold")
-    assert switch.auto_rule()[:2] == (False, 3) and switch.served_mode("IN", "ACME") == "v2"
-    switch.set_auto(True, 4, by="owner")
-    assert switch.auto_rule()[:2] == (True, 4) and switch.served_mode("IN", "ACME") == "v2"
-    assert switch.overview()["auto"]["on"] is True and switch.golden_ready()[0] is False
 
 
 # ---------- one click ----------

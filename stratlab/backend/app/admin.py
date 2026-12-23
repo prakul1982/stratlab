@@ -400,6 +400,28 @@ def active_users(days: int = 7, include_test: bool = False) -> int | None:
 _COUNT_COLS = "id,plan,plan_status,current_period_end,created_at,razorpay_subscription_id"
 
 
+def signups_by_week(weeks: int = 8, include_test: bool = False, now: datetime | None = None) -> list[dict]:
+    """admin209 (Overview's key numbers): sign-ups in each of the last `weeks` weeks, Monday to Sunday in India time, oldest first, the
+    current week (so far) last: [{"week": "2026-10-26", "count": 3}, ...]. Stray rows are never users; the test accounts are left out
+    unless `include_test`, as in every other count. One read of the profiles made since the first week's Monday."""
+    now = (now or datetime.now(timezone.utc)).astimezone(IST)
+    monday = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    first = monday - timedelta(weeks=max(1, weeks) - 1)
+    rows = _paged(lambda: db.sb().table("profiles").select("id,email,created_at").gte("created_at", first.astimezone(timezone.utc).isoformat()))
+    tests = set() if include_test else recorded_tests()
+    counts = [0] * max(1, weeks)
+    for r in rows:
+        if is_stray(r.get("id")) or (not include_test and (r.get("id") in tests or is_test_email(r.get("email")))):
+            continue
+        t = _at(r.get("created_at"))
+        if t is None:
+            continue
+        k = (t.astimezone(IST) - first).days // 7
+        if 0 <= k < len(counts):
+            counts[k] += 1
+    return [{"week": (first + timedelta(weeks=k)).date().isoformat(), "count": n} for k, n in enumerate(counts)]
+
+
 _stats_pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="admin-stats")
 
 

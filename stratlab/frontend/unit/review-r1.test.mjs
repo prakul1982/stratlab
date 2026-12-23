@@ -17,7 +17,7 @@ test("every page has its own tab title (R1-010)", () => {
   assert.equal(titleFor("/trade/g/practise"), "Practise · StratLab");      // (updated on purpose, owner 18 Nov: one tab-title pattern, "Page · StratLab")
   assert.equal(titleFor("/admin/users"), "Admin: Users and growth · StratLab");
   assert.equal(titleFor("/admin"), "Admin: Overview · StratLab");
-  assert.equal(titleFor("/admin/emails"), "Admin: Email previews · StratLab");
+  assert.equal(titleFor("/admin/emails"), "Admin: Emails · StratLab");       // (changed on purpose, admin209: follow emails live there too)
   assert.equal(titleFor("/settings"), "Settings · StratLab");
   assert.equal(titleFor("/nowhere"), DEFAULT_TITLE);
   assert.equal(withBrand("RELIANCE ₹1,408"), "RELIANCE ₹1,408 · StratLab");

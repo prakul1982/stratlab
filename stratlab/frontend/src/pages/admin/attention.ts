@@ -1,5 +1,5 @@
 import type { HealthState } from "../../components/kit";
-import { IST, ago, dateOnly, fmtDate, istToday, quoteAt } from "../../lib/format";
+import { IST, ago, dateOnly, fmtDate, istToday, plainDates, quoteAt } from "../../lib/format";
 import { aiCountText } from "../../lib/connection";
 import { reconnectAt } from "../../lib/dataBack";
 import type { AIRow, AutofixStatus, InvoiceSeller, JobRow, Overview, Reported, SocialRow, SourceRow } from "./AdminContext";
@@ -243,7 +243,10 @@ export function needsOwner(a: AIRow): boolean {
 
 /** Where an Admin path is, in the menu's words. */
 const PAGE: Record<string, string> = { "/admin/data": "Data and jobs", "/admin/system": "System", "/admin/quality": "Quality", "/admin/money": "Money", "/admin/users": "Users and growth",
-  "/admin/social": "Social" };
+  "/admin/social": "Social", "/admin/emails": "Emails", "/admin/engines": "Decks and engines" };
+
+/** The share of Claude's monthly credit from which Needs your attention says so (admin209). */
+export const CLAUDE_NEAR = 0.9;
 
 /** One source's row from the server (admin100), by its key. */
 export const sourceRow = (sv: Overview["server"], key: string): SourceRow | undefined => (sv.sources ?? []).find((r) => r.key === key);
@@ -288,6 +291,16 @@ export function triage(ov: Overview | null, reported: Reported | null, jobs: Job
   if (s.mail?.state === "bad") out.push(sv.admin_alerts?.email_ready
     ? { text: `Alert emails are failing: ${s.mail.fix ?? s.mail.detail}`, to: "/admin/system", label: "System", bad: true }
     : { text: "Alert emails can't be sent yet: no email service (Resend, Brevo or SMTP) is set up on the server.", to: "/admin/system", label: "System", bad: true });
+  // admin209: the day's mail nearly used up holds back alerts, newsletters and follow emails; Claude at (or near) its cap leaves the free
+  // providers alone to answer. Both are the owner's: a bigger plan, or more credit
+  const quota = quotaLine(sv.admin_alerts?.quota);
+  if (s.mail?.state !== "bad" && quota?.low) out.push({ text: `Emails: ${quota.left}. What doesn't fit waits for tomorrow.`, to: "/admin/system", label: "System", bad: false });
+  const spend = ov.stats?.ai_spend;
+  if (spend?.usd != null && spend.budget_usd && (spend.tier === "off" || spend.usd >= spend.budget_usd * CLAUDE_NEAR)) {
+    const of = `$${spend.usd.toFixed(2)} of $${spend.budget_usd.toFixed(2)} this month`;
+    out.push({ text: spend.tier === "off" || spend.usd >= spend.budget_usd ? `Claude has reached its cap (${of}): the free AI providers answer until the month turns.`
+      : `Claude is close to its cap (${of}).`, to: "/admin/system", label: "System", bad: false });
+  }
   // only the errors since this server started are "since the last restart"; ones kept from before it aren't news (R7O-006). A developer's
   // to look at, not the owner's by hand (admin100)
   const errs = errorCounts(sv);
@@ -390,7 +403,7 @@ export function paidUsers(st: Overview["stats"]): { label: string; value: number
 /** A job's line on Overview: its problem, or when it last ran; "Running" first while it runs, as Data and jobs says it
  * (R7O-006: "Running" on one page and "OK" on the other for the same breadth run). */
 const jobDetail = (j: JobRow): string => {
-  const base = j.error ? plainError(j.error).text : j.last_run ? `Last finished run ${ago(j.last_run)}` : j.schedule === "Off" ? "Off" : "Not run yet";
+  const base = j.error ? plainDates(plainError(j.error).text) : j.last_run ? `Last finished run ${ago(j.last_run)}` : j.schedule === "Off" ? "Off" : "Not run yet";
   return j.running ? `${runningFor(j)} · ${base}` : base;
 };
 

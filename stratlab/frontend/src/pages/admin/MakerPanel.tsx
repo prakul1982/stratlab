@@ -4,7 +4,7 @@ import { useApp } from "../../lib/app";
 import { Card, CardHead, Field, FormActions, FormGrid, Skeleton } from "../../components/kit";
 
 /* LIVE20B-010 (auto105): Admin → Users → "Who makes StratLab": the owner's name and one or two lines of background for the block on the landing
- * page and About. While the name is empty the block is hidden; nothing is ever filled in for him. The contact is the server's REPLY_TO_EMAIL. */
+ * page and About. While the name is empty the block is hidden; nothing is ever filled in for them. The contact is the server's REPLY_TO_EMAIL. */
 type MakerView = { maker: { name: string; background: string; photo: string }; contact: string; floor: number; backtests: number | null };
 
 export function MakerPanel() {

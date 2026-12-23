@@ -191,7 +191,8 @@ def test_each_click_build_is_graded_once_and_recorded_for_admin_and_a_p0_build_i
     assert len(switch.states()["IN:ACME"]["builds"]) == 1                 # once a build
     row = switch.overview()["companies"][0]
     assert (row["symbol"], row["mode"], row["streak"]) == ("ACME", "v2", 1)
-    assert switch.overview()["queue"] == {"pending": [], "this_hour": 0, "per_hour": 0, "running": False}
+    # (changed on purpose, admin209: the always-empty shadow queue is no longer part of Admin's answer)
+    assert "queue" not in switch.overview()
     st2 = Store(MemoryBackend())
     b = built(p0=True)
     b.model_key = "engine:company:model:acme-p0"

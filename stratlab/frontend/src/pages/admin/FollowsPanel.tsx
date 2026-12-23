@@ -10,7 +10,7 @@ type FollowDay = Counts & { day: string };
 type View = { settings: { on: boolean; daily_max: number }; ceiling: number; email_ready: boolean; limits: { free: number; basic: number; pro: number };
   followers: number; follows: number; companies: number; paused: number; today: FollowDay; month: Counts; days: FollowDay[] };
 
-/** follow211: Admin → System → Follow emails (backend app/follow_mail.py): the switch, the day's cap across the site, and counts only; nobody's
+/** follow211: Admin → Emails → Follow emails (backend app/follow_mail.py): the switch, the day's cap across the site, and counts only; nobody's
  * list of companies is shown. */
 export function FollowsPanel() {
   const { notify, fail } = useApp();

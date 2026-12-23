@@ -62,5 +62,6 @@ test("Admin → Social is a section of its own, and the page never handles a tok
   // the sign-in starts on the server and the browser only follows the address it is given
   assert.match(page, /\/admin\/social\/\$\{n\.key\}\/connect/);
   assert.match(page, /window\.location\.assign\(url\)/);
-  assert.match(read("src/pages/AdminPage.tsx"), /<Route path="social" element=\{<SocialSection \/>\} \/>/);
+  // (changed on purpose, admin209: the routes are made from SECTIONS, each section's page named in VIEWS)
+  assert.match(read("src/pages/AdminPage.tsx"), /social: load\(\(\) => import\("\.\/admin\/SocialSection"\), "SocialSection"\)/);
 });

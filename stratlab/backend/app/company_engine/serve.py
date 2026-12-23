@@ -18,7 +18,7 @@ rm199 (the owner: "scrap the old one fully and let the new one take over everyth
   503 "deck_not_ready", recorded on the company's switch row (served "none", urgent) where Admin lists the engine's problems;
 - the peers' own pages are read with the click when they are not stored (reads.py "peers"), so the peers page is not lost;
 - the "v1" and "shadow" modes are gone (switch.py), and with them the shadow builds behind today's deck and their grading against it
-  (v1_grade.py). `queue_status` and `shadow_status` stay for Admin's panel, always empty.
+  (v1_grade.py); admin209 removed what was left of them for Admin (`queue_status`, `shadow_status`: always empty).
 
 The model is built from the company's stored inputs only, never a live read (inputs.collect, model/build.build with its stored readers,
 gates/company.report: builder A's), and the deck by docs/deck.py. Never raises into the route."""
@@ -180,17 +180,6 @@ def keep(built: Built, store, r: str, sym: str) -> None:
             store.publish(r, best._sid(sym, SUBJECT), built.model_key, hashing.model_hash(built.model), built.report.grade)
             from . import changes
             changes.note_published(r, sym, built, store)      # cdeck4b: the last versions kept, for the next deck's "what changed"
-
-
-# ---------- Admin's panel (rm199: no shadow builds any more) ----------
-def shadow_status(r: str, sym: str) -> dict | None:
-    """Kept for Admin's compare answer: there are no shadow builds any more, so always None."""
-    return None
-
-
-def queue_status() -> dict:
-    """Kept for Admin's panel (it shows the shadow queue): always empty."""
-    return {"pending": [], "this_hour": 0, "per_hour": 0, "running": False}
 
 
 # ---------- v2: the best graded version, built on the click ----------

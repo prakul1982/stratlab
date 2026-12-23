@@ -51,6 +51,8 @@ LABELS = {"ai:company": "Company AI reads", "ai:compare": "Head-to-head AI reads
           "company:trades": "Company decks: insider trades and pledges kept (24 months)",
           "company:filings": "Company decks: announcements kept (3 years)",
           "company:closes": "Company decks: month-end closes kept",
+          "company:rating_reads": "Company decks: credit rating letters read by AI",
+          "theme:intro": "Theme introductions (AI)",
           "company:filed": "Company decks: results filings in XBRL read (with related-party lines)",
           "company:baselines": "Company decks: the families' medians, p10 and p90 for the checks of the filings",
           "company:flagset": "Company decks: each company's checks of the filings, as its last published deck shows them (flag sets)",
@@ -58,6 +60,19 @@ LABELS = {"ai:company": "Company AI reads", "ai:compare": "Head-to-head AI reads
           "company:changes": "Company decks: what changed since the last deck, and results-day notes",
           "company:ar_sections": "Company decks: the annual report's located sections (auditor's report, CARO, notes), newest report",
           "company:annual_reads": "Company decks: annual reports' facts read by AI with quote checks (auditor, contingent liabilities, CWIP, borrowing costs)"}
+# admin209: the kinds the two engines keep their builds under (theme_engine/store.py), named so Admin ->
+# Library's counts are the whole store's; not among LABELS, whose entries Admin may refresh or remove one by one
+ENGINE_LABELS = {"engine:model": "Themes and companies: built models (what a page and its deck are drawn from)",
+                 "engine:gates": "Themes and companies: the checks and grade of each build",
+                 "engine:publish": "Themes and companies: which build is served now",
+                 "engine:membership": "Themes: companies' places in a theme, and the AI's answers about them",
+                 "engine:universe": "Themes: the index of company descriptions a build searches",
+                 "engine:lens": "Themes: names of measures matched to an industry's own",
+                 "engine:docspec": "Themes: the page last served"}
+# kinds nothing writes or reads any more, with why: Admin -> Library says so and offers "Remove all" (remove_batch), pressed by the owner;
+# nothing is removed on its own. engine:figures: perf211 (theme_engine/store.NOT_KEPT) works each company's figures out in the build instead
+RETIRED = {"engine:figures": ("Themes: one company's figures, kept for each day", "No longer used: each build works these out itself, in a few milliseconds a company")}
+REMOVE_BATCH = 500                  # entries of a retired kind removed at once (one write of its index)
 # what one hit saves: (seconds of work, AI calls), rough figures from the reads' own timings, for Admin's estimate
 SAVES = {"ai:company": (25, 1), "ai:compare": (20, 1), "ai:ideas": (15, 1), "ai:ask": (15, 1), "ai:sector": (45, 1),
          "ai:sector_claims": (30, 1), "ai:sector_checked3": (120, 12), "ai:pulse": (20, 1), "theme": (180, 14), "theme:dive": (8, 0),
@@ -284,6 +299,30 @@ def remove(kind: str, hk: str) -> bool:
         return False
 
 
+def remove_batch(kind: str, most: int | None = None) -> dict:
+    """admin209: remove up to `most` (REMOVE_BATCH) entries of a retired kind (RETIRED only), the oldest first: their rows first (db.delete_settings), then the kind's
+    index written once. {"removed", "left"}. A stop half-way leaves entries listed (removed again next time), never rows nobody lists. A failure raises: the owner is told, and what was removed stays removed."""
+    if kind not in RETIRED:
+        raise ValueError("only a kind that is no longer used can be removed whole")
+    es = index(kind)["entries"]
+    hks = sorted(es, key=lambda hk: float(es[hk].get("at") or 0))[:max(1, REMOVE_BATCH if most is None else most)]
+    if not hks:
+        return {"removed": 0, "left": 0}
+    db.delete_settings([_row(kind, hk) for hk in hks])
+    _take(kind)
+    left = 0
+
+    def change(cur):
+        nonlocal left
+        ix = _index(cur)
+        for hk in hks:
+            ix["entries"].pop(hk, None)
+        left = len(ix["entries"])
+        return json.dumps(ix, separators=(",", ":"))
+    db.update_setting(INDEX + kind, change)
+    return {"removed": len(hks), "left": left}
+
+
 def index(kind: str) -> dict:
     """A kind's index: {"entries": {hk: {...}}, "hits", "misses", "refreshes", "by"}."""
     try:
@@ -298,16 +337,19 @@ def _iso(t) -> str | None:
 
 def stats() -> list[dict]:
     """Every kind's counts for Admin → Library: entries, bytes, hits, misses, hit rate, refreshes (and by which plans), oldest and
-    newest, and an estimate of the work the hits saved."""
+    newest, and an estimate of the work the hits saved. admin209: the engines' kinds too (ENGINE_LABELS; `counted` False: their reads are not
+    counted as served), and a retired kind while it still holds entries (`retired`: why it is no longer used)."""
     flush(force=True)
     out = []
-    for kind in LABELS:
+    for kind, label in {**LABELS, **ENGINE_LABELS, **{k: v[0] for k, v in RETIRED.items()}}.items():
         ix = index(kind)
         es = list(ix["entries"].values())
+        if not es and (kind in RETIRED or kind in ENGINE_LABELS):
+            continue
         hits = ix["hits"]
         asked = hits + ix["misses"]
         sec, calls = SAVES.get(kind, (0, 0))
-        out.append({"kind": kind, "label": LABELS[kind], "entries": len(es),
+        out.append({"kind": kind, "label": label, "entries": len(es), "counted": kind in LABELS, "retired": RETIRED[kind][1] if kind in RETIRED else None,
                     "bytes": sum(e.get("size") or 0 for e in es), "hits": hits, "misses": ix["misses"],
                     "hit_rate": round(hits / asked * 100, 1) if asked else None, "refreshes": ix["refreshes"],
                     "by": {w: ix["by"].get(w, 0) for w in PLAN_WORDS},

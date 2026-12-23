@@ -11,3 +11,10 @@ export function holidaysSaved(saved: number, byHand?: number | null): string {
   if (hand === saved) return `${saved} saved, all added by you.`;
   return `${saved} saved: ${saved - hand} from the exchange, ${hand} added by you.`;
 }
+
+/** Where a year's holidays are known from (admin209): the exchange's own list once it holds the year, else its circular, else the built-in
+ * rules; or that the year isn't out yet. */
+export function holidaySource(y: { shares: number | null; listed: boolean; circular: boolean }): string {
+  if (y.shares == null) return "Not out yet: usually published in mid-December";
+  return y.listed ? "The exchange's own list" : y.circular ? "The exchange's circular; its own list takes over once it holds the year" : "The built-in calendar";
+}

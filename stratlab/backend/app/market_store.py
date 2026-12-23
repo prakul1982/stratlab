@@ -132,6 +132,9 @@ class Store:
     def delete(self, key: str) -> None:
         self._run("delete from app_settings where key = %s", (key,))
 
+    def delete_many(self, keys: list[str]) -> None:
+        self._run("delete from app_settings where key = any(%s)", (list(keys),))
+
     def with_prefix(self, prefix: str, limit: int = 1000) -> list[tuple[str, str, str]]:
         """(key, value, updated_at ISO) under a prefix, newest first."""
         rows = self._run("select key, value, updated_at from app_settings where key like %s escape '\\' "

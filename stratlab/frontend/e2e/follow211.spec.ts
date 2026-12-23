@@ -114,7 +114,7 @@ test("a visitor's public page leads to sign-in, and back to the sheet", async ({
 
 test("Admin has the switch, the cap and counts, and nobody's list", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/admin/system", "Follow emails", session);
+  const errors = await open(page, "/admin/emails", "Follow emails", session);      // (admin209: moved from System)
   const panel = page.getByTestId("admin-follows");
   await expect(panel.getByText("People following")).toBeVisible({ timeout: 30_000 });
   await expect(panel.getByLabel("Emails a day, whole site")).toHaveValue("150");
