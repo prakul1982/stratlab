@@ -60,7 +60,9 @@ SOURCE_KINDS = {"page": "Filed accounts", "sector_metrics": "Filed sector figure
                 # inventory days): read from the stored page like "page", which the company's industry page leaves to the financial pages
                 "accounts": "Worked out from the filed accounts"}
 BUCKETS = ("figures", "lender", "insurer", "us", "working_capital", "ops")
-KPI_FIELDS = frozenset({"id", "name", "definition", "unit", "direction", "period", "source_kind", "figure", "reader", "range", "core"})
+KPI_FIELDS = frozenset({"id", "name", "definition", "unit", "direction", "period", "source_kind", "figure", "reader", "range", "core",
+                        "markets"})
+MARKETS = frozenset({"IN", "US"})          # deep206deck: a measure only one market's filings state ("markets": ["IN"]: an Indian bank's CASA)
 PERIOD_TEXT = {"quarter": "Quarter", "year": "Year", "month": "Month", "ttm": "Last twelve months"}
 
 # how strongly each source of evidence places a layer in a family (a tie keeps builder A's LayerDef.family, then the lens precedence)
@@ -88,6 +90,11 @@ class KPI:
     reader: str | None = None
     range: tuple[float, float] | None = None
     core: bool = False          # lens174: one of the family's core measures (the sector page shows them first); else an extended one
+    markets: tuple[str, ...] = ()   # deep206deck: the markets whose filings state it ("IN": an Indian bank's CASA); () every market
+
+    def in_market(self, region: str | None) -> bool:
+        """deep206deck: whether the measure is one a company of `region` is read by (a US bank has no CASA ratio or gross NPA to state)."""
+        return not self.markets or not region or region in self.markets
 
     def to_json(self) -> dict:
         return {"id": self.id, "name": self.name, "definition": self.definition, "unit": self.unit, "direction": self.direction,
@@ -215,6 +222,8 @@ def problems(d: dict, fname: str = "") -> list[str]:
         r = k.get("range")
         if r is not None and not (isinstance(r, list) and len(r) == 2 and r[0] < r[1]):
             out.append(f"{where}.{kid}: bad range {r}")
+        if "markets" in k and not (isinstance(k["markets"], list) and k["markets"] and set(k["markets"]) <= MARKETS):
+            out.append(f"{where}.{kid}: markets must be a list of {sorted(MARKETS)}, got {k['markets']!r}")   # deep206deck: optional
         if "core" in k and not isinstance(k["core"], bool):        # lens174: additive, optional
             out.append(f"{where}.{kid}: core must be true or false, got {k['core']!r}")
         for f in set(k) - KPI_FIELDS:
@@ -253,7 +262,8 @@ def _spec(d: dict) -> LensSpec:
         vetoes=tuple(Veto(v["says"], v.get("why", "")) for v in d.get("vetoes") or []),
         kpis=tuple(KPI(id=k["id"], name=k["name"], definition=k["definition"], unit=k["unit"], direction=k["direction"], period=k["period"],
                        source_kind=k["source_kind"], figure=tuple(Figure(f["bucket"], f["key"]) for f in k["figure"]), reader=k.get("reader"),
-                       range=tuple(k["range"]) if k.get("range") else None, core=bool(k.get("core"))) for k in d["kpis"]),
+                       range=tuple(k["range"]) if k.get("range") else None, core=bool(k.get("core")),
+                       markets=tuple(k.get("markets") or ())) for k in d["kpis"]),
         segments=tuple(Seg(s["id"], s["name"], s["means"], tuple(s["words"])) for s in d["segments"]))
 
 
@@ -464,7 +474,7 @@ def apply(model: ThemeModel, segment_maps: dict | None = None) -> ThemeModel:
         sp = load()[fam]
         members = _whole(model, [s for x in model.layers if fams[x.def_.id]["family"] == fam for s in x.members])
         rows = []
-        for k in (local_kpi(x, model.header.region) for x in sp.kpis):          # int199: a US theme's money units in dollars
+        for k in (local_kpi(x, model.header.region) for x in sp.kpis if x.in_market(model.header.region)):   # int199: in dollars; deep206deck: its market's
             vals = {s: in_range(k, figure_of(model.companies[s].figures, k)) for s in members}
             a = A.median(f"family:{fam}", k.id, vals, unit=k.unit)
             aggs[a.id] = a

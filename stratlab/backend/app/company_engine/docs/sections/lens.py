@@ -46,8 +46,16 @@ PREFIXES = ("not stored yet: ", "not disclosed: ")
 STATEMENT_SOURCES = frozenset({"page"})            # read off the statements: on the financial pages already
 
 
-def family_measures(family: str) -> list[dict]:
-    """The family's own measures as its lens file names them: [{"id", "name", "unit", "definition", "period", "source_kind"}]."""
+def other_market(k: dict, region: str | None) -> bool:
+    """deep206deck (a US bank's industry page named CASA ratio and gross NPA, an Indian bank's filings' measures): a lens measure only
+    another market's filings state ("markets" in the lens file) is no measure of this company's industry here."""
+    mk = k.get("markets") if isinstance(k, dict) else None
+    return bool(region and mk and region not in mk)
+
+
+def family_measures(family: str, region: str | None = None) -> list[dict]:
+    """The family's own measures as its lens file names them: [{"id", "name", "unit", "definition", "period", "source_kind"}]; with
+    `region`, the measures another market's filings alone state are left out (other_market)."""
     if not family:
         return []
     try:
@@ -57,12 +65,21 @@ def family_measures(family: str) -> list[dict]:
         return []
     out = []
     for k in d.get("kpis") or []:
-        if not isinstance(k, dict) or not k.get("id") or k.get("source_kind") in STATEMENT_SOURCES:
+        if not isinstance(k, dict) or not k.get("id") or k.get("source_kind") in STATEMENT_SOURCES or other_market(k, region):
             continue
         out.append({"id": str(k["id"]), "name": str(k.get("name") or k["id"]), "unit": str(k.get("unit") or ""),
                     "definition": str(k.get("definition") or ""), "period": str(k.get("period") or ""),
                     "source_kind": str(k.get("source_kind") or "")})
     return out
+
+
+def _raw_kpi(family: str, kid: str) -> dict:
+    try:
+        from ....theme_engine.lens import library
+        d = next((x for x in library.load_raw().values() if x.get("family") == family), None) or {}
+    except Exception:
+        return {}
+    return next((k for k in d.get("kpis") or [] if isinstance(k, dict) and k.get("id") == kid), {})
 
 
 def family_word(fam: str) -> str:
@@ -80,8 +97,12 @@ def family_word(fam: str) -> str:
 def measures(ctx: Ctx) -> list[dict]:
     """The page's measures in order: the family's, each with the model's KPI (or None), then the model's others. A measure is "shown"
     when the model has at least one period of it with a plain value."""
+    region = ctx.model.header.region
     held = {k.id: k for k in ctx.model.lens.kpis}
-    fam = family_measures(ctx.family)
+    fam = family_measures(ctx.family, region)
+    for x in family_measures(ctx.family):          # deep206deck: another market's measure is not shown as one the model holds either
+        if other_market(_raw_kpi(ctx.family, x["id"]), region):
+            held.pop(x["id"], None)
     out = []
     for m in fam:
         k = held.pop(m["id"], None)

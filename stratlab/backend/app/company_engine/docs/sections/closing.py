@@ -77,7 +77,7 @@ def method(ctx: Ctx):
             continue
         done.add(o["id"])
         more = details.pop(o["id"], [])[:GAP_DETAILS]
-        where = SECTION_WORDS.get(o["id"], o["id"].replace("_", " ").capitalize())
+        where = top_line(ctx, SECTION_WORDS.get(o["id"], o["id"].replace("_", " ").capitalize()))     # deep206deck: a lender's revenue
         if not more and o["why"] in same:
             r = gaps[same[o["why"]]]
             r["key"] += f"+{o['id']}"
@@ -88,7 +88,7 @@ def method(ctx: Ctx):
         gaps.append(S.row(f"left:{o['id']}", {"where": text(where), "what": text("; ".join([f"Not drawn: {o['why']}"] + more) + ".")}))
     for sec, lines in details.items():
         for k in range(0, len(lines), GAP_DETAILS):
-            gaps.append(S.row(f"gap:{sec}:{k}", {"where": text(SECTION_WORDS.get(sec, sec.replace('_', ' ').capitalize())),
+            gaps.append(S.row(f"gap:{sec}:{k}", {"where": text(top_line(ctx, SECTION_WORDS.get(sec, sec.replace('_', ' ').capitalize()))),
                                                  "what": text("; ".join(lines[k:k + GAP_DETAILS]) + ".")}))
     gaps += annual_gaps(ctx)
     for i, what in enumerate(ctx.unread):          # one click (plan 6.3): a read started with this deck that has not landed yet

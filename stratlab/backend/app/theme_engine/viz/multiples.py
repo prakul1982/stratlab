@@ -15,7 +15,7 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
-from .base import drop, frame, names_note, narrow, nice_ticks, note, show, span_domain, tick_text
+from .base import drop, frame, money_unit, names_note, narrow, nice_ticks, note, show, span_domain, tick_text
 from .mix import text_on
 
 PANEL_GAP = 0.22
@@ -142,7 +142,7 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
 def _unit(pts: list[dict], unit: str) -> str:
     """The unit a panel's own display strings print with ("%" for 14.3%, "x" for 2.4x), else the chart's."""
     ends = {str(p.get("display") or "").strip()[-1:] for p in pts if p.get("display")}
-    return "%" if ends == {"%"} else "x" if ends == {"x"} else unit if unit in ("%", "x") else ""
+    return "%" if ends == {"%"} else "x" if ends == {"x"} else unit if unit in ("%", "x") else money_unit(pts)
 
 
 def _median_line(g: dict) -> list:

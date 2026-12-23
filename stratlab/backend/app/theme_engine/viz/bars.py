@@ -12,6 +12,7 @@ from .base import (
     drop,
     fmt,
     frame,
+    money_unit,
     name_column,
     names_note,
     nice_ticks,
@@ -27,7 +28,7 @@ from .base import (
 def _unit_of(rows: list[dict], unit: str) -> str:
     """The unit the bars' own display strings print with ("x" for 0.6x, "%" for 21.8%), else the chart's."""
     ends = {str(r.get("display") or "").strip()[-1:] for r in rows if r.get("display")}
-    return "x" if ends == {"x"} else "%" if ends == {"%"} else unit
+    return "x" if ends == {"x"} else "%" if ends == {"%"} else money_unit(rows) or unit
 
 
 def _ticks(lo: float, hi: float, X, unit: str, size: float) -> tuple[list[float], list[str], float]:
@@ -201,7 +202,8 @@ def _columns(sc: Scene, box, qs: list[dict], unit: str, dp: int, vid: str, short
     ticks = nice_ticks(lo, hi, 4)
     lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
     size = tk.SMALL
-    tw = max(ms.width(fmt(t, "", 0), size) for t in ticks) + tk.S1
+    tlabs = tick_text(ticks, money_unit(qs)) if money_unit(qs) else [fmt(t, "", 0) for t in ticks]      # deep206deck: a money axis in its words
+    tw = max(ms.width(t, size) for t in tlabs) + tk.S1
     lab_h = ms.lh(size)
     px0, px1 = box.x + tw + tk.S1, box.right
     slot = (px1 - px0) / len(qs)
@@ -217,9 +219,9 @@ def _columns(sc: Scene, box, qs: list[dict], unit: str, dp: int, vid: str, short
     ax_h = ax["rows"] * lab_h + (0.04 if ax["groups"] else 0.0)
     py0, py1 = box.y + lab_h, box.bottom - ax_h - tk.S1
     Y = lambda v: py1 - (v - lo) / (hi - lo) * (py1 - py0)
-    for t in ticks:
+    for t, tl in zip(ticks, tlabs):
         sc.line(px0, Y(t), px1, Y(t), tk.C["line"], 0.5, role="grid")
-        sc.text(box.x, Y(t) - lab_h / 2, tw, fmt(t, "", 0), size, h=lab_h, align="right", color=tk.C["muted"], role="tick", group=f"{vid}:ticks")
+        sc.text(box.x, Y(t) - lab_h / 2, tw, tl, size, h=lab_h, align="right", color=tk.C["muted"], role="tick", group=f"{vid}:ticks")
     bw = slot * 0.62
     labels = []
     for i, q in enumerate(qs):
@@ -258,9 +260,9 @@ def seasonality(quarters: list[dict], *, w: float, h: float, unit: str = "cr", d
     ax_h = ax["rows"] * lab_h + (0.04 if ax["groups"] else 0.0)
     py0, py1 = box.y + lab_h, box.bottom - ax_h - tk.S1
     Y = lambda v: py1 - (v - lo) / (hi - lo) * (py1 - py0)
-    for t in ticks:
+    for t, tl in zip(ticks, tlabs):
         sc.line(px0, Y(t), px1, Y(t), tk.C["line"], 0.5, role="grid")
-        sc.text(box.x, Y(t) - lab_h / 2, tw, fmt(t, "", 0), size, h=lab_h, align="right", color=tk.C["muted"], role="tick", group=f"{vid}:ticks")
+        sc.text(box.x, Y(t) - lab_h / 2, tw, tl, size, h=lab_h, align="right", color=tk.C["muted"], role="tick", group=f"{vid}:ticks")
     bw = slot * 0.62
     labels = []
     for i, q in enumerate(qs):

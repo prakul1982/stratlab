@@ -206,8 +206,9 @@ def _year_bars(ctx: Ctx):
     names = dict(PL_BARS)
     if ctx.lender or ctx.insurer:
         names.update(sales="Revenue", interest="Interest paid")
-    items = [{"name": names[k], "value": raw(ctx, f"pl:{Y}@{k}"), "cell": cell(ctx, f"pl:{Y}@{k}")} for k, _n in PL_BARS
-             if usable(ctx, f"pl:{Y}@{k}") and (raw(ctx, f"pl:{Y}@{k}") or 0) >= 0]
+    # deep206deck: a line filed as nil is no bar (an insurer's "Interest paid ₹0.0 cr" drew an empty row)
+    keys = [k for k, _n in PL_BARS if usable(ctx, f"pl:{Y}@{k}") and (raw(ctx, f"pl:{Y}@{k}") or 0) > 0]
+    items = [{"name": names[k], "value": raw(ctx, f"pl:{Y}@{k}"), "cell": cell(ctx, f"pl:{Y}@{k}")} for k in keys]
     if len(items) < 3:
         return None
     return S.visual("share_bars", "year_lines", f"The year to {Y}, line by line", {"items": items, "keep_order": True, "top_n": len(items)},

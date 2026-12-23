@@ -182,6 +182,9 @@ def _per_year(st: Statements, rid: str, fn, lender: bool) -> list[FigureValue]:
     return out
 
 
+MARGIN_MAX = 100.0          # deep206deck: a net margin above this (profit larger than sales) is not meaningful
+
+
 def _div(a, b, scale=100.0, nm_if_not_positive=True, b_name="the denominator"):
     if a is None or b is None:
         return "unavailable", None, "an input is not stated for the year"
@@ -226,6 +229,14 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
             return "n.a.", None, "no interest paid in the year"
         return "ok", ratio(pbt + it, it, 1.0), ""
 
+    def net_margin(i):
+        # deep206deck (Bajaj Holdings' deck: "on a net margin of 873.2%"): a profit larger than the year's sales is mostly income that is
+        # not sales (associates' profits, dividends, gains), so profit over sales measures nothing: n.m., never a margin over 100%
+        got = _div(S["profit"][i], S["sales"][i], b_name="sales")
+        if got[0] == "ok" and got[1] is not None and got[1] > MARGIN_MAX:
+            return "not_meaningful", None, "n.m.: net profit is larger than sales (most of it is income other than sales)"
+        return got
+
     def fcf_margin(i):
         f = S["fcf"][i]
         if f is None and S["cfo"][i] is not None and S["capex"][i] is not None:
@@ -234,7 +245,7 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
 
     makers = {
         "ebitda_margin": lambda i: _div(S["ebitda"][i], S["sales"][i], b_name="sales"),
-        "net_margin": lambda i: _div(S["profit"][i], S["sales"][i], b_name="sales"),
+        "net_margin": net_margin,
         "roe": roe,
         "roce": stated_line("roce"),
         "cfo_to_profit": lambda i: _div(S["cfo"][i], S["profit"][i], b_name="net profit"),

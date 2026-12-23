@@ -262,19 +262,19 @@ CARD_WORDS = 64
 LIST_WORDS = 56
 
 
-GENERIC = frozenset({"general", "updates", "general updates", "results filed", "others", "other"})
+GENERIC = frozenset({"general", "updates", "general updates", "others", "other"})
 
 
 def card_sub(label: str, t: str) -> str:
     """deep206deck (filings cards read "Other update: General" over "General"): a card's second line is the filing's own title only when it
-    says more than its kind: never a word that names no subject ("General", "Updates"), never the kind again; a title that opens with the kind
-    keeps what follows it."""
+    says more than its kind: never a word that names no subject ("General", "Updates"), never the subject the kind already names ("General"
+    under "Other update: General"); a title that opens with the kind keeps what follows it."""
     lab, t = " ".join(str(label or "").split()), " ".join(str(t or "").split())
     low, tl = lab.lower(), t.lower()
     if tl.startswith(low + ":"):
         t = t[len(lab) + 1:].strip()
         tl = t.lower()
-    if not t or tl in GENERIC or tl == low or low.endswith(": " + tl) or low.endswith(tl):
+    if not t or tl in GENERIC or (low.endswith(": " + tl) and tl != low) or (tl == low and low.rsplit(": ", 1)[-1] in GENERIC):
         return ""
     return t
 
@@ -301,9 +301,10 @@ def events(ctx: Ctx):
     # deep206deck: the cards are the newest filings that say what happened (a generic "other update" only fills a page with too few),
     # newest first; a card's second line only when it says more than its kind
     said = [(i, e) for i, e in evs if not says_nothing(e.label or "", e.text or "")]
-    cards = said[:CARDS_MOST]
-    if len(cards) < CARDS_MOST:
-        cards = sorted(cards + [x for x in evs if x not in said][:CARDS_MOST - len(cards)], key=lambda x: x[0])
+    most = CARDS_MOST
+    cards = said[:most]
+    if len(cards) < most:
+        cards = sorted(cards + [x for x in evs if x not in said][:most - len(cards)], key=lambda x: x[0])
     items = []
     for i, e in cards:
         name = e.label or e.kind.replace("_", " ").capitalize()

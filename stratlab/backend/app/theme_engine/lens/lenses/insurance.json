@@ -2,7 +2,7 @@
  "family": "insurance",
  "precedence": 2,
  "name": "Insurers",
- "names": "insur|underwrit|reinsur|life cover|general cover",
+ "names": "insur|underwrit|reinsur|life cover|general cover|P&C|casualty",
  "theme": "insur",
  "vetoes": [],
  "kpis": [
