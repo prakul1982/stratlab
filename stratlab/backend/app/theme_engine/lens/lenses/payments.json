@@ -234,7 +234,10 @@
     0.001,
     100
    ],
-   "core": false
+   "core": false,
+   "markets": [
+    "IN"
+   ]
   }
  ],
  "segments": [

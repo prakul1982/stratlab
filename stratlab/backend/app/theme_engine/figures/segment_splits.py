@@ -122,7 +122,9 @@ def share_kpis(segs: list[Segment], family: str) -> dict[str, FigureValue]:
         return {}
     out = {}
     for k in K.KPIS:
-        if k.kind or fam not in k.families:
+        # depth210 (Maruti's deck: "unit sales growth 100.0%", "export share of units 100.0%"): a measure with no words of its own (the
+        # month's units and their shares, read from the sales filings) matched every segment's name, so the whole split was its value
+        if k.kind or not k.names or fam not in k.families:
             continue
         hit = [s for s in segs if re.search(k.names, s.name, re.I) and not (k.not_names and re.search(k.not_names, s.name, re.I))]
         if not hit:

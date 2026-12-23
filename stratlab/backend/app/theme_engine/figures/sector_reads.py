@@ -34,10 +34,41 @@ _COUNT_UNIT = re.compile(r"^(?:units?|nos?\.?|numbers?|vehicles?|tractors?|machi
 
 
 # ---------- autos ----------
+_TOTAL_UNITS = re.compile(r"^(?:total |overall |vehicle |unit |company |automobile )*(?:vehicles? |units? )?(?:sales(?: volumes?| in units)?|volumes?|units sold|vehicles sold|despatches|dispatches|wholesales?)(?: volumes?)?$", re.I)
+_EXPORT_UNITS = re.compile(r"^(?:total |vehicle )?exports?(?: sales)?(?: volumes?| units| in units)?$", re.I)
+
+
+def _document_units(ms: list[M.Measure]) -> dict[str, FigureValue]:
+    """depth210 (Maruti's presentation states 696,654 units in Q2 FY27 while its monthly filings were not read): with no monthly update
+    stored, the company's total units sold of the latest quarter its document read states, the change on a year earlier it states beside
+    them and the exports' share of them, all from one document and one period; never a half's or a year's units (they are no month's peer)."""
+    docs = [m for m in ms if m.rank == 2 and m.end is not None and m.own and not m.segment and m.span in ("month", "quarter")
+            and _COUNT_UNIT.match(m.unit.strip() or "units")]
+    tot = [m for m in docs if _TOTAL_UNITS.match(m.name.strip())]
+    if not tot:
+        return {}
+    end = max(m.end for m in tot)
+    at = [m for m in tot if m.end == end]
+    if len({m.value for m in at}) != 1:
+        return {}
+    head = at[0]
+    per = M.period_of(head)
+    said = [f"from {M.RANK_WORDS[2]}" + (f" filed on {head.source.as_of}" if head.source.as_of else ""), f"as stated: {head.name}"]
+    out = {"unit_sales": K.checked(FigureValue(key="unit_sales", value=head.value, unit="units", period=per, flags=said, source=head.source))}
+    if head.change is not None:
+        out["unit_sales_growth"] = K.checked(FigureValue(key="unit_sales_growth", value=head.change, unit="%", period=per, source=head.source,
+                                                         flags=["on the same period a year before, as the document states it"]))
+    exp = {m.value for m in docs if m.end == head.end and m.span == head.span and m.source.ref == head.source.ref and _EXPORT_UNITS.match(m.name.strip())}
+    if len(exp) == 1 and 0 < (e := exp.pop()) < head.value:
+        out["export_units_share"] = K.checked(FigureValue(key="export_units_share", value=round(e / head.value * 100, 2), unit="%", period=per, source=head.source,
+                                                          flags=[f"worked out: exports over {head.name}, both from one document for {per.label}"]))
+    return out
+
+
 def _auto_units(row: dict | None, ms: list[M.Measure]) -> dict[str, FigureValue]:
     biz = [m for m in ms if m.rank == 0 and _COUNT_UNIT.match(m.unit.strip() or "units") and not (_PRODUCTION.search(m.name) and not _SALES.search(m.name))]
     if not biz:
-        return {}
+        return _document_units(ms)
     head = biz[0] if row and biz[0].name == row.get("metric") else None
     if head is None:
         newest = max((m.end for m in biz if m.end), default=None)
@@ -77,7 +108,17 @@ def _auto_units(row: dict | None, ms: list[M.Measure]) -> dict[str, FigureValue]
             m = cand[0]
             out[key] = K.checked(FigureValue(key=key, value=round(m.value / head.value * 100, 2), unit="%", period=per, state=state,
                                              source=head.source, flags=[f"worked out: {m.name} over {head.name}, both from one filing for {per.label}"]))
+    # depth210: utility vehicles over the passenger vehicles sold at home, when the same filing states both for the month (never exports or
+    # production, never a two-wheeler maker's or a truck maker's)
+    uv = {m.value for m in same if re.fullmatch(r"(?:total )?(?:domestic )?(?:utility vehicles?|SUVs?|UVs?)(?: \(?UVs?\)?)?(?: sales)?(?: \(?domestic\)?)?", m.name.strip(), re.I)}
+    pv = {m.value for m in same if _PV_HOME.search(m.name) and not re.search(r"\bLCV\b|\bOEM\b|commercial|export|\+", m.name, re.I)}
+    if len(uv) == 1 and len(pv) == 1 and 0 < (u := uv.pop()) < (p := pv.pop()):
+        out["uv_share"] = K.checked(FigureValue(key="uv_share", value=round(u / p * 100, 2), unit="%", period=per, state=state, source=head.source,
+                                                flags=[f"worked out: utility vehicles over the passenger vehicles sold at home, both from one filing for {per.label}"]))
     return out
+
+
+_PV_HOME = re.compile(r"domestic (?:passenger vehicles?|PVs?)\b|passenger vehicles?.{0,20}domestic", re.I)
 
 
 # ---------- banks: CASA worked out on a matched period ----------
@@ -190,6 +231,38 @@ def _profile_from_document(family: str, region: str, document: dict | None) -> d
                                              f"as stated: {m.get('stated') or m.get('value')}"]})
         if _newer(fv, out.get(m["key"])):
             out[m["key"]] = fv
+    for k, fv in _named_in_document(family, region, document, keys).items():
+        if _newer(fv, out.get(k)):
+            out[k] = fv
+    return out
+
+
+_KIND = {"rate": "rate_in", "million": "count"}
+
+
+def _named_in_document(family: str, region: str, document: dict, keys: set) -> dict[str, FigureValue]:
+    """depth210 (L&T's stored document read states "Order Book ₹ 7790 bn" and "Order Inflow ₹ 1080 bn", its page said neither was stored: these
+    measures have no catalogue words, so only the collector's own figures, kept with their key, were read): a document read's measure whose whole
+    name is a profile measure's (intel/kpi_rows.NAMES), in that measure's unit, of a stated period; the newest of each."""
+    from types import SimpleNamespace
+    from ...intel import kpi_collect, kpi_rows
+    from . import sector_kpis
+    items = {it.key: it for it in kpi_collect.PROFILE_ITEMS.get(family, ())}
+    out: dict[str, FigureValue] = {}
+    for m in M.from_document(document):
+        k = "" if m.key or m.segment or m.end is None else kpi_rows.measure_of(m.name, family)
+        if not k or k not in keys:
+            continue
+        it = items[k]
+        v = M.in_unit(SimpleNamespace(kind=_KIND.get(it.kind, it.kind), unit="million" if it.kind == "million" else ""), m)
+        if v is None:
+            continue
+        words = kpi_collect.label_words(m.end, m.span or "point")
+        fv = sector_kpis.kpi_value(k, {"v": round(v, 4), "period": words, "url": m.source.ref}, region)
+        fv = fv.model_copy(update={"source": m.source, "flags": [*fv.flags, f"from {M.RANK_WORDS[2]}" + (f" filed on {m.source.as_of}" if m.source.as_of else ""),
+                                                               f"as stated: {m.name}"]})
+        if _newer(fv, out.get(k)):
+            out[k] = fv
     return out
 
 

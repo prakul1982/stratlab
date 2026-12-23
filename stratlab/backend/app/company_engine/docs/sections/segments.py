@@ -22,7 +22,7 @@ SHARE_WORDS = {"revenue": ("revenue", "Revenue"), "loans": ("the loan book", "Th
                "premium": ("premium", "Premium"), "order_book": ("the order book", "The order book"), "volume": ("volume", "Volume"),
                "mix": ("the business, by its own split", "The business")}
 OMIT_WHY = {"one_segment": "the company reports one segment", "not_disclosed": "the company does not report its revenue by segment",
-            "not_read_yet": "its segments are not stored yet"}
+            "not_read_yet": "its segments are not in the documents read so far"}
 
 
 def _key(name: str) -> str:

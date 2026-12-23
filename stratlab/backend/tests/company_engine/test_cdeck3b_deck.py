@@ -159,7 +159,8 @@ def test_a_click_reads_an_indian_companys_filings_when_they_are_not_read_this_we
     monkeypatch.setattr(FU, "_save", lambda s: st.update(s))
     now = datetime(2026, 12, 16, tzinfo=timezone.utc)
     assert reads.filings_missing("IN", "NEW", now) and reads.filings_missing("IN", "OLD", now)
-    assert not reads.filings_missing("US", "MSFT", now)
+    # (changed on purpose, depth210: a US company's quarters out of the SEC's company facts are read on a click too, once a week)
+    assert reads.filings_missing("US", "MSFT", now) and not reads.filings_missing("UK", "X", now)
     calls = []
     got = reads.read_filings("IN", "NEW", fill=lambda r, s, nse, n: calls.append((r, s)) or {"left": False}, now=now)
     assert calls == [("IN", "NEW")] and got == {"left": False} and not reads.filings_missing("IN", "NEW", now)

@@ -1,4 +1,4 @@
-"""H: W1-W6, what a reader of the company deck sees on its pages that the other checks did not read (cfix191: the live MARUTI deck graded
+"""H: W1-W8, what a reader of the company deck sees on its pages that the other checks did not read (cfix191: the live MARUTI deck graded
 A 100 with every one of these on its pages). Each is P1, and any of them holds the deck's grade under A (READER_CODES,
 gates/run.held_under_a): a page a reader finds wrong is never a clean build, whatever else it scores.
 
@@ -16,7 +16,10 @@ gates/run.held_under_a): a page a reader finds wrong is never a clean build, wha
   net profit) that a chart on the same page draws, as a figure the chart does not draw (the live MSFT deck: "131.0% of net profit over
   five years", the years added up, over a chart whose latest point read 136.8%). hist201: an industry measure too ("kpi:gnpa@Sep 2026"):
   a lender page's title states the latest and first periods its chart draws, never another period's figure; a family median is no
-  measure of the company's.
+  measure of the company's;
+- W8 (depth210) an industry page without the industry's figures: the company's own industry measures (the lens section's table of every
+  measure) with a figure for under half of those it lists (the live MARUTI deck, A 100, over a page of "not stored yet" and "not
+  disclosed"). A measure that does not apply to the company, or is not filed in its market, is not counted.
 
 Pure: each reads the document's JSON (and the model for W3, the laid-out pages for W6). Nothing here changes a document."""
 from __future__ import annotations
@@ -26,7 +29,10 @@ from typing import Any, Iterator
 
 from ...theme_engine.contracts import Contract, Finding, to_json
 
-READER_CODES = frozenset({"W1", "W2", "W3", "W4", "W5", "W6", "W7"})
+READER_CODES = frozenset({"W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"})
+NO_FIGURE = "the industry page has a figure for none of the"        # W8 on a page with no figure at all (run.EMPTY_SCORE)
+HALF_MEASURES = 0.5             # W8: the share of the industry's measures listed that must have a figure
+MEASURES_MIN = 4                # ... on a page that lists at least this many
 SENTENCE_WORDS = 3
 ONE_ROW_MIN = 4                 # W3: a column only one row fills, in a table of this many rows or more
 HALF = 0.5                      # W6: a page its blocks' drawn content fills under half of
@@ -333,10 +339,41 @@ def w7(spec: dict, model=None) -> list[Finding]:
     return out
 
 
+# ---------- W8 ----------
+NOT_COUNTED = ("not applicable", "not filed")
+
+
+def industry_measures(spec: dict, model=None) -> tuple[int, int] | None:
+    """(measures with a figure, measures listed) of the document's industry page, or None when it has none: read from its table of every
+    measure (a row's latest is a figure of the model's or the words why it has none). With the model, the figures of its filed accounts (EBITDA
+    margin, inventory days: the lens files' "accounts" measures) count neither way: RELIANCE's six made up for the eight of its refineries."""
+    s = next((s for s in spec.get("sections") or [] if s.get("kind") == "lens" and s.get("id") == "lens"), None)
+    tables = [b for b in (s or {}).get("blocks") or [] if b.get("id") == "lens_table"]
+    if not tables:
+        return None
+    accounts = {k.id for k in getattr(getattr(model, "lens", None), "kpis", None) or [] if k.source_kind == "accounts"}
+    cells = [(r.get("cells") or {}).get("latest") for r in tables[0].get("rows") or [] if r.get("key") not in accounts]
+    has = [bool(_refs(c, set())) for c in cells if not _joined_cell(c).lower().startswith(NOT_COUNTED)]
+    return sum(has), len(has)
+
+
+def _joined_cell(c) -> str:
+    return _joined(c) if isinstance(c, list) else str(c.get("text") or c.get("display") or "") if isinstance(c, dict) else str(c or "")
+
+
+def w8(spec: dict, model=None) -> list[Finding]:
+    got = industry_measures(spec, model)
+    if got is None or got[1] < MEASURES_MIN or got[0] >= got[1] * HALF_MEASURES:
+        return []
+    if not got[0]:
+        return [_f("W8", "company:lens", f"{NO_FIGURE} {got[1]} measures it lists")]
+    return [_f("W8", "company:lens", f"the industry page has a figure for {got[0]} of the {got[1]} measures it lists: under half of them")]
+
+
 def check(spec: Any, model=None, laid: bool = True) -> list[Finding]:
-    """W1-W7 on one company document (W6 only when it is laid out)."""
+    """W1-W8 on one company document (W6 only when it is laid out)."""
     js = _doc(spec)
-    out = w1(js) + w2(js) + w3(js, model) + w4(js) + w5(js) + w7(js, model)
+    out = w1(js) + w2(js) + w3(js, model) + w4(js) + w5(js) + w7(js, model) + w8(js, model)
     if laid:
         out += w6(js)
     return out

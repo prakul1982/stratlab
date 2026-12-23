@@ -366,7 +366,8 @@ def test_industry_measures_are_the_decks_and_sources_name_each_figure(models):
             names.setdefault(c.value, r)
     r = names["Gross NPA"]
     assert ms.cells[(r, 3)].value == pytest.approx(0.0111) and ms.cells[(r, 6)].value == "Shown"
-    assert ms.cells[(names["Provision coverage"], 6)].value == "Not disclosed" and ms.cells[(names["Provision coverage"], 3)].value is None
+    # (changed on purpose, depth210: no read asked its presentation for it, so it is not found yet)
+    assert ms.cells[(names["Provision coverage"], 6)].value == "Not found yet" and ms.cells[(names["Provision coverage"], 3)].value is None
     src = book.get("Sources")
     rows = {}
     for (r, c), cell in src.cells.items():

@@ -5,6 +5,9 @@
   reads, India only); `business.prime(symbols)` reads the members' stored reads in one database call first.
 - `documents(symbol)`: the company's stored document read (deepdive.stored(...)["business"]: its segments and industry measures), with the
   sector figures the collector read from its latest presentation beside them (intel/kpi_collect.with_collected: India only).
+- `filed(symbol)` (depth210): the company's results filings as kept (company_engine/figures/results_xbrl: cost lines, balances, itemised
+  expenses), which the measures no source states are worked out from (company_engine/figures/worked), so a company reads the same gross
+  margin or net debt in its theme as on its own deck; None for a company whose filings are not kept;
 - `with_collected_segments(src, region)`: the sources' segments reader, falling back to the collector's checked segment split for a company
   whose document read stores none (production's sources only: serve._readers).
 
@@ -52,6 +55,14 @@ def documents_reader(region: str):
     return documents
 
 
+def filed_reader(region: str):
+    from ...company_engine.figures import results_xbrl
+
+    def filed(sym):
+        return results_xbrl.stored(region, sym)
+    return filed
+
+
 def with_collected_segments(src, region: str):
     """`src` whose segments reader falls back to the collector's checked split (kpi_collect.segments) for a company whose stored document
     read has none: a conglomerate counted by its theme's segment (figures/segments.attribute) is counted once its split is read."""
@@ -81,7 +92,7 @@ def attach(src, region: str):
     """`src` with `business` and `documents` readers where it has none (a test's or a capture's own readers are kept)."""
     if src is None:
         return src
-    for name, make in (("business", business_reader), ("documents", documents_reader)):
+    for name, make in (("business", business_reader), ("documents", documents_reader), ("filed", filed_reader)):
         if not callable(getattr(src, name, None)):
             try:
                 setattr(src, name, make(region))

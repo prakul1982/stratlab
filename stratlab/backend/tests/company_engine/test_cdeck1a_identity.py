@@ -88,23 +88,34 @@ def test_a_hospitals_arpob_occupancy_and_beds_say_why_they_are_missing():
     m = MB.build(FX.golden("apollohosp"))
     got = {k.id: k for k in m.lens.kpis}
     assert {"arpob", "occupancy", "beds_op", "alos"} <= set(got)
-    for k in ("arpob", "occupancy", "beds_op", "alos"):
+    for k in ("occupancy", "beds_op", "alos"):
         v = got[k].values[0]
         assert got[k].status == "populated" and v.value is not None and v.period.end and v.source.kind == "document_read", k
+    # (changed on purpose, depth210: the ARPOB stored is the year to Mar 2025's, over 18 months behind the inputs' date of Dec 2026; the app's
+    # own rule for a period that old, sector_metrics.STALE_DAYS, now holds here too, so it is not printed as the latest)
+    arpob = got["arpob"].values[0]
+    assert got["arpob"].status == "not_disclosed" and got["arpob"].gap == "not_disclosed" and arpob.value is None
+    assert "looked for in its latest presentation" in arpob.flags[0]
     assert got["payor_insurance"].gap == "not_disclosed" and got["payor_insurance"].values[0].flags[0].startswith("not disclosed: looked for in")
     assert all(k.values and (k.status == "populated") == (k.gap is None) for k in m.lens.kpis)
     assert any(g.section == "lens" and "payor_insurance" in g.what for g in m.data_gaps)
     u = {k.id: k for k in MB.build(FX.golden("ultracemco")).lens.kpis}
-    assert u["cem_realisation"].gap == "not_disclosed" and "looked for in its latest presentation" in u["cem_realisation"].values[0].flags[0]
+    # (changed on purpose, depth210: its latest presentation states no realisation; it is now worked out from the filed segment revenue and tonnes)
+    assert u["cem_realisation"].status == "populated" and u["cem_realisation"].values[0].source.kind == "results_xbrl" and u["cem_realisation"].worked
     assert u["cem_util"].gap == "not_read_yet" and u["cem_util"].values[0].flags[0].startswith(S.NOT_STORED)
     assert "held by the collector's check" in u["cem_util"].values[0].flags[0]
 
 
 def test_a_kpi_no_source_is_stored_for_is_not_stored_yet():
+    # (changed on purpose, depth210: Maruti's document read states its quarter's total sales, which was not matched to units sold; its electric
+    # share is the measure no stored source holds)
     m = MB.build(FX.golden("maruti"))
-    units = next(k for k in m.lens.kpis if k.id == "unit_sales")
-    assert units.status == "not_disclosed" and units.gap == "not_read_yet" and units.values[0].flags[0].startswith(S.NOT_STORED)
-    assert units.values[0].value is None
+    got = {k.id: k for k in m.lens.kpis}
+    ev = got["ev_share"]
+    assert ev.status == "not_disclosed" and ev.gap == "not_read_yet" and ev.values[0].flags[0].startswith(S.NOT_STORED)
+    assert ev.values[0].value is None
+    units = got["unit_sales"]
+    assert units.status == "populated" and units.values[0].value == 696654 and units.values[0].period.end == "2026-09-30"
 
 
 def test_a_diversified_companys_one_business_measures_are_off():
@@ -112,7 +123,9 @@ def test_a_diversified_companys_one_business_measures_are_off():
     fig = S.company_figures(inp, "hospitals")
     lz, _ = S.company_lens(fig, "hospitals", True, False, "IN", "APOLLOHOSP")
     by = {k.id: k for k in lz.kpis}
-    assert by["arpob"].gap == "source_unavailable" and by["arpob"].values[0].flags == [S.DIVERSIFIED_OFF]
+    # (changed on purpose, depth210: the owner's RELIANCE) a diversified company's one business's measures are asked, and printed as it states them;
+    # only a measure of the group's own accounts is off
+    assert by["arpob"].gap == by["occupancy"].gap == "not_read_yet"          # (these figures are the page's alone: no document read is merged here)
     assert by["ebitda"].status == "populated"                    # the filed accounts' measures stay
 
 

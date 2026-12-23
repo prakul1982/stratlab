@@ -172,6 +172,27 @@ def _sector_reads(region: str, mem: Membership, layer_family: dict, comps: dict[
                 print("theme engine: document read not read:", s, type(e).__name__, str(e)[:100])
         figures[s] = sector_reads.merged(figures[s], sector_reads.read_company(fam, s, region, rows.get(s), doc, None,
                                                                               comps[s].segments if s in comps else None))
+        figures[s] = _worked(region, s, fam, figures[s], rows.get(s), doc, src)
+
+
+def _worked(region: str, s: str, fam: str, fig: CompanyFigures, row: dict | None, doc: dict | None, src) -> CompanyFigures:
+    """depth210: a member's measures its own filed figures allow (company_engine/figures/worked: gross margin, revenue a vehicle, cost to
+    income, net debt ...), worked out as on its own deck, where it states none. Nothing without the sources' `filed` reader."""
+    filed = getattr(src, "filed", None)
+    if not callable(filed):
+        return fig
+    try:
+        from ..company_engine.figures import sector as company_sector
+        from ..company_engine.figures import worked
+        piece = filed(s)
+        if not piece and fam != "autos":
+            return fig
+        inputs = {"region": region, "symbol": s, "filed": piece, "business": {"read": {"business": doc}} if doc else None}
+        return worked.applied(fig, worked.worked(inputs, fam, fig, row, company_sector.ranges(fam)),
+                              company_sector.buckets(fam))
+    except Exception as e:                      # a member's filings that can't be read are a data gap, never a failed build
+        print("theme engine: measures not worked out:", s, type(e).__name__, str(e)[:100])
+        return fig
 
 
 def compat_json(x):

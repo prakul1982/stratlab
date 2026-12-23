@@ -47,7 +47,7 @@ UNIT_KIND = {"%": "pct", "% chg": "chg", "x": "x", "₹ crore": "amt", "$ millio
              "MW": "whole", "GWh": "whole", "million": "num", "billion": "num", "million tonnes": "num", "MTPA": "num", "GB a month": "num",
              "million sq ft": "num",
              # lens174: the wider measures' units (a rupee figure that needs its decimal, a lakh, a lease term in years)
-             "₹ lakh": "num", "₹ lakh a year": "num", "₹ a seat km": "num", "₹ a kWh": "num", "₹ a kg": "num", "₹ a sq ft": "whole",
+             "₹ lakh": "num", "₹ lakh a year": "num", "₹ a seat km": "num", "₹ a km": "num", "₹ a kWh": "num", "₹ a kg": "num", "₹ a sq ft": "whole",
              "years": "num",
              # lens200: a refiner's margin and a producer's realisation, in US dollars a barrel
              "$ a barrel": "num", "mmscmd": "num"}
