@@ -31,6 +31,8 @@ def fake(key: str):
         return renamed(F2.bank_full(), "ACMEBANK", "Acme Bank Ltd")
     if key == "ZEDBANK":
         return renamed(F.bank_with_measures(), "ZEDBANK", "Zed Bank Ltd")
+    if key == "USCO":                          # a second US company: the golden Microsoft's figures under another name
+        return renamed(golden("msft"), "USCO", "Usco Corp")
     if key == "CEMX":
         return renamed(F2.cement_full(), "CEMX", "Cemx Cement Ltd")
     raise KeyError(key)
@@ -51,3 +53,5 @@ PAIR = ("hindunilvr", "itc")
 FOUR = ("hindunilvr", "itc", "maruti", "voltas")
 FINANCIALS = ("hdfcbank", "bajfinance", "hdfclife")
 CEMENT_PAIR = ("ultracemco", "CEMX")
+US_PAIR = ("msft", "USCO")
+MIXED = ("hdfcbank", "itc")

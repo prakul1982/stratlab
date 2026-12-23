@@ -25,7 +25,8 @@ from app.theme_engine.docs import spec as S
 from app.theme_engine.gates.layout import check_doc
 from tests.company_engine import compare_fixtures as CF
 
-SETS = {"pair": CF.PAIR, "banks": CF.BANK_TRIO, "four": CF.FOUR, "financials": CF.FINANCIALS, "cement": CF.CEMENT_PAIR}
+SETS = {"pair": CF.PAIR, "banks": CF.BANK_TRIO, "four": CF.FOUR, "financials": CF.FINANCIALS, "cement": CF.CEMENT_PAIR, "us": CF.US_PAIR,
+        "mixed": CF.MIXED}
 
 
 @pytest.fixture(scope="module")
@@ -125,8 +126,9 @@ def test_companies_of_different_industries_are_compared_with_a_warning(built):
     rows = {r["key"]: r["cells"] for r in t.rows}
     assert any(c["what"][0]["text"].startswith("The consumer durables industry's measures:") for c in rows.values())
     assert all(c["why"]["text"] for c in rows.values())
-    defs = {r["key"]: r["cells"]["text"]["text"] for r in blocks(both[doc.KIND], "method")["definitions"].rows}
-    assert defs["industries"] == w
+    # (changed on purpose, feat207cmp follow-up: said on the first page only, so the method page's definitions fit beside its sources)
+    defs = {r["key"] for r in blocks(both[doc.KIND], "method")["definitions"].rows}
+    assert "industries" not in defs
 
 
 def test_years_ending_within_six_months_share_a_column_both_named():
@@ -319,3 +321,12 @@ def test_a_lender_beside_others_says_which_measures_are_not_compared_for_it():
     card = glance["glance"]
     hdfc = next(r for r in card.meta["rows"] if r["key"] == "HDFCBANK")
     assert hdfc["cells"]["roce"] == {"text": "n.a."}
+
+
+def test_a_us_pair_is_compared_in_dollars_with_its_market_named(built):
+    _cs, both, _plain = built["us"]
+    f = files.cover_facts(to_json(both[doc.KIND]))
+    assert f["kicker"] == "UNITED STATES · COMPANY COMPARISON"
+    assert both[doc.KIND].header["unit"].startswith("$")
+    cover = blocks(both[doc.KIND], "cover")["cover_tiles"]
+    assert all(t["value"]["text"].startswith("$") for t in cover.meta["tiles"])

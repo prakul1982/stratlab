@@ -22,7 +22,7 @@ from datetime import date
 from ...theme_engine.contracts import Block, DocSpec
 from ...theme_engine.docs import fmt
 from ...theme_engine.docs import spec as S
-from ..contracts import CompanyModel
+from ..contracts import RATIO_IDS, STATEMENT_LINES, CompanyModel
 from ..docs.sections import lens as L
 from ..docs.sections.base import DISCLAIMER, INSURERS, LENDERS, Ctx
 from . import refs as R
@@ -217,7 +217,7 @@ def bars(cmp: Cmp, bid: str, title: str, inner_of, how: str, syms: list[str] | N
         return None
     # largest first, the largest in the accent (as every bar chart of the decks): the same order on the page and in the file
     items.sort(key=lambda i: -i["value"])
-    return S.visual("share_bars", bid, title, {"items": items, "keep_order": True, "top_n": len(items)}, how, span=span, min_h=1.4)
+    return S.visual("share_bars", bid, title, {"items": items, "keep_order": False, "top_n": len(items)}, how, span=span, min_h=1.4)
 
 
 def table(cmp: Cmp, bid: str, title: str, cols_def: list[tuple[str, str, object]], how: str = "", priority: int = 2,
@@ -331,27 +331,30 @@ def cell_of(cmp: Cmp, s: str, got) -> dict:
     return cmp.shown(s, got) if isinstance(got, str) else {"text": got[1]} if isinstance(got, tuple) else {"text": "n.a."}
 
 
-def glance_card(cmp: Cmp):
+def glance_card(cmp: Cmp, alone: bool = False):
     """The scorecard: a row a company, a column a measure, every company in the same year (common_col)."""
     top = cmp.top_word()
-    defs = [("sales", f"{top}{when(cmp, 'st:sales')}", at_year("st:sales", cmp)),
-            ("g5", f"{top} growth a year, five years", own("sales_cagr_5y")),
-            ("p5", "Profit growth a year, five years", own("profit_cagr_5y")),
-            ("nm", f"Net margin{when(cmp, 'rs:net_margin')}", at_year("rs:net_margin", cmp)),
-            ("roe", f"Return on equity{when(cmp, 'rs:roe')}", at_year("rs:roe", cmp)),
-            ("roce", f"Return on capital employed{when(cmp, 'rs:roce')}", at_year("rs:roce", cmp, lambda s: not cmp.fin(s))),
-            ("pe", "P/E, latest close", own("pe")),
-            ("pb", "P/B, latest close", own("pb"))]
+    defs = [("sales", top, at_year("st:sales", cmp)),
+            ("g5", f"{top} growth, five years", own("sales_cagr_5y")),
+            ("nm", "Net margin", at_year("rs:net_margin", cmp)),
+            ("roe", "ROE", at_year("rs:roe", cmp)),
+            ("roce", "ROCE", at_year("rs:roce", cmp, lambda s: not cmp.fin(s))),
+            ("pe", "P/E", own("pe")),
+            ("pb", "P/B", own("pb"))]
+    # seven measures at most: their figures then sit in a grid whose rows fill the page (profit's growth is on the size page)
     used = [(cid, lab, fn) for cid, lab, fn in defs if any((i := ids(fn(s))) and cmp.ok(s, i) for s in cmp.syms)]
     if not used:
         return None
     rows = [{"key": s, "name": cmp.name(s), "cells": {cid: cell_of(cmp, s, fn(s)) for cid, _lab, fn in used}} for s in cmp.syms]
     cols = [{"id": cid, "label": lab, "better": "higher"} for cid, lab, _fn in used]
-    return S.visual("scorecard", "glance", "At a glance", {"rows": rows, "cols": cols, "scale": "level"},
+    return S.visual("scorecard", "glance", f"At a glance{when(cmp, 'st:sales')}", {"rows": rows, "cols": cols, "scale": "level"},
                     "A row a company, a column a measure: the darker the cell, the higher the figure among the companies shown. It says "
-                    "where each figure stands, not which company is better. Every company in the same year; P/E and P/B at each one's latest "
-                    "close. n.a.: not a measure of that company's business; – or Not stored: the company has no such figure stored.",
-                    min_h=1.2 + 0.42 * len(rows))
+                    "where each figure stands, not which company is better.",
+                    excluded_note="Every company in the same year; growth is compound a year over the five years to each one's latest "
+                    "year; ROE is return on equity, ROCE return on capital employed; P/E and P/B at each one's latest close. n.a.: not a "
+                    "measure of that company's business; – or Not stored: the company has no such figure stored.",
+                    # on a page of its own (the first page says what isn't compared) its rows take the room, never a strip on an empty page
+                    min_h=(1.6 + 0.8 * len(rows)) if alone else 1.2 + 0.42 * len(rows))
 
 
 def cover(cmp: Cmp, warning: str):
@@ -562,7 +565,8 @@ def balance(cmp: Cmp):
         ("ic", "Interest cover", at_year("rs:interest_cover", cmp, lambda s: not cmp.fin(s)))],
         "Every company in the same year. n.a.: a lender's or an insurer's borrowing and deposits are its business, so debt to equity, debt "
         "to EBITDA and interest cover are not read for it (its capital is on the industry page)."))
-    head = figures_line(cmp, f"Debt to equity{when(cmp, 'rs:debt_equity')}", at_year("rs:debt_equity", cmp, lambda s: not cmp.fin(s)), ops) or \
+    head = (figures_line(cmp, f"Debt to equity{when(cmp, 'rs:debt_equity')}", at_year("rs:debt_equity", cmp, lambda s: not cmp.fin(s)), ops)
+            if len(ops) >= 2 else []) or \
         figures_line(cmp, f"Net worth{when(cmp, 'st:net_worth')}", at_year("st:net_worth", cmp))
     sec = section("balance", "balance", "Balance sheet strength", head, _lead_first(blocks))
     if sec is None:
@@ -695,7 +699,8 @@ def ownership(cmp: Cmp):
 def flags(cmp: Cmp):
     from ..docs.sections import flags as F
     wide = F.allowed(cmp.audience)
-    read = [s for s in cmp.syms if cmp.ok(s, "events:red")]
+    # a company whose filings were read over no time has no counts to show (its zeros would say nothing): "Not read yet"
+    read = [s for s in cmp.syms if cmp.ok(s, "events:red") and (cmp.raw(s, "events:years") or 0) > 0]
     if not read:
         cmp.omit("flags", "the companies' filings are not read for flags yet")
         return None
@@ -765,8 +770,8 @@ def method(cmp: Cmp, warning: str):
              "they end in; two companies' years ending within a quarter of each other share a column, both named. Marks: n.m. not "
              "meaningful (a tiny base), n.a. not a measure of the company's business, – not stored (never a zero)."),
             ("units", "Units", "Amounts in each company's own unit (named above); percentages and multiples as filed or worked out once.")]
-    if warning:
-        defs.append(("industries", "Industries", warning))
+    # (the companies' industries are said on the first page, with what can't be compared and why: the definitions stay short, so they
+    # share this page with how it is made and the sources)
     if cmp.omitted:
         said = "; ".join(f"{SECTION_WORDS.get(o['id'], o['id'])}: {o['why']}" for o in cmp.omitted)
         defs.append(("left_out", "Not compared here", safe_words(said + ".", "Some pages are left out where the companies' figures are not "
@@ -793,6 +798,8 @@ def method(cmp: Cmp, warning: str):
 
 
 # ---------- the document ----------
+GENERIC = frozenset(RATIO_IDS) | frozenset(STATEMENT_LINES) | {"revenue_growth", "sales_growth", "profit_growth", "pat_growth", "debt_ebitda",
+                                                               "pat_margin", "ebit_margin"}
 FIN_ONLY_OUT = "EBITDA margin, return on capital employed, debt to equity, debt to EBITDA, interest cover, EV/EBITDA and cash flow"
 
 
@@ -810,8 +817,8 @@ def not_compared(cmp: Cmp) -> list[tuple[str, list, list[dict], str]]:
     groups: dict[tuple, list[str]] = {}
     for s in cmp.syms:
         for kid, mm in per[s].items():
-            if not mm["shown"]:
-                continue
+            if not mm["shown"] or kid in GENERIC:
+                continue                    # a margin, a return or a growth rate is on its own page for every company
             lack = tuple(x for x in cmp.syms if kid not in per[x])
             if lack:
                 groups.setdefault((s, lack), []).append(L._label(mm))
@@ -873,7 +880,10 @@ def industry_of(cmp: Cmp, s: str) -> tuple[str, str]:
     path = [p for p in cmp.m(s).header.industry_path if p]
     if not path:
         return "", ""
-    w = path[0] if path[0][1:2].isupper() else path[0][:1].lower() + path[0][1:]       # "FMCG" stays as filed, "Banks" -> "banks"
+    words = path[0].split()
+    # "FMCG" and "Fast Moving Consumer Goods" stay as filed; "Banks" -> "banks"
+    keep = path[0][1:2].isupper() or any(x[:1].isupper() for x in words[1:])
+    w = path[0] if keep else path[0][:1].lower() + path[0][1:]
     return f"path:{path[0].lower()}", w
 
 
@@ -920,7 +930,7 @@ def build(cs: R.CompareSet, audience: str = "") -> DocSpec:
     cmp = Cmp(cs, audience=audience)
     warning = industry_warning(cmp)
     secs = [cover(cmp, warning)]
-    if warning and (card := glance_card(cmp)) is not None:
+    if warning and (card := glance_card(cmp, alone=True)) is not None:
         secs.append(S.section("glance", "glance", "At a glance", figures_line(cmp, f"Return on equity{when(cmp, 'rs:roe')}", at_year("rs:roe", cmp))
                               or [{"text": "At a glance"}], [card]))
     for fn in PAGES:
