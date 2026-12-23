@@ -270,24 +270,25 @@ class Fact:
         return "; ".join(out)
 
     def source(self) -> str:
+        """Where its figures come from, in words (two at most: "annual statements and exchange closes")."""
+        out: list[str] = []
         for r in self.refs:
-            if r.startswith("co:") and not r.startswith("co:peers:"):
-                parts = r.split(":")
-                key = parts[2] if len(parts) > 2 else ""
-                if key in ("kpi",):
-                    return "the company's disclosures"
-                if key in ("hist",):
-                    return "annual statements"
-                if key in ("holding",):
-                    return "shareholding filings"
-                return "exchange closes and filed figures" if key in _PRICE_KEYS else "filed figures"
-            for pre, what in _SOURCES:
-                if r.startswith(pre):
-                    return what
-        return "the analysis' own words"
+            what = _source_of(r)
+            if what and what not in out:
+                out.append(what)
+        return " and ".join(out[:2]) if out else "the analysis' own words"
 
     def line(self) -> str:
         return f"F{self.n} [§{self.sec} {self.section}] {self.text}"
+
+
+def _source_of(r: str) -> str:
+    if r.startswith("co:") and not r.startswith("co:peers:"):
+        parts = r.split(":")
+        key = parts[2] if len(parts) > 2 else ""
+        return {"kpi": "the company's disclosures", "hist": "annual statements", "holding": "shareholding filings",
+                "event": "exchange filings", "share": "annual statements"}.get(key, "exchange closes" if key in _PRICE_KEYS else "annual statements")
+    return next((what for pre, what in _SOURCES if r.startswith(pre)), "")
 
 
 def _cell_text(c) -> str:
@@ -378,33 +379,43 @@ def _meta_lines(b: dict) -> list[tuple[str, list[str]]]:
     order: list[tuple] = []
 
     def label_of(d: dict) -> str:
-        for k in _LABEL_KEYS:
+        for k in _LABEL_KEYS + ("date",):
             v = d.get(k)
             if isinstance(v, str) and v.strip():
                 return v.strip()
         return ""
 
+    def add(path: tuple, item: tuple[str, str, str | None]) -> None:
+        if path not in groups:
+            groups[path] = []
+            order.append(path)
+        groups[path].append(item)
+
+    def is_cell(v) -> bool:
+        return isinstance(v, dict) and isinstance(v.get("text"), str) and not isinstance(v.get("cells"), dict)
+
     def walk(x, path: tuple, key: str):
         if isinstance(x, dict):
-            if isinstance(x.get("text"), str) and not isinstance(x.get("cells"), dict):
+            if is_cell(x):
                 t = x["text"].strip()
                 if t and t not in ("–", "-"):
-                    leaf = names.get(key, "" if key in _PLAIN_KEYS else key.replace("_", " "))
-                    if path not in groups:
-                        groups[path] = []
-                        order.append(path)
-                    groups[path].append((leaf, t, x.get("ref")))
+                    add(path, (names.get(key, "" if key in _PLAIN_KEYS else key.replace("_", " ")), t, x.get("ref")))
                 return
             lab = label_of(x)
-            sub = ""
-            for k, v in x.items():
-                if _is_spans(v) and k not in ("text",):
-                    sub = _spans(v).strip()
+            sub = next((_spans(v).strip() for k, v in x.items() if k != "text" and _is_spans(v)), "")
+            direct = [(k, v) for k, v in x.items() if k not in _SKIP and is_cell(v)]
+            deeper = [v for k, v in x.items() if k not in _SKIP and not _is_spans(v) and not is_cell(v) and isinstance(v, (dict, list)) and v]
+            if lab and len(direct) == 1 and not deeper:
+                # an item with one figure (a chart's point, a tile): "<its label> <its figure>", beside its siblings
+                t = direct[0][1]["text"].strip()
+                if t and t not in ("–", "-"):
+                    add(path, (lab, f"{t} ({sub})" if sub else t, direct[0][1].get("ref")))
+                return
             here = path + ((lab,) if lab else ())
             for k, v in x.items():
                 if k in _SKIP or (k == "value" and not isinstance(v, (dict, list))) or _is_spans(v):
                     continue
-                if k in _LABEL_KEYS and isinstance(v, str):
+                if k in _LABEL_KEYS + ("date",) and isinstance(v, str):
                     continue
                 walk(v, here, k if not lab else (k if k not in ("value", "cell") else ""))
             if sub and here in groups:
@@ -417,11 +428,20 @@ def _meta_lines(b: dict) -> list[tuple[str, list[str]]]:
     title = str(b.get("title") or "").strip()
     out = []
     for p in order:
-        items = groups[p]
-        body = "; ".join(f"{lf} {t}".strip() if lf else t for lf, t, _ in items)
         head = ", ".join(x for x in p if x)
-        line = f"{head}: {body}" if head else body
-        out.append((f"{title}: {line}" if title else line, [r for _, _, r in items if r]))
+        lead = ": ".join(x for x in (title, head) if x)
+        chunk, refs, size = [], [], len(lead)
+        for lf, t, r in groups[p] + [("", "", None)]:
+            item = f"{lf} {t}".strip() if lf else t
+            if chunk and (not item or size + len(item) + 2 > FACT_CHARS - 10):
+                body = "; ".join(chunk)
+                out.append((f"{lead}: {body}" if lead else body, refs))
+                chunk, refs, size = [], [], len(lead)
+            if item:
+                chunk.append(item)
+                size += len(item) + 2
+                if r:
+                    refs.append(r)
     return out
 
 
@@ -592,7 +612,7 @@ def check(raw, chosen: list[Fact], header: dict) -> dict:
     for s in sents[:6]:
         if not isinstance(s, dict):
             continue
-        text = " ".join(_FREF.sub(" ", str(s.get("text") or "")).split())[:500].strip()
+        text = re.sub(r"\s+([.,;:!?])", r"\1", " ".join(_FREF.sub(" ", str(s.get("text") or "")).split()))[:500].strip()
         if not text:
             continue
         ids = [str(x).strip().upper() for x in (s.get("facts") or []) if isinstance(x, (str, int))]
