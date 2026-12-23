@@ -17,6 +17,10 @@ PERIODS_MOST = 6                 # bars on the page
 TABLE_PERIODS = 4
 TREEMAP_FROM = 3
 LATEST = "Latest stated"         # a split the company stated with no period named (builder A's figures/segments.py: label "")
+# live206: what a split's shares are of, in words (model SegmentPeriod.share_of): (in a sentence, the block's title)
+SHARE_WORDS = {"revenue": ("revenue", "Revenue"), "loans": ("the loan book", "The loan book"), "aum": ("assets under management", "Assets under management"),
+               "premium": ("premium", "Premium"), "order_book": ("the order book", "The order book"), "volume": ("volume", "Volume"),
+               "mix": ("the business, by its own split", "The business")}
 OMIT_WHY = {"one_segment": "the company reports one segment", "not_disclosed": "the company does not report its revenue by segment",
             "not_read_yet": "its segments are not stored yet"}
 
@@ -41,6 +45,13 @@ def periods(ctx: Ctx) -> list[tuple[int, str, list[tuple[int, object]]]]:
             seen.add(x[1])
             uniq.append(x)
     return list(reversed(uniq))
+
+
+def _of(ctx: Ctx, f: str) -> tuple[str, str]:
+    """What the page's figures are of: revenue, or what the stated shares are of when they are of something else (one period only: a split
+    the document read states has no other beside it)."""
+    ps = ctx.model.segments.periods
+    return SHARE_WORDS.get(ps[0].share_of if f == "share" and ps else "revenue", SHARE_WORDS["revenue"])
 
 
 def _field(ctx: Ctx, ps) -> str:
@@ -73,16 +84,17 @@ def segments(ctx: Ctx):
     if not groups:
         ctx.omit("segments", OMIT_WHY["not_read_yet"])
         return None
-    what = "share of revenue" if f == "share" else "revenue"
+    of, title = _of(ctx, f)
+    what = f"share of {of}" if f == "share" else "revenue"
     blocks = []
     last_pi, last_lab, last_rows = ps[-1]
     if m.header.diversified and len(last_rows) >= TREEMAP_FROM:
         items = [{"name": s.name, "value": raw(ctx, f"seg:{f}@{last_pi}.{si}"), "cell": cell(ctx, f"seg:{f}@{last_pi}.{si}")}
                  for si, s in last_rows if usable(ctx, f"seg:{f}@{last_pi}.{si}")]
         blocks.append(S.visual("treemap", "segments_latest", f"Its businesses, {last_lab.lower() if last_lab == LATEST else last_lab}, by {what}", {"items": items},
-                               "Each tile's area is the segment's part of the company's revenue in the period.", min_h=2.6))
+                               "Each tile's area is the segment's part of " + ("the company's revenue" if of == "revenue" else of) + " in the period.", min_h=2.6))
     if len(groups) >= 2 or not blocks:
-        blocks.append(S.visual("segment_mix", "segments_by_period", f"Revenue by segment, a bar a period ({what})",
+        blocks.append(S.visual("segment_mix", "segments_by_period", f"{title} by segment, a bar a period ({what})",
                                {"groups": groups, "items": [x for g in groups[-1:] for x in g["items"]]},
                                "A bar a period, split by the segments the company reports, in its own names; the figures are as "
                                "the company reported them.", priority=1 if not blocks else 2, min_h=2.4 if len(groups) > 1 else 1.6))
@@ -119,13 +131,15 @@ def _table(ctx: Ctx, ps):
             cells[f"c{k}"] = cell(ctx, ref) if ref and usable(ctx, ref) else {"text": "–"}
         out.append(S.row(_key(n), cells))
     word = {"revenue": "Revenue", "share": "Share"}[f]
+    of, title = _of(ctx, f)
     head = {"ebit": "EBIT", "ebit_margin": "EBIT margin"}
     cols = [S.col("seg", "Segment")] + [S.col(f"c{k}", f"{head.get(fld, word)}, {lab}", True)
                                          for k, (fld, _pi, lab, _r) in enumerate(cols_def)]
-    how = ("Revenue as the company reported it for each segment" if f == "revenue" else "Each segment's share of the company's revenue") + \
+    how = ("Revenue as the company reported it for each segment" if f == "revenue" else "Each segment's share of the company's revenue" if of == "revenue"
+           else f"Each segment's share of {of}, as the company states it") + \
         ("; EBIT is the segment's profit before interest and tax, where the company reports it, and its margin is EBIT over the "
          "segment's revenue." if ebit else ".")
-    return S.table("segments_table", "Revenue by segment and period", cols, out, how, priority=2)
+    return S.table("segments_table", f"{title} by segment and period", cols, out, how, priority=2)
 
 
 def _headline(ctx: Ctx, ps, f: str) -> list[dict] | None:
@@ -133,18 +147,19 @@ def _headline(ctx: Ctx, ps, f: str) -> list[dict] | None:
     pi, lab, rows = ps[-1]
     si, s = max(rows, key=lambda x: raw(ctx, f"seg:{f}@{pi}.{x[0]}") or float("-inf"))
     name = H.Quote(" ".join(str(s.name).split()))
+    of = _of(ctx, f)[0]
     words = []
     for fpi, flab, frows in ps[:-1]:
         fsi = next((i for i, x in frows if _key(x.name) == _key(s.name)), None)
         if fsi is None:
             continue
         if f == "share":
-            words.append([name, " was ", H.Ref(f"seg:share@{pi}.{si}"), " of revenue in ", lab, ", against ",
+            words.append([name, " was ", H.Ref(f"seg:share@{pi}.{si}"), f" of {of} in ", lab, ", against ",
                           H.Ref(f"seg:share@{fpi}.{fsi}"), " in ", flab])
         words.append([name, " brought in ", H.Ref(f"seg:revenue@{pi}.{si}"), " in ", lab, ", against ",
                       H.Ref(f"seg:revenue@{fpi}.{fsi}"), " in ", flab])
         break
     when = " in " + lab if lab != LATEST else ", as the company last stated it"
-    words.append([name, " was ", H.Ref(f"seg:share@{pi}.{si}"), " of revenue" + when])
+    words.append([name, " was ", H.Ref(f"seg:share@{pi}.{si}"), f" of {of}" + when])
     words.append([name, " brought in ", H.Ref(f"seg:revenue@{pi}.{si}"), " of revenue" + when])
     return H.first(m, *words)

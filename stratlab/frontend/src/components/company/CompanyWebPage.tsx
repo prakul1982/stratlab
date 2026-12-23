@@ -5,6 +5,7 @@ import { resultDay } from "../../lib/resultDay";
 import { safeHref } from "../../lib/format";
 import { Card, CardHead, Working } from "../kit";
 import { DocSpecView } from "../theme/DocSpecView";
+import { AskDeck } from "../AskDeck";
 import { knownIssues, type DocSection } from "../theme/docspec";
 
 /* cdeck4b (company plan 2.1 and 6.1, phase 4): the company deck's facts on the company page, while the company is on the engine's v2 mode
@@ -119,6 +120,8 @@ export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; 
         </Card>
       )}
       {web?.results_note && <ResultsNoteCard note={web.results_note} />}
+      {/* feat207ask: questions about this analysis, answered from its own figures (shown only while the owner has it on) */}
+      <AskDeck kind="company" region={region} subject={symbol} name={name} />
       <DocSpecView spec={web!.docspec_web!} scenes={web!.scenes} region={region} subject="company" after={after} />
     </section>
   );

@@ -49,7 +49,7 @@ test("/plans signed out, en-US browser: dollars with the rupee charge beside the
   await expect(page.getByTestId("about-free")).toHaveCount(0);
   // the year, too, and its saving
   await page.getByRole("radio", { name: /^Yearly/ }).click();
-  await expect(page.locator('.lp-price[data-plan="basic"] .lp-amount')).toContainText("₹6,999");
+  await expect(page.locator('.lp-price[data-plan="basic"] .lp-amount')).toContainText("₹4,999");      // (changed on purpose, price210: the owner, 23 Dec, "Keep Basic at 4,999")
   await expect(page.getByTestId("about-basic")).toHaveText("US price $80");
   await expect(basic.locator(".lp-save")).toContainText(/Saves ₹[\d,]+ \(about \$\d+\) a year/);
   // on ₹, never a dollar amount as a card's main price, and the rate said once under the plans

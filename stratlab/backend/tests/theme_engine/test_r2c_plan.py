@@ -103,6 +103,8 @@ def v2_setup(monkeypatch, model, src=None):
     monkeypatch.setattr(serve, "build", fake_build)
     monkeypatch.setattr(serve, "words_for", lambda *a, **k: ({}, None))
     monkeypatch.setattr(serve_web, "scene_builder", lambda: (lambda ab, cls: SimpleNamespace(to_dict=lambda: {"w": 5.0, "h": 2.0, "items": []})))
+    from app.theme_engine.viz import icons                # noqa: F401  (live206: the explainer check reads its icons; loaded first, so
+    #                                                       this test passes alone too, not only after another one that loaded it)
     monkeypatch.setitem(sys.modules, "app.theme_engine.layout", None)
     return (src or SimpleNamespace(), None, None), seen
 

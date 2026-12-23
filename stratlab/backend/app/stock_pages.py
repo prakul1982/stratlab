@@ -1940,7 +1940,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "v": FACTS_VERSION, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
                                                       "foreign", "profit_usd", "annual_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
-                                                      "shares_apart", "cap_rule", "demerger_on")
+                                                      "shares_apart", "cap_rule", "demerger_on", "acts")
                                if checks.get(k) is not None},
         "region": region, "symbol": symbol, "name": name, "exchange": exchange,
         # data100: a US company's SEC number, so an old ticker of it that has no page of its own finds its page now (renamed_to)
@@ -1971,11 +1971,28 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         **({"wc_table": wc} if (wc := kept_ratios(p)) else {}),
         "growth": {k: (nums.get("growth") or {}).get(k) for k in ("sales_cagr_3y", "profit_cagr_3y", "sales_cagr_5y", "profit_cagr_5y")},
         "q": quarter_yoy(snap),
+        # seo208: the latest quarter's shareholding pattern (promoters, FIIs, DIIs, the public, the count of shareholders), for the company's
+        # public shareholding page; only the latest quarter, what a visitor and a Free account see (twelve quarters are Basic's)
+        **({"holding": h} if region == "IN" and (h := latest_holding(p)) else {}),
         "stage": (trend or {}).get("stage"), "stage_days": (trend or {}).get("stage_days"),
         "st_up": (trend or {}).get("st_up"), "st_days": (trend or {}).get("st_days"),
         "filings": listed_filings(filings)[:6],
         "red_flags": red_flags, "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+
+
+def latest_holding(p: dict | None) -> dict | None:
+    """seo208: the newest quarter of the shareholding table the fundamentals page carries, {"quarter", "promoters", "fiis", "diis",
+    "government", "public", "others", "shareholders"} (percent of shares, the count of shareholders); None without one."""
+    try:
+        from .company_tables import holding_quarters
+        qs = holding_quarters((p or {}).get("shareholding"))
+    except Exception:
+        return None
+    for q in reversed(qs):
+        if any(q.get(k) is not None for k in ("promoters", "fiis", "diis", "public")):
+            return {k: v for k, v in q.items() if v is not None and k != "pledge"}
+    return None
 
 
 _EMPTY_SUBJECTS = {"update", "updates", "general update", "general updates", "other", "others", "miscellaneous"}
@@ -3482,13 +3499,19 @@ def _top(sign_in: str | None = None) -> str:
             f'<a class="btn ghost sm" href="{e(sign_in)}" rel="nofollow">Sign in</a></header>')
 
 
+# seo208: India's public data pages, linked from the India hub and the footer of every page the server draws
+MARKET_LINKS = (("/market/in", "All market data"), ("/ipo/in", "IPOs"), ("/market/in/fo-ban-list", "F&amp;O ban list"),
+                ("/market/in/fii-dii", "FII and DII data"), ("/market/in/india-vix", "India VIX"), ("/market/in/52-week-high", "52-week highs"),
+                ("/market/in/results-calendar", "Results calendar"), ("/market/in/ex-dividend", "Ex-dividend dates"),
+                ("/market/in/bulk-block-deals", "Bulk and block deals"))
 INSTAGRAM = "https://www.instagram.com/stratlab.studio/"      # the same address as the app's footers (content/seo.ts)
 
 
 def _foot() -> str:
     site = settings.PUBLIC_SITE_URL
+    # seo208: and India's IPOs and market data pages, after the site's own (the app's public footer, PublicFrame.tsx SiteLinks, has the same)
     explore = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/library", "Strategy library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"), ("/pricing", "Plans"),
-                                                                ("/status", "Data status")))
+                                                                ("/status", "Data status"), ("/ipo/in", "IPOs"), ("/market/in", "Market data")))
     policies = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/terms", "Terms of service"), ("/privacy", "Privacy policy"),
                                                                    ("/refunds", "Cancellation and refunds"), ("/contact", "Contact us")))
     policies += f'<a href="{INSTAGRAM}" rel="me noopener">Instagram</a>'
@@ -3896,6 +3919,10 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
             f'<li><span class="muted small">{e(_date(x["at"]))}</span><br>'
             + (f'<a href="{e(x["url"])}" rel="noopener nofollow">{e(x["name"])}</a>' if x.get("url") else e(x["name"]))
             + "</li>" for x in unique_filings(shown)) + "</ul></div>")
+    if region == "IN" and has_content(f):
+        # seo208: the company's sub-pages (dividends, shareholding, results, peers, corporate actions), each that has something to show
+        from .company_subpages import company_nav_html
+        parts.append(company_nav_html(symbol, name, f))
     parts.append(faq_html(questions, name))
     parts.append(_cta(symbol, test, deep))
     # LIVE2-018: no "About" section. It said again, in sentences, the last close, the year's range, the revenue and profit, the market value and the
@@ -4730,6 +4757,9 @@ def index_page(region: str | None, q: str = "") -> str:
                        "their reported figures. Funds and notes are left out.</p>" if ranked else "")
                 body.append(f"<h2>{head}</h2>{cap}{_links(r.lower(), big)}")
             body.append(az_nav(r))                    # SEO-1: every company a click or two from here
+            if r == "IN":                             # seo208: India's daily market pages and IPOs, from its hub
+                body.append('<h2>India: market data today</h2><nav class="links" aria-label="Indian market data" data-market-data>'
+                            + "".join(f'<a href="{h}">{t}</a>' for h, t in MARKET_LINKS) + "</nav>")
     canonical = site + (f"/stocks/{region.lower()}" if region else "/stocks")
     return _page(_head({"IN": page_title("Companies: India"), "US": page_title("Companies: US")}.get(region or "", page_title("Companies: India and US")),
                        f"Find a company among the {where.replace(' (NSE and BSE)', '')}: price, results, "
@@ -5078,8 +5108,8 @@ def sitemap_index(dated: bool = True) -> str:
     # that can't be listed included, a market's last files could be empty); the quick stand-in counts the companies, as before (a file
     # within that count answers, an empty one with no address)
     count = (lambda R: len(_stock_known(R, known)[0])) if dated else (lambda R: len(companies(R)))
-    names = ["pages", "blog", "directory", "themes", "investors"] + [f"stocks-{r}-{i + 1}" for r, R in REGIONS.items()
-                                                                     for i in range(max(1, -(-count(R) // CHUNK)))]
+    names = ["pages", "blog", "directory", "themes", "investors", *SEO208_FILES] + [f"stocks-{r}-{i + 1}" for r, R in REGIONS.items()
+                                                                                    for i in range(max(1, -(-count(R) // CHUNK)))]
     def day(n: str) -> str:
         if n == "pages":
             return _newest(_pages_rows(site))
@@ -5105,8 +5135,17 @@ def sitemap_index(dated: bool = True) -> str:
                 return ""
         if n == "directory":              # the A-Z and index lists: the newest day one of them changed (seo102)
             return _newest(directory_urls())
+        if n in SEO208_FILES:             # seo208: the IPO pages, the Indian companies' sub-pages and the daily market pages
+            try:
+                return _newest(seo208_rows(n, site))
+            except Exception as ex:
+                print("sitemap: the day of", n, "couldn't be read:", str(ex)[:120])
+                return ""
         bits = n.split("-")
         return _newest(_stock_rows(site, bits[1], int(bits[2]) - 1, known) or [])
+    # seo208: the companies' sub-pages are listed once the screens' gathering has found some (an empty file is no sitemap); the quick stand-in
+    # leaves the file out rather than work its rows out
+    names = [n for n in names if n != "stocks-in-more" or (dated and _has_rows(n, site))]
     items = "".join(f"<sitemap><loc>{site}/sitemaps/{n}.xml</loc>" + (f"<lastmod>{d}</lastmod>" if dated and (d := day(n)) else "") + "</sitemap>" for n in names)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</sitemapindex>\n'
 
@@ -5166,7 +5205,28 @@ def sitemap_order(region: str) -> list[str]:
     return first + [s for s in syms if s not in lead]
 
 
-SITEMAP_FILES = ("pages", "blog", "directory", "themes", "investors")
+SEO208_FILES = ("ipo", "markets", "stocks-in-more")      # seo208: public IPO pages, daily market pages, Indian companies' sub-pages
+SITEMAP_FILES = ("pages", "blog", "directory", "themes", "investors", *SEO208_FILES)
+
+
+def _has_rows(name: str, site: str) -> bool:
+    try:
+        return bool(seo208_rows(name, site))
+    except Exception as ex:
+        print("sitemap: the rows of", name, "couldn't be read:", str(ex)[:120])
+        return False
+
+
+def seo208_rows(name: str, site: str) -> list[tuple[str, str | None]]:
+    """The rows of one of seo208's sitemap files (each module lists its own pages)."""
+    if name == "ipo":
+        from . import ipo_pages
+        return ipo_pages.sitemap_rows(site)
+    if name == "markets":
+        from . import daily_pages
+        return daily_pages.sitemap_rows(site)
+    from . import company_subpages
+    return company_subpages.sitemap_rows(site)
 SITEMAP_STOCKS = re.compile(r"stocks-(?:" + "|".join(REGIONS) + r")-[0-9]{1,6}\Z")
 
 
@@ -5210,6 +5270,9 @@ def sitemap(name: str) -> str | None:
     if name == "investors":              # feat108: the investor index and each listed person's page (investors.py)
         from . import investors
         return _urlset(investors.sitemap_rows(site))
+    if name in SEO208_FILES:             # seo208: IPOs, the daily market pages, the Indian companies' sub-pages (none: no file)
+        rows = seo208_rows(name, site)
+        return _urlset(rows) if rows else None
     bits = name.split("-")
     if len(bits) != 3 or bits[0] != "stocks" or bits[1] not in REGIONS or not bits[2].isdigit() or len(bits[2]) > 6:
         return None

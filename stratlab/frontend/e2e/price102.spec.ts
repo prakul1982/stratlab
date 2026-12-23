@@ -7,12 +7,12 @@ import { API, open, sessionAs } from "./pages-kit";
 // put them on (the fake world has no Razorpay keys): /me and /pricing say so, and the founding offer is the server's answer while its plans
 // are set (backend tests/test_price102.py tests the server's side).
 // (the server's words for it: backend offers.founding_words)
-const FOUNDING = { open: true, until: "2026-12-31T18:29:00+00:00", seats: 100, prices: { basic: 4999, pro: 14999 }, was: { basic: 6999, pro: 19999 },
+const FOUNDING = { open: true, until: "2026-12-31T18:29:00+00:00", seats: 100, prices: { basic: 4999, pro: 14999 }, was: { basic: 4999, pro: 19999 },
   deadline: "31 Dec 2026, 11:59 pm IST",
-  line: "Founding-member prices for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Basic ₹4,999 a year (was ₹6,999), Pro ₹14,999 a year (was ₹19,999). The price stays the same for as long as you renew. Monthly prices don't change.",
-  note: { basic: "Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST. Renews at ₹4,999 a year for as long as you keep it.",
+  line: "Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Pro ₹14,999 a year (was ₹19,999). The price stays the same for as long as you renew. Basic is ₹4,999 a year for everyone. Monthly prices don't change.",
+  note: { basic: "",
     pro: "Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST. Renews at ₹14,999 a year for as long as you keep it." },
-  year: { basic: "₹4,999 a year (founding-member price until 31 Dec 2026, 11:59 pm IST, for the first 100 members; was ₹6,999)",
+  year: { basic: "₹4,999 a year",
     pro: "₹14,999 a year (founding-member price until 31 Dec 2026, 11:59 pm IST, for the first 100 members; was ₹19,999)" } };
 // one account per test, project and repeat (backend tests/fake_db.py: price102-0 to 59, so up to --repeat-each=10): a student request is kept per person, so a repeat on
 // the same server (--repeat-each, a kept server) starts from no request
@@ -36,7 +36,8 @@ async function onSale(page: Page, founding: typeof FOUNDING | null) {
   }
 }
 
-test("plans: the founding-member yearly prices, struck-through old prices and the deadline; a price that changed opens no checkout", async ({ page }, info) => {
+// (changed on purpose, price210: the owner, 23 Dec, "Keep Basic at 4,999"): the offer is Pro's alone; Basic's year is one price
+test("plans: Pro's founding-member yearly price, its struck-through old price and the deadline; Basic at its one price; a price that changed opens no checkout", async ({ page }, info) => {
   await onSale(page, FOUNDING);
   const sent: unknown[] = [];
   await page.route(`${API}/billing/subscribe`, async (r) => {
@@ -46,28 +47,31 @@ test("plans: the founding-member yearly prices, struck-through old prices and th
   });
   const errors = await open(page, "/plans", "Compare the plans", who(0, info.project.name === "phone", info.repeatEachIndex));
   const banner = page.getByTestId("founding-banner");
-  await expect(banner).toContainText("Founding-member prices for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Basic ₹4,999 a year (was ₹6,999), Pro ₹14,999 a year (was ₹19,999).");
+  await expect(banner).toContainText("Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Pro ₹14,999 a year (was ₹19,999).");
   // (changed on purpose, auto105 LIVE20B-003: Plans opens on Yearly while the founding prices run) monthly prices don't change
   const basic = page.getByTestId("plan-card-basic");
   await expect(basic.getByRole("button", { name: "Upgrade to Basic" })).toBeEnabled({ timeout: 30_000 });     // the account has answered
   await expect(basic.locator(".k-plan-price")).toContainText("₹4,999");
   await page.getByRole("radio", { name: "Monthly" }).first().click();
   await expect(basic.locator(".k-plan-price")).toContainText("₹699");
-  await expect(page.getByTestId("was-basic")).toHaveCount(0);
+  await expect(page.getByTestId("was-pro")).toHaveCount(0);
   await banner.getByRole("button", { name: "See yearly prices" }).click();
   await expect(basic.locator(".k-plan-price")).toContainText("₹4,999");
-  await expect(page.getByTestId("was-basic")).toHaveText("₹6,999");
+  await expect(page.getByTestId("was-basic")).toHaveCount(0);
+  await expect(page.getByTestId("founding-basic")).toHaveCount(0);
+  const pro = page.getByTestId("plan-card-pro");
+  await expect(pro.locator(".k-plan-price")).toContainText("₹14,999");
   await expect(page.getByTestId("was-pro")).toHaveText("₹19,999");
-  await expect(page.getByTestId("founding-basic")).toHaveText("Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST. Renews at ₹4,999 a year for as long as you keep it.");
-  await expect(page.getByTestId("about-basic")).toContainText("about $");            // the offer's own dollar figure
-  await basic.getByRole("button", { name: "Upgrade to Basic" }).click();
-  await expect(page.getByTestId("plan-confirm")).toContainText("₹4,999", { timeout: 15_000 });
+  await expect(page.getByTestId("founding-pro")).toHaveText("Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST. Renews at ₹14,999 a year for as long as you keep it.");
+  await expect(page.getByTestId("about-pro")).toContainText("about $");            // the offer's own dollar figure
+  await pro.getByRole("button", { name: "Upgrade to Pro" }).click();
+  await expect(page.getByTestId("plan-confirm")).toContainText("₹14,999", { timeout: 15_000 });
   await expect(page.getByTestId("plan-confirm")).toContainText("at the founding-member price for as long as you renew");
   // the page asks for the account again after a 409, so it shows the price that applies now
   const refreshed = page.waitForResponse((r) => r.url() === `${API}/me` && r.request().method() === "GET", { timeout: 30_000 });
-  await page.getByRole("button", { name: /Continue to payment · ₹4,999/ }).click();
+  await page.getByRole("button", { name: /Continue to payment · ₹14,999/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "The price changed just now: the founding-member price has ended." })).toBeVisible({ timeout: 15_000 });
-  expect(sent).toEqual([{ plan: "basic", period: "year", currency: "INR", offer: "founding" }]);
+  expect(sent).toEqual([{ plan: "pro", period: "year", currency: "INR", offer: "founding" }]);
   expect((await refreshed).ok()).toBe(true);
   expect(await page.evaluate(() => "Razorpay" in window && !!(window as unknown as { Razorpay?: unknown }).Razorpay)).toBe(false);
   expect(errors).toEqual([]);
@@ -78,8 +82,10 @@ test("plans: with the founding offer over, the yearly cards are the standard pri
   const errors = await open(page, "/plans", "Compare the plans", who(1, info.project.name === "phone", info.repeatEachIndex));
   await expect(page.getByTestId("founding-banner")).toHaveCount(0);
   await page.getByRole("radio", { name: /Yearly/ }).first().click();
-  await expect(page.getByTestId("plan-card-basic").locator(".k-plan-price")).toContainText("₹6,999");
+  await expect(page.getByTestId("plan-card-basic").locator(".k-plan-price")).toContainText("₹4,999");
+  await expect(page.getByTestId("plan-card-pro").locator(".k-plan-price")).toContainText("₹19,999");
   await expect(page.getByTestId("was-basic")).toHaveCount(0);
+  await expect(page.getByTestId("was-pro")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

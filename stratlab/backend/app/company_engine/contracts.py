@@ -291,6 +291,7 @@ class SegmentPeriod(Contract):
     label: str = ""                      # phase 2 (additive): "Sep 2026", from the period end ("" when the source names none)
     unit: str = ""                       # the revenue's unit ("₹ crore"); "" when only shares are stated
     basis: str = ""                      # "revenue" | "share": what the source states for the segments
+    share_of: str = "revenue"            # live206 (additive): what the stated shares are of (figures/segments.SHARE_OF's ids)
 
 
 class Segments(Contract):

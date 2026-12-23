@@ -710,9 +710,73 @@ def key(region: str, symbol: str) -> list:
     return [region, symbol, VERSION]
 
 
-def stored(region: str, symbol: str) -> dict | None:
+def as_read(region: str, symbol: str) -> dict | None:
+    """The piece as it was read and kept, before any check (what a new read adds its history to)."""
     hit = computed.get(KIND, key(region, symbol), count=False)
     return hit["value"] if hit and isinstance(hit.get("value"), dict) else None
+
+
+CRAR_NAME = re.compile(r"\bCRAR\b|\bCAR\b|(?i:capital adequacy|total capital ratio)")
+CRAR_PART = re.compile(r"tier|\bCET", re.I)
+
+
+def stated_crar(collected: dict | None, business: dict | None) -> list[tuple[str, str, float]]:
+    """live206: the total capital adequacy ratios a bank states in its own documents, as [(period end "YYYY-MM", as written, value)]: the
+    sector collector's (kpi_collect: its series, latest document and earlier ones) and the document read's (deepdive business measures)."""
+    from ..theme_engine.figures import measures as M
+    out = []
+
+    def add(end, v):
+        v = _num(v)
+        if v is not None and end and 3 <= v <= 60:
+            out.append((str(end)[:7], f"{v:g}", v))
+    kc = collected if isinstance(collected, dict) else {}
+    series = kc.get("series") if isinstance(kc.get("series"), dict) else {}
+    for x in series.get("crar") or []:
+        if isinstance(x, dict):
+            add(x.get("end"), x.get("v"))
+    for r in [kc] + [h for h in kc.get("history") or [] if isinstance(h, dict)]:
+        for m in r.get("measures") or []:
+            if isinstance(m, dict) and m.get("key") == "crar":
+                add(m.get("end"), m.get("v"))
+    for m in M.from_document(business if isinstance(business, dict) else None):
+        if m.end and m.unit.startswith("%") and CRAR_NAME.search(m.name) and not CRAR_PART.search(m.name):
+            add(m.end.isoformat(), m.value)
+    return out
+
+
+def without_total_as_cet1(piece: dict, stated: list[tuple[str, str, float]]) -> dict:
+    """live206 (HDFC Bank: its results filing gives 18.87% under CET1, its own presentation "Capital adequacy ratio at 18.9%" for the same
+    quarter): a bank's filed CET1 that is the total capital adequacy ratio it states for the same period, at the decimals it states it to,
+    is the total filed on the CET1 line. Tier 2 capital is never nil, so the two can't be equal. That company's filed CET1 is then left
+    out, the latest and the earlier periods read off the same line, never renamed; a CET1 its documents state differently is kept."""
+    periods = [piece] + [h for h in piece.get("history") or [] if isinstance(h, dict)]
+
+    def same(per) -> bool:
+        v = ((per.get("metrics") or {}).get("cet1") or {}).get("v")
+        at = str(per.get("end") or "")[:7]
+        return v is not None and any(e == at and round(v, max(1, len(t.partition(".")[2]))) == s for e, t, s in stated)
+    if not any(same(p) for p in periods):
+        return piece
+    drop = lambda per: {**per, "metrics": {k: m for k, m in (per.get("metrics") or {}).items() if k != "cet1"}}      # noqa: E731
+    out = drop(piece)
+    if piece.get("history"):
+        out["history"] = [drop(h) if isinstance(h, dict) else h for h in piece["history"]]
+    return out
+
+
+def stored(region: str, symbol: str) -> dict | None:
+    """A company's kept piece, as every page and deck reads it: a bank's filed CET1 checked against the total ratio it states."""
+    piece = as_read(region, symbol)
+    if region != "IN" or not isinstance((piece or {}).get("metrics"), dict) or "cet1" not in piece["metrics"]:
+        return piece
+    try:
+        from .. import deepdive
+        from . import kpi_collect
+        return without_total_as_cet1(piece, stated_crar(kpi_collect.stored(symbol), (deepdive.stored(symbol) or {}).get("business")))
+    except Exception as e:                      # the check's own sources down: the figures as filed
+        print("sector metrics: capital not checked:", symbol, type(e).__name__, str(e)[:100])
+        return piece
 
 
 def read(region: str, symbol: str, family: str, kept: dict | None = None) -> dict | None:
@@ -730,7 +794,7 @@ def read(region: str, symbol: str, family: str, kept: dict | None = None) -> dic
             nse = getattr(feed, "nse", feed)
             if nse is None:
                 return None
-            old = stored(region, symbol) or {}
+            old = as_read(region, symbol) or {}
             have = {str(h.get("end")) for h in [old] + list(old.get("history") or []) if isinstance(h, dict) and h.get("end")}
             got = read_india(symbol, family, nse, have=have, backfill=BACKFILL)
             if got.get("metrics"):
@@ -740,7 +804,7 @@ def read(region: str, symbol: str, family: str, kept: dict | None = None) -> dic
         return None
     if family == "us":
         got = {**got, "reit_v": REIT_V, "rev_v": REV_V}          # r69e: read with a property owner's FFO lines; e79: with its revenue
-    was = stored(region, symbol)
+    was = as_read(region, symbol)
     try:
         got = with_history(got, was)
     except Exception as e:                      # the earlier periods are a nicety: never a reason not to keep the new read

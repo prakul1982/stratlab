@@ -7,6 +7,7 @@ from app.options import recorder
 
 
 def test_every_market_says_where_its_holidays_come_from_and_how_far_ahead(monkeypatch):
+    monkeypatch.setattr(calendar, "CIRCULARS", {})      # hol207: without a circular beside the list, as this test means it
     from app import platform_check
     calendar._extra.clear()
     monkeypatch.setattr(calendar, "extra_holidays", lambda m: set())
@@ -98,6 +99,7 @@ def test_next_login_says_when_indian_data_returns(monkeypatch):
 
 
 def test_a_database_error_is_not_kept_as_no_holidays(monkeypatch):
+    monkeypatch.setattr(calendar, "CIRCULARS", {})      # hol207: without a circular beside the list, as this test means it
     import time
     from app import db
     calendar._extra.clear()
@@ -183,3 +185,36 @@ def test_markets_send_the_holidays_just_behind_today_too(monkeypatch):
         assert rows[market]["holidays"] == real(market, today - timedelta(days=10), 70)
     # a Tuesday morning after a Monday holiday: the Monday is in the list, so the last trading day is the Friday before
     assert "2025-10-02" in real("IN", date(2025, 10, 7) - timedelta(days=10), 70)
+
+
+def _kept(monkeypatch, auto):
+    import json
+    from app import db
+    calendar._extra.clear()
+    monkeypatch.setattr(db, "get_setting", lambda k: json.dumps(auto[k]) if k in auto else None)
+
+
+def test_the_circulars_2027_holidays_stand_until_the_exchanges_list_has_the_year(monkeypatch):
+    """hol207: NSE's circulars of 22 Dec 2026 gave 2027's holidays while its list, the one read daily, still ended in Dec 2026."""
+    _kept(monkeypatch, {calendar.AUTO + "IN": {"days": ["2026-12-25"]}, calendar.AUTO + "CDS": {"days": ["2026-12-25"]}})
+    shut = ["2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29"]
+    for m in ("IN", "MCX"):
+        assert [d for d in shut if calendar.is_trading_day(m, date.fromisoformat(d))] == []
+        assert calendar.is_trading_day(m, date(2027, 4, 1)) and calendar.is_trading_day(m, date(2027, 3, 11))
+    for d in (*shut, "2027-02-19", "2027-04-01", "2027-04-07", "2027-05-20"):       # the currency segment's own four
+        assert not calendar.is_trading_day("CDS", date.fromisoformat(d)), d
+    assert all(date.fromisoformat(d).weekday() < 5 for days in calendar.CIRCULARS.values() for d in days)
+    assert calendar.holiday_name("IN", date(2027, 3, 22)) == "Holi" and calendar.holiday_name("CDS", date(2027, 4, 1)) == "Annual Bank Closing"
+    assert calendar.holiday_name("CDS", date(2027, 5, 17)) == "Bakri Id"
+    for m in ("IN", "MCX", "CDS"):
+        row = calendar.coverage(m, date(2026, 12, 23))
+        assert row["known_until"] == "2027-12-31" and row["state"] == "ok", m
+    calendar._extra.clear()
+
+
+def test_the_exchanges_own_list_wins_over_the_circular(monkeypatch):
+    """A holiday the exchange moves after its circular is moved: a year its list holds is the list's alone."""
+    _kept(monkeypatch, {calendar.AUTO + "IN": {"days": ["2027-01-26", "2027-05-18"], "names": {"2027-05-18": "Bakri Id"}}})
+    assert not calendar.is_trading_day("IN", date(2027, 5, 18)) and calendar.is_trading_day("IN", date(2027, 5, 17))
+    assert calendar.holiday_name("IN", date(2027, 5, 18)) == "Bakri Id"
+    calendar._extra.clear()

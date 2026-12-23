@@ -11,5 +11,9 @@ export function foundingOf(o: { founding?: Founding | null } | null | undefined,
   return f && f.open && f.prices && f.was && f.note && new Date(f.until).getTime() > now ? f : null;
 }
 
-/** The yearly choice's label while the offer runs: a founding year is more than "about 2 months free" (lib/offer YEARLY_LABEL). */
-export const FOUNDING_YEARLY = "Yearly · founding-member prices";
+/** A plan's founding price while the offer runs, or null when the plan isn't in it. price210 (owner, 23 Dec: "Keep Basic at 4,999"): Basic's
+ * yearly price is the same for everyone, so the offer is Pro's alone: a plan is in it when its price is under what it was. */
+export function foundingPrice(f: Founding | null | undefined, p: string): number | null {
+  if (!f || (p !== "basic" && p !== "pro")) return null;
+  return f.prices[p] < f.was[p] ? f.prices[p] : null;
+}

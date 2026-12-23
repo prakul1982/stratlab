@@ -1,0 +1,58 @@
+{
+"validationStatus": "SUCCESS",
+"validationMsg": "SUCCESS",
+"errorMsgs": [],
+"data": {
+"maturityTypeList": [
+{
+"name": "Open Ended",
+"id": 1
+},
+{
+"name": "Close Ended",
+"id": 2
+}
+],
+"investmentTypeList": [
+{
+"name": "Equity",
+"id": 1
+},
+{
+"name": "Debt",
+"id": 2
+},
+{
+"name": "Hybrid",
+"id": 3
+},
+{
+"name": "Solution Oriented",
+"id": 4
+},
+{
+"name": "Other",
+"id": 5
+},
+{
+"name": "Life Cycle",
+"id": 6
+}
+],
+"mutualFundList": [
+{
+"name": "360 ONE Mutual Fund",
+"id": 1
+},
+{
+"name": "Abakkus Mutual Fund",
+"id": 53
+},
+{
+"name": "Aditya Birla Sun Life Mutual Fund",
+"id": 2
+}
+],
+"reportDate": "21-Dec-2026"
+}
+}
