@@ -9,7 +9,9 @@ unit written beside it, no plan or target, the plausible range), exactly as an A
 
 One figure a measure (`_one`): a document states a row for the company and again for its parts (a segment's order inflow, a subsidiary's
 deliveries). Rows said to be consolidated come first; then a size (an amount, tonnes, a count) is the largest stated for the period, as
-sector_ops reads one; a share or a price the rows disagree on is left out. No AI, no network, no state: the text comes from the caller."""
+sector_ops reads one; a share or a price the rows disagree on is left out. A size is left out too when another row of the same name could not be
+read and holds a larger figure and not this one (`_hidden`: Bharti Airtel's quarterly report, whose company-wide capex sits in a row of eight
+columns no rule can place and its mobile business's in a plain one: the part is never printed as the whole). No AI, no network, no state: the text comes from the caller."""
 from __future__ import annotations
 
 import re
@@ -168,15 +170,29 @@ def _tile(lines: list[str], i: int) -> bool:
     return not _VALUE_LINE.fullmatch(prev) or bool(re.search(r"yoy|qoq|growth", prev, re.I))
 
 
-def _one(it, got: list[tuple[dict, dict]]) -> dict | None:
+def _hidden(it, best: dict, kept: dict, unread: list[tuple[list[float], str | None]]) -> bool:
+    """Whether a row of the measure that could not be read may be the whole this figure is a part of: it holds a larger figure, not this one."""
+    raw = abs(C.written(best["value"])[1])
+    for vals, unit in unread:
+        in_unit = [v for v in (C.in_unit(it.kind, x, unit, unit)[0] for x in vals) if v is not None] if unit else []
+        nums, own = (in_unit, abs(kept["v"])) if in_unit else (vals, raw)
+        if any(x > own * 1.01 for x in nums) and not any(abs(x - own) <= 0.005 * own for x in nums):
+            return True
+    return False
+
+
+def _one(it, got: list[tuple[dict, dict]], unread: list) -> dict | None:
     """The one figure of the rows kept for a measure (see the module's note), as asked of the collector's checks; None when they disagree."""
     best = min(SPAN_ORDER.index(k["span"]) for _f, k in got)
     got = [x for x in got if SPAN_ORDER.index(x[1]["span"]) == best]
     group = [x for x in got if x[1].get("basis") == "consolidated"]
     got = group or got
-    if len({x[1]["v"] for x in got}) == 1:
-        return got[0][0]
-    return max(got, key=lambda x: x[1]["v"])[0] if it.kind in SIZES and all(x[1]["v"] > 0 for x in got) else None
+    if it.kind not in SIZES:
+        return got[0][0] if len({x[1]["v"] for x in got}) == 1 else None
+    if len({x[1]["v"] for x in got}) > 1 and any(x[1]["v"] <= 0 for x in got):
+        return None
+    f, kept = max(got, key=lambda x: x[1]["v"])
+    return None if _hidden(it, f, kept, unread) else f
 
 
 def figures(text: str, its, filed: date, packed=None) -> list[dict]:
@@ -188,6 +204,7 @@ def figures(text: str, its, filed: date, packed=None) -> list[dict]:
     packed = packed or C.compact(text)
     named = [(it, *names_of(it)) for it in its if not it.plan]
     found: dict[str, list] = {}
+    unread: dict[str, list] = {}                          # rows with the measure's name that no rule could place
     tried, at = 0, 0
     lines = text.split("\n")
     for i, line in enumerate(lines):
@@ -211,6 +228,8 @@ def figures(text: str, its, filed: date, packed=None) -> list[dict]:
             # a figure alone carries its unit itself: the page's other tables' unit is not its own (L&T's "Order Inflow 34", a chart's label)
             unit = unit_of(it.kind, re.sub(r"\d[\d,.]*", " ", line) if alone and it.kind != "x" else line, "" if alone else above, "" if alone else below)
             if unit is None or not toks or (alone and (_PART_TOO.search(it.key) or _ABOUT.search(line))):
+                if len(toks) > 1:
+                    unread.setdefault(it.key, []).append(([abs(C.written(t)[1]) for t in toks], unit))
                 continue
             quote = " ".join(line.split())
             change = _change(line, text[max(0, start - C.WINDOW):start]) if it.change and it.kind != "pct" else None
@@ -224,5 +243,7 @@ def figures(text: str, its, filed: date, packed=None) -> list[dict]:
                 if len(hits) == 1:
                     found.setdefault(it.key, []).append(hits[0])
                     break
+            else:
+                unread.setdefault(it.key, []).append(([abs(C.written(t)[1]) for t in toks], unit))
     by = {it.key: it for it in its}
-    return [f for k, got in found.items() if (f := _one(by[k], got)) is not None]
+    return [f for k, got in found.items() if (f := _one(by[k], got, unread.get(k, []))) is not None]

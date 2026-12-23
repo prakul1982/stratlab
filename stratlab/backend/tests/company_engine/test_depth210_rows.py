@@ -71,6 +71,15 @@ def test_a_row_of_parts_gives_the_whole_s_size_and_no_share_they_disagree_on():
     assert {k: v["v"] for k, v in read(text, "metals").items()} == {"sales_volume": 8.1}
 
 
+def test_a_part_s_figure_is_never_the_whole_s_when_the_whole_s_row_can_not_be_read():
+    whole = "Amount in ₹ crore\nFY25 FY26\nCapex 48,926 42,290 11,362 11,786 12,466\n"           # columns no rule can place
+    part = "Amount in ₹ crore\nQ2 FY27 Q2 FY26\nCapex 3,599 4,270\n"
+    assert {k: v["v"] for k, v in read(part, "telecom").items()} == {"capex_q": 3599}
+    assert read(whole + part, "telecom") == {}
+    agrees = whole.replace("12,466", "3,599")                                                 # ... unless that row holds this very figure
+    assert {k: v["v"] for k, v in read(agrees + part, "telecom").items()} == {"capex_q": 3599}
+
+
 def test_the_rows_are_kept_with_no_ai_and_never_over_a_figure_already_read():
     now = datetime(2026, 12, 23, tzinfo=timezone.utc)
     doc = {"title": "Investor Presentation", "filed_at": "2026-11-25", "kind": "presentation"}
