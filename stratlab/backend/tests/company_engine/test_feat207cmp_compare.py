@@ -119,8 +119,12 @@ def test_companies_of_different_industries_are_compared_with_a_warning(built):
     w = both[doc.KIND].header["warning"]
     assert w.startswith("These companies are in different industries (Hindustan Unilever: consumer staples; ITC: consumer staples; "
                         "Maruti Suzuki India: automobiles; Voltas: consumer durables).")
-    words = blocks(both[doc.KIND], "cover")["industries"]
-    assert words.rows[0]["spans"][0]["text"] == w
+    # (changed on purpose, feat207cmp follow-up: the first page says what can't be compared and why, in place of the warning's words alone)
+    t = blocks(both[doc.KIND], "cover")["not_compared"]
+    assert t.how_to_read.startswith("These companies are in different industries (")
+    rows = {r["key"]: r["cells"] for r in t.rows}
+    assert any(c["what"][0]["text"].startswith("The consumer durables industry's measures:") for c in rows.values())
+    assert all(c["why"]["text"] for c in rows.values())
     defs = {r["key"]: r["cells"]["text"]["text"] for r in blocks(both[doc.KIND], "method")["definitions"].rows}
     assert defs["industries"] == w
 
@@ -171,8 +175,9 @@ def test_what_the_price_assumes_and_the_checks_are_for_the_company_deck_s_own_au
     _cs, both, plain = built["four"]
     assert "assumes" in {s.id for s in both[doc.KIND].sections}
     assert "assumes" not in {s.id for s in plain.sections}                         # (COMPANY_ASSUMES_AUDIENCE: admin by default)
-    assert "out" in {c["id"] for c in blocks(both[doc.KIND], "flags")["flag_counts"].columns}
-    assert "out" not in {c["id"] for c in blocks(plain, "flags")["flag_counts"].columns}
+    # (changed on purpose, feat207cmp follow-up: the counts lead the page as a scorecard, no tiles of zeros)
+    assert "out" in {c["id"] for c in blocks(both[doc.KIND], "flags")["flag_card"].meta["cols"]}
+    assert "out" not in {c["id"] for c in blocks(plain, "flags")["flag_card"].meta["cols"]}
 
 
 def test_the_deck_says_no_buy_or_sell_words(built):
@@ -277,3 +282,40 @@ def test_an_industry_not_known_is_no_difference_and_a_filed_industry_path_stands
     a, b = placed("hindunilvr", "", ["FMCG"]), placed("itc", "", ["Tobacco"])
     w = doc.industry_warning(doc.Cmp(R.CompareSet({"HINDUNILVR": a, "ITC": b})))
     assert w.startswith("These companies are in different industries (Hindustan Unilever: FMCG; ITC: tobacco).")
+
+
+def test_every_company_is_compared_in_the_same_year_and_a_missing_one_says_why():
+    cs = CF.compare_set("hindunilvr", "itc", "maruti")
+    m = cs.members["MARUTI"]
+    # Maruti's latest year taken away: the others are compared in the year all three filed, never Maruti's older year beside a newer one
+    st = m.statements
+    cut = st.model_copy(update={"years": st.years[:-1], "lines": {k: v[:-1] for k, v in st.lines.items()}})
+    ratios = m.ratios.model_copy(update={"series": {k: v[:-1] for k, v in m.ratios.series.items()}})
+    cs.members["MARUTI"] = m.model_copy(update={"statements": cut, "ratios": ratios})
+    cmp = doc.Cmp(cs)
+    y = doc.year_of(cmp, "st:sales")
+    assert y == cut.years[-1].label
+    card = doc.glance_card(cmp)
+    labels = {R.split(c["ref"])[0].split("@")[1] for r in card.meta["rows"] for k, c in r["cells"].items() if k in ("sales", "nm", "roe") and c.get("ref")}
+    assert labels == {y}
+    # a company with the line, not for that year, says so
+    fn = doc.at_year("st:sales", cmp)
+    cs2 = CF.compare_set("hindunilvr", "itc")
+    cs2.members["ITC"] = cs2.members["ITC"].model_copy(update={"statements": cs2.members["ITC"].statements.model_copy(update={"lines": {
+        **cs2.members["ITC"].statements.lines, "sales": cs2.members["ITC"].statements.lines["sales"][:-1] + [None]}})})
+    c2 = doc.Cmp(cs2)
+    assert fn is not None and doc.at_year("st:sales", c2)("ITC") in (("text", f"Not filed for {doc.year_of(c2, 'st:sales')}"),
+                                                                     f"st:sales@{doc.year_of(c2, 'st:sales')}")
+
+
+def test_a_lender_beside_others_says_which_measures_are_not_compared_for_it():
+    cmp = doc.Cmp(CF.compare_set("hdfcbank", "itc"))
+    rows = {k: (what, who, why) for k, what, who, why in doc.not_compared(cmp)}
+    what, who, why = rows["fin"]
+    assert what[0]["text"] == doc.FIN_ONLY_OUT and [w["name"] for w in who] == ["HDFCBANK"] and "lender" in why
+    spec = doc.build(cmp.cs)
+    assert doc.check(spec, cmp.cs) == [] or all(f.severity != "P0" for f in doc.check(spec, cmp.cs))
+    glance = blocks(spec, "glance") or blocks(spec, "cover")
+    card = glance["glance"]
+    hdfc = next(r for r in card.meta["rows"] if r["key"] == "HDFCBANK")
+    assert hdfc["cells"]["roce"] == {"text": "n.a."}
