@@ -13,7 +13,8 @@ B >= 85, C >= 70; any P0 is an F and the build is not published). Company plan s
 - cdeck3b: X1-X9 (gates/flags.py) on the checks of the filings the document prints (pages 19 and 20, for COMPANY_FLAGS_AUDIENCE), the
   held ones (`held`: the build's, Built.flags) never among them;
 - cfix191: W1-W6 (gates/reading.py), what a reader sees on the pages: a unit said twice, an axis in another unit than its figures, the
-  company missing from its own comparison, a sentence printed twice, a count of one with a plural, a half-empty page. Any of them holds
+  company missing from its own comparison, a sentence printed twice, a count of one with a plural, a half-empty page; fix200: W7, a title's
+  figure its chart draws differently; depth210: W8, an industry page with figures for under half of its measures. Any of them holds
   the grade under A (`held_under_a`: grade B at best, its score at most HELD_SCORE), so a deck with one is never promoted (switch's
   PROMOTE_GRADE): the live MARUTI deck carried all six and graded A 100.
 
@@ -128,7 +129,7 @@ def docs(model, spec: Any, kind: str = DOC, laid: bool = True, held: list | None
 
 
 def held_under_a(r: GateReport) -> GateReport:
-    """cfix191: a report with a reader-visible defect (gates/reading W1-W6) graded B at best, its score at most HELD_SCORE; any other
+    """cfix191: a report with a reader-visible defect (gates/reading W1-W8) graded B at best, its score at most HELD_SCORE; any other
     grade (B, C, F, incomplete) is as the findings make it."""
     from .reading import READER_CODES
     if r.grade == "A" and any(f.code in READER_CODES for f in r.findings):

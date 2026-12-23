@@ -237,11 +237,12 @@ def _click_build(r: str, sym: str, store, builder) -> None:
 
 def _built_for_click(r: str, sym: str, store, builder, wait: float) -> Built | str | None:
     """The click's build: a Built when it is ready, "running" while it is under way (the route answers 202), None when it failed."""
-    from . import reads
+    from . import measure_reads, reads
     k = (r, sym)
+    landed = max(reads.landed_at(r, sym), measure_reads.landed_at(r, sym))
     with _lock:
         j = _clicks.get(k)
-        fresh = j is not None and j["state"] == "done" and time.time() - j["at"] < SHADOW_AGAIN and j["at"] >= reads.landed_at(r, sym)
+        fresh = j is not None and j["state"] == "done" and time.time() - j["at"] < SHADOW_AGAIN and j["at"] >= landed
         if j is None or (j["state"] != "running" and not fresh and not (j["state"] == "failed" and time.time() - j["at"] < 60)):
             j = {"state": "running", "at": time.time(), "built": None}
             _clicks[k] = j
@@ -353,11 +354,23 @@ def _want_history(r: str, sym: str) -> None:
         pass
 
 
+def _want_measures(r: str, sym: str) -> None:
+    """depth210: a company whose industry measures have a source not read for it has it read once, on demand (measure_reads.want: one company
+    at a time, within the decks' daily budget); the page is served as it is meanwhile, and built again once the read lands. Never raises."""
+    try:
+        from . import measure_reads
+        measure_reads.want(r, sym)
+    except Exception as e:
+        print("company engine: measures not asked for:", type(e).__name__, str(e)[:120])
+
+
 def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dict | None, last_good: bool = False):
     """The best graded version for a click (shared by the file and the web page): the 202 body while the reads or the build run, Final
     when there is nothing to serve (no stored figures; no build passes), else Picked. Never today's deck (rm199). `last_good` (the
     rollback): the last passing build only, nothing read or built."""
     _want_history(r, sym)
+    if not last_good and not runners:            # depth210: a page's open, or a deck whose other reads are current: its measures' sources
+        _want_measures(r, sym)
     from ..theme_engine import best, known_issues
     b = None
     new = None

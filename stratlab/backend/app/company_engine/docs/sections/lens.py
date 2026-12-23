@@ -257,8 +257,44 @@ def _tile(ctx: Ctx, m: dict) -> dict:
     sub = [{"text": period_words(last)}]
     if m["median"]:
         sub += [{"text": "; family median "}, cell(ctx, m["median_ref"])]
+    if how := arithmetic(ctx, m):              # depth210: a worked-out figure says what it was worked out from, under it
+        sub += [{"text": ": "}] + _inside(how)
     return {"label": _label(m), "value": cell(ctx, f"kpi:{kid}@{last}"), "sub": sub,
             "series": [raw(ctx, f"kpi:{kid}@{lab}") for lab in m["labels"]]}
+
+
+def arithmetic(ctx: Ctx, m: dict) -> list[dict]:
+    """depth210: how a worked-out measure was worked out, as a sentence of the model's own figures ("Revenue of ₹53,338 cr over 696,654
+    vehicles sold"); [] for a measure the company states."""
+    k = m["kpi"]
+    w = k.worked if k is not None else None
+    if w is None or len(w.words) != len(w.parts) + 1:
+        return []
+    out = [{"text": w.words[0]}] if w.words[0] else []
+    for i in range(len(w.parts)):
+        ref = f"kpi:{k.id}:part:{i}"
+        if not usable(ctx, ref):
+            return []
+        out.append(cell(ctx, ref))
+        if w.words[i + 1]:
+            out.append({"text": w.words[i + 1]})
+    return out
+
+
+def _inside(spans: list[dict]) -> list[dict]:
+    """Spans said inside a sentence: the first word in lower case, unless it is an abbreviation ("EBITDA")."""
+    t = spans[0]["text"] if spans and "ref" not in spans[0] else ""
+    return [{**spans[0], "text": t[:1].lower() + t[1:]}] + spans[1:] if t and not t[1:2].isupper() else spans
+
+
+def worked_table(ctx: Ctx, ms: list[dict], bid: str, appendix: bool = False):
+    """The arithmetic of the measures of `ms` that are worked out, a row each, or None."""
+    rows = [S.row(m["id"], {"m": _name_cell(m), "how": how}) for m in ms if m["shown"] and (how := arithmetic(ctx, m))]
+    if not rows:
+        return None
+    return S.table(bid, "How the worked-out measures were worked out", [S.col("m", "Measure"), S.col("how", "From the company's own filed figures")], rows,
+                   "The company does not state these itself where we read: each is arithmetic on figures it filed, all of one period and one "
+                   "set of accounts.", priority=3 if appendix else 2, appendix=appendix)
 
 
 def lens(ctx: Ctx):
@@ -304,6 +340,8 @@ def lens(ctx: Ctx):
         from ....theme_engine.narrative.text import whole_clause
 
         def what(m):
+            if how := arithmetic(ctx, m):           # depth210: a worked-out measure's row says what it was worked out from
+                return how
             d = " ".join(str(m["definition"] or "").split())
             return text(whole_clause(d, DEF_WORDS) if len(d) > DEF_WORDS else d) if d and not _digits(d) else None
         # deep206deck: every measure of the family on the page (those with a figure first), its latest figure or why it has none, its
@@ -379,6 +417,11 @@ def lens(ctx: Ctx):
                                   else "."),
                                priority=2, min_h=1.9))
 
+    # depth210: the arithmetic of the worked-out measures on the tiles and in the table is said there; of the others, in the appendix
+    drawn = [m for m in shown if m in tiled or m["id"] in {r["key"] for r in (rest_table.rows if rest_table is not None else [])}]
+    calc = [m for m in drawn if arithmetic(ctx, m)]
+    if (t := worked_table(ctx, [m for m in shown if m not in calc], "lens_worked_more", appendix=True)) is not None:
+        blocks.append(t)
     rows = []
     for m in ms:
         kid = m["id"]
@@ -451,6 +494,15 @@ def _digits(t: str) -> bool:
     return any(ch.isdigit() for ch in str(t or ""))
 
 
+_AFTER_NOUN = re.compile(r"\s+(?:of|on|in|to|per|a|over|under|being|sold|held|won|filed|pending|served|handled|distributed|reached)\b.*$", re.I)
+
+
+def _was(name: str) -> str:
+    """depth210: "was" or "were" for a measure's name by its own noun ("Units sold were", "Cost of funds was", "NII / assets was")."""
+    n = _AFTER_NOUN.sub("", re.sub(r"\s*\(.*?\)", "", str(name or ""))).strip()
+    return "were" if "/" not in n and re.search(r"[a-z]s$", n) and not n.endswith("ss") else "was"
+
+
 def _headline(ctx: Ctx, shown: list[dict], drawn: set | None = None) -> list[dict] | None:
     """The page's title: its lead measure's latest value against the family median, or from its first period when the page draws that
     measure's line (hist201, W7: never a period's figure the page does not draw), else its latest value."""
@@ -463,12 +515,12 @@ def _headline(ctx: Ctx, shown: list[dict], drawn: set | None = None) -> list[dic
             continue
         ws = []
         if x["median"]:
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", against a family median of ",
+            ws.append([f"{name} {_was(name)} ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", against a family median of ",
                        H.Ref(x["median_ref"])])
         if len(x["labels"]) >= LINE_MIN and kid in (drawn or set()):
             first = x["labels"][0]
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", from ", H.Ref(f"kpi:{kid}@{first}"), " in " + mid(period_words(first))])
-        ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last))])
+            ws.append([f"{name} {_was(name)} ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", from ", H.Ref(f"kpi:{kid}@{first}"), " in " + mid(period_words(first))])
+        ws.append([f"{name} {_was(name)} ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last))])
         got = H.first(m, *ws)
         if got:
             return got

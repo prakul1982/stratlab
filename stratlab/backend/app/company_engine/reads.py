@@ -22,7 +22,11 @@ company pages, by the same rules (`page_runners`):
   its page once it lands, or said plainly to have no figures stored (serve.not_stored);
 - "peers": the pages of the deck's peer set (the stored index's peers, at most PEER_PAGES of them, model/peers.MAX_PEERS) that are not
   stored, one at a time, each kept where every company page is kept (stock_pages, its own bounds and per-minute builds); a busy minute
-  stops the round and the rest are read on a later click."""
+  stops the round and the rest are read on a later click.
+
+depth210: "measures", the industry's own measures' sources not read for the company (measure_reads.py: its updates filed with the exchange and
+its latest results presentation), and "filings" again when an earlier reader read them (results_xbrl.READER: the cost lines and balances the
+worked-out measures come from), both before the report card."""
 from __future__ import annotations
 
 import collections
@@ -31,7 +35,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-KINDS = ("page", "documents", "card", "filings", "peers")
+KINDS = ("page", "filings", "documents", "measures", "card", "peers")
 READS_PER_DAY = 60
 READ_WAIT_MAX = 90.0
 READ_AGAIN = 6 * 3600.0
@@ -45,6 +49,7 @@ WORDS = {"page": "the company's own page (its reported figures)",
          "peers": "the peers' own pages (their figures, for the peers page)",
          "documents": "the company's documents (its business, capex plans and measures)",
          "card": "the promises from its calls (the management report card)",
+         "measures": "its industry's own measures (its monthly or quarterly updates and its latest results presentation)",
          "filings": "its shareholding and results filings (the promoter pledge, related parties, exceptional items)"}
 
 _lock = threading.Lock()
@@ -92,10 +97,19 @@ def filings_missing(r: str, sym: str, now: datetime | None = None) -> bool:
     try:
         from .figures import filings_upkeep as FU
         now = now or datetime.now(timezone.utc)
-        return not FU._recent((FU._load().get("looked") or {}).get(f"IN:{sym}"), now)
+        return not FU._recent((FU._load().get("looked") or {}).get(f"IN:{sym}"), now) or old_filings(r, sym)
     except Exception as e:
         print("company engine reads: filings not checked:", type(e).__name__, str(e)[:120])
         return False
+
+
+def old_filings(r: str, sym: str) -> bool:
+    """depth210: whether the company's newest stored results filing was read by an earlier reader (results_xbrl.READER), so the click reads it
+    again now and not when its week is up. False when none is stored (the week's own rule decides)."""
+    from .figures import results_xbrl as RX
+    docs = [d for d in ((RX.stored(r, sym) or {}).get("docs") or {}).values() if isinstance(d, dict)]
+    newest = max(docs, key=lambda d: str(d.get("end") or ""), default=None)
+    return newest is not None and all(int(d.get("reader") or 0) < RX.READER for d in docs if d.get("end") == newest.get("end"))
 
 
 def read_filings(r: str, sym: str, fill=None, now: datetime | None = None) -> dict:

@@ -5079,6 +5079,9 @@ def company_deck_reads(sym: str, region: str, base: dict) -> dict:
             want.append("filings")
         # rm199: the company's own page when none is stored, and its peers' pages not stored (the peers page), by the same rules
         pages = company_reads.page_runners(region, sym)
+        # depth210: its industry's own measures' sources not read for it (its updates filed with the exchange, its results presentation)
+        from .company_engine import measure_reads
+        pages = {**pages, **measure_reads.runners(region, sym)}
     except Exception as e:
         print("company deck reads: not checked:", type(e).__name__, str(e)[:120])
         return {}
@@ -5170,7 +5173,8 @@ def deep_dive_web(symbol: str, region: str = "IN", open: bool = False, profile=D
     today. It is the deck on the page, so it follows the deck's rules: a plan that makes company decks (plans.deck_refusal), counted as
     the company's deck this month (one mark per company a month, shared with the PDF and the PowerPoint): a reader whose deck of the
     company is not counted yet, on a plan with a monthly cap, is asked first ({"ask": true}) and counted only when they open it
-    (`open=1`). Built from what is stored only: no live read, and no read started (the deck's click starts those)."""
+    (`open=1`). Built from what is stored only: no live read; the reads of its business and calls are the deck's click's, and only its
+    industry measures' sources not read yet are queued behind it, once (depth210: measure_reads)."""
     region = deep_region(region)
     sym = deep_symbol(symbol, region)
     md = company_serve.served_mode(region, sym)          # rm199: "v2" or "last_good" (the rollback): the engine's page either way

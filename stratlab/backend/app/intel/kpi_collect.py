@@ -45,7 +45,16 @@ IDLE seconds while no theme waits, leader only, in the memory guard's turn) call
 PER_DAY document reads a day (KPI_READS_PER_DAY; 0 turns it off). Only companies of themes people open on the engine are read: an engine
 build (serve.dive_for / serve.shadow) notes its counted members (`note_theme`), the largest PER_THEME of each theme, the largest first. A
 company's read is kept per document (KEY): read again only when a newer document is filed, or when what is wanted of it grew. One document's
-text at a time (MAX_CHARS at most), dropped when its read is done."""
+text at a time (MAX_CHARS at most), dropped when its read is done.
+
+depth210 (23 Dec: 107 of 214 captured Indian companies never on the list, and 66 of the 84 looked at were never looked up on the exchange, so
+their decks' industry pages said "not stored yet"):
+- a company's own deck or page asks for its read (`read_now`, from company_engine/measure_reads: within the company decks' own budget of
+  companies a day, counted here as "click" and never against PER_DAY): one AI read of its latest results presentation;
+- a company whose index holds no recent presentation and that was looked at while the exchange could not be asked (the QUIET hours, or the
+  day's lookups spent) is looked at again when it next can (`_seen_at`), not a day later at the same quiet hour;
+- the document read is the results season's presentation (`prefer`: filed within SEASON_DAYS of its quarter's end) before a later investor
+  day's or conference's deck of the same quarter, which states few of the measures."""
 from __future__ import annotations
 
 import json
@@ -63,6 +72,8 @@ STATUS_KEY = "kpiread:status"   # the last read, for Admin
 LOOKED_KEY = "kpiread:looked"   # {"<SYMBOL>": when its latest document was last looked for}: one read a turn, not one a company
 PER_DAY = 20                    # document reads (AI) a day; KPI_READS_PER_DAY overrides, 0 is off
 LOOKUPS_PER_DAY = 40            # exchange filing lists looked up a day (only for a company the index holds no recent document of)
+CLICKS_MOST = 100               # depth210: reads the companies' own decks and pages asked for, a day (their real bound is the decks' budget of
+                                # companies a day, company_engine/reads.COMPANY_READS_PER_DAY; this is the backstop)
 PER_TICK = 1                    # companies read in one idle turn
 SCAN = 40                       # companies of the list looked at in one idle turn
 PER_THEME = 10                  # largest counted members a theme notes
@@ -87,6 +98,8 @@ MAX_FIGURES = 60                # figures of one reply checked (and held ones ke
 AGAIN_SHARE = 0.5               # lens174: reads of a document already read, for the measures added to the family since, take at most this
                                 # share of a day's reads (a newer document, or a company not yet read, always has the rest)
 KINDS = ("presentation",)
+SEASON_DAYS = 62                # depth210: a presentation filed this soon after its quarter's end is the results' own (45 days for a quarter,
+                                # 60 for the year), read before a later one of the same quarter (an investor day, a conference)
 # hist201 (the owner: "Start bank history"): every quarter a kept figure's own quote states (a table row's other period columns, a sentence
 # naming earlier periods) is kept too, each checked as a figure of its own, in the record's "series" (a measure's points by period, at
 # most SERIES_MOST, oldest dropped); no further AI read: the quote the latest figure was kept on already holds them
@@ -1566,7 +1579,8 @@ def used(now: datetime | None = None) -> dict:
         v = json.loads(_db().get_setting(DAY_KEY + _today(now)) or "{}")
     except (ValueError, TypeError):
         v = {}
-    return {"reads": int((v or {}).get("reads") or 0), "lookups": int((v or {}).get("lookups") or 0), "again": int((v or {}).get("again") or 0)}
+    return {"reads": int((v or {}).get("reads") or 0), "lookups": int((v or {}).get("lookups") or 0), "again": int((v or {}).get("again") or 0),
+            "click": int((v or {}).get("click") or 0)}
 
 
 def take(what: str, cap: int, now: datetime | None = None) -> bool:
@@ -1593,14 +1607,30 @@ def _iso_day(v) -> date | None:
         return None
 
 
+def prefer(docs: list[dict]) -> list[dict]:
+    """depth210: presentations in the order they are worth reading: those of the latest reported quarter first (own_period of the day each was
+    filed), and of one quarter's the results season's before a later one; the newest first among equals."""
+    def key(d: dict) -> tuple:
+        filed = _iso_day(d.get("filed_at") or d.get("at"))
+        own = own_period(filed) if filed else None
+        season = bool(own and (filed - own).days <= SEASON_DAYS)
+        return (own or date.min, season, str(d.get("filed_at") or d.get("at") or "")[:10])
+    return sorted(docs, key=key, reverse=True)
+
+
 def indexed(symbol: str, today: date, store=None):
-    """The company's newest presentation in the filings index of the last DOC_DAYS ({id, url, link, title, filed_at, kind}), or None."""
+    """The company's presentation to read in the filings index of the last DOC_DAYS (`prefer`; {id, url, link, title, filed_at, kind}), or
+    None."""
     from .. import doc_store
     st = store if store is not None else doc_store.store()
-    if st is None or not hasattr(st, "latest"):
+    if st is None or not (hasattr(st, "latest") or hasattr(st, "of_company")):
         return None, st
+    since = (today - timedelta(days=DOC_DAYS)).isoformat()
     try:
-        return st.latest("IN", symbol, list(KINDS), (today - timedelta(days=DOC_DAYS)).isoformat()), st
+        if hasattr(st, "of_company"):
+            docs = [d for d in st.of_company("IN", symbol) or [] if d.get("kind") in KINDS and str(d.get("filed_at") or "")[:10] >= since]
+            return (prefer(docs) or [None])[0], st
+        return st.latest("IN", symbol, list(KINDS), since), st
     except Exception as e:
         print("sector figures: index not read:", symbol, type(e).__name__, str(e)[:100])
         return None, st
@@ -1618,7 +1648,7 @@ def from_exchange(symbol: str, today: date, problems: list[str]):
     except Exception as e:
         problems.append(f"the exchange's filings were not read: {str(e)[:80]}")
         return None, ""
-    pres = [d for d in deepdive.documents(items) if d.get("kind") == "presentation"][:2]
+    pres = prefer([d for d in deepdive.documents(items) if d.get("kind") == "presentation"])[:2]
     got = deepdive.readable(docs_api, pres, 1, problems)
     if not got:
         return None, ""
@@ -1638,6 +1668,101 @@ def _due(rec: dict | None, doc_url: str, want: set, now: float) -> bool:
     return not want <= set(rec.get("asked") or [])
 
 
+# ---------- one company looked at ----------
+def _seen_at(now: datetime) -> float:
+    """depth210: when a company the exchange could not be asked about counts as looked at, so that it is due again as the QUIET hours end
+    (with the day's lookups spent: as the next day's do), never CHECK_HOURS later at the same quiet hour."""
+    local = now.astimezone(IST)
+    opens = local.replace(hour=int(QUIET[1][:2]), minute=int(QUIET[1][3:]), second=0, microsecond=0)
+    if opens <= local:
+        opens += timedelta(days=1)
+    return opens.timestamp() - CHECK_HOURS * 3600
+
+
+def _look(sym: str, w: dict, now: datetime, store=None, ask=None, cap: int | None = None) -> tuple[dict | None, bool]:
+    """One company of the list: its latest results presentation found (the filings index, else the exchange) and read when it is unread or more
+    is wanted of it. (what was read or None, whether the exchange could be asked when it had to be). `cap`: the day's reads (PER_DAY); None
+    for a click's own read, counted as "click"."""
+    ts, today = now.timestamp(), now.astimezone(IST).date()
+    wanted = {it.key for it in items_for(w.get("fam"))} | ({"segments"} if w.get("seg") else set())
+    if not wanted:
+        return None, True
+    rec = stored(sym) or {}
+    before = json.dumps(rec, sort_keys=True)
+    doc, st = indexed(sym, today, store)
+    text, problems, done, could = "", [], None, True
+    fresh = doc is not None and (_iso_day(doc.get("filed_at")) or today) >= today - timedelta(days=FRESH_DAYS)
+    if not fresh and _get(_wire.get("feed")) is not None and ts - float(rec.get("exchange_at") or 0) >= LOOKUP_DAYS * 86400:
+        # (a click's own read asks the exchange at any hour, as the deck's other reads do; turned away at night, it is asked again)
+        if (cap is None or not quiet(now)) and take("lookups", LOOKUPS_PER_DAY, now):
+            got, t = from_exchange(sym, today, problems)
+            if got is not None or not quiet(now):
+                rec["exchange_at"] = ts
+            if got is not None and (doc is None or prefer([got, doc])[0] is got):
+                doc, text = got, t
+        else:
+            could = False
+    url = str((doc or {}).get("link") or (doc or {}).get("url") or "")
+    held = rec.get("doc") or {}
+    if doc is None:
+        rec["none"] = "no investor presentation in the filings index" + (f" ({problems[0]})" if problems else "" if could or rec.get("exchange_at") else
+                                                                         "; the exchange not looked up yet")
+    elif held.get("url") and held.get("url") != url and prefer([doc, held])[0] is held:
+        pass                        # the read kept is of a document worth more than the index's (a newer quarter's): never read backwards
+    elif _due(rec, url, wanted, ts):
+        again = str(held.get("url") or "") == url        # the same document, for measures added since it was read
+        if again and cap is not None and used(now)["again"] >= max(1, int(cap * AGAIN_SHARE)):
+            if json.dumps(rec, sort_keys=True) != before:
+                save(sym, rec)
+            return None, could
+        text = text or _text_of(st, doc, sym)
+        if text and (take("click", CLICKS_MOST, now) if cap is None else take("reads", cap, now)):
+            if again and cap is not None:
+                take("again", cap, now)
+            rec.pop("none", None)
+            done = _read_one(sym, w, doc, url, text[:MAX_CHARS], ask or _get(_wire.get("ask")) or _default_ask, wanted, rec, now)
+    elif rec.get("series_v") != SERIES_V and str(held.get("url") or "") == url and rec.get("measures"):
+        # hist201: the document read before series were kept: its other periods added from its text (the index's, or the exchange's
+        # read this turn), no AI read and none of the day's reads; a document whose text is not at hand waits for its next read
+        text = text or _text_of(st, doc, sym)
+        if text:
+            done = {"symbol": sym, "outcome": "series", "added": reseries(rec, text[:MAX_CHARS], w.get("fam") or rec.get("family") or "")}
+    if json.dumps(rec, sort_keys=True) != before:
+        save(sym, rec)
+    return done, could
+
+
+def _text_of(st, doc: dict, sym: str) -> str:
+    try:
+        return st.text(doc["id"], MAX_CHARS) if st is not None and doc.get("id") is not None else ""
+    except Exception as e:
+        print("sector figures: document text not read:", sym, type(e).__name__, str(e)[:100])
+        return ""
+
+
+# ---------- depth210: a company's own deck or page asks ----------
+def wants(symbol: str, family: str = "", now: datetime | None = None) -> bool:
+    """Whether a read of the company now could add to its industry page: nothing asked of a results presentation of the last FRESH_DAYS, or
+    fewer measures asked than its family's now. The store only; False for a family this collector asks nothing of."""
+    rec = stored(symbol) or {}
+    fam = family or rec.get("family") or ""
+    if family and not items_for(family):
+        return False
+    today = (now or datetime.now(timezone.utc)).astimezone(IST).date()
+    filed = _iso_day((rec.get("doc") or {}).get("filed_at"))
+    if rec.get("asked") and filed and filed >= today - timedelta(days=FRESH_DAYS):
+        return not {it.key for it in items_for(fam)} <= set(rec["asked"])
+    return True
+
+
+def read_now(symbol: str, family: str, segments: bool = False, now: datetime | None = None, store=None, ask=None) -> dict | None:
+    """One company's read for its own deck or page: at most one AI read (of the results presentation the index or the exchange holds), kept
+    where every read is. The caller bounds it (company_engine/measure_reads: one company at a time, a day's budget of companies)."""
+    if not items_for(family) and not segments:
+        return None
+    return _look(symbol, {"fam": family, "seg": segments}, now or datetime.now(timezone.utc), store, ask)[0]
+
+
 # ---------- the idle turn ----------
 def due(env: dict | None = None) -> bool:
     """Whether the idle turn has anything to do: a day's budget, and companies on the list."""
@@ -1654,7 +1779,7 @@ def tick(now: datetime | None = None, store=None, ask=None, env: dict | None = N
     if cap <= 0:
         return None
     now = now or datetime.now(timezone.utc)
-    ts, today = now.timestamp(), now.astimezone(IST).date()
+    ts = now.timestamp()
     want = load_want()
     if used(now)["reads"] >= cap or not want:
         return None
@@ -1670,56 +1795,10 @@ def tick(now: datetime | None = None, store=None, ask=None, env: dict | None = N
         if ts - float(seen.get(sym) or 0) < CHECK_HOURS * 3600:
             continue
         looked += 1
-        seen[sym] = ts
-        wanted = {it.key for it in items_for(w.get("fam"))} | ({"segments"} if w.get("seg") else set())
-        if not wanted:
-            continue
-        rec = stored(sym) or {}
-        before = json.dumps(rec, sort_keys=True)
-        doc, st = indexed(sym, today, store)
-        text, problems = "", []
-        fresh = doc is not None and (_iso_day(doc.get("filed_at")) or today) >= today - timedelta(days=FRESH_DAYS)
-        if not fresh and not quiet(now) and ts - float(rec.get("exchange_at") or 0) >= LOOKUP_DAYS * 86400 \
-                and _get(_wire.get("feed")) is not None and take("lookups", LOOKUPS_PER_DAY, now):
-            rec["exchange_at"] = ts
-            got, t = from_exchange(sym, today, problems)
-            if got is not None and (doc is None or str(got["filed_at"]) > str(doc.get("filed_at") or "")):
-                doc, text = got, t
-        url = str((doc or {}).get("link") or (doc or {}).get("url") or "")
-        if doc is None:
-            rec["none"] = "no investor presentation in the filings index" + (f" ({problems[0]})" if problems else "")
-        elif str((rec.get("doc") or {}).get("filed_at") or "") > str(doc.get("filed_at") or "")[:10]:
-            pass                        # the read kept is of a newer document (the exchange's) than the index holds: never read backwards
-        elif _due(rec, url, wanted, ts):
-            again = str((rec.get("doc") or {}).get("url") or "") == url        # the same document, for measures added since it was read
-            if again and used(now)["again"] >= max(1, int(cap * AGAIN_SHARE)):
-                if json.dumps(rec, sort_keys=True) != before:
-                    save(sym, rec)
-                continue
-            if not text:
-                try:
-                    text = st.text(doc["id"], MAX_CHARS) if st is not None and doc.get("id") is not None else ""
-                except Exception as e:
-                    print("sector figures: document text not read:", sym, type(e).__name__, str(e)[:100])
-            if text and take("reads", cap, now):
-                if again:
-                    take("again", cap, now)
-                rec.pop("none", None)
-                done.append(_read_one(sym, w, doc, url, text[:MAX_CHARS], ask, wanted, rec, now))
-            text = ""
-        elif rec.get("series_v") != SERIES_V and str((rec.get("doc") or {}).get("url") or "") == url and rec.get("measures"):
-            # hist201: the document read before series were kept: its other periods added from its text (the index's, or the exchange's
-            # read this turn), no AI read and none of the day's reads; a document whose text is not at hand waits for its next read
-            if not text:
-                try:
-                    text = st.text(doc["id"], MAX_CHARS) if st is not None and doc.get("id") is not None else ""
-                except Exception as e:
-                    print("sector figures: document text not read:", sym, type(e).__name__, str(e)[:100])
-            if text:
-                done.append({"symbol": sym, "outcome": "series", "added": reseries(rec, text[:MAX_CHARS], w.get("fam") or rec.get("family") or "")})
-            text = ""
-        if json.dumps(rec, sort_keys=True) != before:
-            save(sym, rec)
+        got, asked_exchange = _look(sym, w, now, store, ask, cap)
+        seen[sym] = ts if asked_exchange else _seen_at(now)
+        if got:
+            done.append(got)
     if looked:
         _db().set_setting(LOOKED_KEY, json.dumps({k: v for k, v in seen.items() if k in want}, separators=(",", ":")))
     if done:
@@ -1790,7 +1869,8 @@ def admin_row() -> dict:
     cap = per_day()
     u = used()
     want = load_want()
-    log = [f"Today: {u['reads']} of {cap} document reads, {u['lookups']} of {LOOKUPS_PER_DAY} exchange lookups",
+    log = [f"Today: {u['reads']} of {cap} document reads, {u['lookups']} of {LOOKUPS_PER_DAY} exchange lookups"
+           + (f", and {u['click']} read for a company's own deck or page" if u["click"] else ""),
            f"{len(want)} companies of the themes opened on the new engine on the list"]
     log += [f"{x.get('symbol')}: {x.get('outcome')}" + (f", {x.get('kept')} figures kept, {x.get('held')} held" if x.get("outcome") == "read"
                                                         else f" ({x.get('why')})") for x in (st.get("last") or [])]
@@ -1801,4 +1881,4 @@ def admin_row() -> dict:
 
 
 __all__ = ["FAMILIES", "Item", "admin_row", "check_figure", "check_segments", "note_theme", "read", "segments", "setup", "stored", "tick",
-           "with_collected"]
+           "read_now", "wants", "with_collected"]

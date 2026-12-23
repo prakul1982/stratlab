@@ -125,37 +125,37 @@ def _pct(a, b, words, parts) -> tuple | None:
 
 def gross_margin(f: Filing):
     r, m = f.q("revenue"), _materials(f)
-    return _pct(r - m, r, ("Revenue of ", " less materials and goods bought of ", ", over revenue"),
+    return _pct(r - m, r, ("Revenue ", " less materials and goods bought ", ", over revenue"),
                 (("Revenue", r, CR), ("Materials and goods bought", m, CR))) if r and m is not None else None
 
 
 def rm_share(f: Filing):
     r, m = f.q("revenue"), _materials(f)
-    return _pct(m, r, ("Materials and goods bought, ", ", over revenue of ", ""),
+    return _pct(m, r, ("Materials and goods bought ", " over revenue ", ""),
                 (("Materials and goods bought", m, CR), ("Revenue", r, CR))) if r and m is not None else None
 
 
 def ad_share(f: Filing):
     r, a = f.q("revenue"), f.named(r"advertis|\bA ?& ?P\b")
-    return _pct(a, r, ("Advertising and promotion, ", ", over revenue of ", ""), (("Advertising and promotion", a, CR), ("Revenue", r, CR))) if r and a else None
+    return _pct(a, r, ("Advertising and promotion ", " over revenue ", ""), (("Advertising and promotion", a, CR), ("Revenue", r, CR))) if r and a else None
 
 
 def fuel_share(f: Filing):
     a, e = f.named(r"\bfuel\b"), f.q("expenses")
     run = e - (f.q("finance_costs") or 0.0) if e is not None else None
-    return _pct(a, run, ("Fuel, ", ", over costs before interest of ", ""), (("Fuel", a, CR), ("Costs before interest", run, CR))) if a and run else None
+    return _pct(a, run, ("Fuel ", " over costs before interest ", ""), (("Fuel", a, CR), ("Costs before interest", run, CR))) if a and run else None
 
 
 def ebit_margin(f: Filing):
     r, p, i, o = f.q("revenue"), f.q("pbt_before_exceptional"), f.q("finance_costs"), f.q("other_income")
     e = p + i - o if None not in (p, i, o) else None
-    return _pct(e, r, ("Profit before interest, tax and other income, ", ", over revenue of ", ""), (("Operating profit", e, CR), ("Revenue", r, CR))) \
+    return _pct(e, r, ("Profit before interest, tax and other income ", " over revenue ", ""), (("Operating profit", e, CR), ("Revenue", r, CR))) \
         if r and e is not None else None
 
 
 def dso(f: Filing):
     r, t = f.q("revenue"), f.b("receivables")
-    return (t / (r * 4) * 365, ("Receivables of ", " over a day of the quarter's revenue of ", ""), (("Receivables", t, CR), ("Revenue", r, CR))) \
+    return (t / (r * 4) * 365, ("Receivables ", " over a day of the quarter's revenue ", ""), (("Receivables", t, CR), ("Revenue", r, CR))) \
         if r and t else None
 
 
@@ -170,14 +170,14 @@ def net_debt(f: Filing):
     if d is None or c is None:
         return None
     liquid = c + (f.b("bank_balances") or 0.0) + (f.b("current_investments") or 0.0)
-    return d - liquid, ("Borrowings of ", " less cash, bank balances and current investments of ", " (leases left out)"), \
+    return d - liquid, ("Borrowings ", " less cash, bank balances and current investments ", " (leases left out)"), \
         (("Borrowings", d, CR), ("Cash and liquid investments", liquid, CR))
 
 
 def bank_cost_income(f: Filing):
     o, ie, ix, oi = f.q("operating_expenses"), f.q("interest_earned"), f.q("interest_expended"), f.q("other_income")
     t = ie - ix + oi if None not in (ie, ix, oi) else None
-    return _pct(o, t, ("Operating expenses of ", " over net interest and other income of ", ""), (("Operating expenses", o, CR), ("Net interest and other income", t, CR))) \
+    return _pct(o, t, ("Operating expenses ", " over net interest and other income ", ""), (("Operating expenses", o, CR), ("Net interest and other income", t, CR))) \
         if o and t else None
 
 
@@ -185,18 +185,18 @@ def nbfc_cost_income(f: Filing):
     e, i, m, t = f.q("expenses"), f.q("finance_costs"), f.q("impairment"), f.q("total_income")
     if None in (e, i, m, t) or not m:                                     # the loan losses must be told apart from the costs
         return None
-    return _pct(e - i - m, t - i, ("Costs before interest and loan losses, ", ", over income less interest paid of ", ""),
+    return _pct(e - i - m, t - i, ("Costs before interest and loan losses ", " over income less interest paid ", ""),
                 (("Operating expenses", e - i - m, CR), ("Income less interest paid", t - i, CR))) if t - i > 0 else None
 
 
 def firm_cost_income(f: Filing):
     e, i, t = f.q("expenses"), f.q("finance_costs") or 0.0, f.q("total_income")
-    return _pct(e - i, t, ("Costs before interest, ", ", over income of ", ""), (("Costs before interest", e - i, CR), ("Total income", t, CR))) if e and t else None
+    return _pct(e - i, t, ("Costs before interest ", " over income ", ""), (("Costs before interest", e - i, CR), ("Total income", t, CR))) if e and t else None
 
 
 def cd_ratio(f: Filing):
     a, d = f.b("advances"), f.b("deposits")
-    return _pct(a, d, ("Advances of ", " over deposits of ", ""), (("Advances", a, CR), ("Deposits", d, CR))) if a and d else None
+    return _pct(a, d, ("Advances ", " over deposits ", ""), (("Advances", a, CR), ("Deposits", d, CR))) if a and d else None
 
 
 # a rate over the average of two balances: the half-year's or the year's flow, annualised, over the opening and closing balance
@@ -208,7 +208,7 @@ def _rate(flow, stock, what: str, of: str):
         a, b = stock(opening), stock(f)
         if not a or not b:
             return None
-        return (x * 12 / n / ((a + b) / 2) * 100, (f"{what} of ", f" over the average of {of} of ", " and ", ", annualised" if n == 6 else ""),
+        return (x * 12 / n / ((a + b) / 2) * 100, (f"{what} ", f" over average {of} (opening ", ", closing ", "), annualised" if n == 6 else ")"),
                 ((what, x, CR), ("Opening balance", a, CR), ("Closing balance", b, CR)))
     return fn
 
@@ -285,7 +285,7 @@ def from_results(family: str, got: dict[str, dict[str, Filing]]) -> dict[str, Wo
     y, c = out.get("yield_loans"), out.get("cost_of_funds")
     if family == "nbfc" and y and c:
         by = {p.end: p for p in c.points}
-        pts = [Point(p.value - by[p.end].value, p.end, p.months, ("Yield on loans of ", " less the cost of funds of ", ""),
+        pts = [Point(p.value - by[p.end].value, p.end, p.months, ("Yield on loans ", " less the cost of funds ", ""),
                      (("Yield on loans", p.value, "%"), ("Cost of funds", by[p.end].value, "%")), p.source, p.basis) for p in y.points if p.end in by]
         if pts:
             out["spread"] = Work("spread", "%", pts)
@@ -307,7 +307,7 @@ def per_tonne(fig: CompanyFigures, got: dict[str, dict[str, Filing]]) -> dict[st
     for key, v, what in (("cem_realisation", f.q("revenue"), "Revenue"), ("cem_cost_t", cost, "Operating costs"),
                          ("fuel_t", f.named(r"\bfuel\b"), "Power and fuel"), ("freight_t", f.named(r"freight|forwarding|logistic"), "Freight")):
         if v:
-            _add(out, key, f, (v * 1e7 / (t * 1e6), (f"{what} of ", " over ", " tonnes sold"), ((what, v, CR), ("Sales volume", t, "million"))), 3)
+            _add(out, key, f, (v * 1e7 / (t * 1e6), (f"{what} ", " over ", " tonnes sold"), ((what, v, CR), ("Sales volume", t, "million"))), 3)
             out[key].unit = "₹ a tonne"
     return out
 
@@ -372,7 +372,7 @@ def auto_shares(row: dict | None, fig: CompanyFigures) -> dict[str, Work]:
     series = [x for x in row.get("series") or [] if isinstance(x, dict) and x.get("own") is not False]
     head = next((x for x in series if _same(x.get("metric"), row.get("metric")) and x.get("period") == row.get("period")), row)
     total = _joined(row, head)
-    for key, share, what, over in (("export_units_share", 1, "Exports", "sold"), ("uv_share", 0, "Utility vehicles", "passenger vehicles sold at home")):
+    for key, share, what in (("export_units_share", 1, "Exports"), ("uv_share", 0, "Utility vehicles")):
         now = fig.ops.kpis.get(key)
         if now is None or now.value is None or not now.period.end:
             continue
@@ -390,7 +390,7 @@ def auto_shares(row: dict | None, fig: CompanyFigures) -> dict[str, Work]:
                 a_pts, b_pts = _joined(row, x), total if share else _joined(row, base)
                 if key in out or not a_pts:
                     continue
-                pts = [Point(a_pts[p] / b_pts[p] * 100, _ym_end(p), 1, (f"{what}, ", f", over {'units' if share else over} " + ("sold, " if share else ", "), ""),
+                pts = [Point(a_pts[p] / b_pts[p] * 100, _ym_end(p), 1, (f"{what} ", " over units sold " if share else " over passenger vehicles sold at home ", ""),
                              ((what, a_pts[p], "units"), ("Units sold", b_pts[p], "units")), _src(x), now.basis)
                        for p in sorted(a_pts) if b_pts.get(p) and a_pts[p] < b_pts[p]]
                 out[key] = Work(key, "%", pts)
@@ -424,7 +424,7 @@ def per_vehicle(row: dict | None, doc_units: dict[str, float], got: dict[str, di
             continue
         for key, v, what in (("realisation", f.q("revenue"), "Revenue"), ("ebitda_per_vehicle", _ebitda(f), "EBITDA")):
             if v:
-                _add(out, key, f, (v * 1e7 / n, (f"{what} of ", " over ", " vehicles sold"), ((what, v, CR), ("Vehicles sold", n, "units"))), 3)
+                _add(out, key, f, (v * 1e7 / n, (f"{what} ", " over ", " vehicles sold"), ((what, v, CR), ("Vehicles sold", n, "units"))), 3)
     return out
 
 
@@ -448,7 +448,7 @@ def metal_tonne(row: dict | None, got: dict[str, dict[str, Filing]]) -> dict[str
         f = rows.get(_ym_end(ym))
         for key, v, what in (("ebitda_t", _ebitda(f), "EBITDA"), ("realisation_t", f.q("revenue"), "Revenue")) if f is not None and t else ():
             if v:
-                _add(out, key, f, (v * 1e7 / (t * 1e6), (f"{what} of ", " over ", " tonnes sold"), ((what, v, CR), ("Sales volume", t, "million"))), 3)
+                _add(out, key, f, (v * 1e7 / (t * 1e6), (f"{what} ", " over ", " tonnes sold"), ((what, v, CR), ("Sales volume", t, "million"))), 3)
     return out
 
 
@@ -469,7 +469,7 @@ def price_sqft(fig: CompanyFigures) -> dict[str, Work]:
             or a.unit not in (CR, "") or not a.period.end:
         return {}
     v = a.value * 1e7 / (b.value * 1e6)
-    return {"realisation_sqft": Work("realisation_sqft", "₹ a sq ft", [Point(v, a.period.end, 3, ("Bookings of ", " over ", " square feet booked"),
+    return {"realisation_sqft": Work("realisation_sqft", "₹ a sq ft", [Point(v, a.period.end, 3, ("Bookings ", " over ", " square feet booked"),
                                      (("Bookings", a.value, CR), ("Area booked", b.value, "million")), a.source, a.basis)])}
 
 
@@ -484,7 +484,7 @@ def order_cover(fig: CompanyFigures, inputs: dict, got: dict[str, dict[str, Fili
     if len(ends) != 4 or ends[-1] != o.period.end or None in rev or (date.fromisoformat(ends[-1]) - date.fromisoformat(ends[0])).days > 290:
         return {}
     t = sum(rev)
-    return {"order_cover": Work("order_cover", "x", [Point(o.value / t, o.period.end, None, ("Orders in hand of ", " over four quarters' revenue of ", ""),
+    return {"order_cover": Work("order_cover", "x", [Point(o.value / t, o.period.end, None, ("Orders in hand ", " over four quarters' revenue ", ""),
                                 (("Orders in hand", o.value, CR), ("Revenue, four quarters", t, CR)), o.source, o.basis)])} if t else {}
 
 
@@ -501,7 +501,7 @@ def bank_ratio(piece: dict | None) -> list[Point]:
         e = date.fromisoformat(end)
         for x, y, when in ((a[1], d[1], end), (a[0], d[0], M.month_end(e.year - 1, e.month).isoformat())):
             if _n(x) and _n(y) and when not in out:
-                out[when] = Point(x / y * 100, when, None, ("Advances of ", " over deposits of ", ""), (("Advances", x, CR), ("Deposits", y, CR)),
+                out[when] = Point(x / y * 100, when, None, ("Advances ", " over deposits ", ""), (("Advances", x, CR), ("Deposits", y, CR)),
                                   SourceRef(kind="sector_metrics", ref=str((ms["advances_growth"] or {}).get("source") or ""), as_of=when), "standalone")
     return [out[k] for k in sorted(out)]
 
