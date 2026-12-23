@@ -131,8 +131,8 @@ Read this file first, then act. Do not re-derive state from the long handoff log
      - web page: a notice at the top, plus a "See known issues" list.
      - P1 never triggers it. It disappears by itself when a passing build is served.
      - Admin lists the themes serving with known issues, worst first.
-2. **Read the live v2 decks myself**: hospital and private-bank (deck, guide and web page, via
-   `/admin/theme-engine/compare?q=...&region=IN`), every page.
+2. **Read the live v2 decks myself**: hospital and private-bank (deck, guide and web page, from the theme's own page and
+   downloads; the grades in `/admin/theme-engine/switch/IN/<theme_id>`; the v1 comparison route was removed in admin209), every page.
    - Fix anything wrong globally.
    - Then ask the owner to switch them to v2: `PUT /admin/theme-engine/mode` with `{"scope":"theme","mode":"v2",...}`.
    - Rollback is one click.

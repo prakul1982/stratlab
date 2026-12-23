@@ -603,18 +603,16 @@ app.include_router(golden_inputs.router)        # /admin/theme-engine/golden-inp
 from .company_engine import inputs as company_inputs  # noqa: E402  (cdeck0: the company golden set's read-only capture of one company)
 app.include_router(company_inputs.router)       # /admin/company-engine/inputs/{region}/{symbol}
 from .company_engine import serve as company_serve, switch as company_switch  # noqa: E402  (cdeck1b: the company deck's modes)
-app.include_router(company_switch.router)       # /admin/company-engine/modes, /mode, /rollback, /known-issues, /compare
+app.include_router(company_switch.router)       # /admin/company-engine/modes, /mode, /rollback, /known-issues, /compare (one company's grades)
 from .company_engine.flags import holds as company_flag_holds  # noqa: E402  (cdeck3b: the owner's holds on the checks of the filings)
 app.include_router(company_flag_holds.router)  # /admin/company-engine/flags, /flags/hold
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
 from .theme_engine import overrides as _engine_overrides  # noqa: E402
 app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)
-from .theme_engine import compare_view as _engine_compare  # noqa: E402
 from .theme_engine import rollup_view as _engine_rollup  # noqa: E402  (cdeck4a: a theme's companies' checks and trends, admin only)
 app.include_router(_engine_rollup.router)      # /admin/theme-engine/rollup, /rollup/deck
-app.include_router(_engine_compare.router)     # /admin/theme-engine/compare: a theme's v1 dive beside the engine's, and its v2 page's gates (r2c)
 from .theme_engine import switch as _engine_switch  # noqa: E402
-app.include_router(_engine_switch.router)      # /admin/theme-engine/modes, /mode, /rollback, /auto, /switch: the per-theme switch-over (r3c)
+app.include_router(_engine_switch.router)      # /admin/theme-engine/modes, /mode, /rollback, /switch: the per-theme switch-over (r3c)
 from .theme_engine import best as _engine_best  # noqa: E402
 app.include_router(_engine_best.router)        # /admin/theme-engine/known-issues: the themes served with known issues, worst first (serve170)
 app.include_router(embeds.router)              # /embed/price/..., /embed/theme/...: charts other sites may frame
@@ -8157,6 +8155,14 @@ def revenue_since(days: int = 30) -> dict:
     return {"days": days, "count": len(rows), "by_currency": by}
 
 
+def ai_spend_line() -> dict:
+    """admin209: Claude's spend this month (ai_spend.view: both keys' meters together) against the budget they have, for Overview's key
+    numbers; `usd` None when a meter can't be read. Never builds or asks anything: the meters are settings rows."""
+    from . import ai_spend
+    v = ai_spend.view()
+    return {"month": v.get("month"), "usd": v.get("budget_spent_usd"), "budget_usd": v.get("budget_usd"), "tier": v.get("tier")}
+
+
 def overview_stats(fresh: bool = False, include_test: bool = False) -> dict:
     """Overview's counts, kept OVERVIEW_FOR seconds: every Admin section opens with them, and each is a handful of
     database reads. `fresh` (Refresh, or a change made from Admin) reads them again; `include_test` counts the test
@@ -8178,7 +8184,9 @@ def overview_stats(fresh: bool = False, include_test: bool = False) -> dict:
     st = admin.stats(month_start_iso(), include_test=include_test,
                      extra={"plan_interest": plan_interest.count, "revenue_30d": safe(revenue_since),
                             "active_7d": safe(lambda: admin.active_users(7, include_test)),
-                            "stray_profiles": lambda: len(admin.stray_rows())})
+                            "stray_profiles": lambda: len(admin.stray_rows()),
+                            # admin209: Overview's key numbers: sign-ups by week, and Claude's spend this month against its budget
+                            "signups_weeks": safe(lambda: admin.signups_by_week(8, include_test)), "ai_spend": safe(ai_spend_line)})
     # when these counts were read (admin90: they are kept OVERVIEW_FOR seconds, and Overview showed no time beside them)
     st["counted_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with _overview_lock:

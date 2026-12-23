@@ -75,9 +75,21 @@ def summary(model, sets: dict, trends=None) -> dict[str, Any]:
             "display": {k: refs.display(model, k) for k in ("rollup:decks", "rollup:carry") if k in agg}}
 
 
+def engine_model(store, r: str, tid: str):
+    """(model, how it was kept, grade) from the publish pointer, else the last background build's; (None, "", None) when none is kept.
+    (admin209: moved here from compare_view.py, the retired comparison with v1, whose only other reader is this roll-up.)"""
+    from .contracts import ThemeModel
+    ptr = store.published(r, tid)
+    if ptr and (got := store.get_model(ptr["model_key"])) is not None:
+        return ThemeModel.model_validate(got), "published", ptr.get("grade")
+    sh = store.get("gates", [f"shadow:{r}:{tid}"])
+    if sh and (got := store.get_model(sh.get("model_key") or "")) is not None:
+        return ThemeModel.model_validate(got), "shadow", ((sh.get("report") or {}).get("grade"))
+    return None, "", None
+
+
 def _model(store, r: str, q: str):
     from . import serve
-    from .compare_view import engine_model
     tid = serve.theme_id(q, {"_library": q})
     model, how, grade = engine_model(store, r, tid)
     return tid, model, how, grade
