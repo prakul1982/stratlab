@@ -17,7 +17,7 @@ COMPANY_STAGE_VERSION = {
     "identity": 7,        # A: header, lens family with evidence, theme links, peer set
     "figures": 10,        # B: long statements, quarters, ownership, trades, events, sector KPIs, segments, business read, prices
     "model": 11,           # C: ratios and growth once, peer aggregates, valuation history, family baselines
-    "flags": 4,           # D: the filings checks and the cover's findings
+    "flags": 5,           # D: the filings checks and the cover's findings
     "narrative": 7,       # E: figure-free titles with slots, the company's own-words line
     "docspec": 19,        # F: the company deck's and web page's DocSpecs
     "layout": 7,          # G: pages, scenes and files (the theme engine's layout and renderers)

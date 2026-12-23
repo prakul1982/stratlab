@@ -176,3 +176,50 @@ def test_a_money_axis_says_its_amounts_in_the_deck_s_words():
     assert VB.tick_text([-1500, 0, 1500], VB.RUPEE_CR) == ["−₹1,500 cr", "0", "₹1,500 cr"]
     assert VB.tick_text([0, 5000, 10000], VB.USD_M) == ["0", "$5 bn", "$10 bn"]
     assert VB.tick_text([0, 1, 2], "%") == VB.tick_text([0, 1, 2], "%")          # any other axis as before
+
+
+# ---------- the coordinator's HDFC Bank read (what the price assumes, the checks) ----------
+def test_growth_a_share_where_new_shares_were_issued():
+    st = F.statements(6)
+    years = [y.label for y in st.years]
+    nw = [100.0, 110.0, 121.0, 200.0, 220.0, 242.0]           # a merger in the fourth year, paid in new shares
+    sh = [10.0, 10.0, 10.0, 15.0, 15.0, 15.0]
+    st = st.model_copy(update={"lines": {**st.lines, "net_worth": F.line("net_worth", nw, years=years),
+                                         "shares": F.line("shares", sh, unit="crore", years=years)}})
+    whole = RT.growth(st, "net_worth", 5, "x")
+    each = RT.growth(st, "net_worth", 5, "x", per_share=True)
+    assert round(whole.value, 1) == 19.3 and round(each.value, 1) == 10.0
+    assert RT.share_jumps(st) == [years[3]]
+    no_count = st.model_copy(update={"lines": {k: v for k, v in st.lines.items() if k != "shares"}})
+    assert not RT.growth(no_count, "net_worth", 5, "x", per_share=True).usable() and RT.share_jumps(no_count) == []
+
+
+def test_a_filing_titled_only_by_its_category_is_no_reason():
+    from app.company_engine.flags import wording as WD
+    assert WD.category_only("General") and WD.category_only(" general updates ") and not WD.category_only("Resignation of Independent director")
+    tid = next(t for t, v in WD.TEMPLATES.items() if v[0].endswith(": {title}.") and "date" in v[1])
+    got = "".join(s.get("text", "") for s in WD.spans(tid, {"date": "2026-03-19", "title": "General", "role": "independent_director",
+                                                           "move": "resigned"}, lambda x: {"text": "19 Mar 2026"}))
+    assert "General" not in got and not got.rstrip(".").endswith(":")
+    got = "".join(s.get("text", "") for s in WD.spans(tid, {"date": "2026-03-19", "title": "Resignation of a director", "role": "independent_director",
+                                                           "move": "resigned"}, lambda x: {"text": "19 Mar 2026"}))
+    assert got.endswith(": Resignation of a director.")
+
+
+def test_a_check_s_rate_a_year_says_so_and_a_threshold_met_with_no_family_reads_plainly():
+    from app.company_engine.docs.sections import flags as FL
+    f = K.Flag.model_construct(measure=K.FigureValue(key="share_count_growth_5y", value=7.8, unit="% a year",
+                                                             period=K.Period(label="5 years to Mar 2026")),
+                                      period=K.Period(label="Mar 2026"), facts=[])
+    assert FL.period_text(f) == "Five years to Mar 2026, a year"
+    import pytest as _pt
+    mp = _pt.MonkeyPatch()
+    try:
+        mp.setattr(FL.RL, "by_id", lambda: {})
+        mp.setattr(FL.RL, "event_fired", lambda f: False)
+        mp.setattr(FL.RL, "absolute_fired", lambda f: False)
+        mp.setattr(FL.RL, "fired", lambda f: True)
+        got = FL._standing_text(K.Flag.model_construct(id="dilution", state="ok", standing="no_comparison", facts=[]))
+    finally:
+        mp.undo()
+    assert got == "Met its threshold; no family figure to judge it by"

@@ -27,6 +27,16 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-23: docspec 19, continued (deep206deck). A lender's method page names "Revenue and profit over the years"; an insurer's account
   line filed as nil ("Interest paid ₹0.0 cr") is no bar; one or two officer changes with no promise read are a table on the filings page
   (never a page of count tiles 1, 1, 0, 0), and one or two trades with nothing summed are a table on the ownership page.
+- 2026-12-23: model 11, continued (deep206deck, the coordinator's HDFC Bank read). What the price assumes compares the growth the price
+  needs with the growth delivered a share (book value or profit over the year's share count, which the store adjusts for splits and
+  bonuses) wherever the counts are stated: HDFC Bank's five years were "+22.8% a year" of total book value with the July 2023 merger's new
+  shares in it, and are +14.0% a share. The years whose share count rose 15% or more on the year before (a merger, a large issue) are kept
+  (`Assumes.issued`) and said on the page and under the growth tiles of the sales page.
+- 2026-12-23: flags 5 (deep206deck). A filing titled only by its category ("General", "Updates") is no reason: the words and their colon are
+  left off a check's line ("An independent director resigned on 19 Mar 2026: General." -> "... on 19 Mar 2026."), linked as "The filing"
+  in the sources; an annual-report row with neither words nor a figure ("The auditor's report, read | 482 | –") is not printed; a check's
+  rate a year says "a year" in its period; "Own threshold met" beside "Stands out: No" reads "Met its threshold; no family figure to judge
+  it by".
 - 2026-12-23: layout 7 (deep206deck, the theme engine's layout 11). A money axis says its amounts as the deck's figures do ("₹2 lakh cr",
   "₹4,000 cr", "$10 bn"), never "200,000" in crore with no unit.
 

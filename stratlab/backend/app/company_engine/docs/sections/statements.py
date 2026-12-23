@@ -44,7 +44,19 @@ def financials(ctx: Ctx):
     # two copies of one table in the appendix left its last page near empty
     if note := _restated_note(ctx, ("sales", "profit")):
         blocks.append(S.words("restated_years", [{"text": note}], priority=3))
+    if tiles and (issued := [y for y in issued_years(ctx) if y in labels[-10:]]):
+        # deep206deck (HDFC Bank's growth over windows holding its July 2023 merger): a year of new shares issued in the windows drawn is
+        # said, so a reader knows a merger or a large issue is in the growth
+        blocks.append(S.words("shares_issued", [{"text": f"New shares were issued in the year to {' and '.join(issued[-2:])} (a merger or a "
+                                                         f"large issue): growth over the years that span it includes what they brought."}],
+                              priority=3))
     return section("financials", "financials", f"{what} and profit over the years", H.growth(ctx.model, ctx.sym, ctx.Y), blocks)
+
+
+def issued_years(ctx: Ctx) -> list[str]:
+    """deep206deck: the years whose share count rose by a merger's or a large issue's new shares (model/ratios.share_jumps)."""
+    from ...model import ratios as RT
+    return RT.share_jumps(ctx.model.statements)
 
 
 def _nm(ctx: Ctx, ref: str) -> bool:
