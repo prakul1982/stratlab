@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { heldDeck } from "../../lib/deckPass";
-import { askLine, assumesGrid, noteHeading, webPath, webState, type CompanyWeb, type Grid, type ResultsNote } from "../../lib/companyPage";
+import { askLine, noteHeading, webPath, webState, type CompanyWeb, type ResultsNote } from "../../lib/companyPage";
+import { assumesOf } from "../../lib/priceAssumes";
+import { AssumesTool } from "./AssumesTool";
 import { resultDay } from "../../lib/resultDay";
 import { safeHref } from "../../lib/format";
 import { Card, CardHead, Working } from "../kit";
@@ -13,38 +15,9 @@ import { knownIssues, type DocSection } from "../theme/docspec";
 /* cdeck4b (company plan 2.1 and 6.1, phase 4): the company deck's facts on the company page, while the company is on the engine's v2 mode
  * (the server says; otherwise nothing here shows and the page is as it is today). The deck's own sections from the same model (the server
  * checks the page against the deck: one figure, one string), the results-day note above them
- * when one is kept, and under "What the price assumes" (drawn only for its audience, admin by default) two sliders that pick a discount
- * rate and an exit multiple of the server's own grid. Nothing is counted on the page until the reader opens it when the server asks
+ * when one is kept, and under "What the price assumes" (drawn only for its audience, admin by default) the grid's inputs open
+ * to the reader (AssumesTool, R211). Nothing is counted on the page until the reader opens it when the server asks
  * (its plan's monthly decks): then it counts as the company's deck this month, once. */
-
-export function AssumesSliders({ grid }: { grid: Grid }) {
-  const [rate, setRate] = useState(Math.floor(grid.rates.length / 2));
-  const [mult, setMult] = useState(Math.floor(grid.multiples.length / 2));
-  const value = grid.cell(rate, mult);
-  // deep206web (the live page: two sliders glued to their labels on one ragged line, the answer a plain sentence under them): each input
-  // is a field of its own (its name, its value, the slider across, the grid's lowest and highest under its ends), side by side on a
-  // desktop, and the answer stands as the figure it is
-  const field = (name: string, opts: string[], at: number, set: (i: number) => void) => (
-    <label className="cw-slider">
-      <span className="cw-slider-head"><span>{name}</span><strong className="te-num">{opts[at]}</strong></span>
-      <input type="range" min={0} max={opts.length - 1} step={1} value={at} aria-label={name} onChange={(e) => set(Number(e.target.value))} />
-      <span className="cw-slider-ends" aria-hidden="true"><span>{opts[0]}</span><span>{opts[opts.length - 1]}</span></span>
-    </label>
-  );
-  return (
-    <div className="te-block" data-testid="assumes-sliders">
-      <h3 className="te-block-title">Try other inputs</h3>
-      <div className="cw-sliders">
-        {field("Discount rate", grid.rates, rate, setRate)}
-        {field("Exit multiple", grid.multiples, mult, setMult)}
-        <p className="cw-pick" role="status" data-testid="assumes-pick">
-          {value ? <><span className="cw-pick-k">Growth a year for ten years the price needs at these inputs</span><strong className="te-num cw-pick-v">{value}</strong></> : "No figure for these inputs."}
-        </p>
-      </div>
-      <p className="k-note">{grid.note}</p>
-    </div>
-  );
-}
 
 export function ResultsNoteCard({ note }: { note: ResultsNote }) {
   const lines = (note.lines ?? []).filter((x) => typeof x === "string" && x.trim());
@@ -91,7 +64,7 @@ export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; 
     return () => { live = false; if (timer) clearTimeout(timer); };
   }, [symbol, region, bought]);    // eslint-disable-line react-hooks/exhaustive-deps
 
-  const grid = useMemo(() => assumesGrid(web?.docspec_web), [web]);
+  const tool = useMemo(() => assumesOf(web?.docspec_web), [web]);
   const state = webState(web);
   if (state === "none" || state === "locked") return null;      // a plan without company decks: the deck button says where they are
   if (state === "preparing") return <Working small label={web?.message || `Preparing ${name}'s full analysis from its filings`} />;
@@ -113,7 +86,7 @@ export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; 
     );
   }
   const issues = knownIssues({ known_issues: web?.known_issues });
-  const after = (s: DocSection) => (grid && (s.kind === "assumes" || s.id === "assumes") ? <AssumesSliders grid={grid} /> : null);
+  const after = (s: DocSection) => (tool && (s.kind === "assumes" || s.id === "assumes") ? <AssumesTool key={symbol} of={tool} /> : null);
   return (
     <section className="co-web" aria-label={`${name}: the full analysis`} data-testid="company-web">
       {issues && (

@@ -95,10 +95,17 @@ export function AskDeck({ kind, region, subject, name }: { kind: AskKind; region
                     </li>
                   ))}
                 </ol>
+                {got.missing && <p className="k-small" data-testid="ask-deck-missing">{got.missing}</p>}
                 {got.note && <p className="k-note" data-testid="ask-deck-note">{got.note}</p>}
               </>
             ) : (
-              <p className="k-small" data-testid="ask-deck-message">{got.message}</p>
+              <>
+                <p className="k-small" data-testid="ask-deck-message">{got.message}</p>
+                {got.nearest && (
+                  <p className="k-small" data-testid="ask-deck-nearest">The closest it shows, in{" "}
+                    <a className="link" href={`#${sectionAnchor(got.nearest.section_id)}`} onClick={(e) => { e.preventDefault(); jump(got.nearest!.section_id); }}>{got.nearest.section}</a>: {got.nearest.line}</p>
+                )}
+              </>
             )}
           </div>
         )}

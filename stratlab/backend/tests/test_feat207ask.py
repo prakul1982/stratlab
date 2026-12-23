@@ -373,3 +373,25 @@ def test_a_figure_must_be_in_the_line_its_sentence_cites():
     ctx = "Promoters held 39.1% in Sep 2026\nPublic held 24.9% in Sep 2026\nSales in Mar 2026"
     assert A.ungrounded("Promoters held 24.9% in Sep 2026.", ctx, "Promoters held 39.1% in Sep 2026") == ["24.9"]
     assert A.ungrounded("Promoters held 39.1% in Sep 2026.", ctx, "Promoters held 39.1%") == []           # a year may be any line's
+
+
+# ---------- R211: part of an answer, and the closest section ----------
+def test_what_the_page_does_not_hold_is_said_beside_what_it_does_and_kept_plain(company_spec):
+    m = lambda t: A.missing_of({"missing": t})                                                            # noqa: E731
+    assert m("The analysis doesn't split debt into working-capital loans and other loans") == \
+        "The analysis doesn't split debt into working-capital loans and other loans."
+    assert m("It has only 3 of them") == "" and m("Debt is high") == "" and m(None) == "" and m("The debt isn't healthy at all") == ""
+    assert m("The analysis doesn't say, but you should buy it") == "" and A.missing_of("not json") == ""
+    assert "that IS an answer" in A.SYSTEM and '"missing"' in A.SYSTEM
+
+
+def test_with_no_answer_the_closest_section_is_named_never_one_off_the_subject():
+    F = A.Fact
+    facts = [F(1, 1, "cover", "Automotive", "187 companies counted, with revenue of ₹15.72 lakh cr", ["theme:n"]),
+             F(2, 2, "balance", "Balance sheets", "26 companies owe more than their equity; median debt to equity 0.3x", ["theme:de"]),
+             F(3, 3, "price", "Prices", "The median company is up 12% in a year", ["px:x"]),
+             F(4, 4, "appendix", "Appendix", "Debt: borrowings, as filed", ["theme:x"])]
+    secs = [{"n": f.sec, "id": f.section_id, "title": f.section} for f in facts]
+    got = A.nearest(facts, secs, "what the average amt od debt these companies carry for their working capital requirements")
+    assert got == {"section_id": "balance", "section": "Balance sheets", "line": facts[1].text}
+    assert A.nearest(facts, secs, "What is the chairman's name?") is None and A.nearest([], [], "debt") is None

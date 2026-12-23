@@ -44,17 +44,22 @@
    v1's "Every company" table had, so it fits a 1280 screen's card with room for longer names and CI's wider fonts */
 @media (min-width: 900px) { .te-block[data-wide] .k-table th, .te-block[data-wide] .k-table td { padding-left: 6px; padding-right: 6px; } }
 
-/* deep206web: "Try other inputs" under the price grid: a field an input, side by side on a desktop, the answer as a figure */
-.cw-sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; align-items: end; margin: 4px 0 8px; }
-.cw-slider { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; color: var(--ink-2); }
-.cw-slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.cw-slider-head strong { color: var(--ink); font-size: 15px; }
-.cw-slider input[type="range"] { width: 100%; margin: 0; accent-color: var(--series-1); }
-.cw-slider-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* R211: "Try other inputs" under the price grid: a line an input (its name, its number to type, its slider), the answer beside them */
+.cw-tool-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cw-tool-head .te-block-title { margin: 0; }
+.cw-tool { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr); gap: 20px 32px; align-items: start; margin: 10px 0 8px; }
+.cw-tool-inputs { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cw-input { display: grid; grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1.3fr); gap: 6px 16px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.cw-input-box { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.cw-input-box .k-input { width: 64px; min-width: 0; text-align: right; }
+.cw-tool-was { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 4px; font-size: 13px; }
+.cw-tool-was > div { display: flex; justify-content: space-between; gap: 12px; }
+.cw-tool-was dt { color: var(--muted); }
+.cw-tool-was dd { margin: 0; color: var(--ink); }
 .cw-pick { margin: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 10px; background: var(--paper-2); border: 1px solid var(--line); }
 .cw-pick-k { font-size: 12px; color: var(--muted); line-height: 1.3; }
 .cw-pick-v { font-size: 22px; font-weight: 600; color: var(--ink); }
-@media (max-width: 760px) { .cw-sliders { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .cw-tool { grid-template-columns: minmax(0, 1fr); } .cw-input { grid-template-columns: minmax(0, 1fr) auto; } .cw-input > .k-range-row { grid-column: 1 / -1; } }
 /* deep206web (HDFCBANK's three "Delivered" tiles at 390: two and one alone): on a phone, three or five tiles go three to a row, never a lone last one,
    where every figure fits its third (TilesBlock thirdsFit) */
 /* depth210: four tiles are four across or two by two, never three and one */

@@ -33,8 +33,8 @@ export const FEATURES: Record<PlanId, string[]> = {
     `Paper trade ${L.basic.live_limit} strategies at a time, whole groups on intraday candles and options at set times, with trade notifications and a daily report; ${SCREEN_BACKTESTS.per_day.basic} screen backtests a day`,
     "Trading tools: all 20+ indicators, full trade journal, positioning history, stock futures history, closing auction history, chart replay practice, an India VIX entry filter, SIP dip rules, the market movers in full",
     "Alerts: F&O change alerts, ETF gap alerts, IPO alerts and market event reminders and money reminders; the daily Market Brief and My Stocks by email; the earnings-call calendar in full",
-    // f4: a theme's workbook counts as its deck of the month; the full change log ("What changed") is Basic (Free sees the latest refresh's summary)
-    `${L.basic.deepdives_per_month} company deep dives, ${L.basic.decks_per_month} slide decks and ${L.basic.themes_per_month} new themes a month (a theme's workbook in Excel counts as its deck), ${SHARE_LINKS.basic} public share links, theme change logs and business group figures`,
+    // f4: a theme's workbook counts as its deck of the month
+    `${L.basic.deepdives_per_month} company deep dives, ${L.basic.decks_per_month} slide decks and ${L.basic.themes_per_month} new themes a month (a theme's workbook in Excel counts as its deck), ${SHARE_LINKS.basic} public share links and business group figures`,
     "Company pages: every peer and ten years of statements and shareholding, customers and suppliers named in filings, business updates in numbers, named-holder search, IPO offer document summaries and search inside filings and call transcripts",
     `Scans: ${FORMULA_SCREENS.basic} saved formula screens with formula screen alerts, the Stage 2 scan and every other trend scan, watchlist red flags, Watchlist at a glance, X-ray look-through, market breadth charts, margin funding history`,
     "Money: tax report downloads, every fund and net worth entry, fund capital gains, fund costs in rupees, fund behaviour, fund portfolios in full, dividends with TDS, rates after your own tax, floating-rate loan checks"],
@@ -81,7 +81,6 @@ export const EVERYONE = ["Every market, and your own CSV",
  * table, the cheapest plan that has it]; every plan above has it too. plans.py says the same, and backend/tests/test_plan_copy.py reads
  * these with plans.ts's LIMITS and FLAGS. */
 export const MORE_FLAGS: [string, string, PlanId][] = [
-  ["theme_changes", "A theme's full change log: companies added, removed and moved between layers, layers renamed, split or merged, figures restated (Free: the latest refresh's summary)", "basic"],
   ["theme_workbook", "A theme as an Excel workbook: every table of its page and deck, with sources and method (counts as the theme's deck of the month), and its companies as a CSV", "basic"],
   // feat108: a saved formula screen's message after the close with the companies that newly match it, and a formula screen's results as a CSV
   ["formula_alerts", "Formula screens: a daily message after the close with the companies that newly match a saved formula, and the results as a CSV", "basic"],

@@ -283,6 +283,7 @@ def ownership(ctx: Ctx):
 
 EVENTS_MOST = 12
 CARDS_MOST = 6                   # cards on the page (the rest are in the appendix's list)
+CARDS_FULL = 9                   # as many when two or more of them have no second line
 CARD_WORDS = 64
 LIST_WORDS = 56
 
@@ -340,7 +341,9 @@ def events(ctx: Ctx):
     # deep206deck: the cards are the newest filings that say what happened (a generic "other update" only fills a page with too few),
     # newest first; a card's second line only when it says more than its kind
     said = [(i, e) for i, e in evs if not says_nothing(e.label or "", e.text or "")]
-    most = CARDS_MOST
+    # R211: a card whose filing says no more than its kind is a line shorter, so the page takes up to CARDS_FULL of them in place of white space
+    bare = sum(1 for _i, e in said[:CARDS_MOST] if not card_sub(card_name(e.label), e.text or ""))
+    most = CARDS_FULL if bare >= 2 and len(said) >= CARDS_FULL else CARDS_MOST
     cards = said[:most]
     if len(cards) < most:
         cards = sorted(cards + [x for x in evs if x not in said][:most - len(cards)], key=lambda x: x[0])

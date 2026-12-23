@@ -14,6 +14,8 @@ export type AskAnswer = AskStatus & {
   sentences: { text: string; cites: number[] }[];
   citations: AskCitation[];
   note?: string;
+  missing?: string;                                                   // R211: what the analysis does not hold, beside what it does
+  nearest?: { section_id: string; section: string; line: string } | null;   // no answer: the page's closest line
   message?: string;
 };
 
