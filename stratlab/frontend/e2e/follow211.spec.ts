@@ -58,6 +58,15 @@ test("Follow by email says what it sends before the person confirms, then Settin
   await card.scrollIntoViewIfNeeded();
   if (SHOTS) await page.waitForTimeout(6000);            // the "You follow" message has gone from over the card
   await shoot(page, "a-settings", phone, '[data-testid="follows-card"]');
+  // its tick is the size of Settings' other ticks, and on a phone Stop sits in the card's corner, beside the name, with no label of its own
+  const tick = (name: string) => page.getByRole("checkbox", { name }).first().boundingBox();
+  const [mine, tips] = [await tick("Email me what they file"), await tick("Tips and reminders")];
+  expect([mine!.width, mine!.height]).toEqual([tips!.width, tips!.height]);
+  if (phone) {
+    const [stop, name] = [await card.getByRole("button", { name: /^Stop following/ }).boundingBox(), await card.getByRole("link", { name: /Tata Consultancy/ }).boundingBox()];
+    expect(Math.abs(stop!.y - name!.y), "Stop is on the company's own line").toBeLessThan(30);
+    expect(stop!.x).toBeGreaterThan(name!.x + name!.width);
+  }
   await card.getByRole("checkbox", { name: "Email me what they file" }).click();
   await expect(page.getByText("Follow emails are paused. Your list is kept.")).toBeVisible();
   await card.getByRole("button", { name: /^Stop following/ }).click();

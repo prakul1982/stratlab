@@ -190,6 +190,8 @@ export interface Me {
   tax_pass?: { until: string; features: string[] } | null;
   /** follow211: the companies whose deck was bought for one payment, while each runs (lib/deckPass.ts) */
   deck_passes?: { region: string; symbol: string; name: string; until: string }[];
+  /** ...and those with an order made lately and not settled: their page asks the server once whether it was paid (a tab closed after paying) */
+  deck_orders?: { region: string; symbol: string }[];
   /** FREE-TIER: an account made before the smaller Free plan keeps the old counts until `on`; the notice lists each change (lib/freeChange.ts). */
   free_change?: FreeChange | null;
   prefs?: { level: Level | null; focus?: Focus | null; space?: "trade" | "invest" | "money" | "all" | null; mine?: { order: string[]; hidden: string[] } | null; broker?: string | null;

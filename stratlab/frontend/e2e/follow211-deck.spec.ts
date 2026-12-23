@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { API, open, sane, session, sessionAs } from "./pages-kit";
 
 // follow211, part B: one company's deck for ₹99. The offer stands beside the plans where a company deck is locked or used up, says what it
-// buys, and opens that company once the webhook has said it is paid. The fake world has payments off, so the offer is switched on for these
+// buys, and opens that company once it is paid, whether the page, the webhook or the next visit is first to say so. The fake world has payments off, so the offer is switched on for these
 // pages only, and Razorpay is a stand-in behind two addresses of the test server (tests/visual_server.py deck_pass_desk): the check before
-// the order (the real engine draws the four files), the order and the webhook's grant are the app's own code. Nothing is paid.
+// the order (the real engine draws the four files), the order, Checkout's answer and the grant are the app's own code. Nothing is paid.
 const SHOTS = process.env.E2E_SHOTS;
 const DEEP = "/research/IN/TATASTEEL/deep";
 const acct = (n: number) => sessionAs(`follow211-${n}`, `u-follow211-${n}`, `follow211${n}@example.com`);
@@ -24,7 +24,7 @@ async function shoot(page: Page, name: string, phone: boolean, el?: string) {
 }
 
 /** Payments on for this page: the offer in /pricing, the order sent to the stand-in, and Checkout answered as paid (or shut) by the test. */
-async function selling(page: Page, how: "pays" | "closes" = "pays") {
+async function selling(page: Page, how: "page" | "webhook" | "closed tab" | "shut" = "page") {
   await page.route(`${API}/pricing`, async (r) => {
     const res = await r.fetch();
     await r.fulfill({ response: res, json: { ...(await res.json()), deck_pass: { price: 99, currency: "INR", days: 30 }, invoice: { gst: true } } });
@@ -36,18 +36,21 @@ async function selling(page: Page, how: "pays" | "closes" = "pays") {
       on() { /* payment.failed isn't fired here */ }
       open() {
         (window as unknown as { __asked: number }).__asked = this.o.amount;
-        if (how === "closes") { setTimeout(() => this.o.modal.ondismiss(), 50); return; }
-        this.o.handler({ razorpay_order_id: this.o.order_id });          // the page's word first: it must grant nothing
-        setTimeout(() => void fetch(`${api}/__e2e/deck-pass/paid/${this.o.order_id}`, { method: "POST" }), 1500);      // then the webhook
+        if (how === "shut") { setTimeout(() => this.o.modal.ondismiss(), 50); return; }
+        // "page": no webhook ever comes, Checkout's answer opens it; "webhook": it was first; "closed tab": paid, and neither reached the server
+        void fetch(`${api}/__e2e/deck-pass/pay/${this.o.order_id}${how === "webhook" ? "?webhook=1" : ""}`, { method: "POST" }).then((r) => r.json()).then((answer) => {
+          (window as unknown as { __paid: boolean }).__paid = true;
+          if (how !== "closed tab") this.o.handler(answer);
+        });
       }
     };
   }, { api: API, how });
 }
 
-test("a locked deck offers this one company beside the plans, and it opens once the webhook has said it is paid", async ({ page }, info) => {
+test("a locked deck offers this one company beside the plans, and it opens with no webhook at all (on the phone, with the webhook first)", async ({ page }, info) => {
   test.setTimeout(240_000);
   const phone = info.project.name === "phone";
-  await selling(page);
+  await selling(page, phone ? "webhook" : "page");
   const errors = await open(page, DEEP, "business, capex and growth", acct(phone ? 9 : 8));
   await expect(page.getByTestId("deck-locked")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("deck-pass-open").click();
@@ -81,10 +84,24 @@ test("a locked deck offers this one company beside the plans, and it opens once 
   await sane(page, errors);
 });
 
+test("a tab closed right after paying: the deck opens on the next visit, asked for once", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  const phone = info.project.name === "phone";
+  await selling(page, "closed tab");
+  const errors = await open(page, DEEP, "business, capex and growth", acct(phone ? 15 : 14));
+  await page.getByTestId("deck-pass-open").click({ timeout: 30_000 });
+  await page.getByTestId("deck-pass-buy").click();
+  await page.waitForFunction(() => (window as unknown as { __paid?: boolean }).__paid, null, { timeout: 200_000 });
+  await page.goto("/research/IN/TATASTEEL");
+  await expect(page.getByText(/deck is yours until/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("company-web")).toBeVisible({ timeout: 60_000 });
+  await sane(page, errors);
+});
+
 test("shutting Checkout buys nothing; a company with no deck to make is said to be not on sale, before any order", async ({ page }, info) => {
   test.setTimeout(150_000);
   const phone = info.project.name === "phone";
-  await selling(page, "closes");
+  await selling(page, "shut");
   const errors = await open(page, "/research/IN/TATASTEEL", "Tata Steel", acct(phone ? 11 : 10));
   await page.getByTestId("company-deck").click({ timeout: 30_000 });
   const box = page.getByTestId("deck-pass-dialog");

@@ -3,10 +3,11 @@
 What it buys: that one company's full analysis (the page, the PDF, the PowerPoint and the Excel model) for DAYS days, GST included, rebuilt
 with its new filings in that time, for someone whose plan doesn't make it: Free, or a month's decks used up. Nothing renews.
 
-How it is paid, as the tax pass is (one_time.py): a Razorpay order made when the person presses the button, its amount set here. The signed
-webhook is the only thing that grants it: the page's own word after Checkout grants nothing, it only asks whether the pass is on. The
-payment is read again from Razorpay, must be captured, whole and for the company the order was made for; granting twice is harmless (a
-payment is recorded once, atomically). A full refund or a lost dispute ends that payment's days.
+How it is paid, as the tax pass is (one_time.py): a Razorpay order made when the person presses the button, its amount set here. Three ways
+lead to the one grant (_settle), so a paid deck opens whichever arrives: the signed webhook; the page's word after Checkout, once Razorpay's
+signature on it holds (verify); and a look at the person's own recent orders (recheck), for a tab closed before either. Each reads the
+payment again from Razorpay: whole, not refunded, on an order this server made for that person and company. A payment is recorded once,
+atomically, so granting twice is harmless. A full refund or a lost dispute ends that payment's days.
 
 Never sold when it can't be delivered: before the order is made, check() draws the four files from a build that passes the deck's own rule
 (company_engine/serve.py). A company with no stored figures, or no build that passes, is said to be not on sale. The check reads what is
@@ -23,9 +24,12 @@ DECK_PASS_INR = 99                          # the one place its price is set (GS
 AMOUNT = DECK_PASS_INR * 100                # paise
 DAYS = 30
 KIND = "deck_pass"
-KEY = "deckpass:u:"                         # deckpass:u:<uid> = {"uid", "items": {"IN:TCS": {"name", "payments": [{"id", "order", "at", "from", "until", "ended"?}]}}}
+KEY = "deckpass:u:"                         # deckpass:u:<uid> = {"uid", "items": {"IN:TCS": {"name", "payments": [{"id", "order", "at", "from", "until", "ended"?}]}},
+                                            #   "orders": [{"id", "co", "at"}]}  (made and not settled yet, newest last, ORDERS_KEPT at most)
 ORDER = "deckpass:order:"                   # deckpass:order:<order id> = {"uid", "region", "symbol", "name", "amount"}
 PAYMENT = "deckpass:payment:"               # deckpass:payment:<payment id> = {"uid", "co"} (a refund or dispute finds its pass)
+ORDERS_KEPT = 10
+ORDER_DAYS = 3                              # an order older than this is not looked up again (the webhook still settles it)
 ADMIN_ROWS = 100
 
 
@@ -85,6 +89,18 @@ def held(uid: str, today: date | None = None) -> list[dict]:
     return sorted(out, key=lambda x: (x["until"], x["symbol"]))
 
 
+def holding(uid: str, region: str, symbol: str) -> dict | None:
+    """held()'s row for one company, or None."""
+    return next((x for x in held(uid) if x["region"] == region and x["symbol"] == symbol), None)
+
+
+def waiting(uid: str) -> list[dict]:
+    """For /me: the companies with an order made lately and not settled ({"region", "symbol"}): their page asks once whether it was paid."""
+    have = {_co(x["region"], x["symbol"]) for x in held(uid)}
+    cos = dict.fromkeys(str(o.get("co")) for o in open_orders(uid) if o.get("co") not in have)
+    return [dict(zip(("region", "symbol"), co.split(":", 1))) for co in cos if ":" in co]
+
+
 def offer() -> dict:
     """What the pages show beside the plans."""
     return {"price": DECK_PASS_INR, "currency": "INR", "days": DAYS}
@@ -135,34 +151,85 @@ def create_order(profile: dict, region: str, symbol: str, name: str, client, key
     order = one_time.create_order(client, AMOUNT, f"deck-{symbol[:12]}-{uid[:8]}-{int(datetime.now(timezone.utc).timestamp())}",
                                   {"user_id": uid, "kind": KIND, "company": co}, ORDER,
                                   json.dumps({"uid": uid, "region": region, "symbol": symbol, "name": str(name or symbol)[:120], "amount": AMOUNT}, ensure_ascii=False))
+    made = {"id": order["id"], "co": co, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+
+    def note(raw):
+        row = db.json_value(raw, {})
+        return json.dumps({**row, "uid": uid, "orders": [*(row.get("orders") or []), made][-ORDERS_KEPT:]}, ensure_ascii=False)
+    db.update_setting(KEY + uid, note)
     return {"order_id": order["id"], "key_id": key_id, "amount": AMOUNT, "currency": "INR", "email": profile.get("email"),
             "name": "StratLab", "description": f"{name or symbol}: full analysis for {DAYS} days", "days": DAYS}
+
+
+def _asked(kept: str) -> int:
+    """What an order was made for, in paise (its own amount, should the price change since)."""
+    return int(db.json_value(kept, {}).get("amount") or 0)
 
 
 def from_webhook(event: dict, client) -> bool:
     """A signed order.paid / payment.captured event for a company's deck: checked against Razorpay's own order and payment, then granted.
     True when the order was one of these."""
-    asked = lambda raw: int(db.json_value(raw, {}).get("amount") or 0)      # noqa: E731  (what this order was made for, should the price change since)
-    kept, notes, payment = one_time.webhook(event, client, ORDER, KIND, asked, states=("captured",))
+    kept, notes, payment = one_time.webhook(event, client, ORDER, KIND, _asked)
     if kept is None:
         return False
-    was, amount = db.json_value(kept, {}), asked(kept)
-    uid, region, symbol = was.get("uid"), was.get("region"), was.get("symbol")
-    if not payment or not uid or notes.get("user_id") != uid or notes.get("company") != _co(region, symbol):
-        return True
-    payment = client.payment.fetch(payment["id"])          # as it is now: an event handled late may be about a payment refunded since
-    if not one_time.paid(payment, payment.get("order_id"), amount, ("captured",)) or int(payment.get("amount_refunded") or 0) >= amount:
-        return True
-    if db.get_setting(ORDER + str(payment["order_id"])) != kept:
-        return True
-    profile = db.find_profile(uid)
-    if profile:
-        grant(profile, region, symbol, was.get("name") or symbol, payment)
+    was = db.json_value(kept, {})
+    if payment and was.get("uid") and notes.get("user_id") == was["uid"] and notes.get("company") == _co(was.get("region"), was.get("symbol")):
+        _settle(kept, payment["order_id"], payment["id"], client)
     return True
 
 
+def _settle(kept: str, order_id: str, payment_id: str, client) -> bool:
+    """The one way a payment becomes days: Razorpay's own copy of it, as it is now, for this order, the whole amount and not refunded, then
+    grant(). True when it is a good payment (granted now or before)."""
+    payment = client.payment.fetch(payment_id)
+    amount = _asked(kept)
+    if not amount or not one_time.paid(payment, order_id, amount) or int(payment.get("amount_refunded") or 0) >= amount:
+        return False
+    was = db.json_value(kept, {})
+    profile = db.find_profile(was.get("uid"))
+    if not profile:
+        return False
+    grant(profile, was["region"], was["symbol"], was.get("name") or was["symbol"], payment)
+    return True
+
+
+def verify(profile: dict, order_id: str, payment_id: str, signature: str, client) -> dict:
+    """The page's word that Checkout paid: an order made for this person, Razorpay's signature, then _settle. Idempotent. The company held."""
+    kept = db.get_setting(ORDER + str(order_id or ""))
+    was = db.json_value(kept, {})
+    if not kept or was.get("uid") != profile["id"]:
+        raise PassError("That payment isn't for a company's deck started from this account.")
+    client.utility.verify_payment_signature({"razorpay_order_id": order_id, "razorpay_payment_id": payment_id, "razorpay_signature": signature})
+    if not _settle(kept, order_id, payment_id, client):
+        raise PassError("Razorpay hasn't confirmed that payment yet. If money left your account, the deck opens within a few minutes.", "payment_pending")
+    return holding(profile["id"], was["region"], was["symbol"]) or {}
+
+
+def open_orders(uid: str, region: str | None = None, symbol: str | None = None) -> list[dict]:
+    """This person's orders of the last ORDER_DAYS not settled yet (a Checkout that was shut leaves one too), newest first."""
+    cut = (datetime.now(timezone.utc) - timedelta(days=ORDER_DAYS)).isoformat(timespec="seconds")
+    try:
+        got = [o for o in _row(uid).get("orders") or [] if isinstance(o, dict) and str(o.get("at")) >= cut]
+    except Exception:
+        return []
+    return [o for o in reversed(got) if region is None or o.get("co") == _co(region, symbol or "")]
+
+
+def recheck(profile: dict, region: str, symbol: str, client) -> dict | None:
+    """Look this person's own recent orders for this company up at Razorpay, for a payment neither the page nor the webhook told us of (a tab
+    closed after paying). The company held afterwards, or None."""
+    for o in open_orders(profile["id"], region, symbol):
+        kept = db.get_setting(ORDER + str(o.get("id")))
+        if not kept or db.json_value(kept, {}).get("uid") != profile["id"]:
+            continue
+        for p in (client.order.payments(o["id"]) or {}).get("items") or []:
+            if one_time.paid(p, o["id"], _asked(kept)) and _settle(kept, o["id"], p["id"], client):
+                break
+    return holding(profile["id"], region, symbol)
+
+
 def grant(profile: dict, region: str, symbol: str, name: str, payment: dict) -> bool:
-    """DAYS days for one captured payment, once: from the day it was paid, or after the days already held. False when it was recorded before."""
+    """DAYS days for one good payment, once: from the day it was paid, or after the days already held. False when it was recorded before."""
     uid, co, pid = profile["id"], _co(region, symbol), payment["id"]
     paid_on = datetime.fromtimestamp(int(payment.get("created_at") or datetime.now(timezone.utc).timestamp()), timezone.utc).astimezone(IST).date()
     won: list[str] = []
@@ -181,7 +248,8 @@ def grant(profile: dict, region: str, symbol: str, name: str, payment: dict) -> 
         won.append(until)
         items[co] = {"name": name, "payments": [*pays, {"id": pid, "order": payment.get("order_id"), "amount": int(payment["amount"]), "from": start.isoformat(),
                                                         "until": until, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}]}
-        return json.dumps({**row, "uid": uid, "items": items}, ensure_ascii=False)
+        orders = [o for o in row.get("orders") or [] if o.get("id") != payment.get("order_id")]
+        return json.dumps({**row, "uid": uid, "items": items, "orders": orders}, ensure_ascii=False)
     db.set_setting(PAYMENT + pid, json.dumps({"uid": uid, "co": co}))        # first, so a refund always finds its pass
     db.update_setting(KEY + uid, go)
     until = next((p["until"] for p in ((_row(uid).get("items") or {}).get(co) or {}).get("payments") or [] if p.get("id") == pid), "")

@@ -1330,6 +1330,7 @@ def me(profile=Depends(current_profile)):
                      "given_by_owner": profile.get("_paid_plan", plan) != "free" and not profile.get("razorpay_subscription_id")}),
         "signed_in_with": profile.get("_signed_in_with"),
         "deck_passes": deck_pass.held(uid),        # follow211: the companies whose deck was bought and still runs
+        "deck_orders": deck_pass.waiting(uid),     # ...and those with an order not settled yet: their page asks once if it was paid
         "tax_pass": tax_pass.status(uid),          # pass146: {"until", "features"} while a tax pass runs, else None
         "usage": {"backtests_used": used["backtest"], "backtests_limit": info["backtests_per_month"],
                   "ai_used": used["ai"], "ai_limit": info["ai_builds_per_month"],
@@ -7938,10 +7939,41 @@ def deck_covered(profile, region: str, sym: str) -> bool:
 
 @app.get("/billing/deck-pass/{region}/{symbol}")
 def deck_pass_state(region: str, symbol: str, profile=Depends(current_profile)):
-    """Whether this person holds this company's deck now: what the page asks after Checkout, until the webhook has turned it on."""
+    """Whether this person holds this company's deck now: what the page asks while it waits after Checkout."""
     region = deep_region(region)
     sym = deep_symbol(symbol, region)
-    return ok({"held": next((x for x in deck_pass.held(profile["id"]) if x["region"] == region and x["symbol"] == sym), None)})
+    return ok({"held": deck_pass.holding(profile["id"], region, sym)})
+
+
+@app.post("/billing/deck-pass/verify")
+def deck_pass_verify(req: TaxPassVerifyReq, profile=Depends(current_profile)):
+    """Checkout's answer for a company's deck: checked with Razorpay, then granted by the webhook's own path (whichever comes first)."""
+    not_viewing(profile)
+    try:
+        return {"held": deck_pass.verify(profile, req.razorpay_order_id, req.razorpay_payment_id, req.razorpay_signature, billing.client())}
+    except SignatureVerificationError:
+        err(400, "payment_not_verified", "Payment could not be verified. If money was taken, the deck opens within a few minutes or Razorpay refunds it.")
+    except deck_pass.PassError as e:
+        err(409, e.code, str(e))
+    except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
+        print("deck pass verify fetch failed:", e)
+        err(502, "payment_pending", "Payment received. Your deck opens within a few minutes; refresh this page shortly.")
+
+
+@app.post("/billing/deck-pass/check")
+def deck_pass_check(req: DeckPassReq, profile=Depends(current_profile)):
+    """Look this person's own recent orders for this company up at Razorpay (the page still waiting, or opened again after a closed tab)."""
+    not_viewing(profile)
+    region = deep_region(req.region)
+    sym = deep_symbol(req.symbol, region)
+    if (have := deck_pass.holding(profile["id"], region, sym)) or not deck_pass.open_orders(profile["id"], region, sym):
+        return ok({"held": have})
+    throttle(profile, "deck_pass_check", 20, 600, "Asked Razorpay a few times just now. Try again in a few minutes.")
+    try:
+        return ok({"held": deck_pass.recheck(profile, region, sym, billing.client())})
+    except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
+        print("deck pass recheck failed:", e)
+        err(502, "payment_pending", "Razorpay didn't answer just now. Try again in a minute.")
 
 
 @app.post("/billing/deck-pass/order")

@@ -1,5 +1,5 @@
-"""follow211, part B: one company's deck for ₹99. The price is the server's, only the signed webhook grants, once a payment; a refund ends
-it; a deck that can't be made is never sold; what is bought opens that one company and counts against nothing. Razorpay is stubbed: no
+"""follow211, part B: one company's deck for ₹99. The price is the server's; the signed webhook, Checkout's signed answer and a look at the
+person's own order each lead to one grant, one invoice and one receipt a payment; a refund ends it; a deck that can't be made is never sold; what is bought opens that one company and counts against nothing. Razorpay is stubbed: no
 order or payment leaves these tests."""
 import hashlib
 import hmac
@@ -45,6 +45,11 @@ class Razorpay:
                 from razorpay.errors import SignatureVerificationError
                 if not hmac.compare_digest(sig, sign(body.encode(), secret)):
                     raise SignatureVerificationError("bad")
+
+            def verify_payment_signature(self, d):
+                from razorpay.errors import SignatureVerificationError
+                if not hmac.compare_digest(d["razorpay_signature"], sign(f"{d['razorpay_order_id']}|{d['razorpay_payment_id']}".encode(), "keysec")):
+                    raise SignatureVerificationError("bad")
         self.order, self.payment, self.utility = Order(), Payment(), Utility()
 
     def pay(self, oid, pid="pay_1", amount=9900, status="captured", day=None):
@@ -80,6 +85,16 @@ def order(w, sym="TCS", h=FREE, **more):
 def hook(w, name, payment, secret="whsec", **entities):
     body = json.dumps({"event": name, "payload": {"payment": {"entity": payment}, **entities}, "n": len(w["rz"].payments), "t": name}).encode()
     return w["client"].post("/billing/webhook", content=body, headers={"X-Razorpay-Signature": sign(body, secret)})
+
+
+def page(w, oid, pid="pay_1", h=FREE, signature=None):
+    """What the page posts after Checkout."""
+    return w["client"].post("/billing/deck-pass/verify", headers=h, json={"razorpay_order_id": oid, "razorpay_payment_id": pid,
+                                                                          "razorpay_signature": signature or sign(f"{oid}|{pid}".encode(), "keysec")})
+
+
+def look(w, sym="TCS", h=FREE):
+    return w["client"].post("/billing/deck-pass/check", headers=h, json={"region": "IN", "symbol": sym})
 
 
 def held(w, sym="TCS", h=FREE):
@@ -177,14 +192,14 @@ def test_the_check_builds_from_what_is_stored_first_and_says_why_not(engine):
     assert len(engine["asked"]) == n                                       # the rollback builds nothing
 
 
-# ---------- only the webhook grants, once ----------
-def test_the_signed_webhook_grants_once_and_nothing_else_does(w, monkeypatch):
+# ---------- three ways in, one grant ----------
+def test_the_signed_webhook_grants_once(w, monkeypatch):
     sent = []
     monkeypatch.setattr(lifecycle, "receipt", lambda prof, inv, plan, period: sent.append((prof["id"], inv["number"], plan, period)))
     oid = order(w).json()["order_id"]
     pay = w["rz"].pay(oid)
     c = w["client"]
-    assert held(w) is None                                                 # paid, and the page knows it: still nothing without the webhook
+    assert held(w) is None                                                 # paid, and nobody has told the server yet
     assert c.post("/billing/tax-pass/verify", headers=FREE, json={"razorpay_order_id": oid, "razorpay_payment_id": "pay_1", "razorpay_signature": "x"}).status_code == 409
     assert hook(w, "order.paid", pay, secret="wrong").status_code == 400 and held(w) is None
     assert hook(w, "order.paid", pay).status_code == 200
@@ -203,14 +218,103 @@ def test_the_signed_webhook_grants_once_and_nothing_else_does(w, monkeypatch):
     assert r.status_code == 409 and r.json()["detail"]["code"] == "deck_pass_held"
 
 
-@pytest.mark.parametrize("change", [{"amount": 100}, {"status": "authorized"}, {"status": "failed"}, {"status": "refunded", "amount_refunded": 9900}, {"currency": "USD"}])
+@pytest.mark.parametrize("change", [{"amount": 100}, {"status": "created"}, {"status": "failed"}, {"status": "refunded", "amount_refunded": 9900}, {"currency": "USD"}])
 def test_a_payment_that_is_not_what_was_sold_grants_nothing(w, change):
     oid = order(w).json()["order_id"]
     pay = {**w["rz"].pay(oid), **change}
     w["rz"].payments["pay_1"] = pay
     # the event claims a good payment; Razorpay's own copy says otherwise
     assert hook(w, "payment.captured", {**pay, "amount": 9900, "status": "captured", "currency": "INR"}).status_code == 200
+    r = page(w, oid)                                                       # nor by the page, signed or not, nor by looking the order up
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "payment_pending"
+    assert look(w).json()["held"] is None
     assert held(w) is None and invoices.of_user("u-free") == []
+
+
+@pytest.fixture
+def receipts(monkeypatch):
+    sent = []
+    from app import alerts
+    monkeypatch.setattr(alerts, "email_ready", lambda: True)
+    monkeypatch.setattr(alerts, "send_email", lambda to, subject, text, html=None, headers=None: sent.append((to, subject)))
+    return sent
+
+
+ONE = [("free@example.com", "Receipt: StratLab company deck, TCS")]
+
+
+@pytest.mark.parametrize("first", ["page", "webhook", "order"])
+def test_whichever_comes_first_there_is_one_grant_one_invoice_and_one_receipt(w, receipts, first):
+    oid = order(w).json()["order_id"]
+    pay = w["rz"].pay(oid)
+    ways = {"page": lambda: page(w, oid), "webhook": lambda: hook(w, "order.paid", pay), "order": lambda: look(w)}
+    assert ways[first]().status_code == 200
+    was = held(w)
+    assert was and was["until"] == (datetime.now(plans.IST).date() + timedelta(days=30)).isoformat()
+    for go in (*ways.values(), *ways.values()):
+        assert go().status_code == 200
+    hook(w, "payment.captured", pay)
+    assert held(w) == was and len(invoices.of_user("u-free")) == 1 and receipts == ONE
+
+
+def test_the_page_and_the_webhook_at_the_same_moment_grant_once(w, receipts):
+    from concurrent.futures import ThreadPoolExecutor
+    oid = order(w).json()["order_id"]
+    pay = w["rz"].pay(oid)
+    kept = db.get_setting(P.ORDER + oid)
+    event = {"payload": {"payment": {"entity": pay}}}
+    with ThreadPoolExecutor(8) as pool:
+        jobs = [pool.submit(P._settle, kept, oid, "pay_1", w["rz"]) if i % 2 else pool.submit(P.from_webhook, event, w["rz"]) for i in range(8)]
+        assert all(j.result() for j in jobs)
+    item = json.loads(db.get_setting(P.KEY + "u-free"))["items"]["IN:TCS"]
+    assert len(item["payments"]) == 1 and len(invoices.of_user("u-free")) == 1 and receipts == ONE
+
+
+def test_the_page_needs_razorpays_signature_and_an_order_of_its_own(w):
+    oid = order(w).json()["order_id"]
+    w["rz"].pay(oid)
+    r = page(w, oid, signature="0" * 64)
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "payment_not_verified" and held(w) is None
+    other = headers("basic-token")                                         # another person with a rightly signed answer
+    assert page(w, oid, h=other).status_code == 409 and held(w, h=other) is None and held(w) is None
+    assert look(w, h=other).json()["held"] is None and held(w) is None
+    assert page(w, "order_nobody").status_code == 409
+    assert w["client"].post("/billing/deck-pass/verify", json={"razorpay_order_id": oid, "razorpay_payment_id": "pay_1", "razorpay_signature": "x"}).status_code == 401
+    # a payment of another order, rightly signed for this one, is not this order's
+    w["rz"].pay("order_else", "pay_2")
+    assert page(w, oid, "pay_2").status_code == 409 and held(w) is None
+    assert page(w, oid).json()["held"]["symbol"] == "TCS"
+
+
+def test_an_authorized_payment_opens_it_as_it_does_the_tax_pass(w):
+    oid = order(w).json()["order_id"]
+    w["rz"].pay(oid, status="authorized")
+    assert page(w, oid).status_code == 200 and held(w)
+
+
+def test_a_tab_closed_after_paying_is_made_good_on_the_next_visit(w, monkeypatch):
+    c = w["client"]
+    assert c.get("/me", headers=FREE).json()["deck_orders"] == []
+    assert look(w).json() == {"held": None}                                # no order: Razorpay isn't asked
+    order(w)                                                               # shut without paying, then paid on a second try and the tab closed
+    oid = order(w).json()["order_id"]
+    w["rz"].pay(oid)
+    assert c.get("/me", headers=FREE).json()["deck_orders"] == [{"region": "IN", "symbol": "TCS"}] and held(w) is None
+    assert look(w, "INFY").json()["held"] is None
+    assert look(w).json()["held"]["symbol"] == "TCS"
+    assert c.get("/me", headers=FREE).json()["deck_orders"] == []
+
+
+def test_looking_it_up_is_throttled_and_old_orders_are_left_alone(w):
+    order(w)
+    codes = [look(w).status_code for _ in range(22)]
+    assert codes[:20] == [200] * 20 and codes[20:] == [429, 429]
+    old = (datetime.now(timezone.utc) - timedelta(days=P.ORDER_DAYS, hours=1)).isoformat(timespec="seconds")
+    db.update_setting(P.KEY + "u-free", lambda raw: json.dumps({**json.loads(raw), "orders": [{**o, "at": old} for o in json.loads(raw)["orders"]]}))
+    assert P.open_orders("u-free") == [] and look(w).status_code == 200    # nothing to look up: nothing asked
+    for i in range(P.ORDERS_KEPT + 4):
+        P.create_order({"id": "u-x", "email": "x@y.in"}, "IN", f"S{i}", "S", w["rz"], "k")
+    assert len(json.loads(db.get_setting(P.KEY + "u-x"))["orders"]) == P.ORDERS_KEPT
 
 
 def test_an_order_that_is_not_ours_or_was_changed_grants_nothing(w):
@@ -281,6 +385,7 @@ def test_a_full_refund_ends_it_and_a_partial_one_does_not(w):
     hook(w, "refund.processed", w["rz"].payments["pay_1"], refund={"entity": {"payment_id": "pay_1", "amount": 9900}})
     assert held(w) is None
     assert P.from_webhook({"payload": {"payment": {"entity": pay}}}, w["rz"]) and held(w) is None              # and an old event can't bring it back
+    assert page(w, oid).status_code == 409 and look(w).json()["held"] is None and held(w) is None              # nor the page, nor a look at the order
     v = w["client"].get("/admin/deck-passes", headers=headers("admin-token")).json()
     assert (v["sold"], v["running"], v["refunded"]) == (1, 0, 1)
     assert v["rows"][0]["user"] == "free@example.com" and v["rows"][0]["payment_id"] == "pay_1" and v["rows"][0]["state"] == "refunded"

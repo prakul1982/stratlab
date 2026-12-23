@@ -21,7 +21,7 @@ import { track } from "../lib/analytics";
 import { CHECK_BADGE, checkCountsLine } from "../lib/checklistText";
 import { busyLine, busyRetryIn } from "../lib/busyRetry";
 import { DeckButton } from "../components/DeckButton";
-import { DeckPassCard, DeckPassDialog, DeckPassHeld, useDeckPass } from "../components/DeckPass";
+import { DeckPassCard, DeckPassDialog, DeckPassHeld, DeckPassRecovery, useDeckPass } from "../components/DeckPass";
 import { heldDeck, passAnswers } from "../lib/deckPass";
 import { CompanyWorkbookButton } from "../components/CompanyWorkbookButton";
 import { DECK_WAIT_MS, DeckNotReady } from "../lib/deckReady";
@@ -347,6 +347,7 @@ export function DeepDivePage() {
         <Link className="link" to={`/research/${region}/${encodeURIComponent(sym)}`}>company page</Link>.</p>}
       {limited && <PlanNote>{error}</PlanNote>}
       {limited && <DeckPassCard region={region} symbol={sym} name={v?.name ?? sym} source="deep_dive_limit" onDone={() => setTries((n) => n + 1)} />}
+      <DeckPassRecovery region={region} symbol={sym} onDone={() => { if (limited) setTries((n) => n + 1); }} />
       {passFor && <DeckPassDialog region={region} symbol={sym} name={v?.name ?? sym} source="deep_dive" why={passFor} onClose={() => setPassFor(null)} />}
       {!limited && error && <ErrorState title="The deep dive couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
       {!v && !error && <Card>{busy && <p className="k-small" role="status" data-testid="deep-busy">{busy}</p>}<Skeleton label="Reading the reported numbers" lines={5} /></Card>}

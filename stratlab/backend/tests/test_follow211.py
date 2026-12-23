@@ -144,6 +144,7 @@ def test_one_email_holds_every_company_once_a_day_and_an_event_never_goes_twice(
     assert m["to"] == "u-1@example.com" and m["subject"] == "New filings from 2 companies you follow"
     assert "Revenue: ₹65,799 cr in Sep 2026, against ₹64,259 cr in Sep 2025 (▲ 2.4%)" in m["text"] and "https://www.bseindia.com/TCS.pdf" in m["text"]
     assert "Interim dividend ₹11 a share" in m["text"]
+    assert "stored figures: Tata Consultancy Services and Infosys." in m["text"]
     feed["actions"]["IN"].append(dividend("TCS"))                          # something else arrives later the same morning: tomorrow's
     F._nothing.clear()
     assert F.run(at(nxt, 10)) == 0 and len(outbox) == 1

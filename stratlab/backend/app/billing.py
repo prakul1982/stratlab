@@ -599,7 +599,7 @@ def _act(event: dict):
     if name in ("order.paid", "payment.captured"):     # pass146: a tax pass paid by a one-time order (subscriptions' payments are no orders of ours)
         from . import deck_pass, tax_pass
         if not tax_pass.from_webhook(name, event, client()):
-            deck_pass.from_webhook(event, client())        # follow211: one company's deck, granted here and nowhere else
+            deck_pass.from_webhook(event, client())        # follow211: one company's deck
         return
     if name in REVERSALS:                      # these carry no subscription: invite rewards, and a full refund or lost dispute
         pid = _reversed_payment(event)

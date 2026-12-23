@@ -695,7 +695,9 @@ def email(ctx: dict) -> tuple[str, str, str]:
         summary = f"What {cos[0]['name']} filed, and what changed in its stored figures."
     else:
         subject = f"New filings from {len(cos)} companies you follow"
-        summary = "What they filed, and what changed in their stored figures: " + ", ".join(x["symbol"] for x in cos) + "."
+        from .theme_engine.narrative.text import short_name
+        names = [short_name(str(x["name"])) or x["symbol"] for x in cos]
+        summary = "What they filed, and what changed in their stored figures: " + ", ".join(names[:-1]) + f" and {names[-1]}."
     footer = kit.Footer(why="You get this because you pressed Follow on these companies. One email a morning at most, only when something is new.",
                         unsubscribe="Stop all follow emails", legal=LEGAL, manage=kit.MANAGE_FOLLOWS)
     html, text = kit.render(subject, blocks, footer, label="Following", date=kit.today_label(), summary=summary,

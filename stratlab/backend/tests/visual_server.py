@@ -172,17 +172,17 @@ def build():
     from tests import fake_screen_bt
     fake = fake_screen_bt.deps()           # feat118: made-up prices for backtesting a screen in the browser
     mp.setattr(main, "screen_bt_deps", lambda: fake)
-    deck_pass_desk()
+    deck_pass_desk(mp)
     return w
 
 
-def deck_pass_desk():
-    """follow211: a stand-in for Razorpay behind two addresses of this server only, for e2e/follow211-deck.spec.ts: "order" is the real check
-    (the engine draws the company's four files) and the real order, "paid" the webhook's event for it, checked and granted by the app's own
-    code. Payments stay off everywhere else; nothing reaches Razorpay."""
+def deck_pass_desk(mp):
+    """follow211: a stand-in for Razorpay for e2e/follow211-deck.spec.ts. The site's own verify and check routes ask it; two addresses of this
+    server only stand for what happens elsewhere: "order" is the real check (the engine draws the company's four files) and the real order,
+    since payments stay off here, "pay" the customer paying (with `?webhook=1`, Razorpay's webhook too). Nothing reaches Razorpay."""
     from types import SimpleNamespace
     from fastapi import Depends
-    from app import deck_pass
+    from app import billing, deck_pass
     orders: dict[str, dict] = {}
     pays: dict[str, dict] = {}
 
@@ -190,8 +190,13 @@ def deck_pass_desk():
         o = {"id": f"order_e2e{len(orders) + 1}", **body}
         orders[o["id"]] = o
         return o
+
+    def signed(d):
+        if d["razorpay_signature"] != "e2e":
+            raise main.SignatureVerificationError("bad")
     rz = SimpleNamespace(order=SimpleNamespace(create=create, fetch=lambda i: orders[i], payments=lambda i: {"items": [p for p in pays.values() if p["order_id"] == i]}),
-                         payment=SimpleNamespace(fetch=lambda i: pays[i]))
+                         payment=SimpleNamespace(fetch=lambda i: pays[i]), utility=SimpleNamespace(verify_payment_signature=signed))
+    mp.setattr(billing, "client", lambda: rz)
 
     @main.app.post("/__e2e/deck-pass/order")
     def order(req: main.DeckPassReq, profile=Depends(main.current_profile)):
@@ -199,11 +204,13 @@ def deck_pass_desk():
             return main.JSONResponse(status_code=202, content=waiting)
         return deck_pass.create_order(profile, req.region, req.symbol, main.follow_mail.name_of(req.region, req.symbol), rz, "rzp_e2e")
 
-    @main.app.post("/__e2e/deck-pass/paid/{order_id}")
-    def paid(order_id: str):
-        pay = {"id": f"pay_{order_id}", "order_id": order_id, "amount": orders[order_id]["amount"], "currency": "INR", "status": "captured", "created_at": int(time.time())}
-        pays[pay["id"]] = pay
-        return {"ours": deck_pass.from_webhook({"event": "order.paid", "payload": {"payment": {"entity": pay}}}, rz)}
+    @main.app.post("/__e2e/deck-pass/pay/{order_id}")
+    def pay(order_id: str, webhook: bool = False):
+        p = {"id": f"pay_{order_id}", "order_id": order_id, "amount": orders[order_id]["amount"], "currency": "INR", "status": "captured", "created_at": int(time.time())}
+        pays[p["id"]] = p
+        if webhook:
+            deck_pass.from_webhook({"event": "order.paid", "payload": {"payment": {"entity": p}}}, rz)
+        return {"razorpay_order_id": order_id, "razorpay_payment_id": p["id"], "razorpay_signature": "e2e"}
 
 
 def connect_once(mp):

@@ -7,7 +7,7 @@ import { companyDeckLock } from "../lib/account";
 import { companyDeckOpen, passAnswers } from "../lib/deckPass";
 import { download } from "../lib/share";
 import { Working } from "./kit";
-import { DeckPassDialog, useDeckPass } from "./DeckPass";
+import { DeckPassDialog, DeckPassRecovery, useDeckPass } from "./DeckPass";
 import { Download } from "./Icons";
 
 /** cdeck2b (company plan 6.1 and 6.3): "Company deck" on a company's page: one click gives the whole deck for the company. The server may
@@ -44,6 +44,7 @@ export function CompanyDeckButton({ region, symbol, name }: { region: "IN" | "US
         title={locked ? companyDeckLock() : "The whole deck for this company, as a PDF: its figures over the years, its industry's own measures, valuation, management and filings, with sources"}>
         <Download size={16} />{making ? "Making the deck…" : "Company deck"}
       </button>
+      <DeckPassRecovery region={region} symbol={symbol} />
       {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_deck" why={offer} onClose={() => setOffer(null)} />}
       {preparing && <Working small label={preparing} />}
       {error && <span className="k-small k-muted" role="status">{error}</span>}

@@ -14,10 +14,12 @@ import { Card, Dialog, Working } from "./kit";
 /* follow211 (owner, 23 Dec: "can do for 99"): one company's deck for one payment, for someone whose plan doesn't make it. Shown only where the
  * company deck is locked or the month's decks are used up, beside the plans, never instead of them; hidden while payments are off, while the
  * owner views as another plan, and in the Android app. Before anything is paid the server makes the four files from a version that passes
- * its checks; when it can't, it says why and no order is made. The webhook turns the pass on: after paying, the page only asks for it. */
+ * its checks; when it can't, it says why and no order is made. After paying, the page hands Checkout's answer to the server, which checks it
+ * with Razorpay and opens the deck; the webhook does the same, whichever is first. While neither has, the page asks the server to look the
+ * order up, and a tab closed after paying is made good on the next visit (DeckPassRecovery). */
 
 type Step = "idle" | "checking" | "paying" | "waiting" | "late";
-const ASK_EVERY = 3000, ASK_FOR = 90_000, CHECK_FOR = 4 * 60_000;
+const ASK_EVERY = 6000, ASK_FOR = 90_000, CHECK_FOR = 4 * 60_000;
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** The offer for this person here, or null when there is nothing to buy. */
@@ -37,23 +39,29 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   if (!offer) return null;
-  const waitForPass = async () => {
+  const opened = async (h: HeldDeck) => {
+    track("deck_pass_on", { region });
+    await refreshMe();
+    notify(`${name}'s deck is yours until ${fmtDate(h.until)}.`);
+    onDone?.();
+  };
+  const lookUp = () => api<{ held: HeldDeck | null }>("/billing/deck-pass/check", { method: "POST", body: { region, symbol } });
+  const settle = async (resp: unknown) => {
     setStep("waiting");
+    try {
+      const got = await api<{ held: HeldDeck }>("/billing/deck-pass/verify", { method: "POST", body: resp });
+      if (got.held?.until) return await opened(got.held);
+    } catch { /* not confirmed yet: looked up below, and the webhook may come first */ }
     const start = Date.now();
     while (live.current && Date.now() - start < ASK_FOR) {
-      try {
-        const got = await api<{ held: HeldDeck | null }>(`/billing/deck-pass/${region}/${encodeURIComponent(symbol)}`);
-        if (got.held) {
-          track("deck_pass_on", { region });
-          await refreshMe();
-          notify(`${name}'s deck is yours until ${fmtDate(got.held.until)}.`);
-          onDone?.();
-          return;
-        }
-      } catch { /* asked again */ }
       await pause(ASK_EVERY);
+      try { const got = await lookUp(); if (got.held) return await opened(got.held); } catch { /* asked again */ }
     }
     if (live.current) setStep("late");
+  };
+  const again = async () => {
+    setNote(null);
+    try { const got = await lookUp(); if (got.held) await opened(got.held); else setNote("Razorpay hasn't confirmed it yet."); } catch (e) { setNote((e as Error).message); }
   };
   const buy = async () => {
     track("deck_pass_clicked", { source, region });
@@ -72,7 +80,7 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
       if (!live.current) return;
       setStep("paying");
       await openCheckout(order, "Company deck", {
-        onPaid: () => waitForPass(),
+        onPaid: (resp) => settle(resp),
         onClosed: () => { if (live.current) setStep((s) => (s === "paying" ? "idle" : s)); },
         onFailed: (why) => { if (live.current) { setStep("idle"); setNote(`Payment failed: ${why}`); } },
       });
@@ -87,7 +95,9 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
       <p className="k-small k-muted">One payment; nothing renews. Refunded in full if you ask within 7 days (<Link className="link" to="/refunds">refunds</Link>). We make the files first, so you
         only pay for a deck that is ready.</p>
       {step === "waiting" ? <Working small label="Razorpay has your payment. Turning the deck on" />
-        : step === "late" ? <p className="k-small" role="status">Your payment went through and the deck turns on by itself within a few minutes. Open this page again shortly; its receipt comes by email.</p>
+        : step === "late" ? <>
+          <p className="k-small" role="status">Your payment went through and the deck opens as soon as Razorpay confirms it, here or the next time you open this page. Its receipt comes by email.</p>
+          <div className="k-row"><button type="button" className="btn outline" onClick={() => void again()}>Check again</button></div></>
         : step === "checking" ? <Working small label={`Checking that ${name}'s deck is ready, before anything is paid`} />
         : <div className="k-row"><button type="button" className="btn outline" disabled={busy} onClick={() => void buy()} data-testid="deck-pass-buy">{step === "paying" ? "Opening…" : `Buy this deck for ₹${offer.price}`}</button></div>}
       {note && <p className="k-small" role="status" data-testid="deck-pass-note">{note}</p>}
@@ -118,4 +128,22 @@ export function DeckPassHeld({ region, symbol }: { region: string; symbol: strin
   const { me } = useApp();
   const h = heldDeck(me, region, symbol);
   return h ? <span className="k-small k-muted" data-testid="deck-pass-held">Bought: yours until {fmtDate(h.until)}</span> : null;
+}
+
+/** On a company's pages: an order made lately and never settled (the tab was closed after paying) is looked up once, and the deck opens. */
+export function DeckPassRecovery({ region, symbol, onDone }: { region: string; symbol: string; onDone?: () => void }) {
+  const { me, notify, refreshMe } = useApp();
+  const due = !!me?.deck_orders?.some((o) => o.region === region && o.symbol === symbol.toUpperCase()) && !heldDeck(me, region, symbol);
+  const asked = useRef("");
+  useEffect(() => {
+    if (!due || asked.current === `${region}:${symbol}`) return;
+    asked.current = `${region}:${symbol}`;
+    api<{ held: HeldDeck | null }>("/billing/deck-pass/check", { method: "POST", body: { region, symbol } }).then(async (got) => {
+      if (!got.held) return;
+      await refreshMe();
+      notify(`${got.held.name}'s deck is yours until ${fmtDate(got.held.until)}.`);
+      onDone?.();
+    }).catch(() => undefined);
+  }, [due, region, symbol]);    // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }
