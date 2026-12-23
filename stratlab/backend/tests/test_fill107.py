@@ -359,3 +359,19 @@ def test_reaching_the_kept_back_credit_never_pauses_claude_for_everyone():
     assert R.ready("anthropic", SONNET) == 0                          # people's own requests still reach Claude
     ask(claude(sent))
     assert sent == ["k1"]
+
+
+@pytest.mark.parametrize("bad", ["Infinity", "-Infinity", "NaN", "1e300"])
+def test_a_renewal_day_that_is_no_day_is_refused_and_nothing_is_kept(bad, monkeypatch):
+    """rel206 (found by test_stress_fuzz): an infinite renews_at was stored, and Admin's AI page answered 500 from then on."""
+    from fastapi.testclient import TestClient
+    from app import admin, ai_spend, main
+    kept = []
+    monkeypatch.setattr(ai_spend, "set_credit", lambda *a, **k: kept.append(a))
+    main.app.dependency_overrides[admin.admin_profile] = lambda: {"id": "u-admin", "email": "owner@example.com"}
+    try:
+        r = TestClient(main.app).post("/admin/ai/credit", content='{"slot": 1, "left_usd": 10, "renews_at": %s}' % bad,
+                                      headers={"content-type": "application/json"})
+    finally:
+        main.app.dependency_overrides.clear()
+    assert r.status_code == 422 and kept == []

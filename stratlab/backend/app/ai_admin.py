@@ -84,7 +84,9 @@ def ai_block(req: BlockReq, profile=Depends(admin.admin_profile)):
 class CreditReq(BaseModel):
     slot: int = Field(..., ge=1, le=2)
     left_usd: float | None = Field(None, ge=0, le=100000)
-    renews_at: float | None = Field(None, ge=0)         # a timestamp (seconds): when the Console's credit renews; None: not entered
+    # a timestamp (seconds): when the Console's credit renews; None: not entered. rel206 (the stress test's fuzz: "renews_at": inf was kept,
+    # and every read of the AI page after it failed to print): a day before 2100
+    renews_at: float | None = Field(None, ge=0, le=4102444800)
 
 
 class FillStartReq(BaseModel):
