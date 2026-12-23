@@ -716,7 +716,7 @@ class _Builder:
                    "Today's price and multiples beside their own month-end history" + (", and the arithmetic of what the price assumes, on inputs "
                                                                                        "you can change (blue on yellow)" if self.assumes else "")
                    + ". Arithmetic on today's price, not a forecast and not a valuation by StratLab.", 8)
-        for c, w in zip(range(1, 9), (50, 16, 16, 16, 16, 16, 14, 60)):
+        for c, w in zip(range(1, 9), (60, 16, 16, 16, 16, 16, 14, 60)):
             sh.width(c, w)
         row = 4
         sh.set(row, 1, "The market today", S_SECTION)
