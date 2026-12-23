@@ -62,6 +62,13 @@ def test_the_family_median_is_an_exit_when_four_peers_give_one(rich):
     a = V.assumes(rich.valuation, "hospitals", False, rich.statements, rich.ratios, peers, rich.valuation.history)
     assert list(a.exits) == ["family_median", "own_median"] and len(a.grid) == 6 and a.family_median.value == 11.0
     assert a.grid[0].implied_growth_10y == pytest.approx(V.implied_growth(40.0, 25.0, 10.0), abs=1e-4)
+    # rel206: where new shares part growth a share from growth in all, the peers' median (of total growth) is not printed beside it
+    more = rich.statements.model_copy(deep=True)
+    more.lines["shares"] = [fv.model_copy(update={"value": fv.value * 1.5}) if i >= len(more.lines["shares"]) - 3 else fv
+                            for i, fv in enumerate(more.lines["shares"])]
+    b = V.assumes(rich.valuation, "hospitals", False, more, rich.ratios, peers, rich.valuation.history)
+    assert b.per_share and b.family_median is None and list(b.exits) == ["family_median", "own_median"]
+    assert b.company_history["5y"].value < a.company_history["5y"].value
 
 
 def test_a_lenders_grid_grows_book_value_at_a_cost_of_equity():

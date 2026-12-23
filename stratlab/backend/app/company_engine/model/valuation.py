@@ -203,6 +203,9 @@ def implied_growth(now_multiple: float, exit_multiple: float, rate: float, years
     return R.r((((now_multiple / exit_multiple) * (1 + rate / 100) ** years) ** (1 / years) - 1) * 100)
 
 
+SAME_GROWTH = 1.0            # points a year: growth a share and in all this close say the same thing (rel206)
+
+
 def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, peers, history: dict[str, ValuationBand]) -> Assumes:
     book = lender or family in BOOK_FAMILIES
     metric = "pb" if book else "pe"
@@ -232,7 +235,11 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
     fam = None
     # cfix191: the peers' five-year profit growth (model/peers keeps it under the company's own id), the years the page names beside the
     # company's own five ("Family median, five years"); it was their three-year growth under that label
-    a5 = (peers.aggregates or {}).get("profit_cagr_5y") if peers is not None and peers.enough and not book and not per_share else None
+    # rel206: the peers' median is of their total profit growth, so beside growth a share it is printed only where the company's share count
+    # makes no odds (its two five-year rates within SAME_GROWTH points of each other), never where new shares or a buy-back part them
+    e5, w5 = each[5], whole[5]
+    same = not per_share or (e5.usable() and w5 is not None and w5.usable() and abs(e5.value - w5.value) < SAME_GROWTH)
+    a5 = (peers.aggregates or {}).get("profit_cagr_5y") if peers is not None and peers.enough and not book and same else None
     if a5 is not None and a5.value is not None and a5.n >= 3:
         fam = FigureValue(key="profit_growth_family_median", value=_r(a5.value), unit="%", period=Period(label=f"{a5.n} peers"),
                           source=SourceRef(kind="peers", ref="co:peers:profit_cagr_5y"))
