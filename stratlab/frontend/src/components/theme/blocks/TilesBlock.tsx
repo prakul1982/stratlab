@@ -16,12 +16,17 @@ function Spark({ values, label }: { values: number[]; label: string }) {
   );
 }
 
+/** rel206 (ui-lint R10 on the steel theme at 390: "₹12.61 lakh cr" ran past the screen in a third of a phone's row): three to a row on a phone
+ *  only where every printed figure is short enough for its third ("+26.5%", "1,340"); a value in words wraps, so it never counts. */
+export const SHORT_FIGURE = 7;
+export const thirdsFit = (values: string[]): boolean => values.every((v) => !/\d/.test(v) || v.length <= SHORT_FIGURE);
+
 /** KPI tiles: a label, the server's display value (with its model id) and a line under it. */
 export function TilesBlock({ block }: { block: Block }) {
   const ts = tiles(block);
   if (ts.length === 0) return null;
   return (
-    <ul className="te-tiles" data-n={ts.length} aria-label={block.title || "Key figures"}>
+    <ul className="te-tiles" data-n={ts.length} data-thirds={thirdsFit(ts.map((t) => String(t.value ?? ""))) ? "1" : undefined} aria-label={block.title || "Key figures"}>
       {ts.map((t, i) => (
         <li key={`${t.label}-${i}`} className="te-tile">
           <span className="te-tile-label">{t.label}</span>

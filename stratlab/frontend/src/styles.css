@@ -3624,9 +3624,6 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
   .k-split2.screens-split { align-items: stretch; }
   .screens-split > .inv-sticky { display: flex; flex-direction: column; }
   .screens-split > .inv-sticky > .screens-filters { flex: 1 0 auto; }
-  /* deep206web (the results column ended ~300 px above the filters, a blank band beside the form's lower half): the results and Save stay
-     in view while the longer form scrolls past them, so each condition set shows its matches beside it */
-  .screens-split > .screens-main { position: sticky; top: 16px; align-self: start; }
 }
 /* site87: Admin's rules table: a long path or address in "In the code" or "Source" breaks inside its cell, so the five columns fit the box */
 [data-testid="rules-panel"] .k-table td, [data-testid="rules-panel"] .k-table th { overflow-wrap: anywhere; }

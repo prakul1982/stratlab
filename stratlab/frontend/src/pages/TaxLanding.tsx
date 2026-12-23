@@ -432,11 +432,12 @@ export function TaxLanding() {
           </div>
           {/* remind145 (owner, 6 Dec: 335 views in 14 days, 2 tries of the estimate): a visitor not ready to try or sign up can leave an address */}
           <RemindMe src={src} />
-          {/* feat207cal (owner, 23 Dec): every coming due date, advance tax and the ITR, in the visitor's own calendar */}
-          <TaxCalendar channel="landing" extra={src} />
           <p className="small txl-trust" data-testid="tax-trust"><b>{TAX_TRUST[0]}</b></p>
           <p className="serif txl-lede">{TAX_LEDE}</p>
           <p className="small muted txl-files">{TAX_FILES_LINE}</p>
+          {/* feat207cal (owner, 23 Dec): every coming due date, advance tax and the ITR, in the visitor's own calendar (under the
+              file line, so on a phone the sample's button and the words about a broker's file stay on one screen) */}
+          <TaxCalendar channel="landing" extra={src} />
         </section>
 
         {done && <Result r={done} />}
