@@ -13,6 +13,7 @@ PLANS = {
         "group_size": 5,              # instruments in one group test
         "holdings": 30,               # stocks in My Holdings
         "stock_alerts": 3,            # active price and indicator alerts on stocks
+        "follows": 3,                 # follow211: companies followed by email (one email a morning at most, whatever the plan)
         "screens": 1,                 # saved stock screens (running a screen has no limit on any plan)
         "screen_backtests_per_day": 1,    # feat118: backtests of a screen a day (monthly rebalancing only, the last 5 years)
         "screen_backtest_years": 5,       # feat118: how far back a screen backtest goes (None: the longest history kept)
@@ -48,6 +49,7 @@ PLANS = {
         "group_size": 25,
         "holdings": 100,
         "stock_alerts": 25,
+        "follows": 25,
         "screens": 10,
         "screen_backtests_per_day": 10,
         "screen_backtest_years": 10,
@@ -95,6 +97,7 @@ PLANS = {
         "group_size": 50,
         "holdings": 300,
         "stock_alerts": 100,
+        "follows": 100,
         "screens": 25,
         "screen_backtests_per_day": None,   # unlimited (a bounded job each: one at a time a person)
         "screen_backtest_years": None,      # the longest history kept (about ten years in India)

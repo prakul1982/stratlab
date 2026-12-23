@@ -25,6 +25,7 @@ import { loadSurveillance } from "../lib/surveillance";
 import { loadEtfGaps } from "../lib/etfGaps";
 import { loadFoChanges } from "../lib/foChanges";
 import { AlertButton } from "../components/AlertForm";
+import { FollowButton } from "../components/FollowCompany";
 import { CompanyDeckButton } from "../components/CompanyDeckButton";
 import { CompanyWebPage } from "../components/company/CompanyWebPage";
 import { alertsApi } from "../lib/alerts";
@@ -406,6 +407,8 @@ function CompanyView() {
             {!c.delisted && <Link className="btn quiet sm" to={`/research/compare?region=${region}&a=${encodeURIComponent(c.symbol)}`}>Compare</Link>}
             {!c.delisted && <StarButton region={region} symbol={c.symbol} name={c.name} />}
             {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}
+            {/* follow211: what it files, by email, after a sheet that says what is sent and how often */}
+            {!c.delisted && <FollowButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
             <MoreMenu items={[
               { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
               ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),

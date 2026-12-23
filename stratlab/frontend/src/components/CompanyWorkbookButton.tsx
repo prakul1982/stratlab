@@ -4,8 +4,10 @@ import { useApp } from "../lib/app";
 import { deckFileName } from "../lib/deckName";
 import { deckWhenReady, DeckNotReady } from "../lib/deckReady";
 import { companyWorkbookLock } from "../lib/account";
+import { companyDeckOpen, passAnswers } from "../lib/deckPass";
 import { download } from "../lib/share";
 import { Working } from "./kit";
+import { DeckPassDialog, useDeckPass } from "./DeckPass";
 import { Download } from "./Icons";
 
 /** feat207xls: "Excel model" beside a company's deck downloads: the company's statements a year, the quarters, every ratio as a live formula
@@ -18,10 +20,12 @@ export function CompanyWorkbookButton({ region, symbol, name }: { region: "IN" |
   const [making, setMaking] = useState(false);
   const [preparing, setPreparing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const kinds = me?.plan_info?.deck_kinds ?? ["company", "theme"];
-  const locked = !kinds.includes("company");
+  // follow211: a company bought for one payment is open whatever the plan; locked or used up, the button offers this one beside the plans
+  const locked = !companyDeckOpen(me, region, symbol);
+  const pass = useDeckPass(region, symbol);
+  const [offer, setOffer] = useState<string | null>(null);
   const run = async () => {
-    if (locked) { setError(companyWorkbookLock()); return; }
+    if (locked) { if (pass) setOffer(companyWorkbookLock()); else setError(companyWorkbookLock()); return; }
     setMaking(true); setError(null);
     try {
       const path = `/research/deep/${encodeURIComponent(symbol)}/workbook${region === "US" ? "?region=US" : ""}`;
@@ -30,7 +34,8 @@ export function CompanyWorkbookButton({ region, symbol, name }: { region: "IN" |
       download(blob, deckFileName(`${name} model`, "xlsx"));
       void refreshMe();                               // the deck count in Account
     } catch (e) {
-      setError(e instanceof DeckNotReady ? `${name}'s Excel model is still being prepared from its filings. Try again in a few minutes.`
+      if (pass && passAnswers(e)) setOffer((e as Error).message);
+      else setError(e instanceof DeckNotReady ? `${name}'s Excel model is still being prepared from its filings. Try again in a few minutes.`
         : (e as Error)?.message || "The Excel model could not be made just now. Try again in a minute.");
     } finally { setMaking(false); setPreparing(null); }
   };
@@ -41,6 +46,7 @@ export function CompanyWorkbookButton({ region, symbol, name }: { region: "IN" |
         title={locked ? companyWorkbookLock() : "The company's model in Excel: its statements over the years, the quarters, every ratio as a live formula, the industry's own measures, valuation and the source of every figure"}>
         <Download size={16} />{making ? "Making the model…" : "Excel model"}
       </button>
+      {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_workbook" why={offer} onClose={() => setOffer(null)} />}
       {preparing && <Working small label={preparing} />}
       {error && <span id={`wb-note-${symbol}`} className="k-small k-muted" role="status" data-testid="company-workbook-note">{error}</span>}
     </>
