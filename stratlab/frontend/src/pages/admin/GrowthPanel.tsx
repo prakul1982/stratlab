@@ -3,7 +3,7 @@ import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { Badge, Card, CardHead, ConfirmDialog, ErrorState, FactTable, Skeleton } from "../../components/kit";
 
-/* auto105: Admin → Users → Growth loops. The owner's two switches (both off until he approves: the lifecycle emails' new wording, and the
+/* auto105: Admin → Users → Growth loops. The owner's two switches (both off until they approve: the lifecycle emails' new wording, and the
  * weekly theme articles in search) and what the hands-free loops did: invites and the invite bonus, guest tests saved after sign-in, and
  * visits from shared links (people only). Backend: GET /admin/growth, PUT /admin/growth/flags (app/growth.py). */
 

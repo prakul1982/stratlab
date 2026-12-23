@@ -19,7 +19,7 @@ const OWN: Record<string, string> = {
 
 /** The Admin sections' names (pages/admin/AdminContext.tsx SECTIONS), by the path after /admin/. */
 export const ADMIN_SECTIONS: Record<string, string> = {
-  users: "Users and growth", money: "Money", feedback: "Feedback", social: "Social", emails: "Email previews", data: "Data and jobs",
+  users: "Users and growth", money: "Money", feedback: "Feedback", social: "Social", emails: "Emails", data: "Data and jobs",
   quality: "Quality", library: "Library", engines: "Decks and engines", system: "System",
 };
 

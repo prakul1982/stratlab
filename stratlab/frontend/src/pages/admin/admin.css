@@ -114,7 +114,9 @@
 /* admin209: Overview's key numbers, eight tiles: four across on a desktop (two rows), two across on a phone (four rows) */
 .adm-key .k-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .adm-key .k-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.adm-key .k-stat-d { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; overflow-wrap: anywhere; }
+.adm-key .k-stat-d { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; overflow-wrap: anywhere; }
+/* four figures in a row on a desktop, never two rows of two with a third of the card empty; two across on a phone as everywhere */
+@media (min-width: 1101px) { .adm-main .k-stats:has(> .k-stat:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .adm-weeks { display: block; overflow: visible; }
 .adm-weeks rect { fill: var(--muted); opacity: .45; }
 .adm-weeks rect.now { fill: var(--ink); opacity: 1; }

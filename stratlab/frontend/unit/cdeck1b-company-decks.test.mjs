@@ -29,7 +29,8 @@ test("Admin → Decks and engines carries the company decks' switches, each chan
   // (changed on purpose, int198 ui-lint: the option reads "Last good", short enough that the company table's actions column fits 1280px)
   for (const f of ["src/pages/admin/CompanyDeckPanel.tsx", "src/pages/admin/EngineSwitchPanel.tsx"]) {
     const src = read(f);
-    assert.match(src, /const MODES = \[\{ value: "v2", label: "v2" \}, \{ value: "last_good", label: "Last good" \}\];/, f);
+    assert.match(src, /import \{ MODES, /, f);          // (changed on purpose, admin209: one list for both, in engines.ts; "v2" reads Newest)
     assert.ok(!/value: "(v1|shadow|v2data|default)"|>Shadow it<|label: "v2 figures"/.test(src), f);
   }
+  assert.match(read("src/pages/admin/engines.ts"), /export const MODES = \[\{ value: "v2", label: "Newest" \}, \{ value: "last_good", label: "Last good" \}\];/);
 });

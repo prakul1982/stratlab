@@ -88,16 +88,7 @@ export function OverviewSection() {
 
   return (
     <>
-      {/* admin209 (owner 23 Dec): the figures the owner reads first, then what needs you, on a phone too; View as further down (DJ-006) */}
-      <Card label="Key numbers" testId="key-numbers" className="adm-key">
-        <CardHead title="Key numbers" info={`Users and sign-ups count sign-in accounts (sign-ups by week run Monday to Sunday, India time). Paying users have a subscription behind them; plans you gave by hand are told apart. Revenue is StratLab's own invoices. Claude's spend is both keys' meters this month against their credit. Data freshness counts every outside source and background job whose light is OK. Test accounts (the +sl- addresses made for reviewers) are ${showTest ? "counted, as asked in Users and growth" : "left out of every count; Users and growth can show them"}.`}
-          actions={tested || counted ? <span className="k-small k-muted" data-testid="counted-at">{[counted, tested].filter(Boolean).join(" · ")}</span> : undefined} />
-        <StatRow label="Key numbers">
-          {keys.map((k) => <Stat key={k.key} label={k.label} value={k.value} note={k.note} testId={`key-${k.key}`} />)}
-        </StatRow>
-      </Card>
-
-      {/* what needs you first, on a phone too; View as further down (DJ-006) */}
+      {/* what needs you today first, on a phone too (failed jobs, money, mail limits); View as further down (DJ-006) */}
       <Card label="Needs your attention">
         <CardHead title="Needs your attention" actions={todo.length ? <Badge tone="warn">{todo.length} need{todo.length === 1 ? "s" : ""} a look</Badge> : <Badge tone="ok">All clear</Badge>} />
         {!todo.length ? (
@@ -119,6 +110,15 @@ export function OverviewSection() {
             </ul>
           </Disclosure>
         )}
+      </Card>
+
+      {/* admin209 (owner 23 Dec): the figures the owner reads first, under what needs them */}
+      <Card label="Key numbers" testId="key-numbers" className="adm-key">
+        <CardHead title="Key numbers" info={`Users and sign-ups count sign-in accounts (sign-ups by week run Monday to Sunday, India time). Paying users have a subscription behind them; plans you gave by hand are told apart. Revenue is StratLab's own invoices. Claude's spend is both keys' meters this month against their credit. Data freshness counts every outside source and background job whose light is OK. Test accounts (the +sl- addresses made for reviewers) are ${showTest ? "counted, as asked in Users and growth" : "left out of every count; Users and growth can show them"}.`}
+          actions={tested || counted ? <span className="k-small k-muted" data-testid="counted-at">{[counted, tested].filter(Boolean).join(" · ")}</span> : undefined} />
+        <StatRow label="Key numbers">
+          {keys.map((k) => <Stat key={k.key} label={k.label} value={k.value} note={k.note} testId={`key-${k.key}`} />)}
+        </StatRow>
       </Card>
 
       <Card label="Today and this month">

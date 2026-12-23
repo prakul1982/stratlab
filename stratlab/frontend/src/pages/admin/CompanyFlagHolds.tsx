@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
+import { fmtDateTime, IST } from "../../lib/format";
 import { DataTable, Field, Select, Skeleton, type Column } from "../../components/kit";
 
 /* cdeck3b (company plan 5.3 and 9.2, app/company_engine/flags/holds.py): the checks of the filings ("What most investors miss") the
@@ -19,9 +20,9 @@ export function holdReady(symbol: string, flagId: string, reason: string): boole
   return symbol.trim().length > 0 && flagId.length > 0 && reason.trim().length >= REASON_MIN;
 }
 
-/** The gate's held checks of one company in one line: "pledge (X1 fact 0 not sourced: no title); default (...)". */
-export function gateHeldLine(g: GateHeld): string {
-  return g.held.map((h) => `${h.id} (${h.why || "held"})`).join("; ");
+/** The gate's held checks of one company in one line, each by its name when `names` has it: "Promoter pledge (no title); ...". */
+export function gateHeldLine(g: GateHeld, names: Record<string, string> = {}): string {
+  return g.held.map((h) => `${names[h.id] ?? h.id} (${h.why || "held"})`).join("; ");
 }
 
 export function CompanyFlagHolds() {
@@ -40,7 +41,7 @@ export function CompanyFlagHolds() {
     setBusy(true);
     try {
       await api("/admin/company-engine/flags/hold", { method: "POST", body: { region, symbol: sym.trim(), flag_id: flagId, reason: reason.trim() } });
-      notify(`${flagId} held for ${sym.trim()}.`);
+      notify(`${d?.checks.find((c) => c.id === flagId)?.name ?? flagId} held for ${sym.trim()}.`);
       setSym(""); setReason("");
       await load();
     } catch (e) { fail(e); } finally { setBusy(false); }
@@ -50,21 +51,24 @@ export function CompanyFlagHolds() {
     try {
       const q = `region=${encodeURIComponent(h.region)}&symbol=${encodeURIComponent(h.symbol)}&flag_id=${encodeURIComponent(h.flag_id)}&reason=lifted`;
       await api(`/admin/company-engine/flags/hold?${q}`, { method: "DELETE" });
-      notify(`${h.flag_id} lifted for ${h.symbol}.`);
+      notify(`${d?.checks.find((c) => c.id === h.flag_id)?.name ?? h.flag_id} lifted for ${h.symbol}.`);
       await load();
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
+  // admin209: a check by its name, never its code, and times in India as the rest of Admin
+  const names = Object.fromEntries((d?.checks ?? []).map((c) => [c.id, c.name]));
+  const at = (iso: string) => fmtDateTime(iso, { tz: IST, zone: true });
   const holdCols: Column<FlagHold>[] = [
     { key: "c", header: "Company", rowHeader: true, cell: (h) => `${h.symbol} (${h.region})` },
-    { key: "f", header: "Check", cell: (h) => h.flag_id },
+    { key: "f", header: "Check", wrap: true, cell: (h) => names[h.flag_id] ?? h.flag_id },
     { key: "r", header: "Reason", wrap: true, cell: (h) => h.reason },
-    { key: "b", header: "Held by", wrap: true, cell: (h) => `${h.by || "the owner"}, ${h.at.replace("T", " ").replace("+00:00", " UTC")}` },
+    { key: "b", header: "Held by", wrap: true, cell: (h) => `${h.by || "the owner"}, ${at(h.at)}` },
     { key: "x", header: "", action: true, cell: (h) => <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void lift(h)}>Lift</button> },
   ];
   const gateCols: Column<GateHeld>[] = [
     { key: "c", header: "Company", rowHeader: true, cell: (g) => g.company },
-    { key: "h", header: "Held, and why", wrap: true, cell: (g) => gateHeldLine(g) },
-    { key: "a", header: "Build", cell: (g) => g.at.replace("T", " ").replace("+00:00", " UTC") },
+    { key: "h", header: "Held, and why", wrap: true, cell: (g) => gateHeldLine(g, names) },
+    { key: "a", header: "Build", cell: (g) => at(g.at) },
   ];
   return (
     <div data-testid="company-flag-holds">

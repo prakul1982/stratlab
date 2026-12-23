@@ -43,7 +43,6 @@ export function RulesPanel() {
     { key: "n", header: "Rule", rowHeader: true, wrap: true, cell: (x) => <span className="k-stack"><b>{x.name}</b><span className="k-note k-muted">{label[x.area]}</span></span> },
     { key: "v", header: "Value", wrap: true, cell: (x) => x.value },
     { key: "s", header: "Since", cell: (x) => (x.since ? (x.since.length === 10 ? dateOnly(x.since) : x.since) : "–") },
-    { key: "w", header: "In the code", info: "Where the value lives, for whoever changes it", wrap: true, cell: (x) => <span className="k-note k-muted">{x.where}</span> },
     { key: "so", header: "Source", wrap: true, cell: (x) => <span className="k-note k-muted adm-cell">{x.source}</span> },
   ];
   return (

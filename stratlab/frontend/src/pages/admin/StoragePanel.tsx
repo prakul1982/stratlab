@@ -11,7 +11,7 @@ type Group = { prefix: string; bytes: number; rows: number };
  * holds from before the move. */
 export type DbMeter = { name: string; used: number | null; limit: number | null; share: number | null; link: string; error?: string | null;
   note?: string | null; reclaimable?: number | null; reclaimable_tables?: string[] };
-type Storage = {
+export type Storage = {
   limit: number; warn_at: number; total?: number; share?: number | null; tables?: Sized[]; settings?: Group[]; databases?: DbMeter[]; main?: "railway" | "supabase";
   missing?: boolean; sql?: string; error?: string;
   market: { enabled: boolean; total?: number; tables?: Sized[]; error?: string };
@@ -19,6 +19,11 @@ type Storage = {
   users?: { on: "railway" | "supabase"; forced?: boolean; state?: "pending" | "done" | "failed"; asked_at?: string; done_at?: string;
     failed_at?: string; copied?: Record<string, number>; error?: string | null };
 };
+
+/** Both one-time moves are done (admin209): the market data and users' data are on Railway, nothing failed, nothing runs. The steps and
+ * buttons for them are then left out; they come back if the server is ever on Supabase again or a move stops. */
+export const movesDone = (s: Storage): boolean =>
+  s.users?.on === "railway" && s.market.enabled && !s.market.error && !s.move.running && !s.move.error && !!s.move.finished_at;
 
 export const mb = (n: number) => `${(n / 1024 / 1024).toLocaleString("en-IN", { maximumFractionDigits: n < 10 * 1024 * 1024 ? 1 : 0 })} MB`;
 
@@ -101,7 +106,8 @@ export function StoragePanel() {
           </div>
         </div>
       )}
-      {s && (
+      {s && movesDone(s) && <p className="k-small" data-testid="storage-where">Market data and users' data are on Railway; Supabase is used for sign-ins only.</p>}
+      {s && !movesDone(s) && (
         <div className="k-stack">
           <h3 className="adm-sub">Second database for market data</h3>
           {s.market.enabled ? (
@@ -125,7 +131,7 @@ export function StoragePanel() {
           )}
         </div>
       )}
-      {s?.users && s.market.enabled && (
+      {s?.users && s.market.enabled && !movesDone(s) && (
         <div className="k-stack">
           <h3 className="adm-sub">Users' data</h3>
           {s.users.on === "railway" ? (

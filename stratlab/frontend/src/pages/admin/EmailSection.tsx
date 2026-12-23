@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { Badge, Card, CardHead, EmptyState, ErrorState, Seg, Skeleton } from "../../components/kit";
 import { useAdmin } from "./AdminContext";
+import { FollowsPanel } from "./FollowsPanel";
 import { sendErrorLine, sentLine } from "./testSend";
 
 /** `sample`: made-up details (every email but a market brief with a stored issue), watermarked so its real-looking dates
@@ -112,15 +113,20 @@ function One({ kind }: { kind: string }) {
   );
 }
 
-/** Admin → Email previews: the 25 kinds of email as a list; open one to see it at a desktop or a phone width, or as text. */
+/** Admin → Emails: the follow emails' switch, cap and counts (admin209: was under System), then every kind of email as a list; open one to
+ * see it at a desktop or a phone width, or as text. */
 export function EmailSection() {
-  const { fail } = useApp();
   const { kind } = useParams();
+  if (kind) return <One kind={kind} />;
+  return <><FollowsPanel /><Previews /></>;
+}
+
+function Previews() {
+  const { fail } = useApp();
   const [items, setItems] = useState<Item[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   useEffect(() => { setFailed(false); api<{ previews: Item[] }>("/admin/email-previews").then((x) => setItems(x.previews)).catch((e) => { setFailed(true); fail(e); }); }, [fail, tries]);
-  if (kind) return <One kind={kind} />;
   if (!items && failed) return <ErrorState title="The emails couldn't be listed" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }} />;
   if (!items) return <Card label="Emails"><Skeleton label="Building the sample emails" lines={6} /></Card>;
   if (!items.length) return <EmptyState title="No emails">There are no email types to show.</EmptyState>;

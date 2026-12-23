@@ -4,10 +4,10 @@ import { useApp } from "../../lib/app";
 import { fmtDateTime, IST } from "../../lib/format";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Select, Skeleton, type Column } from "../../components/kit";
 import { CompanyFlagHolds } from "./CompanyFlagHolds";
-import { gradeText, modeText, servedText, type SwitchGrade } from "./engines";
+import { MODES, auditText, findingsText, gradeText, modeText, servedText, shownMode, type SwitchGrade } from "./engines";
 
 /* Admin → Decks and engines → Company decks (company plan 6.1 and 6.4, app/company_engine/switch.py): how a company's download is served.
- * int198 (rm199 retired v1, the old deck, and shadow): the modes are "v2" (the company engine's build, the default everywhere) and
+ * int198 (rm199 retired v1, the old deck, and shadow): the modes are "v2", said as Newest (the company engine's build, the default everywhere) and
  * "last_good" (the last passing build only: nothing is built or read). Each row shows the engine's grade, the clean streak and the
  * version served. Rollback serves a company, or every company, its last passing build only at once. Every change is the owner's and
  * audited. admin209: the automatic switch is gone (rm199 left it nothing to switch). */
@@ -27,14 +27,11 @@ export type CompanySwitches = {
 type IssueRow = { region: string; symbol: string; name: string; mode: string; served: string; why: string; urgent: boolean; known_issues: number; grade: string | null; score: number | null };
 type Issues = { companies: IssueRow[] };
 
-const MODES = [{ value: "v2", label: "v2" }, { value: "last_good", label: "Last good" }];
-/** int198: the menu's value for a stored mode (nothing stored, or a retired one the backend reads as v2, shows v2). */
-const shown = (m: string | null | undefined) => (m === "last_good" ? "last_good" : "v2");
-const WHY: Record<string, string> = { rollback_all: "every company rolled back", company: "set here", env_company: "set in the environment",
-  all: "set here for every company", env: "the environment's default", default: "the default" };
+const WHY: Record<string, string> = { rollback_all: "every company rolled back", company: "set here", env_company: "the server's setting for this company",
+  all: "set here for every company", env: "the server's setting", default: "the default" };
 
 export function companyGlobalLine(s: CompanySwitches): string {
-  const parts = [`Every company: ${modeText(s.all?.mode ?? s.env.default)} (${s.all ? "set here" : "the environment's"})`];
+  const parts = [`Every company: ${modeText(s.all?.mode ?? s.env.default)} (${s.all ? "set here" : "the server's setting"})`];
   if (s.rollback_all) parts.push(`rolled back by ${s.rollback_all.by || "the owner"}`);
   return parts.join("; ") + ".";
 }
@@ -68,10 +65,10 @@ export function CompanyDeckPanel() {
     { key: "m", header: "Served, grade", wrap: true, cell: (r) => `${modeText(r.mode)} (${WHY[r.why] ?? r.why})${r.serve ? `; ${servedText(r.serve)}` : ""}; grade ${gradeText(r.v2 ?? undefined)}` },
     // admin209: no "of N" any more (the automatic switch it counted towards is gone); grade A in a row, and passing (B or better) in a row
     { key: "s", header: "Builds in a row", wrap: true, cell: (r) => `${r.clean_streak ?? 0} at grade A, ${r.streak} passing${r.last_why ? `; ${r.last_why}` : ""}` },
-    { key: "f", header: "Last findings", wrap: true, cell: (r) => (r.v2?.findings ?? []).slice(0, 3).map((f) => `${f.code} ${f.severity}: ${f.message}`).join("; ") || "–" },
+    { key: "f", header: "Last findings", wrap: true, cell: (r) => findingsText(r.v2 ?? undefined) },
     { key: "x", header: "", action: true, cell: (r) => (
       <div className="k-row">
-        <Select label={`Mode of ${r.symbol}`} small value={shown(r.stored)} disabled={busy} onChange={(v) => setMode(r, v)} options={MODES} />
+        <Select label={`Mode of ${r.symbol}`} small value={shownMode(r.stored)} disabled={busy} onChange={(v) => setMode(r, v)} options={MODES} />
         <button type="button" className="btn quiet sm" disabled={busy || r.mode === "last_good"} onClick={() => setAsk({ scope: "company", row: r })}>Roll back</button>
       </div>) },
   ];
@@ -85,17 +82,17 @@ export function CompanyDeckPanel() {
     // admin209: in India time, as the rest of Admin (DJ-035), not the stored UTC text
     { key: "w", header: "When", sortValue: (a) => a.at, cell: (a) => fmtDateTime(a.at, { tz: IST, zone: true }) },
     { key: "b", header: "Who", cell: (a) => a.by || "–" },
-    { key: "a", header: "What", wrap: true, cell: (a) => `${a.action}${a.symbol ? ` ${a.symbol} (${a.region})` : a.scope === "all" ? " every company" : ""}${a.to !== undefined ? ` to ${String(a.to)}` : ""}` },
+    { key: "a", header: "What", wrap: true, cell: (a) => auditText(a) },
     { key: "r", header: "Why", wrap: true, cell: (a) => a.reason || "–" },
   ];
   return (
     <Card label="Company decks" testId="company-decks">
-      <CardHead title="Company decks" info="How a company's download is served. v2 serves the company engine's build (a build with a P0 gives way to the last passing one); Last good serves only the last build that passed its checks and builds nothing new. Roll back serves a company, or every company, its last passing build only at once; a company with none answers that it is not ready." />
+      <CardHead title="Company decks" info="How a company's full analysis is served: its page, its PDF, PowerPoint and Excel files. A comparison of two to four companies is drawn from the same builds, so what is set here holds there too. Newest serves the company engine's build (one with a serious problem gives way to the last passing one); Last good serves only the last build that passed its checks and builds nothing new. Roll back serves a company, or every company, its last passing build only at once; a company with none answers that it is not ready." />
       {!s ? <Skeleton label="Reading the company decks' switches" lines={3} /> : (
         <>
           <p className="k-small" data-testid="company-decks-global">{companyGlobalLine(s)}</p>
           <div className="k-toolbar">
-            <Select label="Every company" value={shown(s.all?.mode)} disabled={busy} options={MODES}
+            <Select label="Every company" value={shownMode(s.all?.mode)} disabled={busy} options={MODES}
               onChange={(v) => void send("/admin/company-engine/mode", "PUT", { scope: "all", mode: v }, `Every company set to ${modeText(v)}.`)} />
             {s.rollback_all
               ? <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void send("/admin/company-engine/rollback", "DELETE", undefined, "The rollback is lifted.")}>Lift the rollback</button>

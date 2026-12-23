@@ -36,7 +36,7 @@ function OldTab() {
   return hit && hit.path ? <Navigate to={`/admin/${hit.path}`} replace /> : <OverviewSection />;
 }
 
-const TAIL = / (and growth|and jobs|and engines|previews)$/;       // the part of a section's name a phone leaves out of its pill
+const TAIL = / (and growth|and jobs|and engines)$/;       // the part of a section's name a phone leaves out of its pill
 
 function Menu() {
   const { ov, reported, jobs } = useAdmin();

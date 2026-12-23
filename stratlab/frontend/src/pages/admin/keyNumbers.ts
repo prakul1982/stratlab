@@ -17,13 +17,14 @@ export function weeksLine(weeks: Week[] | null | undefined): { value: string; no
   return { value: `${now} this week`, note: [last != null ? `${last} last week` : "", `${total} in ${counts.length} weeks`].filter(Boolean).join(" · "), counts };
 }
 
-/** "$12.40 of $200": Claude's spend this month (both keys together) against the credit they have; null when the meter wasn't read. */
+/** "$12.40", "of $200.00 this month (6% used)": Claude's spend (both keys together) against the credit they have; null when the meter
+ * wasn't read. The credit is in the note: beside the spend it broke the tile's figure over two lines. */
 export function aiSpendLine(a: AiSpend | null | undefined): { value: string; note: string; share: number | null } | null {
   if (!a || a.usd == null) return null;
   const usd = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const share = a.budget_usd ? Math.round((a.usd / a.budget_usd) * 100) : null;
-  return { value: a.budget_usd ? `${usd(a.usd)} of ${usd(a.budget_usd)}` : usd(a.usd),
-    note: `Claude, this month${share != null ? ` (${share}% used)` : ""}${a.tier === "off" ? "; at the cap, Claude is skipped until the month turns" : ""}`, share };
+  return { value: usd(a.usd),
+    note: `${a.budget_usd ? `of ${usd(a.budget_usd)} ` : ""}this month${share != null ? ` (${share}% used)` : ""}${a.tier === "off" ? "; at the cap, Claude is skipped until the month turns" : ""}`, share };
 }
 
 /** How fresh the data is: the outside sources and the background jobs together, as "18 of 20 OK", with what needs a look named. */

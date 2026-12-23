@@ -181,3 +181,14 @@ def test_a_themes_row_says_what_its_last_background_build_took(monkeypatch):
     assert switch.row("IN:batteries", {}, {}, {}, {})["last_build"] is None
     serve._note("IN", "batteries", "built", "built in 94s (companies 61s, model 20s): model sha256:abc, graded B (88): passed; streak 2", 5.0)
     assert switch.row("IN:batteries", {}, {}, {}, {})["last_build"]["line"].startswith("built in 94s (companies 61s")
+
+
+def test_decks_this_month_are_counted_by_kind_and_only_this_month(w):
+    c = w["client"]
+    before = c.get("/admin/decks", headers=A).json()
+    for kind in ("deck", "deck:theme:IN:india-defence", "deck:IN:TCS", "deck:US:AAPL", "deck:compare:IN:INFY+TCS", "deckhand"):
+        db.add_usage("u-free", kind)
+    db.sb().table("usage_events").insert({"user_id": "u-free", "kind": "deck:IN:OLD", "created_at": "2020-01-01T00:00:00+00:00"}).execute()
+    got = c.get("/admin/decks", headers=A).json()
+    assert {k: got[k] - before[k] for k in ("theme", "company", "compare")} == {"theme": 1, "company": 2, "compare": 1}
+    assert c.get("/admin/decks", headers=headers("user-token")).status_code in (401, 403, 404)

@@ -8083,6 +8083,19 @@ def deck_pass_order(req: DeckPassReq, profile=Depends(current_profile)):
         err(502, "payment_start_failed", "Razorpay couldn't start the payment. Try again in a minute.")
 
 
+@app.get("/admin/decks")
+def admin_decks(_=Depends(admin.admin_profile)):
+    """admin209: Admin -> Decks and engines -> Decks this month: how many theme decks, company decks and comparisons people opened or
+    downloaded since the month began (India time). A person's deck counts once a month, whatever its format (check_deep's marks), so this is
+    decks, not downloads. Counts only: nobody's list."""
+    since = month_start_iso()
+
+    def n(prefix: str) -> int:
+        r = db.sb().table("usage_events").select("id", count="exact").like("kind", prefix + "%").gte("created_at", since).limit(1).execute()
+        return r.count or 0
+    return {"since": since, "theme": n("deck:theme:"), "company": n("deck:IN:") + n("deck:US:"), "compare": n("deck:compare:")}
+
+
 @app.get("/admin/deck-passes")
 def admin_deck_passes(_=Depends(admin.admin_profile)):
     """The company decks sold, for Admin → Money. A refund is made in Razorpay, as the tax pass's is; its webhook ends the days."""
