@@ -88,6 +88,22 @@ def test_the_capture_holds_every_stored_part_and_reads_no_source(w, monkeypatch)
     main.research_hub.screener.kept.set("TCS", None, 0)
 
 
+def test_a_company_whose_page_is_being_rebuilt_keeps_its_name(w, monkeypatch):
+    """Release 209 (the browser test of Reliance beside ITC): with no stored page the deck was titled by its symbol ("Reliance" for RELIANCE);
+    the market list's name stands in, and only then."""
+    from app import stock_pages
+    from app.intel import routes
+    monkeypatch.setattr(stock_pages, "find", lambda r, s: (s, {"name": "RELIANCE INDUSTRIES LIMITED"}))
+    monkeypatch.setattr(I, "long_page", lambda r, s: None)
+    monkeypatch.setattr(routes, "public_facts", lambda r, s: None)
+    got = I.collect("IN", "RELIANCE", date(2026, 12, 16))
+    assert got["listed_name"] == "Reliance Industries Limited"
+    from app.company_engine.model import build as MB
+    assert MB.build(got).header.name == "Reliance Industries Limited"
+    monkeypatch.setattr(routes, "public_facts", lambda r, s: {"name": "Reliance Industries Ltd"})
+    assert "listed_name" not in I.collect("IN", "RELIANCE", date(2026, 12, 16))
+
+
 def test_a_part_that_cannot_be_read_is_a_gap_never_a_failed_capture(w, monkeypatch):
     from app.intel import routes
 

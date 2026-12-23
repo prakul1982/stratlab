@@ -232,7 +232,17 @@ def collect(region: str, sym: str, today: date | None = None) -> dict:
         "filed": _quiet(filed_piece, region, sym),
         "rating_reads": _quiet(rating_reads, region, sym),
     }
+    if not (facts or {}).get("name") and not (long or {}).get("name"):
+        # R209 (the comparison page while Reliance's page was being rebuilt: titled "Reliance", its symbol): the market list's name
+        data["listed_name"] = _quiet(listed_name, region, sym)
     return bounded(data)
+
+
+def listed_name(region: str, sym: str) -> str | None:
+    """The company's name in the market's kept list of companies, a name in capitals in ordinary case."""
+    from .. import stock_pages
+    hit = stock_pages.find(region, sym)
+    return stock_pages.proper_name(hit[1].get("name"), sym) if hit else None
 
 
 def _sector_metrics(region: str, sym: str):
