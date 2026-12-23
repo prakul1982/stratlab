@@ -4,10 +4,6 @@ import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { fmtDateTime, IST } from "../../lib/format";
 import { deckStaleText, keptSpan } from "./library";
-import { ThemeComparePanel } from "./ThemeComparePanel";
-import { ThemeRollupPanel } from "./ThemeRollupPanel";
-import { EngineSwitchPanel } from "./EngineSwitchPanel";
-import { CompanyDeckPanel } from "./CompanyDeckPanel";
 import { bytesText, hoursText } from "../../lib/usageText";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState, Field, Select, Skeleton, Working, type Column, ScrollList } from "../../components/kit";
 
@@ -188,14 +184,7 @@ export function LibrarySection() {
           : !view.themes.length ? <EmptyState title={q || region ? "No theme matches" : "No theme kept yet"}>A theme is kept here once its read is finished: its map written and every company checked.</EmptyState>
             : <DataTable label="Themes in the library" rows={view.themes} rowKey={(t) => t.id} columns={themeCols} stack />}
       </Card>
-      {/* r2c (theme engine release 2): a kept theme's v1 figures beside the engine's, and its v2 page's checks */}
-      {view && view.themes.length > 0 && <ThemeComparePanel themes={view.themes} />}
-      {/* cdeck4a (company plan 5.4): which companies of a kept theme carry the checks of the filings, and their trends (admin only) */}
-      {view && view.themes.length > 0 && <ThemeRollupPanel themes={view.themes} />}
-      {/* r3c (theme engine release 3): which engine serves each theme, both grades, promotion and rollback */}
-      {view && <EngineSwitchPanel themes={view.themes} />}
-      {/* cdeck1b (company plan 6.1): which deck a company's download is, today's grade beside the engine's, and rollback */}
-      <CompanyDeckPanel />
+      {/* admin209: how each theme and company is served (the engines' switches, grades and roll-up) moved to Decks and engines */}
       {!!view?.flagged?.length && (
         <Card label="Flagged placements">
           <CardHead title={`Flagged placements (${view.flagged.length})`} info="Companies the AI map placed in a layer whose name the company's own business words don't match (a navigation-device maker as a space launch company). Each is kept out of its layer's figures until the theme is re-mapped. Re-map writes the theme's map again, the same as Refresh now on its row above." />

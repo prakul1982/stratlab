@@ -1,48 +1,40 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
+import { fmtDateTime, IST } from "../../lib/format";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Select, Skeleton, type Column } from "../../components/kit";
 import { CompanyFlagHolds } from "./CompanyFlagHolds";
-import { gradeText, servedText, type SwitchGrade } from "./engineCompare";
+import { gradeText, modeText, servedText, type SwitchGrade } from "./engines";
 
-/* Admin → Library → Company decks (company plan 6.1 and 6.4, app/company_engine/switch.py): how a company's download is served.
+/* Admin → Decks and engines → Company decks (company plan 6.1 and 6.4, app/company_engine/switch.py): how a company's download is served.
  * int198 (rm199 retired v1, the old deck, and shadow): the modes are "v2" (the company engine's build, the default everywhere) and
  * "last_good" (the last passing build only: nothing is built or read). Each row shows the engine's grade, the clean streak and the
  * version served. Rollback serves a company, or every company, its last passing build only at once. Every change is the owner's and
- * audited. */
+ * audited. admin209: the automatic switch is gone (rm199 left it nothing to switch). */
 
 export type CompanyRow = {
   region: string; symbol: string; name: string; mode: string; why: string; stored: string | null;
-  v1: SwitchGrade | null; v2: SwitchGrade | null; streak: number; need: number; last_ok: boolean | null; last_why: string; at: string | null;
-  clean_streak?: number; promoted?: boolean;
+  v2: SwitchGrade | null; streak: number; last_ok: boolean | null; last_why: string; at: string | null;
+  clean_streak?: number;
   serve: { served?: string; known_issues?: number; urgent?: boolean; would?: boolean; why?: string } | null; urgent: boolean;
 };
 type Audit = { at: string; by: string; action: string; scope?: string; region?: string; symbol?: string; to?: unknown; reason?: string };
 export type CompanySwitches = {
   env: { default: string; companies: Record<string, string> }; all: { mode: string } | null; rollback_all: { by: string; at: string } | null;
-  companies: CompanyRow[]; audit: Audit[]; queue: { pending: string[]; this_hour: number; per_hour: number; running: boolean };
-  auto?: { on: boolean; n: number; from: string; grade: string; golden_ready: boolean; golden_waiting: string[] };
+  companies: CompanyRow[]; audit: Audit[];
 };
 
-/** cdeck2b: the automatic switch in one line: on or off, the rule, and the golden companies it still waits for. */
-export function companyAutoLine(s: CompanySwitches): string {
-  const a = s.auto;
-  if (!a) return "";
-  const rule = `${a.n} clean builds in a row at grade ${a.grade}`;
-  if (!a.on) return `Automatic switch to v2: off (${rule} would switch a company).`;
-  return `Automatic switch to v2: on, after ${rule}` + (a.golden_ready ? "." : `; waiting for the golden set: ${a.golden_waiting.join(", ")}.`);
-}
 type IssueRow = { region: string; symbol: string; name: string; mode: string; served: string; why: string; urgent: boolean; known_issues: number; grade: string | null; score: number | null };
-type Issues = { companies: IssueRow[]; shadow: IssueRow[] };
+type Issues = { companies: IssueRow[] };
 
 const MODES = [{ value: "v2", label: "v2" }, { value: "last_good", label: "Last good" }];
 /** int198: the menu's value for a stored mode (nothing stored, or a retired one the backend reads as v2, shows v2). */
 const shown = (m: string | null | undefined) => (m === "last_good" ? "last_good" : "v2");
 const WHY: Record<string, string> = { rollback_all: "every company rolled back", company: "set here", env_company: "set in the environment",
-  all: "set here for every company", env: "the environment's default", default: "the default", promoted: "switched after clean builds" };
+  all: "set here for every company", env: "the environment's default", default: "the default" };
 
 export function companyGlobalLine(s: CompanySwitches): string {
-  const parts = [`Every company: ${s.all?.mode ?? s.env.default} (${s.all ? "set here" : "the environment's"})`];
+  const parts = [`Every company: ${modeText(s.all?.mode ?? s.env.default)} (${s.all ? "set here" : "the environment's"})`];
   if (s.rollback_all) parts.push(`rolled back by ${s.rollback_all.by || "the owner"}`);
   return parts.join("; ") + ".";
 }
@@ -63,7 +55,7 @@ export function CompanyDeckPanel() {
     try { await api(path, { method, body }); notify(done); await load(); } catch (e) { fail(e); } finally { setBusy(false); }
   };
   const setMode = (r: { region: string; symbol: string }, mode: string) =>
-    void send("/admin/company-engine/mode", "PUT", { scope: "company", mode, region: r.region, symbol: r.symbol }, `${r.symbol} set to ${mode}.`);
+    void send("/admin/company-engine/mode", "PUT", { scope: "company", mode, region: r.region, symbol: r.symbol }, `${r.symbol} set to ${modeText(mode)}.`);
   const rollback = () => {
     if (!ask) return;
     const body = ask.scope === "all" ? { scope: "all" } : { scope: "company", region: ask.row.region, symbol: ask.row.symbol };
@@ -73,8 +65,9 @@ export function CompanyDeckPanel() {
   const cols: Column<CompanyRow>[] = [
     { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (r) => <>{r.name} ({r.symbol}, {r.region}){r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
     // int198 fix (ui-lint R27/R29 at 1280px on CI's fonts): the grade rides in the Served cell, so the actions column stays in view
-    { key: "m", header: "Served, grade", wrap: true, cell: (r) => `${r.mode} (${WHY[r.why] ?? r.why})${r.serve ? `; ${servedText(r.serve)}` : ""}; grade ${gradeText(r.v2 ?? undefined)}` },
-    { key: "s", header: "Clean builds", wrap: true, cell: (r) => `${r.clean_streak ?? 0} of ${r.need} (passing ${r.streak})${r.last_why ? `; ${r.last_why}` : ""}` },
+    { key: "m", header: "Served, grade", wrap: true, cell: (r) => `${modeText(r.mode)} (${WHY[r.why] ?? r.why})${r.serve ? `; ${servedText(r.serve)}` : ""}; grade ${gradeText(r.v2 ?? undefined)}` },
+    // admin209: no "of N" any more (the automatic switch it counted towards is gone); grade A in a row, and passing (B or better) in a row
+    { key: "s", header: "Builds in a row", wrap: true, cell: (r) => `${r.clean_streak ?? 0} at grade A, ${r.streak} passing${r.last_why ? `; ${r.last_why}` : ""}` },
     { key: "f", header: "Last findings", wrap: true, cell: (r) => (r.v2?.findings ?? []).slice(0, 3).map((f) => `${f.code} ${f.severity}: ${f.message}`).join("; ") || "–" },
     { key: "x", header: "", action: true, cell: (r) => (
       <div className="k-row">
@@ -85,11 +78,12 @@ export function CompanyDeckPanel() {
   const issueCols: Column<IssueRow>[] = [
     { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (r) => <>{r.name} ({r.symbol}){r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
     { key: "n", header: "Known issues", numeric: true, cell: (r) => String(r.known_issues) },
-    { key: "s", header: "Served", wrap: true, cell: (r) => `${r.mode}: ${servedText({ ...r, would: r.mode === "shadow" })}${r.grade ? `, grade ${r.grade}` : ""}` },
+    { key: "s", header: "Served", wrap: true, cell: (r) => `${modeText(r.mode)}: ${servedText(r)}${r.grade ? `, grade ${r.grade}` : ""}` },
     { key: "w", header: "Why", wrap: true, cell: (r) => r.why || "–" },
   ];
   const auditCols: Column<Audit>[] = [
-    { key: "w", header: "When", cell: (a) => a.at.replace("T", " ").replace("+00:00", " UTC") },
+    // admin209: in India time, as the rest of Admin (DJ-035), not the stored UTC text
+    { key: "w", header: "When", sortValue: (a) => a.at, cell: (a) => fmtDateTime(a.at, { tz: IST, zone: true }) },
     { key: "b", header: "Who", cell: (a) => a.by || "–" },
     { key: "a", header: "What", wrap: true, cell: (a) => `${a.action}${a.symbol ? ` ${a.symbol} (${a.region})` : a.scope === "all" ? " every company" : ""}${a.to !== undefined ? ` to ${String(a.to)}` : ""}` },
     { key: "r", header: "Why", wrap: true, cell: (a) => a.reason || "–" },
@@ -100,16 +94,9 @@ export function CompanyDeckPanel() {
       {!s ? <Skeleton label="Reading the company decks' switches" lines={3} /> : (
         <>
           <p className="k-small" data-testid="company-decks-global">{companyGlobalLine(s)}</p>
-          {s.auto && (
-            <div className="k-toolbar">
-              <p className="k-small" data-testid="company-decks-auto">{companyAutoLine(s)}</p>
-              <button type="button" className="btn quiet sm" disabled={busy}
-                onClick={() => void send("/admin/company-engine/auto", "PUT", { on: !s.auto!.on, n: s.auto!.n }, s.auto!.on ? "The automatic switch is off." : "The automatic switch is on.")}>
-                {s.auto.on ? "Turn the automatic switch off" : "Turn the automatic switch on"}</button>
-            </div>)}
           <div className="k-toolbar">
             <Select label="Every company" value={shown(s.all?.mode)} disabled={busy} options={MODES}
-              onChange={(v) => void send("/admin/company-engine/mode", "PUT", { scope: "all", mode: v }, `Every company set to ${v}.`)} />
+              onChange={(v) => void send("/admin/company-engine/mode", "PUT", { scope: "all", mode: v }, `Every company set to ${modeText(v)}.`)} />
             {s.rollback_all
               ? <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void send("/admin/company-engine/rollback", "DELETE", undefined, "The rollback is lifted.")}>Lift the rollback</button>
               : <button type="button" className="btn quiet sm danger" disabled={busy} onClick={() => setAsk({ scope: "all" })} data-testid="company-decks-rollback-all">Roll back every company</button>}

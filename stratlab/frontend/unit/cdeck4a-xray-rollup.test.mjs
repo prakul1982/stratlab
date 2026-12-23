@@ -19,9 +19,10 @@ test("the X-ray tab draws the themes, the checks and the cards from flags_themes
   assert.ok(!ADVICE.test(s.replace(/\/\/.*$/gm, "")));
 });
 
-test("Admin → Library carries the theme roll-up through its admin routes", () => {
-  const lib = read("src/pages/admin/LibrarySection.tsx");
-  assert.match(lib, /<ThemeRollupPanel themes=\{view\.themes\} \/>/);
+test("Admin → Decks and engines carries the theme roll-up through its admin routes", () => {
+  // (changed on purpose, admin209: the roll-up moved to Decks and engines, listing the themes the engine has built)
+  const lib = read("src/pages/admin/EnginesSection.tsx");
+  assert.match(lib, /<ThemeRollupPanel themes=\{themes\} \/>/);
   const p = read("src/pages/admin/ThemeRollupPanel.tsx");
   assert.ok(p.includes("/admin/theme-engine/rollup?"));
   assert.ok(p.includes("/admin/theme-engine/rollup/deck?"));

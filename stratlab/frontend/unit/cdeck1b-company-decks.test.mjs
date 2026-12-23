@@ -17,8 +17,9 @@ test("the deep dive's deck download asks again while the server answers 202, and
   assert.match(s, /finally \{ setDecking\(null\); setPreparing\(null\); \}/);
 });
 
-test("Admin → Library carries the company decks' switches, each change through the company engine's admin routes", () => {
-  assert.match(read("src/pages/admin/LibrarySection.tsx"), /<CompanyDeckPanel \/>/);
+// (changed on purpose, admin209: the company decks moved from Library to their own section, Decks and engines)
+test("Admin → Decks and engines carries the company decks' switches, each change through the company engine's admin routes", () => {
+  assert.match(read("src/pages/admin/EnginesSection.tsx"), /<CompanyDeckPanel \/>/);
   const p = read("src/pages/admin/CompanyDeckPanel.tsx");
   for (const route of ["/admin/company-engine/modes", "/admin/company-engine/known-issues", "/admin/company-engine/mode", "/admin/company-engine/rollback"])
     assert.ok(p.includes(`"${route}"`), route);

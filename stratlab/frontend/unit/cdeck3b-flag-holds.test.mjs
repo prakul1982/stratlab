@@ -1,4 +1,4 @@
-// cdeck3b (company plan 5.3 and 9.2): Admin → Library → Company decks lists the checks of the filings the owner holds and the ones the gate
+// cdeck3b (company plan 5.3 and 9.2): Admin → Decks and engines → Company decks lists the checks of the filings the owner holds and the ones the gate
 // held, and holds a check only with a reason (at least ten characters), through the company engine's admin routes.
 // Run: npm run test:unit
 import { test } from "node:test";

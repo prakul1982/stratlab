@@ -1,29 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
+import { fmtDateTime, IST } from "../../lib/format";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Select, Skeleton, type Column } from "../../components/kit";
-import { globalLine, gradeText, servedText, whyText, type KnownIssueRow, type KnownIssues, type SwitchAudit, type SwitchRow, type Switches } from "./engineCompare";
+import { globalLine, gradeText, modeText, servedText, whyText, type KnownIssueRow, type KnownIssues, type SwitchAudit, type SwitchRow, type Switches } from "./engines";
 
-/* Admin → Library → Engine switch-over (theme engine release 3, app/theme_engine/switch.py): how each theme is served and the engine's
+/* Admin → Decks and engines → Themes (theme engine release 3, app/theme_engine/switch.py): how each theme is served and the engine's
  * grade (the whole gate), and the owner's switches: a theme's mode, the mode for every theme and one-click rollback, for a theme or for
  * all. int198 (rm199 retired v1, shadow and v2 figures): the modes are "v2" (the engine's build, the default everywhere) and "last_good"
  * (the last passing build only: nothing is built or read); a rollback serves the last passing build only. Every change is the owner's
- * and audited (the log below). */
+ * and audited (the log below). admin209: the automatic-promotion menu is gone (rm199 left it nothing to promote from). */
 
-type ThemeRef = { id: string; label: string; q: string; region: string };
 const MODES = [{ value: "v2", label: "v2" }, { value: "last_good", label: "Last good" }];
 /** int198: the menu's value for a stored mode (nothing stored, or a retired one the backend reads as v2, shows v2). */
 const shown = (m: string | null | undefined) => (m === "last_good" ? "last_good" : "v2");
 
-// int198: `themes` fed the retired "Put a theme in shadow" menu; a theme gets its row here once the engine has built it
-export function EngineSwitchPanel(_props: { themes: ThemeRef[] }) {
+/** `onLoad` hands the switches read to the section (its theme roll-up lists the themes the engine has built). */
+export function EngineSwitchPanel({ onLoad }: { onLoad?: (s: Switches) => void }) {
   const { fail, notify } = useApp();
   const [s, setS] = useState<Switches | null>(null);
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState<null | { scope: "all" } | { scope: "theme"; row: SwitchRow }>(null);
   const [issues, setIssues] = useState<KnownIssues | null>(null);
+  const told = useRef(onLoad);
+  told.current = onLoad;
   const load = useCallback(async () => {
-    try { setS(await api<Switches>("/admin/theme-engine/modes")); } catch (e) { fail(e); }
+    try { const got = await api<Switches>("/admin/theme-engine/modes"); setS(got); told.current?.(got); } catch (e) { fail(e); }
     // serve170: the themes served with known issues, worst first (a read that fails leaves the list out, never the panel)
     try { setIssues(await api<KnownIssues>("/admin/theme-engine/known-issues")); } catch { setIssues(null); }
   }, [fail]);
@@ -33,7 +35,7 @@ export function EngineSwitchPanel(_props: { themes: ThemeRef[] }) {
     try { await api(path, { method, body }); notify(done); await load(); } catch (e) { fail(e); } finally { setBusy(false); }
   };
   const setMode = (r: SwitchRow, mode: string) =>
-    void send("/admin/theme-engine/mode", "PUT", { scope: "theme", mode, region: r.region, theme_id: r.theme_id }, `Mode set to ${mode}.`);
+    void send("/admin/theme-engine/mode", "PUT", { scope: "theme", mode, region: r.region, theme_id: r.theme_id }, `Mode set to ${modeText(mode)}.`);
   const rollback = () => {
     if (!ask) return;
     const body = ask.scope === "all" ? { scope: "all" } : { scope: "theme", region: ask.row.region, theme_id: ask.row.theme_id };
@@ -41,8 +43,8 @@ export function EngineSwitchPanel(_props: { themes: ThemeRef[] }) {
     void send("/admin/theme-engine/rollback", "POST", body, ask.scope === "all" ? "Every theme is served its last passing build only." : "The theme is served its last passing build only.");
   };
   const cols: Column<SwitchRow>[] = [
-    { key: "t", header: "Theme", rowHeader: true, wrap: true, cell: (r) => <>{r.theme} ({r.region}){r.promoted && <> <Badge tone="ok" dot={false}>Promoted</Badge></>}{r.held && <> <Badge tone="warn" dot={false}>Held</Badge></>}{r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
-    { key: "m", header: "Served", wrap: true, cell: (r) => `${r.mode} (${whyText(r.why)})${r.serve ? `; ${servedText(r.serve)}` : ""}` },
+    { key: "t", header: "Theme", rowHeader: true, wrap: true, cell: (r) => <>{r.theme} ({r.region}){r.held && <> <Badge tone="warn" dot={false}>Held</Badge></>}{r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
+    { key: "m", header: "Served", wrap: true, cell: (r) => `${modeText(r.mode)} (${whyText(r.why)})${r.serve ? `; ${servedText(r.serve)}` : ""}` },
     { key: "b", header: "Grade", cell: (r) => gradeText(r.v2) },
     { key: "s", header: "Passing builds", wrap: true, cell: (r) => `${r.streak} in a row${r.strict ? ", industry layers only" : ""}${r.last_why ? `; ${r.last_why}` : ""}` },
     { key: "f", header: "Last findings", wrap: true, cell: (r) => (r.v2?.findings ?? []).slice(0, 3).map((f) => `${f.code} ${f.severity}: ${f.message}`).join("; ") || "–" },
@@ -53,7 +55,8 @@ export function EngineSwitchPanel(_props: { themes: ThemeRef[] }) {
       </div>) },
   ];
   const auditCols: Column<SwitchAudit>[] = [
-    { key: "w", header: "When", cell: (a) => a.at.replace("T", " ").replace("+00:00", " UTC") },
+    // admin209: in India time, as the rest of Admin (DJ-035), not the stored UTC text
+    { key: "w", header: "When", sortValue: (a) => a.at, cell: (a) => fmtDateTime(a.at, { tz: IST, zone: true }) },
     { key: "b", header: "Who", cell: (a) => a.by || "–" },
     { key: "a", header: "What", wrap: true, cell: (a) => `${a.action}${a.theme_id ? ` ${a.theme_id} (${a.region})` : a.scope === "all" ? " every theme" : ""}${a.to !== undefined ? ` to ${typeof a.to === "string" ? a.to : JSON.stringify(a.to)}` : ""}` },
     { key: "r", header: "Why", wrap: true, cell: (a) => a.reason || "–" },
@@ -61,21 +64,18 @@ export function EngineSwitchPanel(_props: { themes: ThemeRef[] }) {
   const issueCols: Column<KnownIssueRow>[] = [
     { key: "t", header: "Theme", rowHeader: true, wrap: true, cell: (r) => <>{r.theme} ({r.region}){r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
     { key: "n", header: "Known issues", numeric: true, cell: (r) => String(r.known_issues) },
-    { key: "s", header: "Served", wrap: true, cell: (r) => `${r.mode}: ${servedText({ ...r, would: r.mode === "shadow" })}${r.grade ? `, grade ${r.grade}` : ""}${r.score != null ? ` (${r.score})` : ""}` },
+    { key: "s", header: "Served", wrap: true, cell: (r) => `${modeText(r.mode)}: ${servedText(r)}${r.grade ? `, grade ${r.grade}` : ""}${r.score != null ? ` (${r.score})` : ""}` },
     { key: "w", header: "Why", wrap: true, cell: (r) => r.why || "–" },
   ];
   return (
-    <Card label="Engine switch-over" testId="engine-switch">
-      <CardHead title="Engine switch-over" info="How each theme is served. v2 serves the engine's build (a build with a P0 gives way to the last passing one); Last passing build only serves the last build that passed its checks and builds nothing new. Roll back serves a theme, or every theme, its last passing build only at once; a theme with none answers that it is not ready." />
+    <Card label="Themes: how each is served" testId="engine-switch">
+      <CardHead title="Themes: how each is served" info="How each theme's page, deck and guide are served. v2 serves the engine's build (a build with a P0 gives way to the last passing one); Last good serves only the last build that passed its checks and builds nothing new. Roll back serves a theme, or every theme, its last passing build only at once; a theme with none answers that it is not ready." />
       {!s ? <Skeleton label="Reading the switches" lines={3} /> : (
         <>
           <p className="k-small" data-testid="engine-switch-global">{globalLine(s)}</p>
           <div className="k-toolbar">
             <Select label="Every theme" value={shown(s.all?.mode)} disabled={busy} options={MODES}
-              onChange={(v) => void send("/admin/theme-engine/mode", "PUT", { scope: "all", mode: v }, `Every theme set to ${v}.`)} />
-            <Select label="Automatic promotion" value={s.auto.on ? String(s.auto.n) : "off"} disabled={busy}
-              options={[{ value: "off", label: "Off" }, ...[2, 3, 5, 7].map((n) => ({ value: String(n), label: `On, after ${n} passing builds` }))]}
-              onChange={(v) => void send("/admin/theme-engine/auto", "PUT", v === "off" ? { on: false, n: s.auto.n } : { on: true, n: Number(v) }, v === "off" ? "Automatic promotion is off." : "Automatic promotion is on.")} />
+              onChange={(v) => void send("/admin/theme-engine/mode", "PUT", { scope: "all", mode: v }, `Every theme set to ${modeText(v)}.`)} />
             {s.rollback_all
               ? <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void send("/admin/theme-engine/rollback", "DELETE", undefined, "The rollback is lifted.")}>Lift the rollback</button>
               : <button type="button" className="btn quiet sm danger" disabled={busy} onClick={() => setAsk({ scope: "all" })} data-testid="engine-switch-rollback-all">Roll back every theme</button>}

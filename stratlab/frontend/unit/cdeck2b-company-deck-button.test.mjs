@@ -24,9 +24,4 @@ test("the button asks for the company's deck and waits through 202 with the kit'
   assert.ok(!/\bpress\b|Read the documents|Check past calls/i.test(s), "no other button to press");
 });
 
-test("Admin → Library → Company decks shows the automatic switch and turns it on or off through its admin route", () => {
-  const p = read("src/pages/admin/CompanyDeckPanel.tsx");
-  assert.ok(p.includes('"/admin/company-engine/auto"'));
-  assert.match(p, /export function companyAutoLine/);
-  assert.match(p, /clean builds in a row at grade/);
-});
+// (admin209: the test of the automatic switch went with it: rm199 left it nothing to switch, and Admin no longer shows it)

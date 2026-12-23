@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Fragment, lazy, Suspense, type ComponentType } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { Card, PageHeader } from "../components/kit";
@@ -10,15 +10,23 @@ import "./admin/admin.css";
 import { importWithRetry } from "../lib/lazyRetry";
 import { Opening } from "../components/LoadGuard";
 
-const UsersSection = lazy(() => importWithRetry(() => import("./admin/UsersSection")).then((m) => ({ default: m.UsersSection })));
-const MoneySection = lazy(() => importWithRetry(() => import("./admin/MoneySection")).then((m) => ({ default: m.MoneySection })));
-const DataSection = lazy(() => importWithRetry(() => import("./admin/DataSection")).then((m) => ({ default: m.DataSection })));
-const QualitySection = lazy(() => importWithRetry(() => import("./admin/QualitySection")).then((m) => ({ default: m.QualitySection })));
-const SystemSection = lazy(() => importWithRetry(() => import("./admin/SystemSection")).then((m) => ({ default: m.SystemSection })));
-const LibrarySection = lazy(() => importWithRetry(() => import("./admin/LibrarySection")).then((m) => ({ default: m.LibrarySection })));
-const FeedbackSection = lazy(() => importWithRetry(() => import("./admin/FeedbackSection")).then((m) => ({ default: m.FeedbackSection })));
-const SocialSection = lazy(() => importWithRetry(() => import("./admin/SocialSection")).then((m) => ({ default: m.SocialSection })));
-const EmailSection = lazy(() => importWithRetry(() => import("./admin/EmailSection")).then((m) => ({ default: m.EmailSection })));
+const load = <K extends string>(get: () => Promise<Record<K, ComponentType>>, name: K) =>
+  lazy(() => importWithRetry(get).then((m) => ({ default: m[name] })));
+
+/** Each section's page, by its path in SECTIONS (Overview is in the first load: it is where Admin opens). */
+const VIEWS: Record<string, ComponentType> = {
+  "": OverviewSection,
+  users: load(() => import("./admin/UsersSection"), "UsersSection"),
+  money: load(() => import("./admin/MoneySection"), "MoneySection"),
+  feedback: load(() => import("./admin/FeedbackSection"), "FeedbackSection"),
+  social: load(() => import("./admin/SocialSection"), "SocialSection"),
+  emails: load(() => import("./admin/EmailSection"), "EmailSection"),
+  data: load(() => import("./admin/DataSection"), "DataSection"),
+  quality: load(() => import("./admin/QualitySection"), "QualitySection"),
+  library: load(() => import("./admin/LibrarySection"), "LibrarySection"),
+  engines: load(() => import("./admin/EnginesSection"), "EnginesSection"),
+  system: load(() => import("./admin/SystemSection"), "SystemSection"),
+};
 
 /** Old links: /admin?tab=services and the like open the section that took over from that tab. */
 function OldTab() {
@@ -28,19 +36,23 @@ function OldTab() {
   return hit && hit.path ? <Navigate to={`/admin/${hit.path}`} replace /> : <OverviewSection />;
 }
 
-const TAIL = / (and growth|and jobs|previews)$/;       // the part of a section's name a phone leaves out of its pill
+const TAIL = / (and growth|and jobs|and engines|previews)$/;       // the part of a section's name a phone leaves out of its pill
 
 function Menu() {
   const { ov, reported, jobs } = useAdmin();
   const n = attention(ov, reported, jobs).length;
   return (
     <nav className="adm-menu" aria-label="Admin sections">
-      {SECTIONS.map((s) => (
-        <NavLink key={s.path} to={s.path ? `/admin/${s.path}` : "/admin"} end={s.path === ""} className="adm-link">
+      {SECTIONS.map((s, i) => (
+        <Fragment key={s.path}>
+        {/* admin209: a group's name over its first section (a desktop's column only: a phone's pills wrap without them) */}
+        {s.group && s.group !== SECTIONS[i - 1]?.group && <span className="adm-group">{s.group}</span>}
+        <NavLink to={s.path ? `/admin/${s.path}` : "/admin"} end={s.path === ""} className="adm-link">
           {/* on a phone the longer names lose their tail, so the seven pills fit two rows, not three (LIVE1C-023); the tail stays in the name for screen readers */}
           <span>{s.label.replace(TAIL, "")}{TAIL.test(s.label) && <span className="adm-tail">{s.label.match(TAIL)![0]}</span>}</span>
           {s.path === "" && n > 0 && <span className="adm-count" aria-label={`${n} need attention`}>{n}</span>}
         </NavLink>
+        </Fragment>
       ))}
     </nav>
   );
@@ -59,16 +71,10 @@ function Frame() {
         <Suspense fallback={<Card label="Loading"><Opening label={`Loading ${here.label}`} /></Card>}>
           <Routes>
             <Route index element={<OldTab />} />
-            <Route path="users" element={<UsersSection />} />
-            <Route path="money" element={<MoneySection />} />
-            <Route path="data" element={<DataSection />} />
-            <Route path="quality" element={<QualitySection />} />
-            <Route path="system" element={<SystemSection />} />
-            <Route path="library" element={<LibrarySection />} />
-            <Route path="feedback" element={<FeedbackSection />} />
-            <Route path="social" element={<SocialSection />} />
-            <Route path="emails" element={<EmailSection />} />
-            <Route path="emails/:kind" element={<EmailSection />} />
+            {SECTIONS.filter((s) => s.path).flatMap((s) => {
+              const View = VIEWS[s.path];
+              return [<Route key={s.path} path={s.path} element={<View />} />, ...(s.sub ? [<Route key={`${s.path}/${s.sub}`} path={`${s.path}/${s.sub}`} element={<View />} />] : [])];
+            })}
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
         </Suspense>
@@ -77,8 +83,7 @@ function Frame() {
   );
 }
 
-/** Admin: its own area, with a left menu and a page per job (Overview, Users and growth, Money, Data and jobs, Quality,
- * System, Email previews) at /admin/... Only site owners get in. */
+/** Admin: its own area, with a left menu of grouped sections (SECTIONS) and a page per job at /admin/... Only site owners get in. */
 export function AdminPage() {
   const { me } = useApp();
   if (!me) return <div className="k-page"><PageHeader eyebrow="Admin" title="Admin" /><Card label="Opening admin"><AccountWait label="Opening admin" /></Card></div>;
