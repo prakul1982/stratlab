@@ -299,7 +299,7 @@ def lens(ctx: Ctx):
     rest = [m for m in ms if m not in tiled and not m["shown"]]
     word = family_word(fam)
     few = 0 < len(tiles) <= 2 and not lined and not multi and len(groups) < 2 and not ctx.on_variants
-    blocks = [] if not tiles else [S.visual("kpi_tiles", "lens_tiles", f"The {word} measures, latest period", {"tiles": tiles},
+    blocks = [] if not tiles else [S.visual("kpi_tiles", "lens_tiles", f"Measures for {word}, latest period", {"tiles": tiles},
                        "Each tile is one of the industry's own measures: its latest value as the company disclosed it, the period it is "
                        "for and the family median where enough companies disclose it. A measure with no value says why: not stored yet, "
                        "not disclosed (looked for, not found) or not applicable.",
@@ -326,7 +326,7 @@ def lens(ctx: Ctx):
         if len(rrows) >= 2:
             cols = [S.col("m", "Measure"), S.col("latest", "Latest")] + ([S.col("period", "Period")] if shown else []) + [
                 S.col("what", "What it is")]
-            rest_table = S.table("lens_rest", f"The {word} measures: each one's latest figure and meaning", cols, rrows,
+            rest_table = S.table("lens_rest", f"Measures for {word}: each one's latest figure and meaning", cols, rrows,
                                  "Every measure of the family, with why any has no value, is in the appendix." if len(ms) > len(listed) or hidden
                                  else "", priority=2, span=12 - FEW_SPAN if few else 12)
             rest = [m for m in rest if m not in listed]
@@ -355,7 +355,7 @@ def lens(ctx: Ctx):
                                and not _digits(by[r["key"]]["definition"]) else "–"),
                   "sub": text(STATUS.get(by[r["key"]]["gap"], NOT_DISCLOSED) + ": " + SHORT.get(by[r["key"]]["gap"], SHORT["not_disclosed"]))}
                  for r in listed[:CARDS_MOST]]
-        blocks.insert(0, S.visual("icons", "lens_cards", f"The {word} measures, and what each one tells you",
+        blocks.insert(0, S.visual("icons", "lens_cards", f"Measures for {word}, and what each one tells you",
                                   {"items": items, "drawn": True, "cols": 3},
                                   "Each card is one of the industry's own measures: what it tells a reader, and why the company's figure is not "
                                   "on this page yet.", min_h=3.2))
