@@ -101,6 +101,25 @@ class _Pool:
         self.cap, self.cap_notes = consolidation.netted(known_cap, "cap", link)
 
 
+def counted_amounts(model: ThemeModel) -> dict[str, tuple[dict[str, float], dict[str, float]]]:
+    """wb211 (a theme's workbook): {"layer:<id>" | "theme": (revenue, market value)}, each {symbol: the amount that entered that total},
+    netted and attributed as build_model did it, read again from the model it built. Pure."""
+    by_id = {x.def_.id: x.def_ for x in model.layers}
+    comps = {s: c.company for s, c in model.companies.items()}
+    figs = {s: c.figures for s, c in model.companies.items() if c.figures is not None}
+    counted = {s for x in model.layers for s in x.members}
+    seg = {s for s in counted if model.companies[s].decision.role == "conglomerate_segment"}
+    attrs = {s: segments.attribute(comps[s], model.companies[s].decision, by_id.get(model.companies[s].decision.layer_id),
+                                   _value(figs.get(s), "revenue"), model.header.name) for s in seg}
+    link = consolidation.links(comps, counted)
+    all_rev = {s: (attrs[s].revenue if s in seg else _value(figs.get(s), "revenue")) for s in counted}
+    out = {}
+    for scope, syms in [(f"layer:{x.def_.id}", set(x.members)) for x in model.layers] + [("theme", counted)]:
+        p = _Pool(scope, sorted(syms - seg), sorted(syms & seg), figs, attrs, link, all_rev)
+        out[scope] = (p.rev, p.cap)
+    return out
+
+
 def _sums(p: _Pool, unit: str) -> list[Aggregate]:
     rev_ex = [{"symbol": n["symbol"], "why": n["how"]} for n in p.rev_notes]
     revenue = A.total(p.scope, "revenue", {s: p.rev.get(s) for s in p.members}, of=len(p.members), unit=unit,

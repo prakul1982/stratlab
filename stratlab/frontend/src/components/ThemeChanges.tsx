@@ -11,8 +11,9 @@ import { REGION_NAME, type Region } from "../lib/research";
 import { download } from "../lib/share";
 import type { Dive } from "../lib/theme";
 
-/* f4: a theme's Excel workbook (theme_workbook.py) and its companies' CSV, beside the deck downloads. R211 (the owner): the page's "What changed"
- * card is gone for everyone; the server keeps the log for its own placement checks and the workbook's sheet. */
+/* f4: a theme's Excel workbook and its companies' CSV, beside the deck downloads. R211 (the owner): the page's "What changed"
+ * card is gone for everyone; the server keeps the log for its own placement checks. wb211: the workbook is made from the deck's own model
+ * (theme_engine/docs/workbook.py) and has no such sheet either. */
 
 /** "Workbook (XLSX)" beside the deck downloads: Basic and up, counted as the theme's deck of the month (its PDF, PowerPoint and workbook are one deck). */
 export function WorkbookButton({ region, theme, dive, locked: shown, onLock }: { region: Region; theme: string; dive: Dive | null;
@@ -37,7 +38,7 @@ export function WorkbookButton({ region, theme, dive, locked: shown, onLock }: {
   return (
     <>
       <button type="button" className="btn quiet sm" disabled={making || !dive} onClick={go} aria-describedby={locked ? "theme-workbook-lock" : undefined}
-        title="Every table of this theme as an Excel workbook: the companies with their layers and figures, layer medians, peers, valuation, operating figures, what changed, and the sources and method">
+        title="This theme as an Excel workbook, with the deck's own figures: every company counted, each part's totals and medians as live formulas, valuation, balance sheets, five years with charts, the industry's own measures, and the sources and method">
         <Download size={16} />{making ? "Making the workbook…" : "Workbook (XLSX)"}
       </button>
       {preparing && <Working small label={preparing} />}

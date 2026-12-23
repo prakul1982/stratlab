@@ -115,3 +115,58 @@ def test_libreoffice_works_every_formula_out_to_the_writers_answers_where_instal
             assert got == pytest.approx(v), (r, c)
         else:
             assert (got or "") == (v or ""), (r, c)
+
+
+# ---------- wb211: conditions over a column, named ranges, filters, links and charts (a theme's workbook) ----------
+def _table():
+    b = X.Book()
+    s = b.sheet("Rows")
+    for i, (part, on, v) in enumerate([("Steel", "Yes", 10.0), ("steel", "Yes", 20.0), ("Steel", "No", 90.0), ("Zinc", "Yes", "n.m."), ("Zinc", "Yes", 7.0),
+                                       ("Steel", "Yes", None), ("Steel", "Yes", 40.0)]):
+        for c, x in enumerate((part, on, v), 1):
+            s.set(1 + i, c, x)
+    b.names = {"Part": "'Rows'!$A$1:$A$7", "On": "'Rows'!$B$1:$B$7", "Size": "'Rows'!$C$1:$C$7"}
+    return b, s, b.sheet("Sums")
+
+
+@pytest.mark.parametrize("formula,array,want", [
+    ('MEDIAN(IF((Part="Steel")*(On="Yes")*ISNUMBER(Size),Size))', True, 20.0),           # words in any case; "No", words and empty cells left out
+    ('MEDIAN(IF((Part="Steel")*(On="Yes"),Size))', True, 15.0),                            # an empty cell taken out of a range is a nil, as in Excel
+    ('SUM((Part="Zinc")*ISNUMBER(Size))', True, 1.0),
+    ('LARGE(IF(ISNUMBER(Size),Size),2)', True, 40.0),
+    ('MIN(IF((On="Yes")*ISNUMBER(Size),Size))', True, 7.0),
+    ('MEDIAN(IF(Part="None",Size))', True, X.XErr("#NUM!")),
+    ('SUMIFS(Size,Part,"Steel",On,"<>No")', False, 70.0),
+    ('COUNTIFS(Part,"Zinc",Size,">5")', False, 1.0),
+    ('COUNTIFS(Size,"n.m.")', False, 1.0),
+    ("SUBTOTAL(103,Size)", False, 6.0),
+    ("SUBTOTAL(109,Size)", False, 167.0),
+    ("ROUND(0.01045,4)", False, 0.0105),                                                   # of the fifteen digits a cell holds
+    ("Nothing", False, X.XErr("#NAME?")),
+])
+def test_the_evaluator_reads_conditions_over_a_column_as_excel_does(formula, array, want):
+    b, _s, t = _table()
+    t.set(1, 1, formula=formula, array=array)
+    got = X.evaluate(b)[("Sums", 1, 1)]
+    assert got == pytest.approx(want) if isinstance(want, float) else got == want
+    # (LibreOffice skips an empty cell there where Excel counts a nil: the workbooks ask ISNUMBER first, so both give one answer)
+    if xlsx_recalc.available() and isinstance(want, float) and array and "ISNUMBER" in formula:
+        lo = openpyxl.load_workbook(io.BytesIO(xlsx_recalc.recalculated(b.to_bytes(cached=False))), data_only=True)["Sums"]
+        assert lo["A1"].value == pytest.approx(want)
+
+
+def test_a_chart_a_filter_a_link_and_a_list_are_written_as_excel_keeps_them():
+    b, s, t = _table()
+    s.filter, s.repeat, s.pick, s.bars = "A1:C7", (1, 1), [("B2:B7", ["Yes", "No"])], [("C1:C7", "9DC8F7")]
+    s.merges.append("E1:F1")
+    s.links.append(("A2", "'Sums'!A1", "Go to Sums"))
+    t.charts += [X.Chart(k, f"A {k}", [("Size", "'Rows'!$A$1:$A$7", "'Rows'!$C$1:$C$7", "257DE0", 2.0)], (3, 1), fmt="0.0") for k in ("line", "column", "bar")]
+    data = b.to_bytes()
+    wb = openpyxl.load_workbook(io.BytesIO(data))
+    ws = wb["Rows"]
+    assert ws.auto_filter.ref == "A1:C7" and ws.print_title_rows == "$1:$1" and ws.data_validations.dataValidation[0].sqref == "B2:B7"
+    assert ws["A2"].hyperlink.location == "'Sums'!A1" and "C1:C7" in [str(r.sqref) for r in ws.conditional_formatting]
+    assert wb.defined_names["Size"].attr_text == "'Rows'!$C$1:$C$7"
+    assert [type(c).__name__ for c in wb["Sums"]._charts] == ["LineChart", "BarChart", "BarChart"]
+    xml = zipfile.ZipFile(io.BytesIO(data)).read("xl/charts/chart1.xml").decode()
+    assert xml.count("<c:v>") == 1 + 7 + 5                          # its name, its categories, and the five values that are numbers (words are a gap)

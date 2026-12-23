@@ -2788,7 +2788,7 @@ def page_dive(r: str, theme: str, m: dict, profile: dict | None, refresh: bool =
 
 
 def kept_or_preparing(r: str, theme: str, m: dict) -> dict:
-    """us211: the theme's own dive for its workbook and its list of companies: the kept one, however old (worked out again behind the
+    """us211: the theme's own dive for its list of companies (wb211: its workbook reads the deck's version, workbook_file): the kept one, however old (worked out again behind the
     page), else its first one is made with its page (page_dive's job) and the file asked for again."""
     if BEHIND_ON and not computed.has(theme_library.DIVE, dive_key(r, theme, m)) and unkept_dive(dive_key(r, theme, m)) is None \
             and latest_dive(r, m.get("_library") or theme_library.normalise(theme, r), m.get("sector") or "") is None:
@@ -2831,6 +2831,8 @@ def _file_behind(key: tuple, draw, wait: float | None, theme: str, kind: str = "
         raise box["error"]
     if "not_ready" in box or (j["state"] == "failed" and time.time() - float(j.get("at") or 0) < FAIL_WAIT):
         raise box.get("not_ready") or DeckNotReady(theme, kind)
+    if kind == "workbook":                      # wb211
+        raise Preparing(f"Preparing the {theme} workbook: writing its sheets.")
     raise Preparing(f"Preparing the {theme} {'industry guide' if kind == 'guide' else 'deck'}: drawing its pages.")
 
 
@@ -2839,7 +2841,7 @@ class DeckNotReady(Exception):
     the guide answer 503 "deck_not_ready" with these words, never v1's file."""
 
     def __init__(self, theme: str, kind: str = "deck"):
-        what = "industry guide" if kind == "guide" else "deck"
+        what = {"guide": "industry guide", "workbook": "workbook"}.get(kind, "deck")
         super().__init__(f"The {theme} {what} isn't ready: the newest build of this theme did not pass our checks and no earlier build has. "
                          "We have been told and are looking at it.")
 
@@ -3168,10 +3170,11 @@ def refresh_sample(profile: dict) -> str | None:
 
 @router.get("/theme-dive/workbook")
 def theme_dive_workbook(q: str, region: str = "IN", profile=Depends(current_profile)):
-    """f4: the theme as an Excel workbook, every table of its page and deck (theme_workbook.py). Basic and up (plans.py "theme_workbook");
-    counted as the theme's deck of the month, so a theme's PDF, PowerPoint and workbook are one deck (Basic 5 a month, Pro unlimited)."""
+    """f4: the theme as an Excel workbook. Basic and up (plans.py "theme_workbook"); counted as the theme's deck of the month, so a theme's
+    PDF, PowerPoint and workbook are one deck (Basic 5 a month, Pro unlimited). wb211: made from the model the deck and the page are served
+    from (theme_engine/docs/workbook.py), and answered as the deck is: 202 while its first page is being made, 503 with no version that
+    passes; nothing counted for either."""
     from .. import main
-    from . import theme_workbook
     main.need(profile, "theme_workbook", "A theme's workbook (Excel)")
     R = _routes()
     pending: list = []
@@ -3181,18 +3184,41 @@ def theme_dive_workbook(q: str, region: str = "IN", profile=Depends(current_prof
         from fastapi.responses import JSONResponse
         return JSONResponse({"preparing": True, "retry_after": DECK_RETRY,
                              "message": "Preparing the workbook: the AI map is being written."}, status_code=202)
-    today = datetime.now(R.IST).date()
     try:
-        dive = kept_or_preparing(r, theme, m)
-    except Preparing as e:
+        body = workbook_file(r, theme, m, profile, wait=PAGE_WAIT)
+    except Preparing as e:                     # us211: nothing counted; the page asks again
         return preparing(str(e))
-    body = theme_workbook.build(dive, r, m.get("sector") or theme, theme_changes.view(r, m.get("_library") or theme, True, **removal_words(r)), today)
+    except DeckNotReady as e:                  # rm199: no version passes: said plainly, nothing counted
+        err(503, "deck_not_ready", str(e))
     if mark:
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
     from fastapi.responses import Response
     return Response(body, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, "xlsx", market_day(r))}"'})
+
+
+def workbook_file(r: str, theme: str, m: dict, profile: dict, wait: float | None = None) -> bytes:
+    """wb211: the theme's workbook for the version the deck serves (page_dive): the one made today from the same model (DECK_CACHE, in
+    memory only: it is made in a second or two), else made behind the request (_file_behind). With no version that passes, DeckNotReady."""
+    from ..theme_engine import files
+    from ..theme_engine.docs import workbook
+    dive = page_dive(r, theme, m, profile, wait=wait)
+    if not files.renders(r, theme, m, dive):
+        raise DeckNotReady(theme, "workbook")
+    today = market_day(r)
+    key = ("workbook", r, theme.lower(), today.isoformat(), f"wb{workbook.VERSION}") + engine_key(r, theme, m, dive)
+    body = DECK_CACHE.get(key)
+    if body is not None:
+        return body
+
+    def make() -> bytes:
+        got = files.workbook_for(r, theme, m, dive, profile, today)
+        if got is None:
+            raise DeckNotReady(theme, "workbook")
+        DECK_CACHE.set(key, got, DECK_TTL, size=len(got))
+        return got
+    return _file_behind(key, make, wait, theme, "workbook")
 
 
 def companies_csv(m: dict, dive: dict, r: str) -> bytes:
