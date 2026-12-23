@@ -8,6 +8,10 @@
   {
    "says": "\\bgas\\b|financ|lend|insur",
    "why": "gas distribution, vehicle lenders and insurers are other families"
+  },
+  {
+   "says": "\\bparts?\\b|component|batter",
+   "why": "deep206deck: a maker of parts or batteries is read as an auto-parts maker, never a vehicle maker"
   }
  ],
  "kpis": [

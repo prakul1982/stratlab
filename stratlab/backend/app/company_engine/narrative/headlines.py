@@ -234,7 +234,9 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
                  # cdeck2b: a company whose profit before tax is not stored line by line (a US filer's page)
                  ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:ebitda@{Y}"), " was operating profit before depreciation of ",
                   Ref(f"st:dep@{Y}")],
-                 ["Operating profit (EBITDA) was ", Ref(f"st:ebitda@{Y}"), " in ", Y, ", on sales of ", Ref(f"st:sales@{Y}")])
+                 ["Operating profit (EBITDA) was ", Ref(f"st:ebitda@{Y}"), " in ", Y, ", on sales of ", Ref(f"st:sales@{Y}")],
+                 # deep206deck: a filer whose account is stored as its top line and net profit alone (a US bank's page) still has a finding
+                 ["Net profit kept ", Ref(f"rs:net_margin@{Y}"), " of the year's sales in ", Y])
 
 
 def findings_title(model, sym: str) -> list[dict] | None:

@@ -4,7 +4,12 @@
  "name": "Airlines",
  "names": "airline|aviation|\\bair travel|carriers? \\(air\\)",
  "theme": "airline|aviation",
- "vetoes": [],
+ "vetoes": [
+  {
+   "says": "airport|\\btour|holiday|travel (?:agen|services|booking)|booking|hotel|\\brail",
+   "why": "deep206deck: an airport, a tour operator or a booking site is no airline: an airline's measures (seats, load factor, yield) do not apply"
+  }
+ ],
  "kpis": [
   {
    "id": "plf",

@@ -2,7 +2,7 @@
  "family": "capital_goods",
  "precedence": 23,
  "name": "Capital goods",
- "names": "\\bEPC\\b|contractor|capital goods|defen[cs]e|engineering and construction|construction|heavy engineering|industrial machinery|switchgear|railway|shipbuild|infrastructure services",
+ "names": "\\bEPC\\b|contractor|capital goods|defen[cs]e|engineering and construction|construction|heavy engineering|industrial machinery|switchgear|railway|shipbuild|infrastructure services|electrical equipment|power equipment|industrial equipment|equipment makers?|transformers?|turbines?|wagons?|cable (?:makers|manufactur\\w*)|(?:fib(?:re|er)|wires?) and cables?|cables? and wires?|cables?, |module makers|solar (?:modules?|cells?|panels?)",
  "theme": "capital goods|defen[cs]e|engineering|infrastructure|construction",
  "vetoes": [
   {

@@ -341,8 +341,60 @@ def _clear(anchor: tuple[float, float], b: Box, k: int, placed: list[Box], lines
 
 # ---------- value axes ----------
 
+RUPEE_CR, USD_M = "₹ crore", "$ million"
+MONEY_UNITS = (RUPEE_CR, USD_M)
+_MONEY = re.compile(r"^[−-]?(?P<cur>[₹$])\s?(?P<num>[\d,]+(?:\.\d+)?)\s*(?P<word>lakh cr|cr|tn|bn|m)$")
+_MULT = {("₹", "cr"): 1.0, ("₹", "lakh cr"): 1e5, ("$", "m"): 1.0, ("$", "bn"): 1e3, ("$", "tn"): 1e6}
+
+
+def money_unit(points: list[dict]) -> str:
+    """deep206deck (an axis of revenue in crore read "0 100,000 200,000 300,000", a beginner's guess at its unit): the money unit a chart's
+    points print with, when every display is an amount as the docs formatter prints it ("₹2.34 lakh cr", "₹4,512 cr": values in ₹ crore;
+    "$12.3 bn", "$450 m": values in $ million) and its value agrees with it; "" otherwise (a share price, a per-unit figure, a count)."""
+    cur = None
+    seen = 0
+    for p in points:
+        d, v = str((p or {}).get("display") or "").strip(), (p or {}).get("value")
+        if not d:
+            continue
+        m = _MONEY.match(d)
+        if not m or (cur and m["cur"] != cur) or (m["cur"], m["word"]) not in _MULT:
+            return ""
+        cur = m["cur"]
+        if v is not None:
+            want = float(m["num"].replace(",", "")) * _MULT[(m["cur"], m["word"])]
+            if abs(abs(float(v)) - want) > max(0.02 * want, 0.6 * _MULT[(m["cur"], m["word"])] * 10 ** -2):
+                return ""
+        seen += 1
+    return "" if not seen else RUPEE_CR if cur == "₹" else USD_M
+
+
+def _money_ticks(ticks: list[float], unit: str) -> list[str]:
+    """Money ticks in the deck's own words: one scale for the whole axis (lakh crore from one lakh crore; $ bn from a thousand million),
+    the fewest decimals that tell every tick apart; zero is "0"."""
+    big = max((abs(t) for t in ticks), default=0.0)
+    if unit == RUPEE_CR:
+        scale, pre, suf = (1e5, "₹", " lakh cr") if big >= 1e5 else (1.0, "₹", " cr")
+    else:
+        scale, pre, suf = (1e6, "$", " tn") if big >= 1e6 else (1e3, "$", " bn") if big >= 1e3 else (1.0, "$", " m")
+    xs = [t / scale for t in ticks]
+    dp = 0
+    while dp < 2 and any(abs(x * 10 ** dp - round(x * 10 ** dp)) > 1e-6 for x in xs):
+        dp += 1
+    out = []
+    for x in xs:
+        if abs(x) < 1e-12:
+            out.append("0")
+            continue
+        out.append(("−" if x < 0 else "") + f"{pre}{abs(x):,.{dp}f}{suf}")
+    return out
+
+
 def tick_text(ticks: list[float], unit: str = "") -> list[str]:
-    """Tick labels with one shared precision (L7): the fewest decimals that tell every tick apart."""
+    """Tick labels with one shared precision (L7): the fewest decimals that tell every tick apart. deep206deck: a money axis (unit
+    "₹ crore" or "$ million", money_unit) says its amounts as the deck's figures do ("₹2.5 lakh cr", "$12 bn")."""
+    if unit in MONEY_UNITS:
+        return _money_ticks(ticks, unit)
     dp = 0
     while dp < 3 and any(abs(t * 10 ** dp - round(t * 10 ** dp)) > 1e-6 for t in ticks):
         dp += 1

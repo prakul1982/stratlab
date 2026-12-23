@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
-from .base import Ctx, cell, quoted, section, text, usable
+from .base import CARDS_MIN, Ctx, cell, quoted, section, text, usable
 
 CARDS = 6
 ROWS = 10
@@ -59,6 +59,19 @@ def trades(ctx: Ctx):
     if sm:
         blocks.append(S.visual("kpi_tiles", "trades_summary", "Over the window stored", {"tiles": sm},
                                "Net value: what was bought less what was sold, as filed; a minus is net sold.", priority=2, min_h=1.5))
+    if len(order) < CARDS_MIN and not sm:
+        # deep206deck (J K Cement: a page for one trade of 2,000 shares): a trade or two with nothing summed over the window are a few lines,
+        # not a page: they join the ownership page (base.join; the method page says where)
+        rows = [S.row(f"t{i}", {"date": cell(ctx, f"trade:date@{i}"), "who": quoted(_who(ts[i]), "holder"),
+                                "kind": text(KIND_WORDS.get(ts[i].kind, ts[i].kind)), "side": text(SIDE_WORDS.get(ts[i].side, ts[i].side).capitalize()),
+                                "value": cell(ctx, f"trade:value@{i}") if usable(ctx, f"trade:value@{i}") else
+                                ([cell(ctx, f"trade:qty@{i}"), {"text": " shares"}] if usable(ctx, f"trade:qty@{i}") else text("–"))})
+                for i in order]
+        ctx.join("trades", ("ownership", "events"), S.table(
+            "trades_table", "Trades filed over the window stored", [S.col("date", "Date"), S.col("who", "Who"), S.col("kind", "Kind"),
+                                                                     S.col("side", "Side"), S.col("value", "Value", True)], rows,
+            "As filed with the exchange.", priority=2), "too few trades were filed over the window stored to fill a page of their own")
+        return None
     qs = [(i, q) for i, q in enumerate(m.ownership.trade_summary.by_quarter)
           if usable(ctx, f"tradeq:promoter_net_value@{i}") or usable(ctx, f"tradeq:insider_net_value@{i}")]
     if len(qs) >= 2:

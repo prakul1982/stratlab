@@ -2,7 +2,7 @@
  "family": "auto_components",
  "precedence": 10,
  "name": "Auto components",
- "names": "auto ?component|auto parts|components? (?:and systems )?(?:makers|suppliers)|component and systems|\\btyres?\\b|\\btires?\\b|forging|casting|brak|drivetrain|transmission parts|wiring harness|piston|batter",
+ "names": "auto ?component|auto parts|components? (?:and systems )?(?:makers|suppliers)|component and systems|\\btyres?\\b|\\btires?\\b|forging|\\bcastings?\\b|brak|drivetrain|transmission parts|wiring harness|piston|batter|engine[- ]parts?",
  "theme": "auto ?component|auto parts",
  "vetoes": [
   {

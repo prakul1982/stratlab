@@ -71,6 +71,7 @@
   "electric utilities": "power",
   "electrical equipment": "capital_goods",
   "electronic components": "semiconductors",
+  "electronic computers": "durables",
   "electronics - consumer": "durables",
   "engineering": "capital_goods",
   "exchange and data platform": "capital_markets",

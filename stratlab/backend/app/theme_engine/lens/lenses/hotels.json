@@ -8,6 +8,10 @@
   {
    "says": "\\bREITs?\\b|property owners?",
    "why": "a hotel REIT is the REITs lens"
+  },
+  {
+   "says": "booking|\\btours?\\b|ticketing|travel (?:agen|services)",
+   "why": "deep206deck: a booking site or a tour seller is no hotel: room occupancy and rates do not apply"
   }
  ],
  "kpis": [
