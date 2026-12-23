@@ -146,6 +146,21 @@ def read_schedule(text: str, cik: int) -> dict | None:
             "day": _day(_t(root, ".//eventDateRequiresFilingThisStatement") or _t(root, ".//dateOfEvent"))}
 
 
+def named_org(text: str) -> dict:
+    """{"holder"} of an older schedule's cover that lists several reporting persons: the first organisation among them speaks for them (an
+    owner and the companies they hold through), else the first named; {} when none is read."""
+    names = [_clean(us_holders._IRS.sub("", m.group("name"))) for m in us_holders._NAME.finditer(us_holders._flat(text))]
+    names = [n for n in names if 2 < len(n) <= us_holders.NAME_MAX]
+    if not names:
+        return {}
+    return {"holder": names[0] if _ENTITY.search(names[0]) else next((n for n in names[1:] if _ENTITY.search(n)), names[0])}
+
+
+def _clean(name: str) -> str:
+    """A cover's reporting person without the form's own words after it ("... I.R.S. Identification No. of the above person:")."""
+    return re.sub(r"\s*(?:\(?\s*I\.?\s?R\.?\s?S\.?\s+Ident|S\.?S\.?\s+or\s+I|\d{2}-\d{7}).*$", "", name, flags=re.S | re.I).strip(" :-,(")
+
+
 def read_form4(text: str, cik: int) -> list[dict] | None:
     """The transactions of one Form 4 in the company's own shares, each person's day added up by kind: [{"date", "who", "role", "title",
     "code", "shares", "value", "after", "planned"}]; None when it is no Form 4 about the company. Options and share units (the derivative
@@ -236,7 +251,7 @@ def above_five(rows: list) -> list[dict]:
         pct = next((float(m.group(1)) for _a, _b, t in r[2:] if (m := re.match(r"^(\d{1,2}(?:\.\d+)?)\s*%?$", t)) and ABOVE <= float(m.group(1)) <= 95), None)
         name = r[0][2]
         for up in reversed(rows[max(0, i - 3):i]):           # its name over its address, a line each: "BlackRock, Inc." / street / city
-            if not re.search(r",\s*[A-Z][A-Za-z.]{1,3}\s+\d{5}", r[0][2]) or len(up) != 1:
+            if not re.search(r",\s*[A-Z][A-Za-z.]{1,3}\s+\d{5}", r[0][2]) or len(up) != 1 or re.search(r"%|\b(?:owners?|holders|than)\b", up[0][2], re.I):
                 break
             name = up[0][2]
         m = _LEGAL.match(name)
@@ -377,7 +392,7 @@ def piece_from(old: dict | None, subs: dict, read, cover, now: datetime) -> dict
         body = ask(read, _raw_url(f["url"]), FORM_BYTES) if f["url"].endswith(".xml") else None
         got = read_schedule(body, cik) if body else None
         if body is None and not f["url"].endswith(".xml") and (text := ask(cover, f["url"])):
-            got = us_holders.read_cover(text)
+            got = {**us_holders.read_cover(text), **named_org(text)}
             if us_holders.about_itself({"url": f["url"], "holder": got.get("holder"), "company": (subs or {}).get("name")}):
                 got = None
             body = text
@@ -482,7 +497,7 @@ def named(piece: dict) -> list[NamedHolder]:
             continue
         name = v["holder"] if not v["holder"].isupper() else person(v["holder"]) if _ENTITY.search(v["holder"]) else v["holder"].title()
         out.append(NamedHolder(holder=name, pct=v["pct"], change_pts=round(v["pct"] - was["pct"], 2) if was else None, quarter="",
-                               kind="Active stake (13D)" if v["kind"] == "13D" else "Passive stake (13G)", shares=v.get("shares"), filed=v["at"],
+                               kind="Active stake" if v["kind"] == "13D" else "Passive stake", shares=v.get("shares"), filed=v["at"],
                                url=v.get("url") or ""))
     return sorted(out, key=lambda h: (-(h.pct or 0.0), h.holder))[:10]
 

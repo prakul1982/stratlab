@@ -12,8 +12,8 @@ own (never through the model's own reading), so a wrong reading is caught rather
 - K4 (P0) ratios come from model/ratios.py: every ratio, growth rate, quarter change and the seasonality strip works out again from
   the statements and quarters to the same values, states and flags.
 - K5 (P1) restated years are marked: each restated year's figure carries both values.
-- K6 (P0) peer set: a median only from min_peers or more peers of the company's own family with figures, the company never among its
-  peers, the basis named; with too few, no median at all.
+- K6 (P0) peer set: a median only from min_peers or more peers with the measure (us211: every peer listed with
+  figures is counted, a peer filing the same kind of accounts), the company never among its peers, the basis named; with too few, no median.
 - K7 (P0) family-only measures: no EBITDA, working-capital days, ROCE, capex, debt/equity, debt/EBITDA, interest cover or EV/EBITDA
   for a lender or an insurer (rows.NOT_FOR_LENDERS and the statement lines that follow it); a family KPI counted ("ok") is inside its lens
   range (F7).

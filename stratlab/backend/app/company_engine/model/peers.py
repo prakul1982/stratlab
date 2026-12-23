@@ -116,7 +116,7 @@ def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str]
     if not enough:
         gaps.append(DataGap(section="peers", what=f"too few peers: {len(counted)} with figures, {MIN_PEERS} needed for a median", why="too_few_peers"))
     if other_kind:
-        gaps.append(DataGap(section="peers", what=f"left out of the peers, their accounts being of another kind: {', '.join(other_kind)}", why="other_kind"))
+        gaps.append(DataGap(section="peers", what=f"left out of the peers, their accounts being of another kind: {', '.join(other_kind)}", why="too_few_peers"))
     return Peers(basis=basis, family=family, min_peers=MIN_PEERS, enough=enough, members=members, aggregates=aggs, self_excluded=True), gaps
 
 

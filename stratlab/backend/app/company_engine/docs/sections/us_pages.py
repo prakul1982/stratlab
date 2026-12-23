@@ -12,7 +12,7 @@ from .base import CARDS_MIN, Ctx, cell, group, quoted, raw, section, text, usabl
 
 OTHER_WORDS = {"grant": "Shares granted by the company", "exercise": "Options exercised or share units settled", "tax": "Shares withheld for tax",
                "gift": "Gifts", "other": "Other transfers"}
-ROLE_WORDS = {"director": "Director", "kmp": "Officer", "holder": "Holder above 10%", "other": "Other insider"}
+ROLE_WORDS = {"director": "Director", "kmp": "Officer", "holder": "Holder above ten per cent", "other": "Other insider"}
 OFFICERS = 8
 ROWS = 10
 
@@ -27,13 +27,18 @@ def ownership(ctx: Ctx):
     us = m.ownership.us
     officers = [i for i, _o in enumerate(us.officers if us else []) if usable(ctx, f"officer:{i}:shares")]
     if not held and len(officers) < CARDS_MIN:
-        ctx.omit("ownership", "its owners' filings (holders above 5%, the proxy statement) are not read yet" if us is None and not held
-                 else "no holder above 5% and no table of its officers' shares was found in its filings")
+        ctx.omit("ownership", "its owners' filings (holders of five per cent or more, the proxy statement) are not read yet" if us is None and not held
+                 else "no holder of five per cent or more and no table of its officers' shares was found in its filings")
         return None
     blocks = []
-    if held:
+    if held and len(held) < 3:                                # one or two holders: a tile each (two bars across a page say little)
+        blocks.append(S.visual("kpi_tiles", "named_tiles", "Holders of five per cent or more, share of the company",
+                               {"tiles": [{"label": h.holder, "value": cell(ctx, f"named:{i}:pct"), "series": [],
+                                           "sub": [{"text": "filed on "}, cell(ctx, f"named:{i}:filed")] if usable(ctx, f"named:{i}:filed") else []} for i, h in held]},
+                               "A tile a holder: the share of the company's stock it said it held in its latest filing.", min_h=1.5))
+    elif held:
         items = [{"name": h.holder, "value": raw(ctx, f"named:pct@{i}"), "cell": cell(ctx, f"named:pct@{i}")} for i, h in held]
-        blocks.append(S.visual("share_bars", "named_bars", "Holders above 5%, share of the company", {"items": items, "top_n": len(items)},
+        blocks.append(S.visual("share_bars", "named_bars", "Holders of five per cent or more, share of the company", {"items": items, "top_n": len(items)},
                                "A bar a holder: the share of the company's stock it said it held in its latest filing.",
                                min_h=max(1.2, min(2.8, 0.42 * len(items) + 0.4))))
     if officers:
@@ -58,14 +63,14 @@ def ownership(ctx: Ctx):
                 for i, h in held]
         cols = [S.col("who", "Holder"), S.col("kind", "What it filed"), S.col("pct", "Share", True)]
         if any(usable(ctx, f"named:{i}:change_pts") for i, _h in held):
-            cols.append(S.col("chg", "Change on its filing before", True))
+            cols.append(S.col("chg", "Change", True))
         cols += [S.col("n", "Shares", True), S.col("on", "Filed"), S.col("link", "Source")]
-        blocks.append(S.table("named_holders", "The holders above 5%, as filed", cols, rows,
-                              "Whoever comes to hold more than five per cent files with the SEC: Schedule 13D for a stake that may seek a say, "
-                              "13G for a passive one. A holder files again when its stake moves, so an older filing still stands.", priority=2))
+        blocks.append(S.table("named_holders", "The holders of five per cent or more, as filed", cols, rows,
+                              "Whoever comes to hold more than five per cent files with the SEC: a long form for a stake that may seek a say (active), "
+                              "a short one for a passive stake. A holder files again when its stake moves, so an older filing still stands; the change is on its filing before.", priority=2))
     if held:
         i0, h0 = max(held, key=lambda x: raw(ctx, f"named:{x[0]}:pct") or 0)
-        head = H.first(m, [H.Quote(h0.holder), " held ", H.Ref(f"named:{i0}:pct"), " of the company at its latest filing, the largest stake above 5% on file"])
+        head = H.first(m, [H.Quote(h0.holder), " held ", H.Ref(f"named:{i0}:pct"), " of the company at its latest filing, the largest stake filed"])
     else:
         head = H.first(m, ["Its directors and officers together held ", H.Ref("officer:group:shares"), " shares at the latest proxy statement"])
     return section("ownership", "ownership", "Who owns it", head, blocks)
@@ -75,6 +80,13 @@ def _pct(ctx: Ctx, i, o) -> dict:
     if usable(ctx, f"officer:{i}:pct"):
         return cell(ctx, f"officer:{i}:pct")
     return text("under one per cent" if o.under_one else "–")
+
+
+def _value(ctx: Ctx, i: int) -> dict:
+    """A trade's value; one that would print as nil ("$0 m") said in words."""
+    if not usable(ctx, f"trade:value@{i}"):
+        return text("–")
+    return cell(ctx, f"trade:value@{i}") if (raw(ctx, f"trade:value@{i}") or 0) >= 0.5 else text("under half a million")
 
 
 def trades(ctx: Ctx):
@@ -95,9 +107,9 @@ def trades(ctx: Ctx):
             tiles.append({"label": label, "value": cell(ctx, ref), "series": [],
                           "sub": [cell(ctx, n), {"text": (" purchase" if one else " purchases") if "bought" in n else (" sale" if one else " sales")}]})
         elif ref == "trades:bought_value" and not raw(ctx, n):
-            tiles.append({"label": label, "value": text("None"), "sub": [{"text": "no purchase was filed"}], "series": []})
+            tiles.append({"label": label, "value": text("Nil"), "sub": [{"text": "no purchase was filed"}], "series": []})
     blocks = [S.visual("kpi_tiles", "trades_summary", "Insiders' trades over the filings read", {"tiles": tiles},
-                       "Purchases and sales in the market only, as filed; a set plan (SEC Rule 10b5-1) is adopted beforehand and trades on its own dates.",
+                       "Purchases and sales in the market only, as filed by directors, officers and holders above ten per cent; a set plan is adopted beforehand and trades on its own dates.",
                        min_h=1.5)] if tiles else []
     qs = [(i, q) for i, q in enumerate(sm.by_quarter) if q.bought_value is not None or q.sold_value is not None]
     if len(qs) >= 2:
@@ -114,7 +126,7 @@ def trades(ctx: Ctx):
         rows.append(S.row(f"t{i}", {"date": cell(ctx, f"trade:date@{i}"), "who": quoted(" ".join(t.who.split())[:60] or "Not named", "holder"),
                                     "role": quoted(role, "filing"), "side": text(("Bought" if t.side == "bought" else "Sold") + (", under a set plan" if t.planned else "")),
                                     "qty": cell(ctx, f"trade:qty@{i}") if usable(ctx, f"trade:qty@{i}") else text("–"),
-                                    "value": cell(ctx, f"trade:value@{i}") if usable(ctx, f"trade:value@{i}") else text("–"), "link": _link(t.url)}))
+                                    "value": _value(ctx, i), "link": _link(t.url)}))
     blocks.append(S.table("trades_table", "The largest trades, then the newest", [S.col("date", "Date"), S.col("who", "Who"), S.col("role", "Office"), S.col("side", "What"),
                           S.col("qty", "Shares", True), S.col("value", "Value", True), S.col("link", "Source")], rows,
                           "One line a person, a day and a side, as filed with the SEC (Form 4).", priority=2))
@@ -122,8 +134,6 @@ def trades(ctx: Ctx):
         blocks.append(S.table("trades_other", "What else insiders filed, not trades", [S.col("what", "Kind"), S.col("n", "Filed", True), S.col("sh", "Shares", True)],
                               [S.row(o.kind, {"what": text(OTHER_WORDS.get(o.kind, o.kind)), "n": cell(ctx, f"trades:other_n@{j}"), "sh": cell(ctx, f"trades:other_shares@{j}")})
                                for j, o in others], priority=3))
-    if cov is not None and cov.since and cov.state != "not_read_yet":
-        blocks.append(S.words("trades_window", [{"text": "The insiders' filings read go back to "}, cell(ctx, "trades:since"), {"text": "."}], priority=3))
     head = H.first(m,
                    ["Insiders bought ", H.Ref("trades:bought_value"), " of shares in the market and sold ", H.Ref("trades:sold_value"), " since ", H.Ref("trades:since")],
                    ["Insiders sold ", H.Ref("trades:sold_value"), " of shares in the market since ", H.Ref("trades:since"), "; none was bought"] if not raw(ctx, "trades:bought_n") else None,
@@ -142,22 +152,21 @@ def returned(ctx: Ctx):
         return None
     lender = ctx.lender or ctx.insurer
     against = ("ret:profit", "Net profit") if lender else ("ret:fcf", "Free cash flow")
-    want = [("Dividends paid", "ret:dividends"), ("Shares bought back", "ret:buybacks"), against, ("Shares, diluted (million)", "ret:shares")]
+    want = [("Dividends paid", "ret:dividends"), ("Shares bought back", "ret:buybacks"), against[::-1], ("Shares, diluted (million)", "ret:shares")]
     groups = [g for g in (group(ctx, n, p, [y.label for y in m.returns.years]) for n, p in want) if g]
-    blocks = [S.visual("small_multiples", "returned", "Dividends, buybacks and what they were paid from", {"groups": groups, "shared": False, "cols": 2},
-                       "A small chart a line, each on its own scale, a point a fiscal year.", min_h=3.0)] if groups else []
+    blocks = [S.visual("small_multiples", "returned", "Dividends, buybacks and the cash behind them", {"groups": groups, "shared": False, "cols": 2},
+                       "A small chart a line, each on its own scale, a point a fiscal year.", min_h=2.6)] if groups else []
     labels = ys[-6:]
     rows = []
     for name, ref in (("Dividends paid", "ret:dividends"), ("Shares bought back", "ret:buybacks"), ("Returned in all", "ret:total"), (against[1], against[0]),
-                      ("Returned, share of " + against[1].lower(), "ret:of_profit" if lender else "ret:of_fcf"), ("Shares, diluted (million)", "ret:shares")):
+                      ("Returned, share of " + against[1].lower(), "ret:of_profit" if lender else "ret:of_fcf")):
         if any(usable(ctx, f"{ref}@{y}") for y in labels):
             rows.append(S.row(ref, {"line": text(name), **{f"y{i}": cell(ctx, f"{ref}@{y}") if usable(ctx, f"{ref}@{y}") else text("–") for i, y in enumerate(labels)}}))
     blocks.append(S.table("returned_years", "Year by year", [S.col("line", "Line")] + [S.col(f"y{i}", y, True) for i, y in enumerate(labels)], rows,
                           ("Free cash flow is cash from operations less capital spending; " if not lender else "") + "a dash is a line the year's report does not state.", priority=2))
-    if usable(ctx, "ret:share_change"):
-        blocks.append(S.words("share_count", [{"text": "The diluted share count changed by "}, cell(ctx, "ret:share_change"),
-                                              {"text": f" from the year to {m.returns.shares_from} to the year to {m.returns.shares_to}, splits aside: shares bought back "
-                                                       "lower it, shares issued to staff or for a purchase raise it."}], priority=2))
+    if usable(ctx, "ret:share_change"):           # over the table, so the paginator never sends the one line to another page
+        blocks.insert(1 if groups else 0, S.words("share_count", [{"text": "Diluted shares changed by "}, cell(ctx, "ret:share_change"),
+                                              {"text": f" from the year to {m.returns.shares_from} to the year to {m.returns.shares_to}, splits aside."}], priority=1))
     Y = ys[-1]
     of = "ret:of_profit" if lender else "ret:of_fcf"
     said = [H.Name(ctx.sym), " returned ", H.Ref(f"ret:total@{Y}"), f" to its shareholders in the year to {Y}"]

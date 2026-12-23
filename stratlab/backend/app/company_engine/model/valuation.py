@@ -206,6 +206,14 @@ def implied_growth(now_multiple: float, exit_multiple: float, rate: float, years
 SAME_GROWTH = 1.0            # points a year: growth a share and in all this close say the same thing (rel206)
 
 
+def _quartile(xs: list[float], q: float) -> float | None:
+    if len(xs) < 3:
+        return None
+    k = (len(xs) - 1) * q
+    lo = int(k)
+    return xs[lo] + (xs[min(lo + 1, len(xs) - 1)] - xs[lo]) * (k - lo)
+
+
 def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, peers, history: dict[str, ValuationBand]) -> Assumes:
     book = lender or family in BOOK_FAMILIES
     metric = "pb" if book else "pe"
@@ -220,10 +228,12 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
     if b is not None and b.state == "ok" and b.median is not None and b.median.value and b.median.value > 0:
         exits["own_median"] = b.median
     if len(exits) == 1:
-        # us211 (the live US decks: one exit multiple, one wide column): its low and high beside it, the lowest and highest of the peers' or,
-        # for the company's own, the tenth and ninetieth of its month ends
+        # us211 (the live US decks: one exit multiple, one wide column): its low and high beside it, a quarter of the way in from either
+        # end of the peers' (one of them at hundreds of times its earnings is no exit) or, for the company's own, the tenth and ninetieth of
+        # its month ends
         if agg is not None and "family_median" in exits:
-            ends = {"family_low": (agg.extra or {}).get("min"), "family_high": (agg.extra or {}).get("max")}
+            got = sorted(fv.value for p in peers.members if (fv := p.figures.get(metric)) is not None and fv.usable() and fv.value > 0)
+            ends = {"family_low": _quartile(got, 0.25), "family_high": _quartile(got, 0.75)}
         else:
             ends = {"own_low": b.p10.value if b.p10 is not None else None, "own_high": b.p90.value if b.p90 is not None else None}
         mid = next(iter(exits.values()))
@@ -259,8 +269,8 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
     named = [f"today's {WORDS[metric]} ({now.period.label if now is not None else 'not stated'})", f"{YEARS} years",
              "discount rates " + ", ".join(f"{r:g}%" for r in DISCOUNT_RATES) + (" (a stated cost of equity)" if book else ""),
              "exit multiples: " + (", ".join({"family_median": "the family's median among the peers", "own_median": "the company's own "
-                                                "median over its month-end history", "family_low": "the lowest among the peers",
-                                                "family_high": "the highest among them", "own_low": "its low (a tenth of the months were lower)",
+                                                "median over its month-end history", "family_low": "the multiple a quarter of the peers are under",
+                                                "family_high": "the one a quarter are over", "own_low": "its low (a tenth of the months were lower)",
                                                 "own_high": "its high (a tenth were higher)"}[k] for k in exits) or "none stored"),
              "dividends not counted"]
     base = dict(grows=grows, per_share=per_share, issued=R.share_jumps(st), metric=metric, years=YEARS, price=val.close if val.close.price else None, start=now, exits=exits,
