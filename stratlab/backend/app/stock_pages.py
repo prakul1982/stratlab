@@ -3509,9 +3509,9 @@ INSTAGRAM = "https://www.instagram.com/stratlab.studio/"      # the same address
 
 def _foot() -> str:
     site = settings.PUBLIC_SITE_URL
-    explore = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/library", "Strategy library"), ("/stocks", "Companies"), ("/themes", "Themes"),
-                                                                ("/ipo/in", "IPOs"), ("/market/in", "Market data"), ("/blog", "Blog"), ("/pricing", "Plans"),
-                                                                ("/status", "Data status")))
+    # seo208: and India's IPOs and market data pages, after the site's own (the app's public footer, PublicFrame.tsx SiteLinks, has the same)
+    explore = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/library", "Strategy library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"), ("/pricing", "Plans"),
+                                                                ("/status", "Data status"), ("/ipo/in", "IPOs"), ("/market/in", "Market data")))
     policies = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/terms", "Terms of service"), ("/privacy", "Privacy policy"),
                                                                    ("/refunds", "Cancellation and refunds"), ("/contact", "Contact us")))
     policies += f'<a href="{INSTAGRAM}" rel="me noopener">Instagram</a>'

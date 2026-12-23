@@ -2220,7 +2220,12 @@ def ipo_detail(rid: str, profile=Depends(current_profile)):
         ipo["company_link"] = f"/research/IN/{row['symbol']}"
     elif row["market"] == "US" and row.get("symbol"):
         ipo["company_link"] = f"/research/US/{row['symbol']}"
-    return ok({"ipo": ipo, "documents": doc_links(row), "facts": facts_view(row), "summary": summary_view(row, profile),
+    try:                     # seo208: the issue's public page, to share (an Indian issue in a stage with a page)
+        from .ipo_pages import public_path
+        page = public_path(rid)
+    except Exception:
+        page = None
+    return ok({"ipo": ipo, "documents": doc_links(row), "facts": facts_view(row), "summary": summary_view(row, profile), "public_page": page,
                "subscription": ({**sub, "live": pub["stage"] == "open", "read": row.get("sub_read")} if sub else None), "perf": perf,
                "note": NOTE[row["market"]], "prefs": prefs_view(profile)})
 

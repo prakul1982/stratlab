@@ -539,6 +539,8 @@ export function IpoPage() {
           <SummaryCard d={d} sum={d.summary} onWrite={write} busy={busy} queued={queued} />
           <Documents docs={d.documents} d={d} />
           <p className="k-small">Alerts for when an issue opens, closes, is allotted or lists are set on the <Link className="link" to={`/invest/ipos?m=${d.ipo.market}`}>IPOs page</Link>.</p>
+          {/* seo208: the issue's public page, which anyone can open without signing in: the address to share */}
+          {d.public_page && <p className="k-small" data-testid="ipo-public-page">To share this issue: <a className="link" href={d.public_page}>its public page</a>, which opens without signing in.</p>}
         </>
       )}
     </div>

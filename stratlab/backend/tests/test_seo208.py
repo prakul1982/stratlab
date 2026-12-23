@@ -117,7 +117,7 @@ def test_an_open_issue_page_answers_its_dates_band_lot_size_and_bids(w):
     assert canonical(html) == SITE + "/ipo/in/bonfiglioli-transmissions"
     assert title(html).startswith("Bonfiglioli Transmissions IPO: dates, price band, lot size and subscription")
     text = main_text(html)
-    for bit in ("Open for bidding until 30 Oct 2026, 5:00 pm.", "₹558 to ₹586 a share", "25 shares", "₹14,650", "4 Nov 2026 (expected)",
+    for bit in ("Bidding closes on 30 Oct 2026 at 5:00 pm.", "₹558 to ₹586 a share", "25 shares", "₹14,650", "4 Nov 2026 (expected)",
                 "Qualified institutional buyers", "120.78 times", "Revenue from operations", "2,013.53", "Sonia Bonfiglioli", "Red herring prospectus"):
         assert bit in text, bit
     qs = dict(faq_of(html))
@@ -443,8 +443,11 @@ def test_a_daily_page_with_nothing_stored_is_kept_out_of_search(w):
 
 def test_the_markets_sitemap_and_the_india_hub_and_footer_link_the_new_pages(w):
     c = w["client"]
+    seed_daily()
     got = urls(c.get("/sitemaps/markets.xml").content)
-    assert {f"{SITE}{daily_pages.path(s)}" for s in daily_pages.PAGES} == set(got)
+    # every page with something stored, with the day of its data; the 52-week highs wait for a breadth run (nothing stored here: noindex)
+    assert {f"{SITE}{daily_pages.path(s)}" for s in daily_pages.PAGES if s != "52-week-high"} == set(got)
+    assert got[f"{SITE}/market/in/fo-ban-list"] == "2026-10-27" and got[f"{SITE}/market/in"] == "2026-10-28"
     hub = c.get("/stocks/in").text
     assert 'data-market-data' in hub and 'href="/ipo/in"' in hub and 'href="/market/in/fo-ban-list"' in hub
     assert re.search(r'<footer.*href="https://stratlab.studio/ipo/in">IPOs</a>', hub, re.S)
@@ -456,3 +459,14 @@ def test_the_sorting_script_is_small_and_kept_long(w):
     r = w["client"].get("/stocks/sort.js")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/javascript") and len(r.content) < 2000
     assert "max-age=86400" in r.headers["cache-control"]
+
+
+def test_the_apps_issue_page_names_its_public_page_to_share(w):
+    fake_ipo.seed()
+    from tests.fake_db import headers
+    c = w["client"]
+    got = c.get("/invest/ipos/in-bonfig", headers=headers("free-token")).json()
+    assert got["public_page"] == "/ipo/in/bonfiglioli-transmissions"
+    assert c.get(got["public_page"]).status_code == 200
+    us = c.get("/invest/ipos/us-1100000-1", headers=headers("free-token")).json()
+    assert us["public_page"] is None                 # a US offering has no public page

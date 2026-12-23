@@ -75,6 +75,14 @@ def path(row: dict) -> str:
     return f"/ipo/in/{row['_slug']}"
 
 
+def public_path(rid: str) -> str | None:
+    """The public page of the issue with the app's id `rid`, for the app's issue page to share; None for one with no page (a US offering, a
+    Social Stock Exchange raise)."""
+    _live, rows, _slugs = rows_and_slugs()
+    row = next((r for r in rows if r["id"] == rid), None)
+    return path(row) if row else None
+
+
 def _perf(row: dict, now: datetime) -> dict | None:
     """How the issue has traded since listing, from the stored figures and the stored official closes (ipo.official_perf: nothing read)."""
     try:
@@ -145,7 +153,7 @@ def status_line(p: dict, perf: dict | None) -> str:
     s = p["stage"]
     if s == "open":
         t = clock(p.get("close_time"))
-        return f"Open for bidding until {K.day(p['close'])}" + (f", {t}" if t else "") + "."
+        return f"Bidding closes on {K.day(p['close'])}" + (f" at {t}" if t else "") + "."
     if s == "upcoming":
         return f"Bidding opens on {K.day(p['open'])} and closes on {K.day(p['close'])}." if p.get("open") else "Dates not yet announced."
     if s == "closed":

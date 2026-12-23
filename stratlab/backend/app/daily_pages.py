@@ -67,6 +67,13 @@ class Page:
         self.slug, self.title, self.h1, self.lede, self.body, self.items = slug, title, h1, lede, body, items
         self.as_of, self.source, self.desc, self.summary, self.has_data = as_of, source, desc, summary, has_data
 
+    def day(self) -> str | None:
+        """The ISO day of its data ("as of"), for the sitemap's lastmod."""
+        try:
+            return datetime.strptime(str(self.as_of or ""), "%d %b %Y").date().isoformat()
+        except ValueError:
+            return None
+
 
 # ---------- the pages ----------
 def fo_ban() -> Page:
@@ -361,7 +368,8 @@ def _safe(slug: str) -> Page | None:
 def draw(p: Page) -> str:
     site = settings.PUBLIC_SITE_URL
     crumbs, trail = K.crumbs([("Market data", path("market-data")), (p.h1, path(p.slug))])
-    qa, ld = K.faq(p.items, f"Questions about the {NAMES[p.slug]}")
+    name = NAMES[p.slug]
+    qa, ld = K.faq(p.items, f"Questions about the {name if name.split()[0] in ('F&O', 'FII', 'India') else name[0].lower() + name[1:]}")
     others = [(path(s), NAMES[s]) for s in PAGES[1:] if s != p.slug] + [("/ipo/in", "IPOs"), ("/stocks/in/movers", "Market movers")]
     as_of = f'<p class="small muted" data-as-of>As of {e(p.as_of)}.</p>' if p.as_of else ""
     body = [crumbs, f"<h1>{e(p.h1)}</h1>", as_of, f'<p class="lede">{p.lede}</p>', *p.body, qa, K.source(p.source, p.as_of),
@@ -432,6 +440,12 @@ def market_root():
 
 
 def sitemap_rows(site: str) -> list[tuple[str, str | None]]:
-    """The daily pages, each with today's date (they change every trading day) or, when its data is a day behind, that day."""
-    t = today().isoformat()
-    return [(site + path(s), t) for s in PAGES]
+    """The daily pages with something stored (one with nothing yet is noindex, so not listed), each with the day of its data; the hub with
+    the newest of them."""
+    out = []
+    for s in PAGES[1:]:
+        p = _safe(s)
+        if p and p.has_data:
+            out.append((site + path(s), p.day()))
+    newest = max((d for _, d in out if d), default=None)
+    return [(site + path("market-data"), newest or today().isoformat())] + out

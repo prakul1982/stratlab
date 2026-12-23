@@ -201,7 +201,7 @@ def dividends_page(symbol: str, co: dict, f: dict, acts: list[dict], have: list[
     lede = (f"{e(name)} paid {len(divs)} dividend{'s' if len(divs) != 1 else ''} that StratLab stores, from {e(K.day(divs[-1]['ex_date']))} to "
             f"{e(K.day(divs[0]['ex_date']))}, each with its ex-date, record date and amount per share as the company announced it.")
     past = [a for a in divs if a["ex_date"] <= today]
-    figs = [("Dividends in the last 12 months", f"{len(last12)}, {K.inr(sum(a['amount'] for a in last12))} a share" if last12 else "None"),
+    figs = [("Dividends in the last 12 months", f"{len(last12)}: {K.inr(sum(a['amount'] for a in last12))} a share in all" if last12 else "None"),
             ("Latest dividend", f"{K.inr(past[0]['amount'])} a share, ex-date {K.day(past[0]['ex_date'])}" if past else ""),
             ("Next ex-date", f"{K.day(ahead[0]['ex_date'])}: {K.inr(ahead[0]['amount'])} a share" if ahead else ""),
             ("Dividend yield", sp._pct(sp.shown_yield(f)) + (f" at the close of {K.day(f.get('price_at'))}" if f.get("price_at") else "") if sp.shown_yield(f) is not None else "")]
