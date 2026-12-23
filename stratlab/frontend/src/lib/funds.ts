@@ -1,0 +1,118 @@
+/* Mutual fund schemes (feat207mf): the shapes the server sends for the funds list (/invest/funds), a fund's page
+ * (/invest/funds/<id>) and a company's "funds that added or cut it" block (/research/fund-moves/<symbol>), and the small
+ * pure helpers the pages share (unit/funds.test.mjs). Facts as filed; no buy or sell words. */
+
+export const LAKH = 1e5;
+export const CRORE = 1e7;
+
+export type Change = "new" | "added" | "cut" | "exited" | "same" | "no_prev" | "none";
+
+export interface FundRow {
+  id: string; name: string; amc: string; category: string; sub: string | null; aum_cr: number | null; benchmark: string | null;
+  risk: string | null; nav_date: string | null; r1y: number | null; r3y: number | null; r5y: number | null;
+  r1y_bm: number | null; r3y_bm: number | null; r5y_bm: number | null; plans: number;
+}
+export interface Coverage {
+  houses: { source: string; name: string; month: string | null; prev_month: string | null; funds: number }[];
+  funds: number; note: string;
+}
+export interface FundList {
+  rows: FundRow[]; total: number; shown: number; subs: { category: string; name: string; funds: number }[];
+  report: string | null; nav_read: string | null; reading: boolean; source: string; disclaimer: string; coverage: Coverage;
+  usd_inr?: { rate: number; fallback: boolean } | null;
+}
+export interface FundPlan { code: string; plan: string; option: string; name: string; nav: number; date: string | null; isin: string; launch: string | null; min: number | null }
+export interface ReturnRow {
+  period: string; regular: number | null; direct: number | null; benchmark?: number | null;
+  cat_regular?: number | null; cat_direct?: number | null; cat_regular_n?: number | null; cat_direct_n?: number | null;
+  vs_bench_regular?: number | null; vs_bench_direct?: number | null; vs_cat_regular?: number | null; vs_cat_direct?: number | null;
+  benchmark_regular?: number | null; benchmark_direct?: number | null;
+}
+export interface Holding {
+  isin: string; name: string; industry: string; pct: number; symbol: string | null;
+  qty?: number; value_lakh?: number | null; change?: Change; prev_qty?: number | null; prev_pct?: number | null; qty_change?: number | null; restated?: boolean;
+}
+export interface FundHoldings {
+  source: string; house: string; month: string; as_of: string; prev_month: string | null; title: string; url: string | null;
+  rows: Holding[]; exited: { isin: string; name: string; industry: string; prev_qty: number; prev_pct: number; symbol: string | null }[];
+  equity_pct: number; counts: Record<string, number> | null; total_rows: number;
+}
+export interface FundPage {
+  id: string; name: string; amc: string; category: string; sub: { category: string; name: string; funds: number } | null;
+  benchmark: string | null; risk: string | null; risk_benchmark: string | null; aum_cr: number | null; perf_date: string | null;
+  plans: FundPlan[]; returns: ReturnRow[];
+  ter: { regular: number | null; direct: number | null; date: string; matched: string; history: { date: string; regular: number | null; direct: number | null }[] } | null;
+  report: string | null; nav_read: string | null; in_table: boolean; reading: boolean; source: string; method: string; disclaimer: string;
+  holdings: FundHoldings | null; coverage: Coverage; full: boolean; plan_name: string; free_rows: number;
+  usd_inr?: { rate: number; fallback: boolean } | null;
+}
+export interface FundMove {
+  fund: string; id: string | null; house: string; month: string; prev_month: string | null; category: string; qty: number | null;
+  pct: number | null; value_lakh: number | null; change: Change; prev_qty: number | null; prev_pct: number | null; qty_change: number | null; restated?: boolean;
+}
+export interface FundMoves {
+  symbol: string; isin?: string; available: boolean; rows: FundMove[]; counts?: Record<string, number>; held?: number; total_rows?: number;
+  full?: boolean; plan_name?: string; free_rows?: number; coverage: Coverage;
+  usd_inr?: { rate: number; fallback: boolean } | null;
+}
+
+/** "1 year", "3 years", "Since launch". */
+export function periodName(p: string): string {
+  if (p === "since") return "Since launch";
+  const n = Number(p.replace(/y$/, ""));
+  return Number.isFinite(n) ? `${n} year${n === 1 ? "" : "s"}` : p;
+}
+
+/** What a month's change in a fund's holding was, in plain words: "Added 38,168 shares", "Cut 1,200 shares", "New this month". */
+export function changeWords(c: Change | undefined, qtyChange?: number | null): string {
+  const n = qtyChange == null ? "" : Math.abs(Math.round(qtyChange)).toLocaleString("en-IN");
+  switch (c) {
+    case "new": return "New this month";
+    case "exited": return "No longer held";
+    case "added": return n ? `Added ${n} shares` : "Added shares";
+    case "cut": return n ? `Cut ${n} shares` : "Cut shares";
+    case "same": return "Same shares";
+    case "no_prev": return "No month before read";
+    default: return "–";
+  }
+}
+
+/** The sign of a change, for its colour: more shares green, fewer red, the same plain. */
+export function changeSign(c: Change | undefined): number {
+  return c === "added" || c === "new" ? 1 : c === "cut" || c === "exited" ? -1 : 0;
+}
+
+/** "Nov 2026" for a month-end day. */
+export function monthName(day: string | null | undefined): string {
+  if (!day) return "–";
+  const d = new Date(`${day.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/** A sentence of a company's counts: "8 funds held it at the end of Nov 2026: 3 added shares, 2 cut, 1 new, 1 left it." */
+export function movesLine(counts: Record<string, number> | undefined, held: number | undefined, month: string | null): string {
+  if (!counts || !held && !counts.exited) return "";
+  const parts = [counts.added ? `${counts.added} added shares` : "", counts.cut ? `${counts.cut} cut shares` : "",
+    counts.new ? `${counts.new} new` : "", counts.same ? `${counts.same} unchanged` : "", counts.exited ? `${counts.exited} no longer hold it` : ""].filter(Boolean);
+  const head = `${held ?? 0} fund${held === 1 ? "" : "s"} read held it at the end of ${monthName(month)}`;
+  return parts.length ? `${head}: ${parts.join(", ")}.` : `${head}.`;
+}
+
+/** Rupees from crore and from lakh. */
+export const fromCrore = (cr: number | null | undefined) => (cr == null ? null : cr * CRORE);
+export const fromLakh = (lakh: number | null | undefined) => (lakh == null ? null : lakh * LAKH);
+
+/** "about $18.2B" beside a rupee figure, at the day's rate. */
+export function aboutUsdBig(inr: number | null | undefined, rate: number | null | undefined): string {
+  if (inr == null || !rate || !Number.isFinite(inr)) return "";
+  const usd = inr / rate;
+  const a = Math.abs(usd);
+  const t = a >= 1e9 ? `$${(a / 1e9).toFixed(1)}B` : a >= 1e6 ? `$${(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `$${(a / 1e3).toFixed(0)}k` : `$${a.toFixed(0)}`;
+  return `about ${t}`;
+}
+
+/** Each plan's growth option first: the NAV a fund's page leads with. */
+export function leadPlan(plans: FundPlan[], plan: "direct" | "regular"): FundPlan | null {
+  const mine = plans.filter((p) => p.plan === plan);
+  return mine.find((p) => /growth/i.test(p.option)) ?? mine[0] ?? null;
+}

@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, Query
 
 from . import mf_portfolio as port
 from . import mf_schemes as schemes
+from . import pricing
 from .admin import admin_profile
 from .auth import current_profile
 from .plans import FEATURE_PLAN, PLANS, allows, plan_of
@@ -36,6 +37,14 @@ def _full(profile: dict) -> bool:
     return allows(plan_of(profile), FEATURE)
 
 
+def _rate() -> dict | None:
+    """Rupees a dollar, for the "about $" beside each rupee figure."""
+    try:
+        return pricing.usd_inr()
+    except Exception:
+        return None
+
+
 def _plan_name() -> str:
     return PLANS[FEATURE_PLAN[FEATURE]]["name"]
 
@@ -48,7 +57,7 @@ def funds_list(q: str = Query("", max_length=80), sub: str = Query("", max_lengt
     """Mutual funds by SEBI sub-category or name, largest first: category, AUM, returns against the benchmark (everyone)."""
     got = schemes.search(q, sub)
     port.start()
-    return ok({**got, "coverage": port.coverage()})
+    return ok({**got, "coverage": port.coverage(), "usd_inr": _rate()})
 
 
 @router.get("/invest/funds/{fid}")
@@ -74,7 +83,8 @@ def fund_page(fid: str, profile=Depends(current_profile)):
         if not full:
             h["rows"] = [{k: r[k] for k in ("isin", "name", "industry", "pct", "symbol")} for r in h["rows"][:FREE_ROWS]]
             h["exited"], h["counts"] = [], None
-    return ok({**v, "holdings": h, "coverage": port.coverage(), "full": full, "plan_name": _plan_name(), "free_rows": FREE_ROWS})
+    return ok({**v, "holdings": h, "coverage": port.coverage(), "full": full, "plan_name": _plan_name(), "free_rows": FREE_ROWS,
+               "usd_inr": _rate()})
 
 
 @router.get("/research/fund-moves/{symbol}")
@@ -94,7 +104,7 @@ def fund_moves(symbol: str, profile=Depends(current_profile)):
     if not full:
         got["rows"] = [r for r in got["rows"] if r["qty"]][:FREE_ROWS]
     return ok({"symbol": sym, "isin": isin, "available": bool(total), **got, "total_rows": total, "full": full,
-               "plan_name": _plan_name(), "free_rows": FREE_ROWS})
+               "plan_name": _plan_name(), "free_rows": FREE_ROWS, "usd_inr": _rate()})
 
 
 # ---------- admin ----------
