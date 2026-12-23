@@ -60,6 +60,8 @@ EMAILS = {
     # one-click unsubscribe and an Admin switch (on unless turned off); built and chosen in engine_mail.py
     "results_note": ("Results-day note, to people who watch or hold the company", False),
     "xray_weekly": ("Portfolio X-ray, weekly (Saturday), to people with holdings", False),
+    # follow211: what is new for the companies a person pressed Follow on, one a morning at most; chosen, capped and sent by follow_mail.py
+    "company_follow": ("Companies you follow, each morning something is new", False),
 }
 ORDER = ("trial_end", "promo_end", "trial_before", "promo_before", "founding_reminder", "welcome", "day2", "free_deck", "inactive")   # most urgent first
 FOUNDING_REMIND_DAYS = 7                                 # the founding reminder goes this many days before the offer ends
@@ -121,8 +123,8 @@ def set_tips(uid: str, on: bool) -> dict:
 
 def category(kind: str) -> str:
     """The one-click unsubscribe type of a tips email: "tips", or the engine emails' own (engine_mail.CATEGORY)."""
-    from . import engine_mail
-    return engine_mail.CATEGORY.get(kind, CATEGORY)
+    from . import engine_mail, follow_mail
+    return follow_mail.CATEGORY if kind == follow_mail.KIND else engine_mail.CATEGORY.get(kind, CATEGORY)
 
 
 def sent(uid: str) -> dict:
@@ -414,6 +416,9 @@ def build(kind: str, profile: dict, ctx: dict | None = None) -> tuple[str, str, 
     if kind in ("results_note", "xray_weekly"):
         from . import engine_mail
         return engine_mail.build(kind, ctx)
+    if kind == "company_follow":
+        from . import follow_mail
+        return follow_mail.email(ctx)
     raise ValueError(f"Unknown email: {kind}")
 
 
@@ -535,6 +540,9 @@ def sample(kind: str, now: datetime | None = None) -> dict:
     if kind in ("results_note", "xray_weekly"):
         from . import engine_mail
         return engine_mail.sample(kind, now)
+    if kind == "company_follow":
+        from . import follow_mail
+        return follow_mail.sample(now)
     return {}
 
 
@@ -897,4 +905,10 @@ class Job:
             outreach.run(now)
         except Exception as e:
             print("outreach:", str(e)[:200])
+        try:                                         # follow211: the companies people follow, on the morning's passes
+            from . import follow_mail
+            sent_now += follow_mail.run(now)
+            self.status["sent"] = sent_now
+        except Exception as e:
+            print("follow emails:", str(e)[:200])
         return sent_now

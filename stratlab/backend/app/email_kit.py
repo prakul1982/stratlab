@@ -186,6 +186,7 @@ def subject_line(subject: str) -> str:
 # Every link an email carries is a page the app routes (tests/test_email_links.py walks them against the frontend).
 MANAGE_ALERTS = "/settings#alerts"             # Settings → Notifications → Alerts: where alerts and reminders go
 MANAGE_NEWSLETTERS = "/settings#newsletters"   # Settings → Notifications → Newsletters: each one's frequency
+MANAGE_FOLLOWS = "/settings#follows"           # Settings → Notifications → Companies you follow
 MANAGE_TIPS = "/settings#emails"               # Settings → Notifications → Emails from StratLab: tips and account emails
 
 
@@ -361,14 +362,19 @@ def _row_html(r: Row, first: bool) -> str:
             f'<tr><td colspan="2" style="padding:0 0 10px">{subs}</td></tr></table></td></tr>')
 
 
-def card(title: str | None, rows: list[Row], foot: str | None = None) -> Block:
-    """A bordered box with a small heading and rows (a stock and its change, an event and its date)."""
+def card(title: str | None, rows: list[Row], foot: str | None = None, links: list[tuple[str, str | None]] | None = None) -> Block:
+    """A bordered box with a small heading and rows (a stock and its change, an event and its date). `links`: small links on one line at
+    the foot (label, address), written out whole in the plain-text part (a follow email's "Stop emails about TCS": follow211)."""
     if not rows and not foot:
         return Block("", "")
     head = (f'<div class="c-muted" style="font:600 12px/1.2 {SANS};letter-spacing:.08em;text-transform:uppercase;'
             f'color:{L["muted"]};padding-bottom:4px">{escape(title)}</div>') if title else ""
     body = "".join(_row_html(r, i == 0) for i, r in enumerate(rows))
     foot_html = f'<div class="c-muted" style="font:13px/1.5 {SANS};color:{L["muted"]};padding-top:8px">{escape(foot)}</div>' if foot else ""
+    links = [(t, u) for t, u in links or [] if safe_url(u)]
+    if links:
+        foot_html += (f'<div class="c-muted bd" style="font:13px/1.8 {SANS};color:{L["muted"]};padding-top:8px;border-top:1px solid {L["line"]}">'
+                      + f' <span style="color:{L["line"]}">&middot;</span> '.join(_a(u, t, "c-muted", L["muted"], "text-decoration:underline;") for t, u in links) + "</div>")
     html = (f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="bg-card bd" bgcolor="{L["card"]}" '
             f'style="margin:0 0 14px;background:{L["card"]};border:1px solid {L["line"]};border-radius:12px"><tr>'
             f'<td style="padding:14px 16px">{head}<table role="presentation" width="100%" cellspacing="0" cellpadding="0">{body}</table>'
@@ -383,6 +389,7 @@ def card(title: str | None, rows: list[Row], foot: str | None = None) -> Block:
             text.append(f"    {_t(t)}" + (f" ({plain_url(u)})" if plain_url(u) else ""))
     if foot:
         text.append(foot)
+    text += [f"{t}: {u}" for t, u in links]
     return Block(html, "\n".join(text))
 
 

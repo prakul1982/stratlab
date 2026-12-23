@@ -25,6 +25,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from . import follow_mail  # noqa: E402  (follow211: a company followed by email)
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
 from fastapi.concurrency import run_in_threadpool
@@ -1764,9 +1765,15 @@ def _unsubscribe(t: str, act: bool = True) -> str | None:
         if act:
             tax_remind.off(got[0])
         return tax_remind.NAME
+    if got and (named := follow_mail.link_name(got[1])):          # follow211: one followed company, or all of them
+        if act:
+            follow_mail.unsubscribe(got[0], got[1])
+        return named
     if not got or got[1] not in alerts.NEWSLETTER_NAMES:
         return None
     uid, what = got
+    if act and what == "all":
+        follow_mail.unsubscribe(uid, follow_mail.CATEGORY)
     if act and what in ("tips", "all"):
         lifecycle.set_tips(uid, False)
     if act and what in engine_mail.NAMES:                  # mail188: one of the engine's emails, the rest stay
@@ -9373,7 +9380,7 @@ def admin_moderate_library(eid: str, req: ModerateReq, _=Depends(admin.admin_pro
 
 
 # the owner's test sends an hour: every lifecycle email and the plain test in one sitting (R93-006: 5 left 6 unsent)
-TEST_MAILS_HOUR = 17
+TEST_MAILS_HOUR = 18
 
 
 @app.post("/admin/alerts/test")
@@ -9711,6 +9718,73 @@ def my_emails(profile=Depends(current_profile)):
 @app.put("/me/emails")
 def set_my_emails(req: EmailPrefsReq, profile=Depends(current_profile)):
     return {**lifecycle.set_tips(profile["id"], req.tips), "email": lifecycle.address(profile)}
+
+
+# ---------- follow211: a company followed by email (follow_mail) ----------
+class FollowReq(BaseModel):
+    region: str = Field("IN", max_length=2)
+    symbol: str = Field(..., max_length=20)
+
+
+class FollowPauseReq(BaseModel):
+    paused: bool
+
+
+@app.get("/me/follows")
+def my_follows(profile=Depends(current_profile)):
+    """The companies this person follows by email, their plan's number, and whether the emails are paused."""
+    return ok(follow_mail.view(profile))
+
+
+@app.post("/me/follows")
+def follow_company(req: FollowReq, profile=Depends(current_profile)):
+    """Follow one company, after the sheet that says what is mailed and how often. The name is the company's stored one, never the request's."""
+    if not follow_mail.available():
+        err(503, "follow_off", "Follow emails aren't switched on right now.")
+    region = deep_region(req.region)
+    sym = deep_symbol(req.symbol, region)
+    hit = stock_pages.find(region, sym)
+    if not hit:
+        if stock_pages.list_degraded(region):
+            err(503, "busy", "The list of companies is briefly unavailable. Try again in a minute.")
+        err(404, "not_found", "There is no company page for that symbol.")
+    try:
+        return ok(follow_mail.follow(profile, region, hit[0], follow_mail.name_of(region, hit[0], hit[1].get("name"))))
+    except follow_mail.FollowError as e:
+        if e.limit:
+            upgrade(str(e), "follow_limit")
+        err(400, "follow_refused", str(e))
+
+
+@app.delete("/me/follows/{region}/{symbol}")
+def unfollow_company(region: str, symbol: str, profile=Depends(current_profile)):
+    follow_mail.unfollow(profile["id"], region.upper()[:2], symbol.upper()[:20])
+    return ok(follow_mail.view(profile))
+
+
+@app.put("/me/follows")
+def pause_follows(req: FollowPauseReq, profile=Depends(current_profile)):
+    """Pause or restart every follow email; the list stays."""
+    follow_mail.set_paused(profile["id"], req.paused)
+    return ok(follow_mail.view(profile))
+
+
+class FollowAdminReq(BaseModel):
+    on: bool | None = None
+    daily_max: int | None = Field(None, ge=0, le=follow_mail.DAILY_CEILING)
+
+
+@app.get("/admin/follows")
+def admin_follows(_=Depends(admin.admin_profile)):
+    """The follow emails: the switch, the daily cap and the counts. Nobody's list of companies is in it."""
+    return ok(follow_mail.admin_view())
+
+
+@app.put("/admin/follows")
+def set_admin_follows(req: FollowAdminReq, profile=Depends(admin.admin_profile)):
+    got = follow_mail.set_conf(req.on, req.daily_max)
+    log.info("admin %s: follow emails %s", profile.get("email"), got)
+    return ok(follow_mail.admin_view())
 
 
 @app.get("/me/first-steps")

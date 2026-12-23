@@ -139,7 +139,7 @@ export interface PlanInfo {
   indicators: boolean;
   /** Indian futures and options (Pro) */
   fno: boolean;
-  price_year?: number; group_size?: number; holdings?: number; stock_alerts?: number; screens?: number;
+  price_year?: number; group_size?: number; holdings?: number; stock_alerts?: number; follows?: number; screens?: number;
   deepdives_per_month?: number | null; decks_per_month?: number | null; features?: Record<string, boolean>;
   /** FREE-TIER: new themes mapped a month, and the daily AI caps (null: none). */
   themes_per_month?: number | null; ai_reads_per_day?: number | null; search_ai_per_day?: number | null;

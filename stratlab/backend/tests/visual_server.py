@@ -74,6 +74,9 @@ def build():
     from app import invoices
     # (only the GSTIN: a name and address would also print on the Contact page, which e2e/review-r5.spec.ts checks stays bare)
     invoices.save_seller({"gstin": "27AAAAA0000A1Z5", "prefix": "SL"})
+    # follow211: the Follow button is offered as on the site; no email service is set up here, so nothing can be sent
+    from app import follow_mail
+    mp.setattr(follow_mail, "available", lambda: bool(follow_mail.conf()["on"]))
     main.corp_job.refresh("IN")             # the corporate-actions calendar, as the morning job would have built it
     from app import surveillance
     surveillance.refresh(main.filings_feed)  # the exchange's surveillance lists, as the morning run would have read them
