@@ -16,7 +16,7 @@ Kept in app_settings: weekly:article -> {"week": "2026-W49", "done": {theme key:
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from . import blog, db
 from .plans import IST
@@ -25,6 +25,7 @@ PREFIX = "weekly-"
 STATE = "weekly:article"
 RUN_DAY = 2                       # Wednesday (Monday is 0)
 RUN_HOUR = 9                      # India time
+REPEAT_WEEKS = 8                  # a theme near enough one written about this recently waits its turn
 FREE_TRY = "/new"                 # the guest try for a visitor (Gate shows it), the idea builder once signed in
 
 
@@ -36,6 +37,10 @@ def week_of(now: datetime) -> str:
 def due(now: datetime) -> bool:
     local = now.astimezone(IST)
     return local.weekday() > RUN_DAY or (local.weekday() == RUN_DAY and local.hour >= RUN_HOUR)
+
+
+def _name(src: dict) -> str:
+    return str(src.get("theme") or src.get("sector") or "")
 
 
 def _key(src: dict) -> str:
@@ -156,7 +161,13 @@ def pick(state: dict, srcs: list[dict], now: datetime) -> tuple[dict, dict] | No
     """(the theme's figures, its post) for this week: the theme whose article is oldest, never written first; one whose post fails its checks
     is passed over."""
     done = state.get("done") or {}
-    for src in sorted(srcs, key=lambda s: (done.get(_key(s)) or "", _key(s))):
+    # R210 (live, December: three weeks running on airlines, "Airline and travel", "Airlines and travel" and "Airlines", each its own key): a
+    # theme near enough one of the last REPEAT_WEEKS' waits behind every other
+    from .blog_tidy import similar
+    since = week_of(now - timedelta(weeks=REPEAT_WEEKS))
+    recent = [s for s in srcs if (done.get(_key(s)) or "") > since]
+    again = lambda s: any((r.get("region") or "IN") == (s.get("region") or "IN") and similar(_name(r), _name(s)) for r in recent)      # noqa: E731
+    for src in sorted(srcs, key=lambda s: (again(s), done.get(_key(s)) or "", _key(s))):
         post = article(src, now)
         if not problems(src, post):
             return src, post

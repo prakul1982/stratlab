@@ -11,7 +11,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
-from .base import Ctx, cell, quoted, raw, section, source_words, text, usable
+from .base import Ctx, cell, quoted, raw, section, source_words, usable
 
 PERIODS_MOST = 6                 # bars on the page
 TABLE_PERIODS = 4

@@ -86,8 +86,6 @@ def test_outside_text_is_escaped():
 def test_indian_numbers_and_arrows():
     assert kit.indian(1234567.5, 2) == "12,34,567.50" and kit.indian(999) == "999" and kit.indian(-100000) == "−1,00,000"
     assert kit.inr(100000) == "₹1,00,000" and kit.inr(1849.3, 2) == "₹1,849.30"
-    assert kit.inr_compact(925) == "₹925" and kit.inr_compact(520000) == "₹5.2 lakh"
-    assert kit.inr_compact(3472e7) == "₹3,472 cr" and kit.inr_compact(1.51e12) == "₹1.51 lakh cr"
     assert kit.pct(0.6) == "+0.60%" and kit.pct(-1.25) == "−1.25%"
     up, down = kit.delta(0.6)[1], kit.delta(-0.6)[1]
     assert up.startswith("▲") and down.startswith("▼")              # never colour alone

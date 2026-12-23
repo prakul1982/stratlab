@@ -85,8 +85,8 @@ export function ClaudeKeys({ c }: { c: ClaudeSpend }) {
 }
 
 const TIER: Record<string, string> = {
-  sonnet: "Research reads and long documents use Claude Sonnet 5.5 first",
-  haiku: "Past the Sonnet limit: research reads and long documents use Claude Haiku 5.5 first",
+  sonnet: "Research reads and long documents use Claude Sonnet first",
+  haiku: "Past the Sonnet limit: research reads and long documents use Claude Haiku first",
   off: "The cap is reached: Claude is skipped and the free providers answer until the month turns",
 };
 
@@ -96,6 +96,9 @@ export function ClaudeMonth({ c }: { c: ClaudeSpend }) {
     return <p className="k-small adm-warn-t" role="status">Claude this month: the spend can't be read right now, so Claude isn't asked until it can.</p>;
   }
   const rows = Object.entries(c.models ?? {}).sort((a, b) => b[1].usd - a[1].usd);
+  // R210: with the second key answering and the first not asked this month, its "$0.00 of $99 ... 0 requests" only repeats the table above
+  const idle = !c.requests && !c.usd && !!c.keys?.some((k) => k.slot === 2 && k.configured && k.state === "active");
+  if (idle) return <div className="k-stack k-small" aria-label="Claude this month"><ClaudeKeys c={c} /></div>;
   return (
     <div className="k-stack k-small" aria-label="Claude this month">
       <ClaudeKeys c={c} />
@@ -209,6 +212,7 @@ export function AIPanel({ onChanged }: { onChanged?: () => void }) {
 
   const on = v?.providers.filter((p) => p.configured) ?? [];
   const off = v?.providers.filter((p) => !p.configured) ?? [];
+  const down = on.filter((p) => p.result && p.result !== "working");
   // with no key at all, the two quickest to set up stay in view; every other provider's steps are one click away
   const quick = on.length ? [] : off.filter((p) => QUICK.includes(p.name));
   const rest = off.filter((p) => !quick.includes(p));
@@ -230,15 +234,17 @@ export function AIPanel({ onChanged }: { onChanged?: () => void }) {
                 "10 of 11 providers set up" here) */}
             AI providers: {aiCountText(on.filter((p) => p.result === "working").length, on.length, v.providers.length)}. Each one's models are measured with a short test every {v.rerank_every_hours} hours
             {lastRank ? ` (last ${ago(iso(lastRank))})` : " (not yet)"}, and the ones that answer correctly and fast are used. A provider that fails,
-            runs out of free quota or is rate limited is skipped until it's back.{reused != null && ` ${reused}% of questions since the last restart were answered from the cache.`}
+            runs out of free quota or is rate limited is skipped until it's back.{reused != null && v.cache.hits + v.cache.misses >= 20 && ` ${reused}% of questions since the last restart were answered from the cache.`}
           </p>
+          {on.length > 0 && down.length > 0 && <p className="k-small" data-testid="ai-not-answering"><b>Not answering now:</b> {down.map((p) => `${p.label} (${notWhy(p)})`).join("; ")}. The others answer instead{down.some(keyRefused) ? "." : "; nothing has to be done."}</p>}
           {!on.length && <p className="k-small"><b>No AI keys yet</b>, so the idea builder and research reads are off. Groq and Google Gemini are the quickest to set up (below).</p>}
           {v.last_failure && <p className="k-small adm-warn-t" role="status">
             Last time nothing could answer ({ago(iso(v.last_failure.at))}, {v.routes[v.last_failure.task]?.label.toLowerCase() ?? v.last_failure.task}): <Said text={v.last_failure.detail} /></p>}
 
           {v.claude && (on.some((p) => p.name === "anthropic") || (v.claude.usd ?? 0) > 0) && <ClaudeMonth c={v.claude} />}
           {/* fill107: the Console's credit per key and the one-time "Fill the site with AI" run, beside the spend they draw on */}
-          {v.claude && (v.claude.keys ?? []).some((k) => k.configured) && <FillSitePanel keys={(v.claude.keys ?? []) as KeyCredit[]} onView={setV} />}
+          {v.claude && (v.claude.keys ?? []).some((k) => k.configured) && (
+            <Disclosure summary="Claude credit and Fill the site" testId="ai-credit"><FillSitePanel keys={(v.claude.keys ?? []) as KeyCredit[]} onView={setV} /></Disclosure>)}
 
           {on.length > 0 && (
             <div className="k-stack k-small" aria-label="Routing order">
@@ -278,6 +284,12 @@ export function AIPanel({ onChanged }: { onChanged?: () => void }) {
     </Card>
   );
 }
+
+/** Why a provider isn't answering, in a few words. */
+export const notWhy = (p: Pick<Provider, "quota" | "state_text">): string =>
+  p.quota?.limited ? `its free quota is used up${p.quota.reset_at ? `, back ${until(p.quota.reset_at)}` : ""}`
+    : keyRefused(p) ? "its key was refused: put a new one in Railway" : "its last tries failed; it is tried again by itself";
+const keyRefused = (p: Pick<Provider, "state_text">) => /key was rejected/i.test(p.state_text);
 
 function askTitle(a: Ask): string {
   if (a.kind === "rerank") return a.provider ? `Re-rank ${a.provider.label}'s models?` : "Re-rank every provider's models?";

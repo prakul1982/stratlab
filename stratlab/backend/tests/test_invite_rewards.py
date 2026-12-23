@@ -220,8 +220,6 @@ def test_the_free_month_carries_basics_current_limits(w, monkeypatch):
     info = plans.plan_info(plan)
     assert plan == "basic" and info["backtests_per_month"] == 100 and info["deepdives_per_month"] == 15 and info["decks_per_month"] == 5
     assert info["indicators"] and not info["fno"] and info["features"]["alerts"] and info["stock_alerts"] == 25
-    text = lifecycle.basic_includes()
-    assert "100 backtests and 100 AI strategy builds" in text and "15 company deep dives and 5 decks" in text
     assert (R.USE_CAP, R.PAY_CAP, R.INVITE_EXTRA_PCT, R.EXTRA_DAYS, R.EXTRA_CAP) == (2, 2, 25, 8, 8)
 
 

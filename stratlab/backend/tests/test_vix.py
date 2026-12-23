@@ -111,8 +111,6 @@ def test_routes(w):
     assert body["value"] == 15.03 and body["note"]
     text = json.dumps(body)
     assert not PROVIDERS.search(text) and not ADVICE.search(text)
-    assert c.get("/trade/vix/history?range=1y", headers=headers("free-token")).status_code == 200
-    assert c.get("/trade/vix/history?range=10y", headers=headers("free-token")).status_code == 400
     assert c.get("/trade/vix").status_code == 401
 
 

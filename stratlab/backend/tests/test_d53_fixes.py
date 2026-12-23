@@ -11,13 +11,11 @@ and the LIVE8A review.
 4. The map's coverage said honestly: the real count without words, a partial map said in the headline.
 6. One company under two symbols merged; layer names a line says are the deck's; the figure-sources head counts arithmetic-only figures apart;
    moves between layers logged; layers lost flagged.
-deck_check: a rule for each new failure class.
+(clean209: scripts/deck_check.py, which read the v1 deck's PDFs, went with that deck; so did its tests here.)
 
 The live inputs are tests/fixtures/themes_live/inputs_r52 (the owner's read-only placement inputs of 14 Nov 2026, Release 52) and the R49
 inputs for the earlier version's exclusions. Every figure is synthetic."""
-import importlib.util
 import json
-import os
 import pathlib
 from datetime import datetime, timezone
 
@@ -28,10 +26,6 @@ from tests import test_exact_replay as X
 from tests.test_r48_reconcile import co
 
 LIVE = pathlib.Path(__file__).parent / "fixtures" / "themes_live"
-PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py")
-spec = importlib.util.spec_from_file_location("deck_check_d53", PATH)
-DC = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(DC)
 
 
 def inputs(rel: str) -> dict:
@@ -216,8 +210,6 @@ def test_a_line_names_layers_as_the_dive_shows_them():
     assert B.renamed_after_split([{"layer": "X"}], {"X"}, {"X": {"name": "Y"}})[0]["aka"] == ["X"]
 
 
-
-
 def test_a_layer_the_previous_live_read_had_lost_with_no_new_layer_taking_its_companies_is_flagged():
     was = TC.snapshot(_dive([("Electrical cables", ["C1", "C2", "C3", "C4"]), ("Generators", ["G1", "G2", "G3"])]), [])
     # its companies to "Other" and to the halves of a split by market value: lost
@@ -229,41 +221,6 @@ def test_a_layer_the_previous_live_read_had_lost_with_no_new_layer_taking_its_co
     ctl = TC.coverage_control({"informative": 7, "placed": 7}, was, now)
     assert TC.control_line({"informative": 7, "placed": 7, "control": ctl}).endswith(
         "“Electrical cables” (4 companies: 2 to “Other utility companies”, 1 to “Makers (larger)”, 1 to “Makers (smaller)”).")      # t56: where they went (updated on purpose)
-
-
-# ---------- deck_check ----------
-def test_deck_check_finds_each_new_failure_class():
-    bad = ("BIOTECH · THE VALUE CHAIN\nLayer 1 · Research tools\nIts companies earn the same way as those of “Pipeline-stage developers”; the map keeps them as separate layers.\n"
-           "Range −27994.5% to 62.2%\n\f"
-           "BIOTECH · FINDINGS\nData confidence\n821 companies; 100 checked (the map's own picks, then the largest by market value): 100 confirmed by their own description, 0 not; 721 not checked yet.\n"
-           "Membership Every company with figures has words of its own, or a checked quote, that show the theme's work. Nothing held back.\n"
-           "Rambus No description in its own words yet\n"
-           "Since the previous version 6 On 14 Nov 2026, against the version stored before it: added 2: CDW Corp, Suburban Propane Partners LP; removed 1: X (gone).\n\f"
-           "Figure sources\n15 checked figures, 15 verified: where each comes from\nHDFC Bank 22.7%, arithmetic reproduced\n\f"
-           "Every company's figures (1 of 1)\n Company                      Layer       Market value   Revenue      Growth    EBITDA    Net\n"
-           " ICICI Life Insurance Ltd     Life        ₹66,047 cr     ₹63,357 cr   −10.5%    –         2.5%\n"
-           " ICICI Prudential Life        Life        ₹62,548 cr     ₹63,357 cr   −10.5%    –         2.5%\n\f"
-           "The value chain\nAmong the 3 layers, median EBITDA margin is highest in Hospital operators (30.0%) and lowest in Implants (10.0%). "
-           "Shown, not ranked: Hospital operators (30.0%), adjacent participants, another kind of business than the theme's.\n")
-    k = {x for x, n in DC.check_text(bad)["counts"].items() if n}
-    assert {"stale layer", "same company", "words claim", "partial unsaid", "outlier range", "added unexplained", "verified count",
-            "adjacent ranked"} <= k
-    good = ("BIOTECH · THE VALUE CHAIN\nLayer 1 · Research tools\nLayer 2 · Drug developers\nIts companies earn the same way as those of “Drug developers”; the map keeps them as separate layers.\n"
-            "Range −27.5% to 62.2%\n\f"
-            "Data confidence\n821 companies; 100 checked (the map's own picks): 100 confirmed by their own description, 0 not; 721 not checked yet.\n"
-            "A partial map: 100 of the theme's 821 companies were checked (12%).\n"
-            "Since the previous version 2 On 14 Nov 2026: added 2: CDW Corp, Big Lots (filed under Retail stores, an official industry of the theme).\n\f"
-            "Figure sources\n15 checked figures, 14 verified, 1 arithmetic reproduced only: where each comes from\n")
-    k2 = {x for x, n in DC.check_text(good)["counts"].items() if n}
-    assert not k2 & {"stale layer", "same company", "words claim", "partial unsaid", "outlier range", "added unexplained", "verified count", "adjacent ranked"}
-
-
-def test_deck_check_flags_the_live_r52_failures_from_their_text():
-    """The rules read on the live R52 decks' own words (pdftotext of scratchpad/lanes11/r52-decks), as they printed them."""
-    insurance = ("Every company's figures (1 of 2)\n Company                                   Layer    Market value   Revenue       Growth   EBITDA   Net\n"
-                 " ICICI Life Insurance Ltd     Life insurance underwriting    ₹66,047 cr    ₹63,357 cr    −10.5%    –    2.5%\n"
-                 " ICICI Prudential Life Insurance    Life insurance underwriting    ₹62,548 cr    ₹63,357 cr    −10.5%    –    2.5%\n")
-    assert DC.check_text(insurance)["counts"]["same company"] == 1
 
 
 # ---------- 7. medians set by small companies; own words never cut inside a word ----------

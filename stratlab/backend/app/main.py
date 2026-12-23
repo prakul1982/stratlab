@@ -619,18 +619,16 @@ app.include_router(golden_inputs.router)        # /admin/theme-engine/golden-inp
 from .company_engine import inputs as company_inputs  # noqa: E402  (cdeck0: the company golden set's read-only capture of one company)
 app.include_router(company_inputs.router)       # /admin/company-engine/inputs/{region}/{symbol}
 from .company_engine import serve as company_serve, switch as company_switch  # noqa: E402  (cdeck1b: the company deck's modes)
-app.include_router(company_switch.router)       # /admin/company-engine/modes, /mode, /rollback, /known-issues, /compare
+app.include_router(company_switch.router)       # /admin/company-engine/modes, /mode, /rollback, /known-issues, /compare (one company's grades)
 from .company_engine.flags import holds as company_flag_holds  # noqa: E402  (cdeck3b: the owner's holds on the checks of the filings)
 app.include_router(company_flag_holds.router)  # /admin/company-engine/flags, /flags/hold
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
 from .theme_engine import overrides as _engine_overrides  # noqa: E402
 app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)
-from .theme_engine import compare_view as _engine_compare  # noqa: E402
 from .theme_engine import rollup_view as _engine_rollup  # noqa: E402  (cdeck4a: a theme's companies' checks and trends, admin only)
 app.include_router(_engine_rollup.router)      # /admin/theme-engine/rollup, /rollup/deck
-app.include_router(_engine_compare.router)     # /admin/theme-engine/compare: a theme's v1 dive beside the engine's, and its v2 page's gates (r2c)
 from .theme_engine import switch as _engine_switch  # noqa: E402
-app.include_router(_engine_switch.router)      # /admin/theme-engine/modes, /mode, /rollback, /auto, /switch: the per-theme switch-over (r3c)
+app.include_router(_engine_switch.router)      # /admin/theme-engine/modes, /mode, /rollback, /switch: the per-theme switch-over (r3c)
 from .theme_engine import best as _engine_best  # noqa: E402
 app.include_router(_engine_best.router)        # /admin/theme-engine/known-issues: the themes served with known issues, worst first (serve170)
 app.include_router(embeds.router)              # /embed/price/..., /embed/theme/...: charts other sites may frame
@@ -1802,7 +1800,7 @@ WHERE_EMAILS = "in Settings → Notifications"       # where a reader changes th
 @app.get("/unsubscribe", response_class=HTMLResponse)
 def unsubscribe_page(t: str = ""):
     """Asks before unsubscribing: mail scanners open every link in an email, and shouldn't unsubscribe anyone."""
-    if t == email_kit.PREVIEW_TOKEN:          # the link in Admin → Email previews: what it does for a reader, nothing changed
+    if t == email_kit.PREVIEW_TOKEN:          # the link in Admin → Emails: what it does for a reader, nothing changed
         return mail_page("Unsubscribe (preview)", "In a real email this link opens a page with one Unsubscribe button: no "
                          "sign-in, and that one email type is turned off. This is a preview, so nothing was changed.")
     name = _unsubscribe(t, act=False)
@@ -7231,6 +7229,15 @@ def admin_storage(_=Depends(admin.admin_profile)):
     return storage.report()
 
 
+@app.post("/admin/storage/clean")
+def admin_storage_clean(_=Depends(admin.leader_admin)):
+    """R210: the nightly storage cleaner's run now, in the background (storage_clean)."""
+    from . import storage_clean
+    if not storage_clean.start():
+        err(409, "busy", "A clean-up is already running.")
+    return {"started": True, "message": "Cleaning up: Storage says what was removed in a minute or two."}
+
+
 @app.post("/admin/storage/move")
 def admin_storage_move(_=Depends(admin.admin_profile)):
     """Move the market-wide data to the second database, in the background."""
@@ -8085,6 +8092,19 @@ def deck_pass_order(req: DeckPassReq, profile=Depends(current_profile)):
         err(502, "payment_start_failed", "Razorpay couldn't start the payment. Try again in a minute.")
 
 
+@app.get("/admin/decks")
+def admin_decks(_=Depends(admin.admin_profile)):
+    """admin209: Admin -> Decks and engines -> Decks this month: how many theme decks, company decks and comparisons people opened or
+    downloaded since the month began (India time). A person's deck counts once a month, whatever its format (check_deep's marks), so this is
+    decks, not downloads. Counts only: nobody's list."""
+    since = month_start_iso()
+
+    def n(prefix: str) -> int:
+        r = db.sb().table("usage_events").select("id", count="exact").like("kind", prefix + "%").gte("created_at", since).limit(1).execute()
+        return r.count or 0
+    return {"since": since, "theme": n("deck:theme:"), "company": n("deck:IN:") + n("deck:US:"), "compare": n("deck:compare:")}
+
+
 @app.get("/admin/deck-passes")
 def admin_deck_passes(_=Depends(admin.admin_profile)):
     """The company decks sold, for Admin → Money. A refund is made in Razorpay, as the tax pass's is; its webhook ends the days."""
@@ -8319,7 +8339,7 @@ def calendar_status() -> dict:
             "note": trading_calendar.AWAITED if any(r.get("hint") == trading_calendar.AWAITED for r in listed) else None,
             "auto": {"at": auto.get("at"), "tried_at": auto.get("tried_at"), "error": public_text(auto.get("error")),
                      "count": len(auto.get("days") or [])},
-            "markets": markets}
+            "markets": markets, "years": trading_calendar.years(today)}
 
 
 RETRY_AFTER_FAIL = 3600           # a daily job whose read failed asks again in an hour, not tomorrow...
@@ -8457,6 +8477,14 @@ def revenue_since(days: int = 30) -> dict:
     return {"days": days, "count": len(rows), "by_currency": by}
 
 
+def ai_spend_line() -> dict:
+    """admin209: Claude's spend this month (ai_spend.view: both keys' meters together) against the budget they have, for Overview's key
+    numbers; `usd` None when a meter can't be read. Never builds or asks anything: the meters are settings rows."""
+    from . import ai_spend
+    v = ai_spend.view()
+    return {"month": v.get("month"), "usd": v.get("budget_spent_usd"), "budget_usd": v.get("budget_usd"), "tier": v.get("tier")}
+
+
 def overview_stats(fresh: bool = False, include_test: bool = False) -> dict:
     """Overview's counts, kept OVERVIEW_FOR seconds: every Admin section opens with them, and each is a handful of
     database reads. `fresh` (Refresh, or a change made from Admin) reads them again; `include_test` counts the test
@@ -8478,7 +8506,9 @@ def overview_stats(fresh: bool = False, include_test: bool = False) -> dict:
     st = admin.stats(month_start_iso(), include_test=include_test,
                      extra={"plan_interest": plan_interest.count, "revenue_30d": safe(revenue_since),
                             "active_7d": safe(lambda: admin.active_users(7, include_test)),
-                            "stray_profiles": lambda: len(admin.stray_rows())})
+                            "stray_profiles": lambda: len(admin.stray_rows()),
+                            # admin209: Overview's key numbers: sign-ups by week, and Claude's spend this month against its budget
+                            "signups_weeks": safe(lambda: admin.signups_by_week(8, include_test)), "ai_spend": safe(ai_spend_line)})
     # when these counts were read (admin90: they are kept OVERVIEW_FOR seconds, and Overview showed no time beside them)
     st["counted_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with _overview_lock:

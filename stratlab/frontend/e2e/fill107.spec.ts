@@ -54,6 +54,7 @@ async function open(page: Page) {
   await page.goto("/admin/system");
   const ask = page.getByText("What brings you here?");
   await ask.waitFor({ timeout: 4000 }).then(() => page.getByRole("button", { name: /All of it/ }).first().click()).catch(() => undefined);
+  await page.getByTestId("ai-credit").locator("summary").first().click({ timeout: 30_000 });       // (R210: the form and the run are one click away)
   await expect(page.getByTestId("fill-site")).toBeVisible({ timeout: 30_000 });
   return errors;
 }

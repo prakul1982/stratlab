@@ -130,25 +130,6 @@ def test_a_layer_of_members_past_the_figures_renamed_is_no_move():
     assert CH.diff(o1, o2)["moved"] == []
 
 
-def test_deck_check_fails_a_move_into_or_out_of_other_with_no_reason():
-    """Fails before: deck_check passed "from “Other ...” to “...”: still in the theme, outside the largest companies ..." and "moved into
-    “Other ...” 1: X (from “...”)" with no reason (13 of the live R65 decks fail it now)."""
-    import pathlib
-    import sys
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-    import deck_check
-    head = "On 18 Nov 2026, against the version stored before it, after a re-check under new placement rules: "
-    out_ = head + ("moved between layers 1: Abpro Holdings, Inc. (from “Other biotech companies” to “Clinical biotechs”: still in the theme, "
-                   "outside the largest companies whose figures are worked out).")
-    assert deck_check.check_text(out_)["counts"]["move unexplained"] == 1
-    into = head + "moved into “Other REITs” 1: Vornado Realty Trust (from “Office landlords”)."
-    assert deck_check.check_text(into)["counts"]["move unexplained"] == 1
-    said = head + ("moved into “Other REITs” 1: Vornado Realty Trust (from “Office landlords”: its own words say no word of “Office landlords”); "
-                   "moved between layers 1: Abpro Holdings, Inc. (from “Other biotech companies” to “Clinical biotechs”: its own words say "
-                   "“a clinical-stage company”).")
-    assert not deck_check.check_text(said)["counts"]["move unexplained"]
-
-
 # ---------- P1 / P2: sector figures, coverage said apart, reporting basis, empty columns, shorter explanations ----------
 def _reits(ffo_for=()):
     cos = [{"symbol": s, "name": s, "revenue": 1000.0, "profit": 100.0, **({"ffo_share": 55.0, "p_ffo": 14.2} if s in ffo_for else {})}
@@ -162,4 +143,3 @@ def test_a_column_empty_for_every_row_or_of_another_sector_is_dropped():
     assert head == ["Layer", "Net margin"]
     ins = {"symbol": "TIPT", "name": "Tiptree Inc.", "revenue": 2000.0, "profile": "insurer", "p_ffo": 18.0, "ffo_share": 5.0}
     reit = {"symbol": "BXP", "name": "BXP", "revenue": 3000.0, "profile": "other", "p_ffo": 12.0, "ffo_share": 40.0}
-

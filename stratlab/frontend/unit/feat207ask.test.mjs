@@ -64,13 +64,13 @@ test("Admin shows costs in dollars with their rupees, the daily numbers and what
   assert.equal(leftLine({ day: "x", left_figures: 2, left_advice: 1 }), "2 with a figure not in the analysis; 1 reading as advice or opinion");
 });
 
-test("the box sits on the company's full analysis and on a theme's engine page, and Admin → System has the panel", () => {
+test("the box sits on the company's full analysis and on a theme's engine page, and Admin → Decks and engines has the panel", () => {
   const co = read("src/components/company/CompanyWebPage.tsx");
   assert.match(co, /<AskDeck kind="company" region=\{region\} subject=\{symbol\} name=\{name\} \/>/);
   const th = read("src/pages/ThemesPage.tsx");
   assert.match(th, /\{v2Dive && <AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/>\}\n\s+\{v2Dive \? <ThemeV2 dive=\{v2Dive\} \/> : <>/);
-  const sys = read("src/pages/admin/SystemSection.tsx");
-  assert.match(sys, /<AIPanel \/>\n\s+<AskDeckPanel \/>/);
+  // (changed on purpose, admin209: the panel moved from System to Decks and engines, beside the decks it answers from)
+  assert.match(read("src/pages/admin/EnginesSection.tsx"), /<CompanyDeckPanel \/>\n\s+<AskDeckPanel \/>/);
   const card = read("src/components/AskDeck.tsx");
   assert.match(card, /if \(!askShown\(status\)\) return null;/);
   assert.match(card, /aria-live="polite"/);

@@ -6,22 +6,8 @@ import copy
 from app.intel import theme_base as B
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
-from tests import synthetic_themes_r27 as S
 from tests.test_r25_class import it_mixed
 from tests.test_theme1 import facts
-
-
-def _with_debt(fn, ratios: dict):
-    """A synthetic theme whose companies carry debt (a multiple of the latest revenue, by symbol prefix), so their capital per unit of
-    revenue is known: equity from debt over debt to equity, plus the debt."""
-    region, m, f, market = fn()
-    for s_, x in f.items():
-        for p_, k in ratios.items():
-            if s_.startswith(p_):
-                # (updated on purpose, ex49: the debt of the revenue's own year is the one the capital proxy reads, theme_data.capital_inputs)
-                x["debt"] = x["years"][-1]["debt"] = x["years"][-1]["sales"] * k
-    from tests.gl50_read import read
-    return region, read(m), f, market        # gl50 (R50, updated on purpose): the layers' way of earning read, so the capital rule is what decides
 
 
 def _texts(slides):
@@ -36,9 +22,6 @@ def _texts(slides):
 
 
 # ---------- 1. a layer-vs-layer headline needs comparable asset intensity ----------
-HEAVY_LIGHT = {"utilities": (S.utilities_in, {"PG": 3.0, "PT": 0.1, "PD": 1.0}),
-               "telecom": (S.telecom_in, {"TS": 3.0, "TI": 2.0, "TE": 0.1}),
-               "metals": (S.metals_mining_in, {"ST": 0.2, "AL": 0.3, "MN": 3.0, "VEDL": 1.0})}
 
 
 def test_capital_per_revenue_and_the_threefold_rule(monkeypatch):

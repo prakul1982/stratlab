@@ -911,19 +911,35 @@ def _backfill(r: dict, today: date, age: int) -> bool:
     return not r.get("detail_at") or r["detail_at"][:10] <= (today - timedelta(days=7)).isoformat()
 
 
+def _calendar_months(today: date) -> list[date]:
+    """The months of the US calendar a run reads: the last two, this and the next."""
+    return [date(today.year + (today.month + k - 1) // 12, (today.month + k - 1) % 12 + 1, 1) for k in (-2, -1, 0, 1)]
+
+
+CALENDAR_PAUSE = 5.0                   # seconds before a calendar month that didn't answer is asked once more
+
+
 def refresh_us(calendar, edgar, today: date, now: datetime | None = None, lookups: int = 10, check: list | None = None,
-               pages: dict | None = None) -> tuple[list[dict], list[str]]:
+               pages: dict | None = None, months_failed: list | None = None, sleep=time.sleep) -> tuple[list[dict], list[str]]:
     """Read the US calendar (last two months, this and the next) and the SEC's filings for the offerings that have a date, then the
     final prospectuses the SEC took in over the last 30 days against the rows (see add_final_prospectuses). `check`, a list, is filled
     with the IPOs that have a final prospectus and no row. `pages`, a dict, is filled with the company filing pages looked up ("read")
     and those the SEC didn't answer ("failed"): a page that didn't answer is looked up again at the next run, not two days later."""
+    # `months_failed`, a list, is filled with the calendar months that didn't answer, asked twice.
     now = now or _now()
     problems: list[str] = []
     old = load("US")["rows"]
     cal: list[dict] = []
-    months = [date(today.year + (today.month + k - 1) // 12, (today.month + k - 1) % 12 + 1, 1) for k in (-2, -1, 0, 1)]
-    for m in months:
-        cal += _try(problems, f"{m:%b %Y} calendar", lambda m=m: calendar.ipos(m), [])
+    for m in _calendar_months(today):
+        before = len(problems)
+        got = _try(problems, f"{m:%b %Y} calendar", lambda m=m: calendar.ipos(m))
+        if got is None:                     # R210: one more try before a month counts as not read
+            sleep(CALENDAR_PAUSE)
+            del problems[before:]
+            got = _try(problems, f"{m:%b %Y} calendar", lambda m=m: calendar.ipos(m))
+        if got is None and months_failed is not None:
+            months_failed.append(f"{m:%b %Y}")
+        cal += got or []
     if not cal and len(problems) >= 3:
         return old, problems
     rows = merge_us(old, cal, today)
@@ -1836,11 +1852,12 @@ class Job:
         today = now.astimezone(IST).date() if market == "IN" else now.astimezone(NY).date()
         missing: list[str] = []
         pages: dict = {}
+        months: list[str] = []
         if market == "IN":
             feed = _wire["feed"]()
             rows, problems = refresh_india(feed, _wire["sebi"](), today, now, sleep=self.sleep, check=missing)
         else:
-            rows, problems = refresh_us(_wire["calendar"](), _wire["edgar"](), today, now, check=missing, pages=pages)
+            rows, problems = refresh_us(_wire["calendar"](), _wire["edgar"](), today, now, check=missing, pages=pages, months_failed=months, sleep=self.sleep)
         if perf:
             attach_perf(rows, now)
         if market == "IN":
@@ -1861,6 +1878,13 @@ class Job:
             # the company filing pages the SEC didn't answer: each runs in a row (autofix.streaks), and those worth a check (owner, 13 Nov:
             # 2 pages that didn't answer once opened a check that cleared on the retry, every few hours): the same page failing two runs
             # running, or a large share of the pages looked up failing in this run
+            # R210 (the owner's Admin, 23 Dec: "Oct 2026 calendar: Couldn't reach The US market calendar" as a Check until the retry): the rows of
+            # a month that didn't answer once stay as they were read this morning, so it is said only when it fails runs in a row, or most fail
+            st[market]["months_failing"] = streak = autofix.streaks(prev.get("months_failing"), months, [
+                f"{m:%b %Y}" for m in _calendar_months(today) if f"{m:%b %Y}" not in months])
+            quiet = {m for m in months if m not in autofix.lasting(months, streak, len(_calendar_months(today)))}
+            problems = [p for p in problems if not any(p.startswith(f"{m} calendar: ") for m in quiet)]
+            st[market]["problems"] = problems[:6]
             failed, read_ = pages.get("failed") or [], pages.get("read") or []
             counts = autofix.streaks(prev.get("pages_failing"), failed, read_)
             keep = autofix.lasting(failed, counts, len(failed) + len(read_))

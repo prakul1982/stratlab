@@ -30,7 +30,7 @@ test("Account: a monthly limit early access lifts says so, with the plan's own l
   assert.equal(monthlyUse(0, null, null, "early access", "Pro"), "0 (unlimited)");          // Pro has no limit anyway
   assert.equal(monthlyUse(0, null, 2, null, "Free"), "0 (unlimited)");
 });
-const { FRIEND_GETS, inviteRows, youGet } = await import("../src/lib/invite.ts");
+const { FRIEND_GETS, inviteRows, youGetLines } = await import("../src/lib/invite.ts");
 
 const server = (over = {}) => ({
   kite_ready: true, kite_token_day: "2026-10-07", kite_invalid: null, feed_connected: false, live_sessions: 0, india_sessions: 0,
@@ -135,11 +135,9 @@ test("Account: a plan the owner gave has no renewal and nothing to cancel", () =
 test("Invite: plain words, and a paying user is never offered a month of Basic now", () => {
   const v = { code: "x", link: "", joined: 6, months: 3, use_months: 2, use_cap: 2, paid_months: 1, paid_cap: 2, extras: 0, extra_days: 8, waiting_to_subscribe: 1, banked_days: 60 };
   assert.match(FRIEND_GETS, /gets a month of Basic free/);
-  const free = youGet(v, "free");
-  assert.match(free, /^You get a month of Basic free for each of your first 2 friends who do this in a year/);
-  const pro = youGet(v, "pro");
-  assert.doesNotMatch(pro, /You get a month of Basic/);
-  assert.match(pro, /You're on Pro, so it's kept for you and starts only if your Pro plan stops/);
+  // (changed on purpose, clean209: the lines the page draws; the one-paragraph youGet went, nothing drew it)
+  assert.match(youGetLines(v, "free").join(" "), /^A month of Basic for each of your first 2 friends a year.*starts straight away\.$/);
+  assert.match(youGetLines(v, "pro").join(" "), /You're on Pro, so it's kept for you and starts only if your Pro plan stops/);
   const rows = Object.fromEntries(inviteRows(v, "pro"));
   assert.equal(rows["This year: friends who used StratLab"], "2 of 2 months");
   assert.equal(rows["This year: friends who subscribed"], "1 of 2 months");

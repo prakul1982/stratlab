@@ -11,7 +11,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 from app.intel import theme_base as B  # noqa: E402
 from app.intel import theme_check as C  # noqa: E402
 from app.intel import theme_changes as TC  # noqa: E402
-import deck_check as DC  # noqa: E402
 import release_gate as G  # noqa: E402
 
 LIVE = pathlib.Path(__file__).parent / "fixtures" / "themes_live" / "r60"
@@ -121,41 +120,6 @@ def test_gate_one_company_layer_fails_only_without_words():
         return [f for f in G.checks(d, d["value_chain"], {}) if f["fail"] == "one-company layer"]
     assert not gate("R Corp is engaged in the business of reinsurance for primary insurers.")
     assert [f["subject"] for f in gate("R Corp is a holding company with interests in hotels.")] == ["“Reinsurance”"]
-
-
-def test_deck_check_thin_layer_reads_the_printed_words():
-    page = ("Layers of two companies or fewer\n"
-            " Layer                 Company                What it does                                 Revenue      Net margin\n"
-            "\n"
-            " Reinsurance           General Insurance      General Insurance Corporation of India is    ₹52,986 cr   18.2%\n"
-            "                       Corporation of India   engaged in the business of Reinsurance\n"
-            "\n"
-            " Cold chain operators  Snowman Logistics      Snowman Logistics is a holding company        ₹500 cr      2.0%\n"
-            "\n"
-            "Each of these layers has one member company, so it has no median, range or ranking.\n")
-    rows = DC.small_rows([page])
-    assert [r[0] for r in rows] == ["Reinsurance", "Cold chain operators"]
-    assert DC.says_layer("Reinsurance", rows[0][2]) and not DC.says_layer("Cold chain operators", rows[1][2])
-    assert DC.says_layer("Cable and satellite distribution", "Dish TV provides Direct to Home television")
-    table = " Reinsurance                                1          ₹52,986 cr      –                   – (1)             –\n"
-    assert DC.thin_stat([table], "Reinsurance") == ""
-    assert DC.thin_stat([" Reinsurance                                1          ₹52,986 cr      18.2%\n"], "Reinsurance")
-
-
-def test_deck_check_flags_a_thin_layer_only_without_evidence():
-    # updated on purpose: the owner's R59 review P0 ("“X” added (2 companies)" failed whatever the companies' words said)
-    def fails(what, stat="–"):
-        page = ("Since the previous version: layers changed 1: “Reinsurance” added (1 company).\n\n"
-                " Layer                    Companies     Revenue        Net margin\n"
-                f" Reinsurance                      1     ₹52,986 cr     {stat}\n\n"
-                "Layers of two companies or fewer\n"
-                " Layer          Company          What it does                                    Revenue\n\n"
-                f" Reinsurance    GIC Re           {what:46}  ₹52,986 cr\n\n"
-                "Each of these layers has one member company, so it has no median, range or ranking.\n")
-        return [x for x in DC.check_text(page)["findings"] if x["kind"] == "thin layer"]
-    assert not fails("engaged in the business of Reinsurance")
-    assert fails("a holding company of hotels")
-    assert fails("engaged in the business of Reinsurance", stat="18.2%")          # a statistic printed for one company
 
 
 # ---------- P1: retail format apart from brand ownership ----------
@@ -271,8 +235,6 @@ def test_an_operating_company_is_no_holding_company_of_a_small_listed_subsidiary
     rows_["MMFIN"]["parent"] = parents["MMFIN"]
     D.holding_across(rows_, parents, {"MM": "Passenger vehicles", "MMFIN": "Vehicle finance"}, {"MM"}, "Automotive")
     assert not rows_["MM"].get("adjacent") and rows_["MM"]["holds_elsewhere"][0]["symbol"] == "MMFIN"
-
-
 
 
 # ---------- no flip-flop: the last re-check's moves are not undone on no words, and a published member is no newcomer ----------

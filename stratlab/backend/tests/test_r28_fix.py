@@ -5,25 +5,7 @@
   2. a layer with one confirmed company has no page of its own: one row of the "Layers of two companies or fewer" page after the layer pages, in the value
      chain's order; it stays in the value chain's table
 """
-import pytest
 
-from tests.synthetic_themes_r27 import THEMES, ai_map, co
-from tests.test_export import plain, table_of, texts
-from tests.test_theme1 import facts
-
-
-def with_unconfirmed(fn):
-    """A synthetic theme with one more company in its first layer: from another industry, its own words showing other work, with figures
-    (status "unverified": listed, never in the figures)."""
-    region, m, f, market = fn()
-    vc = [dict(x) for x in m["value_chain"]]
-    vc[0]["companies"] = list(vc[0]["companies"]) + [co("XUNV", "Hotel Stays Ltd", "operates hotels and restaurants", "Hotels", base=False, verified=False)]
-    p = m["placements"]
-    m = {**m, "value_chain": vc, "placements": {**p, "placed": p["placed"] + 1, "total": p["total"] + 1, "added": p.get("added", 0) + 1}}
-    unit = next(iter(f.values()))
-    f = {**f, "XUNV": {**facts("XUNV", "Hotel Stays Ltd", [900, 950, 1000, 1100], [20, 21, 22, 23], [90, 95, 100, 110], cap=5000, industry=("Hotels",)),
-                       "region": unit.get("region", "IN"), "unit": unit.get("unit", "₹ crore")}}
-    return region, m, f, market
 
 
 def nest(c: dict) -> None:
@@ -33,21 +15,6 @@ def nest(c: dict) -> None:
 
 
 # ---------- 2. one-company layers: one "Smaller layers" page ----------
-def small_layers_theme():
-    """An AI map: two layers of three companies, two of one company (one with an unconfirmed company beside it), in that order."""
-    spec = [("Formulation makers", "FM", 3, "makes branded generic formulations"), ("Biosimilar developers", "BS", 1, "develops and sells biosimilar insulin"),
-            ("Bulk drug makers", "BD", 3, "manufactures active pharmaceutical ingredients"), ("Animal health makers", "AH", 1, "makes veterinary vaccines and medicines")]
-    layers, f = {}, {}
-    for layer, p_, n, what in spec:
-        cos = [co(f"{p_}{i}", f"{layer.split()[0]} Pharma {i} Ltd", what, "Pharmaceuticals") for i in range(n)]
-        layers[layer] = cos
-        for i, c in enumerate(cos):
-            f[c["ticker"]] = facts(c["ticker"], c["name"], [1000, 1100, 1200, 1300 + i * 50], [18, 19, 20, 21 + i], [100, 110, 120, 130 + i * 5],
-                                   cap=50000 - len(f) * 3000, pe=30.0 - i, industry=("Healthcare", "Pharmaceuticals"))
-    layers["Animal health makers"].append(co("XHOT", "Hotel Stays Ltd", "operates hotels and restaurants", "Hotels", base=False, verified=False))
-    f["XHOT"] = facts("XHOT", "Hotel Stays Ltd", [900, 950, 1000, 1100], [20, 21, 22, 23], [90, 95, 100, 110], cap=4000, industry=("Hotels",))
-    m = ai_map(layers, "Pharmaceuticals", "Formulation, bulk drug, biosimilar and animal health makers.")
-    return "IN", m, f
 
 
 # ---------- 3. the companies to place carry their own descriptions (bounded) ----------

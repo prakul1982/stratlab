@@ -1,6 +1,6 @@
 /* IPOs (Invest → IPOs): the small pure helpers the two pages use to write dates, prices, sizes and bids. Facts and arithmetic
  * only; where the exchange has not published a date, the one SEBI's timetable gives is marked "expected". */
-import { fmtDate, inr, inrCompact, istToday, money, pctPlain, price } from "./format";
+import { fmtDate, inr, inrCompact, istToday, money, price } from "./format";
 import type { IpoRow, Market, Stage } from "./ipo";
 
 /** The tabs of a market, in order: the open tab is India's only (a US offering has no public bidding window). */
@@ -65,12 +65,6 @@ export const expectedText = (d: string | null | undefined, expected?: boolean, t
 export function timesText(t: number | null | undefined): string {
   if (t == null) return "–";
   return `${t >= 100 ? Math.round(t).toLocaleString("en-IN") : t.toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: t < 10 ? 2 : 1 })} times`;
-}
-
-/** A change against the issue price: "+9.2% on ₹586" (the sign stays in the text). */
-export function againstIssue(pctValue: number | null | undefined, r: Pick<IpoRow, "price" | "currency">): string {
-  if (pctValue == null) return "–";
-  return `${pctValue > 0 ? "+" : pctValue < 0 ? "−" : ""}${pctPlain(Math.abs(pctValue), 1)}${r.price != null ? ` on ${price(r.price, r.currency, 2)}` : ""}`;
 }
 
 /** Rupees or dollars of a lot at a price: "₹14,742". */

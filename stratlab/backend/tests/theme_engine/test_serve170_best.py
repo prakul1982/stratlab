@@ -195,7 +195,7 @@ def test_the_worst_themes_come_first_in_admin(kept):
     got = switch.known_issues_list({})
     # (changed on purpose, rm199: a theme stored "shadow" is served v2; a decision kept from shadow ("would") is no longer listed, and a
     # theme with nothing to serve (served "none", urgent) is)
-    assert [x["theme_id"] for x in got["themes"]] == ["b", "c", "a", "e"] and got["shadow"] == []
+    assert [x["theme_id"] for x in got["themes"]] == ["b", "c", "a", "e"] and "shadow" not in got      # (admin209: the always-empty list is gone)
 
 
 # ---------- the decks ----------

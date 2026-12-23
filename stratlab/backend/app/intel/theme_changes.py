@@ -31,7 +31,6 @@ REVENUE_SHARE = 0.02         # a revenue restated: moved by more than 2% for the
 MARGIN_POINTS = 1.0          # a margin restated: moved by more than one percentage point for the same year
 SHARE = 0.25                 # a layer's companies counted as going somewhere: at least a quarter of them (and at least one)
 KINDS = ("removed", "added", "moved", "layers", "restated")      # an entry's lists, in the order a short view takes rows from
-CAUSES = ("rules", "map", "refresh", "figures")
 # cl48 (R47, the outside review's P1 "taxonomy coverage control": Consumer retail fell from 66 of 85 to 58 of 98 companies in informative
 # layers when its universe changed, and nothing said so): a theme is flagged on its coverage and to the admins when the share of its placed
 # companies in informative layers is under COVER_MIN per cent, or falls by COVER_FALL points or more against its previous live placement

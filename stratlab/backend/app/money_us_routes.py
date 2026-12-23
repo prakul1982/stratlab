@@ -16,10 +16,9 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import holdings, holdings_file, money_fx as fx, money_us_tax as us
 from .money_mf import add_months
-from .auth import current_profile
 from .kite_service import IST
 from .last_session import on_or_before
-from .plans import FEATURE_PLAN, PLANS, allows
+from .plans import FEATURE_PLAN, PLANS
 from .tax_lots import fy_label, fy_of
 
 router = APIRouter(prefix="/money/us-tax", tags=["money"])

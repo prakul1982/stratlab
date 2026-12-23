@@ -312,3 +312,46 @@ def test_made_up_previews_are_marked_and_dated_as_they_would_go(w, monkeypatch):
     _, html, _ = email_previews._weekly_admin()
     monday = email_previews._today() + timedelta(days=(7 - email_previews._today().weekday()) % 7)
     assert f"Mon {monday.day} {monday:%b}" in html
+
+
+def test_a_gap_a_week_old_and_a_company_never_checked_are_checked_without_a_full_pass(monkeypatch):
+    """R210 (the owner's Admin, 23 Dec: 58 problems standing over a week, 26 companies "not checked yet" on a list last checked whole on 2 Dec)."""
+    listing = [{"symbol": f"CO{i:02d}", "name": f"Co {i}", "listed": "2020-01-01"} for i in range(8)]
+    gap = {"CO01": True}
+    monkeypatch.setattr(audit, "LIST_MIN", 1)
+
+    def check(sym):
+        return {"symbol": sym, "name": sym, "seconds": 0.1, "issues": [{"level": "gap", "area": "Industry", "detail": "No industry"}] if gap.get(sym) else []}
+    store = {}
+    monkeypatch.setattr(db, "get_setting", lambda k: store.get(k))
+    monkeypatch.setattr(db, "set_setting", lambda k, v: store.__setitem__(k, v))
+    a = audit.MarketAudit(lambda: listing, check, pause=0)
+    a.set_enabled(True)
+    a.refresh_list(force=True)
+    a.start_full(everything=True)
+    while a.step():
+        pass
+    assert a.queue() == []
+    a.rows["CO01"]["at"] = a.rows["CO02"]["at"] = (datetime.now(timezone.utc) - timedelta(days=audit.STALE_OPEN_DAYS, hours=1)).isoformat()
+    a.rows.pop("CO03")
+    assert a.queue() == ["CO03", "CO01"]
+    gap.clear()
+    assert a.step() == "CO03" and a.step() == "CO01" and a.queue() == [] and a.rows["CO01"]["issues"] == []
+
+
+def test_a_company_with_no_classification_on_one_exchange_takes_the_others():
+    from app.intel.filings import SourceError
+
+    class Nse:
+        def industry(self, s):
+            if s == "DOWN":
+                raise SourceError("NSE", "busy")
+            return ["Energy"] if s == "HAS" else []
+
+    class Bse:
+        def industry(self, code):
+            return ["Metals", code]
+    from app.intel import filings as F
+    feed = F.IndiaFilings(Nse(), Bse(), lambda s: None, {"NONE": "500001", "DOWN": "500002"}.get)
+    assert feed.industry("HAS") == ["Energy"] and feed.industry("NONE") == ["Metals", "500001"] and feed.industry("DOWN") == ["Metals", "500002"]
+    assert feed.industry("ALONE") == []

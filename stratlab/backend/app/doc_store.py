@@ -150,13 +150,6 @@ class DocStore:
         with self._conn() as c:
             c.execute("delete from doc_documents where id = %s", (doc_id,))
 
-    def stored_urls(self, urls: list[str]) -> set[str]:
-        if not urls:
-            return set()
-        with self._conn() as c:
-            return {r[0] for r in c.execute("select url from doc_documents where url = any(%s) union "
-                                            "select url from doc_queue where url = any(%s)", (urls, urls)).fetchall()}
-
     # ---- searching
     def search(self, q: str, region: str, symbols: list[str] | None = None, kinds: list[str] | None = None,
                sectors: list[str] | None = None, frm: str | None = None, to: str | None = None, limit: int = QUERY_ROWS) -> dict:

@@ -22,11 +22,9 @@ import pytest
 from app import computed
 from app.deckkit import primer as GP          # rm199: moved from app/guide_primer.py
 from tests.test_guide164 import ADVICE
-from app.deckkit import mark as deckkit_mark  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 FIX = pathlib.Path(__file__).parent / "fixtures" / "guide172"
-SERVICE_TEMPLATE = ("Clients sign up for projects", "Fees by the hour", "Service providers")
 
 
 def view(name: str) -> dict:
@@ -89,15 +87,6 @@ def asker(*answers):
         calls.append((system, text))
         return copy.deepcopy(answers[min(len(calls), len(answers)) - 1])
     return ask, calls
-
-
-def lanes_of(slides):
-    return {ln["title"]: ln for s in slides if s.title.startswith("How each part earns") for b in s.blocks if b["kind"] == "lanes"
-            for ln in b["items"]}
-
-
-def brief_of(slides):
-    return [it for s in slides if s.title.startswith("Each part in brief") for b in s.blocks if b["kind"] == "cards" for it in b["items"]]
 
 
 # guide201: the explainer's lists of an answer that has them all (what it makes, its buyers, how it is made, its types, ten words, questions)
@@ -177,4 +166,3 @@ def test_a_part_still_without_steps_shows_what_it_does_in_short_never_fake_steps
     ask, calls = asker(first, AIR_AGAIN)
     v["primer"] = GP.write("IN", "Airlines and travel", map_of(v), ask)
     assert "Hotels and resorts" in calls[1][1] and "Left out of the last answer: advice or forecast: target" in calls[1][1]   # told why
-

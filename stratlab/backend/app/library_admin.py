@@ -21,7 +21,8 @@ router = APIRouter(prefix="/admin/stored", tags=["admin"])       # (/admin/libra
 STORED = (("stocks:", "Company pages"), ("deep:", "Company deep dives"), ("audit:", "Company checks"), ("results:", "Results calendar and past results"),
           ("bizupd:", "Business updates"), ("deals:", "Bulk and block deals"), ("corpact:", "Corporate actions"), ("shp:", "Shareholding"),
           ("redflags:", "Red flags"), ("screens:index:", "Screener index"), ("ipo:", "IPOs"), ("breadth:", "Market breadth"),
-          ("theme:evidence:", "Company descriptions (themes)"), ("theme:hist:", "Theme valuation history"), ("mfnav:", "Mutual fund NAVs"))
+          ("theme:evidence:", "Company descriptions (themes)"), ("theme:hist:", "Theme valuation history"), ("mfnav:", "Mutual fund NAVs"),
+          ("mfsch:", "Mutual fund schemes (AMFI's lists)"), ("mfport:", "Fund houses' monthly portfolios"), ("mfter:", "Mutual fund costs (TER)"))
 
 
 class RowReq(BaseModel):
@@ -64,6 +65,7 @@ def saved_counts() -> list[dict] | None:
         if callable(fn):
             try:
                 got = fn() or {}
+                got = got.get("kinds") if isinstance(got.get("kinds"), dict) else got      # (live, 23 Dec: "not counted: int() argument ... not 'dict'")
                 return [{"kind": k, "count": int(v)} for k, v in sorted(got.items())]
             except Exception as e:
                 print("library: saved searches not counted:", type(e).__name__, str(e)[:100])
@@ -191,7 +193,7 @@ def _decks(q: str = "", region: str = "") -> list[dict]:
 
 def old_decks() -> list[str]:
     """The kept theme decks nobody is served any more (deck_served: an earlier day's, or made by older code), by id: a deck is kept for
-    the India day it was made on, so each day's leaves one behind for good (computed.py removes nothing on its own)."""
+    the India day it was made on, so each day's leaves one behind for good (storage_clean removes them at night)."""
     return [hk for hk, e in computed.index("deck:theme")["entries"].items() if deck_served(e.get("meta") or {}, computed._iso(e.get("at")))]
 
 
@@ -221,6 +223,23 @@ def library_remove_old_decks(_=Depends(admin.admin_profile)):
     ids = old_decks()
     removed = sum(1 for hk in ids if computed.remove("deck:theme", hk))
     return {"removed": removed, "of": len(ids)}
+
+
+class KindReq(BaseModel):
+    kind: str = Field(..., max_length=40)
+
+
+@router.post("/remove-kind")
+def library_remove_kind(req: KindReq, _=Depends(admin.admin_profile)):
+    """admin209: Admin's "Remove all" for a kind that is no longer used (computed.RETIRED only): one bounded batch a request
+    (computed.REMOVE_BATCH), its index written once; the page asks again until nothing is left. The nightly cleaner removes them too (storage_clean)."""
+    if req.kind not in computed.RETIRED:
+        err(400, "bad_kind", "Only a kind that is no longer used can be removed whole.")
+    try:
+        return computed.remove_batch(req.kind)
+    except Exception as e:
+        print("library: kind not removed:", req.kind, type(e).__name__, str(e)[:120])
+        err(503, "not_removed", "The store didn't answer. What was removed so far stays removed; press Remove all again to carry on.")
 
 
 @router.get("/entries")

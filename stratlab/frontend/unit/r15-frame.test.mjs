@@ -100,8 +100,7 @@ test("every Show more has a Show less (owner, 7 Nov)", () => {
     assert.doesNotMatch(read(f), /<ShowLess |>Show all \{|Show \{Math\.min|Show more \(/, f);         // (changed on purpose, site87)
   }
   assert.doesNotMatch(read("src/components/CorpActions.tsx"), /Show fewer/);
-  const less = read("src/components/kit/ShowLess.tsx");
-  assert.match(less, /scrollIntoView\(\{ block: "start"/);
+  // (changed on purpose, clean209: kit ShowLess.tsx went: no list has a show more since site87, so nothing used it)
 });
 
 test("a standing note (Estimate only) goes to the top of the page under its title, on every page", () => {

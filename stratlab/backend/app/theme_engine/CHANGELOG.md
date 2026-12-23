@@ -3,6 +3,11 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## R210
+
+- 2026-12-23: layout 13. A table's room its names don't need is shared by its figure columns, so figures are not squeezed at the right edge under
+  headers of many lines.
+
 ## gap211 (small rules, both engines)
 
 - 2026-12-23: docspec 12, layout 12. A tile's line is drawn from three periods, not two. A

@@ -308,13 +308,6 @@ test("the question names only what is switched on, in plain words", () => {
   assert.doesNotMatch(all.text, /\b(buy|sell|hold|target)\b/i);
 });
 
-test("a sign-up is an account made in the last 15 minutes", () => {
-  const now = Date.UTC(2026, 9, 28, 12);
-  assert.equal(A.isNewSignUp(new Date(now - 5 * 60_000).toISOString(), now), true);
-  assert.equal(A.isNewSignUp(new Date(now - 16 * 60_000).toISOString(), now), false);
-  for (const bad of [null, undefined, "", "not a date"]) assert.equal(A.isNewSignUp(bad, now), false);
-});
-
 test("the trackers' scripts are fetched in lib/track.ts only, and only from the component's gated effect", () => {
   const track = read("src/lib/track.ts"), tracking = read("src/components/Tracking.tsx");
   assert.match(track, /connect\.facebook\.net\/en_US\/fbevents\.js/);

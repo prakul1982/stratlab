@@ -88,12 +88,8 @@ test("DK-008, DK-009, DK-011: real company pages linked from Invest, the pause b
 });
 
 test("DK-014, DK-015: the library says its result once per card, sums the list from its data, and offers only filters with something behind them", async () => {
-  const { holdResult, libraryTally, liveOptions } = await import("../src/lib/libraryList.ts");
+  const { libraryTally, liveOptions } = await import("../src/lib/libraryList.ts");
   const e = (id, verdict, gap, checks = [], market = "IN") => ({ id, market, verdict: { verdict, checks }, vs_hold: gap == null ? null : { ret: 1, hold: 2, gap } });
-  assert.equal(holdResult(e("a", "edge", -108.54)), "108.5 points behind buy and hold");
-  assert.equal(holdResult(e("a", "edge", 3.04)), "3.0 points ahead of buy and hold");
-  assert.equal(holdResult(e("a", "edge", 0.01)), "About the same as buy and hold");
-  assert.equal(holdResult(e("a", "edge", null)), null);
   const rows = [e("1", "edge", -10), e("2", "no_edge", -20, [{ id: "unseen", status: "fail" }]), e("3", "edge", 5, [], "US"), e("4", "luck", -1, [{ id: "nearby", status: "fail" }, { id: "unseen", status: "fail" }])];
   const t = libraryTally(rows);
   assert.deepEqual([t.total, t.behind, t.failed], [4, 3, 2]);
@@ -105,7 +101,6 @@ test("DK-014, DK-015: the library says its result once per card, sums the list f
   assert.match(lib, /data-testid="lib-summary"/);
   const list = lib.slice(0, lib.indexOf("export function PublicLibraryEntry"));
   assert.doesNotMatch(list, /<BehindHold|<HoldLine|lib-reason|lib-window/, "the card no longer repeats the result four ways");
-  assert.match(read("src/components/LibraryBits.tsx"), /data-testid="lib-hold"/);       // the one result line, in the card both libraries draw (MO-5a)
 });
 
 test("DK-001: a card charged in rupees leads with the rupee price on the landing page and on Plans", () => {

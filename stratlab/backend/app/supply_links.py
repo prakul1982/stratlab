@@ -18,8 +18,6 @@ only part of a name, goes to Admin's review queue and shows as plain text meanwh
 railway zone, a private firm) is kept as text, never linked. Facts as filed: nothing here scores a link or a company."""
 from __future__ import annotations
 
-import csv
-import io
 import json
 import re
 import threading
@@ -27,7 +25,6 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import Response
 
 from . import db, job_status, leader, name_search, run_marks
 from . import supply_extract as X
@@ -61,6 +58,10 @@ LINKED = ("auto", "confirmed")
 FEATURE, FEATURE_PRO = "supply", "supply_pro"
 GOV = re.compile(r"\b(?:Ministry|Department|Railways?|Authority|Government|Municipal|Council|Commission|Navy|Army|Air Force|Defen[cs]e|"
                  r"Directorate|Nigam|Mandal|Board|Administration|Agency|Bureau|Metro Rail|Zone)\b")
+# words many companies' names share: two names alike only in these are not one company (one_company)
+GENERIC = frozenset("india indian industries industry engineering construction constructions infrastructure infra projects project power energy "
+                    "steel cement bank finance financial services service international global technologies technology systems solutions "
+                    "enterprises group holdings products chemicals pharmaceuticals motors national state new united general private pvt".split())
 NOTE = ("Links are read from the companies' own filings by fixed rules, and by an AI model only where the rules were unsure; each "
         "keeps the sentence it comes from, word for word, with a link to the filing. A company is linked only when the name fits "
         "exactly one listed company; other names are shown as filed. A link says what a filing said on its date, not that it "
@@ -177,10 +178,55 @@ def _index(region: str) -> name_search.NameIndex:
     return idx
 
 
+_BRACKET = re.compile(r"\s*\([^()]*\)")
+
+
 def match(name: str, region: str, self_symbol: str | None = None) -> dict | None:
     """How a counterparty's name meets the listed companies: {"state", "symbol", "candidates"}.
     auto: an exact symbol, a known short name or the whole name, with exactly one company; review: it fits more than one, or
-    only part of a name (Admin picks); text: no listed company fits, or an unlisted public body. None: it is the filer itself."""
+    only part of a name (settle decides it the same night); text: no listed company fits, or an unlisted public body. None: it is the
+    filer itself. R210: a name with its own short form in brackets (Capacit'e Infraprojects Limited ("Capacit'e")) is matched without it
+    when the whole fits no one company."""
+    got = _match(name, region, self_symbol)
+    bare = " ".join(_BRACKET.sub(" ", name).split())
+    if got is not None and got["state"] != "auto" and bare and bare != name:
+        again = _match(bare, region, self_symbol)
+        if again is None or again["state"] == "auto":
+            return again
+    return got
+
+
+def one_company(name: str, candidates: list[dict]) -> str | None:
+    """R210: the one candidate a name in review plainly means: they share two distinctive words or more, all of the shorter name's ("Larsen &
+    Toubro Construction" and "Larsen & Toubro Limited"), and no other candidate does; None when it is not plain."""
+    words = set(name_search.tokens(_BRACKET.sub(" ", name))) - GENERIC
+    fits = []
+    for c in candidates or []:
+        theirs = set(name_search.tokens(c.get("name") or "")) - GENERIC
+        if len(words & theirs) >= 2 and (words <= theirs or theirs <= words):
+            fits.append(c.get("symbol"))
+    return fits[0] if len(fits) == 1 and fits[0] else None
+
+
+def settle() -> dict:
+    """R210 (the owner, 23 Dec: "this is waiting for me or what?"): every name left in review decided, so none waits for a person: one that is
+    no company's name ("Indian", "Delhi") is rejected, one that plainly means one listed company is linked, and any other is kept as filed,
+    unlinked, which is how it already showed. {"linked", "kept", "rejected"}."""
+    out = {"linked": 0, "kept": 0, "rejected": 0}
+    for r in _sb().table("supply_links").select("*").eq("state", "review").limit(1000).execute().data or []:
+        name, region = r.get("counterparty") or "", r.get("cp_region") or r["region"]
+        got = match(name, region, r["stated_by"]) if X.is_name(name) else None
+        sym = None
+        if got is not None:
+            sym = got["symbol"] if got["state"] == "auto" else one_company(name, got.get("candidates") or [])
+        state = "rejected" if got is None else "auto" if sym and sym != r["stated_by"] else "text"
+        _sb().table("supply_links").update({"state": state, "cp_symbol": sym if state == "auto" else None, "candidates": None,
+                                            "updated_at": _now()}).eq("id", r["id"]).execute()
+        out["rejected" if state == "rejected" else "linked" if state == "auto" else "kept"] += 1
+    return out
+
+
+def _match(name: str, region: str, self_symbol: str | None = None) -> dict | None:
     hits = _index(region).search(name, 6)
     if not hits:
         return {"state": "text", "symbol": None, "candidates": None}
@@ -345,6 +391,7 @@ class Job:
             today = today or datetime.now(IST).date()
             self.india(orders, today, left, out)
             self.us(annuals, left, out)
+            out["settled"] = settle()
             self.status.update(last_run=_now(), read=out["read"], links=out["links"], problems=out["problems"][:5],
                                last_error=out["problems"][0] if out["problems"] and not out["read"] else None)
         except Exception as e:
@@ -486,22 +533,6 @@ def links_for(region: str, symbol: str, profile=Depends(current_profile)):
                "plan_for_csv": PLANS[FEATURE_PLAN[FEATURE_PRO]]["name"], "note": NOTE})
 
 
-@router.get("/research/links/{region}/{symbol}/csv")
-def links_csv(region: str, symbol: str, profile=Depends(current_profile)):
-    """The same links as a CSV (Pro)."""
-    region, symbol = _symbol(region, symbol)
-    if not allows(plan_of(profile), FEATURE_PRO):
-        err(402, "upgrade_required", f"The links as a CSV are on the {PLANS[FEATURE_PLAN[FEATURE_PRO]]['name']} plan.")
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow(["Section", "Company", "Symbol", "Basis", "Amount", "Said on", "Quote", "Document", "Link"])
-    for i in company_links(region, symbol):
-        w.writerow([i["relation"], i["name"], i["symbol"] or "", i["basis"], i["amount"] or "", i["said_on"] or "",
-                    i["quote"], i["doc_title"] or "", i["doc_url"]])
-    return Response(buf.getvalue(), media_type="text/csv",
-                    headers={"Content-Disposition": f'attachment; filename="{symbol.lower()}-customers-suppliers.csv"'})
-
-
 def theme_view(region: str, members: dict[str, str]) -> dict:
     """Links among a theme's members by value-chain layer ({ticker: layer}): layer-to-layer counts (supplier's layer to the
     customer's), the edges, and the counterparties outside the theme named most often."""
@@ -550,7 +581,7 @@ def links_theme(region: str = Query("IN"), q: str = Query(..., min_length=2, max
 # ---------- Admin ----------
 @admin_router.get("/admin/supply-links")
 def admin_status(_=Depends(admin_profile)):
-    """The switch, the AI cap and this month's use, and the review queue (names that fit more than one company)."""
+    """The switch, the AI cap and this month's use, and the review queue (names that fit more than one company; each night's run settles them: settle)."""
     queue = [r for r in _sb().table("supply_links").select("*").eq("state", "review").execute().data or []]
     queue.sort(key=lambda r: r.get("said_on") or "", reverse=True)
     return ok({"on": enabled(), "ai_cap": ai_cap(), "ai_used": ai_used(),
@@ -628,7 +659,7 @@ def admin_row() -> dict:
     log.append(f"AI calls this month: {ai_used():,} of {ai_cap():,}.")
     try:
         waiting = len(_sb().table("supply_links").select("id").eq("state", "review").execute().data or [])
-        log.append(f"Names waiting for review: {waiting:,} (Admin -> Data -> Customer and supplier names).")
+        log.append(f"Names not settled yet: {waiting:,}. The next run settles them by itself.")
     except Exception:
         pass
     log += [str(p) for p in (st.get("problems") or [])[:3]]

@@ -521,15 +521,6 @@ def receipt_blocks(inv: dict) -> list:
     return out
 
 
-def basic_includes() -> str:
-    """What a month of Basic gives, from plans.py's limits, for the invite reward email."""
-    b = PLANS["basic"]
-    return (f"Basic includes {b['backtests_per_month']} backtests and {b['ai_builds_per_month']} AI strategy builds a "
-            f"month, every indicator, {b['live_limit']} paper trading sessions at a time with trade notifications, "
-            f"{b['deepdives_per_month']} company deep dives and {b['decks_per_month']} decks a month, and the daily "
-            "newsletters.")
-
-
 def sample(kind: str, now: datetime | None = None) -> dict:
     """Made-up details for Admin's preview and test send."""
     now = _now(now)

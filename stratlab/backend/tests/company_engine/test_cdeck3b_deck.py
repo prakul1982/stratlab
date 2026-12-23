@@ -119,10 +119,17 @@ def test_the_admin_routes_are_the_plans():
 def test_the_positives_page_lists_each_positive_with_its_filing():
     c = FX.companies()["sunpharma"]
     b = serve.build(c["region"], c["symbol"], built_at=BUILT_AT, inputs=FX.golden("sunpharma"), readers=MB.Readers())
+    # (changed on purpose, R210) one positive is a line in a table on another page, with its date, words and filing; three make the page
     spec = deck.build(b.model, audience="admin")
-    sec = next(s for s in spec.sections if s.kind == "positives")
-    assert sec.blocks[0].kind == "event_line" and S.joined_text(sec.headline_spans).startswith("1 overlooked positive filed")
-    assert any(b_.id == "positives_readings" for b_ in sec.blocks)
+    assert "positives" not in [s.kind for s in spec.sections]
+    row = next(x for s in spec.sections for x in s.blocks if x.id == "positives_table").rows
+    assert len(row) == 1 and {"date", "what", "fact", "src"} <= set(row[0]["cells"])
+    p = b.model.positives[0]
+    three = b.model.model_copy(update={"positives": [p, *(p.model_copy(update={"id": i}) for i in ("debt_repaid" if p.id != "debt_repaid" else "rating_upgrade", "promoter_buying"))]})
+    from app.company_engine.docs.sections import positives as PO
+    from app.company_engine.docs.sections.base import Ctx
+    sec = PO.positives(Ctx(three, audience="admin"))
+    assert sec.blocks[0].kind == "event_line" and S.joined_text(sec.headline_spans).startswith("3 overlooked positives filed")
 
 
 # ---------- builder A's requests (cdeck3a report) ----------

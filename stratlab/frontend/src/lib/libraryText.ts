@@ -30,7 +30,3 @@ export const LIBRARY_DATES = "Each row's figures are totals after costs over the
  * passed), "Not run". */
 export const CHECK_RESULT: Record<string, string> = { pass: "Passed", warn: "Warning", fail: "Failed", not_passed: "Didn't pass", skip: "Not run" };
 
-/** The library's return figures are each the total over the whole test period, not a yearly rate. */
-export const TOTAL_AFTER_COSTS = "Total after costs";
-export const TOTAL_HOLD = "Total buy and hold";
-export const TOTAL_NOTE = "total over the test, after costs";

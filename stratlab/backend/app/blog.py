@@ -158,6 +158,15 @@ def publish_now(slug: str, now: datetime | None = None) -> dict | None:
     return get(slug)
 
 
+def remove_draft(slug: str) -> bool:
+    """Remove a theme post that is not on the site (blog_tidy: one that can never go up). A published post, or any other kind, is never removed."""
+    old = get(slug) if valid_slug(slug) else None
+    if not old or old.get("published") or old.get("kind") != "research" or not slug.startswith("theme-"):
+        return False
+    _t().delete().eq("slug", slug).eq("published", False).execute()
+    return True
+
+
 def add_once(post: dict) -> bool:
     """Store a post unless its slug is taken. True when it was stored; a second call with the same slug changes nothing."""
     row = _row(post)

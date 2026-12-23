@@ -439,12 +439,7 @@ def test_large_dollar_amounts_read_in_billions():
     assert got[0]["value"] == "$215.9 billion"
 
 
-def test_a_chart_switches_unit_only_when_every_number_stays_exact():
-    assert deepdive.scale_for([130497, 215938, 60922], True) == (1000, "$ billion", 1)
-    assert deepdive.scale_for([30000, 900], True) == (1000, "$ billion", 2)              # $0.90 billion: within 1%
-    assert deepdive.scale_for([215938, -20], True) == (1, "$ million", 0)                # a $20m loss would read 0.0
-    assert deepdive.scale_for([900000, 650000, None], False) == (100000, "₹ lakh crore", 2)
-    assert deepdive.scale_for([240000, -133], False) == (1, "₹ crore", 0)                # never "-0.00 lakh crore"
+def test_a_large_figure_reads_in_billions():
     assert deepdive.money(4500, "$ million") == "$4.50 bn" and deepdive.in_billions("$4,500 million") == "$4.50 billion"
 
 

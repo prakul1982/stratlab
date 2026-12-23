@@ -198,6 +198,19 @@ def test_management_prints_counts_never_a_score(built):
     assert "score" not in words.replace("no score is kept or printed", "")
 
 
+def test_promises_no_figure_settles_lead_as_cards_never_as_tiles_of_noughts(built):
+    """R210 (the owner's look at BHARTIARTL's deck): tiles of 0, 0, 0 and 6 over a table whose every row said "Can't check yet"."""
+    from app.company_engine.docs.sections.base import Ctx
+    from app.company_engine.docs.sections import management as MG
+    m = built["cement"][0]
+    some = [p.model_copy(update={"result": "pending", "actual": ""}) for p in m.management.promises][:3]
+    sec = MG.management(Ctx(m.model_copy(update={"management": m.management.model_copy(update={"promises": some})}), audience="admin"))
+    lead = sec.blocks[0]
+    assert lead.kind == "event_line" and [x["name"]["text"] for x in lead.meta["items"]] == [p.what for p in some]
+    assert not any(b.kind == "kpi_tiles" for b in sec.blocks)
+    assert not any(b.id == "promises" for b in sec.blocks)                  # every promise is on a card: no second list of them
+
+
 def test_trades_and_what_moves_the_stock(built):
     _m, spec, _r = built["cement"]
     t = section(spec, "trades")

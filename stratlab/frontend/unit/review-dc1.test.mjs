@@ -52,9 +52,8 @@ test("DC-004, DB-011: the chain is in contracts once the lot is known", async ()
   assert.match(unitLine({ unit: "lots", lot: 65 }), /lots of 65 shares/);
 });
 
-test("DC-009: stock futures page through 50 rows at a time, open interest in lots, the days to expiry said once", () => {
+test("DC-009: stock futures list every row, open interest in lots, the days to expiry said once", () => {
   const src = read("src/pages/trade/StockFuturesPage.tsx");
-  assert.match(src, /export const SF_PAGE = 50;/);
   // (changed on purpose, site87, owner: no "Show more": every stock, the table a block sized to the screen that scrolls inside itself)
   assert.match(src, /const shown = rows;/);
   assert.doesNotMatch(src, /data-testid="sf-more"/);

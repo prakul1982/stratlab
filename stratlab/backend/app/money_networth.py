@@ -1315,11 +1315,6 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
                 "note": ("Worked out on today's rate after the floating rate's resets, and the dates you entered." if changes else
                          "Worked out on the rate and dates you entered.") + " Your lender may charge for prepaying, or round differently."}
 
-    @r.get("/upcoming")
-    def upcoming(days: int = Query(60, ge=1, le=366), profile=Depends(person_profile)):
-        """Maturities, premium dues and EMI dates in the next `days` days."""
-        return {"rows": upcoming_dates(profile["id"], days)}
-
     @r.get("/export")
     def export(profile=Depends(person_profile)):
         """Everything on the page as a CSV file."""

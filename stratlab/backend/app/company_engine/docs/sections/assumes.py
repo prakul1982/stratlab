@@ -12,7 +12,7 @@ import os
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
-from .base import Ctx, cell, raw, section, text, usable
+from .base import Ctx, cell, section, usable
 
 AUDIENCES = ("basic", "pro", "owner", "admin")       # widest first
 DEFAULT_AUDIENCE = "admin"

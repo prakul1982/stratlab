@@ -109,35 +109,10 @@ def layers_of(vc) -> dict:
     return {c["ticker"]: v["layer"] for v in vc for c in v["companies"]}
 
 
-_ROLL = "{} kept answer was carried from earlier rules"
-_OFF = ("\"Off-price, dollar and discount store chains\", the largest layer of its family, holds none of its industry and shares none of its "
-        "words; the only layer holding its industry, \"Online retailers and marketplaces\", has a name stating another way of earning (it never "
-        "takes a retailer), and the largest is no catch-all of the family: no longer the largest by default, so \"Other\" (no layer of the "
-        "family shares two of its words with one in its name)")
 _KIN = ("an auto component maker the answer read as a maker of its own products, leaving the component suppliers' layer the map placed it in: "
         "no makers' layer is mostly of its industry (\"Tyre manufacturers\", the largest, holds none of it) and the component layer is, so it "
         "stays there, listed but left out of the layer's figures as another way of earning")
-_SPLIT = ("placed with the chip designers, moved out by the split by model into \"Makers of their own products\"; that layer joins "
-          "\"Semiconductor equipment\" only with companies whose words fit it (two of its words), and its own share none (or one), so it keeps "
-          "the makers' layer, never the equipment one")
-_ASKED = ("the AI's placement answer put it in \"{}\" with no model; its model, asked apart from the placement afterwards (\"reasked\"), "
-          "no longer moves it out: it stays, left out of the layer's figures as another way of earning")
 
-# "theme:symbol" -> (its layer now, why it moved), against the exact replay of Release 39's code (RULES 41 = the live layer); halves as one
-# layer. Release 39's own moves (lane s2-exact: Bosch, Asahi India Glass, Qorvo, Netlist, ASE, Hikal, Brooks, 17 retailers to "Other") are
-# live since, so are in the inputs.
-_ONLINE = ("leaving \"Other\" (R41: the online layer's map name \"Online marketplaces\" states a platform's way of earning, so it took no "
-           "retailer): \"Online retailers and marketplaces\" now states both ways of earning, holds its industry (catalogue and mail-order "
-           "houses) and its own words say \"online\" or \"e-commerce\", what the layer's name says (R40)")
-# R40's moves (nine online sellers into "Online retailers and marketplaces", _ONLINE) are live since and so in the inputs read from the live
-# Release 41 (d1, updated on purpose): the moves below are against the exact replay of RULES 42, the live layer
-_STAYS = ("the map's own pick for this layer, moved out by the split for a way of earning no layer of the map has (it alone of the movers): "
-          "R43 keeps it in the map's layer, listed but out of its figures as another way of earning, never \"Other\"")
-_NARROW = ("an Other-mover the largest layer of its family took by its industry alone: that layer's own name states a kind of business "
-           "(\"off-price\", \"dollar\", \"discount\" / \"ferro alloy\") its own words don't say, nor any word of its description, and it "
-           "is no catch-all of its family (R43, by_model.home_of `narrow`)")
-_GROUP = ("{}; with the chains of its official industry in \"Other\" (no model, own words that say they sell in stores) it makes a layer of "
-          "that industry, {} or more of them (R43, by_model INDUSTRY_GROUP_MIN)")
 # d1's moves (RULES 43) are live since Release 43, so in the inputs read from it (c1, 13 Nov, updated on purpose): APPROVED restarts
 # against the exact replay of RULES 43 (the live layer); c1's own moves (RULES 44, theme_base.from_other: the outside review of the live
 # Release 43 decks, "improve coverage only with evidence; never force") are below with their reasons

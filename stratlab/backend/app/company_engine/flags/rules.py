@@ -619,10 +619,6 @@ def _c_exits(rule, model, since: str, today: str, **_):
                   facts, company_said=said)
 
 
-RATING_TID = {"downgrade": "rating_action.downgrade", "watch": "rating_action.watch", "not_cooperating": "rating_action.not_cooperating",
-              "withdrawn": "rating_action.withdrawn"}
-
-
 def _rating_fact(r) -> tuple[str, dict] | None:
     neg_watch = (r.watch or "").lower() == "negative"
     neg_outlook = "negative" in (r.outlook or "").lower()

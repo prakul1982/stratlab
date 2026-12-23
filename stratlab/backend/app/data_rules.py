@@ -2,8 +2,6 @@
 theme decks and the daily job all read these, so a rule is written once and never per company."""
 from __future__ import annotations
 
-from datetime import date
-
 STALE_QUARTERS = 2       # LIVE20-008: a figure from a quarter older than this many reported quarters back is stale
 
 
@@ -11,13 +9,6 @@ def stale_quarter(cols: list, at: int) -> bool:
     """Whether the figure at column `at` of a quarterly table is older than STALE_QUARTERS reported quarters (the table's last
     column is the latest reported quarter): SBIN's gross NPA "Quarter to Sep 2024" on a December 2026 page."""
     return at < len(cols) - STALE_QUARTERS
-
-
-def days_between(a: str, b: str) -> int | None:
-    try:
-        return (date.fromisoformat(str(a)[:10]) - date.fromisoformat(str(b)[:10])).days
-    except ValueError:
-        return None
 
 
 # LIVE20-023: capex out of line with the company's own depreciation (a year's capex under this share of it is not a capex figure)

@@ -405,6 +405,10 @@ class Source:
         self._fails, self._down_until = 0, 0.0
         self._lock = threading.Lock()
 
+    def _said(self) -> str:
+        """The source's name inside a sentence ("Couldn't reach the US market calendar")."""
+        return self.name[0].lower() + self.name[1:] if self.name.startswith("The ") else self.name
+
     BREAK_AFTER, BREAK_FOR = 3, 60.0     # failures in a row, then seconds treated as down
 
     def fetch(self, path: str, params: dict | None = None, ttl: float = 300, kind: str = "json", with_time: bool = False):
@@ -459,7 +463,7 @@ class Source:
             try:
                 r = self.http.get(path, params=params)
             except httpx.HTTPError as e:
-                raise SourceError(self.name, f"Couldn't reach {self.name} ({e.__class__.__name__}).", busy=True) from None
+                raise SourceError(self.name, f"Couldn't reach {self._said()} ({e.__class__.__name__}).", busy=True) from None
             self.check(r)
             if kind == "json":
                 try:

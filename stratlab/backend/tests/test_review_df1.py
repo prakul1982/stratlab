@@ -226,7 +226,6 @@ def test_a_column_already_right_is_left_alone():
                                                "headline": True, "quote": "Total 3,716 2,971 25.08% 18,660 14,367 29.88%", "page": 1}]}
     _, _, figs = B.clean_figures(reply, pages, "2026-10-01T12:00")
     assert (figs[0]["value"], figs[0]["prior"]) == (3716, 2971)
-    assert B.header_periods(pages[0], "2026-09")[:2] == ["2026-09", "2025-09"]
 
 
 def test_sales_stand_over_a_later_production_filing():

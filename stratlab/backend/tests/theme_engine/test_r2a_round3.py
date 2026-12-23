@@ -104,11 +104,11 @@ def test_a_secondary_block_left_alone_folds_onto_the_next_page():
 
 def test_split_tables_leave_no_thin_last_part():
     sec = SectionSpec("s", "S", "H.", [LayoutBlock("v", priority=1, min_h=2.5, build=fx.VISUALS["seasonality"]),
-                                       LayoutBlock("t", kind="table", table=fx.table(21))])
+                                       LayoutBlock("t", kind="table", table=fx.table(24))])       # (24 rows since R210: 21 now fit one page, the figures' headers on fewer lines)
     pg = paginate([sec])
     assert all(p.fill() >= tk.MIN_FILL for p in pg.pages), [round(p.fill(), 2) for p in pg.pages]
     parts = [pl.part for p in pg.pages for pl in p.placements if pl.block == "t"]
-    assert parts[0][0] == 0 and parts[-1][1] == 21 and all(b - a >= tk.MIN_PART_ROWS for a, b in parts)
+    assert parts[0][0] == 0 and parts[-1][1] == 24 and all(b - a >= tk.MIN_PART_ROWS for a, b in parts)
     assert checks.check(compose(pg), pagination=pg) == []
 
 

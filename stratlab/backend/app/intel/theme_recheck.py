@@ -391,6 +391,17 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: engine description index not built:", type(e).__name__, str(e)[:120])
+            # R210: once a night, the stored results nobody can be served any more (storage_clean)
+            try:
+                from .. import storage_clean
+                if storage_clean.due():
+                    with _turn("storage cleaner"):
+                        got = storage_clean.run()
+                    print(f"storage cleaner: {storage_clean.words(got)}")
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: storage not cleaned:", type(e).__name__, str(e)[:120])
             # data lane: one company's sector figures from its latest presentation (intel/kpi_collect), for the themes opened on the engine,
             # within the day's cap of document reads; nothing while the list is empty or the day's reads are spent
             try:

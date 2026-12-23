@@ -409,17 +409,6 @@ def market(full: bool = False) -> dict:
     return out
 
 
-def screen_values() -> dict[str, float]:
-    """Every funded stock's shares funded as a percent of shares issued, on the newest day (the screens' filter)."""
-    got = DESK.store.latest()
-    if not got:
-        return {}
-    doc = shares()
-    sh = doc.get("shares") or {}
-    moved = _split_since_shares(doc, got[0])
-    return {s: v for s, r in (got[1].get("rows") or {}).items() if s not in moved and (v := pct_shares(r[0], sh.get(s))) is not None}
-
-
 # ---------- your own MTF position ----------
 class CostReq(BaseModel):
     buy: float = Field(..., gt=0, le=1e7)                 # price paid per share

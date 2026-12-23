@@ -104,6 +104,11 @@ def report() -> dict:
     elif u is not None:
         dbs.append(_meter("Supabase", out["total"], limit, supabase_link()))
     out["databases"] = dbs
+    try:                                             # R210: what the nightly cleaner last removed
+        from . import storage_clean
+        out["clean"] = {"words": storage_clean.words(), "at": storage_clean.status().get("at"), "running": storage_clean._running.locked()}
+    except Exception as e:
+        print("storage: the cleaner's last run not read:", type(e).__name__, str(e)[:100])
     return out
 
 

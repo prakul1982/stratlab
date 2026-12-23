@@ -6547,7 +6547,7 @@ def kind_apart(vc: list[dict], words_of, theme: str) -> tuple[list[dict], list[d
     return vc, rows
 
 
-LISTED_MIN = 4                  # r59: a layer of this many companies or more is never mostly listed and left out of its figures (deck_check LEFT_MIN)
+LISTED_MIN = 4                  # r59: a layer of this many companies or more is never mostly listed and left out of its figures
 _OUT_SAID = {"other": "it earns another way than the layer's companies", "unknown": "its evidence doesn't show how it earns"}
 
 
@@ -7220,7 +7220,6 @@ def one_line(about: str) -> str:
 # LIVE6-007 (the live Cybersecurity page: "From its own filings: Annual report (20-F)", "Fortinet, Inc." alone, encyclopedia lead sentences
 # such as "... is an American multinational corporation headquartered in Sunnyvale, California"): a line is shown as a company's own words
 # only when it says what the company does
-NO_WORDS = "No description in its own words yet"
 _WORK = re.compile(r"\b(?:provid\w*|produc(?:es|ers?|ing|ts?|tion)|manufactur\w*|makes?|making|makers?|sells?|selling|suppl(?:y|ies|ying|iers?)|"
                    r"designs?|designing|develop(?:s|ing|ers?)|operat(?:es|ing|ors?)|offers?|offering|distribut\w*|retail\w*|services?|servic(?:es|ing)|"
                    r"foundr(?:y|ies)|licens\w*|leases?|leasing|lend(?:s|ing|ers?)|insur\w*|earns?|revenues?|customers?|clients?|subscri\w*|platforms?|"

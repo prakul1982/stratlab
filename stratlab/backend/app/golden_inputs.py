@@ -21,8 +21,6 @@ from fastapi import APIRouter, Depends
 
 from .admin import admin_profile
 
-from .auth import current_profile
-from .responses import err
 
 router = APIRouter(tags=["admin"])
 

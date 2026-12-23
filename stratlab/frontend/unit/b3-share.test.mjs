@@ -15,14 +15,13 @@ const header = (path, key) => vercel.headers.filter((h) => !/\/:[a-z]/i.test(h.s
   .flatMap((h) => h.headers).filter((h) => h.key === key).map((h) => h.value);
 
 test("the share count line and labels say what a link is, with or without a limit", async () => {
-  const { shareCountLine, shareKindLabel, sharedNote } = await import("../src/lib/researchShare.ts");
+  const { shareCountLine, shareKindLabel } = await import("../src/lib/researchShare.ts");
   assert.equal(shareCountLine(0, 1), "0 of 1 share link made this month");
   assert.equal(shareCountLine(2, 30), "2 of 30 share links made this month");
   assert.equal(shareCountLine(1, null), "1 share link made this month (no limit on your plan)");
   assert.equal(shareKindLabel({ kind: "theme", region: "US" }), "Theme · US");
   assert.equal(shareKindLabel({ kind: "deep", region: "IN" }), "Deep dive · India");
-  assert.match(sharedNote("deep"), /dated snapshot of this deep dive, not your account; turn it off any time in Account/);
-  for (const t of [shareCountLine(3, 30), sharedNote("theme")]) assert.doesNotMatch(t, /\b(buy|sell|upside|target)\b/i);
+  assert.doesNotMatch(shareCountLine(3, 30), /\b(buy|sell|upside|target)\b/i);
 });
 
 test("every plan's full list names its share links with the server's number, and the comparison table has the row", async () => {

@@ -7,7 +7,7 @@ Facts only: no word on whether to buy or sell anything."""
 import re
 import threading
 import time
-from datetime import date, datetime
+from datetime import date
 from html import escape as e
 
 from fastapi import APIRouter
@@ -327,7 +327,3 @@ def slug(name: str) -> str:
     t = SLUG_DROP.sub(" ", str(name or "")).lower().replace("&", " and ")
     t = re.sub(r"[^a-z0-9]+", "-", t).strip("-")
     return t[:70].rstrip("-") or "issue"
-
-
-def iso_now() -> str:
-    return datetime.now().isoformat(timespec="minutes")

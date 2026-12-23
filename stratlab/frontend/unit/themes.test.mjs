@@ -72,7 +72,6 @@ test("THEMES: every company of the theme's official industries is listed by laye
   assert.match(dive, /countsLine\(total, p\)/);
   assert.match(fmt, /from the official industry list`, \.\.\.\(named > 0 \? \[`\$\{n\(named\)\} named in the theme's list`\] : \[\]\),\n\s+`\$\{n\(added\)\} added/);
   assert.match(dive, /NO_WORDS/);           // LIVE6-007 (updated on purpose): "No description in its own words yet"
-  assert.match(dive, /c\.base \? \(c\.basis === "list" \? "Named in the theme's list" : "Official industry"\)/);
   assert.match(fmt, /named in the theme's list`/);          // e77 (updated on purpose): in countsLine
   assert.match(dive, /matched by the theme's own words/);                       // the page says which industries a typed theme used, and how
   assert.match(dive, /US-listed companies have no industry on file yet/);

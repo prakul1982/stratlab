@@ -114,9 +114,6 @@ export function currencyOf(it: Pick<WatchItem, "market" | "symbol">): string {
   }
 }
 
-/** Markets the broker's feed carries tick by tick (the rest are read every few seconds). */
-export const STREAMED = ["IN", "MCX", "CDS"];
-
 /** The day's change of a row: the quote's own figure, or the price against the previous close when only a live price moved. */
 export function changeOf(q: WatchQuote | undefined, price?: number | null): number | null {
   if (!q) return null;

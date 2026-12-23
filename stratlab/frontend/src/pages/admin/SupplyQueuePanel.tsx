@@ -39,10 +39,10 @@ export function SupplyQueuePanel() {
   useEffect(() => { load(); }, []);
   return (
     <Card label="Customer and supplier names">
-      <CardHead title="Customer and supplier names" info="Names in filings that fit more than one listed company wait here; until then they show on the company page as filed, unlinked. The job itself is in the jobs list above (Customer and supplier map)." />
+      <CardHead title="Customer and supplier names" info="Names in filings that fit more than one listed company. Nothing has to be done: each night's run links the ones that plainly mean one company, drops words that name no company and keeps the rest as filed, unlinked. You can still settle one sooner. The job itself is in the jobs list above (Customer and supplier map)." />
       {failed ? <p className="k-small k-down" role="alert">The queue couldn't be read. Reload the page.</p> : !v ? <Skeleton label="Loading the names queue" lines={3} /> : (
         <div className="k-stack">
-          <p className="k-small">The nightly job is <b>{v.on ? "on" : "off"}</b>. AI calls this month: <b>{v.ai_used.toLocaleString("en-IN")}</b> of {v.ai_cap.toLocaleString("en-IN")}. Waiting: <b>{v.waiting}</b>.</p>
+          <p className="k-small">The nightly job is <b>{v.on ? "on" : "off"}</b>. AI calls this month: <b>{v.ai_used.toLocaleString("en-IN")}</b> of {v.ai_cap.toLocaleString("en-IN")}. Not settled yet: <b>{v.waiting}</b>.</p>
           {msg && <p className="k-small" role="status">{msg}</p>}
           {v.queue.length === 0 ? <EmptyState title="No names waiting">Every name found so far fits one company, or none.</EmptyState> : (
             <ul className="co-links-list">

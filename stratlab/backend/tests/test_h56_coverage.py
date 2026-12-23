@@ -2,26 +2,14 @@
 its counts from (Payments said "19 of 20 (95%)" beside "Checked share after each stored version: 100% → 100%"), its last point the deck's own
 figure, a point without the tally's counts left out; the membership check and the description reads move faster for a large theme, still
 bounded (Biotech 219 of 820 checked, Software 220 of 588); a company kept on its industry label is read and checked again by its own words
-where a source has them (FMCG: 98 description-verified, 111 on labels); the description-verified share is said first; deck_check fails a
-history that doesn't end on the row's share; the nightly customer and supplier map keeps an order win whose sentence cites the listing
+where a source has them (FMCG: 98 description-verified, 111 on labels); the description-verified share is said first; the nightly customer and supplier map keeps an order win whose sentence cites the listing
 regulations or a value "excluding GST". Synthetic data only; no company or theme name in app code."""
-import copy
-import importlib.util
-import os
-import shutil
 from datetime import date
 
 from app import supply_extract as X
 from app.intel import theme_changes as TC
 from app.intel import theme_data as D
 from app.intel import theme_routes as TR
-from tests.test_export import texts
-from tests.test_r17_fixes import theme_a
-
-PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py")
-spec = importlib.util.spec_from_file_location("deck_check_h56", PATH)
-DC = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(DC)
 
 
 def _map(n, cap0=10000.0):
@@ -103,38 +91,6 @@ def test_the_description_reads_cover_the_companies_kept_on_labels_and_grow_with_
     monkeypatch.setattr(TR, "evidence_reader", lambda region, names: (lambda syms: asked.extend(syms) or ({}, set())))
     got = TR.describe_unplaced("IN", out, {}, kept)
     assert got == asked == ["U002", "U000", "P0"]          # the one to place first, then those placed with no words, largest first
-
-
-# ---------- 4. deck_check ----------
-PAYMENTS_R55 = (
-    "Coverage\n"
-    " Coverage                     Covered                Of what\n"
-    "                                                     19 description-verified, 0 industry-supported, 1 not checked; the next 60 by market value checked each time the theme's\n"
-    " Membership checked           19 of 20 (95%)         figures are stored. Checked share after each stored version: 100% (14 Nov 2026) → 100% (14 Nov 2026). The membership\n"
-    "                                                     check reads no figures: companies with figures 14, a separate count.\n"
-    "\n"
-    " Each figure                                         EBITDA margin 13 · net margin 14\n")
-FMCG_R55 = (
-    "Coverage\n"
-    "                                                   98 description-verified, 111 industry-supported, 0 not checked; every company checked. Checked share after each stored\n"
-    "                             209 of 209\n"
-    " Membership checked                                version: 76% (14 Nov 2026) → 100% (15 Nov 2026). The membership check reads no figures: companies with figures 93, a\n"
-    "                             (100%)\n"
-    "                                                   separate count.\n")
-
-
-def test_deck_check_fails_a_history_that_does_not_end_on_the_rows_share():
-    """Fails before: no rule read the history against the row's count (the live R55 Payments deck passed)."""
-    got = DC.check_text(PAYMENTS_R55)
-    assert got["counts"]["history end"] == 1
-    assert [f["text"] for f in got["findings"] if f["kind"] == "history end"] == [
-        "Membership checked 19 of 20 (95%): its share after each stored version ends on 100% (14 Nov 2026)"]
-    assert DC.check_text(FMCG_R55)["counts"]["history end"] == 0          # its columns interleaved: 209 of 209 is 100%, the last point 100%
-    fixed = PAYMENTS_R55.replace("100% (14 Nov 2026) → 100% (14 Nov 2026)", "90% (07 Nov 2026) → 95% (14 Nov 2026)")
-    assert DC.check_text(fixed)["counts"]["history end"] == 0
-    dv = ("Coverage\n                              Description-verified 4 of 30 (13%); description-verified share after each stored version: 10%\n"
-          " Membership checked           22 of 30 (73%)  (07 Nov 2026) → 20% (14 Nov 2026). By state: 4 description-verified.\n")
-    assert DC.check_text(dv)["counts"]["history end"] == 1
 
 
 # ---------- 5. the customer and supplier map ----------

@@ -1,7 +1,6 @@
 """Lane e84 (Release 83): theme-engine items from LIVE20A/B and the R82 decks. Each test fails before its fix and passes after, except those
 marked as guards."""
 import json
-import sys
 from datetime import date
 from pathlib import Path
 
@@ -11,7 +10,6 @@ from app.intel import theme_data as D
 from app.intel import theme_routes as TR
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
 
 def _capgoods() -> dict:
@@ -296,18 +294,6 @@ def test_a_deck_is_kept_per_price_date_and_the_sample_is_at_the_newest_close():
 
 
 # ---------- 7. the R82 deck checks ----------
-def test_a_dated_headline_row_is_no_financial_margin_and_consumer_lenders_are_said_by_consumers():
-    sys.path.insert(0, str(SCRIPTS))
-    import deck_check as DC
-    import deck_diff as DD
-    got = []
-    DC.financial_checks(["ALCOHOLIC BEVERAGES THEME DEEP DIVE\nAlcoholic beverages\n",
-                         "neutral alcohol 162.5% Duty on Bulk Scotch Whisky · 20 Nov 2026 · BigGo Finance · Layer:"], lambda *a: got.append(a))
-    assert got == []
-    DC.financial_checks(["REGIONAL BANKS THEME DEEP DIVE\nRegional banks\n", "Fifth Third Bancorp net margin 3152.5%"], lambda *a: got.append(a))
-    assert got and got[0][0] == "financial margin"            # (guard) a bank's margin above 100% still fails
-    assert DD._whom_said("Card issuers and consumer lenders", "financial services for consumers and small businesses")
-    assert not DD._whom_said("Card issuers and lenders", "financial services for consumers")
 
 
 def test_versions():

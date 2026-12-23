@@ -12,7 +12,7 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const d = await import("../src/components/theme/docspec.ts");
-const c = await import("../src/pages/admin/engineCompare.ts");
+const c = await import("../src/pages/admin/engines.ts");   // (changed on purpose, admin209: engineCompare.ts became engines.ts)
 
 const notice = {
   count: 2, p0: 3, line: "Under review: 2 known issues, listed on the last page", intro: "Our automatic checks flagged the points below in this version.",
@@ -48,7 +48,9 @@ test("the notice is at the top of the theme page and lists its items on request,
 test("Admin says which version a theme is served and how it stands", () => {
   assert.equal(c.servedText({ served: "good", known_issues: 0, urgent: false }), "the last good build, no known issues");
   assert.equal(c.servedText({ served: "new", known_issues: 2, urgent: true }), "the new build, 2 known issues (urgent)");
-  assert.equal(c.servedText({ served: "v1", known_issues: 1, urgent: false, would: true }), "would serve v1's deck, 1 known issue");
+  // (changed on purpose, admin209: nothing is "would serve" any more (no shadow); a row recorded before rm199 names the old deck as retired)
+  assert.equal(c.servedText({ served: "v1", known_issues: 1, urgent: false }), "the old deck (retired), 1 known issue");
+  assert.equal(c.servedText({ served: "none", known_issues: 0, urgent: true }), "nothing yet (no build passes), no known issues (urgent)");
   assert.equal(c.servedText(null), "–");
   const panel = read("src/pages/admin/EngineSwitchPanel.tsx");
   assert.match(panel, /\/admin\/theme-engine\/known-issues/);

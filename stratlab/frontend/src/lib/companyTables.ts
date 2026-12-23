@@ -11,7 +11,6 @@ export interface PeerRow {
   /** a P/E more than twice the peers' median: the figure needs a manual check (LIVE20-004) */ pe_check?: string | null;
 }
 export type PeerKey = "market_cap" | "sales_growth" | "ebitda" | "net" | "ret" | "pe";
-export const PEER_KEYS: PeerKey[] = ["market_cap", "sales_growth", "ebitda", "net", "ret", "pe"];
 export interface Peers {
   symbol: string; region: Region; basis: "industry" | "sector" | "none"; basis_words: string; lender: boolean;
   return_label: "ROE" | "ROCE"; unit: string; own: PeerRow | null; rows: PeerRow[]; total: number;

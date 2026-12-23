@@ -20,8 +20,9 @@ Each background build (serve.shadow: the lens's AI asks behind a page, within th
 page by page: C, P, N, L1-L9), one grade (gates/run.combined). It passes when it has no P0, every check ran (data-coverage caveats aside:
 CAVEATS) and its grade is B or better (its own floor; no comparison with v1). A build that fails gets one stricter rebuild (strict.py:
 industry layers only); if that passes, the theme is built strictly from then on; if it fails too, the theme is held (its last passing
-build serves, or "not ready") and the admins are told once (alerts.tell_admins), until a build passes again. The automatic-promotion
-switch (PUT /admin/theme-engine/auto) is kept and shown, but there is no shadow to promote from: it serves nothing.
+build serves, or "not ready") and the admins are told once (alerts.tell_admins), until a build passes again. (admin209: the
+automatic-promotion switch, PUT /admin/theme-engine/auto, was removed: with no shadow left it served nothing. An "auto" entry stored
+before is read by nothing.)
 
 Stored as JSON in the settings table, like the owner's membership overrides: SETTING (the owner's choices), STATE (each theme's grades, its
 recent builds and its streak; bounded) and AUDIT (who changed what, when and why; the newest AUDIT_KEEP). Reads are cached in the process
@@ -50,7 +51,6 @@ STORED_FINDINGS = 60
 STATE_MAX = 400                   # themes the state keeps (the oldest dropped first)
 TTL = 30.0
 TTL_FAILED = 5.0
-PROMOTE_N = 3
 MIN_GRADE = "B"
 RANK = {"A": 5, "B": 4, "C": 3, "D": 2, "F": 1}
 REGIONS = ("IN", "US")
@@ -104,8 +104,8 @@ def forget() -> None:
 
 
 def stored() -> dict:
-    """The owner's choices: {"all": {"mode", "by", "at", "reason"}, "rollback_all": {...}, "themes": {"<R>:<id>": {...}},
-    "auto": {"on", "n", "by", "at"}} (each part only when set)."""
+    """The owner's choices: {"all": {"mode", "by", "at", "reason"}, "rollback_all": {...}, "themes": {"<R>:<id>": {...}}} (each part only
+    when set; an "auto" part stored before admin209 is read by nothing)."""
     return _cached(SETTING)
 
 
@@ -115,25 +115,6 @@ def states() -> dict:
 
 
 # ---------- the served mode ----------
-def auto_rule(env: dict | None = None, cfg: dict | None = None) -> tuple[bool, int, str]:
-    """(on, N, from where): the owner's stored switch, else THEME_ENGINE_AUTO_PROMOTE / THEME_ENGINE_PROMOTE_N, else off and PROMOTE_N."""
-    env = os.environ if env is None else env
-    cfg = stored() if cfg is None else cfg
-    a = cfg.get("auto") if isinstance(cfg.get("auto"), dict) else None
-    try:
-        n_env = max(1, int(env.get("THEME_ENGINE_PROMOTE_N") or PROMOTE_N))
-    except ValueError:
-        n_env = PROMOTE_N
-    if a is not None:
-        try:
-            n = max(1, int(a.get("n") or n_env))
-        except (TypeError, ValueError):
-            n = n_env
-        return bool(a.get("on")), n, "stored"
-    on = str(env.get("THEME_ENGINE_AUTO_PROMOTE") or "").strip().lower() in ("1", "on", "true", "yes")
-    return on, n_env, "env" if on else "default"
-
-
 def base_mode(r: str, tid: str, env: dict | None = None, cfg: dict | None = None) -> tuple[str, str]:
     """(mode, where it came from): "rollback_all" | "theme" | "env_theme" | "all" | "env" | "default"; a retired mode stored anywhere
     reads as "v2" (serve.norm)."""
@@ -217,11 +198,6 @@ def is_strict(r: str, tid: str) -> bool:
         return bool((states().get(f"{r}:{tid}") or {}).get("strict"))
     except Exception:
         return False
-
-
-def any_on_engine(env: dict | None = None) -> tuple[bool, set[str]]:
-    """(every market, the markets with a theme) on the engine, for the nightly index: every market (rm199: every theme is on the engine)."""
-    return True, set()
 
 
 # ---------- the owner's changes, audited ----------
@@ -312,7 +288,7 @@ def set_mode(scope: str, mode: str, region: str = "", theme_id: str = "", by: st
 
 
 def reset(r: str, tid: str | None = None) -> None:
-    """A theme's (or, with no id, every theme's) streak, hold and strict build cleared: it must pass PROMOTE_N builds again."""
+    """A theme's (or, with no id, every theme's) streak, hold and strict build cleared: its passing builds are counted afresh."""
     def fn(d):
         for k, rec in d.items():
             if isinstance(rec, dict) and (tid is None or k == f"{r}:{tid}"):
@@ -342,18 +318,6 @@ def rollback(scope: str, region: str = "", theme_id: str = "", by: str = "", rea
 def lift(by: str = "", reason: str = "") -> dict:
     lifted = _change(SETTING, lambda d: d.pop("rollback_all", None) is not None)
     return audit({"by": by, "action": "lift_rollback", "scope": "all", "lifted": bool(lifted), "reason": " ".join(str(reason or "").split())[:300]})
-
-
-def set_auto(on: bool, n: int | None = None, by: str = "", reason: str = "") -> dict:
-    n = max(1, min(int(n or PROMOTE_N), 30))
-    entry = {"on": bool(on), "n": n, "by": by, "at": _now_iso()}
-
-    def fn(d):
-        was = d.get("auto")
-        d["auto"] = entry
-        return was
-    was = _change(SETTING, fn)
-    return audit({"by": by, "action": "auto_promotion", "from": was, "to": {"on": bool(on), "n": n}, "reason": " ".join(str(reason or "").split())[:300]})
 
 
 # ---------- grading a shadow build ----------
@@ -458,9 +422,8 @@ def _listed(summ: dict | None) -> dict | None:
 
 
 def after_build(r: str, theme: str, m: dict, dive: dict | None, built, store, readers=None, *, base: str | None = None, env: dict | None = None,
-                gate=None, v1_grader=None, rebuild=None, words=None, alert=None, keep=None) -> dict | None:
-    """Grade one engine build of a theme and record it (see the module's note); returns the theme's record. `v1_grader` is ignored (rm199:
-    v1's deck is gone; the argument stays for old callers). Never raises."""
+                gate=None, rebuild=None, words=None, alert=None, keep=None) -> dict | None:
+    """Grade one engine build of a theme and record it (see the module's note); returns the theme's record. Never raises."""
     from . import serve
     tid = serve.theme_id(theme, m)
     try:
@@ -510,7 +473,6 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
         else:
             held_now = True
     _keep_findings(store, r, tid, "v2", v2s)
-    on, n, _ = auto_rule(env)
     out: dict = {}
 
     def fn(d):
@@ -526,7 +488,7 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
         else:
             held, tried_ = rec.get("held"), tried
         rec = {**rec, "region": r, "theme_id": tid, "theme": (m or {}).get("_library") or theme, "at": entry["at"], "base": base,
-               "v2": _listed(v2s), "streak": streak, "need": n, "strict": strict, "strict_tried": tried_,
+               "v2": _listed(v2s), "streak": streak, "strict": strict, "strict_tried": tried_,
                "held": held, "builds": (list(rec.get("builds") or []) + [entry])[-BUILDS_KEPT:], "last_ok": ok, "last_why": why,
                "counted_key": model_key if counts else rec.get("counted_key", ""),
                "alerted": False if ok is True else bool(rec.get("alerted"))}
@@ -566,10 +528,10 @@ def _graded(store, r: str, tid: str, model_key: str, summ: dict) -> None:
 
 def known_issues_list(env: dict | None = None) -> dict:
     """Admin: the themes whose served version has known issues or that no build passes (served "none", urgent: rm199's "not ready"), worst
-    first (most P0, then the lowest score). ("shadow" stays in the answer, empty: there is no shadow any more.)"""
+    first (most P0, then the lowest score)."""
     forget()
     cfg, st = stored(), states()
-    served, would = [], []
+    served = []
     for k, rec in st.items():
         sv = (rec or {}).get("serve") if isinstance(rec, dict) else None
         if not isinstance(sv, dict) or ":" not in k or not (sv.get("known_issues") or sv.get("urgent")):
@@ -588,22 +550,24 @@ def known_issues_list(env: dict | None = None) -> dict:
         except (TypeError, ValueError):
             sc = 0
         return (-x["known_issues"], not x["urgent"], sc, x["region"], x["theme"].lower())
-    return {"themes": sorted(served, key=worst), "shadow": sorted(would, key=worst)}
+    return {"themes": sorted(served, key=worst)}
 
 
 # ---------- Admin -> Library ----------
 def row(k: str, rec: dict | None, cfg: dict, env: dict | None = None, st: dict | None = None) -> dict:
+    from .serve import shadow_status
     r, _, tid = k.partition(":")
     mode, why, base = resolve(r, tid, env, cfg, st)
     rec = rec or {}
-    on, n, _ = auto_rule(env, cfg)
+    # admin209: no "v1" (rm199 retired it), "need" or "promoted" (the automatic promotion they belonged to is gone)
     return {"region": r, "theme_id": tid, "theme": rec.get("theme") or tid, "mode": mode, "why": why, "base": base,
-            "stored": ((cfg.get("themes") or {}).get(k) or {}).get("mode"), "v1": None, "v2": rec.get("v2"),
-            "streak": int(rec.get("streak") or 0), "need": n, "strict": bool(rec.get("strict")), "held": rec.get("held"),
+            "stored": ((cfg.get("themes") or {}).get(k) or {}).get("mode"), "v2": rec.get("v2"),
+            "streak": int(rec.get("streak") or 0), "strict": bool(rec.get("strict")), "held": rec.get("held"),
             "last_ok": rec.get("last_ok"), "last_why": rec.get("last_why") or "", "at": rec.get("at"), "builds": list(rec.get("builds") or [])[-5:],
-            "promoted": False,
-            # serve170: the version served (or, under shadow, the one that would be) and why, and whether no candidate passes
-            "serve": rec.get("serve"), "urgent": bool((rec.get("serve") or {}).get("urgent"))}
+            # serve170: the version served and why, and whether no candidate passes
+            "serve": rec.get("serve"), "urgent": bool((rec.get("serve") or {}).get("urgent")),
+            # admin209: this process's last background build and what came of it; a slow one's line names its stages (perf211)
+            "last_build": shadow_status(r, tid)}
 
 
 def overview(env: dict | None = None) -> dict:
@@ -612,12 +576,11 @@ def overview(env: dict | None = None) -> dict:
     forget()
     cfg, st = stored(), states()
     keys = set((cfg.get("themes") or {})) | set(overrides(env)) | {k for k, v in st.items() if isinstance(v, dict)}
-    on, n, src = auto_rule(env, cfg)
     rows = [row(k, st.get(k), cfg, env, st) for k in keys if ":" in k]
     rows.sort(key=lambda x: (x["region"], x["theme"].lower()))
     from .serve import norm
     return {"env": {"default": norm(env.get("THEME_ENGINE")) or "v2", "themes": overrides(env)}, "all": cfg.get("all"),
-            "rollback_all": cfg.get("rollback_all"), "auto": {"on": on, "n": n, "from": src}, "themes": rows, "audit": audit_log(50)}
+            "rollback_all": cfg.get("rollback_all"), "themes": rows, "audit": audit_log(50)}
 
 
 router = APIRouter(prefix="/admin/theme-engine", tags=["admin"])
@@ -656,12 +619,6 @@ def _tid(body) -> str:
     return theme_id(body.q, {"_library": body.q})
 
 
-class AutoBody(BaseModel):
-    on: bool
-    n: int = PROMOTE_N
-    reason: str = ""
-
-
 def _bad(e: ValueError):
     raise HTTPException(400, {"code": "bad_switch", "message": str(e)})
 
@@ -694,11 +651,6 @@ def lift_route(reason: str = "", profile=Depends(_admin())):
     return {"ok": True, "change": lift(_by(profile), reason)}
 
 
-@router.put("/auto")
-def auto_route(body: AutoBody, profile=Depends(_admin())):
-    return {"ok": True, "change": set_auto(body.on, body.n, _by(profile), body.reason)}
-
-
 @router.get("/switch/{region}/{theme_id}")
 def switch_route(region: str, theme_id: str, _=Depends(_admin())):
     from .store import Store
@@ -710,6 +662,4 @@ def switch_route(region: str, theme_id: str, _=Depends(_admin())):
     forget()
     cfg, st = stored(), states()
     st_ = Store()
-    from .serve import shadow_status
-    return {**row(f"{r}:{tid}", st.get(f"{r}:{tid}"), cfg, None, st), "findings": {"v1": None, "v2": kept_findings(st_, r, tid, "v2")},
-            "shadow_last": shadow_status(r, tid)}         # ops20: this process's last shadow attempt for the theme, and what came of it
+    return {**row(f"{r}:{tid}", st.get(f"{r}:{tid}"), cfg, None, st), "findings": {"v2": kept_findings(st_, r, tid, "v2")}}

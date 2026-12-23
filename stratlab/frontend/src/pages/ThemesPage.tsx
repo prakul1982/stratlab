@@ -25,8 +25,6 @@ import { emptyLayerLines, fundName, themeFunds } from "../lib/themeFormat";
  * holds: the whole chain in one table, margins by layer, the sub-themes' companies, the latest news and the theme as a whole. The AI writes
  * no figure; a company is shown only where its own description says it does the work. */
 const PRICE_TRIES = 6;
-/** "the layer Small finance banks" / "the layers A, B and C" (LIVE9A-022). */
-export const emptyNames = (names: string[]): string => `the ${names.length === 1 ? "layer" : "layers"} ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`}`;
 const PRICE_EVERY_MS = 8000;
 const LISTING_TRIES = 8;
 const DIVE_TRIES = 6;              // LIVE10A-008: asks for a dive being read again behind the page, 20 s apart

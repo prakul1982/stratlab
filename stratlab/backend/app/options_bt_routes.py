@@ -114,13 +114,6 @@ def _progress(st: dict) -> dict:
             "eta_s": round(left * SECONDS_PER_DAY), "error": st.get("error")}
 
 
-@router.get("/status")
-def status(profile=Depends(current_profile)):
-    """How far the reading of a backtest's days has got, and what is kept."""
-    return {"fetch": _progress(eod.FETCHER.status()), "kept": eod.usage(), "first": {n: eod.first_day(n).isoformat() for n in eod.INDICES},
-            "latest": (latest_day() or date.today()).isoformat()}
-
-
 @router.get("/sample")
 def sample():
     """One worked result on made-up prices, as the page shows it, for everyone: what a Pro backtest gives (the lock shows it on Free and Basic)."""

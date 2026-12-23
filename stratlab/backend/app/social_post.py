@@ -28,7 +28,6 @@ from datetime import date, datetime, timedelta
 
 X_LIMIT = 280
 LINKEDIN_LIMIT = 1300
-NETWORKS = ("x", "linkedin")
 REPEAT_DAYS = 30                 # a theme is never posted twice on one network within this many days
 NOT_ADVICE = "Facts only, not investment advice."
 

@@ -2,16 +2,9 @@
 that read "N of M" wherever a figure is of fewer companies than its group; every headline and finding figure looked for again in the deck's
 own tables before the deck is stored (dropped and logged when it isn't there); one page on how the figures shown are built; the deck version
 bumped once. Generic: every synthetic theme, India and the US, and the sector-figure families (banks, insurers, US companies); synthetic data only."""
-import logging
-import re
 
-import pytest
 
 from app.intel import theme_data as D
-from tests.test_export import plain, table_of, texts
-from tests.test_r18_deck import bank_theme
-from tests.test_r20_deck import us_map_theme
-from tests import test_r23_metrics as R23
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
@@ -25,12 +18,6 @@ READ = {"id": "manufacturing", "family": "making"}
 def block(name, n, med, k=None, official=False, revenue=100.0):
     return {"layer": name, "n": n, "revenue": revenue, "official": official, "stats": {"ebitda": {"median": med, "n": k if k is not None else n}}, "companies": [],
             "model": dict(READ)}
-
-
-def chain_of(v, *specs):
-    """The fixture's chain from (layer, companies, median, companies with it), each layer's revenue its own (the same rows as its page)."""
-    rev = {x["layer"]: x.get("revenue") for x in v["layers"]}
-    return D.chain_table([block(nm, n, med, k, revenue=rev.get(nm)) for nm, n, med, k in specs])
 
 
 # ---------- 1. one minimum base for every comparison of layers ----------
@@ -53,18 +40,6 @@ def test_a_median_of_fewer_companies_than_its_group_reads_n_of_m_in_tables_chart
     assert deckkit_figures._medn({"n": 5, "median": 15.0}, 6) == "15.0% (5 of 6)" and deckkit_figures._medn({"n": 6, "median": 15.0}, 6) == "15.0%"
     assert deckkit_figures._medn({"n": 2, "median": 15.0}, 6) == "– (2 of 6)" and deckkit_figures._medn({"n": 2, "median": 15.0}) == "– (2)"
     assert D.few(3, 5) == ", 3 of 5 companies" and D.few(3, 3) == ", 3 companies" and D.few(9, 9) == ""
-    assert D.of_words(4, 6) == "4 of 6 companies" and D.of_words(1, None) == "1 company"
-
-
-def test_the_check_reads_percentages_gaps_counts_multiples_and_money_against_the_table_figures():
-    shown = D.shown_numbers(["19%", "12.0%", "+5.5%", "1.90x", "₹8,855 cr", "6", "(5 of 6)", 14.04])
-    ok = D.claim_mismatches
-    assert ok("highest in A (19%, 5 of 6 companies) and lowest in B (12.0%), a gap of 7 points.", shown) == []
-    assert ok("median revenue +5.5% (6 companies), solvency 1.90x, revenue ₹8,855 cr", shown) == []
-    assert ok("a margin of 14.0%", shown) == []                                             # a chart's plotted value counts
-    assert ok("a gap of 8 points between 19% and 12.0%", shown) == ["8 points"]               # a gap is the difference of its two figures
-    assert ok("median 21.5%", shown) == ["21.5%"] and ok("2.10x", shown) == ["2.10x"] and ok("₹9,000 cr", shown) == ["₹9,000 cr"]
-    assert ok("(7 companies)", shown) == ["7"] and "7 of 6" in ok("7 of 6 companies", shown)
 
 
 def test_a_gap_said_beside_two_figures_is_the_difference_of_the_figures_as_printed(monkeypatch):
@@ -83,6 +58,3 @@ def test_the_deck_version_is_27_so_kept_deck_files_are_made_again_once():
 
 
 # ---------- 6. the live R24 decks: a layer's columns follow its family; notes name only the families shown ----------
-def chain_head(slides):
-    return table_of(slides, "The value chain by layer")["head"]
-

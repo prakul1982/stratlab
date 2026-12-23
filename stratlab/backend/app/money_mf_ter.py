@@ -26,7 +26,6 @@ from . import family
 from . import db
 from . import money_mf as mf
 from . import money_mf_nav as navs
-from .auth import current_profile
 from .plans import FEATURE_PLAN, PLANS, allows
 from .admin import admin_profile
 from .responses import err, ok

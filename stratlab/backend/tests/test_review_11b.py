@@ -50,14 +50,13 @@ def test_mtf_percentages_are_blank_until_the_shares_file_is_read_after_a_split(m
     assert r["pct_shares"] == 1.0 and r["pct_mcap"] == 40.0
 
 
-def test_mtf_screen_and_level_alerts_skip_a_stock_split_since_the_shares_file(monkeypatch):
+def test_mtf_level_alerts_skip_a_stock_split_since_the_shares_file(monkeypatch):
     class S:
         def latest(self): return "2026-10-15", {"rows": {"AAA": [50_000, 2000.0, 100.0], "BBB": [50_000, 2000.0, 100.0]}}
     monkeypatch.setattr(mtf, "shares", lambda: {"as_of": "2026-10-09", "shares": {"AAA": 1_000_000, "BBB": 1_000_000}})
     monkeypatch.setattr(mtf.DESK, "store", S())
     split = {"id": "AAA|split|2026-10-14", "symbol": "AAA", "kind": "split", "factor": 5.0, "ex_date": "2026-10-14"}
     monkeypatch.setattr(corp_actions, "between", lambda region, frm, to, symbols=None: [split])
-    assert mtf.screen_values() == {"BBB": 5.0}
     out = mtf.DESK.after("2026-10-15", S().latest()[1]["rows"], None)
     assert [x["symbol"] for x in out] == ["BBB"]
 

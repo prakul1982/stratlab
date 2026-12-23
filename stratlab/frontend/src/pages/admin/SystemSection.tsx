@@ -6,8 +6,6 @@ import { fmtDateTime } from "../../lib/format";
 import { Card, CardHead, DataTable, Disclosure, EmptyState, Skeleton, StatusList, StatusRow, type Column } from "../../components/kit";
 import { useAdmin } from "./AdminContext";
 import { AIPanel } from "./AIPanel";
-import { FollowsPanel } from "./FollowsPanel";
-import { AskDeckPanel } from "./AskDeckPanel";
 import { errorBuild, errorCounts, groupErrors, mailFix, service, type ErrorGroup } from "./attention";
 import { PlatformPanel } from "./PlatformPanel";
 import { sendErrorLine, sentryTestLine } from "./testSend";
@@ -140,6 +138,9 @@ export function SystemSection() {
         )}
       </Card>
 
+      <AIPanel />
+      <PlatformPanel />
+
       <Card label="Build">
         <CardHead title="Build" info="Which code is running: the commit and branch each host deployed, when it was built if the host says, and when the server last started." />
         <StatusList label="Build">
@@ -150,11 +151,6 @@ export function SystemSection() {
             label="Web app" detail={buildLine(APP_BUILD, (iso) => when(iso, "Asia/Kolkata", true, true))} />
         </StatusList>
       </Card>
-
-      <AIPanel />
-      <AskDeckPanel />
-      <FollowsPanel />
-      <PlatformPanel />
 
       <Card label="Real prices for testing">
         <CardHead title="Real prices for testing" info="About two years of daily prices for the indices and a few stocks in each market, so the test suite checks the tools on real market behaviour. Prices only, no user data. Refresh it every few months."

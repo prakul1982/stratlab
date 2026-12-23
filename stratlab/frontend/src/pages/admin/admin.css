@@ -7,11 +7,14 @@
 .adm-link:hover { background: var(--chip); }
 .adm-link.active { background: var(--ink); color: var(--card); }
 .adm-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* admin209: the menu's group names (Customers, Outreach, Data and decks, Site) over their sections, on a desktop's column only */
+.adm-group { padding: var(--s3) var(--s3) 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .adm-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--orange-soft); color: var(--orange-ink); }
 .adm-link.active .adm-count { background: var(--card); color: var(--ink); }
 @media (max-width: 900px) {
   .adm { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
   .adm-menu { position: static; flex-direction: row; flex-wrap: wrap; gap: var(--s1); padding-bottom: var(--s1); }   /* the tabs wrap onto more lines, so none hides off the edge */
+  .adm-group { display: none; }
   .adm-link { flex: none; white-space: nowrap; min-height: var(--ctl-sm); background: var(--chip); }
   .adm-link.active { background: var(--ink); }
   .adm-tail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }      /* (clip as .sr-only has it, so the 400px spill check knows it is hidden for the eye) */
@@ -107,3 +110,22 @@
 /* social104: the next LinkedIn post's image (1200 × 627) and the page app's setup steps */
 .adm-post-img { display: block; width: 100%; max-width: 600px; height: auto; aspect-ratio: 1200 / 627; object-fit: contain; border: 1px solid var(--line); border-radius: var(--r-ctl); }
 .adm-steps { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: var(--s1); overflow-wrap: anywhere; }
+
+/* admin209: Overview's key numbers, eight tiles: four across on a desktop (two rows), two across on a phone (four rows) */
+.adm-key .k-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .adm-key .k-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.adm-key .k-stat-d { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; overflow-wrap: anywhere; }
+/* four figures in a row on a desktop, never two rows of two with a third of the card empty; two across on a phone as everywhere */
+@media (min-width: 1101px) { .adm-main .k-stats:has(> .k-stat:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* a row's menu shows its whole choice ("Newest"), its button under it; a job's name and its last words keep a readable width beside its
+   buttons, which wrap on a phone's card instead of running off its left edge */
+.adm-main .k-table td.k-act .k-row > select.k-input { min-width: 118px; }
+@media (min-width: 901px) { .adm-jobs .k-table th[scope="row"], .adm-jobs .k-table td:first-child { min-width: 260px; } }
+.adm-jobs .k-table td.k-act .k-row { flex-wrap: wrap; }
+/* a menu beside a labelled box sits on the box's line, not half-way up its label */
+.adm-main .k-toolbar:has(> .k-field) { align-items: flex-end; }
+.adm-weeks { display: block; overflow: visible; }
+.adm-weeks rect { fill: var(--muted); opacity: .45; }
+.adm-weeks rect.now { fill: var(--ink); opacity: 1; }
+/* a key number's note that is a link: 34px to tap on a touch screen (at 32 its box rounded to just under the least) */
+@media (pointer: coarse) { .adm-key a.link { min-height: 34px; display: inline-flex; align-items: center; } }

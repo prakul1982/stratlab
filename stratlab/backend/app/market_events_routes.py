@@ -142,12 +142,6 @@ def events_prefs(req: PrefsReq, profile=Depends(current_profile)):
     return _m().ok(_prefs(profile))
 
 
-@router.get("/trade/events/badges")
-def events_badges(profile=Depends(current_profile)):
-    """Only the index badges ({symbol: [...]}), for company pages."""
-    return _m().ok({"badges": view()["badges"]})
-
-
 _refreshing = threading.Lock()
 
 

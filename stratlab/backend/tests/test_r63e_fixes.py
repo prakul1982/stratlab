@@ -1,11 +1,8 @@
 """r63e (R63): the deck items R62 left (the owner's review of the live R60 decks, LIVE10A-018 / -034, the Airlines deck_diff item) and the
 flags of the live R62 decks, each fix generic (India and US), each test failing before the fix and passing after it."""
 import copy
-import sys
 from datetime import date
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from app.intel import theme_base as B
 from app.intel import theme_data as D
@@ -75,8 +72,6 @@ def _walk(x):
             yield from _walk(y)
 
 
-
-
 # ---------- the owner's review (R60, still on R62): Huntington's revenue basis said where its stored page keeps no lines yet ----------
 def test_5_a_us_bank_whose_page_keeps_no_revenue_lines_still_says_its_revenue_is_not_on_the_fte_basis():
     from tests.test_r18_deck import bank_theme
@@ -104,22 +99,6 @@ def test_6_a_listing_whose_own_words_name_the_other_member_by_its_symbol_is_kept
     # two listings that each have words of their own, neither naming the other: two companies (guard)
     words2 = {**words, "BEPC": "Brookfield Renewable Corp owns hydro plants in Brazil and Colombia."}
     assert same_company(rows, about=lambda s: words2.get(s, "")) == {}
-
-
-def test_7_deck_check_reads_a_combined_ratio_past_100_as_a_ratio_never_a_margin():
-    """The live R62 P&C deck (deck_check "financial margin", p.10 and p.12): Loews' combined ratio 105.9% and the column's range read as a
-    net margin above 100%."""
-    import deck_check as DC
-    page = ("PROPERTY AND CASUALTY INSURANCE · THE VALUE CHAIN\n"
-            " Company                                                  Revenue               Net margin          Loss ratio          Expense ratio          Combined ratio      Year\n"
-            " Loews Corp                                               $18.5 bn                   9.0%               76.1%                  29.8%                   105.9%      Dec 2025\n"
-            " Range                                                                       8.1% to 18.9%   50.4% to 76.1%          10.5% to 33.8%          69.0% to 105.9%\n")
-    got = []
-    DC.financial_checks(["THEME DEEP DIVE\nProperty and casualty insurance\n", page], lambda k, n, t: got.append((k, n)))
-    assert got == []
-    bad = page.replace("                   9.0%               76.1%", "                 141.5%               76.1%")
-    DC.financial_checks(["THEME DEEP DIVE\nProperty and casualty insurance\n", bad], lambda k, n, t: got.append((k, n)))
-    assert got == [("financial margin", 2)]                         # a net margin past 100% still fails (guard)
 
 
 def test_8_a_member_beyond_the_figures_window_whose_words_say_its_layer_stays_in_it():
@@ -154,16 +133,6 @@ def test_9_one_company_added_and_removed_under_two_symbols_in_one_change_is_neit
     now["cos"]["INM"] = row("InMed Pharmaceuticals Inc.", 1)        # its layer changed too: said as a move, with both symbols
     d = TC.diff(was, now)
     assert d["removed"] == [] and d["moved"][0]["why"] == "listed under INM now, MTRI before"
-
-
-def test_10_deck_check_reads_the_other_group_s_share_with_figures_as_no_layer_s_left_out():
-    """The live R62 Telecom deck (deck_check "left out>50%", p.33): "Other telecom companies" 7 of 15 in its calculations."""
-    import deck_check as DC
-    page = ("TELECOM · THE VALUE CHAIN\n\n\nLayer 10 · Other telecom companies (notes)\nWho is in the layer's calculations\n\n\n"
-            "In the layer's calculations (7 of 15): Fabrinet, NextPlat and 1 more. Left out (8): no figure stored: uCloudlink Group and 7 more.\n")
-    assert DC.check_text(page)["counts"]["left out>50%"] == 0
-    named = page.replace("Other telecom companies", "Network equipment makers")
-    assert DC.check_text(named)["counts"]["left out>50%"] == 1                     # a named layer still fails (guard)
 
 
 def test_11_a_table_cell_s_sentence_never_ends_at_a_legal_form():

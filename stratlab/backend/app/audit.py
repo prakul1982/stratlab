@@ -951,6 +951,8 @@ class Runner:
 
 MARKET = "audit:market"        # settings keys: the switch and list state, the list itself, and results in shards
 RETRY_HOURS = 1                # a check a source turned away is tried again no sooner than this
+STALE_OPEN_DAYS = 7             # R210: any other problem standing (a gap, an error) is checked again each week, not only by the monthly full check
+UNCHECKED_MOST = 200           # companies on the list never checked and not new to it are checked as they come, unless so many that a full check is due
 STALE_MISMATCH_HOURS = 20      # a mismatch is checked again after this long, so one that has resolved drops off
                                # (DJ-026: a 5 Oct close shown on 25 Oct as today's mismatch)
 MAX_TRIES = 3                  # an error from an unreachable source is tried this many times in all; "not checked
@@ -1328,10 +1330,21 @@ class MarketAudit:
                 out.append((at, sym))
         return [s for _, s in sorted(out)]
 
+    def stale_open(self, now: datetime | None = None) -> list[str]:
+        """R210 (the owner's Admin, 23 Dec: "Problems standing: 58 (0 found today, 58 over a week old), the oldest for 22 days", beside "26 not
+        checked yet"): once a full check has finished, the companies on the list it never saw (one back on the exchange's list after a while is
+        not a new listing), then those with a gap or an error last looked at STALE_OPEN_DAYS or more ago, oldest first: a problem that has been fixed,
+        or whose source answers again, drops off within the week."""
+        now = now or datetime.now(timezone.utc)
+        cut = (now - timedelta(days=STALE_OPEN_DAYS)).isoformat()
+        never = sorted(s for s in self.listing if not (self.rows.get(s) or {}).get("at")) if self.state.get("full_done") else []
+        old = sorted((r["at"], s) for s in self.listing if (r := self.rows.get(s) or {}).get("at") and r["at"] < cut and _open(r))
+        return (never if len(never) <= UNCHECKED_MOST else []) + [s for _, s in old]
+
     def queue(self) -> list[str]:
         """Companies due a check, in order: new listings not yet checked (newest first), new listings not yet checked
-        today, this batch of checks to retry, price mismatches a day old (DJ-026), then (during a pass) every company not
-        yet checked since it started: problems first."""
+        today, this batch of checks to retry, price mismatches a day old (DJ-026), problems standing a week and companies never checked
+        (stale_open), then (during a pass) every company not yet checked since it started: problems first."""
         now = datetime.now(timezone.utc)
         today = now.date()
         new, again = [], []
@@ -1347,7 +1360,7 @@ class MarketAudit:
         # test of the retries failed in the first hours of each UTC day)
         first = list(dict.fromkeys([s for _, s in sorted(new, reverse=True)] + [s for _, s in sorted(again, reverse=True)] + self._retries_now(now)))
         taken = set(first)
-        first += [s for s in self.stale_mismatches(now) if s not in taken]
+        first += [s for s in dict.fromkeys(self.stale_mismatches(now) + self.stale_open(now)) if s not in taken]
         taken = set(first)
         return first + [s for s in self._full_left() if s not in taken]
 

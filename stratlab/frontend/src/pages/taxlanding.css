@@ -21,8 +21,6 @@
 .txl-inapp p { margin: 0 0 8px; }
 .txl-inapp-go { display: flex; flex-wrap: wrap; gap: 8px; }
 .txl-linkbtn { align-self: flex-start; background: none; border: 0; padding: 10px 0; min-height: 44px; color: var(--blue); text-decoration: underline; cursor: pointer; font: inherit; }
-.txl-typed { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
-.txl-typed p { margin: 0; }
 .txl-fld { display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
 .txl-fld input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); }
 .txl-files, .txl-trust { margin: 0; max-width: 720px; }
@@ -62,7 +60,7 @@
 @media (max-width: 760px) {
   .txl-main { gap: 24px; padding-bottom: 28px; }
   .txl-hero { gap: 12px; }
-  .txl-cta, .txl-drop .lp-cta-2, .txl-typed .txl-cta { width: 100%; justify-content: center; }
+  .txl-cta, .txl-drop .lp-cta-2 { width: 100%; justify-content: center; }
   .txl-drop { border: 0; padding: 0 !important; }
   .txl-drop { padding: 12px; }
   .txl-result, .txl-signup { padding: 16px; }

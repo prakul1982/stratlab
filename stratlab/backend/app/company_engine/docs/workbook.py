@@ -60,7 +60,6 @@ NAVY, INK, MUTED, RED_ = "1F3A5F", "1B1F24", "5F6B7A", "C00000"
 HEAD_FILL, INPUT_FILL, MISSING_FILL, OUT_FILL, SECTION_FILL = "E8EEF5", "FFF2CC", "EDEDED", "E2F0D9", "F4F6F9"
 INPUT_BLUE = "0000FF"
 MONEY = "#,##0;[Red]-#,##0"
-MONEY1 = "#,##0.0;[Red]-#,##0.0"
 PRICE = "#,##0.00;[Red]-#,##0.00"
 PCT = "0.0%;[Red]-0.0%"
 PCT2 = "0.00%;[Red]-0.00%"
@@ -927,15 +926,6 @@ class _Builder:
             got[key] = X.ref(row, 2, True)
             row += 1
         return row, got
-
-    def _start_growth(self, line: str) -> str | None:
-        five, three = self.at.get(("g", f"{line}_5y")), self.at.get(("g", f"{line}_3y"))
-        refs = [f"{X.quoted(g[0])}!{X.ref(g[1], C0, True)}" for g in (five, three) if g]
-        if not refs:
-            return None
-        if len(refs) == 1:
-            return f'IF(ISNUMBER({refs[0]}),{refs[0]},"")'
-        return f'IF(ISNUMBER({refs[0]}),{refs[0]},IF(ISNUMBER({refs[1]}),{refs[1]},""))'
 
     def _section(self, sh: X.Sheet, row: int, title: str) -> int:
         sh.set(row, 1, title, S_SECTION)

@@ -17,13 +17,7 @@ test("thrust days spanning years carry every year; days all in this year stay sh
   assert.equal(thrustDays([`${y}-04-08`, `${y}-05-02`]), "8 Apr, 2 May");
 });
 
-test("the Invest breadth card dates today's counts and the last close's highs and lows apart", async () => {
-  const { cardDates } = await import("../src/lib/breadth.ts");
-  const live = { state: "final", day: "2026-10-16", as_of: "15:30", latest: { adv: 1 } };
-  assert.deepEqual(cardDates({ live, today: { day: "2026-10-15" } }), { counts: "Today, 16 Oct", highs: "Close of 15 Oct" });
-  assert.equal(cardDates({ live, today: null }).highs, null);
-  assert.equal(cardDates({ live, today: { day: "2026-10-16" } }), null);           // all three figures today's: said once in the heading, not under each (VR4-011)
-  assert.equal(cardDates({ live: null, today: { day: "2026-10-15" } }), null);       // one day for every figure: nothing to separate
+test("the Invest breadth card dates today's counts and the last close's highs and lows apart", () => {
   // LIVE4-008: the card is now a table of two dated columns (lib/breadth cardTable), the close's highs and lows in the close's column
   assert.match(fs.readFileSync(new URL("../src/components/BreadthCard.tsx", import.meta.url), "utf8"), /header: table\.beforeHead/);
 });

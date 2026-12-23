@@ -1,19 +1,10 @@
 """Lane d1 (the final theme-deck round; the outside review of the 14 live Release 41 decks, lanes11/r41-deck-review.md): coverage honesty,
 headline rules, layer pages and the placement rules of RULES 43, each on a synthetic case. Facts only: no figure or name is tuned to a real
 company; the exact replays of the live inputs (tests/test_exact_replay.py) list every company the rules move, with why."""
-import importlib.util
-import os
-
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
-from tests.test_theme1 import facts
-
-
-_spec = importlib.util.spec_from_file_location("deck_check", os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py"))
-deck_check = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(deck_check)
 
 
 def co(sym, name, what="", industry="", base=True, verified=True, **kw):
@@ -61,17 +52,6 @@ def test_a_company_with_no_words_in_no_layer_is_not_checked_yet_and_the_coverage
     assert marks == {"Q1": False, "Q2": True}
     v = {"members": [{"symbol": "A", "layer": "L"}, {"symbol": "B", "layer": "Other x", "rest": True},
                      {"symbol": "C", "layer": "Other x", "rest": True, "unread": True}], "layers": []}
-    assert deck_check.check_pages(["In no layer 3 of 4 in “Other”, listed, never compared: 3 of 4 fit none of the map's layers"])["counts"]["other>40%"] == 1
-
-
-def test_deck_check_fails_a_company_of_the_appendix_in_no_layer():
-    head = " Company                         Layer                     Market value   Revenue   Growth"
-    ok = " Alpha Ltd                       Pump makers                 ₹100 cr      ₹50 cr    +5%"
-    bad = " Beta Ltd                        –                           ₹90 cr       ₹40 cr    +4%"
-    wrapped = "                                 –                           ₹90 cr       ₹40 cr    +4%"
-    page = "Every company's figures (1 of 1)\n" + "\n".join([head, ok, wrapped, bad])
-    got = deck_check.check_pages([page])
-    assert got["counts"]["no layer"] == 1 and "Beta Ltd" in got["findings"][0]["text"]
 
 
 # ---------- B. headline rules ----------
@@ -114,29 +94,12 @@ def test_the_peer_pe_gap_is_said_only_against_named_like_for_like_peers():
     other = [{"symbol": f"M{i}", "name": f"Lender {i} Ltd", "pe": 30.0, "market_cap": 1000.0, "sector": "Fin", "industry": "Lenders"} for i in range(12)]
     got = D.peers_section(rows, other)["pe"]
     assert got["like"] is False and got["names"][:1] == ["Lender 0 Ltd"]
-    val = {"pe": {"n": 4, "median": 20.0, "min": 20.0, "max": 20.0}, "peers": {"pe": got}}
-    assert not D.relative_ok(val)                                   # descriptive: no gap stated
     same = [{**m, "industry": "Insurers"} for m in other]
     like = D.peers_section(rows, same)["pe"]
-    assert like["like"] is True and D.relative_ok({**val, "peers": {"pe": like}})
+    assert like["like"] is True          # (changed on purpose, clean209: relative_ok went with the v1 deck that asked it)
 
 
 # ---------- C. layer pages ----------
-def _long_theme():
-    big = [co(f"BG{i}", f"Big Layer Company Number {i} Limited", "manufactures heavy industrial gear", "Heavy Electrical Equipment and Machinery")
-           for i in range(12)]
-    two = [co(f"TW{i}", f"Two Co {i} Ltd", "runs data centres", "Data Processing Services") for i in range(2)]
-    one = [co("ON0", "One Co Ltd", "leases towers", "Telecom Towers")]
-    desc = ("These companies design, make and service heavy industrial gear for power plants, steel mills and refineries. Margins depend on "
-            "order books, input costs and execution. Working capital is high and long contracts carry penalties for delays.")
-    m = {"sector": "Gear", "summary": "", "sub_themes": [], "tailwinds": [], "risks": [], "placements": placements(15), "generated_at": 1.0,
-         "value_chain": [{"layer": "Heavy gear makers", "description": desc, "companies": big},
-                         {"layer": "Data centres", "description": "Run data centres.", "companies": two},
-                         {"layer": "Towers", "description": "Lease towers.", "companies": one}]}
-    f = {}
-    for i, c in enumerate(big + two + one):
-        f[c["ticker"]] = facts(c["ticker"], c["name"], [900, 1000, 1100, 1200 + i], [15, 16, 17, 18 + i % 3], [60, 70, 80, 90], cap=50000 - i * 900)
-    return "IN", m, f
 
 
 # ---------- D. placement rules (RULES 43) ----------
@@ -223,4 +186,3 @@ def test_a_weak_evidence_company_of_the_layer_s_industry_is_in_its_figures_on_it
               ("Bike makers", "Make bikes.", [co(f"B{i}", f"Bike {i}", "", "2/3 Wheelers") for i in range(3)]))
     out2 = B.by_model(vc2, {**models, "XX": "manufacturing"}, "Auto", confidence={"XX": "low"})
     assert next(c for v in out2 for c in v["companies"] if c["ticker"] == "XX").get("model_out") == "unknown"
-

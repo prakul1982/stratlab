@@ -1,18 +1,8 @@
 /* What the public library's list says about itself: pure (its imports are the page words and the formats, and a type), so the unit
  * tests load it alone; the card pieces in components/LibraryBits.tsx re-export it. */
 import type { LibEntry } from "../components/LibraryBits";
-import { num, pct, TF_NAME } from "./format";
+import { pct, TF_NAME } from "./format";
 import { checksLead, groupLabel, plainTerms } from "../content/seo";
-
-/** A library card's one result line: the return against buy and hold in points, nothing else ("108.5 points behind buy and hold").
- * The card used to say it four times (a pill, a sentence, the checks line again, and a note); the figures stay in its stats row
- * and the full sentence on the strategy's page (DK-014). Null when there is no comparison. */
-export function holdResult(e: LibEntry): string | null {
-  const h = e.vs_hold;
-  if (!h) return null;
-  const gap = Math.abs(h.gap);
-  return gap < 0.05 ? "About the same as buy and hold" : `${num(gap, 1)} points ${h.gap < 0 ? "behind" : "ahead of"} buy and hold`;
-}
 
 /** How the whole list reads in one line, from the data: how many finished behind buy and hold, and how many failed a check. */
 export function libraryTally(rows: LibEntry[]): { total: number; behind: number; failed: number; line: string } {

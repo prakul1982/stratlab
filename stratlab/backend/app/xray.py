@@ -21,7 +21,7 @@ Pure functions first (tested with hand-worked numbers), then `build`, which read
 from __future__ import annotations
 
 import bisect
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from . import money_mf as mf
 

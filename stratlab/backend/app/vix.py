@@ -31,7 +31,7 @@ from . import db
 from .auth import current_profile
 from .intel.net import TTLCache
 from .newsletter import job as news_job
-from .responses import err, ok
+from .responses import ok
 
 IST = timezone(timedelta(hours=5, minutes=30))
 DAY_KEY = "vix:daily:"                 # vix:daily:<year> = {"YYYY-MM-DD": [open, high, low, close]}
@@ -46,7 +46,6 @@ CLOSE_AT = "15:50"                     # India time: the day's row is read after
 YEAR_DAYS = 365                        # the percentile's window, in calendar days
 CHART_DAYS = 1827                      # the panel's history chart: five years of closes, on the app's range chips (O3)
 MIN_DAYS = 60                          # stored days needed before the percentile means anything
-RANGES = {"1y": 366, "3y": 1096, "5y": 1827, "all": 9000}
 HIST_PATH, HIST_PAGE = "/api/historicalOR/vixhistory", "https://www.nseindia.com/reports-indices-historical-vix"
 LIST_PATH, LIST_PAGE = "/api/allIndices", "https://www.nseindia.com/market-data/live-market-indices"
 GRAPH_PATH = "/api/NextApi/apiClient"
@@ -495,12 +494,6 @@ def session_now(now: datetime) -> str:
         return now.date().isoformat()
 
 
-def history_view(rng: str, now: datetime | None = None) -> dict:
-    now = (now or datetime.now(timezone.utc)).astimezone(IST)
-    since = (now.date() - timedelta(days=RANGES[rng])).isoformat()
-    return {"range": rng, "points": [{"day": d, "open": v[0], "high": v[1], "low": v[2], "close": v[3]} for d, v in daily(since, now.date())]}
-
-
 # ---------- the job ----------
 class Job(news_job.Job):
     """Every five minutes: with nothing stored, read the last year at once; after each trading day's close, read the
@@ -605,11 +598,3 @@ def vix_panel(brief: bool = False, profile=Depends(current_profile)):
     first_read()
     opts = _options["fn"]() if _options["fn"] else None
     return ok(brief_panel(opts) if brief else panel(opts))
-
-
-@router.get("/history")
-def vix_history(range: str = "1y", profile=Depends(current_profile)):
-    """India VIX's stored daily open, high, low and close for a range."""
-    if range not in RANGES:
-        err(400, "bad_request", "Pick 1y, 3y, 5y or all.")
-    return ok(history_view(range))

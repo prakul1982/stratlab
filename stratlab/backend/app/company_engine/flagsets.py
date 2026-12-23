@@ -77,11 +77,6 @@ def flag_set(model, model_key: str = "") -> dict[str, Any]:
             "trends": trends_of(model), "changes": model.changes if isinstance(model.changes, dict) else None}
 
 
-def standing_out(fs: dict | None) -> list[dict]:
-    """The checks of a set that stand out (the company deck's headline rule)."""
-    return [f for f in (fs or {}).get("flags") or [] if f.get("stands_out")]
-
-
 # ---------- the store ----------
 def _computed():
     from .. import computed

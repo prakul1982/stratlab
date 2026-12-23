@@ -17,8 +17,8 @@ A mode stored or set in the environment before (a company's row, the global mode
 Each click build is graded here once (`after_build`, called by serve.py): the whole gate (gates/run.whole: the model's K report with the
 deck's C, L, D, N and S checks), kept on the company's row with its recent builds and its streak of passing builds, for Admin. A build
 passes when it has no P0, every check ran and its grade is B or better (`judge`); only a build with no P0 is ever served (best.choose).
-The automatic-promotion switch (PUT /admin/company-engine/auto) is kept and shown, but there is no shadow to promote from: it serves
-nothing.
+(admin209: the automatic-promotion switch, PUT /admin/company-engine/auto, was removed: with no shadow left it served nothing. An "auto"
+entry stored before is read by nothing.)
 
 Stored as JSON in the settings table: SETTING (the owner's choices), STATE (each company's grades, recent builds and streak; bounded) and
 AUDIT (who changed what, when and why). Reads are cached TTL seconds in the process, so a download costs at most one settings read a TTL,
@@ -47,10 +47,9 @@ STORED_FINDINGS = 60
 STATE_MAX = 600                  # companies the state keeps (the oldest dropped first)
 TTL = 30.0
 TTL_FAILED = 5.0
-PROMOTE_N = 3                    # phase 2 (plan 6.4): three clean builds in a row
-PROMOTE_GRADE = "A"              # a clean build: no P0, grade A, at least today's deck's
+PROMOTE_GRADE = "A"              # a clean build: no P0, grade A (its streak is shown in Admin)
 MIN_GRADE = "B"
-# the golden set (tests/golden_company/companies.json; plan 8): automatic promotion waits until every one has passed its last build
+# the golden set (tests/golden_company/companies.json; plan 8): their rows are never dropped from the bounded state
 GOLDEN = ("IN:HDFCBANK", "IN:BAJFINANCE", "IN:HDFCLIFE", "IN:APOLLOHOSP", "IN:ULTRACEMCO", "IN:MARUTI", "IN:TCS", "IN:SUNPHARMA",
           "IN:HINDUNILVR", "IN:ITC", "IN:TATAPOWER", "IN:BHARTIARTL", "IN:VOLTAS", "IN:GENSOL", "US:MSFT")
 RANK = {"A": 5, "B": 4, "C": 3, "D": 2, "F": 1}
@@ -151,35 +150,6 @@ def env_mode(r: str, sym: str, env: dict | None = None) -> str:
     """The environment's mode alone (no stored choice read)."""
     env = os.environ if env is None else env
     return overrides(env).get(f"{r}:{sym}") or norm(env.get("COMPANY_ENGINE")) or "v2"
-
-
-def auto_rule(env: dict | None = None, cfg: dict | None = None) -> tuple[bool, int, str]:
-    """(on, N, from where): the owner's stored switch, else COMPANY_ENGINE_AUTO_PROMOTE / COMPANY_ENGINE_PROMOTE_N, else off and PROMOTE_N."""
-    env = os.environ if env is None else env
-    cfg = stored() if cfg is None else cfg
-    a = cfg.get("auto") if isinstance(cfg.get("auto"), dict) else None
-    try:
-        n_env = max(1, int(env.get("COMPANY_ENGINE_PROMOTE_N") or PROMOTE_N))
-    except ValueError:
-        n_env = PROMOTE_N
-    if a is not None:
-        try:
-            n = max(1, int(a.get("n") or n_env))
-        except (TypeError, ValueError):
-            n = n_env
-        return bool(a.get("on")), n, "stored"
-    on = str(env.get("COMPANY_ENGINE_AUTO_PROMOTE") or "").strip().lower() in ("1", "on", "true", "yes")
-    return on, n_env, "env" if on else "default"
-
-
-def golden_ready(st: dict | None = None, env: dict | None = None) -> tuple[bool, list[str]]:
-    """(ready, the golden companies not passing yet): every golden company's last build passed. COMPANY_ENGINE_GOLDEN_GATE=off: ready."""
-    env = os.environ if env is None else env
-    if str(env.get("COMPANY_ENGINE_GOLDEN_GATE") or "").strip().lower() in ("0", "off", "false", "no"):
-        return True, []
-    st = states() if st is None else st
-    waiting = [k for k in GOLDEN if not (isinstance(st.get(k), dict) and st[k].get("last_ok") is True)]
-    return not waiting, waiting
 
 
 def resolve(r: str, sym: str, env: dict | None = None, cfg: dict | None = None, st: dict | None = None) -> tuple[str, str]:
@@ -313,20 +283,6 @@ def lift(by: str = "", reason: str = "") -> dict:
     return audit({"by": by, "action": "lift_rollback", "scope": "all", "lifted": bool(lifted), "reason": " ".join(str(reason or "").split())[:300]})
 
 
-def set_auto(on: bool, n: int | None = None, by: str = "", reason: str = "") -> dict:
-    """The owner's switch for automatic promotion (on or off, and N), audited."""
-    n = max(1, min(int(n or PROMOTE_N), 30))
-    entry = {"on": bool(on), "n": n, "by": by, "at": _now_iso()}
-
-    def fn(d):
-        was = d.get("auto")
-        d["auto"] = entry
-        return was
-    was = _change(SETTING, fn)
-    return audit({"by": by, "action": "auto_promotion", "from": was, "to": {"on": bool(on), "n": n},
-                  "reason": " ".join(str(reason or "").split())[:300]})
-
-
 # ---------- grading a build ----------
 def letter(score: int) -> str:
     return "A" if score >= 95 else "B" if score >= 85 else "C" if score >= 70 else "F"
@@ -442,11 +398,10 @@ def row(k: str, rec: dict | None, cfg: dict, env: dict | None = None, st: dict |
     r, _, sym = k.partition(":")
     mode, why = resolve(r, sym, env, cfg, st)
     rec = rec or {}
-    _on, n, _src = auto_rule(env, cfg)
+    # admin209: no "v1" (rm199 retired it), "need" or "promoted" (the automatic promotion they belonged to is gone)
     return {"region": r, "symbol": sym, "name": rec.get("name") or sym, "mode": mode, "why": why,
-            "stored": ((cfg.get("companies") or {}).get(k) or {}).get("mode"), "v1": None, "v2": rec.get("v2"),
-            "streak": int(rec.get("streak") or 0), "clean_streak": int(rec.get("clean_streak") or 0), "need": n,
-            "promoted": False, "golden": k in GOLDEN,
+            "stored": ((cfg.get("companies") or {}).get(k) or {}).get("mode"), "v2": rec.get("v2"),
+            "streak": int(rec.get("streak") or 0), "clean_streak": int(rec.get("clean_streak") or 0), "golden": k in GOLDEN,
             "last_ok": rec.get("last_ok"), "last_why": rec.get("last_why") or "",
             "at": rec.get("at"), "builds": list(rec.get("builds") or [])[-5:], "serve": rec.get("serve"),
             "urgent": bool((rec.get("serve") or {}).get("urgent"))}
@@ -458,21 +413,15 @@ def overview(env: dict | None = None) -> dict:
     cfg, st = stored(), states()
     keys = set(cfg.get("companies") or {}) | set(overrides(env)) | {k for k, v in st.items() if isinstance(v, dict)}
     rows = sorted((row(k, st.get(k), cfg, env, st) for k in keys if ":" in k), key=lambda x: (x["region"], x["symbol"]))
-    from . import serve
-    on, n, src = auto_rule(env, cfg)
-    ready, waiting = golden_ready(st, env)
     return {"env": {"default": norm(env.get("COMPANY_ENGINE")) or "v2", "companies": overrides(env)}, "all": cfg.get("all"),
-            "rollback_all": cfg.get("rollback_all"), "auto": {"on": on, "n": n, "from": src, "grade": PROMOTE_GRADE, "golden_ready": ready,
-                                                               "golden_waiting": waiting},
-            "companies": rows, "audit": audit_log(50), "queue": serve.queue_status()}
+            "rollback_all": cfg.get("rollback_all"), "companies": rows, "audit": audit_log(50)}
 
 
 def known_issues_list(env: dict | None = None) -> dict:
-    """Admin: the companies whose served version has known issues or that have no version to serve (served "none", urgent), worst first.
-    ("shadow" stays in the answer, empty: there is no shadow any more.)"""
+    """Admin: the companies whose served version has known issues or that have no version to serve (served "none", urgent), worst first."""
     forget()
     cfg, st = stored(), states()
-    served, would = [], []
+    served = []
     for k, rec in st.items():
         sv = (rec or {}).get("serve") if isinstance(rec, dict) else None
         if not isinstance(sv, dict) or ":" not in k or not (sv.get("known_issues") or sv.get("urgent")):
@@ -491,7 +440,7 @@ def known_issues_list(env: dict | None = None) -> dict:
         except (TypeError, ValueError):
             sc = 0
         return (-x["known_issues"], not x["urgent"], sc, x["region"], x["symbol"])
-    return {"companies": sorted(served, key=worst), "shadow": sorted(would, key=worst)}
+    return {"companies": sorted(served, key=worst)}
 
 
 router = APIRouter(prefix="/admin/company-engine", tags=["admin"])
@@ -511,12 +460,6 @@ class ModeBody(BaseModel):
     mode: Literal["v2", "last_good", "default", "v1", "shadow"]          # rm199: "v1" and "shadow" are retired: stored as "v2"
     region: str = ""
     symbol: str = ""
-    reason: str = ""
-
-
-class AutoBody(BaseModel):
-    on: bool
-    n: int = PROMOTE_N
     reason: str = ""
 
 
@@ -559,12 +502,6 @@ def lift_route(reason: str = "", profile=Depends(_admin())):
     return {"ok": True, "change": lift(_by(profile), reason)}
 
 
-@router.put("/auto")
-def auto_route(body: AutoBody, profile=Depends(_admin())):
-    """Automatic promotion on or off: stored and shown only (rm199: every company is on v2, so there is no shadow to promote from)."""
-    return {"ok": True, "change": set_auto(body.on, body.n, _by(profile), body.reason)}
-
-
 @router.get("/known-issues")
 def known_issues_route(_=Depends(_admin())):
     return known_issues_list()
@@ -572,7 +509,7 @@ def known_issues_route(_=Depends(_admin())):
 
 @router.get("/compare")
 def compare_route(symbol: str, region: str = "IN", _=Depends(_admin())):
-    """The engine's grades of one company: its findings, the version served and why, the builds (rm199: "v1" is always None)."""
+    """The engine's grades of one company: its findings, the version served and why, the builds."""
     from ..theme_engine.store import Store
     try:
         r, s = check_company(region, symbol)
@@ -581,6 +518,4 @@ def compare_route(symbol: str, region: str = "IN", _=Depends(_admin())):
     forget()
     cfg, st = stored(), states()
     store = Store()
-    from . import serve
-    return {**row(f"{r}:{s}", st.get(f"{r}:{s}"), cfg, None, st), "findings": {"v1": None, "v2": kept_findings(store, r, s, "v2")},
-            "shadow_last": serve.shadow_status(r, s)}
+    return {**row(f"{r}:{s}", st.get(f"{r}:{s}"), cfg, None, st), "findings": {"v2": kept_findings(store, r, s, "v2")}}

@@ -228,6 +228,10 @@ def check_scan(registry, market: str, set_id: str) -> dict:
     if late:
         parts.append(f"timed out on {len(late)} still being read after {SCAN_BUDGET:g} s ({', '.join(late[:6])})")
     busy = [p for p in problems if _busy(p)]
+    if state == "warn" and busy and len(rows) + len(busy) >= total and all("our rate limit" in p for p in busy):
+        # R210 (the owner's Admin, 23 Dec: "17 of 20 ... 3 refused" as a Check): our own speed limit for the source, reached because the other
+        # checks were reading beside this one, clears within the minute: the scan itself works, and the line still says what was left out
+        state = "pass"
     if busy:
         parts.append(f"{len(busy)} refused by the price source (rate limit or outage): {busy[0][:100]}")
     other = [p for p in problems if not _busy(p)]
@@ -322,6 +326,9 @@ def check_insider_trades(feed) -> dict:
                   _newest(items, "date"), who="the whole market")
 
 
+SURV_FRESH_DAYS = 4
+
+
 def check_surveillance(feed, timeout: float | None = None) -> dict:
     """The exchange's surveillance lists (ASM, GSM, ESM, the F&O ban file and the price-band file), which the badges,
     the screens' filter and the surveillance alerts read. These addresses can't be tried from a test machine, so this
@@ -335,12 +342,25 @@ def check_surveillance(feed, timeout: float | None = None) -> dict:
              "fo_ban": lambda r: len(r.get("symbols") or []), "bands": lambda r: len(r.get("series") or {})}
     names = {"asm": "ASM", "gsm": "GSM", "esm": "ESM", "fo_ban": "F&O ban", "bands": "price bands"}
     got, bad, refused, stale = [], [], [], []
+    now = datetime.now().astimezone()
+
+    def fresh(part) -> str | None:
+        """R210: when the kept copy was read, while it is recent enough to stand (SURV_FRESH_DAYS: a long weekend)."""
+        at = (kept.get(part) or {}).get("checked")
+        try:
+            t = datetime.fromisoformat(str(at))
+        except ValueError:
+            return None
+        return at if now - (t if t.tzinfo else t.astimezone()) < timedelta(days=SURV_FRESH_DAYS) else None
     for part in S.PARTS:
         name, res = names[part], read.get(part)
         if not isinstance(res, Exception):
             got.append(f"{name} {count[part](res[1])}")
         elif isinstance(res, S.Slow) and (kept.get(part) or {}).get("checked"):
             stale.append(f"{name}: slow to answer, stale, from {_when(kept[part]['checked'])}")
+        elif getattr(res, "busy", False) and fresh(part):
+            # turned away or no answer just now, with a copy read in the last days still shown: the job reads it again on its own times
+            stale.append(f"{name}: not answered just now, showing the list read {_when(fresh(part))}")
         elif getattr(res, "refused", False):
             # turned away by the exchange (401/403 at every address): the source's fault, said so, not a failure of ours (LIVE4-023)
             refused.append(f"{name}: source refused")

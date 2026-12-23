@@ -211,13 +211,6 @@ def test_the_rebuild_to_the_current_facts_version_is_counted_per_market_from_the
 
 
 # ---------- the two server errors in the live list (refs 691A25 and 44AECE): fixed in later releases; each reproduced here ----------
-def _shallow_stack(room: int = 150):
-    """A recursion limit just above the current depth, so an endless recursion fails at once instead of after minutes."""
-    import sys
-    depth, f = 0, sys._getframe()
-    while f:
-        depth, f = depth + 1, f.f_back
-    return depth + room
 
 
 def test_691A25_a_close_under_a_hundredth_of_a_cent_never_divides_the_theme_line_by_zero():

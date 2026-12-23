@@ -101,8 +101,5 @@ def test_pdf_deck_has_the_same_slides_as_the_powerpoint():
 
 
 def test_the_checklist_reads_against_a_stated_threshold_with_no_pass_or_fail_words():
-    """Round 39: StratLab states facts, so the count line and the deck's results say where a figure sits against its threshold."""
-    assert checklist.counts_line({"pass": 11, "watch": 3, "fail": 0, "na": 0}) == \
-        "11 meet the stated threshold · 3 between the two thresholds · 0 outside the stated threshold"
-    assert checklist.counts_line({"pass": 1, "watch": 0, "fail": 2, "na": 5}).endswith("· 5 without data")
+    """Round 39: StratLab states facts, so the results say where a figure sits against its threshold."""
     assert not {"Pass", "Watch", "Fail"} & set(checklist.STATE_WORDS.values())

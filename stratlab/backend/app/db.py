@@ -648,6 +648,27 @@ def delete_setting(key: str) -> None:
         _forget_setting(key)
 
 
+def delete_settings(keys: list[str]) -> None:
+    """Several settings removed together (Admin's "Remove all" of a retired kind): the caller bounds the list. As
+    delete_setting, for keys that all live in one place (the second database's or the main one's)."""
+    keys = list(dict.fromkeys(keys))
+    if not keys:
+        return
+    try:
+        ms = _market(keys[0])
+        if ms is not None:
+            ms.delete_many(keys)
+            for k in keys:
+                _mirror_put(k, None)
+        for i in range(0, len(keys), 100):          # over REST the keys are in the address, which has a length limit
+            sb().table("app_settings").delete().in_("key", keys[i:i + 100]).execute()
+        for k in keys:
+            _mirror_put(k, None)
+    finally:
+        for k in keys:
+            _forget_setting(k)
+
+
 # ---------- recorded option chains ----------
 def add_option_snapshot(row: dict) -> None:
     ms = market_store.store()

@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import tokens as tk
 from .grid import CONTENT
 from .scene import Circle, Group, Line, Poly, Rect, Scene, Text
 

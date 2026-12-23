@@ -1091,6 +1091,7 @@ class Job:
         from .. import blog, blog_research
         self.blog_versions(now, blog, blog_research)
         self.weekly_article(now)
+        self.blog_tidy(now)
         if self.last.get("blog-research") == month:
             return
         try:
@@ -1099,6 +1100,21 @@ class Job:
             print("newsletters: the blog's research run failed:", str(e)[:160])
         if local.day >= blog_research.RESEARCH_DAY:
             self.last["blog-research"] = month         # done now, or done before (a restart): not looked at again this month
+
+    def blog_tidy(self, now: datetime) -> None:
+        """R210: once a day, the blog's upkeep: a good theme draft published three days a week, drafts that can never go up removed (blog_tidy).
+        The day is remembered in memory once looked at."""
+        from .. import blog_tidy
+        day = now.astimezone(ZoneInfo("Asia/Kolkata")).date().isoformat()
+        if self.last.get("blog-tidy") == day:
+            return
+        try:
+            if blog_tidy.due(now):
+                blog_tidy.run(now)
+            if blog_tidy.status().get("day") == day:
+                self.last["blog-tidy"] = day
+        except Exception as e:
+            print("newsletters: the blog's upkeep failed:", str(e)[:160])
 
     def weekly_article(self, now: datetime) -> None:
         """auto105: once a week (from Wednesday 9:00 IST), the blog's weekly theme article from one theme's kept figures

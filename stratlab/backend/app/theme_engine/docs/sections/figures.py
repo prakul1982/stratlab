@@ -7,7 +7,7 @@ from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, counted_layers, is_lender_layer, label, layer_name, margin_key, raw, theme_margin_key, usable
+from .base import Ctx, by_cap, counted_layers, is_lender_layer, label, layer_name, raw, theme_margin_key, usable
 
 
 def no_median(ctx: Ctx, ref: str, what: str) -> str:

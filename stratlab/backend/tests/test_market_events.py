@@ -284,7 +284,7 @@ def test_routes_view_prefs_and_the_plan_gate(w, paid):
     assert r.status_code == 200 and v["events"] and set(v["kinds"]) == set(M.KINDS) and v["prefs"]["allowed"] is False
     assert {s["id"] for s in v["sources"]} == set(M.SOURCES) and "results" in v["week"] and v["note"]
     assert not PROVIDERS.search(json.dumps({k: v[k] for k in ("note", "kinds")}))
-    assert c.get("/trade/events/badges", headers=headers("free-token")).status_code == 200
+    assert "badges" in v                                       # (changed on purpose, clean209: the badges-only route went, no page asked for it)
     r = c.put("/trade/events/prefs", headers=headers("free-token"), json={"remind": True, "kinds": ["rbi"], "days": 1})
     assert r.status_code == 402 and "Basic plan" in r.json()["detail"]["message"]
     r = c.put("/trade/events/prefs", headers=headers("free-token"), json={"remind": False, "money_calendar": True})

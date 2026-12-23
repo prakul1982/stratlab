@@ -22,7 +22,6 @@ from fastapi import APIRouter, Depends
 from . import family
 
 from . import db, money_mf as mf
-from .auth import current_profile
 from .intel.net import SizedDict
 from .plans import FEATURE_PLAN, PLANS, allows
 from .responses import ok

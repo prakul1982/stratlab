@@ -261,27 +261,3 @@ def seasonality(quarters: list[dict], *, w: float, h: float, unit: str = "cr", d
     busiest = max(qs, key=lambda q: q["value"]) if len(qs) > 1 else None
     _columns(sc, box, qs, unit, dp, vid, short, busiest)
     return sc
-    ax = axis_labels([q["label"] for q in qs], slot, size, short)
-    ax_h = ax["rows"] * lab_h + (0.04 if ax["groups"] else 0.0)
-    py0, py1 = box.y + lab_h, box.bottom - ax_h - tk.S1
-    Y = lambda v: py1 - (v - lo) / (hi - lo) * (py1 - py0)
-    for t, tl in zip(ticks, tlabs):
-        sc.line(px0, Y(t), px1, Y(t), tk.C["line"], 0.5, role="grid")
-        sc.text(box.x, Y(t) - lab_h / 2, tw, tl, size, h=lab_h, align="right", color=tk.C["muted"], role="tick", group=f"{vid}:ticks")
-    bw = slot * 0.62
-    labels = []
-    for i, q in enumerate(qs):
-        cx = px0 + slot * (i + 0.5)
-        top, base = Y(max(q["value"], 0)), Y(min(q["value"], 0))
-        qi = int(q.get("q") or (i % 4) + 1) - 1
-        v = show(q["value"], q.get("display"), "", dp)
-        hl = q is busiest
-        sc.rect(cx - bw / 2, top, bw, max(base - top, 0.002), tk.C["accent"] if hl else tk.category(0), role="highlight" if hl else "cat:0",
-                tip=f"{q['label']}: {v}")
-        labels.append(Label(v, size, (cx, top), [(cx, top - lab_h, "center"), (cx, top - 2 * lab_h, "center")], role="value",
-                            group=f"{vid}:values"))
-    draw_axis_labels(sc, ax, px0, slot, py1 + tk.S1, size, vid)
-    sc.meta["axis"] = ax["mode"]
-    sc.line(px0, Y(0), px1, Y(0), tk.C["ink2"], 0.75, role="zero")
-    place_labels(sc, labels, area=box)
-    return sc

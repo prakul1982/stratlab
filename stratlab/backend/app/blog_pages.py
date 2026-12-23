@@ -355,7 +355,8 @@ def admin_blog(_=Depends(admin.admin_profile)):
     its figures were worked out under older theme rules (`stale_figures`), and a published post the public site answers "not found" for (a
     theme post with no layers to chart: post_page) says so (`not_shown`) and isn't counted as on the site (lane upd1: Admin counted it, from
     its flag alone, while visitors got a 404)."""
-    rows = blog.admin_rows()
+    from . import blog_tidy
+    rows = blog.admin_rows(2000)                   # (R210: the counts are of every post; they were of the newest 200)
     try:
         srcs = blog.theme_sources()
     except Exception as e:                         # the list still shows; the theme posts' notes are left out
@@ -365,7 +366,14 @@ def admin_blog(_=Depends(admin.admin_profile)):
         src = srcs.get(r.get("slug"))
         r["stale_figures"] = bool(src) and blog_research.stale_figures(src)
         r["not_shown"] = bool(r.get("published")) and (not blog.shown(r) or (bool(src) and bool(blog_research.theme_problem(src))))
-    return ok({"posts": rows, "run": blog_research.last_run(), "running": blog_research._lock.locked(), "site": _site(),
+    try:
+        tidy = blog_tidy.words()
+    except Exception as e:                         # the list still shows without the tidy-up's line
+        print("admin blog: the tidy-up's last run not read:", type(e).__name__, str(e)[:100])
+        tidy = None
+    run = blog_research.last_run()                 # (a post hidden because its theme has too little to compare is no problem of the run's)
+    run = {**run, "problems": [p for p in run.get("problems") or [] if ": hidden, " not in str(p)]} if run else run
+    return ok({"posts": rows[:200], "run": run, "running": blog_research._lock.locked(), "site": _site(), "tidy": tidy,
                "counts": {"posts": len(rows), "shown": sum(1 for r in rows if r.get("published") and r.get("indexable") and not r["not_shown"]),
                           "hidden": sum(1 for r in rows if not r.get("published")), "not_indexed": sum(1 for r in rows if not r.get("indexable"))}})
 
@@ -380,6 +388,8 @@ def admin_blog_show(slug: str, req: Shown, _=Depends(admin.admin_profile)):
     row = blog.set_published(slug, req.published)
     if not row:
         err(404, "no_post", "That post isn't there.")
+    from . import blog_tidy
+    blog_tidy.note_hidden(slug, not req.published)            # R210: the daily tidy-up never undoes what was chosen here
     return ok({"slug": slug, "published": bool(row["published"])})
 
 

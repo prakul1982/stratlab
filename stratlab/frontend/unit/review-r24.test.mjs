@@ -114,6 +114,10 @@ test("R24-009: the builds are written plainly, and the bundle's stamp reads only
   const s = buildStamp({ VERCEL_GIT_COMMIT_SHA: "ABCDEF1234567", VERCEL_GIT_COMMIT_REF: "main", VERCEL_ENV: "production", SUPABASE_SERVICE_KEY: "k3y" },
     new Date("2026-10-15T03:50:00Z"));
   assert.deepEqual(s, { sha: "abcdef1234567", ref: "main", env: "production", built_at: "2026-10-15T03:50:00.000Z" });
+  // R210: the site is built on Railway, whose names the Dockerfile asks for (Admin said "Commit not set by the host")
+  const r = buildStamp({ RAILWAY_GIT_COMMIT_SHA: "09e3abc6aaaa", RAILWAY_GIT_BRANCH: "main", RAILWAY_ENVIRONMENT_NAME: "production" }, new Date(0));
+  assert.deepEqual([r.sha, r.ref, r.env], ["09e3abc6aaaa", "main", "production"]);
+  assert.match(readFileSync(new URL("../Dockerfile", import.meta.url), "utf8"), /ARG RAILWAY_GIT_COMMIT_SHA RAILWAY_GIT_BRANCH RAILWAY_ENVIRONMENT_NAME\n[^]*RUN npm run build/);
   assert.equal(buildStamp({ VERCEL_GIT_COMMIT_SHA: "nope; rm" }, new Date(0)).sha, null);
   assert.match(read("vite.config.ts"), /__APP_BUILD__: JSON\.stringify\(buildStamp\(\)\)/);
   assert.match(read("src/pages/admin/SystemSection.tsx"), /label="Server" detail=\{sv \? buildLine\(sv\.build/);

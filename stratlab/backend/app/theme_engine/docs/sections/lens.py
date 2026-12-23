@@ -17,7 +17,7 @@ from ...narrative import headlines as H
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import Ctx, counted_layers, count_spans, raw, usable
+from .base import Ctx, count_spans, raw, usable
 
 FAMILY_NAMES = {"banks": "Banks", "nbfc": "Non-bank lenders", "insurance": "Insurers", "it_services": "IT services", "pharma": "Pharmaceuticals",
                 "hospitals": "Hospitals", "fmcg": "Consumer staples", "autos": "Automobiles", "chemicals": "Chemicals", "power": "Power",
@@ -45,11 +45,6 @@ def kpi_rows(ctx: Ctx) -> list[dict]:
 def core_rows(ctx: Ctx) -> list[dict]:
     """lens174 (owner, 16 Dec): the family's core measures, the ones the lens page shows (its tiles, table and line)."""
     return [k for k in kpi_rows(ctx) if k.get("core", True)]
-
-
-def extended_rows(ctx: Ctx) -> list[dict]:
-    """lens174: the family's extended measures: their figures in the appendix's table of measures and the guide's measure cards."""
-    return [k for k in kpi_rows(ctx) if not k.get("core", True)]
 
 
 def extended_figure(ctx: Ctx, k: dict) -> list[dict]:

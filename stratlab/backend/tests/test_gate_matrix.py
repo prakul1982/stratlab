@@ -100,8 +100,6 @@ ROUTES = [
     ("export", "get", "/research/company/IN/TCS/statements.xlsx", None),
     # (updated on purpose, f3: the watchlist file import is Basic)
     ("watchlist_import", "post", "/watch/import/file", {"data": "U3ltYm9sClRDUwo=", "filename": "list.csv"}),
-    # (updated on purpose: lane b2's new Pro feature, the customer and supplier links as a CSV)
-    ("supply_pro", "get", "/research/links/IN/LT/csv", None),
     # (changed on purpose, rel106 merging lane-feat108: a saved formula screen's daily messages are Basic)
     ("formula_alerts", "post", "/research/formula/saved", {"name": "Gate", "region": "IN", "formula": "ROCE > 20", "notify": True}),
 ]
@@ -137,6 +135,9 @@ def test_every_paid_feature_is_refused_somewhere_on_the_server():
                  "theme_changes": "the theme dive's change log", "theme_workbook": "GET /research/theme-dive/workbook",
                  # (updated on purpose: lane b2) Free sees the latest links on the company card, Basic every one (test_supply_links)
                  "supply": "company card rows beyond the Free teaser",
+                 # (changed on purpose, clean209: the server's links CSV went, no page asked for it; the card makes its CSV when the
+                 # answer's "csv" says Pro, and the theme's links answer "allowed": false below Pro: test_supply_links)
+                 "supply_pro": "the theme's links and the card's CSV button",
                  # (changed on purpose, feat207mf) trimmed rather than refused: a fund's holdings past the largest 5, and a company's funds past 5 (test_mf207.py)
                  "mf_portfolios": "fund page holdings and the company page's fund moves beyond the Free 5"}
     covered = {r[0] for r in ROUTES} | set(elsewhere)

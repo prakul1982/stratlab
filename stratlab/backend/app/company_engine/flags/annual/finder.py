@@ -29,9 +29,7 @@ SCHEMA = "company-ar-sections/1"
 FINDER = 2                         # bumped when the rules change: batch.py locates the stored reports again
 KINDS = ("auditor_report", "kam", "eom", "modified_opinion", "other_matter", "caro", "contingent_liabilities", "related_parties",
          "exceptional_items", "cwip_ageing", "borrowing_costs_capitalised", "major_customers", "segments")
-AUDITOR_KINDS = KINDS[:6]
 NOTE_KINDS = KINDS[6:]
-BASES = ("standalone", "consolidated")
 OPTIONAL_PARTS = ("eom", "modified_opinion", "other_matter")   # an auditor's report without them states none
 AUDIT_PAGES = 25                   # an auditor's report with its annexures runs to at most this many pages
 # (characters, pages) a section's text keeps at most, from its heading

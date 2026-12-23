@@ -177,7 +177,6 @@ test("library cards: facts about the checks, buy and hold beside the return, whi
   const bits = read("src/components/LibraryBits.tsx");
   assert.match(bits, /<VerdictBadge v=\{e\.verdict\.verdict\} facts label=\{e\.verdict\.label\} tone=\{headTone\(e\)\} \/>/);   // one face for both (MO-5a)
   assert.match(lib, /<LibraryTable key=\{`[^`]*`\} rows=\{rows\}/);        // one table for both since TABLES EVERYWHERE (owner, 4 Nov)
-  assert.match(bits, /\{num\(gap, 1\)\} points \{h\.gap < 0 \? "behind" : "ahead"\}/);
   assert.match(bits, /\{ key: "gap", header: "vs hold \(pts\)"/);    // buy and hold beside the return: its own column, and the gap in points
   const pub = read("src/pages/PublicLibrary.tsx");
   assert.match(pub, /<LibraryTable key=\{`[^`]*`\} rows=\{shown\} rules=\{false\}/);
@@ -334,11 +333,7 @@ test("a library entry's unseen label matches its span, and a result behind buy a
 });
 
 test("R39: library return figures say they are the total over the test, not per year", async () => {
-  const { TOTAL_AFTER_COSTS, TOTAL_HOLD, TOTAL_NOTE } = await import("../src/lib/libraryText.ts");
-  assert.equal(TOTAL_NOTE, "total over the test, after costs");
-  assert.deepEqual([TOTAL_AFTER_COSTS, TOTAL_HOLD], ["Total after costs", "Total buy and hold"]);
   const bits = read("src/components/LibraryBits.tsx"), pub = read("src/pages/PublicLibrary.tsx"), lib = read("src/pages/LibraryPage.tsx");
-  assert.match(bits, /\{TOTAL_NOTE\} against[^]*total for buying and holding over the same dates/);
   assert.match(pub, /figureHead="Total"/);          // LIVE3-013: one table whose figures column says they are totals
   // the table both libraries draw (TABLES EVERYWHERE, owner 4 Nov) has the owner's short column names ("After costs", "Buy and
   // hold") so they sit on one line; each list's note says the figures are totals over the test, after costs

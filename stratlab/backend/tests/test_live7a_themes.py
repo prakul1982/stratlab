@@ -241,15 +241,3 @@ def test_the_listings_route_answers_pending_instead_of_waiting_for_the_match(mon
         time.sleep(0.05)
     assert T.theme_dive_listings("Slow theme", "IN", profile=None) == {"items": [], "checked": True}
     T.IPO_CACHE.clear()
-
-
-def test_deck_check_reports_a_hyphen_for_a_minus_and_a_range_of_two_precisions():
-    import importlib.util
-    import os
-    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py")
-    spec = importlib.util.spec_from_file_location("deck_check_7a", path)
-    dc = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(dc)
-    # the live Automotive deck's p.11 and a fixture deck before lane t1: "Range −14% to −12% -4.6% to -4.5%", "19.6% to 20%"
-    got = dc.check_text("Title\nRange   −14% to −12%   -4.6% to -4.5%   15%\nRange   19.6% to 20%   14% to 18%\nFY 2025-2026 (Q1-FY26)\n")
-    assert got["counts"]["hyphen minus"] == 2 and got["counts"]["mixed range"] == 1 and dc.failed(got) and not dc.failed(dc.check_text("Range −4.6% to 20.0%\n"))

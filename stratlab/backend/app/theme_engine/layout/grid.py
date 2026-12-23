@@ -46,7 +46,6 @@ class Box:
 
 
 CONTENT = Box(tk.CONTENT_X, tk.CONTENT_Y, tk.CONTENT_W, tk.CONTENT_H)
-COL_W = (tk.CONTENT_W - (tk.COLUMNS - 1) * tk.GUTTER) / tk.COLUMNS
 
 
 def span_w(n: int, total_w: float = tk.CONTENT_W) -> float:

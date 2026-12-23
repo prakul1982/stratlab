@@ -6,10 +6,6 @@ import pytest
 
 from app.intel import sector_metrics as S
 from app.intel import theme_data as D
-from tests.test_export import plain, table_of, texts
-from tests.test_r18_deck import bank_theme
-from tests.test_r20_deck import co, placements, us_map_theme
-from tests.test_theme1 import facts
 
 
 # ---------- synthetic filings ----------
@@ -176,15 +172,6 @@ def test_us_company_facts_give_sbc_share_rpo_cover_and_growth_deferred_revenue_g
 
 
 # ---------- 4. the deck: the right families only ----------
-def bank_pieces(f):
-    """Each bank's piece as the store keeps it, from its own synthetic filings (a bank's ratios a little apart from the next one's)."""
-    out = {}
-    for i, sym in enumerate(sorted(s for s in f if s.startswith(("PVT", "PSU")))):
-        cur = S.parse_results(bank_doc("2026-09-30", "2026-07-01", "2026-04-01", 1000 + i * 10, 600, gnpa=0.010 + i * 0.001, nnpa=0.003, cet1=0.15 + i * 0.002,
-                                       prov=30, adv=11000 + i * 100, dep=11500))
-        ago = S.parse_results(SEP25)
-        out[sym] = {"family": "bank", "kind": "BANKING", "end": "2026-09-30", "metrics": S.bank_figures(cur, ago, filed="2026-10-17")}
-    return out
 
 
 def reader_of(pieces, asked=None):
@@ -193,27 +180,6 @@ def reader_of(pieces, asked=None):
             asked.append((sym, fam))
         return pieces.get(sym)
     return get
-
-
-
-
-def insurer_theme():
-    life = [co(f"LIF{i}", f"Life Co {i} Ltd", "sells life insurance policies", "Life Insurance") for i in range(3)]
-    gen = [co(f"GEN{i}", f"General Co {i} Ltd", "sells general insurance policies", "General Insurance") for i in range(3)]
-    m = {"sector": "Insurance", "summary": "Life and general insurers.", "sub_themes": [], "tailwinds": [], "risks": [], "generated_at": 1.0,
-         "value_chain": [{"layer": "Life insurance", "description": "Life policies.", "companies": life},
-                         {"layer": "General insurance", "description": "Motor, health and property policies.", "companies": gen}], "placements": placements(6)}
-    f, pieces = {}, {}
-    for i, c in enumerate(life + gen):
-        ind = ("Financial Services", "Insurance", "Life Insurance" if c in life else "General Insurance")
-        f[c["ticker"]] = {**facts(c["ticker"], c["name"], [3000, 3400, 3900, 4500 + i * 200], [None] * 4, [300, 340, 390, 450 + i * 20], cap=90000 - i * 8000,
-                                  pe=60.0, roce=None, de=None, industry=ind), "roe": 12.0 + i, "pb": 6.0 - i * 0.3}
-        doc = (xbrl("2026-09-30", "2026-07-01", "2026-04-01", q={"SolvencyRatio": 1.9 + i * 0.1, "GrossPremiumIncome": 1000 * CR},
-                    ytd={"PersistencyRatio13ThMonth": 0.85 + i * 0.01}) if c in life else
-               xbrl("2026-09-30", "2026-07-01", "2026-04-01", q={"SolvencyRatio": 0.02 + i * 0.001, "GrossPremiumsWritten": 1000 * CR},
-                    ytd={"IncurredClaimRatio": 0.70 + i * 0.01, "CombinedRatio": 1.02 + i * 0.01}))
-        pieces[c["ticker"]] = {"family": "insurer", "end": "2026-09-30", "metrics": S.insurer_figures(S.parse_results(doc), None, "LI" if c in life else "GI")}
-    return "IN", m, f, pieces
 
 
 

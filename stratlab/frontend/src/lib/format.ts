@@ -57,15 +57,6 @@ export function shortStep(a: number, steps: [number, string, number][]): [number
   return null;
 }
 
-/** Short money for chart axes: ₹5.2L, $12.4k, $1.2M. */
-export function moneyShort(v: number, currency?: string | null): string {
-  if (!Number.isFinite(v)) return "–";
-  const a = Math.abs(v), s = currencySymbol(currency);
-  const step = shortStep(a, currency === "INR" ? SHORT_INR : SHORT_INTL);
-  const body = step ? `${(a / step[0]).toFixed(step[2])}${step[1]}` : a.toFixed(a < 10 ? 2 : 0);
-  return `${v < 0 && /[1-9]/.test(body) ? "−" : ""}${s}${body}`;
-}
-
 /** Big money in the units people say: $4.31T, $12.4B, ₹1.51 lakh cr, ₹8,500 cr. */
 export function bigMoney(v: number | null | undefined, currency: string): string {
   if (v == null || !Number.isFinite(v)) return "–";

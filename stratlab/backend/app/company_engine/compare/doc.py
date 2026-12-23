@@ -265,11 +265,6 @@ def table(cmp: Cmp, bid: str, title: str, cols_def: list[tuple[str, str, object]
     return t.model_copy(update={"meta": {**t.meta, "even": True}})
 
 
-def latest_year(cmp: Cmp, s: str, prefix: str) -> str:
-    ys = [y.label for y in cmp.m(s).statements.years if cmp.ok(s, f"{prefix}@{y.label}")]
-    return ys[-1] if ys else ""
-
-
 def common_col(cmp: Cmp, prefix: str, syms: list[str] | None = None) -> dict | None:
     """The one year every company is compared in for a period-led id: the latest column (years ending within six months of each other)
     that every company holding the line at all has a figure in; without one, the latest column most of them share. None when no company

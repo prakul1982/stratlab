@@ -176,10 +176,6 @@ FAMILIES: dict[str, tuple[Item, ...]] = {
         Item("data_per_user", "Data usage per user", "gb", "mobile data usage per customer a month, in GB", r"data usage|\bGBs?\b", 0.5, 200),
     ),
 }
-# what a family's lens needs that a structured filing gives, so nothing is asked here (the report and Admin say it)
-FROM_FILINGS = {"autos": "monthly units from the business updates filed with the exchange (biz_updates)",
-                "banks": "GNPA, NNPA, credit cost, ROA and CET1 from the results XBRL filed with the exchange (sector_metrics)",
-                "insurance": "solvency, claims, combined ratio and persistency from the results XBRL (sector_metrics)"}
 # lens174: the wider measures of every family (the lens files' core measures first, then the extended ones): (catalogue key, what the AI is
 # asked, the words that name it in a document[, plan mode][, change asked too]). Each becomes an Item from its kpi_catalog entry (its name,
 # unit, plausible range), so what is kept here is read back under the very key the lens reads (sector_reads, measures.pick).
@@ -709,7 +705,6 @@ def items_for(family: str) -> tuple[Item, ...]:
 
 
 # ---------- the text: exact quotes, periods, numbers ----------
-_SPACE = re.compile(r"\s+")
 
 
 def _norm_char(c: str) -> str:
@@ -756,7 +751,6 @@ LABEL = re.compile(
     r"|\b(?P<dd>[0-3]\d)[./-](?P<dm>[01]\d)[./-](?P<dyy>20\d{2})\b"
     r"|\b(?P<fyonly>FY)\s?['’]?(?P<fyo>\d{2}(?:\d{2})?)\b"
     r"|\b" + _MONTHS.replace("(", "(?P<mon>", 1) + r"(?:\s?['’\-]\s?(?P<my>\d{2})|\s?(?P<my4>20\d{2})|(?P<my2>\d{2}))\b(?!\s?,?\s?\d)", re.I)
-SPANS = {"quarter": 3, "half": 6, "nine_months": 9, "year": 12, "point": None}
 
 
 def _month_end(y: int, m: int) -> date:

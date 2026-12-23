@@ -161,6 +161,27 @@ def test_review_queue_settles_a_name_and_remembers_it(world):
     assert [(i["name"], i["relation"]) for i in named["items"]] == [("Larsen & Toubro Limited", "Named as a customer by")]
 
 
+def test_a_place_or_a_nationality_alone_is_no_name():
+    """R210 (the owner's Admin, 23 Dec): "Indian" of "from Indian ports" offered Indian Bank, "Delhi" of an officer's address Delhivery."""
+    assert X.take_name("Indian ports against advance payment") is None and X.take_name("Delhi are enclosed") is None
+    assert X.take_name("Indian Railways for supply of coaches") == "Indian Railways" and X.take_name("Delhi Metro Rail Corporation for") is not None
+
+
+def test_the_nightly_run_settles_every_name_so_none_waits_for_a_person(world, monkeypatch):
+    from app import supply_links as S
+    monkeypatch.setattr(X, "is_name", lambda n, real=X.is_name: real(n))
+    assert S.match('Bharat Electronics Limited ("BEL India")', "IN")["symbol"] == "BEL"          # its own short form in brackets
+    _seed(S, 1)
+    t = S._sb().table("supply_links")
+    base = dict(t.select("*").eq("counterparty", "Tata").execute().data[0])
+    for i, name in enumerate(("Delhi", "Tata Consultancy")):
+        S._sb().table("supply_links").insert({**base, "id": f"r{i}", "counterparty": name, "cp_norm": name.lower()}).execute()
+    assert S.settle() == {"linked": 1, "kept": 1, "rejected": 1}
+    got = {r["counterparty"]: (r["state"], r.get("cp_symbol")) for r in S._sb().table("supply_links").select("*").execute().data}
+    assert got["Tata"] == ("text", None) and got["Delhi"] == ("rejected", None) and got["Tata Consultancy"] == ("auto", "TCS")
+    assert S.settle() == {"linked": 0, "kept": 0, "rejected": 0}
+
+
 def test_rejected_link_is_hidden_everywhere(world):
     from app import supply_links as S
     c, h = world["client"], world["headers"]
@@ -189,9 +210,7 @@ def test_card_gating_free_basic_pro(world):
     # the other side: BEL's page shows who names it
     bel = c.get("/research/links/IN/BEL", headers=h("basic-token")).json()
     assert [(i["name"], i["symbol"], i["relation"], i["group"]) for i in bel["items"]] == [("Larsen & Toubro Limited", "LT", "Named as a customer by", "named_customer_by")]
-    assert c.get("/research/links/IN/LT/csv", headers=h("basic-token")).status_code == 402
-    pro = c.get("/research/links/IN/LT/csv", headers=h("pro-token"))
-    assert pro.status_code == 200 and pro.text.count("\n") == 7 and "Bharat Electronics Limited" in pro.text
+    assert c.get("/research/links/IN/LT", headers=h("pro-token")).json()["csv"]      # (changed on purpose, clean209: the card makes the CSV)
     assert c.get("/research/links/XX/LT", headers=h("pro-token")).status_code == 400
 
 

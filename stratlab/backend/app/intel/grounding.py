@@ -89,7 +89,8 @@ _IND_GENERIC = {"and", "the", "of", "other", "others", "services", "service", "p
                 "industry", "misc", "miscellaneous", "general", "goods", "related", "activities", "allied", "india", "indian"}
 
 
-def _stems(text: str | None) -> set[str]:
+def _industry_stems(text: str | None) -> set[str]:
+    # clean209: named apart from _stems below, which replaced it, so an industry was matched to its theme by another rule's words
     return {w[:5] for w in re.findall(r"[a-z]+", str(text or "").lower()) if len(w) > 2 and w not in _IND_GENERIC}
 
 
@@ -133,8 +134,8 @@ def exchange_list(out: dict, rows: list[dict], cap: int = 40) -> dict:
     for t in mapped:
         if ind.get(t):
             counts[ind[t]] = counts.get(ind[t], 0) + 1
-    theme = _stems(out.get("sector"))
-    keep = sorted(i for i, n in counts.items() if n >= 2 or (_stems(i) & theme))
+    theme = _industry_stems(out.get("sector"))
+    keep = sorted(i for i, n in counts.items() if n >= 2 or (_industry_stems(i) & theme))
     if not keep:
         return {}
     found = sorted((r for r in rows if r.get("industry") in keep and r.get("symbol")), key=lambda r: str(r.get("name") or r["symbol"]).lower())
@@ -268,9 +269,9 @@ def drop_unrelated(out: dict, industry_of) -> dict:
         except Exception:
             return None
     direct = {x["ticker"] for x in out.get("screen") or []}
-    core = _stems(out.get("sector"))
+    core = _industry_stems(out.get("sector"))
     for x in out.get("screen") or []:
-        core |= _stems(ind(x["ticker"]))
+        core |= _industry_stems(ind(x["ticker"]))
     if not (out.get("screen") or []):
         return out                                  # nothing to measure against: the map stays as the AI gave it
 
@@ -278,7 +279,7 @@ def drop_unrelated(out: dict, industry_of) -> dict:
         if not c.get("ticker") or c["ticker"] in direct:
             return True
         i = ind(c["ticker"])
-        return not i or bool(_stems(i) & core)
+        return not i or bool(_industry_stems(i) & core)
     out["clusters"] = [{**c, "companies": [x for x in c.get("companies") or [] if keep(x)]} for c in out.get("clusters") or []]
     out["clusters"] = [c for c in out["clusters"] if c["companies"]]
     out["value_chain"] = [{**v, "companies": [x for x in v.get("companies") or [] if keep(x)]} for v in out.get("value_chain") or []]
@@ -604,9 +605,6 @@ def card_levels(text, indices: list[dict]):
                 return _grouped(float(int(p + 0.5)), 0, inr)        # Math.round's half-up, as the card rounds
         return m.group(0)
     return _INDEX_LEVEL.sub(one, text)
-
-
-_COUNT_NAMES = {2: "both", 3: "all three", 4: "all four"}
 
 
 def mood_line(indices: list[dict], sectors: dict | None = None, compare: dict | None = None, breadth: dict | None = None) -> str:

@@ -13,12 +13,6 @@ export function endsAtShort(iso: string): string {
   return endsAt(iso).replace(/^\w{3} /, "").replace(" at ", ", ");
 }
 
-/** The launch offer's end, while it runs. */
-export function promoUntil(o: Offer | null | undefined, now = Date.now()): string | null {
-  const until = o?.mode === "promo" ? o.promo_until : null;
-  return until && new Date(until).getTime() > now ? until : null;
-}
-
 /** What a lock or a limit offers next: "See plans" once a plan can be bought; while none can, "Tell me when plans open", and
  * once that is pressed, a note that they are on the list. While the offer can't be read, nothing is promised: "See plans". */
 export function plansCall(o: Offer | null | undefined, joined: boolean): { kind: "see" | "join" | "joined"; label: string } {
@@ -70,16 +64,6 @@ export function listing(items: string[]): string {
  * GSTIN set (R7M-001: the page promised GST that the invoice would not have). */
 export function rupeeCharge(amount: number, gst: boolean): string {
   return `₹${amount.toLocaleString("en-IN")}${gst ? " incl. 18% GST" : ""}`;
-}
-
-/** The confirm step's words for what a rupee charge is in the currency the visitor sees: " (about $7.23 today)", from the same
- * `charge_about` figure as the plan cards' "Charged as" line (or the card's own "≈ SAR 27" when the price is converted), so the
- * last screen before payment never drops the conversion (R9P-006). Empty when the charge is not in rupees or nothing is known. */
-export function chargeAboutNote(inRupeesElsewhere: boolean, shown: string, about: string | null): string {
-  if (!inRupeesElsewhere) return "";
-  if (about) return ` (about ${about} today)`;
-  const m = /^≈\s*(.+)$/.exec(shown);
-  return m ? ` (about ${m[1]} today)` : "";
 }
 
 /** The line under the plan's name in Razorpay's payment window (its `description`; `notes` are not shown to the payer): the plan, the

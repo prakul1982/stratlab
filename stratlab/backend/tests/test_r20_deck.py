@@ -3,24 +3,14 @@ of different shapes, India and the US: an insurer and NBFC theme, IT services, p
 and edge cases (one company in a layer, a layer of loss-makers, a theme where most companies have no figures, a long theme of 60 companies),
 beside the earlier ones (packaging, US payments, private banks, US named lists, makers, the every-part fixture). Facts only: no figure or
 name is tuned to a real company."""
-import re
 import threading
-from datetime import datetime, timezone
 
-import pytest
 
 from app import stock_pages
 from app.intel import theme_base as B
-from app.intel import theme_data as D
 from app.intel import theme_routes as T
-from tests.test_export import plain, table_of, texts
-from tests.test_r17_fixes import theme_a, theme_b
-from tests.test_r18_deck import NOW, bank_facts, bank_theme, maker_theme, us_list_theme
-from tests.test_theme1 import TODAY, facts
-from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
-
-IMPORTANT = ("table", "hbars", "columns", "lines", "cards", "stats", "flow")
-
+from tests.test_r18_deck import bank_theme
+from tests.test_theme1 import facts
 
 def co(sym, name, what="", industry="", base=True, verified=True):
     return {"ticker": sym, "name": name, "what": what, "industry": industry, "base": base, "basis": "industry" if base else "added", "verified": verified}
@@ -212,4 +202,3 @@ def test_deposit_growth_comes_from_the_reported_balance_sheet_and_only_where_it_
     p["balance"]["rows"].pop("Deposits")
     assert "deposit_growth" not in stock_pages.lender_figures(p)
     region, m, f = nbfc_theme()
-

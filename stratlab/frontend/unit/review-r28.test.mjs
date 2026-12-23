@@ -3,7 +3,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { liveTag, liveTitle, sectorColumnLabel } from "../src/lib/breadthLive.ts";
-import { itemCurrency } from "../src/lib/newsPrice.ts";
 import { price } from "../src/lib/format.ts";
 import { journalSavedNote } from "../src/lib/journalTax.ts";
 
@@ -17,12 +16,6 @@ test("the sector table's newest column names its day", () => {
   const short = (iso) => `${Number(iso.slice(8))} Oct`;
   assert.equal(sectorColumnLabel({ label: "Today", day: "2026-10-14" }, short), "Latest · 14 Oct");
   assert.equal(sectorColumnLabel({ label: "1 week ago", day: "2026-10-08" }, short), "1 week ago");
-});
-
-test("My Stocks prices carry their currency sign", () => {
-  assert.equal(price(925.4, itemCurrency("IN"), 2), "₹925.40");
-  assert.equal(price(341.27, itemCurrency("US"), 2), "$341.27");
-  assert.equal(price(123456.5, itemCurrency("IN"), 2), "₹1,23,456.50");
 });
 
 test("the journal's date line says it is the journal's own date", () => {

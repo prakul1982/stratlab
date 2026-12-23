@@ -4,27 +4,16 @@ equipment and EPC businesses need distinct financial profiles; Payments: small s
 1 each layer's sector operating measures, read only where its companies' own stored documents state them, printed as a layer figure only where
   at least half of the layer's companies state the measure, with the count and period; a layer whose companies state none says so in one line;
 2 each layer summarised on the financial figures that fit how its companies earn (power producers on debt over EBITDA and interest cover,
-  contractors on cash conversion, lenders on return on equity, processors on free cash flow), never one comparison across ways of earning;
-3 deck_check fails a layer with a profile that prints neither its measures nor a "Not available" line.
+  contractors on cash conversion, lenders on return on equity, processors on free cash flow), never one comparison across ways of earning.
 
 The hotel, contractor and cement passages below are synthetic (no real company's figures); the PayPal and Delta passages are the real releases
 of tests/fixtures/sector_ops/filed_passages.json (test_m53_sector_ops)."""
-import shutil
-import subprocess
 
 import pytest
 
-from app.intel import layer_profiles as LP
 from app.intel import metric_registry as R
 from app.intel import sector_ops as O
 from app.intel import theme_data as D
-from app.intel import theme_routes as T
-from scripts import deck_check as DC
-from tests.fake_theme_structures import _in, _theme, _us
-from tests.test_export import plain
-from tests.test_m53_sector_ops import _passages_for
-from tests.test_r18_deck import NOW
-from tests.test_theme1 import TODAY
 
 FILED = "2026-11-05"
 
@@ -97,37 +86,6 @@ def test_debt_over_ebitda_from_the_same_years_filed_lines_and_none_without_a_pos
 
 
 # ---------- 3. the page: each layer on its own measures ----------
-HOTEL_DOC = ("Portfolio highlights Q2 FY27 Operational rooms 5,210 Occupancy 71.5% ARR (₹) 8,450 RevPAR (₹) 6,042",
-             "Portfolio highlights Q2 FY27 Operational rooms 3,020 Occupancy 66% ARR (₹) 6,900 RevPAR (₹) 4,554",
-             "Portfolio highlights Q2 FY27 Operational rooms 1,480 Occupancy 74% ARR (₹) 5,100 RevPAR (₹) 3,774")
-
-
-def _synthetic_passages(mapping, kind="presentation", filed=FILED):
-    out = [{"symbol": s, "doc_id": 500 + i, "n": 1, "page": 7, "kind": kind, "filed_at": filed, "body": b, "link": "https://example.org/p.pdf"}
-           for i, (s, b) in enumerate(mapping.items())]
-    return lambda syms, q: [r for r in out if r["symbol"] in syms]
-
-
-def test_rows_group_layers_of_one_way_of_earning_together_and_leave_out_a_group_of_no_one_way():
-    v = {"region": "IN", "layers": [{"layer": "A", "model": {"family": "making"}, "companies": []},
-                                    {"layer": "B", "model": {"family": "construction"}, "companies": []},
-                                    {"layer": "C", "model": {"family": "making"}, "companies": []},
-                                    {"layer": "Other", "model": {"family": ""}, "companies": []}]}
-    assert [r["layer"] for r in LP.rows(v)] == ["A", "C", "B"]
-
-
-# ---------- 4. deck_check ----------
-LAYER_PAGE = ("AIRLINES AND TRAVEL · THE VALUE CHAIN\n\n\nLayer 1 · Airlines and air charter operators\n4 companies\n\n"
-              "In common: they earn mainly from fees for moving and storing goods or people.\n")
-
-
-def test_deck_check_fails_a_profiled_layer_with_no_measures_and_no_not_available_line():
-    bad = DC.check_pages([LAYER_PAGE])
-    assert bad["counts"]["profile unsaid"] == 1 and "Airlines and air charter operators: a layer of airlines" in bad["findings"][0]["text"]
-    paged = "X · THE THEME IN NUMBERS\n\n\nSector operating figures: airlines\n1 airline whose own documents state these measures\n"
-    assert DC.check_pages([LAYER_PAGE, paged])["counts"]["profile unsaid"] == 0          # a profile's own page of company figures
-
-
 
 
 # ---------- 5. the largest companies' passages first, a cap a company (audit RC12: the 10 largest carry the measures) ----------
@@ -184,7 +142,3 @@ def test_r_and_d_not_filed_is_a_dash_for_any_us_company_and_the_pe_and_pb_words_
     assert R.applies("rd_share", "US", {"us", "payments"})              # a payments company that files no R&D line: "–", never "n/a"
     assert R.BY_ID["pe"].definition.startswith("Price over earnings per share of the last four quarters")
     assert "latest year's end (US)" in R.BY_ID["pb"].source
-
-
-def test_power_layers_say_how_the_source_classifies_ebitda_and_regulated_networks_lead_on_return_on_equity():
-    assert LP.FIN["regulated_utility"][0] == "roe"

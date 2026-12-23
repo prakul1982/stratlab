@@ -1,8 +1,7 @@
 """/chart: the price chart's own API. Candles for any instrument the markets registry knows (notebooks, backtests,
-paper trading, the chart workspace), of every timeframe from 1 minute to a month, with older pages for scrolling back, and the
-signed-in user's drawings per symbol."""
+paper trading, the chart workspace), of every timeframe from 1 minute to a month, with older pages for scrolling back. (Drawings:
+/me/drawings, drawings_routes.py.)"""
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
 
 from . import bar_agg, chart_data as CD, chart_feed as CF
 from .auth import current_profile
@@ -66,33 +65,3 @@ def candles(inst_id: str, tf: str = "1d", range: str = Query("1y", max_length=5)
 
 def _rows(bars: list[dict]) -> list[dict]:
     return [{k: b.get(k) for k in ("t", "o", "h", "l", "c", "v")} for b in bars]
-
-
-class DrawingsReq(BaseModel):
-    symbol: str = Field(..., min_length=1, max_length=40)
-    items: list = Field(default_factory=list, max_length=CD.MAX_DRAWINGS)
-
-
-def _symbol(symbol: str) -> str:
-    if not CD.SYMBOL.match(symbol or ""):
-        err(400, "bad_symbol", "That doesn't look like a symbol.")
-    return symbol.upper()
-
-
-@router.get("/drawings")
-def get_drawings(symbol: str = Query(..., max_length=40), profile=Depends(current_profile)):
-    sym = _symbol(symbol)
-    return ok({"symbol": sym, "items": CD.drawings(profile["id"], sym)})
-
-
-@router.put("/drawings")
-def put_drawings(req: DrawingsReq, profile=Depends(current_profile)):
-    sym = _symbol(req.symbol)
-    return ok({"symbol": sym, "items": CD.save(profile["id"], sym, req.items)})
-
-
-@router.delete("/drawings")
-def delete_drawings(profile=Depends(current_profile)):
-    """Every drawing on every chart, for this user."""
-    CD.forget(profile["id"])
-    return ok({"deleted": True})

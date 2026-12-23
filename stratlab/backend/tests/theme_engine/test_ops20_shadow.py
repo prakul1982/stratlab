@@ -127,11 +127,11 @@ def test_a_build_not_started_says_why_once_and_takes_no_slot(jobs, monkeypatch):
     monkeypatch.setattr(theme_routes, "later", lambda key, work, wait=None: started.append(key) or {"state": "running"})
     jobs[("engine-shadow", "IN", "other", 1)] = {"state": "running", "message": "", "code": "", "at": time.time(), "done": threading.Event()}
     out = said(lambda: [serve.shadow("IN", "Batteries", M, V1_DIVE, store.Store(store.MemoryBackend())) for _ in range(3)])
-    assert out.count("not started: another shadow build is running") == 1 and started == [] and serve._shadow_runs == []
+    assert out.count("not started: another background build is running") == 1 and started == [] and serve._shadow_runs == []
     jobs.clear()
     serve._shadow_runs[:] = [time.time()] * serve.SHADOW_PER_HOUR
     out = said(lambda: serve.shadow("IN", "Batteries", M, V1_DIVE, store.Store(store.MemoryBackend())))
-    assert f"not started: {serve.SHADOW_PER_HOUR} shadow builds started this hour already" in out and started == []
+    assert f"not started: {serve.SHADOW_PER_HOUR} background builds started this hour already" in out and started == []      # (changed on purpose, admin209: Admin shows these words now; "shadow" named a mode rm199 removed)
     serve._shadow_runs[:] = []
     serve.shadow("IN", "Batteries", M, V1_DIVE, store.Store(store.MemoryBackend()))
     assert started == [("engine-shadow", "IN", "batteries", 0)] and len(serve._shadow_runs) == 1

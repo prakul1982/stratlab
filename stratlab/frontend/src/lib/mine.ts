@@ -219,10 +219,6 @@ const CAT_TAG: Record<string, string> = { tax: "Tax", holdings: "Your stocks", m
 /** The dates ahead from every calendar the app has: the money calendar (tax, your stocks' results and dividends, your own
  * dates), the market events (RBI, data releases, the Fed, index changes) and results for your watchlist, in date order.
  * `limit` is how many the card lists; `total` how many there are, so the card can say "+N more" (DI-009). null while loading. */
-export function useComingUp(limit = 6, enabled = true): Up[] | null {
-  return useComingUpAll(enabled)?.slice(0, limit) ?? null;
-}
-
 export function useComingUpAll(enabled = true): Up[] | null {
   const [rows, setRows] = useState<Up[] | null>(null);
   useEffect(() => {

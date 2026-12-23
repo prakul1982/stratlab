@@ -45,12 +45,6 @@ test("bids are counted in times, with the decimals a small count needs", () => {
   assert.equal(ipo.timesText(null), "–");
 });
 
-test("a change against the issue price keeps its sign and names the price", () => {
-  assert.equal(ipo.againstIssue(9.2, { price: 586, currency: "INR" }), "+9.2% on ₹586.00");
-  assert.equal(ipo.againstIssue(-4.4, { price: 16, currency: "USD" }), "−4.4% on $16.00");
-  assert.equal(ipo.againstIssue(null, { price: 16, currency: "USD" }), "–");
-});
-
 test("the US has no Open tab: it has no public bidding window", () => {
   assert.deepEqual(ipo.tabsFor("IN").map((t) => t.value), ["upcoming", "open", "closed", "listed"]);
   assert.deepEqual(ipo.tabsFor("US").map((t) => t.value), ["upcoming", "closed", "listed"]);

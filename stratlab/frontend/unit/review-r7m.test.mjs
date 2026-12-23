@@ -153,7 +153,7 @@ test("Net worth: a leftover snapshot is said and can be removed with nothing ent
 
 test("Email previews say the briefs are real; the unsubscribe page and the newsletter note point at Settings (R7M-004, R7M-005)", () => {
   const ctx = read("src/pages/admin/AdminContext.tsx");
-  assert.match(ctx, /lede: "Every email StratLab sends, as a reader gets it\. The market briefs are the newest real issues; the rest use made-up details\./);
+  assert.match(ctx, /every email StratLab sends as a reader gets it\. The market briefs are the newest real issues; the rest use made-up details\./);
   assert.doesNotMatch(ctx, /Every email StratLab sends, with made-up details/);
   assert.match(read("src/pages/admin/EmailSection.tsx"), /The market briefs show the newest issue actually built/);
   assert.match(read("src/components/NewslettersCard.tsx"), /If you turn one on after that, the first one comes after the next close\./);
