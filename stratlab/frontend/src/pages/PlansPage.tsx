@@ -17,7 +17,7 @@ import { SampleDeckLink, SampleDeckPageLink } from "../components/SampleDeck";
 import { PlanInterestButton } from "../components/PlanInterest";
 import { StudentApply } from "../components/StudentApply";
 import { TaxPassCard } from "../components/TaxPass";
-import { FOUNDING_YEARLY, foundingOf } from "../lib/founding";
+import { foundingOf, foundingPrice } from "../lib/founding";
 import { SeparateTools } from "../components/SeparateTools";
 import { track } from "../lib/analytics";
 import { inAndroidApp, MANAGE_LINE } from "../lib/androidApp";
@@ -25,7 +25,7 @@ import { PRO_WHO } from "../lib/planCore";
 import { LIMITS, PRICE, WHO, type Limits, type PlanId } from "../lib/plans";
 import { KEY } from "../lib/planKeys";
 import { readViewAs } from "../lib/viewAs";
-import { canBuy, checkoutDescription, finePrint, paymentWindowLine, pricingIntro, rupeeCharge, switchEndsNote, viewingPlansNote, YEARLY_LABEL, YEARLY_SHORT, yearlySaving } from "../lib/offer";
+import { canBuy, checkoutDescription, finePrint, paymentWindowLine, pricingIntro, rupeeCharge, switchEndsNote, viewingPlansNote, YEARLY_LABEL, YEARLY_LABEL_USD, YEARLY_SHORT, yearlySaving } from "../lib/offer";
 
 const planName = (p: PlanId) => ({ free: "Free", basic: "Basic", pro: "Pro" }[p]);
 
@@ -67,12 +67,12 @@ export function PlansPage() {
   const offerFor = (p: PlanId, per: string): "founding" | "student" | null => {
     if (p === "free" || per !== "year" || checkoutCur(cur, usd, "year", usdOn) !== "INR") return null;
     if (p === "basic" && studentPrice) return "student";
-    return founding ? "founding" : null;
+    return foundingPrice(founding, p) != null ? "founding" : null;
   };
   /** What the card is charged in rupees: the offer's price when one applies, else the plan's. */
   const charge = (p: PlanId, per: string) => {
     const o = offerFor(p, per);
-    return o === "student" && studentPrice ? studentPrice : o === "founding" && founding && p !== "free" ? founding.prices[p] : rupees(p, per);
+    return o === "student" && studentPrice ? studentPrice : o === "founding" ? foundingPrice(founding, p) ?? rupees(p, per) : rupees(p, per);
   };
   /** A paid card's price in the currency shown (lib/priceCurrency): the main price, the line beside it, and what the card is charged. */
   const paidPrice = (p: "basic" | "pro", per: string) =>
@@ -196,7 +196,7 @@ export function PlansPage() {
         <div className="k-plan-opts"><FormGrid label="Price options">
           {billing && yearlyOk && <FieldGroup label="Billed">
             <Seg label="Billing period" value={yearly ? "year" : "month"} onChange={(v) => setYearly(v === "year")}
-              options={[{ value: "month", label: "Monthly" }, { value: "year", label: founding ? FOUNDING_YEARLY : YEARLY_LABEL, short: YEARLY_SHORT }]} />
+              options={[{ value: "month", label: "Monthly" }, { value: "year", label: cur === "USD" ? YEARLY_LABEL_USD : YEARLY_LABEL, short: YEARLY_SHORT }]} />
             {founding?.badge && <span data-testid="founding-badge"><Badge tone="ok" dot={false}>{founding.badge}</Badge></span>}
           </FieldGroup>}
           {(usd || pricingStatus === "loading") && <FieldGroup label="Prices in"><CurrencySwitch cur={cur} auto={pc.auto} onChange={pc.choose} /></FieldGroup>}
@@ -204,9 +204,9 @@ export function PlansPage() {
       )}
       {/* price102 (GTM P1): the founding-member prices, said once above the cards with the deadline and the seats; the yearly cards show them */}
       {founding && billing && (
-        <div data-testid="founding-banner"><Notice label="Founding-member prices" top={false} actions={!yearly && yearlyOk ? <button type="button" className="btn sm" onClick={() => setYearly(true)}>See yearly prices</button> : undefined}>
+        <div data-testid="founding-banner"><Notice label="Founding-member price" top={false} actions={!yearly && yearlyOk ? <button type="button" className="btn sm" onClick={() => setYearly(true)}>See yearly prices</button> : undefined}>
           {founding.line}{founding.places ? ` ${founding.places}.` : ""}
-          {cur === "USD" && founding.inr_only ? ` ${founding.inr_only} In US dollars that is about ${aboutUsd(founding.prices.basic, rate)} for Basic and ${aboutUsd(founding.prices.pro, rate)} for Pro.` : ""}
+          {cur === "USD" && founding.inr_only ? ` ${founding.inr_only} In US dollars that is ${aboutUsd(founding.prices.pro, rate)}.` : ""}
         </Notice></div>
       )}
       {viewAs && billing && <div id="plans-viewas" data-testid="plans-viewas"><Notice tone="warn" role="status">{viewingPlansNote(planName(viewAs))}</Notice></div>}

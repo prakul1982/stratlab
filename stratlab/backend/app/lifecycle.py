@@ -54,7 +54,7 @@ EMAILS = {
     # "emails") after approving the words ("no mail without my OK"); until then the welcome and day-2 emails above go as before
     "growth_welcome": ("Welcome, new wording (off until you approve it)", False),
     "growth_day2": ("Day 2: your first test, new wording (off until you approve it)", False),
-    "founding_reminder": ("Founding-member prices end in 7 days, Free accounts (off until you approve it)", False),
+    "founding_reminder": ("Pro's founding-member price ends in 7 days, Free accounts (off until you approve it)", False),
     "free_deck": ("Your free theme deck this month, Free accounts (off until you approve it)", False),
     # mail188 (owner, 17 Dec: "keep sending mails"): the company engine's results-day note and the weekly Portfolio X-ray, each with its own
     # one-click unsubscribe and an Admin switch (on unless turned off); built and chosen in engine_mail.py
@@ -450,19 +450,19 @@ def growth_email(kind: str, profile: dict, ctx: dict) -> tuple[str, str, str]:
             ("Test an idea", "/new"), label="Getting started")
     if kind == "founding_reminder":
         from . import offers
-        p, was = offers.FOUNDING_PRICE, ctx.get("was") or {k: PLANS[k]["price_year"] for k in ("basic", "pro")}
+        p, was = offers.FOUNDING_PRICE, ctx.get("was") or {"pro": PLANS["pro"]["price_year"]}
         end = ctx.get("end") or offers.FOUNDING_UNTIL
         b = PLANS["basic"]
         money = lambda v: kit.money(v, "INR", 0)        # noqa: E731
-        return _compose("Founding-member prices end in 7 days", [
-            f"StratLab's founding-member yearly prices end {_end_text(end)}, or when {offers.FOUNDING_SEATS} members have paid, if that "
+        return _compose("Pro's founding-member price ends in 7 days", [
+            f"The founding-member yearly price for StratLab Pro ends {_end_text(end)}, or when {offers.FOUNDING_SEATS} members have paid, if that "
             "comes first.",
             "The price stays the same for as long as you renew. Monthly prices don't change.",
-            f"Basic gives {b['backtests_per_month']} backtests a month, {b['deepdives_per_month']} company deep dives and "
+            f"Basic stays {money(b['price_year'])} a year. It gives {b['backtests_per_month']} backtests a month, {b['deepdives_per_month']} company deep dives and "
             f"{b['decks_per_month']} theme or company decks a month, in PowerPoint too.",
             "If you do nothing, your Free plan stays as it is."],
-            ("See plans", "/plans"), label="Founding-member prices",
-            tiles=[kit.Tile("Basic, a year", f"{money(p['basic'])} (was {money(was['basic'])})"),
+            ("See plans", "/plans"), label="Founding-member price",
+            tiles=[kit.Tile("Basic, a year", money(b["price_year"])),
                    kit.Tile("Pro, a year", f"{money(p['pro'])} (was {money(was['pro'])})")])
     month_name = ctx.get("month") or datetime.now(IST).strftime("%B")
     return _compose(f"Your free theme deck for {month_name}", [
