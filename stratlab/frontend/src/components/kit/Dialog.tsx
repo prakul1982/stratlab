@@ -13,8 +13,6 @@ import { closestSafe } from "../../lib/closestSafe";
  *    outside closes it, and focus goes back to its button when it closes with focus inside it or lost.
  */
 
-export { tabbables };
-
 /** Where focus lands when the thing that opened a dialog has gone (a removed row's Edit button): the page's heading. */
 function pageHeading(): HTMLElement | null {
   const h = document.querySelector<HTMLElement>("main h1") ?? document.querySelector<HTMLElement>("main");

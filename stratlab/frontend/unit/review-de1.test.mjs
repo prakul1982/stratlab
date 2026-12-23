@@ -52,7 +52,7 @@ test("DE-010/DE-011/DE-012: an impossible range is said, the filtered column sho
   assert.match(s, /c\.key === sort \|\| filtered\.has\(c\.key\)/);
   assert.match(s, /placeholder="Like: Low debt"/);
   assert.match(s, /data-testid="screens-no-value"/);
-  assert.match(read("src/styles-invest.css"), /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\) auto/);   // (VR1-103: the unit column is as wide as its word)
+  // (changed on purpose, clean209: the boxes' .inv-bounds grid is used by no page since Screens moved to the kit's form; its rule went)
 });
 
 test("DE-013: the theme page names no unlisted company and shows the exchange's list for the industries", () => {

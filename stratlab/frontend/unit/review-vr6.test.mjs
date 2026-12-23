@@ -91,8 +91,8 @@ test("VR6-020: link rows and small buttons are 44px to the thumb on a phone with
   const block = css.slice(css.indexOf("/* VR6-020"));
   assert.match(block, /\.k-page a\.link, a\.link\.k-small, a\.link\.k-any, \.k-spread > a\.link, \.h-filing a\.link \{ padding-block: 12px; margin-block: -4px; \}/);
   assert.match(block, /a\.tap-link, \.mine-tl-i \.body a \{ min-height: 44px; margin-block: -6px; \}/);
-  assert.match(block, /\.link-btn\.inr-pick, body \.k-search input \{ min-height: 44px; \}/);
-  assert.match(css, /\.ch-bar \.ch-btn, \.ch-bar \.ch-seg button \{ min-height: 44px; \}/);
+  assert.match(block, /  body \.k-search input \{ min-height: 44px; \}/);         // (changed on purpose, clean209: the rupee link's class and
+  assert.match(css, /\.ch-bar \.ch-btn \{ min-height: 44px; \}/);                    // the chart's segmented buttons are used by no page)
 });
 
 test("VR6-023: a figure too long for half a line (an eight-digit rupee total) is tried a size down before the figures go one under another", () => {

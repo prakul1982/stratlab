@@ -83,7 +83,6 @@ h1.eyebrow { font-weight: 400; }
 .ruled { background-image: linear-gradient(var(--rule) 1px, transparent 1px); background-size: 100% 34px; }
 .nowrap { white-space: nowrap; }   /* a short phrase like "on 16 Oct" wraps as one */
 /* VR7-014: a longer one ("3.5% below its 52-week high", 170px) is a line of its own on a phone, without the dot before it: in a 150px market tile it ran into the next tile's words */
-@media (max-width: 420px) { .nowrap.fit { display: block; white-space: normal; } .fit-dot { display: none; } }
 .hyphens { -webkit-hyphens: auto; hyphens: auto; }   /* a long word too wide for its cell breaks with a hyphen */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* "Skip to content": the first Tab stop on every page; hidden like .sr-only until it has focus */
@@ -1585,11 +1584,9 @@ table:has(td.num:nth-child(2)) th:nth-child(2) { text-align: right; }
 .ch-legend.static > span { display: inline-flex; align-items: center; gap: 7px; }
 .ch-key-line { width: 16px; height: 0; border-top-width: 2px; display: inline-block; flex: none; }
 .ch-key-bar { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
-.ch-seg { display: inline-flex; background: var(--chip); border-radius: 9px; padding: 2px; gap: 2px; }
-.ch-seg button, .ch-btn { min-height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums; }
-.ch-seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.ch-btn { min-height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums; }
 .ch-btn { border: 1px solid var(--line-2); background: var(--card); }
-.ch-btn:hover, .ch-seg button:hover { color: var(--ink); }
+.ch-btn:hover { color: var(--ink); }
 .ch-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .ch-hint::after { content: "Drag to zoom"; font-size: 12px; color: var(--muted); padding: 0 4px; }
 @media (pointer: coarse) { .ch-hint::after { content: "Pinch to zoom"; } }
@@ -2239,7 +2236,6 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .theme-chip-name { overflow: hidden; text-overflow: ellipsis; }
 .theme-chip.idea { background: none; border-color: var(--line); }
 .theme-ideas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px var(--s2); }   /* LIVE10A-021 */
-.theme-more .k-disclosure-body { padding-left: 0; }
 @media (max-width: 560px) {
   /* R72 (ui-lint R18): on a phone the ideas wrap as chips, none cut by the edge of a sideways row */
   .theme-ideas { row-gap: var(--s2); }
@@ -2721,10 +2717,6 @@ a.k-health-i:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px
 .k-status-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
 .k-status-t b { font-size: 14.5px; }
 
-/* a long list that comes a page at a time (kit Pager.tsx) */
-.k-pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3); padding-top: var(--s3); }
-.k-pager .k-small { text-align: center; flex: 1 1 auto; }
-
 /* ---------- small layout helpers for pages (so no page needs an inline style) ---------- */
 .k-loading { display: flex; align-items: center; justify-content: center; gap: var(--s3); padding: 40px var(--s4); color: var(--muted); }
 .k-stack.tight { gap: var(--s1); }
@@ -3017,7 +3009,6 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 .lp-skel-seg { height: 44px; width: 280px; max-width: 100%; }
 .lp-skel-cur { height: 38px; width: 146px; max-width: 100%; }   /* LIVE18B-003: the "Prices in" switch's place, held while the prices come (a phone's second row moved the cards 62px) */
 .lp-skel-amount { height: calc(44px * 1.05 + 2px + 13.5px * 1.5); width: 60%; }   /* site81: the price row's own 68.4px (the price at 44px × 1.05, the gap, a small line), not 70.5 */   /* the price line and the "about $8 at today's rate" line under it (VR1-162 put it on its own line): the page below holds still when prices arrive (R5V-006) */
-.lp-skel-note { height: 1.2em; width: 80%; }
 /* LIVE15B-012 / LIVE17B: Free's price has no line under it (no dollar or rupee figure beside ₹0): its placeholder is the price line alone, so
    Free's card doesn't shrink and pull the cards under it up when the prices arrive (visitor phone CLS 0.045) */
 .lp-skel-amount.lp-skel-amount-one { height: calc(44px * 1.05); }      /* .lp-amount: 44px at line-height 1.05 */
@@ -3231,7 +3222,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .search-box input { min-height: 44px; }
   .k-table th .link-btn, .k-table td .link-btn { padding-block: 11px; margin-block: -11px; }
   .link-btn.small, .link-btn.k-small { min-height: 44px; display: inline-flex; align-items: center; }      /* (UI-FIX-1, R11: also on a narrow window without touch) */
-  .ch-bar .ch-btn, .ch-bar .ch-seg button { min-height: 44px; }
+  .ch-bar .ch-btn { min-height: 44px; }
 }
 
 /* a hint that a wide grid scrolls sideways, said on a phone only (DF-014) */
@@ -3303,12 +3294,6 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
    boxes in the left 40% under a full-width one */
 .hold-add > .k-form { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }
 @media (max-width: 700px) { .hold-add > .k-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .hold-add > .k-form > .k-field:first-child { grid-column: 1 / -1; } }
-
-/* RC2B-034: the "In India? Show prices in ₹" link is a tap target on a phone like every other control (it measured 20 px) */
-.link-btn.inr-pick { min-height: 40px; display: inline-flex; align-items: center; }
-/* VR7-020: on a wide screen the link sat level with the "Prices in" label above the select; it is level with the select, the control it belongs to */
-@media (min-width: 641px) { .k-form > .link-btn.inr-pick, .k-formgrid > .link-btn.inr-pick { align-self: end; } }
-@media (max-width: 640px) { .link-btn.inr-pick { min-height: 44px; } }      /* the 40px above came after the phone rule for .link-btn and won (A11Y-2) */
 
 /* VR2-010: on a phone the buttons of one segmented control are the same width (they were sized by their words: "Off | ₹ | % of premium" were a sliver, a sliver and a wide block); a longer label still makes room for itself (min-width above) */
 @media (max-width: 640px) {
@@ -3384,7 +3369,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .k-page a.link, a.link.k-small, a.link.k-any, .k-spread > a.link, .h-filing a.link { padding-block: 12px; margin-block: -4px; }
   .k-stat-d a.link { padding-block: 14px; margin-block: -8px; }
   a.tap-link, .mine-tl-i .body a { min-height: 44px; margin-block: -6px; }
-  .link-btn.inr-pick, body .k-search input { min-height: 44px; }
+  body .k-search input { min-height: 44px; }
   .nw-snaps .btn.quiet.sm { min-width: 44px; }
 }
 /* the Compare page's qualifier for a figure is a numbered note under its table, not a sentence in the cell (LIVE1A-048) */
@@ -3393,7 +3378,6 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 .cmp-foot-mark { margin-left: 2px; font-size: 11px; color: var(--muted); }
 /* LIVE1A-004: the instrument search's groups (stock, futures, options) have a small heading; the rest of the options are one row away */
 .results .search-group { margin: 0; padding-block: 8px 2px; font-weight: 600; text-transform: none; }
-.results .search-more { justify-content: center; color: var(--blue-ink); font-weight: 600; }
 /* LIVE1A-018: the options builder's "More settings" are one grid of four columns, not rows of 5, 3 and 1 */
 .k-form.k-form-quad { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 900px) { .k-form.k-form-quad { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -53,7 +53,7 @@ test("VR1-101, VR1-103, VR1-104: the scan page says things once; the screener's 
   assert.match(read("src/pages/Screens.tsx"), /className="k-stack screens-main"/);
   assert.match(css, /\.screens-main > \.screens-save \{ order: -1; \}/);
   assert.match(css, /\.screens-table th\[scope="row"\] \{ min-width: 200px; \}/);
-  assert.match(invest, /\.inv-bounds \{[^}]*minmax\(0, 1fr\) auto;/);
+  // (changed on purpose, clean209: .inv-bounds is used by no page; its rules went)
 });
 
 test("VR1-102: the space's main button keeps its place on the page it points to", () => {
