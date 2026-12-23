@@ -343,6 +343,7 @@ def test_a_grade_of_older_checks_never_keeps_an_older_build_served():
 # ---------- asked for once, on demand ----------
 @pytest.fixture
 def asked(monkeypatch):
+    monkeypatch.setenv("MEASURE_READS", "1")
     MR.forget()
     RD.forget()
     from app.intel import kpi_collect as C
@@ -379,6 +380,13 @@ def test_a_page_s_open_queues_the_company_within_the_decks_daily_budget(asked, m
     assert MR._q == [("IN", "MARUTI"), ("IN", "TCS")]
     MR._work()                                                                               # one at a time, then the worker stops
     assert [x[0] for x in asked["reads"]] == ["MARUTI", "TCS"] and MR._worker["on"] is False
+
+
+def test_the_switch_turns_the_reads_off_and_a_read_that_brings_nothing_builds_nothing_again(asked, monkeypatch):
+    assert MR.gained({"presentation": {"outcome": "rows"}}) and MR.gained({"updates": {"read": 1}})
+    assert not MR.gained({"updates": {"found": 0, "read": 0}, "presentation": None})
+    monkeypatch.setenv("MEASURE_READS", "0")
+    assert MR.runners("IN", "MARUTI") == {} and not MR.want("IN", "MARUTI")
 
 
 def test_a_failed_read_leaves_the_other_and_raises_nothing(asked, monkeypatch):

@@ -7,6 +7,7 @@ os.environ["AUTOFIX"] = "0"                           # no background self-heali
 os.environ["THEME_AUTO_POST"] = "0"                   # no blog post drafted beside a theme read (tests call auto_post with wait=True)
 os.environ["THEME_DESCRIBE_MORE"] = "0"               # no background description read beside a theme view (tests call describe_missing)
 os.environ["THEME_RECHECK"] = "0"                      # r66e: no background re-check of the stored themes (tests call theme_recheck.step)
+os.environ["MEASURE_READS"] = "0"                      # depth210: no read of a company's industry measures behind its page (tests call measure_reads.run)
 os.environ["READ_BEHIND"] = "0"                        # no stored read worked out again on a worker behind the page (LIVE10A-008/011)
 os.environ["OFFICIAL_CLOSE_FETCH"] = "0"               # no exchange file or broker read for official closes (app/official_close.py)
 os.environ["SOCIAL_OFFLINE"] = "1"                     # social103: no call to X or LinkedIn from tests, ever (app/social.py refuses)

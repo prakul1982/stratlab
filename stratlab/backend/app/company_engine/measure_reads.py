@@ -17,6 +17,7 @@ SEC's company facts (figures/us_lines: one document, no AI).
 Never raises into a click."""
 from __future__ import annotations
 
+import os
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -44,6 +45,11 @@ def _updates_due(sym: str, now: datetime) -> bool:
     except ValueError:
         return True
     return now - at > timedelta(days=UPDATES_DAYS)
+
+
+def on() -> bool:
+    """Whether a page or a click asks for reads at all (MEASURE_READS=0 turns it off: the tests, or an owner who wants none)."""
+    return os.environ.get("MEASURE_READS", "1").strip() != "0"
 
 
 def due(r: str, sym: str, now: datetime | None = None) -> bool:
@@ -137,7 +143,7 @@ def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
 def runners(r: str, sym: str) -> dict:
     """The deck's click: {"measures": callable} when the company's measures have a source not read (reads.py runs it), else {}. (A US
     company's are its filed lines, the click's "filings" read.)"""
-    return {"measures": lambda: run(r, sym)} if r == "IN" and due(r, sym) else {}
+    return {"measures": lambda: run(r, sym)} if r == "IN" and on() and due(r, sym) else {}
 
 
 def want(r: str, sym: str) -> bool:
@@ -145,7 +151,7 @@ def want(r: str, sym: str) -> bool:
     queued. Never raises."""
     from . import reads
     try:
-        if reads.running(r, sym) or not due(r, sym):
+        if not on() or reads.running(r, sym) or not due(r, sym):
             return False
         with _lock:
             if (r, sym) in _q or len(_q) >= MAX_QUEUE:
