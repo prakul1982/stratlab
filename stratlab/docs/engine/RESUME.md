@@ -5,7 +5,7 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0c. State at 23 Dec 2026 19:00 UTC (latest; read first)
+## 0c. State at 23 Dec 2026 20:00 UTC (latest; read first)
 
 - **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other
@@ -35,6 +35,12 @@ Read this file first, then act. Do not re-derive state from the long handoff log
   one median rule (three peers) in both markets; owners and insiders from SEC filings; cash returned; exit multiples. usmeas211: US industry
   families (us_industries.json), their own measures (lens/us.json), the earnings release's reader. Test on 12 US companies: AAPL JPM UNH XOM NVDA
   PLD KO DAL NEE PGR DE LLY, and the semiconductors, regional banks, medical devices and software themes.
+  Also in it, the owner's round of 24 Dec (IST): a theme's page is one bar until everything is in, then whole (ThemesPage EXTRAS); "What changed" is shown
+  to nobody (the log is kept for the placement's checks); section links are a grouped contents list; the money page has both sides; Ask answers in part
+  and names the closest section; the company page has three views (?view=analysis, ?view=dcf); a DCF calculator (GET /research/deep/{sym}/dcf,
+  app/dcf_inputs.py, frontend lib/dcf.ts) that opens on today's price, StratLab putting no value on a share; a DCF sheet in every copy of the company
+  Excel, its assumptions blank outside the page-13 audience; the theme Excel made from the deck's model (theme_engine/docs/workbook.py, wb211).
+- **Next, small:** a theme's companies CSV (theme_routes.companies_csv) still reads the older dive, so its figures can differ from the deck's.
 - **Known, not fixed:** theme_routes' segments reader looks a US company up without "US:", so US themes never see a segment split; mending it would
   change US themes' membership through rules written for Indian segment names, so test it on every US theme first.
 
