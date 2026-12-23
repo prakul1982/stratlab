@@ -5,36 +5,37 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0c. State at 23 Dec 2026 06:20 UTC, and the handover to Opus 5.6 (latest; read first)
+## 0c. State at 23 Dec 2026 11:30 UTC (latest; read first)
 
-- **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is now
+- **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other
   model names in commits, code or PRs. The product's own AI (`app/ai_spend.py`, Sonnet and Haiku with a dollar cap) is a separate thing
   and did not change: a dearer model there needs the owner's OK.
-- **Live:** R204 (0f40ea9). **R205 = PR 563**, head cb4a9c1b: web205 (web pages polished on real data), analytics that waits for /me before
-  it sends anything when a sign-in is saved (conv101's CI race), pypdf 7.2+ (Dependabot 16). It merges itself on green.
-- **The owner's orders, 23 Dec:** work fast, use as many agents as needed; build every parked idea except WhatsApp; deep checks as deep as
-  possible; bring the whole Admin up to date and remove old parts; clean up the whole repo; find what more can be done.
-- **Lanes running** (local branches lane-<name>, worktrees .claude/worktrees/<name>, never pushed; briefs and reports in scratchpad lanes20):
+- **Live:** R206 (1a2e214, PR 564): deep206web, deep206deck, tax calendar, exit survey. Checked on the site.
+- **R207 (this branch):** live206 (four errors read on the live bank pages: a day read as a year, a total ratio filed as CET1, a loan split
+  called revenue, "years to" today), deep206deck's last commit, seo208 (public IPO, company sub-pages and market pages), feat207mf
+  (mutual funds), feat207xls (Excel model), feat207ask (ask-the-deck, ships OFF). After it is live: resubmit the sitemap in Search Console;
+  each company's stored page is rebuilt within a day before its shareholding page answers.
+- **The owner's orders, 23 Dec:** build every parked idea except WhatsApp; deep checks; the whole Admin up to date and old parts removed;
+  clean the whole repo; send the results of reviews. Later the same day: go slowly on usage, one lane at a time, no new lanes.
+- **Paused lanes** (local branches lane-<name>, worktrees .claude/worktrees/<name>; resume in this order, one at a time):
 
   | Lane | Work |
   |---|---|
-  | deep206web, deep206deck | deep checks of every web page and of the decks, with fixes |
-  | feat207cal | tax calendar button, exit survey |
+  | depth210 | industry figures the decks lack (Siemens' page has none; Reliance's refining measures wrongly say "Not applicable") and a stricter grade |
   | feat207cmp | comparison deck, 2-4 companies |
-  | feat207xls | Excel model download |
-  | feat207ask | ask-the-deck: ships OFF behind an admin switch with daily caps |
-  | feat207mf | mutual fund schemes |
-  | seo208 | public IPO pages, Indian company sub-pages, daily data pages |
   | admin209 | the whole Admin |
-  | clean209 | dead code and files, everything but the Admin |
+  | price210 | Basic at 4,999 rupees a year for good; code written, tests not; before 31 Dec |
+  | clean209 | dead code and files, last (it deletes code) |
 
-- **How to ship them:** merge finished lanes a few at a time into claude/repo-setup-tdvo6x (features first, admin209 next, clean209 last, as it
-  deletes code), look at each lane's screenshots, run the full tests, `git fetch origin main && git merge origin/main`, push, open the release PR,
-  let the merge job merge it, then check it live. Never 02:00-03:00 UTC. New tables need their migration applied before the code is live.
-- **Many lanes at once slow this machine** (load 54 on 23 Dec): a timing test that fails there is rerun alone, then judged by CI.
-- **The owner decides:** Basic's yearly price after 31 Dec (founding 4,999 rupees against 6,999); turning ask-the-deck on and its cap;
-  "follow this company" by email (it sends mail); pay per deck (99-199 rupees). Ideas and evidence: lanes20/ideas207-report.md.
+- **How to ship them:** merge a finished lane into claude/repo-setup-tdvo6x, look at its screenshots, run its related tests (CI runs the full
+  suite in about 40 minutes; never run it here beside other lanes), `git fetch origin main && git merge origin/main`, push, open the release
+  PR, let the merge job merge it, then check it live. Never 02:00-03:00 UTC. New tables need their migration applied before the code is live.
+- **Left by the deck review** (lanes20/deep206deck-findings.md): a holding-company lens (F20); CASA history for SBI and PNB (AI reads, the
+  owner's cost decision); 19 of 25 theme guides have no beginner's explainer until opened; US software takes about 13 minutes to build and
+  holds the heavy-work lock meanwhile.
+- **The owner decides:** turning ask-the-deck on and its caps; "follow this company" by email (it sends mail); pay per deck (99-199 rupees).
+  Ideas and evidence: lanes20/ideas207-report.md.
 
 ## 0b. State at 20 Dec 2026 17:00 UTC (read after 0c)
 
