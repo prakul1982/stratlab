@@ -172,6 +172,7 @@ class _Builder:
         self.grid_cells: list[tuple[int, int]] = []           # the deck's grid on the Valuation sheet (row, col), for the tests
         self.value_cell: str | None = None                    # the value a share at the inputs
         self.search_cell: str | None = None                   # the growth today's market value needs
+        self.input_rows: list[int] = []                       # the Valuation sheet's input rows (the input in column B, its note in C)
 
     # ---------- helpers ----------
     def a(self, key: str, line: str, col: int, fixed: bool = False) -> str | None:
@@ -596,20 +597,19 @@ class _Builder:
                                                         "year's figure is not stated."])
                 self.at[("g", f"cfo_to_profit_{yrs}y")] = (sh.name, row)
                 row += 1
-            if self.a("cf", "fcf", C0) and n >= 5:
-                c1 = last - 4
-                f_r = f"{self.a('cf', 'fcf', c1)}:{X.ref(self.at[('cf', 'fcf')][1], last)}"
-                s_r = f"{self.a('pl', 'sales', c1)}:{X.ref(self.at[('pl', 'sales')][1], last)}"
-                sh.set(row, LABEL, "Free cash flow over sales, 5 years added up", S_WORKED)
-                sh.set(row, UNIT, "%", S_UNIT)
-                sh.set(row, C0 + 1, self.years[c1 - C0], S_UNIT)
-                sh.set(row, C0 + 2, Y, S_UNIT)
-                sh.set(row, C0, None, X.Style(fmt=PCT, bold=True, align="right"),
-                       formula=f'IF(COUNT({f_r})+COUNT({s_r})<10,"",IF(SUM({s_r})<=0,"n.m.",SUM({f_r})/SUM({s_r})))')
-                self.note(sh, row, self.notes_col, ["The last five years' free cash flow over their sales, each added up (the cash-flow "
-                                                    "arithmetic on the Valuation sheet starts from it)."])
-                self.at[("g", "fcf_margin_5y")] = (sh.name, row)
-                row += 1
+        fm = self.at.get(("rt", "fcf_margin"))
+        if fm and n >= 5:
+            c1 = last - 4
+            f_r = f"{X.ref(fm[1], c1)}:{X.ref(fm[1], last)}"
+            sh.set(row, LABEL, "Free cash flow margin, average of the last 5 years", S_WORKED)
+            sh.set(row, UNIT, "%", S_UNIT)
+            sh.set(row, C0 + 1, self.years[c1 - C0], S_UNIT)
+            sh.set(row, C0 + 2, Y, S_UNIT)
+            sh.set(row, C0, None, X.Style(fmt=PCT, bold=True, align="right"), formula=f'IF(COUNT({f_r})<3,"",AVERAGE({f_r}))')
+            self.note(sh, row, self.notes_col, ["The average of the free cash flow margins above over the last five years, the years with a "
+                                                "figure (three at least; the cash-flow arithmetic on the Valuation sheet starts from it)."])
+            self.at[("g", "fcf_margin_5y")] = (sh.name, row)
+            row += 1
         roe = self.at.get(("rt", "roe"))
         if roe and n >= 5:
             r_r = f"{X.ref(roe[1], last - 4)}:{X.ref(roe[1], last)}"
@@ -838,6 +838,7 @@ class _Builder:
                X.Style(fmt=TIMES).but(**{k: getattr(S_INPUT, k) for k in ("color", "fill", "bold", "border")}),
                formula=_link_f(now_src) if now_src else None)
         self.note(sh, row, 3, ["From the table above; type another to try it."], to=8)
+        self.input_rows.append(row)
         now = X.ref(row, 2, True)
         row += 1
         sh.set(row, 1, "Years", S_LABEL)
@@ -913,6 +914,7 @@ class _Builder:
             sh.set(row, 2, value, X.Style(fmt=fmt, color=INPUT_BLUE, fill=INPUT_FILL, bold=True, border="bottom", align="right"),
                    formula=formula)
             self.note(sh, row, 3, [f"Starts at {start}."], to=8)
+            self.input_rows.append(row)
             got[key] = X.ref(row, 2, True)
             row += 1
         return row, got
@@ -943,7 +945,7 @@ class _Builder:
                  ("Sales growth a year, years 1 to 10", "g", None, self._start_growth("sales"), PCT,
                   "the company's own sales growth a year over five years as filed (three where five are not stored), from the Ratios sheet"),
                  ("Free cash flow margin", "m", None, _link_f(f"{X.quoted(fcf5[0])}!{X.ref(fcf5[1], C0, True)}") if fcf5 else None, PCT,
-                  "the company's own free cash flow over sales, the last five years added up, from the Ratios sheet"),
+                  "the company's own free cash flow margin, the average of the last five years, from the Ratios sheet"),
                  ("Discount rate", "r", DISCOUNT_START, None, PCT, "12%, the middle of the deck's three discount rates"),
                  ("Terminal growth after year 10", "tg", tg, None, PCT, tg_words)]
         row, inp = self._inputs(sh, row, items)
@@ -1258,7 +1260,20 @@ class _Builder:
         self.measures_sheet()
         self.valuation_sheet()
         self.sources_sheet()
+        self.blank_inputs()
         return self.book
+
+    def blank_inputs(self) -> None:
+        """An input whose stated starting figure is not stored for the company (no free cash flow filed, no P/E on a loss) says so beside
+        it, never a starting figure it does not have: the arithmetic waits for the reader's own."""
+        if not self.input_rows:
+            return
+        ev = X.Evaluator(self.book)
+        sh = self.book.get("Valuation")
+        for row in self.input_rows:
+            if ev.cell(sh.name, row, 2) in (None, ""):
+                sh.cells[(row, 3)].value = ("Not stored for the company, so it starts blank: type a figure here to see the arithmetic; "
+                                            "until then the outputs are blank.")
 
 
 def sh_cells_text(book: X.Book, at: tuple[str, int], col: int) -> str:
