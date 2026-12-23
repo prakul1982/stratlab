@@ -33,7 +33,7 @@ export function PageNav({ items, label = "On this page" }: { items: { id: string
   const groups = [...new Set(shown.map((x) => x.group ?? ""))].filter(Boolean);
   if (groups.length > 1) {
     const list = (
-      <div className="k-toc">
+      <div className="k-toc" data-n={groups.length}>
         {groups.map((g) => (
           <div key={g} className="k-toc-group">
             <b className="k-pagenav-k">{g}</b>
