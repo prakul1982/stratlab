@@ -284,6 +284,7 @@ class Row:
     title: str                     # the text before the table and its heading rows: where its scale is said
     quote: str
     table: Col | None = None       # the period the table's own title names
+    over: str = ""                 # the words of the heading rows alone
 
 
 def number(text: str) -> tuple[float, str] | None:
@@ -327,7 +328,9 @@ def rows(t: Table, c: Ctx) -> list[Row]:
     memo: dict[tuple, Col | None] = {}
     before = " ".join(t.before.split()[-45:])
     wide = " ".join(x.text for r in t.rows[:3] for x in r if len(r) == 1 and len(x.text) < 160 and number(x.text) is None)
-    titled = period(wide, c, change=False) or period(before, c, change=False)
+    named = next((x.text for r in t.rows[:4] if len(r) > 1 and r[0].at == 0 and _headish(r) for x in r[:1] if re.search(_M, x.text, re.I)), "")
+    titled = (_dated(named, " ".join(x.text for r in t.rows[:4] if _headish(r) for x in r[1:3]), c) if named else None) or period(wide, c, change=False) \
+        or _said(before, c)
     for row in t.rows:
         if _heads(row, begun and not fresh):
             if not fresh:
@@ -362,8 +365,21 @@ def rows(t: Table, c: Ctx) -> list[Row]:
             if words not in memo:
                 memo[words] = _of(words, titled, c)
             f.col, f.head = memo[words], " ".join(x for x in words if x)
-        out.append(Row(label, section, figs, t.before + "\n" + "\n".join(" ".join(x.text for x in h) for h in heads), " ".join(x.text for x in row), titled))
+        out.append(Row(label, section, figs, t.before + "\n" + "\n".join(" ".join(x.text for x in h) for h in heads), " ".join(x.text for x in row), titled,
+                       "\n".join(" ".join(x.text for x in h) for h in heads)))
     return out
+
+
+def _dated(named: str, years: str, c: Ctx) -> Col | None:
+    """The period a table's first column names over its rows ("Quarters Ended September 30,", its years over the figures)."""
+    y = _YEAR.search(named) or _YEAR.search(years)
+    return period(f"{named.rstrip(' ,')}, {y.group(1)}" if y and not _YEAR.search(named) else named, c, change=False)
+
+
+def _said(before: str, c: Ctx) -> Col | None:
+    """The period the words before a table name, when they say it is one ("for the three months ended", "as of"), never a letter's own date."""
+    got = period(before, c, change=False)
+    return got if got is not None and (got.kind != "point" or re.search(r"\b(?:as of|as at|at|ended|ending)\s+" + _M[2:], before, re.I)) else None
 
 
 def _of(words: tuple, titled: Col | None, c: Ctx) -> Col | None:

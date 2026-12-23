@@ -1,0 +1,6255 @@
+{
+ "note": "R211: how a US company is read, by its lens family. `families`: a family's name in the US, its own measures (`core` the page shows first, then `more`), the figures of the financial pages it is compared on (`page`) and its deck's choices (`company`, as a lens file's block). A family that is also a lens file (lenses/<family>.json) keeps that file's names and segments; one that is not is a US company's only (the theme engine places no layer in it). `measures`: name, unit, which way is better, the span it is of, plain meaning, plausible range (F7), and how it is found: `calc`, worked out from the lines the company files with the SEC (company_engine/figures/us_measures.py), and `read`, from its earnings release (intel/us_release.py): `at` the table rows that state it (`row` the label, `sect` the section over it, `head` the column's heading, `top` the table's title; `col` \"any\" when the column is a change), `say` the words a sentence states it in, `ask` and `words` the question and the passages when the AI is asked. Data, edited by the owner.",
+ "version": 1,
+ "families": {
+  "airlines": {
+   "name": "Airlines",
+   "core": [
+    "trasm",
+    "casm",
+    "casm_ex",
+    "load_factor_us",
+    "asm_us",
+    "asm_growth",
+    "fuel_share_us",
+    "fuel_price",
+    "operating_margin"
+   ],
+   "more": [
+    "yield_us",
+    "prasm",
+    "labor_share",
+    "capex_share",
+    "net_debt_us",
+    "headcount_us"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "banks": {
+   "name": "Banks",
+   "core": [
+    "nim_us",
+    "efficiency_ratio",
+    "nco_rate",
+    "cet1_us",
+    "rotce",
+    "loan_growth",
+    "deposit_growth_us",
+    "nii_growth_us",
+    "allowance_ratio"
+   ],
+   "more": [
+    "credit_cost_us",
+    "npl_ratio",
+    "nii_assets_us",
+    "cost_of_deposits_us",
+    "loans_deposits",
+    "tbvps"
+   ],
+   "page": [
+    "roe",
+    "pb"
+   ],
+   "company": {
+    "valuation_basis": "pb",
+    "pages": [
+     "lenders_quality",
+     "lenders_funding",
+     "lenders_capital"
+    ],
+    "skip": [
+     "working_capital",
+     "cash",
+     "capex",
+     "balance"
+    ],
+    "flags_skip": [
+     "cfo_to_profit",
+     "receivable_days_vs_sales",
+     "inventory_days_vs_sales",
+     "cwip_stuck",
+     "other_income_share"
+    ],
+    "peer_scatter": [
+     "pb",
+     "roe"
+    ],
+    "flags_extra": [
+     "credit_cost_rise"
+    ]
+   }
+  },
+  "nbfc": {
+   "name": "Consumer and specialty lenders",
+   "core": [
+    "nco_rate",
+    "delinquency_30",
+    "nim_us",
+    "allowance_ratio",
+    "loan_growth",
+    "purchase_volume",
+    "efficiency_ratio",
+    "credit_cost_us"
+   ],
+   "more": [
+    "nii_growth_us",
+    "cet1_us",
+    "cost_of_deposits_us",
+    "deposit_growth_us",
+    "nii_assets_us",
+    "bvps"
+   ],
+   "page": [
+    "roe",
+    "pb"
+   ],
+   "company": {
+    "valuation_basis": "pb",
+    "pages": [
+     "lenders_quality",
+     "lenders_funding",
+     "lenders_capital"
+    ],
+    "skip": [
+     "working_capital",
+     "cash",
+     "capex",
+     "balance"
+    ],
+    "flags_skip": [
+     "cfo_to_profit",
+     "receivable_days_vs_sales",
+     "inventory_days_vs_sales",
+     "cwip_stuck",
+     "other_income_share"
+    ],
+    "peer_scatter": [
+     "pb",
+     "roe"
+    ]
+   }
+  },
+  "insurance": {
+   "name": "Property and casualty insurers",
+   "core": [
+    "combined_ratio_us",
+    "loss_ratio_us",
+    "expense_ratio_us",
+    "underlying_combined",
+    "written_growth",
+    "premium_growth_us",
+    "catastrophes",
+    "policies"
+   ],
+   "more": [
+    "investment_income_growth",
+    "bvps"
+   ],
+   "page": [
+    "roe",
+    "pb"
+   ],
+   "company": {
+    "valuation_basis": "pb",
+    "pages": [
+     "insurers"
+    ],
+    "skip": [
+     "working_capital",
+     "cash",
+     "capex",
+     "balance"
+    ],
+    "flags_skip": [
+     "cfo_to_profit",
+     "receivable_days_vs_sales",
+     "inventory_days_vs_sales",
+     "cwip_stuck",
+     "other_income_share"
+    ],
+    "peer_scatter": [
+     "pb",
+     "roe"
+    ]
+   }
+  },
+  "life_insurance": {
+   "name": "Life and supplemental insurers",
+   "core": [
+    "benefit_ratio",
+    "premium_growth_us",
+    "investment_income_growth",
+    "bvps"
+   ],
+   "more": [
+    "sga_share"
+   ],
+   "page": [
+    "roe",
+    "pb"
+   ],
+   "company": {
+    "valuation_basis": "pb",
+    "pages": [
+     "insurers"
+    ],
+    "skip": [
+     "working_capital",
+     "cash",
+     "capex",
+     "balance"
+    ],
+    "flags_skip": [
+     "cfo_to_profit",
+     "receivable_days_vs_sales",
+     "inventory_days_vs_sales",
+     "cwip_stuck",
+     "other_income_share"
+    ],
+    "peer_scatter": [
+     "pb",
+     "roe"
+    ]
+   }
+  },
+  "mortgage_insurance": {
+   "name": "Mortgage, title and guarantee insurers",
+   "core": [
+    "loss_ratio_us",
+    "premium_growth_us",
+    "investment_income_growth",
+    "bvps"
+   ],
+   "more": [],
+   "page": [
+    "roe",
+    "pb"
+   ],
+   "company": {
+    "valuation_basis": "pb",
+    "pages": [
+     "insurers"
+    ],
+    "skip": [
+     "working_capital",
+     "cash",
+     "capex",
+     "balance"
+    ],
+    "flags_skip": [
+     "cfo_to_profit",
+     "receivable_days_vs_sales",
+     "inventory_days_vs_sales",
+     "cwip_stuck",
+     "other_income_share"
+    ],
+    "peer_scatter": [
+     "pb",
+     "roe"
+    ]
+   }
+  },
+  "managed_care": {
+   "name": "Health insurers",
+   "core": [
+    "mcr",
+    "opex_ratio",
+    "medical_members",
+    "premium_growth_us",
+    "claims_days",
+    "operating_margin"
+   ],
+   "more": [
+    "fcf_conversion",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ]
+   }
+  },
+  "insurance_brokers": {
+   "name": "Insurance brokers",
+   "core": [
+    "organic_growth",
+    "ebitda_margin_adj",
+    "operating_margin",
+    "labor_share",
+    "fcf_margin"
+   ],
+   "more": [
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ]
+   }
+  },
+  "asset_managers": {
+   "name": "Money managers",
+   "core": [
+    "aum_us",
+    "aum_growth_us",
+    "net_flows",
+    "operating_margin",
+    "labor_share"
+   ],
+   "more": [
+    "sbc_share",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "roe",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "pe",
+     "roe"
+    ]
+   }
+  },
+  "capital_markets": {
+   "name": "Brokers and investment banks",
+   "core": [
+    "comp_ratio",
+    "rotce",
+    "client_assets",
+    "new_client_assets",
+    "cet1_us",
+    "efficiency_ratio",
+    "active_accounts",
+    "tbvps"
+   ],
+   "more": [
+    "nii_growth_us",
+    "bvps",
+    "aum_us"
+   ],
+   "page": [
+    "roe",
+    "pe",
+    "pb"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "pe",
+     "roe"
+    ]
+   }
+  },
+  "exchanges": {
+   "name": "Exchanges",
+   "core": [
+    "adv_us",
+    "rpc",
+    "operating_margin",
+    "capex_share",
+    "fcf_margin"
+   ],
+   "more": [
+    "sbc_share",
+    "labor_share",
+    "organic_growth",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "roe",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "pe",
+     "roe"
+    ]
+   }
+  },
+  "payments": {
+   "name": "Card and payment networks",
+   "core": [
+    "payment_volume",
+    "cross_border",
+    "transactions_growth",
+    "tpv_us",
+    "active_accounts",
+    "operating_margin"
+   ],
+   "more": [
+    "sm_share",
+    "sbc_share",
+    "fcf_margin",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "sales_growth"
+    ]
+   }
+  },
+  "info_services": {
+   "name": "Ratings and data services",
+   "core": [
+    "organic_growth",
+    "operating_margin",
+    "recurring_share",
+    "fcf_margin",
+    "ebitda_margin_adj"
+   ],
+   "more": [
+    "labor_share",
+    "sbc_share",
+    "deferred_growth_q",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ]
+   }
+  },
+  "power": {
+   "name": "Electric, gas and water utilities",
+   "core": [
+    "customers_us",
+    "retail_sales",
+    "capex_ttm",
+    "capex_dep",
+    "plant_growth",
+    "equity_ratio",
+    "interest_share",
+    "om_share"
+   ],
+   "more": [
+    "net_debt_us",
+    "dividend_cover",
+    "capex_share"
+   ],
+   "page": [
+    "roe",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "roe"
+    ],
+    "flags_extra": [
+     "cwip_stuck"
+    ]
+   }
+  },
+  "power_producers": {
+   "name": "Power producers",
+   "core": [
+    "adj_ebitda",
+    "fcf_margin",
+    "capex_ttm",
+    "capex_dep",
+    "net_debt_us",
+    "interest_share"
+   ],
+   "more": [
+    "customers_us",
+    "retail_sales",
+    "ebitda_leverage"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "reits": {
+   "name": "Property REITs",
+   "core": [
+    "occupancy_us",
+    "ss_noi",
+    "ffo_ps",
+    "core_ffo_ps",
+    "affo_ps",
+    "rent_change",
+    "retention_us",
+    "interest_share"
+   ],
+   "more": [
+    "debt_assets",
+    "dividend_cover",
+    "ebitda_leverage"
+   ],
+   "page": [
+    "ev_ebitda",
+    "debt_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "receivable_days_vs_sales"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "roe"
+    ]
+   }
+  },
+  "tower_reits": {
+   "name": "Tower REITs",
+   "core": [
+    "tenant_billings",
+    "affo_ps",
+    "ebitda_margin_adj",
+    "ebitda_leverage",
+    "interest_share",
+    "dividend_cover"
+   ],
+   "more": [
+    "debt_assets",
+    "capex_share"
+   ],
+   "page": [
+    "ev_ebitda",
+    "debt_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "receivable_days_vs_sales"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "roe"
+    ]
+   }
+  },
+  "mortgage_reits": {
+   "name": "Mortgage REITs",
+   "core": [
+    "bvps",
+    "leverage_mreit",
+    "nii_growth_us",
+    "dividend_cover",
+    "debt_assets"
+   ],
+   "more": [],
+   "page": [
+    "roe",
+    "pb"
+   ],
+   "company": {
+    "valuation_basis": "pb",
+    "pages": [],
+    "skip": [
+     "working_capital",
+     "cash",
+     "capex",
+     "balance"
+    ],
+    "flags_skip": [
+     "cfo_to_profit",
+     "receivable_days_vs_sales",
+     "inventory_days_vs_sales",
+     "cwip_stuck",
+     "other_income_share"
+    ],
+    "peer_scatter": [
+     "pb",
+     "roe"
+    ]
+   }
+  },
+  "real_estate": {
+   "name": "Property services and developers",
+   "core": [
+    "operating_margin",
+    "organic_growth",
+    "labor_share",
+    "net_debt_us",
+    "fcf_conversion"
+   ],
+   "more": [
+    "adj_ebitda",
+    "dso_q"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ]
+   }
+  },
+  "homebuilders": {
+   "name": "Homebuilders",
+   "core": [
+    "home_orders",
+    "home_closings",
+    "home_backlog",
+    "cancel_rate",
+    "gross_margin",
+    "sga_share",
+    "home_price"
+   ],
+   "more": [
+    "inventory_turn",
+    "cash_returned"
+   ],
+   "page": [
+    "roe",
+    "pb"
+   ],
+   "company": {
+    "valuation_basis": "pb",
+    "flags_skip": [
+     "inventory_days_vs_sales"
+    ],
+    "peer_scatter": [
+     "pb",
+     "roe"
+    ]
+   }
+  },
+  "oil_majors": {
+   "name": "Integrated oil companies",
+   "core": [
+    "production_boe",
+    "throughput_us",
+    "capex_ttm",
+    "reinvestment",
+    "cash_returned",
+    "oil_price"
+   ],
+   "more": [
+    "exploration_cost",
+    "refining_margin",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda",
+    "roce"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "oil_gas": {
+   "name": "Oil and gas producers",
+   "core": [
+    "production_boe",
+    "oil_price",
+    "lease_cost",
+    "capex_ttm",
+    "reinvestment",
+    "cash_returned"
+   ],
+   "more": [
+    "exploration_cost",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda",
+    "roce"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "refiners": {
+   "name": "Oil refiners",
+   "core": [
+    "throughput_us",
+    "refining_margin",
+    "refinery_use",
+    "capex_ttm",
+    "cash_returned",
+    "gross_margin"
+   ],
+   "more": [
+    "net_debt_us",
+    "inventory_turn"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda",
+    "roce"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "oil_services": {
+   "name": "Oilfield services",
+   "core": [
+    "operating_margin",
+    "ebitda_margin_adj",
+    "backlog",
+    "book_to_bill_us",
+    "orders",
+    "capex_share",
+    "fcf_margin"
+   ],
+   "more": [
+    "dso_q",
+    "inventory_days_q",
+    "rd_share"
+   ],
+   "page": [
+    "ebitda",
+    "ev_ebitda",
+    "roce"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "midstream": {
+   "name": "Pipelines and energy transport",
+   "core": [
+    "adj_ebitda",
+    "distribution_cover",
+    "ebitda_leverage",
+    "gathering",
+    "capex_ttm",
+    "dividend_cover",
+    "interest_share"
+   ],
+   "more": [
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "pharma": {
+   "name": "Drug and biotech companies",
+   "core": [
+    "rd_share",
+    "gross_margin",
+    "sga_share",
+    "operating_margin",
+    "sales_volume_pct",
+    "price_mix"
+   ],
+   "more": [
+    "inventory_days_q",
+    "sbc_share",
+    "fcf_margin",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ],
+    "flags_extra": [
+     "regulator_action"
+    ]
+   }
+  },
+  "medtech": {
+   "name": "Medical devices and diagnostics",
+   "core": [
+    "organic_growth",
+    "gross_margin",
+    "rd_share",
+    "operating_margin",
+    "sga_share",
+    "inventory_days_q"
+   ],
+   "more": [
+    "fcf_margin",
+    "sbc_share"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ]
+   }
+  },
+  "life_science_tools": {
+   "name": "Lab tools and instruments",
+   "core": [
+    "organic_growth",
+    "gross_margin",
+    "rd_share",
+    "operating_margin",
+    "book_to_bill_us",
+    "inventory_days_q"
+   ],
+   "more": [
+    "fcf_margin",
+    "sga_share"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ]
+   }
+  },
+  "drug_distributors": {
+   "name": "Drug and medical distributors",
+   "core": [
+    "gross_margin",
+    "sga_share",
+    "operating_margin",
+    "inventory_days_q",
+    "dso_q",
+    "fcf_conversion"
+   ],
+   "more": [
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ]
+   }
+  },
+  "hospitals": {
+   "name": "Hospitals",
+   "core": [
+    "same_admissions",
+    "rev_admission",
+    "admissions",
+    "bed_occupancy_us",
+    "beds_us",
+    "labor_share",
+    "ebitda_margin_adj"
+   ],
+   "more": [
+    "capex_share",
+    "net_debt_us",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "healthcare_services": {
+   "name": "Labs and health services",
+   "core": [
+    "organic_growth",
+    "operating_margin",
+    "gross_margin",
+    "labor_share",
+    "dso_q",
+    "backlog"
+   ],
+   "more": [
+    "fcf_margin",
+    "sbc_share",
+    "book_to_bill_us"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ]
+   }
+  },
+  "tech_hardware": {
+   "name": "Technology hardware",
+   "core": [
+    "gross_margin",
+    "rd_share",
+    "operating_margin",
+    "inventory_days_q",
+    "fcf_margin",
+    "capex_share",
+    "cash_returned"
+   ],
+   "more": [
+    "sbc_share",
+    "deferred_growth_q",
+    "dso_q"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ],
+    "flags_extra": [
+     "inventory_days_rise"
+    ]
+   }
+  },
+  "electronic_components": {
+   "name": "Electronic components",
+   "core": [
+    "gross_margin",
+    "operating_margin",
+    "book_to_bill_us",
+    "orders",
+    "organic_growth",
+    "inventory_days_q",
+    "rd_share"
+   ],
+   "more": [
+    "fcf_margin",
+    "capex_share"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ],
+    "flags_extra": [
+     "inventory_days_rise"
+    ]
+   }
+  },
+  "semiconductors": {
+   "name": "Semiconductors",
+   "core": [
+    "gross_margin",
+    "rd_share",
+    "operating_margin",
+    "inventory_days_q",
+    "capex_share",
+    "fcf_margin",
+    "sbc_share"
+   ],
+   "more": [
+    "rpo_growth_q",
+    "dso_q",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_extra": [
+     "inventory_days_rise"
+    ],
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ]
+   }
+  },
+  "software": {
+   "name": "Software",
+   "core": [
+    "rpo_growth_q",
+    "rpo_cover_q",
+    "nrr_us",
+    "arr_us",
+    "fcf_margin",
+    "sbc_share",
+    "gross_margin",
+    "rd_share"
+   ],
+   "more": [
+    "sm_share",
+    "operating_margin",
+    "deferred_growth_q",
+    "large_customers_us",
+    "rpo"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "flags_extra": [
+     "sbc_share_rise"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "sales_growth"
+    ]
+   }
+  },
+  "internet": {
+   "name": "Internet platforms",
+   "core": [
+    "active_accounts",
+    "ad_growth",
+    "gross_bookings",
+    "take_rate_us",
+    "operating_margin",
+    "capex_share",
+    "sbc_share",
+    "rd_share"
+   ],
+   "more": [
+    "bookings_growth",
+    "sm_share",
+    "fcf_margin",
+    "gross_margin",
+    "headcount_us"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "flags_extra": [
+     "sbc_share_rise"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "sales_growth"
+    ]
+   }
+  },
+  "games": {
+   "name": "Video games",
+   "core": [
+    "net_bookings",
+    "active_accounts",
+    "gross_margin",
+    "rd_share",
+    "sm_share",
+    "sbc_share"
+   ],
+   "more": [
+    "deferred_growth_q",
+    "fcf_margin"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "flags_extra": [
+     "sbc_share_rise"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "sales_growth"
+    ]
+   }
+  },
+  "it_services": {
+   "name": "IT services and consulting",
+   "core": [
+    "constant_growth",
+    "bookings_consult",
+    "operating_margin",
+    "labor_share",
+    "dso_q",
+    "headcount_us"
+   ],
+   "more": [
+    "book_to_bill_us",
+    "backlog",
+    "fcf_margin",
+    "rpo_growth_q"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ],
+    "flags_extra": [
+     "receivable_days_rise"
+    ]
+   }
+  },
+  "business_services": {
+   "name": "Business services",
+   "core": [
+    "organic_growth",
+    "operating_margin",
+    "gross_margin",
+    "labor_share",
+    "fcf_margin"
+   ],
+   "more": [
+    "sga_share",
+    "dso_q",
+    "capex_share",
+    "ebitda_margin_adj"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ]
+   }
+  },
+  "media": {
+   "name": "Media and entertainment",
+   "core": [
+    "paid_members",
+    "operating_margin",
+    "content_share",
+    "ad_growth",
+    "sm_share",
+    "fcf_margin"
+   ],
+   "more": [
+    "sga_share",
+    "net_debt_us",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "cinemas": {
+   "name": "Cinemas",
+   "core": [
+    "operating_margin",
+    "net_debt_us",
+    "interest_share",
+    "capex_share"
+   ],
+   "more": [],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "telecom": {
+   "name": "Telecom and cable",
+   "core": [
+    "phone_adds",
+    "phone_churn",
+    "arpa",
+    "broadband_subs",
+    "capex_share",
+    "fcf_margin",
+    "interest_share"
+   ],
+   "more": [
+    "net_debt_us",
+    "dividend_cover",
+    "ebitda_leverage"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "fmcg": {
+   "name": "Consumer staples",
+   "core": [
+    "organic_growth",
+    "sales_volume_pct",
+    "price_mix",
+    "gross_margin",
+    "ad_share_us",
+    "sga_share",
+    "operating_margin"
+   ],
+   "more": [
+    "inventory_days_q",
+    "fcf_conversion",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ]
+   }
+  },
+  "durables": {
+   "name": "Consumer durables",
+   "core": [
+    "gross_margin",
+    "operating_margin",
+    "sga_share",
+    "inventory_days_q",
+    "rd_share",
+    "ad_share_us"
+   ],
+   "more": [
+    "organic_growth",
+    "fcf_margin"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ]
+   }
+  },
+  "textiles": {
+   "name": "Apparel and footwear",
+   "core": [
+    "gross_margin",
+    "sga_share",
+    "operating_margin",
+    "inventory_days_q",
+    "ad_share_us"
+   ],
+   "more": [
+    "comps",
+    "constant_growth",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ]
+   }
+  },
+  "retail": {
+   "name": "Retailers",
+   "core": [
+    "comps",
+    "comp_traffic",
+    "comp_ticket",
+    "stores_us",
+    "gross_margin",
+    "sga_share",
+    "operating_margin",
+    "inventory_turn"
+   ],
+   "more": [
+    "sales_sqft",
+    "capex_share",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_extra": [
+     "inventory_days_rise"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "sales_growth"
+    ]
+   }
+  },
+  "distributors": {
+   "name": "Distributors",
+   "core": [
+    "organic_growth",
+    "gross_margin",
+    "sga_share",
+    "operating_margin",
+    "inventory_days_q",
+    "dso_q"
+   ],
+   "more": [
+    "fcf_conversion"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "flags_extra": [
+     "inventory_days_rise"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "sales_growth"
+    ]
+   }
+  },
+  "restaurants": {
+   "name": "Restaurants",
+   "core": [
+    "comps",
+    "comp_traffic",
+    "comp_ticket",
+    "restaurants_n",
+    "restaurant_margin",
+    "restaurant_sales",
+    "operating_margin"
+   ],
+   "more": [
+    "digital_share_us",
+    "labor_share",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "sales_growth"
+    ]
+   }
+  },
+  "hotels": {
+   "name": "Hotels",
+   "core": [
+    "revpar_us",
+    "revpar_growth_us",
+    "hotel_occupancy",
+    "adr_us",
+    "rooms_us",
+    "room_pipeline_us"
+   ],
+   "more": [
+    "operating_margin",
+    "cash_returned",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "casinos": {
+   "name": "Casinos and betting",
+   "core": [
+    "operating_margin",
+    "adj_ebitda",
+    "net_debt_us",
+    "interest_share",
+    "capex_share"
+   ],
+   "more": [
+    "sm_share"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "leisure": {
+   "name": "Cruises and leisure",
+   "core": [
+    "cruise_occupancy",
+    "net_yields",
+    "operating_margin",
+    "fuel_share_us",
+    "interest_share",
+    "capex_share"
+   ],
+   "more": [
+    "net_debt_us",
+    "labor_share"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "travel": {
+   "name": "Travel booking",
+   "core": [
+    "gross_bookings",
+    "bookings_growth",
+    "nights",
+    "take_rate_us",
+    "sm_share",
+    "operating_margin",
+    "fcf_margin"
+   ],
+   "more": [
+    "sbc_share",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "flags_skip": [
+     "inventory_days_vs_sales",
+     "cwip_stuck"
+    ],
+    "flags_extra": [
+     "sbc_share_rise"
+    ],
+    "peer_scatter": [
+     "ev_ebitda",
+     "sales_growth"
+    ]
+   }
+  },
+  "railroads": {
+   "name": "Railroads",
+   "core": [
+    "operating_ratio",
+    "carloads",
+    "rtm",
+    "rev_carload",
+    "fuel_price",
+    "labor_share",
+    "capex_share"
+   ],
+   "more": [
+    "headcount_us",
+    "cash_returned",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "roce",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "trucking": {
+   "name": "Trucking",
+   "core": [
+    "operating_ratio",
+    "ltl_tons",
+    "ltl_shipments",
+    "rev_cwt",
+    "labor_share",
+    "capex_share"
+   ],
+   "more": [
+    "fcf_margin"
+   ],
+   "page": [
+    "ebitda",
+    "roce",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "logistics": {
+   "name": "Parcels, freight and shipping",
+   "core": [
+    "operating_margin",
+    "daily_packages",
+    "rev_piece",
+    "labor_share",
+    "capex_share",
+    "fuel_share_us"
+   ],
+   "more": [
+    "fcf_margin",
+    "net_debt_us",
+    "operating_ratio"
+   ],
+   "page": [
+    "ebitda",
+    "roce",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "defense": {
+   "name": "Aerospace and defence",
+   "core": [
+    "backlog",
+    "backlog_growth",
+    "backlog_cover",
+    "book_to_bill_us",
+    "operating_margin",
+    "fcf_conversion",
+    "rd_share"
+   ],
+   "more": [
+    "orders",
+    "inventory_days_q",
+    "organic_growth"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ],
+    "flags_extra": [
+     "receivable_days_rise"
+    ]
+   }
+  },
+  "capital_goods": {
+   "name": "Machinery and electrical equipment",
+   "core": [
+    "backlog",
+    "orders",
+    "organic_growth",
+    "gross_margin",
+    "operating_margin",
+    "inventory_days_q",
+    "rd_share"
+   ],
+   "more": [
+    "book_to_bill_us",
+    "backlog_growth",
+    "dso_q",
+    "fcf_conversion"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "sales_growth"
+    ],
+    "flags_extra": [
+     "receivable_days_rise"
+    ]
+   }
+  },
+  "autos": {
+   "name": "Automakers",
+   "core": [
+    "deliveries_us",
+    "gross_margin",
+    "operating_margin",
+    "inventory_days_q",
+    "rd_share",
+    "capex_share"
+   ],
+   "more": [
+    "sga_share",
+    "fcf_margin",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ]
+   }
+  },
+  "auto_components": {
+   "name": "Auto parts makers",
+   "core": [
+    "organic_growth",
+    "gross_margin",
+    "operating_margin",
+    "inventory_days_q",
+    "rd_share",
+    "capex_share"
+   ],
+   "more": [
+    "fcf_margin",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ]
+   }
+  },
+  "cement": {
+   "name": "Building materials",
+   "core": [
+    "shipments_tons",
+    "price_ton",
+    "gross_margin",
+    "operating_margin",
+    "capex_share"
+   ],
+   "more": [
+    "adj_ebitda",
+    "inventory_days_q",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "chemicals": {
+   "name": "Chemicals, packaging and materials",
+   "core": [
+    "sales_volume_pct",
+    "price_mix",
+    "organic_growth",
+    "gross_margin",
+    "operating_margin",
+    "inventory_days_q",
+    "capex_share"
+   ],
+   "more": [
+    "rd_share",
+    "ebitda_margin_adj",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "sales_1y",
+    "roce",
+    "pe"
+   ],
+   "company": {
+    "valuation_basis": "pe",
+    "peer_scatter": [
+     "pe",
+     "roce"
+    ]
+   }
+  },
+  "metals": {
+   "name": "Metals and mining",
+   "core": [
+    "shipments_tons",
+    "price_ton",
+    "mill_use",
+    "copper_price",
+    "cash_cost_lb",
+    "gold_price",
+    "aisc",
+    "operating_margin"
+   ],
+   "more": [
+    "capex_ttm",
+    "inventory_days_q",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "roce",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "waste": {
+   "name": "Waste collection",
+   "core": [
+    "core_price",
+    "waste_volume",
+    "ebitda_margin_adj",
+    "operating_margin",
+    "capex_share",
+    "fcf_margin"
+   ],
+   "more": [
+    "labor_share",
+    "net_debt_us"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  },
+  "equipment_rental": {
+   "name": "Equipment rental",
+   "core": [
+    "rental_growth",
+    "time_use",
+    "ebitda_margin_adj",
+    "operating_margin",
+    "capex_ttm",
+    "ebitda_leverage"
+   ],
+   "more": [
+    "net_debt_us",
+    "cash_returned"
+   ],
+   "page": [
+    "ebitda",
+    "debt_ebitda",
+    "ev_ebitda"
+   ],
+   "company": {
+    "valuation_basis": "ev_ebitda",
+    "peer_scatter": [
+     "ev_ebitda",
+     "ebitda_margin"
+    ]
+   }
+  }
+ },
+ "page": {
+  "ebitda": {
+   "name": "EBITDA margin",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "definition": "EBITDA over revenue"
+  },
+  "sales_1y": {
+   "name": "Revenue growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "definition": "Revenue against the year before"
+  },
+  "roce": {
+   "name": "ROCE",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "definition": "Operating profit over the capital used"
+  },
+  "roe": {
+   "name": "ROE",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "definition": "Net income over shareholders' equity"
+  },
+  "pe": {
+   "name": "P/E",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "definition": "Price over earnings a share"
+  },
+  "pb": {
+   "name": "P/B",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "definition": "Price over book value a share"
+  },
+  "ev_ebitda": {
+   "name": "EV/EBITDA",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "definition": "Market value and net debt over EBITDA"
+  },
+  "debt_ebitda": {
+   "name": "Debt / EBITDA",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "definition": "Debt over a year's EBITDA"
+  }
+ },
+ "measures": {
+  "gross_margin": {
+   "name": "Gross margin",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -50,
+    100
+   ],
+   "definition": "Revenue less the cost of what was sold, over revenue",
+   "calc": {
+    "how": "share",
+    "a": "gross",
+    "b": "revenue",
+    "words": [
+     "Gross profit",
+     "revenue"
+    ]
+   }
+  },
+  "operating_margin": {
+   "name": "Operating margin",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -200,
+    90
+   ],
+   "definition": "Operating income over revenue, before interest and tax",
+   "calc": {
+    "how": "share",
+    "a": "operating_income",
+    "b": "revenue",
+    "words": [
+     "Operating income",
+     "revenue"
+    ]
+   }
+  },
+  "sga_share": {
+   "name": "Selling and admin costs / revenue",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    120
+   ],
+   "definition": "Selling, general and administrative expenses over revenue",
+   "calc": {
+    "how": "share",
+    "a": "sga",
+    "b": "revenue",
+    "words": [
+     "Selling, general and administrative expenses",
+     "revenue"
+    ]
+   }
+  },
+  "rd_share": {
+   "name": "R&D / revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "range": [
+    0,
+    300
+   ],
+   "definition": "Research and development spending over revenue",
+   "calc": {
+    "how": "share",
+    "a": "rd",
+    "b": "revenue",
+    "words": [
+     "Research and development",
+     "revenue"
+    ]
+   }
+  },
+  "sm_share": {
+   "name": "Sales and marketing / revenue",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    150
+   ],
+   "definition": "Sales and marketing spending over revenue",
+   "calc": {
+    "how": "share",
+    "a": "sm",
+    "b": "revenue",
+    "words": [
+     "Sales and marketing",
+     "revenue"
+    ]
+   }
+  },
+  "ad_share_us": {
+   "name": "Advertising / revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "range": [
+    0,
+    60
+   ],
+   "definition": "The year's advertising over the year's revenue",
+   "calc": {
+    "how": "year",
+    "a": "advertising",
+    "b": "revenue",
+    "words": [
+     "Advertising",
+     "revenue"
+    ]
+   }
+  },
+  "sbc_share": {
+   "name": "Stock pay / revenue",
+   "unit": "%",
+   "direction": "lower",
+   "period": "ttm",
+   "range": [
+    0,
+    200
+   ],
+   "definition": "Stock-based compensation over revenue, the last four quarters",
+   "calc": {
+    "how": "ttm",
+    "a": "sbc",
+    "b": "revenue",
+    "words": [
+     "Stock-based compensation",
+     "revenue"
+    ]
+   }
+  },
+  "capex_share": {
+   "name": "Capital spending / revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "ttm",
+   "range": [
+    0,
+    300
+   ],
+   "definition": "Spending on property and equipment over revenue, the last four quarters",
+   "calc": {
+    "how": "ttm",
+    "a": "capex",
+    "b": "revenue",
+    "words": [
+     "Capital spending",
+     "revenue"
+    ]
+   }
+  },
+  "fcf_margin": {
+   "name": "Free cash flow / revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "ttm",
+   "range": [
+    -300,
+    100
+   ],
+   "definition": "Cash from operations less capital spending, over revenue, the last four quarters",
+   "calc": {
+    "how": "ttm",
+    "a": "fcf",
+    "b": "revenue",
+    "words": [
+     "Cash from operations less capital spending",
+     "revenue"
+    ]
+   }
+  },
+  "fcf_conversion": {
+   "name": "Free cash flow / net income",
+   "unit": "%",
+   "direction": "higher",
+   "period": "ttm",
+   "range": [
+    -500,
+    500
+   ],
+   "definition": "Cash from operations less capital spending, over net income, the last four quarters",
+   "calc": {
+    "how": "ttm",
+    "a": "fcf",
+    "b": "net_income",
+    "words": [
+     "Cash from operations less capital spending",
+     "net income"
+    ]
+   }
+  },
+  "capex_ttm": {
+   "name": "Capital spending",
+   "unit": "$ million",
+   "direction": "neutral",
+   "period": "ttm",
+   "range": [
+    0,
+    1000000.0
+   ],
+   "definition": "Spending on property and equipment over the last four quarters",
+   "calc": {
+    "how": "ttm_sum",
+    "a": "capex",
+    "words": [
+     "Capital spending, four quarters"
+    ]
+   }
+  },
+  "cash_returned": {
+   "name": "Dividends and buybacks / cash from operations",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "ttm",
+   "range": [
+    0,
+    400
+   ],
+   "definition": "Dividends paid and shares bought back over cash from operations, the last four quarters",
+   "calc": {
+    "how": "ttm",
+    "a": "returned",
+    "b": "cfo",
+    "words": [
+     "Dividends and buybacks",
+     "cash from operations"
+    ]
+   }
+  },
+  "reinvestment": {
+   "name": "Capital spending / cash from operations",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "ttm",
+   "range": [
+    0,
+    400
+   ],
+   "definition": "Capital spending over cash from operations, the last four quarters",
+   "calc": {
+    "how": "ttm",
+    "a": "capex",
+    "b": "cfo",
+    "words": [
+     "Capital spending",
+     "cash from operations"
+    ]
+   }
+  },
+  "inventory_days_q": {
+   "name": "Days of inventory",
+   "unit": "days",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    1500
+   ],
+   "definition": "Inventory over a day of the quarter's cost of sales",
+   "calc": {
+    "how": "days",
+    "a": "inventory",
+    "b": "cost_of_sales",
+    "words": [
+     "Inventory",
+     "a day of the quarter's cost of sales"
+    ]
+   }
+  },
+  "dso_q": {
+   "name": "Days sales outstanding",
+   "unit": "days",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    400
+   ],
+   "definition": "Receivables over a day of the quarter's revenue",
+   "calc": {
+    "how": "days",
+    "a": "receivables",
+    "b": "revenue",
+    "words": [
+     "Receivables",
+     "a day of the quarter's revenue"
+    ]
+   }
+  },
+  "net_debt_us": {
+   "name": "Net debt",
+   "unit": "$ million",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    -1000000.0,
+    1000000.0
+   ],
+   "definition": "Debt less cash and short-term investments",
+   "calc": {
+    "how": "minus",
+    "a": "debt",
+    "b": "liquid",
+    "words": [
+     "Debt",
+     "cash and short-term investments"
+    ]
+   }
+  },
+  "deferred_growth_q": {
+   "name": "Deferred revenue growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -90,
+    500
+   ],
+   "definition": "Customers' payments for service not yet given, against a year before",
+   "calc": {
+    "how": "growth",
+    "a": "deferred",
+    "words": [
+     "Deferred revenue"
+    ]
+   }
+  },
+  "labor_share": {
+   "name": "Pay / revenue",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    100
+   ],
+   "definition": "Salaries, wages and benefits over revenue",
+   "calc": {
+    "how": "share",
+    "a": "labor",
+    "b": "revenue",
+    "words": [
+     "Pay and benefits",
+     "revenue"
+    ]
+   }
+  },
+  "rpo": {
+   "name": "Contracted revenue to come",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    5000000.0
+   ],
+   "definition": "Revenue under signed contracts not yet earned (remaining performance obligations), as filed",
+   "calc": {
+    "how": "level",
+    "a": "rpo",
+    "words": [
+     "Remaining performance obligations"
+    ]
+   }
+  },
+  "rpo_growth_q": {
+   "name": "Contracted revenue growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -90,
+    900
+   ],
+   "definition": "Revenue under signed contracts not yet earned, against a year before",
+   "calc": {
+    "how": "growth",
+    "a": "rpo",
+    "words": [
+     "Remaining performance obligations"
+    ]
+   }
+  },
+  "rpo_cover_q": {
+   "name": "Contracted revenue / year's revenue",
+   "unit": "x",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    20
+   ],
+   "definition": "Revenue under signed contracts not yet earned, over the last four quarters' revenue",
+   "calc": {
+    "how": "cover",
+    "a": "rpo",
+    "b": "revenue",
+    "words": [
+     "Remaining performance obligations",
+     "four quarters' revenue"
+    ]
+   }
+  },
+  "backlog": {
+   "name": "Backlog",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    0,
+    5000000.0
+   ],
+   "definition": "Orders signed and not yet delivered, as the company files or states them",
+   "calc": {
+    "how": "level",
+    "a": "rpo",
+    "words": [
+     "Remaining performance obligations"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |company |ending |period[- ]end )*backlog(?:, (?:end|as) of (?:the )?period)?(?: \\(.*\\))?$",
+      "sect": null
+     }
+    ],
+    "say": "(?:total |company |ending |record )*backlog(?: at (?:the end of the quarter|quarter[- ]end))?",
+    "ask": "total company backlog at the quarter's end, in US dollars",
+    "words": "backlog",
+    "kind": "usd_m"
+   }
+  },
+  "backlog_growth": {
+   "name": "Backlog growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -90,
+    900
+   ],
+   "definition": "Orders signed and not yet delivered, against a year before",
+   "calc": {
+    "how": "growth",
+    "a": "rpo",
+    "words": [
+     "Remaining performance obligations"
+    ]
+   }
+  },
+  "backlog_cover": {
+   "name": "Backlog / year's revenue",
+   "unit": "x",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    20
+   ],
+   "definition": "Orders signed and not yet delivered, over the last four quarters' revenue",
+   "calc": {
+    "how": "cover",
+    "a": "rpo",
+    "b": "revenue",
+    "words": [
+     "Remaining performance obligations",
+     "four quarters' revenue"
+    ]
+   }
+  },
+  "book_to_bill_us": {
+   "name": "Book-to-bill",
+   "unit": "x",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.1,
+    6
+   ],
+   "definition": "Orders won in the quarter over its sales, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |company |consolidated |worldwide )*book[- ]to[- ]bill(?: ratio)?(?: \\(.*\\))?$"
+     }
+    ],
+    "say": "book[- ]to[- ]bill(?: ratio)?",
+    "ask": "company-wide book-to-bill ratio of the quarter",
+    "words": "book[- ]to[- ]bill",
+    "strict": true,
+    "kind": "x"
+   }
+  },
+  "orders": {
+   "name": "Orders",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    500000.0
+   ],
+   "definition": "Orders won in the quarter, as the company states them",
+   "read": {
+    "at": [
+     {
+      "row": "^total (?:company )?orders(?: \\(.*\\))?$"
+     },
+     {
+      "row": "^orders(?: \\(GAAP\\))?$"
+     }
+    ],
+    "ask": "total company orders (new bookings) of the quarter, in US dollars",
+    "words": "\\borders\\b|bookings",
+    "strict": true,
+    "kind": "usd_m"
+   }
+  },
+  "organic_growth": {
+   "name": "Organic sales growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "Sales against a year before with currency and bought or sold businesses left out, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |company |consolidated |worldwide |net )*organic(?:\\W*(?:non-gaap|reported))?(?: (?:net |daily )?(?:sales|revenues?))?(?: \\(?decline\\)?)?(?: (?:percent(?:age)? change|growth|change|performance|% ?(?:change|growth)?))+(?:,? ?\\(?non-gaap(?: measure| financial measure)?\\)?)?$"
+     },
+     {
+      "row": "^% change\\W+organic revenues? ?\\(non-gaap\\)$"
+     },
+     {
+      "row": "^organic (?:revenue|sales) (?:performance|growth|change)$",
+      "col": "change"
+     },
+     {
+      "head": "\\borganic\\b",
+      "row": "^(?:total|consolidated)(?: (?:company|net sales|net revenues?|sales))?$",
+      "col": "any"
+     }
+    ],
+    "say": "organic(?: (?:net |daily )?(?:sales|revenues?)|(?= growth))(?: growth)?|(?:up|increased|grew)(?= [\\d.]+(?:%| percent) organically)",
+    "ask": "company-wide organic sales (or revenue) growth on the same quarter a year earlier, in %",
+    "words": "\\borganic",
+    "kind": "pct"
+   }
+  },
+  "trasm": {
+   "name": "Total revenue a seat mile (TRASM)",
+   "unit": "cents",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    3,
+    60
+   ],
+   "definition": "Total revenue over the seat miles flown, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:operating )?revenue per (?:available seat mile|asm)(?: ?\\(?(?:TRASM|RASM)\\)?)?(?: ?\\(cents\\)| ?\\(in cents\\))?$"
+     },
+     {
+      "row": "^T?RASM(?: ?\\(cents\\)| ?\\(in cents\\))?$"
+     }
+    ],
+    "ask": "total revenue per available seat mile (TRASM) of the quarter, in cents, unadjusted",
+    "words": "TRASM|RASM|available seat mile",
+    "kind": "cents"
+   }
+  },
+  "prasm": {
+   "name": "Passenger revenue a seat mile (PRASM)",
+   "unit": "cents",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    3,
+    60
+   ],
+   "definition": "Passenger revenue over the seat miles flown, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^passenger revenue per (?:available seat mile|asm)(?: ?\\(?PRASM\\)?)?(?: ?\\(cents\\)| ?\\(in cents\\))?$"
+     },
+     {
+      "row": "^PRASM(?: ?\\(cents\\))?$"
+     }
+    ],
+    "ask": "passenger revenue per available seat mile (PRASM) of the quarter, in cents",
+    "words": "PRASM|available seat mile",
+    "kind": "cents"
+   }
+  },
+  "casm": {
+   "name": "Cost a seat mile (CASM)",
+   "unit": "cents",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    3,
+    60
+   ],
+   "definition": "Operating costs over the seat miles flown, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:operating )?(?:cost|expenses?) per (?:available seat mile|asm)(?: ?\\(?CASM\\)?)?(?: ?\\(cents\\)| ?\\(in cents\\))?$"
+     },
+     {
+      "row": "^CASM(?: ?\\(cents\\))?$"
+     }
+    ],
+    "ask": "operating cost per available seat mile (CASM) of the quarter, in cents, fuel included",
+    "words": "CASM|available seat mile",
+    "kind": "cents"
+   }
+  },
+  "casm_ex": {
+   "name": "Cost a seat mile without fuel (CASM-Ex)",
+   "unit": "cents",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    3,
+    40
+   ],
+   "definition": "Operating costs other than fuel and special items over the seat miles flown, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:adjusted )?(?:non-fuel unit cost ?\\(?)?(?:CASM[- ]?ex(?:-fuel|, adjusted)?|non-fuel unit costs?)\\b.*$"
+     },
+     {
+      "row": "^(?:operating )?(?:cost|expenses?) per (?:available seat mile|asm),? ?\\(?ex(?:cluding|-).{0,90}$"
+     }
+    ],
+    "ask": "cost per available seat mile excluding fuel and special items (CASM-ex) of the quarter, in cents",
+    "words": "CASM|excluding fuel",
+    "kind": "cents"
+   }
+  },
+  "asm_us": {
+   "name": "Seat miles flown (ASMs)",
+   "unit": "billion",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.05,
+    200
+   ],
+   "definition": "Seats flown times the miles they flew, in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^available seat miles(?: ?\\(?ASMs?\\)?)?(?: ?\\((?:in )?(?:millions|thousands)\\))?$"
+     },
+     {
+      "row": "^ASMs?(?: ?\\((?:millions|thousands)\\))?$"
+     }
+    ],
+    "ask": "available seat miles (ASMs) of the quarter",
+    "words": "available seat miles|ASMs?",
+    "kind": "billion"
+   }
+  },
+  "asm_growth": {
+   "name": "Capacity growth",
+   "unit": "% chg",
+   "direction": "neutral",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "Seat miles flown against a year before",
+   "calc": {
+    "how": "of",
+    "a": "asm_us"
+   }
+  },
+  "load_factor_us": {
+   "name": "Passenger load factor",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    30,
+    100
+   ],
+   "definition": "Miles flown by paying passengers over the seat miles flown",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:passenger )?load factor(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^(?:consolidated|total)$",
+      "sect": "load factor"
+     }
+    ],
+    "ask": "passenger load factor of the quarter, in %",
+    "words": "load factor",
+    "kind": "pct"
+   }
+  },
+  "yield_us": {
+   "name": "Yield a passenger mile",
+   "unit": "cents",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    3,
+    80
+   ],
+   "definition": "Passenger revenue a mile flown by a paying passenger, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:passenger mile yield|(?:average )?yield per (?:revenue passenger mile|RPM)|passenger (?:revenue )?yield(?: per RPM)?|yield)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "yield per revenue passenger mile of the quarter, in cents",
+    "words": "yield",
+    "kind": "cents"
+   }
+  },
+  "fuel_price": {
+   "name": "Fuel price a gallon",
+   "unit": "$ a gallon",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0.5,
+    10
+   ],
+   "definition": "What the airline or railroad paid for a gallon of fuel, as it states it",
+   "read": {
+    "at": [
+     {
+      "row": "^average (?:price per fuel gallon|fuel price per gallon|price per gallon of fuel|(?:aircraft |jet )?fuel (?:cost|price) per gallon)(?: consumed)?(?:,? ?\\(?(?:in )?(?:dollars|including .*)\\)?)?$"
+     },
+     {
+      "row": "^(?:economic fuel cost|price|fuel price) per gallon(?: ?\\(dollars\\))?$"
+     }
+    ],
+    "ask": "average fuel price per gallon of the quarter, in US dollars",
+    "words": "per gallon",
+    "kind": "usd"
+   }
+  },
+  "fuel_share_us": {
+   "name": "Fuel / operating costs",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    70
+   ],
+   "definition": "Fuel over all operating costs",
+   "calc": {
+    "how": "share",
+    "a": "fuel",
+    "b": "operating_costs",
+    "words": [
+     "Fuel",
+     "operating costs"
+    ]
+   }
+  },
+  "nim_us": {
+   "name": "Net interest margin",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.3,
+    25
+   ],
+   "definition": "Net interest income over the assets that earn interest, a year's rate, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:taxable[- ]equivalent )?net interest margin(?: ?[(,].*)?$"
+     },
+     {
+      "row": "^net (?:interest )?yield on (?:average )?interest[- ]earning assets(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^net interest yield(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "net interest margin",
+    "ask": "company-wide net interest margin of the quarter, in %",
+    "words": "net interest margin|net interest yield|net yield",
+    "kind": "pct"
+   }
+  },
+  "nii_assets_us": {
+   "name": "Net interest income / assets",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    25
+   ],
+   "definition": "Net interest income over average assets, a year's rate",
+   "calc": {
+    "how": "rate",
+    "a": "net_interest",
+    "b": "assets",
+    "words": [
+     "Net interest income",
+     "average assets"
+    ]
+   }
+  },
+  "efficiency_ratio": {
+   "name": "Efficiency ratio",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    5,
+    150
+   ],
+   "definition": "Costs other than interest over net revenue: the lower, the cheaper the bank is to run",
+   "calc": {
+    "how": "share",
+    "a": "nonint_expense",
+    "b": "bank_revenue",
+    "words": [
+     "Costs other than interest",
+     "net interest and other income"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^(?:efficiency|overhead) ratio(?: ?[(-].{0,40})?$"
+     }
+    ],
+    "say": "efficiency ratio",
+    "ask": "efficiency (or overhead) ratio of the quarter, in %",
+    "words": "efficiency ratio|overhead ratio",
+    "kind": "pct"
+   }
+  },
+  "nco_rate": {
+   "name": "Net charge-off rate",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    -1,
+    25
+   ],
+   "definition": "Loans written off as lost, less what was recovered, over average loans, a year's rate",
+   "calc": {
+    "how": "rate",
+    "a": "nco",
+    "b": "loans",
+    "words": [
+     "Net charge-offs",
+     "average loans"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^net (?:charge|write)[- ]offs? rate(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^net (?:charge|write)[- ]offs?(?:/\\(recoveries\\))? (?:as a (?:%|percent(?:age)?) of|to) (?:total )?average (?:loans?|loan receivables)(?:.{0,60})$"
+     }
+    ],
+    "say": "net charge-off (?:rate|ratio)",
+    "ask": "company-wide net charge-off rate of the quarter (annualised, share of average loans), in %",
+    "words": "charge[- ]off|write[- ]off",
+    "strict": true,
+    "kind": "pct"
+   }
+  },
+  "credit_cost_us": {
+   "name": "Provision / loans",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    -3,
+    25
+   ],
+   "definition": "What was set aside for loan losses over average loans, a year's rate",
+   "calc": {
+    "how": "rate",
+    "a": "provision",
+    "b": "loans",
+    "words": [
+     "Provision for credit losses",
+     "average loans"
+    ]
+   }
+  },
+  "allowance_ratio": {
+   "name": "Allowance / loans",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "point",
+   "range": [
+    0,
+    25
+   ],
+   "definition": "What is held against loan losses over the loans",
+   "calc": {
+    "how": "stock",
+    "a": "allowance",
+    "b": "loans_gross",
+    "words": [
+     "Allowance for credit losses",
+     "loans"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^allowance (?:coverage ratio|for (?:credit|loan) losses (?:as a (?:%|percent(?:age)?) of|to) (?:total |period[- ]end )*(?:loans(?: and leases)?|loan receivables|loans held for investment)(?: retained)?)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "strict": true,
+    "kind": "pct"
+   }
+  },
+  "npl_ratio": {
+   "name": "Nonaccrual loans / loans",
+   "unit": "%",
+   "direction": "lower",
+   "period": "point",
+   "range": [
+    0,
+    25
+   ],
+   "definition": "Loans on which interest is no longer counted as income, over loans",
+   "calc": {
+    "how": "stock",
+    "a": "nonaccrual",
+    "b": "loans_gross",
+    "words": [
+     "Nonaccrual loans",
+     "loans"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^(?:nonperforming|nonaccrual) loans? (?:ratio|(?:as a (?:%|percent(?:age)?) of|to) (?:total |period[- ]end )*loans(?: and leases)?)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "strict": true,
+    "kind": "pct"
+   }
+  },
+  "delinquency_30": {
+   "name": "Loans over thirty days late",
+   "unit": "%",
+   "direction": "lower",
+   "period": "point",
+   "range": [
+    0,
+    30
+   ],
+   "definition": "Loans more than thirty days past due over loans, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^30\\+? ?(?:days?|day)(?: plus)? (?:or more )?(?:performing )?(?:delinquency rate|delinquenc\\w+|past due(?: loans)? as a % of total)(?!.*performing)(?:.{0,50})$"
+     },
+     {
+      "row": "^loan receivables delinquent over 30 days as a % of total.*$"
+     }
+    ],
+    "say": "30\\+? ?day(?:s)?(?: past due)? delinquency rate",
+    "ask": "30+ day delinquency rate at the quarter's end, in %",
+    "words": "30\\+? ?day|delinquen",
+    "kind": "pct"
+   }
+  },
+  "cet1_us": {
+   "name": "CET1 capital ratio",
+   "unit": "%",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    4,
+    40
+   ],
+   "definition": "The strongest capital over risk-weighted assets, by the standardized rules",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:common equity tier 1|CET1)(?: ?[(“\\\"]+CET1[)”\\\"]+)?(?: risk[- ]based)?(?: capital)? (?:capital )?ratio(?!.*advanced).{0,60}$"
+     },
+     {
+      "row": "^common equity tier 1(?: capital)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:CET1|common equity tier (?:1|one))(?: capital)? ratio",
+    "ask": "common equity Tier 1 (CET1) capital ratio at the quarter's end, standardized approach, in %",
+    "words": "CET1|common equity tier",
+    "kind": "pct"
+   }
+  },
+  "rotce": {
+   "name": "Return on tangible common equity",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    90
+   ],
+   "definition": "Net income over common equity less goodwill and other intangibles, a year's rate, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^return on (?:average )?tangible common (?:shareholders[’'] |stockholders[’'] )?equity(?: ?[(“].*)?$"
+     },
+     {
+      "row": "^ROTCE$"
+     }
+    ],
+    "say": "(?:ROTCE|return on (?:average )?tangible common equity)",
+    "ask": "return on average tangible common equity (ROTCE) of the quarter, in %",
+    "words": "ROTCE|tangible common",
+    "kind": "pct"
+   }
+  },
+  "loans_deposits": {
+   "name": "Loans / deposits",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "point",
+   "range": [
+    5,
+    250
+   ],
+   "definition": "Loans over the deposits that fund them",
+   "calc": {
+    "how": "stock",
+    "a": "loans",
+    "b": "deposits",
+    "words": [
+     "Loans",
+     "deposits"
+    ]
+   }
+  },
+  "cost_of_deposits_us": {
+   "name": "Cost of deposits",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    10
+   ],
+   "definition": "Interest paid on deposits over average deposits, a year's rate",
+   "calc": {
+    "how": "rate",
+    "a": "interest_deposits",
+    "b": "deposits",
+    "words": [
+     "Interest paid on deposits",
+     "average deposits"
+    ]
+   }
+  },
+  "loan_growth": {
+   "name": "Loan growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -90,
+    300
+   ],
+   "definition": "Loans against a year before",
+   "calc": {
+    "how": "growth",
+    "a": "loans",
+    "words": [
+     "Loans"
+    ]
+   }
+  },
+  "deposit_growth_us": {
+   "name": "Deposit growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -90,
+    300
+   ],
+   "definition": "Deposits against a year before",
+   "calc": {
+    "how": "growth",
+    "a": "deposits",
+    "words": [
+     "Deposits"
+    ]
+   }
+  },
+  "nii_growth_us": {
+   "name": "Net interest income growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -90,
+    300
+   ],
+   "definition": "Net interest income against the same quarter a year before",
+   "calc": {
+    "how": "growth",
+    "a": "net_interest",
+    "words": [
+     "Net interest income"
+    ]
+   }
+  },
+  "tbvps": {
+   "name": "Tangible book value a share",
+   "unit": "$ a share",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    0,
+    5000
+   ],
+   "definition": "Common equity less goodwill and other intangibles, a share, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^tangible (?:common )?book value per (?:common )?share(?: ?[(“].*)?$"
+     },
+     {
+      "row": "^tangible common equity per (?:common )?share(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "tangible book value per share at the quarter's end, in US dollars",
+    "words": "tangible book value",
+    "kind": "usd"
+   }
+  },
+  "purchase_volume": {
+   "name": "Card purchase volume",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    10,
+    3000000.0
+   ],
+   "definition": "What customers bought with the company's cards in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:purchase volume|billed business)(?: ?\\(.*\\))?(?: \\(billions\\).*)?$"
+     }
+    ],
+    "ask": "purchase volume (billed business) of the quarter, in US dollars",
+    "words": "purchase volume|billed business",
+    "kind": "usd_m"
+   }
+  },
+  "combined_ratio_us": {
+   "name": "Combined ratio",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    20,
+    250
+   ],
+   "definition": "Claims and running costs over premiums earned: under a hundred, the insurance itself makes money",
+   "calc": {
+    "how": "share",
+    "a": "claims_costs",
+    "b": "premiums",
+    "words": [
+     "Claims and underwriting costs",
+     "premiums earned"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^(?:(?:total|recorded|consolidated|reported|GAAP|property[- ](?:and[- ]casualty|casualty|liability)|P&C) )*(?:GAAP )?combined ratio(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "combined ratio",
+    "ask": "company-wide combined ratio of the quarter (as reported, not underlying), in %",
+    "words": "combined ratio",
+    "kind": "pct"
+   }
+  },
+  "underlying_combined": {
+   "name": "Underlying combined ratio",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    20,
+    250
+   ],
+   "definition": "The combined ratio with catastrophes and earlier years' claims left out, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:underlying|core|current accident year).{0,70}combined ratio(?:.{0,40})$"
+     }
+    ],
+    "say": "underlying combined ratio",
+    "ask": "underlying combined ratio of the quarter (excluding catastrophes and prior-year development), in %",
+    "words": "combined ratio",
+    "kind": "pct"
+   }
+  },
+  "loss_ratio_us": {
+   "name": "Loss ratio",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    250
+   ],
+   "definition": "Claims and the cost of settling them over premiums earned",
+   "calc": {
+    "how": "share",
+    "a": "claims",
+    "b": "premiums",
+    "words": [
+     "Claims",
+     "premiums earned"
+    ]
+   }
+  },
+  "expense_ratio_us": {
+   "name": "Expense ratio",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    120
+   ],
+   "definition": "Policy selling costs and other underwriting costs over premiums earned",
+   "calc": {
+    "how": "share",
+    "a": "uw_costs",
+    "b": "premiums",
+    "words": [
+     "Underwriting costs",
+     "premiums earned"
+    ]
+   }
+  },
+  "premium_growth_us": {
+   "name": "Premiums earned growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "Premiums earned against the same quarter a year before",
+   "calc": {
+    "how": "growth",
+    "a": "premiums",
+    "words": [
+     "Premiums earned"
+    ]
+   }
+  },
+  "written_growth": {
+   "name": "Premiums written growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "Net premiums written against the same quarter a year before",
+   "calc": {
+    "how": "growth",
+    "a": "premiums_written",
+    "words": [
+     "Net premiums written"
+    ]
+   }
+  },
+  "catastrophes": {
+   "name": "Catastrophe losses",
+   "unit": "$ million",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    -1000,
+    100000.0
+   ],
+   "definition": "Claims from storms, fires and other catastrophes in the quarter, before tax, as the company states them",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:pre-?tax )?(?:net )?catastrophe(?:s| losses)(?:, (?:net of reinsurance|pre-?tax|net))*(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "pre-tax catastrophe losses of the quarter, net of reinsurance, in US dollars",
+    "words": "catastrophe",
+    "kind": "usd_abs"
+   }
+  },
+  "policies": {
+   "name": "Policies in force",
+   "unit": "million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    0.01,
+    1000
+   ],
+   "definition": "Policies in force at the quarter's end",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |companywide )*(?:personal lines )?policies in force(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^companywide(?: total)?(?: policies in force)?$"
+     }
+    ],
+    "ask": "total policies in force at the quarter's end",
+    "words": "policies in force",
+    "strict": true,
+    "kind": "million"
+   }
+  },
+  "investment_income_growth": {
+   "name": "Investment income growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -90,
+    300
+   ],
+   "definition": "Net investment income against the same quarter a year before",
+   "calc": {
+    "how": "growth",
+    "a": "investment_income",
+    "words": [
+     "Net investment income"
+    ]
+   }
+  },
+  "bvps": {
+   "name": "Book value a share",
+   "unit": "$ a share",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    0,
+    1000000.0
+   ],
+   "definition": "Common equity a share, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^book value per (?:common )?share(?:, at period end)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "book value per common share at the quarter's end, in US dollars",
+    "words": "book value",
+    "kind": "usd"
+   }
+  },
+  "benefit_ratio": {
+   "name": "Benefits / premiums",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    250
+   ],
+   "definition": "Policy benefits and claims over premiums earned",
+   "calc": {
+    "how": "share",
+    "a": "claims",
+    "b": "premiums",
+    "words": [
+     "Benefits and claims",
+     "premiums earned"
+    ]
+   }
+  },
+  "mcr": {
+   "name": "Medical cost ratio",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    40,
+    120
+   ],
+   "definition": "Medical costs over the premiums members pay: the lower, the more is left for running costs and profit",
+   "calc": {
+    "how": "share",
+    "a": "claims",
+    "b": "premiums",
+    "words": [
+     "Medical costs",
+     "premiums"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^(?:consolidated )?(?:medical (?:cost|care|loss) ratio|benefit expense ratio|(?:health )?benefits? ratio|(?:insurance )?HBR|MBR|MCR|MLR)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:medical (?:cost|care) ratio|benefit expense ratio|benefit ratio|health benefits ratio)",
+    "ask": "consolidated medical cost ratio (benefit ratio) of the quarter, in %",
+    "words": "medical (?:cost|care|benefit) ratio|benefit (?:expense )?ratio|health benefits ratio",
+    "kind": "pct"
+   }
+  },
+  "opex_ratio": {
+   "name": "Operating cost ratio",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    1,
+    60
+   ],
+   "definition": "Running costs over revenue",
+   "calc": {
+    "how": "share",
+    "a": "sga",
+    "b": "revenue",
+    "words": [
+     "Selling, general and administrative expenses",
+     "revenue"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^(?:consolidated )?(?:operating (?:cost|expense) ratio|SG&A expense ratio)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:operating (?:cost|expense) ratio|SG&A expense ratio)",
+    "ask": "operating cost (SG&A) ratio of the quarter, GAAP, in %",
+    "words": "operating (?:cost|expense) ratio|SG&A",
+    "kind": "pct"
+   }
+  },
+  "medical_members": {
+   "name": "Medical members",
+   "unit": "million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    0.01,
+    200
+   ],
+   "definition": "People covered by the company's medical plans at the quarter's end",
+   "read": {
+    "at": [
+     {
+      "row": "^total (?:medical |consolidated )*(?:membership|members|people served.*)(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^total medical benefits$"
+     },
+     {
+      "row": "^total at-risk membership$"
+     }
+    ],
+    "ask": "total medical members (people served) at the quarter's end",
+    "words": "membership|members|people served",
+    "kind": "million"
+   }
+  },
+  "claims_days": {
+   "name": "Days of claims payable",
+   "unit": "days",
+   "direction": "neutral",
+   "period": "point",
+   "range": [
+    10,
+    120
+   ],
+   "definition": "Claims owed over a day of medical costs",
+   "read": {
+    "at": [
+     {
+      "row": "^days (?:in )?claims payable(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "days (?:in )?claims payable",
+    "ask": "days claims payable at the quarter's end",
+    "words": "days (?:in )?claims payable",
+    "kind": "days"
+   }
+  },
+  "customers_us": {
+   "name": "Customers",
+   "unit": "million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    0.001,
+    100
+   ],
+   "definition": "Electric, gas and water customers served",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:average )?(?:number of )?(?:electric )?(?:retail )?customers(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^total(?: retail| average)?(?: number of)? customers.{0,70}$"
+     },
+     {
+      "row": "^total$",
+      "sect": "(?:number of )?(?:electric |utility )?customers"
+     }
+    ],
+    "ask": "utility customers served at the quarter's end",
+    "words": "customers",
+    "kind": "million"
+   }
+  },
+  "retail_sales": {
+   "name": "Electricity sold",
+   "unit": "billion",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.01,
+    900
+   ],
+   "definition": "Kilowatt-hours sold to customers in the quarter, in billions",
+   "read": {
+    "at": [
+     {
+      "row": "^total retail(?: sales)?(?: ?\\(.*\\))?$",
+      "sect": "kwh|gwh|mwh|kilowatt|gigawatt|megawatt|sales"
+     }
+    ],
+    "ask": "total retail electricity sales of the quarter (kWh, GWh or MWh)",
+    "words": "kWh|GWh|MWh|kilowatt",
+    "kind": "twh"
+   }
+  },
+  "capex_dep": {
+   "name": "Capital spending / depreciation",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "ttm",
+   "range": [
+    0,
+    20
+   ],
+   "definition": "Capital spending over depreciation: above one, the network is growing",
+   "calc": {
+    "how": "ttm_x",
+    "a": "capex",
+    "b": "depreciation",
+    "words": [
+     "Capital spending",
+     "depreciation"
+    ]
+   }
+  },
+  "equity_ratio": {
+   "name": "Equity / capital",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "point",
+   "range": [
+    0,
+    100
+   ],
+   "definition": "Common equity over equity and debt together",
+   "calc": {
+    "how": "stock",
+    "a": "equity",
+    "b": "capital",
+    "words": [
+     "Equity",
+     "equity and debt"
+    ]
+   }
+  },
+  "plant_growth": {
+   "name": "Utility plant growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "Property, plant and equipment against a year before: what the regulator lets a utility earn on",
+   "calc": {
+    "how": "growth",
+    "a": "ppe",
+    "words": [
+     "Property, plant and equipment"
+    ]
+   }
+  },
+  "om_share": {
+   "name": "Running costs / revenue",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    100
+   ],
+   "definition": "Operations and maintenance over revenue",
+   "calc": {
+    "how": "share",
+    "a": "om",
+    "b": "revenue",
+    "words": [
+     "Operations and maintenance",
+     "revenue"
+    ]
+   }
+  },
+  "ffo_ps": {
+   "name": "FFO a share",
+   "unit": "$ a share",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    60
+   ],
+   "definition": "Funds from operations a share: a landlord's earnings with property depreciation added back, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:(?:diluted|nareit|core|total) )*(?:FFO|funds from operations)(?: attributable to .{0,60})?(?: ?\\(?non-gaap\\)?)?(?:[ ,-]*(?:per|/) ?(?:common |diluted )*share.{0,40}|,? diluted)$"
+     }
+    ],
+    "say": "(?:nareit )?FFO per (?:diluted )?share",
+    "ask": "Nareit FFO per diluted share of the quarter, in US dollars",
+    "words": "FFO|funds from operations",
+    "kind": "usd"
+   }
+  },
+  "core_ffo_ps": {
+   "name": "Core FFO a share",
+   "unit": "$ a share",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    60
+   ],
+   "definition": "Funds from operations a share with one-off items left out, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:diluted )?(?:core|normalized|adjusted|company) (?:FFO|funds from operations)\\*?(?: attributable to .{0,60})?(?:[ ,-]*(?:per|/) ?(?:common |diluted )*share.{0,40}|,? diluted)$"
+     }
+    ],
+    "say": "(?:core|normalized) FFO\\*? per (?:diluted )?share",
+    "ask": "core (or normalized) FFO per diluted share of the quarter, in US dollars",
+    "words": "core FFO|normalized FFO",
+    "kind": "usd"
+   }
+  },
+  "affo_ps": {
+   "name": "AFFO a share",
+   "unit": "$ a share",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    60
+   ],
+   "definition": "Funds from operations a share less the upkeep of the buildings, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^AFFO\\*?(?: attributable to .{0,60})?[ ,-]*(?:per|/) ?(?:common |diluted )*share.{0,40}$"
+     }
+    ],
+    "say": "AFFO per (?:diluted )?share",
+    "ask": "adjusted FFO (AFFO) per share of the quarter, in US dollars",
+    "words": "AFFO|adjusted funds",
+    "kind": "usd"
+   }
+  },
+  "occupancy_us": {
+   "name": "Occupancy",
+   "unit": "%",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    20,
+    100
+   ],
+   "definition": "Space let over the space that can be let, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:(?:average|period[- ]end|total|portfolio|physical|same[- ]store|ending|operating|in-service|weighted average) )*(?:portfolio )?(?:occupancy|occupied|leased)(?: rate| percentage)?(?: ?\\(.*\\))?(?: at (?:quarter|period)[- ]end)?$"
+     }
+    ],
+    "say": "(?:portfolio |average |period[- ]end |same[- ]store )*occupancy",
+    "ask": "portfolio occupancy at the quarter's end, in %",
+    "words": "occupan|leased",
+    "kind": "pct"
+   }
+  },
+  "ss_noi": {
+   "name": "Same-store NOI growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    80
+   ],
+   "definition": "Rent less property costs of the properties owned in both years, against a year before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:cash )?same[- ](?:store|property|capital)(?: portfolio)?\\*?(?: cash)? ?(?:NOI|net operating income)\\*?(?: ?\\(.*\\))? ?(?:growth|change)?.{0,30}$"
+     }
+    ],
+    "say": "same[- ](?:store|property) (?:cash )?(?:NOI|net operating income)(?: growth)?",
+    "ask": "same-store (cash) NOI growth on the same quarter a year earlier, in %",
+    "words": "same[- ](?:store|property)",
+    "kind": "pct"
+   }
+  },
+  "rent_change": {
+   "name": "Rent change on renewals",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "New and renewed leases' rent against the rent before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:net effective rent change|(?:GAAP |cash |blended )*(?:re-?leasing spreads?|rent change|leasing spreads?))(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:net effective rent change|re-?leasing spreads?)",
+    "ask": "rent change (re-leasing spread) on leases signed or started in the quarter, in %",
+    "words": "rent change|leasing spread",
+    "kind": "pct"
+   }
+  },
+  "retention_us": {
+   "name": "Tenant retention",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    10,
+    100
+   ],
+   "definition": "Expiring leases renewed by the same tenant, by space, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:tenant |customer )?retention(?: rate)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:tenant|customer) retention",
+    "ask": "tenant retention of the quarter, in %",
+    "words": "retention",
+    "kind": "pct"
+   }
+  },
+  "interest_share": {
+   "name": "Interest / revenue",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    100
+   ],
+   "definition": "Interest paid over revenue",
+   "calc": {
+    "how": "share",
+    "a": "interest",
+    "b": "revenue",
+    "words": [
+     "Interest",
+     "revenue"
+    ]
+   }
+  },
+  "debt_assets": {
+   "name": "Debt / assets",
+   "unit": "%",
+   "direction": "lower",
+   "period": "point",
+   "range": [
+    0,
+    150
+   ],
+   "definition": "Debt over total assets, at their filed values",
+   "calc": {
+    "how": "stock",
+    "a": "debt",
+    "b": "assets",
+    "words": [
+     "Debt",
+     "assets"
+    ]
+   }
+  },
+  "tenant_billings": {
+   "name": "Organic tenant billings growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -30,
+    40
+   ],
+   "definition": "Rent from tenants on towers owned in both years, against a year before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^organic tenant billings growth(?: ?\\(.*\\))?$",
+      "head": "total|consolidated"
+     },
+     {
+      "row": "^organic tenant billings growth(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^organic (?:growth in )?site rental (?:billings|revenues?)(?: growth)?.{0,40}$"
+     }
+    ],
+    "say": "organic tenant billings growth",
+    "ask": "company-wide organic tenant billings growth of the quarter, in %",
+    "words": "organic|tenant billings",
+    "kind": "pct"
+   }
+  },
+  "dividend_cover": {
+   "name": "Dividends / cash from operations",
+   "unit": "%",
+   "direction": "lower",
+   "period": "ttm",
+   "range": [
+    0,
+    300
+   ],
+   "definition": "Dividends paid over cash from operations, the last four quarters",
+   "calc": {
+    "how": "ttm",
+    "a": "dividends",
+    "b": "cfo",
+    "words": [
+     "Dividends",
+     "cash from operations"
+    ]
+   }
+  },
+  "leverage_mreit": {
+   "name": "Debt / equity",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "point",
+   "range": [
+    0,
+    30
+   ],
+   "definition": "Borrowings over shareholders' equity",
+   "calc": {
+    "how": "stock_x",
+    "a": "debt",
+    "b": "equity",
+    "words": [
+     "Debt",
+     "equity"
+    ]
+   }
+  },
+  "production_boe": {
+   "name": "Oil and gas production",
+   "unit": "thousand boe a day",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.5,
+    20000
+   ],
+   "definition": "Oil and gas produced a day, gas counted by its energy in barrels of oil, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:net )?(?:worldwide )?(?:oil[- ]equivalent|equivalent) production(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^(?:total )?(?:company )?(?:net )?production(?: volumes?)?(?: ?\\((?:MBOED?|MBoe/d|koebd).*\\))?$"
+     },
+     {
+      "row": "^(?:total )?(?:crude oil )?equivalent(?: volumes?)? ?\\((?:MBoed|MBoe/d)\\)$"
+     },
+     {
+      "row": "^total$",
+      "sect": "(?:crude oil equivalent|oil equivalent|total) (?:volumes?|production) ?\\((?:MBoed|MBoe/d)"
+     },
+     {
+      "row": "^(?:oil[- ]equivalent|total oil[- ]equivalent) production$"
+     }
+    ],
+    "say": "(?:net |total )?(?:oil-equivalent |worldwide )?production",
+    "ask": "total net oil-equivalent production of the quarter, in thousand (or million) barrels of oil equivalent a day",
+    "words": "production|oil[- ]equivalent|MBOED|koebd",
+    "kind": "kboed"
+   }
+  },
+  "oil_price": {
+   "name": "Oil price realised",
+   "unit": "$ a barrel",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    5,
+    250
+   ],
+   "definition": "What the company got for a barrel of crude oil, before hedges, as it states it",
+   "read": {
+    "at": [
+     {
+      "row": "^composite$|^average$",
+      "sect": "crude oil and condensate prices"
+     },
+     {
+      "row": "^(?:average )?(?:realized )?(?:crude )?oil(?: and condensate)? (?:price|realization)s?(?:.{0,60})$"
+     },
+     {
+      "row": "^(?:average )?(?:crude oil|liquids) reali[sz](?:ation|ed price)s?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "average realised crude oil price of the quarter, excluding hedges, in US dollars a barrel",
+    "words": "reali[sz]|per bbl|per barrel",
+    "strict": true,
+    "kind": "usd"
+   }
+  },
+  "lease_cost": {
+   "name": "Lifting cost",
+   "unit": "$ a boe",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0.5,
+    80
+   ],
+   "definition": "What it costs to run the wells, a barrel of oil equivalent, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:lease (?:and well|operating)|production|lifting)(?: expenses?| costs?)*(?: ?\\(.*\\))?(?: per boe)?$"
+     }
+    ],
+    "ask": "lease operating (production) expense per barrel of oil equivalent of the quarter, in US dollars",
+    "words": "per boe|per barrel of oil equivalent|lease operating",
+    "strict": true,
+    "kind": "usd"
+   }
+  },
+  "throughput_us": {
+   "name": "Refinery throughput",
+   "unit": "thousand barrels a day",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    10000
+   ],
+   "definition": "Crude and other feed run through the refineries a day, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |net |gross )*(?:refinery )?throughputs?(?: volumes?)?(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^(?:refinery crude unit inputs|total refinery throughput|worldwide refinery throughput)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "total refinery throughput of the quarter, in thousand barrels a day",
+    "words": "throughput|crude unit inputs",
+    "kind": "kbd"
+   }
+  },
+  "refining_margin": {
+   "name": "Refining margin a barrel",
+   "unit": "$ a barrel",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -5,
+    80
+   ],
+   "definition": "What refining earned a barrel run, before running costs, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:(?:adjusted )?refining (?:& marketing )?|gross )margin(?:.{0,30})? ?per barrel.{0,60}$"
+     },
+     {
+      "row": "^refining (?:& marketing|and marketing) margin ?\\(dollar per barrel.{0,60}$"
+     },
+     {
+      "row": "^indicative refining margin.{0,20}$"
+     }
+    ],
+    "say": "refining (?:& marketing )?margin(?:s)?(?: of)?(?: was)? ?(?=\\$[\\d.]+ per barrel)",
+    "ask": "refining margin per barrel of throughput of the quarter, in US dollars",
+    "words": "margin.{0,40}barrel",
+    "kind": "usd"
+   }
+  },
+  "refinery_use": {
+   "name": "Refinery use",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    30,
+    115
+   ],
+   "definition": "Crude run over what the refineries can run, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:crude (?:oil )?capacity )?utili[sz]ation(?: rate)?(?: ?\\(.*\\)){0,2}$"
+     },
+     {
+      "row": "^(?:refinery|crude) (?:capacity )?utili[sz]ation.{0,30}$"
+     }
+    ],
+    "say": "(?:refinery|crude|refining)(?: \\w+)? utili[sz]ation(?: rate)?",
+    "ask": "refinery (crude capacity) utilisation of the quarter, in %",
+    "words": "utili[sz]ation",
+    "kind": "pct"
+   }
+  },
+  "exploration_cost": {
+   "name": "Exploration costs",
+   "unit": "$ million",
+   "direction": "neutral",
+   "period": "quarter",
+   "range": [
+    0,
+    100000.0
+   ],
+   "definition": "What was spent looking for oil and gas and charged in the quarter",
+   "calc": {
+    "how": "level",
+    "a": "exploration",
+    "words": [
+     "Exploration expense"
+    ]
+   }
+  },
+  "gathering": {
+   "name": "Natural gas gathered or carried",
+   "unit": "billion cubic feet a day",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.01,
+    200
+   ],
+   "definition": "Natural gas gathered or carried through the company's pipes a day, as it states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:gathering volumes?|natural gas (?:gathering|transportation|pipeline) volumes?|(?:avg\\.? daily )?transport(?:ation)? volumes?) ?\\((?:Bcf|MMcf|BBtu|MMdth|TBtu|MMBtu)/?d?.{0,12}\\)$"
+     }
+    ],
+    "ask": "natural gas volumes carried or gathered a day in the quarter, company-wide",
+    "words": "Bcf/d|MMcf/d|BBtu/d|transport volumes|gathering volumes",
+    "strict": true,
+    "kind": "bcfd"
+   }
+  },
+  "adj_ebitda": {
+   "name": "Adjusted EBITDA",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -10000.0,
+    200000.0
+   ],
+   "definition": "Profit before interest, tax, depreciation and one-off items, by the company's own definition",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |consolidated )?adjusted EBITDA(?: ?\\(.*\\)|\\*+)*$"
+     }
+    ],
+    "ask": "adjusted EBITDA of the quarter, in US dollars",
+    "words": "adjusted EBITDA",
+    "kind": "usd_m"
+   }
+  },
+  "ebitda_leverage": {
+   "name": "Debt / adjusted EBITDA",
+   "unit": "x",
+   "direction": "lower",
+   "period": "point",
+   "range": [
+    0,
+    20
+   ],
+   "definition": "Debt over a year of the company's own adjusted EBITDA, as it states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:net )?(?:debt|leverage)(?: ratio)?[- ]?(?:to|/)[- ]?(?:LTM )?(?:adjusted )?(?:pro forma )?EBITDA(?:re)?(?: ratio)?.{0,40}$"
+     },
+     {
+      "row": "^(?:net |consolidated )?leverage ratio(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^net debt to adjusted EBITDA(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:net debt[- ]to[- ]adjusted EBITDA|leverage) ratio",
+    "ask": "net debt to adjusted EBITDA (leverage ratio) at the quarter's end, as stated",
+    "words": "leverage|debt.{0,8}EBITDA",
+    "kind": "x"
+   }
+  },
+  "distribution_cover": {
+   "name": "Dividend cover from cash flow",
+   "unit": "x",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.2,
+    12
+   ],
+   "definition": "Cash the pipes bring in over the dividend or distribution paid, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:dividend|distribution|DCF|cash distribution) coverage(?: ratio)?(?:.{0,40})$"
+     }
+    ],
+    "say": "(?:distribution|dividend) coverage(?: ratio)?",
+    "ask": "dividend (distribution) coverage ratio of the quarter",
+    "words": "coverage",
+    "kind": "x"
+   }
+  },
+  "sales_volume_pct": {
+   "name": "Volume",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "What more or fewer units sold did to sales against a year before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:organic |sales |unit |case )?volumes?(?: growth| change| performance)?(?: ?\\(.*\\))?$"
+     },
+     {
+      "head": "^(?:unit case |sales |organic )?volumes?\\b|\\bvolume\\d?$",
+      "row": "^(?:total|consolidated|worldwide)(?: (?:company|revenue|net sales|sales))?$",
+      "col": "any"
+     },
+     {
+      "row": "^organic volume change.{0,10}$"
+     },
+     {
+      "row": "^unit case volume(?: growth)?$"
+     },
+     {
+      "row": "^change in transactions$"
+     }
+    ],
+    "say": "(?:global )?(?:unit case volume|sales volumes?|organic volume)(?: growth)?",
+    "ask": "company-wide volume growth of the quarter against a year earlier, in %",
+    "words": "volume",
+    "kind": "pct"
+   }
+  },
+  "price_mix": {
+   "name": "Price and mix",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "What higher prices and dearer products did to sales against a year before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:organic |net )?(?:pric(?:e|ing)|price ?(?:/|and|&) ?mix|effective net pricing|net price realization)(?: growth| change)?(?: ?\\(.*\\))?$"
+     },
+     {
+      "head": "price ?/ ?mix|^price$|\\bprice\\d?$|\\bpricing\\b",
+      "row": "^(?:total|consolidated|worldwide)(?: (?:company|revenue|net sales|sales))?$",
+      "col": "any"
+     },
+     {
+      "row": "^effective net pricing.{0,10}$"
+     }
+    ],
+    "say": "(?:price/mix|pricing|effective net pricing)(?: growth)?",
+    "ask": "company-wide price (or price and mix) growth of the quarter against a year earlier, in %",
+    "words": "\\bpric|mix",
+    "kind": "pct"
+   }
+  },
+  "comps": {
+   "name": "Same-store sales growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    150
+   ],
+   "definition": "Sales of stores open in both years against a year before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:(?:total|global|consolidated|company|change in|u\\.?s\\.?|domestic|system-?wide|worldwide) )*(?:comparable|comp|same[- ](?:store|restaurant|shop|coffeehouse)|like-for-like)(?: (?:store|restaurant|coffeehouse|club|brand|company))?s?,? ?(?:net )?sales?(?: (?:growth|change|increase(?:/\\(?decrease\\)?)?|\\(ex\\. fuel\\)|percentage))*(?: ?\\([^)]*\\))*(?: (?:increase|growth|change)(?:/\\(?decrease\\)?)?)?$"
+     },
+     {
+      "row": "^(?:total company|consolidated|total|global)$",
+      "sect": "comparable|same[- ]store",
+      "col": "any"
+     },
+     {
+      "row": "^(?:total company|consolidated|total|global)$",
+      "head": "comparable|same[- ]store",
+      "col": "any"
+     }
+    ],
+    "say": "(?:global |consolidated |total company |company |overall |enterprise )*(?:comparable|comp|same[- ](?:store|restaurant))(?: (?:store|restaurant))? sales",
+    "ask": "company-wide comparable (same-store) sales growth of the quarter against a year earlier, in %",
+    "words": "comparable|same[- ](?:store|restaurant)|comp sales",
+    "kind": "pct"
+   }
+  },
+  "comp_traffic": {
+   "name": "Customer visits",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    100
+   ],
+   "definition": "Transactions or visits at stores open in both years against a year before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:change in |comparable |comp |total )*(?:customer )?(?:transactions?|traffic|guest (?:count|traffic)s?)(?: ?\\((?:% change|comparable)\\))*(?: growth| change)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "comparable (?:customer )?(?:transactions|traffic)",
+    "ask": "comparable transactions (traffic) growth of the quarter, in %",
+    "words": "transactions|traffic",
+    "kind": "pct"
+   }
+  },
+  "comp_ticket": {
+   "name": "Average ticket",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    100
+   ],
+   "definition": "What a customer spends a visit against a year before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:change in |comparable |comp )*(?:average )?(?:ticket|check)(?: ?\\((?:% change|comparable)\\))+(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^change in ticket$"
+     },
+     {
+      "row": "^comparable average (?:ticket|check).{0,30}$"
+     }
+    ],
+    "say": "comparable (?:average )?ticket",
+    "ask": "average ticket growth of the quarter against a year earlier, in %",
+    "words": "ticket|average check",
+    "kind": "pct"
+   }
+  },
+  "stores_us": {
+   "name": "Stores",
+   "unit": "count",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    1,
+    100000
+   ],
+   "definition": "Stores, clubs or warehouses open at the quarter's end",
+   "calc": {
+    "how": "level",
+    "a": "stores_n",
+    "words": [
+     "Stores filed"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |ending |company |number of )*(?:stores?|store count|warehouses|clubs)(?: (?:open|in operation|count))?(?: at (?:the )?end of (?:the )?(?:period|quarter))?(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^(?:end of period|ending)(?: store count| stores)?$"
+     }
+    ],
+    "ask": "total stores open at the quarter's end",
+    "words": "stores|warehouses|store count",
+    "strict": true,
+    "kind": "count"
+   }
+  },
+  "sales_sqft": {
+   "name": "Sales a square foot",
+   "unit": "$ a square foot",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    20,
+    20000
+   ],
+   "definition": "The year's sales over the selling space, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^sales per (?:average |retail |selling |gross )*square foot(?: ?\\(.*\\)){0,3}$"
+     }
+    ],
+    "ask": "sales per retail square foot of the quarter, in US dollars",
+    "words": "per (?:retail )?square foot",
+    "kind": "usd"
+   }
+  },
+  "inventory_turn": {
+   "name": "Stock turns a year",
+   "unit": "x",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    60
+   ],
+   "definition": "The quarter's cost of sales, four times over, over inventory",
+   "calc": {
+    "how": "turns",
+    "a": "cost_of_sales",
+    "b": "inventory",
+    "words": [
+     "Cost of sales",
+     "inventory"
+    ]
+   }
+  },
+  "restaurants_n": {
+   "name": "Restaurants",
+   "unit": "count",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    1,
+    100000
+   ],
+   "definition": "Restaurants open at the quarter's end, run by the company and its franchisees",
+   "calc": {
+    "how": "level",
+    "a": "restaurants",
+    "words": [
+     "Restaurants filed"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:systemwide|system-wide|global)(?: restaurants?| units?| stores?)$"
+     },
+     {
+      "row": "^(?:total |company-owned |ending )*(?:restaurants|coffeehouses?|coffeehouse count|units)(?: (?:at )?end of (?:the )?period| count)?(?: ?\\(.*\\))*$"
+     }
+    ],
+    "ask": "total restaurants (systemwide) at the quarter's end",
+    "words": "restaurants|coffeehouse count|units",
+    "strict": true,
+    "kind": "count"
+   }
+  },
+  "restaurant_margin": {
+   "name": "Restaurant margin",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -10,
+    60
+   ],
+   "definition": "What restaurants keep of their sales after food, pay and rent, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^restaurant[- ]level (?:operating )?margin(?: %| percent(?:age)?)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "restaurant[- ]level (?:operating )?margin",
+    "ask": "restaurant-level operating margin of the quarter, in %",
+    "words": "restaurant[- ]level",
+    "kind": "pct"
+   }
+  },
+  "restaurant_sales": {
+   "name": "Sales a restaurant",
+   "unit": "$ a year",
+   "direction": "higher",
+   "period": "ttm",
+   "range": [
+    100000,
+    30000000.0
+   ],
+   "definition": "The average year's sales of a restaurant, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:average restaurant sales|average unit volumes?)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "average restaurant sales (average unit volume), trailing twelve months, in US dollars",
+    "words": "average restaurant sales|average unit volume",
+    "kind": "usd_scaled"
+   }
+  },
+  "digital_share_us": {
+   "name": "Digital share of sales",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    100
+   ],
+   "definition": "Orders placed by app, web or delivery over sales, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^digital sales(?: as a (?:%|percent(?:age)?) of.{0,40})$"
+     }
+    ],
+    "say": "digital sales (?:represented|were|was|accounted for)",
+    "ask": "digital sales as a share of revenue in the quarter, in %",
+    "words": "digital",
+    "kind": "pct"
+   }
+  },
+  "revpar_us": {
+   "name": "RevPAR",
+   "unit": "$ a night",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    10,
+    2000
+   ],
+   "definition": "Room revenue over all the rooms there are, a night, as the company states it",
+   "read": {
+    "at": [
+     {
+      "head": "revpar",
+      "row": "^(?:worldwide|system-?wide|total system|total)(?: ?\\(.*\\))?$",
+      "col": "level"
+     },
+     {
+      "row": "^(?:comparable )?(?:system-?wide |worldwide )?RevPAR(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "worldwide comparable RevPAR of the quarter, in US dollars",
+    "words": "RevPAR",
+    "kind": "usd"
+   }
+  },
+  "revpar_growth_us": {
+   "name": "RevPAR growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -80,
+    200
+   ],
+   "definition": "Room revenue over all rooms against a year before, as the company states it",
+   "read": {
+    "say": "(?:comparable )?(?:system-?wide |global |worldwide |consolidated )*(?:constant dollar |comparable )*RevPAR",
+    "ask": "worldwide comparable RevPAR growth of the quarter in constant dollars, in %",
+    "words": "RevPAR",
+    "kind": "pct"
+   }
+  },
+  "hotel_occupancy": {
+   "name": "Hotel occupancy",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    10,
+    100
+   ],
+   "definition": "Rooms sold over rooms available, as the company states it",
+   "read": {
+    "at": [
+     {
+      "head": "occupancy",
+      "row": "^(?:worldwide|system-?wide|total system|total)(?: ?\\(.*\\))?$",
+      "col": "level"
+     },
+     {
+      "row": "^occupancy(?: rate)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "worldwide occupancy of the quarter, in %",
+    "words": "occupancy",
+    "kind": "pct"
+   }
+  },
+  "adr_us": {
+   "name": "Average daily rate",
+   "unit": "$ a night",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    20,
+    3000
+   ],
+   "definition": "Room revenue a room sold, a night, as the company states it",
+   "read": {
+    "at": [
+     {
+      "head": "average daily rate|\\bADR\\b",
+      "row": "^(?:worldwide|system-?wide|total system|total)(?: ?\\(.*\\))?$",
+      "col": "level"
+     },
+     {
+      "row": "^(?:average daily rate|ADR)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "worldwide average daily rate (ADR) of the quarter, in US dollars",
+    "words": "average daily rate|ADR",
+    "kind": "usd"
+   }
+  },
+  "rooms_us": {
+   "name": "Rooms",
+   "unit": "count",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    100,
+    3000000.0
+   ],
+   "definition": "Rooms in the company's hotels at the quarter's end, owned, managed and franchised",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:system )?rooms(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^(?:grand )?total$",
+      "head": "\\brooms\\b"
+     }
+    ],
+    "ask": "total rooms in the system at the quarter's end",
+    "words": "rooms",
+    "strict": true,
+    "kind": "count"
+   }
+  },
+  "room_pipeline_us": {
+   "name": "Rooms being added",
+   "unit": "count",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    100,
+    2000000.0
+   ],
+   "definition": "Rooms signed or being built and not yet open, as the company states them",
+   "read": {
+    "say": "(?:development )?pipeline (?:totaled|of|included|stood at|was)(?: a record)?(?: approximately| nearly| over)?(?: [\\d,]+ (?:properties|hotels) (?:with|and|representing)(?: approximately| nearly| over| more than)?)?",
+    "ask": "rooms in the development pipeline at the quarter's end",
+    "words": "pipeline",
+    "kind": "count"
+   }
+  },
+  "gross_bookings": {
+   "name": "Gross bookings",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    500000.0
+   ],
+   "definition": "The full value of what customers booked in the quarter, before partners are paid",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?gross (?:travel )?(?:bookings|booking value|order value|merchandise (?:value|volume))(?: ?\\(.*\\)|\\d)*$"
+     },
+     {
+      "row": "^(?:marketplace GOV|GMV|gross merchandise volume)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "gross (?:travel )?bookings(?: were| was| of)?",
+    "ask": "gross bookings (gross booking value, gross order value or gross merchandise volume) of the quarter, in US dollars",
+    "words": "gross bookings|gross booking value|GOV|GMV|gross merchandise",
+    "kind": "usd_m"
+   }
+  },
+  "bookings_growth": {
+   "name": "Gross bookings growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -80,
+    300
+   ],
+   "definition": "The full value of what customers booked against a year before",
+   "calc": {
+    "how": "of",
+    "a": "gross_bookings"
+   }
+  },
+  "take_rate_us": {
+   "name": "Take rate",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    60
+   ],
+   "definition": "Revenue over the full value customers booked or paid",
+   "calc": {
+    "how": "over",
+    "a": "revenue",
+    "b": "gross_bookings",
+    "words": [
+     "Revenue",
+     "gross bookings"
+    ]
+   }
+  },
+  "nights": {
+   "name": "Nights booked",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.01,
+    2000
+   ],
+   "definition": "Room nights booked in the quarter, as the company states them",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:room )?nights(?: and (?:seats|experiences))?(?: booked)?(?: ?\\(.*\\)|\\d)*$"
+     }
+    ],
+    "say": "room nights(?: booked)?(?: were| was| of)?",
+    "ask": "room nights (nights booked) of the quarter",
+    "words": "nights",
+    "kind": "million"
+   }
+  },
+  "cruise_occupancy": {
+   "name": "Occupancy",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    20,
+    130
+   ],
+   "definition": "Passengers over berths at two a cabin: above a hundred when cabins hold more",
+   "read": {
+    "at": [
+     {
+      "row": "^occupancy(?: percentage)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "occupancy of the quarter, in %",
+    "words": "occupancy",
+    "kind": "pct"
+   }
+  },
+  "net_yields": {
+   "name": "Net yield a berth day",
+   "unit": "$ a day",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    20,
+    1500
+   ],
+   "definition": "Revenue less travel agents' and onboard costs, a berth a day, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^net yields?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "net yields per available passenger cruise day of the quarter, in US dollars",
+    "words": "net yield",
+    "kind": "usd"
+   }
+  },
+  "payment_volume": {
+   "name": "Payment volume growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    300
+   ],
+   "definition": "The value of payments carried against a year before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^payments? volumes?(?: growth)?(?: ?\\(.*\\))?$"
+     },
+     {
+      "head": "gross dollar volume|payments? volume",
+      "row": "^$|^total$",
+      "col": "any"
+     }
+    ],
+    "say": "(?:payments volume|gross dollar volume|total payment volume|TPV|GPV|gross payment volume)(?: growth)?",
+    "ask": "payment volume growth of the quarter against a year earlier, in %",
+    "words": "payments? volume|gross dollar volume|TPV|GPV",
+    "kind": "pct"
+   }
+  },
+  "cross_border": {
+   "name": "Cross-border volume growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -80,
+    300
+   ],
+   "definition": "Payments between countries against a year before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^cross-border volume total$"
+     },
+     {
+      "row": "^cross-border volume(?: growth)?(?: ?\\(.*\\))?$"
+     },
+     {
+      "head": "cross-border volume",
+      "row": "^$|^total$",
+      "col": "any"
+     }
+    ],
+    "say": "cross-border volume(?: growth)?",
+    "ask": "total cross-border volume growth of the quarter, in %",
+    "words": "cross-border",
+    "kind": "pct"
+   }
+  },
+  "transactions_growth": {
+   "name": "Transactions growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    300
+   ],
+   "definition": "Payments processed against a year before, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:processed|switched|payment|total) transactions(?: growth)?(?: ?\\(.*\\))?$"
+     },
+     {
+      "head": "switched transactions|processed transactions",
+      "row": "^$|^total$",
+      "col": "any"
+     }
+    ],
+    "say": "(?:processed|switched|payment) transactions(?: growth)?",
+    "ask": "processed (switched) transactions growth of the quarter, in %",
+    "words": "transactions",
+    "kind": "pct"
+   }
+  },
+  "tpv_us": {
+   "name": "Payment volume",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    50000000.0
+   ],
+   "definition": "The value of payments carried in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:payment volume|TPV|gross payment volume|GPV|payments volume)(?: ?\\(.*\\)|\\d)*$"
+     }
+    ],
+    "ask": "total payment volume of the quarter, in US dollars",
+    "words": "payment volume|TPV|GPV",
+    "kind": "usd_m"
+   }
+  },
+  "active_accounts": {
+   "name": "Active accounts",
+   "unit": "million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    0.001,
+    5000
+   ],
+   "definition": "Accounts or users active at the quarter's end or in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:monthly |daily |total |transacting |annual )*active (?:brokerage )?(?:accounts|customers|clients|users|buyers|platform consumers|merchants)(?: ?\\(.*\\)|\\d|”)*(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^(?:monthly active platform consumers|family daily active people|daily active (?:people|users)|DAUq?|MAUs?|MAPCs?).{0,40}$"
+     }
+    ],
+    "say": "(?:monthly |daily |total )*active (?:accounts|customers|users|people|buyers)(?: \\([A-Z]+\\))?(?: was| were| of)?",
+    "ask": "active accounts, customers or users at the quarter's end",
+    "words": "active (?:accounts|customers|users|people|buyers|clients)",
+    "kind": "million"
+   }
+  },
+  "aum_us": {
+   "name": "Assets managed",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    10,
+    30000000.0
+   ],
+   "definition": "Clients' money the company manages at the quarter's end",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |ending |end of period |company )*(?:AUM|assets under management)(?: ?\\(.*\\)|\\d)*(?:, end of period)?$"
+     }
+    ],
+    "ask": "total assets under management at the quarter's end, in US dollars",
+    "words": "AUM|assets under management",
+    "kind": "usd_m"
+   }
+  },
+  "aum_growth_us": {
+   "name": "Growth of assets managed",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "Clients' money managed against a year before",
+   "calc": {
+    "how": "of",
+    "a": "aum_us"
+   }
+  },
+  "net_flows": {
+   "name": "Net flows",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -1000000.0,
+    1000000.0
+   ],
+   "definition": "New client money less money taken out in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^total (?:long-term )?net (?:inflows|flows|asset flows|client cash flows)(?: ?\\(.*\\)|\\d)*$"
+     },
+     {
+      "row": "^(?:long-term )?net (?:inflows|flows)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "total net flows (net inflows) of the quarter, in US dollars, negative for outflows",
+    "words": "net (?:in)?flows",
+    "kind": "usd_m"
+   }
+  },
+  "client_assets": {
+   "name": "Client assets",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    10,
+    50000000.0
+   ],
+   "definition": "What clients hold with the company at the quarter's end",
+   "read": {
+    "at": [
+     {
+      "row": "^total client (?:assets|equity)(?: ?\\(.*\\)|\\d)*$"
+     }
+    ],
+    "ask": "total client assets at the quarter's end, in US dollars",
+    "words": "client (?:assets|equity)",
+    "kind": "usd_m"
+   }
+  },
+  "new_client_assets": {
+   "name": "New client money",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -1000000.0,
+    1000000.0
+   ],
+   "definition": "Money and shares clients brought in less what they took out, in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:core )?net new (?:client )?assets(?: ?\\(.*\\)|\\d)*$"
+     }
+    ],
+    "ask": "total net new assets of the quarter, in US dollars",
+    "words": "net new",
+    "kind": "usd_m"
+   }
+  },
+  "comp_ratio": {
+   "name": "Pay / net revenue",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    5,
+    100
+   ],
+   "definition": "Pay and benefits over net revenue",
+   "calc": {
+    "how": "share",
+    "a": "labor",
+    "b": "revenue",
+    "words": [
+     "Pay and benefits",
+     "net revenue"
+    ]
+   }
+  },
+  "adv_us": {
+   "name": "Contracts traded a day",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.01,
+    200
+   ],
+   "definition": "Futures and options contracts traded a day in the quarter, as the exchange states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?average daily volume(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^(?:total|average daily volume)$",
+      "sect": "average daily volume"
+     }
+    ],
+    "say": "(?:average daily volume|ADV) (?:\\(ADV\\) )?(?:was|of|reached)(?: a record)?",
+    "ask": "average daily volume (contracts) of the quarter",
+    "words": "average daily volume|ADV",
+    "kind": "million"
+   }
+  },
+  "rpc": {
+   "name": "Revenue a contract",
+   "unit": "$ a contract",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.005,
+    10
+   ],
+   "definition": "What the exchange earns a contract traded, as it states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?average (?:RPC|rate per contract)(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^RPC$"
+     }
+    ],
+    "ask": "average rate per contract of the quarter, in US dollars",
+    "words": "rate per contract|RPC",
+    "kind": "usd"
+   }
+  },
+  "nrr_us": {
+   "name": "Net revenue retention",
+   "unit": "%",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    50,
+    250
+   ],
+   "definition": "What last year's customers spend now over what they spent then, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:(?:trailing|cloud|subscription|total) )*(?:net (?:revenue|dollar|expansion)|dollar-based net)(?: \\w+){0,2} (?:retention|expansion)(?: rate)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:dollar-based )?net (?:revenue |dollar |expansion )?retention(?: rate)?",
+    "ask": "net revenue (dollar) retention rate at the quarter's end, in %",
+    "words": "retention|net expansion",
+    "kind": "pct"
+   }
+  },
+  "arr_us": {
+   "name": "Yearly recurring revenue (ARR)",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    0.5,
+    200000.0
+   ],
+   "definition": "A year's worth of the subscriptions in force at the quarter's end, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |ending |next-generation security )*(?:annual(?:ized)? recurring revenue|ARR)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:ending |total )?(?:annual(?:ized)? recurring revenue|ARR)(?: \\(ARR\\))?(?: was| of| grew .{0,20} to)?",
+    "ask": "annual recurring revenue (ARR) at the quarter's end, in US dollars",
+    "words": "recurring revenue|ARR",
+    "kind": "usd_m"
+   }
+  },
+  "large_customers_us": {
+   "name": "Large customers",
+   "unit": "count",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    1,
+    1000000.0
+   ],
+   "definition": "Customers above the spending mark the company counts, as it states them",
+   "read": {
+    "ask": "number of customers over the revenue threshold the company highlights (for example over $100,000 of ARR) at the quarter's end",
+    "words": "customers (?:with|generating|contributing)|\\$1(?:00,000|00K| million)",
+    "kind": "count"
+   }
+  },
+  "headcount_us": {
+   "name": "Employees",
+   "unit": "count",
+   "direction": "neutral",
+   "period": "point",
+   "range": [
+    10,
+    3000000.0
+   ],
+   "definition": "People employed at the quarter's end",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:employees|headcount|total employees)(?: ?\\((?:average|end of period|approximate)\\))?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "headcount (?:was|of)",
+    "ask": "employees (headcount) at the quarter's end",
+    "words": "headcount|employees",
+    "kind": "count"
+   }
+  },
+  "ad_growth": {
+   "name": "Advertising revenue growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    300
+   ],
+   "definition": "Advertising revenue against a year before",
+   "calc": {
+    "how": "growth",
+    "a": "ad_revenue",
+    "words": [
+     "Advertising revenue"
+    ]
+   }
+  },
+  "paid_members": {
+   "name": "Subscribers",
+   "unit": "million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    0.01,
+    2000
+   ],
+   "definition": "Paying subscribers at the quarter's end, as the company states them",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |global |streaming )*(?:paid )?(?:subscribers|memberships|streaming (?:paid )?memberships)(?: at end of period)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "paying subscribers at the quarter's end",
+    "words": "subscribers|memberships",
+    "kind": "million"
+   }
+  },
+  "content_share": {
+   "name": "Content costs / revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "range": [
+    0,
+    100
+   ],
+   "definition": "Cost of films, shows and sports over revenue",
+   "calc": {
+    "how": "share",
+    "a": "content",
+    "b": "revenue",
+    "words": [
+     "Programming and content costs",
+     "revenue"
+    ]
+   }
+  },
+  "net_bookings": {
+   "name": "Net bookings",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    20000.0
+   ],
+   "definition": "What players bought in the quarter, before it is spread over the time they play, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:net )?bookings(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:net )?bookings (?:were|was|of|increased .{0,30} to|grew .{0,30} to)",
+    "ask": "net bookings of the quarter, in US dollars",
+    "words": "bookings",
+    "kind": "usd_m"
+   }
+  },
+  "phone_adds": {
+   "name": "New phone customers",
+   "unit": "thousand",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -5000,
+    5000
+   ],
+   "definition": "Postpaid phone lines added less lines lost in the quarter, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:wireless retail )?postpaid phone(?: ?\\(.*\\)|\\d)*$",
+      "sect": "net add"
+     },
+     {
+      "row": "^(?:total )?postpaid phone net (?:customer )?add(?:ition)?s(?: ?\\(.*\\)|\\d)*$"
+     }
+    ],
+    "say": "postpaid phone net (?:customer )?add(?:ition)?s(?: of| were| was)?",
+    "ask": "postpaid phone net additions of the quarter",
+    "words": "postpaid phone|net add",
+    "kind": "thousand"
+   }
+  },
+  "phone_churn": {
+   "name": "Monthly phone churn",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0.1,
+    10
+   ],
+   "definition": "Postpaid phone customers lost a month, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:wireless retail )?postpaid phone(?: ?\\(.*\\)|\\d)*$",
+      "sect": "churn"
+     },
+     {
+      "row": "^postpaid phone(?:-only)? churn(?: ?\\(.*\\)|\\d)*$"
+     }
+    ],
+    "say": "postpaid phone churn(?: rate)?(?: of| was)?",
+    "ask": "postpaid phone churn (monthly) of the quarter, in %",
+    "words": "churn",
+    "kind": "pct"
+   }
+  },
+  "arpa": {
+   "name": "Service revenue an account a month",
+   "unit": "$ an account",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    5,
+    500
+   ],
+   "definition": "Postpaid service revenue an account a month, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:wireless retail )?postpaid ARPA(?: ?\\(.*\\)|\\d)*$"
+     },
+     {
+      "row": "^(?:postpaid phone(?:-only)? )?ARPU(?: ?\\(.*\\)|\\d)*$"
+     }
+    ],
+    "say": "postpaid (?:phone )?(?:ARPA|ARPU)(?: of| was)?",
+    "ask": "postpaid ARPA (or postpaid phone ARPU) of the quarter, in US dollars a month",
+    "words": "ARPA|ARPU",
+    "kind": "usd"
+   }
+  },
+  "broadband_subs": {
+   "name": "Broadband customers",
+   "unit": "million",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    0.01,
+    200
+   ],
+   "definition": "Homes and firms on the company's broadband at the quarter's end",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:domestic )?(?:residential )?(?:fiber |consumer )?(?:broadband|internet)(?: residential)? (?:customers|connections|subscribers|relationships)(?: ?\\(.*\\)|\\d)*$"
+     },
+     {
+      "row": "^(?:total )?broadband$",
+      "sect": "connections|customers"
+     }
+    ],
+    "say": "(?:total )?broadband (?:connections|customers|subscribers)(?: of| were)?",
+    "ask": "total broadband customers (connections) at the quarter's end",
+    "words": "broadband|internet customers",
+    "kind": "million"
+   }
+  },
+  "operating_ratio": {
+   "name": "Operating ratio",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    30,
+    130
+   ],
+   "definition": "Operating costs over revenue: the lower, the more is left",
+   "calc": {
+    "how": "share",
+    "a": "operating_costs",
+    "b": "revenue",
+    "words": [
+     "Operating costs",
+     "revenue"
+    ]
+   },
+   "read": {
+    "at": [
+     {
+      "row": "^(?:consolidated |reported )?operating ratio(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:reported )?operating ratio",
+    "ask": "reported operating ratio of the quarter, in %",
+    "words": "operating ratio",
+    "kind": "pct"
+   }
+  },
+  "rtm": {
+   "name": "Revenue ton-miles",
+   "unit": "billion",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.1,
+    300
+   ],
+   "definition": "Tons carried times the miles they went, for pay",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?revenue ton[- ]miles(?: ?\\(.*\\))*(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^total(?: revenue ton-miles)?$",
+      "sect": "revenue ton[- ]miles"
+     },
+     {
+      "row": "^RTMs.{0,20}$"
+     }
+    ],
+    "ask": "revenue ton-miles of the quarter",
+    "words": "ton[- ]miles",
+    "kind": "billion_scaled"
+   }
+  },
+  "carloads": {
+   "name": "Carloads",
+   "unit": "thousand",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    10000
+   ],
+   "definition": "Railcars and containers moved in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:revenue )?(?:carloads|volumes?|units)(?: ?\\(.*\\))*$"
+     },
+     {
+      "row": "^total(?: volume)?$",
+      "sect": "carloads|volume|units"
+     }
+    ],
+    "ask": "total carloads (volume, units) of the quarter",
+    "words": "carloads|volume",
+    "strict": true,
+    "kind": "thousand"
+   }
+  },
+  "rev_carload": {
+   "name": "Revenue a carload",
+   "unit": "$",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    200,
+    20000
+   ],
+   "definition": "Freight revenue a railcar or container moved, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:average |total )?(?:freight )?revenue per (?:car|carload|unit)(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^(?:total|average)(?: revenue per unit)?$",
+      "sect": "revenue per (?:unit|car)"
+     }
+    ],
+    "ask": "average revenue per carload (unit) of the quarter, in US dollars",
+    "words": "revenue per (?:car|unit)",
+    "strict": true,
+    "kind": "usd"
+   }
+  },
+  "daily_packages": {
+   "name": "Parcels a day",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.01,
+    100
+   ],
+   "definition": "Parcels carried a working day in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?average daily (?:package )?volume(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^average daily u\\.?s\\.? domestic package volume(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "average daily package volume of the quarter",
+    "words": "average daily",
+    "kind": "million"
+   }
+  },
+  "rev_piece": {
+   "name": "Revenue a parcel",
+   "unit": "$ a parcel",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    2,
+    100
+   ],
+   "definition": "Revenue a parcel carried, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |u\\.?s\\.? domestic (?:package )?)*(?:average )?revenue per piece(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^composite package yield$"
+     }
+    ],
+    "ask": "average revenue per piece of the quarter, in US dollars",
+    "words": "per piece|yield",
+    "kind": "usd"
+   }
+  },
+  "ltl_tons": {
+   "name": "Part-load freight carried",
+   "unit": "thousand tons",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    100000
+   ],
+   "definition": "Tons of part-load freight carried in the quarter, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^LTL tons(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "LTL tons of the quarter",
+    "words": "LTL tons|tonnage",
+    "kind": "ktons_title"
+   }
+  },
+  "ltl_shipments": {
+   "name": "Shipments a day",
+   "unit": "thousand",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.1,
+    500
+   ],
+   "definition": "Part-load shipments a working day, in thousands, as the company states them",
+   "read": {
+    "at": [
+     {
+      "row": "^LTL shipments per day(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "LTL shipments per day of the quarter",
+    "words": "shipments per day",
+    "kind": "thousand_raw"
+   }
+  },
+  "rev_cwt": {
+   "name": "Revenue a hundredweight without fuel",
+   "unit": "$ a hundredweight",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    5,
+    100
+   ],
+   "definition": "Part-load revenue a hundred pounds with fuel surcharges left out, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:LTL )?revenue per hundredweight,? ?\\(?ex(?:cluding|cl\\.?)? fuel(?: surcharges?)?\\)?.{0,10}$"
+     }
+    ],
+    "ask": "LTL revenue per hundredweight excluding fuel surcharges of the quarter, in US dollars",
+    "words": "hundredweight|cwt",
+    "kind": "usd"
+   }
+  },
+  "deliveries_us": {
+   "name": "Deliveries",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    20000000.0
+   ],
+   "definition": "Vehicles, aircraft or homes handed to customers in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^total (?:deliveries|vehicle deliveries|vehicles delivered|wholesale(?:s| units)?|wholesale vehicle sales)(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^total$",
+      "sect": "deliveries|wholesale"
+     }
+    ],
+    "ask": "total vehicles delivered (or wholesale units) in the quarter",
+    "words": "deliver|wholesale",
+    "strict": true,
+    "kind": "count"
+   }
+  },
+  "home_orders": {
+   "name": "Homes ordered",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    200000
+   ],
+   "definition": "Homes under new contracts less cancellations in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^$|^total$|^\\D{0,3}$",
+      "top": "net (?:sales |new )?(?:home )?orders",
+      "head": "\\bhomes\\b"
+     },
+     {
+      "row": "^(?:net )?(?:new )?(?:home )?orders(?: ?\\(units\\)|, units)?$"
+     }
+    ],
+    "say": "net (?:sales |new )?(?:home )?orders (?:for the (?:quarter|fourth quarter|third quarter|second quarter|first quarter)[^.]{0,40})?(?:increased|decreased|were|of)[^.]{0,40}?(?: to)?",
+    "ask": "net new home orders of the quarter, in homes",
+    "words": "orders",
+    "kind": "count"
+   }
+  },
+  "home_closings": {
+   "name": "Homes closed",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    200000
+   ],
+   "definition": "Homes handed to buyers in the quarter",
+   "read": {
+    "at": [
+     {
+      "row": "^$|^total$|^\\D{0,3}$",
+      "top": "homes (?:closed|closings|delivered)|deliveries|closings",
+      "head": "\\bhomes\\b|^deliveries"
+     },
+     {
+      "row": "^(?:home )?(?:closings|deliveries)(?: ?\\(units\\)|, units)?$"
+     },
+     {
+      "row": "^homes (?:closed|delivered)$"
+     }
+    ],
+    "ask": "homes closed (delivered) in the quarter",
+    "words": "closed|closings|deliver",
+    "kind": "count"
+   }
+  },
+  "home_backlog": {
+   "name": "Homes in the order book",
+   "unit": "count",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    1,
+    200000
+   ],
+   "definition": "Homes sold and not yet handed over at the quarter's end",
+   "read": {
+    "at": [
+     {
+      "row": "^$|^total$|^\\D{0,3}$",
+      "top": "backlog",
+      "head": "\\bhomes\\b|^backlog"
+     },
+     {
+      "row": "^(?:ending )?backlog(?: ?\\(units\\)|, units)?$"
+     }
+    ],
+    "ask": "homes in backlog at the quarter's end",
+    "words": "backlog",
+    "kind": "count"
+   }
+  },
+  "home_price": {
+   "name": "Average price of a home sold",
+   "unit": "$",
+   "direction": "neutral",
+   "period": "quarter",
+   "range": [
+    50000,
+    5000000.0
+   ],
+   "definition": "Revenue from homes handed over a home",
+   "read": {
+    "at": [
+     {
+      "row": "^average (?:sales|selling|closing) price(?: ?\\(.*\\)| of homes (?:closed|delivered))?$"
+     }
+    ],
+    "ask": "average sales price of homes closed in the quarter, in US dollars",
+    "words": "average (?:sales|selling|closing) price",
+    "kind": "usd_scaled"
+   }
+  },
+  "cancel_rate": {
+   "name": "Cancellation rate",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    0,
+    80
+   ],
+   "definition": "Orders cancelled over orders taken, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^cancell?ation rate(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "cancell?ation rate(?: \\([^)]{0,80}\\))?(?: for .{0,60}?)?(?: was| of)?",
+    "ask": "cancellation rate of the quarter, in %",
+    "words": "cancell?ation rate",
+    "kind": "pct"
+   }
+  },
+  "shipments_tons": {
+   "name": "Tons shipped",
+   "unit": "thousand tons",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.5,
+    200000
+   ],
+   "definition": "Tons sold to customers in the quarter, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:external )?(?:shipments|sales tons to external customers|tons (?:shipped|sold)|steel shipments|aggregates tons|tons)(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "total tons shipped to customers in the quarter",
+    "words": "tons|shipments",
+    "kind": "ktons"
+   }
+  },
+  "price_ton": {
+   "name": "Price a ton",
+   "unit": "$ a ton",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    5,
+    20000
+   ],
+   "definition": "What customers paid a ton, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:external )?average (?:sales|selling) price per (?:net )?ton(?: ?\\(.*\\))?$"
+     },
+     {
+      "row": "^(?:freight-adjusted )?average (?:sales|selling) price per ton(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "average selling price per ton of the quarter, in US dollars",
+    "words": "per ton",
+    "kind": "usd"
+   }
+  },
+  "mill_use": {
+   "name": "Mill use",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    20,
+    120
+   ],
+   "definition": "Steel made over what the mills can make, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:steel mills? )?(?:capacity )?utili[sz]ation(?: rate)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "(?:operating|utili[sz]ation) rates? (?:at the company's steel mills )?",
+    "ask": "steel mill utilisation rate of the quarter, in %",
+    "words": "utili[sz]ation|operating rate",
+    "kind": "pct"
+   }
+  },
+  "copper_price": {
+   "name": "Metal price realised a pound",
+   "unit": "$ a pound",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0.2,
+    60
+   ],
+   "definition": "What the miner got a pound of its main metal, as it states it",
+   "read": {
+    "at": [
+     {
+      "row": "^average reali[sz]ed price per pound$",
+      "sect": "^(?:copper|aluminum|zinc|nickel)"
+     }
+    ],
+    "ask": "average realised copper price per pound of the quarter, in US dollars",
+    "words": "per pound",
+    "kind": "usd"
+   }
+  },
+  "cash_cost_lb": {
+   "name": "Cash cost a pound",
+   "unit": "$ a pound",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    -5,
+    30
+   ],
+   "definition": "What it costs to dig and sell a pound, by-products credited, as the miner states it",
+   "read": {
+    "at": [
+     {
+      "row": "^unit net cash costs?(?: per pound)?(?: of copper)?[a-z, ]{0,6}(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "unit net cash cost per pound of copper of the quarter, in US dollars",
+    "words": "cash cost",
+    "kind": "usd"
+   }
+  },
+  "gold_price": {
+   "name": "Gold price realised",
+   "unit": "$ an ounce",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    200,
+    20000
+   ],
+   "definition": "What the miner got an ounce of gold, as it states it",
+   "read": {
+    "at": [
+     {
+      "row": "^average reali[sz]ed (?:gold )?price ?(?:\\(?per ounce\\)?|\\(\\$/oz\\))?.{0,20}$"
+     }
+    ],
+    "ask": "average realised gold price per ounce of the quarter, in US dollars",
+    "words": "reali[sz]ed.{0,20}price|per ounce",
+    "strict": true,
+    "kind": "usd"
+   }
+  },
+  "aisc": {
+   "name": "All-in cost an ounce",
+   "unit": "$ an ounce",
+   "direction": "lower",
+   "period": "quarter",
+   "range": [
+    100,
+    15000
+   ],
+   "definition": "What it costs to mine an ounce of gold and keep the mines going, as the miner states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:gold )?all-in sustaining costs?.{0,30}$"
+     }
+    ],
+    "ask": "all-in sustaining cost per ounce of gold of the quarter, in US dollars",
+    "words": "all-in sustaining|AISC",
+    "strict": true,
+    "kind": "usd"
+   }
+  },
+  "core_price": {
+   "name": "Price yield",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -10,
+    30
+   ],
+   "definition": "What higher prices added to collection and disposal revenue, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:average )?yield$|^collection and disposal(?: yield)?$|^total average yield$",
+      "head": "%|percent",
+      "col": "any"
+     }
+    ],
+    "say": "(?:collection and disposal yield|average yield|core price|yield on (?:total )?revenue)(?: was| of)?",
+    "ask": "collection and disposal yield (average yield on revenue) of the quarter, in %",
+    "words": "yield|core price",
+    "strict": true,
+    "kind": "pct"
+   }
+  },
+  "waste_volume": {
+   "name": "Volume",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -30,
+    40
+   ],
+   "definition": "Waste collected and buried against a year before, as the company states it",
+   "read": {
+    "say": "(?:collection and disposal |workday adjusted |total )*volumes? (?:increased|decreased|declined|grew|was|were)(?: by)?",
+    "ask": "collection and disposal volume change of the quarter against a year earlier, in %",
+    "words": "volume",
+    "kind": "pct"
+   }
+  },
+  "ebitda_margin_adj": {
+   "name": "Adjusted EBITDA margin",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -50,
+    95
+   ],
+   "definition": "Profit before interest, tax, depreciation and one-off items over revenue, by the company's own definition",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total |consolidated )?adjusted (?:operating )?EBITDA margin(?: ?%)?(?: ?\\(.*\\)|\\*+)*$"
+     }
+    ],
+    "say": "adjusted (?:operating )?EBITDA margin(?: was| of)?",
+    "ask": "adjusted EBITDA margin of the quarter, in %",
+    "words": "EBITDA margin",
+    "kind": "pct"
+   }
+  },
+  "admissions": {
+   "name": "Hospital admissions",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    10,
+    2000000.0
+   ],
+   "definition": "Patients admitted in the quarter, as the company states them",
+   "read": {
+    "at": [
+     {
+      "row": "^admissions(?: ?\\(.*\\)|[a-z]?)?$"
+     },
+     {
+      "row": "^total (?:hospital )?admissions$"
+     }
+    ],
+    "ask": "hospital admissions of the quarter",
+    "words": "admissions",
+    "kind": "count"
+   }
+  },
+  "same_admissions": {
+   "name": "Same-hospital admissions growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    60
+   ],
+   "definition": "Admissions, with outpatients weighed in, at hospitals owned in both years, against a year before",
+   "read": {
+    "say": "same facility equivalent admissions(?: increased| decreased| grew)?",
+    "ask": "same facility equivalent admissions growth of the quarter, in %",
+    "words": "same facility|equivalent admissions",
+    "kind": "pct"
+   }
+  },
+  "rev_admission": {
+   "name": "Revenue an admission",
+   "unit": "$",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1000,
+    80000
+   ],
+   "definition": "Revenue an admission, outpatients weighed in, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:net )?(?:patient )?revenue per (?:equivalent|adjusted) (?:patient )?admission(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "revenue per equivalent admission of the quarter, in US dollars",
+    "words": "per (?:equivalent|adjusted) admission",
+    "kind": "usd"
+   }
+  },
+  "bed_occupancy_us": {
+   "name": "Bed occupancy",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    10,
+    100
+   ],
+   "definition": "Beds filled over beds in service, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:occupancy|occupancy rate)\\*{0,3}(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "hospital occupancy of the quarter, in %",
+    "words": "occupancy",
+    "kind": "pct"
+   }
+  },
+  "beds_us": {
+   "name": "Licensed beds",
+   "unit": "count",
+   "direction": "higher",
+   "period": "point",
+   "range": [
+    10,
+    200000
+   ],
+   "definition": "Hospital beds the company is licensed to run at the quarter's end",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?licensed beds(?: at end of period)?(?: ?\\(.*\\))?$"
+     }
+    ],
+    "ask": "licensed beds at the quarter's end",
+    "words": "licensed beds",
+    "kind": "count"
+   }
+  },
+  "rental_growth": {
+   "name": "Rental revenue growth",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "Rental revenue against a year before",
+   "calc": {
+    "how": "growth",
+    "a": "rental_revenue",
+    "words": [
+     "Rental revenue"
+    ]
+   }
+  },
+  "time_use": {
+   "name": "Fleet out on rent",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    20,
+    100
+   ],
+   "definition": "Equipment days rented over days owned, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^time utili[sz]ation(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "time utili[sz]ation(?: was| of)?",
+    "ask": "time utilisation of the quarter, in %",
+    "words": "time utili[sz]ation",
+    "kind": "pct"
+   }
+  },
+  "bookings_consult": {
+   "name": "New bookings",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    1,
+    200000.0
+   ],
+   "definition": "The value of contracts signed in the quarter, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^(?:total )?(?:new )?bookings(?: ?\\(.*\\))?$"
+     }
+    ],
+    "say": "new bookings (?:were|was|of)",
+    "ask": "new bookings of the quarter, in US dollars",
+    "words": "bookings",
+    "kind": "usd_m"
+   }
+  },
+  "recurring_share": {
+   "name": "Recurring share of revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    0,
+    100
+   ],
+   "definition": "Subscriptions and other revenue that repeats over revenue, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^recurring revenue as a (?:%|percent(?:age)?) of (?:total )?revenue.{0,20}$"
+     }
+    ],
+    "say": "recurring revenue (?:represented|was|accounted for)",
+    "ask": "recurring revenue as a share of revenue in the quarter, in %",
+    "words": "recurring",
+    "kind": "pct"
+   }
+  },
+  "constant_growth": {
+   "name": "Growth without currency",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "range": [
+    -60,
+    200
+   ],
+   "definition": "Revenue against a year before at the same exchange rates, as the company states it",
+   "read": {
+    "at": [
+     {
+      "row": "^total(?: (?:revenues?|growth|company|net revenues?))?$",
+      "head": "constant currency|local currency",
+      "col": "any"
+     },
+     {
+      "row": "^(?:total )?(?:revenue|sales) growth,? ?\\(?(?:in )?constant currency\\)?.{0,20}$"
+     }
+    ],
+    "say": "(?:up|increased|grew|growth(?: of)?)(?= [\\d.]+% (?:in (?:local|constant) currenc(?:y|ies)|on a constant currency))",
+    "ask": "revenue growth of the quarter in constant (local) currency, in %",
+    "words": "constant currency|local currency",
+    "kind": "pct"
+   }
+  }
+ }
+}
