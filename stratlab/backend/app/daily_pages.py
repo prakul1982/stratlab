@@ -1,13 +1,13 @@
 """seo208 (ideas207 A3): public daily market pages for India, one fixed address each, searched every trading day:
 
-  /stocks/in/market-data        the hub: today's figure from each page below, and the IPOs and the movers
-  /stocks/in/fo-ban-list        the F&O ban list today, entries and exits of the last sessions, and the stocks close to the ban
-  /stocks/in/fii-dii            FII and DII buying and selling in the cash market, the latest session
-  /stocks/in/india-vix          India VIX: the latest close, the last 30 sessions and where it sits in its year
-  /stocks/in/52-week-high       52-week highs and lows at the last close (the top five of each, as the public movers page shows)
-  /stocks/in/results-calendar   the companies reporting results this week and next
-  /stocks/in/ex-dividend        the dividends going ex this week and next
-  /stocks/in/bulk-block-deals   the bulk and block deals of the latest session the exchange published
+  /market/in                    the hub: today's figure from each page below, and the IPOs and the movers
+  /market/in/fo-ban-list        the F&O ban list today, entries and exits of the last sessions, and the stocks close to the ban
+  /market/in/fii-dii            FII and DII buying and selling in the cash market, the latest session
+  /market/in/india-vix          India VIX: the latest close, the last 30 sessions and where it sits in its year
+  /market/in/52-week-high       52-week highs and lows at the last close (the top five of each, as the public movers page shows)
+  /market/in/results-calendar   the companies reporting results this week and next
+  /market/in/ex-dividend        the dividends going ex this week and next
+  /market/in/bulk-block-deals   the bulk and block deals of the latest session the exchange published
 
 Each is drawn from what StratLab's own jobs already store (the surveillance lists, the stock futures desk, the positioning job's cash numbers,
 the India VIX history, the breadth run's 52-week marks, the results and corporate-actions calendars, the deals job's days): no page fetches
@@ -56,7 +56,7 @@ def _company(sym: str) -> tuple[str, str]:
 
 
 def path(slug: str) -> str:
-    return f"/stocks/in/{slug}"
+    return "/market/in" if slug == "market-data" else f"/market/in/{slug}"
 
 
 class Page:
@@ -360,7 +360,7 @@ def _safe(slug: str) -> Page | None:
 
 def draw(p: Page) -> str:
     site = settings.PUBLIC_SITE_URL
-    crumbs, trail = K.crumbs([("Companies", "/stocks"), ("India", "/stocks/in"), ("Market data", path("market-data")), (p.h1, path(p.slug))])
+    crumbs, trail = K.crumbs([("Market data", path("market-data")), (p.h1, path(p.slug))])
     qa, ld = K.faq(p.items, f"Questions about the {NAMES[p.slug]}")
     others = [(path(s), NAMES[s]) for s in PAGES[1:] if s != p.slug] + [("/ipo/in", "IPOs"), ("/stocks/in/movers", "Market movers")]
     as_of = f'<p class="small muted" data-as-of>As of {e(p.as_of)}.</p>' if p.as_of else ""
@@ -371,7 +371,7 @@ def draw(p: Page) -> str:
 
 def hub() -> str:
     site = settings.PUBLIC_SITE_URL
-    crumbs, trail = K.crumbs([("Companies", "/stocks"), ("India", "/stocks/in"), ("Market data", path("market-data"))])
+    crumbs, trail = K.crumbs([("Market data", path("market-data"))])
     rows = []
     for s in PAGES[1:]:
         p = _safe(s)
@@ -419,7 +419,16 @@ def _route(slug: str):
 
 
 for _s in PAGES:
-    router.add_api_route(f"/stocks/in/{_s}", _route(_s), methods=["GET"], response_class=HTMLResponse, include_in_schema=False)
+    router.add_api_route(path(_s), _route(_s), methods=["GET"], response_class=HTMLResponse, include_in_schema=False)
+
+
+@router.get("/market", include_in_schema=False)
+@router.get("/market/", include_in_schema=False)
+@router.get("/market/in/", include_in_schema=False)
+@router.get("/market/IN", include_in_schema=False)
+def market_root():
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/market/in", status_code=301)
 
 
 def sitemap_rows(site: str) -> list[tuple[str, str | None]]:

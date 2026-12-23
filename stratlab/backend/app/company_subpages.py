@@ -177,7 +177,7 @@ def _frame(sub: str, symbol: str, name: str, f: dict, have: list[str], title: st
     parts = [crumbs, f"<h1>{e(h1)}</h1>", f'<p class="lede">{lede}</p>', nav(symbol, name, have, here),
              *body, qa, K.source(source, as_of),
              f'<p class="small"><a href="{e(sp.path("IN", symbol))}">{e(name)} share price, financials and filings</a>. '
-             f'<a href="/stocks/in/market-data">Market data today</a>.</p>']
+             f'<a href="/market/in">Market data today</a>.</p>']
     robots = "index,follow" if sp.indexable(f, sp.market_newest("IN")) else "noindex,follow"
     app = f"{site}/research/IN/{symbol}"
     return K.page(title, desc, site + here, "".join(parts), ld=[ld, *faq_ld], robots=robots, src="stock", sign_in=app)
@@ -264,7 +264,7 @@ def shareholding_page(symbol: str, co: dict, f: dict, have: list[str]) -> str:
         items.append((f"What is the promoter holding in {name}?", f"Promoters and the promoter group held {sp._pct(h['promoters'])} of {name}'s shares at the end of {q}."))
     inst = [(label, h.get(k)) for k, label in HOLDING_ROWS[1:3] if sp._num(h.get(k)) is not None]
     if inst:
-        items.append((f"How much of {name} do FIIs and DIIs hold?", " and ".join(f"{label} {sp._pct(v)}" for label, v in inst) + f" at the end of {q}."))
+        items.append((f"What share of {name} do FIIs and DIIs own?", " and ".join(f"{label} {sp._pct(v)}" for label, v in inst) + f" at the end of {q}."))
     if sp._num(h.get("shareholders")):
         items.append((f"How many shareholders does {name} have?", f"{K.count(h['shareholders'])} at the end of {q}, as the company's shareholding pattern counts them."))
     if holders and holders.get("holders"):

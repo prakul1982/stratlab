@@ -319,7 +319,7 @@ def issue_page(row: dict, now: datetime) -> str:
         hit = sp.find("IN", row["symbol"])
         if hit:
             body.append(f'<p>The company\'s own page: <a href="{e(sp.path("IN", hit[0]))}">{e(short)} share price, financials and filings</a>.</p>')
-    body.append(K.links([("/ipo/in", "All IPOs in India"), ("/ipo/in/listed", "IPOs listed in the last 24 months"), ("/stocks/in/market-data", "Market data today")], "More IPOs"))
+    body.append(K.links([("/ipo/in", "All IPOs in India"), ("/ipo/in/listed", "IPOs listed in the last 24 months"), ("/market/in", "Market data today")], "More IPOs"))
     body.append(K.source(SOURCE, K.day(row.get("detail_at") or row.get("sub_read") or now.isoformat())))
     if K.fx_line() and (p.get("size") or p.get("min_amount")):
         body.append(f'<p class="small muted" data-fx>{e(K.fx_line())}</p>')
@@ -452,7 +452,7 @@ def index_page(now: datetime) -> str:
     items.append(("Why is there no grey market premium (GMP) here?", K.GMP_NOTE))
     qa, ld = K.faq(items, "Questions about IPOs in India")
     body.append(qa)
-    body.append(K.links([("/stocks/in/market-data", "Market data today"), ("/stocks/in", "Indian companies A to Z")], "More"))
+    body.append(K.links([("/market/in", "Market data today"), ("/stocks/in", "Indian companies A to Z")], "More"))
     body.append(K.source(SOURCE, K.day(live.get("as_of") or today)))
     counts = ", ".join(f"{len(by[k])} {w}" for k, w in (("open", "open"), ("upcoming", "upcoming"), ("closed", "awaiting listing")) if by.get(k))
     desc = (f"IPOs in India as of {K.day(today)}" + (f": {counts}" if counts else "") + ". Dates, price band, lot size, issue size, subscription by "
@@ -503,7 +503,7 @@ def listed_page(now: datetime) -> str:
                   "latest close are the exchanges' official prices. Nothing here is a forecast."))
     qa, ld = K.faq(items, "Questions about listed IPOs")
     body.append(qa)
-    body.append(K.links([("/ipo/in", "IPOs open now and upcoming"), ("/stocks/in/market-data", "Market data today")], "More"))
+    body.append(K.links([("/ipo/in", "IPOs open now and upcoming"), ("/market/in", "Market data today")], "More"))
     body.append(K.source(SOURCE, K.day(now.isoformat())))
     desc = (f"{len(listed):,} IPOs listed in India in the last 24 months: issue price, listing day opening price and latest close against the issue price, "
             "and subscription, main board and SME.")

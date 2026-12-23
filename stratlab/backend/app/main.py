@@ -588,7 +588,7 @@ app.include_router(movers.public_router)       # /stocks/<in|us>/movers: the sam
 app.include_router(seo_kit.router)             # seo208: /stocks/sort.js, the public data pages' table sorting (before /stocks/<region>)
 app.include_router(ipo_pages.router)           # seo208: /ipo/in, /ipo/in/listed, /ipo/in/<issue>: public IPO pages
 app.include_router(company_subpages.router)    # seo208: /stocks/in/<SYM>/dividends, /shareholding, /results, /peers, /corporate-actions
-app.include_router(daily_pages.router)         # seo208: /stocks/in/market-data, /fo-ban-list, /fii-dii, /india-vix... (before /stocks/<region>/<symbol>)
+app.include_router(daily_pages.router)         # seo208: /market/in, /market/in/fo-ban-list, /fii-dii, /india-vix...
 app.include_router(data_status.router)         # /status and /public/data-status: each dataset's last update and next due time, for anyone
 app.include_router(stock_desks.admin_router)   # /admin/stock-desks
 app.include_router(ai_admin.router)            # /admin/ai: the AI panel
@@ -791,7 +791,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.FRONTEND_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"], max_age=7200)   # a browser asks before each call only every 2 h, not 10 min
 
 
-HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|ipo(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|investors(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
+HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|ipo(?:/.*)?|market(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|investors(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
 
 
 class HeadAsGet:
@@ -5584,11 +5584,6 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
                    if a.get("kind") == "demerger" and str(a.get("ex_date") or "")[:10] <= today_), default="")
         if cut:
             checks["demerger_on"] = cut
-        if region == "IN":
-            # seo208: how many dividends and other actions are stored for it, so the sitemap lists its dividends and corporate-actions pages
-            # without reading every company's history (screens' gathering keeps them per company)
-            checks["acts"] = {"div": sum(1 for a in acts if a.get("kind") == "dividend" and a.get("amount")),
-                              "other": sum(1 for a in acts if a.get("kind") not in (None, "dividend"))}
     except Exception:
         pass
     nums = deepdive.numbers(p)
@@ -5612,6 +5607,15 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
         dy = page_dividend_yield("IN", sym, close, (prices or {}).get("price_at"), co)
         spec = stock_pages.special_in_year(india_page_dividends(sym, co, False) or [], (prices or {}).get("price_at")) if dy else None
         snap = {**snap, "div_yield": dy, "div_special": spec}
+        try:
+            # seo208: how many dividends and other actions are stored for it (after the yield above has read its history), so the sitemap
+            # lists its dividends and corporate-actions pages without reading every company's history (the screens' gathering keeps them)
+            from .corp_actions import actions_for as _acts_for
+            acts = [a for a in _acts_for("IN", sym, None, fetch=False) if isinstance(a, dict)]
+            checks["acts"] = {"div": sum(1 for a in acts if a.get("kind") == "dividend" and a.get("amount")),
+                              "other": sum(1 for a in acts if a.get("kind") not in (None, "dividend"))}
+        except Exception:
+            pass
         if snap.get("pe") is not None and snap.get("pe_basis") == "ttm":
             from .intel.company import base_effects, pe_one_off_note
             checks["pe_oneoff"] = pe_one_off_note(base_effects(p), p)      # other income lifting one of the four quarters behind the P/E (RC6-012)

@@ -3500,17 +3500,17 @@ def _top(sign_in: str | None = None) -> str:
 
 
 # seo208: India's public data pages, linked from the India hub and the footer of every page the server draws
-MARKET_LINKS = (("/stocks/in/market-data", "All market data"), ("/ipo/in", "IPOs"), ("/stocks/in/fo-ban-list", "F&amp;O ban list"),
-                ("/stocks/in/fii-dii", "FII and DII data"), ("/stocks/in/india-vix", "India VIX"), ("/stocks/in/52-week-high", "52-week highs"),
-                ("/stocks/in/results-calendar", "Results calendar"), ("/stocks/in/ex-dividend", "Ex-dividend dates"),
-                ("/stocks/in/bulk-block-deals", "Bulk and block deals"), ("/stocks/in/movers", "Market movers"))
+MARKET_LINKS = (("/market/in", "All market data"), ("/ipo/in", "IPOs"), ("/market/in/fo-ban-list", "F&amp;O ban list"),
+                ("/market/in/fii-dii", "FII and DII data"), ("/market/in/india-vix", "India VIX"), ("/market/in/52-week-high", "52-week highs"),
+                ("/market/in/results-calendar", "Results calendar"), ("/market/in/ex-dividend", "Ex-dividend dates"),
+                ("/market/in/bulk-block-deals", "Bulk and block deals"))
 INSTAGRAM = "https://www.instagram.com/stratlab.studio/"      # the same address as the app's footers (content/seo.ts)
 
 
 def _foot() -> str:
     site = settings.PUBLIC_SITE_URL
     explore = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/library", "Strategy library"), ("/stocks", "Companies"), ("/themes", "Themes"),
-                                                                ("/ipo/in", "IPOs"), ("/stocks/in/market-data", "Market data"), ("/blog", "Blog"), ("/pricing", "Plans"),
+                                                                ("/ipo/in", "IPOs"), ("/market/in", "Market data"), ("/blog", "Blog"), ("/pricing", "Plans"),
                                                                 ("/status", "Data status")))
     policies = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/terms", "Terms of service"), ("/privacy", "Privacy policy"),
                                                                    ("/refunds", "Cancellation and refunds"), ("/contact", "Contact us")))
@@ -5143,6 +5143,9 @@ def sitemap_index(dated: bool = True) -> str:
                 return ""
         bits = n.split("-")
         return _newest(_stock_rows(site, bits[1], int(bits[2]) - 1, known) or [])
+    # seo208: the companies' sub-pages are listed once the screens' gathering has found some (an empty file is no sitemap); the quick stand-in
+    # leaves the file out rather than work its rows out
+    names = [n for n in names if n != "stocks-in-more" or (dated and _has_rows(n, site))]
     items = "".join(f"<sitemap><loc>{site}/sitemaps/{n}.xml</loc>" + (f"<lastmod>{d}</lastmod>" if dated and (d := day(n)) else "") + "</sitemap>" for n in names)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</sitemapindex>\n'
 
@@ -5206,6 +5209,14 @@ SEO208_FILES = ("ipo", "markets", "stocks-in-more")      # seo208: public IPO pa
 SITEMAP_FILES = ("pages", "blog", "directory", "themes", "investors", *SEO208_FILES)
 
 
+def _has_rows(name: str, site: str) -> bool:
+    try:
+        return bool(seo208_rows(name, site))
+    except Exception as ex:
+        print("sitemap: the rows of", name, "couldn't be read:", str(ex)[:120])
+        return False
+
+
 def seo208_rows(name: str, site: str) -> list[tuple[str, str | None]]:
     """The rows of one of seo208's sitemap files (each module lists its own pages)."""
     if name == "ipo":
@@ -5259,8 +5270,9 @@ def sitemap(name: str) -> str | None:
     if name == "investors":              # feat108: the investor index and each listed person's page (investors.py)
         from . import investors
         return _urlset(investors.sitemap_rows(site))
-    if name in SEO208_FILES:             # seo208: IPOs, the daily market pages, the Indian companies' sub-pages
-        return _urlset(seo208_rows(name, site))
+    if name in SEO208_FILES:             # seo208: IPOs, the daily market pages, the Indian companies' sub-pages (none: no file)
+        rows = seo208_rows(name, site)
+        return _urlset(rows) if rows else None
     bits = name.split("-")
     if len(bits) != 3 or bits[0] != "stocks" or bits[1] not in REGIONS or not bits[2].isdigit() or len(bits[2]) > 6:
         return None
