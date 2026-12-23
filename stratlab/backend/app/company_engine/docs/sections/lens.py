@@ -369,13 +369,14 @@ def lens(ctx: Ctx):
                        "for and the family median where enough companies disclose it. A measure with no value says why: not found yet, "
                        "not disclosed (looked for, not found) or not applicable.",
                        (history_note(shown) if shown and len(groups) < 2 and not ctx.on_variants else "").strip(),
-                       min_h=1.6 if lined else TALL_H if tall else 2.3 if any(len(t["series"]) >= 2 for t in tiles) else 1.9,
+                       min_h=1.6 if lined else TALL_H if tall or few else 2.3 if any(len(t["series"]) >= 2 for t in tiles) else 1.9,
                        # deep206deck: one or two tiles sit beside the page's table of every measure, never one tile across the page
                        span=FEW_SPAN if few else 12)]
     rest_table = None
     # depth210 (`tall`): over a second row of tiles that draw their last periods there is no room for the table (it went to a page of its own or was dropped, and the measures without a
     # figure with it): they are named in a line, as over the charts
-    if not multi and len(groups) < 2 and not tall:
+    # R211: nor where the company's own pages (a lender's, an insurer's) draw them: those tables hold each one, and this page says which page has which
+    if not multi and len(groups) < 2 and not tall and not (ctx.on_variants and len(tiles) > TILES_A_ROW):
         # cdeck2b: with no lines to draw, what each measure on the tiles is, in a table on the page (every measure, with its value or why
         # it has none, is in the appendix)
         from ....theme_engine.narrative.text import whole_clause
