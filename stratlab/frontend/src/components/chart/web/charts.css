@@ -170,3 +170,7 @@
   .wc-flow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .wc-arrow { text-align: left; }
 }
+/* deep206web (axe on a phone: a table that scrolls sideways could not be reached by keyboard; a heat card's measure name in ink-2 on its
+   darkest cell fell under 4.5:1): a chart's table box takes focus, and a shaded cell's words are in the ink its figure is */
+.wc-tablewrap:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.wc-heatcard .wc-heatcell dt { color: var(--ink); }

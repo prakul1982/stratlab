@@ -68,7 +68,7 @@ function Frame({ title, kind, unit, legend, table, label, children }: { title?: 
         </div>
       )}
       {asTable && table ? (
-        <div className="wc-tablewrap">
+        <div className="wc-tablewrap" tabIndex={0} role="region" aria-label={`${label}, as a table`}>
           <table className="k-table wc-table" aria-label={label}>
             <thead><tr>{table.head.map((h, i) => <th key={i} className={i ? "num" : undefined}>{h}</th>)}</tr></thead>
             <tbody>{table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => (j ? <td key={j} className="num te-num">{c}</td> : <th key={j} scope="row">{c}</th>))}</tr>)}</tbody>
@@ -483,7 +483,7 @@ function Scorecard({ block }: { block: Block }) {
   if (s.heat) return <HeatGrid block={block} s={s} />;
   return (
     <div className="wc" data-chart="scorecard">
-      <div className="wc-tablewrap">
+      <div className="wc-tablewrap" tabIndex={0} role="region" aria-label={block.title || "Scorecard"}>
         <table className="k-table wc-score" aria-label={block.title || "Scorecard"}>
           <thead><tr><th scope="col"><span className="sr-only">Row</span></th>{s.cols.map((c) => <th key={c.id} scope="col" className="num">{c.label}</th>)}</tr></thead>
           <tbody>{s.rows.map((r, i) => (
@@ -525,7 +525,7 @@ function HeatGrid({ block, s }: { block: Block; s: Score }) {
             </li>
           ))}
         </ul>
-      ) : <div className="wc-tablewrap">
+      ) : <div className="wc-tablewrap" tabIndex={0} role="region" aria-label={block.title || "Grid"}>
         <table className={`k-table wc-score wc-heatgrid${grid ? " is-grid" : ""}`} aria-label={block.title || "Grid"} style={grid ? { maxWidth: `${200 + s.cols.length * 150}px` } : undefined}>
           <thead>
             {grid && h.colAxis ? (
@@ -562,7 +562,7 @@ function Matrix({ block }: { block: Block }) {
   const m = matrixOf(block);
   return (
     <div className="wc" data-chart="matrix">
-      <div className="wc-tablewrap">
+      <div className="wc-tablewrap" tabIndex={0} role="region" aria-label={block.title || "Matrix"}>
         <table className="k-table wc-score" aria-label={block.title || "Who sells what"}>
           <thead><tr><th scope="col">Company</th>{m.cols.map((c) => <th key={c.id} scope="col" className="num">{c.name}</th>)}</tr></thead>
           <tbody>{m.rows.map((r, i) => (
