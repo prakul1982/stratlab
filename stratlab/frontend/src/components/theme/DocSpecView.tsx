@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Card, CardHead, usePhone } from "../kit";
-import { tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
+import { fillRows, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
 import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
@@ -13,10 +13,14 @@ import "./docspec.css";
  * figures, its blocks drawn by kind (a visual from its scene, tiles, a table, text). The page formats, counts and lays out nothing of its own:
  * the figures are the model's, printed as the analysis deck and the guide print them (gates/parity.py checks that on the server). */
 
-function BlockView({ section, block, scenes, cls, region, money }: { section: DocSection; block: Block; scenes: Record<string, SceneSet>; cls: WidthClass; region?: string; money?: string }) {
-  const set = scenes[blockKey(section, block)];
+function roleOf(section: DocSection, block: Block, scenes: Record<string, SceneSet>) {
   // web203: a visual the page draws as a web chart from its own data is a visual whether or not a scene came with it
-  const role = block.visual && nativeKind(block) ? "visual" : blockRole(block, set);
+  return block.visual && nativeKind(block) ? "visual" : blockRole(block, scenes[blockKey(section, block)]);
+}
+
+function BlockView({ section, block, scenes, cls, region, money, span }: { section: DocSection; block: Block; scenes: Record<string, SceneSet>; cls: WidthClass; region?: string; money?: string; span: number }) {
+  const set = scenes[blockKey(section, block)];
+  const role = roleOf(section, block, scenes);
   const body = role === "visual" ? <VisualBlock block={block} scenes={set} cls={cls} region={region} money={money} />
     : role === "tiles" ? <TilesBlock block={block} />
     : role === "table" ? <TableBlock block={block} region={region} />
@@ -24,7 +28,7 @@ function BlockView({ section, block, scenes, cls, region, money }: { section: Do
     : <ListBlock block={block} />;
   const action = blockHeadlineSpans(block);
   return (
-    <div className="te-block" data-span={webSpan(block, role)} data-kind={block.kind} data-role={role} data-wide={role === "table" && tableColumns(block).length >= 7 ? "" : undefined}>
+    <div className="te-block" data-span={span} data-kind={block.kind} data-role={role} data-wide={role === "table" && tableColumns(block).length >= 7 ? "" : undefined}>
       {action.length > 0 && <p className="te-action" data-testid="te-block-headline"><Spans spans={action} region={region} /></p>}
       {block.title && role !== "visual" && <h3 className="te-block-title">{block.title}</h3>}
       {body}
@@ -61,7 +65,11 @@ export function DocSpecView({ spec, scenes, region, subject = "theme", after }: 
             {s.title && <CardHead title={s.title} />}
             {head.length > 0 && <p className="k-lede" data-testid="te-headline"><Spans spans={head} region={region} /></p>}
             <div className="te-blocks">
-              {(s.blocks ?? []).map((b, i) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} money={money} />)}
+              {(() => {
+                const bs = s.blocks ?? [];
+                const spans = fillRows(bs.map((b) => webSpan(b, roleOf(s, b, sc))));
+                return bs.map((b, i) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} money={money} span={spans[i]} />);
+              })()}
             </div>
             {after?.(s)}
             <p className="te-source" data-testid="te-source">{source}</p>

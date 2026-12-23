@@ -13,6 +13,8 @@ with the family median as a dashed line where enough companies disclose it, and 
 its own stored is not drawn: it is named on the method page with why. Nothing here computes a number."""
 from __future__ import annotations
 
+import re
+
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from . import lens as L
@@ -164,24 +166,68 @@ def _latest(ctx: Ctx, pid: str, title: str, ms: list[dict]):
                    "As disclosed in the company's results, presentations or regulatory filings.", L.history_note(ms).strip(), priority=2)
 
 
+_MONTHS = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), 1)}
+_MY = re.compile(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* ((?:19|20)\d{2})\b")
+
+
+def period_end(ctx: Ctx, label: str) -> tuple[str, tuple[int, int]]:
+    """web205 (owner, the live HDFCBANK page: columns "Dec 2025, Jun 2026, Mar 2026, Sep 2026", the chart's Sep 2025 missing): a period's
+    end as its month and year ("Quarter to Sep 2026", "6 months to Sep 2026, annualised" and "Sep 2026" all end in Sep 2026), read from
+    the label's own last month and year, else from the stored period's end date; (its words, (year, month)) for sorting by time."""
+    got = _MY.findall(str(label or ""))
+    if got:
+        mon, yr = got[-1]
+        return f"{mon} {yr}", (int(yr), _MONTHS[mon])
+    end = _end(ctx, label)
+    if len(end) >= 7 and end[:4].isdigit() and end[5:7].isdigit():
+        y, m = int(end[:4]), int(end[5:7])
+        return f"{[k for k, v in _MONTHS.items() if v == m][0]} {y}", (y, m)
+    return str(label or ""), (0, 0)
+
+
+def basis_words(label: str) -> str:
+    """The span a figure is read over, in words, when it is not a balance at the period's end ("quarter", "half year, annualised"); ""
+    for a figure at the end of a month."""
+    w = L.period_words(label)
+    t = _MY.sub("", w).replace(" to ", " ").strip(" ,;")
+    t = " ".join(t.split()).replace(" ,", ",")
+    return t[:1].lower() + t[1:]
+
+
 def _table(ctx: Ctx, pid: str, title: str, ms: list[dict]):
-    labels: list[str] = []
+    """The page's measures a row each, a column a period end in time's order (web205: the oldest on the left; one column per end, never a
+    second column for the same end read over a quarter or a half year); a figure read over a span says so in its row's name ("Net interest
+    margin, quarter"); the family median last."""
+    ends: dict[tuple[int, int], str] = {}
     for m in ms:
         for lab in m["labels"]:
-            if lab not in labels:
-                labels.append(lab)
-    labels = sorted(labels, key=lambda lab: _end(ctx, lab))[-TABLE_PERIODS:]
+            words, key = period_end(ctx, lab)
+            ends.setdefault(key, words)
+    keys = sorted(ends)[-TABLE_PERIODS:]
     rows = []
     for m in ms:
-        cells = {"m": L._name_cell(m)}
-        for i, lab in enumerate(labels):
-            cells[f"p{i}"] = cell(ctx, f"kpi:{m['id']}@{lab}") if lab in m["labels"] else {"text": "–"}
+        name = dict(L._name_cell(m))
+        cells: dict = {"m": name}
+        spans: list[str] = []
+        for i, key in enumerate(keys):
+            labs = [lab for lab in m["labels"] if period_end(ctx, lab)[1] == key]
+            # a balance at the end beats a figure over a span ending there; then the label as the model lists it last
+            labs.sort(key=lambda lab: (bool(basis_words(lab)), -m["labels"].index(lab)))
+            if labs:
+                cells[f"p{i}"] = cell(ctx, f"kpi:{m['id']}@{labs[0]}")
+                b = basis_words(labs[0])
+                if b and b not in spans:
+                    spans.append(b)
+            else:
+                cells[f"p{i}"] = {"text": "–"}
+        if spans:
+            name["text"] = f"{name['text']}, {'; '.join(spans)}"
         cells["med"] = cell(ctx, m["median_ref"]) if m["median"] else {"text": "–"}
         rows.append(S.row(m["id"], cells))
-    cols = [S.col("m", "Measure")] + [S.col(f"p{i}", L.period_words(lab), True) for i, lab in enumerate(labels)] + \
-        [S.col("med", "Family median", True)]
+    cols = [S.col("m", "Measure")] + [S.col(f"p{i}", ends[k], True) for i, k in enumerate(keys)] + [S.col("med", "Family median", True)]
     return S.table(f"{pid}_table", f"{title} by period", cols, rows, "As disclosed in the company's results, presentations or regulatory "
-                   "filings; – where a period is not disclosed.", priority=2)
+                   "filings, a column a period end, oldest first; a measure read over a quarter or a half year says so beside its name; – "
+                   "where a period is not disclosed.", priority=2)
 
 
 def _end(ctx: Ctx, label: str) -> str:

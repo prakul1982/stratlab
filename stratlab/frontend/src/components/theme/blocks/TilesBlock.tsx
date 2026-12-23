@@ -9,7 +9,9 @@ export function TilesBlock({ block }: { block: Block }) {
       {ts.map((t, i) => (
         <li key={`${t.label}-${i}`} className="te-tile">
           <span className="te-tile-label">{t.label}</span>
-          <span className="te-tile-value te-num" data-ref={t.ref}>{t.value}</span>
+          {/* web205 (ui-lint R10 on a narrow tile: "Not applicable" at the figure's size ran into its neighbour): a value in words, not a
+              figure, wraps at the label's weight */}
+          <span className={`te-tile-value te-num${/\d/.test(String(t.value ?? "")) ? "" : " is-words"}`} data-ref={t.ref}>{t.value}</span>
           {t.sub && <span className="te-tile-sub">{t.sub}</span>}
         </li>
       ))}

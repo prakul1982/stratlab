@@ -128,6 +128,20 @@ export function spanOf(b: Block): 12 | 8 | 6 | 4 {
   return n >= 12 ? 12 : n >= 8 ? 8 : n >= 6 ? 6 : 4;
 }
 
+/** web205 (the cement theme's layer pages: a half-width scatter alone in its row, the right half of the card empty): the blocks' spans
+ *  laid in rows of twelve as the page lays them; a row they do not fill gives its last block the rest, so no block sits beside empty space. */
+export function fillRows(spans: (12 | 8 | 6 | 4)[]): (12 | 8 | 6 | 4)[] {
+  const out = [...spans];
+  let start = 0, sum = 0;
+  const close = (end: number) => { if (end > start && sum < 12) out[end - 1] = Math.min(12, out[end - 1] + 12 - sum) as 12 | 8 | 6 | 4; };
+  spans.forEach((n, i) => {
+    if (sum + n > 12) { close(i); start = i; sum = 0; }
+    sum += n;
+  });
+  close(spans.length);
+  return out;
+}
+
 export type BlockRole = "visual" | "tiles" | "table" | "text" | "list";
 
 const TILE_KINDS = new Set(["tiles", "kpi_tiles", "kpis", "stats"]);

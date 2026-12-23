@@ -70,7 +70,9 @@ def assumes(ctx: Ctx):
             if i is not None:
                 cells[f"m{j}"] = cell(ctx, f"assume:growth@{i}")
         sc_rows.append({"key": f"r{rates.index(rate)}", "name": cell(ctx, f"assume:rate@{first_of_rate[rate]}"), "cells": cells})
-    blocks = [S.visual("scorecard", "assumes_grid", f"The {grow} a year over ten years today's price needs", {"rows": sc_rows, "cols": cols},
+    blocks = [S.visual("scorecard", "assumes_grid", f"The {grow} a year over ten years today's price needs", {"rows": sc_rows, "cols": cols,
+                       # web205: drawn as a heatmap, its axes named (the web page's corner and column header)
+                       "heat": True, "row_axis": "Discount rate", "col_axis": "Exit multiple"},
                        "A row a discount rate, a column an exit multiple: each cell is the growth a year for ten years that would make "
                        "today's price add up at those inputs; the darker the cell, the higher the growth it needs. Arithmetic on today's "
                        "price, not a forecast.", min_h=2.0)]
@@ -93,8 +95,10 @@ def assumes(ctx: Ctx):
             tiles.append({"label": label, "value": cell(ctx, ref), "sub": [{"text": f"{grow} a year"}], "series": []})
     if tiles:
         blocks.append(S.visual("kpi_tiles", "assumes_history", f"The {grow} the company delivered", {"tiles": tiles},
-                               "Compound growth a year over the years named, from the filed statements; the family median is over the "
-                               "same years.", priority=2, min_h=1.5))
+                               # web205: the family median's words only beside a family median tile (the notes say what is drawn)
+                               "Compound growth a year over the years named, from the filed statements"
+                               + ("; the family median is over the same years." if usable(ctx, "assume:family_median") else "."),
+                               priority=2, min_h=1.5))
     named = [n for n in a.inputs_named if n and not any(ch.isdigit() for ch in n)]
     words = [{"text": "Arithmetic on today's price, not a forecast. "}]
     if a.note and not any(ch.isdigit() for ch in a.note):
