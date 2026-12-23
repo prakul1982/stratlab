@@ -213,7 +213,8 @@ export function DeepDivePage() {
   const u = me?.usage;
   // price102: Free's one deck a month is a theme's PDF (plans.DECK_RULES); a company's deck is Basic's
   const bought = heldDeck(me, region, sym);          // follow211: this company's deck, bought for one payment, is open whatever the plan
-  const companyDecks = (me?.plan_info?.deck_kinds ?? ["company", "theme"]).includes("company") || !!bought;
+  const planDecks = (me?.plan_info?.deck_kinds ?? ["company", "theme"]).includes("company");
+  const companyDecks = planDecks || !!bought;
   const pass = useDeckPass(region, sym);
   const [passFor, setPassFor] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
@@ -351,7 +352,7 @@ export function DeepDivePage() {
       {!v && !error && <Card>{busy && <p className="k-small" role="status" data-testid="deep-busy">{busy}</p>}<Skeleton label="Reading the reported numbers" lines={5} /></Card>}
       {v?.figures_kept && <p className="k-small k-muted" data-figures-kept>These are the company's figures as read on {fmtDate(v.numbers_at ?? "")}: the latest couldn't be read just now.</p>}
       {v && u?.deepdive_limit != null && (
-        <p className="k-note">{deepDiveLimitLine(u.deepdive_used ?? 0, u.deepdive_limit, u.deck_used ?? 0, u.deck_limit, companyDecks)} <Link className="link" to="/plans">Plans</Link></p>
+        <p className="k-note">{deepDiveLimitLine(u.deepdive_used ?? 0, u.deepdive_limit, u.deck_used ?? 0, u.deck_limit, planDecks)}{bought ? " This one is bought and counts for nothing here." : ""} <Link className="link" to="/plans">Plans</Link></p>
       )}
       {v && n && (
         <>

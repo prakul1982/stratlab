@@ -74,7 +74,8 @@ test("a locked deck offers this one company beside the plans, and it opens once 
   // the company's own page now holds the full analysis; another company's stays locked
   await page.goto("/research/IN/TATASTEEL");
   await expect(page.getByTestId("company-web")).toBeVisible({ timeout: 60_000 });
-  await shoot(page, "b-bought-page", phone, '[data-testid="company-web"] > :first-child');
+  if (SHOTS) { await page.waitForTimeout(1500); await page.getByTestId("company-web").evaluate((el) => el.scrollIntoView({ block: "start" })); }
+  await shoot(page, "b-bought-page", phone);
   await page.goto("/research/IN/TCS/deep");
   await expect(page.getByTestId("deck-locked").or(page.getByTestId("deck-pass-card"))).toBeVisible({ timeout: 30_000 });
   await sane(page, errors);

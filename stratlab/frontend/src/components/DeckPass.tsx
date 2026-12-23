@@ -81,7 +81,7 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
   const busy = step === "checking" || step === "paying";
   return (
     <div className="k-stack deck-pass" data-testid="deck-pass">
-      <h3 className="k-sub">Or only this company, without a plan</h3>
+      <h3 className="k-sub">Or only this company, for one payment</h3>
       <p className="deck-pass-price" data-testid="deck-pass-price">{deckPassPrice(offer, aboutUsd(offer.price, usdRate(pricing)), !!pricing?.invoice?.gst)}</p>
       <ul className="k-list">{deckPassLines(name, offer.days).map((x) => <li key={x}>{x}</li>)}</ul>
       <p className="k-small k-muted">One payment; nothing renews. Refunded in full if you ask within 7 days (<Link className="link" to="/refunds">refunds</Link>). We make the files first, so you

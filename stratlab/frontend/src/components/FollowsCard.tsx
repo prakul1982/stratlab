@@ -22,7 +22,7 @@ export function FollowsCard() {
     { key: "c", header: "Company", rowHeader: true, wrap: true, sortValue: (i) => i.name, cell: (i) => <><Link className="link" to={`/research/${i.region}/${encodeURIComponent(i.symbol)}`}>{i.name}</Link>{i.name !== i.symbol && <span className="k-sub-line">{i.symbol}</span>}</> },
     { key: "s", header: "Since", sortValue: (i) => i.since ?? "", cell: (i) => (i.since ? fmtDate(i.since) : "–") },
     ...(over ? [{ key: "m", header: "Mailed", sortValue: (i: FollowItem) => (i.mailed ? 1 : 0), cell: (i: FollowItem) => (i.mailed ? "Yes" : "Over your plan's number") }] : []),
-    { key: "x", header: <span className="sr-only">Stop</span>, cell: (i) => (
+    { key: "x", header: "Emails", cell: (i) => (
       <button type="button" className="btn quiet sm" disabled={busy === `${i.region}:${i.symbol}`} aria-label={`Stop following ${i.name}`}
         onClick={() => void run(`${i.region}:${i.symbol}`, () => unfollow(i.region, i.symbol), `You no longer follow ${i.name}.`)}>Stop</button>) },
   ];

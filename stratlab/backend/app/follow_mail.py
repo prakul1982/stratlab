@@ -327,17 +327,32 @@ def year_before_lines(facts: dict | None, filed: str) -> list[str]:
     return out
 
 
+_cal: dict[str, dict[str, list[dict]]] | None = None        # one pass's results calendars by company (a calendar is thousands of rows)
+
+
+def _filed_rows(region: str, symbol: str) -> list[dict]:
+    """The company's rows of the results calendar whose filing has been seen; within a pass each calendar is read once."""
+    from . import results
+    if _cal is None:
+        return [r for r in results.load(region)["rows"] if r.get("symbol") == symbol and isinstance(r.get("out"), dict)]
+    if region not in _cal:
+        by: dict[str, list[dict]] = {}
+        for r in results.load(region)["rows"]:
+            if isinstance(r.get("out"), dict):
+                by.setdefault(str(r.get("symbol")), []).append(r)
+        _cal[region] = by
+    return _cal[region].get(symbol, [])
+
+
 RESULT_LINES = ("Sales:", "Net profit:", "Operating margin:", "EPS:")
 
 
 def _results(region: str, symbol: str, today: date) -> list[dict]:
-    from . import engine_mail, results
+    from . import engine_mail
     cut = (today - timedelta(days=LOOKBACK)).isoformat()
     out = []
-    for r in results.load(region)["rows"]:
-        o = r.get("out") if isinstance(r.get("out"), dict) else None
-        if r.get("symbol") != symbol or not o:
-            continue
+    for r in _filed_rows(region, symbol):
+        o = r["out"]
         day = _iso(o.get("at")) or _iso(r.get("date"))
         if not day or day < cut or day > (today + timedelta(days=1)).isoformat():
             continue
@@ -578,6 +593,15 @@ _nothing: dict[str, str] = {}            # uid -> the day there was nothing new 
 
 def run(now: datetime | None = None) -> int:
     """The morning's emails (called on the lifecycle job's hourly pass). Returns how many went."""
+    global _cal
+    _cal = {}
+    try:
+        return _run(now)
+    finally:
+        _cal = None
+
+
+def _run(now: datetime | None) -> int:
     from . import alerts, engine_mail, lifecycle
     now = _now(now)
     today, day = _india_day(now), _india_day(now).isoformat()
