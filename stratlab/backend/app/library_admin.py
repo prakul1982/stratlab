@@ -65,6 +65,7 @@ def saved_counts() -> list[dict] | None:
         if callable(fn):
             try:
                 got = fn() or {}
+                got = got.get("kinds") if isinstance(got.get("kinds"), dict) else got      # (live, 23 Dec: "not counted: int() argument ... not 'dict'")
                 return [{"kind": k, "count": int(v)} for k, v in sorted(got.items())]
             except Exception as e:
                 print("library: saved searches not counted:", type(e).__name__, str(e)[:100])

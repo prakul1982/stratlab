@@ -144,8 +144,8 @@
 .wc-parties dt { font-weight: 600; color: var(--ink); }
 .wc-parties dd { margin: 0; color: var(--muted); }
 
-/* finding cards: as tall as their words, no taller */
-.wc-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 14px; align-items: start; }
+/* finding cards: a row as tall as its longest card (R210: ragged bottoms beside each other read as a mistake) */
+.wc-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 14px; align-items: stretch; }
 .wc-cards.one { grid-template-columns: minmax(0, 1fr); }
 .wc-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 10px 14px; border-left: 3px solid var(--orange); background: var(--paper-2); border-radius: 0 8px 8px 0; min-width: 0; }
 .wc-badge { align-self: flex-start; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }

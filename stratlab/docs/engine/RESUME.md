@@ -5,7 +5,7 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0c. State at 23 Dec 2026 13:30 UTC (latest; read first)
+## 0c. State at 23 Dec 2026 17:00 UTC (latest; read first)
 
 - **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other
@@ -21,11 +21,17 @@ Read this file first, then act. Do not re-derive state from the long handoff log
   history), follow a company by email and one company's deck for 99 rupees (follow211), the 2-4 company comparison (feat207cmp), Motilal Oswal,
   Mirae Asset and Invesco portfolios with index funds counted apart (funds211), page spacing and a phone's sideways slide (gap211), theme builds
   that keep no row a company (perf211: after it is live read the US software build's log line, which names its stages), pypdf 7.4.
-- **Lanes** (local branches lane-<name>, worktrees .claude/worktrees/<name>): admin209 (the whole Admin; running), then clean209 (dead code and
-  files, last: it deletes code; commits to 0db4a511). Everything else above is merged.
+- Release 209 went live 23 Dec 16:24 UTC (main f0b9ffd, PR 566), checked on the site.
+- **Release 210:** the whole Admin (admin209), the repo's dead code out (clean209), "What changed since the last deck" gone from every company deck,
+  no near-empty positives page, promises as cards (deck210), and the owner's Admin round of 23 Dec (admin210): the nightly storage cleaner
+  (app/storage_clean.py, from 4 AM IST; the owner's order replaces "nothing is removed on its own" for what nobody can be served), the blog's
+  daily tidy-up (app/blog_tidy.py: one good theme draft up on Mon, Thu and Sat, drafts that can never go up removed; a post hidden by hand stays
+  hidden), supplier names settled each night (supply_links.settle), the US IPO calendar asked twice, standing market-check problems re-checked
+  weekly, the web app's commit from Railway's names. After it is live: read the log lines "storage cleaner:" and "blog upkeep:".
+- **Waiting for the owner:** Supabase still holds 59 MB of old copies of users' data (Admin -> Storage shows the step); nobody reads them.
 
 - **Left:** deck review leftovers (F20 a holding-company lens, F26, F31, F33, F35, F36), rows of kind "engine:figures" in the shared store
-  (no longer written; Admin -> Library will offer to remove them). SBI's, Nippon's and Kotak's robots.txt keep their fund files from readers
+  (the storage cleaner removes them). SBI's, Nippon's and Kotak's robots.txt keep their fund files from readers
   like ours, HDFC's site refuses, ICICI Prudential's shows no plain file.
 - **Check on 24 Dec:** a fund page's direct NAV, and a company's shareholding page (404 until its stored page is rebuilt).
 - **How to ship them:** merge a finished lane into claude/repo-setup-tdvo6x, look at its screenshots, run its related tests (CI runs the full

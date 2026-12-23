@@ -86,3 +86,9 @@ def test_a_long_list_is_carried_to_the_next_night(fake, monkeypatch):
     monkeypatch.setattr(storage_clean, "MAX_ROWS", 3)
     got = storage_clean.run()
     assert got["removed"] == {"engine:figures": 3} and got["left"] == 2 and "2 more go on the next runs" in storage_clean.words(got)
+
+
+def test_the_librarys_saved_searches_are_counted_as_the_feature_counts_them(fake):
+    from app import library_admin, saved_searches
+    got = library_admin.saved_counts()
+    assert got is not None and {r["kind"] for r in got} == set(saved_searches.KINDS) and all(r["count"] == 0 for r in got)
