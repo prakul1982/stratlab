@@ -172,7 +172,8 @@ class _Builder:
         self.grid_cells: list[tuple[int, int]] = []           # the deck's grid on the Valuation sheet (row, col), for the tests
         self.value_cell: str | None = None                    # the value a share at the inputs
         self.search_cell: str | None = None                   # the growth today's market value needs
-        self.input_rows: list[int] = []                       # the Valuation sheet's input rows (the input in column B, its note in C)
+        self.input_rows: list[int] = []                       # the Valuation sheet's input rows (the input in column B, its note in D)
+        self.blank_words: dict[int, str] = {}                 # an input row's own words when it starts blank
 
     # ---------- helpers ----------
     def a(self, key: str, line: str, col: int, fixed: bool = False) -> str | None:
@@ -843,7 +844,7 @@ class _Builder:
         sh.set(row, 2, None if now_src else (a.start.value if a.start is not None and a.start.usable() else None),
                X.Style(fmt=TIMES).but(**{k: getattr(S_INPUT, k) for k in ("color", "fill", "bold", "border")}),
                formula=_link_f(now_src) if now_src else None)
-        self.note(sh, row, 3, ["From the table above; type another to try it."], to=8)
+        self.note(sh, row, 4, ["From the table above; type another to try it."], to=8)
         self.input_rows.append(row)
         now = X.ref(row, 2, True)
         row += 1
@@ -870,7 +871,7 @@ class _Builder:
             ex_cells.append(X.ref(row, 2 + j, True))
             if k == "family_median":
                 self.source(sh.name, f"Peers' {word} median", fv.period.label, fv, "x")
-        self.note(sh, row, 2 + len(exits), ["The company's own median over its month-end history, and the peers' median where four or more "
+        self.note(sh, row, 3 + len(exits), ["The company's own median over its month-end history, and the peers' median where four or more "
                                             "peers have the figure."], to=8)
         row += 1
         grid_at = []
@@ -913,13 +914,14 @@ class _Builder:
         return row
 
     def _inputs(self, sh: X.Sheet, row: int, items: list[tuple]) -> tuple[int, dict]:
-        """Input rows (label, key, value or formula, fmt, where it starts from): blue on yellow."""
+        """Input rows (label, key, value or formula, fmt, where it starts from): blue on yellow, the words beside them one column apart
+        (column C left empty, so the text never touches the figure)."""
         got = {}
         for label, key, value, formula, fmt, start in items:
             sh.set(row, 1, label, S_LABEL_B)
             sh.set(row, 2, value, X.Style(fmt=fmt, color=INPUT_BLUE, fill=INPUT_FILL, bold=True, border="bottom", align="right"),
                    formula=formula)
-            self.note(sh, row, 3, [f"Starts at {start}."], to=8)
+            self.note(sh, row, 4, [f"Starts at {start}."], to=8)
             self.input_rows.append(row)
             got[key] = X.ref(row, 2, True)
             row += 1
@@ -934,37 +936,107 @@ class _Builder:
             return f'IF(ISNUMBER({refs[0]}),{refs[0]},"")'
         return f'IF(ISNUMBER({refs[0]}),{refs[0]},IF(ISNUMBER({refs[1]}),{refs[1]},""))'
 
-    def cash_block(self, sh: X.Sheet, row: int, at: dict) -> int:
-        sh.set(row, 1, "Your own cash-flow arithmetic", S_SECTION)
+    def _section(self, sh: X.Sheet, row: int, title: str) -> int:
+        sh.set(row, 1, title, S_SECTION)
         for c in range(2, 9):
             sh.style(row, c, S_SECTION)
-        row += 1
-        self.note(sh, row, 1, ["Sales grow at the rate below for ten years; free cash flow is that margin of each year's sales; each year is "
-                               "discounted at the discount rate; after year ten the cash flow grows at the terminal growth for ever. Less net "
-                               "debt, over the shares. Arithmetic on your inputs, not a forecast and not a valuation by StratLab."], to=8)
+        return row + 1
+
+    def _delivered(self, sh: X.Sheet, row: int, line: str, what: str) -> int:
+        for yrs in (3, 5, 10):
+            g = self.at.get(("g", f"{line}_{yrs}y"))
+            if not g:
+                continue
+            sh.set(row, 1, f"{what} the company delivered a year, {yrs} years", S_LABEL)
+            sh.set(row, 2, None, X.Style(fmt=PCT, align="right"), formula=_link_f(f"{X.quoted(g[0])}!{X.ref(g[1], C0, True)}"))
+            g_from = sh_cells_text(self.book, g, C0 + 1)
+            if g_from and self.years:
+                sh.set(row, 4, f"{g_from} to {self.years[-1]}, as filed (the Ratios sheet)", S_NOTE)
+                sh.merges.append(f"D{row}:H{row}")
+            row += 1
+        return row
+
+    def _lead(self, sh: X.Sheet, row: int, label: str, result: str | None, words: str) -> int:
+        """The section's answer first, as the deck's page leads: the growth today's market value needs at the inputs above."""
+        sh.set(row, 1, label, S_LABEL_B)
+        sh.set(row, 2, None, S_OUT.but(fmt=PCT, align="right"), formula=result)
+        self.note(sh, row, 4, [words], to=8)
+        self.search_cell = X.ref(row, 2)
+        return row + 1
+
+    def cash_block(self, sh: X.Sheet, row: int, at: dict) -> int:
+        row = self._section(sh, row, "What today's market value assumes, by cash flows")
+        self.note(sh, row, 1, ["Today's market value plus net debt, set equal to ten years of free cash flow and the cash flow after them, each "
+                               "discounted: the sales growth a year that makes the two add up at the margin, discount rate and terminal growth "
+                               "below, beside the growth the company delivered. Arithmetic on today's price, not a forecast: StratLab puts no "
+                               "value on the share."], to=8)
         row += 1
         tg, tg_words = TERMINAL.get(self.region, TERMINAL["IN"])
-        last = C0 + len(self.years) - 1
+        n = len(self.years)
+        last = C0 + n - 1
         sales0 = self.a("pl", "sales", last, True)
         fcf5 = self.at.get(("g", "fcf_margin_5y"))
         items = [("Starting sales", "s0", None, _link_f(sales0) if sales0 else None, MONEY, f"the latest year's sales ({self.years[-1]})"),
-                 ("Sales growth a year, years 1 to 10", "g", None, self._start_growth("sales"), PCT,
-                  "the company's own sales growth a year over five years as filed (three where five are not stored), from the Ratios sheet"),
                  ("Free cash flow margin", "m", None, _link_f(f"{X.quoted(fcf5[0])}!{X.ref(fcf5[1], C0, True)}") if fcf5 else None, PCT,
                   "the company's own free cash flow margin, the average of the last five years, from the Ratios sheet"),
                  ("Discount rate", "r", DISCOUNT_START, None, PCT, "12%, the middle of the deck's three discount rates"),
                  ("Terminal growth after year 10", "tg", tg, None, PCT, tg_words)]
         row, inp = self._inputs(sh, row, items)
-        for key in ("s0", "g", "m"):
+        for key, fmt in (("s0", MONEY), ("m", PCT)):
             if sh.cells[(_row_of(inp[key]), 2)].formula is None:
-                sh.set(_row_of(inp[key]), 2, None, X.Style(fmt=PCT if key != "s0" else MONEY, color=INPUT_BLUE, fill=INPUT_FILL, bold=True,
-                                                            border="bottom", align="right"))
+                sh.set(_row_of(inp[key]), 2, None, X.Style(fmt=fmt, color=INPUT_BLUE, fill=INPUT_FILL, bold=True, border="bottom", align="right"))
+        # what is behind the margin: the same five years' cash from operations and capex, each over their sales
+        if n >= 5 and all(self.a(k, ln, C0) for k, ln in (("cf", "cfo"), ("cf", "capex"), ("pl", "sales"))):
+            c1 = last - 4
+            rng = lambda k, ln: f"{self.a(k, ln, c1)}:{X.ref(self.at[(k, ln)][1], last)}"  # noqa: E731
+            s_r = rng("pl", "sales")
+            rows = {}
+            for key, label, k, ln in (("cfo", "Behind it: cash from operations over sales, last 5 years added up", "cf", "cfo"),
+                                      ("capex", "Behind it: capex over sales, last 5 years added up", "cf", "capex")):
+                r_ = rng(k, ln)
+                sh.set(row, 1, label, S_WORKED)
+                sh.set(row, 2, None, X.Style(fmt=PCT, align="right"),
+                       formula=f'IF(COUNT({r_})+COUNT({s_r})<10,"",IF(SUM({s_r})<=0,"n.m.",SUM({r_})/SUM({s_r})))')
+                rows[key] = X.ref(row, 2, True)
+                row += 1
+            sh.set(row, 4, None, S_NOTE, formula=(f'IF(AND(ISNUMBER({rows["cfo"]}),ISNUMBER({rows["capex"]})),IF({rows["capex"]}>={rows["cfo"]}/2,'
+                                                   '"Capex took half or more of the cash from operations in these years, so the free cash flow '
+                                                   'margin is low beside the operating cash flow: the margin above is what was left after it.",'
+                                                   '"The free cash flow margin is the cash from operations less the capex, over sales."),"")'))
+            sh.merges.append(f"D{row}:H{row}")
+            fit(sh, row, "Capex took half or more of the cash from operations in these years, so the free cash flow margin is low beside the "
+                         "operating cash flow: the margin above is what was left after it.", 80)
+            row += 1
+        row += 1
+        s0, mg, r, tgc = inp["s0"], inp["m"], inp["r"], inp["tg"]
+        V = lambda ref: f"{X.quoted(sh.name)}!{ref}"  # noqa: E731
+        nd, cap = at.get("net_debt"), at.get("cap")
+        result = None
+        if nd and cap:
+            def gap(gc: str) -> str:
+                q = f"((1+{gc})/(1+{V(r)}))"
+                return (f'IF(AND(ISNUMBER({gc}),ISNUMBER({V(s0)}),ISNUMBER({V(mg)}),ISNUMBER({V(r)}),ISNUMBER({V(tgc)}),ISNUMBER({V(nd)}),'
+                        f'ISNUMBER({V(cap)})),IF({V(r)}>{V(tgc)},{V(s0)}*{V(mg)}*(IF(ABS({q}-1)<1E-12,{DCF_YEARS},{q}*(1-{q}^{DCF_YEARS})/(1-{q}))'
+                        f'+{q}^{DCF_YEARS}*(1+{V(tgc)})/({V(r)}-{V(tgc)}))-{V(nd)}-{V(cap)},""),"")')
+            result = self.workings(gap, "the sales growth a year for ten years today's market value needs (the Valuation sheet's inputs)")
+        row = self._lead(sh, row, "Sales growth a year for ten years that today's market value needs", result,
+                         "At the margin, discount rate and terminal growth above; worked out on the Workings sheet. n.m. where no growth from "
+                         "-50% to 100% a year makes it add up; blank until every input above has a figure.")
+        res = self.search_cell
+        row = self._delivered(sh, row, "sales", "Sales growth")
+        row += 1
+        row = self._section(sh, row, "The arithmetic year by year, on the inputs above")
+        row, g_inp = self._inputs(sh, row, [("Sales growth a year, years 1 to 10", "g", None, f'IF(ISNUMBER({res}),{res},"")', PCT,
+                                             "the growth today's market value needs (above), so the arithmetic opens on today's market value; "
+                                             "type your own to see where it goes")])
+        g = g_inp["g"]
+        self.blank_words[_row_of(g)] = ("No growth from -50% to 100% a year makes the arithmetic give today's market value at these inputs, "
+                                        "so it starts blank: type a growth to see the arithmetic.")
         row += 1
         for i, t in enumerate(["Year", "Sales", "Free cash flow", "Discount factor", "Present value"]):
             sh.set(row, 1 + i, t, S_HEAD_L if i == 0 else S_HEAD)
         row += 1
         first = row
-        s0, g, mg, r, tgc = inp["s0"], inp["g"], inp["m"], inp["r"], inp["tg"]
         ok = f"AND(ISNUMBER({s0}),ISNUMBER({g}),ISNUMBER({mg}),ISNUMBER({r}))"
         for t in range(1, DCF_YEARS + 1):
             sh.set(row, 1, f"Year {t}", S_LABEL)
@@ -975,89 +1047,103 @@ class _Builder:
             sh.set(row, 5, None, X.Style(fmt=MONEY), formula=f'IF(AND(ISNUMBER({X.ref(row, 3)}),ISNUMBER({X.ref(row, 4)})),{X.ref(row, 3)}*{X.ref(row, 4)},"")')
             row += 1
         lastr = row - 1
-        outs = []
         sh.set(row, 1, "Present value of years 1 to 10", S_LABEL)
         sh.set(row, 5, None, X.Style(fmt=MONEY), formula=f'IF(COUNT(E{first}:E{lastr})={DCF_YEARS},SUM(E{first}:E{lastr}),"")')
         pv10 = X.ref(row, 5, True)
         row += 1
-        sh.set(row, 1, "Terminal value at year 10", S_LABEL)
+        sh.set(row, 1, "Cash flow after year 10, at year 10", S_LABEL)
         sh.set(row, 5, None, X.Style(fmt=MONEY),
                formula=f'IF(AND(ISNUMBER(C{lastr}),ISNUMBER({r}),ISNUMBER({tgc})),IF({r}>{tgc},C{lastr}*(1+{tgc})/({r}-{tgc}),"n.m."),"")')
         tv = X.ref(row, 5, True)
-        self.note(sh, row, 6, ["The year-10 free cash flow grown once at the terminal growth, over the discount rate less that growth; n.m. "
+        self.note(sh, row, 7, ["Year ten's free cash flow grown once at the terminal growth, over the discount rate less that growth; n.m. "
                                "unless the discount rate is above the terminal growth."], to=8)
         row += 1
         sh.set(row, 1, "Its present value", S_LABEL)
         sh.set(row, 5, None, X.Style(fmt=MONEY), formula=f'IF(AND(ISNUMBER({tv}),ISNUMBER(D{lastr})),{tv}*D{lastr},"")')
         pvtv = X.ref(row, 5, True)
         row += 1
-        sh.set(row, 1, "Enterprise value at your inputs", S_LABEL_B)
+        sh.set(row, 1, "Enterprise value from the arithmetic", S_LABEL_B)
         sh.set(row, 5, None, X.Style(fmt=MONEY, bold=True), formula=f'IF(AND(ISNUMBER({pv10}),ISNUMBER({pvtv})),{pv10}+{pvtv},"")')
         ev = X.ref(row, 5, True)
         row += 1
-        nd = at.get("net_debt")
         sh.set(row, 1, "Less net debt (from the table above)", S_LABEL)
         sh.set(row, 5, None, X.Style(fmt=MONEY), formula=_link_f(nd) if nd else None)
         ndc = X.ref(row, 5, True)
         row += 1
-        sh.set(row, 1, "Equity value at your inputs", S_LABEL_B)
+        sh.set(row, 1, "Equity from the arithmetic on the inputs above", S_LABEL_B)
         sh.set(row, 5, None, X.Style(fmt=MONEY, bold=True), formula=f'IF(AND(ISNUMBER({ev}),ISNUMBER({ndc})),{ev}-{ndc},"")')
         eq = X.ref(row, 5, True)
-        outs.append(row)
         row += 1
-        sh.set(row, 1, f"Value a share at your inputs ({self.px})", S_LABEL_B)
+        return self._per_share(sh, row, eq, at)
+
+    def _per_share(self, sh: X.Sheet, row: int, eq: str, at: dict) -> int:
+        sh.set(row, 1, f"Today's market value ({self.unit}), for reference", S_LABEL)
+        sh.set(row, 5, None, X.Style(fmt=MONEY), formula=_link_f(at["cap"]) if at.get("cap") else None)
+        row += 1
         sh_c = at.get("shares")
+        sh.set(row, 1, f"A share, from the arithmetic on the inputs above ({self.px})", S_LABEL_B)
         sh.set(row, 5, None, S_OUT.but(fmt=PRICE), formula=(f'IF(AND(ISNUMBER({eq}),ISNUMBER({sh_c}),{sh_c}>0),{eq}/{sh_c},"")' if sh_c else None))
         self.value_cell = X.ref(row, 5)
-        self.note(sh, row, 6, ["The equity value over the shares (₹ crore over crore shares is rupees a share)." if self.region == "IN"
-                               else "The equity value over the shares."], to=8)
+        self.note(sh, row, 7, ["The equity above over the shares: arithmetic on the inputs above, not a value StratLab puts on the share. At "
+                               "the growth today's market value needs it is today's market value a share."], to=8)
         row += 1
         sh.set(row, 1, f"Last close ({self.px}), for reference", S_LABEL)
         sh.set(row, 5, None, X.Style(fmt=PRICE), formula=_link_f(at["close"]))
-        row += 2
-        # the growth today's market value needs at those inputs (the reverse of the arithmetic above), by halving
-        def gap(gc: str) -> str:
-            q = f"((1+{gc})/(1+{r}))"
-            return (f'IF(AND(ISNUMBER({gc}),ISNUMBER({s0}),ISNUMBER({mg}),ISNUMBER({r}),ISNUMBER({tgc}),ISNUMBER({ndc}),ISNUMBER({at["cap"]})),'
-                    f'IF({r}>{tgc},{s0}*{mg}*(IF(ABS({q}-1)<1E-12,{DCF_YEARS},{q}*(1-{q}^{DCF_YEARS})/(1-{q}))'
-                    f'+{q}^{DCF_YEARS}*(1+{tgc})/({r}-{tgc}))-{ndc}-{at["cap"]},""),"")')
-        return self.search_block(sh, row, gap, "Sales growth a year for ten years that today's market value needs",
-                                 "at the free cash flow margin, discount rate and terminal growth above (the market value less net debt "
-                                 "set equal to the arithmetic above, solved for the growth)")
+        return row + 2
 
     def book_block(self, sh: X.Sheet, row: int, at: dict) -> int:
-        sh.set(row, 1, "Your own book-value arithmetic", S_SECTION)
-        for c in range(2, 9):
-            sh.style(row, c, S_SECTION)
-        row += 1
-        self.note(sh, row, 1, ["For a lender or an insurer, whose cash flows are its business: book value grows at the rate below for ten years "
-                               "and earns the return on equity; what it earns above the cost of equity is discounted at that cost, and after "
-                               "year ten that excess grows at the terminal growth for ever (a residual-income arithmetic). Added to today's "
-                               "book value, over the shares. Arithmetic on your inputs, not a forecast and not a valuation by StratLab."], to=8)
+        row = self._section(sh, row, "What today's market value assumes, by book value")
+        self.note(sh, row, 1, ["For a lender or an insurer, whose cash flows are its business: today's market value set equal to today's book "
+                               "value and what the book earns above the cost of equity for ten years and after, discounted (a residual-income "
+                               "arithmetic): the book value growth a year that makes the two add up at the return on equity, cost of equity and "
+                               "terminal growth below, beside the growth the company delivered. Arithmetic on today's price, not a forecast: "
+                               "StratLab puts no value on the share."], to=8)
         row += 1
         tg, tg_words = TERMINAL.get(self.region, TERMINAL["IN"])
         last = C0 + len(self.years) - 1
         nw0 = self.a("bs", "net_worth", last, True)
         roe5 = self.at.get(("g", "roe_5y"))
         items = [("Book value today (net worth)", "b0", None, _link_f(nw0) if nw0 else None, MONEY, f"the latest year's net worth ({self.years[-1]})"),
-                 ("Book value growth a year, years 1 to 10", "g", None, self._start_growth("net_worth"), PCT,
-                  "the company's own book value growth a year over five years as filed (three where five are not stored), from the Ratios sheet"),
                  ("Return on equity", "roe", None, _link_f(f"{X.quoted(roe5[0])}!{X.ref(roe5[1], C0, True)}") if roe5 else None, PCT,
                   "the company's own return on equity, the average of the last five years, from the Ratios sheet"),
                  ("Cost of equity (discount rate)", "r", DISCOUNT_START, None, PCT, "12%, the middle of the deck's three discount rates"),
                  ("Terminal growth after year 10", "tg", tg, None, PCT, tg_words)]
         row, inp = self._inputs(sh, row, items)
-        for key in ("b0", "g", "roe"):
+        for key, fmt in (("b0", MONEY), ("roe", PCT)):
             if sh.cells[(_row_of(inp[key]), 2)].formula is None:
-                sh.set(_row_of(inp[key]), 2, None, X.Style(fmt=PCT if key != "b0" else MONEY, color=INPUT_BLUE, fill=INPUT_FILL, bold=True,
-                                                            border="bottom", align="right"))
+                sh.set(_row_of(inp[key]), 2, None, X.Style(fmt=fmt, color=INPUT_BLUE, fill=INPUT_FILL, bold=True, border="bottom", align="right"))
+        row += 1
+        b0, roe, r, tgc = inp["b0"], inp["roe"], inp["r"], inp["tg"]
+        V = lambda ref: f"{X.quoted(sh.name)}!{ref}"  # noqa: E731
+        cap = at.get("cap")
+        result = None
+        if cap:
+            def gap(gc: str) -> str:
+                q = f"((1+{gc})/(1+{V(r)}))"
+                return (f'IF(AND(ISNUMBER({gc}),ISNUMBER({V(b0)}),ISNUMBER({V(roe)}),ISNUMBER({V(r)}),ISNUMBER({V(tgc)}),ISNUMBER({V(cap)})),'
+                        f'IF({V(r)}>{V(tgc)},{V(b0)}+({V(roe)}-{V(r)})*{V(b0)}/(1+{V(r)})*IF(ABS({q}-1)<1E-12,{DCF_YEARS},(1-{q}^{DCF_YEARS})/(1-{q}))'
+                        f'+({V(roe)}-{V(r)})*{V(b0)}*{q}^{DCF_YEARS}/({V(r)}-{V(tgc)})-{V(cap)},""),"")')
+            result = self.workings(gap, "the book value growth a year for ten years today's market value needs (the Valuation sheet's inputs)")
+        row = self._lead(sh, row, "Book value growth a year for ten years that today's market value needs", result,
+                         "At the return on equity, cost of equity and terminal growth above; worked out on the Workings sheet. n.m. where no "
+                         "growth from -50% to 100% a year makes it add up (a return on equity close to the cost of equity leaves growth "
+                         "adding nothing); blank until every input above has a figure.")
+        res = self.search_cell
+        row = self._delivered(sh, row, "net_worth", "Book value growth")
+        row += 1
+        row = self._section(sh, row, "The arithmetic year by year, on the inputs above")
+        row, g_inp = self._inputs(sh, row, [("Book value growth a year, years 1 to 10", "g", None, f'IF(ISNUMBER({res}),{res},"")', PCT,
+                                             "the growth today's market value needs (above), so the arithmetic opens on today's market value; "
+                                             "type your own to see where it goes")])
+        g = g_inp["g"]
+        self.blank_words[_row_of(g)] = ("No growth from -50% to 100% a year makes the arithmetic give today's market value at these inputs, "
+                                        "so it starts blank: type a growth to see the arithmetic.")
         row += 1
         for i, t in enumerate(["Year", "Book value at the start", "Profit (return on equity)", "Above the cost of equity", "Present value"]):
             sh.set(row, 1 + i, t, S_HEAD_L if i == 0 else S_HEAD)
         sh.heights[row] = 30
         row += 1
         first = row
-        b0, g, roe, r, tgc = inp["b0"], inp["g"], inp["roe"], inp["r"], inp["tg"]
         ok = f"AND(ISNUMBER({b0}),ISNUMBER({g}),ISNUMBER({roe}),ISNUMBER({r}))"
         for t in range(1, DCF_YEARS + 1):
             sh.set(row, 1, f"Year {t}", S_LABEL)
@@ -1075,51 +1161,38 @@ class _Builder:
         sh.set(row, 5, None, X.Style(fmt=MONEY), formula=f'IF(ISNUMBER(B{lastr}),B{lastr}*(1+{g}),"")')
         b10 = X.ref(row, 5, True)
         row += 1
-        sh.set(row, 1, "Terminal value of the excess at year 10", S_LABEL)
+        sh.set(row, 1, "Return above the cost of equity after year 10, at year 10", S_LABEL)
         sh.set(row, 5, None, X.Style(fmt=MONEY),
                formula=f'IF(AND(ISNUMBER({b10}),ISNUMBER({tgc})),IF({r}>{tgc},{b10}*({roe}-{r})/({r}-{tgc}),"n.m."),"")')
         tv = X.ref(row, 5, True)
-        self.note(sh, row, 6, ["Year eleven's return above the cost of equity, over the cost of equity less the terminal growth; n.m. unless "
+        self.note(sh, row, 7, ["Year eleven's return above the cost of equity, over the cost of equity less the terminal growth; n.m. unless "
                                "the cost of equity is above the terminal growth."], to=8)
         row += 1
         sh.set(row, 1, "Its present value", S_LABEL)
         sh.set(row, 5, None, X.Style(fmt=MONEY), formula=f'IF(ISNUMBER({tv}),{tv}/(1+{r})^{DCF_YEARS},"")')
         pvtv = X.ref(row, 5, True)
         row += 1
-        sh.set(row, 1, "Equity value at your inputs", S_LABEL_B)
+        sh.set(row, 1, "Equity from the arithmetic on the inputs above", S_LABEL_B)
         sh.set(row, 5, None, X.Style(fmt=MONEY, bold=True), formula=f'IF(AND(ISNUMBER({b0}),ISNUMBER({pv10}),ISNUMBER({pvtv})),{b0}+{pv10}+{pvtv},"")')
         eq = X.ref(row, 5, True)
         row += 1
-        sh.set(row, 1, f"Value a share at your inputs ({self.px})", S_LABEL_B)
-        sh_c = at.get("shares")
-        sh.set(row, 5, None, S_OUT.but(fmt=PRICE), formula=(f'IF(AND(ISNUMBER({eq}),ISNUMBER({sh_c}),{sh_c}>0),{eq}/{sh_c},"")' if sh_c else None))
-        self.value_cell = X.ref(row, 5)
-        row += 1
-        sh.set(row, 1, f"Last close ({self.px}), for reference", S_LABEL)
-        sh.set(row, 5, None, X.Style(fmt=PRICE), formula=_link_f(at["close"]))
-        row += 2
+        return self._per_share(sh, row, eq, at)
 
-        def gap(gc: str) -> str:
-            q = f"((1+{gc})/(1+{r}))"
-            return (f'IF(AND(ISNUMBER({gc}),ISNUMBER({b0}),ISNUMBER({roe}),ISNUMBER({r}),ISNUMBER({tgc}),ISNUMBER({at["cap"]})),'
-                    f'IF({r}>{tgc},{b0}+({roe}-{r})*{b0}/(1+{r})*IF(ABS({q}-1)<1E-12,{DCF_YEARS},(1-{q}^{DCF_YEARS})/(1-{q}))'
-                    f'+({roe}-{r})*{b0}*{q}^{DCF_YEARS}/({r}-{tgc})-{at["cap"]},""),"")')
-        return self.search_block(sh, row, gap, "Book value growth a year for ten years that today's market value needs",
-                                 "at the return on equity, cost of equity and terminal growth above (the market value set equal to the "
-                                 "arithmetic above, solved for the growth)")
-
-    def search_block(self, sh: X.Sheet, row: int, gap, label: str, how: str) -> int:
-        sh.set(row, 1, label, S_LABEL_B)
-        res_row = row
-        row += 1
-        self.note(sh, row, 1, [f"Worked out {how}: the range below is halved {STEPS} times, keeping the half where the gap changes sign; n.m. "
-                               "when no growth from -50% to 100% a year makes it add up. Arithmetic on today's price, not a forecast."], to=8)
-        row += 2
+    def workings(self, gap, what: str) -> str:
+        """The search for the growth that makes the arithmetic give today's market value, on a sheet of its own (Workings): the range from
+        -50% to 100% a year halved STEPS times, keeping the half where the gap changes sign. Returns the result cell, as another sheet names
+        it."""
+        sh = self.book.sheet("Workings", "A5A5A5")
+        self.title(sh, f"{self.h.name} ({self.h.symbol}): workings",
+                   f"How the Valuation sheet finds {what}: the gap is the arithmetic less today's market value, at a growth; the range below is "
+                   f"halved {STEPS} times, keeping the half where the gap changes sign. Nothing here is an input.", 6)
+        for c, w in zip(range(1, 7), (10, 14, 14, 14, 20, 20)):
+            sh.width(c, w)
         for i, t in enumerate(["Step", "Low", "High", "Middle", "Gap at the low end", "Gap at the middle"]):
-            sh.set(row, 1 + i, t, S_HEAD_L if i == 0 else S_HEAD)
-        sh.heights[row] = 30
-        row += 1
-        first = row
+            sh.set(4, 1 + i, t, S_HEAD_L if i == 0 else S_HEAD)
+        sh.heights[4] = 30
+        sh.freeze = (4, 0)
+        row = first = FIRST
         for k in range(STEPS):
             sh.set(row, 1, k + 1, X.Style(fmt="0", align="left", color=MUTED))
             if k == 0:
@@ -1134,12 +1207,15 @@ class _Builder:
             sh.set(row, 5, None, X.Style(fmt=MONEY, color=MUTED), formula=gap(f"B{row}"))
             sh.set(row, 6, None, X.Style(fmt=MONEY, color=MUTED), formula=gap(f"D{row}"))
             row += 1
-        lo0 = gap(f"B{first}")
-        hi0 = gap(f"C{first}")
-        sh.set(res_row, 5, None, S_OUT.but(fmt=PCT, align="right"),
-               formula=f'IF(AND(ISNUMBER({lo0}),ISNUMBER({hi0})),IF(SIGN({lo0})*SIGN({hi0})>0,"n.m.",D{row - 1}),"")')
-        self.search_cell = X.ref(res_row, 5)
-        return row
+        row += 1
+        lo0, hi0 = gap(f"B{first}"), gap(f"C{first}")
+        sh.set(row, 1, "The growth found", S_LABEL_B)
+        sh.merges.append(f"A{row}:C{row}")
+        sh.set(row, 4, None, S_OUT.but(fmt=PCT2, align="right"),
+               formula=f'IF(AND(ISNUMBER({lo0}),ISNUMBER({hi0})),IF(SIGN({lo0})*SIGN({hi0})>0,"n.m.",D{row - 2}),"")')
+        self.note(sh, row, 5, ["n.m. when the gap has the same sign at both ends of the range: no growth in it makes the arithmetic add up."],
+                  to=6)
+        return f"{X.quoted(sh.name)}!{X.ref(row, 4, True)}"
 
     # ---------- cover and sources ----------
     def sources_sheet(self) -> None:
@@ -1200,8 +1276,10 @@ class _Builder:
                   ("Ratios", "Every ratio as a live formula over the statement cells, and growth compounded over 3, 5 and 10 years."),
                   ("Industry measures", "The family's own measures as the deck's industry page shows them, with every stored period."),
                   ("Valuation", "Today's price and multiples beside their month-end history"
-                   + ("; what today's price assumes (the deck's arithmetic) and your own cash-flow arithmetic, on inputs you can change."
+                   + ("; what today's price assumes: the deck's arithmetic, and the growth today's market value needs by "
+                      + ("book value" if self.book_based else "cash flows") + " beside the growth delivered, on inputs you can change."
                       if self.assumes else ".")),
+                  *([("Workings", "How the Valuation sheet finds the growth today's market value needs, step by step.")] if self.assumes else []),
                   ("Sources", "Where each figure comes from: the kind of source, its reference and the day it was read.")]
         for k, v in sheets:
             sh.set(row, 2, k, S_LABEL_B.but(valign="top"))
@@ -1278,8 +1356,8 @@ class _Builder:
         sh = self.book.get("Valuation")
         for row in self.input_rows:
             if ev.cell(sh.name, row, 2) in (None, ""):
-                sh.cells[(row, 3)].value = ("Not stored for the company, so it starts blank: type a figure here to see the arithmetic; "
-                                            "until then the outputs are blank.")
+                sh.cells[(row, 4)].value = self.blank_words.get(row, "Not stored for the company, so it starts blank: type a figure here to "
+                                                                     "see the arithmetic; until then the outputs are blank.")
 
 
 def sh_cells_text(book: X.Book, at: tuple[str, int], col: int) -> str:

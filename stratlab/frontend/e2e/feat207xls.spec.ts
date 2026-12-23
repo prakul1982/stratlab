@@ -11,7 +11,9 @@ import { API, open, sane, session, sessionAs } from "./pages-kit";
 const as = (n: number, phone: boolean) => { const i = n * 2 + (phone ? 1 : 0); return sessionAs(`feat207xls-${i}`, `u-feat207xls-${i}`, `feat207xls${i}@example.com`); };
 const DEEP = "/research/IN/TCS/deep";
 const SHOTS = process.env.E2E_SHOTS;
+// a Pro reader's copy; the deck's page-13 audience's copy adds Workings after Valuation (the search for the growth the price needs)
 const SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "Sources"];
+const SHEETS_WIDE = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "Workings", "Sources"];
 
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 
@@ -111,10 +113,11 @@ test("the deck's page-13 audience gets what the price assumes in its Excel model
   expect(r.status()).toBe(200);
   expect(r.headers()["content-type"]).toContain("spreadsheetml");
   const files = unzip(Buffer.from(await r.body()));
-  expect(sheetNames(files)).toEqual(SHEETS);
+  expect(sheetNames(files)).toEqual(SHEETS_WIDE);
   const valuation = files["xl/worksheets/sheet8.xml"] ?? "";
   expect(valuation).toContain("What today's price assumes");
-  expect(valuation).toContain("Your own cash-flow arithmetic");
+  expect(valuation).toContain("What today&apos;s market value assumes, by cash flows".replace("&apos;", "'"));
+  expect(valuation).not.toMatch(/Value a share|fair value/i);
 });
 
 test("a plan without company decks has no Excel model: the slides' lock says where they are", async ({ page }, info) => {
