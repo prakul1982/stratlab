@@ -1,11 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
+// (changed on purpose, R211, the owner 24 Dec: the full analysis has its own view of the company page, so these open it there)
 
 // web203 (owner, 21 Dec: "white screenshots everywhere", "not work in dark mode", "make it a proper visual, not a photo", "proper sizing"):
 // on the engine's theme page and company page, in light and dark, desktop and phone, every visual is a web chart drawn from its block's
 // data (data-native), never the scene's picture or an image; chart text is 11 to 13 px; each chart's plot is a sensible height (no sliver,
 // no block taller than a screen's share); no chart sits on a white panel in dark mode; no findings card leaves an empty band under its words.
 const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
-const COMPANY_URL = "/research/IN/TATASTEEL";
+const COMPANY_URL = "/research/IN/TATASTEEL?view=analysis";
 const session = { access_token: "admin-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
   refresh_token: "r", user: { id: "u-admin", aud: "authenticated", email: "owner@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } };
 

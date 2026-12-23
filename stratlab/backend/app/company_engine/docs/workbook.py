@@ -15,6 +15,8 @@ Sheets:
   model's own figure.
 - Industry measures: the lens family's own measures as the deck's page 4 chooses them (docs/sections/lens.measures): the latest value, its
   period, the family median, or why there is none; and every stored period of each.
+- DCF (R211, in every copy): the cash-flow arithmetic below on a sheet of its own, the filed figures filled in; for a reader outside the
+  deck's page-13 audience its assumptions are blank cells to fill, the company's own five-year average beside them.
 - Valuation: the market today (the last close, the market value, today's multiples beside their month-end history: the deck's page 12) and,
   for the readers the deck's page 13 is drawn for (COMPANY_ASSUMES_AUDIENCE, assumes.allowed), the arithmetic of what the price assumes:
   the deck's grid as formulas (the growth a year over ten years today's multiple needs at each discount rate and exit multiple), and a
@@ -172,8 +174,9 @@ class _Builder:
         self.grid_cells: list[tuple[int, int]] = []           # the deck's grid on the Valuation sheet (row, col), for the tests
         self.value_cell: str | None = None                    # the value a share at the inputs
         self.search_cell: str | None = None                   # the growth today's market value needs
-        self.input_rows: list[int] = []                       # the Valuation sheet's input rows (the input in column B, its note in D)
-        self.blank_words: dict[int, str] = {}                 # an input row's own words when it starts blank
+        self.input_rows: list[tuple[str, int]] = []           # (sheet, row) of each input (the input in column B, its note in D)
+        self.blank_words: dict[tuple[str, int], str] = {}     # an input row's own words when it starts blank
+        self.market: dict[str, str] = {}                      # the Valuation sheet's market cells the DCF sheet reads, by name
 
     # ---------- helpers ----------
     def a(self, key: str, line: str, col: int, fixed: bool = False) -> str | None:
@@ -823,8 +826,64 @@ class _Builder:
             mult_at[metric] = (X.ref(row, 2, True), X.ref(row, 3, True))
             row += 1
         if self.assumes:
-            row = self.assumes_block(sh, row + 1, mult_at)
-            row = self.cash_block(sh, row + 1, at) if not self.book_based else self.book_block(sh, row + 1, at)
+            self.assumes_block(sh, row + 1, mult_at)
+        self.market = {k: f"{X.quoted(sh.name)}!{v}" for k, v in at.items() if k in ("close", "cap", "net_debt")}
+
+    def dcf_sheet(self) -> None:
+        """R211 (the owner, 24 Dec: "give a filled excel with inputs and everything, leaving the assumptions for the customer to do dcf"): the
+        cash-flow arithmetic (for a lender or an insurer, the one on book value) on a sheet of its own, in every reader's copy. What is filed is
+        filled in. The deck's page-13 audience has the assumptions started at stated figures, as before; every other reader finds them blank, the
+        company's own record beside them, so no value a share is there until the reader sets them."""
+        what = "book value" if self.book_based else "cash flow"
+        sh = self.book.sheet("DCF", "548235")
+        sh.grid = False
+        self.title(sh, f"{self.h.name} ({self.h.symbol}): value it yourself, by discounted {what}",
+                   "The filed figures are filled in. " + ("Every assumption is a blue cell on yellow, yours to change." if self.assumes else
+                                                          "The assumptions are the blank yellow cells: fill them and the sheet works itself out.")
+                   + " Arithmetic on your inputs, not a forecast, not advice and not a valuation by StratLab.", 8)
+        for c, w in zip(range(1, 9), (60, 16, 16, 16, 16, 16, 14, 60)):
+            sh.width(c, w)
+        row = self._section(sh, 4, "What the filings and the market say (filled in)")
+        at: dict[str, str] = {}
+        for key, label, unit, fmt in (("close", "Last close", self.px, PRICE), ("cap", "Market value", self.unit, MONEY),
+                                      ("net_debt", "Net debt (borrowings less cash)", self.unit, MONEY)):
+            if key not in self.market or key == "net_debt" and self.book_based:
+                continue
+            sh.set(row, 1, label, S_LABEL)
+            sh.set(row, 2, None, X.Style(fmt=fmt), formula=_link_f(self.market[key]))
+            sh.set(row, 3, unit, S_UNIT)
+            self.note(sh, row, 4, ["From the Valuation sheet."], to=8)
+            at[key] = X.ref(row, 2, True)
+            row += 1
+        row = self.cash_block(sh, row + 1, at) if not self.book_based else self.book_block(sh, row + 1, at)
+
+    def _own(self, items: list[tuple]) -> list[tuple]:
+        """The input rows for a reader who sets the assumptions: the filed figure stays filled, each assumption is blank, with what the
+        filings say of it as a guide."""
+        words = {"m": "the share of sales you expect to be left as free cash flow", "roe": "the return on equity you expect",
+                 "r": "the return a year you want for holding the share", "tg": "growth a year for good after year ten, below the discount rate"}
+        return [it if it[1] not in words else (it[0], it[1], None, None, it[4], words[it[1]], it[3]) for it in items]
+
+    def _nearby(self, sh: X.Sheet, row: int, title: str, equity, r: str, tgc: str, at: dict) -> int:
+        """The value a share at discount rates and terminal growths around the reader's: `equity(r, tg)` the arithmetic as one formula."""
+        cap, close = at.get("cap"), at.get("close")
+        if not (cap and close):
+            return row
+        row = self._section(sh, row, title)
+        sh.set(row, 1, "Discount rate (rows) by terminal growth (columns)", S_HEAD_L)
+        for j, d in enumerate((-0.01, 0, 0.01)):
+            sh.set(row, 2 + j, None, S_HEAD.but(fmt="0.0%"), formula=f'IF(ISNUMBER({tgc}),{tgc}{d:+g},"")' if d else _link_f(tgc))
+        head = row
+        row += 1
+        for d in (-0.02, -0.01, 0, 0.01, 0.02):
+            sh.set(row, 1, None, X.Style(fmt="0.0%", bold=True, align="right"), formula=f'IF(ISNUMBER({r}),{r}{d:+g},"")' if d else _link_f(r))
+            for j in range(3):
+                rr, tt = X.ref(row, 1), X.ref(head, 2 + j)
+                sh.set(row, 2 + j, None, X.Style(fmt=PRICE, align="right"),
+                       formula=f'IF(AND(ISNUMBER({rr}),ISNUMBER({tt})),IF({rr}>{tt},IF(ISNUMBER({equity(rr, tt)}),{equity(rr, tt)}/{cap}*{close},""),"n.m."),"")')
+            row += 1
+        self.note(sh, row, 1, [f"A share ({self.px}) at rates around your own, at the growth above. A point on either rate moves it a lot."], to=8)
+        return row + 2
 
     def assumes_block(self, sh: X.Sheet, row: int, mult_at: dict) -> int:
         a = self.m.valuation.assumes
@@ -845,7 +904,7 @@ class _Builder:
                X.Style(fmt=TIMES).but(**{k: getattr(S_INPUT, k) for k in ("color", "fill", "bold", "border")}),
                formula=_link_f(now_src) if now_src else None)
         self.note(sh, row, 4, ["From the table above; type another to try it."], to=8)
-        self.input_rows.append(row)
+        self.input_rows.append((sh.name, row))
         now = X.ref(row, 2, True)
         row += 1
         sh.set(row, 1, "Years", S_LABEL)
@@ -917,12 +976,19 @@ class _Builder:
         """Input rows (label, key, value or formula, fmt, where it starts from): blue on yellow, the words beside them one column apart
         (column C left empty, so the text never touches the figure)."""
         got = {}
-        for label, key, value, formula, fmt, start in items:
+        for label, key, value, formula, fmt, start, *guide in items:
             sh.set(row, 1, label, S_LABEL_B)
             sh.set(row, 2, value, X.Style(fmt=fmt, color=INPUT_BLUE, fill=INPUT_FILL, bold=True, border="bottom", align="right"),
                    formula=formula)
-            self.note(sh, row, 4, [f"Starts at {start}."], to=8)
-            self.input_rows.append(row)
+            if guide:                   # R211: the reader's own to set; what the filings say of it stands beside it
+                if guide[0]:
+                    sh.set(row, 3, None, X.Style(fmt=fmt, color=MUTED, align="right"), formula=guide[0])
+                words = f"Yours to fill: {start}." + (" Beside it: the company's own average of the last five years, as filed." if guide[0] else "")
+                self.note(sh, row, 4, [words], to=8)
+                self.blank_words[(sh.name, row)] = words
+            else:
+                self.note(sh, row, 4, [f"Starts at {start}."], to=8)
+            self.input_rows.append((sh.name, row))
             got[key] = X.ref(row, 2, True)
             row += 1
         return row, got
@@ -977,7 +1043,7 @@ class _Builder:
                   "the company's own free cash flow margin, the average of the last five years, from the Ratios sheet"),
                  ("Discount rate", "r", DISCOUNT_START, None, PCT, "12%, the middle of the deck's three discount rates"),
                  ("Terminal growth after year 10", "tg", tg, None, PCT, tg_words)]
-        row, inp = self._inputs(sh, row, items)
+        row, inp = self._inputs(sh, row, items if self.assumes else self._own(items))
         for key, fmt in (("s0", MONEY), ("m", PCT)):
             if sh.cells[(_row_of(inp[key]), 2)].formula is None:
                 sh.set(_row_of(inp[key]), 2, None, X.Style(fmt=fmt, color=INPUT_BLUE, fill=INPUT_FILL, bold=True, border="bottom", align="right"))
@@ -1014,7 +1080,7 @@ class _Builder:
                 return (f'IF(AND(ISNUMBER({gc}),ISNUMBER({V(s0)}),ISNUMBER({V(mg)}),ISNUMBER({V(r)}),ISNUMBER({V(tgc)}),ISNUMBER({V(nd)}),'
                         f'ISNUMBER({V(cap)})),IF({V(r)}>{V(tgc)},{V(s0)}*{V(mg)}*(IF(ABS({q}-1)<1E-12,{DCF_YEARS},{q}*(1-{q}^{DCF_YEARS})/(1-{q}))'
                         f'+{q}^{DCF_YEARS}*(1+{V(tgc)})/({V(r)}-{V(tgc)}))-{V(nd)}-{V(cap)},""),"")')
-            result = self.workings(gap, "the sales growth a year for ten years today's market value needs (the Valuation sheet's inputs)")
+            result = self.workings(gap, "the sales growth a year for ten years today's market value needs (the DCF sheet's inputs)")
         row = self._lead(sh, row, "Sales growth a year for ten years that today's market value needs", result,
                          "At the margin, discount rate and terminal growth above; worked out on the Workings sheet. n.m. where no growth from "
                          "-50% to 100% a year makes it add up; blank until every input above has a figure.")
@@ -1026,7 +1092,7 @@ class _Builder:
                                              "the growth today's market value needs (above), so the arithmetic opens on today's market value; "
                                              "type your own to see where it goes")])
         g = g_inp["g"]
-        self.blank_words[_row_of(g)] = ("No growth from -50% to 100% a year makes the arithmetic give today's market value at these inputs, "
+        self.blank_words[(sh.name, _row_of(g))] = ("No growth from -50% to 100% a year makes the arithmetic give today's market value at these inputs, "
                                         "so it starts blank: type a growth to see the arithmetic.")
         row += 1
         for i, t in enumerate(["Year", "Sales", "Free cash flow", "Discount factor", "Present value"]):
@@ -1070,7 +1136,20 @@ class _Builder:
         sh.set(row, 5, None, X.Style(fmt=MONEY, bold=True), formula=f'IF(AND(ISNUMBER({ev}),ISNUMBER({ndc})),{ev}-{ndc},"")')
         eq = X.ref(row, 5, True)
         row += 1
-        return self._per_share(sh, row, eq, at)
+        row = self._per_share(sh, row, eq, at)
+
+        def equity(rr: str, tt: str) -> str:
+            q = f"((1+{g})/(1+{rr}))"
+            return (f"({s0}*{mg}*(IF(ABS({q}-1)<1E-12,{DCF_YEARS},{q}*(1-{q}^{DCF_YEARS})/(1-{q}))+{q}^{DCF_YEARS}*(1+{tt})/({rr}-{tt}))-{nd})")
+        if nd:
+            row = self._nearby(sh, row, "Around your inputs", self._when((s0, mg, g, nd), equity), r, tgc, at)
+        return row
+
+    @staticmethod
+    def _when(cells: tuple, equity):
+        """`equity` as a formula that is a number only while every cell it stands on is one (a blank assumption blanks the table)."""
+        ready = ",".join(f"ISNUMBER({c})" for c in cells)
+        return lambda rr, tt: f'IF(AND({ready}),{equity(rr, tt)},"")'
 
     def _per_share(self, sh: X.Sheet, row: int, eq: str, at: dict) -> int:
         sh.set(row, 1, f"Today's market value ({self.unit}), for reference", S_LABEL)
@@ -1107,7 +1186,7 @@ class _Builder:
                   "the company's own return on equity, the average of the last five years, from the Ratios sheet"),
                  ("Cost of equity (discount rate)", "r", DISCOUNT_START, None, PCT, "12%, the middle of the deck's three discount rates"),
                  ("Terminal growth after year 10", "tg", tg, None, PCT, tg_words)]
-        row, inp = self._inputs(sh, row, items)
+        row, inp = self._inputs(sh, row, items if self.assumes else self._own(items))
         for key, fmt in (("b0", MONEY), ("roe", PCT)):
             if sh.cells[(_row_of(inp[key]), 2)].formula is None:
                 sh.set(_row_of(inp[key]), 2, None, X.Style(fmt=fmt, color=INPUT_BLUE, fill=INPUT_FILL, bold=True, border="bottom", align="right"))
@@ -1122,7 +1201,7 @@ class _Builder:
                 return (f'IF(AND(ISNUMBER({gc}),ISNUMBER({V(b0)}),ISNUMBER({V(roe)}),ISNUMBER({V(r)}),ISNUMBER({V(tgc)}),ISNUMBER({V(cap)})),'
                         f'IF({V(r)}>{V(tgc)},{V(b0)}+({V(roe)}-{V(r)})*{V(b0)}/(1+{V(r)})*IF(ABS({q}-1)<1E-12,{DCF_YEARS},(1-{q}^{DCF_YEARS})/(1-{q}))'
                         f'+({V(roe)}-{V(r)})*{V(b0)}*{q}^{DCF_YEARS}/({V(r)}-{V(tgc)})-{V(cap)},""),"")')
-            result = self.workings(gap, "the book value growth a year for ten years today's market value needs (the Valuation sheet's inputs)")
+            result = self.workings(gap, "the book value growth a year for ten years today's market value needs (the DCF sheet's inputs)")
         row = self._lead(sh, row, "Book value growth a year for ten years that today's market value needs", result,
                          "At the return on equity, cost of equity and terminal growth above; worked out on the Workings sheet. n.m. where no "
                          "growth from -50% to 100% a year makes it add up (a return on equity close to the cost of equity leaves growth "
@@ -1135,7 +1214,7 @@ class _Builder:
                                              "the growth today's market value needs (above), so the arithmetic opens on today's market value; "
                                              "type your own to see where it goes")])
         g = g_inp["g"]
-        self.blank_words[_row_of(g)] = ("No growth from -50% to 100% a year makes the arithmetic give today's market value at these inputs, "
+        self.blank_words[(sh.name, _row_of(g))] = ("No growth from -50% to 100% a year makes the arithmetic give today's market value at these inputs, "
                                         "so it starts blank: type a growth to see the arithmetic.")
         row += 1
         for i, t in enumerate(["Year", "Book value at the start", "Profit (return on equity)", "Above the cost of equity", "Present value"]):
@@ -1175,7 +1254,13 @@ class _Builder:
         sh.set(row, 5, None, X.Style(fmt=MONEY, bold=True), formula=f'IF(AND(ISNUMBER({b0}),ISNUMBER({pv10}),ISNUMBER({pvtv})),{b0}+{pv10}+{pvtv},"")')
         eq = X.ref(row, 5, True)
         row += 1
-        return self._per_share(sh, row, eq, at)
+        row = self._per_share(sh, row, eq, at)
+
+        def equity(rr: str, tt: str) -> str:
+            q = f"((1+{g})/(1+{rr}))"
+            return (f"({b0}+({roe}-{rr})*{b0}/(1+{rr})*IF(ABS({q}-1)<1E-12,{DCF_YEARS},(1-{q}^{DCF_YEARS})/(1-{q}))"
+                    f"+({roe}-{rr})*{b0}*{q}^{DCF_YEARS}/({rr}-{tt}))")
+        return self._nearby(sh, row, "Around your inputs", self._when((b0, roe, g), equity), r, tgc, at)
 
     def workings(self, gap, what: str) -> str:
         """The search for the growth that makes the arithmetic give today's market value, on a sheet of its own (Workings): the range from
@@ -1183,7 +1268,7 @@ class _Builder:
         it."""
         sh = self.book.sheet("Workings", "A5A5A5")
         self.title(sh, f"{self.h.name} ({self.h.symbol}): workings",
-                   f"How the Valuation sheet finds {what}: the gap is the arithmetic less today's market value, at a growth; the range below is "
+                   f"How the DCF sheet finds {what}: the gap is the arithmetic less today's market value, at a growth; the range below is "
                    f"halved {STEPS} times, keeping the half where the gap changes sign. Nothing here is an input.", 6)
         for c, w in zip(range(1, 7), (10, 14, 14, 14, 20, 20)):
             sh.width(c, w)
@@ -1275,10 +1360,11 @@ class _Builder:
                   ("Ratios", "Every ratio as a live formula over the statement cells, and growth compounded over 3, 5 and 10 years."),
                   ("Industry measures", "The family's own measures as the deck's industry page shows them, with every stored period."),
                   ("Valuation", "Today's price and multiples beside their month-end history"
-                   + ("; what today's price assumes: the deck's arithmetic, and the growth today's market value needs by "
-                      + ("book value" if self.book_based else "cash flows") + " beside the growth delivered, on inputs you can change."
-                      if self.assumes else ".")),
-                  *([("Workings", "How the Valuation sheet finds the growth today's market value needs, step by step.")] if self.assumes else []),
+                   + ("; what today's price assumes: the deck's arithmetic, on inputs you can change." if self.assumes else ".")),
+                  ("DCF", "Value it yourself by discounted " + ("book value" if self.book_based else "cash flow") + ": the filed figures are "
+                   "filled in, " + ("the assumptions are yours to change" if self.assumes else "the assumptions are blank yellow cells for you to fill")
+                   + ", and the growth today's market value needs stands beside the growth delivered."),
+                  ("Workings", "How the DCF sheet finds the growth today's market value needs, step by step."),
                   ("Sources", "Where each figure comes from: the kind of source, its reference and the day it was read.")]
         for k, v in sheets:
             sh.set(row, 2, k, S_LABEL_B.but(valign="top"))
@@ -1293,8 +1379,8 @@ class _Builder:
                ("n.m.", "Not meaningful: a ratio over a nil or negative figure, or a growth rate from a loss or a tiny base."),
                ("Red", "A negative number."),
                ("Italic labels", "Worked out by a formula over the cells it names; change a figure and it follows."),
-               ("Blue on yellow", "An input you can change (Valuation): each says the stated figure it starts at." if self.assumes
-                else "Inputs, where a sheet has them."),
+               ("Blue on yellow", "An input you can change (Valuation, DCF): each says the stated figure it starts at." if self.assumes
+                else "Yours to fill or change (DCF): each says what it is, with the company's own record beside it."),
                ("Percentages", "Held as Excel percentages (12.5% is 0.125), so formulas use them as they are.")]
         for k, v in how:
             sh.set(row, 2, k, S_LABEL_B if k != "Blue on yellow" else X.Style(bold=True, color=INPUT_BLUE, fill=INPUT_FILL))
@@ -1342,6 +1428,7 @@ class _Builder:
         self.ratios_sheet()
         self.measures_sheet()
         self.valuation_sheet()
+        self.dcf_sheet()
         self.sources_sheet()
         self.blank_inputs()
         return self.book
@@ -1352,10 +1439,9 @@ class _Builder:
         if not self.input_rows:
             return
         ev = X.Evaluator(self.book)
-        sh = self.book.get("Valuation")
-        for row in self.input_rows:
-            if ev.cell(sh.name, row, 2) in (None, ""):
-                sh.cells[(row, 4)].value = self.blank_words.get(row, "Not stored for the company, so it starts blank: type a figure here to "
+        for name, row in self.input_rows:
+            if ev.cell(name, row, 2) in (None, ""):
+                self.book.get(name).cells[(row, 4)].value = self.blank_words.get((name, row), "Not stored for the company, so it starts blank: type a figure here to "
                                                                      "see the arithmetic; until then the outputs are blank.")
 
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Range } from "../kit/Range";
+import { InputRow } from "./InputRow";
 import { bounds, growthText, neededGrowth, type Assumes, type Inputs } from "../../lib/priceAssumes";
 
 /* R211: "Try other inputs" under "What the price assumes": every input of the arithmetic is the reader's to change, by its slider or by typing
@@ -33,27 +33,6 @@ export function AssumesTool({ of: a }: { of: Assumes }) {
         </div>
       </div>
       <p className="k-note">Arithmetic on the inputs you set, not a forecast or a fair price: the growth a year that would give the return you want at that ending multiple.</p>
-    </div>
-  );
-}
-
-function InputRow({ name, unit, value, min, max, step, onChange }: { name: string; unit: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
-  const show = (v: number) => (step >= 1 ? String(Math.round(v)) : v.toFixed(1));
-  const [typed, setTyped] = useState<string | null>(null);       // what is being typed, until it is left or Enter is pressed
-  const commit = () => {
-    const v = parseFloat((typed ?? "").replace(",", "."));
-    if (typed != null && Number.isFinite(v)) onChange(Math.min(max, Math.max(min, v)));
-    setTyped(null);
-  };
-  return (
-    <div className="cw-input">
-      <span className="cw-input-k">{name}</span>
-      <span className="cw-input-box">
-        <input className="k-input te-num" inputMode="decimal" aria-label={`${name}, ${unit}`} value={typed ?? show(value)} onChange={(e) => setTyped(e.target.value)}
-          onFocus={(e) => e.currentTarget.select()} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }} />
-        <span aria-hidden="true">{unit}</span>
-      </span>
-      <Range label={name} value={Math.min(max, Math.max(min, value))} min={min} max={max} step={step} onChange={(v) => { setTyped(null); onChange(v); }} />
     </div>
   );
 }

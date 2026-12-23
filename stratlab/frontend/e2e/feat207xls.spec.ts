@@ -11,9 +11,9 @@ import { API, open, sane, session, sessionAs } from "./pages-kit";
 const as = (n: number, phone: boolean) => { const i = n * 2 + (phone ? 1 : 0); return sessionAs(`feat207xls-${i}`, `u-feat207xls-${i}`, `feat207xls${i}@example.com`); };
 const DEEP = "/research/IN/TCS/deep";
 const SHOTS = process.env.E2E_SHOTS;
-// a Pro reader's copy; the deck's page-13 audience's copy adds Workings after Valuation (the search for the growth the price needs)
-const SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "Sources"];
-const SHEETS_WIDE = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "Workings", "Sources"];
+// every reader's copy has the DCF sheet and its Workings (changed on purpose, R211, the owner 24 Dec)
+const SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "DCF", "Workings", "Sources"];
+const SHEETS_WIDE = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "DCF", "Workings", "Sources"];
 
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 

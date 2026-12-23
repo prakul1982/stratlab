@@ -7,7 +7,7 @@ import { assumesOf } from "../../lib/priceAssumes";
 import { AssumesTool } from "./AssumesTool";
 import { resultDay } from "../../lib/resultDay";
 import { safeHref } from "../../lib/format";
-import { Card, CardHead, Working } from "../kit";
+import { Card, CardHead, PlanNote, Working } from "../kit";
 import { DocSpecView } from "../theme/DocSpecView";
 import { AskDeck } from "../AskDeck";
 import { knownIssues, type DocSection } from "../theme/docspec";
@@ -40,6 +40,7 @@ export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; 
   const [web, setWeb] = useState<CompanyWeb | null>(null);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState(false);          // R211: the server has answered once: a tab that is opened says what it waits for or why it is empty
 
   const load = async (open = false) => {
     const res = await api<Response>(webPath(symbol, region, open), { raw: true });
@@ -55,19 +56,20 @@ export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; 
       try {
         const got = await load(false);
         if (!live) return;
-        setWeb(got);
+        setWeb(got); setAsked(true);
         if (got.preparing && tries < 12) timer = setTimeout(() => { void tick(tries + 1); }, Math.min(30, Math.max(3, Number(got.retry_after) || 10)) * 1000);
-      } catch { if (live) setWeb(null); }        // the page as it is today: nothing of this shows
+      } catch { if (live) { setWeb(null); setAsked(true); } }
     };
-    setWeb(null);
+    setWeb(null); setAsked(false);
     void tick(0);
     return () => { live = false; if (timer) clearTimeout(timer); };
   }, [symbol, region, bought]);    // eslint-disable-line react-hooks/exhaustive-deps
 
   const tool = useMemo(() => assumesOf(web?.docspec_web), [web]);
   const state = webState(web);
-  if (state === "none" || state === "locked") return null;      // a plan without company decks: the deck button says where they are
-  if (state === "preparing") return <Working small label={web?.message || `Preparing ${name}'s full analysis from its filings`} />;
+  if (!asked || state === "preparing") return <Card><Working label={web?.message || `Preparing ${name}'s full analysis from its filings`} /></Card>;
+  if (state === "locked") return <Card><CardHead title="Full analysis" /><PlanNote plan="basic">{`${name}'s full analysis comes with the plans that make company decks.`}</PlanNote></Card>;
+  if (state === "none") return <Card><CardHead title="Full analysis" /><p className="k-small" data-testid="company-web-none">{`${name}'s full analysis isn't ready yet. Its deck button above makes it.`}</p></Card>;
   if (state === "ask") {
     const open = async () => {
       setOpening(true); setError(null);

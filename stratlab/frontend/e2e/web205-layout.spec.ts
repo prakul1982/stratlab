@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+// (changed on purpose, R211, the owner 24 Dec: the full analysis has its own view of the company page, so these open it there)
 
 // web205 (owner, the live HDFCBANK page, dark, 1440: "the UI still doesn't look good"): on the engine's company and theme pages, in light and
 // dark, desktop and phone:
@@ -67,7 +68,7 @@ async function measure(page: Page, months: string[]): Promise<Found> {
 
 const key = (h: string) => { const [m, y] = h.split(" "); return Number(y) * 12 + MONTHS.indexOf(m); };
 
-for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", "/research/IN/TATASTEEL", "company-v2"], ["bank", "/research/IN/HDFCBANK", "company-v2"]] as const) {
+for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", "/research/IN/TATASTEEL?view=analysis", "company-v2"], ["bank", "/research/IN/HDFCBANK?view=analysis", "company-v2"]] as const) {
   for (const scheme of ["light", "dark"] as const) {
     test(`the ${name} page's tables run oldest first, its multiples fill their row, no chart label overlaps another (${scheme})`, async ({ page }) => {
       test.setTimeout(150_000);

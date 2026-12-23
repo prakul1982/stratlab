@@ -3839,6 +3839,17 @@ def deep_dive(symbol: str, region: str = "IN", profile=Depends(current_profile))
     return out
 
 
+@app.get("/research/deep/{symbol}/dcf")
+def deep_dive_dcf(symbol: str, region: str = "IN", profile=Depends(current_profile)):
+    """R211: the filed figures the company page's discounted cash flow calculator starts from (dcf_inputs.py); every assumption is the reader's.
+    Any signed-in plan, and not counted as a deep dive: it holds no analysis, only figures the public page shows."""
+    from . import dcf_inputs
+    region = deep_region(region)
+    sym = deep_symbol(symbol, region)
+    base = deep_base(sym, region, trades=False)
+    return ok(dcf_inputs.inputs(base["p"], deep_view(sym, base)))
+
+
 @app.post("/research/deep/{symbol}/read")
 def deep_dive_read(symbol: str, refresh: bool = False, region: str = "IN", years: int = 2, profile=Depends(current_profile)):
     """Read the company's own documents with AI: business model, capex and growth plans. India: the latest investor
