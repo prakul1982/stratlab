@@ -18,9 +18,15 @@ from tests import fake_mf207 as F
 FIX = Path(__file__).parent / "fixtures" / "mf207"
 ADVICE = re.compile(r"\b(buy|sell|accumulate|avoid|best|top pick|star|recommend(?:ed)?|outperform(?:er)?|winner|loser)\b", re.I)
 ISINS = F.ISINS
+FIRST = ("dsp", "tata", "ppfas")          # the houses these fixtures answer; the later ones (funds211) are in test_funds211.py and are down here
 
 
 answer, fake_post, fake_fetch = F.answer, F.post, F.fetch
+
+
+def _of_first(got: dict) -> dict:
+    assert all(n == 0 for k, n in got.items() if k not in FIRST)
+    return {k: n for k, n in got.items() if k in FIRST}
 
 
 @pytest.fixture
@@ -178,7 +184,7 @@ def test_search_by_category_and_words(sources):
 
 # ---------- monthly portfolios ----------
 def test_links_on_each_houses_page():
-    for src in P.SOURCES:
+    for src in FIRST:
         got = P.SOURCES[src]["links"]((FIX / f"{src}_page.html").read_text(), "")
         assert sorted(got) == ["2026-10-31", "2026-11-30"], src
     assert "debt-fortnightly" not in json.dumps(P._links_dsp((FIX / "dsp_page.html").read_text(), ""))
@@ -250,8 +256,8 @@ def test_a_sheet_cut_at_the_line_cap_is_not_used(monkeypatch):
 
 def test_refresh_stores_two_months_and_the_changes(sources):
     M.refresh()
-    assert P.refresh() == {"dsp": 2, "tata": 2, "ppfas": 2}
-    assert P.refresh() == {"dsp": 0, "tata": 0, "ppfas": 0}            # nothing new: only the pages are looked at again
+    assert _of_first(P.refresh()) == {"dsp": 2, "tata": 2, "ppfas": 2}
+    assert _of_first(P.refresh()) == {"dsp": 0, "tata": 0, "ppfas": 0}            # nothing new: only the pages are looked at again
     st = P.status()["sources"]
     assert st["dsp"]["months"] == ["2026-10-31", "2026-11-30"] and st["tata"]["schemes"]["2026-11-30"] == 2
     h = P.fund_holdings("paragparikhflexicap")
@@ -264,7 +270,7 @@ def test_refresh_stores_two_months_and_the_changes(sources):
     assert h["counts"]["exited"] == len(h["exited"])
     assert sum(h["counts"].values()) == len(h["rows"]) + len(h["exited"])
     # each fund house's stored copy stays small (Railway's database): the trimmed months here are a few KB
-    assert all(len(sources[P.KEY + s]) < 40_000 for s in P.SOURCES)
+    assert all(len(sources[P.KEY + s]) < 40_000 for s in FIRST)
 
 
 def test_a_month_with_one_file_failing_keeps_the_others(sources, monkeypatch):
@@ -280,7 +286,7 @@ def test_a_house_page_that_is_down(sources, monkeypatch):
     def down(url):
         raise OSError("refused")
     monkeypatch.setattr(P, "fetch", down)
-    assert P.refresh() == {"dsp": 0, "tata": 0, "ppfas": 0}
+    assert _of_first(P.refresh()) == {"dsp": 0, "tata": 0, "ppfas": 0}
     assert P.status()["sources"]["dsp"]["error"].startswith("OSError")
 
 
@@ -295,7 +301,7 @@ def test_a_bonus_seen_in_every_fund_is_not_an_addition(sources):
     M.refresh()
     P.refresh()
     held = 0
-    for src in P.SOURCES:
+    for src in FIRST:
         d = P._load(src)
         for k, s in d["months"]["2026-11-30"]["schemes"].items():
             prev = {x[0]: x[1] for x in (d["months"]["2026-10-31"]["schemes"].get(k) or {}).get("rows") or []}
@@ -318,12 +324,13 @@ def test_stock_view_and_coverage(sources):
     P.refresh()
     v = P.stock_view("INE002A01018")          # Reliance in the trimmed months
     assert v["coverage"]["houses"][0]["name"] == "DSP" and "DSP, Tata, PPFAS" in v["coverage"]["note"]
-    assert v["held"] == sum(1 for r in v["rows"] if r["qty"])
+    picked = [r for r in v["rows"] if not r["by_rule"]]                    # funds211: index and arbitrage funds are counted apart
+    assert v["held"] == sum(1 for r in picked if r["qty"]) and v["by_rule_held"] == sum(1 for r in v["rows"] if r["by_rule"] and r["qty"])
     for r in v["rows"]:
         assert r["change"] in ("new", "added", "cut", "exited", "same", "no_prev") and r["month"] == "2026-11-30"
         if r["change"] == "exited":
             assert r["qty"] is None and r["prev_qty"]
-    assert sum(v["counts"].values()) == len(v["rows"])
+    assert sum(v["counts"].values()) == len(picked)
 
 
 def test_disclosures_for_the_xray(sources):
@@ -437,12 +444,12 @@ def test_a_house_read_before_amfis_lists_stores_nothing_and_is_read_again(source
         raise OSError("down")
     monkeypatch.setattr(N, "fetch_text", down)
     N.forget()
-    assert P.refresh() == {"dsp": 0, "tata": 0, "ppfas": 0}
+    assert _of_first(P.refresh()) == {"dsp": 0, "tata": 0, "ppfas": 0}
     assert P.status()["sources"]["tata"]["months"] == [] and "no scheme matched" in P.status()["sources"]["tata"]["error"]
     monkeypatch.setattr(N, "fetch_text", lambda url: (FIX / "navall.txt").read_text())
     N.forget()
     M.refresh()
-    assert P.refresh() == {"dsp": 2, "tata": 2, "ppfas": 2}
+    assert _of_first(P.refresh()) == {"dsp": 2, "tata": 2, "ppfas": 2}
 
 
 def test_a_month_listing_more_files_is_read_again(sources, monkeypatch):

@@ -29,7 +29,7 @@ def post(path: str, body):
     raise ValueError(path)
 
 
-def fetch(url: str) -> bytes:
+def fetch(url: str, payload=None) -> bytes:
     """A fund house's portfolio page or one of its monthly files."""
     for src, cfg in P.SOURCES.items():
         if url == cfg["page"]:

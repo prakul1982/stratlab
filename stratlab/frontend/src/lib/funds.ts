@@ -49,9 +49,10 @@ export interface FundPage {
 export interface FundMove {
   fund: string; id: string | null; house: string; month: string; prev_month: string | null; category: string; qty: number | null;
   pct: number | null; value_lakh: number | null; change: Change; prev_qty: number | null; prev_pct: number | null; qty_change: number | null; restated?: boolean;
+  by_rule?: boolean;
 }
 export interface FundMoves {
-  symbol: string; isin?: string; available: boolean; rows: FundMove[]; counts?: Record<string, number>; held?: number; total_rows?: number;
+  symbol: string; isin?: string; available: boolean; rows: FundMove[]; counts?: Record<string, number>; held?: number; by_rule_held?: number; total_rows?: number;
   full?: boolean; plan_name?: string; free_rows?: number; coverage: Coverage;
   usd_inr?: { rate: number; fallback: boolean } | null;
 }
@@ -96,6 +97,11 @@ export function movesLine(counts: Record<string, number> | undefined, held: numb
     counts.new ? `${counts.new} new` : "", counts.same ? `${counts.same} unchanged` : "", counts.exited ? `${counts.exited} no longer hold it` : ""].filter(Boolean);
   const head = `${held ?? 0} fund${held === 1 ? "" : "s"} held it at the end of ${monthName(month)}`;
   return parts.length ? `${head}: ${parts.join(", ")}.` : `${head}.`;
+}
+
+/** The funds counted apart: "14 index and arbitrage funds hold it too; their shares move with the money in the fund, not a view of the company." */
+export function byRuleLine(n: number | undefined): string {
+  return n ? `${n} index ${n === 1 ? "or arbitrage fund holds" : "and arbitrage funds hold"} it too; ${n === 1 ? "its" : "their"} shares move with the money in the fund, not with a view of the company.` : "";
 }
 
 /** Which fund houses the counts are of, said beside them (a few houses are read, so a count is never the whole market's): "StratLab reads

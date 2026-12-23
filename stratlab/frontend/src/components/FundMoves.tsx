@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { inrCompact } from "../lib/format";
-import { aboutUsdBig, changeSign, changeWords, fromLakh, monthName, housesLine, movesLine, type FundMove, type FundMoves } from "../lib/funds";
-import { CardNote, DataTable, ErrorState, PlanNote, Signed, Skeleton, type Column } from "./kit";
+import { aboutUsdBig, byRuleLine, changeSign, changeWords, fromLakh, monthName, housesLine, movesLine, type FundMove, type FundMoves } from "../lib/funds";
+import { CardNote, DataTable, Disclosure, ErrorState, PlanNote, Signed, Skeleton, type Column } from "./kit";
 
 /* A company page's "Mutual funds that added or cut it" (feat207mf): the funds StratLab reads the monthly portfolios of that held
  * the company at their last month-end, each with its stake and the change in shares since the month before, and those that held
@@ -38,13 +38,18 @@ export function FundMovesPanel({ symbol, wrap }: { symbol: string; wrap: (body: 
     { key: "c", header: `Since ${monthName(prev)}`, numeric: true, sortValue: (r) => r.qty_change, csv: (r) => r.qty_change, csvHeader: "Change in shares",
       cell: (r) => <><Signed value={changeSign(r.change)}>{changeWords(r.change, r.qty_change)}</Signed>{r.restated && <span className="k-sub-line">after a bonus or split</span>}</> },
   ];
+  const byRule = v.rows.filter((r) => r.by_rule);
+  const table = (rows: FundMove[], label: string) => (
+    <DataTable csv={v.full ? { name: label } : undefined} label={label} rows={rows} rowKey={(r) => `${r.house}-${r.fund}`} columns={cols} stack
+      rowAttrs={(r) => ({ "data-fund-move": r.change })} empty="None of the funds read here holds it by choice." />);
   const right = <Link className="btn quiet sm" to="/invest/funds">All funds</Link>;
   return wrap(
     <div className="k-stack fund-moves">
       <p className="k-small">{movesLine(v.counts, v.held, month)} {housesLine(v.coverage.houses)}</p>
-      <DataTable csv={v.full ? { name: `${symbol} mutual fund moves` } : undefined} label={`${symbol} in mutual funds`} rows={v.rows}
-        rowKey={(r) => `${r.house}-${r.fund}`} columns={cols} stack rowAttrs={(r) => ({ "data-fund-move": r.change })} empty="None of the funds read here holds it." />
+      {table(v.rows.filter((r) => !r.by_rule), `${symbol} in mutual funds`)}
       {!v.full && (v.total_rows ?? 0) > v.rows.length && <PlanNote plan="basic">The {v.rows.length} largest stakes are shown. Every fund of these houses that holds it, added to it, cut it or left it is on the {v.plan_name} plan.</PlanNote>}
+      {!!v.by_rule_held && <p className="k-small">{byRuleLine(v.by_rule_held)}</p>}
+      {byRule.length > 0 && <Disclosure summary={`Index and arbitrage funds (${byRule.length})`}>{table(byRule, `${symbol} in index and arbitrage funds`)}</Disclosure>}
       <CardNote><p>A change is in shares, not in %, since a % moves with the price. {v.coverage.note}</p></CardNote>
     </div>, right);
 }
