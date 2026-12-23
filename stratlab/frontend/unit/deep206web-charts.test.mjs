@@ -82,3 +82,30 @@ test("a flag strip row is on a round axis of its own, from zero where zero is ne
   // a range that crosses zero keeps zero inside it
   assert.ok(rows[2].lo < 0 && rows[2].hi > 0);
 });
+
+test("the checks of 'What most investors miss' are one table: the split list joined, the filings on their rows, all-dash checks in a line", () => {
+  const t = (s) => ({ text: s });
+  const all = { kind: "table", id: "flags_all", columns: ["check:Check", "period:Period", "own:The company", "fam:Family median", "where:Where it stands", "out:Stands out"].map((x) => ({ id: x.split(":")[0], label: x.split(":")[1] })),
+    rows: [
+      { key: "a", cells: { check: t("Share count"), period: t("Five years"), own: c("+7.8%", 7.8, "chg", "fl:value@share"), fam: t("–"), where: t("Own threshold met"), out: t("No") } },
+      { key: "b", cells: { check: t("Exceptional items"), period: t("Sep 2026"), own: c("4", 4, "count", "fl:value@exc"), fam: t("–"), where: t("Against its own figures"), out: t("Yes") } },
+      { key: "c", cells: { check: t("Auditor resigned or changed"), period: t("The filings stored"), own: t("–"), fam: t("–"), where: t("Not filed in the filings stored"), out: t("No") } },
+    ] };
+  const more = { kind: "table", id: "flags_more", columns: ["check:Check", "period:Period", "where:Where it stands", "out:Stands out"].map((x) => ({ id: x.split(":")[0], label: x.split(":")[1] })),
+    rows: [{ key: "d", cells: { check: t("Credit rating actions"), period: t("The filings stored"), where: t("Below the check's threshold"), out: t("No") } },
+      { key: "e", cells: { check: t("Delays in paying lenders"), period: t("The filings stored"), where: t("Not filed in the filings stored"), out: t("No") } }] };
+  const src = { kind: "table", id: "flags_sources", columns: [{ id: "check", label: "Check" }, { id: "src", label: "Filing or statement" }],
+    rows: [{ key: "s0", cells: { check: t("Exceptional items"), src: { text: "Results filed in XBRL", url: "https://example.com/x.xml" } } }] };
+  const annual = { kind: "table", id: "flags_annual", columns: [{ id: "what", label: "What the annual report states" }, { id: "page", label: "Page" }, { id: "words", label: "Words" }], rows: [{ cells: { what: t("A key audit matter"), page: t("483"), words: t("NPA") } }] };
+  const r = D.composeCheckTables([{ kind: "icons" }, all, more, src, annual]);
+  assert.deepEqual(r.blocks.map((b) => b.id ?? b.kind), ["icons", "flags_all", "flags_annual"]);
+  const merged = r.blocks[1];
+  assert.deepEqual(merged.rows.map((x) => x.cells.check.text), ["Exceptional items", "Share count"]);       // what stands out first
+  assert.deepEqual(merged.columns.map((x) => x.id), ["check", "period", "own", "fam", "where", "out"]);
+  assert.deepEqual(merged.rows[0].cells.check.sources, [{ text: "Results filed in XBRL", url: "https://example.com/x.xml" }]);
+  assert.deepEqual(r.lines.get(merged), ["Checked, nothing to show. Not filed in the filings stored: Auditor resigned or changed and Delays in paying lenders. Below the check's threshold: Credit rating actions."]);
+  // a section with one table is left as it is
+  const one = D.composeCheckTables([all]);
+  assert.equal(one.blocks[0], all);
+  assert.equal(one.lines.size, 0);
+});

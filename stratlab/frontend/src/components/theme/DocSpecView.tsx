@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Card, CardHead, usePhone } from "../kit";
-import { fillRows, splitEmptyRows, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
+import { composeCheckTables, fillRows, splitEmptyRows, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
 import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
@@ -67,7 +67,8 @@ export function DocSpecView({ spec, scenes, region, subject = "theme", after }: 
             <div className="te-blocks">
               {(() => {
                 // deep206web: a table that only repeats a chart beside it is folded into that chart (its note moves under the chart)
-                const all = s.blocks ?? [];
+                const composed = composeCheckTables(s.blocks ?? []);
+                const all = composed.blocks;
                 const fold = foldedTables(all);
                 const notes = new Map<number, string>();
                 fold.forEach((j, i) => { const n = [all[i].how_to_read, all[i].excluded_note].filter(Boolean).join(" "); if (n) notes.set(j, [notes.get(j), n].filter(Boolean).join(" ")); });
@@ -77,7 +78,7 @@ export function DocSpecView({ spec, scenes, region, subject = "theme", after }: 
                 const bs = all.map((b0, i) => {
                   if (b0.kind !== "table") return { b: b0, i, lines: [] as string[] };
                   const sp = splitEmptyRows(b0);
-                  return { b: sp.block, i, lines: sp.lines.filter((l) => !said(l.slice(l.indexOf(": ") + 2).replace(/ \(.*$/, "").replace(/\.$/, ""), i)) };
+                  return { b: sp.block, i, lines: [...(composed.lines.get(b0) ?? []), ...sp.lines.filter((l) => !said(l.slice(l.indexOf(": ") + 2).replace(/ \(.*$/, "").replace(/\.$/, ""), i))] };
                 }).filter(({ i }) => !fold.has(i));
                 const raw = bs.map(({ b }) => webSpan(b, roleOf(s, b, sc)));
                 // deep206web (HDFCBANK's price grid: two columns in the left half of the card, the right half empty, the tiles under it):
