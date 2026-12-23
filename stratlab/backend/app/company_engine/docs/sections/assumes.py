@@ -56,7 +56,9 @@ def assumes(ctx: Ctx):
         ctx.omit("assumes", why if why and not any(ch.isdigit() for ch in why) else "the arithmetic on today's price is not stored for the company yet")
         return None
     book = a.grows == "book" or (not a.grows and (ctx.lender or ctx.insurer))
-    grow = "book value growth" if book else "profit growth"
+    # deep206deck: a share's growth when the model says it a share (the multiple is a price over a share's book value or earnings)
+    grow = ("growth in book value a share" if book else "growth in earnings a share") if a.per_share else \
+        ("book value growth" if book else "profit growth")
     at = {(r.discount_rate, r.exit_multiple): i for i, r in rows}
     first_of_rate = {rate: next(i for i, r in rows if r.discount_rate == rate) for rate in rates}
     first_of_mult = {mu: next(i for i, r in rows if r.exit_multiple == mu) for mu in mults}
@@ -92,7 +94,7 @@ def assumes(ctx: Ctx):
     for ref, label in (("assume:history@3y", "Delivered, three years"), ("assume:history@5y", "Delivered, five years"),
                        ("assume:history@10y", "Delivered, ten years"), ("assume:family_median", "Family median, five years")):
         if usable(ctx, ref):
-            tiles.append({"label": label, "value": cell(ctx, ref), "sub": [{"text": f"{grow} a year"}], "series": []})
+            tiles.append({"label": label, "value": cell(ctx, ref), "sub": [{"text": "a year" if a.per_share else f"{grow} a year"}], "series": []})
     if tiles:
         blocks.append(S.visual("kpi_tiles", "assumes_history", f"The {grow} the company delivered", {"tiles": tiles},
                                # web205: the family median's words only beside a family median tile (the notes say what is drawn)
@@ -101,6 +103,11 @@ def assumes(ctx: Ctx):
                                priority=2, min_h=1.5))
     named = [n for n in a.inputs_named if n and not any(ch.isdigit() for ch in n)]
     words = [{"text": "Arithmetic on today's price, not a forecast. "}]
+    if a.issued:
+        # deep206deck: new shares issued in the years shown are said, so a reader knows why the company's own total grew faster
+        words.append({"text": f"New shares were issued in the year to {' and '.join(a.issued[-2:])} (a merger or a large issue): "
+                              + ("the growth delivered is a share's, so they are counted in it. " if a.per_share else
+                                 "the company's total growth includes what they brought. ")})
     if a.note and not any(ch.isdigit() for ch in a.note):
         words.append({"text": " ".join(a.note.split()).rstrip(".") + ". "})
     if named:
