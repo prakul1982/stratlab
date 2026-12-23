@@ -4,8 +4,8 @@
   card within hours, kept as its note (bounded, a few a day); a build that does not hold the new quarter yet keeps the note "waiting" and
   is tried again later; at most one short AI line, with no figure and no advice word, within the reads budget; nothing is sent anywhere
   (`note_text` gives a later sender its words);
-- the web page: the deck's own sections from the same model (parity P1: one id, one string; every fact of the deck on the page), "what
-  changed" first, page 13 and its grid only for COMPANY_ASSUMES_AUDIENCE; served only under v2 and only when its gates pass;
+- the web page: the deck's own sections from the same model (parity P1: one id, one string; every fact of the deck on the page), in the
+  deck's order, page 13 and its grid only for COMPANY_ASSUMES_AUDIENCE; served only under v2 and only when its gates pass;
 - the route: today's page unless the company is on v2; a plan without company decks gets nothing; a capped plan is asked before its
   month's deck is counted."""
 from datetime import datetime, timezone
@@ -32,11 +32,11 @@ def changed():
     return CH.attach(new, {"key": "k-old", "base": "b-old", "snapshot": CH.snapshot(old)}, "b-new")
 
 
-def test_the_web_page_is_the_decks_sections_with_what_changed_first(changed):
+def test_the_web_page_is_the_decks_sections_in_its_order(changed):
     both = web.both(changed)
     d, w = both["company"], both["company_web"]
-    assert w.kind == "company_web" and [s.kind for s in w.sections][:2] == ["cover", "changes"]
-    assert sorted(s.id for s in w.sections) == sorted(s.id for s in d.sections) and w.counts == d.counts
+    assert w.kind == "company_web" and [s.kind for s in w.sections][:2] == ["cover", "findings"]      # R210: no "what changed" page
+    assert [s.id for s in w.sections] == [s.id for s in d.sections] and w.counts == d.counts
     assert run.parity(changed, {"company": d, "company_web": w}) == []
 
 
@@ -49,7 +49,7 @@ def test_parity_finds_a_differing_string_and_a_fact_the_page_leaves_out(changed)
     got = run.parity(changed, {"company": both["company"], "company_web": js})
     assert any(f.severity == "P0" and f.subject == tile["ref"] for f in got)
     js2 = to_json(both["company_web"])
-    js2["sections"] = [s for s in js2["sections"] if s["kind"] != "changes"]
+    js2["sections"] = [s for s in js2["sections"] if s["kind"] != "ownership"]
     gaps = run.parity(changed, {"company": both["company"], "company_web": js2})
     assert gaps and all(f.severity == "P1" and "parity gap" in f.message for f in gaps)
 
@@ -68,8 +68,8 @@ def test_the_web_page_of_a_model_passes_its_gates_and_carries_its_scenes(changed
     assert page["report"].counts["P0"] == 0 and page["parity"] == []
     js = page["docspec_web"]
     visuals = [b["id"] for s in js["sections"] for b in s["blocks"] if b.get("visual")]
-    assert visuals and set(page["scenes"]) <= set(visuals) and "changes_tiles" in page["scenes"]
-    assert set(page["scenes"]["changes_tiles"]) == {"wide", "narrow"} and "input_hashes" not in page["header"]
+    assert visuals and set(page["scenes"]) <= set(visuals) and page["scenes"]
+    assert all(set(x) == {"wide", "narrow"} for x in page["scenes"].values()) and "input_hashes" not in page["header"]
 
 
 def test_v2_web_serves_the_page_and_the_note_and_says_why_when_it_does_not(settings):  # noqa: F811

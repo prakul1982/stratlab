@@ -3,6 +3,11 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## R210
+
+- 2026-12-23: docspec 22. "What changed since the last deck" is no longer a page of the deck or a section of the web page (the owner: it said
+  little; BHARTIARTL's was one count on an empty page). The card is still made for the results-day notes, their emails and the X-ray.
+
 ## gap211
 
 - 2026-12-23: figures 12, docspec 21, layout 8 (not live before this). A holder's name filed in capitals reads in ordinary case ("President of

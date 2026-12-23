@@ -143,42 +143,12 @@ def test_the_model_names_the_version_it_is_set_against(changed):
     assert len({serve.model_key(other), serve.model_key(changed), serve.model_key(new)}) == 3
 
 
-def test_the_page_follows_the_findings_and_prints_every_figure_by_its_id(changed, monkeypatch):
-    monkeypatch.delenv("COMPANY_FLAGS_AUDIENCE", raising=False)
+def test_no_page_is_drawn_and_the_cards_words_still_print_by_their_ids(changed):
+    """(changed on purpose, R210: the owner had the page taken out) The card stays for the results-day notes, the emails and the X-ray."""
     spec = deck.build(changed)
-    kinds = [s.kind for s in spec.sections]
-    assert kinds.index("changes") == kinds.index("findings") + 1 == 2
-    sec = spec.sections[2]
-    assert sec.blocks[0].kind == "kpi_tiles" and sec.blocks[0].visual
-    head = S.joined_text(sec.headline_spans)
-    assert head.startswith("Since the deck of 2 Nov 2026, the results for Sep 2026 were filed: sales of ₹7,200 cr, +5.9% on Sep 2025")
-    keys = {r["key"] for b in sec.blocks if b.kind == "table" for r in b.rows}
-    assert {"res:sales", "hold:promoter", "promise:0", "rating:0", "biz:arpob", "filing"} <= keys
-    assert S.c1(spec, changed, R) == []
-    r = run.docs(changed, spec, laid=False)
-    assert r.counts["P0"] == 0, [(f.code, f.subject, f.message) for f in r.findings if f.severity == "P0"]
-
-
-def test_no_earlier_version_no_page_and_nothing_changed_is_named_on_the_method_page():
-    m = F.hospital()
-    assert "changes" not in [s.kind for s in deck.build(m).sections]
-    same = CH.attach(m, {"key": "k0", "base": "b0", "snapshot": CH.snapshot(m)}, "b1")
-    spec = deck.build(same)
-    assert "changes" not in [s.kind for s in spec.sections]
-    assert any(o["id"] == "changes" and "nothing new" in o["why"] for o in spec.omitted)
-
-
-def test_checks_new_or_cleared_print_for_the_flags_audience_only(monkeypatch):
-    monkeypatch.delenv("COMPANY_FLAGS_AUDIENCE", raising=False)
-    old, new = older_and_newer()
-    m = CH.attach(new, {"key": "k", "base": "b", "snapshot": CH.snapshot(old)}, "b2")
-    c = dict(m.changes)
-    c["flags"] = {"new": [{"id": "pledge", "name": "Promoter pledge", "group": "pledge", "period": "Sep 2026"}], "cleared": []}
-    c["counts"] = {**c["counts"], "flags_new": 1}
-    m = m.model_copy(update={"changes": c})
-    rows = lambda a: {r["key"] for s in deck.build(m, audience=a).sections if s.kind == "changes"     # noqa: E731
-                      for b in s.blocks if b.kind == "table" for r in b.rows}
-    assert "flag:pledge:new" in rows("admin") and "flag:pledge:new" not in rows("pro")
+    assert "changes" not in [s.kind for s in spec.sections] and not any(o["id"] == "changes" for o in spec.omitted)
+    said = CH.lines(changed)
+    assert any("Sales" in x and "₹7,200 cr" in x and "+5.9%" in x for x in said) and any(x.startswith("Promoter") for x in said)
 
 
 # ---------- kept versions ----------
@@ -216,7 +186,7 @@ def test_serve_build_sets_the_card_from_the_kept_versions_and_keep_records_the_p
     kept = [{"key": "k-prev", "base": "b-prev", "snapshot": snap}]
     b2 = serve.build(c["region"], c["symbol"], built_at=BUILT_AT, inputs=inp, readers=MB.Readers(), kept_versions=kept)
     assert b2.model.changes["results"] and b2.model_key != b1.model_key
-    assert "changes" in [s.kind for s in b2.spec.sections]
+    assert "changes" not in [s.kind for s in b2.spec.sections]             # R210: the card is kept, no page is drawn
     store = Store(MemoryBackend())
     serve.keep(b2, store, "IN", c["symbol"])
     got = CH.versions("IN", c["symbol"], store)
@@ -254,20 +224,11 @@ def golden_changed():
 
 
 @pytest.mark.parametrize("slug", FX.slugs())
-def test_each_golden_deck_with_the_page_passes_for_every_reader(golden_changed, slug):
+def test_each_golden_deck_with_a_card_passes_for_every_reader(golden_changed, slug):
     b = golden_changed[slug]
-    assert "changes" in [s.kind for s in b.spec.sections]
+    assert b.model.changes and "changes" not in [s.kind for s in b.spec.sections]
     for spec in (b.spec, deck.build(b.model, audience="admin")):
         r = run.whole(b, spec)
         assert r.counts["P0"] == 0, (slug, [(f.code, f.subject, f.message) for f in r.findings if f.severity == "P0"])
         assert RANK[r.grade] >= RANK["B"], (slug, r.grade, r.score)
         assert S.c1(spec, b.model, R) == []
-    # the page holds its picture, the new quarter and the other changes (the rest in the appendix), never a page of its own for them
-    from app.theme_engine.bridge import a_spec
-    from app.theme_engine.contracts import to_json
-    from app.theme_engine.layout import blocks
-    from app.theme_engine.layout.paginate import paginate
-    pg = paginate(blocks.to_sections(a_spec(to_json(b.spec))))
-    on = [pl.block for p in pg.pages if p.kind == "section" and "changes" in (p.sections or [p.section]) for pl in p.placements]
-    other = any(x.id == "changes_other" for sec in b.spec.sections for x in sec.blocks)
-    assert on[:2] == ["changes_tiles", "changes_results"] and ("changes_other" in on) == other, (slug, on)
