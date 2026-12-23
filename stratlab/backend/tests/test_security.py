@@ -28,6 +28,9 @@ PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{t
           # (added on purpose, remind145) a visitor's advance tax reminders: the ask (a ticked box, a confirmation email first, limited per address),
           # and the emailed link's page that asks before confirming (the confirm and the unsubscribe are signed tokens)
           "/public/tax-reminder", "/reminders/tax/confirm",
+          # (added on purpose, feat207cal) the tax due dates as a calendar file and Google links (the same for everyone, nothing about the visitor), and
+          # the one exit-survey answer after an account was deleted (needs the delete's signed one-hour ticket, once; limited per address)
+          "/public/tax-calendar", "/public/tax-calendar.ics", "/public/exit-survey",
           "/public/tax-tryout/typed",               # (added on purpose, conv129) the same try-out with typed amounts instead of a file: nothing stored, the sample's per-address limit
           # a Market Brief's headline from the plain-text email: forwards only to a link stored in that brief (R13-003)
           "/news-link/{iid}/{n}",
@@ -49,6 +52,14 @@ PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{t
           # (updated on purpose: new public pages) each market's movers (their top 5) and the data status page with its JSON
           "/stocks/{region}/movers", "/status", "/public/data-status",
           "/public/data-online",                    # (updated on purpose, LIVE11B-004) whether market data is online and its note, read beside the sign-in check
+          # (changed on purpose, seo208) India's public IPO pages, daily market pages and company sub-pages, read-only and at what a Free
+          # account sees, and the one script their tables sort with
+          "/ipo", "/ipo/", "/ipo/{market}", "/ipo/in", "/ipo/in/", "/ipo/in/listed", "/ipo/in/{slug}",
+          "/market", "/market/", "/market/IN", "/market/in", "/market/in/", "/market/in/fo-ban-list", "/market/in/fii-dii",
+          "/market/in/india-vix", "/market/in/52-week-high", "/market/in/results-calendar", "/market/in/ex-dividend",
+          "/market/in/bulk-block-deals", "/stocks/sort.js",
+          "/stocks/{region}/{symbol}/dividends", "/stocks/{region}/{symbol}/shareholding", "/stocks/{region}/{symbol}/results",
+          "/stocks/{region}/{symbol}/peers", "/stocks/{region}/{symbol}/corporate-actions",
           "/public/maker",                          # (changed on purpose, auto105 LIVE20B-010) who makes StratLab, for the landing page and About
           # (updated on purpose, bet 3) public research: a share link's page (its random token is the key), the public theme pages and
           # the embeddable charts; making, listing and turning off links needs sign-in

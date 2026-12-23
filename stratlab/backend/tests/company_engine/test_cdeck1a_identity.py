@@ -64,7 +64,8 @@ def test_the_header_names_its_sources_and_dates():
     m = MB.build(FX.capture(themes=[HOSPITAL_LAYER], long_piece=FX.long_piece()))
     h = m.header
     assert (h.symbol, h.region, h.name, h.family, h.basis, h.fye_month, h.unit) == ("EXAMPLE", "IN", "Example Ltd", "hospitals", "consolidated", 3, "₹ crore")
-    assert h.prices_as_of == "2026-12-15" and h.figures_as_of == "2026-12-10" and h.latest_filing_at == "2026-11-04"
+    # (changed on purpose, live206) "figures to" is the latest filed year's end, never the day the page was read (2026-12-10)
+    assert h.prices_as_of == "2026-12-15" and h.figures_as_of == "2026-03-31" and h.latest_filing_at == "2026-11-04"
     assert set(h.input_hashes) >= {"page_facts", "long_piece", "themes"} and "captured_at" not in h.input_hashes
     assert m.themes[0].theme_id == "hospitals" and m.themes[0].layer_name == HOSPITAL_LAYER["layer"] and m.themes[0].counted
 

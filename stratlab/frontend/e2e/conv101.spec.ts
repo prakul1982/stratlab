@@ -141,6 +141,24 @@ test.describe("T2, T4: the app's analytics through the site's own address, and n
     await page.waitForTimeout(4000);
     expect(sent.filter((b) => /"\$pageview"|"event"/.test(b))).toEqual([]);
   });
+
+  test("R205: a slow /me answer still sends nothing for the owner's account (events wait for the server's word)", async ({ page }) => {
+    const sent: string[] = [];
+    await person(page);
+    await page.route("**/config.js", (r) => r.fulfill({ contentType: "application/javascript", body: config }));
+    await page.route("**/ingest/**", (r) => { sent.push(r.request().postData() || ""); return r.fulfill({ status: 200, json: { status: 1 } }); });
+    // the account's answer comes 6 s late: the library has loaded (idle, up to 3 s) and the first page view is waiting by then
+    await page.route(/\/me(\?.*)?$/, async (r) => { await new Promise((ok) => setTimeout(ok, 6000)); return r.fallback(); });
+    await page.addInitScript(() => {
+      localStorage.setItem("sb-demo-auth-token", JSON.stringify({ access_token: "admin-token", token_type: "bearer", expires_in: 86400, expires_at: 4102444800,
+        refresh_token: "r", user: { id: "u-admin", aud: "authenticated", email: "owner@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } }));
+      localStorage.setItem("stratlab.tour.v1", "1");
+    });
+    await page.goto("/research");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("stratlab.internal")), { timeout: 30_000 }).toBe("1");
+    await page.waitForTimeout(3000);
+    expect(sent.filter((b) => /"\$pageview"|"event"/.test(b))).toEqual([]);
+  });
 });
 
 test.describe("P1: try one idea without an account", () => {

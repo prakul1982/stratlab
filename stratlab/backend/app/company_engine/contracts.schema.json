@@ -6168,6 +6168,11 @@
       "title": "Segments",
       "type": "array"
      },
+     "share_of": {
+      "default": "revenue",
+      "title": "Share Of",
+      "type": "string"
+     },
      "source_ref": {
       "anyOf": [
        {
@@ -13825,6 +13830,11 @@
       "title": "Segments",
       "type": "array"
      },
+     "share_of": {
+      "default": "revenue",
+      "title": "Share Of",
+      "type": "string"
+     },
      "source_ref": {
       "anyOf": [
        {
@@ -15085,6 +15095,11 @@
     "title": "Segments",
     "type": "array"
    },
+   "share_of": {
+    "default": "revenue",
+    "title": "Share Of",
+    "type": "string"
+   },
    "source_ref": {
     "anyOf": [
      {
@@ -15213,6 +15228,11 @@
       },
       "title": "Segments",
       "type": "array"
+     },
+     "share_of": {
+      "default": "revenue",
+      "title": "Share Of",
+      "type": "string"
      },
      "source_ref": {
       "anyOf": [

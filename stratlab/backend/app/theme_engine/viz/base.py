@@ -390,6 +390,18 @@ def _money_ticks(ticks: list[float], unit: str) -> list[str]:
     return out
 
 
+MONEY_AXIS_SHARE = 0.16     # deep206deck: the most of a plot's width a money axis's labels take; past it (a narrow panel) the plain numbers
+
+
+def axis_text(ticks: list[float], unit: str, avail_w: float, size: float = tk.SMALL) -> list[str]:
+    """A value axis's labels: a money axis in the deck's words where they take at most MONEY_AXIS_SHARE of the width the chart has, else
+    (a narrow panel, the web's narrow width) the plain numbers, as before, so the plot keeps its room."""
+    got = tick_text(ticks, unit)
+    if unit in MONEY_UNITS and got and max(ms.width(t, size) for t in got) > MONEY_AXIS_SHARE * avail_w:
+        return tick_text(ticks, "")
+    return got
+
+
 def tick_text(ticks: list[float], unit: str = "") -> list[str]:
     """Tick labels with one shared precision (L7): the fewest decimals that tell every tick apart. deep206deck: a money axis (unit
     "₹ crore" or "$ million", money_unit) says its amounts as the deck's figures do ("₹2.5 lakh cr", "$12 bn")."""
@@ -426,7 +438,7 @@ def y_axis(sc: Scene, box: Box, lo: float, hi: float, unit: str = "", vid: str =
         if len(ticks) < 2 or (py1 - py0) / (len(ticks) - 1) >= lab_h:
             break
     lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
-    labels = tick_text(ticks, unit)
+    labels = axis_text(ticks, unit, box.w, size)
     tw = max(ms.width(t, size) for t in labels) + tk.S1
     px0 = box.x + tw + tk.S1
 

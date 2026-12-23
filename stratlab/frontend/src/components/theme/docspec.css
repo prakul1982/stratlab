@@ -15,6 +15,7 @@
 .te-tile-value { display: block; font-size: 22px; font-weight: 600; margin-top: 4px; }
 .te-tile-value.is-words { font-size: 15px; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
 .te-tile-sub { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.te-tile-spark { display: block; max-width: 100%; margin-top: 6px; overflow: visible; }
 .te-visual { margin: 0; }
 .te-visual > .te-block-title { margin-bottom: var(--s2, 8px); }
 .te-visual { display: flex; flex-direction: column; min-width: 0; }
@@ -31,3 +32,29 @@
 /* e2e198 (LIVE14A-008 on the engine's page): a table of seven or more columns (the Appendix's every company, eight) has closer columns, as
    v1's "Every company" table had, so it fits a 1280 screen's card with room for longer names and CI's wider fonts */
 @media (min-width: 900px) { .te-block[data-wide] .k-table th, .te-block[data-wide] .k-table td { padding-left: 6px; padding-right: 6px; } }
+
+/* deep206web: "Try other inputs" under the price grid: a field an input, side by side on a desktop, the answer as a figure */
+.cw-sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; align-items: end; margin: 4px 0 8px; }
+.cw-slider { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; color: var(--ink-2); }
+.cw-slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cw-slider-head strong { color: var(--ink); font-size: 15px; }
+.cw-slider input[type="range"] { width: 100%; margin: 0; accent-color: var(--series-1); }
+.cw-slider-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cw-pick { margin: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 10px; background: var(--paper-2); border: 1px solid var(--line); }
+.cw-pick-k { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.cw-pick-v { font-size: 22px; font-weight: 600; color: var(--ink); }
+@media (max-width: 760px) { .cw-sliders { grid-template-columns: minmax(0, 1fr); } }
+/* deep206web (HDFCBANK's three "Delivered" tiles at 390: two and one alone): on a phone, three or five tiles go three to a row, never a lone last one,
+   where every figure fits its third (TilesBlock thirdsFit) */
+@media (max-width: 640px) { .te-tiles[data-thirds][data-n="3"], .te-tiles[data-thirds][data-n="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* deep206web: a check's filings under its name, small */
+.te-withsrc { display: flex; flex-direction: column; gap: 2px; }
+.te-src { font-size: 12px; color: var(--muted); }
+.te-src .link { font-weight: 500; }
+/* deep206web (HDFCBANK's valuation tiles at 390: "P/B, latest month end" on two lines put its 2.4x a line lower than its neighbours'):
+   the tiles of a row share their lines (a subgrid), so every figure of the row sits on one line whatever its label's length */
+.te-tile { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+.te-tile-label { grid-row: 1; }
+.te-tile-value { grid-row: 2; align-self: start; }
+.te-tile-sub { grid-row: 3; align-self: start; }
+.te-tile-spark { grid-row: 4; }

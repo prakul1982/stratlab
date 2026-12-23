@@ -14,7 +14,7 @@ def test_the_earlier_quarters_line_counts_the_periods_the_read_added(monkeypatch
     fresh = {"family": "bank", "kind": "x", "end": "2026-09-30", "metrics": {"gnpa_f": {"v": 1.11}},
              "earlier": [{"end": "2026-03-31", "metrics": {"gnpa_f": {"v": 1.24}}}, {"end": "2025-12-31", "metrics": {"gnpa_f": {"v": 1.3}}},
                          {"end": "2026-06-30", "metrics": {"gnpa_f": {"v": 1.17}}}], "earlier_why": ""}
-    monkeypatch.setattr(S, "stored", lambda region, sym: store.get(sym))
+    monkeypatch.setattr(S, "as_read", lambda region, sym: store.get(sym))      # live206: a new read adds to the piece as it was read
     monkeypatch.setattr(S, "_feeds", {"nse": lambda: object(), "sec": None})
     monkeypatch.setattr(S, "read_india", lambda *a, **k: dict(fresh))
     monkeypatch.setattr(S.computed, "put", lambda kind, k, got, **kw: store.__setitem__("BANKA", got))

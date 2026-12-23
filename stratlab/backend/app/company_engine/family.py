@@ -120,7 +120,7 @@ def by_theme_layers(links: list[dict]) -> list[tuple[str, str]]:
         if t.get("family"):
             out.append((str(t["family"]), f"theme {theme!r}, layer {layer!r}: the published model's layer family"))
             continue
-        fam, ev = lens.family_for(LayerDef(id=norm(layer).replace(" ", "_")[:40] or "layer", name=layer), theme)
+        fam, ev = lens.family_for(LayerDef(id=norm(layer).replace(" ", "_")[:40] or "layer", name=layer), theme, company=True)
         if fam:
             says = ", ".join(f"{e['source']} says {e['says']!r}" for e in ev)
             out.append((fam, f"theme {theme!r}, layer {layer!r} ({says})"))

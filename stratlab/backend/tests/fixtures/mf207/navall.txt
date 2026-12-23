@@ -1,0 +1,83 @@
+Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
+
+Open Ended Schemes(Equity Scheme - Flexi Cap Fund)
+
+
+DSP Mutual Fund
+
+119076;INF740K01PI2;-;DSP Flexi Cap Fund;Direct Plan;Growth;120.8960;22-Dec-2026
+119077;INF740K01PJ0;INF740K01PK8;DSP Flexi Cap Fund;Direct Plan;IDCW;88.8760;22-Dec-2026
+105875;INF740K01037;-;DSP Flexi Cap Fund;Regular Plan;Growth;107.1400;22-Dec-2026
+100080;INF740K01011;INF740K01029;DSP Flexi Cap Fund;Regular Plan;IDCW;60.7900;22-Dec-2026
+
+HDFC Mutual Fund
+
+118955;INF179K01UT0;-;HDFC Flexi Cap Fund;Direct Plan;Growth Option;2434.444;22-Dec-2026
+101762;INF179K01608;-;HDFC Flexi Cap Fund;Regular Plan;Growth Option;2206.529;22-Dec-2026
+118954;INF179K01VL5;INF179K01VM3;HDFC Flexi Cap Fund;Direct Plan;IDCW Option;98.434;22-Dec-2026
+101763;INF179K01582;INF179K01590;HDFC Flexi Cap Fund;Regular Plan;IDCW Option;79.734;22-Dec-2026
+
+PPFAS Mutual Fund
+
+122639;INF879O01027;-;Parag Parikh Flexi Cap Fund;Direct Plan;Growth;96.2368;22-Dec-2026
+153964;-;INF879O01308;Parag Parikh Flexi Cap Fund;Direct Plan;Monthly IDCW Payout;96.2368;22-Dec-2026
+122640;INF879O01019;-;Parag Parikh Flexi Cap Fund;Regular Plan;Growth;87.5248;22-Dec-2026
+153965;-;INF879O01324;Parag Parikh Flexi Cap Fund;Regular Plan;Monthly IDCW Payout;87.5248;22-Dec-2026
+
+Tata Mutual Fund
+
+144547;INF277K017K6;-;Tata Flexi Cap Fund;Direct Plan;Payout of Income Distribution cum capital withdrawal option;25.8699;22-Dec-2026
+144548;INF277K019K2;-;Tata Flexi Cap Fund;Regular Plan;Growth Option;23.7527;22-Dec-2026
+144543;-;INF277K016K8;Tata Flexi Cap Fund;Direct Plan;Reinvestment of Income Distribution cum capital withdrawal option;25.8699;22-Dec-2026
+144544;INF277K011L7;-;Tata Flexi Cap Fund;Regular Plan;Payout of Income Distribution cum capital withdrawal option;22.7807;22-Dec-2026
+144545;-;INF277K010L9;Tata Flexi Cap Fund;Regular Plan;Reinvestment of Income Distribution cum capital withdrawal option;22.7807;22-Dec-2026
+144546;INF277K015K0;-;Tata Flexi Cap Fund;Direct Plan;Growth Option;26.8486;22-Dec-2026
+Open Ended Schemes(Equity Scheme - Small Cap Fund)
+
+
+DSP Mutual Fund
+
+119212;INF740K01QD1;-;DSP Small Cap Fund;Direct Plan;Growth;249.0320;22-Dec-2026
+119213;INF740K01QE9;INF740K01QF6;DSP Small Cap Fund;Direct Plan;IDCW;68.3530;22-Dec-2026
+105989;INF740K01797;-;DSP Small Cap Fund;Regular Plan;Growth;223.7690;22-Dec-2026
+113153;INF740K01805;INF740K01AM6;DSP Small Cap Fund;Regular Plan;IDCW;61.3130;22-Dec-2026
+
+Nippon India Mutual Fund
+
+118775;INF204K01J91;INF204K01K07;Nippon India Small Cap Fund;Direct Plan;IDCW Option;108.6792;22-Dec-2026
+118777;INF204K01J83;-;Nippon India Small Cap Fund;Direct Plan;Bonus Option;204.3515;22-Dec-2026
+118778;INF204K01K15;-;Nippon India Small Cap Fund;Direct Plan;Growth Option;204.3515;22-Dec-2026
+113178;INF204K01HZ0;-;Nippon India Small Cap Fund;Regular Plan;Bonus Option;180.4737;22-Dec-2026
+113177;INF204K01HY3;-;Nippon India Small Cap Fund;Regular Plan;Growth Option;180.4737;22-Dec-2026
+113179;INF204K01IA1;INF204K01IB9;Nippon India Small Cap Fund;Regular Plan;IDCW Option;92.7689;22-Dec-2026
+
+SBI Mutual Fund
+
+125497;INF200K01T51;-;SBI SMALL CAP FUND;Direct Plan;Growth;211.0802;22-Dec-2026
+125496;INF200K01T69;INF200K01T77;SBI SMALL CAP FUND;Direct Plan;IDCW;144.0712;22-Dec-2026
+125494;INF200K01T28;-;SBI SMALL CAP FUND;Regular Plan;Growth;182.3334;22-Dec-2026
+125495;INF200K01T36;INF200K01T44;SBI SMALL CAP FUND;Regular Plan;IDCW;107.7196;22-Dec-2026
+
+Tata Mutual Fund
+
+145209;-;INF277K012O9;Tata Small Cap Fund;Direct Plan;Reinvestment of Income Distribution cum capital withdrawal option;40.0520;22-Dec-2026
+145210;-;INF277K016O0;Tata Small Cap Fund;Regular Plan;Reinvestment of Income Distribution cum capital withdrawal option;34.8538;22-Dec-2026
+145206;INF277K011O1;-;Tata Small Cap Fund;Direct Plan;Growth Option;41.4568;22-Dec-2026
+145208;INF277K015O2;-;Tata Small Cap Fund;Regular Plan;Growth Option;36.2485;22-Dec-2026
+145207;INF277K013O7;-;Tata Small Cap Fund;Direct Plan;Payout of Income Distribution cum capital withdrawal option;40.0520;22-Dec-2026
+145205;INF277K017O8;-;Tata Small Cap Fund;Regular Plan;Payout of Income Distribution cum capital withdrawal option;34.8538;22-Dec-2026
+Open Ended Schemes(Equity Schemes - Flexi Cap Fund)
+
+
+Kotak Mahindra Mutual Fund
+
+112090;INF174K01336;-;Kotak Flexi Cap Fund;Regular Plan;Growth;88.788;22-Dec-2026
+120166;INF174K01LS2;-;Kotak Flexi Cap Fund;Direct Plan;Growth;101.219;22-Dec-2026
+112089;INF174K01351;INF174K01344;Kotak Flexi Cap Fund;Regular Plan;Payout of Income Distribution cum capital withdrawal option- Direct;53.614;22-Dec-2026
+120165;INF174K01LQ6;INF174K01LR4;Kotak Flexi Cap Fund;Direct Plan;Payout of Income Distribution cum capital withdrawal option- Direct;61.815;22-Dec-2026
+Close Ended Schemes(Income)
+
+
+ICICI Prudential Mutual Fund
+
+144604;INF109KC1JM6;-;ICICI Prudential Fixed Maturity Plan - Series 83 - 1100 Days Plan X;;;12.5918;03-Sep-2021

@@ -20,6 +20,8 @@ States (`state`, with `note` in plain words):
 Pure: everything is read from the inputs passed in."""
 from __future__ import annotations
 
+import re
+
 from ...theme_engine.contracts import SourceRef
 from ...theme_engine.figures.rows import period_end
 from ...theme_engine.lens import library as lens
@@ -28,6 +30,31 @@ from ..contracts import DataGap, SegmentPeriod, SegmentRow, Segments
 
 MAX_PERIODS = 12
 MAX_SEGMENTS = 12
+# live206 (HDFC Bank's page: "Retail loans was 53.0% of revenue", its document read's own note saying "share is of AUM mix"): what a split's
+# shares are of, when the document read says it is not revenue. A lender's split by kind of borrower is of its loans, never its revenue.
+SHARE_OF = ("revenue", "loans", "aum", "premium", "order_book", "volume", "mix")
+_LENDERS = ("banks", "nbfc")
+_REVENUE = re.compile(r"\b(?:revenues?|(?:net |total |interest )?income|turnover)\b", re.I)
+_LOANS = re.compile(r"\b(?:loans?|advances|lending|borrowers?|mortgages?)\b", re.I)
+_OF = (("loans", r"loan book|loans|advances"), ("aum", r"AUM|assets under management"), ("premium", r"(?:gross |net )?(?:written )?premiums?"),
+       ("order_book", r"order ?book|order backlog"), ("volume", r"(?:sales )?volumes?"))
+_SHARE_OF = [(k, re.compile(r"\b(?:shares?|mix|split|%|per cent|percentage)\s+(?:is |are )?(?:of|by)\s+(?:the |its |total |group |overall )*(?:"
+                            + rx + r")\b", re.I)) for k, rx in _OF]
+
+
+def share_of(segs: list, family: str) -> str:
+    """What a document read's segment shares are of (SHARE_OF): what the read says of them, else for a lender its loans where the segments
+    are kinds of loan and "mix" where nothing says, else revenue (what the read is asked for)."""
+    rows = [x for x in segs or [] if isinstance(x, dict)]
+    what = ". ".join(str(x.get("what") or "") for x in rows)
+    if family in _LENDERS:
+        loans = [x for x in rows if _LOANS.search(f"{x.get('name') or ''} {x.get('what') or ''}")]
+        if len(loans) * 2 > len(rows):
+            return "loans"
+    said = next((k for k, rx in _SHARE_OF if rx.search(what)), None)
+    if said:
+        return said
+    return "mix" if family in _LENDERS and not _REVENUE.search(what) else "revenue"
 
 
 def _n(v):
@@ -95,7 +122,8 @@ def _document_period(inputs: dict, family: str) -> SegmentPeriod | None:
     newest = max(docs, key=lambda d: str(d.get("at") or ""), default={})
     at = str(newest.get("at") or "")[:10] or None
     rows = rows_of(F.without_subtotals(segs), family)
-    return SegmentPeriod(period_end=None, label="", segments=rows,
+    of = "revenue" if any(r.revenue is not None for r in rows) else share_of(segs, family)
+    return SegmentPeriod(period_end=None, label="", segments=rows, share_of=of,
                          source_ref=SourceRef(kind="document_read", ref=str(newest.get("url") or newest.get("title") or ""), as_of=at),
                          unit="₹ crore" if any(r.revenue is not None for r in rows) else "",
                          basis="revenue" if any(r.revenue is not None for r in rows) else "share")

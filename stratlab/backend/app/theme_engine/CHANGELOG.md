@@ -5,7 +5,7 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## depth210 (the industry's own measures, not "not disclosed")
 
-- 2026-12-23: figures 5 (depth210). A member's measures are matched to every figure its updates state (not the first twelve), in thousand
+- 2026-12-23: figures 6 (depth210). A member's measures are matched to every figure its updates state (not the first twelve), in thousand
   tonnes, offtake, deliveries and net cash too, each with its own change on the year; and worked out from its own results filings where it
   states none (the company engine's figures/worked.py, through the sources' `filed` reader), so a company reads the same figure in its theme
   as on its own deck. A measure with no words of its own no longer takes a member's whole segment split as its value.
@@ -16,18 +16,28 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-23: gates 3 (depth210). D24 (P1): a sector lens page with a figure for under half of its family's measures; a kept grade says the
   version of the checks that made it, and a grade of older checks never outranks a newer one (best.py).
 
+## live206 (the live HDFCBANK and ICICIBANK pages read after Release 206)
+
+- 2026-12-23: figures 5 (live206). A document read's measure is dated by its year, never by its day ("Sep 30, 2026" was read as Sep 2030),
+  "half year ended" is six months, and a period ending after its document's own month is no period. A bank's filed CET1 that is the total
+  capital adequacy ratio it states for the same period is left out of its row and of the medians (intel/sector_metrics.stored).
+
 ## deep206deck (the owner's full deep check of the decks)
 
-- 2026-12-23: lens 6 (deep206deck). Nine lens files' names and vetoes place a layer by what it makes, not a passing word: an equipment,
-  turbine, module or cable maker's layer is capital goods, never power or telecom ("Cables, transformers and electrical equipment makers",
-  "Wind turbine manufacturing", "Fibre and cable manufacturing"); "P&C carriers" are insurers, never telecom; "clinical-stage biotechs" are
-  pharma, never hospitals (pharma reads "biotech"); "TV broadcasting" is no auto-parts "casting"; a "battery, tractor and engine-part makers"
-  layer is auto parts; "city gas distribution" is oil and gas; an airport operator, tour seller or booking site is no airline or hotel. A
-  lens measure may name the markets whose filings state it ("markets": ["IN"] on a bank's CASA ratio, gross and net NPA, CRAR, slippage and
-  farm share of loans): a US theme's banks are read without them ("26 of the 28 measures are not disclosed" named Indian measures).
+- 2026-12-23: lens 6 (deep206deck). A lens measure may name the markets whose filings state it ("markets": ["IN"] on a bank's CASA ratio,
+  gross and net NPA, CRAR, slippage and farm share of loans): a US theme's banks are read without them ("26 of the 28 measures are not
+  disclosed" named Indian measures). Eleven lens files gain "place_names" and "place_vetoes", read only when a company is placed by its
+  theme layer (family_for(company=True), company_engine/family): an equipment, turbine or module maker's layer is capital goods for its
+  deck, "P&C carriers" insurers, "clinical-stage biotechs" pharma, "engine-part makers" auto parts, "city gas distribution" oil and gas, and
+  an airport operator, a tour seller, a broadcaster none of the airline, hotel or auto-parts families. The theme engine's own layers and
+  members are placed as before (golden diff: no change).
+- 2026-12-23: docspec 11 (deep206deck). A printed company name that two companies of the theme share ("First Bancorp", "Farmers & Merchants
+  Bancorp" in US Regional banks, D10) carries the company's symbol: "First Bancorp (FBP)".
 - 2026-12-23: layout 11 (deep206deck). A money axis (every display an amount the docs formatter printed, in ₹ crore or $ million) says its
   ticks as the deck's figures do: "₹2 lakh cr", "₹4,000 cr", "$10 bn", one scale for the axis (columns, lines, small multiples, bars,
-  waterfalls); any other axis is as before.
+  waterfalls), where its labels take at most a sixth of the chart's width (else, a narrow panel or the web's narrow width, the plain
+  numbers as before); any other axis is as before. The guide's parts page, where its rows do not fit the page, keeps each part's first row of
+  chips and writes the smaller parts' names as one wrapped line, so it is one page (it ran onto a second page, D2, in ten of 25 guides).
 
 ## fix200 (the guide's lists keep their names' capitals; the money map left out of the explainer)
 

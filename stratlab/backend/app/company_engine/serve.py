@@ -445,6 +445,48 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
         return not_ready(name, sym)
 
 
+# ---------- feat207xls: the company's model as an Excel workbook ----------
+XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def workbook_not_ready(name: str, sym: str) -> Final:
+    who = name or sym
+    return Final(503, "workbook_not_ready", f"{who}'s Excel model couldn't be made just now. Try again in a few minutes.")
+
+
+def v2_workbook(r: str, sym: str, name: str = "", store=None, builder=None, wait: float = CLICK_WAIT, audience: str = "",
+                last_good: bool = False, usd: tuple[float | None, str | None] = (None, None)) -> bytes | dict | Final:
+    """feat207xls: the company's Excel model (docs/workbook.py), built from the version the deck serves (`_pick`: the click's build or
+    the last passing one, so a figure in the workbook is the figure in the deck), or the 202 body while the build runs, or a Final answer
+    (no stored figures; no build passes). Starts no read of its own: what is stored is what it holds (the deck's click starts the reads).
+    `audience` as v2_file's: the valuation arithmetic is in the workbook only for COMPANY_ASSUMES_AUDIENCE and above. `usd`: the stored
+    rupees a dollar and when it was read, for the market value in dollars. Kept in memory as the deck's files are. Never raises."""
+    try:
+        if store is None:
+            from ..theme_engine.store import Store
+            store = Store()
+        got = _pick(r, sym, name, store, builder, wait, None, last_good)
+        if isinstance(got, dict):                 # the build is under way: said of the workbook
+            return {**got, "message": str(got.get("message") or "").replace("deck: reading its filings", "Excel model: building its figures")}
+        if isinstance(got, Final):
+            return Final(got.status, got.code, got.message.replace("deck", "Excel model"))
+        if not isinstance(got, Picked):
+            return workbook_not_ready(name, sym)
+        from .docs import workbook
+        from .docs.sections import assumes
+        rate, at = usd if r == "IN" else (None, None)
+        fk = (r, sym, "xlsx", got.chosen.get("model_key") or (got.built.model_key if got.built is not None else ""),
+              "assumes" if assumes.allowed(audience) else "", round(rate, 4) if rate else None)
+        body = _file_get(fk)
+        if body is None:
+            body = workbook.to_bytes(got.model, audience, rate, at)
+            _file_put(fk, body)
+        return body
+    except Exception as e:
+        print("company engine: workbook not made:", r, sym, type(e).__name__, str(e)[:160])
+        return workbook_not_ready(name, sym)
+
+
 # ---------- cdeck4b (company plan 2.1, 6.2, phase 4): the company's web page under v2 ----------
 def web_page(model, audience: str = "", unread: list[str] | None = None, note=None) -> dict:
     """The web page of a model: {"header", "docspec_web", "scenes", "report", "parity"} (docs/web.py from the deck's own builders; the

@@ -128,23 +128,47 @@ def from_ops_figs(figs: dict | None) -> dict[str, Measure]:
 
 
 # ---------- the document read's measures (deepdive) ----------
+_MON3 = (r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|"
+         r"dec(?:ember)?)(?![a-z])")
+# live206: a period's last day written out ("Sep 30, 2026", "September 30th 2026", "Sep-30-2026", "30.09.2026"): the day is never the year
+_DAY_FIRST = re.compile(r"\b" + _MON3 + r"\.?[\s-]+([0-3]?\d)(?:st|nd|rd|th)?\s*[,\s-]\s*(20\d{2})\b", re.I)
+_DAY_DIGITS = re.compile(r"\b[0-3]?\d[./-]([01]?\d)[./-](20\d{2})\b")
+_MONTH_YEAR = re.compile(r"\b" + _MON3 + r"\.?\s*['’-]?\s*(\d{4}|\d{2})\b", re.I)
+_ENDED = ((re.compile(r"\b(?:half[\s-]?year|six months)\b", re.I), "half"), (re.compile(r"\bnine months\b", re.I), "nine_months"),
+          (re.compile(r"\b(?:quarter|three months)\b", re.I), "quarter"), (re.compile(r"\byear ended\b", re.I), "year"))
+
+
 def _doc_period(text: str) -> tuple[date | None, str]:
     from ...intel import sector_ops
-    m = sector_ops.PERIOD.search(str(text or ""))
+    t = str(text or "")
+    m = sector_ops.PERIOD.search(t)
     got = sector_ops.period_of(m) if m else None
     if not got:
         e = None
-        mm = re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*['’]?\s*(\d{4}|\d{2})\b", str(text or ""), re.I)
-        if mm:
+        if mm := _DAY_FIRST.search(t):
+            e = month_end(int(mm.group(3)), sector_ops._MON[mm.group(1)[:3].lower()])
+        elif (md := _DAY_DIGITS.search(t)) and 1 <= int(md.group(1)) <= 12:
+            e = month_end(int(md.group(2)), int(md.group(1)))
+        elif mm := _MONTH_YEAR.search(t):
             y = int(mm.group(2)) + (2000 if len(mm.group(2)) == 2 else 0)
             e = month_end(y, sector_ops._MON[mm.group(1)[:3].lower()])
-        fy = re.search(r"\bFY\s?['’]?(\d{2}|\d{4})\b", str(text or ""), re.I)
+        fy = re.search(r"\bFY\s?['’]?(\d{2}|\d{4})\b", t, re.I)
         if e is None and fy:
             y = int(fy.group(1)[-2:]) + 2000
             return month_end(y, 3), "year"
-        return e, "point"
+        return e, next((s for rx, s in _ENDED if e is not None and rx.search(t)), "point")
     d, span = got
     return month_end(d.year, d.month), {"Q": "quarter", "H": "half", "9M": "nine_months", "Y": "year"}.get(span, "point")
+
+
+def _by_filing(end: date | None, at: str | None) -> date | None:
+    """`end`, unless it is after the month its document is dated: a stated figure's period has ended by then, so a later one was misread
+    (live206: "Sep 30" read as Sep 2030) and is no period at all."""
+    try:
+        d = date.fromisoformat(str(at or "")[:10])
+    except ValueError:
+        return end
+    return None if end is not None and end > month_end(d.year, d.month) else end
 
 
 def parse_value(text) -> tuple[float | None, str]:
@@ -188,6 +212,7 @@ def from_document(business: dict | None) -> list[Measure]:
             continue
         end, span = _doc_period(m.get("period") or "")
         s = m.get("source") or {}
+        end = _by_filing(end, s.get("at"))
         src = SourceRef(kind="document_read", ref=str(s.get("url") or s.get("title") or ""), as_of=str(s.get("at") or "")[:10] or None)
         out.append(Measure(str(m["name"]), None, v, unit, end, span, src, str(m.get("quote") or ""), True, 2, change_of(m.get("change")),
                            str(m.get("key") or "")))

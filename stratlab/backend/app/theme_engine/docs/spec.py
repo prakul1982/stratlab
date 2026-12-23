@@ -72,10 +72,38 @@ def blurb_cell(model: ThemeModel, sym: str, text: str) -> dict:
     return {"text": text, "of": sym, "bare": _without_name(text, mc.company.name if mc else "")}
 
 
+_SHARED: dict[int, tuple[object, frozenset]] = {}
+
+
+def shared_names(model: ThemeModel) -> frozenset:
+    """deep206deck (US Regional banks: two companies each printed "First Bancorp", two "Farmers & Merchants Bancorp", D10): the printed
+    names more than one company of the model shares, lower case; kept for the last few models built (bounded)."""
+    from ..narrative.text import short_name
+    k = id(model.companies)
+    got = _SHARED.get(k)
+    if got is not None and got[0] is model.companies:
+        return got[1]
+    seen: dict[str, int] = {}
+    for mc in model.companies.values():
+        n = short_name(mc.company.name or "").lower()
+        if n:
+            seen[n] = seen.get(n, 0) + 1
+    out = frozenset(n for n, c in seen.items() if c > 1)
+    if len(_SHARED) >= 8:
+        _SHARED.clear()
+    _SHARED[k] = (model.companies, out)
+    return out
+
+
 def name_cell(model: ThemeModel, sym: str) -> dict:
     from ..narrative.text import short_name
     mc = model.companies.get(sym)
-    return {"text": short_name(mc.company.name) if mc else sym, "name": sym}
+    if not mc:
+        return {"text": sym, "name": sym}
+    t = short_name(mc.company.name)
+    if t.lower() in shared_names(model):        # deep206deck: a name two companies share is printed with the company's symbol
+        t = f"{t} ({sym})"
+    return {"text": t, "name": sym}
 
 
 def layer_cell(model: ThemeModel, layer_id: str) -> dict:

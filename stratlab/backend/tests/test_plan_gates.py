@@ -58,7 +58,8 @@ def test_features_per_plan_once_payments_are_live(paid):
              "tax_export",             # (updated on purpose, FREE-TIER: the tax report's downloads are Basic's)
              "theme_changes", "theme_workbook",      # (updated on purpose, f4: a theme's full change log and its workbook are Basic)
              "xray_lookthrough",        # (changed on purpose, xray120: the Portfolio X-ray's look-through is Basic; its overlap and drawdown history are Pro)
-             "supply"}            # (updated on purpose: lane b2's customer and supplier links)
+             "supply",            # (updated on purpose: lane b2's customer and supplier links)
+             "mf_portfolios"}     # (changed on purpose, feat207mf: a fund's every holding with its change, and every fund on a company's block, are Basic)
     assert {f for f, on in plan_info("basic")["features"].items() if on} == basic
     assert all(plan_info("pro")["features"].values()) and set(FEATURES) == basic | {"fno", "options_signal", "fast_entries", "export", "tax_tools", "itr_export", "us_tax", "options_whatif", "strike_rules", "options_backtest", "signal_webhooks", "assistant", "doc_search_all", "supply_pro", "xray_pro"}   # (changed on purpose, xray120: xray_pro is Pro)
     assert {f: FEATURE_PLAN[f] for f in ("indicators", "alerts", "scans", "fno", "export")} == {

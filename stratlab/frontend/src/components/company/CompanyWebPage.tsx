@@ -5,6 +5,7 @@ import { resultDay } from "../../lib/resultDay";
 import { safeHref } from "../../lib/format";
 import { Card, CardHead, Working } from "../kit";
 import { DocSpecView } from "../theme/DocSpecView";
+import { AskDeck } from "../AskDeck";
 import { knownIssues, type DocSection } from "../theme/docspec";
 
 /* cdeck4b (company plan 2.1 and 6.1, phase 4): the company deck's facts on the company page, while the company is on the engine's v2 mode
@@ -18,20 +19,26 @@ export function AssumesSliders({ grid }: { grid: Grid }) {
   const [rate, setRate] = useState(Math.floor(grid.rates.length / 2));
   const [mult, setMult] = useState(Math.floor(grid.multiples.length / 2));
   const value = grid.cell(rate, mult);
+  // deep206web (the live page: two sliders glued to their labels on one ragged line, the answer a plain sentence under them): each input
+  // is a field of its own (its name, its value, the slider across, the grid's lowest and highest under its ends), side by side on a
+  // desktop, and the answer stands as the figure it is
+  const field = (name: string, opts: string[], at: number, set: (i: number) => void) => (
+    <label className="cw-slider">
+      <span className="cw-slider-head"><span>{name}</span><strong className="te-num">{opts[at]}</strong></span>
+      <input type="range" min={0} max={opts.length - 1} step={1} value={at} aria-label={name} onChange={(e) => set(Number(e.target.value))} />
+      <span className="cw-slider-ends" aria-hidden="true"><span>{opts[0]}</span><span>{opts[opts.length - 1]}</span></span>
+    </label>
+  );
   return (
     <div className="te-block" data-testid="assumes-sliders">
       <h3 className="te-block-title">Try other inputs</h3>
-      <label className="k-small">Discount rate: <strong>{grid.rates[rate]}</strong>
-        <input type="range" min={0} max={grid.rates.length - 1} step={1} value={rate} aria-label="Discount rate"
-          onChange={(e) => setRate(Number(e.target.value))} />
-      </label>
-      <label className="k-small">Exit multiple: <strong>{grid.multiples[mult]}</strong>
-        <input type="range" min={0} max={grid.multiples.length - 1} step={1} value={mult} aria-label="Exit multiple"
-          onChange={(e) => setMult(Number(e.target.value))} />
-      </label>
-      <p className="k-lede" role="status" data-testid="assumes-pick">
-        {value ? <>Growth a year for ten years the price needs at these inputs: <strong className="te-num">{value}</strong></> : "No figure for these inputs."}
-      </p>
+      <div className="cw-sliders">
+        {field("Discount rate", grid.rates, rate, setRate)}
+        {field("Exit multiple", grid.multiples, mult, setMult)}
+        <p className="cw-pick" role="status" data-testid="assumes-pick">
+          {value ? <><span className="cw-pick-k">Growth a year for ten years the price needs at these inputs</span><strong className="te-num cw-pick-v">{value}</strong></> : "No figure for these inputs."}
+        </p>
+      </div>
       <p className="k-note">{grid.note}</p>
     </div>
   );
@@ -113,6 +120,8 @@ export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; 
         </Card>
       )}
       {web?.results_note && <ResultsNoteCard note={web.results_note} />}
+      {/* feat207ask: questions about this analysis, answered from its own figures (shown only while the owner has it on) */}
+      <AskDeck kind="company" region={region} subject={symbol} name={name} />
       <DocSpecView spec={web!.docspec_web!} scenes={web!.scenes} region={region} subject="company" after={after} />
     </section>
   );

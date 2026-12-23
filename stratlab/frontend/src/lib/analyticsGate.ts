@@ -50,6 +50,37 @@ export function setAccountInternal(on: boolean): void {
   if (on) markInternal(true);
 }
 
+/* R205 (conv101 on CI): a browser with a saved sign-in sends nothing until the server's /me has said whose account it is. The page's first
+ * view used to go out when the library loaded (the browser idle, up to 3 s), before a slow /me answer marked the owner's account, so his own
+ * visit was counted. Until the answer, events wait in the client's queue; an answer of "one of StratLab's own" drops them, any other sends them. */
+let accountWait = savedSignIn();
+const settled: (() => void)[] = [];
+
+/** This browser keeps a sign-in (Supabase's sb-<project>-auth-token entry): the account's answer decides. */
+function savedSignIn(): boolean {
+  try {
+    for (let i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i) || "")) return true;
+  } catch { /* storage off: no saved sign-in */ }
+  return false;
+}
+
+/** Events wait: a session has appeared and its account's answer hasn't come yet. */
+export function holdForAccount(): void { accountWait = true; }
+
+/** The account's answer is here (or there is no session): what waited goes, unless the answer turned analytics off. */
+export function accountSettled(): void {
+  accountWait = false;
+  settled.splice(0).forEach((f) => { try { f(); } catch { /* analytics never breaks the app */ } });
+}
+
+/** Whether events wait for the account's answer now. */
+export function accountPending(): boolean { return accountWait; }
+
+/** Run `f` once the account's answer is here (at once when nothing waits). */
+export function whenAccountSettled(f: () => void): void {
+  if (accountWait) settled.push(f); else f();
+}
+
 /** Nothing about this browser's visits goes to analytics (the browser's own wish, a robot, or StratLab's own people). */
 export function analyticsOff(): boolean {
   return doNotTrack() || automated() || internalDevice() || accountInternal;

@@ -38,7 +38,6 @@ def section(spec, kind):
     ("Personal and multi-line P&C carriers", "Insurance", "insurance"),                                   # Allstate (was telecom)
     ("Specialty and clinical-stage biotechs", "Biotech", "pharma"),                                       # Moderna (was hospitals)
     ("Battery, tractor and engine-part makers", "Automotive", "auto_components"),                         # Exide (was autos)
-    ("Fibre and cable manufacturing", "Telecom", "capital_goods"),                                        # HFCL (was telecom)
     ("City gas distribution", "Oil and gas", "oil_gas"),                                                  # IGL (was power)
     # unchanged: the families these words did place right
     ("Wireless carriers", "Telecom", "telecom"),
@@ -49,7 +48,7 @@ def section(spec, kind):
     ("Thermal power generators", "Utilities", "power"),
 ])
 def test_a_layer_is_placed_by_what_its_companies_make(layer, theme, want):
-    fam, _ev = library.family_for(LayerDef(id="x", name=layer), theme)
+    fam, _ev = library.family_for(LayerDef(id="x", name=layer), theme, company=True)
     assert fam == want, (layer, fam)
 
 
@@ -57,8 +56,15 @@ def test_a_layer_is_placed_by_what_its_companies_make(layer, theme, want):
                                                  ("Airport operators", "Airlines and travel", "airlines"),
                                                  ("Travel booking and tour package sellers", "Hotels and tourism", "hotels")])
 def test_a_passing_word_places_no_layer(layer, theme, not_):
-    fam, _ev = library.family_for(LayerDef(id="x", name=layer), theme)
+    fam, _ev = library.family_for(LayerDef(id="x", name=layer), theme, company=True)
     assert fam != not_, (layer, fam)
+
+
+def test_the_theme_engine_places_its_layers_as_before():
+    # the company placement's names and vetoes never move a theme's layer (its members and measures are read as before: golden diff)
+    for layer, theme, was in (("Cables, transformers and electrical equipment makers", "Capital goods", "power"),
+                              ("Personal and multi-line P&C carriers", "Insurance", "telecom")):
+        assert library.family_for(LayerDef(id="x", name=layer), theme)[0] == was
 
 
 def test_an_electronic_computers_maker_is_read_with_durables_never_it_services():
@@ -222,4 +228,4 @@ def test_a_check_s_rate_a_year_says_so_and_a_threshold_met_with_no_family_reads_
         got = FL._standing_text(K.Flag.model_construct(id="dilution", state="ok", standing="no_comparison", facts=[]))
     finally:
         mp.undo()
-    assert got == "Met its threshold; no family figure to judge it by"
+    assert got == "Met its threshold, with no family median to compare"

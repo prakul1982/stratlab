@@ -2,8 +2,8 @@
  "family": "pharma",
  "precedence": 6,
  "name": "Pharmaceuticals",
- "names": "pharma|drugs?\\b|formulation|generic|\\bAPIs?\\b|active ingredient|biosimilar|\\bCDMO\\b|\\bCRAMS\\b|\\bCRDMO\\b|medicine|biotech|biolog(?:ic|ics|ical)|vaccine",
- "theme": "pharma|drugs?\\b|formulation|biotech",
+ "names": "pharma|drugs?\\b|formulation|generic|\\bAPIs?\\b|active ingredient|biosimilar|\\bCDMO\\b|\\bCRAMS\\b|\\bCRDMO\\b|medicine",
+ "theme": "pharma|drugs?\\b|formulation",
  "vetoes": [],
  "kpis": [
   {
@@ -564,5 +564,6 @@
    "pe",
    "roce"
   ]
- }
+ },
+ "place_names": "biotech|biolog(?:ic|ics|ical)|vaccine"
 }
