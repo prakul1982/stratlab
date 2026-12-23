@@ -21,6 +21,8 @@ import { accountMethod, aiBuildsUse, confirmMatches, EMAIL_LINK_NOTE, keptRow, m
 import { foundingOf } from "../lib/founding";
 import { aiReadsUse } from "../lib/aiReason";
 import { TileGrid } from "../components/TileGrid";
+import { ExitSurvey } from "../components/ExitSurvey";
+import { publicPost } from "../lib/http";
 
 const PLAN_NAME: Record<string, string> = { free: "Free", basic: "Basic", pro: "Pro" };
 
@@ -42,6 +44,8 @@ export function AccountPage() {
   const [ask, setAsk] = useState<"cancel" | "everywhere" | "erase" | "close" | null>(null);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  // feat207cal: once a cancel has gone through, "What stopped you?" under Plan and usage (optional, one tap, Skip closes it)
+  const [why, setWhy] = useState(false);
   // every kept-count limit Plans lists, with what the account holds (DP2-031); its own call, so /me reads no more
   const [kept, setKept] = useState<KeptLimit[] | null>(null);
   useEffect(() => {
@@ -62,7 +66,7 @@ export function AccountPage() {
 
   const cancel = async () => {
     setBusy(true);
-    try { await api("/billing/cancel", { method: "POST" }); await refreshMe(); setAsk(null); notify(`Cancelled. Your plan stays until the end of the paid period${until}.`); } catch (e) { fail(e); } finally { setBusy(false); }
+    try { await api("/billing/cancel", { method: "POST" }); await refreshMe(); setAsk(null); setWhy(true); notify(`Cancelled. Your plan stays until the end of the paid period${until}.`); } catch (e) { fail(e); } finally { setBusy(false); }
   };
   const exportAll = async () => {
     setExporting(true);
@@ -136,6 +140,8 @@ export function AccountPage() {
             : run === "cancelled" ? <><span className="k-small k-muted">Cancelled. You keep {planName} until {dateOnly(b.renews_or_ends)}.</span><Link to="/plans" className="btn outline">Compare plans</Link></>
               : <><Link to="/plans" className="btn outline">Change plan</Link><button type="button" className="btn quiet danger" onClick={() => setAsk("cancel")}>Cancel subscription</button></>}
         </div>
+        {why && <div className="xs-panel"><ExitSurvey send={(reason, text) => api("/me/exit-survey", { method: "POST", body: { reason, text, where: "cancel" } })}
+          lede="Your plan is cancelled. One tap, optional." onDone={() => setWhy(false)} /></div>}
       </Card>
 
       {/* the invite page was reachable from the account menu only (DP2-035) */}
@@ -237,14 +243,16 @@ function DeleteMyAccount({ email, onClose }: { email: string; onClose: () => voi
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
+  // feat207cal: the delete hands back a one-hour ticket for one answer to "What stopped you?", sent without the account (it is gone)
+  const [ticket, setTicket] = useState<string | null>(null);
   const ok = confirmMatches(typed, email);
   const leave = async () => { await signOutHere(supabase.auth, () => location.assign("/")); location.assign("/"); };
   const close = async () => {
     if (!ok) return;
     setBusy(true); setProblem(null);
     try {
-      const r = await api<{ ok: boolean; closed: boolean; failed: { label: string }[] }>("/me/delete-account", { method: "POST", body: { confirm: typed } });
-      if (r.closed) setGone(true);
+      const r = await api<{ ok: boolean; closed: boolean; failed: { label: string }[]; survey?: string | null }>("/me/delete-account", { method: "POST", body: { confirm: typed } });
+      if (r.closed) { setTicket(r.survey ?? null); setGone(true); }
       else setProblem(`Your account is still open. Not finished: ${r.failed.map((f) => f.label).join(", ")}. Try again to finish.`);
     } catch (e) { setProblem((e as Error).message); } finally { setBusy(false); }
   };
@@ -253,6 +261,8 @@ function DeleteMyAccount({ email, onClose }: { email: string; onClose: () => voi
       <Modal title="Your account is deleted" onClose={() => void leave()}>
         <div className="k-stack">
           <p className="k-small">Your data and your sign-in account are gone. Invoices and the payment records behind them are kept, as tax law asks.</p>
+          {ticket && <ExitSurvey send={(reason, text) => publicPost("/public/exit-survey", { ticket, reason, text })} onDone={() => setTicket(null)}
+            note="Kept without your account, which is deleted." />}
           <div className="k-row"><button type="button" className="btn" onClick={() => void leave()}>Done</button></div>
         </div>
       </Modal>

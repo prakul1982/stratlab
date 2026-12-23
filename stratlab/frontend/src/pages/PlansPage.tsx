@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { LegalLinks } from "../components/LegalLinks";
 import { api, loadRazorpay } from "../lib/api";
 import { useApp } from "../lib/app";
+import { usePlansLeave } from "../lib/exitSurvey";
 import { dateOnly } from "../lib/format";
 import { aboutUsd, usdCheckoutOn, usdNote, usePriceCur, usePricing } from "../lib/currency";
 import { cardPrice, checkoutCur, dollarText, freePrice, usdPricesNote, usdRowOf } from "../lib/priceCurrency";
@@ -34,6 +35,9 @@ export function PlansPage() {
   // "View as" from /me once it has answered, and from this device's own choice before then: the page draws the buy
   // buttons from the public prices while /me is still on its way, and they must already be off (R7M-010, again in R8)
   const viewAs = me ? viewAsMe : readViewAs();
+  // feat207cal: a signed-in Free account that looks at the plans for a while and leaves without starting a checkout is asked, once in 30 days
+  // on this device, what stopped them (lib/exitSurvey.ts; the card is the app frame's, after the next page opens)
+  const buying = usePlansLeave(me);
   const [busy, setBusy] = useState<string | null>(null);
   // rupees with "about $" beside each price (item 34), or US dollars on the "Prices in" switch (owner, 16 Nov): dollars for the US
   // region until the visitor picks, and a dollar price that checkout still charges in rupees says the rupee amount beside it
@@ -93,6 +97,7 @@ export function PlansPage() {
 
   const subscribe = async (plan: "basic" | "pro") => {
     track("upgrade clicked", { plan, period, source: "plans" });
+    buying();
     setBusy(plan);
     try {
       // the rupee plan, as before, unless dollar checkout is switched on and the server has the USD plans for this period (lib/priceCurrency)
