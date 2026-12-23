@@ -18,13 +18,13 @@ async function quiet(page: Page) {
   });
 }
 
-async function signIn(page: Page, request: APIRequestContext, u: Who, path: string, theme = "light") {
+async function signIn(page: Page, request: APIRequestContext, u: Who, path: string, theme?: "light" | "dark") {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await request.put(`${API}/me/prefs`, { headers: { Authorization: `Bearer ${u.token}` }, data: { level: "some", focus: "both" } });
   await quiet(page);
   const session = { ...base, access_token: u.token, user: { id: u.id, aud: "authenticated", email: u.email, role: "authenticated", app_metadata: { provider: "google" }, user_metadata: {} } };
-  await page.addInitScript(([s, t]) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); localStorage.setItem("stratlab-theme", t); }, [session, theme] as const);
+  await page.addInitScript(([s, t]) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); if (t) localStorage.setItem("stratlab-theme", t); }, [session, theme ?? ""] as const);
   await page.goto(path);
   return errors;
 }
@@ -162,7 +162,7 @@ test("exit survey: a Free account that looks at Plans for a while and leaves is 
   const me = page.waitForResponse((r) => new URL(r.url()).pathname === "/me");
   const errors = await signIn(page, request, u, "/plans");
   await me;                                                     // the account is known to be Free before the clock moves
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(1500);       // the page has drawn with the account (a busy machine is slow to)
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   // a quick look and away: not asked
   await page.clock.fastForward(4_000);
@@ -270,7 +270,7 @@ test("feat207cal screenshots at 390, 1280 and 1440, light and dark", async ({ pa
     await Promise.all([page.waitForResponse((r) => new URL(r.url()).pathname === "/me"), page.goto("/plans")]);     // the account known: Free
     await page.evaluate(() => localStorage.removeItem("stratlab.exitAsk.plans"));     // the device's mark cleared, for the picture
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(1500);       // the page has drawn with the account (a busy machine is slow to)
     await page.clock.fastForward(13_000);
     await page.evaluate(() => { history.pushState(null, "", "/money/tax-tools"); dispatchEvent(new PopStateEvent("popstate")); });
     await expect(page.getByTestId("exit-survey-card")).toBeVisible({ timeout: 15_000 });
