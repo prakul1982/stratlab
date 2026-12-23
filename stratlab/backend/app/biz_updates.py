@@ -1196,42 +1196,6 @@ def index_coverage(today: date | None = None, symbols: list[str] | None = None) 
             "rule": f"Covered: a business update filed in the last {COVER_DAYS} days was read into figures checked against the filing."}
 
 
-def series_of(category: str, symbol: str | None = None, months: int = CHART_MONTHS, every: bool = False) -> dict:
-    """The stored figures as a read API for other pages (themes, company pages): category -> company -> series. Each company's headline
-    measure with its points ({"period", "value", "year_change", "url", "page", "exchange", "filed"}), the change on the previous
-    period and on the year; with `every`, all its measures' latest values too. Reads only what is stored."""
-    sec = SECTORS[category]
-    pick = [(sym, name) for sym, name in sec["symbols"] if not symbol or sym == symbol]
-    prime(sym for sym, _ in pick)
-    companies = []
-    for sym, name in pick:
-        ms = series(stored(sym))
-        h = headline(ms)
-        if not h:
-            companies.append({"symbol": sym, "name": name, "status": status_of(sym, stored(sym)), "metric": None, "unit": None, "step": None, "points": []})
-            continue
-        byp = {p["period"]: p for p in h["points"]}
-        newest = max(byp)
-        pts = []
-        for per in sorted(byp):
-            if per < shift(newest, -(months - 1)):
-                continue
-            p, ago = byp[per], byp.get(shift(per, -12))
-            src = p["source"]
-            pts.append({"period": per, "value": p["value"], "year_change": change(p["value"], ago["value"], h["unit"]) if ago else None,
-                        "url": src["url"], "page": src.get("page"), "exchange": src.get("exchange"), "filed": src["at"][:10]})
-        row = {"symbol": sym, "name": name, "status": "read", "metric": h["metric"], "unit": h["unit"], "step": h["step"], "span": h["span"],
-               "change_prev": h["change_prev"], "change_year": h["change_year"], "points": pts}
-        if every:
-            row["measures"] = [{"metric": m["metric"], "segment": m.get("segment"), "unit": m["unit"], "period": m["latest"]["period"], "value": m["latest"]["value"],
-                                "change_prev": m["change_prev"], "change_year": m["change_year"]} for m in ms[:MAX_FIGURES]]
-        companies.append(row)
-    rows = [_headline_row(c["symbol"], c["name"], stored(c["symbol"]), sec["span"]) for c in companies]
-    return {"category": category, "label": sec["label"], "span": sec["span"], "months": months, "companies": companies,
-            "total": category_total(rows) if not symbol else None, "note": NOTE,
-            "categories": [{"id": k, "label": v["label"]} for k, v in SECTORS.items()]}
-
-
 def latest_line(symbol: str, since: str | None = None) -> str | None:
     """The newest update's headline in words, when it was filed on or after `since` (for My Stocks and alerts)."""
     reads = stored(symbol)
@@ -1434,21 +1398,6 @@ def business_updates_sector(sector: str = "autos", profile=Depends(current_profi
     if not _allowed(profile):
         err(402, "upgrade_required", f"The sector view of business updates is on the {PLANS[FEATURE_PLAN['biz_updates']]['name']} plan.")
     return ok({**sector_view(sector), "compare": compare_view(sector)})
-
-
-@router.get("/invest/business-updates/series/{category}")
-def business_updates_series(category: str, symbol: str = "", months: int = CHART_MONTHS, every: bool = False, profile=Depends(current_profile)):
-    """The figures of a category as data for other pages: each company's headline measure by period (up to 24 months), the changes on
-    the previous period and on the year, the source of each point and the category total where the figures add up. `symbol` narrows it
-    to one company; `every` adds each company's other measures. Basic and up."""
-    if category not in SECTORS:
-        err(404, "no_sector", "That category isn't on the list.")
-    sym = _symbol(symbol) if symbol else None
-    if sym and sym not in {s for s, _ in SECTORS[category]["symbols"]}:
-        err(404, "no_company", "That company isn't on this category's list.")
-    if not _allowed(profile):
-        err(402, "upgrade_required", f"Business updates read into numbers are on the {PLANS[FEATURE_PLAN['biz_updates']]['name']} plan.")
-    return ok(series_of(category, sym, max(1, min(CHART_MONTHS, months)), every))
 
 
 @router.get("/invest/business-updates/mine")

@@ -189,9 +189,7 @@ def test_card_gating_free_basic_pro(world):
     # the other side: BEL's page shows who names it
     bel = c.get("/research/links/IN/BEL", headers=h("basic-token")).json()
     assert [(i["name"], i["symbol"], i["relation"], i["group"]) for i in bel["items"]] == [("Larsen & Toubro Limited", "LT", "Named as a customer by", "named_customer_by")]
-    assert c.get("/research/links/IN/LT/csv", headers=h("basic-token")).status_code == 402
-    pro = c.get("/research/links/IN/LT/csv", headers=h("pro-token"))
-    assert pro.status_code == 200 and pro.text.count("\n") == 7 and "Bharat Electronics Limited" in pro.text
+    assert c.get("/research/links/IN/LT", headers=h("pro-token")).json()["csv"]      # (changed on purpose, clean209: the card makes the CSV)
     assert c.get("/research/links/XX/LT", headers=h("pro-token")).status_code == 400
 
 

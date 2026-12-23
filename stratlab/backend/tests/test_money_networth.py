@@ -218,11 +218,10 @@ def test_edit_delete_prepay_upcoming_and_export(w):
     assert v["liabilities"][0]["entry"]["principal"] == 900000 and v["liabilities"][0]["id"] == lid
     add(c, {"kind": "fd", "name": "Bank FD", "principal": 100000, "rate": 7, "start": "2025-11-01", "maturity": nw.add_months(nw.today(), 1).isoformat()})
     add(c, {"kind": "policy", "insurer": "Star", "policy_type": "health", "premium": 2000, "frequency": "monthly", "due": nw.today().isoformat()})
-    up = c.get("/money/net-worth/upcoming?days=40", headers=PRO).json()["rows"]
+    up = nw.upcoming_dates("u-pro", 40)          # (changed on purpose, clean209: the hook the money calendar reads; its route went, no page asked)
     kinds = [u["kind"] for u in up]
     assert "fd_maturity" in kinds and kinds.count("emi") >= 1 and kinds.count("premium") == 2
     assert up == sorted(up, key=lambda u: (u["date"], u["title"]))
-    assert nw.upcoming_dates("u-pro", 40) == up                                   # the hook the money calendar reads
     csv = c.get("/money/net-worth/export", headers=PRO)
     assert csv.status_code == 200 and csv.headers["content-type"].startswith("text/csv")
     assert "Net worth" in csv.text and "Bank FD" in csv.text and "Star" in csv.text and "History" in csv.text

@@ -418,7 +418,7 @@ def test_pro_runs_a_backtest_after_its_days_are_read(w):
     assert r.status_code == 200 and r.json()["status"] == "fetching"
     assert r.json()["fetch"]["total"] > 50 and r.json()["fetch"]["eta_s"] > 0
     _wait(eod)
-    st = c.get("/options/backtest/status", headers=h("pro-token")).json()
+    st = {"fetch": eod.FETCHER.status(), "kept": eod.usage()}   # (changed on purpose, clean209: its /status route went, no page asked)
     assert st["fetch"]["done"] == st["fetch"]["total"] and st["kept"]["underlyings"]["NIFTY"]["days"] > 50
     r = c.post("/options/backtest", json=BODY, headers=h("pro-token"))
     got = r.json()
