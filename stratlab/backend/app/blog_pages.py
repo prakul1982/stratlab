@@ -366,9 +366,14 @@ def admin_blog(_=Depends(admin.admin_profile)):
         src = srcs.get(r.get("slug"))
         r["stale_figures"] = bool(src) and blog_research.stale_figures(src)
         r["not_shown"] = bool(r.get("published")) and (not blog.shown(r) or (bool(src) and bool(blog_research.theme_problem(src))))
+    try:
+        tidy = blog_tidy.words()
+    except Exception as e:                         # the list still shows without the tidy-up's line
+        print("admin blog: the tidy-up's last run not read:", type(e).__name__, str(e)[:100])
+        tidy = None
     run = blog_research.last_run()                 # (a post hidden because its theme has too little to compare is no problem of the run's)
     run = {**run, "problems": [p for p in run.get("problems") or [] if ": hidden, " not in str(p)]} if run else run
-    return ok({"posts": rows[:200], "run": run, "running": blog_research._lock.locked(), "site": _site(), "tidy": blog_tidy.words(),
+    return ok({"posts": rows[:200], "run": run, "running": blog_research._lock.locked(), "site": _site(), "tidy": tidy,
                "counts": {"posts": len(rows), "shown": sum(1 for r in rows if r.get("published") and r.get("indexable") and not r["not_shown"]),
                           "hidden": sum(1 for r in rows if not r.get("published")), "not_indexed": sum(1 for r in rows if not r.get("indexable"))}})
 

@@ -102,7 +102,7 @@ test("admin overview: what needs you, a light with a word on every service and f
   await expect(key.getByRole("listitem")).toHaveCount(8);
   for (const label of ["Users", "Sign-ups by week", "Active users, last 7 days", "Paying users", "Revenue, last 30 days", "Claude spend", "Data freshness", "Jobs failing"])
     await expect(key.getByText(label, { exact: true })).toBeVisible();
-  await expect(page.getByTestId("key-weeks")).toContainText(/\d+ this week/);
+  await expect(page.getByTestId("key-weeks")).toContainText(/\d+\s*this week · \d+ last week/);         // (R210: the count, its words beneath it)
   await expect(page.getByTestId("key-fresh")).toContainText(/\d+ of \d+ OK/, { timeout: 30_000 });
   // paid plans the owner gave are told apart from paying users (no payments are connected in the fake world)
   await expect(page.getByTestId("key-paid")).toContainText(/\d+ on a plan you gave, not paying/);
@@ -256,6 +256,8 @@ test("admin users: a calm table filtered by plan, a … button per row, and dele
   await del.getByLabel("Type their email to confirm").fill("load2@example.com");
   await kill.click();
   await expect(page.getByRole("status").first()).toContainText("load2@example.com is deleted.");
+  // (the message about their app data, still up, holds the same words, so the request itself is waited for)
+  await expect.poll(() => removed.length).toBe(1);
   expect(removed).toEqual([{ path: "/admin/users/u-load-2/delete-account", body: { confirm: "load2@example.com" } }]);
   await expect(del).toHaveCount(0);
   // Change plan opens in the same box, and Back returns to the user's facts

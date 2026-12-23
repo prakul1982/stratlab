@@ -127,3 +127,5 @@
 .adm-weeks { display: block; overflow: visible; }
 .adm-weeks rect { fill: var(--muted); opacity: .45; }
 .adm-weeks rect.now { fill: var(--ink); opacity: 1; }
+/* a key number's note that is a link: 34px to tap on a touch screen (at 32 its box rounded to just under the least) */
+@media (pointer: coarse) { .adm-key a.link { min-height: 34px; display: inline-flex; align-items: center; } }
