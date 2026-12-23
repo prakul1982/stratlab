@@ -731,6 +731,8 @@ class _Builder:
         at["close"] = X.ref(row, 2, True)
         if cl.price:
             self.sources.append([sh.name, "Last close", _day(cl.date), cl.price, self.px, "the exchange's closing price, stored", "", _day(cl.date), ""])
+        else:
+            self.note(sh, row, 8, ["Not stored for the company yet: no close, so nothing on this sheet is priced."])
         row += 1
         cap = v.cap
         sh.set(row, 1, "Market value", S_LABEL)
@@ -739,6 +741,7 @@ class _Builder:
             self.source(sh.name, "Market value", cap.period.label or _day(cl.date), cap, self.unit)
         else:
             sh.set(row, 2, None, S_MISSING)
+            self.note(sh, row, 8, ["Not on the stored page yet."])
         sh.set(row, 3, self.unit, S_UNIT)
         at["cap"] = X.ref(row, 2, True)
         row += 1
@@ -807,6 +810,9 @@ class _Builder:
                     sh.set(row, c, fv.value / scale, X.Style(fmt=fmt))
                 else:
                     sh.set(row, c, None, S_MISSING)
+            if band is None:
+                self.note(sh, row, 8, ["No month-end history of it is stored yet" + ("" if now is not None and now.usable() else
+                                                                                       ", and it is not on the stored page") + "."])
             if band is not None:
                 sh.set(row, 6, band.months, X.Style(fmt="0", align="center"))
                 span = f"{_month(band.since)} to {_month(band.until)}" if band.since and band.until else ""

@@ -49,6 +49,9 @@ USERS = {
     **{f"inv96-{i}": (f"u-inv96-{i}", f"inv96{i}@example.com", "pro") for i in range(8)},
     # lane auto105's e2e (e2e/auto105.spec.ts): its own Free accounts, one per test and project (a guest test is saved once per account)
     **{f"auto105-{i}": (f"u-auto105-{i}", f"auto105{i}@example.com", "free") for i in range(24)},
+    # lane feat207xls's e2e (e2e/feat207xls.spec.ts, a company's Excel model): its own accounts, one per test and project (0 to 7 Pro, 8 to
+    # 15 Free: a company's deck and its Excel model are Basic's and up)
+    **{f"feat207xls-{i}": (f"u-feat207xls-{i}", f"feat207xls{i}@example.com", "pro" if i < 8 else "free") for i in range(16)},
     "free-token": ("u-free", "free@example.com", "free"),
     "basic-token": ("u-basic", "basic@example.com", "basic"),
     "pro-token": ("u-pro", "pro@example.com", "pro"),

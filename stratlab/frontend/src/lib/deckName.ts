@@ -10,7 +10,8 @@ export function deckDay(now: Date = new Date(), timeZone = "Asia/Kolkata"): stri
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone }).format(now).replace(/\bSept\b/, "Sep");
 }
 
-export function deckFileName(title: string, format: "pdf" | "pptx", now: Date = new Date(), timeZone?: string): string {
+// feat207xls: a company's Excel model is named the same way ("StratLab - Maruti Suzuki India Ltd model - 23 Dec 2026.xlsx")
+export function deckFileName(title: string, format: "pdf" | "pptx" | "xlsx", now: Date = new Date(), timeZone?: string): string {
   const clean = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[–—]/g, "-").replace(/[^\x20-\x7e]+/g, " ")
     .replace(BAD, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "StratLab deck";
   return `StratLab - ${clean} - ${deckDay(now, timeZone)}.${format}`;
