@@ -31,6 +31,7 @@ import unicodedata
 from collections import deque
 from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import date, datetime, time as dtime, timedelta, timezone
+from functools import lru_cache
 from html import escape as e
 from pathlib import Path
 from urllib.parse import quote
@@ -3608,11 +3609,22 @@ def spellings() -> dict[str, str]:
     return _SPELLINGS
 
 
-def _own_letters(symbol: str | None) -> set[str]:
-    """The two-letter words the US list writes in capitals in this company's own name ("GE Aerospace": GE)."""
+@lru_cache(maxsize=1)
+def _us_list() -> dict[str, str]:
+    """{symbol: name} of the committed US list, once (a directory page asks it for thousands of names)."""
+    return universes.sp500_names()
+
+
+def _own_words(symbol: str | None) -> dict[str, str]:
+    """{letters: word} of this company's own name on the US list, a word of two letters too ("GE HealthCare": GE and HealthCare)."""
     if not symbol:
-        return set()
-    return {w for r in universes.sp500_doc()["rows"] if r[0] == str(symbol).upper() for w in str(r[1]).split() if len(w) == 2 and w.isupper()}
+        return {}
+    name = _us_list().get(str(symbol).upper())
+    if not name:
+        return {}
+    words = [w.strip(",.") for w in re.sub(r"[()|]", " ", name).replace("\u2013", "-").replace("\u2019", "'").split()]
+    return {_squash(w): w for w in words if len(_squash(w)) >= 2 and w.upper() not in _ENDINGS and w.upper() not in _SPELLED and "." not in w
+            and w.lower() not in ("the", "and", "of", "for", "plc")}
 
 
 def proper_name(name: str | None, symbol: str | None = None) -> str | None:
@@ -3668,12 +3680,8 @@ def proper_name(name: str | None, symbol: str | None = None) -> str | None:
             return w.lower()
         return "-".join(x.replace(p_, _SPELLED[p_]) if p_ in _SPELLED else re.sub(r"(?<=\d)[a-z](?=[a-z]{3})", lambda m: m.group(0).upper(), x[:1] + x[1:].lower())
                         for x in w.split("-") for p_ in [re.sub(r"[^A-Za-z&]", "", x)])
-    parts, done, i, own, two = name.split(" "), [], 0, spellings(), _own_letters(symbol)
+    parts, done, i, own = name.split(" "), [], 0, {**spellings(), **_own_words(symbol)}
     while i < len(parts):
-        if parts[i] in two:
-            done.append(parts[i])
-            i += 1
-            continue
         for n in (3, 2, 1):               # "COCA COLA" and "O REILLY" are one word of the list's
             span = parts[i:i + n]
             hit = own.get(_squash("".join(span))) if len(span) == n and not any(x.endswith(",") for x in span[:-1]) else None

@@ -5,7 +5,7 @@ left out; the order is fixed (growth, margin, returns, cash, debt, ownership, th
 from __future__ import annotations
 
 from . import headlines as H
-from .headlines import Ref
+from .headlines import Grew, Ref
 
 MOST = 7
 
@@ -29,11 +29,11 @@ def items(model, lender: bool = False) -> list[dict]:
     from ..docs.refs import holding_label
     HQ = holding_label(holds[0].period_end) if holds else ""
     cands = [
-        ("growth", [_with_peer(["Sales grew ", Ref(f"co:{sym}:sales_cagr_10y"), " a year over ten years"], "sales_cagr_10y", model),
-                    _with_peer(["Sales grew ", Ref(f"co:{sym}:sales_cagr_5y"), " a year over five years"], "sales_cagr_5y", model),
-                    ["Sales grew ", Ref(f"co:{sym}:sales_cagr_3y"), " a year over three years"]]),
-        ("profit", [["Net profit grew ", Ref(f"co:{sym}:profit_cagr_5y"), " a year over five years"],
-                    ["Net profit grew ", Ref(f"co:{sym}:profit_cagr_3y"), " a year over three years"]]),
+        ("growth", [_with_peer([Grew("Sales", f"co:{sym}:sales_cagr_10y"), " a year over ten years"], "sales_cagr_10y", model),
+                    _with_peer([Grew("Sales", f"co:{sym}:sales_cagr_5y"), " a year over five years"], "sales_cagr_5y", model),
+                    [Grew("Sales", f"co:{sym}:sales_cagr_3y"), " a year over three years"]]),
+        ("profit", [[Grew("Net profit", f"co:{sym}:profit_cagr_5y"), " a year over five years"],
+                    [Grew("Net profit", f"co:{sym}:profit_cagr_3y"), " a year over three years"]]),
         ("margin", [] if lender else [_with_peer(["The EBITDA margin was ", Ref(f"co:{sym}:ebitda_margin"), " in the year to ", Y],
                                                  "ebitda_margin", model)]),
         ("returns", [_with_peer(["Return on equity was ", Ref(f"co:{sym}:roe"), " in the year to ", Y], "roe", model)] if lender else
