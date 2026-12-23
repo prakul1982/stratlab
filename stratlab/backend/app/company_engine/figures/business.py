@@ -100,10 +100,23 @@ def numbers(inputs: dict, tables: dict | None, lender: bool, fye: int) -> dict:
     return {"years": years, "quarters": quarters, "fye": fye, "bank": lender, "unit": pf.get("unit") or ""}
 
 
-def _target(r: dict) -> str:
+def _money(v: float) -> str:
+    """Dollars in millions as the deck writes them: "$5.5 bn", "$800 mn"."""
+    return f"{'−' if v < 0 else ''}${abs(v) / 1000:,.1f} bn" if abs(v) >= 1000 else f"{'−' if v < 0 else ''}${abs(v):,.0f} mn"
+
+
+def _amount(v: float, unit: str, dollars: bool) -> str:
+    if unit == "million" and dollars:
+        return _money(v)
+    return f"{v:g}{'' if unit in ('%', 'x', '') else ' '}{unit}"
+
+
+def _target(r: dict, dollars: bool = False) -> str:
     lo, hi, unit = r.get("low"), r.get("high"), str(r.get("unit") or "")
     if lo is None:
         return ""
+    if unit == "million" and dollars:                           # R211: a US company's money in dollars ("5000 to 5500 crore" on Deere's deck)
+        return _money(lo) if hi in (None, lo) else f"{_money(lo)} to {_money(hi)}"
     sep = " " if unit and unit not in ("%", "x") else ""
     return f"{lo:g}{sep}{unit}" if hi in (None, lo) else f"{lo:g} to {hi:g}{sep}{unit}"
 
@@ -119,13 +132,15 @@ def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple
     except ValueError:
         today = None
     v = report_card.view({k: x for k, x in card.items() if k != "score"}, numbers(inputs, tables, lender, fye), today) or {}
+    pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
+    dollars = str(inputs.get("region") or "IN") == "US" and str(pf.get("currency") or "USD") in ("USD", "$")
     out = []
     for r in v.get("rows") or []:                               # the view's score is never read (plan 9.1)
         if not isinstance(r, dict) or not str(r.get("what") or "").strip():
             continue
         act = r.get("actual")
-        out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_target(r),
-                           actual="" if act is None else f"{act:g}{'' if str(r.get('unit') or '') in ('%', 'x', '') else ' '}{r.get('unit') or ''}",
+        out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_target(r, dollars),
+                           actual="" if act is None else _amount(act, str(r.get("unit") or ""), dollars),
                            result=r.get("result") if r.get("result") in ("met", "missed", "pending", "unchecked") else "unchecked",
                            quote=str(r.get("quote") or ""), said_on=_day(r.get("said_at")), source_ref=_src(r.get("source"), "transcript")))
     return out, []
