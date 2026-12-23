@@ -230,7 +230,7 @@ def _standing_text(f) -> str:
         return "Above its fixed level"
     if f.standing == "no_comparison" and RL.fired(f):
         # deep206deck: "Own threshold met" beside "Stands out: No" read as a contradiction: met, with no family to judge it by
-        return "Met its threshold; no family figure to judge it by"
+        return "Met its threshold, with no family median to compare"
     return W.STANDING_WORDS.get(f.standing, f.standing)
 
 

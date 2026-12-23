@@ -226,8 +226,10 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
     line = "net_worth" if book else "profit"
     each = {n: R.growth(st, line, n, f"{'book' if book else 'profit'}_ps_cagr_{n}y", per_share=True) for n in (3, 5, 10)}
     whole = {n: (R.growth(st, "net_worth", n, f"book_cagr_{n}y") if book else ratios.values.get(f"profit_cagr_{n}y")) for n in (3, 5, 10)}
-    per_share = any(fv.usable() for fv in each.values()) and all(each[n].usable() or not (whole[n] is not None and whole[n].usable())
-                                                                 for n in (3, 5, 10))
+    # a share's growth only where new shares were issued in the ten years (else a share's and the company's are one, and the peers'
+    # median, a company's total, stays beside them)
+    per_share = bool(R.share_jumps(st)) and any(fv.usable() for fv in each.values()) and all(
+        each[n].usable() or not (whole[n] is not None and whole[n].usable()) for n in (3, 5, 10))
     for n in (3, 5, 10):
         fv = each[n] if per_share else whole[n]
         if fv is not None:
