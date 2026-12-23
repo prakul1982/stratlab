@@ -24,6 +24,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
+from ...data_rules import period_label
 from ...theme_engine.contracts import CompanyFigures, FigureValue, Period, SourceRef
 from ...theme_engine.figures import kpi_catalog as K
 from ...theme_engine.figures import measures as M
@@ -52,7 +53,7 @@ class Work:
 
 
 def _label(iso: str, months: int | None = None) -> str:
-    t = date.fromisoformat(iso[:10]).strftime("%b %Y")
+    t = period_label(iso)
     return {3: f"Quarter to {t}", 6: f"Six months to {t}", 9: f"Nine months to {t}", 12: f"Year to {t}"}.get(months or 0, t)
 
 

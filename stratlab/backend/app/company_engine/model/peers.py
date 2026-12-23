@@ -50,7 +50,12 @@ def basis_of(inputs: dict) -> str:
 
 
 def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
-    """One peer with its figures (the theme engine's, of its stored page) and its own family."""
+    """One peer with its figures (the theme engine's, of its stored page) and its own family; a US peer named as every US company is
+    (R211: stock_pages.proper_name)."""
+    name = name or str((facts or {}).get("name") or "")
+    if region == "US" and name:
+        from ... import stock_pages
+        name = stock_pages.proper_name(name, sym) or name
     if not isinstance(facts, dict) or not facts:
         return PeerMember(symbol=sym, name=name)
     from ...theme_engine.figures import company as fig_company
@@ -62,9 +67,9 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
         cf = fig_company.company_figures(region, sym, Piece(symbol=sym, region=region, facts=facts, hash=h), family)
     except Exception as e:                      # a peer page that can't be read: listed with no figures, never counted
         print("company peers: figures not read:", sym, type(e).__name__, str(e)[:100])
-        return PeerMember(symbol=sym, name=name or str(facts.get("name") or ""), family=family)
+        return PeerMember(symbol=sym, name=name, family=family)
     figs = {own_key(k): cf.figures[k].model_copy(update={"key": own_key(k)}) for k in METRICS if k in cf.figures}
-    return PeerMember(symbol=sym, name=name or str(facts.get("name") or ""), family=family, figures=figs,
+    return PeerMember(symbol=sym, name=name, family=family, figures=figs,
                       source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
 
 

@@ -331,9 +331,8 @@ SECTOR_KEYS = {"gnpa_f": "gnpa", "nnpa_f": "nnpa", "nii_growth_f": "nii_growth",
 
 
 def _label_of(end: str | None) -> str:
-    from datetime import date
     try:
-        return date.fromisoformat(str(end)[:10]).strftime("%b %Y")
+        return period_label(str(end))
     except ValueError:
         return ""
 
@@ -341,6 +340,8 @@ def _label_of(end: str | None) -> str:
 def _point(key: str, v, end: str | None, unit: str, kind: str, ref: str, as_of: str | None = None, basis: str = "") -> FigureValue | None:
     if not isinstance(v, (int, float)) or isinstance(v, bool) or not end or not _label_of(end):
         return None
+    if int(str(end)[8:10]) <= EARLY_DAYS:             # R211: a fiscal period ending in the first days of a month is the month before's
+        end = fiscal_month_end(end)
     return FigureValue(key=key, value=round(float(v), 4), unit=unit, period=Period(label=_label_of(end), end=str(end)[:10]),
                        source=SourceRef(kind=kind, ref=ref, as_of=as_of or str(end)[:10]),
                        **({"basis": basis} if basis in ("standalone", "consolidated") else {}))

@@ -29,6 +29,7 @@ from datetime import date, datetime
 from xml.etree import ElementTree
 
 from .. import computed
+from ..data_rules import period_label
 from . import metric_registry as registry
 
 KIND = "sector:metrics"
@@ -165,7 +166,7 @@ def parse_results(data: bytes | str) -> dict:
 
 
 def _label(iso: str | None) -> str:
-    return datetime.strptime(iso, "%Y-%m-%d").strftime("%b %Y") if iso else ""
+    return period_label(iso) if iso else ""
 
 
 def _months(p: dict) -> int:

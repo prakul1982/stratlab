@@ -9,7 +9,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from . import db
-from .data_rules import CAPEX_DEP_MIN, CAPEX_EST_DEP_MIN, capex_plausible
+from .data_rules import CAPEX_DEP_MIN, CAPEX_EST_DEP_MIN, EARLY_DAYS, capex_plausible
 from .ai_providers import AIError, complete, extract_json, salvage_items
 from .docs import pdf_links, quote_found, ranked_windows, windows
 from .intel.filings import file_words as _file_words, is_call, ist_now
@@ -259,7 +259,10 @@ def numbers(p: dict) -> dict:
 def _fye(p: dict) -> int:
     """The month the company's financial year ends: March in India; a US company's from its SEC filings ("0927")."""
     raw = str(p.get("fiscal_year_end") or "")
-    return int(raw[:2]) if raw[:2].isdigit() and 1 <= int(raw[:2]) <= 12 else 3
+    if not (raw[:2].isdigit() and 1 <= int(raw[:2]) <= 12):
+        return 3
+    month = int(raw[:2])          # R211: "1101", the Sunday nearest the end of October, is an October year (data_rules.fiscal_month_end)
+    return (month - 2) % 12 + 1 if raw[2:].isdigit() and 1 <= int(raw[2:]) <= EARLY_DAYS else month
 
 
 def profit_note(p: dict) -> str | None:

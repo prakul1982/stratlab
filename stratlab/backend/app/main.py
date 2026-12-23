@@ -5904,6 +5904,8 @@ def us_cap_checks(p: dict, sym: str) -> dict:
         out["foreign"] = bool(p["foreign"])
     if p.get("annual_unread"):
         out["annual_unread"] = p["annual_unread"]       # built again within the hour (stock_pages.fresh, R8V-003)
+    if p.get("quarters_unread"):
+        out["quarters_unread"] = p["quarters_unread"]   # R211: and one without a quarterly report the SEC was too busy to give
     return out
 
 

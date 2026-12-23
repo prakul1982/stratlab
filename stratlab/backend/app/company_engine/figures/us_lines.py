@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from ...data_rules import fiscal_month_end
+
 READER = 1
 QUARTERS = 9                     # eight quarters and the one a year before the oldest rate's average needs
 EVERY_DAYS = 7
@@ -61,7 +63,8 @@ def docs_from(facts: dict, url: str = "") -> dict[str, dict]:
         if e in ads and e in sales_y:
             d["year"] = {"advertising": m(ads[e]), "revenue": m(sales_y[e])}
         if d["q"] or d["cost"]:
-            out[e] = d
+            d["end"] = fiscal_month_end(e)        # R211: a quarter to 2 Oct is September's, as its column on the statements is
+            out[d["end"]] = d
     return out
 
 

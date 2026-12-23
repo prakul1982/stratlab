@@ -2,6 +2,29 @@
 theme decks and the daily job all read these, so a rule is written once and never per company."""
 from __future__ import annotations
 
+from calendar import monthrange
+from datetime import date, timedelta
+
+EARLY_DAYS = 7           # R211: a period ending in these first days of a month is of the month before
+
+
+def fiscal_month_end(end: str) -> str:
+    """The last day of the month a reported period belongs to (ISO). R211 (the live US decks: Deere's year to 1 Nov 2026 labelled "Nov 2026"
+    beside "Oct 2022"; Coca-Cola's quarter to 2 Oct 2026 "Oct 2026", which lost its growth on "Sep 2025"): a 52/53-week year or quarter ends a
+    few days either side of a month's end, so one ending in the first EARLY_DAYS days of a month is the month before's. Every US period is
+    labelled, ordered into seasons and matched to its year-ago one by this month; an Indian period ends on the month's last day and is
+    unchanged."""
+    d = date.fromisoformat(str(end)[:10])
+    if d.day <= EARLY_DAYS:
+        d = d.replace(day=1) - timedelta(days=1)
+    return d.replace(day=monthrange(d.year, d.month)[1]).isoformat()
+
+
+def period_label(end: str) -> str:
+    """"Oct 2026": the month a reported period ending on `end` (ISO) belongs to (fiscal_month_end)."""
+    return date.fromisoformat(fiscal_month_end(end)).strftime("%b %Y")
+
+
 STALE_QUARTERS = 2       # LIVE20-008: a figure from a quarter older than this many reported quarters back is stale
 
 

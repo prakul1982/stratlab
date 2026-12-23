@@ -39,7 +39,7 @@ from zoneinfo import ZoneInfo
 from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
-from .data_rules import stale_quarter
+from .data_rules import period_label, stale_quarter
 from .intel.net import TTLCache
 from .titles import page_title
 
@@ -1642,7 +1642,7 @@ def pe_label(f: dict | None) -> str:
     basis, end = pe_period(f)
     if basis == "year" and end:
         try:
-            return f"P/E (year to {date.fromisoformat(end):%b %Y})"
+            return f"P/E (year to {period_label(end)})"
         except ValueError:
             pass
     return "P/E"
@@ -1938,7 +1938,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
             checks = {**checks, "registrant": public_text(str(p["registrant"]))}
     return {
         "v": FACTS_VERSION, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
-                                                      "foreign", "profit_usd", "annual_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
+                                                      "foreign", "profit_usd", "annual_unread", "quarters_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
                                                       "shares_apart", "cap_rule", "demerger_on", "acts")
                                if checks.get(k) is not None},
@@ -2139,7 +2139,7 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
         return False                     # r581: a financial filer's revenue below its net profit: built again (at most hourly)
     if revenue_part_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # e78: a revenue below the net profit, built before the principal line was read: built again
-    if (stored["facts"].get("annual_unread") or stored["facts"].get("type_unread") or annual_behind(stored["facts"])) \
+    if (stored["facts"].get("annual_unread") or stored["facts"].get("quarters_unread") or stored["facts"].get("type_unread") or annual_behind(stored["facts"])) \
             and now - ts >= UNREAD_FRESH:
         return False                     # built without its latest annual report, which couldn't be read then (R8V-003, R10V-002)
     settled = last_close(region, datetime.fromtimestamp(now, timezone.utc))[1].timestamp() + settle(region)
@@ -3571,6 +3571,50 @@ _SPELLED = {"JPMORGAN": "JPMorgan", "PAYPAL": "PayPal", "MCDONALDS": "McDonalds"
             "MCMORAN": "McMoRan"}           # fix20 (the live R75 US Steel and metals deck: "Freeport-Mcmoran"): read in each part of a hyphened word
 
 
+_SPELLINGS: dict | None = None
+
+
+def _squash(t: str) -> str:
+    """A word's letters and digits alone, accents folded, in lower case ("Coca-Cola" and "COCA COLA" are both "cocacola")."""
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower())
+
+
+def spellings() -> dict[str, str]:
+    """R211 (the live US decks: "Nextera Energy", "Unitedhealth Group", "Coca Cola", "Delta AIR Lines"): {a word's letters: the word as the
+    US market list the app keeps (data/sp500.json) writes it}, for the words a filing's capitals lose: capitals inside a word (NextEra,
+    UnitedHealth), a hyphen, an apostrophe or an accent (Coca-Cola, Lowe's), letters that are not a word (AES, IDEX), and the short ordinary
+    words that are no letters (Air, Eli). Read once from the committed file."""
+    global _SPELLINGS
+    if _SPELLINGS is None:
+        seen: dict[str, set] = {}
+        try:
+            names = [str(r[1]) for r in universes.sp500_doc()["rows"]]
+        except Exception as ex:
+            print("company names: the US list was not read:", str(ex)[:100])
+            names = []
+        for n in names:
+            for w in re.sub(r"[()|]", " ", n).split():
+                w = w.strip(",.").replace("\u2013", "-").replace("\u2019", "'")
+                if len(_squash(w)) >= 3 and "." not in w and w.upper() not in _ENDINGS and w.lower() not in ("the", "and", "of", "for"):
+                    seen.setdefault(_squash(w), set()).add(w)
+        out = {}
+        for key, ways in seen.items():
+            w = next(iter(ways))
+            letters = re.sub(r"[^A-Za-z]", "", w)
+            if len(ways) == 1 and letters and (letters.isupper() or re.search(r"[a-z][A-Z]|[^\w]", w) or not w.isascii()
+                                               or len(key) <= 4 and w[1:].islower()):       # a word written two ways says nothing
+                out[key] = w
+        _SPELLINGS = out
+    return _SPELLINGS
+
+
+def _own_letters(symbol: str | None) -> set[str]:
+    """The two-letter words the US list writes in capitals in this company's own name ("GE Aerospace": GE)."""
+    if not symbol:
+        return set()
+    return {w for r in universes.sp500_doc()["rows"] if r[0] == str(symbol).upper() for w in str(r[1]).split() if len(w) == 2 and w.isupper()}
+
+
 def proper_name(name: str | None, symbol: str | None = None) -> str | None:
     """A company name that arrives in capitals from a filing ("MICROSOFT CORP") in title case ("Microsoft Corp"); acronyms
     (IBM, AT&T, a short run of consonants like CVS) and a name that already has lower case are left as they are; a filing's
@@ -3579,7 +3623,8 @@ def proper_name(name: str | None, symbol: str | None = None) -> str | None:
     fix20 (the live R75 decks: "Ati" for ATI Inc, "Nov Inc." for NOV Inc., "Bok Financial", "Southern Copper Corp/"): a lone trailing
     "/" is dropped (strip_registration); a name of three-letter words only with its legal form in its own case ("NOV Inc.", "SES AI
     Corp") is the company's own spelling and kept; with the company's `symbol`, a three-letter word that is the symbol or its start
-    ("ATI" of ATI, "BOK" of BOKF: a four-letter symbol's start) and no word (_WORDS3) is its letters."""
+    ("ATI" of ATI, "BOK" of BOKF: a four-letter symbol's start) and no word (_WORDS3) is its letters.
+    R211: a word the US market list the app keeps spells its own way is written that way ("NextEra", "Coca-Cola": spellings)."""
     if name:
         name = strip_registration(name) or name
         # an index list's "Home Depot (The)" is "The Home Depot"
@@ -3599,6 +3644,8 @@ def proper_name(name: str | None, symbol: str | None = None) -> str | None:
                 words[i] = w.replace(bare, _ENDINGS[bare])
             elif i and bare in ("Of", "And", "The", "For") and w == bare:
                 words[i] = w.lower()
+            elif len(bare) > 4 and w == w.capitalize() and re.search(r"[a-z][A-Z]", spellings().get(_squash(w), "")):
+                words[i] = w.replace(bare, spellings()[_squash(w)])      # "Nextera Energy", kept from an earlier title case
         return " ".join(words)
     if not name or core != core.upper() or not re.search(r"[A-Z]{2}", core):
         return name
@@ -3609,6 +3656,8 @@ def proper_name(name: str | None, symbol: str | None = None) -> str | None:
             return w.replace(core, _SPELLED[core])
         if core in ("LTD", "CO", "INC", "CORP"):
             return w[:1] + w[1:].lower()
+        if core in ("PLC", "DR"):
+            return w.replace("PLC", "plc").replace("DR", "Dr")
         if core == "SPA" and w == name.split(" ")[-1]:          # fix20 (the live R75 US Oil and gas deck: "Eni Spa"): an Italian SpA
             return w.replace("SPA", "SpA")
         if core in _KEEP_UPPER or (len(core) <= 4 and not re.search(r"[AEIOUY]", core)) or re.search(r"[A-Za-z]&[A-Za-z]", w):
@@ -3617,9 +3666,26 @@ def proper_name(name: str | None, symbol: str | None = None) -> str | None:
             return w                                  # three letters with two consonants together that aren't a word are letters: "UFJ", "GSI" (rel1, LIVE9A-011)
         if core in ("OF", "AND", "THE", "FOR") and w != name.split(" ")[0]:
             return w.lower()
-        return "-".join(x.replace(p_, _SPELLED[p_]) if p_ in _SPELLED else x[:1] + x[1:].lower()
+        return "-".join(x.replace(p_, _SPELLED[p_]) if p_ in _SPELLED else re.sub(r"(?<=\d)[a-z](?=[a-z]{3})", lambda m: m.group(0).upper(), x[:1] + x[1:].lower())
                         for x in w.split("-") for p_ in [re.sub(r"[^A-Za-z&]", "", x)])
-    out = re.sub(r"\bAmazon Com\b", "Amazon.com", " ".join(word(w) for w in name.split(" ")))
+    parts, done, i, own, two = name.split(" "), [], 0, spellings(), _own_letters(symbol)
+    while i < len(parts):
+        if parts[i] in two:
+            done.append(parts[i])
+            i += 1
+            continue
+        for n in (3, 2, 1):               # "COCA COLA" and "O REILLY" are one word of the list's
+            span = parts[i:i + n]
+            hit = own.get(_squash("".join(span))) if len(span) == n and not any(x.endswith(",") for x in span[:-1]) else None
+            if hit and (n == 1 or re.search(r"[^\w]", hit)):
+                tail = re.search(r"[,.]*$", span[-1]).group(0)
+                done.append(hit + tail)
+                i += n
+                break
+        else:
+            done.append(word(parts[i]))
+            i += 1
+    out = re.sub(r"\bAmazon Com\b", "Amazon.com", " ".join(done))
     return re.sub(r"\b(SAB?) De (CV)\b", r"\1 de \2", out)              # fix20: a Mexican "SAB DE CV" as written, "SAB de CV"
 
 
