@@ -363,3 +363,10 @@ def test_the_settings_row_is_read_safely_and_the_days_are_bounded(w):
     db.set_setting(A.DAYS_ROW, json.dumps({f"2026-10-{d:02d}": {"questions": 1} for d in range(1, 29)}))
     A._record("pro", "answered", "company", "ACME", "q")
     assert len(A.days()) == A.DAYS_KEPT and A.day_key() in A.days()
+
+
+def test_a_figure_must_be_in_the_line_its_sentence_cites():
+    """A figure of another line, right in itself, would be shown under a source that never prints it."""
+    ctx = "Promoters held 39.1% in Sep 2026\nPublic held 24.9% in Sep 2026\nSales in Mar 2026"
+    assert A.ungrounded("Promoters held 24.9% in Sep 2026.", ctx, "Promoters held 39.1% in Sep 2026") == ["24.9"]
+    assert A.ungrounded("Promoters held 39.1% in Sep 2026.", ctx, "Promoters held 39.1%") == []           # a year may be any line's

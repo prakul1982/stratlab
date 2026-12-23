@@ -555,10 +555,15 @@ def numbers(text: str) -> list[str]:
     return [_norm(m.group(0)) for m in _NUM.finditer(str(text or ""))]
 
 
-def ungrounded(sentence: str, context: str) -> list[str]:
-    """The numbers in `sentence` that the context never prints."""
+_YEAR = re.compile(r"(?:19|20)\d{2}")
+
+
+def ungrounded(sentence: str, context: str, cited: str | None = None) -> list[str]:
+    """The numbers in `sentence` that the lines never print: a figure must be in the lines the sentence cites (`cited`), so a figure of
+    one line is never shown under another's source; a year may be any line's (`context`)."""
     have = set(numbers(context))
-    return [n for n in numbers(sentence) if n not in have]
+    own = have if cited is None else set(numbers(cited))
+    return [n for n in numbers(sentence) if n not in (have if _YEAR.fullmatch(n) else own)]
 
 
 # a word that judges (a call in other words) is left out unless the lines it cites print it themselves (the analysis' own words)
@@ -656,7 +661,7 @@ def check(raw, chosen: list[Fact], header: dict) -> dict:
         if recommends(text) or asks_for_advice(text) or judges(text, cited_text):
             left["advice"] += 1
             continue
-        if ungrounded(text, context):
+        if ungrounded(text, context, cited_text):
             left["figures"] += 1
             continue
         if not tied(text, cited_text):
