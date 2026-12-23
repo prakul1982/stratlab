@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { eyebrowOf } from "../lib/eyebrow";
-import { fmtDate, inrCompact, pct } from "../lib/format";
+import { bigMoney, fmtDate, pct } from "../lib/format";
 import { aboutUsdBig, fromCrore, type FundList, type FundRow } from "../lib/funds";
 import { Card, CardHead, CardNote, DataTable, ErrorState, Field, FormGrid, PageHeader, Select, Signed, Skeleton, type Column } from "../components/kit";
 
@@ -46,7 +46,7 @@ export function FundsPage() {
     { key: "fund", header: "Fund", rowHeader: true, wrap: true, sortValue: (r) => r.name,
       cell: (r) => <><Link className="link" to={`/invest/funds/${r.id}`}><b>{r.name}</b></Link><span className="k-sub-line">{r.amc || "–"}{r.sub ? ` · ${r.sub}` : ""}</span></> },
     { key: "aum", header: "Size (AUM)", numeric: true, sortValue: (r) => r.aum_cr, csv: (r) => r.aum_cr, csvHeader: "AUM (₹ crore)",
-      cell: (r) => (r.aum_cr == null ? "–" : <>{inrCompact(fromCrore(r.aum_cr))}{rate ? <span className="k-sub-line">{aboutUsdBig(fromCrore(r.aum_cr), rate)}</span> : null}</>) },
+      cell: (r) => (r.aum_cr == null ? "–" : <>{bigMoney(fromCrore(r.aum_cr), "INR")}{rate ? <span className="k-sub-line">{aboutUsdBig(fromCrore(r.aum_cr), rate)}</span> : null}</>) },
     { key: "r1", header: "1 year", numeric: true, sortValue: (r) => r.r1y, csv: (r) => r.r1y, csvHeader: "1-year return, direct plan (%)",
       info: "The direct plan's return over the year, and the benchmark's (index) under it.", cell: (r) => ret(r.r1y, r.r1y_bm) },
     { key: "r3", header: "3 years", numeric: true, sortValue: (r) => r.r3y, csv: (r) => r.r3y, csvHeader: "3-year return a year, direct plan (%)",

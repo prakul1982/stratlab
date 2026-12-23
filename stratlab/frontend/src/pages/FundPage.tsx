@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
-import { fmtDate, inrCompact, pct, price, safeHref } from "../lib/format";
+import { bigMoney, fmtDate, inrCompact, pct, price, safeHref } from "../lib/format";
 import { aboutUsdBig, changeSign, changeWords, fromCrore, fromLakh, leadPlan, monthName, periodName, type FundPage as Fund, type FundPlan,
   type Holding, type ReturnRow } from "../lib/funds";
 import { Card, CardHead, CardNote, DataTable, ErrorState, FactTable, PageHeader, PlanNote, Seg, Signed, Skeleton, Stat, StatRow,
@@ -47,7 +47,7 @@ export function FundPage() {
       {back}
 
       <StatRow label="The fund at a glance">
-        <Stat label="Size (AUM)" value={aum == null ? "–" : inrCompact(aum)} note={aum != null && rate ? `${aboutUsdBig(aum, rate)}, on ${fmtDate(v.perf_date)}` : v.perf_date ? `on ${fmtDate(v.perf_date)}` : "not in AMFI's table"} />
+        <Stat label="Size (AUM)" value={aum == null ? "–" : bigMoney(aum, "INR")} note={aum != null && rate ? `${aboutUsdBig(aum, rate)}, on ${fmtDate(v.perf_date)}` : v.perf_date ? `on ${fmtDate(v.perf_date)}` : "not in AMFI's table"} />
         <Stat label="Expense ratio, direct" value={ter?.direct == null ? "–" : `${ter.direct.toFixed(2)}%`} note={ter ? `a year · regular ${ter.regular == null ? "–" : `${ter.regular.toFixed(2)}%`}` : "not matched in the TER disclosure"} />
         <Stat label={`NAV, ${lead?.plan || side} ${lead && /growth/i.test(lead.option) ? "growth" : lead?.option?.toLowerCase() || ""}`.trim()} value={lead ? price(lead.nav, "INR") : "–"}
           note={lead?.date ? `on ${fmtDate(lead.date)}` : undefined} />
