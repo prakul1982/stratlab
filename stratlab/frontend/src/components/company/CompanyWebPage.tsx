@@ -12,7 +12,7 @@ import { knownIssues, type DocSection } from "../theme/docspec";
 
 /* cdeck4b (company plan 2.1 and 6.1, phase 4): the company deck's facts on the company page, while the company is on the engine's v2 mode
  * (the server says; otherwise nothing here shows and the page is as it is today). The deck's own sections from the same model (the server
- * checks the page against the deck: one figure, one string), "What changed since the last deck" first, the results-day note above them
+ * checks the page against the deck: one figure, one string), the results-day note above them
  * when one is kept, and under "What the price assumes" (drawn only for its audience, admin by default) two sliders that pick a discount
  * rate and an exit multiple of the server's own grid. Nothing is counted on the page until the reader opens it when the server asks
  * (its plan's monthly decks): then it counts as the company's deck this month, once. */
