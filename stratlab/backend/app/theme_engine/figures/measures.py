@@ -53,6 +53,8 @@ def period_of(m: Measure) -> Period:
     if m.end is None:
         return Period(label="")
     mon = m.end.strftime("%b %Y")
+    if m.span == "quarter" and m.end.month % 3:          # depth210 (DMart's store count of November, "Quarter to Nov 2026"): no quarter ends there
+        return Period(label=mon, end=m.end.isoformat())
     label = {"quarter": f"Quarter to {mon}", "half": f"Six months to {mon}", "nine_months": f"Nine months to {mon}", "year": f"Year to {mon}"}.get(
         m.span, mon)
     return Period(label=label, end=m.end.isoformat(), months=SPAN_MONTHS.get(m.span))
@@ -86,6 +88,10 @@ def from_business_row(row: dict | None) -> list[Measure]:
     items = [{"metric": row.get("metric"), "segment": None, "unit": row.get("unit"), "span": row.get("span"), "period": row.get("period"),
               "value": row.get("value"), "filed": row.get("filed"), "url": row.get("url"), "page": row.get("page"), "quote": "", "own": None,
               "_headline": True}] + list(row.get("measures") or [])
+    # depth210: the measures past the first twelve too, and each one's own change on the year (biz_updates.row_of's "series")
+    key = lambda x: (x.get("metric"), x.get("segment"), x.get("unit"), x.get("period"), x.get("span"))      # noqa: E731
+    every = {key(x): x for x in row.get("series") or [] if isinstance(x, dict)}
+    items += [x for k, x in every.items() if k not in {key(m) for m in items[1:]}]
     for m in items:
         v, end = _f(m.get("value")), _ym(m.get("period"))
         if v is None or not m.get("metric"):
@@ -96,7 +102,7 @@ def from_business_row(row: dict | None) -> list[Measure]:
         if m.get("_headline"):
             twin = next((x for x in row.get("measures") or [] if x.get("metric") == m["metric"] and x.get("period") == m.get("period")), None)
             own = (twin or {}).get("own")
-        chg = _f(row.get("change_year")) if m.get("_headline") else None
+        chg = _f(row.get("change_year")) if m.get("_headline") else _f((every.get(key(m)) or {}).get("change_year"))
         out.append(Measure(str(m["metric"]), m.get("segment") or None, v, str(m.get("unit") or ""), end, span, src, str(m.get("quote") or ""),
                            own is not False, 0, chg))
     return out
@@ -254,6 +260,8 @@ def in_unit(kpi: K.Kpi, m: Measure) -> float | None:
             return m.value
         if re.search(r"lakh\s*(?:tonnes?|t)\b", u, re.I):
             return m.value / 10
+        if re.search(r"\btmt\b|(?:thousand|000['’]?s?)\s*(?:metric\s*)?(?:tonnes?|tons?|mt)\b|\bkt\b", u, re.I):    # depth210: thousand tonnes
+            return m.value / 1000
         return None
     if kpi.kind == "msqft":
         if not re.search(r"sq\.?\s*f(?:ee)?t|square feet|\bsft\b|\bmsf\b", u, re.I):
@@ -270,10 +278,16 @@ def _says(kpi: K.Kpi, m: Measure) -> bool:
 _TOTAL = re.compile(r"\b(?:total|overall|consolidated|company|reported)\b", re.I)
 
 
+def _net(kpi: K.Kpi, m: Measure, v: float) -> float:
+    """depth210 (DLF's "Net cash position ₹15,200 crore" read as a net debt of the same size): a measure of net debt filed as net cash is a
+    net debt below zero."""
+    return -abs(v) if kpi.key == "net_debt" and re.search(r"net cash", m.name, re.I) and not re.search(r"\bdebt\b", m.name, re.I) else v
+
+
 def pick(kpi: K.Kpi, measures: list[Measure]) -> FigureValue | None:
     """The KPI's figure from a company's measures (see the module's rule); None when none of them states it. A growth KPI (kpi.of) also
     takes the change on a year earlier filed beside the measure it is the growth of."""
-    got = [(m, v) for m in measures if _says(kpi, m) and m.own and (v := in_unit(kpi, m)) is not None]
+    got = [(m, _net(kpi, m, v)) for m in measures if _says(kpi, m) and m.own and (v := in_unit(kpi, m)) is not None]
     if kpi.of:
         got += [(m._replace(name=f"{m.name}: change on a year earlier"), m.change) for m in measures if m.own and m.change is not None
                 and re.search(kpi.of, m.name, re.I) and not (kpi.not_names and re.search(kpi.not_names, m.name, re.I))]
@@ -294,6 +308,8 @@ def pick(kpi: K.Kpi, measures: list[Measure]) -> FigureValue | None:
         at = [x for x in at if x[0].key == kpi.key]
     if any(_TOTAL.search(x[0].name) for x in at):          # a figure called the total before the others
         at = [x for x in at if _TOTAL.search(x[0].name)]
+    if kpi.key == "gas_volume" and any("transmi" in x[0].name.lower() for x in at):      # depth210: GAIL files the gas it carried and the gas it sold
+        at = [x for x in at if "transmi" in x[0].name.lower()]
     vals = sorted({round(v, 6) for _, v in at})
     m, v = at[0]
     flags = [f"from {RANK_WORDS[m.rank]}" + (f" filed on {m.source.as_of}" if m.source.as_of and m.rank != 1 else "")]

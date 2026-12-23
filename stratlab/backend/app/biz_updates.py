@@ -851,6 +851,31 @@ def headline(metrics: list[dict]) -> dict | None:
     return min(metrics, key=rank)
 
 
+def row_of(ms: list[dict]) -> dict | None:
+    """A company's row for the engines' readers (theme_routes.business_reader) from its measures (`series`): the headline figure with its
+    points, the first MAX_FIGURES measures' latest figures (`measures`, as the dive reads them) and, depth210, every measure with its own
+    change on the year and its points (`series`: Maruti's exports and total sales came thirteenth and fourteenth behind its production
+    filing's lines, so the engine's industry page never saw them). None when no measure is read."""
+    h = headline(ms)
+    if not h:
+        return None
+    src = h["latest"]["source"]
+
+    def one(x: dict) -> dict:
+        s = x["latest"].get("source") or {}
+        return {"metric": x["metric"], "segment": x.get("segment"), "unit": x["unit"], "span": x.get("span"), "own": x.get("own"),
+                "period": x["latest"]["period"], "value": x["latest"]["value"], "filed": s.get("at", "")[:10], "quote": s.get("quote"),
+                "page": s.get("page"), "url": s.get("url")}
+    return {"metric": h["metric"], "unit": h["unit"], "span": h["span"], "step": h["step"], "period": h["latest"]["period"], "value": h["latest"]["value"],
+            "prev": h["prev"]["value"] if h.get("prev") else None, "year_ago": h["year_ago"]["value"] if h.get("year_ago") else None,
+            "change_prev": h["change_prev"], "change_year": h["change_year"], "filed": src["at"][:10], "url": src["url"], "page": src.get("page"),
+            "exchange": src.get("exchange"), "points": [{"period": p["period"], "value": p["value"]} for p in h["points"]],
+            # m53: every measure's latest figure as read (the deck's sector operating measures: sector_ops.from_business)
+            "measures": [one(x) for x in ms[:MAX_FIGURES]],
+            "series": [{**one(x), "change_year": x.get("change_year"), "step": x.get("step"),
+                        "points": [{"period": p["period"], "value": p["value"]} for p in x.get("points") or []]} for x in ms]}
+
+
 def words(m: dict | None) -> str | None:
     """"Total sales 2,36,013 units in Sep 2026: up 24.4% on Sep 2025", for the alert and the My Stocks line."""
     if not m:

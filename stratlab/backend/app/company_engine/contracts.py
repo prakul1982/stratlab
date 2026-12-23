@@ -231,6 +231,13 @@ class KpiMedian(Contract):
     members: list[str] = []
 
 
+class WorkedOut(Contract):
+    """depth210: how a measure the company does not state was worked out from its own filed figures: `words` around `parts` (one more word
+    than parts), each part a figure of its own ("kpi:<id>:part:<i>"), so the page says the arithmetic and prints no number in words."""
+    words: list[str] = []
+    parts: list[FigureValue] = []
+
+
 class LensKpi(Contract):
     id: str
     name: str = ""
@@ -253,6 +260,7 @@ class LensKpi(Contract):
     history: list[FigureValue] = []
     medians: list[KpiMedian] = []
     core: bool = True                    # the lens file's core flag (lens174): core measures lead the page, the rest go to the appendix
+    worked: WorkedOut | None = None      # depth210 (additive): the arithmetic of values[0] when it is worked out (figures/worked.py)
 
 
 class CompanyLens(Contract):
