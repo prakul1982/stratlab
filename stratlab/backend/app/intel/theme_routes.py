@@ -1770,6 +1770,29 @@ def pieces_moved(region: str, pieces: dict) -> bool:
     return any(float((ix.get(computed.hkey([region, s])) or {}).get("at") or 0) > float(at or 0) for s, at in pieces.items())
 
 
+def prime(region: str, symbols) -> None:
+    """us211 (the live US software build: each company's page facts, words, document read, sector figures, filed lines and corporate actions
+    read one round trip each, a US company's missing ones two): the stored reads a dive and an engine build make of these companies, read
+    some hundreds in one call for the rest of the request or the job's `db.reading` block (outside one, nothing). Never raises."""
+    from .. import corp_actions, deepdive, report_card, shareholders
+    from ..company_engine.figures import results_xbrl
+    from . import kpi_collect
+    try:
+        syms = sorted({str(s) for s in symbols if s})
+        keys = [f"theme:evidence:{region}:{s}" for s in syms if EVIDENCE_CACHE.get(f"theme:evidence:{region}:{s}") is None]
+        keys += [deepdive._key(s) for s in syms] + [f"{corp_actions.HIST}{region}:{s.upper()}" for s in syms]
+        keys += computed.rows_of(theme_library.FACTS, [[region, s] for s in syms])
+        keys += computed.rows_of(sector_metrics.KIND, [sector_metrics.key(region, s) for s in syms])
+        keys += computed.rows_of(results_xbrl.KIND, [[region, s] for s in syms])
+        if region == "US":
+            keys += [deepdive._key(f"US:{s}") for s in syms]
+        else:
+            keys += [shareholders.KEY + s for s in syms] + [report_card._key(s) for s in syms] + kpi_collect.keys_of(syms)
+        db.prefetch_settings(keys)
+    except Exception as e:                      # only a head start: each is then read as it is asked for
+        print("theme: companies not read together:", region, type(e).__name__, str(e)[:120])
+
+
 def sources(region: str, theme: str, fresh: bool = False):
     """The stored readers a dive uses, each on the market it is for. Companies' facts come from the shared pieces (facts_piece), taken
     again from their stored pages when `fresh` (a Refresh); the pieces used are on the result's `pieces`."""
@@ -1867,6 +1890,7 @@ def sources(region: str, theme: str, fresh: bool = False):
         passages=sector_ops.passages_reader(region, today=today),   # m53: sector operating measures from the stored filings index only
         listed=listed_reader(region, today))                    # fix98: the market's current list of companies (members no longer listed)
     src.pieces = pieces
+    src.prime = lambda syms: prime(region, syms)          # us211: the companies' stored reads made together (db.reading)
     return src
 
 
@@ -2141,7 +2165,10 @@ def _rebuild_behind(r: str, theme: str, m: dict, key: list) -> bool:
 
 def pending_stored(r: str, dive: dict) -> list[str]:
     """The companies whose filed sector figures a dive was waiting for and that are stored since (sector_metrics.any_stored, one by one)."""
-    return [s_ for s_ in dive.get("metrics_pending") or [] if sector_metrics.any_stored(r, [s_])]
+    waiting = dive.get("metrics_pending") or []
+    # us211: the kind's index read once for all of them, not once a company
+    ix = sector_metrics.index_entries() if waiting else {}
+    return [s_ for s_ in waiting if sector_metrics.any_stored(r, [s_], ix)]
 
 
 def stale_marks(r: str, dive: dict) -> dict:
@@ -2271,7 +2298,10 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
                 if BEHIND_ON and _rebuild_behind(r, theme, m, key):
                     return {**old["dive"], "updating": True}
     src = sources(r, theme, fresh=True) if refresh else sources(r, theme)
-    hit = theme_data.build(r, theme, fm, src)
+    # us211: the companies' stored reads made together, each once, and the index of their figures written once
+    with db.reading(), computed.together(theme_library.FACTS):
+        prime(r, [c.get("ticker") for v in fm.get("value_chain") or [] for c in v.get("companies") or []])
+        hit = theme_data.build(r, theme, fm, src)
     hit["placements"], hit["figures"] = m.get("placements"), figures
     # e80 (LIVE16A-011: IT services "No listed company is shown for the layer IT services ..." above a members table listing 5 in it, e79's
     # wording never shown): a layer's companies counted on the whole map, not on the figures' window the dive is built from (for_figures),

@@ -126,6 +126,8 @@ def _sentences_ok(t: str, name: str, model: ThemeModel | None, limit: int) -> st
 def _only_kind(bare: str) -> bool:
     """A predicate that only names the company's kind ("is a hospital", "is among the leading cement companies in India"); one that says
     what it makes or serves ("is a manufacturer of polyester yarns and fibres") is more than its kind (round 4)."""
+    if len(re.findall(r"[A-Za-z&]+", bare)) > 14:          # longer than either kind of line below
+        return False
     m = _ONLY_KIND.fullmatch(bare)
     puff = re.match(r"^(?:is|are)\s+(?:one of|amongst|among)\s+(?:the|India['’]s|its)\b", bare, re.I)
     if not (m or puff) or len(re.findall(r"[A-Za-z&]+", bare)) > (14 if puff else 9):
@@ -204,7 +206,10 @@ _HISTORY = re.compile(r"^(?:was|were)\s+(?:the\s+first|established|incorporated|
                       r"\bbefore\s+(?:acquiring|becoming|converting|getting|receiving)\b|^(?:went into|was declared|has been granted)\b", re.I)
 _ENGAGED = re.compile(r"\b(?:is|are)\s+(?:primarily\s+|mainly\s+|principally\s+|also\s+|chiefly\s+)?(?:engaged|involved)\s+in\b", re.I)
 # round 2 (the coordinator: "Fortis Healthcare is a hospital." is not a line): "<name> is a(n) <kind> (company)" and nothing more
-_ONLY_KIND = re.compile(r"(?:is|are)\s+(?:an?|the|(?:one of|among|amongst) (?:the|India['’]s|its))\s+(?:[\w&'’\-]+\s*,?\s*){1,7}", re.I)
+# us211 (the live US software theme: minutes on one page's words): up to seven words, each ended by a space or a comma, so a line is read once
+# (the words' run was a repeat of a repeat with nothing between them needed: a long line was tried in some millions of ways). The same lines match
+_ONLY_KIND = re.compile(r"(?:is|are)\s+(?:an?|the|(?:one of|among|amongst) (?:the|India['’]s|its))\s+"
+                        r"[\w&'’\-]+(?:(?:\s+,?\s*|,\s*)[\w&'’\-]+){0,6}\s*,?\s*", re.I)
 
 
 def weak(line: str, name: str = "") -> str:
@@ -313,19 +318,13 @@ def candidates(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[
 
 def blurbs(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[str, str] | None = None, limit: int = LIMIT) -> dict[str, str]:
     """{symbol: line} for every company in the model: its own words first (each sentence in turn), else its AI line, each only when it is
-    not weak (`weak`); else "" (round 2: a line that only restates the industry is weak, so `fallback` is no longer printed)."""
-    about, ai = about or {}, ai or {}
-    out = {}
-    for s, mc in sorted(model.companies.items()):
-        name = mc.company.name or s
-        got = ""
-        for cand in (from_words(about.get(s), name, model, limit), from_ai(ai.get(s), name, model, limit), *_each(about.get(s), name, model, limit)):
-            cand = named(cand, name)
-            if cand and not weak(cand, name) and not problems(cand, model, name):
-                got = cand
-                break
-        out[s] = got        # round 2: no stand-in line from the industry (it only restated it); the page drops the card instead
-    return out
+    not weak (`weak`); else "" (round 2: a line that only restates the industry is weak, so `fallback` is no longer printed; the page drops
+    the card instead). us211: the first of its `candidates`, worked out once for both."""
+    return first_lines(candidates(model, about, ai, limit))
+
+
+def first_lines(cands: dict[str, list[str]]) -> dict[str, str]:
+    return {s: (got[0] if got else "") for s, got in cands.items()}
 
 
 _ABBR = re.compile(r"(?:\b(?:Dr|Mr|Mrs|Ms|Ltd|Inc|Co|Corp|No|Nos|St|Pvt|Bros|Jr|Sr|vs|approx|U\.S|e\.g|i\.e)|\b[A-Z])\.$")

@@ -106,10 +106,19 @@ def lens_asker(store, live: bool = False):
 def build(r: str, theme: str, m: dict, dive: dict | None, store=None, readers=None, asker=None, strict: bool | None = None):
     """One engine build of the theme. `strict` (None: the switch's record says, switch.is_strict): industry layers only (strict.py), the
     stricter rebuild a theme gets after a failed build."""
-    from . import pipeline
+    from .. import db
     from .store import Store
     store = store if store is not None else Store()
+    with db.reading():                          # us211: each stored setting read once a build, a theme's companies' many in one call
+        return _build(r, theme, m, dive, store, readers, asker, strict)
+
+
+def _build(r: str, theme: str, m: dict, dive: dict | None, store, readers, asker, strict: bool | None):
+    from . import pipeline
     src, page_facts, index_row = readers or _readers(r, theme)
+    prime = getattr(src, "prime", None)
+    if callable(prime):
+        prime([c.get("ticker") for v in (m or {}).get("value_chain") or [] for c in v.get("companies") or []])
     asker = asker if asker is not None else lens_asker(store)
     if strict is None:
         from . import switch
@@ -360,13 +369,16 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
     earlier build passes), `not_ready`. Never raises."""
     try:
         from . import best, compat, known_issues, plan_gate
-        words = None
+        words = builders = None
         new = None
         if b is not None:
             summ = best.graded(store, r, tid, b.model_key)
             if summ is None:                            # graded once a model: the words are read only then
                 words = words_for(r, theme, m, b.model, readers)
-                summ = best.grade_build(store, r, tid, b, words)
+                # us211: the documents graded are the ones the page is made from, built once
+                from . import serve_web, switch
+                builders = serve_web.doc_builders(*words)
+                summ = best.grade_build(store, r, tid, b, words, gate=lambda model, a, p: switch.doc_gate(model, a, p, builders))
             new = {**summ, "id": "new", "model_key": b.model_key}
             best.note_good(store, r, tid, b.model_key, new)
         good, good_model = best.good_candidate(store, r, tid, b.model_key if b is not None else "",
@@ -388,7 +400,8 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
             got = {**compat.model_to_dive(shown, r, dive), "engine_grade": chosen.get("grade"), "engine_key": chosen["model_key"],
                    "engine_fallback": "last_known_good"}
         got = {**got, "engine_served": served, **({"engine_plan": "gated"} if shown is not model else {}), **({"known_issues": note} if note else {})}
-        return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not model, words=words if served == "new" and words is not None else None)
+        return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not model, words=words if served == "new" and words is not None else None,
+                    builders=builders if served == "new" else None)
     except Exception as e:
         print("theme engine: best version not chosen:", type(e).__name__, str(e)[:160])
         return not_ready(dive, r, tid, theme, m, md, f"the version served could not be chosen: {type(e).__name__}: {str(e)[:120]}")
@@ -418,12 +431,13 @@ def words_for(r: str, theme: str, m: dict, model, readers) -> tuple[dict, dict |
 
 
 def _web(md: str, got: dict, model, r: str, tid: str, store, theme: str = "", m: dict | None = None, readers=None, gated: bool = False,
-         words: tuple | None = None) -> dict:
+         words: tuple | None = None, builders: dict | None = None) -> dict:
     """The model's web page added to the engine's dive (serve_web.with_page), from the companies' stored words and the kept primer
     (`words`, when already read)."""
     from . import serve_web
-    about, primer = words if words is not None else words_for(r, theme, m or {}, model, readers)
-    return serve_web.with_page(got, model, r, tid, store, builders=serve_web.doc_builders(about, primer), variant="gated" if gated else "all")
+    if builders is None:
+        builders = serve_web.doc_builders(*(words if words is not None else words_for(r, theme, m or {}, model, readers)))
+    return serve_web.with_page(got, model, r, tid, store, builders=builders, variant="gated" if gated else "all")
 
 
 def deck_key_part(r: str, theme: str, m: dict, dive: dict, env: dict | None = None) -> tuple:

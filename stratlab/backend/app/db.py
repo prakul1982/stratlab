@@ -1,4 +1,6 @@
 """Supabase access with the service-role key (bypasses RLS, server only)."""
+import collections
+import contextlib
 import contextvars
 import json
 import re
@@ -465,19 +467,27 @@ def _market(key: str):
 _memo: contextvars.ContextVar[dict | None] = contextvars.ContextVar("settings_memo", default=None)
 _memos: dict[int, dict] = {}            # every running request's copy, so a write can reach them all
 _memo_lock = threading.Lock()
-_writes = [0]                           # how many writes so far: a read that saw this change isn't kept
+_writes = [0]                           # how many writes so far: a read of a key written since isn't kept
+_written: "collections.OrderedDict[str, int]" = collections.OrderedDict()      # key -> the number of its last write, the latest WRITTEN_KEPT keys
+_written_before = [0]                   # the newest write no longer in `_written`: a read begun before it isn't kept, whatever its key
+WRITTEN_KEPT = 5000
 
 
 def _forget_setting(key: str) -> None:
     with _memo_lock:
         _writes[0] += 1
+        # us211: which key, so a price job's writes don't undo a read of some hundreds of other keys begun before them
+        _written[key] = _writes[0]
+        _written.move_to_end(key)
+        while len(_written) > WRITTEN_KEPT:
+            _written_before[0] = _written.popitem(last=False)[1]
         for m in _memos.values():
             m.pop(key, None)
 
 
 def _remember(memo: dict, key: str, value, mark: int) -> None:
     with _memo_lock:
-        if _writes[0] == mark:
+        if mark >= _written_before[0] and _written.get(key, 0) <= mark:
             memo[key] = value
 
 
@@ -530,23 +540,83 @@ def get_setting(key: str) -> str | None:
     return v
 
 
-def prefetch_settings(keys) -> None:
-    """Read several settings in one database call, for the rest of this request (outside a request it does nothing).
-    For a page that reads one key per holding: one round trip instead of one per holding. Keys kept in the market
-    data store are left to get_setting."""
-    memo = _memo.get()
-    if memo is None:
+@contextlib.contextmanager
+def reading():
+    """us211 (a theme's build read some hundreds of companies' settings one round trip each, the same ones several times): inside it a
+    background job keeps its own copy of each setting it reads, as a request does (SettingsMemo), so each is read once and
+    prefetch_settings reads many in one call. A write drops the key from it, as from a request's. Inside a request (or another
+    `reading`) it changes nothing. Keep it around one bounded piece of work: the copy lives as long as the block."""
+    if _memo.get() is not None:
+        yield
         return
-    want = sorted({k for k in keys if k not in memo and _market(k) is None and not _mirrored(k)})
+    memo: dict = {}
+    with _memo_lock:
+        _memos[id(memo)] = memo
+    token = _memo.set(memo)
+    try:
+        yield
+    finally:
+        _memo.reset(token)
+        with _memo_lock:
+            _memos.pop(id(memo), None)
+
+
+MARKET_BATCH = 200                      # keys of the market data store read in one call
+
+
+def _read_many(keys, one_by_one: bool = False):
+    """The settings of these keys, many in one call: yields ({key: value or None}, the write count before the read) a batch. A key of the
+    market data store is read there first; one not moved there yet is then read from the main database, as get_setting does. A read that
+    fails ends it (only a head start: each read then goes, and fails, as it would have); with `one_by_one` it raises."""
+    left = {k for k in keys if not _mirrored(k)}
+    held = sorted(k for k in left if _market(k) is not None)
+    if held:
+        many = getattr(market_store.store(), "get_many", None)
+        if not callable(many):
+            left -= set(held)
+            held = []
+        for i in range(0, len(held), MARKET_BATCH):
+            part, mark = held[i:i + MARKET_BATCH], _writes[0]
+            try:
+                got = {k: v for k, v in many(part).items() if v is not None}
+            except Exception:
+                if one_by_one:
+                    raise
+                left -= set(held[i:])
+                break
+            left -= set(got)
+            yield got, mark
+    want = sorted(left)
     for i in range(0, len(want), 100):                  # keeps the address of one read short
         part, mark = want[i:i + 100], _writes[0]
         try:
             rows = sb().table("app_settings").select("key,value").in_("key", part).execute().data or []
-        except Exception:               # only a head start: each read then goes (and fails) as it would have
+        except Exception:
+            if one_by_one:
+                raise
             return
         got = {r["key"]: r["value"] for r in rows}
-        for k in part:
-            _remember(memo, k, got.get(k), mark)
+        yield {k: got.get(k) for k in part}, mark
+
+
+def prefetch_settings(keys) -> None:
+    """Read several settings in one database call, for the rest of this request or `reading` block (outside one it does nothing).
+    For a page that reads one key per holding: one round trip instead of one per holding (us211: the market data store's keys too)."""
+    memo = _memo.get()
+    if memo is None:
+        return
+    for got, mark in _read_many({k for k in keys if k not in memo}):
+        for k, v in got.items():
+            _remember(memo, k, v, mark)
+
+
+def get_settings(keys) -> dict[str, str]:
+    """us211: the settings of these keys that are stored, {key: value}, read many in one call and kept nowhere: for a pass over more
+    companies than one piece of work should hold at once (it asks some hundreds at a time)."""
+    out: dict = {k: v for k in keys if _mirrored(k) and (v := _read_setting(k)) is not None}
+    for got, _mark in _read_many(set(keys), True):
+        out.update({k: v for k, v in got.items() if v is not None})
+    return out
 
 
 def whole_family_key(key: str) -> bool:
