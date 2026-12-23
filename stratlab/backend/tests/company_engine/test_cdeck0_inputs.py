@@ -100,6 +100,10 @@ def test_a_company_whose_page_is_being_rebuilt_keeps_its_name(w, monkeypatch):
     assert got["listed_name"] == "Reliance Industries Limited"
     from app.company_engine.model import build as MB
     assert MB.build(got).header.name == "Reliance Industries Limited"
+    # with the statements page in memory, its name is the one read (the market list may not name the company yet)
+    monkeypatch.setattr(stock_pages, "find", lambda r, s: (s, {"name": None}))
+    monkeypatch.setattr(I, "long_page", lambda r, s: {"name": "Reliance Industries Ltd", "pl": {"cols": [], "rows": {}}})
+    assert MB.build(I.collect("IN", "RELIANCE", date(2026, 12, 16))).header.name == "Reliance Industries Ltd"
     monkeypatch.setattr(routes, "public_facts", lambda r, s: {"name": "Reliance Industries Ltd"})
     assert "listed_name" not in I.collect("IN", "RELIANCE", date(2026, 12, 16))
 

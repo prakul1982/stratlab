@@ -232,9 +232,10 @@ def collect(region: str, sym: str, today: date | None = None) -> dict:
         "filed": _quiet(filed_piece, region, sym),
         "rating_reads": _quiet(rating_reads, region, sym),
     }
-    if not (facts or {}).get("name") and not (long or {}).get("name"):
-        # R209 (the comparison page while Reliance's page was being rebuilt: titled "Reliance", its symbol): the market list's name
-        data["listed_name"] = _quiet(listed_name, region, sym)
+    if not (facts or {}).get("name"):
+        # R209 (the comparison page while Reliance's page was being rebuilt: titled "Reliance", its symbol): the statements page's own name,
+        # else the market list's
+        data["listed_name"] = (long or {}).get("name") or _quiet(listed_name, region, sym)
     return bounded(data)
 
 
