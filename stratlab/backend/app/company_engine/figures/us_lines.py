@@ -22,6 +22,7 @@ SCHEMA = "company-filed-us/1"
 
 STI = ("ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent")
 RECEIVABLES = ("AccountsReceivableNetCurrent", "ReceivablesNetCurrent")
+DEBT_ALL = ("DebtAndCapitalLeaseObligations",)
 DEBT_WITH_LEASES = ("LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",)
 ADS = ("AdvertisingExpense", "MarketingAndAdvertisingExpense")
 LOANS = ("FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss", "LoansAndLeasesReceivableNetReportedAmount",
@@ -68,6 +69,20 @@ STOCKS = {
 DEFERRED = (("ContractWithCustomerLiability",), ("DeferredRevenue",))
 DEFERRED_PARTS = (("ContractWithCustomerLiabilityCurrent", "ContractWithCustomerLiabilityNoncurrent"), ("DeferredRevenueCurrent", "DeferredRevenueNoncurrent"))
 COUNTS = {"restaurants": ("NumberOfRestaurants",), "stores_n": ("NumberOfStores",)}
+
+
+def _debts(facts: dict, at) -> dict[str, float]:
+    """R211: {date: borrowings}: the fullest of the lines a balance sheet states them on, only where one of them is of the long-term debt. (Marriott's
+    "LongTermDebt" tag is $23 million of its $16.8 billion; Chevron tags only its short-term part each quarter: net debt was printed as if that were all.)"""
+    from ...intel import sec
+    longs = [at((c,)) for c in (*sec.DEBT_TOTAL, *DEBT_WITH_LEASES, *DEBT_ALL, *sec.DEBT_PARTS[0])]
+    both = [{e: v + next((c[e] for c in map(lambda x: at((x,)), sec.DEBT_PARTS[1]) if e in c), 0.0) for e, v in at((c,)).items()} for c in sec.DEBT_PARTS[0]]
+    known = {e for x in longs for e in x}
+    out = {e: v for e, v in sec._debt(facts).items() if e in known}
+    for x in longs + both:
+        for e, v in x.items():
+            out[e] = max(v, out.get(e, 0.0))
+    return out
 
 
 def _own_lines(facts: dict, q, at) -> tuple[dict, dict]:
@@ -119,7 +134,7 @@ def docs_from(facts: dict, url: str = "") -> dict[str, dict]:
              "nonint_expense": q(COSTS_NONINT), "provision": q(PROVISION), "premiums": q(PREMIUMS)}
     ends = sorted(set(revenue) | set(nii))[-QUARTERS:]
     at = lambda names: sec.instants(facts, names)                                  # noqa: E731
-    debt = {**at(DEBT_WITH_LEASES), **sec._debt(facts)}
+    debt = _debts(facts, at)
     stocks = {"debt": debt, "cash": at(sec.CASH[:1]), "current_investments": at(STI), "receivables": at(RECEIVABLES), "deposits": at(("Deposits",)),
               "advances": at(LOANS), "assets": at(("Assets",))}
     more, held = _own_lines(facts, q, at)

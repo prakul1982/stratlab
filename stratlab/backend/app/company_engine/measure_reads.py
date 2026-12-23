@@ -121,6 +121,13 @@ def gained(out: dict) -> bool:
     return bool(isinstance(e, dict) and e.get("added")) or bool(isinstance(u, dict) and u.get("read")) or bool(isinstance(p, dict) and p.get("outcome") in ("read", "rows", "series"))
 
 
+def gained_us(out: dict) -> bool:
+    """The same of a US company's: its lines read, or a release not read before (one looked for and found the same brings nothing)."""
+    lines, rel = out.get("filed lines"), out.get("release")
+    lines = lines.get("results", lines) if isinstance(lines, dict) else None          # reads.read_filings, or us_lines.refresh itself
+    return isinstance(lines, dict) and bool(lines.get("kept")) or isinstance(rel, dict) and rel.get("outcome") == "read"
+
+
 def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
     """One company's measures read now (see the module's note): {"updates": ..., "presentation": ...}. Each part's failure is said and leaves the
     other's read; raises nothing."""
@@ -133,7 +140,7 @@ def run(r: str, sym: str, now: datetime | None = None, family=None) -> dict:
     out: dict = {}
     if r == "US":
         got = read_us(sym, now, family=family)
-        if any(isinstance(x, dict) for x in got.values()):
+        if gained_us(got):
             with _lock:
                 _landed[(r, sym)] = time.time()
         print("company measures:", r, sym, str(got)[:300])
@@ -237,7 +244,7 @@ def read_peers(sym: str, now: datetime | None = None) -> dict:
     try:
         for s, fam in peers_due(sym, now):
             got = read_us(s, now, ai=False, family=fam or None)
-            done += [s] if any(isinstance(x, dict) for x in got.values()) else []
+            done += [s] if gained_us(got) else []
     except Exception as e:
         print("company measures: peers not read:", sym, type(e).__name__, str(e)[:120])
     if done:

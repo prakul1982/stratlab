@@ -19,6 +19,7 @@ from ...theme_engine.contracts import CompanyFigures, FigureValue, Period, Sourc
 from ...theme_engine.lens import library as lens
 from . import worked as W
 
+STALE_DAYS = 200                 # a worked-out measure whose last quarter is this far behind the company's latest is not its latest figure
 # a line made of others: name -> how it is had from a quarter's record
 MADE = {
     "gross": lambda f: f.q("gross_profit") if f.q("gross_profit") is not None else _less(f.q("revenue"), f.q("cost_of_sales")),
@@ -168,6 +169,9 @@ def worked(inputs: dict, family: str) -> dict[str, "W.Work"]:
             pts = [p for p in pts if lo <= p.value <= hi]
             if pts:
                 out[key] = W.Work(key, m["unit"], pts)
+        # a line the company stopped filing leaves a measure of long ago (GE's cost of sales ends in 2024): not its latest figure
+        last = max([*rows, str((inputs.get("kpi_collect") or {}).get("own") or "")[:10]], default="")
+        out = {k: w for k, w in out.items() if not last or (date.fromisoformat(last) - date.fromisoformat(w.points[-1].end)).days <= STALE_DAYS}
     except Exception as e:                      # a measure that can't be worked out is a gap, never a failed build
         print("us measures: not worked out:", inputs.get("symbol"), type(e).__name__, str(e)[:120])
     return out

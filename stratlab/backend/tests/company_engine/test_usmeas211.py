@@ -230,6 +230,24 @@ def test_a_us_bank_s_measures_come_from_its_filed_quarters_with_their_arithmetic
     assert gone.gap != "not_disclosed" and "not disclosed" not in str(gone.values)                    # not in what was read is not "not disclosed"
 
 
+def test_borrowings_are_the_whole_of_what_is_filed_or_not_said():
+    """Marriott's net debt read minus $430 million: one of its debt tags is $23 million of $16.8 billion."""
+    b = lambda *v: ("i", dict(zip(QS, v)))                       # noqa: E731
+    q = lambda *v: ("q", dict(zip(QS, v)))                       # noqa: E731
+    sales = q(6000, 6100, 6200, 6300, 6400)
+    debt = lambda **x: U.docs_from(_facts(Revenues=sales, **x))[QS[-1]]["balance"].get("debt")                                      # noqa: E731
+    assert debt(LongTermDebt=b(55, 55, 23, 23, 23), LongTermDebtAndCapitalLeaseObligations=b(15000, 15100, 15200, 15900, 16434),
+                LongTermDebtAndCapitalLeaseObligationsCurrent=b(400, 400, 400, 400, 409), DebtAndCapitalLeaseObligations=b(15400, 15500, 15600, 16300, 16843)) == 16843
+    assert debt(ShortTermBorrowings=b(700, 700, 700, 700, 731)) is None                              # its short-term part alone is not its debt
+
+
+def test_a_measure_whose_line_stopped_being_filed_is_not_the_latest_figure():
+    q = lambda *v: ("q", dict(zip(QS, v)))                       # noqa: E731
+    docs = U.docs_from(_facts(Revenues=q(100, 100, 100, 100, 100), GrossProfit=("q", {QS[0]: 40.0}), ResearchAndDevelopmentExpense=q(5, 5, 5, 5, 5)))
+    work = UM.worked({"region": "US", "symbol": "X", "filed": {"docs": docs}}, "capital_goods")
+    assert "gross_margin" not in work and work["rd_share"].points[-1].end == QS[-1]
+
+
 def _insurer(**more):
     y = lambda v: ("y", {"2025-12-31": v})                      # noqa: E731
     i = lambda v: ("i", {"2025-12-31": v})                      # noqa: E731
