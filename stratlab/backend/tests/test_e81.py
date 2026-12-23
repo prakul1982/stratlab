@@ -2,14 +2,11 @@
 except those marked as guards."""
 import json
 import pathlib
-import sys
 
 from app import computed, public_themes
 from app.intel import theme_base, theme_changes, theme_data, theme_library, theme_recheck, theme_routes
 from tests.test_r66e_fixes import keep, payload, w  # noqa: F401 (the stored-library fixture)
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-import deck_check  # noqa: E402
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 # the live stored words of LIVE17A-002 (encyclopedia extracts run into a US record read before e57/e80, no "wiki" field kept)
@@ -275,19 +272,10 @@ def test_e81_the_members_tables_listed_twice_symbols_are_read_from_the_index_not
     assert theme_routes.dive_duplicates("IN", "ship") == {"ESBA"}
 
 
-
-
 def test_e81_a_quote_cut_in_a_change_log_ends_at_a_clause_never_inside_a_word():
     got = theme_changes.clip_words("its own words say “In informative layers located to the north, the bank serves farmers, and also located to "
                                    "the south of the city river basin”", 110)
     assert got.endswith("serves farmers…”") and "south…" not in got
-
-
-def test_e81_deck_check_reads_a_reason_after_a_name_ending_in_inc():
-    t = ("Since the previous version placement rules: added 4: iHeartMedia, Inc., Sirius XM Holdings Inc., Spotify Technology S.A., Unity "
-         "Software Inc. (filed under an official industry of the theme); moved between layers 1.")
-    assert not deck_check.check_text(t)["counts"]["added unexplained"]
-    assert deck_check.check_text("Since the previous version: added 2: Foo Ltd, Bar Ltd; moved 1.")["counts"]["added unexplained"]   # guard
 
 
 def test_e81_versions():

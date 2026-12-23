@@ -2,10 +2,7 @@
 "one-company layer", Our Bond in Telecom US "Network equipment makers"), and what a read of the 34 decks found, each fix generic
 (India and US), each test failing before the fix and passing after it."""
 import copy
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from app.intel import theme_base as B
 
@@ -50,24 +47,6 @@ def test_1b_a_name_saying_distribution_alone_takes_no_reseller():
     # (guard) "Transmission and distribution": a grid's distribution is no resale, so a reseller read there stays out of its figures
     out = _metals("Transmission and distribution utilities", {"RS": "We distribute electricity products to contractors."})
     assert _rows(out)["RS"][1].get("model_out"), _rows(out)["RS"][1]
-
-
-# ---------- 2. Electric utilities deck_diff: "8 of 10" read whole ----------
-def test_2_a_count_running_past_its_cell_is_read_whole():
-    """Fails before: the live R63 Electric utilities deck's "Competitive power generation   8 of 10", the "10" past the cell's edge, was read
-    as "8 of 1", a layer of one company, and deck_diff failed it as a one-company layer (Constellation Energy alone)."""
-    import deck_diff as DD
-    head = " Layer" + " " * 50 + "Companies          Revenue    EBITDA margin"
-    page = "\n".join(["The value chain by layer (1 of 2)", "", head, "",
-                      " Competitive power generation" + " " * 35 + "8 of 10    $55.8 bn   21.9% (7 of 8)", "",
-                      " Wildfire-exposed western utilities" + " " * 34 + "3     $49.6 bn   – (2 of 3)", "",
-                      " Regulated vertically integrated" + " " * 54 + "37.5% (14 of",
-                      " " * 60 + "16 of 23      $155.9 bn",
-                      " utilities" + " " * 77 + "16)", "",
-                      "StratLab · Electric utilities · Theme deep dive"])
-    got = DD.layer_counts([page])
-    assert got["Competitive power generation"] == 10, got
-    assert got["Wildfire-exposed western utilities"] == 3 and got["Regulated vertically integrated utilities"] == 23, got
 
 
 # ---------- 3. Telecom US: a map pick whose own words say no word of its layer ----------

@@ -4,7 +4,7 @@ Each release's re-check under new placement rules broke companies that were righ
 were checked and don't show the work of “Card issuers and lenders”", the same stored words the version before had checked to show it),
 Sarepta out of Biotech (one narrow layer's "no", and out of the figures with it), Duolingo moved from "Other software companies" into a new
 one-company layer "Hotels, travel and consumer services". The contract (theme_base.keep_published, hold_published, truthful_layers,
-best_layer_moves; theme_check.check_placements `held`; theme_changes.published_members and the snapshot's "rest"; deck_check's three rules)
+best_layer_moves; theme_check.check_placements `held`; theme_changes.published_members and the snapshot's "rest")
 is generic: no company or theme name in the app's code, only here.
 
 The live inputs are what GET /research/theme-dive/placement-inputs returned on 15 Nov 2026 for the R56 decks (lane g57):
@@ -14,7 +14,6 @@ from (the decks' "Since the previous version" rows: REMOVED)."""
 import copy
 import json
 import pathlib
-import sys
 
 import pytest
 
@@ -31,8 +30,6 @@ REMOVED = {"payments": {"COF": "Card issuers and consumer lenders", "ADYEY": "Me
 STALE = ("out_why", "on_industry", "refit", "own_goods", "by_words", "unfit", "sold_by")
 _CACHE: dict = {}
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-import deck_check  # noqa: E402
 
 
 def inputs(key: str) -> dict:
@@ -337,39 +334,8 @@ def test_a_removal_reason_never_says_its_words_don_t_show_a_work_they_name():
     assert "don't show" not in why and "though its words use that group's terms" in why
 
 
-# ---------- deck_check ----------
 def _page(text: str) -> str:
     return text
-
-
-def test_deck_check_fails_a_removal_on_a_group_the_deck_has_no_layer_of():
-    deck = ("Layer 1 · Card issuers and consumer lenders\nAmerican Express Company   ...\n\f"
-            "Since the previous version   On 15 Nov 2026, against the version stored before it, after a re-check under new placement rules: removed 1: "
-            "Capital One Financial Corp (business membership: its own words were checked and don't show the work of “Card issuers and lenders”).\n")
-    r = deck_check.check_text(deck)
-    assert r["counts"]["removal unbacked"] == 1
-    ok = deck.replace("“Card issuers and lenders”", "“Card issuers and consumer lenders”")
-    assert deck_check.check_text(ok)["counts"]["removal unbacked"] == 0
-
-
-def test_deck_check_fails_a_small_layer_whose_name_none_of_its_companies_says():
-    page = ("Layers of two companies or fewer\n\n Layer                            Company                   What it does                                    Revenue\n\n"
-            "                                                            Duolingo offers courses on 42\n"
-            " Hotels, travel and                Duolingo, Inc.                                                            $1.04 bn\n"
-            " consumer services                                          languages, ranging from English, French\n\n"
-            "                                                            DigitalOcean provides developers with cloud\n"
-            " Data centres, hosting and         DigitalOcean Holdings     infrastructure, hosting and data centres        $901 m\n"
-            " networks\n")
-    r = deck_check.check_text(page)
-    assert r["counts"]["layer words"] == 1 and "Hotels, travel and consumer services" in str(r["findings"])
-
-
-def test_deck_check_fails_a_reason_that_says_words_don_t_show_a_work_the_deck_prints_them_naming():
-    deck = ("Sarepta Therapeutics, Inc.   We are a commercial-stage biotech company with approved genetic medicines   $2.2 bn\n\f"
-            "Layer 1 · Specialty and commercial biotechs\n\f"
-            "Since the previous version   against the version stored before it: removed 1: Sarepta Therapeutics, Inc. (business membership: its own "
-            "words were checked and don't show the work of “Commercial specialty biotechs”).\n")
-    assert deck_check.check_text(deck)["counts"]["words contradict"] == 1
 
 
 @pytest.mark.parametrize("key", ["payments", "biotech", "software", "metals", "retail"])

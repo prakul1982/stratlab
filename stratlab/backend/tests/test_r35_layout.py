@@ -4,8 +4,7 @@ and chart, headlines ending "…of the 99…", a cover tile with its note and no
    name that still doesn't fit takes a second line: no "…" in a table cell or on a chart's axis;
 2. the publication gate has a layout item: every slide is laid out as the files draw it (probe), what is cut is re-fitted the mildest way
    (a smaller headline, whole sentences, a clause or a card's last line left off), each change logged, and what can't be put right fails;
-3. scripts/deck_check.py reads a folder of deck PDFs and reports what must never ship (tests/test_deck_check.py);
-4. a value-chain table of more than four figure columns keeps the full width and its chart has a page of its own after it.
+3. a value-chain table of more than four figure columns keeps the full width and its chart has a page of its own after it.
 Generic: synthetic themes and made-up names only."""
 import io
 import logging
@@ -35,8 +34,6 @@ def test_whole_sentences_are_kept_before_any_is_cut():
     assert deckkit_text.sentences(over + " And a second one follows it.", 60) == over                    # a little over: said whole
     cut = deckkit_text.sentences("word and " * 80, 100)
     assert cut.endswith("…") and not cut[:-1].rstrip().endswith(" and")                         # no sentence to keep: cut, never on a joining word
-
-
 
 
 # deck89 (changed on purpose, owner 25 Nov: no page of one chart, a chart on most pages): the layers' median margin is charted on the value

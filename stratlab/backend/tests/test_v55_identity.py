@@ -15,7 +15,6 @@ tests/fixtures/themes_live/inputs_r54/<theme>.json, each with the moves its stor
 """
 import json
 import pathlib
-import sys
 import types
 from datetime import date, datetime, timezone
 
@@ -33,8 +32,6 @@ STALE = ("out_why", "on_industry", "refit", "own_goods", "by_words", "unfit", "s
 PIPELINE, LARGE = "Pipeline-stage and royalty-funded drug developers", "Large pharma and biotech portfolios"
 _CACHE: dict = {}
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-import deck_check as DC  # noqa: E402
 
 
 def inputs(key: str) -> dict:
@@ -283,38 +280,3 @@ def test_one_contract_manufacturer_alone_stays_in_other_with_that_said_on_the_li
            "companies": [{"ticker": "A", "what": "A is a contract manufacturer of medical devices."},
                          {"ticker": "B", "what": "B is a custom manufacturer of medical devices."}]}]
     assert B.fallback_layer(vc, lambda s: "", "Medical devices") == (vc, None)
-
-
-# ---------- deck_check ----------
-def test_deck_check_finds_exclusions_on_unread_words_out_of_scope_others_stage_mismatches_and_blurred_coverage():
-    t = ("Membership 2 companies with figures whose own words describe other work: WISeQey Corp., Adyen Nv-Unspon ADR. Listed.\n"
-         "WISeQey Corp. (Data processing): membership: the theme's map names it, from another industry; its own words are not confirmed to show "
-         "the theme's work yet.")
-    assert DC.check_text(t)["counts"]["identity unresolved"] == 2
-    head = "US · THEME DEEP DIVE\n\n\n\nFMCG\n\f"
-    other = "Every company's figures\n Indo Batteries Ltd     Other FMCG companies     ₹236 cr     ₹452 cr     −3.2%     −3.9%     −6.0%\n"
-    assert DC.check_text(head + other)["counts"]["out of scope in Other"] == 1
-    said = head + "Companies that fit none of the map's layers; 1 of them not checked yet (Indo Batteries): no description.\f" + other
-    assert DC.check_text(said)["counts"]["out of scope in Other"] == 0
-    cables = "Every company's figures\n Acme Cables Ltd     Other {} companies     ₹236 cr     ₹452 cr     −3.2%     −3.9%     −6.0%\n"
-    assert DC.check_text(head + cables.format("FMCG"))["counts"]["out of scope in Other"] == 1
-    assert DC.check_text("US · THEME DEEP DIVE\n\n\n\nCapital goods\n\f" + cables.format("capital goods"))["counts"]["out of scope in Other"] == 0
-    bio = ("US · THEME DEEP DIVE\n\n\n\nBiotech\n\fEvery company's figures\n"
-           " Merck & Co., Inc.     Pipeline-stage and royalty-funded drug developers     $364.3 bn     $65 bn     +1.3%     39.2%     28.1%\n"
-           " Eli Lilly & Co        Specialty and clinical-stage biotechs                 $1,358 bn     $65.2 bn   +44.7%    43.9%     31.7%\n"
-           " Royalty Pharma plc    Pipeline-stage and royalty-funded drug developers     $31.1 bn      $2.3 bn    +5.0%     90.0%     40.0%\n")
-    got = DC.check_text(bio)
-    assert got["counts"]["stage mismatch"] == 1 and "Merck" in next(f["text"] for f in got["findings"] if f["kind"] == "stage mismatch")
-    blur = "Membership checked 160 of 820 (20%) 100 confirmed. Checked share after each stored version: 12% (07 Nov 2026) → 20% (14 Nov 2026)."
-    assert DC.check_text(blur)["counts"]["coverage blur"] == 1
-
-
-def test_deck_check_fails_the_live_r54_payments_biotech_and_fmcg_texts_on_the_new_rules():
-    """The live R54 decks' own lines (pdftotext -layout), as the owner read them."""
-    pay = ("                              2 companies with figures whose own words describe other work: WISeQey Corp., Adyen               Listed as not confirmed; left out of every median\n"
-           " Membership\n                              Nv-Unspon ADR.                                                                                   and total.\n")
-    assert DC.check_text(pay)["counts"]["identity unresolved"] >= 1
-    bio = ("US · THEME DEEP DIVE\n\n\n\nBiotech\n\f Merck & Co., Inc.                   Pipeline-stage and royalty-funded drug developers      $364.3 bn     $65 bn     "
-           "+1.3%     39.2%    28.1%     22.0%      150.7x        6.9x\n")
-    assert DC.check_text(bio)["counts"]["stage mismatch"] == 1
-

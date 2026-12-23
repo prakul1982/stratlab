@@ -10,7 +10,6 @@
    its row and in the layer's notes; layers of different ways of earning set side by side say why they are never ranked against each other.
 4. P1 verified coverage: the membership check moves on through the companies not checked yet, a bounded step each stored read (Biotech
    "564 still not checked", Software 488: the check was always the same window), with the checked share after each version.
-deck_check: "evidence state" and "population mismatch".
 
 The live inputs are tests/fixtures/themes_live/inputs_r52 (the owner's read-only placement inputs of 14 Nov 2026); every figure is synthetic."""
 import json
@@ -19,7 +18,7 @@ from datetime import date
 
 from app import public_themes
 from app.intel import theme_base, theme_changes as TC, theme_data as D, theme_routes as TR
-from tests.test_d53_fixes import DC, inputs, replay
+from tests.test_d53_fixes import inputs, replay
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 WORDS = D._stems("Medical devices implants catheters surgical instruments")
@@ -114,36 +113,6 @@ def test_the_public_page_says_each_companys_evidence_state_from_the_stored_dive(
     # (updated on purpose, LIVE10A-007: each cell carries its column's name for the phone's stacked rows)
     assert re.search(r'<td class="l" data-label="Ticker">B</td>.*?<td class="l" data-label="Membership">industry-supported \(official industry only\)</td>', page, re.S)
     assert re.search(r'<td class="l" data-label="Ticker">D</td>.*?<td class="l" data-label="Membership">not checked</td>', page, re.S) and "3 companies in 1 layer" in page
-
-
-def test_deck_check_finds_evidence_state_contradictions_and_population_mismatches():
-    # the live R53 Medical devices deck's own words (pdftotext of scratchpad/lanes11/r53-decks), its two columns interleaved
-    meddev = ("Data confidence\n                               222 companies (217 in the exchange's industry list, 5 added by the AI); 100 checked\n"
-              "                                                                       Only confirmed companies count in a median\n"
-              " Universe                      (the map's own picks, then the largest by market value): 100 confirmed by their own\n"
-              "                                                                       or total.\n"
-              "                               description, 0 not; 122 not checked yet.\n"
-              " Membership                    18 companies with figures have no description in their own words yet: SS Innovations\n\f"
-              "Coverage\n Companies, by count           76 of 222              companies: confirmed, with figures, of every company the deck lists\n"
-              "                                                      companies with figures: Implantable devices 13 of 13 · Surgical robotics systems 25 of 25 · Orthopedic and surgical device\n"
-              " Each layer                                           makers 14 of 14 · Home and wearable monitoring devices 12 of 12 · High-volume disposables and supplies 9 of 9 · Diagnostic\n"
-              "                                                      and genetic testing labs 16 of 16 · Hospital and care facility operators 8 of 8 · Other medical device companies 3 of 3\n"
-              "StratLab · Medical devices · Theme deep dive · 14 Nov 2026\n")
-    got = DC.check_text(meddev)["counts"]
-    assert got["evidence state"] == 1 and got["population mismatch"] == 1
-    hosp = "Universe 98 companies; 98 confirmed by their own description, 0 not yet.\nMembership 43 companies with figures have no description in their own words yet: A.\n"
-    assert DC.check_text(hosp)["counts"]["evidence state"] == 1
-    fixed = ("Universe 222 companies; 100 checked (the map's own picks, then the largest by market value): 82 confirmed by their own description, 18 kept on "
-             "their official industry only, 0 whose own words describe other work; 122 not checked yet.\n"
-             "Membership 18 companies with figures have no description in their own words yet: A.\n\f"
-             "Coverage\nCompanies, by count 76 of 222 companies: confirmed, with figures; the theme's core members only, the 24 adjacent participants with figures apart\n"
-             "Each layer 76 core members + 24 adjacent participants = 100 with figures (adjacent layers: Labs, Hospitals); companies with figures: "
-             "Implants 60 of 60 · Tools 16 of 16 · Labs 16 of 16 · Hospitals 8 of 8\n")
-    got2 = DC.check_text(fixed)["counts"]
-    assert got2["evidence state"] == 0 and got2["population mismatch"] == 0
-    # more companies without words than the deck keeps on their official industry
-    worse = fixed.replace("18 kept on", "10 kept on").replace("82 confirmed", "90 confirmed")
-    assert DC.check_text(worse)["counts"]["evidence state"] == 2          # 90 + 18 above the 100 checked, and 18 without words above the 10 kept
 
 
 def test_the_description_reads_move_on_past_the_largest_companies_once_those_are_described(monkeypatch):

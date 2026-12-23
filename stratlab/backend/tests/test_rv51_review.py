@@ -4,7 +4,7 @@ P0 Consumer retail (p.3, 9-11, 49-51): four ranked layers became two. "Online st
    business model: platforms and marketplaces (the map's name for the layer)" and "Store retailers of home, auto and beauty goods" as "parts,
    component and ingredient makers": labels read from the map's earlier names for the layers ("Online marketplaces"; "Home improvement, auto
    parts and beauty"), not from the layers as the deck names and fills them. A layer's business model now comes from its own records
-   (theme_check.layer_business, theme_data.named_fit); deck_check fails both reasons (biz label, biz making).
+   (theme_check.layer_business, theme_data.named_fit).
 P0 IT services (p.4-5): Black Box Ltd was screened out ("own words describe other work") on its first sentence, which tells its history and
    names its former parent "Tata Telecom". A company of the theme's industries whose principal disclosed business fits the theme stays in
    it (theme_data.principal_business, membership). The 139 -> 132 fall of companies in informative layers: an answer asked for 2 new
@@ -17,7 +17,6 @@ answer kept under rules 44, from the live Release 46 inputs). Every figure is sy
 import copy
 import json
 import pathlib
-import sys
 
 import pytest
 
@@ -28,8 +27,6 @@ from tests.test_export import texts
 from tests.test_r48_compare import chem
 from tests.test_r48_reconcile import co
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-import deck_check  # noqa: E402
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 LIVE = pathlib.Path(__file__).parent / "fixtures" / "themes_live" / "inputs_r49"
@@ -81,16 +78,6 @@ auto and beauty goods (14.8%), a different business model: parts, component and 
 the layer); Platforms and marketplaces (−2.8%), fewer than 5 companies with the figure."""
 LIVE_CHEM = ("Shown, not ranked: Custom synthesis and agrochemicals (21.0%), a different business model: contract manufacturing (the map's name "
              "for the layer); Specialty ingredients (14.0%), fewer than 5 companies with the figure.")
-
-
-def test_deck_check_fails_a_business_model_the_layer_s_own_records_do_not_state():
-    """Fails before: deck_check had no "biz label" or "biz making" column, and the live R49 retail deck passed every column but other>40%."""
-    got = deck_check.check_text(LIVE_RETAIL)
-    assert got["counts"]["biz label"] == 2 and got["counts"]["biz making"] == 1
-    assert any("Store retailers of home, auto and beauty goods: parts, component and ingredient makers" in x["text"]
-               for x in got["findings"] if x["kind"] == "biz making")
-    assert deck_check.check_text(LIVE_CHEM)["counts"]["biz label"] == 0           # a custom synthesis layer's own name states contract making
-    assert deck_check.failed(got) and "biz label" in deck_check.FAIL and "biz making" in deck_check.FAIL
 
 
 # ---------- P0 IT services: a principal business that fits keeps a company in the theme ----------
@@ -226,4 +213,3 @@ def test_a_bank_s_other_income_is_never_called_income_outside_operations():
     assert "non-interest income (other income: fees, commissions and treasury gains) of ₹146,848 crore is 185% of the net profit" in rec["why"]
     assert D.other_income_words({"profile": "other"}) == "income outside operations"
     assert D.other_income_words({"profile": "insurer", "bank": True}) == "other income"
-

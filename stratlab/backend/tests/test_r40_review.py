@@ -1,17 +1,14 @@
 """Release 40 (lane s3-r40): the owner's outside review of the live Release 39 decks, each fix generic and proven on the exact replay of the
 live placement inputs (tests/test_exact_replay.py, refreshed to the Release 39 inputs: the moves and drops are in its APPROVED and DROPPED).
 
-1. "outside the the theme": the peer set's sentence said as "this theme"; a repeated word said once on the finished pages and counted, in the
-   deck's gate and in scripts/deck_check.py.
+1. "outside the the theme": the peer set's sentence said as "this theme"; a repeated word said once on the finished pages and counted.
 2. "Online retailers and marketplaces" names both a retailer's and a platform's way of earning: it takes the online sellers of its industry.
 3. A company the theme's industry brought in whose own words describe another business (propane under retail, solar under semiconductors)
    is dropped from the theme and named on its coverage.
 4. A layer the split named only by how its companies earn ("Makers of their own products") is shown, never ranked.
 5. Auto: Bosch and Asahi India Glass in the component suppliers' figures (one industry, kin ways of making); a market-value half showing
    fewer than SPLIT_PART companies in its figures is undone.
-6. The coverage says how many companies fit none of the map's layers; deck_check flags a theme where "Other" holds over 40%."""
-import importlib.util
-import os
+6. The coverage says how many companies fit none of the map's layers."""
 import re
 
 from app.intel import theme_base as B
@@ -22,23 +19,6 @@ from tests.test_export import texts
 from app.deckkit import fonts as deckkit_fonts  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
-
-PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py")
-spec = importlib.util.spec_from_file_location("deck_check_r40", PATH)
-DC = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(DC)
-
-
-def test_deck_check_counts_a_repeated_word_on_a_line_and_across_a_line_break_of_running_text():
-    text = ("THEME · VALUATION\nValuation\nMedian P/E for the companies with comparable peers (own sector, similar market value: outside the\n"
-            "the theme for 93)\n Of of the 12 companies\n\f")
-    r = DC.check_text(text)
-    assert r["counts"]["repeated"] == 2 and DC.failed(r)
-    assert sorted(f["text"].split(" in: ")[0] for f in r["findings"] if f["kind"] == "repeated") == ["'Of of'", "'the the'"]
-    ok = ("A\nB\n Bora Bora Resorts and R R Kabel Ltd; it had had a merger\n"
-          "                                     vehicle makers\n"
-          "                                                                     makers\n\f")
-    assert DC.check_text(ok)["counts"]["repeated"] == 0          # a name, "had had", and another column's cell below: never counted
 
 
 # ---------- 2. a layer whose name states two ways of earning ----------
@@ -150,12 +130,6 @@ def test_a_half_showing_fewer_than_split_part_companies_in_its_figures_is_undone
 
 
 # ---------- 6. "Other" counted on the coverage ----------
-def test_the_coverage_says_how_many_companies_fit_none_of_the_map_s_layers_and_deck_check_flags_over_40_percent():
-    low = DC.check_text("A\nB\n In no layer   40 of 100   companies fit none of the map's layers (in “Other”)\n\f")
-    high = DC.check_text("A\nB\n In no layer   50 of 100   companies fit none of the map's layers (in “Other”)\n\f")
-    assert low["counts"]["other>40%"] == 0 and high["counts"]["other>40%"] == 1
-    assert not DC.failed(high) and DC.failed(high, strict=True)
-    assert "50 of 100 companies fit none of the map's layers (50%)" in DC.report({"d": high})
 
 
 # ---------- the deck's cache key (another lane's finding) ----------
@@ -174,4 +148,3 @@ def test_the_deck_s_cache_key_changes_with_the_dive_text_and_the_sector_figure_r
     assert TR.deck_key(*args) == key
     monkeypatch.setattr(S, "VERSION", S.VERSION + 1)
     assert TR.deck_key(*args) != key
-

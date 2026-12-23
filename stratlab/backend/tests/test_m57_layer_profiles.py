@@ -4,8 +4,7 @@ equipment and EPC businesses need distinct financial profiles; Payments: small s
 1 each layer's sector operating measures, read only where its companies' own stored documents state them, printed as a layer figure only where
   at least half of the layer's companies state the measure, with the count and period; a layer whose companies state none says so in one line;
 2 each layer summarised on the financial figures that fit how its companies earn (power producers on debt over EBITDA and interest cover,
-  contractors on cash conversion, lenders on return on equity, processors on free cash flow), never one comparison across ways of earning;
-3 deck_check fails a layer with a profile that prints neither its measures nor a "Not available" line.
+  contractors on cash conversion, lenders on return on equity, processors on free cash flow), never one comparison across ways of earning.
 
 The hotel, contractor and cement passages below are synthetic (no real company's figures); the PayPal and Delta passages are the real releases
 of tests/fixtures/sector_ops/filed_passages.json (test_m53_sector_ops)."""
@@ -18,7 +17,6 @@ from app.intel import metric_registry as R
 from app.intel import sector_ops as O
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
-from scripts import deck_check as DC
 from tests.fake_theme_structures import _in, _theme, _us
 from tests.test_export import plain
 from tests.test_m53_sector_ops import _passages_for
@@ -107,18 +105,8 @@ def _synthetic_passages(mapping, kind="presentation", filed=FILED):
     return lambda syms, q: [r for r in out if r["symbol"] in syms]
 
 
-# ---------- 4. deck_check ----------
 LAYER_PAGE = ("AIRLINES AND TRAVEL · THE VALUE CHAIN\n\n\nLayer 1 · Airlines and air charter operators\n4 companies\n\n"
               "In common: they earn mainly from fees for moving and storing goods or people.\n")
-
-
-def test_deck_check_fails_a_profiled_layer_with_no_measures_and_no_not_available_line():
-    bad = DC.check_pages([LAYER_PAGE])
-    assert bad["counts"]["profile unsaid"] == 1 and "Airlines and air charter operators: a layer of airlines" in bad["findings"][0]["text"]
-    paged = "X · THE THEME IN NUMBERS\n\n\nSector operating figures: airlines\n1 airline whose own documents state these measures\n"
-    assert DC.check_pages([LAYER_PAGE, paged])["counts"]["profile unsaid"] == 0          # a profile's own page of company figures
-
-
 
 
 # ---------- 5. the largest companies' passages first, a cap a company (audit RC12: the 10 largest carry the measures) ----------

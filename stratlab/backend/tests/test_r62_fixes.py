@@ -1,11 +1,8 @@
 """r62 (R62): the owner's outside review of the live R60 decks and the R60 deck_check flags, each fix generic (India and US), each test
 failing before the fix and passing after it."""
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 
 def _fy(end: str, start: str, v: float, filed: str = "2026-02-20") -> dict:
@@ -16,7 +13,6 @@ def _at(end: str, v: float, filed: str = "2026-02-20") -> dict:
     return {"end": end, "val": v, "form": "10-K", "filed": filed, "fp": "FY"}
 
 
-# ---------- deck_check: the R60 FAILs that were the check's own reading ----------
 INSURANCE_P11 = """INSURANCE · THE VALUE CHAIN
 
 
@@ -40,18 +36,6 @@ Each of these layers has 2 member companies or fewer, so it has no median, range
 """
 
 
-def test_layer_words_reads_the_layers_concept_in_the_printed_line():
-    """The live R60 Insurance deck p.11: "Distribution and aggregation" over PB Fintech's printed "India's largest online platform for insurance"
-    (the placement's own concept of insurance distribution, r60 rule 2) was a "layer words" FAIL."""
-    import deck_check as K
-    got = K.check_text(INSURANCE_P11)
-    assert got["counts"]["layer words"] == 0
-    # (a printed line that says neither the name nor the concept still fails)
-    bad = INSURANCE_P11.replace("India’s largest online platform for insurance", "India’s largest maker of steel pipes and tubes")
-    bad = bad.replace("PB Fintech Ltd, popularly known as Policy Bazar is", "Acme Pipes Ltd, a company that is")
-    assert K.check_text(bad)["counts"]["layer words"] == 1
-
-
 CASINOS_NOTE = """HOTELS AND CASINOS · APPENDIX
 
 
@@ -64,15 +48,6 @@ Latest full year. Revenue growth above 100% either
 way, or from a base under 5% of the median company's, with its base: Hotel101 Global Holdings Corp. +1177.3%, from $6 m to $76 m; Hi-Great Group
 Holding Co −42.9%, from $0 m to $0 m.
 """
-
-
-def test_outlier_range_never_reads_a_growth_printed_with_its_base():
-    """The live R60 Hotels and casinos deck pp.38-40: the note "... with its base: Hotel101 +1177.3%, from $6 m to $76 m" read as a range for
-    its word "median"; a range's own end beyond ±1,000% still fails."""
-    import deck_check as K
-    assert K.check_text(CASINOS_NOTE)["counts"]["outlier range"] == 0
-    rng = CASINOS_NOTE + "\n Range                    −2.1% to 45.2%        12.5% to 6588.1%\n"
-    assert K.check_text(rng)["counts"]["outlier range"] == 1
 
 
 # ---------- P0 3: a lender's NII / assets ----------

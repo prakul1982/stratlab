@@ -14,7 +14,6 @@ decks don't have, printed as nothing).
 
 Every company here is synthetic; the layer names and margins are those of the live R46 Chemicals headline."""
 from app.intel import theme_data as D
-from scripts import deck_check
 from tests.test_export import texts
 from tests.test_r48_reconcile import chem_facts, chem_map, co
 
@@ -50,6 +49,3 @@ def it_text(b):
 def table(slides, title):
     return [r for s in slides if s.title == title or s.title.startswith(title + " (") for b in s.blocks if b["kind"] == "table"
             for r in b["rows"] if not isinstance(r, dict)]
-
-
-

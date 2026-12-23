@@ -10,7 +10,6 @@ import re
 
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
-from scripts import deck_check
 from tests.test_export import texts
 from tests.test_theme1 import facts
 
@@ -130,24 +129,10 @@ def test_a_margin_beyond_100_percent_is_judged_on_its_own_year_and_its_state_sai
 
 
 # ---------- 4. coverage: "In informative layers: N of M (P%)", said once ----------
-def test_the_coverage_says_the_share_in_informative_layers_once_and_deck_check_reads_it():
+def test_the_coverage_says_the_share_in_informative_layers_once():
     checked = {"value_chain": [{"layer": "Makers", "companies": [{"ticker": "A"}, {"ticker": "B"}, {"ticker": "C"}]},
                                {"layer": "Other x", "official": True, "basis": "rest", "companies": [{"ticker": "D"}, {"ticker": "E", "unread": True}]}]}
     assert D.layer_coverage(checked) == {"informative": 3, "placed": 5, "share": 60, "other": 2, "unread": 1, "other_name": "Other x"}
-    hi = "In informative layers   40 of 100 (40%)   in a layer the map names; the other 60 in “Other”, listed, never compared: 45 fit none of the map's layers; 15 not checked yet"
-    got = deck_check.check_pages([hi])
-    assert got["counts"]["other>40%"] == 1 and "In informative layers 40 of 100 (40%); 60 outside them (60%)" in got["findings"][0]["text"]          # gl50 (R50, updated on purpose): every company outside informative layers counts, the not checked yet too
-
-
-def test_deck_check_reads_the_count_when_its_cell_wraps_around_the_label():
-    def page(fit):
-        return ("                                                         in a layer the map names; the other 115 in “Other”, listed, never "
-                f"compared: {fit} fit none of the map's\n                               137 of 252\n"
-                f" In informative layers                                   layers; {115 - fit} not checked yet\n                               (54%)\n")
-    # gl50 (R50, updated on purpose): every company outside informative layers counts, the not checked yet too: 115 of 252 outside is 46%, whatever the split
-    for fit in (60, 110):
-        got = deck_check.check_pages([page(fit)])
-        assert got["counts"]["other>40%"] == 1 and "In informative layers 137 of 252 (54%); 115 outside them (46%)" in got["findings"][0]["text"]
 
 
 # ---------- R44.1: the reasons print a loss with the real minus, as every other figure in the deck (the live R44 decks: "-81.4%") ----------

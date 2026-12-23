@@ -6547,7 +6547,7 @@ def kind_apart(vc: list[dict], words_of, theme: str) -> tuple[list[dict], list[d
     return vc, rows
 
 
-LISTED_MIN = 4                  # r59: a layer of this many companies or more is never mostly listed and left out of its figures (deck_check LEFT_MIN)
+LISTED_MIN = 4                  # r59: a layer of this many companies or more is never mostly listed and left out of its figures
 _OUT_SAID = {"other": "it earns another way than the layer's companies", "unknown": "its evidence doesn't show how it earns"}
 
 

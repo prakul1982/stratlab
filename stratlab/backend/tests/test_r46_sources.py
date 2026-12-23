@@ -20,7 +20,6 @@ import re
 
 from app import deepdive, stock_pages
 from app.intel import theme_data as D
-from scripts import deck_check
 from tests.test_export import texts
 from tests.test_theme1 import facts
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
@@ -137,4 +136,3 @@ def realty_theme():
                                                     "companies": [{"name": n, "ticker": s, "what": "builds and sells homes"} for s, n, _, _ in cos]}],
          "sub_themes": [], "placements": {"checked": True, "pending": 0, "left_out": 0, "placed": len(cos)}}
     return m, f
-

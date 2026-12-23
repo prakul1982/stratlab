@@ -264,28 +264,6 @@ def test_a_foreign_issuer_in_a_us_banks_layer_goes_to_the_foreign_banks_layer():
 
 
 # ---------- 5. The R84 decks: insurers' ratios are no margins; a layer added and removed the same day is no change ----------
-def test_a_combined_ratio_under_a_wrapped_head_and_an_roe_are_not_read_as_margins():
-    """Fails on R84: the Insurance deck's "financial margin" (3): Employers Holdings' combined ratio 114.3%, its range, Verisk's ROE 293.9%."""
-    import pathlib
-    import sys
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-    import deck_check
-    cover = "\n\nTHEME DEEP DIVE\nInsurance\n"
-    page = ("                         Revenue\n"
-            "                                        EBITDA                                                                       Combined      SBC /        FCF\n"
-            " Company                     (US                            Net margin            Loss ratio    Expense ratio                                                Year\n"
-            "                                        margin                                                                           ratio     revenue      margin\n"
-            " Employers Holdings, Inc.  $859 m        –                        1.3%                 76.4%            37.9%            114.3%     –            –            Dec 2025\n"
-            "                                                                                                                      69.0% to\n"
-            " Range                                                 −11.8% to 29.6%    50.4% to 76.4%       9.5% to 37.9%\n"
-            "                                                                                                                       114.3%\n")
-    app = (" Company                                    Layer                                       Revenue    Growth     EBITDA         Net     ROCE         ROE         P/E        P/B\n"
-           " Verisk Analytics, Inc.                     Risk data and software           $25.7 bn   $3.07 bn    +6.6%      52.2%      29.6%     26.4%      293.9%       30.4x      86.2x\n")
-    got = deck_check.check_text("\f".join([cover, page, app]))
-    assert not got["counts"]["financial margin"], got["findings"]
-    bank = (" Company           Revenue      EBITDA margin      Net margin\n"
-            " Fifth Third Bancorp   $80 m        –              3152.5%\n")
-    assert deck_check.check_text("\f".join(["\n\nTHEME DEEP DIVE\nRegional banks\n", bank]))["counts"]["financial margin"] == 1   # guard
 
 
 def test_a_layer_added_and_removed_the_same_day_is_no_change_of_the_day():
@@ -431,27 +409,6 @@ def test_a_property_developers_layer_in_a_theme_of_another_business_is_folded_wi
     hotels = [{"layer": "Hotel property owners (lodging REITs)", "companies": [{"ticker": "HST"}]}]
     assert B.fold_scope_layers(hotels, "Hotels and casinos", "Hotels and casinos") == hotels          # guard: the theme's own kind
     assert B.PROPERTY_SAYS.search("The company is engaged in the construction of residential and commercial buildings")
-
-
-def test_deck_check_fails_a_stated_cohort_rule_its_population_breaks_and_layer_words_only_warns():
-    """Fails on R84: no check caught "Only description-verified and industry-supported" beside "with figures (every median and total is of
-    these) 16 (10 description-verified, 0 industry-supported, 6 list-supported)" (Payments; Medical devices, Hotels & Casinos, Aerospace,
-    Telecom, Building materials the same); and "layer words" failed Cybersecurity's correct "Endpoint and detection platforms"."""
-    import pathlib
-    import sys
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-    import deck_check
-    page = ("Universe Only description-verified and industry-supported companies count in a median or total. "
-            "in the theme, with figures (every median and total is of these) 16 (10 description-verified, 0 industry-supported, 6 list-supported)")
-    got = deck_check.check_text(page)
-    assert got["counts"]["cohort rule"] == 1 and deck_check.failed(got)
-    fixed = page.replace("Only description-verified and industry-supported companies count", "Description-verified, industry-supported and "
-                         "list-supported companies count")
-    assert not deck_check.check_text(fixed)["counts"]["cohort rule"]
-    assert "layer words" in deck_check.WARN and "layer words" not in deck_check.FAIL
-    # the Cybersecurity and Semiconductors inputs of R84 (their list-supported core members) are among the loop test's fixtures
-    here = pathlib.Path(__file__).parent / "fixtures" / "themes_live" / "r84"
-    assert (here / "cyber.json").exists() and (here / "semis.json").exists()
 
 
 def test_a_generic_word_of_a_platforms_qualities_places_no_company_in_a_security_layer():

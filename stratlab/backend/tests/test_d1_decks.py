@@ -1,19 +1,11 @@
 """Lane d1 (the final theme-deck round; the outside review of the 14 live Release 41 decks, lanes11/r41-deck-review.md): coverage honesty,
 headline rules, layer pages and the placement rules of RULES 43, each on a synthetic case. Facts only: no figure or name is tuned to a real
 company; the exact replays of the live inputs (tests/test_exact_replay.py) list every company the rules move, with why."""
-import importlib.util
-import os
-
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
 from tests.test_theme1 import facts
-
-
-_spec = importlib.util.spec_from_file_location("deck_check", os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py"))
-deck_check = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(deck_check)
 
 
 def co(sym, name, what="", industry="", base=True, verified=True, **kw):
@@ -61,17 +53,6 @@ def test_a_company_with_no_words_in_no_layer_is_not_checked_yet_and_the_coverage
     assert marks == {"Q1": False, "Q2": True}
     v = {"members": [{"symbol": "A", "layer": "L"}, {"symbol": "B", "layer": "Other x", "rest": True},
                      {"symbol": "C", "layer": "Other x", "rest": True, "unread": True}], "layers": []}
-    assert deck_check.check_pages(["In no layer 3 of 4 in “Other”, listed, never compared: 3 of 4 fit none of the map's layers"])["counts"]["other>40%"] == 1
-
-
-def test_deck_check_fails_a_company_of_the_appendix_in_no_layer():
-    head = " Company                         Layer                     Market value   Revenue   Growth"
-    ok = " Alpha Ltd                       Pump makers                 ₹100 cr      ₹50 cr    +5%"
-    bad = " Beta Ltd                        –                           ₹90 cr       ₹40 cr    +4%"
-    wrapped = "                                 –                           ₹90 cr       ₹40 cr    +4%"
-    page = "Every company's figures (1 of 1)\n" + "\n".join([head, ok, wrapped, bad])
-    got = deck_check.check_pages([page])
-    assert got["counts"]["no layer"] == 1 and "Beta Ltd" in got["findings"][0]["text"]
 
 
 # ---------- B. headline rules ----------
@@ -221,4 +202,3 @@ def test_a_weak_evidence_company_of_the_layer_s_industry_is_in_its_figures_on_it
               ("Bike makers", "Make bikes.", [co(f"B{i}", f"Bike {i}", "", "2/3 Wheelers") for i in range(3)]))
     out2 = B.by_model(vc2, {**models, "XX": "manufacturing"}, "Auto", confidence={"XX": "low"})
     assert next(c for v in out2 for c in v["companies"] if c["ticker"] == "XX").get("model_out") == "unknown"
-

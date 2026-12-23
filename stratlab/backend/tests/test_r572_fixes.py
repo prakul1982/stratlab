@@ -1,11 +1,6 @@
 """Lane r572 (R57.2): the live R57.1 decks made to pass, generically. Each test fails on origin/main 6a6a8d2 and passes after."""
-import importlib.util
 import os
 
-PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py")
-spec = importlib.util.spec_from_file_location("deck_check_r572", PATH)
-DC = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(DC)
 
 L = " " * 54
 # the live R57.1 Cybersecurity deck's change-log row, as pdftotext -layout prints it: the row's label and count in the left columns, interleaved
@@ -17,22 +12,6 @@ LOG = ("THEME · COVERAGE\nCoverage\n\n"
        f"                               7{' ' * 22}access and broad enterprise software (larger)” to “Identity access and broad enterprise software”); layers changed 1:\n"
        " version\n"
        f"{L}“Identity access and broad enterprise software (smaller)” renamed “Identity access and broad enterprise software”, and a longer tail.\n\f")
-
-
-def test_9_a_left_column_label_is_never_read_into_the_running_text_beside_it():
-    flat = DC.flat_text(LOG.split("\f")[0])
-    assert "Since the previous version 7 On 15 Nov 2026" in flat
-    assert "(from “Identity access and broad enterprise software (larger)” to “Identity access and broad enterprise software”)" in flat
-    r = DC.check_text(LOG)
-    assert not r["counts"].get("move unexplained"), r["findings"]
-
-
-def test_9b_the_rule_itself_is_not_loosened_a_real_unexplained_move_in_that_layout_is_still_found():
-    bad = LOG.replace("to “Identity access and broad enterprise software”); layers", "to “Cloud security platforms”); layers")
-    r = DC.check_text(bad)
-    assert r["counts"].get("move unexplained") == 1
-    assert "(from “Identity access and broad enterprise software (larger)” to “Cloud security platforms”)" in r["findings"][0]["text"] or any(
-        "Cloud security platforms" in f["text"] for f in r["findings"] if f["kind"] == "move unexplained")
 
 
 # ---------- the placement, replayed on the fresh live inputs (tests/fixtures/themes_live/r572: the placement inputs as production served
@@ -295,18 +274,6 @@ def test_r2_4b_the_design_of_processor_cores_is_no_fabless_chip_maker_s_words():
     assert C.stated_model("Industry: Semiconductors. Q Inc. designs and sells chips that foundries make for it.") == "fabless"
 
 
-def test_r2_5b_deck_check_reads_a_coverage_row_s_last_layer_and_a_state_only_in_its_rows():
-    page = ("THEME · COVERAGE\nCoverage\n companies with figures: Large national banks 4 of 4 · Government-owned infrastructure financiers 2 of 2 "
-            "Each figure EBITDA margin 12\n In common: they earn mainly from interest. Its companies earn the same way as those of “Large national "
-            "banks”, “Government-owned infrastructure financiers”; the map keeps them as separate layers.\n\f"
-            "THEME · APPENDIX\nFigure sources\n3 checked figures, 3 verified: where each comes from\n A Corp   Net margin 1.0%, verified\n"
-            " Verified: the lines checked; arithmetic reproduced: net profit over revenue worked out again.\n\f")
-    r = DC.check_text(page)
-    assert not r["counts"].get("stale layer") and not r["counts"].get("verified count")
-    bad = page.replace("Net margin 1.0%, verified", "Net margin 1.0%, arithmetic reproduced")
-    assert DC.check_text(bad)["counts"].get("verified count") == 1
-
-
 def test_r2_6_a_removal_with_no_words_is_decided_by_its_industry_and_with_neither_the_member_stays():
     vc = [{"layer": "Card issuers", "description": "", "companies": [{"ticker": "M", "name": "M"}]},
           {"layer": "Other payments companies", "description": "", "official": True, "basis": "rest", "companies": []}]
@@ -330,12 +297,3 @@ def test_r2_6b_a_split_move_into_a_layer_its_words_never_say_goes_to_other_unles
     out, rows = B.unsaid_moves(vc, lambda s: words.get(s), "IT services", {"PUB": "Engineering R&D services"})
     where = {c["ticker"]: v["layer"] for v in out for c in v["companies"]}
     assert where["RID"] == "Other IT service companies" and where["PUB"] == "Engineering R&D services" and [r["ticker"] for r in rows] == ["RID"]
-
-
-def test_r2_5c_a_layer_s_notes_page_is_read_as_that_layer_for_its_operating_profile():
-    page = ("THEME · THE VALUE CHAIN\nEach layer on its own measures\nx\n\n Operating profiles: Residential developers (larger), property developers: "
-            "1 of 3 stated, 1 by half or more of its companies. Its last column: the layer's own companies.\n\f"
-            "THEME · THE VALUE CHAIN\n\nLayer 2 · Residential developers (larger) (notes)\nWho is in it\n In common: they earn mainly from selling "
-            "homes, offices and plots they build.\n\f")
-    assert not DC.check_text(page)["counts"].get("profile unsaid")
-    assert DC.check_text(page.replace("Residential developers (larger), property", "Office landlords, property"))["counts"].get("profile unsaid") == 1
