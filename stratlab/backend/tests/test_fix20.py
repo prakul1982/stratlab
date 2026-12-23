@@ -30,17 +30,6 @@ HOLDING = {"kind": D.HOLDING_KIND, "theme": "own business (Automobiles)", "where
 
 
 # ---------- 1. the adjacent kinds no business is of ----------
-def test_fix20_an_adjacent_layer_of_companies_based_abroad_reads_as_a_sentence():
-    """Fails before: the US Oil and gas layer card printed "most of its companies' principal business is of listed in the US, based
-    abroad, not of the theme's companies based in the US"."""
-    said = D.adjacent_layer_said(FOREIGN)
-    assert said == ("most of its companies are listed in the US but based abroad (a foreign issuer's annual report, 20-F or 40-F), apart "
-                    "from the theme's US companies")
-    assert "is of listed" not in said
-    held = D.adjacent_layer_said(HOLDING)
-    assert held.startswith("most of its companies are holding companies of other members of the theme") and "principal business" not in held
-    other = D.adjacent_layer_said({"kind": "lenders and financiers", "theme": "own business (Payments and fintech)"})
-    assert other == "most of its companies' principal business is of lenders and financiers, not of the theme's own business (Payments and fintech)"
 
 
 def test_fix20_a_company_based_abroad_is_said_as_one_in_the_dive_roll_and_comparison():

@@ -76,7 +76,6 @@ def test_a_cell_cut_to_whole_clauses_never_ends_on_a_word_that_needs_what_follow
 
 def test_a_percentage_of_a_thousand_or_more_sets_its_thousands_apart():
     assert deckkit_figures._pc(-7026.0) == "−7,026.0%"
-    assert D.shown_numbers(["+4,520.4%"])["pct"] == {4520.4}
 
 
 def test_layers_whose_names_state_different_operating_models_are_said_plainly():

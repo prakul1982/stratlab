@@ -22,13 +22,6 @@ def engine_text(slides) -> str:
     return texts([s for s in slides if s.title != "Tailwinds and risks"])
 
 
-def test_rounding_is_reconciled_a_sentence_never_states_more_precision_than_its_table():
-    shown = D.shown_numbers(["19%", "12.4%"])
-    assert D.claim_mismatches("a median of 19%", shown) == [] and D.claim_mismatches("a median of 12%", shown) == []
-    assert D.claim_mismatches("a median of 19.4%", shown) == ["19.4%"]                # the table printed it whole
-    assert D.claim_mismatches("a median of 12.6%", shown) == ["12.6%"]
-
-
 def test_a_net_margin_above_the_ebitda_margin_is_flagged_as_an_anomaly_never_explained():
     assert deckkit_text.prose_flag("Net margin is above the EBITDA margin: a one-off gain is in it.") == "cause: one-off gain"
     assert deckkit_text.prose_flag("Margins rose, driven by lower costs.") == "cause: driven by"
@@ -133,4 +126,3 @@ def test_layers_that_tie_get_no_comparison_sentence_and_no_line_quotes_the_whole
     assert "within 0.5 points" in near["line"]
     b = {"layer": "X", "stats": {"ebitda": {"median": 30.0, "n": 4}}, "left_out": 0, "stats_over": "own", "companies": [1]}
     assert D.margin_line(b, 20.0) is None
-

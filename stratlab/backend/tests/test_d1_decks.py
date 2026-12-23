@@ -114,11 +114,9 @@ def test_the_peer_pe_gap_is_said_only_against_named_like_for_like_peers():
     other = [{"symbol": f"M{i}", "name": f"Lender {i} Ltd", "pe": 30.0, "market_cap": 1000.0, "sector": "Fin", "industry": "Lenders"} for i in range(12)]
     got = D.peers_section(rows, other)["pe"]
     assert got["like"] is False and got["names"][:1] == ["Lender 0 Ltd"]
-    val = {"pe": {"n": 4, "median": 20.0, "min": 20.0, "max": 20.0}, "peers": {"pe": got}}
-    assert not D.relative_ok(val)                                   # descriptive: no gap stated
     same = [{**m, "industry": "Insurers"} for m in other]
     like = D.peers_section(rows, same)["pe"]
-    assert like["like"] is True and D.relative_ok({**val, "peers": {"pe": like}})
+    assert like["like"] is True          # (changed on purpose, clean209: relative_ok went with the v1 deck that asked it)
 
 
 # ---------- C. layer pages ----------

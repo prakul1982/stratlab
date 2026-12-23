@@ -127,7 +127,6 @@ HEADINGS = (("going_concern", r"material\s+uncertainty\s+relat\w+\s+to\s+going\s
             ("kam", r"key\s+audit\s+matters?"), ("modified", r"basis\s+for\s+(?:qualified|adverse)\s+opinion|basis\s+for\s+disclaimer"),
             ("other", r"other\s+matters?\b|information\s+other\s+than|responsibilit(?:y|ies)\s+(?:of|for)|report\s+on\s+other\s+legal|"
                       r"annexure"))
-UNDER = frozenset({"going_concern", "emphasis", "kam", "modified"})
 OWN_WORDS = {"going_concern": r"going\s+concern", "emphasis": r"emphasis\s+of\s+matter", "kam": r"key\s+audit\s+matter",
              "modified": r"qualified\s+opinion|adverse\s+opinion|disclaimer\s+of\s+opinion|do\s+not\s+express\s+an\s+opinion|"
                          r"except\s+for\s+the\s+effects?"}
@@ -727,4 +726,3 @@ def tick(now: datetime | None = None, ask: Callable | None = None, batch_state: 
     except Exception as e:
         print("annual report: not read this turn:", type(e).__name__, str(e)[:100])
         return {}
-

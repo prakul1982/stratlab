@@ -99,11 +99,6 @@ def members(n_with, n_without, cap_with=100.0, cap_without=10.0):
     return {"members": ms, "placements": {"total": n_with + n_without + 2}, "status": {}, "with_figures": n_with, "members_with_figures": n_with}
 
 
-def test_relative_valuation_stays_where_peers_cover_half_or_more():
-    assert D.relative_ok({"pe": {"n": 10}, "peers": {"pe": {"n": 5}}}) and not D.relative_ok({"pe": {"n": 10}, "peers": {"pe": {"n": 4}}})
-    assert not D.relative_ok({"pe": None, "peers": {}})
-
-
 # ---------- 4. business models inside broad themes ----------
 def split(theme: dict) -> tuple:
     t = copy.deepcopy(theme)

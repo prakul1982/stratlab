@@ -210,12 +210,6 @@ def test_the_one_rule_is_behind_the_side_by_side_headline():
             {"layer": "B", "roce": 30.0, "n": 8, "k": 8, "model": {"family": "generation"}, "basis": "full", "intensity": 1.0},
             {"layer": "C", "roce": 20.0, "n": 8, "k": 8, "model": {"family": "making"}, "basis": "full", "intensity": 1.2}]
     kw = dict(of=lambda r: r["n"], model=lambda r: r["model"], basis=lambda r: r["basis"], intensity=lambda r: r["intensity"])
-    top, among = D.rank_top(rows, lambda r: r["roce"], lambda r: r["k"], **kw)
-    assert top["layer"] == "C" and [r["layer"] for r in among] == ["A", "C"]      # B earns another way: not ranked, though its figure is highest
-    assert D.rank_top(rows[:2], lambda r: r["roce"], lambda r: r["k"], **kw) is None           # one of each family: nothing to rank
-    few = [{**r, "k": 4} for r in rows]
-    assert D.rank_top(few, lambda r: r["roce"], lambda r: r["k"], **kw) is None                 # under the headline floor of 5
-    far = [rows[0], {**rows[2], "intensity": 9.0}]
-    assert D.rank_top(far, lambda r: r["roce"], lambda r: r["k"], **kw) is None                 # unlike in asset intensity
+    # (changed on purpose, clean209: rank_top went with the v1 deck that asked it; the pair's rule stays)
     assert D.rank_pair(rows, lambda r: r["roce"], lambda r: r["k"], **kw) == (rows[2], rows[0])  # the pair's rule is the same one
 

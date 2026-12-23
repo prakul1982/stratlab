@@ -204,6 +204,4 @@ def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = Fals
     return text + mark
 
 
-# a printed figure, as the checks find one in text: ₹/$ amounts, %, x, pts, counts and dates
-NUMBER = re.compile(r"[+−-]?[₹$]?\d[\d,]*(?:\.\d+)?(?:\s?(?:lakh cr|cr|bn|tn|m)\b|%|x\b| pts\b)?")
 YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
