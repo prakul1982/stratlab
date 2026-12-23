@@ -126,6 +126,10 @@ class LensSpec:
     vetoes: tuple[Veto, ...]
     kpis: tuple[KPI, ...]
     segments: tuple[Seg, ...]
+    # deep206deck: a company's placement only (company_engine/family, through family_for(company=True)): more names a theme layer's name
+    # places a company by, and vetoes on a layer's name; the theme engine's layers and members are read as before
+    place_names: str = ""
+    place_vetoes: tuple[Veto, ...] = ()
 
     def kpi(self, kid: str) -> KPI | None:
         return next((k for k in self.kpis if k.id == kid), None)
@@ -191,7 +195,8 @@ def problems(d: dict, fname: str = "") -> list[str]:
             out.append(f"{where}: no {f}")
     if fname and d.get("family") and fname != f"{d['family']}.json":
         out.append(f"{where}: file {fname} is not named after its family")
-    for rx in [d.get("names") or "", d.get("theme") or ""] + [v.get("says") or "" for v in d.get("vetoes") or []]:
+    for rx in [d.get("names") or "", d.get("theme") or "", d.get("place_names") or ""] + [
+            v.get("says") or "" for v in list(d.get("vetoes") or []) + list(d.get("place_vetoes") or [])]:
         try:
             re.compile(rx)
         except re.error as e:
@@ -264,7 +269,9 @@ def _spec(d: dict) -> LensSpec:
                        source_kind=k["source_kind"], figure=tuple(Figure(f["bucket"], f["key"]) for f in k["figure"]), reader=k.get("reader"),
                        range=tuple(k["range"]) if k.get("range") else None, core=bool(k.get("core")),
                        markets=tuple(k.get("markets") or ())) for k in d["kpis"]),
-        segments=tuple(Seg(s["id"], s["name"], s["means"], tuple(s["words"])) for s in d["segments"]))
+        segments=tuple(Seg(s["id"], s["name"], s["means"], tuple(s["words"])) for s in d["segments"]),
+        place_names=str(d.get("place_names") or ""),
+        place_vetoes=tuple(Veto(v["says"], v.get("why", "")) for v in d.get("place_vetoes") or []))
 
 
 def load_raw() -> dict[str, dict]:
@@ -368,18 +375,20 @@ def says(rx: str, text: str) -> str | None:
 
 
 # ---------- a layer's family ----------
-def family_for(layer: LayerDef, theme: str = "") -> tuple[str, list[dict]]:
+def family_for(layer: LayerDef, theme: str = "", company: bool = False) -> tuple[str, list[dict]]:
     """(family, evidence): the lens a layer is read through. Each lens scores its pattern's hits in the layer's name (WEIGHT name), builder
     A's LayerDef.family (layer_family), the theme's name (theme) and the layer's definition and includes (definition); a veto in the
-    layer's name puts the lens out. The best score wins; a tie keeps LayerDef.family, then the lens precedence. "" when nothing fits."""
+    layer's name puts the lens out. The best score wins; a tie keeps LayerDef.family, then the lens precedence. "" when nothing fits.
+    deep206deck: `company`, a company's placement by its theme layer (company_engine/family): each lens's place_names count as its names
+    and its place_vetoes as vetoes too (an equipment maker's layer is no power generator's for its deck); the theme engine calls without."""
     lib = load()
     defn = " ".join([layer.definition or ""] + list(layer.includes or []))
     best: tuple | None = None
     for fam, sp in lib.items():
         ev = []
-        if any(says(v.says, layer.name) for v in sp.vetoes):
+        if any(says(v.says, layer.name) for v in sp.vetoes + (sp.place_vetoes if company else ())):
             continue
-        if (w := says(sp.names, layer.name)):
+        if (w := says(sp.names, layer.name) or (says(sp.place_names, layer.name) if company and sp.place_names else None)):
             ev.append({"source": "name", "says": w})
         if layer.family == fam:
             ev.append({"source": "layer_family", "says": fam})

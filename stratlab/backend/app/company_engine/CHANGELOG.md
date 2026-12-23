@@ -15,9 +15,10 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-23: identity 7 (deep206deck). The family picker places an equipment maker as a capital-goods company, never a power company
   (Siemens, ABB, CG Power, Polycab, Suzlon, Waaree), a P&C insurer as an insurer, never telecom (Allstate's "P&C carriers"), a drug developer
   as pharma, never a hospital (Moderna's "clinical-stage biotechs"), a battery and engine-part maker as an auto-parts maker (Exide), a
-  fibre-cable maker as capital goods (HFCL), a city gas distributor as oil and gas (IGL), and a broadcaster, a conglomerate with an airport
-  arm and a tour seller as none of the auto-parts, airline or hotel families (the theme engine's lens 6: names and vetoes of nine lens
-  files); industries.json places "Electronic Computers" (Apple) with durables, never IT services by its description's "digital".
+  a city gas distributor as oil and gas (IGL), and a broadcaster, a conglomerate with an airport
+  arm and a tour seller as none of the auto-parts, airline or hotel families (the theme engine's lens 6: the lens files' "place_names" and
+  "place_vetoes", read only for a company's placement); industries.json places "Electronic Computers" (Apple) with durables, never IT
+  services by its description's "digital".
 - 2026-12-23: figures 10 (deep206deck). A lens measure only another market's filings state (an Indian bank's CASA ratio, gross and net NPA,
   CRAR, slippage and farm share of loans: "markets" in the lens file) is not a measure of a US bank: it is neither read nor named.
 - 2026-12-23: model 11 (deep206deck). A net margin above 100% (net profit larger than the year's sales: a holding company's associates'
@@ -38,7 +39,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   rate a year says "a year" in its period; "Own threshold met" beside "Stands out: No" reads "Met its threshold; no family figure to judge
   it by".
 - 2026-12-23: layout 7 (deep206deck, the theme engine's layout 11). A money axis says its amounts as the deck's figures do ("₹2 lakh cr",
-  "₹4,000 cr", "$10 bn"), never "200,000" in crore with no unit.
+  "₹4,000 cr", "$10 bn"), never "200,000" in crore with no unit, where the labels fit a sixth of the chart's width.
 
 ## web203 (a lender's top line in the peers' and the scorecard's columns)
 

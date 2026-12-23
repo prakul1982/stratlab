@@ -15,7 +15,7 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
-from .base import drop, frame, money_unit, names_note, narrow, nice_ticks, note, show, span_domain, tick_text
+from .base import axis_text, drop, frame, money_unit, names_note, narrow, nice_ticks, note, show, span_domain, tick_text
 from .mix import text_on
 
 PANEL_GAP = 0.22
@@ -92,7 +92,7 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
             if len(tt) < 2 or (py1 - py0) / (len(tt) - 1) >= lab_h + 0.02:
                 ticks, lo, hi = tt, tlo, thi
                 break
-        labels = tick_text(ticks, unit_) if ticks else []
+        labels = axis_text(ticks, unit_, pw, size) if ticks else []
         tw = (max(ms.width(t_, size) for t_ in labels) + tk.S1) if labels else 0.0
         px0, px1 = x0 + tw + tk.S1, x0 + pw - lw - tk.S1
         if py1 - py0 < 0.25 or px1 - px0 < 0.4:

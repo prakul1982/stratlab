@@ -2,16 +2,12 @@
  "family": "power",
  "precedence": 22,
  "name": "Power and utilities",
- "names": "\\bpower\\b|electricity|generation|renewable|solar|\\bwind\\b|hydro|thermal|transmission|grid|utilit(?:y|ies)(?! vehicle)|distribution compan|discom|transformer|cables? and wires?",
+ "names": "\\bpower\\b|electricity|generation|renewable|solar|\\bwind\\b|hydro|thermal|transmission|grid|utilit(?:y|ies)(?! vehicle)|distribution compan|discom|transformer|cables? and wires?|city gas",
  "theme": "\\bpower\\b|utilit(?:y|ies)|electricity|renewable",
  "vetoes": [
   {
    "says": "financ|lend|semiconductor|chip|integrated device|vehicle",
    "why": "power lenders, power chips and vehicles are other families"
-  },
-  {
-   "says": "equipment|makers?\\b|manufactur",
-   "why": "deep206deck: a maker of power equipment (transformers, turbines, modules) is a capital-goods maker, never a generator"
   }
  ],
  "kpis": [
@@ -494,5 +490,11 @@
    "ev_ebitda",
    "roe"
   ]
- }
+ },
+ "place_vetoes": [
+  {
+   "says": "equipment|makers?\\b|manufactur",
+   "why": "deep206deck: a maker of power equipment (transformers, turbines, modules) is a capital-goods maker, never a generator"
+  }
+ ]
 }

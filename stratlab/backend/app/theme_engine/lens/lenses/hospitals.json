@@ -2,14 +2,9 @@
  "family": "hospitals",
  "precedence": 7,
  "name": "Hospitals",
- "names": "hospital|health ?care services|\\bclinics?\\b|diagnostic|\\blabs?\\b|patholog|medical",
+ "names": "hospital|health ?care services|clinic|diagnostic|\\blabs?\\b|patholog|medical",
  "theme": "hospital|health ?care",
- "vetoes": [
-  {
-   "says": "biotech|clinical[- ]stage|drug|pharma",
-   "why": "deep206deck: a drug developer ('clinical-stage biotechs') is no hospital"
-  }
- ],
+ "vetoes": [],
  "kpis": [
   {
    "id": "arpob",
@@ -623,5 +618,11 @@
    "ev_ebitda",
    "roce"
   ]
- }
+ },
+ "place_vetoes": [
+  {
+   "says": "biotech|clinical[- ]stage|drug|pharma",
+   "why": "deep206deck: a drug developer ('clinical-stage biotechs') is no hospital"
+  }
+ ]
 }

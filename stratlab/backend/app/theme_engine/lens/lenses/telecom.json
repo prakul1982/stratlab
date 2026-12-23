@@ -2,16 +2,12 @@
  "family": "telecom",
  "precedence": 17,
  "name": "Telecom",
- "names": "telecom|wireless|tower|mobile|broadband|fib(?:re|er)|connectivity|network operators?|(?:wireless|mobile|telecom|phone|cellular) carriers?|messaging|\\bCPaaS\\b",
+ "names": "telecom|wireless|tower|mobile|broadband|fib(?:re|er)|connectivity|network operators?|carriers?\\b|messaging|\\bCPaaS\\b",
  "theme": "telecom|wireless|tower",
  "vetoes": [
   {
    "says": "propert|landlord|\\bREITs?\\b",
    "why": "a tower or data-centre landlord is the REITs lens"
-  },
-  {
-   "says": "insur|casualty|P&C|manufactur|makers?\\b|equipment",
-   "why": "deep206deck: an insurer's carriers or a maker of cable and equipment is no network operator"
   }
  ],
  "kpis": [
@@ -501,5 +497,11 @@
    "ev_ebitda",
    "ebitda_margin"
   ]
- }
+ },
+ "place_vetoes": [
+  {
+   "says": "insur|casualty|P&C",
+   "why": "deep206deck: an insurer's 'carriers' are no network operator"
+  }
+ ]
 }

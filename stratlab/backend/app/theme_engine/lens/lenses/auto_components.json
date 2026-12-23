@@ -2,7 +2,7 @@
  "family": "auto_components",
  "precedence": 10,
  "name": "Auto components",
- "names": "auto ?component|auto parts|components? (?:and systems )?(?:makers|suppliers)|component and systems|\\btyres?\\b|\\btires?\\b|forging|\\bcastings?\\b|brak|drivetrain|transmission parts|wiring harness|piston|batter|engine[- ]parts?",
+ "names": "auto ?component|auto parts|components? (?:and systems )?(?:makers|suppliers)|component and systems|\\btyres?\\b|\\btires?\\b|forging|casting|brak|drivetrain|transmission parts|wiring harness|piston|batter",
  "theme": "auto ?component|auto parts",
  "vetoes": [
   {
@@ -427,5 +427,12 @@
    "pe",
    "roce"
   ]
- }
+ },
+ "place_names": "engine[- ]parts?|batter(?:y|ies)",
+ "place_vetoes": [
+  {
+   "says": "broadcast",
+   "why": "deep206deck: 'broadcasting' is no 'casting'"
+  }
+ ]
 }
