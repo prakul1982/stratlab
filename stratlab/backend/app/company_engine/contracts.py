@@ -69,6 +69,8 @@ STATEMENT_LINES = (
     "receivable_days", "inventory_days", "payable_days", "ccc", "wc_days", "roce",
     # derived
     "roe", "shares",
+    # us211: worked out for a US company (figures/us_account): EBITDA less depreciation and net profit
+    "after_ebitda",
 )
 STANDALONE_LINES = ("sales", "profit", "net_worth", "borrowings")
 # the ratios worked out once (model/ratios.py, the only writer), plan 3.3

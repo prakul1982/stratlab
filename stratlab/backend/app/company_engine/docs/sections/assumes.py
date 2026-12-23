@@ -131,7 +131,8 @@ def _nm(ctx: Ctx, i: int) -> bool:
 def _headline(ctx: Ctx, rows, rates, mults, at, grow: str) -> list[dict] | None:
     mid_rate = rates[len(rates) // 2]
     tries = []
-    first = [mults[len(mults) // 2]] if len(mults) == 3 else []           # us211: a low, a middle and a high: the middle leads
+    ends = {str(r.exit_basis).rpartition("_")[2] for r in ctx.model.valuation.assumes.grid} & {"low", "high"}
+    first = [mults[len(mults) // 2]] if ends and len(mults) == 3 else []  # us211: a median with its low and high beside it: the median leads
     for mu in first + [x for x in reversed(mults) if x not in first]:
         i = at.get((mid_rate, mu))
         if i is None:

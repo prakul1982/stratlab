@@ -45,8 +45,10 @@ def test_the_month_end_band_of_every_multiple(rich):
 def test_what_the_price_assumes_with_the_own_median(rich):
     a = rich.valuation.assumes
     assert a.state == "ok" and a.metric == "pe" and a.grows == "profit" and a.note == V.NOTE and a.years == 10
-    assert list(a.exits) == ["own_median"] and a.discount_rates == [10.0, 12.0, 14.0]
-    assert [(g.discount_rate, g.exit_basis) for g in a.grid] == [(10.0, "own_median"), (12.0, "own_median"), (14.0, "own_median")]
+    # changed on purpose, R211: the company's own low and high stand beside its median (one exit multiple was one column across the page)
+    assert list(a.exits) == ["own_median", "own_low", "own_high"] and a.discount_rates == [10.0, 12.0, 14.0]
+    assert a.exits["own_low"].value < a.exits["own_median"].value < a.exits["own_high"].value
+    assert [(g.discount_rate, g.exit_basis) for g in a.grid] == [(r, k) for k in a.exits for r in (10.0, 12.0, 14.0)]
     own = a.exits["own_median"].value
     assert a.grid[0].implied_growth_10y == pytest.approx(V.implied_growth(40.0, own, 10.0), abs=1e-4)
     assert a.start.value == 40.0 and set(a.company_history) == {"3y", "5y", "10y"} and any("not counted" in x for x in a.inputs_named)

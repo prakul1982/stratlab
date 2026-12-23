@@ -10,7 +10,7 @@ Rows are the exchange's as filings.py reads them (filings._deal: kind, day, who,
 
 What is said for each kind (`trade_coverage`, never a blank): "ok" with the days covered, "none_filed" when the stored reads covered the
 window and none was filed, "not_read_yet" when nothing covers it. us211: a US company's are its insiders' purchases and sales in the market
-(Form 4, figures/us_owners, twelve months); the other kinds do not exist in its market and are not mentioned. A window shorter than 24 months is said as a data gap with the days it does cover.
+(Form 4, figures/us_owners, twelve months); the other kinds are "not_filed_in_market" and never said as a gap: its market has no such thing. A window shorter than 24 months is said as a data gap with the days it does cover.
 
 Values: the exchange's filed values (rupees) in ₹ crore; a row with no value has none (never a quantity times a guessed price). The
 promoter group's and insiders' (directors, key officers, employees) net value is bought less sold over the window and by calendar
@@ -104,6 +104,8 @@ def _net(trades: list[Trade], cats) -> float | None:
 def coverage(kind: str, region: str, as_of: str, kept: dict | None, deals: dict | None, n: int) -> TradeCoverage:
     """What is stored for one kind of trade, and over which days (see the module's note)."""
     if region != "IN":                          # us211: `kept` is the company's forms (figures/us_owners)
+        if kind != "insider":
+            return TradeCoverage(kind=kind, state="not_filed_in_market", source="no such filing in this market")
         if kept is None:
             return TradeCoverage(kind=kind, state="not_read_yet", source="the insiders' forms filed with the SEC")
         return TradeCoverage(kind=kind, state="ok" if n else "none_filed", since=kept.get("covered_since"), until=as_of, n=n,
@@ -141,7 +143,7 @@ def trades(inputs: dict) -> tuple[list[Trade], TradeSummary, list[TradeCoverage]
     out.sort(key=lambda t: (t.date, t.kind, t.who, t.side), reverse=True)
     out = out[:MAX_TRADES]
     counts = {k: sum(1 for t in out if t.kind == k) for k in KINDS}
-    cov = [coverage(k, region, as_of, kept, deals, counts[k]) for k in (("insider",) if us else KINDS)]
+    cov = [coverage(k, region, as_of, kept, deals, counts[k]) for k in KINDS]
     if us and cov[0].since and cov[0].since > start:         # as far back as the forms read go
         start = cov[0].since
     by_q: dict[str, list[Trade]] = {}
@@ -168,6 +170,8 @@ def trades(inputs: dict) -> tuple[list[Trade], TradeSummary, list[TradeCoverage]
                            unit="₹ crore" if region == "IN" else "$ million")
     gaps = []
     for c in cov:
+        if us and c.state == "not_filed_in_market":
+            continue
         if c.state == "not_filed_in_market":
             gaps.append(DataGap(section="trades", what=f"{KIND_WORDS[c.kind]}: not filed in this market", why="not_filed_in_market"))
         elif c.state == "not_read_yet":

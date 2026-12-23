@@ -878,7 +878,8 @@ def ownership(cmp: Cmp):
                  if cmp.ok(s, f"hold:{q}@{c}")]
         bars_.append({"name": cmp.name(s), "key": s, "parts": parts})
     if len(bars_) < 2:
-        cmp.omit("ownership", "the shareholding pattern is stored for fewer than two of these companies")
+        cmp.omit("ownership", "a US company files no quarterly split of its owners; each company's own deck names its largest holders" if
+                 cmp.m(cmp.syms[0]).header.region == "US" else "the shareholding pattern is stored for fewer than two of these companies")
         return None
     blocks = [S.visual("ownership_bars", "holders_now", "Who owns the shares, latest quarter", {"bars": bars_},
                        "A bar a company, split by who holds its shares at its latest quarter's shareholding pattern.", min_h=1.2 + 0.4 * len(bars_))]
