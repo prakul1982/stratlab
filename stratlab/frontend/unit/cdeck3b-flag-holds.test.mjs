@@ -25,7 +25,7 @@ test("a hold needs a company, a check and a reason of ten characters, and is sen
 
 test("the gate's held checks are listed with why, and no verdict word is shown", () => {
   const s = read("src/pages/admin/CompanyFlagHolds.tsx");
-  assert.match(s, /Held by the gate on the latest build/);
+  assert.match(s, /Held by itself on the latest build/);       // (changed on purpose, admin209: "the gate" is an inside name)
   assert.match(s, /gateHeldLine/);
   assert.ok(!/\bred flag|\bscore\b|\bfraud/i.test(s));
 });

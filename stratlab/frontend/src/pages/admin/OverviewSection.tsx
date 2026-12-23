@@ -128,12 +128,13 @@ export function OverviewSection() {
             note: invoices ? `${todays.length} invoice${todays.length === 1 ? "" : "s"}${others.length ? ` · also in ${others.join(", ")}` : ""}` : undefined },
           // named for what it counts, which isn't today (DJ-005)
           { key: "errors", label: "Server errors (since restart)", value: errors.since, note: <Link className="link" to="/admin/system">{errors.before ? `${errors.before} kept from before it` : "see System"}</Link> },
-          ...(st.plan_interest != null ? [{ key: "plans", label: "Waiting for plans", value: st.plan_interest, note: st.plan_interest === 1 ? "person asked to be told when plans open" : "people asked to be told when plans open" }] : []),
+          // only while paid plans aren't open: nobody waits for them once they are (admin209)
+          ...(st.plan_interest != null && !sv.billing_enabled ? [{ key: "plans", label: "Waiting for plans", value: st.plan_interest, note: st.plan_interest === 1 ? "person asked to be told when plans open" : "people asked to be told when plans open" }] : []),
           { key: "emails", label: "Emails sent today", value: sv.admin_alerts?.quota?.sent_today ?? "–",
             note: quota?.left ?? (sv.admin_alerts?.via === "Brevo" ? "Brevo didn't say" : `Not read from ${sv.admin_alerts?.via ?? "the email service"}`) },
           // the month's two counts sit with the other counts, not alone in a full-width card (LIVE1C-005)
           { key: "exp", label: "Experiments this month", value: st.experiments_month, note: "all users" },
-          { key: "ai", label: "AI builds this month", value: st.ai_month, note: `all users${st.ai_reads_month != null ? `; ${st.ai_reads_month} AI reads` : ""}` },
+          { key: "ai", label: "AI builds this month", value: st.ai_month, note: `all users${st.ai_reads_month != null ? `; ${st.ai_reads_month} AI read${st.ai_reads_month === 1 ? "" : "s"}` : ""}` },
         ]} />
         <p className="k-small k-muted" data-testid="cost-links">
           Bills StratLab can't read: <a className="link" href="https://railway.com/dashboard" target="_blank" rel="noopener noreferrer">Railway (usage and bill)</a>

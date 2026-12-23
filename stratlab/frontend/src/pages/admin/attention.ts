@@ -1,5 +1,5 @@
 import type { HealthState } from "../../components/kit";
-import { IST, ago, dateOnly, fmtDate, istToday, quoteAt } from "../../lib/format";
+import { IST, ago, dateOnly, fmtDate, istToday, plainDates, quoteAt } from "../../lib/format";
 import { aiCountText } from "../../lib/connection";
 import { reconnectAt } from "../../lib/dataBack";
 import type { AIRow, AutofixStatus, InvoiceSeller, JobRow, Overview, Reported, SocialRow, SourceRow } from "./AdminContext";
@@ -403,7 +403,7 @@ export function paidUsers(st: Overview["stats"]): { label: string; value: number
 /** A job's line on Overview: its problem, or when it last ran; "Running" first while it runs, as Data and jobs says it
  * (R7O-006: "Running" on one page and "OK" on the other for the same breadth run). */
 const jobDetail = (j: JobRow): string => {
-  const base = j.error ? plainError(j.error).text : j.last_run ? `Last finished run ${ago(j.last_run)}` : j.schedule === "Off" ? "Off" : "Not run yet";
+  const base = j.error ? plainDates(plainError(j.error).text) : j.last_run ? `Last finished run ${ago(j.last_run)}` : j.schedule === "Off" ? "Off" : "Not run yet";
   return j.running ? `${runningFor(j)} · ${base}` : base;
 };
 

@@ -117,6 +117,13 @@
 .adm-key .k-stat-d { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; overflow-wrap: anywhere; }
 /* four figures in a row on a desktop, never two rows of two with a third of the card empty; two across on a phone as everywhere */
 @media (min-width: 1101px) { .adm-main .k-stats:has(> .k-stat:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* a row's menu shows its whole choice ("Newest"), its button under it; a job's name and its last words keep a readable width beside its
+   buttons, which wrap on a phone's card instead of running off its left edge */
+.adm-main .k-table td.k-act .k-row > select.k-input { min-width: 118px; }
+@media (min-width: 901px) { .adm-jobs .k-table th[scope="row"], .adm-jobs .k-table td:first-child { min-width: 260px; } }
+.adm-jobs .k-table td.k-act .k-row { flex-wrap: wrap; }
+/* a menu beside a labelled box sits on the box's line, not half-way up its label */
+.adm-main .k-toolbar:has(> .k-field) { align-items: flex-end; }
 .adm-weeks { display: block; overflow: visible; }
 .adm-weeks rect { fill: var(--muted); opacity: .45; }
 .adm-weeks rect.now { fill: var(--ink); opacity: 1; }

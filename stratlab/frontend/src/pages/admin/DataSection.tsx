@@ -111,7 +111,7 @@ export function DataSection() {
     { key: "job", header: "Job", rowHeader: true, wrap: true, cell: (j) => (
       <span className="k-stack"><b>{j.name}</b>
         <span className="k-note k-muted">{j.next ? <>Next run: {j.next}{j.schedule && <Info label={`Schedule of ${j.name}`}>{j.schedule}</Info>}</> : <>Next run: {j.schedule || "–"}</>}</span>
-        {j.error && <span className={`k-note ${j.state === "bad" ? "k-down" : "k-muted"}`} title={plainError(j.error).full}>{plainError(j.error).text}</span>}</span>) },
+        {j.error && <span className={`k-note ${j.state === "bad" ? "k-down" : "k-muted"}`} title={plainError(j.error).full}>{plainDates(plainError(j.error).text)}</span>}</span>) },
     { key: "state", header: "Status", cardLabel: "", cell: (j) => <Light state={j.state} word={j.running ? runningFor(j) : undefined} /> },
     { key: "last", header: "Last finished run", cell: (j) => (j.last_run ? ago(j.last_run) : <span className="k-muted">Not yet</span>) },
     { key: "do", header: <span className="sr-only">Run now and log</span>, action: true, cell: (j) => (
@@ -133,7 +133,7 @@ export function DataSection() {
       <Card label="Background jobs">
         <CardHead title="Background jobs" info="Failed jobs are listed first. Each job runs on its own clock; Next run says when. Run now starts it at once where the job has a manual trigger (a job without a button runs on its clock only). A job that reads from the exchange can take a minute or two." />
         {/* LIVE5-008: the jobs' list is the page's main one, with more under it: its loading holds the screen, so nothing below moves (CLS 0.34) */}
-        {!jobs ? <Skeleton label="Loading the jobs" page /> : <DataTable label="Background jobs" rows={rows ?? []} rowKey={(j) => j.id} columns={cols} stack />}
+        {!jobs ? <Skeleton label="Loading the jobs" page /> : <div className="adm-jobs"><DataTable label="Background jobs" rows={rows ?? []} rowKey={(j) => j.id} columns={cols} stack /></div>}
       </Card>
 
       <Card label="India broker data">

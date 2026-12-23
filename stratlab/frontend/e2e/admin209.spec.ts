@@ -134,8 +134,8 @@ test("admin209: the fund houses say their months, funds read, sheets not used an
   const errors = await open(page, "/admin/data", "Mutual fund houses");
   const card = page.getByTestId("fund-houses");
   await expect(card.getByTestId("fund-lists")).toContainText("1,712 funds in its performance table of 27-Oct-2026");
-  await expect(card).toContainText("30 Sep 2026");
-  await expect(card).toContainText("no monthly portfolio link found on the page");
+  await expect(card).toContainText("Sep 2026");
+  await expect(card).toContainText("No monthly portfolio link found on the page");
   await card.getByText("Sheets not used in the months kept (2)").click();
   await expect(card).toContainText("Overnight Fund");
   await shot(page, "fund-houses", '[data-testid="fund-houses"]', info.project.name);
@@ -158,6 +158,16 @@ test("admin209: a theme's row says what its last build took, and the decks peopl
   for (const code of [/\bv2\b/, /\bP0\b/, /\bshadow\b/i, /sha256/, /lift_rollback/]) await expect(page.locator("main")).not.toContainText(code);
   await shot(page, "engines-filled", '[data-testid="engine-switch"]', info.project.name);
   await shot(page, "decks-month", '[data-testid="decks-month"]', info.project.name);
+  await sane(page, errors);
+});
+
+test("admin209: a job's buttons stay inside its row, a row's menu shows its whole choice", async ({ page }) => {
+  const errors = await open(page, "/admin/data", "Background jobs");
+  const jobs = page.locator(".adm-jobs");
+  await expect(jobs.getByRole("button", { name: /^Run now: IPOs/ })).toBeVisible({ timeout: 30_000 });
+  const out = await jobs.evaluate((el) => { const box = el.getBoundingClientRect();
+    return [...el.querySelectorAll("button")].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.left < box.left - 1 || r.right > box.right + 1); }).map((b) => b.textContent); });
+  expect(out).toEqual([]);
   await sane(page, errors);
 });
 

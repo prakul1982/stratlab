@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { fmtDateTime, IST } from "../../lib/format";
-import { DataTable, Field, Select, Skeleton, type Column } from "../../components/kit";
+import { DataTable, Field, FormActions, FormGrid, Select, Skeleton, type Column } from "../../components/kit";
 
 /* cdeck3b (company plan 5.3 and 9.2, app/company_engine/flags/holds.py): the checks of the filings ("What most investors miss") the
  * owner holds, and the ones the gate held on each company's latest build. A held check is never printed. Holding one needs a reason
@@ -71,20 +71,20 @@ export function CompanyFlagHolds() {
     { key: "a", header: "Build", cell: (g) => at(g.at) },
   ];
   return (
-    <div data-testid="company-flag-holds">
+    <div className="k-stack" data-testid="company-flag-holds">
       <h3 className="k-sub">Checks of the filings: holds</h3>
-      <p className="k-small">A held check is never printed. The gate holds a check it cannot source or reproduce; you can hold any other, with a reason.</p>
+      <p className="k-small">A held check is never printed. A check whose figures can't be sourced or worked out again is held by itself; you can hold any other, with a reason.</p>
       {!d ? <Skeleton label="Reading the holds" lines={2} /> : (
         <>
-          <div className="k-toolbar">
-            <Select label="Market" value={region} onChange={setRegion} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />
-            <Field label="Symbol" value={sym} onChange={(e) => setSym(e.target.value.toUpperCase())} placeholder="GENSOL" />
-            <Select label="Check" value={flagId} onChange={setFlagId} options={[{ value: "", label: "Choose a check" }, ...d.checks.map((c) => ({ value: c.id, label: c.name }))]} />
+          <FormGrid quad label="Hold a check" onSubmit={(e) => { e.preventDefault(); void hold(); }}>
+            <Field label="Market">{(id) => <Select id={id} label="Market" value={region} onChange={setRegion} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />}</Field>
+            <Field label="Symbol" value={sym} onChange={(e) => setSym(e.target.value.toUpperCase())} placeholder="e.g. TCS" />
+            <Field label="Check">{(id) => <Select id={id} label="Check" value={flagId} onChange={setFlagId} options={[{ value: "", label: "Choose a check" }, ...d.checks.map((c) => ({ value: c.id, label: c.name }))]} />}</Field>
             <Field label="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why it is held" />
-            <button type="button" className="btn quiet sm" disabled={busy || !holdReady(sym, flagId, reason)} onClick={() => void hold()}>Hold</button>
-          </div>
+            <FormActions><button type="submit" className="btn outline sm" disabled={busy || !holdReady(sym, flagId, reason)}>Hold</button></FormActions>
+          </FormGrid>
           {d.holds.length > 0 && <DataTable label="Held by the owner" columns={holdCols} rows={d.holds} rowKey={(h) => h.key} stack />}
-          {d.gate_held.length > 0 && <DataTable label="Held by the gate on the latest build" columns={gateCols} rows={d.gate_held.slice(0, 20)} rowKey={(g) => g.company} stack />}
+          {d.gate_held.length > 0 && <DataTable label="Held by itself on the latest build" columns={gateCols} rows={d.gate_held.slice(0, 20)} rowKey={(g) => g.company} stack />}
           {d.holds.length === 0 && d.gate_held.length === 0 && <p className="k-small">No check is held.</p>}
         </>
       )}

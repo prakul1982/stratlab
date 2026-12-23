@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { ago, dateOnly, safeHref } from "../../lib/format";
+import { ago, monthLong, safeHref } from "../../lib/format";
 import { Card, CardHead, DataTable, Disclosure, ErrorState, Light, Skeleton, type Column } from "../../components/kit";
 import { houseRows, unusedSheets, type FundsStatus, type HouseRow, type UnusedSheet } from "./funds";
 
 const COLS: Column<HouseRow>[] = [
   { key: "h", header: "Fund house", rowHeader: true, wrap: true, cell: (r) => <a className="link" href={safeHref(r.page)} target="_blank" rel="noopener noreferrer">{r.name}<span className="sr-only"> (its portfolio page, in a new tab)</span></a> },
-  { key: "m", header: "Months kept", wrap: true, sortValue: (r) => r.months[0]?.month ?? "", cell: (r) => (r.months.length ? r.months.map((m) => dateOnly(m.month)).join(", ") : "None yet") },
+  { key: "m", header: "Months kept", wrap: true, sortValue: (r) => r.months[0]?.month ?? "", cell: (r) => (r.months.length ? r.months.map((m) => monthLong(m.month)).join(", ") : "None yet") },
   { key: "f", header: "Funds read", numeric: true, sortValue: (r) => r.months[0]?.funds ?? null, cell: (r) => r.months[0]?.funds.toLocaleString("en-IN") ?? "–" },
   { key: "u", header: "Sheets not used", numeric: true, sortValue: (r) => r.months[0]?.unused ?? null, cell: (r) => r.months[0]?.unused.toLocaleString("en-IN") ?? "–" },
   { key: "s", header: "Status", wrap: true, sortValue: (r) => r.state, cell: (r) => (
@@ -16,7 +16,7 @@ const COLS: Column<HouseRow>[] = [
 ];
 const SHEETS: Column<UnusedSheet>[] = [
   { key: "h", header: "Fund house", cell: (r) => r.house },
-  { key: "m", header: "Month", cell: (r) => dateOnly(r.month), sortValue: (r) => r.month },
+  { key: "m", header: "Month", cell: (r) => monthLong(r.month), sortValue: (r) => r.month },
   { key: "t", header: "Sheet", rowHeader: true, wrap: true, cell: (r) => <span className="adm-break">{r.sheet}</span> },
   { key: "w", header: "Why it isn't used", wrap: true, cell: (r) => <span className="adm-break">{r.why}</span> },
 ];

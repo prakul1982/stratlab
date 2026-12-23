@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { fmtDateTime, IST } from "../../lib/format";
+import { fmtDateTime, IST, plainDates } from "../../lib/format";
 import { deckStaleText, keptSpan } from "./library";
 import { bytesText, hoursText } from "../../lib/usageText";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState, Field, Select, Skeleton, Working, type Column, ScrollList } from "../../components/kit";
@@ -157,7 +157,7 @@ export function LibrarySection() {
   const itemLabel = (g: Gate, id: string) => g.items.find((i) => i.id === id)?.label ?? id;
   const deckCols: Column<Deck>[] = [
     { key: "n", header: "Deck", rowHeader: true, wrap: true, lead: true, cell: (d) => (
-      <span className="k-stack k-tight"><b>{d.label}</b><span className="k-note">{REGION_WORD[d.region] ?? d.region} · made {when(d.at)}</span>
+      <span className="k-stack k-tight"><b>{plainDates(d.label)}</b><span className="k-note">{REGION_WORD[d.region] ?? d.region} · made {when(d.at)}</span>
         {deckStaleText(d.stale) && <span className="k-note">{deckStaleText(d.stale)}</span>}</span>) },
     { key: "c", header: "Check", cell: (d) => (!d.gate ? <span className="k-note">Kept before the check</span>
       : <Badge tone={d.gate.passed === d.gate.of ? "ok" : "warn"}>{`${d.gate.passed} of ${d.gate.of} passed`}</Badge>) },
@@ -196,7 +196,7 @@ export function LibrarySection() {
         {!view || !total ? <Skeleton label="Reading the library" lines={4} /> : (
           <>
             <p className="k-small k-muted" data-testid="library-total">Served {total.hits.toLocaleString("en-IN")} times from the library: about {hoursText(total.sec)} of work and {total.calls.toLocaleString("en-IN")} AI calls saved. {bytesText(total.bytes)} kept.</p>
-            <DataTable label="Shared stores" rows={view.stores} rowKey={(s) => s.kind} columns={storeCols} stack />
+            <DataTable label="Shared stores" rows={[...view.stores].sort((a, b) => Number(!!b.retired) - Number(!!a.retired))} rowKey={(s) => s.kind} columns={storeCols} stack />
           </>
         )}
       </Card>

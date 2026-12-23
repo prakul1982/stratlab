@@ -21,7 +21,8 @@ router = APIRouter(prefix="/admin/stored", tags=["admin"])       # (/admin/libra
 STORED = (("stocks:", "Company pages"), ("deep:", "Company deep dives"), ("audit:", "Company checks"), ("results:", "Results calendar and past results"),
           ("bizupd:", "Business updates"), ("deals:", "Bulk and block deals"), ("corpact:", "Corporate actions"), ("shp:", "Shareholding"),
           ("redflags:", "Red flags"), ("screens:index:", "Screener index"), ("ipo:", "IPOs"), ("breadth:", "Market breadth"),
-          ("theme:evidence:", "Company descriptions (themes)"), ("theme:hist:", "Theme valuation history"), ("mfnav:", "Mutual fund NAVs"))
+          ("theme:evidence:", "Company descriptions (themes)"), ("theme:hist:", "Theme valuation history"), ("mfnav:", "Mutual fund NAVs"),
+          ("mfsch:", "Mutual fund schemes (AMFI's lists)"), ("mfport:", "Fund houses' monthly portfolios"), ("mfter:", "Mutual fund costs (TER)"))
 
 
 class RowReq(BaseModel):

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
+import { dateOnly } from "../../lib/format";
 import { Badge, Card, CardHead, ConfirmDialog, ErrorState, FactTable, Skeleton } from "../../components/kit";
 
 /* auto105: Admin → Users → Growth loops. The owner's two switches (both off until they approve: the lifecycle emails' new wording, and the
@@ -62,7 +63,7 @@ export function GrowthPanel() {
       ))}
       <FactTable label="Growth loops this month" itemHead="Loop" figureHead="So far" rows={rows} />
       <p className="k-small k-muted" data-testid="growth-articles">
-        {g.articles.length ? <>Weekly theme articles: {g.articles.slice(0, 3).map((a, i) => <span key={a.slug}>{i ? " · " : ""}<a className="link" href={a.url} target="_blank" rel="noreferrer">{a.title}<span className="sr-only"> (opens in a new tab)</span></a> ({a.at}{a.indexable ? "" : ", not in search"})</span>)}</>
+        {g.articles.length ? <>Weekly theme articles: {g.articles.slice(0, 3).map((a, i) => <span key={a.slug}>{i ? " · " : ""}<a className="link" href={a.url} target="_blank" rel="noreferrer">{a.title}<span className="sr-only"> (opens in a new tab)</span></a> ({dateOnly(a.at)}{a.indexable ? "" : ", not in search"})</span>)}</>
           : "No weekly theme article yet: the first is written on Wednesday from 9:00 IST."}
       </p>
       {ask && (

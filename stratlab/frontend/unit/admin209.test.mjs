@@ -113,11 +113,13 @@ test("fund houses: months newest first, sheets not used, a problem first", () =>
   const v = { schemes: {}, portfolios: { running: false, sources: {
     ppfas: { name: "PPFAS", page: "https://a", months: ["2026-10-31", "2026-11-30"], schemes: { "2026-10-31": 5, "2026-11-30": 6 }, skipped: { "2026-10-31": [], "2026-11-30": [["Index", "no holdings table"]] }, try: 1_798_000_000 },
     tata: { name: "Tata", page: "https://b", months: [], schemes: {}, skipped: {}, try: 1_798_000_000, error: "ValueError: no link" },
-    dsp: { name: "DSP", page: "https://c", months: ["2026-11-30"], schemes: { "2026-11-30": 40 }, skipped: { "2026-11-30": [] }, error: "2026-12-31: HTTPError" },
+    dsp: { name: "DSP", page: "https://c", months: ["2026-11-30"], schemes: { "2026-11-30": 40 }, skipped: { "2026-11-30": [] }, error: "2026-12-31: ConnectError: refused" },
     axis: { name: "Axis", page: "https://d", months: [], schemes: {}, skipped: {} } } } };
   const rows = f.houseRows(v);
   assert.deepEqual(rows.map((r) => [r.name, r.state, r.word]), [["Tata", "bad", "Problem"], ["Axis", "warn", "Not read yet"], ["DSP", "warn", "Check"], ["PPFAS", "ok", "OK"]]);
   assert.deepEqual(rows[3].months, [{ month: "2026-11-30", funds: 6, unused: 1 }, { month: "2026-10-31", funds: 5, unused: 0 }]);
+  assert.deepEqual(rows.slice(0, 3).map((r) => r.error), ["No link", null, "Dec 2026: the house's site didn't answer"]);
+  assert.equal(f.plainFundError("2026-09-30: HTTPStatusError: Client error '404 Not Found' for url"), "Sep 2026: the house's site answered with an error (404)");
   assert.deepEqual(f.unusedSheets(v), [{ house: "PPFAS", month: "2026-11-30", sheet: "Index", why: "no holdings table" }]);
 });
 
