@@ -91,7 +91,7 @@ KPIS = (
         r"import (?:content|dependence|share)|imported (?:content|components|parts)", "", "pct"),
     Kpi("rural_share", "Rural share of sales", "ops", ("fmcg",), "%", 0, 100, "year", "Rural sales over total sales",
         r"rural (?:share|contribution|sales share|mix)|share of rural", r"growth", "pct"),
-    Kpi("gross_margin", "Gross margin", "ops", ("fmcg", "durables", "chemicals", "semiconductors", "pharma"), "%", -50, 100, "quarter",
+    Kpi("gross_margin", "Gross margin", "ops", ("fmcg", "durables", "chemicals", "semiconductors", "pharma", "medtech"), "%", -50, 100, "quarter",
         "Revenue less material costs over revenue, as the company states it", r"gross (?:profit )?margin", "", "pct"),
     # banks
     Kpi("casa", "CASA", "lender", ("banks",), "%", 5, 80, "point",

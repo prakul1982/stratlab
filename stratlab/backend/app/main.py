@@ -5770,6 +5770,8 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
             checks["filed_with"] = p["filed_with"]      # data100: the parent whose combined report it files in ({"cik", "name"})
         if p.get("shares_apart"):
             checks["shares_apart"] = True               # data100: a share count every count of its accounts puts far apart (cap_problem)
+        if p.get("shares_agree"):
+            checks["shares_agree"] = True               # R213: a count of its own accounts agrees with it (stock_pages.sales_backed)
         if p.get("annual_filed"):
             checks["annual_filed"] = p["annual_filed"]      # when its newest annual report was filed (stock_pages.annual_behind)
             if p.get("annual_form"):

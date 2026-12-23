@@ -243,7 +243,7 @@ ONE = {
     "fmcg": (("gross_margin", gross_margin, "main"), ("ad_share", ad_share, "main")),
     "durables": (("gross_margin", gross_margin, "main"), ("ad_share", ad_share, "main")),
     "chemicals": (("gross_margin", gross_margin, "main"),), "pharma": (("gross_margin", gross_margin, "main"),),
-    "semiconductors": (("gross_margin", gross_margin, "main"),),
+    "semiconductors": (("gross_margin", gross_margin, "main"),), "medtech": (("gross_margin", gross_margin, "main"),),
     "autos": (("rm_share", rm_share, "own"),), "auto_components": (("rm_share", rm_share, "main"),),
     "airlines": (("fuel_share", fuel_share, "main"),),
     "it_services": (("ebit_margin", ebit_margin, "main"), ("dso", dso, "main")),
@@ -319,7 +319,7 @@ def _before(rows: dict[str, Filing], f: Filing, n: int) -> Filing | None:
 
 
 US_ONE = {
-    **{fam: (("gross_margin", us_gross_margin, 3),) for fam in ("durables", "chemicals", "pharma", "semiconductors")},
+    **{fam: (("gross_margin", us_gross_margin, 3),) for fam in ("durables", "chemicals", "pharma", "semiconductors", "medtech")},
     "fmcg": (("gross_margin", us_gross_margin, 3), ("ad_share", us_ad_share, 12)),
     "it_services": (("dso", us_dso, None),),
     "banks": (("cost_income", us_cost_income, 3), ("cd_ratio", us_cd_ratio, None)),

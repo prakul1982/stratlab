@@ -2,8 +2,8 @@
  "family": "pharma",
  "precedence": 6,
  "name": "Pharmaceuticals",
- "names": "pharma|drugs?\\b|formulation|generic|\\bAPIs?\\b|active ingredient|biosimilar|\\bCDMO\\b|\\bCRAMS\\b|\\bCRDMO\\b|medicine",
- "theme": "pharma|drugs?\\b|formulation",
+ "names": "pharma|drugs?\\b|formulation|generic|\\bAPIs?\\b|active ingredient|biosimilar|\\bCDMO\\b|\\bCRAMS\\b|\\bCRDMO\\b|medicine|biotech|biopharma|clinical[- ]stage|vaccines?\\b|gene (?:therap|edit)",
+ "theme": "pharma|drugs?\\b|formulation|biotech",
  "vetoes": [],
  "kpis": [
   {

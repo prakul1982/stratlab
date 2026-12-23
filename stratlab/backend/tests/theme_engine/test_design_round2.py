@@ -2,6 +2,8 @@
 line that only restates its industry is weak and never printed; the analysis deck's depth (the margin bridge, the family's own measures
 company by company, five-year trends); the guide led by charts at 12-15 pages with its primer; the membership oddities v2 made (a lone
 generic word of the theme's name, a parent company's businesses) are gone."""
+import json
+
 from app.theme_engine.contracts import to_json
 from app.theme_engine.docs import refs, web
 from app.theme_engine.gates import design as D
@@ -136,3 +138,18 @@ def test_a_capture_with_the_stored_document_reads_answers_the_engines_documents_
     assert not callable(getattr(G.GoldenSource({"map": {}}), "documents", None))       # an older capture: no reader, the build as before
     src = G.GoldenSource({"map": {}, "documents": {"APOLLOHOSP": {"measures": [{"metric": "ARPOB"}]}}})
     assert src.documents("APOLLOHOSP") == {"measures": [{"metric": "ARPOB"}]} and src.documents("X") is None
+
+
+def test_the_familys_measures_are_ranked_among_the_largest_never_led_by_a_tiny_companys_odd_ratio():
+    """R213 (the live US Software deck: "SharonAI Holdings has the highest RPO / revenue ..., 2,425.6x")."""
+    from app.theme_engine.docs.sections.base import by_revenue
+    model, about = F.golden("us-software")
+    d = to_json(web.all_three(model, about)["analysis"])
+    sec = next(s for s in d["sections"] if s["kind"] == "family_kpis")
+    ctx = type("C", (), {"model": model})()
+    counted = [s for s, c in model.companies.items()] if isinstance(model.companies, dict) else [c.symbol for c in model.companies]
+    place = {s: i for i, s in enumerate(by_revenue(ctx, counted))}
+    b = sec["blocks"][0]
+    shown = [it["key"] for it in b["meta"]["items"]]
+    assert len(shown) == 6 and max(place[s] for s in shown) <= len(place) // 3
+    assert "Of the six largest" in json.dumps(sec)

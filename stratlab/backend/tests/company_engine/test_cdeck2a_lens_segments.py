@@ -170,7 +170,7 @@ HELD: set[str] = set()
 
 def test_every_lens_family_has_a_whole_company_block():
     raw = lens.load_raw()
-    assert len(raw) == 31          # (changed on purpose, lens200: seven new lens families, each with its company block)
+    assert len(raw) == 32          # (changed on purpose, rel213: medical devices apart from hospitals); (changed on purpose, lens200: seven new lens families, each with its company block)
     for name, d in raw.items():
         assert isinstance(d.get("company"), dict) or name in HELD, name
         assert lens.problems(d, name) == [], name

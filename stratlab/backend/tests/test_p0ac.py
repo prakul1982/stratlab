@@ -93,4 +93,4 @@ def test_a_redrawn_map_carries_the_previous_members_and_confirmed_ones(monkeypat
 
 
 def test_rules_bumped_so_the_live_theme_is_checked_again():
-    assert B.RULES == 87 and TR.PLACE_CARRY[87] == 86 and TR.EARLIER_MAX == 42 and B.PICK_RULES <= 86
+    assert B.RULES == 88 and TR.PLACE_CARRY[88] == 87 and TR.PLACE_CARRY[87] == 86 and TR.EARLIER_MAX == 43 and B.PICK_RULES <= 86  # (changed on purpose, place213, 23 Dec: rules 88)

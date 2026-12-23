@@ -337,7 +337,7 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
 # ---------- the family's own measures, company by company ----------
 KPI_CHARTS = 2           # measures a page, side by side
 KPI_MIN_CO = 3           # a measure is drawn when this many companies disclose it
-KPI_BARS = 6             # companies a chart (the highest first)
+KPI_BARS = 6             # companies a chart: the largest by revenue that disclose it (R213), the best first
 
 
 def family_kpis(ctx: Ctx) -> list[DocSection] | None:
@@ -362,29 +362,34 @@ def family_kpis(ctx: Ctx) -> list[DocSection] | None:
         if len(items) < KPI_MIN_CO:
             continue
         low = k["direction"] == "lower"
+        # R213 (the live US Software deck: "SharonAI Holdings has the highest RPO / revenue, 2,425.6x", every other bar a sliver): the largest
+        # companies by revenue, as on every other page; the best of all is a tiny company's odd ratio
+        n = len(items)
+        size = {s_: i for i, s_ in enumerate(by_revenue(ctx, [i["key"] for i in items]))}
+        items = sorted(items, key=lambda i: size.get(i["key"], n))[:KPI_BARS]
         items.sort(key=lambda i: (i["value"] or 0) if low else -(i["value"] or 0))      # the best first
-        charts.append((k, items[:KPI_BARS]))
+        charts.append((k, items, n))
     if not charts:
         ctx.omit("family_kpis", "no measure of the family's own is disclosed by enough companies to draw")
         return None
     out = []
-    charts.sort(key=lambda c: -len(c[1]))          # the measures most companies disclose; the rest are in the lens table
+    charts.sort(key=lambda c: -min(c[2], KPI_BARS))          # the measures most companies disclose; the rest are in the lens table
     for p in range(0, min(len(charts), KPI_CHARTS), KPI_CHARTS):
         page = charts[p:p + KPI_CHARTS]
         blocks = [S.visual("share_bars", f"kpi_bars:{k['id']}", _measure(k), {"items": items, "top_n": len(items), "unit": k["unit"], "keep_order": True},
                            f"Each bar is one company's {k['name']}, as it discloses it.",
                            span=12 // len(page), priority=1 if i == 0 else 2, min_h=1.8)
-                  for i, (k, items) in enumerate(page)]
-        k, items = page[0]
+                  for i, (k, items, _) in enumerate(page)]
+        k, items, n = page[0]
         top = items[0]
         word = "highest" if k["direction"] != "lower" else "lowest"
         fam_n = family_name(fam).lower()
         fam_n = fam_n if T.plural(fam_n) else f"{fam_n} companies"        # round 4: never "of the software that disclose it"
-        head = [S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']} of the {fam_n} that disclose it, "},
-                top["cell"], {"text": "; the median of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": " that disclose it is "},
-                S.ref_cell(m, k["ref"])]
-        blocks[-1] = blocks[-1].model_copy(update={"how_to_read": "Each bar is one company's value of the measure, as it discloses it, the "
-                                                                  "best first (the lowest where lower is better), up to six companies a measure."})
+        head = ([{"text": f"Of the {T.number_word(len(items))} largest, "}, S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']}, "}] if n > len(items) else
+                [S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']} of the {fam_n} that disclose it, "}]) + \
+            [top["cell"], {"text": "; the median of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": " that disclose it is "}, S.ref_cell(m, k["ref"])]
+        blocks[-1] = blocks[-1].model_copy(update={"how_to_read": "Each bar is one company's value of the measure, as it discloses it: the six largest "
+                                                                  "by revenue that disclose it, the best first (the lowest where lower is better)."})
         out.append(S.section(f"family_kpis{'' if p == 0 else '_2'}", "family_kpis", f"{family_name(fam)}: their own measures", head, blocks))
     return out
 
