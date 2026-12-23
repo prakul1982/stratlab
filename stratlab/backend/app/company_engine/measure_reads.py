@@ -65,11 +65,13 @@ def due(r: str, sym: str, now: datetime | None = None) -> bool:
 
 
 def _family(r: str, sym: str) -> tuple[str, bool]:
-    """(the company's lens family as its deck places it, whether it has no stored segment split), from its stored inputs."""
+    """(the company's lens family as its deck places it, with its other reported businesses' (figures/parts.asked_family), whether it has no
+    stored segment split), from its stored inputs."""
     from . import family as F
     from . import inputs as I
+    from .figures import parts
     inp = I.collect(r, sym)
-    return F.pick(inp).family, not (F.segments_of(inp) or (inp.get("kpi_collect") or {}).get("segments"))
+    return parts.asked_family(inp, F.pick(inp).family), not (F.segments_of(inp) or (inp.get("kpi_collect") or {}).get("segments"))
 
 
 def _read_updates(sym: str, now: datetime) -> dict:

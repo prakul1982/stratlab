@@ -105,6 +105,7 @@ SEASON_DAYS = 62                # depth210: a presentation filed this soon after
 # hist201 (the owner: "Start bank history"): every quarter a kept figure's own quote states (a table row's other period columns, a sentence
 # naming earlier periods) is kept too, each checked as a figure of its own, in the record's "series" (a measure's points by period, at
 # most SERIES_MOST, oldest dropped); no further AI read: the quote the latest figure was kept on already holds them
+ROWS_V = 1                      # depth210: how a document's own table rows are read (kpi_rows); a document read before is looked through once, no AI
 SERIES_V = 1                    # a record read before its series were kept has them added from its document's text (no AI) when the text is at hand
 SERIES_MOST = 12                # periods a measure keeps
 SERIES_DAYS = 1100              # an earlier column is kept up to this long before the document was filed (twelve quarters and a lag)
@@ -588,7 +589,7 @@ PROFILE_ITEMS: dict[str, tuple[Item, ...]] = {
                          r"attrition", 1, 60)),
     "capital_goods": (Item("orders_held", "Order book", "money", "the order book (orders in hand) at the period's end, in rupees",
                            r"order book|backlog|orders? in hand", 1, 1e9),
-                      Item("orders_won", "Order inflow", "money", "orders won (order inflow) in the period, in rupees", r"order (?:inflows?|intake|wins?)",
+                      Item("orders_won", "Order inflow", "money", "orders won (order inflow) in the period, in rupees", r"order (?:inflows?|intake|wins?|bookings?)|new orders?|orders? (?:received|booked|won|inflows?)",
                            0.5, 1e9),
                       Item("book_to_bill", "Book-to-bill", "x", "book-to-bill (orders won over revenue) of the period, as a multiple (for example 1.3x)",
                            r"book[- ]to[- ]bill", 0.1, 10)),
@@ -681,6 +682,17 @@ def items_for(family: str) -> tuple[Item, ...]:
     """The family's measures in the order they are asked (and given room in the excerpts): the first measures (FAMILIES), the profile
     measures, then ASKS' (the lens's core measures, then its extended ones); one Item a key."""
     fam = str(family or "").strip().lower()
+    if fam not in _ITEMS and "+" in fam:
+        # depth210: a conglomerate's own reported businesses ("oil_gas+telecom+retail"): its family's measures, then the few that only the
+        # other businesses' industries have (company_engine/figures/parts: what its page lists of each)
+        from ..company_engine.figures import parts
+        own, *others = fam.split("+")
+        out = {it.key: it for it in items_for(own)}
+        for f in others:
+            for it in items_for(f):
+                if it.key in parts.keys_of(f):
+                    out.setdefault(it.key, it)
+        _ITEMS[fam] = tuple(out.values())
     if fam not in _ITEMS:
         out, seen = [], set()
         for it in list(FAMILIES.get(fam, ())) + list(PROFILE_ITEMS.get(fam, ())) + [asked_item(*a) for a in ASKS.get(fam, ())]:
@@ -732,6 +744,7 @@ LABEL = re.compile(
     r"|\b(?P<qn>[1-4])Q\s?['’]?\s?FY\s?['’]?(?P<qny>\d{2}(?:\d{2})?)\b"
     r"|\b(?P<eword>quarter|three months|half[ -]year|six months|nine months|year) ended\s+(?:on\s+)?" + _MONTHS.replace("(", "(?P<emon>", 1)
     + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s+(?P<ey>20\d{2})\b"
+    r"|\b(?P<nm>3|6|9|12)M\s+" + _MONTHS.replace("(", "(?P<nmon>", 1) + r"\s*['’-]?\s*(?P<nmy>20\d{2}|\d{2})\b"      # depth210: "3M Sep 2026"
     r"|\b" + _MONTHS.replace("(", "(?P<dmon>", 1) + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s+(?P<dy>20\d{2})\b"
     r"|\b\d{1,2}(?:st|nd|rd|th)?[\s-]+" + _MONTHS.replace("(", "(?P<dmon2>", 1) + r",?[\s-]+(?P<dy2>20\d{2})\b"
     r"|\b(?P<qd>[QH][1-4])\s?-\s?(?P<qdy>(?:20)?\d{2})\b"             # depth210: "Q2-2027", "H1-27", an Indian filer's fiscal quarter
@@ -765,6 +778,8 @@ def _label_of(m: re.Match) -> tuple[date, str] | None:
             word = re.split(r"[\s-]", g["eword"])[0].lower()
             span = {"quarter": "quarter", "three": "quarter", "half": "half", "six": "half", "nine": "nine_months", "year": "year"}[word]
             return _month_end(int(g["ey"]), _MON[g["emon"][:3].lower()]), span
+        if g.get("nm"):
+            return _month_end(int(g["nmy"][-2:]) + 2000, _MON[g["nmon"][:3].lower()]), {"3": "quarter", "6": "half", "9": "nine_months", "12": "year"}[g["nm"]]
         if g.get("dmon") or g.get("dmon2"):
             return _month_end(int(g.get("dy") or g["dy2"]), _MON[(g.get("dmon") or g["dmon2"])[:3].lower()]), "point"
         if g.get("dm"):
@@ -827,10 +842,16 @@ _NUMBER = re.compile(r"(?<![A-Za-z0-9.])\(?([-+]?\d[\d,]*(?:\.\d+)?)\)?(\s?%)?")
 _THOUSANDS = re.compile(r"\b000['’]s\b|['’]000\b|\(000s?\)|\b000s\b", re.I)
 
 
+# depth210: a table's row that says its unit once, in its name ("CASA ratio (%) 38.2 37.6"): its plain numbers are the shares
+_PCT_ROW = re.compile(r"[^\d%]*[A-Za-z)][^\d%]*%(?=[^%]*\d)(?!.*%)", re.S)
+
+
 def numbers(quote: str, pct: bool) -> list[tuple[str, float]]:
     """The numbers of one kind in a quote (percentages, or plain numbers), in order, each as written and as a value: the period headings'
     digits, a "000's" unit and a digit joined to a word ("4G", "Q2") are not numbers."""
     q = _THOUSANDS.sub(lambda m: " " * len(m.group(0)), quote or "")
+    if pct and _PCT_ROW.match(q):
+        q, pct = _PCT_ROW.sub(lambda m: m.group(0).replace("%", " "), q, count=1), False
     spans = [(a, b) for _, _, a, b in labels(q)]
     out = []
     for m in _NUMBER.finditer(q):
@@ -1024,7 +1045,7 @@ def _column(value: tuple[str, float], period: tuple[date, str], quote: str, befo
 
 # ---------- units ----------
 _RUPEE = re.compile(r"₹|\brs\b\.?|\brs\.|\binr\b|`", re.I)
-_SCALES = (("lakh crore", r"lakh\s*crores?|\blcr\b", 1e12), ("crore", r"crores?|\bcrs?\b|\bcr\.", 1e7), ("billion", r"billions?|\bbn\b", 1e9),
+_SCALES = (("lakh crore", r"lakh\s*(?:crores?|crs?\b)|\blcr\b", 1e12), ("crore", r"crores?|\bcrs?\b|\bcr\.", 1e7), ("billion", r"billions?|\bbn\b", 1e9),
            ("million", r"millions?|\bmn\b|\bmio\b|\bmln\b", 1e6), ("lakh", r"lakhs?|\blacs?\b", 1e5),
            ("thousand", r"thousands?|\b000['’]?s\b|['’]000\b|\(000s?\)|\bk\b", 1e3))
 
@@ -1362,6 +1383,49 @@ def ask_text(name: str, symbol: str, family: str, its: tuple[Item, ...], segment
             f"{str(doc.get('filed_at') or '')[:10]}\nKEYS:\n{keys or '(none)'}{seg}\n\nEXCERPTS:\n{excerpts(text, its, segments)}")
 
 
+def _source(doc: dict) -> dict:
+    return {"title": str(doc.get("title") or "Investor presentation")[:120], "at": str(doc.get("filed_at") or "")[:10],
+            "url": str(doc.get("link") or doc.get("url") or ""), "kind": str(doc.get("kind") or "presentation")}
+
+
+def _rows(text: str, its, filed: date, packed) -> list[dict]:
+    """The document's own table rows of the measures (kpi_rows; no AI). Never raises: a reader that fails leaves the AI's read."""
+    from . import kpi_rows
+    try:
+        return kpi_rows.figures(text, its, filed, packed)
+    except Exception as e:
+        print("sector figures: rows not read:", type(e).__name__, str(e)[:100])
+        return []
+
+
+def read_rows(rec: dict, doc: dict, url: str, text: str, family: str, now: datetime) -> int:
+    """depth210: the document's own table rows added to a company's record with no AI read (`rec` changed in place): for a document whose AI read
+    is not made yet (the day's reads spent, no AI, a reply that failed), and once for one read before rows were (ROWS_V). A measure the
+    record holds is never replaced; what the AI is still to be asked stays so ("asked" is not touched). How many were added."""
+    filed = _iso_day(doc.get("filed_at"))
+    its = [it for it in items_for(family) if it.keep]
+    if filed is None or not its or not text:
+        return 0
+    packed, src, by_key = compact(text), _source({**doc, "url": url, "link": url}), {it.key: it for it in its}
+    have = {str(m.get("key")) for m in rec.get("measures") or [] if isinstance(m, dict)}
+    new = []
+    for f in _rows(text, its, filed, packed):
+        if f["key"] not in have and (fig := check_figure(by_key[f["key"]], f, text, packed, filed)[0]) is not None:
+            new.append({**fig, "source": src})
+    base = rec.get("series") if isinstance(rec.get("series"), dict) and rec.get("series_v") == SERIES_V else seeded_series(rec)
+    if new:
+        rec["measures"] = list(rec.get("measures") or []) + new
+        rec["held"] = [h for h in rec.get("held") or [] if not (isinstance(h, dict) and h.get("key") in {m["key"] for m in new})]
+        rec.update({"v": VERSION, "family": rec.get("family") or family, "series": merged_series(base, series_of(new, [], by_key, text, packed, filed, src)),
+                    "series_v": SERIES_V})
+        if not (rec.get("doc") or {}).get("url"):
+            rec["doc"] = {"url": url, "title": doc.get("title"), "filed_at": str(doc.get("filed_at"))[:10], "kind": doc.get("kind") or "presentation"}
+            rec["read_at"] = now.isoformat(timespec="seconds")
+        rec.pop("none", None)
+    rec["rows"] = {"url": url, "v": ROWS_V}
+    return len(new)
+
+
 def read(symbol: str, family: str, doc: dict, text: str, ask, segments: bool = False, name: str = "") -> dict:
     """One document read: the AI asked once, every figure checked (check_figure); cement's worked-out EBITDA a tonne checked against a
     stated one. {"measures", "segments", "held", "asked"}."""
@@ -1371,11 +1435,12 @@ def read(symbol: str, family: str, doc: dict, text: str, ask, segments: bool = F
     raw = ask(SYSTEM, ask_text(name or symbol, symbol, family, its, segments, doc, text))
     got = extract_json(raw) if isinstance(raw, str) else (raw or {})
     packed = compact(text)
-    src = {"title": str(doc.get("title") or "Investor presentation")[:120], "at": str(doc.get("filed_at") or "")[:10],
-           "url": str(doc.get("link") or doc.get("url") or ""), "kind": str(doc.get("kind") or "presentation")}
+    src = _source(doc)
     by_key = {it.key: it for it in its}
     measures, held, seen, extra = [], [], set(), []
-    for f in (got.get("figures") or [])[:MAX_FIGURES] if isinstance(got, dict) else []:
+    # depth210: the document's own table rows come first (kpi_rows, by rule), then what the AI copied; both through the same checks
+    said = (got.get("figures") or [])[:MAX_FIGURES] if isinstance(got, dict) else []
+    for f in _rows(text, its, filed, packed) + said:
         it = by_key.get(str((f or {}).get("key") or "")) if isinstance(f, dict) else None
         if it is None:
             continue
@@ -1671,7 +1736,8 @@ def prefer(docs: list[dict]) -> list[dict]:
         filed = _iso_day(d.get("filed_at") or d.get("at"))
         own = own_period(filed) if filed else None
         season = bool(own and (filed - own).days <= SEASON_DAYS)
-        return (own or date.min, season, str(d.get("filed_at") or d.get("at") or "")[:10])
+        named = bool(re.search(r"presentation|press release", str(d.get("title") or ""), re.I))        # never a meeting's notice before it
+        return (own or date.min, season, named, str(d.get("filed_at") or d.get("at") or "")[:10])
     return sorted(docs, key=key, reverse=True)
 
 
@@ -1705,12 +1771,31 @@ def from_exchange(symbol: str, today: date, problems: list[str]):
     except Exception as e:
         problems.append(f"the exchange's filings were not read: {str(e)[:80]}")
         return None, ""
-    pres = prefer([d for d in deepdive.documents(items) if d.get("kind") == "presentation"])[:2]
+    pres = [d for d in deepdive.documents(items) if d.get("kind") == "presentation"]
+    pres = prefer(pres + results_releases(items, pres))[:2]
     got = deepdive.readable(docs_api, pres, 1, problems)
     if not got:
         return None, ""
     d, text = got[0]
     return {"url": d["url"], "link": d["url"], "title": d.get("title"), "filed_at": str(d.get("at") or "")[:10], "kind": "presentation"}, text
+
+
+_RELEASE = re.compile(r"press release|media release", re.I)
+_RESULTS = re.compile(r"\bresults?\b|financial (?:performance|highlights)|\bQ[1-4]\b|quarter|half[ -]year|\bPAT\b|net profit", re.I)
+
+
+def results_releases(items: list[dict], pres: list[dict]) -> list[dict]:
+    """depth210 (Nestle India: no presentation of the September quarter on the exchange, its figures in the results' press
+    release): the press releases on results filed in a results season, of a quarter no presentation is filed for."""
+    have = {own_period(d) for x in pres if (d := _iso_day(x.get("at"))) is not None}
+    out = []
+    for i in items or []:
+        t, day = f"{i.get('subject') or ''} {i.get('text') or ''}", _iso_day(i.get("at"))
+        own = own_period(day) if day else None
+        if i.get("url") and own and own not in have and (day - own).days <= SEASON_DAYS and _RELEASE.search(t) and (
+                i.get("category") == "results" or _RESULTS.search(_RELEASE.sub(" ", t))):
+            out.append({"kind": "presentation", "at": i["at"], "title": i.get("subject") or "Press release", "url": i["url"]})
+    return out
 
 
 def _due(rec: dict | None, doc_url: str, want: set, now: float) -> bool:
@@ -1773,12 +1858,9 @@ def _look(sym: str, w: dict, now: datetime, store=None, ask=None, cap: int | Non
         pass                        # the read kept is of a document worth more than the index's (a newer quarter's): never read backwards
     elif _due(rec, url, wanted, ts):
         again = str(held.get("url") or "") == url        # the same document, for measures added since it was read
-        if again and cap is not None and used(now)["again"] >= max(1, int(cap * AGAIN_SHARE)):
-            if json.dumps(rec, sort_keys=True) != before:
-                save(sym, rec)
-            return None, could
+        asks = not (again and cap is not None and used(now)["again"] >= max(1, int(cap * AGAIN_SHARE)))
         text = text or _text_of(st, doc, sym)
-        if text and (take("click", CLICKS_MOST, now) if cap is None else take("reads", cap, now)):
+        if asks and text and (take("click", CLICKS_MOST, now) if cap is None else take("reads", cap, now)):
             if again and cap is not None:
                 take("again", cap, now)
             rec.pop("none", None)
@@ -1789,6 +1871,10 @@ def _look(sym: str, w: dict, now: datetime, store=None, ask=None, cap: int | Non
         text = text or _text_of(st, doc, sym)
         if text:
             done = {"symbol": sym, "outcome": "series", "added": reseries(rec, text[:MAX_CHARS], w.get("fam") or rec.get("family") or "")}
+    if url and (done is None or done.get("outcome") == "failed") and rec.get("rows") != {"url": url, "v": ROWS_V} and held.get("url") in (None, url):
+        text = text or _text_of(st, doc, sym)
+        if text and (n := read_rows(rec, doc, url, text[:MAX_CHARS], w.get("fam") or "", now)):
+            done = done or {"symbol": sym, "outcome": "rows", "added": n}
     if json.dumps(rec, sort_keys=True) != before:
         save(sym, rec)
     return done, could
@@ -1911,7 +1997,7 @@ def _read_one(sym: str, w: dict, doc: dict, url: str, text: str, ask, wanted: se
     got = {**got, "series": merged_series(base, got.get("series")), "series_v": SERIES_V}
     rec.update({"v": VERSION, "reader": READER, "family": w.get("fam") or "", "doc": {"url": url, "title": doc.get("title"), "filed_at": str(doc.get("filed_at"))[:10],
                                                                    "kind": doc.get("kind") or "presentation"},
-                "read_at": now.isoformat(timespec="seconds"), **got})
+                "read_at": now.isoformat(timespec="seconds"), "rows": {"url": url, "v": ROWS_V}, **got})
     rec.pop("tried", None)
     return {"symbol": sym, "outcome": "read", "kept": len(got["measures"]), "segments": len(got["segments"]), "held": len(got["held"])}
 

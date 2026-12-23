@@ -590,6 +590,30 @@ def order_cover(fig: CompanyFigures, inputs: dict, got: dict[str, dict[str, Fili
                                 (("Orders in hand", o.value, CR), ("Revenue, four quarters", t, CR)), o.source, o.basis)])} if t else {}
 
 
+def orders(fig: CompanyFigures, inputs: dict, got: dict[str, dict[str, Filing]]) -> dict[str, Work]:
+    """A quarter's orders won (as its presentation states them, each quarter kept) over the quarter's revenue, and against the year before's."""
+    kc = inputs.get("kpi_collect") if isinstance(inputs.get("kpi_collect"), dict) else {}
+    won: dict[str, tuple[float, SourceRef]] = {}
+    for p in ((kc.get("series") or {}).get("orders_won") or []) if isinstance(kc.get("series"), dict) else []:
+        if isinstance(p, dict) and p.get("span") == "quarter" and p.get("end") and _n(p.get("v")):
+            s = p.get("source") or {}
+            won[str(p["end"])[:10]] = (float(p["v"]), SourceRef(kind="document_read", ref=str(s.get("url") or ""), as_of=str(s.get("at") or "")[:10] or None))
+    o = fig.ops.kpis.get("orders_won")
+    if o is not None and o.usable() and o.period.end and o.period.months == 3 and o.unit in (CR, ""):
+        won.setdefault(o.period.end[:10], (float(o.value), o.source))
+    rows, bill, grew = _basis(got, "main"), Work("book_to_bill", "x"), Work("inflow_growth", "%")
+    for end, (v, src) in sorted(won.items()):
+        r = rows[end].q("revenue") if end in rows else None
+        if r and v > 0:
+            bill.points.append(Point(v / r, end, 3, ("Orders won ", " over the quarter's revenue ", ""), (("Orders won", v, CR), ("Revenue", r, CR)), rows[end].source))
+        e = date.fromisoformat(end)
+        was = won.get(M.month_end(e.year - 1, e.month).isoformat())
+        if was and was[0] > 0:
+            grew.points.append(Point((v / was[0] - 1) * 100, end, 3, ("Orders won ", ", against ", " a year before"),
+                                     (("Orders won", v, CR), ("Orders won a year before", was[0], CR)), src))
+    return {w.key: w for w in (bill, grew) if w.points}
+
+
 def bank_ratio(piece: dict | None) -> list[Point]:
     """A bank's advances over its deposits at each period end its filed sector figures hold both balances of (each growth's own two)."""
     out: dict[str, Point] = {}
@@ -629,6 +653,7 @@ def worked(inputs: dict, family: str, fig: CompanyFigures, row: dict | None = No
             out.update(price_sqft(fig))
         if family == "capital_goods":
             out.update(order_cover(fig, inputs, got))
+            out.update(orders(fig, inputs, got))
         if family == "banks":
             have = {p.end for p in (out.get("cd_ratio") or Work("", "")).points}
             more = [p for p in bank_ratio(inputs.get("sector_metrics")) if p.end not in have]

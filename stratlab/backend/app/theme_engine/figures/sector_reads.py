@@ -231,6 +231,38 @@ def _profile_from_document(family: str, region: str, document: dict | None) -> d
                                              f"as stated: {m.get('stated') or m.get('value')}"]})
         if _newer(fv, out.get(m["key"])):
             out[m["key"]] = fv
+    for k, fv in _named_in_document(family, region, document, keys).items():
+        if _newer(fv, out.get(k)):
+            out[k] = fv
+    return out
+
+
+_KIND = {"rate": "rate_in", "million": "count"}
+
+
+def _named_in_document(family: str, region: str, document: dict, keys: set) -> dict[str, FigureValue]:
+    """depth210 (L&T's stored document read states "Order Book ₹ 7790 bn" and "Order Inflow ₹ 1080 bn", its page said neither was stored: these
+    measures have no catalogue words, so only the collector's own figures, kept with their key, were read): a document read's measure whose whole
+    name is a profile measure's (intel/kpi_rows.NAMES), in that measure's unit, of a stated period; the newest of each."""
+    from types import SimpleNamespace
+    from ...intel import kpi_collect, kpi_rows
+    from . import sector_kpis
+    items = {it.key: it for it in kpi_collect.PROFILE_ITEMS.get(family, ())}
+    out: dict[str, FigureValue] = {}
+    for m in M.from_document(document):
+        k = "" if m.key or m.segment or m.end is None else kpi_rows.measure_of(m.name, family)
+        if not k or k not in keys:
+            continue
+        it = items[k]
+        v = M.in_unit(SimpleNamespace(kind=_KIND.get(it.kind, it.kind), unit="million" if it.kind == "million" else ""), m)
+        if v is None:
+            continue
+        words = kpi_collect.label_words(m.end, m.span or "point")
+        fv = sector_kpis.kpi_value(k, {"v": round(v, 4), "period": words, "url": m.source.ref}, region)
+        fv = fv.model_copy(update={"source": m.source, "flags": [*fv.flags, f"from {M.RANK_WORDS[2]}" + (f" filed on {m.source.as_of}" if m.source.as_of else ""),
+                                                               f"as stated: {m.name}"]})
+        if _newer(fv, out.get(k)):
+            out[k] = fv
     return out
 
 

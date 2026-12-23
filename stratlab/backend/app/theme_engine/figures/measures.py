@@ -220,7 +220,7 @@ def from_document(business: dict | None) -> list[Measure]:
 
 
 # ---------- a measure's value in a KPI's unit ----------
-_SCALE = ((r"lakh crores?", 1e12), (r"crores?|\bcr\b", 1e7), (r"lakhs?|\blacs?\b", 1e5), (r"billions?|\bbn\b", 1e9), (r"millions?|\bmn\b|\bmio\b", 1e6),
+_SCALE = ((r"lakh crores?|lakh crs?\b", 1e12), (r"crores?|\bcr\b", 1e7), (r"lakhs?|\blacs?\b", 1e5), (r"billions?|\bbn\b", 1e9), (r"millions?|\bmn\b|\bmio\b", 1e6),
           (r"thousands?|\b000s\b|\bk\b", 1e3))
 
 

@@ -260,6 +260,7 @@ class LensKpi(Contract):
     history: list[FigureValue] = []
     medians: list[KpiMedian] = []
     core: bool = True                    # the lens file's core flag (lens174): core measures lead the page, the rest go to the appendix
+    part: str = ""                       # depth210 (additive): the reported business it is a measure of ("Retail"), "" for the company's own industry's
     worked: WorkedOut | None = None      # depth210 (additive): the arithmetic of values[0] when it is worked out (figures/worked.py)
 
 

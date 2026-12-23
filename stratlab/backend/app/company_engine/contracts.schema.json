@@ -2102,6 +2102,11 @@
       "title": "Name",
       "type": "string"
      },
+     "part": {
+      "default": "",
+      "title": "Part",
+      "type": "string"
+     },
      "period": {
       "default": "",
       "title": "Period",
@@ -4481,6 +4486,11 @@
      "name": {
       "default": "",
       "title": "Name",
+      "type": "string"
+     },
+     "part": {
+      "default": "",
+      "title": "Part",
       "type": "string"
      },
      "period": {
@@ -9951,6 +9961,11 @@
    "name": {
     "default": "",
     "title": "Name",
+    "type": "string"
+   },
+   "part": {
+    "default": "",
+    "title": "Part",
     "type": "string"
    },
    "period": {

@@ -37,6 +37,7 @@ from ..figures import ratings as RT
 from ..figures import results_xbrl as RX
 from ..figures import rpt as RPT
 from ..figures import sector as S
+from ..figures import parts as PT
 from ..figures import segments as SEG
 from ..figures import trades as T
 from ..figures import worked as W
@@ -167,9 +168,14 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     fig, where = S.with_family_kpis(fig, inputs, fp.family, row, F.segments_of(inputs) or None)
     # depth210: the measures its own filed figures allow (revenue a vehicle, gross margin, cost to income, net debt ...), worked out
     work = W.worked(inputs, fp.family, fig, row, S.ranges(fp.family))
+    if fp.diversified:                      # the whole group's accounts give no one business's measure
+        work = {k: w for k, w in work.items() if k in PT.GROUP_WIDE}
+    # its other reported businesses' own measures (RELIANCE: ARPU of its telecom business, stores of its retail), read as that industry's
+    base = fig
+    other = [(f, name, S.with_family_kpis(base, inputs, f, row, None)[0]) for f, name in PT.businesses(inputs, fp.family)]
     fig = W.applied(fig, work, S.buckets(fp.family))
     lens, g_lens = S.company_lens(fig, fp.family, fp.diversified, lender, region, sym, where, S.collector_notes(inputs),
-                                  S.asked_of(inputs), S.other_kind(inputs, fp.family))
+                                  S.asked_of(inputs), S.other_kind(inputs, fp.family), other)
     if row is None and region == "IN":
         g_lens.append(DataGap(section="lens", what="the company's monthly business updates (not in this build's inputs)", why="not_read_yet"))
 
@@ -194,7 +200,7 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
                                               lens.valuation_basis)
     # phase 2: every measure over its stored periods with the family's median in each, and a lender's or insurer's own inputs
     peer_in = S.peer_inputs(peers.members, fp.family, readers.peer_sector, peer_facts, region) if readers else {}
-    lens = S.with_history(lens, inputs, row, st, ratios, valuation, fye, peer_in, lender, work)
+    lens = S.with_history(lens, inputs, row, st, ratios, valuation, fye, peer_in, lender, work, other)
     g_lens += S.history_gaps(lens)
     segments, g_seg = SEG.segments(inputs, fp.family)
     return CompanyModel(header=header, statements=st, quarterly=qs, ratios=ratios, lens=lens, segments=segments, peers=peers, valuation=valuation,

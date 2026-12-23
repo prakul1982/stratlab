@@ -117,8 +117,10 @@ def measures(ctx: Ctx) -> list[dict]:
     for kid, k in held.items():
         if k.source_kind in STATEMENT_SOURCES:            # a statements figure (EBITDA margin, ROCE, P/B): on its own page already
             continue
-        out.append({"id": kid, "name": k.name or kid.replace("_", " ").capitalize(), "unit": k.unit, "definition": "", "period": "",
-                    "source_kind": "", "kpi": k})
+        name = k.name or kid.replace("_", " ").capitalize()
+        # depth210: a measure of another reported business says whose it is ("Retail: Stores")
+        out.append({"id": kid, "name": f"{k.part}: {name}" if k.part else name, "unit": k.unit, "definition": k.definition if k.part else "",
+                    "period": "", "source_kind": "", "kpi": k})
     for m in out:
         k = m["kpi"]
         # the measure's periods, oldest first by their end: its history (builder A's, phase 2: up to twelve periods) with its values

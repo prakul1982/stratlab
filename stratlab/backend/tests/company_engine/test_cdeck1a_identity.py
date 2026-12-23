@@ -123,7 +123,9 @@ def test_a_diversified_companys_one_business_measures_are_off():
     fig = S.company_figures(inp, "hospitals")
     lz, _ = S.company_lens(fig, "hospitals", True, False, "IN", "APOLLOHOSP")
     by = {k.id: k for k in lz.kpis}
-    assert by["arpob"].gap == "source_unavailable" and by["arpob"].values[0].flags == [S.DIVERSIFIED_OFF]
+    # (changed on purpose, depth210: the owner's RELIANCE) a diversified company's one business's measures are asked, and printed as it states them;
+    # only a measure of the group's own accounts is off
+    assert by["arpob"].gap != "source_unavailable" and by["occupancy"].status == "populated"
     assert by["ebitda"].status == "populated"                    # the filed accounts' measures stay
 
 
