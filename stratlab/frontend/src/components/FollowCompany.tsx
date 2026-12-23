@@ -24,7 +24,8 @@ export function FollowButton({ region, symbol, name }: { region: "IN" | "US"; sy
     setOpen(true);
     setParams((p) => { p.delete("follow"); return p; }, { replace: true });
   }, [wants, follows, setParams]);
-  if (!follows) return null;
+  // its place is held from the first paint: drawn when the list came, it took the row of buttons to a second line and moved the page (0.2)
+  if (!follows) return <span className="btn quiet sm star-btn follow-hold" aria-hidden="true"><Mail size={17} />Follow by email</span>;
   const mine = isFollowed(follows, region, symbol);
   if (!follows.available && !mine) return null;
   const full = !mine && follows.used >= follows.limit;

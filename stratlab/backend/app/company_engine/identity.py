@@ -104,7 +104,7 @@ def header(inputs: dict, fp: FamilyPick, st: Statements, q: Quarterly, built_at:
     fye = int(last_end[5:7]) if last_end else (3 if region == "IN" else None)
     before = figures_before(inputs, q, fye or 3)
     h = CompanyHeader(
-        symbol=sym, region=region, name=str(pf.get("name") or lp.get("name") or sym), exchange=str(pf.get("exchange") or ""),
+        symbol=sym, region=region, name=str(pf.get("name") or lp.get("name") or inputs.get("listed_name") or sym), exchange=str(pf.get("exchange") or ""),
         isin=str(named.get("isin") or "") if isinstance(named, dict) else "", industry_path=industry_path(inputs), family=fp.family,
         family_evidence=list(fp.evidence), diversified=fp.diversified, basis=st.basis,
         basis_note=str(lp.get("basis_note") or pf.get("basis_note") or ""), fye_month=fye,

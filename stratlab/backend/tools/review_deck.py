@@ -89,6 +89,22 @@ def _gaps(path: pathlib.Path) -> list[float] | None:
     return out
 
 
+def page_text(page) -> str:
+    """A page's text with each separately placed piece (a table's cell, a label) on a line of its own, as pypdf wrote it before 7: from 7 it joins
+    what stands on one line of the page into one line, and the checks below read a figure's cell by itself."""
+    out: list[str] = []
+
+    def visit(text, cm, tm, fd, fs):
+        if not text:
+            return
+        if text.startswith(" ") and out and not out[-1].endswith("\n"):       # the space 7 puts between two pieces of one line
+            out.append("\n")
+            text = text[1:]
+        out.append(text)
+    page.extract_text(visitor_text=visit)
+    return "".join(out)
+
+
 def _runs(page) -> list[tuple[str, float, float, float]]:
     """(text, x, y, size) of each text run on a page (pypdf's visitor; the run's matrix times the page's)."""
     out = []
@@ -126,7 +142,7 @@ def extract(path, kind: str | None = None) -> Doc:
     r = PdfReader(str(path))
     pages = []
     for i, p in enumerate(r.pages, 1):
-        t = p.extract_text() or ""
+        t = page_text(p) or ""
         pages.append(Page(i, t, [x.strip() for x in t.split("\n") if x.strip()], collide=collisions(_runs(p))))
     for p, k in zip(pages, _gaps(path) or []):
         p.gap = k
