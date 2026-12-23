@@ -153,7 +153,7 @@ def test_drops_the_oldest_symbols_past_the_cap(w, monkeypatch):
 
 def test_older_chart_drawings_come_across(w):
     c = w["client"]
-    c.put("/chart/drawings", headers=PRO, json={"symbol": "IN:RELIANCE", "items": [{"id": "old", "kind": "rect", "points": [pt(), pt(1_710_000_000_000, 90)]}]})
+    _old()
     assert c.get(URL, headers=PRO).json()["drawings"][0]["id"] == "old"
     c.put(URL, headers=PRO, json={"drawings": [trend()]})                    # once saved the new way, that wins
     assert [d["id"] for d in c.get(URL, headers=PRO).json()["drawings"]] == ["d1"]
@@ -191,8 +191,9 @@ def test_kinds_match_the_older_clean_list_and_the_chart(w):
 
 
 # ---- review 11f ----
-def _old(c, sym="IN:RELIANCE"):
-    c.put("/chart/drawings", headers=PRO, json={"symbol": sym, "items": [{"id": "old", "kind": "rect", "points": [pt(), pt(1_710_000_000_000, 90)]}]})
+def _old(sym="IN:RELIANCE"):
+    """What the older chart kept for the Pro user (its own route, /chart/drawings, went with clean209; its stored rows are still read)."""
+    CD.save("u-pro", sym, [{"id": "old", "kind": "rect", "points": [pt(), pt(1_710_000_000_000, 90)]}])
 
 
 def _ids(c):
@@ -201,7 +202,7 @@ def _ids(c):
 
 def test_older_store_is_cleared_by_an_empty_save(w):
     c = w["client"]
-    _old(c)
+    _old()
     assert _ids(c) == ["old"]
     c.put(URL, headers=PRO, json={"drawings": []})
     assert _ids(c) == []
@@ -209,11 +210,11 @@ def test_older_store_is_cleared_by_an_empty_save(w):
 
 def test_older_store_is_cleared_by_delete_symbol_and_delete_all(w):
     c = w["client"]
-    _old(c)
+    _old()
     c.delete(URL, headers=PRO)
     assert _ids(c) == []
-    _old(c)
-    _old(c, "IN:TCS")
+    _old()
+    _old("IN:TCS")
     c.delete("/me/drawings", headers=PRO)
     assert _ids(c) == []
     assert c.get("/me/drawings/IN/TCS", headers=PRO).json()["drawings"] == []
@@ -221,8 +222,7 @@ def test_older_store_is_cleared_by_delete_symbol_and_delete_all(w):
 
 def test_data_export_includes_older_store_drawings(w):
     from app import user_data
-    c = w["client"]
-    _old(c)
+    _old()
     uid = "u-pro"
     out = user_data._x_drawings(uid)
     assert [d["id"] for d in out["IN:RELIANCE"]["drawings"]] == ["old"]

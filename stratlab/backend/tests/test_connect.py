@@ -468,7 +468,7 @@ def test_not_set_up_until_configured(w, monkeypatch):
     v = w["client"].get("/connect", headers=PRO).json()
     assert v["inbox"]["ready"] is False and v["inbox"]["address"] is None and v["storage_ready"] is False
     assert w["client"].put("/connect/inbox/password", headers=PRO, json={"password": PAN}).status_code == 503
-    assert w["client"].post("/connect/inbox/new-address", headers=PRO).status_code == 503
+    assert w["client"].post("/connect/inbox", headers=PRO).status_code == 503
 
 
 def test_each_user_gets_their_own_private_address(w, on):
@@ -480,13 +480,6 @@ def test_each_user_gets_their_own_private_address(w, on):
     assert w["client"].get("/connect", headers=PRO).json()["inbox"]["address"] == a["address"]
     assert inbound.user_for([a["address"]]) == PRO_ID and inbound.user_for([b["address"]]) == BASIC_ID
     assert inbound.user_for([a["address"].upper()]) == PRO_ID                                       # case never matters
-
-
-def test_a_new_address_stops_the_old_one(w, on):
-    c = w["client"]
-    old = address_of(c)
-    new = c.post("/connect/inbox/new-address", headers=PRO).json()["inbox"]["address"]
-    assert new != old and inbound.user_for([old]) is None and inbound.user_for([new]) == PRO_ID
 
 
 def test_nobody_sees_anothers_connections(w, on):

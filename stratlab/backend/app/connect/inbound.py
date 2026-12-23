@@ -94,17 +94,6 @@ def ensure_address(uid: str) -> str | None:
     return address_of(local)
 
 
-def new_address(uid: str) -> str | None:
-    """A new address for a user, the old one stops working (if it leaked, or the filter should start again)."""
-    if not configured():
-        return None
-    old = state.section(uid, "inbox").get("local")
-    if old:
-        db.delete_setting(state.INDEX + old)
-        state.update(uid, "inbox", local=None)
-    return ensure_address(uid)
-
-
 def user_for(recipients: list[str]) -> str | None:
     dom = settings.INBOUND_DOMAIN
     for r in recipients:
