@@ -33,7 +33,7 @@ DISCLAIMER_KEY = "Not investment advice"
 AI_KEY = "How AI was used"
 NEEDS_NOTICE = ("cover", "method")
 PRICE_KEYS = frozenset({"cap", "pe", "pb", "ev_ebitda", "div_yield", "close", "p_ev"})
-DATE_REFS = ("header:prices_as_of",)
+DATE_REFS = ("header:prices_as_of", "px:close_to", "px:month_to")          # rel225: the day of the last close a chart draws dates it too
 OTHERS = ("outlet", "name", "layer")         # another's words or a proper name, printed as they are
 
 _rx = {}

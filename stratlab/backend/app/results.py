@@ -18,7 +18,7 @@ import time
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import alerts, db, leader, run_marks
+from . import alerts, db, leader, results_react, run_marks
 from .intel.net import SourceError
 
 REGIONS = ("IN", "US")
@@ -48,7 +48,7 @@ _DATES = [  # (pattern, order of day/month/year groups)
 RESULTS = re.compile(r"financial results|\bresults\b", re.I)
 PAST = re.compile(r"outcome|approved the|were approved|has approved", re.I)          # a meeting already held
 NOTICE = re.compile(r"intimation|to consider|will be held|is scheduled|scheduled to|prior intimation|proposes to", re.I)
-WHEN = {"bmo": "before the open", "amc": "after the close", "dmh": "during market hours"}
+WHEN = results_react.WHEN
 
 
 def local_today(region: str) -> date:
@@ -1196,13 +1196,13 @@ def _moves_of(region: str, symbol: str, store: dict, own=()) -> dict | None:
     got = (store.get("rows") or {}).get(symbol)
     if not got or not got.get("moves"):
         return None
-    kept = {m[0]: m[1] for m in got["moves"] if isinstance(m, list) and len(m) == 2 and plausible_move(m[1]) and isinstance(m[0], str)}
+    kept = {m[0]: m[1] for m in got["moves"] if isinstance(m, list) and len(m) >= 2 and plausible_move(m[1]) and isinstance(m[0], str)}
     days = [d for d in one_per_results(kept) if not _near(d, own)][:PAST_KEEP]
     if len(days) < MIN_USUAL:
         return None
     pcts = [kept[d] for d in days]
     return {"avg": round(sum(abs(x) for x in pcts) / len(pcts), 1), "n": len(pcts), "last": pcts[:4], "dates": days,
-            "basis": "close before the results day to the close of the session after it"}
+            "basis": results_react.BASIS}
 
 
 def _today_dates(day: str | None, today: date) -> str | None:
@@ -1335,16 +1335,17 @@ MOVES_BUDGET = 2.0                   # seconds one request spends reading price 
 IMPLIED_BUDGET = 8.0                 # the same for the option chains of one request
 MAX_PAST = 4000                      # companies in either store
 HISTORY_DAYS = 500                   # days of daily prices read for a company's moves
-_hist = {"fn": None, "options": None, "options_many": None, "filed": None}
+_hist = {"fn": None, "options": None, "options_many": None, "filed": None, "times": None}
 FILED_PER_ASK = 6                    # US companies whose earnings releases (the SEC's filing list) one request reads for their results days
 _filed_asked: dict = {}              # symbol -> the day its filing list was last read for its results days (once a day each)
 
 
-def setup(history=None, options=None, options_many=None, filed=None):
+def setup(history=None, options=None, options_many=None, filed=None, times=None):
     """Where the daily prices (region, symbol, days) and a stock's option chain (symbol, expiry) come from: main.py's readers, or a test's.
     `options_many` (symbols, day) -> {symbol: implied move or None} reads several stocks at once, where given. `filed` (symbol) -> the
-    ISO days a US company filed its earnings releases (8-K, item 2.02) with the SEC: its earlier results days (site89b)."""
-    _hist["fn"], _hist["options"], _hist["options_many"], _hist["filed"] = history, options, options_many, filed
+    ISO days a US company filed its earnings releases (8-K, item 2.02) with the SEC: its earlier results days (site89b). `times`
+    (region, symbol) -> {day: "bmo", "dmh" or "amc"} by the company's own filings (rel225)."""
+    _hist["fn"], _hist["options"], _hist["options_many"], _hist["filed"], _hist["times"] = history, options, options_many, filed, times
     _filed_asked.clear()
     if _implied is not None:
         _implied.clear()                     # the implied moves kept were read from the sources set before
@@ -1352,7 +1353,14 @@ def setup(history=None, options=None, options_many=None, filed=None):
 
 def load_past(region: str) -> dict:
     got = db.json_value(db.get_setting(PAST_KEY + region), {})
-    return {"at": got.get("at"), "rows": got.get("rows") if isinstance(got.get("rows"), dict) else {}}
+    return {"at": got.get("at"), "rows": got.get("rows") if isinstance(got.get("rows"), dict) else {}, "when": got.get("when") if isinstance(got.get("when"), dict) else {}}
+
+
+def _when_of(region: str, r: dict) -> str | None:
+    """rel225: whether a calendar row's results came before the open, while the market traded or after the close: the calendar's own word, else
+    the time of the results filing, when it was made that day."""
+    at = str((r.get("out") or {}).get("at") or "")
+    return results_react.code_of(r.get("when")) or (results_react.session_at(region, at) if at[:10] == r.get("date") else None)
 
 
 def add_past(region: str, rows: list[dict], today: date) -> int:
@@ -1360,21 +1368,26 @@ def add_past(region: str, rows: list[dict], today: date) -> int:
     new = 0
     with _lock:
         st = load_past(region)
-        have = st["rows"]
+        have, whens, told = st["rows"], st["when"], False
         for r in rows:
             if not r.get("date") or r["date"] >= today.isoformat() or not r.get("symbol"):
                 continue
             ds = have.get(r["symbol"]) or []
+            if (w := _when_of(region, r)) and (whens.get(r["symbol"]) or {}).get(r["date"]) != w:
+                whens[r["symbol"]] = {**(whens.get(r["symbol"]) or {}), r["date"]: w}
+                told = True
             if r["date"] not in ds:
                 got = one_per_results(set(ds) | {r["date"]})[:PAST_KEEP]       # site89b: one day per results
                 if got != ds:
                     have[r["symbol"]] = got
                     new += 1
-        if new:
+        if new or told:
             if len(have) > MAX_PAST:
                 for s in sorted(have, key=lambda s: have[s][0])[: len(have) - MAX_PAST]:
                     have.pop(s)
-            db.set_setting(PAST_KEY + region, json.dumps({"at": datetime.now(ZoneInfo(TZ[region])).isoformat(timespec="minutes"), "rows": have}, separators=(",", ":")))
+            db.set_setting(PAST_KEY + region, json.dumps({"at": datetime.now(ZoneInfo(TZ[region])).isoformat(timespec="minutes"), "rows": have,
+                                                               "when": {s: k for s, w in whens.items() if (k := {d: v for d, v in w.items() if d in (have.get(s) or [])})}},
+                                                              separators=(",", ":")))
     return new
 
 
@@ -1406,18 +1419,11 @@ def load_moves(region: str) -> dict:
     return {"rows": got.get("rows") if isinstance(got.get("rows"), dict) else {}}
 
 
-def reaction(bars: list[dict], day: date) -> float | None:
-    """The change in the close over a results day and the next session: the close of the session after the results day (or the
-    day itself when it is the last one so far) against the close of the session before it. A results day falls before the open, in
-    the session or after the close, so one figure for both. None without a session on each side."""
-    seen = sorted(((str(b["t"])[:10], float(b["c"])) for b in bars if b.get("c")), key=lambda x: x[0])
-    before = [c for d, c in seen if d < day.isoformat()]
-    after = [c for d, c in seen if d > day.isoformat()]
-    on = [c for d, c in seen if d == day.isoformat()]
-    end = after[0] if after else (on[0] if on else None)
-    if not before or end is None or before[-1] <= 0 or not plausible_move((end / before[-1] - 1) * 100):
-        return None
-    return round((end / before[-1] - 1) * 100, 2)
+def reaction(bars: list[dict], day: date, when: str | None = None) -> float | None:
+    """The share's move on one results day by the app's one rule (results_react.react): `when` says whether the results came before the open,
+    while the market traded or after the close. None without the closes it needs, or for a move that is a split."""
+    got = results_react.react([(str(b["t"])[:10], b["c"]) for b in bars if b.get("c")], day.isoformat(), when)
+    return got["pct"] if got and plausible_move(got["pct"]) else None
 
 
 def plausible_move(pct) -> bool:
@@ -1453,6 +1459,23 @@ def _busy(e: Exception) -> bool:
     return bool(getattr(e, "busy", False)) or "busy" in type(e).__name__.lower() or isinstance(e, TimeoutError)
 
 
+def _whens(timed: dict | None, days: list[str]) -> dict[str, str]:
+    return {d: timed[d] for d in days if (timed or {}).get(d)}
+
+
+def _release_times(region: str, symbol: str) -> dict[str, str]:
+    """rel225: {results day: "bmo", "dmh" or "amc"} by the times of the company's own filings, from what the server holds (main's reader:
+    `times`); {} when none is held."""
+    read = _hist.get("times")
+    if read is None:
+        return {}
+    try:
+        return dict(read(region, symbol) or {})
+    except Exception as e:
+        print("results times:", region, symbol, str(e)[:100])
+        return {}
+
+
 def moves_for(region: str, symbols: list[str], today: date | None = None, pending: list[str] | None = None,
               budget: float | None = None) -> dict[str, dict | None]:
     """For each company: {"moves": ..., "since": ...}. `moves`: what its price did over its earlier results days (see reaction),
@@ -1472,7 +1495,8 @@ def moves_for(region: str, symbols: list[str], today: date | None = None, pendin
     budget = MOVES_BUDGET if budget is None else budget
     if region == "US":
         _filed_days(uniq, today, start, budget)
-    past = load_past(region)["rows"]
+    kept_past = load_past(region)
+    past, whens = kept_past["rows"], kept_past["when"]
     store = load_moves(region)
     rows = store["rows"]
     events = {s: recent_event(region, s, today) for s in uniq}
@@ -1481,7 +1505,7 @@ def moves_for(region: str, symbols: list[str], today: date | None = None, pendin
     for r in load(region)["rows"]:
         if r.get("symbol") in events:
             own.setdefault(r["symbol"], []).append(r["date"])
-    stale = lambda s: not rows.get(s) or rows[s].get("dates") != past[s] or (rows[s].get("failed") and rows[s].get("at") != today.isoformat())  # noqa: E731
+    stale = lambda s: not rows.get(s) or rows[s].get("dates") != past[s] or rows[s].get("rule") != results_react.RULE or any((rows[s].get("when") or {}).get(d) != w for d, w in _whens(whens.get(s), past[s]).items()) or (rows[s].get("failed") and rows[s].get("at") != today.isoformat())  # noqa: E731
     todo = [s for s in uniq if (past.get(s) and stale(s)) or (events[s] and _since.get((region, s, events[s])) is None)]
     read = _hist.get("fn")
     done, changed = 0, False
@@ -1493,6 +1517,7 @@ def moves_for(region: str, symbols: list[str], today: date | None = None, pendin
                 pending.extend(todo[i:])
             break
         done += 1
+        w = _whens({**_release_times(region, s), **(whens.get(s) or {})}, past[s]) if past.get(s) else {}          # rel225: the calendar's own word first
         try:
             bars = read(region, s, HISTORY_DAYS)
         except Exception as e:
@@ -1502,14 +1527,14 @@ def moves_for(region: str, symbols: list[str], today: date | None = None, pendin
                     pending.append(s)
                 continue
             if past.get(s):
-                rows[s] = {"at": today.isoformat(), "dates": past[s], "moves": [], "failed": True}
+                rows[s] = {"at": today.isoformat(), "dates": past[s], "moves": [], "failed": True, "rule": results_react.RULE, "when": w}
                 changed = True
             if events[s]:
                 _since.set((region, s, events[s]), {"pct": None}, 600)
             continue
         if past.get(s) and stale(s):
-            mv = [[d, reaction(bars, date.fromisoformat(d))] for d in past[s][:PAST_KEEP]]
-            rows[s] = {"at": today.isoformat(), "dates": past[s], "moves": [m for m in mv if m[1] is not None]}
+            mv = [[d, reaction(bars, date.fromisoformat(d), w.get(d)), w.get(d) or ""] for d in past[s][:PAST_KEEP]]
+            rows[s] = {"at": today.isoformat(), "dates": past[s], "moves": [m for m in mv if m[1] is not None], "rule": results_react.RULE, "when": w}
             changed = True
         if events[s]:
             _since.set((region, s, events[s]), {"pct": since_move(bars, date.fromisoformat(events[s]))}, 600)
@@ -1525,7 +1550,8 @@ def moves_for(region: str, symbols: list[str], today: date | None = None, pendin
     out: dict[str, dict | None] = {}
     for s in uniq:
         got = (_since.get((region, s, events[s])) or {}).get("pct") if events[s] else None
-        mv = _moves_of(region, s, {"rows": rows}, [*own.get(s, []), *([events[s]] if events[s] else [])])
+        # a move worked out by an earlier rule (the results day's own close for a company that reports after it) waits for its new reading
+        mv = None if (rows.get(s) or {}).get("rule") != results_react.RULE else _moves_of(region, s, {"rows": rows}, [*own.get(s, []), *([events[s]] if events[s] else [])])
         out[s] = {"moves": mv, "since": {"date": events[s], "pct": got} if got is not None else None} if (mv or got is not None) else None
     return out
 

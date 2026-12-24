@@ -137,7 +137,7 @@ def test_a_usual_move_stands_on_earlier_results_days_once_each_and_says_so(w):
     R.setup(history=lambda r, s, d: _bars(closes), filed=lambda s: ["2026-11-24", "2026-08-27", "2026-05-28", "2026-05-26", "2026-03-05"])
     got = R.moves_for("US", ["BURL"], TODAY_US)["BURL"]["moves"]
     assert got["dates"] == ["2026-08-27", "2026-05-28", "2026-03-05"] and got["n"] == 3      # 24 Nov (its own) and 23 Nov left out
-    assert got["last"] == [10.0, -4.0, 6.0] and got["avg"] == 6.7 and "close before the results day" in got["basis"]
+    assert got["last"] == [10.0, -4.0, 6.0] and got["avg"] == 6.7 and "the session after against the session before" in got["basis"]     # rel225: the basis names the one rule (results_react)
     # the page's own row says the same
     v = R.view("US", "u-pro", "all", today=TODAY_US)
     burl = next(r for wk in v["weeks"] for r in wk["rows"] if r["symbol"] == "BURL")

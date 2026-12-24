@@ -146,5 +146,5 @@ def look_back(inputs: dict) -> tuple[list[CompanyEvent], NextResults | None, lis
                             + (f"kept from {cov.since} only" if cov.since else "not kept yet (kept from its deep dive's reads)")
                             + "; the market's stored red-flag filings cover about a year", why="not_read_yet"))
     if nxt is None:
-        gaps.append(DataGap(section="events", what="the next results date (not on the results calendar yet)", why="not_disclosed"))
+        gaps.append(DataGap(section="events", what="the next results date (none announced in the weeks the results calendar covers; an expected date on the company's page is an estimate)", why="not_disclosed"))
     return out, nxt, gaps, cov
