@@ -1,18 +1,7 @@
 """deck96 (owner, 26 Nov: "ok go ahead"): every live theme deck checked for the classes of problem the Alcoholic beverages deck had
 (Releases 90-92), each one found fixed as a rule for every theme."""
 
-from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
-
-
-def _texts(slides, title):
-    out = []
-    for s in slides:
-        if s.title.startswith(title):
-            for b in s.blocks:
-                for r in b.get("rows") or []:
-                    out += [deckkit_figures._cell_text(x) for x in ([] if isinstance(r, dict) else r)]
-    return out
 
 
 def test_a_recreational_boat_maker_is_not_confirmed_in_aerospace_and_defense_on_the_warship_builders_industry():

@@ -66,7 +66,7 @@ def result_words(ctx: Ctx, p) -> str:
 
 
 def management(ctx: Ctx):
-    m, sym = ctx.model, ctx.sym
+    m = ctx.model
     mg = m.management
     if not mg.promises and not mg.changes:
         ctx.omit("management", "no promise from its calls has been read yet and no change of its officers is filed")

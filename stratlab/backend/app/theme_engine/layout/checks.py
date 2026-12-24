@@ -142,8 +142,3 @@ def check(pages: list[Scene], pagination=None, required: list[str] | tuple = ())
             keys.add(k)
             uniq.append(f)
     return uniq
-
-
-def counts(findings: list[Finding]) -> dict[str, int]:
-    return {c: n for c, n in ((c, sum(1 for f in findings if f.code == c)) for c in SEVERITY) if n}
-

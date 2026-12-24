@@ -8,24 +8,9 @@ import pytest
 from app import plans
 from app.config import settings
 from app.plans import FEATURE_PLAN, FEATURES, PLANS, allows, plan_of
-from tests import world
 from tests.stress_requests import EMA
 
 RANK = {"free": 0, "basic": 1, "pro": 2}
-
-# who → (token, what they can use)
-ACCOUNTS = {"free": "free-token", "basic": "basic-token", "pro": "pro-token"}
-
-
-@pytest.fixture
-def w(monkeypatch):
-    built = world.build(monkeypatch)
-    plans._promo.update(read_at=1e18, until=None)            # no launch offer unless a test starts one
-    for k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_PLAN_BASIC", "RAZORPAY_PLAN_PRO"):
-        monkeypatch.setattr(settings, k, "")                 # payments off: plans still gate
-    yield built
-    plans._promo.update(read_at=0.0, until=None)
-    built["close"]()
 
 
 def promo_on():
@@ -103,11 +88,6 @@ ROUTES = [
     # (changed on purpose, rel106 merging lane-feat108: a saved formula screen's daily messages are Basic)
     ("formula_alerts", "post", "/research/formula/saved", {"name": "Gate", "region": "IN", "formula": "ROCE > 20", "notify": True}),
 ]
-
-
-def _call(c, method, path, body, token):
-    h = world.headers(token)
-    return c.request(method.upper(), path, headers=h, json=body) if body is not None else c.request(method.upper(), path, headers=h)
 
 
 def test_every_paid_feature_is_refused_somewhere_on_the_server():

@@ -3,8 +3,6 @@
 they can't show whole, the footer always fits), no two value labels of a column chart are drawn over each other, a figure that is missing
 prints "–" (never 0.0%), the appendix says "No reported figures yet" once, the catch-all group is "Other companies", and the layout check
 lists any ellipsis on a page however it got there. Synthetic data only (tests/deck171_fixture.py)."""
-import io
-import re
 
 
 from app.intel import theme_base as B
@@ -12,13 +10,6 @@ from tests.deck171_fixture import THEME
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import mark as deckkit_mark  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
-
-DATE = re.compile(r"\d{2} [A-Z][a-z]{2} \d{4}")
-
-
-def pdf_pages(data: bytes) -> list[str]:
-    from pypdf import PdfReader
-    return [p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages]
 
 
 def page(slides, start):

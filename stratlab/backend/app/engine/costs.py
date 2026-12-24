@@ -171,15 +171,6 @@ def _long_term(a: str, b: str) -> bool:
         return e > d.replace(year=d.year + 1, day=28)
 
 
-def _fy(exit_t) -> int:
-    """The financial year (April to March) a sale falls in, by its starting year; 0 when the date can't be read."""
-    try:
-        d = datetime.fromisoformat(str(exit_t)).date()
-    except (TypeError, ValueError):
-        return 0
-    return d.year if d.month >= 4 else d.year - 1
-
-
 def _date_of(t) -> str | None:
     try:
         return datetime.fromisoformat(str(t)).date().isoformat()

@@ -56,11 +56,6 @@ def at(b, key, line):
     return b.at[(key, line)]
 
 
-def cell_of(ref: str) -> tuple[int, int]:
-    m = X._CELL.fullmatch(ref.replace("$", ""))
-    return int(m.group(2)), X.col_index(m.group(1))
-
-
 def texts(book: X.Book) -> list[str]:
     return [str(c.value) for s in book.sheets for c in s.cells.values() if isinstance(c.value, str)]
 

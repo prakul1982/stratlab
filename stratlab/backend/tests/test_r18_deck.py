@@ -16,7 +16,6 @@ from tests.test_theme1 import TODAY, facts
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 NOW = datetime(2026, 10, 5, 6, 0, tzinfo=timezone.utc)
-ADVICE = ("buy", "sell", "avoid", "attractive", "cheap", "undervalued", "overvalued", "recommend", "target price")
 
 
 def core(slides):
@@ -159,8 +158,6 @@ def test_the_membership_rules_version_is_in_every_kept_reads_key():
     B.industries_for("IN", "Glass bottles", [{"symbol": "Z", "industry": "Glass"}], lambda s, t: asked.append(1) or {"industries": ["Glass"]},
                      stored.get, stored.__setitem__)
     assert asked == [1]
-
-
 
 
 # ---------- 6. one formatter: whole figures print whole ----------

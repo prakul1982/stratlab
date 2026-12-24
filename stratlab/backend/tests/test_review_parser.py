@@ -45,10 +45,6 @@ INSTINCT_NIFTY = _ai([rule(ema(20), "xa", ema(50))], [rule(ema(50), "xb", P)], i
                      mentioned=("exit", "instrument"), tf="1d")
 
 
-def _swap(c):
-    return {"l": c["r"], "op": c["op"], "r": c["l"]}
-
-
 # (words, the buy rules, the sell rules, the risk the words give, the instrument they name)
 MATRIX = [
     ("Buy when the 20 EMA crosses above the 50 EMA, sell when it crosses back below, 3% stop loss.",
@@ -100,13 +96,6 @@ def _eq(got, want):
             return False
         left.remove(hit)
     return True
-
-
-def _build(api, monkeypatch, words, answer):  # noqa: F811
-    monkeypatch.setattr(ai_writer, "complete", lambda *a, **k: json.dumps(answer))
-    r = api.post("/ai/strategy", json={"text": words})
-    assert r.status_code == 200, r.text
-    return r.json()
 
 
 def test_instincts_two_answers_are_corrected_and_said():

@@ -109,10 +109,6 @@ def layers_of(vc) -> dict:
     return {c["ticker"]: v["layer"] for v in vc for c in v["companies"]}
 
 
-_KIN = ("an auto component maker the answer read as a maker of its own products, leaving the component suppliers' layer the map placed it in: "
-        "no makers' layer is mostly of its industry (\"Tyre manufacturers\", the largest, holds none of it) and the component layer is, so it "
-        "stays there, listed but left out of the layer's figures as another way of earning")
-
 # d1's moves (RULES 43) are live since Release 43, so in the inputs read from it (c1, 13 Nov, updated on purpose): APPROVED restarts
 # against the exact replay of RULES 43 (the live layer); c1's own moves (RULES 44, theme_base.from_other: the outside review of the live
 # Release 43 decks, "improve coverage only with evidence; never force") are below with their reasons

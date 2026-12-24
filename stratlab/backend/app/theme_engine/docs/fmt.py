@@ -222,6 +222,3 @@ def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = Fals
             "count": lambda: count(v), "whole": lambda: count(v), "pts": lambda: pts(v), "num2": lambda: _signed(_group(_half_up(abs(v), 2), 2), v < 0, False),
             "price": lambda: _signed(f"{unit or ''}{_group(_half_up(abs(v), 2), 2)}", v < 0, False)}.get(kind, lambda: _signed(_group(_half_up(abs(v), 1), 1), v < 0, False))()
     return text + mark
-
-
-YEAR = re.compile(r"\b(?:19|20)\d{2}\b")

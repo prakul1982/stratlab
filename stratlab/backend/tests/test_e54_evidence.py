@@ -47,14 +47,6 @@ def test_each_company_has_one_evidence_state_and_an_industry_code_is_never_its_o
 
 
 # ---------- 3. consolidated figures and ways of earning ----------
-def _layer(name, fam, mid, cos):
-    return {"layer": name, "model": {"id": mid, "family": fam, "line": ""}, "companies": cos}
-
-
-def _c(sym, tags=(), **kw):
-    return {"symbol": sym, "name": f"{sym.title()} Corp", "status": "core", "revenue": 100.0, "model_tags": list(tags), "calc": {"in": True}, **kw}
-
-
 # ---------- 4. the membership check moves on ----------
 def _map(n):
     return {"value_chain": [{"layer": "Drug makers", "official": True, "basis": "industry",

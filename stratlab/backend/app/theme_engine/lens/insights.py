@@ -20,8 +20,6 @@ PE_RATIO = 1.5                   # a part's median P/E this many times its famil
 MARGIN_MOVE = 3.0                # points a same-companies margin moved, first year to last, that raise a question
 
 
-
-
 def _is(model, layer_id: str) -> str:
     """"is" or "are" for a part by its name (round 4: "Why is Large deposit-led universal banks valued ...")."""
     from ..narrative.text import plural
@@ -270,7 +268,6 @@ def member_trends(model: ThemeModel, members: dict) -> MemberTrends:
     k = len([s for s in members or {} if s in where])
     if not sets:
         return out
-    base = "rollup:decks"
     # 1. capacity coming on stream
     cw = {s: p for s in sorted(sets) if (p := _point(sets[s], "cwip_share", 0)) is not None}
     if len(cw) >= TREND_MIN:

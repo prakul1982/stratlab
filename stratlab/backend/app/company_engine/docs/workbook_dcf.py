@@ -264,7 +264,7 @@ class Sheets:
         fc = {i: self.a("cf", "fcf", i) for i in range(i0, i0 + len(years))}
         sl = {i: self.a("pl", "sales", i) for i in range(i0, i0 + len(years))}
         used = [i for i in fc if (self.val(sl[i]) or 0) > 0 and self.val(fc[i]) is not None][-3:]
-        s_sum, f_sum = sum(self.val(sl[i]) for i in used), sum(self.val(fc[i]) for i in used)
+        f_sum = sum(self.val(fc[i]) for i in used)
         row = 5
         self.sec(sh, row, "Your inputs", 1, 5)
         self.sec(sh, row, "What it comes to", 7, last)
@@ -417,7 +417,6 @@ class Sheets:
 
     def basic_say(self, sh: X.Sheet, last: int, what: str) -> None:
         """The sheet's first sentence: that it opens on today's price, or the round numbers it starts from and why."""
-        B = self.basic
         head = f"It opens at the {what} growth that makes the sum equal today's price. Change any yellow cell to your own view and the answer follows."
         self.say_cells.append((BASIC, last, head, list(self.said), what))
         self.said = []
@@ -825,7 +824,7 @@ class Sheets:
         return at["pv"] + 1
 
     def drivers_book(self, sh: X.Sheet, row: int, H0: int, P0: int, T: int) -> int:
-        F, b = self.full, self.b
+        F = self.full
         g, _mine, ro = range(row, row + 3)
         F.update(m_row=ro)
         self.growth_rows(sh, g, P0, T, "Book value growth")
@@ -1044,7 +1043,7 @@ class Sheets:
             sh.set(R["n"], 2 + t, t, look("0"))
         fr = lambda r_, c: self.there(FULL, X.ref(r_, c, True))  # noqa: E731
         if F:
-            P0, T, at = F["P0"], F["T"], F["at"]
+            P0, at = F["P0"], F["at"]
             V = {k: self.there(FULL, F[k]) for k in ("case", "after_by", "tg", "mult", "cap", "close", "own", "r")}
             years_f = lambda r_, name, fmt, f, tail=True: (sh.set(r_, 1, name, S_LABEL), [sh.set(r_, 3 + k, None, look(fmt), formula=f(P0 + k)) for k in range(N + (1 if tail else 0))])  # noqa: E731
             years_f(R["df"], "Discount factor", FACTOR, lambda c: fr(at["df"], c), False)
@@ -1195,7 +1194,7 @@ class Sheets:
         F, at, b = self.full, self.full["at"], self.b
         row = self.sec(sh, row, "Checks", 1, last)
         first = row
-        P0, T = F["P0"], F["T"]
+        P0 = F["P0"]
 
         def add(label: str, formula: str | None, words: str) -> None:
             nonlocal row

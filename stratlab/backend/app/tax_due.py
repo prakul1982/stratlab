@@ -25,8 +25,6 @@ Years before FY 2023-24 show the Act's dates only. Checked 25 Oct 2026."""
 from datetime import date
 
 KINDS = ("no_business", "business", "audit", "audit_report")
-NAMES = {"no_business": "Return, no business income", "business": "Return, business income without a tax audit",
-         "audit": "Return, accounts audited under section 44AB", "audit_report": "Tax audit report (Form 3CA or 3CB, with Form 3CD)"}
 C7_2026 = "CBDT Circular 7/2026 of 28 Sep 2026"
 EXTENSIONS: dict[int, dict[str, tuple[date, str]]] = {
     2023: {"audit_report": (date(2024, 10, 7), "CBDT Circular 10/2024 of 29 Sep 2024"),

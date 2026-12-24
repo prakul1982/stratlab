@@ -3,15 +3,6 @@ import os
 
 
 L = " " * 54
-# the live R57.1 Cybersecurity deck's change-log row, as pdftotext -layout prints it: the row's label and count in the left columns, interleaved
-# with the lines of its text
-LOG = ("THEME · COVERAGE\nCoverage\n\n"
-       f"{L}On 15 Nov 2026, the latest change (no change since), against the version stored before it, after a re-check under new\n"
-       f"{L}placement rules: removed 1: Example Corp (another business: its own words say it makes design software); moved between layers 1: Cyberark Software Ltd (from “Identity\n"
-       " Since the previous\n"
-       f"                               7{' ' * 22}access and broad enterprise software (larger)” to “Identity access and broad enterprise software”); layers changed 1:\n"
-       " version\n"
-       f"{L}“Identity access and broad enterprise software (smaller)” renamed “Identity access and broad enterprise software”, and a longer tail.\n\f")
 
 
 # ---------- the placement, replayed on the fresh live inputs (tests/fixtures/themes_live/r572: the placement inputs as production served

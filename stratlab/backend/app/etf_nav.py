@@ -70,7 +70,6 @@ def note(has_inav: bool) -> str:
     return NOTE + (INAV_NOTE if has_inav else NO_INAV_NOTE)
 
 _cache = TTLCache(max_items=50)
-_lock = threading.Lock()
 _feed = {"fn": None, "tried": 0.0}
 
 

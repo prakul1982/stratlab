@@ -3028,7 +3028,7 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
 
 
 # guide164 (the owner, 10-11 Dec: "make 2 separate decks, one of the analysis and one of how the industry works"): the theme's industry guide
-# (guide_deck.py), PDF or PowerPoint, beside the analysis deck. The same plan rules and the same month's mark as the theme's deck, so a theme's
+# (theme_engine/docs/guide.py), PDF or PowerPoint, beside the analysis deck. The same plan rules and the same month's mark as the theme's deck, so a theme's
 # guide and its analysis deck in one month are one deck, never counted twice.
 def guide_file_name(theme: str, r: str, fmt: str, day: date) -> str:
     """The guide's file name, as the page saves it: "StratLab - NBFCs industry guide (India) - 11 Dec 2026.pdf"."""

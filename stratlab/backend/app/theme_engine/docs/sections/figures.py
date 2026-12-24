@@ -33,7 +33,7 @@ def dropped_note(ctx: Ctx, dropped: list[dict]) -> str:
     return "; ".join(out)
 
 
-def _bars(ctx: Ctx, metric_of, table_id: str) -> tuple[list[dict], list[str], list[dict]]:
+def _bars(ctx: Ctx, metric_of) -> tuple[list[dict], list[str], list[dict]]:
     """layer_bars items (builder A's shape {"name", "median", "lo", "hi", "n"} plus their cells), the members shown and those dropped."""
     m = ctx.model
     items, members, dropped = [], [], []
@@ -55,7 +55,7 @@ def _bars(ctx: Ctx, metric_of, table_id: str) -> tuple[list[dict], list[str], li
     return items, members, dropped
 
 
-def _layer_table(ctx: Ctx, tid: str, title: str, keys_of, how: str, extra=()) -> tuple:
+def _layer_table(ctx: Ctx, keys_of) -> tuple:
     m = ctx.model
     rows, all_keys = [], []
     for x in counted_layers(ctx):
@@ -103,7 +103,7 @@ def _cols(keys) -> list[dict]:
 def economics(ctx: Ctx) -> DocSection | None:
     m = ctx.model
     mk = theme_margin_key(ctx)          # design round 3: one measure for every bar
-    items, members, dropped = _bars(ctx, lambda lid: mk, "economics_table")
+    items, members, dropped = _bars(ctx, lambda lid: mk)
     if not items:
         ctx.omit("economics", f"no part has a median {label(mk)}")
         return None
@@ -125,7 +125,7 @@ def economics(ctx: Ctx) -> DocSection | None:
                     ("roe", f"layer:{lid}:roe:median")]
         return [("ebitda", f"layer:{lid}:ebitda:median"), ("weighted", f"layer:{lid}:ebitda:weighted"), ("net", f"layer:{lid}:net:median"),
                 ("roce", f"layer:{lid}:roce:median"), ("roe", f"layer:{lid}:roe:median")]
-    rows, ks = _layer_table(ctx, "economics_table", "", keys, "")
+    rows, ks = _layer_table(ctx, keys)
     blocks.insert(1, S.table("economics_table", "Margins and returns, part by part", _cols(ks), rows,
                              "Medians of each part's companies; Together is the part's EBITDA over its revenue.", span=_span(ctx),
                              priority=_tprio(ctx)))
@@ -176,9 +176,9 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
     if caps and not items:
         blocks.append(S.visual("share_bars", "cap_bars", "Market value, part by part", {"items": caps, "top_n": len(caps)},
                                "Each bar is a part's market value at the latest close, its companies counted only.", priority=1, span=_span(ctx)))
-    rows, ks = _layer_table(ctx, "valuation_table", "", lambda lid: [
+    rows, ks = _layer_table(ctx, lambda lid: [
         ("cap", f"layer:{lid}:cap:sum"), ("top3", f"layer:{lid}:cap:top3"), ("pe", f"layer:{lid}:pe:median"),
-        ("pb", f"layer:{lid}:pb:median"), ("ev_ebitda", f"layer:{lid}:ev_ebitda:median")], "")
+        ("pb", f"layer:{lid}:pb:median"), ("ev_ebitda", f"layer:{lid}:ev_ebitda:median")])
     blocks.append(S.table("valuation_table", "Size and valuation, part by part", _cols(ks), rows,
                           "Market value at the latest close; P/E, P/B and EV/EBITDA are the part's medians.", span=_span(ctx),
                           priority=_tprio(ctx)))
@@ -195,7 +195,7 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
 def balance(ctx: Ctx) -> DocSection | None:
     m = ctx.model
     makers = lambda lid: not is_lender_layer(ctx, lid)          # noqa: E731
-    items, members, dropped = _bars(ctx, lambda lid: "debt_equity", "balance_table")
+    items, members, dropped = _bars(ctx, lambda lid: "debt_equity")
     items = [i for i in items if makers(i["key"])]
     dropped = [d for d in dropped if makers(d["member"])] + [{"member": x.def_.id, "why": "a lender: its debt is its business"}
                                                             for x in counted_layers(ctx) if not makers(x.def_.id)]
@@ -207,10 +207,10 @@ def balance(ctx: Ctx) -> DocSection | None:
                        {"layers": items, "members": members, "dropped": dropped, "table": "balance_table"},
                        "Each bar is a part's median debt to equity; the line spans its lowest to its highest company.",
                        excluded_note=dropped_note(ctx, dropped), span=_span(ctx))]
-    rows, ks = _layer_table(ctx, "balance_table", "", lambda lid: [
+    rows, ks = _layer_table(ctx, lambda lid: [
         ("debt_equity", f"layer:{lid}:debt_equity:median"), ("debt_ebitda", f"layer:{lid}:debt_ebitda:median"),
         ("interest_cover", f"layer:{lid}:interest_cover:median"), ("cfo_to_profit", f"layer:{lid}:cfo_to_profit:median"),
-        ("above_1", f"layer:{lid}:debt_equity_above_1:count")] if makers(lid) else [], "")
+        ("above_1", f"layer:{lid}:debt_equity_above_1:count")] if makers(lid) else [])
     blocks.append(S.table("balance_table", "Balance sheets, part by part", _cols(ks), rows,
                           "Medians of each part's companies; Debt above equity counts those whose debt is larger than their equity.",
                           span=_span(ctx), priority=_tprio(ctx)))

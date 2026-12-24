@@ -323,9 +323,6 @@ def pdf(lines):
     return buf.getvalue()
 
 
-DECK = pdf([["Batteries theme", "Cell makers and pack makers"], ["Cell makers", "3 companies counted"]])
-
-
 # ---------- Admin ----------
 def test_the_admin_routes_are_the_owners_only_and_list_every_theme_with_its_grade(kept):
     # (changed on purpose, rm199: the modes are v2 and last_good, a retired one is stored as v2, the rollback is to the last passing build)

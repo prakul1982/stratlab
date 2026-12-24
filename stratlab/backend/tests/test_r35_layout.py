@@ -11,10 +11,6 @@ Generic: synthetic themes and made-up names only."""
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
-LAYERS = ["Component and machinery makers", "Tractors and farm machinery makers", "Commercial and electric bus makers", "Passenger vehicle makers",
-          "Two-wheeler makers", "Tyre manufacturers", "Vehicle financiers"]
-HEAD = ["Company", "Layer", "Market value", "Revenue", "Growth", "EBITDA", "Net", "ROCE", "P/E", "P/B"]
-
 
 def test_whole_sentences_are_kept_before_any_is_cut():
     long = "A very long second sentence that goes on about plants and products " * 4

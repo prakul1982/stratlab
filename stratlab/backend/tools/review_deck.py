@@ -639,7 +639,6 @@ def _layer_contexts(doc: Doc, p: Page) -> list[tuple[str, str]]:
         return [(n, text[i + len(n):j]) for (i, n), (j, _) in zip(keep, keep[1:] + [(len(text), "")])]
     if doc.kind == "guide" and p.title.startswith("Each part in brief"):
         out, b = [], body(p)
-        cur, buf = None, []
         for i, x in enumerate(b):
             if x.startswith("Largest:"):
                 j = i

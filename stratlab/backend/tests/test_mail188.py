@@ -72,10 +72,6 @@ def notes(monkeypatch):
     return stored
 
 
-def mine(outbox, uid):
-    return [m for m in outbox if m["to"] == f"{uid}@example.com"]
-
-
 # ---------- who gets the results-day note ----------
 def test_the_note_goes_once_to_the_people_tracking_the_company_and_to_nobody_else(w, outbox, notes):
     for u in ("u-watch", "u-off", "u-tipsoff", "u-noresults", "u-infy", "u-kcp", "u-none"):

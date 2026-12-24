@@ -18,8 +18,6 @@ from app import deepdive, screens, stock_pages
 from app.intel import screener, sec
 from tests.tiles import stat  # noqa: F401  (key figures are tiles, PUB-2; test_review_r12 reads them through here)
 
-TODAY = date(2026, 10, 9)
-
 
 # ---------- a small SEC: company facts, a filing list and an XBRL instance ----------
 def fact(concept_end, val, start=None, accn="0000000000-25-000001", form="20-F", filed="2025-03-13"):

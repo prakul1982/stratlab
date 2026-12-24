@@ -191,7 +191,6 @@ def test_the_directory_sitemap_lists_every_letter_page_and_index_and_is_in_the_i
 LONG = "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800"
 
 
-
 def edge_kept(cc: str, regions=("IN", "US")) -> bool:
     """LIVE3-002: kept by the edge as LONG says, but never past the next settle point of the page's market(s) (a day at most)."""
     want = int(re.search(r"s-maxage=(\d+)", stock_pages.edge_cache(list(regions))).group(1))
@@ -318,11 +317,6 @@ def test_an_unknown_ticker_stays_a_404_with_noindex_and_a_company_is_never_redir
 
 
 # ---------- 4. a company's own sentences and the questions its page answers ----------
-
-
-def rupees(v: float) -> str:
-    """₹ crore as the page words it, written out here independently of the page's code (Indian grouping for under a lakh crore)."""
-    return f"₹{v / 1e5:,.2f} lakh crore" if round(v) >= 1e5 else f"₹{round(v):,} crore"
 
 
 def dollars(v: float) -> str:

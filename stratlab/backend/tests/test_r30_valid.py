@@ -10,17 +10,6 @@ from tests.test_r25_class import it_mixed
 from tests.test_theme1 import facts
 
 
-def _texts(slides):
-    out = []
-    for s in slides:
-        for b in s.blocks:
-            for it in b.get("items") or []:
-                if isinstance(it, dict):
-                    out += [str(x) for x in it.get("lines") or []]
-            out += [str(x) for x in b.get("paras") or []]
-    return out
-
-
 # ---------- 1. a layer-vs-layer headline needs comparable asset intensity ----------
 
 

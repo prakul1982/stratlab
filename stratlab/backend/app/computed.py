@@ -459,11 +459,6 @@ def plan_word(profile: dict | None) -> str:
         return profile.get("plan") or "free"
 
 
-def day_start() -> str:
-    from .kite_service import IST
-    return datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
-
-
 def refresh_gate(profile: dict | None, kind: str, at: float | None, guard: float | None = None, capped: bool = True,
                  plan_held: bool | None = None) -> str:
     """Whether a person's Refresh of a stored result works it out again: "go", "fresh" (it was worked out within the kind's guard window:

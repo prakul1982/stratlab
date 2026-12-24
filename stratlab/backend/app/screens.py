@@ -1081,7 +1081,6 @@ class Indexer:
     # times as many with a shorter gap. Past the pages' per-minute ration a page is served as stored, not rebuilt, so the gap keeps the
     # indexer under the ration of these hours (FAST_RATION times the configured one) with room left for people opening pages
     NIGHT_UTC = NIGHT_UTC
-    WEEKEND_GAP = 7.0                    # kept for callers; the fast pace below uses FAST_GAP
     FAST_GAP = 2.0                       # night and weekend: 30 builds a minute at most, under the ration of those hours (36)
     BUSY_STOP = 3                        # busy answers in a row before a market rests till the next run
     MIN_REST = 60.0                      # seconds between runs at least
