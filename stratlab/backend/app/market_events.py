@@ -60,6 +60,7 @@ RBI_PR = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid={}"
 FED_CAL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
 FED_BASE = "https://www.federalreserve.gov"
 BLS_ICS = "https://www.bls.gov/schedule/news_release/bls.ics"
+BLS_YEAR = "https://www.bls.gov/schedule/{}/home.htm"       # a year's releases as a list: next year's are here before they are in the file
 BLS_UA = "StratLab/1.0 (market events calendar; +https://stratlab.studio)"   # the bureau asks robots to say who they are
 MOSPI_API = "https://www.mospi.gov.in/api/"
 MOSPI_SITE = "https://www.mospi.gov.in/"
@@ -395,8 +396,32 @@ def read_bls_ics(text: str) -> list[dict]:
     return sorted(out, key=lambda r: (r["date"], r["kind"]))
 
 
+_BLS_ROW = re.compile(r"\b([A-Z][a-z]+) (\d{1,2}), (\d{4}) (\d{1,2}):(\d{2}) ([AP])M (Consumer Price Index|Employment Situation) for\b")
+BLS_AHEAD = 60                  # days of releases to have ahead: with fewer in the bureau's file, the year's own list is read too
+
+
+def read_bls_year(html_text: str) -> list[dict]:
+    """The same rows from a year's list of releases ("Friday, January 08, 2027 08:30 AM Employment Situation for December 2026")."""
+    out = []
+    for mo, d, y, h, m, ap, name in _BLS_ROW.findall(plain(html_text)):
+        month = _month(mo)
+        if month:
+            hour = int(h) % 12 + (12 if ap == "P" else 0)
+            out.append({"kind": US_RELEASES[name], "date": date(int(y), month, int(d)).isoformat(), "time": f"{hour:02d}:{m}"})
+    return sorted(out, key=lambda r: (r["date"], r["kind"]))
+
+
 def refresh_us_data(web, st: dict, today: date) -> dict:
     rows = read_bls_ics(web.text(BLS_ICS, ua=BLS_UA))
+    # Release 227 (24 Dec 2026: the file ended with December, so the US calendar had no inflation or jobs date ahead)
+    end = today + timedelta(days=BLS_AHEAD)
+    if rows and rows[-1]["date"] < end.isoformat():
+        try:
+            have = {(r["kind"], r["date"]) for r in rows}
+            rows = sorted(rows + [r for r in read_bls_year(web.text(BLS_YEAR.format(end.year), ua=BLS_UA)) if (r["kind"], r["date"]) not in have
+                                  and r["date"] > rows[-1]["date"]], key=lambda r: (r["date"], r["kind"]))
+        except Exception as e:                       # the file's own dates stand
+            print("US release list not read:", type(e).__name__, str(e)[:100])
     if not rows:
         raise ValueError("No CPI or jobs releases in the release schedule.")
     cut = (today - timedelta(days=KEEP_BACK)).isoformat()
@@ -882,7 +907,7 @@ def fed_events(part: dict, today: date, now: datetime | None = None) -> list[dic
         sep = " With the Summary of Economic Projections." if m.get("sep") else ""
         out.append(_ev("us", day, "US Fed decision (FOMC)",
                        f"The FOMC meets {_short(start)} to {nice(end)} in Washington. The statement comes at 2:00 pm New York "
-                       f"time, {at} India time on {nice(day)}.{sep}", eid=_id("fomc", end), time_ist=at, figure=fig, previous=prev,
+                       f"time, {at} India time on {nice(day)}.{sep}", eid=_id("fomc", end), time_ist=at, us_date=end.isoformat(), us_time="14:00", figure=fig, previous=prev,
                        url=m.get("statement_url"), status="released" if rng or (m.get("statement_url") and _passed(day, at, today, now))
                        else "scheduled" if not _passed(day, at, today, now) else "awaiting"))
         last = rng                                        # "before" is the meeting just before, or nothing
@@ -905,7 +930,7 @@ def us_events(part: dict, today: date, now: datetime | None = None) -> list[dict
         title, what = US_TITLES[r["kind"]]
         out.append(_ev("us", day, title, f"{what} Released at {r.get('time') or '08:30'} New York time, {at} India time. The date "
                        "only: the figures are in the bureau's release, linked here.",
-                       eid=_id(r["kind"], d), time_ist=at, url=US_PAGES[r["kind"]], status="released" if _passed(day, at, today, now) else "scheduled"))
+                       eid=_id(r["kind"], d), time_ist=at, us_date=d.isoformat(), us_time=r.get("time") or "08:30", url=US_PAGES[r["kind"]], status="released" if _passed(day, at, today, now) else "scheduled"))
     return out
 
 

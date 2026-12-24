@@ -445,3 +445,28 @@ def test_an_index_change_names_its_indices_not_and_n_more():
     assert market_events.index_events(two, _d(2026, 10, 28))[0]["title"] == "Index changes take effect: Nifty 100 and Nifty Next 50"
     five = {"changes": [{**two["changes"][0], "sections": [sec(f"Nifty {k}") for k in ("50", "100", "200", "500", "Bank")]}]}
     assert market_events.index_events(five, _d(2026, 10, 28))[0]["title"] == "Index changes take effect in 5 indices"
+
+
+def test_next_years_us_releases_come_from_the_years_list_when_the_file_has_none():
+    """Release 227: on 24 Dec 2026 the bureau's file ended with December, so the US calendar had no inflation or jobs date ahead."""
+    page = ('<tr><td class="date-cell"><p>Friday, January 08, 2027</p></td><td class="time-cell"><p>08:30 AM</p></td>'
+            '<td class="desc-cell"><p><strong>Employment Situation</strong> for December 2026</p></td></tr>'
+            '<tr><td class="date-cell"><p>Wednesday, January 13, 2027</p></td><td class="time-cell"><p>08:30 AM</p></td>'
+            '<td class="desc-cell"><p><strong>Consumer Price Index</strong> for December 2026</p></td></tr>'
+            '<tr><td class="date-cell"><p>Wednesday, January 13, 2027</p></td><td class="time-cell"><p>10:00 AM</p></td>'
+            '<td class="desc-cell"><p><strong>Real Earnings</strong> for December 2026</p></td></tr>')
+    assert M.read_bls_year(page) == [{"kind": "us_jobs", "date": "2027-01-08", "time": "08:30"}, {"kind": "us_cpi", "date": "2027-01-13", "time": "08:30"}]
+    asked = []
+
+    class Web:
+        def text(self, url, ua=None):
+            asked.append(url)
+            assert ua == M.BLS_UA
+            return sample("bls_schedule.ics") if url == M.BLS_ICS else page
+    got = M.refresh_us_data(Web(), {}, date(2026, 12, 24))["releases"]
+    assert [r["date"] for r in got][-2:] == ["2027-01-08", "2027-01-13"] and asked[-1] == M.BLS_YEAR.format(2027)
+    asked.clear()
+    M.refresh_us_data(Web(), {}, date(2026, 9, 1))
+    assert asked == [M.BLS_ICS], "with two months of dates in the file, one read is enough"
+    ev = M.us_events({"releases": got}, date(2026, 12, 24))[-1]
+    assert ev["date"] == "2027-01-13" and ev["us_date"] == "2027-01-13" and ev["us_time"] == "08:30" and ev["time"] == "19:00"

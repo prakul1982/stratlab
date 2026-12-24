@@ -5,7 +5,7 @@ import { eventWhen, fmtDate } from "./format";
 /** The market events calendar (RBI policy, India's data releases, the US Fed and data, index changes, expiries and
  * holidays): one answer for the Events page, the Invest home's next events and the index badges on company pages, read
  * once and kept for ten minutes. */
-export { COMING_KINDS, comingMarketEvents, happened, istHm } from "./eventTime";
+export { COMING_KINDS, comingMarketEvents, inMarket, usClock, happened, istHm } from "./eventTime";
 
 export type EvKind = "rbi" | "india" | "us" | "budget" | "index" | "expiry" | "holiday";
 export interface MarketEvent {
@@ -13,6 +13,8 @@ export interface MarketEvent {
   previous: string | null; url: string | null; status: "scheduled" | "released" | "awaiting"; symbols?: string[]; change?: string; custom?: string;
   /** "Saturday" or "Sunday" when the date is a weekend (the exchanges are shut); the detail says so too. */
   weekend?: string;
+  /** "US": an exchange holiday or early close of the US market */ market?: string;
+  /** a US release's own day and time in New York (Release 227: a Fed decision of 27 Jan read as the 28th to a US reader) */ us_date?: string; us_time?: string;
 }
 export interface IndexSection { index: string; in: [string, string][]; out: [string, string][] }
 export interface IndexChange { id: string; url: string; title: string; announced: string; effective: string | null; sections: IndexSection[] }

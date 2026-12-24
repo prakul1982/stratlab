@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { CAL_KEPT, CAL_SHOWS, askedShow, calDefault, calHref, keptShow, type CalKept, type CalShow } from "../lib/calendarShow";
 import { fmtDate, istToday } from "../lib/format";
-import { loadEvents, type EventsView } from "../lib/marketEvents";
+import { inMarket, loadEvents, usClock, type EventsView } from "../lib/marketEvents";
 import { useMenuSpace } from "../lib/menuSpace";
 import { usePersisted } from "../lib/persist";
 import { useRegion, useWatchlist, type Region } from "../lib/research";
@@ -132,9 +132,9 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
     if (ok(res)) parts.push(resultRows([...res.weeks.flatMap((w) => w.rows).filter((r) => !fullDays[r.date.slice(0, 10)]), ...Object.values(fullDays).flat()], today));
     if (ok(corp)) parts.push(actionRows(corp.ahead, until));
     if (ok(ipos)) parts.push(ipoRows([...(ipos.tabs.upcoming ?? []), ...(ipos.tabs.open ?? []), ...(ipos.tabs.closed ?? [])], today, until));
-    if (ok(ev)) parts.push(ev.events.filter((e) => e.date >= today && e.date <= until && (region === "US" ? e.kind === "us" : e.kind !== "us")).map((e) => ({
-      id: `ev:${e.id}`, date: e.date, type: "event" as const, name: e.title, to: "/trade/events", detail: [e.time ? `${e.time} IST` : null, e.figure ?? null].filter(Boolean).join(" · ") || ev.kinds[e.kind] || "" })));
-    if (ok(money)) parts.push(money.events.filter((e) => e.date >= today && e.date <= until).map((e) => ({
+    if (ok(ev)) parts.push(ev.events.filter((e) => inMarket(e, region)).map((e) => (region === "US" ? usClock(e) : e)).filter((e) => e.date >= today && e.date <= until).map((e) => ({
+      id: `ev:${e.id}`, date: e.date, type: "event" as const, name: e.title, to: "/trade/events", detail: [e.time ? `${e.time} ${region === "US" ? "ET" : "IST"}` : null, e.figure ?? null].filter(Boolean).join(" · ") || ev.kinds[e.kind] || "" })));
+    if (ok(money)) parts.push(money.events.filter((e) => e.date >= today && e.date <= until && (region !== "US" || e.cat !== "tax")).map((e) => ({
       id: `money:${e.id}`, date: e.date, type: "money" as const, name: e.title, to: "/money/calendar", detail: e.detail })));
     return mergeRows(parts).filter((r) => types.includes(r.type));
   }, [res, corp, ipos, ev, money, types, today, until, region, fullDays]);
