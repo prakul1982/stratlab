@@ -161,7 +161,8 @@ def test_india_company_profile_without_kite(research):
     assert groups["Sales growth"]["5Y CAGR"] == pytest.approx(10.09, abs=0.01)
     assert groups["Stock price CAGR"]["1Y"] == -7
     assert c["trend"]["revenue"][-1] == {"y": "FY25", "v": 964693}   # TTM column dropped
-    assert c["quarters"]["opm"][-1] == 18
+    # (changed on purpose, rel225: the margin is worked out from the quarter's own profit and sales; the source prints 18, a whole percent)
+    assert c["quarters"]["opm"][-1] == 17.6
     holders = {r["label"]: r for r in c["shareholding"]["rows"]}
     assert holders["Promoters"]["value"] == 50.07 and holders["FIIs"]["change"] == pytest.approx(19.19 - 21.75)
     # R5O-011: the source's "strengths and concerns" judge ("poor sales growth") and recompute at their own price; this
