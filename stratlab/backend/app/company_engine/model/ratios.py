@@ -165,6 +165,8 @@ def growth(st: Statements, line: str, years: int, rid: str, breaks: list[str] | 
         bad = st.years[i_new].label if st.years[i_new].label in nc else st.years[i_old].label
         return _fv(rid, None, per, st, inputs, "not_comparable", f"{bad} is not comparable (a part year or a demerger year): kept out of growth")
     ends = _ends(st)
+    if ends[i_old] and ends[i_new] and round((date.fromisoformat(ends[i_new][:10]) - date.fromisoformat(ends[i_old][:10])).days / 365.25) != years:
+        return _fv(rid, None, per, st, inputs, "unavailable", f"years between {st.years[i_old].label} and {st.years[i_new].label} are not stored")   # R217
     for b in breaks or []:
         if ends[i_old] and ends[i_new] and ends[i_old] < b <= ends[i_new]:
             return _fv(rid, None, per, st, inputs, "not_comparable", f"the window spans the {b} demerger or merger: not one business")

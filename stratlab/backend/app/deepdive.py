@@ -98,6 +98,19 @@ def _cagr(vals: list, years: int) -> float | None:
     return ((new / old) ** (1 / years) - 1) * 100
 
 
+def _by_year(cols: list, vals: list) -> list:
+    """R217: a line's figures with a blank for every calendar year its table skips, so a rate over three years is over three years (ABB India's group
+    accounts hold Dec 2011, Dec 2012, Dec 2024 and Dec 2025: "3 years" ran from 2011 and said 21% a year)."""
+    out, last = [], None
+    for i, c in enumerate(cols):
+        m = _month(c)
+        if m and last and m[0] - last > 1:
+            out += [None] * (m[0] - last - 1)
+        last = m[0] if m else last
+        out.append(vals[i] if i < len(vals) else None)
+    return out
+
+
 TINY_BASE = 20                 # the latest figure this many times the first or more, at 100% a year or faster: a tiny base
 
 
@@ -231,7 +244,9 @@ def numbers(p: dict) -> dict:
     eps = _series(pl, "EPS")[:n]
     # growth compounds over full years only: a part-year first report is a gap, as a blank year is (R10C-004: "Mar 2023
     # 3m" sales of 25 against 150 gave 81.7% a year)
-    full = lambda vals: [None if part_year(c) else v for c, v in zip(ycols, vals)]     # noqa: E731
+    full = lambda vals: _by_year(ycols, [None if part_year(c) else v for c, v in zip(ycols, vals)])     # noqa: E731
+    scols = [c or "" for c in _by_year(ycols, ycols)]           # the year of each of those places ("" a skipped one)
+    spread_sales = _by_year(ycols, sales[:len(ycols)])
     # what the figures are in (a foreign filer's own currency) and what isn't shown for this kind of company (US)
     notes = [p[k] for k in ("basis_note", "currency_note", "share_note", "margin_note") if p.get(k)]
     note = profit_note(p)
@@ -243,9 +258,9 @@ def numbers(p: dict) -> dict:
                    "profit_cagr_3y": _cagr(full(profit), 3), "profit_cagr_5y": _cagr(full(profit), 5),
                    "eps_cagr_3y": _cagr(full(eps), 3), "eps_cagr_5y": _cagr(full(eps), 5)},
         # a rate from a tiny base is not a meaningful growth rate: {key: {"from", "year"}} for the pages to say n/m (DD-018)
-        "growth_nm": {f"{k}_cagr_{y}y": {"from": vals[i], "year": ycols[i]}
-                      for k, vals, scale in (("sales", full(sales), None), ("profit", full(profit), sales), ("eps", full(eps), None))
-                      for y in (3, 5) if (i := tiny_base(vals, y, scale)) is not None and (k != "eps" or tiny_base(full(profit), y, sales) is not None)},
+        "growth_nm": {f"{k}_cagr_{y}y": {"from": vals[i], "year": scols[i]}
+                      for k, vals, scale in (("sales", full(sales), None), ("profit", full(profit), spread_sales), ("eps", full(eps), None))
+                      for y in (3, 5) if (i := tiny_base(vals, y, scale)) is not None and (k != "eps" or tiny_base(full(profit), y, spread_sales) is not None)},
         "capex_3y_total": round(sum(recent_capex), 1) if recent_capex else None, "capex_years": len(recent_capex),     # of the last 3
         "names": [str(p[k]) for k in ("symbol", "name") if p.get(k)],          # R212: the company's own name in a target is no part of it
         "unit": p.get("unit") or "₹ crore", "fye": _fye(p), "capex_reported": any(v is not None for v in reported), "bank": bank, "basis": p.get("basis"), "notes": notes,

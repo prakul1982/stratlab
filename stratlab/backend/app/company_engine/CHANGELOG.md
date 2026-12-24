@@ -3,6 +3,16 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel217
+
+- 2026-12-24: identity 12. More of the exchange's industry names are mapped to a family or named as ones no family reads (industries.json): a paper maker was
+  read by a word of its description as a telecom operator, a medical-equipment maker as a hospital. A part's tightened name words (lens 9) place a
+  company listed in it.
+- 2026-12-24: figures 18. A company whose group accounts skip years, while it alone makes nearly all the group's sales, is read by its standalone accounts
+  (ABB India: ten whole years for four), and its ten-year statements are read before its first deck or Excel model.
+- 2026-12-24: model 16. A growth rate over three, five or ten years is over calendar years: none where the years between are not stored.
+- 2026-12-24: layout 10. No word is drawn in two pieces (the theme engine's layout 15).
+
 ## rel216
 
 - 2026-12-24: docspec 26. The stakes page's title counts the companies it values (Bajaj Holdings: "7 listed companies" over six bars, one having no

@@ -283,8 +283,9 @@ def strict_theme():
 def test_industry_layers_only_makes_one_layer_per_official_industry_and_lists_the_rest_with_reasons():
     mem, comps = strict_theme()
     s = strict.industry_layers_only(mem, comps)
-    assert [(x.id, x.name, x.family, x.order) for x in s.layers] == [("industry-auto-parts", "Auto Parts", "manufacturing", 0),
-                                                                     ("industry-batteries", "Batteries", "manufacturing", 1)]
+    # (changed on purpose, rel217: a layer's family is settled by its companies and its name, lens/placing; it was carried from the map's layers)
+    assert [(x.id, x.name, x.family, x.order) for x in s.layers] == [("industry-auto-parts", "Auto Parts", "auto_components", 0),
+                                                                     ("industry-batteries", "Batteries", "auto_components", 1)]
     by = {d.symbol: d for d in s.decisions}
     assert by["A1"].layer_id == "industry-batteries" and by["A1"].counted() and strict.WHY_PLACED in by["A1"].reasons
     assert by["C1"].role == "unconfirmed" and not by["C1"].counted() and "(Chemicals) has fewer than 3" in by["C1"].reasons[-1]

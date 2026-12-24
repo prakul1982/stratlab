@@ -7,6 +7,17 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 - 2026-12-24: membership 12. A company that says it is a drug maker, or whose one segment is medicines (Amgen: "one operating segment: human therapeutics"), is no
   supplier of laboratory tools whatever else its long description mentions, and one the map placed there is moved by the same rule (settled_part `mapped`).
+  Equipment made for a long list of industries is none of their work (Jash Engineering's water gates counted as a paper mill). Each part's industry is
+  settled by its own companies (lens 9).
+- 2026-12-24: lens 9. The industry a part is read by is settled by what its companies are officially filed as, then its name, then the theme's, and never
+  by a word of its description (lens/placing: the Paper theme's mills were read as telecom operators by "fibre supply"). Over the 436 parts of the
+  57 live themes, 55 change: makers of transformers, cables and solar modules were read as power generators, drug and reactor developers as property
+  developers, broadcasters as auto-parts makers ("casting"). A family for paper and packaging (lenses/paper.json).
+- 2026-12-24: figures 8. The paper and packaging measures are read from documents (realisation and EBITDA a tonne, tonnes sold, capacity use, margins).
+- 2026-12-24: docspec 16. The guide's cost cards stand three across, on a page that says its finding, and a theme's name inside a title keeps no stray
+  capital ("How paper and Paperboard serves").
+- 2026-12-24: layout 15. No word is drawn in two pieces ("electrici" / "ty"): cards take fewer columns, any other text a smaller size. gates 4 says
+  so where one is left (L3, P1).
 
 ## rel216
 

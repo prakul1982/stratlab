@@ -23,6 +23,7 @@ from .diagram import _fits, _usable
 
 CARD_GROW = (18.0, 16.0, 15.0, 14.0, 13.0, 12.0, 11.0)      # an icon card's name size, the largest that fits (its line a point under, 11 pt at least)
 ICON_D = (1.0, 0.9, 0.78, 0.66, 0.56, 0.46, 0.4)           # an icon card's disc, the largest that suits its card
+CARD_WELL = 13.0                            # R217: under this a wide row of cards gives way to fewer columns
 CARD_SPARE = 1.0                            # the most a row of cards grows by to share the height given
 
 
@@ -70,25 +71,27 @@ def icon_cards(items: list[dict], *, w: float, h: float, cols: int = 0, title: s
         whole = not any(ms.cut_words(s, z, tw, b) for it in shown for _, s, z, b in _words(it, size, tw))
         return [max(hs[k:k + cols]) for k in range(0, n, cols)], whole
 
-    # R217 (the owner, 24 Dec: "Chemic als", "electrici ty" in six cards across a page): the columns asked for only where every word keeps
-    # whole in them, else fewer (six cards as two rows of three); the largest size that fits the height, words whole before all
-    widest = next((c for c in range(cols, 0, -1) if layout(c, CARD_GROW[-1], ICON_D[-1])[1]), 1)
-    if widest < cols and n % widest and widest > 2 and n % (widest - 1) == 0:
-        widest -= 1                                   # an even block of cards rather than a row left short
-    cols = widest
-    plan = None
-    for size in CARD_GROW:
-        for d in ICON_D:
-            if d > (box.w - gx * (cols - 1)) / cols * 0.3 and d != ICON_D[-1]:
-                continue
-            rh, whole = layout(cols, size, d)
-            if whole and sum(rh) + gy * (len(rh) - 1) <= box.h + 1e-6:
-                plan = (size, d, rh)
-                break
-        if plan:
-            break
-    if plan is None:
-        plan = (CARD_GROW[-1], ICON_D[-1], layout(cols, CARD_GROW[-1], ICON_D[-1])[0])
+    def best(cols):
+        """(size, disc, the rows' heights) of the largest cards in `cols` columns that fit the height with every word whole; None when none does."""
+        for size in CARD_GROW:
+            for d in ICON_D:
+                if d > (box.w - gx * (cols - 1)) / cols * 0.3 and d != ICON_D[-1]:
+                    continue
+                rh, whole = layout(cols, size, d)
+                if whole and sum(rh) + gy * (len(rh) - 1) <= box.h + 1e-6:
+                    return size, d, rh
+        return None
+
+    # R217 (the owner, 24 Dec: "Chemic als", "electrici ty" in six cards across a page): the columns asked for where every word keeps whole in them at
+    # a size that reads well (CARD_WELL); else the columns that set the words largest, an even block before a row left short
+    plan = best(cols)
+    if plan is None or plan[0] < CARD_WELL and cols > 3:
+        others = [(p[0], n % c == 0, c, p) for c in range(1, cols + 1) if (p := best(c))]
+        if others:
+            _s, _even, cols, plan = max(others, key=lambda o: o[:3])
+        else:                                             # too much for the height in any: the columns whose words hold, said by _fits
+            cols = next((c for c in range(cols, 0, -1) if layout(c, CARD_GROW[-1], ICON_D[-1])[1]), 1)
+            plan = (CARD_GROW[-1], ICON_D[-1], layout(cols, CARD_GROW[-1], ICON_D[-1])[0])
     size, d, rh = plan
     rows = len(rh)
     cw = (box.w - gx * (cols - 1)) / cols

@@ -3491,6 +3491,15 @@ def _keep_long(sym: str, source_sym: str, p: dict) -> None:
         print("company long: not kept:", sym, type(e).__name__, str(e)[:100])
 
 
+def _long_held(region: str, sym: str) -> bool:
+    """Whether the company's ten-year statements are kept (company_engine/figures/keep). Never raises."""
+    try:
+        from .company_engine import inputs as company_inputs
+        return bool(company_inputs.long_piece(region, sym))
+    except Exception:
+        return False
+
+
 def _keep_reads(sym: str, items, insider, days: int) -> None:
     """cdeck2a (company plan 3.7): what one deep dive already read, kept for the company's deck (company_engine/figures/kept.py): its
     announcements, its insider-trading disclosures (not a list served stale while the exchange was busy) and the month ends of the daily
@@ -3544,7 +3553,11 @@ def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True)
     if (p.get("pl") or {}).get("cols"):
         # cdeck1a (company plan 3.4): the whole read kept as the company's long piece (10 years, both bases when the other page is in the
         # source's cache), on this pool so the request never waits on the store; one entry a company, no read of its own
-        _deep_pool.submit(_keep_long, sym, code or sym, p)
+        # R217: kept before the answer the first time (as a US company's is), so the deck or the Excel model this click opened has its ten years
+        if _long_held("IN", sym):
+            _deep_pool.submit(_keep_long, sym, code or sym, p)
+        else:
+            _keep_long(sym, code or sym, p)
     try:
         items = ahead["items"].result()
         doc_note, fsum = None, filings.summarise(items)
@@ -5272,7 +5285,7 @@ def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_
     """feat207xls: the company's model as an Excel workbook (company_engine/docs/workbook.py): its statements a year, the quarters, every
     ratio as a live formula over the statement cells, the industry's own measures, valuation (and, for the deck's page-13 audience, the
     arithmetic of what the price assumes on inputs the reader can change) and the source of every figure. Built from the version the deck
-    serves, from what is stored only (no read is started). The plan rules are a company deck's (plans.DECK_RULES: Basic and Pro), and it
+    serves; a company whose ten-year statements are not kept yet has them read first (R217), no other read is started. The plan rules are a company deck's (plans.DECK_RULES: Basic and Pro), and it
     counts as the company's deck of the month, so its PDF, PowerPoint and workbook are one deck; counted only once a file is sent."""
     region = deep_region(region)
     sym = deep_symbol(symbol, region)
@@ -5293,6 +5306,13 @@ def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_
             usd = (float(got), pricing.rate_at("USD")) if got else (None, None)
         except Exception:
             usd = (None, None)
+    if not _long_held(region, sym):
+        # R217 (the owner, 24 Dec: "all sheets in it are empty"): a company nobody has opened holds its few public-page years only, with no
+        # balance sheet or cash flow lines; its statements are read now, as a deck's click reads them. A busy source: what is stored is sent
+        try:
+            deep_base(sym, region)
+        except HTTPException:
+            pass
     md = company_serve.served_mode(region, sym)
     got = company_serve.v2_workbook(region, sym, name, audience=company_deck_audience(profile), last_good=md == "last_good", usd=usd)
     if isinstance(got, dict):

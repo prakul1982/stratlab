@@ -140,7 +140,8 @@ def test_a_layer_s_family_with_its_evidence(name, family, theme, want):
 
 def test_a_veto_puts_a_family_out_and_nothing_fits_is_no_family():
     got, _ = L.family_for(L_("City gas distribution", "autos"), "Utilities")
-    assert got == "power"                                       # the autos lens vetoes gas
+    assert got == "oil_gas"             # the autos lens vetoes gas; (changed on purpose, rel217: a gas distributor's volumes and margins a unit are the
+    #                                     oil and gas lens's measures, as its company page has read them since Release 206; the power lens asks for megawatts)
     assert L.family_for(L_("Assorted holdings", ""), "Miscellany") == ("", [])
 
 

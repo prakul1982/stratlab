@@ -573,6 +573,37 @@ def _last_year(p: dict | None):
     return None
 
 
+GROUP_ALONE = 0.95        # the company alone making this share of its group's sales (and near its profit) speaks for the group
+
+
+def _gapped_group(con: dict | None, std: dict | None) -> str:
+    """R217: why the standalone accounts tell the company's story where the consolidated ones do not: "" when they should not. The group's yearly
+    table skips years (ABB India's holds Dec 2011, Dec 2012, Dec 2024 and Dec 2025: its Excel model, cash flows and ten-year growth were blank or
+    wrong) while the company alone has a whole run of them, to the same year end, and makes nearly all the group's sales and profit."""
+    def years(p):
+        return [int(m.group(0)) for c in ((p or {}).get("pl") or {}).get("cols") or [] if str(c).upper() != "TTM"
+                and (m := re.search(r"(?:19|20)\d{2}", str(c)))]
+
+    def last(p, *names):
+        pl = p["pl"]
+        i = max((k for k, c in enumerate(pl["cols"]) if str(c).upper() != "TTM"), default=None)
+        for n in names:
+            row = next((v for lab, v in (pl.get("rows") or {}).items() if str(lab).strip().lower().startswith(n)), None)
+            if row and i is not None and i < len(row) and isinstance(row[i], (int, float)):
+                return float(row[i])
+        return None
+    a, b = years(con), years(std)
+    gaps = [y for x, y in zip(a, a[1:]) if y - x > 1]
+    if not a or not b or not gaps or a[-1] != b[-1] or len(b) < len(a) + 3 or any(y - x > 1 for x, y in zip(b[-5:], b[-4:])):
+        return ""
+    cs, ss = last(con, "sales", "revenue"), last(std, "sales", "revenue")
+    cp, sp = last(con, "net profit"), last(std, "net profit")
+    if not cs or not ss or not GROUP_ALONE <= ss / cs <= 1.02 or cp is None or sp is None or abs(sp - cp) > 0.1 * abs(cp):
+        return ""
+    held = [str(c) for c in con["pl"]["cols"] if str(c).upper() != "TTM"]
+    return f"Standalone results: the group's accounts skip years (only {', '.join(held[-4:])}), and the company alone makes {ss / cs * 100:.0f}% of the group's sales."
+
+
 def _pick(pages: dict) -> dict:
     """Consolidated numbers where filed, else standalone. A page counts only with a year in its results table, and consolidated
     accounts that stop before the standalone ones' latest year (the subsidiaries sold or merged) give way to the standalone
@@ -584,6 +615,8 @@ def _pick(pages: dict) -> dict:
     if con_end and std_end and std_end > con_end:
         stop = next(str(c) for c in reversed(con["pl"]["cols"]) if str(c).upper() != "TTM")
         return {**std, "basis": "standalone", "basis_note": f"Standalone results: the consolidated accounts stop at {stop}."}
+    if (why := _gapped_group(con, std)):
+        return {**std, "basis": "standalone", "basis_note": why}
     if con and con_end:
         if std_end and eps_shares(std):
             # the standalone accounts' share count (their profit has no minority's share in it), to check the share capital by

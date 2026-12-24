@@ -138,7 +138,7 @@ def _k1_values(piece: dict) -> dict[tuple[str, str], float]:
 def restated(old: dict | None, new: dict, seen_at: str) -> list[dict]:
     """The new piece's restatements: its own earlier ones carried over, and each K1 line of a year both pieces hold that moved by more
     than RESTATED_PCT (the newest RESTATED_MAX kept)."""
-    if not isinstance(old, dict) or not old.get("tables"):
+    if not isinstance(old, dict) or not old.get("tables") or old.get("basis") != new.get("basis"):      # R217: another basis restates nothing
         return list(new.get("restated") or [])[:RESTATED_MAX]
     a, b = _k1_values(old), _k1_values(new)
     found = []

@@ -2275,6 +2275,16 @@
     "title": "Family",
     "type": "string"
    },
+   "family_by": {
+    "default": "",
+    "title": "Family By",
+    "type": "string"
+   },
+   "family_why": {
+    "default": "",
+    "title": "Family Why",
+    "type": "string"
+   },
    "id": {
     "title": "Id",
     "type": "string"
@@ -2553,6 +2563,16 @@
      "family": {
       "default": "",
       "title": "Family",
+      "type": "string"
+     },
+     "family_by": {
+      "default": "",
+      "title": "Family By",
+      "type": "string"
+     },
+     "family_why": {
+      "default": "",
+      "title": "Family Why",
       "type": "string"
      },
      "id": {
@@ -4050,6 +4070,16 @@
      "family": {
       "default": "",
       "title": "Family",
+      "type": "string"
+     },
+     "family_by": {
+      "default": "",
+      "title": "Family By",
+      "type": "string"
+     },
+     "family_why": {
+      "default": "",
+      "title": "Family Why",
       "type": "string"
      },
      "id": {
@@ -5637,6 +5667,16 @@
      "family": {
       "default": "",
       "title": "Family",
+      "type": "string"
+     },
+     "family_by": {
+      "default": "",
+      "title": "Family By",
+      "type": "string"
+     },
+     "family_why": {
+      "default": "",
+      "title": "Family Why",
       "type": "string"
      },
      "id": {
