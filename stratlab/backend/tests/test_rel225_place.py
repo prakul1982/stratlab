@@ -86,6 +86,26 @@ def test_the_public_page_shows_the_map_as_the_rules_read_it(monkeypatch):
     assert q["kinds_out"] == ["BAJFINANCE"]
 
 
+def test_the_public_page_of_a_chip_theme_reads_the_stored_words(monkeypatch):
+    import json
+    monkeypatch.setattr(P, "_index_industries", lambda r: {})
+    asked = []
+    monkeypatch.setattr(P.db, "get_settings", lambda ks: asked.append(len(ks)) or {f"theme:evidence:US:{s}": json.dumps({"about": w, "at": "2026-12-01"}) for s, w in CHIP_WORDS.items()})
+    p = P.settled("US", "semiconductor", {"sector": "Semiconductors", "value_chain": _chips()})
+    at = {c["ticker"]: v["layer"] for v in p["value_chain"] for c in v["companies"]}
+    assert at["MU"] == at["SNDK"] == K.MEMORY_PART and at["PLAB"] == "Parts, component and ingredient makers" and asked == [15]
+    # a store that can't be read shows the map as it was stored
+    monkeypatch.setattr(P.db, "get_settings", lambda ks: (_ for _ in ()).throw(RuntimeError("busy")))
+    q = {"sector": "Semiconductors", "value_chain": _chips()}
+    assert P.settled("US", "semiconductor", q) is q
+
+
+def test_a_company_of_another_kind_is_in_no_theme_shown_or_shared():
+    from app import share
+    c = _c("BAJFINANCE", "Bajaj Finance Ltd", NBFC)
+    assert share.checked(c) and not share.checked({**c, "kind_out": "it is no bank"})
+
+
 def test_the_public_page_says_how_a_company_was_checked_in_plain_words():
     said = P.evidence_said({"description_verified": 39, "industry_code_supported": 6, "not_confirmed": 5, "membership_unverified": 0})
     assert said == "39 checked in their own words, 6 on their official industry only, 5 whose own words describe other work, 0 not checked yet"
@@ -241,6 +261,18 @@ def test_the_first_screen_says_how_many_a_median_is_of_and_who_is_left_out(chips
     assert tiles["Median EBITDA margin"].endswith(f" of {n} companies") and tiles["Median P/E"].endswith(f" of {n} companies")
     said = "".join(x["text"] for x in blocks["not_counted"]["rows"][0]["spans"])
     assert "Taiwan Semiconductor" in said and "based abroad" in said and "in no total" in said
+
+
+def test_a_share_worked_out_from_the_parts_is_named_by_the_parts(chips_model):
+    from app.theme_engine.contracts import to_json
+    from app.theme_engine.docs import web
+    d = to_json(web.build(*chips_model))
+    sec = next(s for s in d["sections"] if s["id"] == "sector_lens")
+    mix = next(b for b in sec["blocks"] if b["id"].endswith("segment_mix"))
+    assert mix["meta"]["basis"] == "layers" and mix["title"].startswith("The parts by kind of business")
+    names = [i["name"] for i in mix["meta"]["items"]]
+    assert "Fabless chip design" in names and K.MEMORY_PART in names
+    assert "largest segment" not in sec["headline"] and "r&D" not in sec["headline"]
 
 
 def test_the_engine_has_the_same_parts_as_the_map(chips_model):

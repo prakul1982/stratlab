@@ -329,6 +329,11 @@ def memory_part(vc: list[dict], words_of, theme: str) -> list[dict]:
     return vc[:at] + [{"layer": MEMORY_PART, "description": MEMORY_LINE, "by_place": True, "kind_apart": True, "companies": []}] + vc[at:]
 
 
+def by_words(theme: str) -> bool:
+    """Whether the theme's rules read what its companies say (chips, drugs), not only their official industry and name."""
+    return bool(CHIP_THEME.search(str(theme or "")) or DRUG_THEME.search(str(theme or "")))
+
+
 def settle(vc: list[dict], words_of, theme: str, other: str = "", money=None, industry_of=None) -> tuple[list[dict], list[dict]]:
     """The map's parts with every company where its kind allows it (the module's rules): (the parts, a row for each company moved). A company with no
     part for its kind, and one that is not of the theme, goes to the theme's "Other" group (named `other` when the map has none) marked "listed" with

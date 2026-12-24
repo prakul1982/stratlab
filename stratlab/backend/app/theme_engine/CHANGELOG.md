@@ -14,7 +14,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   that reports a segment of the theme's own business (ITC's paperboards) is listed with the part, with that reason. A company based abroad of another
   family's industry and words (Nippon Telegraph & Telephone among chip equipment makers) is left out.
 - 2026-12-24: docspec 18. A median on the opening page says how many companies it is of ("141 of 526 companies") when it isn't of all. The web page's
-  first screen names the largest companies named with the theme and not counted, and why. No share worked out from the parts' names is called a segment.
+  first screen names the largest companies named with the theme and not counted, and why. A share worked out from the parts is named by
+  the parts, never called a segment ("Packaging board and kraft is the largest segment" was every integrated paper mill).
 
 ## rel218
 

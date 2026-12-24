@@ -234,20 +234,36 @@ def _index_industries(region: str) -> dict:
         return {}
 
 
+def _stored_words(region: str, p: dict) -> dict:
+    """{symbol: its own stored description} of a map's companies, in one read of the store."""
+    from .intel import theme_routes
+    syms = sorted({c["ticker"] for v in p.get("value_chain") or [] if isinstance(v, dict) for c in v.get("companies") or [] if isinstance(c, dict) and c.get("ticker")})
+    kept = db.get_settings([f"theme:evidence:{region}:{s}" for s in syms])
+    out = {}
+    for s in syms:
+        got = db.json_value(kept.get(f"theme:evidence:{region}:{s}"), {}) or {}
+        if got.get("about"):
+            out[s] = theme_routes.own_got(region, s, got)[0].get("about")
+    return out
+
+
 _SETTLED: dict = {}              # (the entry, when it was stored) -> its map with every company where its kind allows it
 
 
 def settled(region: str, name: str, p: dict, key=None) -> dict:
     """rel225 (the live Indian banks page: Bajaj Finance under "Small finance banks", Union Bank of India under "Private banks"): the stored map
-    as the rules read it today (intel/theme_kinds.settle, the last step of the map's own placement and of the deck engine), from its own lines and
-    the exchange's industries, so a map stored before a rule never shows what the rule forbids. "kinds_out": the companies left out by it."""
+    as the rules read it today (intel/theme_kinds.settle, the last step of the map's own placement and of the deck engine), from its companies' stored
+    words and the exchange's industries, so a map stored before a rule never shows what the rule forbids. "kinds_out": the companies left out by it."""
     if key is not None and key in _SETTLED:
         return _SETTLED[key]
     try:
         from .intel import theme_kinds
         theme = str(p.get("sector") or name)
-        vc, rows = theme_kinds.settle(p.get("value_chain") or [], None, theme, theme_base.other_label(theme), None, _index_industries(region).get)
-        out = {**p, "value_chain": vc, "kinds_out": sorted(c["ticker"] for v in vc for c in v["companies"] if c.get("kind_out") and checked(c))} if rows else p
+        # (a bank is known by its industry and name; what a chip or drug company makes, only by its own words)
+        words = _stored_words(region, p) if theme_kinds.by_words(theme) else {}
+        vc, rows = theme_kinds.settle(p.get("value_chain") or [], words.get, theme, theme_base.other_label(theme), None, _index_industries(region).get)
+        out = {**p, "value_chain": vc, "kinds_out": sorted(c["ticker"] for v in vc for c in v["companies"]
+                                                                       if c.get("kind_out") and checked({**c, "kind_out": ""}))} if rows else p
     except Exception as ex:                         # a map of a shape the rules never saw: shown as it was stored
         print("public themes: kinds not read:", region, name, type(ex).__name__, str(ex)[:120])
         return p

@@ -576,7 +576,8 @@ def links_theme(region: str = Query("IN"), q: str = Query(..., min_length=2, max
         err(400, "bad_region", "Pick India or the US.")
     from .intel import theme_library
     got = theme_library.stored(region, q)
-    chain = ((got or {}).get("payload") or {}).get("value_chain") or []
+    from . import public_themes
+    chain = public_themes.settled(region, q, (got or {}).get("payload") or {}).get("value_chain") or []        # rel225: each in the part its kind allows
     members = {str(c.get("ticker") or "").upper(): str(v.get("layer") or "") for v in chain if isinstance(v, dict)
                for c in v.get("companies") or [] if isinstance(c, dict) and c.get("ticker")}
     if not members:
