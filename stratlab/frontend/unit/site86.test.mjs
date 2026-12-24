@@ -63,7 +63,7 @@ test("the scroll's look: whole rows, a thin themed scrollbar, the fade, the focu
 
 test("/mine: every watchlist stock and every date, each list scrolling in its card; the cards level (replaces R85's row-count rule)", () => {
   const mine = read("src/pages/MineHome.tsx");
-  assert.match(mine, /const coming = useComingUpAll\(later\);/);
+  assert.match(mine, /const \[coming, comingAgain\] = useComingUpAll\(later\);/);     // (changed on purpose, Release 225: a failed read can be tried again)
   assert.match(mine, /<ScrollList label="Your watchlist, every stock" testId="mine-watch-list">/);
   assert.match(mine, /<ScrollList label="Coming up, every date" testId="mine-coming-list">/);
   assert.match(mine, /const q = await researchApi\.quotesAll\(r, mine\.map\(\(w\) => w\.symbol\)\);/);

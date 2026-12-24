@@ -3041,6 +3041,14 @@ def search(region: str, q: str, n: int = 30) -> list[tuple[str, str]]:
             inside.append(s)
     largest_first = lambda s: (-cap.get(s, 0.0), s)          # noqa: E731
     ordered = exact + sorted(first, key=largest_first) + sorted(word, key=largest_first) + sorted(inside, key=largest_first)
+    if not ordered:
+        # Release 225: "relaince" found nothing here while the app's own search found Reliance first: the same matching (a slip of the keyboard, a
+        # short name people use), over the companies whose name has a word with the same first letter, so it stays quick and keeps nothing
+        from . import name_search
+        near = [{"symbol": s, "name": name_of(s)} for s in cos if any(w.startswith(q[0]) for w in re.split(r"[^A-Z0-9&]+", f"{s} {name_of(s)}") if w)]
+        got = name_search.NameIndex(near, aliases=name_search.ALIASES.get(region, {})).search(q, max(n, 30))
+        best = min((t for t, _r in got), default=0)
+        ordered = sorted((r["symbol"] for t, r in got if t == best), key=largest_first)
     return [(s, names.get(s) or cos[s]["name"] or s) for s in ordered[:n]]
 
 

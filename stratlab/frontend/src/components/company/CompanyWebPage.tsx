@@ -93,7 +93,7 @@ export function CompanyWebPage({ region, symbol, name, onState }: { region: "IN"
   useEffect(() => { onState?.(stands); }, [stands, symbol]);    // eslint-disable-line react-hooks/exhaustive-deps
   if (!asked || state === "preparing") return <Card><Working label={web?.message || `Preparing ${name}'s full analysis from its filings`} /></Card>;
   if (state === "locked") return <LockedAnalysis region={region} symbol={symbol} name={name} />;
-  if (state === "none") return <Card><CardHead title="Full analysis" /><p className="k-small" data-testid="company-web-none">{`${name}'s full analysis isn't ready yet. Its deck button above makes it.`}</p></Card>;
+  if (state === "none") return <Card><CardHead title="Full analysis" /><p className="k-small" data-testid="company-web-none">{`${name}'s full analysis isn't made yet. Download above makes it: pick the PDF or the PowerPoint deck, and it opens here once it is ready.`}</p></Card>;
   if (state === "ask") {
     const open = async () => {
       setOpening(true); setError(null);
