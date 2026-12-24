@@ -273,3 +273,13 @@ def test_a_one_off_is_said_on_every_page_that_prints_the_profit():
 def test_a_lender_s_other_income_is_its_business():
     spec = _deck("hdfcbank").spec
     assert not any("Other income in the" in f"{b.excluded_note or ''} {b.how_to_read or ''}" for s in spec.sections for b in s.blocks)
+
+
+def test_a_check_beyond_the_tenth_that_does_not_stand_out_says_why():
+    from app.company_engine.docs.sections import flags as FL
+    from app.company_engine.flags import rules as RL
+    f = next(f for f in _deck("itc").model.flags if f.measure is not None and f.state == "shown" and (RL.by_id().get(f.id) or {}).get("bad") == "high"
+             and (RL.by_id().get(f.id) or {}).get("kind") not in ("event", "own", "positive"))
+    low = f.model_copy(update={"standing": "below_p10"})
+    assert not RL.stands_out(low) and FL._standing_text(low) == "Below the family's bottom tenth, not the side this check looks at"
+    assert FL._standing_text(f.model_copy(update={"standing": "within_range"})) == "Within the family's range"
