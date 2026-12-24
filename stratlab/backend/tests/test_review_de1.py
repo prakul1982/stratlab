@@ -254,7 +254,8 @@ def test_the_us_page_says_why_nothing_is_ahead(w, monkeypatch):
     # read, and none of the companies covered has one: said so
     CA.refresh("US", {"us": None, "cal": Empty()}, {"LNT"}, today)
     v = CA.view("US", "u-pro", "all", today=today)
-    assert v["ahead_known"] and "No dividend is declared" in v["ahead_note"]
+    # (changed on purpose, Release 225: the calendar read ahead lists companies on Nasdaq only, so the note says what it covers and never that none is declared)
+    assert v["ahead_known"] and "None found with an ex-date in the next four weeks" in v["ahead_note"] and "lists companies on Nasdaq" in v["ahead_note"]
     assert CA.view("IN", "u-pro", "all", today=today)["ahead_note"] == "Nothing announced with an ex-date ahead."
 
 

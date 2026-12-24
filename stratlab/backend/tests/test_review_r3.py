@@ -142,7 +142,8 @@ def test_screens_and_deep_dive_are_priced_at_the_last_close(w, monkeypatch):
     s = summary(page)
     assert f["price"] and f["price"] != s["price"]
     assert f["market_cap"] == pytest.approx(s["market_cap_cr"] * f["price"] / s["price"])
-    assert f["pe"] == pytest.approx(s["pe"] * f["price"] / s["price"])
+    # (changed on purpose, Release 225: divided again by the earnings a share behind it; scaling the source's rounded 22.8 kept its rounding)
+    assert f["pe"] == pytest.approx(f["price"] / s["pe_eps"]) and f["pe"] == pytest.approx(s["pe"] * f["price"] / s["price"], abs=0.06)
     live = w["client"].get("/research/company/IN/RELIANCE", headers=H()).json()
     # the same market value at the same price: the public page is priced at the last close (R5V-005: a session still
     # trading is never its price), the company page at the live price it shows with its time, so set at one price the

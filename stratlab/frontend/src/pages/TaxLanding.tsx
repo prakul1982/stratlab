@@ -61,7 +61,8 @@ function Example({ s }: { s: Quick }) {
 /** Release 225: under a rupee box, why its text isn't an amount, or the figure taken from words ("25 lakh" is ₹25,00,000). */
 function BoxNote({ text, loss }: { text: string; loss?: boolean }) {
   const v = rupees(text);
-  if (v != null && (Number.isNaN(v) || (v < 0 && !loss))) return <span className="small txl-boxbad" role="alert" data-testid="tax-box-bad">{RUPEES_HELP}</span>;
+  // (a quiet status: it comes as the reader types; the alert is the calculator's own line, once, when the button is pressed)
+  if (v != null && (Number.isNaN(v) || (v < 0 && !loss))) return <span className="small txl-boxbad" role="status" data-testid="tax-box-bad">{Number.isNaN(v) ? RUPEES_HELP : "This can't be below zero."}</span>;
   return v != null && saidInWords(text) ? <span className="small muted" data-testid="tax-box-read">= {rs(v)}</span> : null;
 }
 /** Release 225 (P2-12): why a small gain can add a large tax: the section 87A rebate the salary alone had ends or shrinks. */
@@ -344,7 +345,7 @@ export function TaxLanding() {
     // tax165: the salary and other income box goes with either (its own box in each)
     const v = more ? { stcg: n("stcg"), ltcg: n("ltcg"), business: n("business"), tds: n("tds"), other: n("other") }
       : { stcg: 0, ltcg: 0, business: 0, tds: 0, other: n("other"), [qkind]: n("quick") };
-    if (Object.values(v).some((x) => !Number.isFinite(x))) { setPhase({ s: "error", message: Number.isNaN(v.other) ? "The salary box has no amount we can read." : `${RUPEES_HELP} Use a minus sign for a loss.` }); (Number.isNaN(v.other) ? otherRef.current : quickRef.current)?.focus(); return; }
+    if (Object.values(v).some((x) => !Number.isFinite(x))) { setPhase({ s: "error", message: Number.isNaN(v.other) ? "The salary box has no amount we can read." : "The gains box has no amount we can read. Use a minus sign for a loss." }); (Number.isNaN(v.other) ? otherRef.current : quickRef.current)?.focus(); return; }
     if (v.tds < 0) { setPhase({ s: "error", message: "TDS already paid can't be below zero." }); return; }
     if (v.other < 0) { setPhase({ s: "error", message: "Salary and other income can't be below zero." }); return; }
     if (example && !more) { setPhase({ s: "error", message: TAX_EXAMPLE_ASK }); selectExample(); quickRef.current?.focus(); return; }

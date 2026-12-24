@@ -113,10 +113,14 @@ test("a company's analysis is ready but not drawn until its view is opened, and 
 test("the Ask button's place is held: its row doesn't move when it comes", async ({ page }, info) => {
   test.skip(info.project.name === "phone");
   test.setTimeout(120_000);
-  await page.route(/\/research\/deep\/TATASTEEL\/web/, async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.fallback(); });
+  // held until the place has been measured, however long the page takes to draw on a busy machine
+  let release!: () => void;
+  const held = new Promise<void>((ok) => { release = ok; });
+  await page.route(/\/research\/deep\/TATASTEEL\/web/, async (r) => { await held; await r.fallback(); });
   await openPage(page, "/research/IN/TATASTEEL", "Key numbers");
   await expect(page.getByTestId("ask-place")).toHaveCount(1);
   const row = page.locator(".inv-actions"), was = await row.boundingBox();
+  release();
   await expect(page.getByTestId("ask-open")).toBeVisible({ timeout: 60_000 });
   expect((await row.boundingBox())!.height).toBe(was!.height);
 });
