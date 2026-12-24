@@ -436,7 +436,7 @@ def drivers(ctx: Ctx) -> DocSection | None:
     xs = (ctx.primer or {}).get("rules") or []
     # guide201: the rules as cards led by a drawn icon (a page of their own when they do not fit under the chart, filled by its cards)
     rules = S.visual("icons", "rules", "Regulators and rules", {"items": _drawn_items([{**x, "icon": "gavel"} for x in xs]), "drawn": True,
-                                                                "cols": min(4, len(xs))},
+                                                                "cols": _cols(len(xs))},
                      "Each card is a regulator, law or rule in force on the document's day.", priority=2) if xs else None
     if rules is not None:      # on a page of its own when it does not fit under the chart: that page's finding
         first = ((ctx.primer or {}).get("rules") or [{}])[0].get("title", "")          # a law's or regulator's own name

@@ -45,11 +45,11 @@ def key_part(r: str, theme: str, m: dict | None, dive: dict | None, env: dict | 
 def model_of(dive: dict, profile: dict | None, store) -> Any:
     """The model the served dive was made from (its engine_key), as the viewer is shown it (plan_gate: gated without business updates)."""
     from . import plan_gate
-    from .contracts import ThemeModel
+    from .contracts import model_from_json
     raw = store.get_model(dive["engine_key"])
     if raw is None:
         return None
-    model = ThemeModel.model_validate(raw)
+    model = model_from_json(raw)
     return plan_gate.for_viewer(model, plan_gate.allowed(profile), store)
 
 

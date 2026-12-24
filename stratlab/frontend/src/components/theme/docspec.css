@@ -20,7 +20,7 @@
 }
 .te-block-title { margin: 0 0 var(--s2, 8px); font-size: 15px; font-weight: 600; }
 .te-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.te-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--s3, 12px); margin: 0; padding: 0; list-style: none; }
+.te-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile, 120px)), 1fr)); gap: var(--s3, 12px); margin: 0; padding: 0; list-style: none; }
 .te-tile { border-top: 2px solid var(--line-2); padding: var(--s3, 12px) 0 0; background: transparent; }
 .te-tile-label { font-size: 13px; color: var(--muted); }
 .te-tile-value { display: block; font-size: 22px; font-weight: 600; margin-top: 4px; }
@@ -65,7 +65,12 @@
 @media (max-width: 760px) { .cw-tool { grid-template-columns: minmax(0, 1fr); } .cw-tool > .cw-pick { order: -1; } .cw-input { grid-template-columns: minmax(0, 1fr) auto; } .cw-input > .k-range-row { grid-column: 1 / -1; } }
 /* deep206web (HDFCBANK's three "Delivered" tiles at 390: two and one alone): on a phone, three or five tiles go three to a row, never a lone last one,
    where every figure fits its third (TilesBlock thirdsFit) */
-/* depth210: four tiles are four across or two by two, never three and one */
+/* depth210: four tiles are four across or two by two, never three and one (rel218: by the width their figures need, not the screen's) */
+.te-tiles[data-n="4"] { grid-template-columns: repeat(auto-fit, minmax(max(var(--tile, 120px), clamp(calc(25% - 9.1px), calc((4 * var(--tile, 120px) + 36px - 100%) * 999), 45%)), 1fr)); }
+.te-tiles[data-w="135"] { --tile: 135px; } .te-tiles[data-w="155"] { --tile: 155px; } .te-tiles[data-w="175"] { --tile: 175px; }
+.te-tiles[data-w="200"] { --tile: 200px; } .te-tiles[data-w="230"] { --tile: 230px; }
+/* rel218: five are five across or three and two, never four and one */
+@media (min-width: 641px) { .te-tiles[data-n="5"] { grid-template-columns: repeat(auto-fit, minmax(max(var(--tile, 120px), clamp(calc(20% - 9.7px), calc((5 * var(--tile, 120px) + 48px - 100%) * 999), 30%)), 1fr)); } }
 @media (max-width: 640px) { .te-tiles[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .te-tiles[data-thirds][data-n="3"], .te-tiles[data-thirds][data-n="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* deep206web: a check's filings under its name, small */

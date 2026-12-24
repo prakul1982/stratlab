@@ -439,11 +439,21 @@ ALL = (SourceRef, Listing, Segment, Parent, Company, Evidence, LayerDef, Members
 
 def to_json(x: Contract) -> dict:
     """A contract as plain JSON data (aliases on: a model layer's "def")."""
-    return x.model_dump(mode="json", by_alias=True)
+    from .hashing import dump_model
+    return dump_model(x)
 
 
 def from_json(cls: type[Contract], d: dict) -> Contract:
-    return cls.model_validate(d)
+    return model_from_json(d) if cls is ThemeModel else cls.model_validate(d)
+
+
+def model_from_json(d: dict) -> ThemeModel:
+    """A stored theme model read back, a company at a time (R218, as hashing.dump_model writes it: one validation of a 300-company model
+    holds the interpreter for the whole of it)."""
+    cos = d.get("companies") if isinstance(d, dict) else None
+    if not isinstance(cos, dict):
+        return ThemeModel.model_validate(d)
+    return ThemeModel.model_validate({**d, "companies": {k: v if isinstance(v, ModelCompany) else ModelCompany.model_validate(v) for k, v in cos.items()}})
 
 
 def json_schema() -> dict:

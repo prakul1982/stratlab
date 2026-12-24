@@ -76,3 +76,52 @@ for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", 
     });
   }
 }
+
+// rel218 (the live Paper theme, 24 Dec: an arrow's words ran over the box beside it): in every visual, at every width, no words are drawn past
+// the box they are in, nor over other words. Pictures (svg) have their own rules; a box that scrolls sideways may hold more than it shows.
+async function spilled(page: Page): Promise<string[]> {
+  return page.locator("figure.te-visual").evaluateAll((els) => els.flatMap((el) => {
+    const out: string[] = [], lines: { l: number; r: number; t: number; b: number; own: Element; words: string }[] = [];
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const own = n.parentElement!, words = (n.textContent ?? "").trim();
+      if (!words || own.closest("svg, .sr-only, [hidden], details:not([open]) > :not(summary)") || !own.checkVisibility()) continue;
+      let box: Element = own;
+      while (getComputedStyle(box).display === "inline") box = box.parentElement!;
+      let scrolls = false;
+      for (let p: Element | null = box; p && p !== el.parentElement; p = p.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX)) scrolls = true;
+      const b = box.getBoundingClientRect(), range = document.createRange();
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) {
+        if (r.width < 2) continue;
+        if (!scrolls && (r.right > b.right + 2 || r.left < b.left - 2)) out.push(`${(el as HTMLElement).dataset.native}: "${words.slice(0, 60)}" runs ${Math.round(Math.max(r.right - b.right, b.left - r.left))}px past its box`);
+        if (!scrolls) lines.push({ l: r.left, r: r.right, t: r.top, b: r.bottom, own, words });
+      }
+    }
+    lines.forEach((a, i) => lines.slice(i + 1).forEach((c) => {
+      if (a.own !== c.own && Math.min(a.r, c.r) - Math.max(a.l, c.l) > 3 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 0.4 * Math.min(a.b - a.t, c.b - c.t))
+        out.push(`${(el as HTMLElement).dataset.native}: "${a.words.slice(0, 40)}" is drawn over "${c.words.slice(0, 40)}"`);
+    }));
+    return out;
+  }));
+}
+
+for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", COMPANY_URL, "company-v2"]] as const) {
+  test(`no words on the ${name} page's visuals run past their box or over other words, at any width`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await open(page, url, ready, "light");
+    if (name === "theme") await expect(page.locator('figure.te-visual[data-native="money_flow"]')).toHaveCount(1);
+    for (const width of [1280, 1024, 900, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(400);
+      expect(await spilled(page), `at ${width}px`).toEqual([]);
+      // four tiles stand four or two by two, five five or three and two: none alone on the last line of a tablet or a desktop
+      const rows = await page.locator('.te-tiles[data-n="4"], .te-tiles[data-n="5"]').evaluateAll((els) => els.map((e) => {
+        const tops = [...e.children].map((c) => Math.round(c.getBoundingClientRect().top));
+        return tops.filter((y) => y === Math.max(...tops)).length;
+      }));
+      if (width > 640) for (const last of rows) expect(last, `tiles on the last line at ${width}px`).toBeGreaterThan(1);
+    }
+  });
+}

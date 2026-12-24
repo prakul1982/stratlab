@@ -21,6 +21,7 @@ Screener read (fragile, rate-limited) and builds the same from what is stored.
 from __future__ import annotations
 
 import json
+import time
 from datetime import datetime, timedelta, timezone
 
 from ...theme_engine import hashing
@@ -28,6 +29,9 @@ from . import long as L
 
 KIND = L.LONG_KIND
 SCHEMA = "company-long/1"
+# R218: the readers' version a piece was read with. Release 217 read more of a statement (standalone accounts when the group's skip years; the
+# US balance sheet's and cash flow's totals), and a piece kept before it is read again at the company's next click (current). Not in the hash.
+READER = 2
 TABLES = ("pl", "balance", "cashflow", "ratios_table", "quarters", "shareholding")
 TABLE_COLS = {"pl": 13, "balance": 13, "cashflow": 12, "ratios_table": 12, "quarters": 13, "shareholding": 12}
 ROWS_MAX = 40
@@ -38,6 +42,8 @@ RESTATED_PCT = 1.0
 RESTATED_MAX = 40
 SWEEP_DAYS = 180
 RESULTS_DAYS_MAX = 12
+LANDED_MAX = 200
+_landed: dict[tuple[str, str], float] = {}
 
 
 def _table(t, cols_max: int) -> dict | None:
@@ -80,7 +86,7 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
     if isinstance(other, dict) and (other.get("pl") or {}).get("cols"):
         ob = "standalone" if (page.get("basis") or "consolidated") == "consolidated" else "consolidated"
         oth = {"basis": ob, "tables": {k: t for k in ("pl", "balance") if (t := _table(other.get(k), TABLE_COLS[k])) is not None}}
-    out = {"schema": SCHEMA, "region": region, "symbol": symbol, "basis": page.get("basis") or "consolidated",
+    out = {"schema": SCHEMA, "reader": READER, "region": region, "symbol": symbol, "basis": page.get("basis") or "consolidated",
            "basis_note": page.get("basis_note") or "", "name": page.get("name") or "", "industry_path": list(page.get("industry_path") or [])[:4],
            "about": str(page.get("about") or "")[:1200], "bank": bool(page.get("bank")), "unit": page.get("unit") or "",
            "url": page.get("url") or "", "fetched_at": page.get("fetched_at") or "", "tables": tables, "other": oth}
@@ -196,13 +202,29 @@ def keep(region: str, symbol: str, page: dict, screener=None, source_symbol: str
             return None
         old = store.get(region, symbol)
         new = carry_standalone(old, new)
-        if isinstance(old, dict) and old.get("hash") == new["hash"]:
+        if current(old) and old.get("hash") == new["hash"]:
             return None
         new["restated"] = restated(old, new, now)
-        return new if store.put(region, symbol, new) else None
+        if not store.put(region, symbol, new):
+            return None
+        _landed.pop((region, symbol), None)
+        _landed[(region, symbol)] = time.time()
+        while len(_landed) > LANDED_MAX:
+            _landed.pop(next(iter(_landed)))
+        return new
     except Exception as e:
         print("company long: not kept:", region, symbol, type(e).__name__, str(e)[:100])
         return None
+
+
+def current(piece: dict | None) -> bool:
+    """Whether a stored piece was read with today's readers (READER); an older one is read again at the company's next click."""
+    return isinstance(piece, dict) and int(piece.get("reader") or 1) >= READER
+
+
+def landed_at(region: str, symbol: str) -> float:
+    """When this process last stored a piece for the company (0 when it has not): a deck or workbook begun before it lacks its figures."""
+    return _landed.get((region, symbol), 0.0)
 
 
 def sweep(keep_symbols: set[str], today: datetime | None = None, days: int = SWEEP_DAYS) -> int:
