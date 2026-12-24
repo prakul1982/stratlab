@@ -3,6 +3,14 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel216
+
+- 2026-12-24: membership 11. A company the map placed in no part of its own goes to the part of its official industry's companies unless it can't be of
+  that part (classify.settled_part): one with a commercial business's sales is in no early-stage part (Eli Lilly, AbbVie, Novo Nordisk and Takeda in Biotech's
+  "Clinical-stage platform developers"), a drug maker is no supplier of laboratory tools (Amgen). Release 214 taught the map's own placement both rules;
+  the companies of its "Other" group never met them. What an official industry's name says it is not ("Biological Products, (No Diagnostic
+  Substances)") is no word of it: it had sent Amgen to the diagnostics suppliers.
+
 ## rel213
 
 - 2026-12-23: lens 8. Medical devices are a family of their own in both markets (lenses/medtech.json: R&D, gross margin, inventory days, six segments): a

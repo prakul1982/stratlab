@@ -54,10 +54,15 @@ polling their pages meanwhile makes the re-check give way, so look rarely.
   and names the closest section; the company page has three views (?view=analysis, ?view=dcf); a DCF calculator (GET /research/deep/{sym}/dcf,
   app/dcf_inputs.py, frontend lib/dcf.ts) that opens on today's price, StratLab putting no value on a share; a DCF sheet in every copy of the company
   Excel, its assumptions blank outside the page-13 audience; the theme Excel made from the deck's model (theme_engine/docs/workbook.py, wb211).
-- **Known, not fixed:** theme_routes' segments reader looks a US company up without "US:", so US themes never see a segment split; mending it would
-  change US themes' membership through rules written for Indian segment names, so test it on every US theme first.
+- **Release 216 also (membership 11):** Release 214's rules ran on the map only; the deck engine then places the companies of the map's "Other" group itself
+  (`universe/classify.best_layer`: the part most of its official industry's companies are in), so Eli Lilly, AbbVie, Novo and Takeda went straight back to Biotech's
+  clinical-stage part. `classify.settled_part` applies both rules there, and `industry_says` drops what an industry's name says it is not ("(No Diagnostic
+  Substances)" had sent Amgen to the diagnostics suppliers). **A placement rule belongs in both places: the map (theme_base) and the engine (universe).**
+- **Release 216 (branch rel216):** theme_routes' and must_consider's stored-read lookups used a bare symbol for US companies too, so a US company took an Indian
+  company's business read when their symbols are the same (IEX). They read India's only now. US themes still place nothing by a segment split: few US
+  reads state shares (MSFT, META), the rules are written for Indian segment names, and the deck engine reads "US:" itself (figures/readers.py).
 
-- **Release 214 live 24 Dec 01:21 UTC (main 4259b9f4, PR 571).** **Release 215 (branch rel215): F20 done** by a page, "What it owns in listed companies"
+- **Release 214 live 24 Dec 01:21 UTC (main 4259b9f4, PR 571).** **Release 215 live 03:08 UTC (main 6215eac1, PR 572), checked on Bajaj Holdings and Grasim: F20 done** by a page, "What it owns in listed companies"
   (company_engine/figures/stakes.py, docs/sections/stakes.py), for any Indian company whose listed stakes are worth a tenth or more of its own market value,
   read from the stored shareholding patterns that name it (db.settings_like; the patterns live in the market database). US companies: none, no such filing.
 - **Left:** deck review leftovers (F26, F31; F20 is in Release 215; F33, F35 and F36 are in Release 211), rows of kind "engine:figures" in the shared store

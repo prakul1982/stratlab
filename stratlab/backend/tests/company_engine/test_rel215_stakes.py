@@ -134,3 +134,18 @@ def test_a_holding_company_is_not_called_a_lender():
     said = json.dumps([s.model_dump() for s in spec.sections], ensure_ascii=False) + json.dumps(spec.omitted)
     assert "A holding company: read on its book value" in said and "makes no loans of its own" in said
     assert "non-bank lenders family" not in said and "gross NPA" not in said
+
+
+def test_the_title_counts_the_companies_it_values():
+    """rel216 (the live Bajaj Holdings deck: "7 listed companies" over six bars): one with no market value stored is in the table, not in the sum."""
+    inp = CC.load("itc")
+    cap = inp["page_facts"]["market_cap"]
+    row_ = lambda s, c: {"symbol": s, "name": f"Sample {s} Ltd", "pct": 20.0, "prev_pct": 20.0, "cap": c, "quarter": "2026-09-30"}      # noqa: E731
+    inp["stakes"] = {"rows": [row_("A", cap), row_("B", cap), row_("C", None)]}
+    spec = deck.build(MB.build(inp, "2026-12-24T05:30:00+00:00"))
+    sec = next(s for s in spec.sections if s.kind == "stakes")
+    assert "holds stakes in 2 listed companies" in "".join(s["text"] for s in sec.headline_spans)
+    assert len(next(b for b in sec.blocks if b.id == "stake_rows").rows) == 3
+    inp["stakes"] = {"rows": [row_("A", cap), row_("C", None)]}
+    sec = next(s for s in deck.build(MB.build(inp, "2026-12-24T05:30:00+00:00")).sections if s.kind == "stakes")
+    assert "holds 20.0% of Sample A Ltd" in "".join(s["text"] for s in sec.headline_spans)

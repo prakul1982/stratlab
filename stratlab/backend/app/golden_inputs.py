@@ -35,7 +35,9 @@ def _quiet(fn, *a):
         return None
 
 
-def _segments(sym: str):
+def _segments(region: str, sym: str):
+    if region != "IN":                  # rel216: as theme_routes' reader: a bare symbol's read is an Indian company's
+        return None
     from . import deepdive
     return (((deepdive.stored(sym) or {}).get("business") or {}).get("segments")) or None
 
@@ -76,7 +78,7 @@ def collect(q: str, region: str, profile: dict) -> dict:
                            "market_cap": (idx.get(s) or {}).get("market_cap")} for s in syms},
             "index_rows": {s: idx.get(s) for s in syms},
             "metrics": {s: _quiet(sector_metrics.stored, r, s) for s in syms},
-            "segments": {s: _quiet(_segments, s) for s in syms},
+            "segments": {s: _quiet(_segments, r, s) for s in syms},
             "documents": {s: _quiet(_documents, r, s) for s in syms},
             "facts": base.get("facts") or {}, "figures": base.get("figures") or {}, "evidence": base.get("evidence") or {},
             "primer": _quiet(guide_primer.stored, r, theme, m_),

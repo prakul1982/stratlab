@@ -72,7 +72,7 @@ def stakes(ctx: Ctx):
     blocks.append(S.table("stake_rows", "Each stake, as that company filed it", cols, rows,
                           "The change is in percentage points, on the quarter before.", priority=2, span=5 if many else 12))
     own = [", against its own market value of ", H.Ref(f"co:{ctx.sym}:cap")]
-    one = [H.Name(ctx.sym), " holds ", H.Ref("stake:pct@0"), " of ", H.Quote(s.rows[0].name), ", worth ", H.Ref("stake:total"), *own] if len(s.rows) == 1 else None
+    one = [H.Name(ctx.sym), " holds ", H.Ref("stake:pct@0"), " of ", H.Quote(s.rows[0].name), ", worth ", H.Ref("stake:total"), *own] if len(held) == 1 else None
     head = H.first(m, one, [H.Name(ctx.sym), " holds stakes in ", H.Count("model:stakes", " listed company", " listed companies"), " worth ",
                             H.Ref("stake:total"), " together", *own])
     return section("stakes", "stakes", "What it owns in listed companies", head, blocks)

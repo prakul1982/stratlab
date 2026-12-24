@@ -381,7 +381,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
     if ref.startswith("model:"):
         k = ref.split(":", 1)[1]
         got = {"years": len(model.statements.years), "quarters": len(model.quarterly.quarters), "peers": len(model.peers.members),
-               "events": len(model.events), "stakes": len(model.stakes.rows), "holding_quarters": len(model.ownership.quarters),
+               "events": len(model.events), "stakes": sum(1 for r in model.stakes.rows if r.value is not None), "holding_quarters": len(model.ownership.quarters),
                "risks": len(model.business.risks_named), "results_moves": len(model.price.results_moves)}
         if k not in got:
             raise UnknownRef(ref)

@@ -60,7 +60,10 @@ def segment_recall(words: set, pool, min_pct: float = SEGMENT_MIN_PCT) -> list[d
 
 
 def stored_pool(region: str, symbols, limit: int = SCAN_MAX):
-    """(symbol, name, segments) for up to `limit` symbols whose business segments are stored (stored reads only)."""
+    """(symbol, name, segments) for up to `limit` symbols whose business segments are stored (stored reads only). rel216: India's only: the reads
+    kept under a bare symbol are Indian companies', and a US company of the same symbol (IEX) was offered to a theme on them."""
+    if region != "IN":
+        return
     from .. import db, deepdive
     syms = [s for s in symbols][:limit]
     # us211: the companies' stored reads a hundred in one call, not one or two round trips each (1,500 a theme's first build of the day)

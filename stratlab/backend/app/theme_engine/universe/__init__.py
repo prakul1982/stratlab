@@ -84,6 +84,18 @@ def industry_layers(cands: dict[str, CA.Cand], ctx: CL.Ctx) -> dict[str, str]:
     return out
 
 
+def layer_sales(cands: dict[str, CA.Cand], ctx: CL.Ctx) -> dict[str, float]:
+    """rel216: {layer id: the median revenue of the companies the map placed in it}, in the theme's currency."""
+    from collections import defaultdict
+    from statistics import median
+    by: dict = defaultdict(list)
+    for c in cands.values():
+        lid = CL.mapped_layer(c, ctx)
+        if lid and (rev := CL.own_money(c, ctx.region)[0]) > 0:
+            by[lid].append(rev)
+    return {k: float(median(v)) for k, v in by.items()}
+
+
 def Vetted_kept(v):
     """A vetted layer kept the theme's: every core layer of the theme read as another business, so none is made adjacent."""
     return VT.Vetted(layer=v.layer, kind=v.kind, evidence=v.evidence, adjacent=False,
@@ -201,8 +213,9 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
     if vetted:
         how["vetted"] = {k: {**v.evidence, "adjacent": v.adjacent, "why": v.why} for k, v in vetted.items()}
     ctx.industry_layer = industry_layers(cands, ctx)
+    ctx.layer_sales = layer_sales(cands, ctx)                     # rel216: classify.settled_part
     placed = [c for c in cands.values() if "map" in c.sources and c.industry]
-    common = Counter(w for c in placed for w in CL.work_stems(c.industry[-1]))
+    common = Counter(w for c in placed for w in CL.work_stems(CL.industry_says(c.industry[-1])))
     ctx.industry_common = {w for w, n in common.items() if placed and n * 3 >= len(placed)}
     feats = {s: CL.features(c, ctx) for s, c in cands.items()}
     # 4-5. classify, verify, the second pass, verify again on what it changed
@@ -213,6 +226,13 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
     for s, v in second.items():
         if v is not verdicts[s]:
             verdicts[s] = VE.verify(v, cands[s], feats[s], ctx, cands[s].sources)
+    # rel216: a company the map placed in no layer of its own is never left in a part it can't be of (its official industry's part)
+    for s, v in verdicts.items():
+        if v.role in RO.LAYERED and CL.mapped_layer(cands[s], ctx) is None:
+            v.layer = v.layer if ctx.layer(v.layer) else CL.best_layer(cands[s], ctx, v.quote)
+            if to := CL.settled_part(cands[s], ctx, v.layer):
+                v.layer = to[0]
+                v.reasons = list(v.reasons) + [to[1]]
     # 6. decisions
     decisions = RO.decide(cands, verdicts, ctx, overrides)
     decisions = RO.size_floor(decisions, cands, region)          # f4 round 2: v1's size and quality floor (e89)
