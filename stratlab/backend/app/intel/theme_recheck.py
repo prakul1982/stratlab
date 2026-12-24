@@ -263,10 +263,9 @@ def release() -> None:
         from .. import memguard
         if memguard.release_memory(force=True):          # {}: another thread's release under way: the collection here all the same
             return
+        memguard.collect()
     except Exception:
         pass
-    import gc
-    gc.collect()
     try:
         import ctypes
         ctypes.CDLL("libc.so.6").malloc_trim(0)

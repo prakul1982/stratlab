@@ -99,6 +99,11 @@ sticky bar (`kit/PageNav.tsx`, `lib/themeNav.ts`). A draft request runs every ch
 - **Left by the deck review** (lanes20/deep206deck-findings.md): 19 of 25 theme guides have no beginner's explainer until opened; US software takes about 13 minutes to build and
   holds the heavy-work lock meanwhile.
 
+**Release 220** (branch rel220): `memguard.collect` replaces `gc.collect()` everywhere in the app: what outlives a slow collection is set aside with
+`gc.freeze`, a whole pass (`deep_collect`) runs from the janitor every 6 hours while nobody is on the site; GET /admin/memory `collections` has the
+seconds. An alert mail is remembered for 12 hours after its issue closes (`autofix.REOPEN`), and "Market data is offline" before the morning's
+login is no alert (`main.before_login`). Stalls are the log lines "Timeout (0:00:04)" and "the process stood still".
+
 ## 0b. State at 20 Dec 2026 17:00 UTC (read after 0c)
 
 - Live: Release 201 (main df0ca4d); Release 202 (PR 560: bank catch-up log line + Vite 8.3.7) in CI, merges itself on green.

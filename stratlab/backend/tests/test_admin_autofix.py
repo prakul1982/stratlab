@@ -213,7 +213,7 @@ def test_the_sweep_lists_every_source_and_runs_end_to_end(w, monkeypatch):
     ids = {c.id for c in autofix.gather()}
     assert {"holidays", "platform", "ai:all"} <= ids and any(i.startswith("job:") for i in ids)
     st = autofix.tick(T0)
-    assert set(st) == {"open", "history", "mail"}
+    assert set(st) == {"open", "history", "mail", "mailed"}
     ov = w["client"].get("/admin/overview", headers=world.headers("admin-token")).json()
     assert set(ov["server"]["autofix"]) == {"trying", "escalated", "history"}
     jobs = w["client"].get("/admin/jobs", headers=world.headers("admin-token")).json()["jobs"]

@@ -152,10 +152,54 @@ _last_release = 0.0
 _release_lock = threading.Lock()
 
 
+# rel220 (live 23-24 Dec: every thread stopped 4-6 s, 21 of a day's 58 stall dumps inside this collection): a full collection walks every
+# object the process holds with the interpreter held, so a 1.3 GB heap stopped the site for seconds after each heavy job and every five
+# minutes past SOFT_MB. What outlives a slow collection (the indexes, the caches) is set aside (gc.freeze): the next ones walk only what came
+# since. Plain data set aside is still freed the moment nothing uses it; only reference cycles wait for the whole pass below.
+SLOW_COLLECT_S = 0.3
+DEEP_EVERY = 6 * 3600.0         # seconds between two whole passes, taken while nobody is on the site...
+DEEP_LATEST = 24 * 3600.0       # ...or at the latest after this long (the server restarts daily after the broker's login anyway)
+_gc_state = {"frozen": False, "deep_at": time.monotonic(), "full_s": 0.0, "slowest_s": 0.0, "deep_s": None}
+_gc_lock = threading.Lock()
+
+
+def collect(full: bool = True) -> float:
+    """A garbage collection that doesn't stop the site: the seconds it took. `full`: every generation, but only what came since the last slow
+    one (see above); else the young ones."""
+    if not full:
+        gc.collect(1)
+        return 0.0
+    with _gc_lock:
+        began = time.perf_counter()
+        gc.collect()
+        took = time.perf_counter() - began
+        _gc_state.update(full_s=round(took, 2), slowest_s=max(_gc_state["slowest_s"], round(took, 2)))
+        if took > SLOW_COLLECT_S:
+            gc.freeze()
+            _gc_state["frozen"] = True
+        return took
+
+
+def deep_collect(now: float | None = None) -> float | None:
+    """The whole pass over everything set aside, when one is due and nobody is on the site; None when it isn't."""
+    now = time.monotonic() if now is None else now
+    since = now - _gc_state["deep_at"]
+    if not _gc_state["frozen"] or since < DEEP_EVERY or (since < DEEP_LATEST and now - _last_person[0] < PEOPLE_FOR):
+        return None
+    _gc_state["deep_at"] = now
+    with _gc_lock:
+        gc.unfreeze()
+        _gc_state["frozen"] = False
+    took = collect()
+    _gc_state["deep_s"] = round(took, 2)
+    print(f"memguard: the whole heap collected in {took:.1f}s, now {rss_mb()} MB")
+    return took
+
+
 def release_memory(force: bool = False, full: bool = True) -> dict:
     """Give memory back after heavy work: expired cache entries out, the caches under their budget, a garbage collection
     and a trim of the malloc heap. Without `force` it runs at most every TRIM_EVERY seconds. `full`: collect every
-    generation (a pass over everything the process holds, a second or so on a big heap), else only the young ones.
+    generation (what came since the last slow pass: `collect`), else only the young ones.
     Returns what it measured."""
     global _last_release
     now = time.monotonic()
@@ -172,7 +216,7 @@ def release_memory(force: bool = False, full: bool = True) -> dict:
             freed = net.sweep_caches() + net.shrink_caches(CACHE_BUDGET)
         except Exception as e:
             print("memguard: cache sweep failed:", str(e)[:120])
-        gc.collect() if full else gc.collect(1)
+        collect(full)
         malloc_trim()
         return {"rss_before_mb": before, "rss_after_mb": rss_mb(), "cache_freed_mb": round(freed / 1048576, 1)}
     finally:
@@ -312,6 +356,8 @@ def status() -> dict:
             # the backtest workers' own memory, outside this process but in Railway's figure (ops104)
             "workers_mb": compute.workers_mb(),
             "cache_mb": round(net.cache_bytes() / 1048576, 1), "cache_budget_mb": round(CACHE_BUDGET / 1048576),
+            # the collections: the last full one, the slowest since the start and the last whole pass, in seconds (rel220)
+            "collections": {k: _gc_state[k] for k in ("full_s", "slowest_s", "deep_s", "frozen")},
             "allocators": allocators()}
 
 
@@ -357,6 +403,10 @@ def census(top: int = 25) -> dict:
     caches at a steady size; two of these an hour apart show which kind of object it is). Admin only, on demand: one pass
     over the tracked objects (about a second), nothing kept."""
     counts: dict[str, list[int]] = {}
+    if _gc_state["frozen"]:        # what was set aside isn't listed: back in for the census (the next slow collection sets it aside again)
+        with _gc_lock:
+            gc.unfreeze()
+            _gc_state["frozen"] = False
     for o in gc.get_objects():
         t = type(o).__name__
         c = counts.get(t)
@@ -403,7 +453,7 @@ def over_soft(rss: float | None = None) -> dict:
         freed = net.sweep_caches() + net.shrink_caches(CACHE_BUDGET // 4)
     except Exception as e:
         print("memguard: caches not cut:", str(e)[:120])
-    gc.collect()
+    collect()
     malloc_trim()
     out = {"rss_before_mb": rss, "rss_after_mb": rss_mb(), "cache_freed_mb": round(freed / 1048576, 1)}
     if time.time() - _soft_said[0] > 3600:
@@ -422,6 +472,7 @@ def janitor(every: float = 300.0, sleep=time.sleep):
         try:
             release_memory(force=True, full=False)
             over_soft()
+            deep_collect()
             from . import compute
             compute.release_idle()           # the backtest workers (~130 MB each, outside this process) shut once idle (ops104)
         except Exception as e:
