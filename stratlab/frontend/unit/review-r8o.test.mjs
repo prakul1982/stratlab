@@ -65,7 +65,8 @@ test("R8O-007: \"Opening…\" gives way to Reload after 15 s; Admin's reads go o
   // (changed on purpose, site85 LIVE21B-001: inside the app's frame, as the page's HTML draws it)
   assert.match(main, /if \(!ready\) return <><BootFrame><h1 className="sr-only">Opening StratLab<\/h1><Opening label="Opening StratLab" \/><\/BootFrame><Tracking \/><\/>;/);
   assert.match(read("src/visitor/VisitorApp.tsx"), /<Opening label="Opening StratLab" \/>/);
-  assert.match(main, /void firstPage\(location\.pathname\)\?\.\(\)/);
+  // (changed on purpose, S3, Release 225: the first page's file is asked for by the entry point, before the app's own code has run)
+  assert.match(read("src/entry.tsx"), /m\.warmPage\(path\)/);
   const admin = read("src/pages/admin/AdminContext.tsx");
   assert.match(admin, /Promise\.all\(\[ovDone, libDone, reloadJobs\(\)\]\)/);
   assert.doesNotMatch(admin, /setOvState\(await api/);

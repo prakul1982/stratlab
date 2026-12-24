@@ -68,6 +68,11 @@ function heroFaces(): Promise<void> {
   });
 }
 
+/** A script error from before the error reporter's own small file is here: kept for it (lib/sentry). */
+const errors: unknown[] = [];
+const keepError = (e: ErrorEvent) => { if (e.error && errors.length < 10) errors.push(e.error); };
+addEventListener("error", keepError);
+
 async function start() {
   const root = document.getElementById("root");
   if (!root) return;
@@ -77,6 +82,8 @@ async function start() {
   if (!account) holdStartup(root);    // the page's own words, drawn again until its code is here (R10V-006); not for a saved sign-in (R29B-019)
   const appCode = account ? import("./main") : null;      // the app's code downloads beside the small helpers below, not after them
   appCode?.catch(() => undefined);
+  // S2, S3 (Release 225): and the first page's own file, by its address, beside the app's rather than once those have run (lib/pageFiles.ts)
+  if (account) import("./lib/pageFiles").then((m) => m.warmPage(path)).catch(() => undefined);
   // LIVE11B-004: whether Indian data is offline, asked now beside the app's code and the sign-in check, so the first page frame carries the line
   // LIVE13B-004: and the account itself (/me), with the saved sign-in's token, not after the app's ~90 files (lib/accountEarly.ts)
   if (account) import("./lib/accountEarly").then((m) => m.startAccountReads()).catch(() => undefined);
@@ -97,7 +104,7 @@ async function start() {
   // rel105: the invite helper is downloaded only when the address carries a friend's ?ref= code (the landing's first download stays under budget)
   // boot178: the error reporter is asked for now but never waited for: an ad blocker (or Brave) that stops its file left every page on
   // "Couldn't load StratLab" (11 Dec). Without it there is only no error reporting; the page draws all the same
-  import("./lib/sentry").then((m) => m.startErrorReports({ lazy: !account })).catch(() => undefined);   // a visitor's page downloads the SDK only if something breaks
+  import("./lib/sentry").then((m) => { removeEventListener("error", keepError); m.startErrorReports({ before: errors }); }).catch(() => undefined);   // the SDK itself comes only if something breaks
   const share = await (/[?&]ref=/.test(location.search) ? import("./lib/share") : null);
   share?.captureRef();                // a friend's invite link: kept until sign-in
   if (account) {

@@ -6,6 +6,7 @@ import { ApiError, NO_BACKEND_MESSAGE } from "./http";
 import { viewAsHeaders } from "./viewAs";
 import { hasSavedSession } from "./entry";
 import { callEnded, callStarted } from "./inflight";
+import { NoAnswer, reach, readLimit } from "./reach";
 
 
 export { CFG } from "./config";
@@ -79,6 +80,29 @@ export function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
   return send<T>(path, opts).finally(callEnded);
 }
 
+/* S7 (Release 225): two parts of a page that ask for the same thing at the same moment (Invest's own results, its company actions and the market's
+ * results each went out twice) share one call; each gets its own copy, so neither sees what the other does with it. Only while the call is out, for
+ * the same sign-in, view and family member; a write ends the sharing, so what is asked after it is read after it. */
+const sharing = new Map<string, Promise<unknown>>();
+const copy = <T,>(x: T): T => (x === null || typeof x !== "object" ? x : typeof structuredClone === "function" ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
+function shared<T>(key: string, ask: () => Promise<T>): Promise<T> {
+  const out = sharing.get(key) as Promise<T> | undefined;
+  if (out) return out.then(copy);
+  const mine = ask();
+  sharing.set(key, mine);
+  const end = () => { if (sharing.get(key) === mine) sharing.delete(key); };
+  mine.then(end, end);
+  return mine.then((x) => x);        // a step after the copies are made, so nobody copies what the first has already changed
+}
+
+/** What a page says when no answer came: the connection failed, or the server took too long. */
+function noAnswer(x: unknown): ApiError {
+  const slow = x instanceof NoAnswer && x.why === "timeout";
+  const e = new ApiError(slow ? "StratLab is taking too long to answer. Try again in a moment." : "Can't reach the StratLab server. Check your connection and try again.");
+  e.code = slow ? "timeout" : "network";
+  return e;
+}
+
 async function send<T = any>(path: string, { method = "GET", body, raw = false, file, signal, member }: Opts = {}): Promise<T> {
   if (!CFG.API_BASE) {
     const e = new ApiError(NO_BACKEND_MESSAGE);
@@ -94,30 +118,37 @@ async function send<T = any>(path: string, { method = "GET", body, raw = false, 
     e.code = "network";
     throw e;
   }
-  let r: Response;
+  const headers: Record<string, string> = {
+    // conv101 (T3): a browser left out of analytics (Do Not Track, a robot, StratLab's own device) says so, and the server then records no
+    // event of its own for the call either (a sign-up, a checkout step)
+    "Content-Type": file ? "application/octet-stream" : "application/json", ...(token ? { Authorization: `Bearer ${token}`, ...viewAsHeaders() } : {}),
+    ...(analyticsOff() ? { "X-Analytics": "off" } : {}), ...(token && (member || (scope && PER_PERSON.test(path))) ? { "X-Member": member || scope } : {}) };
+  const go = () => answer<T>(path, { method, body, raw, file, signal }, headers, token);
+  if (method !== "GET") { sharing.clear(); return go().finally(() => sharing.clear()); }
+  return raw || signal ? go() : shared(`${path}\n${JSON.stringify(headers)}`, go);
+}
+
+async function answer<T>(path: string, { method = "GET", body, raw, file, signal }: Opts, headers: Record<string, string>, token: string | undefined): Promise<T> {
+  const request = (signal?: AbortSignal) => fetch(CFG.API_BASE + path, {
+    method, headers,
+    body: file ?? (body === undefined ? undefined : JSON.stringify(body)),
+    signal,
+  });
+  let r: Response, read: (() => void) | undefined, late: (() => boolean) | undefined;
   try {
-    const early = takeEarlyMe(path, method, token);
-    r = early ? await early : await fetch(CFG.API_BASE + path, {
-      method,
-      // conv101 (T3): a browser left out of analytics (Do Not Track, a robot, StratLab's own device) says so, and the server then records no
-      // event of its own for the call either (a sign-up, a checkout step)
-      headers: { "Content-Type": file ? "application/octet-stream" : "application/json", ...(token ? { Authorization: `Bearer ${token}`, ...viewAsHeaders() } : {}),
-        ...(analyticsOff() ? { "X-Analytics": "off" } : {}), ...(token && (member || (scope && PER_PERSON.test(path))) ? { "X-Member": member || scope } : {}) },
-      body: file ?? (body === undefined ? undefined : JSON.stringify(body)),
-      signal,
-    });
-  } catch {
-    const e = new ApiError("Can't reach the StratLab server. Check your connection and try again.");
-    e.code = "network";
-    throw e;
-  }
-  if (raw && r.ok) return r as unknown as T;
+    // F7, F10 (Release 225): a read is asked again quietly when the connection fails, and ends at its time limit; a write is sent once (lib/reach)
+    if (method === "GET") ({ r, read, late } = await reach((s, n) => (n === 0 ? takeEarlyMe(path, method, token) : null) ?? request(s), { limitMs: readLimit(path, raw), signal }));
+    else r = await request(signal);
+  } catch (x) { throw noAnswer(x); }
+  if (raw && r.ok) { read?.(); return r as unknown as T; }
   let payload: any = null;
   try {
     payload = await r.json();
   } catch {
+    if (late?.()) throw noAnswer(new NoAnswer("timeout"));
     /* empty body */
   }
+  read?.();
   if (!r.ok) {
     const d = payload?.detail;
     const msg = (d && (d.message || (typeof d === "string" ? d : ""))) ||

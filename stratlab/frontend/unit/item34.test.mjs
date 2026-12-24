@@ -58,5 +58,5 @@ test("no browser locale picks the currency; the old saved choice stays cleared; 
   for (const src of [plans, land]) assert.doesNotMatch(src, /In India\? Show prices in ₹/);
   // the paywall sentences come from the same line (usePlanPrice / planPriceFor), in the currency shown
   assert.match(cur, /return planPriceLine\(plan, p, shownCur\(\), usdCheckoutOn\(\)\);/);
-  assert.match(cur, /return shared\.then\(\(r\) => planPriceLine\(plan, r, shownCur\(\), usdCheckoutOn\(\)\)\)/);
+  assert.match(cur, /return pricingRead\(\)\.then\(\(r\) => planPriceLine\(plan, r, shownCur\(\), usdCheckoutOn\(\)\)\)/);
 });

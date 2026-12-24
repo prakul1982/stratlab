@@ -87,7 +87,7 @@ test("LIVE12A-013: a visitor's page code and the visitor half are asked for besi
   const e = read("src/entry.tsx");
   // (changed on purpose, rel105: the invite helper is asked for only when the address has ?ref=)
   // (changed on purpose, boot178: the error reporter is asked for at the same point but never waited for: a blocked file must not stop the page)
-  const helpers = e.indexOf('import("./lib/sentry").then((m) => m.startErrorReports({ lazy: !account })).catch(() => undefined);');
+  const helpers = e.indexOf('import("./lib/sentry").then((m) => { removeEventListener("error", keepError); m.startErrorReports({ before: errors }); }).catch(() => undefined);');
   assert.ok(e.indexOf('const share = await (/[?&]ref=/.test(location.search) ? import("./lib/share") : null);') > helpers);
   assert.ok(helpers > 0);
   assert.ok(e.indexOf("const early = account ? null : publicPage(path)") < helpers, "the page's code first");
@@ -97,10 +97,9 @@ test("LIVE12A-013: a visitor's page code and the visitor half are asked for besi
 
 test("LIVE12A-002: a signed-in app's first load doesn't download the error reporter beside its own code: it comes after the page has drawn", () => {
   const s = read("src/lib/sentry.ts");
-  assert.match(s, /const SENTRY_AFTER_MS = 4000;/);
-  assert.doesNotMatch(s, /if \(!lazy\) \{ void load\(\); return; \}/);
-  assert.match(s, /const go = \(\) => setTimeout\(first, SENTRY_AFTER_MS\);/);
-  assert.match(s, /if \(!lazy\) \{ if \(document\.readyState == "complete"\) go\(\); else addEventListener\("load", go, \{ once: true \}\); \}/);
+  // (changed on purpose, S5, Release 225: not 4 s after the page either, where it shared a phone's connection with the page's figures: only when
+  // something goes wrong; unit/rel225-speed.test.mjs runs it)
+  assert.doesNotMatch(s, /setTimeout|readyState/);
   assert.match(s, /removeEventListener\("error", onError\);/);             // once loaded, the early listeners stop: nothing twice
 });
 

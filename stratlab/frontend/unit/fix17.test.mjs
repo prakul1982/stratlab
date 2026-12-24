@@ -144,7 +144,7 @@ test("LIVE13B-004: a signed-in start asks for the account beside the app's code;
   } finally { globalThis.fetch = saved.fetch; globalThis.localStorage = saved.ls; globalThis.window = saved.win; }
   // the app's request code reads the same window field (no import of the early file)
   const api = read("src/lib/api.ts");
-  assert.match(api, /const early = takeEarlyMe\(path, method, token\);\n\s*r = early \? await early : await fetch\(/);
+  assert.match(api, /await reach\(\(s, n\) => \(n === 0 \? takeEarlyMe\(path, method, token\) : null\) \?\? request\(s\)/);     // (changed on purpose, F7, Release 225: only the first try)
   assert.doesNotMatch(api, /from "\.\/accountEarly"/);
   // the homes' file no longer pulls the Research page in for one date line
   assert.doesNotMatch(read("src/pages/SpaceHomes.tsx"), /from "\.\/Research"/);

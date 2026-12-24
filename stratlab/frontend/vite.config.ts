@@ -61,7 +61,10 @@ export default defineConfig({
             // knows them by this name and never reloads or says "Couldn't load StratLab" when one of them doesn't download
             { name: "monitor", includeDependenciesRecursively: false, test: /src[\\/]lib[\\/]sentry(Filter)?\.ts$/ },
             { name: "monitor-sdk", test: /node_modules[\\/]@sentry(-internal)?[\\/]/ },
-            { name: "account", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](api|app)|components[\\/]CompanySearch)\.tsx?$/ },
+            // S3 (Release 225): small pieces of the app's own frame that a page or two use as well: since a page's file is asked for beside the app's
+            // (lib/pageFiles), each became a file of its own, a dozen requests more on a first load
+            { name: "frame", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](lockText|tourMenu|menuSpace|calendarShow|exitSurvey|clock)|components[\\/](ViewAs|AccountWait|Onboarding))\.tsx?$/ },
+            { name: "account", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](api|app|reach)|components[\\/]CompanySearch)\.tsx?$/ },
           ],
         },
       },

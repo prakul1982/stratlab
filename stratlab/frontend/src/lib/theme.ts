@@ -162,6 +162,8 @@ export const partWait = (x: Dive | PartWait): x is PartWait => (x as PartWait).p
 export const themeApi = {
   /** us211: a theme read for the first time answers 202 {"preparing", "retry_after"} while its page is made; the page asks again */
   dive: (r: Region, theme: string, refresh = false) => api<Dive | PartWait>(`/research/theme-dive?${q(r, theme)}${refresh ? "&refresh=true" : ""}`),
+  /** S4 (Release 225): the same, asked beside the theme's map instead of after it; a theme that isn't mapped yet is only "preparing" here */
+  diveKept: (r: Region, theme: string) => api<Dive | PartWait>(`/research/theme-dive?${q(r, theme)}&kept=true`),
   prices: (r: Region, theme: string) => api<Prices>(`/research/theme-dive/prices?${q(r, theme)}`),
   news: (r: Region, theme: string) => api<{ items: NewsRow[]; as_of: string }>(`/research/theme-dive/news?${q(r, theme)}`),
   listings: (r: Region, theme: string) => api<{ items: Listing[]; checked: boolean; pending?: boolean }>(`/research/theme-dive/listings?${q(r, theme)}`),

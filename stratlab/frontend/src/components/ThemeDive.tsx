@@ -718,10 +718,10 @@ function LeadersCard({ dive, prices }: { dive: Dive; prices: Prices | null }) {
  * (prices, news, new listings) stay live and are labelled so (V2LiveCards). */
 export const isV2 = (dive: Dive | null | undefined): dive is Dive & { docspec_web: NonNullable<Dive["docspec_web"]> } => hasV2Page(dive);
 
-export function ThemeV2({ dive }: { dive: Dive }) {
+export function ThemeV2({ dive, later, onWhole }: { dive: Dive; later?: string[]; onWhole?: (whole: boolean) => void }) {
   if (!isV2(dive)) return null;
   const note = planNote(dive);
-  return <>{note && <p className="k-note" data-testid="theme-v2-plan">{note}</p>}<DocSpecView spec={dive.docspec_web} scenes={dive.scenes} region={dive.region} /></>;
+  return <>{note && <p className="k-note" data-testid="theme-v2-plan">{note}</p>}<DocSpecView spec={dive.docspec_web} scenes={dive.scenes} region={dive.region} later={later} onWhole={onWhole} /></>;
 }
 
 /** serve170: the known-issues notice at the top of a theme page served by the engine with P0 findings: one calm line, and the list behind
@@ -754,6 +754,9 @@ export function V2LiveCards({ dive, prices, pricesBusy }: { dive: Dive; prices: 
 }
 
 /** Under v2: the page's sections in groups, for the bar at its top (lib/themeNav.ts), then the page's own live cards under them. */
+/** What the page draws under the engine's own sections, once those are all in. */
+export const V2_LATER = ["theme-news", "numbers-listings"];
+
 export function v2Nav(dive: Dive): { id: string; label: string; group: string }[] {
   if (!isV2(dive)) return [];
   return [...themeNav(dive.docspec_web.sections), { id: "theme-news", label: "Latest", group: "News and notes" }, { id: "numbers-listings", label: "New listings", group: "News and notes" }];

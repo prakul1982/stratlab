@@ -1915,17 +1915,22 @@ def listed_reader(region: str, today):
 
 
 @router.get("/theme-dive")
-def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depends(current_profile)):
-    """The theme's figures. R19: kept for everyone in the shared store (dive_of) and served until a Refresh; a Refresh just after the
+def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depends(current_profile), kept: bool = False):
+    """S4 (Release 225): `kept`: only for a theme that is mapped already, asked beside the page's first read (/sector) and not after it; one that
+    isn't mapped yet answers "preparing" at once, so nothing is mapped or counted twice, and the page asks again when its map is in.
+
+    The theme's figures. R19: kept for everyone in the shared store (dive_of) and served until a Refresh; a Refresh just after the
     theme's own Refresh (its new map) is part of that one and isn't counted again."""
     R = _routes()
+    if kept and not refresh and theme_library.stored(R.region_of(region), q) is None and theme_library.older(R.region_of(region), q) is None:
+        return preparing("This theme's map comes first.")
     r, theme, m, _ = R.theme_map(profile, region, q)
     m = with_descriptions(r, checked(r, theme, m))
     by = None
     state = "done"
     if refresh:
-        kept = (computed.index(theme_library.DIVE).get("entries") or {}).get(computed.hkey(dive_key(r, theme, m)))
-        state = "go" if kept is None else computed.refresh_gate(profile, "theme:dive", kept.get("at"))
+        entry = (computed.index(theme_library.DIVE).get("entries") or {}).get(computed.hkey(dive_key(r, theme, m)))
+        state = "go" if entry is None else computed.refresh_gate(profile, "theme:dive", entry.get("at"))
         if state == "go":
             state, by = "done", computed.plan_word(profile)
         else:
@@ -3492,13 +3497,19 @@ def stored_bench(region: str) -> tuple[str | None, list]:
         return None, []
 
 
-def bench_bars(region: str, bench) -> tuple[str | None, list]:
+def bench_bars(region: str, bench, now: bool = True) -> tuple[str | None, list]:
     """(the benchmark's name, its daily closes [{"t", "c"}]): kept beside the companies' (it was read again on every request), its own
-    candles first, else the index closes the breadth run stores."""
+    candles first, else the index closes the breadth run stores. `now` False (S9): the stored closes at once when there are any, and its own
+    candles read behind the request."""
     key = f"{region}:^bench"
     hit = PRICE_CACHE.get(key)
     if hit:
         return hit.get("name"), hit.get("bars") or []
+    if not now:
+        name, bars = stored_bench(region)
+        if len(bars) >= 2:
+            price_behind(region, ["^bench"], lambda _: bench_bars(region, bench))
+            return name, bars
     name, bars = None, []
     try:
         name, raw = bench()
@@ -3544,6 +3555,9 @@ def _price_worker():
             while not price_reads.hit("all", PRICE_READS_PER_MINUTE):
                 time.sleep(3)
             region, sym = k.split(":", 1)
+            if sym == "^bench":                  # the index's own candles: bench_bars keeps them itself, and tries again on a later request
+                load(sym)
+                continue
             try:
                 PRICE_CACHE.set(k, theme_prices.reduce_bars(load(sym)) or {}, _price_ttl(region))
             except Exception as e:
@@ -3554,10 +3568,17 @@ def _price_worker():
             _behind_running[0] = False
 
 
-def gather_prices(region: str, members: list[tuple[str, str]], load, bench, budget: float = PRICE_BUDGET, daily=None) -> dict:
+def stored_first(region: str, syms: list[str], stocks: dict) -> bool:
+    """S9: whether the day's stored rows show enough to answer without reading a candle now: the reader behind is on, and at least half of the
+    companies whose candles aren't kept have a row (with none missing, there is nothing to read)."""
+    todo = [s for s in syms if PRICE_CACHE.get(f"{region}:{s}") is None]
+    return PRICE_BEHIND and 2 * sum(1 for s in todo if stocks.get(s)) >= len(todo)
+
+
+def gather_prices(region: str, members: list[tuple[str, str]], load, bench, budget: float = PRICE_BUDGET, daily=None, now: bool = True) -> dict:
     """The price section for the members, reading each company's candles that isn't already reduced and kept; a company whose read has
     to wait (the minute's allowance is used, or the time is up) is counted as pending and read on a later request, shown meanwhile from its
-    stored daily row (`daily`: daily_rows(region)) when it has one (LIVE7A-002)."""
+    stored daily row (`daily`: daily_rows(region)) when it has one (LIVE7A-002). `now` False: nothing is read here, all of it behind (S9)."""
     started = time.monotonic()
     reduced: dict = {}
     todo = []
@@ -3576,7 +3597,7 @@ def gather_prices(region: str, members: list[tuple[str, str]], load, bench, budg
         except Exception as e:
             print("theme prices: candles not read:", sym, type(e).__name__, str(e)[:100])
             return sym, "late"
-    if todo:
+    if todo and now:
         with ThreadPoolExecutor(max_workers=min(4, len(todo))) as pool:
             for sym, red in pool.map(one, todo):
                 if red == "late":
@@ -3592,7 +3613,7 @@ def gather_prices(region: str, members: list[tuple[str, str]], load, bench, budg
             got = theme_prices.from_daily_row(stocks.get(s), day)
             if got:
                 reduced[s] = got
-    bname, bbars = bench_bars(region, bench)
+    bname, bbars = bench_bars(region, bench, now)
     # the index to the companies' last close, so both columns run to the same day ("Over, to ...")
     last = max((str(x["date"]) for x in reduced.values() if x), default=None)
     bred = theme_prices.reduce_bars([b for b in bbars if not last or str(b.get("t"))[:10] <= last])
@@ -3612,10 +3633,15 @@ def theme_dive_prices(q: str, region: str = "IN", profile=Depends(current_profil
     members = sorted(placed.items())
     if not members:
         return R.ok({"companies": [], "pending": 0, "line": None, "returns": None, "median": {}, "benchmark": ""})
+    # S9 (Release 225; Biotech's prices answered in 5.5 s, the request reading candles for its time limit): once the day's stored rows have most
+    # of the companies still to be read, it answers from those at once and the candles are read behind it (the page asks again as they come)
+    daily = daily_rows(r)
+    if stored_first(r, [s for s, _ in members], daily[0]):
+        return R.ok(gather_prices(r, members, bars_loader(r), bench_loader(r), daily=daily, now=False))
     if not _price_gate.acquire(timeout=PRICE_BUDGET + 3):
         err(503, "busy", "Prices are busy right now. Try again in a minute.")
     try:
-        out = gather_prices(r, members, bars_loader(r), bench_loader(r), daily=daily_rows(r))
+        out = gather_prices(r, members, bars_loader(r), bench_loader(r), daily=daily)
     finally:
         _price_gate.release()
     return R.ok(out)
