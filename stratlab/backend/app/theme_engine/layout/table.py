@@ -110,15 +110,19 @@ def text_widths(t: TableSpec, cols: list[int], rest: float) -> list[float]:
         tot = sum(natural[c] for c in others)
         for c in others:
             out[c] = free * natural[c] / tot
-        low = [c for c in others if out[c] < 0.8]
-        if low and free >= 0.8 * len(others):
-            for c in low:
-                out[c] = 0.8
+        # R217: none narrower than its longest word or amount either (Indus Towers' "−₹3,436 cr" was drawn on two lines, its unit under it)
+        least = {c: max(0.8, max([ms.width(wd, s) for r in t.rows for wd in ms.words(r[c])]
+                                 + [ms.width(wd, s, True) for wd in str(t.head[c]).split()], default=0.0) + 2 * PAD_X + SLACK) for c in others}
+        if sum(least.values()) > free:
+            least = dict.fromkeys(others, 0.8)
+        low: list[int] = []
+        while (more := [c for c in others if c not in low and out[c] < least[c] - 1e-9]) and free >= sum(least.values()) - 1e-9:
+            low += more
             high = [c for c in others if c not in low]
-            left = free - 0.8 * len(low)
+            left = free - sum(least[c] for c in low)
             th = sum(natural[c] for c in high) or 1.0
-            for c in high:
-                out[c] = left * natural[c] / th
+            out.update({c: least[c] for c in low})
+            out.update({c: left * natural[c] / th for c in high})
     elif t.name_col in cols:
         out[t.name_col] = rest
     return [out[c] for c in cols]

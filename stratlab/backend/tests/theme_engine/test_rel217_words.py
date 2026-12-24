@@ -45,3 +45,13 @@ def test_a_money_axis_says_its_unit_whatever_the_smallest_amount_prints_as():
     from app.theme_engine.viz.base import USD_M, money_unit
     assert money_unit([{"value": 47941.0, "display": "$47.9 bn"}, {"value": 1050.0, "display": "$1.1 bn"}]) == USD_M
     assert money_unit([{"value": 1950.0, "display": "$1.1 bn"}]) == ""
+
+
+def test_a_tables_text_column_is_never_narrower_than_its_longest_amount():
+    # Indus Towers' measures: "−₹3,436 cr" stood on two lines beside a long "What it is" column
+    from app.theme_engine.layout.table import TableSpec, text_widths
+    rows = [["Net debt", "−₹3,436 cr", "Quarter to Sep 2026", "Borrowings less cash and liquid investments at the period's end, as the company states it in its own results " * 2]] * 3
+    t = TableSpec(["Measure", "Latest", "Period", "What it is"], rows, [False] * 4, 0, None, 11)
+    for w in (9.0, 7.0, 6.0):
+        got = text_widths(t, [0, 1, 2, 3], w)
+        assert got[1] > ms.width("−₹3,436 cr", 11) and abs(sum(got) - w) < 1e-6
