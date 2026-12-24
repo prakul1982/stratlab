@@ -41,9 +41,10 @@ test("the public page names the 2025 Act's sections, the old number beside each"
   assert.match(faq, /section 404 of the Income-tax Act, 2025; section 208 of the 1961 Act before/);
   assert.match(faq, /Section 425 of the Income-tax Act, 2025 \(234C before\)/); assert.match(faq, /Section 424 \(234B before\)/);
   assert.doesNotMatch(faq, /section 207/);
-  // the pass ends 31 July (tax_pass.until_for): never called the due date of a return with F&O income
+  // (changed on purpose, Release 226, the owner 25 Dec: the pass runs to 31 October, tax_pass.END, so it covers every due date and says which)
+  assert.match(W.TAX_PASS_LINE, /until 31 October/); assert.doesNotMatch(W.TAX_PASS_LINE, /after the pass ends/); assert.match(W.TAX_SIGNUP_LINES.join(" "), /until 31 October/);
   assert.doesNotMatch(W.TAX_PASS_LINE + W.TAX_SIGNUP_LINES.join(" "), /ITR due date/);
-  assert.match(W.TAX_PASS_LINE, /F&O or intraday income is due 31 August/);
+  assert.match(W.TAX_PASS_LINE, /31 August with F&O or intraday income/);
 });
 
 test("the tax report: still to pay is read again when the estimate changes; what the figure leaves out is beside it", async () => {

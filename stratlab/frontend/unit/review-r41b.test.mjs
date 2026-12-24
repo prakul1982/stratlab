@@ -24,7 +24,7 @@ test("the Terms say rupees for now, as the Plans page does, and anything else on
   const legal = read("src/content/legal.ts");
   assert.doesNotMatch(legal, /or in your own currency where the Plans page says so/);
   assert.match(legal, /in Indian rupees for now, and in another currency only where the Plans page says so/);
-  assert.match(legal, /"\/terms": "24 December 2026"/);          // the date the wording changed (Release 225: email sign-in is named beside Google) (changed on purpose, follow211: companies followed and one company's deck; pass146: the tax pass)
+  assert.match(legal, /"\/terms": "25 December 2026"/);          // (Release 226: the tax pass runs to 31 October)          // the date the wording changed (Release 225: email sign-in is named beside Google) (changed on purpose, follow211: companies followed and one company's deck; pass146: the tax pass)
 });
 
 test("a run page and the compare page have their own tab titles, not the notebook's", () => {
