@@ -53,6 +53,10 @@ test("on a phone the theme's Refresh is on the line of the other buttons", async
   await open(page, "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining"));
   const box = async (name: RegExp) => (await page.getByTestId("theme-actions").locator("xpath=ancestor::*[contains(@class,'k-card')][1]").getByRole("button", { name }).first().boundingBox())!;
   await expect(page.getByTestId("theme-actions")).toBeVisible({ timeout: 120_000 });
-  const [a, b] = [await box(/^Refresh/), await box(/^Save theme|^Saved/)];
-  expect(Math.abs(a.y - b.y), "one line").toBeLessThanOrEqual(2);
+  for (const width of [390, 375, 360]) {       // (rel222: the live page put Share on a line of its own; its row is the whole card's)
+    await page.setViewportSize({ width, height: 844 });
+    const [a, b, c] = [await box(/^Refresh/), await box(/^Save theme|^Saved/), await box(/^Share link/)];
+    expect(Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y), `one line at ${width}`).toBeLessThanOrEqual(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `at ${width}: sideways`).toBeLessThanOrEqual(1);
+  }
 });

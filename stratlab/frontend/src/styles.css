@@ -2232,8 +2232,15 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 /* a stored shared read's "Last updated", Refresh and refreshes left (components/StoredStamp.tsx, R19): one line that wraps on a phone */
 .stored-stamp { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s1) var(--s2); }
 @media (max-width: 640px) { .stored-stamp { justify-content: flex-start; } }
-/* rel221: on a phone the stamp has its line and Refresh stands with the buttons after it (it was alone on a line of its own) */
-@media (max-width: 640px) { .k-card-actions > .stored-stamp { display: contents; } .k-card-actions > .stored-stamp > [data-testid="stored-at"] { flex: 1 1 100%; } }
+/* rel221, rel222: on a phone the stamp has its line and Refresh, Save and Share stand together on the next, across the whole card (they left room
+   for the card's own controls, which are a line above, so the last one dropped to a line of its own) */
+@media (max-width: 640px) {
+  .k-card-actions > .stored-stamp { display: contents; }
+  .k-card-actions > .stored-stamp > [data-testid="stored-at"] { flex: 1 1 100%; }
+  .k-card-head:has(> .k-card-actions > .stored-stamp) > .k-card-actions { flex: 1 1 100%; }
+  .k-card-head:has(> .k-sec):has(> .k-card-actions > .stored-stamp) > .k-card-actions { margin-right: -76px; max-width: none; }
+}
+@media (max-width: 400px) { .k-card-head > .k-card-actions:has(> .stored-stamp) .btn.sm { padding-inline: 9px; } }
 .stored-note { margin: 0 0 var(--s2); }
 /* the Themes box (owner, 18 Nov: "fix ui dude"): the market switch, the box and "Map it" on one row (the switch on its own row on a phone);
    the shared library as equal chips, at most two rows; the ideas one row, or folded under "More ideas" */
