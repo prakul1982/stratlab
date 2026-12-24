@@ -408,3 +408,24 @@ export function sameExpiryNote(underlying: string, expiries: string[] | undefine
     ? `This week's expiry, ${fmt(ex[0])}, is also the month's last, so Nearest and Monthly are the same day.${moved}`
     : `The nearest expiry, ${fmt(ex[0])}, is also the month's last, so Nearest and Monthly are the same day.`;
 }
+
+/* ---------- Release 226 ---------- */
+
+/** Whether a stop or a target does anything: its kind is picked and its figure is above 0 (0 is off, in the paper engine and the backtest alike). */
+export const limitOn = (type: OptionStrategy["risk"]["stopType"], value: number | null | undefined): boolean => type !== "none" && (value ?? 0) > 0;
+
+/** A stop or target in words, with its figure: "a stop at a loss of 30% of the premium", "no target". */
+export function limitWords(type: OptionStrategy["risk"]["stopType"], value: number, what: "stop" | "target"): string {
+  if (!limitOn(type, value)) return `no ${what}`;
+  return `a ${what} at a ${what === "stop" ? "loss" : "gain"} of ${type === "amount" ? `₹${value.toLocaleString("en-IN")}` : `${value}% of the premium`}`;
+}
+
+/** What the end-of-day backtest does with the builder's structure, said before it runs (Release 226: a 09:30 to 15:15 spread was tested from a day's
+ * close to expiry, and nothing said so). `days`: the most days held set on the backtest page, 0 for none. */
+export function backtestTimesNote(s: Pick<OptionStrategy, "timing" | "risk" | "recenter" | "legs">, days: number): string {
+  const r = s.risk, ways = [days > 0 ? `${days} trading day${days === 1 ? "" : "s"}` : "", limitOn(r.tgtType, r.tgt) ? "its target" : "", limitOn(r.stopType, r.stop) ? "its stop" : ""].filter(Boolean);
+  const left = [r.trailAfter > 0 && r.trailBy > 0 && "the trailing exit", r.legStopPct > 0 && s.legs.some((l) => l.side === "sell") && "the sold-leg stop",
+    r.dailyLoss > 0 && "the daily loss cap", s.recenter.enabled && "re-centring"].filter(Boolean);
+  return `Your ${s.timing.entry} to ${s.timing.squareoff} times aren't used: the prices here are one a day, so each trade enters at a day's close and is held to expiry${ways.length ? `, or until ${ways.join(" or ")} if that comes first` : ""}.`
+    + (left.length ? ` Not used either: ${left.join(", ")}.` : "");
+}

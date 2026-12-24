@@ -16,7 +16,8 @@ test("VR2-013: a live India VIX tile on Trade home gives its change where the da
 
 test("VR2-014: the experiment page's Period stat has no note, so The numbers is as tall as What you'd keep; the candles are in its (i)", () => {
   const page = read("src/pages/ExperimentPage.tsx");
-  assert.match(page, /\["Period", periodName\(e\.days\), null, `\$\{HELP\.period\} This run used \$\{e\.candles\.toLocaleString\("en-IN"\)\} candles\.`\]/);
+  // (updated on purpose, Release 226: a run between two dates gives its months; one of the last so many days is as before)
+  assert.match(page, /\["Period", e\.req_range \? `[^`]+` : periodName\(e\.days\), null, `\$\{HELP\.period\} This run used \$\{e\.candles\.toLocaleString\("en-IN"\)\} candles\.`\]/);
 });
 
 test("VR2-016: a right-aligned head's (i) in the fund table is spaced from its words", () => {

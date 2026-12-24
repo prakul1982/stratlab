@@ -540,6 +540,16 @@ COST_LABELS = {"brokerage": "Brokerage", "stt": "STT", "stt_exercise": "STT on e
                "sebi": "SEBI fee", "stamp": "Stamp duty", "gst": "GST"}
 
 
+def builder_note(s) -> str:
+    """What the Options builder holds that this test leaves out, said with the result (Release 226: a 09:30 to 15:15 spread was tested from a
+    day's close to expiry, and nothing said so). The builder's paper trades live inside one day; this test holds for days."""
+    t, r = s.timing, s.risk
+    more = [w for on, w in ((r.trailAfter and r.trailBy, "the trailing exit"), (r.legStopPct and any(x.side == "sell" for x in s.legs), "the sold-leg stop"),
+                            (r.dailyLoss, "the daily loss cap"), (s.recenter.enabled, "re-centring")) if on]
+    return (f"The builder's times ({t.entry} to {t.squareoff} IST) aren't used: each trade enters at a day's close and is held until its expiry, "
+            "or an earlier exit you set." + (f" Not used either: {', '.join(more)}." if more else ""))
+
+
 def summarize(req, days: list[Day], out: dict, vix=None, signal=None, run: Run | None = None, checks: bool = True) -> dict:
     """The page's result from a run: the numbers, the curve, each trade and expiry cycle, the charges and the verdict."""
     s = req.strategy
@@ -584,6 +594,7 @@ def summarize(req, days: list[Day], out: dict, vix=None, signal=None, run: Run |
               "skips": dict(run.skips) if run else {}, "eod": EOD_NOTE, "source": eod.SOURCE_NAME}
     notes = [EOD_NOTE, "Charges are the Options builder's at today's rates, with STT on exercise for bought options settled in "
              "the money. Margin isn't modelled: the P&L is in rupees and returns are a share of the capital set."]
+    notes.insert(1, builder_note(s))
     if SR.needs_model(s.legs):
         notes.append(DELTA_NOTE)
     if any(t.get("lot_from") == "oi" for t in every):

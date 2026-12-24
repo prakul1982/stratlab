@@ -731,7 +731,7 @@ def backtest(bars: list[dict], strategy, start: int, lot: float = 1, cost_kind: 
         "bars": [{"t": b["t"], "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"]} for b in view],
         "_hold_cum": cum,
         "equity": clean(equity), "buy_hold": clean(bh), "buy_hold_matched": clean(matched), "drawdown": clean(st.pop("dd")),
-        "stats": {**st, "buy_hold_ret": bh_ret, "buy_hold_price_ret": (view[-1]["c"] / first - 1) * 100,
+        "stats": {**st, "buy_hold_ret": bh_ret, "buy_hold_mdd": hold_math.worst_fall(bh), "buy_hold_price_ret": (view[-1]["c"] / first - 1) * 100,
                   "dividends_pct": cum[-1] / first * 100, "dividends": "not_stored" if dividends is None else "added" if cum[-1] > 0 else "none_in_window",
                   "exposure": expo * 100, "buy_hold_matched_ret": expo * bh_ret, "skipped_size": eng.skipped_size,
                   "emptied_on": eng.emptied_on},

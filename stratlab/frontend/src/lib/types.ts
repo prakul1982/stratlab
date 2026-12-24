@@ -62,6 +62,7 @@ export interface Stats {
   // the account the strategy had invested on average; `dividends` says whether any were added
   buy_hold_price_ret?: number; dividends_pct?: number; dividends?: "added" | "none_in_window" | "not_stored";
   exposure?: number; buy_hold_matched_ret?: number;
+  buy_hold_mdd?: number;     // buying and holding's own worst fall, 0 or below (Release 226; an older run's is read off its line)
   skipped_size?: number;     // entry signals skipped because one share or lot cost more than the budget
   emptied_on?: string | null; // the day the account reached zero (R13S-001): nothing traded after it, the loss stops at -100%
   shown_ret?: number;        // a run saved before accounts stopped at zero: the return it was stored with (R18-008)
@@ -96,6 +97,8 @@ export interface Experiment {
   basket?: Basket;
   group?: GroupResult;
   walkforward?: WalkForward;
+  req_days?: number;         // the period asked for
+  req_range?: { start: string | null; end: string | null } | null;   // ...or the two dates it was asked to run between (Release 226)
   public?: string;
   library?: string;         // its entry in the strategy library, when published          // the token of its public link, when one is on
 }

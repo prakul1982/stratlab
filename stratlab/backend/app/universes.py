@@ -238,18 +238,19 @@ def resolve(registry, market: str, members: list[dict]) -> tuple[list[str], list
 
 
 class _Req:
-    def __init__(self, instrument: str, days: int):
+    def __init__(self, instrument: str, days: int, start=None, end=None):
         self.instrument, self.days, self.bars, self.upload = instrument, days, None, None
+        self.start, self.end = start, end
 
 
 _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="universe")
 
 
-def load_all(registry, strategy, ids: list[str], days: int) -> tuple[list[dict], list[str]]:
+def load_all(registry, strategy, ids: list[str], days: int, dates: dict | None = None) -> tuple[list[dict], list[str]]:
     """Candles for every member (four at a time). Members whose data can't load are skipped and named."""
     def one(iid):
         try:
-            return load(registry, strategy, _Req(iid, days)), None
+            return load(registry, strategy, _Req(iid, days, **(dates or {}))), None
         except ResearchError as e:
             return None, f"{iid.split(':', 1)[-1]}: {e.message}"
         except Exception as e:  # one member's data problem mustn't sink the rest

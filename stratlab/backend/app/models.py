@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
@@ -259,6 +260,9 @@ class TaxInputsReq(BaseModel):
 
 class ExperimentReq(DataReq):
     label: str = Field("", max_length=120)
+    # test between two dates instead of the last `days` days (Release 226): the exchange's own calendar days, both included
+    start: Optional[date] = None
+    end: Optional[date] = None
 
 
 class SaveStrategyReq(BaseModel):

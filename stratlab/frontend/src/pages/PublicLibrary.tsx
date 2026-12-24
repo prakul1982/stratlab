@@ -186,6 +186,7 @@ export function PublicLibraryEntry({ id }: { id: string }) {
               { id: "hold", k: "Buy and hold, same dates", v: figure(sh.buy_hold, tone(sh.buy_hold)) },
               { id: "unseen", k: unseenLabel(e), v: figure(sh.unseen, tone(sh.unseen)) },
               { id: "mdd", k: "Worst fall", v: figure(sh.mdd, sh.mdd == null ? undefined : "down") },
+              ...(e.stats.hold_mdd != null ? [{ id: "hold-mdd", k: "Buy and hold's worst fall", v: figure(e.stats.hold_mdd, "down") }] : []),
               { id: "trades", k: "Trades", v: e.stats.trades == null ? "–" : String(e.stats.trades) },
             ]} />
             {e.group && <p className="k-small k-muted" data-testid="lib-group-basis">{GROUP_BASIS}</p>}

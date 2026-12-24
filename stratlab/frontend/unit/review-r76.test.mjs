@@ -24,7 +24,7 @@ test("every page with a paid part gets its plan tag on All features, without nav
 
 test("a group bigger than the plan's size can't be saved, and says why (R76-001)", () => {
   const src = read("src/pages/MarketPage.tsx");
-  assert.match(src, /disabled=\{busy \|\| overCap\}/);
+  assert.match(src, /disabled=\{busy \|\| overCap \|\| openWrong\}/);      // (updated on purpose, Release 226: a number of positions out of range is off too)
   assert.match(src, /data-testid="group-cap-note"/);
 });
 

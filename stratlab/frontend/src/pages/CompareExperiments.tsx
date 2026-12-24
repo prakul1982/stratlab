@@ -5,7 +5,7 @@ import type { Experiment } from "../lib/types";
 import { XYChart } from "../components/Charts";
 import { pctTick } from "../lib/chartFormat";
 import { VerdictBadge } from "../components/ui";
-import { badgeLabel, checksCell, runDays, SHARPE_MIN_DAYS } from "../lib/tradeUi";
+import { badgeLabel, checksCell, holdFall, runDays, SHARPE_MIN_DAYS } from "../lib/tradeUi";
 import { compareGap, legacyNote, splitLegacy } from "../lib/legacyRun";
 import { Card, CardHead, DataTable, EmptyState, Field, FormGrid, Notice, PageHeader, Select, Signed, Skeleton, type Column } from "../components/kit";
 import { NotebookProblem, useNotebook } from "./NotebookPage";
@@ -95,6 +95,7 @@ export function CompareExperiments() {
     // a count in a cell, "2 of 4", not the verdict's sentence "4 of 4 checks run · 2 passed" (DA-031)
     ["Checks passed", (e) => checksCell(e.verdict.passed, e.verdict.total), (e) => e.verdict.passed, true],
     ["Buy and hold", (e) => pct(e.stats.buy_hold_ret), () => null, false],
+    ["Buy and hold's worst fall", (e) => { const f = holdFall(e); return f ? `${f.near ? "about " : ""}${pct(f.v)}` : "–"; }, () => null, false],
   ];
   const lines: Line[] = defs.map(([label, show, score, better, gain]) => {
     const x = score(a), y = score(b);

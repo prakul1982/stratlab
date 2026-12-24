@@ -6,13 +6,15 @@ import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { fillsLine, liveLimitLine, STOP_IS_FINAL, trialStartLine } from "../lib/paperText";
 import { currencySymbol, dateOnly, money, pct, periodName, TF_NAME } from "../lib/format";
-import { isAutoNotebookName, rebuiltRisk, riskForCurrency, statedIn, usesPro } from "../lib/rules";
-import { runCopy, runTime, tradesCount } from "../lib/notebookText";
+import { followNames, isAutoNotebookName, rebuiltRisk, riskForCurrency, statedIn, usesPro } from "../lib/rules";
+import { runCopy, runTime, setupOf, setupOfRun, tradesCount, type Setup } from "../lib/notebookText";
+import { isCurrentSetup } from "../lib/compare";
 import type { Experiment, Instrument, LiveRow, Notebook, Strategy, Tf } from "../lib/types";
 import { getUpload } from "../lib/upload";
 import { fitGaps, makeSaver, type SaveState } from "../lib/notebookSave";
 import { track, trackBacktest } from "../lib/analytics";
-import { spanCheck, spanDays, SPAN_UNITS } from "../lib/intervals";
+import { dateSpan, spanCheck, spanDates, spanDays, SPAN_UNITS } from "../lib/intervals";
+import { addDays, showDay } from "../lib/dateInput";
 import { GapsCard, type GapInfo } from "../components/Gaps";
 import { Copy, Download, Pin, Pulse, Sparkle, Trash } from "../components/Icons";
 import { MoreMenu } from "../components/MoreMenu";
@@ -75,7 +77,19 @@ export function useNotebook(id: string | undefined, page?: string) {
   }), [id]);
   const flush = useCallback((quiet = false): Promise<boolean> => (id ? saver.flush(quiet) : Promise.resolve(true)), [id, saver]);
 
-  const patch = useCallback((p: Partial<Notebook> & { instrumentId?: string | null }, now = false) => {
+  const held = useRef<Notebook | null>(null);        // the notebook as it stands, edits made in the same moment included
+  held.current = nb;
+  const patch = useCallback((edit: Partial<Notebook> & { instrumentId?: string | null }, now = false) => {
+    let p = edit;
+    // a notebook tests on one instrument or on a group: picking one leaves the other, here as on the server
+    if (p.instrumentId !== undefined && p.group === undefined) p = { ...p, group: null };
+    // a name and a question the notebook was given follow its rules and its market; ones the person typed never change (Release 226, trader 12)
+    if (held.current && p.name === undefined && (p.strategy || p.instrument || p.group)) {
+      const f = followNames(held.current, { ...held.current, ...p } as Notebook);
+      if (f.name) p = { ...p, name: f.name, strategy: { ...(p.strategy ?? held.current.strategy), name: f.strategyName! } };
+      if (f.question && p.question === undefined) p = { ...p, question: f.question };
+    }
+    if (held.current) held.current = { ...held.current, ...p };
     setNb((cur) => (cur ? { ...cur, ...p } : cur));
     const body: Record<string, unknown> = {};
     if (p.name !== undefined) body.name = p.name;
@@ -85,7 +99,8 @@ export function useNotebook(id: string | undefined, page?: string) {
     // the questions go through the same queue as the pick they follow: two requests at once could each write over the other's
     // field, and a pick made just before leaving was lost while its question stayed ticked (DA-003)
     if (p.gaps !== undefined) { if (p.gaps) body.gaps = fitGaps(p.gaps); else body.clearGaps = true; }
-    if (p.instrumentId !== undefined) body.instrument = p.instrumentId ?? "";
+    if (p.instrumentId !== undefined) { body.instrument = p.instrumentId ?? ""; body.group = undefined; }
+    if (p.group) { body.group = p.group; body.instrument = undefined; }
     // an upload's currency is the one picked for it (the server can't tell from the file)
     if (p.instrumentId?.startsWith("CSV:") && p.instrument && "currency" in p.instrument && p.instrument.currency) body.currency = p.instrument.currency;
     saver.add(body);
@@ -198,14 +213,22 @@ function NotebookView() {
   }, [id, loc.state, loadedId]);    // eslint-disable-line react-hooks/exhaustive-deps
   const applyRef = useRef<(action: string) => void>(undefined);
   const runRef = useRef<() => void>(undefined);
-  const pendingAction = useRef<string | null>(null);
-  useEffect(() => { pendingAction.current = (loc.state as { action?: string } | null)?.action ?? null; }, [loc.state]);
+  const pendingAction = useRef<{ action?: string; use?: number } | null>(null);
+  useEffect(() => { const st = loc.state as { action?: string; use?: number } | null; pendingAction.current = st?.action || st?.use ? { action: st.action, use: st.use } : null; }, [loc.state]);
+  const backRef = useRef<(v: number) => Promise<boolean>>(undefined);
+  // the run whose rules and market were brought back, and what the notebook held before, to put back
+  const [broughtBack, setBroughtBack] = useState<{ v: number; before: Setup } | null>(null);
   useEffect(() => {
-    // a suggestion picked on a verdict page is applied once the notebook has loaded
+    // a button pressed on a verdict page is applied once the notebook has loaded; one on an older run brings that run's own rules and market
+    // back first (Release 226: "Only buy above the 200-period average" on v1 changed v3's rules)
     if (!nb || !pendingAction.current) return;
-    const act = pendingAction.current;
+    const { action, use } = pendingAction.current;
     pendingAction.current = null;
-    setTimeout(() => applyRef.current?.(act), 50);
+    nav(loc.pathname + loc.search, { replace: true, state: null });      // done once: opening the page again (Back, a reload) doesn't repeat it
+    setTimeout(() => void (async () => {
+      if (use && !(await backRef.current?.(use))) return;
+      if (action) setTimeout(() => applyRef.current?.(action), 50);
+    })(), 50);
   }, [nb?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -226,6 +249,11 @@ function NotebookView() {
   const currency = group ? (market?.currency ?? "") : inst ? inst.currency || (inst.market === "IN" ? "INR" : "") : "";
   const maxDays = market?.max_days?.[s.tf] ?? 3650;
   const periods = PERIODS[s.tf].filter((d) => d <= maxDays);
+  // a test between two dates (Release 226: "I can't test only the 2020 fall")
+  const today = new Date().toISOString().slice(0, 10);
+  const earliest = addDays(today, 1 - maxDays);
+  const asDates = spanDates(days);
+  const between = asDates && asDates.start >= earliest ? asDates : null;
   const picked = spanDays(days) ?? Number(days);
   // the first test covers years of prices, as the page promises: 5 years of daily candles (or all there is), a
   // shorter span of intraday ones (R5O-010)
@@ -233,8 +261,12 @@ function NotebookView() {
   // the test period the last run used, when this notebook still offers it: the next run starts there, not back at 5 years (round 39)
   const lastDays = last && last.tf === s.tf && periods.includes(last.days) ? last.days : undefined;
   const fallbackPeriod = lastDays ?? (s.tf === "1d" ? [...periods].reverse().find((d) => d <= DEFAULT_DAILY_DAYS) : periods[Math.min(1, periods.length - 1)]);
-  const period = periods.includes(picked) || spanDays(days) != null ? picked : fallbackPeriod ?? 365;
-  const periodValue = periods.includes(period) ? String(period) : days;
+  const period = between ? Math.min(3650, Math.max(5, between.days)) : periods.includes(picked) || (picked >= 5 && picked <= maxDays) ? picked : fallbackPeriod ?? 365;
+  const periodValue = between ? days : periods.includes(period) ? String(period) : days;
+  // the period in use always has its chip, also one brought back from a run that this device never added
+  const periodChips = [...periods.map((d) => ({ value: String(d), label: periodName(d) })),
+    ...(between ? [{ value: days, label: `${showDay(between.start)} to ${showDay(between.end)}` }]
+      : days && periodValue === days && /^\d+$/.test(days) && !periods.includes(period) ? [{ value: days, label: periodName(period) }] : [])];
   const isUpload = inst?.market === "CSV";
   const experiments = [...(nb.experiments || [])].reverse();
   const nextV = ((nb.experiments ?? []).slice(-1)[0]?.v ?? 0) + 1;
@@ -270,7 +302,7 @@ function NotebookView() {
     // nothing chosen to test on: the run would go to the default instrument and its defaults for money (BTC/USD with $500,000
     // and a $20 order fee, DA-003), so it waits for a choice
     if (!inst && !group) { notify("Choose what to test it on first: a market and an instrument, or a group.", { label: "Choose market", run: () => nav(`/n/${nb.id}/market`) }); return; }
-    const body: Record<string, unknown> = { label: label.trim(), days: period };
+    const body: Record<string, unknown> = { label: label.trim(), days: period, ...(between ? { start: between.start, end: between.end } : {}) };
     if (isUpload) {
       const up = getUpload(nb.id);
       if (!up) { notify("Upload your CSV again: this browser no longer has it."); nav(`/n/${nb.id}/market`); return; }
@@ -369,9 +401,25 @@ function NotebookView() {
     } catch (e) { fail(e); }
   };
 
+  backRef.current = async (v) => {
+    const e = nb.experiments.find((x) => x.v === v);
+    if (!e) return false;
+    if (isCurrentSetup(e, nb)) return true;
+    const before = setupOf(nb);
+    patch(setupOfRun(e, nb));
+    // ...and the period it ran over, unless that was a length these candles no longer go back to
+    setDays(e.req_range?.start && e.req_range.end ? dateSpan(e.req_range.start, e.req_range.end) : String(e.req_days ?? e.days));
+    // saved before anything acts on it: the market page and the options builder read the notebook afresh
+    if (!(await flush(true))) { notify(`v${v}'s rules couldn't be saved.`, { label: "Retry the save", run: () => void flush() }); return false; }
+    setBroughtBack({ v, before });
+    return true;
+  };
+
   const apply = (action: string) => {
     if (action === "longer_period") setDays(String(periods[periods.length - 1]));
     else if (action === "other_instrument") nav(`/n/${nb.id}/market`);
+    else if (action === "group") nav(`/n/${nb.id}/market#group`);
+    else if (action === "options") nav(`/options?enter=rules&nb=${nb.id}`);
     else if (action === "paper_trade") paperTrade();
     else if (action === "note") notesRef.current?.focus();
     else if (action === "edit_rules") document.getElementById("rules-h")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
@@ -393,7 +441,7 @@ function NotebookView() {
     { key: "v", header: "Run", rowHeader: true, cell: (e) => <Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>v{e.v}</b></Link> },
     // a run whose figures contradict each other says so in its row, never "Capital lost" (R38-001)
     { key: "ret", header: "Overall", numeric: true, cell: (e) => isLegacyEmptied(e) ? "Not shown" : <Signed value={e.stats.ret}>{lost(e.stats.ret)}</Signed> },
-    { key: "what", header: "What changed", wrap: true, cell: (e) => <><Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>{e.label}</b></Link><span className="k-sub-line">{dateOnly(e.created_at)} · {e.instrument.symbol} · {periodName(e.days)}{isLegacyEmptied(e) ? "" : ` · ${tradesCount(e.stats.n, (e.trades ?? []).filter((t) => !t.exit_t).length)}`}</span>{isLegacyEmptied(e) && <span className="k-sub-line">{legacyNote(e)}</span>}</> },
+    { key: "what", header: "What changed", wrap: true, cell: (e) => <><Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>{e.label}</b></Link><span className="k-sub-line">{dateOnly(e.created_at)} · {e.instrument.symbol} · {e.req_range?.start && e.req_range.end ? `${showDay(e.req_range.start)} to ${showDay(e.req_range.end)}` : periodName(e.days)}{isLegacyEmptied(e) ? "" : ` · ${tradesCount(e.stats.n, (e.trades ?? []).filter((t) => !t.exit_t).length)}`}</span>{isLegacyEmptied(e) && <span className="k-sub-line">{legacyNote(e)}</span>}</> },
     { key: "unseen", header: "Unseen part", numeric: true, cell: (e) => { if (isLegacyEmptied(e)) return "–"; const u = e.verdict.checks.find((c) => c.id === "unseen")?.data; return u ? <Signed value={u.unseen_ret}>{lost(u.unseen_ret)}</Signed> : "–"; } },
     { key: "verdict", header: "Verdict", cell: (e) => isLegacyEmptied(e) ? "Not shown" : <VerdictBadge v={e.verdict.verdict} label={badgeLabel(e.verdict)} /> },
   ];
@@ -445,6 +493,15 @@ function NotebookView() {
         </div>
       </Card>
 
+      {broughtBack && (
+        <Notice role="status" label="Rules brought back" actions={<>
+          <button type="button" className="btn quiet sm" onClick={() => { patch(broughtBack.before, true); setBroughtBack(null); }}>Put back what was here</button>
+          <button type="button" className="btn quiet sm" onClick={() => setBroughtBack(null)}>Keep v{broughtBack.v}'s</button>
+        </>}>
+          <span data-testid="brought-back"><b>The notebook has v{broughtBack.v}'s rules and market again</b> ({group?.name ?? inst?.symbol ?? "uploaded data"}). Every run stays as it is.</span>
+        </Notice>
+      )}
+
       {nextStep !== -1 && (
         <ol className="steps" aria-label="Getting started">
           {steps.map((st, i) => (
@@ -485,10 +542,10 @@ function NotebookView() {
         {!isUpload && (
           // the card's full width (LIVE10B-005: held to a lone field's 420px, "10 years" and "+ Custom" wrapped onto a second row)
           <div className="k-field wide">
-            <div className="k-label-row"><span className="k-lbl">Test period</span><Info label="About the test period">{HELP.period} Add your own with + Custom: any whole number of days, weeks, months or years up to the {maxDays.toLocaleString("en-IN")} days stored for {TF_NAME[s.tf].toLowerCase()} candles here.</Info></div>
+            <div className="k-label-row"><span className="k-lbl">Test period</span><Info label="About the test period">{HELP.period} Add your own with + Custom: any whole number of days, weeks, months or years up to the {maxDays.toLocaleString("en-IN")} days stored for {TF_NAME[s.tf].toLowerCase()} candles here, or two dates to test between.</Info></div>
             <ChipBar label="Test period" wrap value={periodValue} onChange={setDays}
-              options={periods.map((d) => ({ value: String(d), label: periodName(d) }))}
-              custom={{ storageKey: `stratlab.chips.period.${me?.id ?? "anon"}`, units: SPAN_UNITS, defaultUnit: "months", validate: spanCheck(maxDays, 5) }} />
+              options={periodChips}
+              custom={{ storageKey: `stratlab.chips.period.${me?.id ?? "anon"}`, units: SPAN_UNITS, defaultUnit: "months", validate: spanCheck(maxDays, 5), dates: { min: earliest, max: today, minDays: 20 } }} />
           </div>
         )}
         <FormGrid label="Run an experiment" onSubmit={(e) => { e.preventDefault(); void run(); }}>
@@ -575,7 +632,8 @@ function NotebookView() {
             const picked = b.instrument && !inst ? b.instrument : null;
             const kept = rebuiltRisk(s.risk, b.strategy.risk, b.gaps.mentioned);
             const risk = picked ? riskForCurrency(kept, picked.currency) : kept;
-            patch({ strategy: { ...b.strategy, name: nb.name, risk }, ...(picked ? { instrument: picked, instrumentId: picked.id } : {}) }, true);
+            // the strategy keeps its own name: given the notebook's typed one, it would read as a name the notebook was given
+            patch({ strategy: { ...b.strategy, name: s.name, risk }, ...(picked ? { instrument: picked, instrumentId: picked.id } : {}) }, true);
             saveGaps(b.gaps);
             setRewrite(false);
           }} />

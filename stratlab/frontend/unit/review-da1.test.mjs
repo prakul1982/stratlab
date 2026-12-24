@@ -36,8 +36,9 @@ test("DA-002: a clause the converter cannot read is named, never turned into a r
   assert.deepEqual(v.entry, []);
   assert.match(v.unread[0], /vwap/);
   const st = R.parseStrategyText("Buy when it's in Stage 2 and RSI crosses above 50");
-  assert.deepEqual(say(st.entry), ["RSI 14 xa 50"]);
-  assert.match(st.unread[0], /stage 2/);
+  // (updated on purpose, Release 226: the page's own fifth example says "in Stage 2", so the converter reads it instead of naming it unread)
+  assert.deepEqual(say(st.entry), ["Stage eq 2", "RSI 14 xa 50"]);
+  assert.deepEqual(st.unread, []);
   // what it reads without a word of complaint
   assert.deepEqual(R.parseStrategyText("Buy when 20 EMA crosses above 50 EMA, sell when it crosses back below. Stop loss 2%").unread, []);
   // a 200-day average is the 200 SMA, not the number 200; a lowest low of N days is a level of its own
@@ -144,11 +145,13 @@ test("DA-011: the question card is for before the first run", () => {
 
 test("DA-013: a custom period takes four digits and refuses a minus sign in words; the position-size select fits its words", async () => {
   const chip = read("src/components/kit/ChipBar.tsx");
-  assert.match(chip, /count <= 9999/);
-  assert.match(chip, /\.slice\(0, 4\)/);
-  assert.match(chip, /A minus sign isn't allowed/);
+  const { readSpan, spanDays, spanCheck, SPAN_UNITS } = await import("../src/lib/intervals.ts");
+  // (updated on purpose, Release 226: the box also takes a unit typed after the number, so its checks moved to lib/intervals readSpan)
+  assert.match(chip, /readSpan\(n, custom\.units, unit\)/);
+  assert.deepEqual(readSpan("1000", SPAN_UNITS, "days"), { n: 1000, unit: "days" });
+  assert.match(readSpan("10000", SPAN_UNITS, "days").error, /1 to 9,999/);
+  assert.match(readSpan("-3", SPAN_UNITS, "days").error, /A minus sign isn't allowed/);
   assert.doesNotMatch(chip, /replace\(\/\\D\/g, ""\)/);
-  const { spanDays, spanCheck } = await import("../src/lib/intervals.ts");
   assert.equal(spanDays("1000 days"), 1000);
   assert.deepEqual(spanCheck(3650, 5)(1000, "days"), { value: "1000 days" });
   assert.ok("error" in spanCheck(3650, 5)(4000, "days"));

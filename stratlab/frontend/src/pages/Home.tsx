@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 import { findPrefill, type Prefill } from "../lib/prefill";
 import { useApp } from "../lib/app";
 import { ago } from "../lib/format";
-import { blankStrategy, parseStrategyText, riskForCurrency, STARTERS } from "../lib/rules";
+import { blankStrategy, parseStrategyText, riskForCurrency, followNames, STARTERS } from "../lib/rules";
 import type { Instrument, Notebook } from "../lib/types";
 import { HELP } from "../lib/help";
 import { sipTestLink } from "../lib/sip";
@@ -31,11 +31,15 @@ export function useCreateNotebook(where?: Where | null) {
     // what you picked above wins over what the idea text mentions
     const instrument = where?.instrument ?? (where?.market === "CSV" ? null : b.instrument);
     const strategy = instrument ? { ...b.strategy, risk: riskForCurrency(b.strategy.risk, instrument.currency, { market: instrument.market, type: instrument.type, tf: b.strategy.tf }) } : b.strategy;
+    // picked above and not what the words name: the name and the question say what is tested (Release 226, trader 12)
+    const f = instrument && b.instrument && instrument.id !== b.instrument.id
+      ? followNames({ name: strategy.name, question: b.question, strategy, instrument: b.instrument }, { name: strategy.name, question: b.question, strategy, instrument }) : {};
+    const picked = { ...(f.name ? { name: f.name, strategy: { ...strategy, name: f.strategyName } } : {}), ...(f.question ? { question: f.question } : {}) };
     let nb: Notebook;
     try {
       nb = await api<Notebook>("/notebooks", {
         method: "POST",
-        body: { name: strategy.name, question: b.question, strategy, instrument: instrument?.id ?? null },
+        body: { name: strategy.name, question: b.question, strategy, instrument: instrument?.id ?? null, ...picked },
       });
     } catch (e) {
       fail(e);

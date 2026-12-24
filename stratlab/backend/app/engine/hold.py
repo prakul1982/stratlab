@@ -42,3 +42,14 @@ def exposure(values: list[float], equity: list[float]) -> float:
         return 0.0
     got = [min(1.0, max(0.0, v / e)) if e and e > 0 else 0.0 for v, e in zip(values, equity)]
     return sum(got) / len(got)
+
+
+def worst_fall(values: list[float]) -> float:
+    """The deepest fall of a line from its peak, in %, as `stats` measures the strategy's own ("mdd"): 0 or below. Buying and holding's is
+    shown beside the strategy's, so "+49.1% with a -3.5% fall" can be read against "+80.1%" and what that fell (Release 226)."""
+    peak, worst = 0.0, 0.0
+    for v in values:
+        peak = max(peak, v)
+        if peak > 0:
+            worst = min(worst, v / peak - 1)
+    return worst * 100

@@ -1907,6 +1907,8 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .k-custom { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; }
 .k-custom .k-input { width: auto; height: 36px; padding-inline: 12px; }
 .k-custom input.k-input { width: 80px; }
+.k-custom .k-date { width: 168px; }
+.k-custom .k-date input.k-input { width: 100%; padding-right: 40px; }
 .k-custom select.k-input { padding-right: 36px; } /* room for the arrow: the padding above would put it over the word (R92-003) */
 
 /* form grid: every label one line, every box the same height, all boxes on one baseline (rows start together, so a hint under one box never lifts its neighbours' labels) */

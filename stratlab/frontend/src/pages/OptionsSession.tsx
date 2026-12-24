@@ -151,7 +151,7 @@ export function OptionsSession() {
           {s.vix && <li data-testid="rule-vix">Enter only while India VIX is {s.vix.min && s.vix.max ? `between ${s.vix.min} and ${s.vix.max}` : s.vix.max ? `at or below ${s.vix.max}` : `at or above ${s.vix.min}`}</li>}
           <li>Enter {s.timing.entry}–{s.timing.lastEntry}, up to {s.timing.maxEntries} a day{s.timing.cooldown ? `, ${s.timing.cooldown} min apart` : ""}</li>
           <li>Square off {s.timing.squareoff}</li>
-          {s.risk.stopType !== "none" && <li>Stop at {s.risk.stopType === "amount" ? inr(s.risk.stop) : `${s.risk.stop}% of premium`}</li>}
+          {s.risk.stopType !== "none" && s.risk.stop > 0 && <li>Stop at {s.risk.stopType === "amount" ? inr(s.risk.stop) : `${s.risk.stop}% of premium`}</li>}
           {s.risk.tgtType !== "none" && <li>Target {s.risk.tgtType === "amount" ? inr(s.risk.tgt) : `${s.risk.tgt}% of premium`}</li>}
           {s.risk.trailAfter > 0 && s.risk.trailBy > 0 && <li>Trail after {inr(s.risk.trailAfter)} by {inr(s.risk.trailBy)}</li>}
           {s.risk.legStopPct > 0 && <li>Stop a sold leg at +{s.risk.legStopPct}%</li>}
@@ -159,7 +159,7 @@ export function OptionsSession() {
           {s.recenter.enabled && <li>Re-centre every {s.recenter.every} min after a {s.recenter.threshold}-strike move ({s.recenter.roll === "all" ? "every leg" : "sold legs"})</li>}
           <li>{s.sizing.mode === "margin" ? `As much as margin allows on ${inr(s.sizing.capital)}` : `${s.sizing.lots} unit${s.sizing.lots === 1 ? "" : "s"}`}</li>
         </ul>
-        {(s.risk.stopType !== "none" || s.risk.dailyLoss > 0) && <p className="k-small k-muted">A stop or the daily cap is checked on each price update and closes at the next prices the market shows, so a fast move can close past it.</p>}
+        {((s.risk.stopType !== "none" && s.risk.stop > 0) || s.risk.dailyLoss > 0) && <p className="k-small k-muted">A stop or the daily cap is checked on each price update and closes at the next prices the market shows, so a fast move can close past it.</p>}
       </section>
 
       <Card label="Today">

@@ -119,6 +119,7 @@ export function PublicVerdict({ token }: { token: string }) {
                 { id: "hold", k: "Buy and hold, same dates", v: <span className={upDown(snap.stats.buy_hold_ret)}>{pct(snap.stats.buy_hold_ret)}</span> },
                 ...(snap.stats.buy_hold_matched_ret != null ? [{ id: "hold-m", k: "Buy and hold, same capital in use", v: <span className={upDown(snap.stats.buy_hold_matched_ret)}>{pct(snap.stats.buy_hold_matched_ret)}</span> }] : []),
                 { id: "mdd", k: "Worst fall", v: <span className="k-down">{pct(snap.stats.mdd)}</span> },
+                ...(snap.stats.buy_hold_mdd != null ? [{ id: "hold-mdd", k: "Buy and hold's worst fall", v: <span className="k-down">{pct(snap.stats.buy_hold_mdd)}</span> }] : []),
                 { id: "trades", k: "Trades", v: String(snap.stats.n) },
               ]} />
               {v.summary && (

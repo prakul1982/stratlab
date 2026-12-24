@@ -26,7 +26,7 @@ export interface LibEntry {
     card_headline?: string };
   /** the return after costs beside buy and hold over the same period, in percent (gap < 0: behind buy and hold) */
   vs_hold?: { ret: number; hold: number; gap: number } | null;
-  stats: { ret: number | null; buy_hold: number | null; mdd: number | null; trades: number | null; unseen: number | null };
+  stats: { ret: number | null; buy_hold: number | null; mdd: number | null; trades: number | null; unseen: number | null; hold_mdd?: number | null };
   published_at: string; copies: number;
   /** when this version was tested (a StratLab entry keeps its first published_at through its weekly re-runs) */
   ran_at?: string; mine?: boolean; reported?: boolean; hidden?: boolean;
@@ -136,6 +136,7 @@ export function LibraryTable({ rows, actions, extra, label = "Strategies", rules
         <tbody>
           <tr><th scope="row">Buy and hold</th><td className="k-num">{fig(e.stats.buy_hold)}</td></tr>
           <tr><th scope="row">Worst fall</th><td className="k-num">{fig(shownStats(e).mdd)}</td></tr>
+          {e.stats.hold_mdd != null && <tr><th scope="row">Buy and hold's worst fall</th><td className="k-num">{fig(e.stats.hold_mdd)}</td></tr>}
           <tr><th scope="row">{unseenLabel(e)}</th><td className="k-num">{fig(shownStats(e).unseen)}</td></tr>
         </tbody>
       </table>

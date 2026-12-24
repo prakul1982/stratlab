@@ -1,7 +1,8 @@
 """Load candles for a test, run the backtest and the verdict, and pack the result
 into an experiment record small enough to keep in a notebook."""
 import json
-from datetime import datetime, timedelta, timezone
+import re
+from datetime import date, datetime, timedelta, timezone
 
 from .data.calendar import trading_bars
 from .engine import costs as C
@@ -71,6 +72,28 @@ def stored_offline(prov, inst_id: str, tf: str, hint: dict | None = None):
     return alt, inst
 
 
+def day_words(d) -> str:
+    return f"{d.day} {d:%b %Y}"
+
+
+def between(req, max_days: int, today: date | None = None) -> tuple[date, date | None, int] | None:
+    """The two dates a test runs between, when it was asked for by date (Release 226: "I can't test only the 2020 fall"): (its first day, its
+    last day or None for up to now, how many days back from today the first day is). None for a test of the last so many days."""
+    first, last = getattr(req, "start", None), getattr(req, "end", None)
+    if not first and not last:
+        return None
+    today = today or datetime.now(timezone.utc).date()
+    if last and last >= today:
+        last = None
+    first = first or (last or today) - timedelta(days=req.days)
+    if first > (last or today):
+        raise ResearchError(400, "dates_order", "The end date is before the start date." if last else "The start date is in the future.")
+    back = (today - first).days + 1
+    if back > max_days:
+        raise ResearchError(400, "dates_early", f"Prices for these candles go back to {day_words(today - timedelta(days=max_days - 1))}. Pick a start date from then on.")
+    return first, last, back
+
+
 def load(registry, strategy, req, hint: dict | None = None) -> dict:
     """Candles and settings for one test. Raises ResearchError for anything the user can fix. `hint`: the notebook's own record of
     its instrument, which names a broker's id while the broker's list can't be read (a stored daily test, LIVE11B-013)."""
@@ -103,7 +126,8 @@ def load(registry, strategy, req, hint: dict | None = None) -> dict:
     if inst is None:
         raise ResearchError(404, "instrument_not_found", "That instrument was not found. Search again.")
     max_days = prov.max_days[tf]
-    days = min(req.days, max_days)
+    dates = between(req, max_days)
+    days = dates[2] if dates else min(req.days, max_days)      # how far back to read: to the test's first day
     # a weekday market is only ever tested on the days it trades, whatever the feed sent
     # history before the test for the longest rule: candles of the test's own timeframe, or days for a daily rule on
     # intraday candles (10 candles' margin, as the providers' default 210 for 200)
@@ -112,8 +136,15 @@ def load(registry, strategy, req, hint: dict | None = None) -> dict:
         extra = max(extra, prov.warmup_days("1d", need_days + 10))
     bars = trading_bars(inst.get("market"), prov.history(inst, tf, days + extra), tf)
     bars = closed_only(bars, tf, inst.get("market"))
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-    start = next((i for i, b in enumerate(bars) if parse_t(b["t"]) >= cutoff), len(bars))
+    if dates:
+        # between two dates: nothing after the last day is read at all, so no rule and no check sees it
+        first, last, _ = dates
+        bars = [b for b in bars if last is None or str(b["t"])[:10] <= last.isoformat()]
+        start = next((i for i, b in enumerate(bars) if str(b["t"])[:10] >= first.isoformat()), len(bars))
+        days = max(1, ((last or datetime.now(timezone.utc).date()) - first).days + 1)
+    else:
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        start = next((i for i, b in enumerate(bars) if parse_t(b["t"]) >= cutoff), len(bars))
     if len(bars) - start < 10:
         raise ResearchError(400, "not_enough_data", "Not enough price history for this period. Pick a longer period or another instrument.")
     lot = inst.get("step") or (inst["lot"] if inst.get("fno") else 1)
@@ -435,11 +466,39 @@ def slim(experiments: list[dict]) -> list[dict]:
 _SKIP_KEYS = ("name", "text")          # renaming the notebook or re-wording the idea changes nothing tested
 
 
+def run_name(nb: dict, exp: dict) -> str:
+    """The notebook's name as one of its runs is shared or published under it. A name the notebook was given follows its rules, so an older
+    run keeps the one it ran with (stored with its rules); a name the person typed is the name of every run (Release 226). The page's twin is
+    runName in lib/rules.ts."""
+    name, own = str(nb.get("name") or "").strip(), str((nb.get("strategy") or {}).get("name") or "").strip()
+    given = bool(own) and own != "Untitled notebook" and re.fullmatch(re.escape(own) + r"( \d+| \(copy\))?", name) is not None
+    return (str((exp.get("strategy") or {}).get("name") or "").strip() if given else "") or name
+
+
 def _setup(strategy: dict | None) -> dict:
     return {k: v for k, v in (strategy or {}).items() if k not in _SKIP_KEYS}
 
 
-def unchanged(experiments: list[dict], strategy, inst_id: str | None, days: int, now: str) -> int | None:
+def asked_range(req) -> dict | None:
+    """The dates a test was asked to run between, as kept with it; None for one of the last so many days."""
+    a, b = getattr(req, "start", None), getattr(req, "end", None)
+    return {"start": a.isoformat() if a else None, "end": b.isoformat() if b else None} if a or b else None
+
+
+def range_dates(e: dict) -> dict:
+    """A run's own dates as the checks run later on it ask for them ({} for one of the last so many days)."""
+    r = e.get("req_range") or {}
+    return {k: date.fromisoformat(r[k]) for k in ("start", "end") if r.get(k)}
+
+
+def _range_words(e: dict) -> str:
+    r = range_dates(e)
+    if not r:
+        return period_name(e["days"])
+    return f"{day_words(r['start']) if 'start' in r else 'the start'} to {day_words(r['end']) if 'end' in r else 'now'}"
+
+
+def unchanged(experiments: list[dict], strategy, inst_id: str | None, days: int, now: str, dates: dict | None = None) -> int | None:
     """The version of an experiment that running again would repeat exactly: the same rules, instrument and period (as
     asked for, not as capped to what the source holds), run today (on a later day there are newer candles, so that run is a
     new one) and, on intraday candles, with no candle closed since its last one (a 15-minute test rerun an hour later has
@@ -449,11 +508,14 @@ def unchanged(experiments: list[dict], strategy, inst_id: str | None, days: int,
     for e in reversed(experiments):
         if str(e.get("created_at") or "")[:10] != now[:10]:
             continue
-        if strategy.tf in TF_MINUTES and _newer_candle(e, strategy.tf, now):
+        if (e.get("req_range") or None) != (dates or None):
+            continue
+        ended = bool(dates and dates.get("end") and dates["end"] < now[:10])         # a test that ends on a past day has no newer candle to come
+        if strategy.tf in TF_MINUTES and not ended and _newer_candle(e, strategy.tf, now):
             continue
         if _setup(e.get("strategy")) != setup:
             continue
-        if (e.get("instrument") or {}).get("id") != inst_id or e.get("req_days", e.get("days")) != days:
+        if (e.get("instrument") or {}).get("id") != inst_id or (not dates and e.get("req_days", e.get("days")) != days):
             continue
         return e.get("v")
     return None
@@ -567,8 +629,8 @@ def describe_change(prev: dict | None, rec: dict) -> str:
     pi, ni = prev.get("instrument") or {}, rec.get("instrument") or {}
     if pi.get("id") != ni.get("id"):
         bits.append(f"{pi.get('symbol') or 'No market'} → {ni.get('symbol') or 'another market'}")
-    if prev.get("days") and rec.get("days") and prev["days"] != rec["days"]:
-        bits.append(f"{period_name(prev['days'])} → {period_name(rec['days'])}")
+    if prev.get("days") and rec.get("days") and (prev["days"] != rec["days"] or prev.get("req_range") != rec.get("req_range")):
+        bits.append(f"{_range_words(prev)} → {_range_words(rec)}")
     ps, ns = prev.get("strategy") or {}, rec.get("strategy") or {}
     if ps.get("tf") != ns.get("tf"):
         bits.append(f"{TF_NAMES.get(ps.get('tf'), ps.get('tf'))} → {TF_NAMES.get(ns.get('tf'), ns.get('tf'))} candles")
