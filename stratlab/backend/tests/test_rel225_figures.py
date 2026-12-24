@@ -293,3 +293,9 @@ def test_a_check_beyond_the_tenth_that_does_not_stand_out_says_why():
     low = f.model_copy(update={"standing": "below_p10"})
     assert not RL.stands_out(low) and FL._standing_text(low) == "Below the family's bottom tenth, not the side this check looks at"
     assert FL._standing_text(f.model_copy(update={"standing": "within_range"})) == "Within the family's range"
+
+
+def test_a_small_ratio_beside_a_larger_one_is_no_mix_of_decimals():
+    from app.theme_engine.layout import checks
+    forms = {t: checks.unit_form(t) for t in ("0.03x", "<0.01x", "0.4x", "12.3x", "0.0x", "0.03x n=3", "4.1x n=3")}
+    assert forms["0.03x"] == forms["<0.01x"] == "x<0.1" and forms["0.03x n=3"] != forms["4.1x n=3"] and forms["0.4x"] == forms["12.3x"] == forms["0.0x"] == "x"
