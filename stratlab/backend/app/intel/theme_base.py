@@ -5823,6 +5823,16 @@ GROWN_EARNING = 500.0           # ...or this much with an operating profit
 GROWN_MIXED = r"\bspecialt(?:y|ies)\b|\bniche\b|\brare\b|\bcommercial\b"      # a stage layer that also sells ("Specialty and clinical-stage biotechs")
 
 
+def grown_sales(revenue, margin) -> bool:
+    """R214: whether a year's accounts are a commercial business's: GROWN_REVENUE of revenue, or GROWN_EARNING with an operating profit."""
+    return (revenue or 0) >= GROWN_REVENUE or (revenue or 0) >= GROWN_EARNING and (margin or 0) > 0
+
+
+def sells_too(name: str) -> bool:
+    """R214: a stage layer that also holds companies with products on sale ("Specialty and clinical-stage biotechs")."""
+    return bool(re.search(GROWN_MIXED, str(name or ""), re.I))
+
+
 def grown_moves(vc: list[dict], words_of, theme: str, figures_of) -> tuple[list[dict], list[dict]]:
     """R214 (the live Biotech deck of 23 Dec: Eli Lilly, $65 bn of revenue, AbbVie, Novo Nordisk and Takeda in "Clinical-stage platform
     developers", held there as published after the stage rules had run): the last step of the placement: a company of a layer named by a
@@ -5846,11 +5856,11 @@ def grown_moves(vc: list[dict], words_of, theme: str, figures_of) -> tuple[list[
         for c in list(v["companies"]):
             f = figures_of(c.get("ticker")) or {}
             rev, margin = f.get("revenue") or 0, f.get("ebitda")
-            if not (rev >= GROWN_REVENUE or rev >= GROWN_EARNING and (margin or 0) > 0) or len(v["companies"]) <= 2:
+            if not grown_sales(rev, margin) or len(v["companies"]) <= 2:
                 continue
             text = f"{own_text((words_of(c.get('ticker')) if words_of else None) or c.get('what') or '')} . {plain_industry(c.get('industry') or '')}"
             to = max(homes, key=lambda h: (kind_score(h, _kind_read(text), tw)[0], mid[id(h)]))
-            if re.search(GROWN_MIXED, shown(v), re.I) and rev < mid[id(to)]:
+            if sells_too(shown(v)) and rev < mid[id(to)]:
                 continue
             why = ("its latest filed year has the revenue of a commercial business" + (f" and an EBITDA margin of {margin:.1f}%" if (margin or 0) > 0 else "")
                    + f", and “{shown(v)}” is named by a development stage")

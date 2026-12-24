@@ -57,6 +57,7 @@ class Ctx:
     vetted: dict = field(default_factory=dict)         # vet: layer id -> the other business its layer is of (vet.py: its kind)
     branded: bool = False                              # vet round 2: the theme's companies earn on their brands (vet.branded_theme)
     home: tuple = ()                                   # tel182: the theme's own lens families, its name's first (home_families)
+    layer_sales: dict = field(default_factory=dict)    # rel216: layer id -> the median revenue of the companies the map placed in it
     earns: dict = field(default_factory=dict)          # tel182: layer id -> how the map reads its companies as earning (its model family)
     home_earns: str = ""                               # place187: the theme's own way of earning (vet: the map's family of most of its companies)
 
@@ -229,11 +230,20 @@ def unsaid_layers(m: dict, cands: dict, ctx: "Ctx") -> dict[str, str]:
     return out
 
 
+_NOT_THIS = re.compile(r",?\s*\((?:no|not|except|excluding)\b[^)]*\)", re.I)
+
+
+def industry_says(industry) -> str:
+    """rel216: an official industry's name without what it says it is not: "Biological Products, (No Diagnostic Substances)" named diagnostics,
+    and Amgen went to "Research tools and diagnostics suppliers" by its official industry."""
+    return _NOT_THIS.sub("", str(industry or ""))
+
+
 def _principal_words(c: Cand, quote: str = "") -> tuple[set, set]:
     """(stems of its own principal words: its quote and its description's opening sentence; stems of its official industry)."""
     about = str(c.about or c.map_what or "")
     a, b = T.sentence_at(about, 0) if about else (0, 0)
-    return work_stems(f"{quote} {about[a:b][:400]}"), work_stems((c.industry or [""])[-1])
+    return work_stems(f"{quote} {about[a:b][:400]}"), work_stems(industry_says((c.industry or [""])[-1]))
 
 
 def industry_heads(industry: str) -> set:
@@ -241,7 +251,7 @@ def industry_heads(industry: str) -> set:
     commas, slashes and dashes): "Pesticides & Agrochemicals" -> pesticides, agrochemicals; "Computer Processing & Data Preparation" ->
     processing, preparation; "Heavy Electrical Equipment" -> equipment."""
     out = set()
-    for item in re.split(r"\s*(?:&|\band\b|,|/|\s-\s|-)\s*", str(industry or "")):
+    for item in re.split(r"\s*(?:&|\band\b|,|/|\s-\s|-)\s*", industry_says(industry)):
         ws = _TOKEN.findall(item)
         if ws:
             out |= work_stems(ws[-1])
@@ -371,6 +381,53 @@ def best_layer(c: Cand, ctx: Ctx, quote: str = "") -> str | None:
         w = layer_work(x, ctx)
         return (len(ev & w) + len(inds & w), len(ev & (work_stems(x.definition) - ctx.theme_words)), x.role == "core", -x.order)
     return max(ctx.layers, key=score).id
+
+
+def own_money(c: Cand, region: str) -> tuple[float, float | None]:
+    """rel216: (its latest filed year's revenue in the theme's currency, its operating margin that year): (0, None) with no revenue stored or no
+    rate for the currency it reports in."""
+    from ...intel import theme_data as D
+    f = c.facts or {}
+    years = [y for y in f.get("years") or [] if isinstance(y, dict) and D.num(y.get("sales")) is not None]
+    rev = c.revenue or 0.0
+    _cur, rate, _at = D.report_fx(f, region)
+    return (rev * rate if rate else 0.0), (D.num(years[-1].get("opm")) if years else None)
+
+
+def settled_part(c: Cand, ctx: Ctx, lid: str | None) -> tuple[str, str] | None:
+    """rel216: (the layer it belongs in instead, why) for a company the map placed in no layer of its own, whose layer here (most often the one
+    most of its official industry's companies are in) is one it can't be of, by the two rules the map's own placement ends on (R214); None else:
+    - a layer named by a development stage, for a company with a commercial business's sales (theme_base.grown_sales): the commercial-stage layer
+      its words say the most of, the one of the largest companies on a tie. (The live Biotech deck of 24 Dec: the map had Eli Lilly, AbbVie, Novo
+      Nordisk and Takeda in its "Other" group, and "Pharmaceutical Preparations" sent all four to "Clinical-stage platform developers".)
+    - a layer of another part of the business (theme_base.PART_KINDS: Amgen among the suppliers of laboratory tools): the layer its words say the
+      most of that bars it from nothing."""
+    from ...intel import theme_base as B
+    x = ctx.layer(lid)
+    if x is None or x.role != "core":
+        return None
+    as_map = lambda y: {"layer": y.name, "description": y.definition, "companies": []}      # noqa: E731
+    who = {"name": c.name, "what": c.map_what, "industry": (c.industry or [""])[-1]}
+    about = c.about or c.map_what or ""
+    barred = lambda y: (lambda got: got[0] if got[1] in B.PART_KINDS else "")(B.kind_bar(y.name, who, about, ctx.theme))      # noqa: E731
+    rev, margin = own_money(c, ctx.region)
+    young = lambda y: B.layer_stage(as_map(y)) == "development"      # noqa: E731
+    grown = B.grown_sales(rev, margin)
+    why = barred(x)
+    if not why and not (young(x) and grown):
+        return None
+    homes = [y for y in ctx.layers if y.role == "core" and y.id != x.id and not barred(y) and not (grown and young(y))]
+    big = [y for y in homes if B.layer_stage(as_map(y)) == "commercial"]
+    homes = big if grown and big else [] if not why else homes
+    if not homes:
+        return None
+    text = f"{B.own_text(about)} . {B.plain_industry(who['industry'])}"
+    to = max(homes, key=lambda y: (B.kind_score(as_map(y), B._kind_read(text), ctx.theme_words)[0], ctx.layer_sales.get(y.id, 0.0), -y.order))
+    if not why:
+        if B.sells_too(x.name) and rev < ctx.layer_sales.get(to.id, 0.0):
+            return None
+        why = f"its latest filed year has the revenue of a commercial business, and “{x.name}” is named by a development stage"
+    return to.id, f"{why}: placed in “{to.name}”"
 
 
 # tel182: an investment trust (an InvIT or a REIT, by its name) owns assets and earns rent on them: its official industry is the industry of

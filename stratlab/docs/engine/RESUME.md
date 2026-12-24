@@ -54,6 +54,10 @@ polling their pages meanwhile makes the re-check give way, so look rarely.
   and names the closest section; the company page has three views (?view=analysis, ?view=dcf); a DCF calculator (GET /research/deep/{sym}/dcf,
   app/dcf_inputs.py, frontend lib/dcf.ts) that opens on today's price, StratLab putting no value on a share; a DCF sheet in every copy of the company
   Excel, its assumptions blank outside the page-13 audience; the theme Excel made from the deck's model (theme_engine/docs/workbook.py, wb211).
+- **Release 216 also (membership 11):** Release 214's rules ran on the map only; the deck engine then places the companies of the map's "Other" group itself
+  (`universe/classify.best_layer`: the part most of its official industry's companies are in), so Eli Lilly, AbbVie, Novo and Takeda went straight back to Biotech's
+  clinical-stage part. `classify.settled_part` applies both rules there, and `industry_says` drops what an industry's name says it is not ("(No Diagnostic
+  Substances)" had sent Amgen to the diagnostics suppliers). **A placement rule belongs in both places: the map (theme_base) and the engine (universe).**
 - **Release 216 (branch rel216):** theme_routes' and must_consider's stored-read lookups used a bare symbol for US companies too, so a US company took an Indian
   company's business read when their symbols are the same (IEX). They read India's only now. US themes still place nothing by a segment split: few US
   reads state shares (MSFT, META), the rules are written for Indian segment names, and the deck engine reads "US:" itself (figures/readers.py).
