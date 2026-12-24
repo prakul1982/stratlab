@@ -1112,7 +1112,10 @@ def _facts_reader(region: str):
         segs, business = [], ""
         try:
             from .. import deepdive
-            b = (deepdive.stored(sym) or {}).get("business") or {}
+            # rel216: the stored reads under a bare symbol are Indian companies'; a US company of the same symbol (IEX: IDEX, and the Indian Energy
+            # Exchange) took the Indian one's business. A US company's own read is under "US:" and the deck engine reads it (figures/readers.py);
+            # here none, as before for every other US company: the rules that read these lines are written for Indian segment names
+            b = (deepdive.stored(sym) or {}).get("business") or {} if region == "IN" else {}
             segs = [str(x.get("name")) for x in (b.get("segments") or []) if isinstance(x, dict) and x.get("name")]
             business = theme_check.business_text(b)          # R27: the business read's own lines (what it sells, to whom, how it earns)
         except Exception as e:
@@ -1861,7 +1864,7 @@ def sources(region: str, theme: str, fresh: bool = False):
 
     def segments(sym):                    # the business segments the company's documents report, when they were read (is_diversified)
         from .. import deepdive
-        return (((deepdive.stored(sym) or {}).get("business") or {}).get("segments")) or None
+        return ((((deepdive.stored(sym) or {}).get("business") or {}).get("segments")) or None) if region == "IN" else None     # rel216: never another market's
 
     def red(symbols, frm, to):
         return redflags.listing(region, frm=frm.isoformat(), to=to.isoformat(), symbols=symbols, size=200, today=today)["items"]

@@ -54,8 +54,9 @@ polling their pages meanwhile makes the re-check give way, so look rarely.
   and names the closest section; the company page has three views (?view=analysis, ?view=dcf); a DCF calculator (GET /research/deep/{sym}/dcf,
   app/dcf_inputs.py, frontend lib/dcf.ts) that opens on today's price, StratLab putting no value on a share; a DCF sheet in every copy of the company
   Excel, its assumptions blank outside the page-13 audience; the theme Excel made from the deck's model (theme_engine/docs/workbook.py, wb211).
-- **Known, not fixed:** theme_routes' segments reader looks a US company up without "US:", so US themes never see a segment split; mending it would
-  change US themes' membership through rules written for Indian segment names, so test it on every US theme first.
+- **Release 216 (branch rel216):** theme_routes' and must_consider's stored-read lookups used a bare symbol for US companies too, so a US company took an Indian
+  company's business read when their symbols are the same (IEX). They read India's only now. US themes still place nothing by a segment split: few US
+  reads state shares (MSFT, META), the rules are written for Indian segment names, and the deck engine reads "US:" itself (figures/readers.py).
 
 - **Release 214 live 24 Dec 01:21 UTC (main 4259b9f4, PR 571).** **Release 215 (branch rel215): F20 done** by a page, "What it owns in listed companies"
   (company_engine/figures/stakes.py, docs/sections/stakes.py), for any Indian company whose listed stakes are worth a tenth or more of its own market value,
