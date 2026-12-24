@@ -182,7 +182,8 @@ def test_deutsche_banks_two_newest_years_have_their_profit_and_nothing_is_taken_
     assert p["pl"]["rows"]["Sales"][-1] == 31434.0 and p["currency"] == "EUR"
     assert p["balance"]["rows"]["Equity"][-1] == 86000.0
     r = sec.ratios({**p, "fx": {"rate": 1.1}}, 20.0)
-    assert r["ROE"] == round(6606 / 86000 * 100, 1)           # 2025's profit over 2025's equity
+    # rel225: 2025's profit over the average of 2024's and 2025's equity, the one return on equity (the year-end's alone gave 7.7)
+    assert r["ROE"] == 7.9 and 7.9 > round(6606 / 86000 * 100, 1)
     # and the SEC's facts alone, as they stand live: the profit of 2024 and 2025 is blank, not 2023's
     bare = sec.build(db_facts(), submissions(1159508, DB_FILINGS), symbol="DBK")
     assert bare["pl"]["rows"]["Net Profit"][-3:] == [6332.0, None, None] and bare["pl"]["rows"]["Sales"][-1] == 31434.0

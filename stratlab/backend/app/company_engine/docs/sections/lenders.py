@@ -156,7 +156,7 @@ def _page(ctx: Ctx, pid: str):
         yrs = [y for y in ctx.years[-TABLE_PERIODS:] if usable(ctx, f"st:net_worth@{y}") or usable(ctx, f"rs:roe@{y}")]
         if yrs:
             blocks.append(year_table(ctx, "lender_returns", "Capital and returns by year", yrs,
-                                     [("Net worth", "st:net_worth"), ("Net profit", "st:profit"), ("Return on equity", "rs:roe"),
+                                     [("Net worth", "st:net_worth"), ("Net profit", "st:profit"), ("Net profit to shareholders", "st:profit_owners"), ("Return on equity", "rs:roe"),
                                       ("Return on assets", "rs:roa")], "From the filed statements; the returns worked out once.", priority=3))
     return section(pid, pid, title, _headline(ctx, ms, {m["id"] for m in lined}), blocks)
 

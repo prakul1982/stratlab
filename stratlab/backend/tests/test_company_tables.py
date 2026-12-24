@@ -139,7 +139,7 @@ def test_statements_in_full_never_fill_a_missing_figure():
     ratios = sec["ratios_table"]
     assert ratios["Sales growth %"]["values"][1] == 10.0 and ratios["Sales growth %"]["values"][0] is None
     assert ratios["EBITDA margin %"]["values"][-1] == 20.0 and ratios["Net margin %"]["values"][-1] == 10.0
-    assert ratios["Return on equity %"]["values"][3] is None and ratios["Return on equity %"]["values"][-1] == 18.0
+    assert ratios["Return on equity %"]["values"][3] is None and ratios["Return on equity %"]["values"][-1] == 18.9      # rel225: over the average of the two year-ends' equity, as every page works it out (18.0 on the year-end's alone)
     assert ratios["Debt to equity"]["values"][-1] == 0.2 and ratios["Debt to equity"]["kind"] == "ratio"
     assert all(r.get("worked") for r in ratios.values())
     assert len(v["quarters"]["cols"]) == T.QUARTERS_MAX and v["quarters"]["cols"][-1] == "Jun 2026"
@@ -179,7 +179,7 @@ def test_statements_endpoint_by_plan_india(w):
 def test_statements_endpoint_us(w):
     v = w["client"].get("/research/company/US/AAPL/statements", headers=BASIC).json()
     assert v["region"] == "US" and v["unit"].startswith("$") and v["bases"] == ["consolidated"]
-    assert v["sections"][0]["key"] == "pl" and v["sections"][0]["rows"][0]["label"] == "Sales"
+    assert v["sections"][0]["key"] == "pl" and v["sections"][0]["rows"][0]["label"] == "Revenue"       # rel225: a US company's rows in its own filings' words
 
 
 def test_other_basis_is_offered_only_for_the_same_company(monkeypatch):

@@ -17,7 +17,7 @@ from ..kite_service import KiteService
 from .finnhub import Finnhub
 from .net import NotFound, SourceError, num, rate_wait, with_rate_wait
 from .news import GoogleNews, Wikipedia, company_headline, mentions, plain_headline
-from .screener import Screener, clean_profile, own_site, summary as scr_summary
+from .screener import Screener, clean_profile, minority_part, own_site, summary as scr_summary
 from .yahoo import Yahoo
 from ..kite_service import ist_date
 
@@ -50,6 +50,8 @@ def kept_summary(kept: dict | None) -> dict:
         return {}
     pick = {"market_cap_cr": "market_cap", "pe": "pe", "roe": "roe", "roce": "roce", "div_yield": "div_yield", "net_margin": "net_margin",
             "opm": "opm", "debt_cr": "debt", "debt_equity": "debt_equity", "low52": "low52", "high52": "high52"}
+    from ..stock_pages import shown_roe
+    kept = {**kept, "roe": shown_roe(kept)}
     return {k: kept.get(v) for k, v in pick.items() if kept.get(v) is not None}
 
 
@@ -528,7 +530,7 @@ def at_live_price(s: dict, live: float | None, symbol: str | None = None, since=
     k = live / old
     out = dict(s, price=live)
     if s.get("pe") is not None:
-        out["pe"] = s["pe"] * k
+        out["pe"] = live / s["pe_eps"] if s.get("pe_eps") else s["pe"] * k          # (rel225: never a rounded P/E scaled on)
     if s.get("book_value") and s["book_value"] > 0:
         out["pb"] = live / s["book_value"]
     if s.get("div_yield") is not None:
@@ -1927,7 +1929,9 @@ class Research:
             sales = next((v for k, v in pl["rows"].items() if k.lower().startswith(("sales", "revenue"))), [])
             profit = next((v for k, v in pl["rows"].items() if k.lower().startswith("net profit")), [])
             trend = {"unit": "₹ Cr", "revenue": _series(cols, sales), "profit": _series(cols, profit),
-                     "revenue_label": "Revenue" if is_lender(scr) else "Sales", "profit_label": "Net profit"}
+                     "revenue_label": "Revenue" if is_lender(scr) else "Sales",
+                     # rel225: the source's group profit holds the other owners' part of the subsidiaries, which the P/E beside it leaves out
+                     "profit_label": "Net profit incl. minority interests" if minority_part(scr) else "Net profit"}
         qt = (scr or {}).get("quarters")
         quarters = None
         if qt:
@@ -2002,7 +2006,7 @@ class Research:
                 ("Returns and quality", [_of(_item("ROCE", None if lender else s.get("roce"), "%"), yr), _of(_item("ROE", s.get("roe"), "%"), yr),
                                          _gain(_of(_item("Net margin", s.get("net_margin"), "%"), yr), s.get("gain_why")),
                                          _of(_item("EBITDA margin", None if lender else s.get("opm"), "%"), yr),
-                                         _item("Debt", s.get("debt_cr"), "cr", f"as of {s['debt_as_of']}" if s.get("debt_as_of") else None), _item("Total debt / equity", None if lender else s.get("debt_equity"))]),
+                                         _item("Debt", s.get("debt_cr"), "cr", f"as of {s['debt_as_of']}" if s.get("debt_as_of") else None), _item("Total debt / equity", None if lender else s.get("debt_equity"), "x", f"as of {s['debt_as_of']}" if s.get("debt_as_of") else None)]),
                 ("Banking", bank_metrics(scr, filed_npa(sym)) if lender else []),
                 # a bank's top line is the interest it earns, not sales (DD-013)
                 ("Revenue growth" if lender else "Sales growth", [_latest_yoy(s, "sales"), grown("3Y CAGR", gs.get("3 Years"), "sales_cagr_3y", 3),

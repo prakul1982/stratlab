@@ -31,13 +31,13 @@ KIND = L.LONG_KIND
 SCHEMA = "company-long/1"
 # R218: the readers' version a piece was read with. Release 217 read more of a statement (standalone accounts when the group's skip years; the
 # US balance sheet's and cash flow's totals), and a piece kept before it is read again at the company's next click (current). Not in the hash.
-READER = 2
+READER = 3                  # rel225: 3, a US company's operating income as filed, its newest balance sheet and when its results came out
 TABLES = ("pl", "balance", "cashflow", "ratios_table", "quarters", "shareholding")
 TABLE_COLS = {"pl": 13, "balance": 13, "cashflow": 12, "ratios_table": 12, "quarters": 13, "shareholding": 12}
 ROWS_MAX = 40
 MAX_BYTES = 160 * 1024
 DROP_ORDER = ("shareholding", "quarters")
-SUMMARY_ROWS = {"pl": ("Sales", "Revenue", "Net Profit"), "balance": ("Equity Capital", "Reserves", "Borrowings", "Borrowing")}
+SUMMARY_ROWS = {"pl": ("Sales", "Revenue", "Net Profit", "EPS"), "balance": ("Equity Capital", "Reserves", "Borrowings", "Borrowing")}
 RESTATED_PCT = 1.0
 RESTATED_MAX = 40
 SWEEP_DAYS = 180
@@ -92,6 +92,10 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
            "url": page.get("url") or "", "fetched_at": page.get("fetched_at") or "", "tables": tables, "other": oth}
     if page.get("results_days"):                 # R211: a US company's earnings releases' days (figures/us_long), for its results-day moves
         out["results_days"] = [str(d)[:10] for d in page["results_days"]][-RESULTS_DAYS_MAX:]
+    if page.get("results_when") and out.get("results_days"):         # rel225: and whether each came out before the open, in the session or after it
+        out["results_when"] = {d: str(w) for d, w in page["results_when"].items() if d in out["results_days"]}
+    if isinstance(page.get("balance_now"), dict):                    # rel225: the newest quarter's balance sheet (latest_figures.balance_now)
+        out["balance_now"] = dict(page["balance_now"])
     out["kept_at"] = kept_at or datetime.now(timezone.utc).isoformat(timespec="minutes")
     std = summary_of(oth, out["kept_at"])
     if std:
@@ -113,7 +117,7 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
 def piece_hash(piece: dict) -> str:
     """The content hash a piece is compared by: its basis, tables, other page and (phase 3) standalone summary; a piece with no summary
     hashes as before."""
-    return hashing.content_hash({k: piece.get(k) for k in ("basis", "tables", "other", *(k for k in ("standalone", "results_days") if piece.get(k)))})
+    return hashing.content_hash({k: piece.get(k) for k in ("basis", "tables", "other", *(k for k in ("standalone", "results_days", "results_when", "balance_now") if piece.get(k)))})
 
 
 def carry_standalone(old: dict | None, new: dict) -> dict:

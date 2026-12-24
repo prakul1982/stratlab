@@ -157,6 +157,16 @@ def group(ctx: Ctx, name: str, prefix: str, labels: list[str], key: str = "") ->
     return {"name": name, "key": key or prefix, "points": pts} if len(pts) >= 2 else None
 
 
+# rel225 (F31): a US company's lines as its own filings name them, never the Indian accounts' words
+US_LINES = {"Net worth": "Shareholders' equity", "Borrowings": "Debt", "Fixed assets": "Property, plant and equipment", "Profit before tax": "Pretax income",
+            "Net profit": "Net income", "Sales": "Revenue", "Capital work in progress, share of fixed assets": "Construction in progress, share of plant",
+            "Cash from operations to net profit": "Cash from operations to net income", "Other income, share of profit before tax": "Other income, share of pretax income"}
+
+
+def us_line(ctx: Ctx, label: str) -> str:
+    return US_LINES.get(label, label) if ctx.model.header.region == "US" else label
+
+
 def year_table(ctx: Ctx, bid: str, title: str, labels: list[str], rows_def: list[tuple[str, str]], how: str = "", appendix: bool = False,
                priority: int = 2) -> Block | None:
     """A table a column a year, a row a line: rows_def [(label, id prefix)], each cell "<prefix>@<year>" (a dash where the model has none)."""
@@ -164,7 +174,7 @@ def year_table(ctx: Ctx, bid: str, title: str, labels: list[str], rows_def: list
     for lab, prefix in rows_def:
         if not any(usable(ctx, f"{prefix}@{y}") for y in labels):
             continue
-        rows.append(S.row(prefix, {"line": text(lab), **{f"y{i}": safe(ctx, f"{prefix}@{y}") for i, y in enumerate(labels)}}))
+        rows.append(S.row(prefix, {"line": text(us_line(ctx, lab)), **{f"y{i}": safe(ctx, f"{prefix}@{y}") for i, y in enumerate(labels)}}))
     if not rows:
         return None
     cols = [S.col("line", "Line")] + [S.col(f"y{i}", y, True) for i, y in enumerate(labels)]

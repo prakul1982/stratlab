@@ -201,7 +201,7 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
            "from_high": round((price / high - 1) * 100, 2) if price and high and high > 0 else None,
            "sales_cagr_3y": _num(g.get("sales_cagr_3y")), "net_margin": None if gain else margin(f.get("net_margin")),
            "opm": None if f.get("bank") else margin(f.get("opm")), "debt_equity": None if f.get("bank") else year(f.get("debt_equity")),
-           "roe": year(f.get("roe")), "roce": year(f.get("roce")), "div_yield": None if stale_adr else stock_pages.shown_yield(f), "pe": None if stale_adr else stock_pages.shown_pe(f),
+           "roe": year(stock_pages.shown_roe(f)), "roce": year(f.get("roce")), "div_yield": None if stale_adr else stock_pages.shown_yield(f), "pe": None if stale_adr else stock_pages.shown_pe(f),
            "pb": None if stale_adr or old else _num(f.get("pb")),
            "stage": int(f["stage"]) if _num(f.get("stage")) in STAGES else None,
            "red_flags": _red_count(f) if region == "IN" else None,

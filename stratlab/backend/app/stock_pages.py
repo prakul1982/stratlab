@@ -73,7 +73,7 @@ FACTS_VERSION = 11        # val154: 11, each year's ROE and equity kept (every p
 QUARTER_KEYS = ("quarter", "sales", "profit", "sales_yoy")
 QUARTERS_SHOWN = 8
 YEAR_KEYS = ("year", "sales", "profit", "opm", "debt", "cfo", "other_income", "capex_pct_sales", "op", "interest", "dep", "pbt", "tax_pct",
-             "roe", "worth")      # val154: each year's return on equity and shareholders' equity, for the value screens' backtests
+             "roe", "worth", "owners")      # val154: each year's return on equity and shareholders' equity, for the value screens' backtests
 ADR_CHECKED = 3                # the version from which a depositary share's market value was checked (screens.row)
 PE_GAIN_SHARE = 0.5          # acc123: other income above this share of a year's profit before tax makes its P/E gain-driven (pe_problem)
 PE_BASIS_KEPT = 4              # the version from which a page keeps what its P/E's earnings cover (pe_basis, pe_end)
@@ -1302,7 +1302,7 @@ PB_ROE_GAP = 2.0
 def pb_backed(f: dict, cap: float, pb: float) -> bool:
     """place182: whether a price to book above its ceiling is borne out by the company's own profit and return on equity (PB_BACKED_PE,
     PB_ROE_GAP). False with no positive profit in the market value's unit or no positive return on equity stored."""
-    profit, roe = _latest_profit(f), _num(f.get("roe"))
+    profit, roe = _latest_profit(f), shown_roe(f)
     if not profit or profit <= 0 or not roe or roe <= 0 or not cap or cap <= 0 or not pb or pb <= 0:
         return False
     pe = cap / profit
@@ -1679,6 +1679,16 @@ def pe_off_profit(f: dict | None, pe: float | None = None) -> bool:
     return not 1 / PE_GAP <= pe / (cap / profit) <= PE_GAP
 
 
+def shown_roe(f: dict | None) -> float | None:
+    """rel225: the one return on equity a stored page gives, on every surface: its latest full year's (deepdive.numbers, screener.roe_by_year: the
+    shareholders' profit over the average of the two year-ends' equity), else the figure kept on its own (a page stored before the years held it)."""
+    f = f or {}
+    last = next((y for y in reversed(f.get("years") or []) if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM"), None)
+    if last is not None and "roe" in last and (last.get("roe") is not None or last.get("worth") is not None):
+        return _num(last["roe"])
+    return _num(f.get("roe"))
+
+
 def shown_pe(f: dict | None):
     """The P/E to show: None for a loss, a P/E above PE_MAX, a market value that fails a check, earnings from a year
     that ended more than about 15 months before the price (pe_stale), or an Indian P/E far off the profit (pe_off_profit)."""
@@ -1798,6 +1808,14 @@ def _ttm_profit(p: dict):
     return _num(row[len(cols) - 1])
 
 
+def _owners_ttm(p: dict):
+    """rel225: the shareholders' part of the last twelve months' net profit (screener.OWNERS_ROW), when the page's table gives it."""
+    from .intel.screener import OWNERS_ROW
+    pl = p.get("pl") or {}
+    cols, row = [str(c).strip().upper() for c in pl.get("cols") or []], (pl.get("rows") or {}).get(OWNERS_ROW)
+    return _num(row[-1]) if cols and cols[-1] == "TTM" and row and len(row) == len(cols) else None
+
+
 def _theme_figures(p: dict, snap: dict, financial: bool) -> dict:
     """book_value, pb, interest_cover (None for a lender or a company with no interest cost), cash (₹ crore, India), latest_yoy."""
     from .intel import key_facts
@@ -1807,6 +1825,9 @@ def _theme_figures(p: dict, snap: dict, financial: bool) -> dict:
             cash = next((v for v in reversed(vals) if isinstance(v, (int, float))), None)
             break
     cover = None if financial else key_facts.interest_cover_value(p.get("pl"))
+    if cover is None and not financial and p.get("region") == "US":
+        # rel225 (F4): a US page's interest and profit before tax are kept beside its table (sec.more_lines)
+        cover = key_facts.interest_cover_value({"cols": (p.get("pl") or {}).get("cols"), "rows": (p.get("more") or {}).get("pl") or {}})
     return {"book_value": snap.get("book_value"), "pb": snap.get("pb"), "interest_cover": cover if cover else None,
             "cash": None if financial else cash, "latest_yoy": snap.get("latest_yoy")}
 
@@ -1958,6 +1979,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
                                                       "shares_apart", "shares_agree", "cap_rule", "demerger_on", "acts")
                                if checks.get(k) is not None},
+        **({"book_as_of": p["balance_now"]["at"]} if region == "US" and (p.get("balance_now") or {}).get("equity") is not None else {}),
         "region": region, "symbol": symbol, "name": name, "exchange": exchange,
         # data100: a US company's SEC number, so an old ticker of it that has no page of its own finds its page now (renamed_to)
         **({"cik": int(p["cik"])} if region == "US" and str(p.get("cik") or "").isdigit() else {}),
@@ -1975,8 +1997,9 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "market_cap": snap.get("market_cap_cr"), "market_cap_unit": "$ million" if region == "US" else "₹ crore", "pe": snap.get("pe"),
         **({"pe_why": snap["pe_why"]} if snap.get("pe_why") else {}),
         **({"basis": p["basis"]} if region == "IN" and p.get("basis") in ("consolidated", "standalone") else {}), "roe": snap.get("roe"), "roce": snap.get("roce"),
-        "div_yield": snap.get("div_yield"), "div_special": snap.get("div_special"), "profit_ttm": _ttm_profit(p),
+        "div_yield": snap.get("div_yield"), "div_special": snap.get("div_special"), "profit_ttm": _ttm_profit(p), **({"owners_ttm": o} if (o := _owners_ttm(p)) is not None else {}),
         "net_margin": snap.get("net_margin"), **({"gain_why": snap["gain_why"]} if snap.get("gain_why") else {}), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
+        **({"debt_as_of": snap["debt_as_of"]} if snap.get("debt_as_of") else {}),
         "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": p.get("currency_note"), "basis": nums.get("basis"),
         # for a theme's deep dive (THEME-1), from the figures the company page shows: book value and P/B (the page's Valuation), interest cover (its Debt
         # and cash), cash on hand (the balance sheet's breakdown, for enterprise value) and the latest quarter against the year-ago quarter
@@ -4062,6 +4085,18 @@ def _true_minus(text: str) -> str:
     return re.sub(r"(?<![\w.,])-(?=[₹$]?\d)", "−", text)
 
 
+def debt_when(f: dict) -> str:
+    """rel225 (ITC's debt to equity of 0.01, the half-year balance sheet's, labelled "year to Mar 2026", whose own is 0.03): the date of the balance
+    sheet a page's debt to equity is on (" (Sep 2026)"); "" where it is the newest year's own, or the page was stored before it kept the date and the
+    year's borrowings over its equity give the same figure; else " (latest balance sheet)"."""
+    at = str(f.get("debt_as_of") or "")
+    last = next((y for y in reversed(f.get("years") or []) if isinstance(y, dict) and str(y.get("year") or "").upper() != "TTM"), {})
+    if at:
+        return "" if at == str(last.get("year") or "") else f" ({at})"
+    d, w, de = _num(last.get("debt")), _num(last.get("worth")), _num(f.get("debt_equity"))
+    return "" if de is None or d is None or not w or w <= 0 or abs(d / w - de) < 0.005 else " (latest balance sheet)"
+
+
 def _stats(f: dict) -> list[tuple[str, str]]:
     unit = f.get("unit") or ""
     whole = f.get("region") == "IN" and _whole([f.get("opm")] + [y.get("opm") for y in f.get("years") or []])
@@ -4090,13 +4125,13 @@ def _stats(f: dict) -> list[tuple[str, str]]:
     if owners is not None:
         # the table's profit includes minority shareholders' share of subsidiaries, which P/E leaves out: both are shown,
         # each named, so the profit line and the P/E agree (DK-021: RELIANCE's 88,167 beside a P/E on 74,727)
-        out += [(f"Profit to shareholders, last 12 months ({unit})", "about " + _amount(f, about(owners), digits)),
+        out += [(f"Profit to shareholders, last 12 months ({unit})", _amount(f, owners, digits) if _num(f.get("owners_ttm")) is not None else "about " + _amount(f, about(owners), digits)),
                 (f"Net profit incl. minority interests, last 12 months ({unit})", _amount(f, ttm, digits))]
     else:
         out.append((f"Net profit, last 12 months ({unit})", _amount(f, ttm, digits)))
-    out.append((f"Return on equity{of_year}", year(_pct(f.get("roe")))))
+    out.append((f"Return on equity{of_year}", year(_pct(shown_roe(f)))))
     if not f.get("bank"):
-        out += [(f"EBITDA margin{of_year}", year(_pct(f.get("opm"), whole))), ("Debt to equity", year(ratio_text(f.get("debt_equity"))))]
+        out += [(f"EBITDA margin{of_year}", year(_pct(f.get("opm"), whole))), (f"Debt to equity{debt_when(f)}", year(ratio_text(f.get("debt_equity"))))]
     out += [(f"Net margin{of_year}", year(_pct(f.get("net_margin")))),
             ("Dividend yield", (_fmt(dy, 2, "%") + (f" (incl. a special dividend of {'$' if f.get('currency') == 'USD' else '₹'}{_num(f['div_special']):,.2f})".replace(".00)", ")") if _num(f.get("div_special")) else "")) if dy else "none" if dy == 0 else "n/a")]
     return [(k, _true_minus(v)) for k, v in out if v != "–"]
@@ -4169,6 +4204,8 @@ def _tiles(f: dict) -> list[dict]:
             special = re.match(r"^(.*?) \(incl\. a special dividend of (.*)\)$", val)
             if special:
                 val, line = special.group(1), f"last 12 months, with a {special.group(2)} special dividend"
+        elif label.startswith("Debt to equity ("):
+            short, line = "Debt to equity", (("as of " if label[16].isupper() else "") + label[16:-1])          # its own balance sheet's date (rel225)
         else:
             short = re.sub(r" \(year to .*\)$", "", label)
             line = year
@@ -4240,10 +4277,17 @@ def about(v: float | None) -> float | None:
     return round(v / step) * step
 
 
+OWNERS_APART = 0.01           # the shareholders' profit this share away from the group's, or more, is shown beside it
+
+
 def owners_profit(f: dict):
     """The last 12 months' profit that belongs to the company's shareholders, for an Indian company whose table's net
     profit (which includes the share of minority shareholders) doesn't agree with its P/E (pe_profit_gap): market cap
-    over P/E, the profit the P/E is on (DK-021). None otherwise."""
+    over P/E, the profit the P/E is on (DK-021). None otherwise. rel225 (HDFC Bank: market value over the ₹83,685 crore shown is 15.9, beside a
+    P/E of 16.5): worked out from the earnings per share where the page keeps it (owners_ttm), and shown when OWNERS_APART or more apart."""
+    own, ttm = _num(f.get("owners_ttm")), _num(f.get("profit_ttm"))
+    if own is not None and ttm and abs(own / ttm - 1) >= OWNERS_APART:
+        return own
     gap = pe_profit_gap(f)
     cap = shown_cap(f)
     return cap / gap[0] if gap and cap else None
@@ -4331,7 +4375,7 @@ def _notes(f: dict) -> list[str]:
     if gap:
         pe, implied, profit = gap
         out.append(f'<p class="note" data-pe-basis>P/E {pe:,.1f} is the close over earnings per share, the profit that belongs to the '
-                   f'company\'s shareholders (market cap divided by P/E: about {_amount(f, about(owners_profit(f)))} crore for the last 12 months, shown above; '
+                   f'company\'s shareholders (market cap divided by P/E: about {_amount(f, about((shown_cap(f) or 0) / pe))} crore for the last 12 months; '
                    'about, as the P/E it is worked out from is given to one decimal). '
                    f'The net profit including the share owned by minority shareholders of subsidiaries is {_amount(f, profit)} crore; '
                    f'market cap divided by that gives {implied:,.1f}. '
@@ -4357,7 +4401,7 @@ def _notes(f: dict) -> list[str]:
 # one definition of P/E and of the dividend yield on every page, India and the US, and in the app (R7V-002)
 PE_NOTE = ("P/E: the last close divided by earnings per share over the last four reported quarters, the profit that belongs "
            "to the company's shareholders per share, as the company reports it. So P/E can differ from market cap divided "
-           "by the net profit shown (a different share count, or the profit before minority interests; where they differ by more than 10%, a note under the figures gives both). A company that "
+           "by the net profit shown (a different share count, or the profit before minority interests; where they differ, the page gives both). A company that "
            "reports only once a year has its latest year's earnings, and the P/E names that year; when that year ended "
            "more than about 15 months before the close, P/E is n/a. A loss has no P/E. Above 1,000 it is n/a.")
 YIELD_NOTE = ("Dividend yield: every dividend per share with an ex-date in the 12 months to the last close, special "

@@ -344,7 +344,11 @@ def table_spec(block) -> TableSpec:
 
 def precision_tag(v: Any) -> str:
     """"whole" for a percentage cell the formatter printed whole on purpose (its value is a whole number and its text has no decimals:
-    an EBITDA margin filed in whole points, docs/fmt.pct(whole=True)); "" otherwise. L7 compares such cells only with each other."""
+    an EBITDA margin filed in whole points, docs/fmt.pct(whole=True)), "small" for a multiple under a tenth printed to two decimals (fmt.times, rel225: 0.03x beside 4.3x); "" otherwise.
+    L7 compares such cells only with each other."""
+    if isinstance(v, dict) and v.get("kind") == "x":
+        x = v.get("value")
+        return "small" if isinstance(x, int | float) and not isinstance(x, bool) and 0 < abs(x) < 0.1 else ""
     if not isinstance(v, dict) or v.get("kind") != "pct":
         return ""
     val, text = v.get("value"), v.get("text", v.get("display"))
