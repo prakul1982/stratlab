@@ -3,6 +3,11 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel216
+
+- 2026-12-24: docspec 26. The stakes page's title counts the companies it values (Bajaj Holdings: "7 listed companies" over six bars, one having no
+  market value stored); that one stays in the table with its stake.
+
 ## rel215 (the deck review's F20: Bajaj Holdings, a holding company, had nothing of what it owns)
 
 - 2026-12-24: figures 17. What an Indian company holds in other listed companies (model.stakes, figures/stakes.py): the stored shareholding

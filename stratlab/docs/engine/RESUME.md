@@ -62,7 +62,7 @@ polling their pages meanwhile makes the re-check give way, so look rarely.
   company's business read when their symbols are the same (IEX). They read India's only now. US themes still place nothing by a segment split: few US
   reads state shares (MSFT, META), the rules are written for Indian segment names, and the deck engine reads "US:" itself (figures/readers.py).
 
-- **Release 214 live 24 Dec 01:21 UTC (main 4259b9f4, PR 571).** **Release 215 (branch rel215): F20 done** by a page, "What it owns in listed companies"
+- **Release 214 live 24 Dec 01:21 UTC (main 4259b9f4, PR 571).** **Release 215 live 03:08 UTC (main 6215eac1, PR 572), checked on Bajaj Holdings and Grasim: F20 done** by a page, "What it owns in listed companies"
   (company_engine/figures/stakes.py, docs/sections/stakes.py), for any Indian company whose listed stakes are worth a tenth or more of its own market value,
   read from the stored shareholding patterns that name it (db.settings_like; the patterns live in the market database). US companies: none, no such filing.
 - **Left:** deck review leftovers (F26, F31; F20 is in Release 215; F33, F35 and F36 are in Release 211), rows of kind "engine:figures" in the shared store
