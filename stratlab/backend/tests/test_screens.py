@@ -490,3 +490,26 @@ def test_a_market_cap_that_implies_too_many_shares_is_left_out_of_the_index(w):
     ok["market_cap_unit"] = ok["unit"] = "₹ crore"
     assert screens.row("IN", "DML", dml)["market_cap"] is None
     assert screens.row("IN", "OKCO", ok)["market_cap"] == 300000
+
+
+# ---------- Release 226: promoter holding, profit growth and five-year growth (the investor review) ----------
+def test_promoter_holding_and_profit_growth_are_filters_in_india(w):
+    rows = [facts("RELIANCE", "Reliance Industries", holding={"quarter": "Sep 2026", "promoters": 50.1, "fiis": 19.0},
+                  growth={"sales_cagr_3y": 12.0, "sales_cagr_5y": 14.0, "profit_cagr_3y": 11.0, "profit_cagr_5y": 9.0}),
+            facts("ITC", "ITC", market_cap=500000, price=400.0, high52=480.0, low52=350.0, holding={"quarter": "Sep 2026", "fiis": 40.0, "diis": 44.0, "public": 16.0}),
+            facts("GAINCO", "Gain Co", holding={"promoters": 70.0}, gain_why="a one-off gain", growth={"profit_cagr_3y": 80.0}),
+            facts("NOPAT", "No Pattern")]
+    store_pages(rows=rows)
+    screens.build_index("IN")
+    got = lambda ranges, sort="name": [r["symbol"] for r in screens.run("IN", {"ranges": ranges}, sort)["rows"]]      # noqa: E731
+    assert got({"promoters": {"min": 50}}) == ["GAINCO", "RELIANCE"]
+    assert got({"promoters": {"max": 0}}) == ["ITC"], "a company with no promoter is at 0; one whose pattern isn't read has no value"
+    assert got({"profit_cagr_3y": {"min": 10}}) == ["RELIANCE"], "growth on a one-off gain is no growth to screen on"
+    assert got({"sales_cagr_5y": {"min": 10}}) == ["RELIANCE"]
+    assert screens.run("IN", {"ranges": {"promoters": {"min": 60}}})["no_value"] == {"promoters": 1}
+    assert {"promoters", "profit_cagr_3y", "profit_cagr_5y", "sales_cagr_5y"} <= {r["id"] for r in screens.meta("IN")["ranges"]}
+
+
+def test_promoter_holding_is_not_offered_or_applied_in_the_us(w):
+    assert "promoters" not in {r["id"] for r in screens.meta("US")["ranges"]}
+    assert screens.clean("US", {"ranges": {"promoters": {"min": 50}, "pe": {"max": 20}}})["ranges"] == {"pe": {"min": None, "max": 20.0}}
