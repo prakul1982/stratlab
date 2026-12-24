@@ -333,8 +333,12 @@ def _lens_headline(ctx: Ctx) -> list[dict]:
         if of and n < of * SCOPE_MIN:
             spans += [{"text": " (of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": f" {fam_n if not i else ''}".rstrip() + " that disclose it)"}]
     nd = refs.value(m, "lens:kpis_not_disclosed:count")
-    if isinstance(nd, (int, float)) and nd:
-        of = refs.value(m, "lens:kpis_populated:count#of")
+    of = refs.value(m, "lens:kpis_populated:count#of")
+    if isinstance(nd, (int, float)) and nd and of and nd * 2 > of:
+        # R217 (the live Paper page led with "15 of the 18 measures are not disclosed"): where most are not, the title says what there is
+        spans += [{"text": "; the companies disclose "}, S.ref_cell(m, "lens:kpis_populated:count"), {"text": " of the "},
+                  S.ref_cell(m, "lens:kpis_populated:count#of"), {"text": " measures of the industry"}]
+    elif isinstance(nd, (int, float)) and nd:
         spans += [{"text": "; "}, S.ref_cell(m, "lens:kpis_not_disclosed:count"), {"text": " of the "},
                   S.ref_cell(m, "lens:kpis_populated:count#of"),
                   {"text": (" measures" if of != 1 else " measure") + (" is not disclosed" if nd == 1 else " are not disclosed")}]
@@ -372,7 +376,8 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
     seg = segment_blocks(ctx, ids["seg"])
     seg_vis = [b for b in seg if b.visual]
     seg_words = [b for b in seg if not b.visual]
-    title = title or (f"Sector lens: {family_name(m.lens.family)}" if m.lens.family else "Sector lens")
+    # R217: what the page holds in plain words, and the season's page its own name (the contents list said "Sector lens: Telecom" twice)
+    title = title or (f"{family_name(m.lens.family)}: the measures that matter" if m.lens.family else "The measures that matter")
     blocks: list[Block] = []
     if tiles is not None:
         blocks.append(tiles)
@@ -409,7 +414,7 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         if blocks and (seg_vis or ids is not NUMBERS_IDS):
             # polish171 (both live decks: the busiest-quarter chart shared a page with another finding's picture or table): the seasons
             # are a page of their own, under their own finding, so whatever sits on a page supports its title
-            own_season = S.section(ids["season_sec"], ids["sec"], title, H.headline("sector_lens", m, Q=q or "-"), [sb])
+            own_season = S.section(ids["season_sec"], ids["sec"], "Busy and quiet quarters", H.headline("sector_lens", m, Q=q or "-"), [sb])
         else:                    # the guide's lens with no picture of its own beside its table: the seasons open its second page
             blocks.append(_opens(sb, H.headline("sector_lens", m, Q=q or "-")) if blocks else sb)
     # polish171 (both live decks: "who leads each part", shares of the parts' revenue, beside the busiest-quarter chart): a table on a page
