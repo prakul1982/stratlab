@@ -2,10 +2,205 @@
 
 What shipped, newest first, grouped by month.
 
+## December 2026
+
+One line per release, newest first, from each release's merge.
+
+- **Release 224** (24 Dec): after a release, the new server loads what its first page needs before people reach it, and the old one hands over cleanly; this changelog brought up to date.
+- **Release 223** (24 Dec): watch and shorten the slow minute after a deploy.
+- **Release 222** (24 Dec): a theme's Refresh, Save and Share in one row on a phone.
+- **Release 221** (24 Dec): small page fixes from the live company and theme pages.
+- **Release 220** (24 Dec): no more freezes from the memory clean-up, and alerts mailed once.
+- **Release 219** (24 Dec): one full analysis per company, a real overview, one Download menu, and page fixes.
+- **Release 218** (24 Dec): no freezes while a theme is saved, fresh statements for older Excel files, arrow words in place.
+- **Release 217** (24 Dec): each part read by its own industry, a filled basic and full DCF, no chopped words.
+- **Release 216** (24 Dec): commercial drug makers out of early-stage parts in the deck engine too.
+- **Release 215** (24 Dec): what a company owns in other listed companies.
+- **Release 214** (24 Dec): no large commercial company in an early-stage part of a theme.
+- **Release 213** (24 Dec): parts of a theme placed and measured by what companies really do.
+- **Release 212** (24 Dec): a promise is settled only by a figure that can show it.
+- **Release 211** (24 Dec): US decks on par with India, theme and company pages that load whole, a DCF calculator, a real theme workbook.
+- **Release 210** (23 Dec): Admin round, nightly storage cleaner, blog tidy-up, lighter decks, clean-up.
+- **Release 209** (23 Dec): industry measures, company comparison, follow by email, one deck for ₹99.
+- **Releases 207 and 208** (23 Dec): bank page fixes, public IPO and market pages, mutual funds, Excel model, ask this analysis, Basic at 4,999.
+- **Release 206** (23 Dec): deck and website deep-check fixes, tax dates in your calendar, exit survey.
+- **Release 205** (23 Dec): the engine web pages polished on real data (full-width history charts, ordered period tables, readable quarters, a real assumptions heatmap).
+- **Release 204** (21 Dec): native web charts on theme and company pages; bank history read says why a quarter was not kept.
+- **Release 203** (21 Dec): opening a bank's or insurer's deck queues its earlier quarters.
+- **Release 202** (20 Dec): bank history catch-up logs what it kept; Vite 8.3.7 security update.
+- **Release 201** (20 Dec): industry measures keep quarterly history; bank pages chart the trend and the family median.
+- **Release 200** (20 Dec): last small deck fixes (list capitals, guide money page, cash headline matches its chart).
+- **Release 199** (20 Dec): the industry guide becomes a beginner's explainer with drawn icons.
+- **Release 198** (20 Dec): new engines take over every deck; seven industries get their own measures.
+- **Release 197** (20 Dec): deck design restored, space on every page used, sweep fixes.
+- **Release 196** (19 Dec): golden companies recaptured 19 Dec; deck defects fixed as rules.
+- **Release 195** (18 Dec): the tax page names the next due date (15 March), not a passed one.
+- **Release 194** (18 Dec): 4 more creators for the free Pro year.
+- **Release 193** (18 Dec): company with no multiple of its own keeps a dated peers finding (Gensol B to A).
+- **Release 192** (18 Dec): five live company decks to A (segments by family, cover table, chart labels, long cells, appendix packing).
+- **Release 191** (18 Dec): company deck reader defects fixed and gated (units, own ratios in peers, repeats, singulars, thin pages).
+- **Release 190** (18 Dec): three live themes B to A (events page, one-company concentration, size split, input-only conglomerates).
+- **Release 189** (17 Dec): daily creator hunt adds 2 creators.
+- **Release 188** (17 Dec): official industry alone never makes a company core; results-day notes and weekly X-ray emails.
+- **Release 187** (17 Dec): banks never non-bank lenders; stopped businesses out; trust layers hold trusts; makers layer not counted.
+- **Release 186** (17 Dec): annual reports found through the AGM notice and its covering letter.
+- **Release 185** (17 Dec): golden harness reads descriptions as production does; a company's business is what its opening says.
+- **Release 184** (17 Dec): deck layout never repeats a page's lead picture; short appendix pages rebalanced.
+- **Release 183** (17 Dec): investor pages fast; size list safe on a vanished market value.
+- **Release 182** (17 Dec): another family's company never counted in a theme (telecom to A).
+- **Release 181** (17 Dec): what most investors miss v2 from annual reports (admin only).
+- **Release 180** (17 Dec): what changed, results-day notes, company web page, theme roll-up, X-ray themes.
+- **Release 179** (17 Dec): what most investors miss v1 (admin only).
+- **Release 178** (17 Dec): company deck phase 2 follow-ups.
+- **Release 177** (17 Dec): company deck phase 2 (full depth), shadow only.
+- **Release 176** (16 Dec): every industry's measures, widened.
+- **Release 175** (16 Dec): company pages answer crawlers at once; sitemaps lead with full pages; related themes.
+- **Release 174** (16 Dec): company engine phase 1 (model, checks, engine-built company decks, shadow serving off).
+- **Release 173** (16 Dec): two more creators for the free Pro year campaign; the company golden set captured.
+- **Release 172** (16 Dec): theme downloads are the graded file, global deck fixes, BIMI logo, company engine base.
+- **Release 171** (16 Dec): company pages never 404 on a storage hiccup; sitemaps answer fast.
+- **Release 170** (16 Dec): serve the best graded version of a theme, with a known-issues notice.
+- **Release 169** (13 Dec): sector figures from filings; shadow builds queue instead of being dropped.
+- **Release 168** (13 Dec): theme engine map vetting and live shadow fixes (switched off).
+- **Release 167** (13 Dec): shadow mode runs reliably; stuck NBFC theme fixed.
+- **Release 166** (13 Dec): theme engine v2 polish round 4 (switched off).
+- **Release 165** (13 Dec): theme engine v2 design, depth and data flags (switched off).
+- **Release 164** (13 Dec): live theme membership fixes; 21 golden themes.
+- **Release 163** (12 Dec): theme engine v2 releases 2 and 3 (switched off).
+- **Release 162** (12 Dec): guide claims, cause words, AC membership, company price page.
+- **Release 161** (12 Dec): golden set re-captured from production (engine off).
+- **Release 160** (12 Dec): deck181 analysis-deck fixes; engine membership fixes (off).
+- **Release 159** (12 Dec): theme engine Release 1 (shipped off); AC theme industry fix.
+- **Release 158** (12 Dec): companies checked against what they do; AC theme fixes; full company deck; email logo.
+- **Release 157** (11 Dec): bank P/Es in theme decks, layers table on one page, whole headlines.
+- **Release 156** (11 Dec): the tax page opens with a worked 15 Dec example.
+- **Release 155** (11 Dec): the site loads when an ad blocker blocks its error reporter.
+- **Release 154** (11 Dec): deck fixes (no cut text, tables in their box, P/E medians of 3+, bank P/Es).
+- **Release 153** (11 Dec): 4 more creators for the free Pro year.
+- **Release 151** (11 Dec): open tabs are told when StratLab has been updated.
+- **Release 150** (11 Dec): industry guide footer prints whole.
+- **Release 149** (11 Dec): industry guide parts and names; analysis deck layout fixes.
+- **Release 148** (11 Dec): industry guide rebuilt; card summaries fill their card; new ad images.
+- **Release 147** (11 Dec): non-bank leaves the banks out; the segment pass reads only the theme name (rules 83).
+- **Release 146** (11 Dec): the industry guide cover counts the companies it shows.
+- **Release 145** (11 Dec): every theme re-checked under the fixed rules; the tax page counts a salary.
+- **Release 144** (11 Dec): a picture on every analysis-deck page and a How to read this deck page.
+- **Release 143** (11 Dec): how the industry works guide deck for every theme.
+- **Release 142** (11 Dec): every theme's figures worked out again with today's rules; glance legends fit.
+- **Release 141** (11 Dec): deck fixes for every theme + infographics (industry at a glance).
+- **Release 140** (10 Dec): 6 more strategy creators for the Pro-year invite.
+- **Release 139** (10 Dec): sitemap index answers within 15 s after a deploy.
+- **Release 138** (10 Dec): fast sitemaps, crawlers not throttled, Sentry extension noise.
+- **Release 137** (9 Dec): the tax calculator answers as you type.
+- **Release 136** (9 Dec): 8 more creators for the free Pro year.
+- **Release 135** (9 Dec): time on the tax page (tax_landing_leave).
+- **Release 134** (9 Dec): sell the 7-day Pro trial and the ₹499 tax pass.
+- **Release 133** (8 Dec): creator outreach (free Pro year).
+- **Release 132** (8 Dec): escalated Admin issues can be tried again; one more CA firm for outreach.
+- **Release 131** (8 Dec): value screens backtestable; Scotiabank found; three more CA firms for outreach.
+- **Release 130** (7 Dec): a US page with no current price shows no ratio made on one.
+- **Release 129** (7 Dec): finer US industries (whole SEC list); descriptions for partnerships and foreign issuers.
+- **Release 128** (7 Dec): a kept AI read never states a dividend yield the page doesn't show.
+- **Release 127** (7 Dec): place on Zerodha, REIT layers on FFO, /plans phone speed, finer US industries.
+- **Release 125** (7 Dec): the tax pass, ₹499 once for the tax tools until the ITR due date.
+- **Release 124** (7 Dec): advance tax reminders for visitors, with consent and a confirmation first.
+- **Release 123** (6 Dec): a REIT's dividends against its FFO; no peer count beside too few P/Es.
+- **Release 122** (6 Dec): decks lead with the true margin; no price trend of untraded shares; value screens say they can't be backtested.
+- **Release 121** (6 Dec): slow data calls answer at once and finish behind.
+- **Release 120** (6 Dec): sign-in tokens checked against the published keys first (faster first page).
+- **Release 119** (6 Dec): LIVE24 review fixes: audits yield to people, WBHC value on weekends, tap targets, deck tile.
+- **Release 118** (6 Dec): theme pages at each company's newest close, faster signed-in pages, deck counts.
+- **Release 117** (6 Dec): StratLab outreach email from outreach@ (Zoho Mail API).
+- **Release 116** (5 Dec): the library says what buy and hold is for a group.
+- **Release 115** (5 Dec): tax landing asks one number, broker-file upload up front.
+- **Release 114** (5 Dec): free advance-tax reminders, owner switches set in the service.
+- **Release 113** (5 Dec): tax calculator first, accuracy fixes, one page style.
+- **Release 112** (5 Dec): tax landing answers "do I owe", plans say who Pro is for, investor pages say their date.
+- **Release 111** (5 Dec): visitor country in analytics (web server trusts Railway's edge).
+- **Release 110** (5 Dec): visitor country in analytics again, stock pages' try-out button.
+- **Release 109** (5 Dec): tax landing first screen, accuracy, theme decks, one page style.
+- **Release 108** (4 Dec): backtest a screen, Portfolio X-ray, try-out first, accuracy and deck fixes.
+- **Release 107** (4 Dec): advance-tax landing page for the Meta ad.
+- **Release 106** (3 Dec): decks, AI reads, public pages, formula screener, family portfolios, backtest tax.
+- **Release 105** (3 Dec): tax report, valuation accuracy, faster signed-in pages, new research features, LinkedIn page posting.
+- **Release 104** (3 Dec): theme decks re-read, company data fixed at the source, UI polish.
+- **Release 103** (2 Dec): founding-member prices, free theme deck, student price, LinkedIn daily post, Google indexing, Admin false alarms and memory.
+
 ## November 2026
 
 One line per release, newest first, from each release's merge.
 
+- **Release 102** (28 Nov): try one backtest without signing in, calls to action up top, tracking on public pages, trust line, sample deck page.
+- **Release 101** (28 Nov): memory held down (true cache sizes, no warm-up during the deploy overlap, a blog refresh loop stopped) and stale stock pages served in at most 2 s.
+- **Release 100** (28 Nov): Admin tells the truth — a row per data source, "Needs your attention" only for what the owner fixes.
+- **Release 99** (27 Nov): one issuer's two listings counted once; a member in a map layer of another kind out of that layer's figures, not "other work"; film industry checked on media words.
+- **Release 98** (27 Nov): exchange files on every archive host (Admin 403s), no overnight Indian price retries, sign-in form from the first frame, delisted and off-theme companies out of theme figures.
+- **Release 97** (27 Nov): sidebar design B (Calendar as a menu entry under each space's home).
+- **Release 96** (26 Nov): every theme deck checked and fixed as rules; Invest's Coming up lists your stocks' dates; VIX test leak fixed.
+- **Release 95** (26 Nov): one Calendar, fixed in the sidebar.
+- **Release 94** (26 Nov): audit stops flagging a part-year report as a growth rate's tiny base (Veefin).
+- **Release 93** (26 Nov): Admin Test accounts card; insider trades from the exchange's new archive; Overview only lists manual fixes.
+- **Release 92** (26 Nov): dive text 53, so kept theme dives pick up Release 91's fixes.
+- **Release 91** (26 Nov): India Glycols leaves the drinks layers after its demerger; IGL Spirits' unconfirmed revenue marked on every row.
+- **Release 90** (26 Nov): theme decks remade as research, cleaner theme maps, site and Admin fixes.
+- **Release 89** (23 Nov): theme chips no longer say "updated …" to screen readers.
+- **Release 88** (22 Nov): sort on every table header, compact holder spellings, no dates on theme chips.
+- **Release 87** (21 Nov): screen-size scroll rule, auto-load lists, Invest home level, India/US theme guard.
+- **Release 86** (21 Nov): one shared scroll list, every item shown, paired cards one height.
+- **Release 85** (21 Nov): LIVE21 and R84 deck-review fixes (eligibility rule, US own words, Quantum gate, signed-in frame, Safari, scans).
+- **Release 84** (20 Nov): theme engine (Capital goods, Gold miners, Omega) + first load, Mood, Results, IPOs.
+- **Release 83** (20 Nov): centre alignment across every table.
+- **Release 82** (20 Nov): public gate for every stored theme, stricter description-verified, REIT reported FFO reader, REIT holds, deck n.m. rule, Mood free-float points, layout shifts, Results tables.
+- **Release 81** (20 Nov): banks/REIT placement regressions fixed, FFO basis everywhere, one own-words source, fresh-theme gate, /plans first paint, Mood repair, USD/INR closes.
+- **Release 80** (20 Nov): reported REIT FFO, layers kept without figures, core crossings named, dive own words, re-check memory, US closes re-read, Mood, sign-in timing.
+- **Release 79** (19 Nov): theme figures kept current, encyclopedia words apart, split-aware market values, sign-in page, US closes, results currency, sidebar cue.
+- **Release 78** (19 Nov): OSI/Essex placement, Exxon/Chevron back in totals, Camden revenue, US brief closes, Mood India freshness, sample deck, landing.
+- **Release 77** (19 Nov): Exxon name, OSI placement, REIT revenue/FFO/residential fixes, net change-log moves.
+- **Release 76** (19 Nov): LIVE14 fixes (US live prices, theme re-check, own words, sample deck, names) + site fixes.
+- **Release 75** (18 Nov): R69 theme engine, page titles, analytics card, More-below pill.
+- **Release 74** (18 Nov): LIVE13A site fixes (live Heatmap/Movers in session, fresh panel prices, steady /calendar, phone layout).
+- **Release 73** (18 Nov): LIVE13B fixes + theme re-check hotfix (dives kept, no busy retries, gives way to price jobs).
+- **Release 72** (18 Nov): owner's UI sweep (declutter, alignment, Themes at the top) + theme engine R68 (owner's GPT review of R66).
+- **Release 71** (18 Nov): theme engine R67 (owner's GPT review of R65) + LIVE12B fixes + Holdings/pin UI.
+- **Release 70** (18 Nov): theme engine R66 (every stored theme re-checked) + LIVE12A site fixes.
+- **Release 69** (18 Nov): theme engine R65 + LIVE11B findings (one sign-in design, no banner shift, Indian daily backtests overnight, expiry wording, scan retries, phone tables).
+- **Release 68** (18 Nov): LIVE11A site findings: Mood reads keep every section, US read waits for its breadth, IPO listing prices, theme page speed and layout, Themes list.
+- **Release 67** (18 Nov): theme engine R64 (last deck flags + LIVE11A theme findings).
+- **Release 66** (18 Nov): headlines summary answers at once, Breadth folds on phones, filing duplicates, US exchange and sector labels, jargon explained, holdings and tax fixes.
+- **Release 65** (18 Nov): theme engine R63 + open review findings (LIVE10A, LIVE10B, CX2).
+- **Release 64** (18 Nov): sign in with email is a real button beside Continue with Google.
+- **Release 63** (17 Nov): theme engine R62 + LIVE10A site fixes (mood schedule, theme page speed, public theme pages, deck-limit message, Lab notes).
+- **Release 62 (site)** (17 Nov): holdings re-import never doubles, paper and options sessions, journal partial exits, USD wording.
+- **Release 61** (17 Nov): the sidebar restored as it was, email sign-in beside Google for visitors, breadth share coloured.
+- **Release 60** (17 Nov): one menu, reliable deep dive, LIVE9 review fixes, theme engine R60, 9+ theme posts.
+- **Themes R59** (16 Nov): a layer never mostly listed and left out of its figures.
+- **Themes R58.2** (16 Nov): no layer of one company, the figures' window, names their lines say.
+- **Themes R58.1** (16 Nov): bank figures withheld and recomputed, gate passes on all 34, live R58 deck findings.
+- **Themes R58** (16 Nov): bank and insurer revenue, non-bank financiers adjacent, lost layers kept, Admin fixes.
+- **Release 57.2** (16 Nov): largest companies in their layer's figures, reasoned removals and moves, compute-layer fit.
+- **Release 57.1** (16 Nov): fix live R57 regressions (peer pull off, Intel, kept layers, scale rule, first-build descriptions, franchising).
+- **Release 57** (16 Nov): stable placements, judged layer fit, true labels, data fixes, sector measures, release gate.
+- **Update** (15 Nov): company pages: finish the rebuild faster at night and at the weekend.
+- **Release 56** (15 Nov): taxonomy regression guard, listing vs membership, coverage history from one tally.
+- **Release 55** (14 Nov): identity before exclusion, membership before layer, business stage, three evidence states everywhere.
+- **Release 54** (14 Nov): what a layer sells, scope boundaries, stable layers, evidence states, named populations.
+- **Release 53** (14 Nov): theme membership and roles, sector operating figures, whole-app review fixes.
+- **Release 52.2** (14 Nov): twice the company-page build ration in India's night and at the weekend.
+- **Release 52.1** (14 Nov): public theme pages stay up through a rules change.
+- **Release 52** (14 Nov): evidence that falls through to the next source, a payments model, placements checked against their layer.
+- **Release 51** (14 Nov): business models from a layer's own records, principal business keeps a company in its theme.
+- **Release 50** (14 Nov): no ranking without a way of earning read, every model asked, layers that fit their definition.
+- **Release 49** (14 Nov): a precise reason for every exclusion, business models ranked apart, quieter Admin checks.
+- **Release 48** (13 Nov): layers match the company's own words, figures reconciled before any is held, a comparison basis for every ranking.
+- **Release 47** (13 Nov): filing titles are not a company's own words; a theme's industry pick survives a rules bump.
+- **Release 46** (13 Nov): taxonomy regression guard, screening populations, figure source records.
+- **Release 45** (13 Nov): theme classification from evidence, fewer companies in "Other", membership apart from comparison.
+- **Release 44.1** (13 Nov): a loss in a verification reason is printed with the real minus.
+- **Release 44** (13 Nov): unusual figures checked instead of dropped, and AdSense policy readiness.
+- **Release 43.2** (13 Nov): a code file that failed to download recovers on retry.
+- **Release 43.1** (13 Nov): whole-point margin count on the data-confidence page.
+- **Release 43** (13 Nov): thirteen new features, a tighter Free plan, the final theme-deck round.
+- **Release 42** (13 Nov): fixes from the full live review (LIVE7), a new intro tour, CI and container hardening.
 - **Release 39** (12 Nov): theme placement fixes proven on an exact replay of the live placement, placement answers kept across rules versions, and an owner-only read of what a theme's placement reads (39a).
 - **Release 38.1** (12 Nov): kept theme placements carried back through every rules version, so a map no longer loses layers.
 - **Release 38** (11 Nov): a company the split places must fit the layer it joins, in every theme, checked against the live maps.
