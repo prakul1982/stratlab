@@ -509,7 +509,8 @@ def checks_words(label: str) -> str:
         tail = label.split("; ", 1)[1]
         tail = tail.split(": ", 1)[1] if tail.startswith("robust, but behind") and ": " in tail else tail    # acc131: that part says "holding"
         return tail.replace(" robustness checks run, ", " checks run · ")      # the library's own short form (R59-011), so the cell stays on its width
-    return label
+    # Release 225: every other label that names it says the post's own word for it ("Trailed buy and hold on the unseen years" held the post back)
+    return re.sub(r"buy and hold", "the passive return", label, flags=re.I)
 
 
 def advice_words(post: dict) -> str | None:

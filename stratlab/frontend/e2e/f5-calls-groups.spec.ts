@@ -91,16 +91,20 @@ test("the US tab lists the results calendar's sessions in Eastern time", async (
   await sane(page, errors);
 });
 
+// (changed on purpose, Release 225: a group known only by its promoter's holding company, here "Northwind Holdings Private Limited", is called after
+// its two largest companies, a name a reader knows)
+const GROUP = "Tata Consultancy Services, Infosys and others";
+
 for (const dark of [false, true]) {
   test(`business groups on Basic: the index, a group with its heatmap and figures (${dark ? "dark" : "light"})`, async ({ page }, info) => {
     const phone = info.project.name === "phone";
-    const errors = await open(page, "/invest/groups", "Northwind Holdings Private Limited", who(phone, "basic"), dark);
+    const errors = await open(page, "/invest/groups", GROUP, who(phone, "basic"), dark);
     await expect(page.getByRole("heading", { name: "Business groups", level: 1 })).toBeVisible();
     await expect(page.getByTestId("groups-locked")).toHaveCount(0);
     await sane(page, errors);
     await shot(page, "groups-index", phone, dark);
-    await page.getByRole("link", { name: "Northwind Holdings Private Limited" }).click();
-    await expect(page.getByRole("heading", { name: /Northwind Holdings Private Limited group/, level: 1 })).toBeVisible();
+    await page.getByRole("link", { name: GROUP }).click();
+    await expect(page.getByRole("heading", { name: new RegExp(`${GROUP} group`), level: 1 })).toBeVisible();
     await expect(page.getByTestId("group-map")).toBeVisible();
     await expect(page.getByTestId("group-table").getByText("Promoters").first()).toBeVisible();
     await expect(page.getByTestId("group-confidence")).toContainText("Confidence");
@@ -111,9 +115,9 @@ for (const dark of [false, true]) {
 
 test("business groups on Free: members, market value and the day's change, the rest locked", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/invest/groups", "Northwind Holdings Private Limited", who(phone, "free"));
+  const errors = await open(page, "/invest/groups", GROUP, who(phone, "free"));
   await expect(page.getByTestId("groups-locked")).toContainText("Basic plan");
-  await page.getByRole("link", { name: "Northwind Holdings Private Limited" }).click();
+  await page.getByRole("link", { name: GROUP }).click();
   await expect(page.getByTestId("group-locked")).toContainText("Basic plan");
   await expect(page.getByTestId("group-map")).toHaveCount(0);
   await sane(page, errors);
@@ -125,6 +129,6 @@ test("a company page links to its business group", async ({ page }, info) => {
   const errors = await open(page, "/research/IN/TCS?view=filings", "Tata Consultancy", who(phone, "basic"));
   const link = page.getByTestId("group-link");
   await link.scrollIntoViewIfNeeded().catch(() => undefined);
-  await expect(link).toContainText("Northwind Holdings Private Limited group", { timeout: 20_000 });
+  await expect(link).toContainText(`${GROUP} group`, { timeout: 20_000 });
   expect(errors).toEqual([]);
 });

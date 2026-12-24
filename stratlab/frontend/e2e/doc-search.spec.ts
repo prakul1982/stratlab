@@ -92,7 +92,7 @@ test("the ways in: a company page's link and the palette's \"Search filings for 
   const link = page.locator("#filings").getByTestId("doc-search-link");
   await link.scrollIntoViewIfNeeded();
   await link.click();
-  await expect(page).toHaveURL(/\/research\/search\?symbols=RELIANCE$/);
+  await expect(page).toHaveURL(/\/research\/search\?region=IN&symbols=RELIANCE$/);      // (changed on purpose, Release 225: the link carries its market, so a US-market reader's search opens on India for an Indian company)
   await expect(page.getByRole("button", { name: "Remove RELIANCE" })).toBeVisible();
   await page.getByLabel("Words or a phrase").fill("capex");
   await page.getByRole("button", { name: "Search", exact: true }).click();
