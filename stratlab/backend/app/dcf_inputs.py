@@ -5,6 +5,8 @@ working capital days a year): every assumption (growth, margin, rate) is the rea
 and never printed as StratLab's own value of a share. Pure: the caller hands the company's read and its deep view."""
 from __future__ import annotations
 
+from .latest_figures import balance_now, cash_in_hand, twelve_months
+
 YEARS_KEPT = 5
 LENDER = ("A bank, lender or insurer isn't valued on free cash flow: its cash flow moves with its loans and deposits. The inputs under \"What the "
           "price assumes\" in its full analysis start from its book value instead.")
@@ -56,7 +58,15 @@ def inputs(p: dict, view: dict) -> dict:
     if (view.get("reporting_currency") or base["currency"]) != base["currency"]:
         return no(CURRENCY.format(filed=view["reporting_currency"], price=base["currency"]))
     days = wc_days(p)
-    years = [_year(y, days) for y in n.get("years") or [] if isinstance(y, dict)][-YEARS_KEPT:]
+    # rel225 (the page said Microsoft's tax rate "isn't stored" where the Excel model used its 18.4%): a US company's tax rate and interest are kept
+    # beside its table (sec.more_lines), and both start from them
+    more = ((p or {}).get("more") or {}).get("pl") or {}
+    cols = [str(c).strip() for c in ((p or {}).get("pl") or {}).get("cols") or []]
+    def filled(y: dict) -> dict:
+        i = cols.index(str(y.get("year")).strip()) if str(y.get("year")).strip() in cols else -1
+        at = lambda k: _num((more.get(k) or [])[i]) if 0 <= i < len(more.get(k) or []) else None          # noqa: E731
+        return {**y, **{k: at(row) for k, row in (("tax_pct", "Tax %"), ("interest", "Interest")) if _num(y.get(k)) is None and at(row) is not None}}
+    years = [_year(filled(y), days) for y in n.get("years") or [] if isinstance(y, dict)][-YEARS_KEPT:]
     # rel217: a company with sales and no free cash flow stored starts from a round share of sales, said so on the page (lib/dcf.ts)
     if not years or not (years[-1]["sales"] or 0) > 0:
         return no(NO_SALES)
@@ -64,5 +74,13 @@ def inputs(p: dict, view: dict) -> dict:
     if not price or not cap or price <= 0 or cap <= 0:
         return no(snap.get("cap_note") or NO_PRICE)
     last = (n.get("years") or [])[-1]
-    return {**base, "ok": True, "years": years, "price": price, "price_at": view.get("price_at"), "market_cap": cap, "shares": cap / price,
-            "debt": _num(last.get("debt")), "cash": cash_of(p), "capex_estimated": not n.get("capex_reported")}
+    # rel225: from the newest figures filed, each dated: the last four quarters' sales where they are newer than the year's, and one balance sheet's
+    # borrowings, cash and short-term investments (the price is today's, so the sum starts from as near today as the filings do)
+    ttm, now = twelve_months(p), balance_now(p)
+    if now and _num(now.get("debt")) is not None:
+        owed, held = _num(now["debt"]), cash_in_hand(now)
+        dated = {"balance_at": now["at"], **({"investments": now["short_term_investments"]} if _num(now.get("short_term_investments")) else {})}
+    else:
+        owed, held, dated = _num(last.get("debt")), cash_of(p), {}
+    return {**base, "ok": True, **({"now": ttm} if ttm else {}), **dated, "years": years, "price": price, "price_at": view.get("price_at"), "market_cap": cap, "shares": cap / price,
+            "debt": owed, "cash": held, "capex_estimated": not n.get("capex_reported")}
