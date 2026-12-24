@@ -12,7 +12,7 @@ from . import family
 from pydantic import BaseModel, Field
 
 from . import corp_actions, holdings, holdings_file, instrument_kinds, tax_due, tax_lots, tax_total
-from . import money_advance_tax as adv
+from . import money_advance_tax as adv, return_duty
 from . import money_dividends as divs
 from . import money_ltcg as ltcg
 from .kite_service import IST
@@ -63,6 +63,7 @@ class AdvanceReq(BaseModel):
     tds: float = Field(0, ge=0, le=1e11)
     lines: list[TdsLine] | None = Field(None, max_length=adv.MAX_LINES)      # None: the year's saved lines are kept
     paid: list[Payment] = Field(default_factory=list, max_length=adv.MAX_PAYMENTS)
+    tds_none: bool | None = None     # Release 225: "no TDS was cut on my salary" (adv.tds_question); None keeps the saved answer
 
 
 class RemindReq(BaseModel):
@@ -232,7 +233,8 @@ def advance_view(profile, fy: int | None = None, i: dict | None = None) -> dict:
     if not full:
         return _advance_year(profile, fy or cur, None, i)
     last = _advance_year(profile, cur - 1, i)
-    owing = (last.get("payable") or {}).get("total", 0) > 0.5 and t <= tax_due.revise_by(cur - 1)
+    # Release 225: a salary with no TDS entered isn't tax owed yet (tds_ask): the year opens as before once that is answered
+    owing = (last.get("payable") or {}).get("total", 0) > 0.5 and not last.get("tds_ask") and t <= tax_due.revise_by(cur - 1)
     if fy is None and owing:
         return {**last, "opened_on_owed": True}
     out = last if fy == cur - 1 else _advance_year(profile, fy or cur, i)
@@ -288,6 +290,7 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
     earlier = divs.for_total(dv)
 
     whole: dict = {}
+    full_year: dict = {}
 
     def tax_by(cut: str | None) -> float:
         """The year's total tax as the report works it out (years_with_total, with the losses brought forward), on the
@@ -299,6 +302,7 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
                                       i["business"], i["income"], {**earlier, fy: div}, limit=0, filed=i.get("filed"))[fy]
         if cut is None:
             whole.update(y["total"])
+            full_year.update(y)
         return (y["total"].get("total") or 0.0) if y["total"].get("available") else 0.0
     full_tax = tax_by(None)
     upto = [tax_by(d["date"]) for d in adv.due_dates(fy)]       # the last, to 15 March: the 234C proviso covers later gains
@@ -306,12 +310,18 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
     turnover = tax_lots.business_year(fy, i["business"])["turnover"] + sum(x.get("turnover") or 0 for x in c["intraday"] if x["fy"] == fy)
     audit = tax_total.audit_applies(fy, turnover, business)      # the audit case's date, as extended (R29B-015, DH-001)
     tds, tcs = adv.credits(mine)
-    s = adv.schedule(fy, full_tax, upto, tds, mine["paid"], t, business, audit, tcs=tcs)
+    ask = adv.tds_question(fy, whole, tds, mine)          # Release 225: a salary with no TDS entered is a question, not a bill with interest
+    s = adv.schedule(fy, full_tax, upto, tds, mine["paid"], t, business, audit, tcs=tcs, hold_interest=bool(ask))
     rounded = (whole.get("rounded") or {}).get("tax")
     tax = full_tax if rounded is None else rounded
     # DH-003: the year's tax with the interest on it and what's paid taken off, as one figure
-    pay = adv.payable(fy, s, tax, (whole.get("income") or {}).get("total") or 0.0, mine["paid"], t, business, audit, exempt=_exemption(fy, whole))
-    out.update({"schedule": s, "inputs": mine, "payable": pay,
+    inc, who, exempt = whole.get("income") or {}, whole.get("inputs") or {}, _exemption(fy, whole)
+    # Release 225: income within the exemption limit is one test of several (US shares held, TDS, turnover, a loss to carry forward)
+    duty = return_duty.duty(fy, inc.get("total") or 0.0, exempt, deductions=inc.get("deductions") or 0.0, resident=who.get("resident", True),
+                            age=who.get("age", "below60"), foreign=fy in (c["us"].get("held") or ()), credits=tds + tcs,
+                            turnover=turnover if business else 0.0, loss=return_duty.losses(full_year)) if exempt is not None else None
+    pay = adv.payable(fy, s, tax, inc.get("total") or 0.0, mine["paid"], t, business, audit, exempt=exempt, duty=duty)
+    out.update({"schedule": s, "inputs": mine, "payable": pay, "tds_ask": ask,
                 # tax106: estimated tax less everything paid, as "still to pay" or "refund due", the running year too
                 "standing": adv.standing(fy, s, tax, mine["paid"], t, pay), "sources": adv.SOURCE_NAMES,
                 "return_due": tax_due.due(fy, tax_due.return_kind(business, audit))["date"].isoformat(), "audit": audit,
@@ -333,7 +343,13 @@ def _instalment_dates(profile, cur: int, i: dict) -> list[dict]:
         if r["status"] == "passed":
             continue
         n = WHEN[r["n"]]
-        if not s["due"]:
+        if s["due"] and now.get("tds_ask"):       # Release 225: the whole salary's tax was shown as "still due": the TDS comes off it first
+            out.append({"date": r["date"], "kind": "advance_due", "id": f"adv{r['n']}{cur}",
+                        "title": f"Advance tax, {n} instalment ({r['pct'] * 100:g}%): the TDS on your salary isn't entered",
+                        "detail": f"You entered a salary for {now['label']} and no TDS. What is due by {r['label']} is worked out on the tax left after "
+                                  "the TDS: enter it in Tax tools to see the amount.",
+                        "url": "/money/tax-tools?tab=advance"})
+        elif not s["due"]:
             out.append({"date": r["date"], "kind": "advance_none", "id": f"adv{r['n']}{cur}",
                         "title": f"Advance tax, {n} instalment: none due for {now['label']}",
                         "detail": f"Your {now['label']} estimate, less TDS, is {money(s['net'])}: below {money(s['threshold'])}, so no "
@@ -356,6 +372,12 @@ def _unpaid_date(profile, cur: int, i: dict, t: date) -> list[dict]:
     if not (p and p["total"] > 0.5 and t <= tax_due.belated(cur - 1)):
         return []
     late = tax_due.belated(cur - 1)
+    if last.get("tds_ask"):                       # Release 225: no bill for the salary's whole tax while its TDS isn't entered
+        on = t if p["past_due"] else date.fromisoformat(p["due"])
+        return [{"date": on.isoformat(), "kind": "self_assessment", "id": f"sa{cur - 1}", "title": f"{p['label']} tax: the TDS on your salary isn't entered",
+                 "detail": f"You entered a salary for {p['label']} and no TDS, so what is still to pay isn't known yet: enter the TDS in Tax tools to see it. "
+                           f"The return's due date is {tax_due.day(date.fromisoformat(p['due']))}.",
+                 "url": "/money/tax-tools?tab=advance"}]
     on = t if p["past_due"] else date.fromisoformat(p["due"])
     return [{"date": on.isoformat(), "kind": "self_assessment", "id": f"sa{cur - 1}", "amount": p["total"],
              "title": f"{p['label']} tax still unpaid: {money(p['total'])}",
@@ -418,6 +440,38 @@ def payable_for_report(profile, i: dict) -> dict | None:
         return None
 
 
+PROBE = 10000.0                   # the marginal rate is the tax on this much more interest (fixed_income.PROBE)
+
+
+def marginal_rate(profile, fy: int, income_for=None) -> dict | None:
+    """Release 225 (P0-5: "After-tax figures use 0%" for a ₹24 lakh salary whose tax report says ₹3,04,409): the tax the whole tax report adds
+    for ₹10,000 more interest in the latest year up to `fy` that has anything in the person's files or an income saved for it. The report's own code runs twice
+    (years_with_total: the gains, the losses set off and brought forward, dividends, the rebate, surcharge and cess), so the rate can't differ
+    from the report. {"rate", "fy", "business", "gains"}, or None when there is nothing in the files. `income_for(fy)`: the income that stands
+    for a year with none saved (fixed_income.saved_inputs: the nearest year's)."""
+    i = _m().tax_inputs(profile)
+    c, equity, units = tax_computed(profile, i)
+    years = {r["fy"] for r in c["realised"]} | {x["fy"] for x in c["intraday"]} | {b["fy"] for b in i["business"]}
+    years = {y for y in years if y <= fy}
+    if not years:
+        return None
+    use = max(years | {y for y, v in i["income"].items() if y <= fy and v.get("other")})
+    inputs = i["income"]
+    unit_rows, dv = instrument_kinds.bucket_rows(units, c["names"]), dividends_for_tax(profile)
+    v = tax_total.clean(inputs.get(use) or (income_for(use) if income_for else None) or tax_total.default_inputs())
+    v["salary"] = v["other"] if v["salary"] is None else v["salary"]          # the extra rupee is interest, not salary
+
+    def year(more: float) -> dict:
+        return tax_lots.years_with_total([use], equity, c["intraday"], unit_rows, units, c["names"], i["business"],
+                                         {**inputs, use: {**v, "other": v["other"] + more}}, dv, limit=0, filed=i.get("filed"))[use]
+    a, b = year(0.0), year(PROBE)
+    if not a["total"].get("available") or not b["total"].get("available"):
+        return None
+    biz = a["business"]["net"]
+    return {"rate": round((b["total"]["total"] - a["total"]["total"]) / PROBE, 4), "regime": v["regime"], "income": v["other"], "age": v["age"], "fy": use,
+            "gains": round(a["stcg"]["net"] + a["ltcg"]["net"], 2), **({"business": round(biz, 2)} if biz else {})}
+
+
 @router.get("/advance-tax")
 def advance_tax(fy: int | None = Query(None, ge=2020, le=2100), profile=Depends(family.person_profile)):
     """The year's advance tax instalments: the due dates, and (Pro) the cumulative amounts due by each from the total
@@ -432,7 +486,8 @@ def advance_tax_save(req: AdvanceReq, profile=Depends(family.person_profile)):
     M.need(profile, "tax_tools", "Advance tax amounts")
     M.throttle(profile, "tax_edit", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
     lines = [x.model_dump() for x in req.lines] if req.lines is not None else (adv.load(profile["id"])["years"].get(req.fy) or {}).get("lines", [])
-    adv.save_year(profile["id"], req.fy, {"tds": req.tds, "lines": lines,
+    none = req.tds_none if req.tds_none is not None else (adv.load(profile["id"])["years"].get(req.fy) or {}).get("tds_none", False)
+    adv.save_year(profile["id"], req.fy, {"tds": req.tds, "lines": lines, "tds_none": none,
                                           "paid": [{**p.model_dump(exclude={"d"}), "d": p.d.isoformat()} for p in req.paid]})
     return M.ok(advance_view(profile, req.fy))
 

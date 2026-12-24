@@ -110,7 +110,10 @@ def test_the_itr_summary_says_no_return_is_needed():
          "fy": 2024, "div_lines": [], "us_div": None, "paid": [], "tds": 0.0, "fa": None, "audit": False,
          "payable": {**_payable(120780.0, 0.0, 300000.0)}, "rows": [], "unit_rows": []}
     rows = dict(I.summary(g))
-    assert rows["Return needed"].startswith("No: total income ₹1,20,780 is within the ₹3,00,000 basic exemption limit")
+    # (changed on purpose, Release 225: never a flat "No". Income within the limit is one test of section 139(1); its fourth and seventh provisos and
+    # rule 12AB need a return on other facts, https://www.incometaxindia.gov.in/w/section-139-65 and /w/rule-12ab: app/return_duty.py)
+    assert rows["Return needed"].startswith("Income alone doesn't need one: total income ₹1,20,780 is within the ₹3,00,000 basic exemption limit")
+    assert "Other tests can still need one" in rows["Return needed"] and "No:" not in rows["Return needed"]
     assert "Payable now, with the interest" in rows and "late fee" not in " ".join(rows)
 
 
@@ -328,6 +331,9 @@ def test_the_payable_figure_carries_whether_a_return_is_needed(w):
 def test_the_unpaid_tax_item_is_on_today_and_stands_apart_from_the_instalments(w, monkeypatch):
     c = w["client"]
     _tax_year(c)
+    # (set up on purpose, Release 225: a salary entered with no TDS is asked about before any interest is worked out, as an employer deducts tax on
+    # it, section 192, and 234A to 234C run on the tax less TDS, section 209(1)(d); here the person has said none was cut, so every figure below stands)
+    assert c.put("/money/advance-tax", headers=PRO, json={"fy": 2025, "tds": 0, "paid": [], "tds_none": True}).status_code == 200
     evs = c.get("/money/calendar?start=2026-10-20&end=2027-01-31", headers=PRO).json()["events"]
     sa = [e for e in evs if e["kind"] == "self_assessment"]
     assert len(sa) == 1 and sa[0]["date"] == "2026-10-25" and "belated return can be filed until 31 December 2026" in sa[0]["detail"]

@@ -1013,16 +1013,19 @@ def report(trades: list[dict], actions: dict, fmv: dict, quotes: dict, items: li
     business, inputs = business or [], inputs or {}
     equity, units = split_units(c)
     fys = sorted({r["fy"] for r in c["realised"]} | {i["fy"] for i in c["intraday"]} | {b["fy"] for b in business} | {fy_of(today), fy_of(today) - 1}      # this year and the one being filed now: every Money page opens on the same year
-                 | set(dividends or {}) | set(more_years or ()),
+                 | set(dividends or {}) | set(more_years or ()) | {fy_of(u["d"]) for u in c["unmatched"]},      # Release 225: a sale not counted is in its year too
                  reverse=True)
-    unmatched = {}
+    unmatched, missed = {}, {}
     for u in c["unmatched"]:
+        missed.setdefault(fy_of(u["d"]), []).append(u["key"])
         cur = unmatched.setdefault(u["key"], {"key": u["key"], "qty": 0.0, "first": u["d"]})
         cur["qty"] = round(cur["qty"] + u["qty"], 4)
         cur["first"] = min(cur["first"], u["d"])
     unit_rows = instrument_kinds.bucket_rows(units, c["names"])
     got = years_with_total(fys, equity, c["intraday"], unit_rows, units, c["names"], business, inputs, dividends or {}, filed=filed)
-    return {"years": [got[y] for y in fys], "current_fy": fy_of(today), "kinds": kinds(c["names"]),
+    # Release 225 (P1-9): the sales with no purchase in the files, by year: said beside the year's tax, which leaves them out
+    return {"years": [{**got[y], "not_counted": {"sales": len(missed[y]), "keys": sorted(set(missed[y]))[:10]} if y in missed else None} for y in fys],
+            "current_fy": fy_of(today), "kinds": kinds(c["names"]), "not_counted": len(c["unmatched"]),
             "unit_notes": instrument_kinds.NOTES if any(kinds(c["names"]).values()) else [],
             "below_cost": below_cost(c["open"], quotes, today), "names": c["names"],
             "unmatched_sales": sorted(unmatched.values(), key=lambda u: u["first"])[:100],

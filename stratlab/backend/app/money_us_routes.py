@@ -155,7 +155,17 @@ def for_tax(profile, fetch: bool = True) -> dict:
     return {"rows": us.tax_rows(rows) if allowed else [], "names": us.names(data["trades"], _known(profile["id"])),
             "years": {fy: {**y, "st": round(y["st"], 2), "lt": round(y["lt"], 2), "missing": sorted(y["missing"]),
                            "warning": us_warning(y["missing"], y["short"])} for fy, y in years.items()},
-            "allowed": allowed, "count": len(data["trades"]), "plan": PLANS[FEATURE_PLAN["us_tax"]]["name"]}
+            "allowed": allowed, "count": len(data["trades"]), "plan": PLANS[FEATURE_PLAN["us_tax"]]["name"], "held": held_years(m, t)}
+
+
+def held_years(m: dict, t: date) -> set[int]:
+    """Release 225: the financial years in which any US share was held on any day (us.match's lots, sold and still open), up to today's: a
+    resident who held one has to file a return for that year whatever the income (return_duty)."""
+    cur = fy_of(t.isoformat())
+    out: set[int] = set()
+    for first, last in [(r["bought"], fy_of(r["sold"])) for r in m["realised"]] + [(l["d"], cur) for l in m["open"]]:
+        out |= set(range(fy_of(first), min(last, cur) + 1))
+    return out
 
 
 def us_warning(missing: list[str], short: dict[str, float]) -> str | None:

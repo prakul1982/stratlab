@@ -17,7 +17,7 @@ import secrets
 import threading
 from datetime import date, datetime, timezone
 
-from . import holdings_file, instrument_kinds, money_advance_tax as adv, tax_lots
+from . import holdings_file, instrument_kinds, money_advance_tax as adv, tax_lots, tax_total
 from .responses import err
 
 TRY_MAX_BYTES = 5 * 1024 * 1024        # a file from the broker is a few hundred KB; the signed-in import takes 10 MB, this is half of it
@@ -65,6 +65,11 @@ NOTES = [
 ]
 
 
+FILE_NOTE_OTHER = ("Worked out from this file and the salary and other income you typed. New tax regime; the tax on that income is taken as already cut as "
+                   "TDS by your employer, so this is what your trades add; the TDS you typed comes off too.")
+FILE_NOTE_TDS = "Worked out from this file and the TDS you typed: new tax regime, no salary or other income, and no advance tax paid yet."
+
+
 def _tax_of(y: dict) -> float:
     """The year's total tax as the tax report works it out, rounded as the return rounds it (money_routes._advance_year does the same)."""
     t = y["total"]
@@ -86,7 +91,8 @@ def _year_row(y: dict) -> dict:
             "intraday": {"count": y["intraday"]["count"], "pnl": y["intraday"]["pnl"], "turnover": y["intraday"]["turnover"]},
             "fno": {"trades": fno["trades"], "net": fno["net"], "turnover": fno["turnover"]} if fno["segments"] else None,
             "carry_forward": y["carry_forward"], "tax": round(_tax_of(y), 2), "count": y["count"],
-            "gf_missing": y["gf_missing"]}
+            "gf_missing": y["gf_missing"], "rebate": (y["total"].get("rebate") or 0.0) if y["total"].get("available") else 0.0,
+            "income": ((y["total"].get("income") or {}).get("total") or 0.0) if y["total"].get("available") else 0.0}
 
 
 def work_out(trades: list[dict], business: list[dict], acts: dict, today: date, tds: float = 0.0, inputs: dict | None = None) -> dict:
@@ -127,9 +133,29 @@ def work_out(trades: list[dict], business: list[dict], acts: dict, today: date, 
 
 
 # ---------- reading a file ----------
-def read(data: bytes, filename: str, match, acts_for, today: date | None = None) -> dict:
+def _with_income(trades: list[dict], business: list[dict], acts: dict, today: date, tds: float, other: float) -> dict:
+    """work_out() on top of a salary and other income (tax165): the tax on that income alone is taken as TDS the employer cuts, so the
+    instalments are what the gains add. One way for a typed figure and a file (Release 225, P0-2: a file ignored the salary typed above it and
+    said "No advance tax is due"). `rebate_ended`: the section 87A rebate the salary alone had and the gains take away (P2-12), with the income
+    limit it ends at."""
+    cur = tax_lots.fy_of(today.isoformat())
+    inputs = {cur: {"other": other, "salary": other}} if other else None
+    alone = work_out([], [], {}, today, 0.0, inputs) if other else None
+    salary_tax = alone["advance"]["tax"] if alone else 0.0
+    out = work_out(trades, business, acts, today, tds + salary_tax, inputs)
+    ended = None
+    if alone and alone["year"]["rebate"] - out["year"]["rebate"] > 0.5:
+        limit = (tax_total.rules(cur, "new") or {}).get("rebate_limit") or 0
+        ended = {"lost": round(alone["year"]["rebate"] - out["year"]["rebate"], 2), "left": round(out["year"]["rebate"], 2), "limit": limit,
+                 "income": out["year"]["income"]}
+    return {**out, "tds": tds, "other": other, "salary_tax": round(salary_tax, 2), "rebate_ended": ended}
+
+
+def read(data: bytes, filename: str, match, acts_for, today: date | None = None, other: float = 0.0, tds: float = 0.0) -> dict:
     """The summary for an uploaded file. `match`: main.tax_match (a trade's listed company), `acts_for(symbols)`: each company's stored
-    bonuses and splits. Raises the API's 400 for a file that can't be read. Nothing is kept."""
+    bonuses and splits. `other` and `tds`: the salary and TDS typed on the page, counted with the file as with typed gains. Raises the
+    API's 400 for a file that can't be read. Nothing is kept."""
+    oth, paid = _amount(other, "Salary and other income", low=0.0), _amount(tds, "TDS already paid", low=0.0)
     if not data:
         err(400, "bad_file", "That file is empty.")
     if len(data) > TRY_MAX_BYTES:
@@ -146,7 +172,8 @@ def read(data: bytes, filename: str, match, acts_for, today: date | None = None)
                              "console (Zerodha, Groww, Upstox, Angel One, ICICI Direct or HDFC Securities).")
     today = today or _today()
     syms = sorted({t["sym"] for t in trades if t.get("sym") and t.get("src") != "pnl"})
-    out = work_out(trades, business, acts_for(syms) if syms else {}, today)
+    out = _with_income(trades, business, acts_for(syms) if syms else {}, today, paid, oth)
+    out["notes"] = [FILE_NOTE_OTHER, NOTES[1]] if oth else [FILE_NOTE_TDS, NOTES[1]] if paid else NOTES
     problems = parsed.get("problems") or []
     return {**out, "sample": False, "broker": parsed["broker"], "kind": parsed["kind"], "read": len(trades),
             "fno_lines": sum(b["trades"] for b in business), "problem_count": len(problems), "problems": problems[:MAX_PROBLEMS],
@@ -236,11 +263,9 @@ def typed(stcg, ltcg, business, tds, today: date | None = None, other=0.0) -> di
                           "turnover": abs(bz), "turnover_contract": abs(bz), "options": {"pnl": bz, "turnover": abs(bz), "trades": 1},
                           "futures": {"pnl": 0.0, "turnover": 0.0, "trades": 0}, "by": [{"u": "Typed", "pnl": bz, "turnover": abs(bz), "trades": 1}],
                           "src": "typed"}]
-    inputs = {cur: {"other": oth, "salary": oth}} if oth else None
-    salary_tax = work_out([], [], {}, today, 0.0, inputs)["advance"]["tax"] if oth else 0.0
-    out = work_out(trades, business_rows, {}, today, tds + salary_tax, inputs)
+    out = _with_income(trades, business_rows, {}, today, tds, oth)
     return {**out, "sample": False, "typed": True, "broker": "Typed figures", "kind": "typed", "read": len(trades), "fno_lines": 1 if bz else 0,
-            "tds": tds, "other": oth, "salary_tax": round(salary_tax, 2), "problem_count": 0, "problems": [], "not_listed": 0, "skipped": [],
+            "problem_count": 0, "problems": [], "not_listed": 0, "skipped": [],
             "notes": [TYPED_NOTE_OTHER if oth else TYPED_NOTE, NOTES[1]]}
 
 
@@ -276,13 +301,13 @@ def release(who: str) -> None:
             _total = max(0, _total - 1)
 
 
-def run(data: bytes, filename: str, address: str, match, acts_for) -> dict:
+def run(data: bytes, filename: str, address: str, match, acts_for, other: float = 0.0, tds: float = 0.0) -> dict:
     """One read for a visitor: within the address's and the site's hourly limits, one at a time."""
     who = check(address)
     if not _run_lock.acquire(timeout=WAIT_SECONDS):
         release(who)
         err(503, "tryout_busy", "Another file is being read. Try again in a minute.")
     try:
-        return read(data, filename, match, acts_for)
+        return read(data, filename, match, acts_for, other=other, tds=tds)
     finally:
         _run_lock.release()
