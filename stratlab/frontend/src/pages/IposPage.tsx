@@ -105,7 +105,7 @@ export const bidsMissing = (r: Pick<IpoRow, "page" | "page_at" | "exchanges">): 
 function columns(m: Market, tab: Stage, newest: string | null = null): Column<IpoRow>[] {
   const name: Column<IpoRow> = { key: "name", header: "Company", rowHeader: true, wrap: true, cell: (r) => <Company r={r} /> };
   const band: Column<IpoRow> = { key: "band", header: "Price band", numeric: true, cell: (r) => bandText(r) };
-  const lot: Column<IpoRow> = { key: "lot", header: "Lot and minimum", numeric: true, info: "The lot is the fewest shares one bid can be for. The minimum is the lot at the top of the price band.",
+  const lot: Column<IpoRow> = { key: "lot", header: "Lot and minimum", numeric: true, info: "Bids are made in whole lots. The amount is the smallest bid at the top of the price band: one lot on the main board; on the SME board at least two lots and more than ₹2 lakh.",
     cell: (r) => (r.lot ? <>{sharesText(r.lot)} shares<span className="k-sub-line">{minText(r)}</span></> : <span className="k-muted" data-testid="ipo-lot-none" title={missingWhy(r)}>{lotMissing(tab, r)}</span>) };
   // the size says whether it is all new shares or new shares plus a sale by existing holders, when the exchange gives the two parts (LIVE1A-030)
   const size: Column<IpoRow> = { key: "size", header: "Issue size", numeric: true,

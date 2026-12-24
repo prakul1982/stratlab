@@ -67,8 +67,9 @@ export function timesText(t: number | null | undefined): string {
   return `${t >= 100 ? Math.round(t).toLocaleString("en-IN") : t.toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: t < 10 ? 2 : 1 })} times`;
 }
 
-/** Rupees or dollars of a lot at a price: "₹14,742". */
-export const minText = (r: Pick<IpoRow, "min_amount" | "currency">) => (r.min_amount != null ? (r.currency === "USD" ? money(r.min_amount, "USD", 2) : inr(r.min_amount)) : "–");
+/** The smallest bid's cost: "₹14,742", and on the SME board, where one lot isn't enough, "₹2,66,000 (2 lots)" (Release 225). */
+export const minText = (r: Pick<IpoRow, "min_amount" | "min_lots" | "currency">) =>
+  (r.min_amount != null ? `${r.currency === "USD" ? money(r.min_amount, "USD", 2) : inr(r.min_amount)}${(r.min_lots ?? 1) > 1 ? ` (${r.min_lots} lots)` : ""}` : "–");
 
 /** A number of shares with its market's grouping. */
 export const sharesText = (n: number | null | undefined, market: Market = "IN") => (n == null ? "–" : n.toLocaleString(market === "IN" ? "en-IN" : "en-US"));

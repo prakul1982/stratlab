@@ -6,7 +6,7 @@ import type { SortKind, SortValue } from "../../lib/tableSort";
 type SortLib = typeof import("../../lib/tableSort");
 let sortLib: SortLib | null = null;
 const loadSort = (): Promise<SortLib> => (sortLib ? Promise.resolve(sortLib) : import("../../lib/tableSort").then((m) => (sortLib = m)));
-import { useScrollRows } from "./ScrollList";
+import { ScrollNote, useScrollRows } from "./ScrollList";
 import { useSection } from "./Section";
 import { Info } from "../ui";
 import { textOf } from "./Card";
@@ -310,7 +310,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
   // AUTO-LOAD: nearing the end of the rows drawn asks the server for the next ones (no button)
   const loaded = more?.loaded ?? allRows.length;
   const loadMore = more && !more.busy && loaded < more.total ? more.load : undefined;
-  useScrollRows(box, { items: bodyRows, onEnd: loadMore });
+  const cut = useScrollRows(box, { items: bodyRows, onEnd: loadMore });
   // EXPORT in the card's "⋯" menu (csvInMenu): one entry there, kept up to date with the rows
   const frame = useSection();
   const setExtra = frame?.setExtra;
@@ -400,6 +400,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
         )}
       </table>
     </div>
+    {!more && <ScrollNote cut={cut} />}
     {more && allRows.length > 0 && (
       <p className="k-note k-loaded" aria-live="polite" data-testid="k-loaded">
         Loaded {loaded.toLocaleString("en-IN")} of {Math.max(more.total, loaded).toLocaleString("en-IN")}{more.noun ? ` ${more.noun}` : ""}{more.busy ? "; loading more…" : loaded < more.total ? "; more load as you scroll" : ""}

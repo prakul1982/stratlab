@@ -47,6 +47,9 @@ export function screenRoom(viewport: number, stickyTop: number, head: number, be
   return Math.max(0, Math.floor(viewport - stickyTop - Math.min(Math.max(0, head), HEAD_SHARE * viewport) - Math.min(Math.max(0, below), FOOT_SHARE * viewport) - SCREEN_GAP));
 }
 
+/** The line a phone shows under a block that scrolls: "3 of 47 in view. Scroll inside the list for the rest." */
+export const scrollNote = (shown: number, of: number): string => `${shown.toLocaleString("en-IN")} of ${of.toLocaleString("en-IN")} in view. Scroll inside the list for the rest.`;
+
 /** The fade under a list is there while more is below, and gone at the end. */
 export function moreBelow(scrollTop: number, clientHeight: number, scrollHeight: number): boolean {
   return scrollHeight - clientHeight - scrollTop > 2;

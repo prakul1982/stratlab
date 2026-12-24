@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { watchSize } from "../../lib/resize";
-import { FLOOR_ROWS, moreBelow, nearEnd, scrollCut, screenRoom } from "../../lib/scrollRows";
+import { FLOOR_ROWS, moreBelow, nearEnd, scrollCut, scrollNote, screenRoom } from "../../lib/scrollRows";
 
 /* SCROLL BY SCREEN (owner, Release 87: "it works on screen size, how much of the block a person can see on screen. Then you give a scroll,
  * so they don't have to scroll the whole page and can scroll the specific block"): every item of a list or table is in it; a block is never
@@ -65,20 +65,29 @@ function stickyTop(): number {
   return Math.max(0, bar.getBoundingClientRect().height);
 }
 
+/** What a scrolling block shows at rest: whole rows drawn, of how many. */
+export interface Scrolled { shown: number; of: number }
+
+/** PHONE COUNT (Release 225): a phone hides the scrollbar, and a block cut on a whole row reads as finished (two of the review's customers
+ * read "1 of 47 funds" as the whole list). So under a scrolling block a phone says how many rows there are and where the rest is. */
+export function ScrollNote({ cut }: { cut: Scrolled | null }) {
+  return cut ? <p className="k-scroll-note" data-testid="k-scroll-note">{scrollNote(cut.shown, cut.of)}</p> : null;
+}
+
 /** Sizes `scroller` to the reader's screen: past what fits (the viewport less the sticky header, the block's head and its foot) it scrolls
  * in whole rows, with the fade under it while more is below. Beside a shorter card whose content fits, a long list gives way to it, so the
  * pair ends level. Never for fewer than three hidden rows: then every row shows. `box`: the element whose top and bottom count as the list's
  * (ScrollList's wrapper). `onEnd`: called when the reader nears the end of the rows drawn (a list whose server sends more). Returns whether
  * it scrolls now. `off`: leave the box as it is. */
 export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, items = listRows, off = false, onEnd }:
-  { rows?: number; box?: RefObject<HTMLElement | null>; items?: (el: HTMLElement) => HTMLElement[]; off?: boolean; onEnd?: () => void } = {}): boolean {
-  const [over, setOver] = useState(false);
+  { rows?: number; box?: RefObject<HTMLElement | null>; items?: (el: HTMLElement) => HTMLElement[]; off?: boolean; onEnd?: () => void } = {}): Scrolled | null {
+  const [over, setOver] = useState<Scrolled | null>(null);
   const end = useRef(onEnd);
   end.current = onEnd;
   useLayoutEffect(() => {
     const el = scroller.current, wrap = box?.current ?? null;
     const clear = () => { el?.removeAttribute("data-over"); el?.removeAttribute("data-more"); if (el) el.style.maxHeight = ""; };
-    if (!el || off) { clear(); setOver(false); return; }
+    if (!el || off) { clear(); setOver(null); return; }
     const near = () => {
       if (!end.current) return;
       const r = el.getBoundingClientRect();
@@ -107,7 +116,7 @@ export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, it
       // the box's own edges (its borders, a sideways scrollbar) are added, so the rows' area ends exactly on the last whole row
       else { el.setAttribute("data-over", ""); el.style.maxHeight = `${cut.fit + Math.max(0, el.offsetHeight - el.clientHeight)}px`; }
       more();
-      setOver(cut.over);
+      setOver((was) => (!cut.over ? null : was && was.shown === cut.shown && was.of === bottoms.length ? was : { shown: cut.shown, of: bottoms.length }));
     };
     run();
     const content = el.firstElementChild;
@@ -126,10 +135,13 @@ export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, it
  * inside (a <ul> whose <li> are the rows, or the rows directly). */
 export function ScrollList({ label, children, className, testId, onEnd }: { label: string; /** no longer used: the screen sets the height */ rows?: number; children: ReactNode; className?: string; testId?: string; onEnd?: () => void }) {
   const box = useRef<HTMLDivElement>(null), sc = useRef<HTMLDivElement>(null);
-  const over = useScrollRows(sc, { box, onEnd });
+  const cut = useScrollRows(sc, { box, onEnd }), over = !!cut;
   return (
+    <>
     <div ref={box} className={`k-scroll-box${className ? ` ${className}` : ""}`}>
       <div ref={sc} className="k-scroll" data-testid={testId} role={over ? "region" : undefined} aria-label={over ? label : undefined} tabIndex={over ? 0 : undefined}>{children}</div>
     </div>
+    <ScrollNote cut={cut} />
+    </>
   );
 }

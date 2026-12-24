@@ -28,6 +28,8 @@ DONE_TTL = 3600                # an issue listed, withdrawn or only filed: its f
 FILED_SHOWN = 30               # offer documents filed, on the index page
 PAGE_STAGES = ("upcoming", "open", "closed", "listed")     # the stages whose pages are offered to search engines
 SEGMENT = {"mainboard": "Main board", "sme": "SME"}
+# Release 225: the smallest bid on the SME board (ipo.min_lots)
+SME_RULE = "SEBI's rule for the SME board is at least two lots and more than ₹2 lakh."
 STAGE_WORD = {"upcoming": "Upcoming", "open": "Open for bidding", "closed": "Closed, awaiting listing", "listed": "Listed",
               "filed": "Offer document filed", "withdrawn": "Withdrawn"}
 SOURCE = ("NSE and BSE public-issue pages and SEBI's filings, as StratLab's IPO tracker reads them (dates, price band, lot, size and bids), "
@@ -105,7 +107,7 @@ def size_text(p: dict, with_usd: bool = True) -> str:
     basis = {"stated": "", "at the top of the price band": "at the top of the price band", "at the issue price": "at the issue price",
              "shares at the top of the price band": "the shares at the top of the price band", "shares at the issue price": "the shares at the issue price"}
     b = basis.get(p.get("size_basis") or "", "")
-    return K.crore(p["size"]) + (K.usd_of_crore(p["size"]) if with_usd else "") + (f", for {b}" if b else "")
+    return K.crore(p["size"]) + (K.usd_of_crore(p["size"]) if with_usd else "") + ((f", {b}" if b.startswith("at ") else f", for {b}") if b else "")
 
 
 def parts_text(p: dict) -> str:
@@ -185,8 +187,10 @@ def faq_items(p: dict, perf: dict | None, name: str) -> list[tuple[str, str]]:
         out.append((f"What is the price band of {n}?", what))
     if p.get("lot"):
         a = f"One lot is {K.count(p['lot'])} shares."
-        if p.get("min_amount"):
-            a += f" At the {'issue price' if p.get('price') else 'top of the price band'}, one lot costs {K.inr(p['min_amount'], 0)}{K.usd_of_rupees(p['min_amount'])}."
+        if p.get("lot_amount"):
+            a += f" At the {'issue price' if p.get('price') else 'top of the price band'}, one lot costs {K.inr(p['lot_amount'], 0)}{K.usd_of_rupees(p['lot_amount'])}."
+            if p["min_lots"] > 1:
+                a += f" The smallest bid is {p['min_lots']} lots, {K.inr(p['min_amount'], 0)}: {SME_RULE}"
         out.append((f"What is the lot size of {n}?", a))
     if p.get("size"):
         parts = parts_text(p)
@@ -271,7 +275,8 @@ def issue_page(row: dict, now: datetime) -> str:
     key = [("Bidding", f"{K.day(p['open'])} to {K.day(p['close'])}" + (f", until {clock(p.get('close_time'))} on the last day" if clock(p.get("close_time")) else "") if p.get("open") and p.get("close") else ""),
            ("Price band" if not p.get("price") else "Issue price", band(p) + " a share" if (p.get("high") or p.get("price")) else ""),
            ("Lot size", f"{K.count(p['lot'])} shares" if p.get("lot") else ""),
-           ("One lot costs", (K.inr(p["min_amount"], 0) + K.usd_of_rupees(p["min_amount"]) + (" at the top of the band" if not p.get("price") else "")) if p.get("min_amount") else ""),
+           ("One lot costs", (K.inr(p["lot_amount"], 0) + K.usd_of_rupees(p["lot_amount"]) + (" at the top of the band" if not p.get("price") else "")) if p.get("lot_amount") else ""),
+           ("Smallest bid", f"{p['min_lots']} lots, {K.inr(p['min_amount'], 0)}{K.usd_of_rupees(p['min_amount'])}" if (p.get("min_lots") or 1) > 1 else ""),
            ("Issue size", size_text(p)),
            ("Made up of", parts_text(p)),
            ("Allotment", when(p.get("allotment"), p.get("allotment_expected")) if p.get("allotment") else ""),
@@ -402,13 +407,14 @@ def index_page(now: datetime) -> str:
     if by.get("open"):
         rs = sorted(by["open"], key=lambda x: (x[1].get("close") or "", x[0]["name"]))
         sections.append(("open", "Open for bidding now", "Bidding closes at the exchange's time on the last day.",
-                         [("Company", "l"), ("Closes", ""), ("Price band", ""), ("Lot", ""), ("One lot", ""), ("Size", ""), ("Subscribed so far", "")],
+                         [("Company", "l"), ("Closes", ""), ("Price band", ""), ("Lot", ""), ("Smallest bid", ""), ("Size", ""), ("Subscribed so far", "")],
                          [[_name_cell(r), (K.day(p["close"]), _iso_v(p["close"])), band_cell(p), lot_cell(p), min_cell(p), size_cell(p), sub_cell(p)] for r, p in rs]))
     if by.get("upcoming"):
         rs = sorted(by["upcoming"], key=lambda x: (x[1].get("open") or "", x[0]["name"]))
         sections.append(("upcoming", "Upcoming", "Issues with bidding dates set.",
-                         [("Company", "l"), ("Opens", ""), ("Closes", ""), ("Price band", ""), ("Lot", ""), ("Size", "")],
-                         [[_name_cell(r), (K.day(p["open"]), _iso_v(p["open"])), (K.day(p["close"]), _iso_v(p["close"])), band_cell(p), lot_cell(p), size_cell(p)] for r, p in rs]))
+                         [("Company", "l"), ("Opens", ""), ("Closes", ""), ("Price band", ""), ("Lot", ""), ("Smallest bid", ""), ("Size", "")],
+                         [[_name_cell(r), (K.day(p["open"]), _iso_v(p["open"])), (K.day(p["close"]), _iso_v(p["close"])), band_cell(p), lot_cell(p), min_cell(p), size_cell(p)]
+                          for r, p in rs]))
     if by.get("closed"):
         rs = sorted(by["closed"], key=lambda x: (x[1].get("listing") or x[1].get("close") or "", x[0]["name"]))
         sections.append(("closed", "Closed, awaiting listing", "Listing dates marked expected are SEBI's timetable until the exchange publishes its own.",
@@ -433,6 +439,11 @@ def index_page(now: datetime) -> str:
                          [("Company", "l"), ("Filed", ""), ("Document", "")],
                          [[_name_cell(r), (K.day(p.get("filed")), _iso_v(p.get("filed"))),
                            " · ".join(sorted({d["kind"] for d in I.doc_links(r) if d.get("kind")})) or "–"] for r, p in rs]))
+    # Release 225: a day with nothing open says so, and names the next one (the page's first line promises "open for bidding now")
+    if sections and not by.get("open"):
+        nxt = sorted((x for x in by.get("upcoming") or [] if x[1].get("open")), key=lambda x: (x[1]["open"], x[0]["name"]))[:1]
+        body.append('<p id="open" data-none-open><b>Open for bidding now: none.</b>' + "".join(
+            f' The next to open is <a href="{e(path(r))}">{e(short_name(r))}</a> on {e(K.day(p["open"]))}.' for r, p in nxt) + "</p>")
     for k, h, note, head, trs in sections:
         body.append(f'<h2 id="{k}">{e(h)}</h2><p class="small muted">{e(note)}</p>' + K.table(h, head, trs))
     if not sections:
@@ -454,8 +465,8 @@ def index_page(now: datetime) -> str:
         last = sorted(by["listed"], key=lambda x: x[1].get("listing") or "", reverse=True)[:5]
         names = ", ".join(f"{short_name(r)} ({K.day(p.get('listing'))})" for r, p in last)
         items.append(("Which IPOs listed most recently?", f"{names}."))
-    items.append(("What is the minimum investment in an IPO?", "One lot: the lot size times the price. In the tables above, \"One lot\" is the lot at the top of "
-                  "the price band, the amount a bid at the cut-off price blocks."))
+    items.append(("What is the minimum investment in an IPO?", "On the main board, one lot: the lot size times the price. On the SME board it is more: " + SME_RULE + " In the tables above, "
+                  "\"Smallest bid\" is that amount at the top of the price band, which a bid at the cut-off price blocks."))
     items.append(("Why is there no grey market premium (GMP) here?", K.GMP_NOTE))
     qa, ld = K.faq(items, "Questions about IPOs in India")
     body.append(qa)

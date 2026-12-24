@@ -748,3 +748,14 @@ def test_names_the_broker_shortened_are_found_by_their_start(monkeypatch):
     assert [r["symbol"] for r in k.equities_named_like("Wiscon Industr")] == []                     # the same name exactly is equity_by_name's
     assert k.equity_by_name("Core4 Engineers Limited")["symbol"] == "CORE4"
     assert k.equities_named_like("Tata") == []
+
+
+def test_the_smallest_bid_on_the_sme_board_is_two_lots_and_above_two_lakh():
+    # Release 225: one lot's cost read as the least a person can put in; the SME board asks for two lots and more than Rs 2 lakh
+    base = {"market": "IN", "id": "x", "name": "x", "lot": 1200, "high": 111.0, "low": 105.0, "close": "2026-10-30"}
+    sme = I.public({**base, "segment": "sme", "open": "2026-10-28"}, NOW)
+    assert (sme["lot_amount"], sme["min_lots"], sme["min_amount"]) == (133200.0, 2, 266400.0) and sme["min_basis"] == "2 lots at the top of the price band"
+    small = I.public({**base, "segment": "sme", "open": "2026-10-28", "lot": 1000, "high": 60.0}, NOW)
+    assert (small["min_lots"], small["min_amount"]) == (4, 240000.0)                     # Rs 60,000 a lot: three lots are 1.8 lakh
+    assert I.public({**base, "segment": "sme", "open": "2025-05-28"}, NOW)["min_lots"] == 1          # before the rule
+    assert I.public({**base, "segment": "mainboard", "open": "2026-10-28"}, NOW)["min_amount"] == 133200.0
