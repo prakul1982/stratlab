@@ -292,3 +292,22 @@ def test_a_company_with_one_segment_in_the_theme_is_listed_with_why():
     assert V.theme_part(itc, f) == ("part of the theme by one of its 4 segments, “Paperboards, Paper and Packaging” (no share of revenue stored): listed with its layer, in no total")
     assert not V.theme_part(itc, {**f, "seg": {"name": "Paper chemicals", "pct": 8.0}})               # one that supplies the theme is none of it
     assert not V.theme_part(Cand(symbol="A", name="A", segments=segs[:1]), f) and not V.theme_part(itc, {"seg": None})
+
+
+# ---------- Release 226 ----------
+def test_a_telephone_company_makes_no_chips_on_the_page_either():
+    from app.intel import theme_kinds as K
+    ntt = {"ticker": "NTTYY", "name": "Nippon Telegraph & Telephone Corp", "industry": "Telephone Communications (No Radiotelephone)"}
+    words = "Nippon Telegraph and Telephone Corp is the largest provider of fixed and mobile voice related services in Japan. It also sells telecommunications equipment."
+    assert "runs a network" in K.outside(ntt, words, "Semiconductors")
+    assert K.outside({**ntt, "industry": "Semiconductors & Related Devices"}, words, "Semiconductors") == "", "both must say so"
+    qcom = {"ticker": "QCOM", "name": "Qualcomm", "industry": "Radio & TV Broadcasting & Communications Equipment"}
+    assert K.outside(qcom, "Qualcomm develops chips and licenses technology for mobile and wireless networks.", "Semiconductors") == ""
+    assert K.outside(ntt, words, "Telecom") == ""
+
+
+def test_a_group_word_its_companies_write_in_capitals_is_shown_so():
+    from app import groups
+    g = {"name": "Icici", "named_by": "company names", "members": [], "anchor": None}
+    assert groups.shown_name(g, [{"name": "ICICI Bank Ltd"}, {"name": "ICICI Lombard General Insurance Company Ltd"}]) == "ICICI"
+    assert groups.shown_name({**g, "name": "Bajaj"}, [{"name": "Bajaj Finance Ltd"}]) == "Bajaj"

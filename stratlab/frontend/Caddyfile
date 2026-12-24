@@ -31,6 +31,9 @@
 	# ux124 (live21 R-009): a shared "try" or "demo" address lands on the no-sign-in try-out and the library, not a 404
 	redir /try /#try 302
 	redir /demo /library 302
+	# Release 226: the addresses people type for funds were a page the app moved on from, answered 404 to a search engine or a shared link
+	redir /mutual-funds /invest/funds 302
+	redir /funds /invest/funds 302
 
 	header -Server
 	# like Vercel: a header the API sets on its own pages (their own, stricter policy) is kept; these fill what it leaves out

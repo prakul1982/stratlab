@@ -311,7 +311,10 @@ def shown_name(g: dict, top: list[dict]) -> str:
     is called after its largest companies instead: "Siddeshwari Tradex Private Limited" is JSW Steel and Jindal Steel, "Puran Associates" Dabur,
     names nobody uses. A group promoted by one of its own companies is that company's ("Ambuja Cements"). Its address keeps the filed name."""
     if g.get("named_by") != "promoter":
-        return g["name"]
+        # a word its largest companies write in capitals is their acronym ("Icici" beside ICICI Bank): filed names are all capitals, so only the
+        # names as shown can tell (Release 226)
+        caps = {w for t in top[:3] for w in re.findall(r"[A-Za-z0-9&]+", str(t.get("name") or "")) if len(w) > 1 and w.isupper()}
+        return " ".join(w.upper() if w.upper() in caps else w for w in g["name"].split())
     short = lambda n: _ENDING.sub("", str(n or "")).strip()          # noqa: E731
     own = shareholders.holder_key(g.get("anchor") or "")
     for m in g["members"]:

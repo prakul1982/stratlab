@@ -449,14 +449,15 @@ function CompanyView() {
             {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}
             {/* follow211: what it files, by email, after a sheet that says what is sent and how often */}
             {!c.delisted && <FollowButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
-            {/* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on) */}
-            {!c.delisted && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
             <MoreMenu items={[
               { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
               ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
               ...c.links.map((l) => ({ label: `${linkLabel(l)} ↗`, run: () => openOut(l.url) })),
               ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
             ]} />
+            {/* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on); last in the row (Release 226), so
+                the place held for it until the server answers is never a hole before "More" */}
+            {!c.delisted && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
           </div>
           {/* Release 225: the button took a Free account's only full analysis of the month without a word */}
           {!c.delisted && freeLeft != null && <p className="k-note inv-free-note" data-testid="free-analysis-note">{freeLeft > 0
