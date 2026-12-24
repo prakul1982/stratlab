@@ -30,20 +30,38 @@ def breakdown(m: dict) -> dict:
     return out
 
 
-def equity_of(m: dict) -> float:
+def options_at_cost(positions: list[dict]) -> float:
+    """What the open options cost: premium paid for bought ones, less premium received for sold ones."""
+    return sum(_f(p.get("average_price")) * _f(p.get("quantity")) * (_f(p.get("multiplier")) or 1.0) for p in positions
+               if p.get("exchange") in ("NFO", "BFO", "MCX", "CDS", "BCD")
+               and str(p.get("tradingsymbol") or "")[-2:] in ("CE", "PE"))
+
+
+def equity_of(m: dict, positions: list[dict] | None = None) -> float:
     """Account value from kite.margins(): each segment's net (cash after what is used) plus the margin blocked by
-    open positions, which is still the account's money. Zerodha's net alone drops by that margin while a spread is on."""
+    open positions, which is still the account's money. Zerodha's net alone drops by that margin while a spread is on.
+    With positions, open options count at their cost. Zerodha's own option_premium can't be used for that: it is the
+    day's premium paid less premium received, so a profit booked on one option hides the cost of the next (23 Dec 2026:
+    138k read for 211k), and it says nothing of options held overnight."""
     total = 0.0
     for seg in SEGMENTS:
         d = m.get(seg) or {}
         u = d.get("utilised") or {}
         # premium shows negative on a day options are sold (money received, already in net): only premium paid counts
-        total += _f(d.get("net")) + sum(max(0.0, _f(u.get(k))) for k in BLOCKED)
-    return total
+        total += _f(d.get("net")) + sum(max(0.0, _f(u.get(k))) for k in BLOCKED
+                                        if positions is None or k != "option_premium")
+    return total + (options_at_cost(positions) if positions is not None else 0.0)
 
 
 def equity(kite) -> float:
-    return equity_of(kite.margins())
+    return equity_of(kite.margins(), _net_positions(kite))
+
+
+def _net_positions(kite) -> list[dict] | None:
+    try:
+        return (kite.positions() or {}).get("net") or []
+    except Exception:
+        return None
 
 
 def day_pnl(kite, store=None) -> float:
@@ -112,7 +130,7 @@ def margin_ok(kite, store, strategy: str, legs: list[dict]) -> bool:
 def update_drawdown(kite, store) -> None:
     """Track the account's peak; halve every budget while it is more than DRAWDOWN_HALVE below the peak."""
     m = kite.margins()
-    eq = equity_of(m)
+    eq = equity_of(m, _net_positions(kite))
     if eq <= 0:
         return
     old_peak = float(store.get("equity_peak") or 0)

@@ -542,6 +542,10 @@ def test_equity_counts_bought_option_premium():
             m = super().margins()
             m["equity"]["utilised"]["option_premium"] = 87035.0
             return m
+
+        def positions(self):
+            return {"day": [], "net": [{"exchange": "NFO", "tradingsymbol": "NIFTY26DEC25000CE", "quantity": 650,
+                                        "multiplier": 1, "average_price": 133.9}]}
     # 16 Dec: the owner's own option buys used 87,035; net showed 12,862.5. The account is still about 1L
     assert risk.equity(K(12862.5)) == pytest.approx(99897.5)
 
@@ -817,3 +821,19 @@ def test_gtt_stop_fill_counts_in_the_record(monkeypatch):
     rec = store.get("stats")["crude_mini"]
     assert (rec["n"], rec["wins"], rec["loss_sum"]) == (1, 0, 3700)
     assert store.events[-1]["detail"]["pnl"] == -3700
+
+
+def test_equity_with_a_booked_option_profit_and_a_new_option():
+    """23 Dec 2026: 73,118 booked on a Sensex call, then 4 crude calls bought for 102,708. Still a ~211.5k account."""
+    from trader.risk import equity_of
+    m = {"equity": {"net": 108805.0, "utilised": {"option_premium": 102708.0 - 73118.0}}, "commodity": {}}
+    pos = [{"exchange": "MCX", "tradingsymbol": "CRUDEOIL27JAN7700CE", "quantity": 4, "multiplier": 100, "average_price": 256.77},
+           {"exchange": "BFO", "tradingsymbol": "SENSEX26D2483000CE", "quantity": 0, "multiplier": 1, "average_price": 0},
+           {"exchange": "NSE", "tradingsymbol": "RELIANCE", "quantity": 5, "multiplier": 1, "average_price": 1400},
+           {"exchange": "MCX", "tradingsymbol": "GOLDPETAL26DECFUT", "quantity": -10, "multiplier": 1, "average_price": 12566}]
+    assert equity_of(m) == pytest.approx(138395)              # what Zerodha's field alone says
+    assert equity_of(m, pos) == pytest.approx(211513)
+    # a sold spread: 60 net premium is in the cash, and is owed until it closes
+    spread = [{"exchange": "NFO", "tradingsymbol": "NIFTY26DEC25000PE", "quantity": -65, "multiplier": 1, "average_price": 100},
+              {"exchange": "NFO", "tradingsymbol": "NIFTY26DEC24900PE", "quantity": 65, "multiplier": 1, "average_price": 40}]
+    assert equity_of({"equity": {"net": 100000 + 60 * 65}}, spread) == pytest.approx(100000)
