@@ -70,7 +70,8 @@ test("DD-030, DD-031: results bars name the fiscal quarter and say what the EPS 
   assert.match(c, /r\.fiscal && <span className="k-sub-line" data-testid="fiscal-quarter">/);
   assert.match(c, /<DataTable label="Results versus expectations"/);
   assert.match(c, /EPS as the estimates count it: adjusted \(non-GAAP\)/);
-  assert.match(read("src/pages/Research.tsx"), /<EarningsBars rows=\{c\.earnings\} basis=\{c\.earnings_basis\} \/>/);
+  assert.match(read("src/pages/Research.tsx"), /<EarningsBars rows=\{c\.earnings\} basis=\{c\.earnings_basis\} filed=\{c\.earnings_filed\} \/>/);
+  assert.match(c, /data-testid="filed-quarter">The quarter to \{fmtDate\(filed\.period\)\}/);      // Release 227: the quarter filed after the last one with an estimate
 });
 
 test("DD-044: the chart's footer says splits and bonuses are adjusted for, regular dividends not", () => {
