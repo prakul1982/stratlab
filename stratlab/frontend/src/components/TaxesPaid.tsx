@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { dateOnly, inr } from "../lib/format";
 import { track } from "../lib/analytics";
+import { rupees } from "../lib/rupees";
 import { editorLines, fyText, mergeRead, payKind, total, type PaidRow, type PaidYear, type Src, type TdsLine } from "../lib/advanceTax";
 import { Card, CardHead, DataTable, DateField, Field, FigureTable, FormActions, FormGrid, Notes, Notice, PlanNote, Select, Skeleton, UploadButton, UploadProblem, useUploadProblem, type Column } from "./kit";
 
@@ -15,12 +16,14 @@ export type Standing = {
   fee: number; net: number; status: "to_pay" | "refund" | "settled"; amount: number; running: boolean; steps: string[];
 };
 /** What /money/advance-tax sends that this needs. */
-export type PaidView = { fy: number; label: string; locked: boolean; inputs?: PaidYear; standing?: Standing; sources?: Record<string, string>; dividend_tds?: number };
+export type PaidView = { fy: number; label: string; locked: boolean; inputs?: PaidYear; standing?: Standing; sources?: Record<string, string>; dividend_tds?: number;
+  /** a salary is entered and no TDS: the tax on the salary alone, asked about before any interest (Release 225) */
+  tds_ask?: { salary: number; tax: number } | null };
 type Read = { source: "ais" | "26as"; fy: number | null; lines: (TdsLine & { entries?: number })[]; paid: PaidRow[]; notes: string[]; check: string };
 
 const SRC: Record<Src, string> = { manual: "You", itr: "Filed ITR", ais: "AIS", "26as": "Form 26AS" };
 const srcOf = (s?: Src) => SRC[s ?? "manual"];
-const num = (s: string) => { const n = Number(s.replace(/[,\s₹]/g, "")); return s.trim() === "" ? NaN : Number.isFinite(n) && n >= 0 ? n : NaN; };
+const num = (s: string) => { const n = rupees(s); return n != null && n >= 0 ? n : NaN; };
 
 /** The headline: still to pay, refund due or nothing, and how it is worked out. */
 export function StandingBlock({ st, label }: { st: Standing; label: string }) {
@@ -43,6 +46,24 @@ export function StandingBlock({ st, label }: { st: Standing; label: string }) {
   );
 }
 
+/** Release 225 (P1-8): a salary with no TDS entered. The whole salary's tax was billed as unpaid advance tax, with interest, while the signed-out
+ * page took it as cut by the employer. It is asked, once: one press adds the TDS, the other says none was cut. */
+export function TdsAsk({ ask, label, busy, onCut, onNone }: { ask: { salary: number; tax: number }; label: string; busy: boolean; onCut: () => void; onNone: () => void }) {
+  return (
+    <Notice tone="warn" label="No TDS entered">
+      <div className="k-stack" data-testid="tds-ask">
+        <span><b>No TDS entered.</b> You entered a salary of {inr(ask.salary)} for {label}. The tax on the salary alone is {inr(ask.tax)}; an employer usually cuts it from your pay as TDS. Until you say, the
+          figures below have all of it in them, and no interest is worked out.</span>
+        <span className="k-row">
+          <button type="button" className="btn sm" disabled={busy} onClick={onCut}>My employer cut the tax on my salary ({inr(ask.tax)})</button>
+          <button type="button" className="btn quiet sm" disabled={busy} onClick={onNone}>No TDS was cut</button>
+        </span>
+        <span className="k-note">For the exact figure, add the line from your Form 16 or Form 26AS below.</span>
+      </div>
+    </Notice>
+  );
+}
+
 /** The year's taxes paid: two tables and a form for each, saved at once; the AIS or Form 26AS read first, then used. */
 export function TaxesPaid({ v, onSaved }: { v: PaidView; onSaved: (next: PaidView) => void }) {
   const { fail, notify } = useApp();
@@ -52,10 +73,10 @@ export function TaxesPaid({ v, onSaved }: { v: PaidView; onSaved: (next: PaidVie
   const [saving, setSaving] = useState(false);
   useEffect(() => { setLines(editorLines(v.inputs)); setPaid(v.inputs?.paid ?? []); }, [v.inputs]);
 
-  const save = async (nextLines: TdsLine[], nextPaid: PaidRow[], said: string) => {
+  const save = async (nextLines: TdsLine[], nextPaid: PaidRow[], said: string, none?: boolean) => {
     setSaving(true);
     try {
-      const got = await api<PaidView>("/money/advance-tax", { method: "PUT", body: { fy, tds: 0, lines: nextLines, paid: nextPaid } });
+      const got = await api<PaidView>("/money/advance-tax", { method: "PUT", body: { fy, tds: 0, lines: nextLines, paid: nextPaid, ...(none == null ? {} : { tds_none: none }) } });
       onSaved(got);
       notify(said);
       track("taxes paid saved", { lines: nextLines.length, payments: nextPaid.length });
@@ -65,7 +86,10 @@ export function TaxesPaid({ v, onSaved }: { v: PaidView; onSaved: (next: PaidVie
 
   return (
     <>
-      {v.standing && <StandingBlock st={v.standing} label={v.label} />}
+      {v.tds_ask && <TdsAsk ask={v.tds_ask} label={v.label} busy={saving}
+        onCut={() => void save([...lines, { kind: "TDS", section: fy >= 2026 ? "392" : "192", who: "Employer, tax on salary", amount: v.tds_ask!.tax, src: "manual" }], paid, "TDS on your salary added. Still to pay is updated.")}
+        onNone={() => void save(lines, paid, "Noted: no TDS on your salary.", true)} />}
+      {v.standing ? <StandingBlock st={v.standing} label={v.label} /> : <Skeleton label="Working out still to pay" lines={3} />}
       <PaymentsTable fy={fy} rows={paid} busy={saving} onChange={(next, said) => save(lines, next, said)} />
       <LinesTable rows={lines} busy={saving} dividendTds={v.dividend_tds} onChange={(next, said) => save(next, paid, said)} />
       <StatementRead fy={fy} label={v.label} onUse={(r) => save(mergeRead(lines, r.lines.map(({ entries: _e, ...x }) => ({ ...x, src: r.source }))),
@@ -234,16 +258,17 @@ function StatementRead({ fy, label, onUse }: { fy: number; label: string; onUse:
   );
 }
 
-/** The Tax report's card: the year's taxes paid and still to pay, read for the year shown (the amounts are Pro's, as in Tax tools). */
-export function TaxesPaidCard({ fy, onChanged }: { fy: number; onChanged?: () => void }) {
+/** The Tax report's card: the year's taxes paid and still to pay, read for the year shown and again whenever its tax changes (`stamp`, Release
+ * 225: the figure left from before is taken off while the new one is read; the tables and what is being typed in them stay) (the amounts are Pro's, as in Tax tools). */
+export function TaxesPaidCard({ fy, stamp, onChanged }: { fy: number; stamp?: string; onChanged?: () => void }) {
   const { fail } = useApp();
   const [v, setV] = useState<PaidView | null>(null);
   useEffect(() => {
     let live = true;
-    setV(null);
+    setV((x) => (x && x.fy === fy && !x.locked ? { ...x, standing: undefined, tds_ask: null } : null));
     api<PaidView>(`/money/advance-tax?fy=${fy}`).then((a) => { if (live) setV(a); }).catch((e) => { if (live) fail(e); });
     return () => { live = false; };
-  }, [fy, fail]);
+  }, [fy, stamp, fail]);
   return (
     <Card id="tax-paid" label="Taxes paid">
       <CardHead title={`Taxes paid and still to pay, ${fyText(fy)}`} info="The year's estimated tax less the TDS, TCS, advance tax and self-assessment tax already paid, with interest under sections 234A, 234B and 234C worked out from the dates you enter. An estimate, not tax advice; check with a CA." />

@@ -44,7 +44,7 @@ test("DH-011: the ITR page lists what the return needs beyond its schedules", ()
 
 test("DH-041, DH-042: own dates take plain rupees only, say each problem, refuse a twin; reminders off greys the rest", () => {
   const src = read("src/pages/money/MoneyCalendarPage.tsx");
-  assert.match(src, /\/\^\\d\+\(\\\.\\d\{1,2\}\)\?\$\/\.test\(typed\)/);              // "1e3" isn't a number here
+  assert.match(src, /const amount = rupees\(form\.amount\);/);              // (changed on purpose, Release 225: the one rupee reader, which takes "2.5 lakh" and still not "1e3")
   const neg = src.indexOf("The amount can't be below 0");
   assert.ok(neg > 0 && neg < src.indexOf("Enter a date and a name"));               // the amount's problem is said first
   assert.match(src, /is already in your calendar on that date/);
@@ -55,11 +55,13 @@ test("DH-041, DH-042: own dates take plain rupees only, say each problem, refuse
   assert.match(read("src/components/kit/DateInput.tsx"), /placeholder=\{placeholder\}/);
 });
 
-test("DH-041: the calendar's amount rule, run", () => {
-  const rule = (s) => { const t = s.replace(/[,\s₹]/g, ""); return t ? (/^\d+(\.\d{1,2})?$/.test(t) ? Number(t) : /^[-−]/.test(t) ? -1 : NaN) : null; };
+test("DH-041: the calendar's amount rule, run", async () => {
+  // (changed on purpose, Release 225: the rule is lib/rupees; an amount below 0 keeps its value, and the page refuses any below 0)
+  const { rupees: rule } = await import("../src/lib/rupees.ts");
   assert.equal(rule("2,50,000"), 250000);
   assert.ok(Number.isNaN(rule("1e3")));
-  assert.equal(rule("−500"), -1);
-  assert.equal(rule("-500"), -1);
+  assert.equal(rule("−500"), -500);
+  assert.equal(rule("-500"), -500);
+  assert.equal(rule("2.5 lakh"), 250000);
   assert.equal(rule(""), null);
 });

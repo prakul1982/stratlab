@@ -53,14 +53,14 @@ type Schedule = {
 type Payable = {
   fy: number; label: string; tax: number; tds: number; advance: number; self_assessment: number; balance: number; refund: number;
   interest_234a: number; interest_234b: number; interest_234c: number; fee_234f: number; total: number; due: string; on: string; past_due: boolean;
-  return_needed?: boolean; income?: number; exempt?: number;
+  return_needed?: boolean; income?: number; exempt?: number; return?: { answer: string | null; text: string | null } | null; interest_held?: boolean;
   lines: { label: string; amount: number }[];
 };
 type Advance = {
   fy: number; label: string; dates: DueDate[]; remind: boolean; locked: boolean; as_of: string; assumptions: string[]; threshold: number; current_fy: number;
   /** the reminders are the money calendar's, on Basic (DP2-004) */
   remind_locked?: boolean; remind_plan?: string;
-  schedule?: Schedule; inputs?: PaidYear; dividends_in_estimate?: number; dividend_tds?: number; income_saved?: boolean;
+  schedule?: Schedule; inputs?: PaidYear; dividends_in_estimate?: number; dividend_tds?: number; income_saved?: boolean; tds_ask?: { salary: number; tax: number } | null;
   /** tax106: the estimated tax less every tax paid, as still to pay or refund due */
   standing?: Standing; sources?: Record<string, string>;
   payable?: Payable | null; return_due?: string; audit?: boolean;
@@ -373,17 +373,17 @@ function AdvanceTab() {
             <FigureTable label="What is due" header={v.label} valueHeader="Amount" rows={[
               { key: "tax", label: "Tax for the year (estimate)", value: <span aria-label="Tax for the year">{inr(s.tax)}</span>,
                 note: <>From the <Link className="link" to={fyLink("/tax-report", v.fy)}>tax report</Link>{v.income_saved ? "" : ", no other income entered"}{v.dividends_in_estimate ? ` · ${inr(v.dividends_in_estimate)} of dividends in it` : ""}</> },
-              { key: "tds", label: "Less TDS", value: inr(s.tds > 0 ? -s.tds : 0), note: "As you entered it" },          // TABLE-SWEEP: taken off, so signed as in the payable table
+              { key: "tds", label: "Less TDS", value: inr(s.tds > 0 ? -s.tds : 0), note: v.tds_ask ? <a className="link" href="#tax-paid-tools">None entered: was tax cut on your salary?</a> : s.tds > 0 ? "As you entered it" : "None entered" },          // TABLE-SWEEP: taken off, so signed as in the payable table
               ...(s.tcs ? [{ key: "tcs", label: "Less TCS", value: inr(-s.tcs), note: "As you entered it" }] : []),
               { key: "net", label: "Advance tax for the year", value: <span aria-label="Advance tax for the year">{s.due ? inr(s.net) : "None due"}</span>, note: s.due ? `${inr(s.paid)} paid so far` : `Below ${inr(s.threshold)}` },
-              ...(s.due ? [{ key: "234c", label: "Interest so far (234C)", value: inr(s.interest_234c), tone: s.interest_234c > 0 ? "down" : undefined, note: "On instalments already due" }] : []),
+              ...(s.due ? [{ key: "234c", label: "Interest so far (234C)", value: v.tds_ask ? "–" : inr(s.interest_234c), tone: s.interest_234c > 0 ? "down" : undefined, note: v.tds_ask ? "Worked out once the TDS on your salary is entered" : "On instalments already due" }] : []),
               ...(s.b234.applies ? [{ key: "234b", label: "Interest (234B)", value: inr(s.b234.interest), tone: "down", note: b234Note(s.b234, inr) }] : []),
             ]} />
             {s.due && <DataTable label="Instalments" columns={cols} rows={s.instalments} rowKey={(r) => String(r.n)} />}
             <Notes label="How the advance tax is worked out" items={s.steps} />
           </Card>
           {/* tax106: TDS and TCS lines, advance and self-assessment tax by date, the AIS or Form 26AS read, and still to pay */}
-          <Card label="Taxes paid">
+          <Card label="Taxes paid" id="tax-paid-tools">
             <CardHead title={`Taxes paid and still to pay, ${v.label}`} info="The year's estimated tax less the TDS, TCS, advance tax and self-assessment tax already paid, with interest under sections 234A, 234B and 234C worked out from the dates you enter. An estimate, not tax advice; check with a CA." />
             <TaxesPaid key={v.fy} v={v} onSaved={(n) => setV(n as Advance)} />
           </Card>
@@ -415,7 +415,9 @@ function PayableCard({ p }: { p: Payable }) {
     <Card label="Payable now">
       <CardHead title={`Payable now, ${p.label}`} info="The tax as the return rounds it, less the TDS and the advance and self-assessment tax you entered, plus interest under sections 234A (a late return), 234B and 234C, and the section 234F fee once the due date has passed. The whole is rounded to ₹10 as the return rounds it (section 288B)." />
       <b className="k-big" aria-label="Payable now">{inr(p.total)}</b>
-      {p.return_needed === false && <p className="k-note" data-testid="payable-no-return">No return is needed for {p.label}: total income {inr(p.income ?? 0)} is within the {inr(p.exempt ?? 0)} basic exemption limit (section 139(1)), so there is no section 234F late fee.</p>}
+      {p.interest_held && <p className="k-small" data-testid="payable-held"><b>Before the TDS on your salary:</b> no TDS is entered, so all of the salary's tax is in this figure and no interest is worked out yet. Answer it under Taxes paid.</p>}
+      {/* Release 225: which of the law's tests need a return, from backend return_duty; never "no return is needed" from the income alone */}
+      {p.return?.text && <p className="k-note" data-testid="payable-return">Return for {p.label}: {p.return.text}.</p>}
       <p className="k-note">{p.past_due ? `The return's due date, ${dateOnly(p.due)}, has passed: worked out as if paid and filed today. Interest under sections 234A and 234B grows by 1% a month of the tax unpaid.`
         : `Worked out as if paid, and the return filed, by its due date, ${dateOnly(p.due)}. Each month after it adds interest under sections 234A and 234B.`}
         {p.refund > 0.5 ? ` TDS and tax paid are more than the tax by ${inr(p.refund)}.` : ""}</p>

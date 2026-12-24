@@ -28,5 +28,5 @@ test("R29C-007: /privacy names Telegram only as offered in Settings", () => {
   assert.equal(src.split("\n").filter((l) => l.includes("Telegram")).length, 2);
   assert.match(src, /if Telegram is offered in Settings and you connect it/);
   assert.match(src, /if it is offered in Settings and you connect it/);
-  assert.match(src, /"\/privacy": "23 December 2026"/);          // (changed on purpose, follow211: companies followed and one company's deck; remind145/pass146: reminders without an account; tax165: the pixel's Lead)
+  assert.match(src, /"\/privacy": "24 December 2026"/);          // (Release 225: email sign-in is named beside Google) (changed on purpose, follow211: companies followed and one company's deck; remind145/pass146: reminders without an account; tax165: the pixel's Lead)
 });

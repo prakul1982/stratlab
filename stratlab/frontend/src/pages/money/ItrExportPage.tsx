@@ -26,8 +26,9 @@ type View = {
   not_covered?: string[];
 };
 type Format = "xlsx" | "zip" | "pdf";
-/** A year with anything in its schedules. */
-const hasLines = (v: View) => v.tables.some((t) => t.count > 0);
+/** A year with anything in its schedules. Release 225 (P2-16): Part B-TTI's lines are the tax arithmetic every ended year has (all ₹0 with nothing
+ * in it), so they don't make a year one with figures: the page opened on an empty FY 2025-26 beside the trades of FY 2026-27. */
+const hasLines = (v: View) => v.tables.some((t) => t.count > 0 && t.key !== "tti");
 
 const FORMATS: [Format, string, string][] = [
   ["xlsx", "Excel workbook", "Every schedule on its own sheet"], ["zip", "CSV files (ZIP)", "One file per schedule, with the 112A upload layout"],
