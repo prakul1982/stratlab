@@ -59,6 +59,7 @@
 .cw-tool-was dt { color: var(--muted); }
 .cw-tool-was dd { margin: 0; color: var(--ink); }
 .cw-pick { margin: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 10px; background: var(--paper-2); border: 1px solid var(--line); }
+@media (min-width: 761px) { .cw-tool > .cw-pick { position: sticky; top: 16px; } }      /* rel217: the answer stays beside a long list of inputs */
 .cw-pick-k { font-size: 12px; color: var(--muted); line-height: 1.3; }
 .cw-pick-v { font-size: 22px; font-weight: 600; color: var(--ink); }
 @media (max-width: 760px) { .cw-tool { grid-template-columns: minmax(0, 1fr); } .cw-tool > .cw-pick { order: -1; } .cw-input { grid-template-columns: minmax(0, 1fr) auto; } .cw-input > .k-range-row { grid-column: 1 / -1; } }

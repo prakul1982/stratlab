@@ -811,7 +811,6 @@ class _Builder:
     def valuation_sheet(self) -> None:
         v = self.m.valuation
         cl, cap = v.close, v.cap
-        priced = bool(cl.price) or (cap is not None and cap.usable())
         sh = self.book.sheet("Valuation", "C00000")
         sh.grid = False
         last = 7
@@ -913,7 +912,7 @@ class _Builder:
                 self.market[k] = f"{here}!{now}"
             if med:
                 self.market[f"{k}_median"] = f"{here}!{med}"
-        if not priced and not rows:
+        if not at and not rows:                  # not one figure to show
             self.book.sheets.remove(sh)
             self.market = {}
             self.left_out.append("Valuation: no price, market value or multiple is stored for the company yet.")

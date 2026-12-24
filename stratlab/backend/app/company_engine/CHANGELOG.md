@@ -3,6 +3,18 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel217 (the owner, 24 Dec: "i saw the dcf model and all sheets in it are empty and its all not that properly formatted ... make a option of basic dcf and complex dcf")
+
+- 2026-12-24: the Excel model (docs/workbook.py, docs/workbook_dcf.py; no stage's artifact changes, so no stage is bumped: the kept file's key in
+  serve.v2_workbook now holds workbook.VERSION, 2). Two DCF sheets for every reader, filled in and live: "DCF (basic)", the company page's calculator on
+  one page, and "DCF (full)", an unlevered model a year at a time (for a lender or an insurer, the return above its cost of equity on book value), with a
+  discount rate built from its parts, three growth cases, two endings, two tables, checks and charts. Both open at the growth that makes the sum equal
+  today's price; where none does, or a filed line is missing, a round number stands in and one sentence says so.
+- Every sheet laid out again: the unit said once, notes numbered under the table, totals ruled, a line with no stored year left out and named once, columns
+  as wide as their longest figure, one row a line on Sources, the cover's sheet list as links. A sheet with nothing to hold is left out; a company with no
+  yearly figures (embassy, ltim, tatamotors) no longer breaks the builder. Capital spending is estimated by the page's own rule where none is stored.
+- Growth over 3, 5 and 10 years is over calendar years, never a count of columns: ABB's stored 2011, 2012, 2024 and 2025 gave a "3 years" rate over fourteen.
+
 ## rel216
 
 - 2026-12-24: docspec 26. The stakes page's title counts the companies it values (Bajaj Holdings: "7 listed companies" over six bars, one having no
