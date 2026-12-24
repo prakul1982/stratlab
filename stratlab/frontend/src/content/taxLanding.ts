@@ -69,7 +69,7 @@ export const TAX_ASSUME = "Worked out from this file alone: new tax regime, no s
 export const TAX_SIGNUP_TITLE = "Get your ITR-ready schedules, free for 7 days";
 export const TAX_SIGNUP_LINES = [
   "Every new account gets Pro free for 7 days, no card: this report kept with its dates, Tax tools' full-year advance tax view with the long-term exemption, and the ITR-ready schedules for your CA, made from this same file.",
-  "The reminder emails before each due date are free on every plan, so after 7 days the account keeps the report and the reminders. To keep the tax tools until 31 July, the tax pass is ₹499 once. Nothing renews.",
+  "The reminder emails before each due date are free on every plan, so after 7 days the account keeps the report and the reminders. To keep the tax tools until 31 October, the tax pass is ₹499 once. Nothing renews.",
 ];
 /** conv158: the trial in the first screen, under the try-out (a visitor learns it before reaching the result). tax165: under the calculator's
  * button, so one short line on a phone (the sign-up card says the rest: every tax tool, the ITR-ready schedules, staying free). */
@@ -87,7 +87,7 @@ export const TAX_LEAVE_EVENT = "tax_landing_leave";
 export const TAX_CAL_BTN = "Add 15 Mar to my calendar";
 export const TAX_CAL_NOTE = "A small calendar file made in your browser: nothing is sent or stored.";
 // pass146: the tax pass on the sign-up card (its price and end are backend/app/tax_pass.py's TAX_PASS_INR and until_for: changed together)
-export const TAX_PASS_LINE = "No plan needed: the tax pass is ₹499 once and opens every tax tool, ITR schedules included, until 31 July. A return with F&O or intraday income is due 31 August (31 October with a tax audit), after the pass ends. Nothing renews.";
+export const TAX_PASS_LINE = "No plan needed: the tax pass is ₹499 once and opens every tax tool, ITR schedules included, until 31 October: the last due date for a return (31 July for most, 31 August with F&O or intraday income, 31 October with a tax audit). Nothing renews.";
 export const TAX_REMIND_LABEL = "Email me before each advance-tax date (free)";
 // remind145 (owner, 6 Dec): a visitor not ready to sign up leaves an address; one confirmation email, reminders only once it is pressed
 export const TAX_REMIND_ME_TITLE = "Not ready? Get an email before each due date";

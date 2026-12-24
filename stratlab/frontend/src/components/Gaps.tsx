@@ -3,7 +3,7 @@ import { api } from "../lib/api";
 import { money } from "../lib/format";
 import { useApp } from "../lib/app";
 import { INDIA_FEED, reconnectAt, searchableNow, type DataNote } from "../lib/dataBack";
-import { defaultExit, opSay, READ_MARK, readAs, refName, statedIn } from "../lib/rules";
+import { defaultExit, opSay, READ_MARK, readAs, refName, saysWhenToSell, statedIn } from "../lib/rules";
 import type { Instrument, Market, Strategy } from "../lib/types";
 import { InstrumentSearch } from "./InstrumentSearch";
 import { Badge, Card, CardHead, Notice } from "./kit";
@@ -73,6 +73,7 @@ function questions(s: Strategy, gaps: GapInfo, hasInstrument: boolean, defaults:
     // the default sell rule is already in the rules (withDefaultExit), so leaving this question changes nothing
     const opts: Opt[] = [];
     const dflt = defaultExit(s);
+    const spoke = saysWhenToSell(s.text);          // the words speak of selling, and nothing could be made of it (trader 9)
     if (dflt.length) {
       const d = dflt[0];
       // worded as the rule is: "crosses below", not "drops below" over a rule that says crosses (DA-006)
@@ -82,7 +83,7 @@ function questions(s: Strategy, gaps: GapInfo, hasInstrument: boolean, defaults:
     opts.push({ label: r.tgt > 0 ? "Only my stop loss and target" : "No sell rule, only my stop loss", rec: !opts.length,
       explain: r.tgt > 0 ? "Exit only at a fixed loss or gain." : "A trade closes only if the stop loss is hit, or at the end of the test.", apply: (st) => ({ ...st, exit: [] }) });
     qs.push({ id: "exit", short: "Sell rule", title: "When should it sell?",
-      why: dflt.length ? "Your idea says when to buy but not when to sell. Until you choose, the default below is the sell rule." : "Your idea says when to buy but not when to sell, and no sell rule is set.",
+      why: spoke ? `We couldn't turn what your words say about selling into a rule. ${dflt.length ? "Until you choose, the default below is the sell rule." : "Add it under The rules, or choose one here."}` : !s.entry.length ? "No rule is written yet." : dflt.length ? "Your idea says when to buy but not when to sell. Until you choose, the default below is the sell rule." : "Your idea says when to buy but not when to sell, and no sell rule is set.",
       options: opts });
   }
   if (!m.has("tf")) {

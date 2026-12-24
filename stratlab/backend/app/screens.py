@@ -40,6 +40,12 @@ LIMIT_NUM = 1e7                       # any bound beyond this is a typo, not a c
 RANGES = {
     "sales_cagr_3y": ("Revenue growth, 3 years (a year)", "%",
                       "How fast revenue grew each year, on average, over the last three reported years (compounded)."),
+    # Release 226 (the investor review: "for an Indian investor promoter holding is a first filter", and no 5-year or profit growth rule)
+    "sales_cagr_5y": ("Revenue growth, 5 years (a year)", "%", "How fast revenue grew each year, on average, over the last five reported years (compounded)."),
+    "profit_cagr_3y": ("Profit growth, 3 years (a year)", "%", "How fast net profit grew each year, on average, over the last three reported years "
+                                                               "(compounded). A company with a loss at either end has none, nor one whose latest profit is a one-off gain."),
+    "profit_cagr_5y": ("Profit growth, 5 years (a year)", "%", "How fast net profit grew each year, on average, over the last five reported years "
+                                                               "(compounded). A company with a loss at either end has none, nor one whose latest profit is a one-off gain."),
     "net_margin": ("Net profit margin", "%", "Net profit as a share of revenue in the last reported year."),
     "opm": ("EBITDA margin", "%", "Operating profit before interest, tax and depreciation (EBITDA) as a share of revenue. "
                                       "Banks and lenders don't report one."),
@@ -50,9 +56,12 @@ RANGES = {
     "div_yield": ("Dividend yield", "%", "Every dividend with an ex-date in the 12 months to the last close, special dividends included, as a share of that close."),
     "pe": ("P/E (price to earnings)", "x", "The last close divided by earnings per share over the last four reported quarters. "
                                           "Companies with a loss have no P/E."),
+    "promoters": ("Promoter holding", "%", "The promoters' share of the company in its latest shareholding pattern, filed each quarter. A company with no "
+                                           "promoter, such as ITC or HDFC Bank, is at 0. India only."),
     "from_high": ("Price vs 52-week high", "%", "How far the last price is from the highest price of the last year. "
                                                 "-10 means 10% below the high; 0 means at the high."),
 }
+INDIA_RANGES = {"promoters"}          # filed only in India: not offered on the US list, and left out of a screen carried over to it
 # size bands. India: by rank in market value, as SEBI's categories for mutual funds define large (the 100 largest
 # listed companies) and mid caps (the 101st to 250th); small and micro split the rest at the 500th, as the NIFTY
 # indices do. id -> (label, first rank, last rank). The US: the usual fixed amounts, in $ million: id -> (label, low, high).
@@ -89,8 +98,8 @@ HELP = {
                  "of auditor and earlier financial statements that must not be relied on (S&P 500 companies).",
 }
 # the table's columns; sorting is allowed on any of them
-COLUMNS = ("name", "symbol", "sector", "market_cap", "price", "from_high", "sales_cagr_3y", "net_margin", "opm",
-           "debt_equity", "roe", "roce", "div_yield", "pe", "stage", "red_flags")
+COLUMNS = ("name", "symbol", "sector", "market_cap", "price", "from_high", "sales_cagr_3y", "sales_cagr_5y", "profit_cagr_3y", "profit_cagr_5y", "net_margin", "opm",
+           "debt_equity", "roe", "roce", "div_yield", "pe", "promoters", "stage", "red_flags")
 
 
 class ScreenError(ValueError):
@@ -114,6 +123,16 @@ def _num(v):
 
 
 # ---------- the index ----------
+def _promoters(f: dict) -> float | None:
+    """The promoters' share of a company in its latest filed pattern, %: 0 where the pattern is there and names no promoter (ITC, HDFC Bank),
+    None with no pattern read."""
+    h = f.get("holding")
+    if not isinstance(h, dict):
+        return None
+    v = _num(h.get("promoters"))
+    return v if v is not None else 0.0 if any(_num(h.get(k)) is not None for k in ("fiis", "diis", "public")) else None
+
+
 def _red_count(f: dict) -> int | None:
     """Red-flag filings in the last three months: stored with the page, or worked out from its filings list for a
     page built before the count was kept."""
@@ -199,7 +218,9 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
            # a market value (and P/E) that fails its checks is left out, so it never tops a list by size (R6V-001)
            "market_cap": None if stale_adr else stock_pages.shown_cap(f), "cap_checked": True, "price": price,
            "from_high": round((price / high - 1) * 100, 2) if price and high and high > 0 else None,
-           "sales_cagr_3y": _num(g.get("sales_cagr_3y")), "net_margin": None if gain else margin(f.get("net_margin")),
+           "sales_cagr_3y": _num(g.get("sales_cagr_3y")), "sales_cagr_5y": _num(g.get("sales_cagr_5y")),
+           "profit_cagr_3y": None if gain else _num(g.get("profit_cagr_3y")), "profit_cagr_5y": None if gain else _num(g.get("profit_cagr_5y")),
+           "promoters": _promoters(f) if region == "IN" else None, "net_margin": None if gain else margin(f.get("net_margin")),
            "opm": None if f.get("bank") else margin(f.get("opm")), "debt_equity": None if f.get("bank") else year(f.get("debt_equity")),
            "roe": year(stock_pages.shown_roe(f)), "roce": year(f.get("roce")), "div_yield": None if stale_adr else stock_pages.shown_yield(f), "pe": None if stale_adr else stock_pages.shown_pe(f),
            "pb": None if stale_adr or old else _num(f.get("pb")),
@@ -591,7 +612,7 @@ def clean(region, filters) -> dict:
             bounds.append(n)
         if bounds[0] is not None and bounds[1] is not None and bounds[0] > bounds[1]:
             raise ScreenError(f"{RANGES[k][0]}: the lowest value is above the highest.")
-        if bounds != [None, None]:
+        if bounds != [None, None] and (region == "IN" or k not in INDIA_RANGES):
             out["ranges"][k] = {"min": bounds[0], "max": bounds[1]}
     return out
 
@@ -761,7 +782,7 @@ def meta(region: str) -> dict:
     return {"region": region, "sectors": sorted({r["sector"] for r in index["rows"] if r.get("sector")}),
             "cap": [{"id": k, "label": v[0]} for k, v in CAP_BANDS[region].items()],
             "stages": [{"id": k, "label": v} for k, v in STAGES.items()],
-            "ranges": [{"id": k, "label": v[0], "unit": v[1], "help": v[2]} for k, v in RANGES.items()],
+            "ranges": [{"id": k, "label": v[0], "unit": v[1], "help": v[2]} for k, v in RANGES.items() if region == "IN" or k not in INDIA_RANGES],
             "help": {**HELP, "sector": SECTOR_HELP_US} if region == "US" else HELP, "red_flags": True, "columns": list(COLUMNS),
             "insider": {"days": list(deals.SCREEN_DAYS), "default": INSIDER_DAYS, "from": deals.buys().get("from")} if region == "IN" else None,
             "surveillance": {"lists": [{"id": k, "label": v} for k, v in surveillance.FAMILY_NAME.items()]} if region == "IN" else None,

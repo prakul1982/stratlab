@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Close } from "../IconsLite";
-import { firstFocus, tabbables, trapTab } from "../../lib/focusTrap";
+import { firstFocus, trapTab } from "../../lib/focusTrap";
 import { closestSafe } from "../../lib/closestSafe";
 
 /* One behaviour for everything that floats over the page.
@@ -156,7 +156,8 @@ export function usePopover(open: boolean, setOpen: (v: boolean) => void, trigger
       was.current = true;
       const p = panel.current;
       if (focusInto && p) {
-        const el = p.querySelector<HTMLElement>("[role=menuitem]") ?? tabbables(p)[0];
+        // a field before a button, as a dialog does: the first stop in a number's editor was its (i), so what was typed went nowhere (Release 226)
+        const el = p.querySelector<HTMLElement>("[role=menuitem]") ?? firstFocus(p);
         if (el) el.focus();
         else { if (!p.hasAttribute("tabindex")) p.setAttribute("tabindex", "-1"); p.focus(); }
       }

@@ -25,3 +25,9 @@
   .k-card.sess-chart .pc-legend > div { background: color-mix(in srgb, var(--card) 85%, transparent); border-radius: 6px; padding: 0 4px; }
 }
 @media (max-width: 640px) { .rp-chart .pc-stage { height: calc(var(--pc-h, 420px) * 1.1); } }
+/* a session as a link (options sessions, forward tests): here, where every page that lists sessions reads it. In options.css it left the forward tests
+   unstyled, "Signals on RELIANCERELIANCE · started …" in one run of text (Release 226). */
+.k-sess-link { flex: none; min-width: 200px; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); padding: var(--s3) var(--s4); text-decoration: none; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
+.k-sess-link:hover { border-color: var(--ink-2); }
+.k-sess-link[aria-current="page"] { border-color: var(--ink); }

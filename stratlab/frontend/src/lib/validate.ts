@@ -36,6 +36,18 @@ export function numberProblem(text: string, lim: Limits = {}): string | null {
   return null;
 }
 
+/** What is wrong with a number typed in a box that has a range, said with the range ("Enter 0.1 to 100."), or null when it is fine (Release 226: a
+ * value out of range went back to the old one with no word). `keeps`: the value that stays until a good one is typed. */
+export function rangeProblem(text: string, lim: Limits, keeps?: string): string | null {
+  if (!numberProblem(text, lim)) return null;
+  const say = (v: number) => limitText(v, lim.unit);
+  const what = lim.whole ? "a whole number" : "";
+  const range = lim.min != null && lim.max != null ? (what ? `${what} from ${say(lim.min)} to ${say(lim.max)}` : `${say(lim.min)} to ${say(lim.max)}`)
+    : lim.min != null ? `${what ? `${what}, ` : ""}${lim.above ? `more than ${say(lim.min)}` : `${say(lim.min)} or more`}`
+    : lim.max != null ? `${what ? `${what}, ` : ""}${say(lim.max)} at most` : what || "a number";
+  return `Enter ${range}.${keeps ? ` Until then it stays ${keeps}.` : ""}`;
+}
+
 /** What is wrong with a quantity typed for a stock: the number's own limits, and for a stock listed in India that shares come in
  * whole units (LIVE1B-046: TCS 2.5 was saved); US brokers sell fractions. `kept`: a quantity the row already has, which stays
  * allowed untouched (a bonus can leave a fraction). */

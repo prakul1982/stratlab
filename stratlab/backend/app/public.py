@@ -34,7 +34,7 @@ def own_question(q: str | None) -> str:
     return "" if _RULES_QUESTION.match(q) else q
 
 
-STATS = ("ret", "buy_hold_ret", "buy_hold_matched_ret", "exposure", "dividends", "mdd", "n")              # what a public link shows: no amount that reveals the capital
+STATS = ("ret", "buy_hold_ret", "buy_hold_matched_ret", "exposure", "dividends", "mdd", "buy_hold_mdd", "n")              # what a public link shows: no amount that reveals the capital
 MEMBER = ("symbol", "trades", "win", "buy_hold")
 
 
@@ -46,6 +46,7 @@ def _indexed(equity: list, hold: list) -> dict:
 
 
 def snapshot(nb: dict, exp: dict) -> dict:
+    from .research import run_name
     from .engine.verdict import restate_empty
     exp = restate_empty(exp)                 # a run saved before accounts stopped at zero is shared with its account held to what it had
     v = exp.get("verdict") or {}
@@ -53,7 +54,7 @@ def snapshot(nb: dict, exp: dict) -> dict:
     s = exp.get("series") or {}
     g = exp.get("group")
     return {
-        "name": nb.get("name"), "question": own_question(nb.get("question")),
+        "name": run_name(nb, exp), "question": own_question(nb.get("question")),
         "instrument": {k: inst.get(k) for k in ("symbol", "name", "market", "currency", "type")},
         "tf": exp.get("tf"), "range": exp.get("range"), "days": exp.get("days"), "v": exp.get("v"),
         "side": (exp.get("strategy") or {}).get("side", "long"), "created_at": exp.get("created_at"),

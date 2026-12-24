@@ -23,7 +23,8 @@ def test_the_filed_figures_as_filed():
 
 def test_where_it_cannot_start_it_says_why():
     v = _view()
-    assert D.inputs(P, _view(numbers={**v["numbers"], "bank": True}))["why"] == D.LENDER
+    # (changed on purpose, Release 226: a lender starts from its book value; only one with none stored has nothing to start from)
+    assert D.inputs(P, _view(numbers={**v["numbers"], "bank": True}))["why"] == D.NO_BOOK
     assert "EUR" in D.inputs(P, _view(reporting_currency="EUR"))["why"]
     # (changed on purpose, rel217, the owner 24 Dec: "all sheets in it are empty") no free cash flow stored is no longer a refusal: the page starts
     # from a round share of sales and says so; only a company with no sales has nothing to start from
@@ -53,3 +54,15 @@ def test_the_full_views_lines_are_the_filed_ones_a_year():
                        "debt": 300.0, "wc_days": -12.0}
     assert got[-2]["op"] == 208.0 and got[-2]["wc_days"] == 40.0 and got[0]["wc_days"] is None
     assert D.wc_days({}) == {}
+
+
+def test_a_bank_starts_from_its_book_value_and_return_on_equity():
+    """Release 226: "Value it yourself" was two lines and a dead end on every bank, lender and insurer."""
+    n = {"unit": "₹ crore", "bank": True, "years": [{"year": f"Mar {y}", "sales": 100.0, "worth": 1000.0 * (y - 2018), "roe": 14.0 + i} for i, y in enumerate(range(2019, 2027))]}
+    got = D.inputs(P, _view(numbers=n))
+    assert got["ok"] and got["basis"] == "book" and got["shares"] == 200.0 and got["price"] == 200.0
+    assert [y["year"] for y in got["years"]] == ["Mar 2022", "Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026"]
+    assert got["years"][-1] == {"year": "Mar 2026", "worth": 8000.0, "roe": 21.0}
+    assert "sales" not in got["years"][-1] and "value" not in got
+    assert "EUR" in D.inputs(P, _view(numbers=n, reporting_currency="EUR"))["why"]
+    assert D.inputs(P, _view(numbers=n, snapshot={"price": None, "market_cap_cr": None}))["why"] == D.NO_PRICE

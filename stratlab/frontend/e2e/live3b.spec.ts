@@ -132,7 +132,8 @@ test("a result page says its result once: headline, one table of figures, the ex
   await post(`/notebooks/${nb.id}/experiments`, { days: 1500 });
   const shared = await post(`/notebooks/${nb.id}/experiments/1/share`, {});
   // (changed on purpose, rel106 merging lane-bt114: a verdict whose run has an exposure-matched buy and hold shows it as a row, "Buy and hold, same capital in use"
-  for (const [path, rows] of [["/library/seed-supertrend-us", 5], [`/verdict/${shared.token}`, 5]] as const) {
+  // (changed on purpose, Release 226: buy and hold's worst fall is a row of its own beside the strategy's, one more figure and no sentence)
+  for (const [path, rows] of [["/library/seed-supertrend-us", 6], [`/verdict/${shared.token}`, 6]] as const) {
     for (const w of [390, 1440]) {
       await page.unrouteAll({ behavior: "ignoreErrors" });
       await open(page, path, null, w);
@@ -141,6 +142,7 @@ test("a result page says its result once: headline, one table of figures, the ex
       const table = main.getByRole("table", { name: "Results after costs" });
       await expect(table, `${path} ${w}`).toBeVisible();
       await expect(table.locator("tbody tr"), `${path} ${w}`).toHaveCount(rows);
+      await expect(table.getByRole("row", { name: /Buy and hold's worst fall/ }), `${path} ${w}`).toHaveCount(1);
       await expect(main.locator(".k-stat"), `${path} ${w}: no tiles`).toHaveCount(0);
       await expect(main.getByTestId("lib-hold"), `${path} ${w}: no second line restating it`).toHaveCount(0);
       // nothing between the headline and the figures but the eyebrow, the dates and (on a verdict) the chart: no paragraph

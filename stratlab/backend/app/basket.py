@@ -24,8 +24,9 @@ _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="basket")
 
 
 class _Req:
-    def __init__(self, instrument: str, days: int):
+    def __init__(self, instrument: str, days: int, start=None, end=None):
         self.instrument, self.days, self.bars, self.upload = instrument, days, None, None
+        self.start, self.end = start, end          # the run's own dates, when it was one between two dates
 
 
 def _ids(registry, market: str, exclude: str | None) -> list[str]:
@@ -52,16 +53,16 @@ def _ids(registry, market: str, exclude: str | None) -> list[str]:
     return ids
 
 
-def short_history(first: str, days: int, now: datetime | None = None) -> bool:
+def short_history(first: str, days: int, now: datetime | None = None, begins=None) -> bool:
     """Whether an instrument's prices start well after the period's first day (XRP/USD's from Jul 2023 on a five-year
     test, DA-030): more than a twentieth of the period, and at least ten days, so weekends and holidays never count."""
-    start = (now or datetime.now(timezone.utc)) - timedelta(days=days)
+    start = parse_t(begins.isoformat()) if begins else (now or datetime.now(timezone.utc)) - timedelta(days=days)
     return parse_t(first) - start > timedelta(days=max(10, days / 20))
 
 
-def _one(registry, strategy, iid: str, days: int) -> dict:
+def _one(registry, strategy, iid: str, days: int, dates: dict | None = None) -> dict:
     try:
-        data = load(registry, strategy, _Req(iid, days))
+        data = load(registry, strategy, _Req(iid, days, **(dates or {})))
         out = backtest(data["bars"], strategy, data["start"], data["lot"], data["kind"])
     except ResearchError as e:
         return {"id": iid, "symbol": iid.split(":", 1)[-1], "error": e.message}
@@ -73,17 +74,17 @@ def _one(registry, strategy, iid: str, days: int) -> dict:
             "ret": st["ret"], "buy_hold": st["buy_hold_ret"], "n": st["n"], "win": st["win"], "mdd": st["mdd"],
             # its own first day, and whether that is well after the period's: such a row covers a shorter window, so it is
             # shown but not counted with the others (DA-030)
-            "from": str(first)[:10], "short": short_history(first, data["days"])}
+            "from": str(first)[:10], "short": short_history(first, data["days"], begins=(dates or {}).get("start"))}
 
 
-def run(registry, strategy, market: str, exclude: str | None, days: int) -> dict:
+def run(registry, strategy, market: str, exclude: str | None, days: int, dates: dict | None = None) -> dict:
     if market not in BASKETS:
         raise ResearchError(400, "no_basket", "This check needs a market with a list of similar instruments; uploaded data doesn't have one.")
     prov = registry.provider(market)
     if prov is None or not prov.ready():
         raise ResearchError(503, "data_offline", "Market data for this market is offline right now. Try again soon.")
     ids = _ids(registry, market, exclude)
-    rows = list(_pool.map(lambda i: _one(registry, strategy, i, days), ids))
+    rows = list(_pool.map(lambda i: _one(registry, strategy, i, days, **({"dates": dates} if dates else {})), ids))
     # like for like: an instrument whose prices start well into the period is listed, not counted (DA-030)
     shorter = [r for r in rows if "error" not in r and r.get("short")]
     tested = [r for r in rows if "error" not in r and r["n"] > 0 and not r.get("short")]

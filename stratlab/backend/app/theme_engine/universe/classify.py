@@ -860,7 +860,9 @@ CONTRACTOR_SAYS = re.compile(r"\bEPC\b|\bengineering,? procurement,? (?:and )?co
 
 # rel225 (Nippon Telegraph & Telephone, "the largest provider of fixed and mobile voice related services", listed with the makers of chip
 # equipment for the "telecommunications equipment" among what it sells): who runs a telephone network supplies no maker's plant
-_RUNS_NETWORK = re.compile(r"\b(?:provider of|provides?|operat(?:es?|or of))\b[^.;]{0,80}\b(?:voice|telephone|mobile|wireless|broadband)\b[^.;]{0,20}\b(?:services|networks?)\b", re.I)
+def _runs_network(text: str) -> bool:
+    from ...intel.theme_kinds import RUNS_NETWORK
+    return bool(RUNS_NETWORK.search(text))
 
 
 def value_chain_supplier(c: Cand, ctx: Ctx, layer_id) -> str | None:
@@ -871,7 +873,7 @@ def value_chain_supplier(c: Cand, ctx: Ctx, layer_id) -> str | None:
     if x is None:
         return None
     m = SUPPLIER_LAYER.search(x.name or "")
-    if m and _RUNS_NETWORK.search(T.own_words(c.about or "")[:T.DESCRIBED_HEAD]):
+    if m and _runs_network(T.own_words(c.about or "")[:T.DESCRIBED_HEAD]):
         return None
     if m:
         return f"the theme's value chain places it in “{x.name}”, a layer that supplies the theme's businesses"

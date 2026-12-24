@@ -159,7 +159,7 @@ def run(datasets: list[dict], strategy, max_open: int, t_from: str | None = None
     members.sort(key=lambda m: -m["pnl"])
     return {
         "times": times, "equity": clean(equity), "buy_hold": clean(hold), "buy_hold_matched": clean([cap_total * (1 + expo * (h / cap_total - 1)) for h in hold]), "drawdown": clean(st.pop("dd")),
-        "stats": {**st, "buy_hold_ret": bh_ret, "exposure": expo * 100, "buy_hold_matched_ret": expo * bh_ret, "dividends": "not_stored",
+        "stats": {**st, "buy_hold_ret": bh_ret, "buy_hold_mdd": hold_math.worst_fall(hold), "exposure": expo * 100, "buy_hold_matched_ret": expo * bh_ret, "dividends": "not_stored",
                   "emptied_on": state["emptied_on"] or next((b["eng"].emptied_on for b in books if b["eng"].emptied_on), None)},
         "trades": trades, "open_trades": open_trades, "members": members,
         "costs": {"gross_pnl": round(net + paid, 2), "total": round(paid, 2), "items": C.breakdown(items),

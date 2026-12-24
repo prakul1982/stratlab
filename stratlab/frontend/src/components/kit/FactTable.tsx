@@ -9,11 +9,13 @@ export type Fact = { id: string; k: ReactNode; v: ReactNode; n?: ReactNode };
  * left out by the caller. On a phone the table is a list of cards, as every table here is; with `noteUnder` the note goes under the item
  * there instead, so the table stays two columns across and fits even where it opens inside a fold (TABLE-SWEEP: a three-column table in
  * a fund's fold pushed a 390px page sideways). */
-export function FactTable({ label, rows, itemHead = "Item", figureHead = "Figure", noteHead = "Note", numeric = false, noteUnder = false, across = false }: {
+export function FactTable({ label, rows, itemHead = "Item", figureHead = "Figure", noteHead = "Note", numeric = false, noteUnder = false, across = false, inOrder = false }: {
   label: string; rows: Fact[]; itemHead?: string; figureHead?: string; noteHead?: string; numeric?: boolean; noteUnder?: boolean;
   /** A few totals (up to four) read across one row, each under its own heading with its note under the figure, instead of a two-column
    * table 1,000 px wide holding one to three rows (LIVE5 partial: Net worth's "Where you stand"). A phone keeps the rows. */
   across?: boolean;
+  /** The order is the meaning (a set of rules read top to bottom): the rows aren't sorted, and a phone shows no "Sort the table by". */
+  inOrder?: boolean;
 }) {
   const phone = usePhone();
   if (across && !phone && rows.length > 0 && rows.length <= 4) {
@@ -30,5 +32,5 @@ export function FactTable({ label, rows, itemHead = "Item", figureHead = "Figure
     { key: "v", header: figureHead, wrap: !numeric, numeric, cell: (r) => r.v },
     ...(notes && !under ? [{ key: "n", header: noteHead, wrap: true, cell: (r: Fact) => (r.n ? <span className="k-note">{r.n}</span> : "") } as Column<Fact>] : []),
   ];
-  return <div className="k-facts"><DataTable label={label} rows={rows} rowKey={(r) => r.id} columns={cols} /></div>;
+  return <div className="k-facts"><DataTable label={label} rows={rows} rowKey={(r) => r.id} columns={cols} sort={inOrder ? false : undefined} /></div>;
 }

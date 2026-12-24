@@ -4,13 +4,15 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, dataUrl } from "../lib/api";
 import { useApp } from "../lib/app";
 import { candleSpan, charge, fall, fmtDate, money, monthYear, num, pct, periodName, price, priceDp, qty, TF_NAME, tzOf, when } from "../lib/format";
-import { CHECKS, checkTone, checksLine, heroSummary, qtyNote, readablePoints, SHARPE_MIN_DAYS, runDays, tradeListFacts, upDown, verdictLines } from "../lib/tradeUi";
+import { CHECKS, checkTone, checksLine, heroSummary, qtyNote, readablePoints, SHARPE_MIN_DAYS, runDays, tradeListFacts, unseenAccount, upDown, holdFall, verdictLines } from "../lib/tradeUi";
+import { isCurrentSetup, rulesTested } from "../lib/compare";
+import { runName } from "../lib/rules";
 import type { Basket, BasketRow, Check, Experiment, Notebook, Trade, WalkForward, WFWindow } from "../lib/types";
 import { DrawdownBand, Heatmap, SplitBars, XYChart } from "../components/Charts";
 import { pctTick, moneyCompact } from "../lib/chartFormat";
 import { instrumentLoader, PriceChart, strategyStudies, type Tf } from "../charts/price/lazy";
 import { Info, Modal, STATUS_NAME } from "../components/ui";
-import { Badge, Card, CardHead, ChartFrame, ConfirmDialog, DataTable, EmptyState, FactTable, Field, FormActions, FormGrid, Notice, PageHeader, ScrollList, Seg, Signed, Skeleton, Stat, StatRow, usePhone, type Column } from "../components/kit";
+import { Badge, Card, CardHead, ChartFrame, ConfirmDialog, DataTable, Disclosure, EmptyState, FactTable, Field, FormActions, FormGrid, Notice, PageHeader, ScrollList, Seg, Signed, Skeleton, Stat, StatRow, usePhone, type Column } from "../components/kit";
 import { usePersisted } from "../lib/persist";
 import { HELP, testFills } from "../lib/help";
 import { NotebookProblem, useNotebook } from "./NotebookPage";
@@ -149,7 +151,9 @@ const withOpen = (n: number, open: number) => `${tradeCount(n)}${open ? ` + ${op
 /** A trade's return after costs: its P&L as a share of what it put in (so P&L and Return always agree in sign). */
 const tradeRet = (t: Trade) => (t.qty && t.entry ? (t.pnl / (t.qty * t.entry)) * 100 : t.ret);
 
-export function CheckCard({ c, cur }: { c: Check; cur: string }) {
+export function CheckCard({ c, cur, capital, account }: { c: Check; cur: string;
+  /** the starting capital and the account over the unseen part, to say what each figure is a share of (Release 226, trader 8) */
+  capital?: number; account?: ReturnType<typeof unseenAccount> }) {
   const d = c.data;
   return (
     <Card label={c.title}>
@@ -160,6 +164,16 @@ export function CheckCard({ c, cur }: { c: Check; cur: string }) {
           builtLabel={`Built on ${yearSpan(d.built_from, d.built_to)} · ${withOpen(d.built_trades, d.open_built ?? 0)}`}
           unseenLabel={`Tested on ${yearSpan(d.unseen_from, d.unseen_to)} · ${withOpen(d.unseen_trades, d.open_unseen ?? 0)}`} />
       )}
+      {/* the two parts are shares of the starting capital, so they add up to the total; buying and holding is measured from the day the unseen part
+          began. Said, with the account's own change beside them: after a big gain or loss before that day the two are far apart (trader 8) */}
+      {c.id === "unseen" && d && capital ? (
+        <div className="k-stack k-tight" data-testid="unseen-basis">
+          <p className="k-small k-muted">Both figures are profit as a share of the starting {money(capital, cur)}, so they add up to the total return.
+            {d.hold != null && <> Buying and holding made {pct(d.hold)} from the first day of the unseen part.</>}</p>
+          {account && <p className="k-small" data-testid="unseen-account">Over the unseen part the account itself went from {money(account.from, cur, 0)} to {money(account.to, cur, 0)}: <Signed value={account.ret}>{pct(account.ret)}</Signed>.
+            {d.hold != null && (d.unseen_ret > d.hold) !== (account.ret > d.hold) && <> Measured that way it {account.ret > d.hold ? "beat" : "trailed"} buying and holding, the other way round from the check.</>}</p>}
+        </div>
+      ) : null}
       {c.id === "unseen" && d?.spanning > 0 && (
         <span className="k-note">{d.spanning === 1 ? "1 trade was opened in the built period and closed in the unseen one; it counts" : `${d.spanning} trades were opened in the built period and closed in the unseen one; they count`} with the built part (marked in Every trade).</span>
       )}
@@ -281,7 +295,10 @@ function UnadjustedNote({ e }: { e: Experiment }) {
  *  and the rarer ones behind More. */
 function NextSteps({ nb, e, onDelete }: { nb: Notebook; e: Experiment; onDelete: () => void }) {
   const nav = useNavigate();
-  const go = (action: string) => nav(`/n/${nb.id}`, { state: { action } });
+  // on a run the notebook has moved on from, a button acts on the run's own rules and market: the notebook takes them back first (Release 226:
+  // "Only buy above the 200-period average" on v1, RSI 30 on RELIANCE, changed v3's RSI 35 on the NIFTY 50 stocks)
+  const current = isCurrentSetup(e, nb);
+  const go = (action: string) => nav(`/n/${nb.id}`, { state: { action, ...(current || action === "note" ? {} : { use: e.v }) } });
   const steps = e.verdict.suggestions.filter((s) => s.action !== "note");
   const [main, ...rest] = steps.length ? steps : [{ action: "edit_rules", text: "Change the rules" }];
   const prev = nb.experiments.filter((x) => x.v < e.v).map((x) => x.v);
@@ -296,14 +313,31 @@ function NextSteps({ nb, e, onDelete }: { nb: Notebook; e: Experiment; onDelete:
         <MoreMenu items={[
           ...(prev.length > 0 ? [{ label: `Compare with v${Math.max(...prev)}`, icon: <Layers size={17} />, run: () => nav(`/n/${nb.id}/compare?a=${Math.max(...prev)}&b=${e.v}`) }] : []),
           ...(steps.some((s) => s.action === "paper_trade") ? [] : [{ label: "Paper trade it", icon: <Pulse size={17} />, run: () => go("paper_trade") }]),
-          { label: "Try another market", icon: <Globe size={17} />, run: () => nav(`/n/${nb.id}/market`) },
-          ...(!nb.group ? [{ label: "Test on a group", icon: <Layers size={17} />, run: () => nav(`/n/${nb.id}/market#group`) }] : []),
-          ...((e.instrument.market ?? nb.instrument?.market) === "IN" && !nb.group
-            ? [{ label: "Trade it with options", icon: <Layers size={17} />, run: () => nav(`/options?enter=rules&nb=${nb.id}`) }] : []),
+          { label: "Try another market", icon: <Globe size={17} />, run: () => (current ? nav(`/n/${nb.id}/market`) : go("other_instrument")) },
+          ...(!e.group ? [{ label: "Test on a group", icon: <Layers size={17} />, run: () => (current ? nav(`/n/${nb.id}/market#group`) : go("group")) }] : []),
+          ...((e.instrument.market ?? nb.instrument?.market) === "IN" && !e.group
+            ? [{ label: "Trade it with options", icon: <Layers size={17} />, run: () => (current ? nav(`/options?enter=rules&nb=${nb.id}`) : go("options")) }] : []),
           { label: "Write a lab note", icon: <Book size={17} />, run: () => go("note") },
           { label: "Delete this experiment", icon: <Trash size={17} />, run: onDelete, danger: true },
         ]} />
       </div>
+      {!current && <p className="k-note" data-testid="old-run-note">The notebook has moved on since v{e.v}. These buttons use v{e.v}'s own rules on {e.instrument.symbol}: the notebook takes them back first, and you can put back what it holds now.</p>}
+    </Card>
+  );
+}
+
+/** What the run tested, so a result can be traced to its rules, and the way to use them again (Release 226: a verdict's page named no rule, and
+ *  an older version's rules could not be brought back). */
+function RulesTested({ nb, e }: { nb: Notebook; e: Experiment }) {
+  const nav = useNavigate();
+  const current = isCurrentSetup(e, nb);
+  return (
+    <Card label="Rules tested">
+      <CardHead title="Rules tested" actions={current
+        ? <Link className="btn quiet sm" to={`/n/${nb.id}`}><Pencil size={16} />Change these rules</Link>
+        : <button type="button" className="btn quiet sm" onClick={() => nav(`/n/${nb.id}`, { state: { use: e.v } })}>Use these rules again</button>} />
+      <FactTable label="Rules tested" itemHead="Rule" figureHead="As tested" inOrder rows={rulesTested(e)} />
+      {current && <p className="k-note">The notebook still holds these rules.</p>}
     </Card>
   );
 }
@@ -340,6 +374,7 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
   const unseen = v.checks.find((c) => c.id === "unseen")?.data;
   const cap = e.strategy.risk.capital;
   const st = e.stats;
+  const heldFall = holdFall(e);
   const legacy = isLegacyEmptied(e);
   const allTrades = [...e.trades].reverse();
   const open = e.trades.filter((t) => !t.exit_t).length;
@@ -386,6 +421,8 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
       ? [["Buy and hold, same capital in use", pct(st.buy_hold_matched_ret), st.buy_hold_matched_ret, `${HELP.buyHoldMatched} This run had on average ${st.exposure.toFixed(0)}% of the account invested.`] as [string, string, number | null, string]]
       : []),
     ["Worst fall", fall(st.mdd), st.mdd, HELP.worstFall],
+    // the other half of the comparison: +80.1% beside +49.1% says nothing of what holding went through (trader 18)
+    ...(heldFall ? [["Buy and hold's worst fall", `${heldFall.near ? "about " : ""}${fall(heldFall.v)}`, heldFall.v, `${HELP.holdFall}${heldFall.near ? " This run was saved before it was kept, so it is read off the chart's line, which leaves days out: the true fall can be a little deeper." : ""}`] as [string, string, number | null, string]] : []),
     ["Win rate", st.n ? `${st.win.toFixed(0)}%` : "–", null, HELP.winRate],
     ["Profit factor", st.pf == null ? "∞" : !st.n ? "–" : st.pf > 100 ? "> 100" : st.pf.toFixed(2), null, HELP.profitFactor],
     // a yearly ratio worked out from under six months of days is not a measure (LIVE1A-028: -9.69 from two months of a re-test)
@@ -393,7 +430,7 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
     ["Average trade", money(st.avg, cur), st.avg, HELP.avgTrade],
     // the period as the value, the candles in its (i): a note under one stat made its row taller than the first and lifted this card
     // above "What you'd keep" beside it (VR1-061, VR2-014)
-    ["Period", periodName(e.days), null, `${HELP.period} This run used ${e.candles.toLocaleString("en-IN")} candles.`],
+    ["Period", e.req_range ? `${monthYear(e.range.from.slice(0, 10))} to ${monthYear(e.range.to.slice(0, 10))}` : periodName(e.days), null, `${HELP.period} This run used ${e.candles.toLocaleString("en-IN")} candles.`],
   ];
 
   return (
@@ -401,7 +438,7 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
       <PageHeader eyebrow="Trade · Strategies" title={nb.name}
         lede={<>{[
           <Link key="back" to={`/n/${nb.id}`} className="link back-link">← Back to the notebook</Link>,
-          /^Experiment v\d+$/.test(e.label) ? e.label : `v${e.v}: ${e.label}`, e.instrument.symbol, TF_NAME[e.tf], yearSpan(e.range.from.slice(0, 4), e.range.to.slice(0, 4)), withOpen(st.n, open),
+          /^Experiment v\d+$/.test(e.label) ? e.label : `v${e.v}: ${e.label}`, e.instrument.symbol, TF_NAME[e.tf], e.req_range ? `${fmtDate(e.range.from.slice(0, 10))} to ${fmtDate(e.range.to.slice(0, 10))}` : yearSpan(e.range.from.slice(0, 4), e.range.to.slice(0, 4)), withOpen(st.n, open),
         ].map((f, i, all) => (
           // each fact keeps its dot at its own end and wraps whole, so a line never starts with a dot or leaves "9 trades" alone (LIVE1A-007); the run's name may wrap inside itself
           <Fragment key={i}><span className={i === 1 ? undefined : "nowrap"}>{f}{i < all.length - 1 ? " ·" : ""}</span>{i < all.length - 1 ? " " : ""}</Fragment>
@@ -455,12 +492,14 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
 
       <NextSteps nb={nb} e={e} onDelete={() => setRemoving(true)} />
 
+      <RulesTested nb={nb} e={e} />
+
       {/* two columns of their own, not rows of two: the unseen-data card is short and the nearby-settings map tall, so in rows the short one stood
           over an empty block (UI-FIX-1, R1). On a phone the columns dissolve and `order` puts the four back in their own order. */}
       <section className="k-checks" aria-label="The four checks">
         {[0, 1].map((col) => (
           <div key={col} className="k-checks-col">
-            {v.checks.map((c, i) => i % 2 === col ? <div key={c.id} className="k-checks-slot" data-i={i}><CheckCard c={c} cur={cur} /></div> : null)}
+            {v.checks.map((c, i) => i % 2 === col ? <div key={c.id} className="k-checks-slot" data-i={i}><CheckCard c={c} cur={cur} capital={cap} account={c.id === "unseen" ? unseenAccount(e) : null} /></div> : null)}
           </div>
         ))}
       </section>
@@ -469,7 +508,7 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
       <ChartFrame title="Where the money came from, and went" info={HELP.equity} label="Account value" actions={<span className="k-note">{money(cap, cur)} start</span>}>
         <XYChart ariaLabel="Account value over the test, with the unseen part shaded" times={e.series.t} tz={tz} height={260} compare
           format={(x) => money(x, cur)} axisFormat={(x) => moneyCompact(x, cur ?? "INR")} refs={[{ v: cap }]} split={e.series.split}
-          splitNotes={unseen ? [`built part: ${pct(unseen.built_ret)}`, `unseen part: ${pct(unseen.unseen_ret)}`] : undefined}
+          splitNotes={unseen ? [`built part: ${pct(unseen.built_ret)}`, `unseen part: ${pct(unseen.unseen_ret)} of the start`] : undefined}
           series={[
             { id: "strategy", label: "Strategy", values: e.series.equity, color: "var(--ink)", width: 2 },
             { id: "hold", label: "Buy and hold", values: e.series.buy_hold, color: "var(--muted)", width: 1.5, dash: "5 4" },
@@ -506,7 +545,11 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
           ]} />
           <p className="k-note">{e.costs.tax.note}</p>
           {/* bt114 (025): the estimate's working, a financial year at a time, in plain words */}
-          {!!e.costs.tax.steps?.length && <ScrollList label="How the tax estimate was worked out"><ul className="k-list k-small" data-testid="tax-steps">{e.costs.tax.steps.map((s, i) => <li key={i}>{s}</li>)}</ul></ScrollList>}
+          {/* a few lines stand open; a long working (a losing group test gave over 30, nearly all "still carried forward") is folded (trader 21) */}
+          {!!e.costs.tax.steps?.length && (() => {
+            const list = <ScrollList label="How the tax estimate was worked out"><ul className="k-list k-small" data-testid="tax-steps">{e.costs.tax.steps!.map((s, i) => <li key={i}>{s}</li>)}</ul></ScrollList>;
+            return e.costs.tax.steps.length > 6 ? <Disclosure testId="tax-fold" summary={`How the tax estimate was worked out, a year at a time (${e.costs.tax.steps.length} lines)`}>{list}</Disclosure> : list;
+          })()}
         </Card>
       </section>
 
@@ -565,7 +608,7 @@ export function ExperimentPage() {
   if (!nb) return <div className="k-page"><PageHeader eyebrow="Trade · Strategies" title="Experiment" /><Card><Skeleton label="Opening experiment" /></Card></div>;
   const e = nb.experiments.find((x) => String(x.v) === v);
   if (!e) return <div className="k-page"><PageHeader eyebrow="Trade · Strategies" title="Experiment" /><EmptyState title="That experiment wasn't found." action={{ label: "Back to the notebook", to: `/n/${nb.id}` }} /></div>;
-  return <ExperimentView key={e.v} nb={nb} e={e} />;
+  return <ExperimentView key={e.v} nb={{ ...nb, name: runName(nb, e) }} e={e} />;
 }
 
 

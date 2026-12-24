@@ -146,16 +146,24 @@ export type ReadMark = "ai" | "assumed" | "asked";
 export const READ_MARK: Record<ReadMark, string> = { ai: "AI's reading", assumed: "Assumed", asked: "Asked below" };
 const CANDLES: Record<string, string> = { "1d": "Daily", "1h": "1-hour", "15m": "15-minute", "5m": "5-minute" };
 
+/** Whether the words speak of getting out of a trade at all ("sell when supertrend turns down"), read or not. */
+export const saysWhenToSell = (text: string | null | undefined) => /\b(sell|exit|cover|buy back|square off|book profit|close (?:the |my )?(?:trade|position))\b/i.test(text ?? "");
+
 /** "We read this as …" and "We assumed: …" for a built idea: each line of the rules in plain words with how sure it is, and
  * every assumption in a sentence (the reading's own, from the server, then the notebook's defaults). */
-export function readAs(s: Strategy, g: { mentioned: string[]; usedAI: boolean; confirmed?: string[]; assumed?: string[]; answered?: Record<string, string> },
+export function readAs(s: Strategy, g: { mentioned: string[]; usedAI: boolean; instName?: string | null; confirmed?: string[]; assumed?: string[]; answered?: Record<string, string> },
   hasInstrument: boolean): { lines: { text: string; mark?: ReadMark }[]; assumed: string[] } {
   const say = (c: Cond) => `${refName(c.l)} ${opSay(c.op)} ${c.r.t === "num" ? c.r.v : refName(c.r)}`;
   const said = (k: string, q = k) => g.mentioned.includes(k) || !!g.answered?.[q];
   const sure = (side: "entry" | "exit"): ReadMark | undefined => (g.confirmed ?? []).includes(side) || !g.usedAI ? undefined : "ai";
   const short = s.side === "short", join = s.entryJoin === "any" ? " or " : " and ";
   const lines: { text: string; mark?: ReadMark }[] = [], assumed = [...(g.assumed ?? [])];
-  if (!hasInstrument && !g.answered?.inst) lines.push({ text: "Which stock or index: your words name none", mark: "asked" });
+  if (!hasInstrument && !g.answered?.inst) lines.push({ text: g.instName ? `Which stock or index: your words name "${g.instName}", and none is picked yet` : "Which stock or index: your words name none", mark: "asked" });
+  // rules built by hand from words nothing could turn into a rule: that is said, not that the words hold none (Release 226, trader 9)
+  const words = (s.text ?? "").trim();
+  // (words the simple converter does read, with the rules still chosen to be written by hand, are not called unreadable)
+  if (!s.entry.length && !(s.shortEntry ?? []).length && words) lines.push({ text: parseStrategyText(words).entry.length ? "When to buy or sell: yours to write under The rules"
+    : "When to buy or sell: we couldn't turn your words into a rule. Add it under The rules" });
   if (s.entry.length) lines.push({ text: `${short ? "Sell short" : "Buy"} when ${s.entry.map(say).join(join)}`, mark: sure("entry") });
   if (s.side === "both" && (s.shortEntry ?? []).length) lines.push({ text: `Sell short when ${(s.shortEntry ?? []).map(say).join(join)}`, mark: sure("entry") });
   const out = short ? "Buy back" : "Sell";
@@ -163,7 +171,7 @@ export function readAs(s: Strategy, g: { mentioned: string[]; usedAI: boolean; c
     const stated = said("exit");
     lines.push({ text: `${out} when ${s.exit.map(say).join(" or ")}`, mark: stated ? sure("exit") : "assumed" });
     if (!stated) assumed.push(`The ${short ? "buy-back" : "sell"} rule: your words say when to ${short ? "sell short" : "buy"}, not when to ${short ? "buy back" : "sell"}, so it is the ${short ? "short" : "buy"} rule turning back.`);
-  } else if (!said("exit")) lines.push({ text: `${out}: your words give no rule`, mark: "asked" });
+  } else if (!said("exit") && (s.entry.length || !words)) lines.push({ text: saysWhenToSell(words) ? `${out}: we couldn't turn your words into a rule` : `${out}: your words give no rule`, mark: "asked" });
   const tfSaid = said("tf");
   lines.push({ text: `${CANDLES[s.tf] ?? s.tf} candles`, mark: tfSaid ? undefined : "assumed" });
   if (!tfSaid) assumed.push(`${CANDLES[s.tf] ?? s.tf} candles: your words give no candle length.`);
@@ -237,12 +245,22 @@ function normInd(w: string): RefType { w = w.trim(); return w === "ema" ? "ema" 
 const WEEK52 = /\b(?:52|fifty[- ]?two)[- ]?(?:weeks?|wks?|w)\b[- ]*(low|high)s?\b|\b(?:one|1)[- ]?year[- ]*(low|high)s?\b/;
 /** Indicators the simple converter doesn't read: a clause that names one is reported, never turned into a rule about the
  * price (DA-002). */
-const UNREAD_INDICATOR = /\b(macd|bollinger|bands?|supertrend|adx|stoch\w*|atr|vwap|volume|obv|cci|ichimoku|fibonacci|pivots?|donchian|keltner|momentum|williams|parabolic)\b/;
+const UNREAD_INDICATOR = /\b(macd|bollinger|bands?|adx|stoch\w*|atr|vwap|volume|obv|cci|ichimoku|fibonacci|pivots?|donchian|keltner|momentum|williams|parabolic)\b/;
+/** "Supertrend", "super trend (10,3)": the trailing line with its two settings, 10 and 3 when the words give none (Release 226: the page's own
+ * example uses it and the converter called it unread). */
+const SUPERTREND = /\bsuper ?trend\b(?: indicator| line)?(?: ?\(? ?(\d{1,3}) ?[,/ ] ?(\d{1,2}(?:\.\d+)?) ?\)?)?/;
+const supertrendRef = (m: RegExpMatchArray): Ref => ({ t: "supertrend", p: m[1] ? +m[1] : 10, m: m[2] ? +m[2] : 3 });
+/** "supertrend turns up", "flips to green", "is bearish": the price crossing the line (or, with "is", being on that side of it). */
+const SUPERTREND_SIDE = new RegExp(SUPERTREND.source + "'?s? (turns?|flips?|goes|gets?|changes?|switch(?:es)?|becomes?|is|stays?) (?:to |back |now |over )*(up|upwards?|green|bullish|positive|down|downwards?|red|bearish|negative)\\b");
+/** "in Stage 2", "enters stage two": the market's stage is that number. */
+const IN_STAGE = /\b(?:in|into|enters?|at) (?:a |the )?stage ([1-4]|one|two|three|four)\b/;
+const STAGE_NUMBER: Record<string, number> = { one: 1, two: 2, three: 3, four: 4 };
 /** `pronoun`: whether "it" counts as the price (on the right of a rule it does; on the left it stands for the subject of the
  * clause before, which the caller carries). */
 function parseRef(s: string, pronoun = true): Ref | null {
   let m;
   if ((m = s.match(WEEK52))) return { t: (m[1] ?? m[2]) === "low" ? "dc_lower" : "dc_upper", p: 252 };
+  if ((m = s.match(SUPERTREND))) return supertrendRef(m);
   // "the lowest low of the last 20 days", "the 20-day high": the highest high / lowest low of the previous N candles
   if ((m = s.match(/\b(highest high|lowest low)\b[^0-9.;,]*(\d+)/)) || (m = s.match(/(\d+)\s*[- ]?\s*(?:day|period|bar|candle)s?\s*[- ]?(high|low)\b/))) {
     const word = /^\d/.test(m[1]) ? m[2] : m[1];
@@ -302,7 +320,7 @@ export function parseStrategyText(raw: string): { entry: Cond[]; exit: Cond[]; r
   }
   t = t.replace(new RegExp(`(?:with |and |, )?(?:an? )?${N} ?% ?(?:${STOP}|${TARGET})`, "g"), " ");
   t = t.replace(/(?:with |and |, )?(?:an? )?(?:stop[ -]?loss|\bsl\b|\bstop\b|target|take[ -]?profit|\btp\b|\brisk(?:ing)?|capital)[^.;,]*?\d[\d,.]*\s*%?(?:\s*(?:lakhs?|lacs?|crores?|cr|k)\b)?(?: of (?:my |the )?capital)?/g, " ");
-  const clauses = t.split(/[.;\n]| then |,(?= ?(?:and )?(?:sell|exit|close|square|buy|enter|go long)\b)| and (?=(?:sell|exit|close|square off|buy|enter|go long)\b)/);
+  const clauses = t.split(/\.(?!\d)|[;\n]| then |,(?= ?(?:and )?(?:sell|exit|close|square|buy|enter|go long)\b)| and (?=(?:sell|exit|close|square off|buy|enter|go long)\b)/);
   const opRe = /((?:touch(?:es|ed|ing)?|hit(?:s|ting)?|reach(?:es|ed|ing)?)(?= (?:its |the |a |an |new |their )*(?:52|fifty[- ]?two|one|1)[- ]?(?:weeks?|wks?|w|year)\b)|(?:drops?|falls?|dips?|slips?|sinks?|declines?|goes|go|moves?|rises?|climbs?|jumps?|breaks?|gets?|drifts?|pulls?|runs?)(?: (?:back|down|up))? (?:above|over|below|under)\b|cross(?:es|ing)? (?:back )?(?:above|over)\b|crossover\b|cross(?:es|ing)? (?:back )?(?:below|under)\b|crossunder\b|\babove\b|greater than|more than|\bover\b|>|\bbelow\b|less than|\bunder\b|<|\bis\b(?! (?:now |just |not |no longer |back |still )?(?:above|below|over|under|greater|less|more|crossing|touch|hit|reach|the (?:above|below)))|\bequals?\b|=)/;
   let side: "entry" | "exit" = "entry";
   let lastRef: Ref | null = null;
@@ -328,10 +346,21 @@ export function parseStrategyText(raw: string): { entry: Cond[]; exit: Cond[]; r
       else if (w === "b") side = "entry";
     }
     for (const p of cl.split(/ and | & /)) {
+      const turn = p.match(SUPERTREND_SIDE);
+      if (turn) {
+        const up = /^(up|green|bull|pos)/.test(turn[4]), state = /^(is|stays?)$/.test(turn[3]);
+        const c: Cond = { l: { t: "price" }, op: state ? (up ? "gt" : "lt") : up ? "xa" : "xb", r: supertrendRef(turn) };
+        out[side].push(c);
+        lastRef = c.l; lastRight = c.r;
+        if (!state) lastCross = c;
+        continue;
+      }
+      const stage = p.match(IN_STAGE);
+      if (stage) { out[side].push({ l: { t: "stage", p: 150, m: 20 }, op: "eq", r: { t: "num", v: STAGE_NUMBER[stage[1]] ?? +stage[1] } }); continue; }
       const om = p.match(opRe);
       if (!om || om.index == null) {
         // no comparison to read, but a condition it names that the converter doesn't know ("in Stage 2", "with volume confirmation")
-        if (UNREAD_INDICATOR.test(p) || /\bin stage\b|\bstage (?:one|two|three|four|\d)\b/.test(p)) unread.push(p.trim().slice(0, 80));
+        if (UNREAD_INDICATOR.test(p) || SUPERTREND.test(p) || /\bin stage\b|\bstage (?:one|two|three|four|\d)\b/.test(p)) unread.push(p.trim().slice(0, 80));
         continue;
       }
       const leftText = p.slice(0, om.index);
@@ -353,6 +382,9 @@ export function parseStrategyText(raw: string): { entry: Cond[]; exit: Cond[]; r
         // "sell when it crosses back below": the same two lines as the last crossing, the other way
         L = lastCross.l; R = lastCross.r;
       } else if (itOnly && lastRight && !/cross/.test(w)) {
+        R = lastRight;
+      } else if (crossing && !lastCross && lastRight && /^\s*(?:it)?\s*$/.test(right)) {
+        // "price is above the Supertrend, sell when it crosses back below": the line the last rule compared against
         R = lastRight;
       }
       if (!R) {
@@ -569,6 +601,60 @@ export function nameFor(s: Strategy, instrument?: string | null): string {
   const c = s.entry[0];
   const rule = c ? `${refName(c.l)} ${OP_SHORT[c.op]} ${refName(c.r)}` : "New idea";
   return (instrument ? `${rule} · ${instrument}` : rule).slice(0, 80);
+}
+
+/** What a notebook tests on, as its name says it: the group's name, or the instrument's symbol. */
+export const testsOn = (nb: { group?: { name?: string; members?: unknown[] } | null; instrument?: unknown }): string | null => {
+  if (nb.group?.members?.length) return nb.group.name ?? null;
+  const i = nb.instrument as { symbol?: string } | null | undefined;
+  return i?.symbol ?? null;
+};
+const ruleNumbers = (s: Strategy) => new Set(allConds(s).flatMap((c) => [c.l, c.r]).flatMap((r) => [r.p, r.m, r.v]).filter((v): v is number => v != null));
+const setIn = (text: string, word: string) => ` ${text.toLowerCase().replace(/[^a-z0-9&.-]+/g, " ")} `.includes(` ${word.toLowerCase().replace(/[^a-z0-9&.-]+/g, " ").trim()} `);
+
+type Named = { name: string; question?: string | null; strategy: Strategy; group?: { name?: string; members?: unknown[] } | null; instrument?: unknown };
+
+/** Whether a line about a notebook ("RSI 14 under 30 · RELIANCE") still holds after its rules or its market changed: false once it names a
+ * stock or group the notebook no longer tests on, or a number its rules held and no longer hold. */
+function stillTrue(line: string, was: Named, now: Named): boolean {
+  const from = testsOn(was), to = testsOn(now);
+  if (from && from !== to && setIn(line, from)) return false;
+  const words = from ? line.toLowerCase().split(from.toLowerCase()).join(" ") : line;
+  const old = ruleNumbers(was.strategy), kept = ruleNumbers(now.strategy);
+  return ![...words.matchAll(/\d+(?:\.\d+)?/g)].map((m) => +m[0]).some((n) => old.has(n) && !kept.has(n));
+}
+
+/** The name and the question a notebook was given, kept true to its rules and its market (Release 226: a test of RSI 35 on the NIFTY 50 stocks
+ * was still called "RSI 14 under 30 · RELIANCE", on its public link too). Only a name or a question the notebook was given follows; one the
+ * person typed never changes. Returns what to change, empty when nothing does. */
+export function followNames(was: Named, now: Named): { name?: string; strategyName?: string; question?: string } {
+  const out: { name?: string; strategyName?: string; question?: string } = {};
+  const base = (was.strategy.name ?? "").trim(), on = testsOn(now);
+  if (base && base !== "Untitled notebook" && was.name.trim().startsWith(base) && isAutoNotebookName(was.name, base)) {
+    const made = nameFor(was.strategy, testsOn(was));
+    const next = nameFor(now.strategy, on);
+    if (next !== made && (base === made || !stillTrue(base, was, now))) {
+      const tail = was.name.trim().slice(base.length);           // " 2" or " (copy)" stays
+      out.strategyName = next;
+      out.name = next.slice(0, 80 - tail.length) + tail;
+    }
+  }
+  const q = (was.question ?? "").trim(), text = was.strategy.text ?? "";
+  const inRules = (n: Named) => questionFrom(ruleLines(n.strategy, ["sl"])[0] ?? text, testsOn(n));
+  if (q && text && (q === questionFrom(text, testsOn(was)) || q === questionFrom(text) || q === inRules(was))) {
+    const words = now.strategy.text ?? "";
+    if (words.trim() && words !== text) out.question = questionFrom(words, on);
+    else if (!stillTrue(q, was, now)) out.question = inRules(now);
+    if (out.question === q) delete out.question;
+  }
+  return out;
+}
+
+/** The notebook's name as one of its runs shows it: a name the notebook was given follows its rules, so an older run keeps the one it ran with
+ * (stored with its rules); a name the person typed is every run's. The server's twin is research.run_name. */
+export function runName(nb: { name: string; strategy: Strategy }, e: { strategy: Strategy }): string {
+  const own = (nb.strategy.name ?? "").trim();
+  return own && own !== "Untitled notebook" && isAutoNotebookName(nb.name, own) ? (e.strategy.name ?? "").trim() || nb.name : nb.name;
 }
 
 /** Does the sentence say when to trade (a buy or short word and a condition word)? If it does, a build that finds no

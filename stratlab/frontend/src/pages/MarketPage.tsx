@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useApp } from "../lib/app";
-import { riskForCurrency } from "../lib/rules";
-import type { GroupMember, Instrument, LiveRow, Market, Notebook } from "../lib/types";
+import { followNames, riskForCurrency } from "../lib/rules";
+import { rangeProblem } from "../lib/validate";
+import type { Group, GroupMember, Instrument, LiveRow, Market, Notebook } from "../lib/types";
 import { LIMITS } from "../lib/plans";
 import { parseCsv, saveUpload, type Candle } from "../lib/upload";
 import { InstrumentSearch } from "../components/InstrumentSearch";
@@ -60,15 +61,22 @@ function GroupPicker({ nb, market, onDone }: { nb: Notebook; market: Market; onD
   const members: GroupMember[] = pick === "custom" ? custom : preset ? preset.symbols.map((symbol) => ({ symbol })) : [];
   const noun = market.id === "CRYPTO" ? "coins" : market.id === "FX" || market.id === "CDS" ? "pairs" : market.id === "MCX" || market.id === "CMDTY" ? "commodities" : "stocks";
 
+  // the box keeps what is typed: a number out of range is said with the range, not put back without a word (Release 226, trader 13)
+  const [openText, setOpenText] = useState<string | null>(null);
+  const openWrong = openText != null && !!rangeProblem(openText, { min: 1, max: members.length, whole: true });
   const overCap = me?.plan_info.group_size != null && members.length > me.plan_info.group_size;
 
   const save = async () => {
+    if (openWrong) return;
     if (members.length < 2) { notify(`Add at least two ${noun} to the group.`); return; }
     setBusy(true);
     try {
-      await api(`/notebooks/${nb.id}`, { method: "PUT", body: { group: {
-        id: pick === "custom" ? "custom" : pick, name: pick === "custom" ? (name.trim() || "My group") : preset!.name, market: market.id,
-        maxOpen: Math.max(1, Math.min(maxOpen, members.length)), members } } });
+      const group: Group = { id: pick ?? "custom", name: pick === "custom" ? (name.trim() || "My group") : preset!.name, market: market.id,
+        maxOpen: Math.max(1, Math.min(maxOpen, members.length)), members };
+      // a name the notebook was given follows what it now tests on (trader 12)
+      const f = followNames(nb, { ...nb, group });
+      await api(`/notebooks/${nb.id}`, { method: "PUT", body: { group,
+        ...(f.name ? { name: f.name, strategy: { ...nb.strategy, name: f.strategyName } } : {}), ...(f.question ? { question: f.question } : {}) } });
       await refreshNotebooks();
       onDone();
     } catch (e) { fail(e); } finally { setBusy(false); }
@@ -101,13 +109,13 @@ function GroupPicker({ nb, market, onDone }: { nb: Notebook; market: Market; onD
             ))}
           </div>
           <FormGrid label="Group limits" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-            <Field label="Positions open at once (max)" type="number" min={1} max={members.length} value={Math.min(maxOpen, members.length)} onChange={(e) => {
-              const n = parseInt(e.target.value, 10); if (n >= 1 && n <= 50) setMaxOpen(n);
-            }} />
+            <Field label="Positions open at once (max)" type="number" min={1} max={members.length} value={openText ?? String(Math.min(maxOpen, members.length))}
+              error={openText == null ? null : rangeProblem(openText, { min: 1, max: members.length, whole: true })}
+              onChange={(e) => { setOpenText(e.target.value); if (!rangeProblem(e.target.value, { min: 1, max: members.length, whole: true })) setMaxOpen(Number(e.target.value)); }} />
             <FormActions>
               {/* a group over the plan's size can't be run, so the button is off and points at the note that says why (R76-001:
                   "Test on these 50 stocks" stayed pressable on Free under the "needs Pro" line) */}
-              <button type="submit" className="btn" disabled={busy || overCap} aria-describedby={overCap ? "group-cap-note" : undefined}
+              <button type="submit" className="btn" disabled={busy || overCap || openWrong} aria-describedby={overCap ? "group-cap-note" : undefined}
                 title={overCap ? `Your ${me!.plan_info.name} plan tests up to ${me!.plan_info.group_size} ${noun} in a group` : undefined}>
                 {busy ? "Saving…" : `Test on these ${members.length} ${noun}`}</button>
             </FormActions>

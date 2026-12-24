@@ -9,7 +9,10 @@ export type DcfFacts = { ok: true; symbol: string; region: "IN" | "US"; name: st
   now?: { sales: number; ebitda: number | null; to: string };
   /** rel225: the date of the balance sheet the borrowings and cash are of, and the short-term investments counted in the cash */
   balance_at?: string; investments?: number };
-export type DcfAnswer = DcfFacts | { ok: false; why: string };
+/** Release 226: a bank, a lender or an insurer: its filed book value and return on equity, a year each. */
+export type BookFacts = { ok: true; basis: "book"; symbol: string; region: "IN" | "US"; name: string; currency: string; unit: string;
+  years: { year: string; worth: number | null; roe: number | null }[]; price: number; price_at: string | null; market_cap: number; shares: number };
+export type DcfAnswer = DcfFacts | BookFacts | { ok: false; why: string };
 
 /** Rates and margins in %, money in the filing's unit. */
 export type DcfInputs = { sales: number; margin: number; g1: number; g2: number; rate: number; forever: number; netDebt: number; shares: number };
@@ -74,6 +77,54 @@ export function opening(f: DcfFacts): { inputs: DcfInputs; priced: boolean; marg
 export function around(x: DcfInputs): { rates: number[]; forever: number[]; cells: (number | null)[][] } {
   const rates = [-2, -1, 0, 1, 2].map((d) => x.rate + d), forever = [-1, 0, 1].map((d) => x.forever + d);
   return { rates, forever, cells: rates.map((rate) => forever.map((fv) => dcf({ ...x, rate, forever: fv })?.share ?? null)) };
+}
+
+/* Release 226 (the investor review: "a bank's Value it yourself tab is a dead end"): the same sum as the Excel model's "DCF, basic, on book value"
+ * (workbook_dcf.py basic_book): today's book value, plus what the book earns above the cost of equity in ten years and after them. */
+export type BookInputs = { book: number; roe: number; g1: number; g2: number; rate: number; forever: number; shares: number };
+export type BookRow = { n: number; book: number; profit: number; above: number; today: number };
+export type BookOut = { rows: BookRow[]; tail: number; equity: number; share: number; tailPct: number };
+
+/** null when the cost of equity is not above the growth forever, or the book value or the shares are not above nil. */
+export function bookValue(x: BookInputs): BookOut | null {
+  if (!(x.book > 0) || !(x.shares > 0) || !(x.rate > x.forever) || !(x.rate > -100) || ![x.roe, x.g1, x.g2, x.forever].every(Number.isFinite)) return null;
+  const rows: BookRow[] = [], r = 1 + x.rate / 100, spread = (x.roe - x.rate) / 100;
+  let book = x.book, sum = 0;
+  for (let n = 1; n <= DCF_YEARS; n++) {
+    const above = book * spread, today = above / r ** n;
+    rows.push({ n, book, profit: book * x.roe / 100, above, today });
+    sum += today;
+    book *= 1 + (n <= HALF ? x.g1 : x.g2) / 100;
+  }
+  const tail = book * spread / ((x.rate - x.forever) / 100) / r ** DCF_YEARS, equity = x.book + sum + tail;
+  return { rows, tail, equity, share: equity / x.shares, tailPct: equity > 0 ? (tail / equity) * 100 : 0 };
+}
+
+/** The one growth a year at which the sum is today's price; null when none from GROWTH.min to GROWTH.max gives it (growth lowers the sum of a book
+ *  that earns less than its cost of equity, so the search runs either way). */
+export function bookGrowthFor(price: number, x: Omit<BookInputs, "g1" | "g2">): number | null {
+  const at = (g: number) => (bookValue({ ...x, g1: g, g2: g })?.share ?? NaN) - price;
+  let lo = GROWTH.min, hi = GROWTH.max;
+  const a = at(lo), b = at(hi);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a === b || a > 0 === b > 0) return null;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (at(mid) > 0 === a > 0) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+
+/** Where it opens: the filed book value, the average of the filed returns on equity (a round 14% where they are below nil or not stored, as the
+ *  Excel model), the same round rates, and the growth today's price needs. */
+export function bookOpening(f: BookFacts): { inputs: BookInputs; priced: boolean; roeFrom: string } {
+  const got = f.years.filter((y) => y.roe != null), mean = got.length ? got.reduce((t, y) => t + (y.roe as number), 0) / got.length : 0;
+  const base = { book: f.years[f.years.length - 1].worth as number, roe: mean > 0 ? Math.round(mean * 10) / 10 : 14, rate: START_RATE, forever: f.region === "US" ? 2 : 4, shares: f.shares };
+  const g = bookGrowthFor(f.price, base);
+  return { inputs: { ...base, g1: g ?? 10, g2: g ?? 10 }, priced: g != null,
+    roeFrom: mean > 0 ? (got.length > 1 ? `Filed: the average of ${got.length} years to ${got[got.length - 1].year}` : `Filed: ${got[0].year}`)
+      : got.length ? "A round number: it was below nil" : "A round number: none is stored" };
+}
+
+export function bookAround(x: BookInputs): { rates: number[]; forever: number[]; cells: (number | null)[][] } {
+  const rates = [-2, -1, 0, 1, 2].map((d) => x.rate + d), forever = [-1, 0, 1].map((d) => x.forever + d);
+  return { rates, forever, cells: rates.map((rate) => forever.map((fv) => bookValue({ ...x, rate, forever: fv })?.share ?? null)) };
 }
 
 /* rel217 (the owner, 24 Dec: "make a option of basic dcf and complex dcf"): the calculator's full view. The same arithmetic as the Excel model's

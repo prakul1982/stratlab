@@ -1,8 +1,9 @@
 """pass146 (owner, 6 Dec: a tax pass, "keep a competitive pricing"): the tax tools for one payment, no subscription.
 
 What it is: TAX_PASS_INR (₹499) once, for the paid tax features (FEATURES: advance tax amounts and the exemption facts, the tax report's
-downloads, the ITR-ready schedules and pack, US stocks in Indian tax) until the 31 July after the purchase, the ITR due date, so one
-payment covers the March instalment and the return. Nothing renews. Priced under the alternatives (Quicko's capital-gains filing plan is
+downloads, the ITR-ready schedules and pack, US stocks in Indian tax) until 31 October (END), the last of the return due dates, so one
+payment covers the March instalment and the return whichever date it is due (Release 226, the owner, 25 Dec: it ended on 31 July, before a
+return with F&O income, 31 August, or an audited one, 31 October, is due; the price is the same). Nothing renews. Priced under the alternatives (Quicko's capital-gains filing plan is
 ₹999 one-time) and under one month of Basic, because StratLab works the figures out but does not file the return.
 
 How it is paid: a Razorpay order (not a subscription) made when the person presses the button; Checkout pays it; the page sends the
@@ -21,6 +22,7 @@ KEY = "taxpass:"                            # taxpass:<uid> = {"until", "payment
 ORDER = "taxpass:order:"                    # taxpass:order:<order id> = uid (made by us, for this person)
 PAYMENT = "taxpass:payment:"                # taxpass:payment:<payment id> = uid (a refund or dispute finds its pass)
 NAME = "Tax pass"
+END = (10, 31)                              # the month and day a pass ends
 
 
 class PassError(ValueError):
@@ -28,14 +30,18 @@ class PassError(ValueError):
 
 
 def until_for(day: date) -> date:
-    """The 31 July after a purchase: a pass bought from April to December runs to the next year's 31 July; one bought from January to
-    March to that year's (the return of the year that is ending is filed by then)."""
-    return date(day.year + (1 if day.month >= 4 else 0), 7, 31)
+    """The last day of a pass bought on `day`: from April to December, the next year's 31 October; from January to March, that year's (the
+    return of the year that is ending is filed by then)."""
+    return date(day.year + (1 if day.month >= 4 else 0), *END)
 
 
 def _row(uid: str) -> dict:
     got = db.json_value(db.get_setting(KEY + uid), {}) if uid else {}
-    return got if isinstance(got, dict) else {}
+    got = got if isinstance(got, dict) else {}
+    # a pass sold when it ended on 31 July runs as long as one sold today: nobody who paid the same holds it for less (Release 226)
+    if str(got.get("until") or "").endswith("-07-31"):
+        got = {**got, "until": f"{got['until'][:4]}-{END[0]:02d}-{END[1]:02d}"}
+    return got
 
 
 def active_until(uid: str, today: date | None = None) -> date | None:
@@ -105,7 +111,7 @@ def verify(profile: dict, order_id: str, payment_id: str, signature: str, client
 
 
 def grant(profile: dict, payment: dict) -> dict:
-    """The pass for one paid payment, once: its end is the 31 July after the payment (never earlier than a pass already held)."""
+    """The pass for one paid payment, once: its end is the 31 October after the payment (never earlier than a pass already held)."""
     uid = profile["id"]
     row = _row(uid)
     if row.get("payment") == payment["id"]:

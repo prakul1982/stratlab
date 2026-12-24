@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Choice } from "./Seg";
+import { dateSpan, datesProblem, readSpan } from "../../lib/intervals";
+import { fmtDate } from "../../lib/format";
+import { importWithRetry } from "../../lib/lazyRetry";
+
+// the date picker is the signed-in kit's: loaded when someone picks "between two dates", so the public pages with chips stay light (R8V-013)
+const DateInput = lazy(() => importWithRetry(() => import("./DateInput")).then((m) => ({ default: m.DateInput })));
 
 export type CustomUnit = { value: string; label: string; plural?: string };
 /** What a custom entry becomes: the choice to use, or why it cannot be used (shown under the row, in words). */
 export type CustomCheck = { value: string; label?: string } | { error: string };
 
-const NEGATIVE = "Use a whole number of 1 or more. A minus sign isn't allowed.";
+const DATES = "dates";      // the unit list's last choice, where the row takes two dates
 
 function load(key: string): Choice[] {
   try {
@@ -24,13 +30,17 @@ export function ChipBar({ label, options, value, onChange, custom, wrap }: {
   label: string; options: Choice[]; value: string; onChange: (v: string) => void;
   /** Keep wrapping onto more lines on a phone, instead of one row that scrolls: for a short row whose every chip should show. */
   wrap?: boolean;
-  custom?: { storageKey: string; units: CustomUnit[]; defaultUnit?: string; max?: number; validate?: (n: number, unit: string) => CustomCheck };
+  custom?: { storageKey: string; units: CustomUnit[]; defaultUnit?: string; max?: number; validate?: (n: number, unit: string) => CustomCheck;
+    /** Also offer "between two dates", from `min` to `max` and at least `minDays` long: the choice's value is lib/intervals dateSpan. */
+    dates?: { min: string; max: string; minDays?: number } };
 }) {
   const [mine, setMine] = useState<Choice[]>(() => (custom ? load(custom.storageKey) : []));
   const [open, setOpen] = useState(false);
   const [n, setN] = useState("");
   const [unit, setUnit] = useState(custom?.defaultUnit ?? custom?.units[0]?.value ?? "");
   const [problem, setProblem] = useState<string | null>(null);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const num = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (open) num.current?.focus(); }, [open]);
@@ -63,21 +73,31 @@ export function ChipBar({ label, options, value, onChange, custom, wrap }: {
   // CK-2 (R18): a row of up to 12 chips wraps on a phone too, so none is cut at the edge behind a fade (ten markets, two of them in view); only a
   // long strip (14 candle sizes) scrolls
   const wrapRow = wrap || all.length <= 12;
-  const count = Number(n);
-  // up to four digits ("1000" days is a real period); a minus sign is kept in the box and refused in words, not dropped so that
-  // "-3" quietly became 3 (DA-013)
-  const negative = n.startsWith("-");
-  const valid = Number.isInteger(count) && count >= 1 && count <= 9999;
+  // up to four digits ("1000" days is a real period), and a unit typed after it; a minus sign or a part of a unit is kept in the box and
+  // refused in words, never dropped so that "-3" quietly became 3 (DA-013) or "1.5y" 15 months (Release 226)
+  const byDates = unit === DATES && !!custom?.dates;
+  const typed = custom && !byDates && n.trim() ? readSpan(n, custom.units, unit) : null;
+  const wrong = typed && "error" in typed ? typed.error : null;
+  const valid = byDates ? !!from && !!to : !!typed && !wrong;
   const add = () => {
     if (!custom) return;
-    if (!valid) { if (n) setProblem(negative ? NEGATIVE : "Use a whole number from 1 to 9,999."); return; }
-    const u = custom.units.find((x) => x.value === unit);
-    if (!u) return;
-    let opt: Choice = { value: `${count} ${u.value}`, label: `${count} ${count === 1 ? u.label : u.plural ?? u.label}` };
-    if (custom.validate) {
-      const r = custom.validate(count, u.value);
-      if ("error" in r) { setProblem(r.error); return; }
-      opt = { value: r.value, label: r.label ?? opt.label };
+    let opt: Choice;
+    if (byDates) {
+      const bad = datesProblem(from, to, custom.dates!.minDays);
+      if (bad) { setProblem(bad); return; }
+      opt = { value: dateSpan(from, to), label: `${fmtDate(from)} to ${fmtDate(to)}` };
+    } else {
+      if (!typed) return;
+      if ("error" in typed) { setProblem(typed.error); return; }
+      const u = custom.units.find((x) => x.value === typed.unit);
+      if (!u) return;
+      const count = typed.n;
+      opt = { value: `${count} ${u.value}`, label: `${count} ${count === 1 ? u.label : u.plural ?? u.label}` };
+      if (custom.validate) {
+        const r = custom.validate(count, u.value);
+        if ("error" in r) { setProblem(r.error); return; }
+        opt = { value: r.value, label: r.label ?? opt.label };
+      }
     }
     setProblem(null);
     if (!all.some((o) => o.value === opt.value)) {
@@ -106,14 +126,18 @@ export function ChipBar({ label, options, value, onChange, custom, wrap }: {
       </div>
       {custom && open && (
         <div className="k-custom" role="group" aria-label="Custom choice">
-          <input ref={num} className="k-input" inputMode="numeric" placeholder="35" value={n} aria-label="How many" aria-invalid={n !== "" && !valid}
-            onChange={(e) => { const raw = e.target.value.replace(/[^\d-]/g, ""); setN((raw.startsWith("-") ? "-" : "") + raw.replace(/-/g, "").slice(0, 4)); setProblem(null); }}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } else if (e.key === "Escape") { e.preventDefault(); setOpen(false); opener.current?.focus(); } }} />
+          {byDates ? <Suspense fallback={<><input className="k-input" disabled aria-label="From" placeholder="From" /><input className="k-input" disabled aria-label="To" placeholder="To" /></>}>
+            <DateInput ariaLabel="From" value={from} min={custom.dates!.min} max={custom.dates!.max} placeholder="From" onChange={(d) => { setFrom(d); setProblem(null); }} onProblem={setProblem} />
+            <DateInput ariaLabel="To" value={to} min={custom.dates!.min} max={custom.dates!.max} placeholder="To" onChange={(d) => { setTo(d); setProblem(null); }} onProblem={setProblem} />
+          </Suspense> : <input ref={num} className="k-input" inputMode="text" autoComplete="off" placeholder="35" value={n} aria-label="How many" aria-invalid={!!wrong}
+            onChange={(e) => { setN(e.target.value.replace(/[^\d.\-a-zA-Z ]/g, "").slice(0, 12)); setProblem(null); }}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } else if (e.key === "Escape") { e.preventDefault(); setOpen(false); opener.current?.focus(); } }} />}
           <select className="k-input" aria-label="Unit" value={unit} onChange={(e) => { setUnit(e.target.value); setProblem(null); }}>
             {custom.units.map((u) => <option key={u.value} value={u.value}>{u.plural ?? u.label}</option>)}
+            {custom.dates && <option value={DATES}>between two dates</option>}
           </select>
           <button type="button" className="btn sm" disabled={!valid} onClick={add}>Use this</button>
-          {(problem || negative) && <span className="k-note k-down" role="alert">{problem ?? NEGATIVE}</span>}
+          {(problem || wrong) && <span className="k-note k-down" role="alert">{problem ?? wrong}</span>}
         </div>
       )}
     </div>

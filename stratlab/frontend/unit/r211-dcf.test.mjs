@@ -48,3 +48,25 @@ test("the company page has four views in the address, and a closed one takes no 
   assert.match(r, /<div className="k-view" hidden=\{!c\.delisted && view !== "overview"\}/);
   assert.match(read("src/styles.css"), /\.k-view\[hidden\] \{ display: none; \}/);
 });
+
+test("Release 226: a bank is valued on its book: what it earns above the cost of equity, as the Excel model's sheet", async () => {
+  const D = await import("../src/lib/dcf.ts");
+  const x = { book: 1000, roe: 16, g1: 6, g2: 6, rate: 12, forever: 6, shares: 10 };
+  // one growth throughout: the book times (return less growth) over (cost of equity less growth)
+  near(D.bookValue(x).share, (1000 * (16 - 6)) / (12 - 6) / 10);
+  near(D.bookValue({ ...x, roe: 12 }).share, 100);                                   // earning just the cost of equity, it is worth its book
+  assert.equal(D.bookValue({ ...x, forever: 12 }), null); assert.equal(D.bookValue({ ...x, book: 0 }), null);
+  const F2 = { ok: true, basis: "book", symbol: "BANK", region: "IN", name: "Bank", currency: "INR", unit: "₹ crore", price: 250, price_at: null, market_cap: 2500, shares: 10,
+    years: [{ year: "Mar 2025", worth: 900, roe: 15 }, { year: "Mar 2026", worth: 1000, roe: 17 }] };
+  const o = D.bookOpening(F2);
+  assert.equal(o.priced, true); assert.equal(o.inputs.roe, 16); assert.equal(o.inputs.book, 1000); assert.match(o.roeFrom, /average of 2 years to Mar 2026/);
+  near(D.bookValue(o.inputs).share, 250); near(D.bookAround(o.inputs).cells[2][1], 250);
+  // a book that earns less than its cost of equity: growth lowers the sum, and the search still finds the price
+  const poor = D.bookOpening({ ...F2, price: 80, years: F2.years.map((y) => ({ ...y, roe: 10 })) });
+  assert.equal(poor.priced, true); near(D.bookValue(poor.inputs).share, 80);
+  assert.equal(D.bookOpening({ ...F2, price: 1e7 }).priced, false);
+  assert.match(D.bookOpening({ ...F2, years: F2.years.map((y) => ({ ...y, roe: -3 })) }).roeFrom, /below nil/);
+  // the sheet's own formulas, so the page and the file give one answer
+  const wb = read("../backend/app/company_engine/docs/workbook_dcf.py");
+  assert.match(wb, /\{s10\}\*\(\{roe\}-\{r\}\)\/\(\{r\}-\{tgc\}\)\/\(1\+\{r\}\)\^\{N\}/); assert.match(wb, /f"\{s0\}\+\{B\['pv'\]\}\+\{B\['tv'\]\}"/);
+});

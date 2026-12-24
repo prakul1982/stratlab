@@ -4,7 +4,7 @@ import { fmtDate } from "./format";
 import type { Region } from "./research";
 import { track } from "./analytics";
 
-export type RangeId = "sales_cagr_3y" | "net_margin" | "opm" | "debt_equity" | "roe" | "roce" | "div_yield" | "pe" | "from_high";
+export type RangeId = "sales_cagr_3y" | "sales_cagr_5y" | "profit_cagr_3y" | "profit_cagr_5y" | "promoters" | "net_margin" | "opm" | "debt_equity" | "roe" | "roce" | "div_yield" | "pe" | "from_high";
 export type Bound = { min: number | null; max: number | null };
 export interface Filters {
   sector: string[]; cap: string[]; stage: number[]; red_flags: "yes" | "no" | null; ranges: Partial<Record<RangeId, Bound>>;
@@ -27,7 +27,8 @@ export interface ScreenMeta {
 
 export interface ScreenRow {
   symbol: string; name: string; sector: string | null; industry: string | null; market_cap: number | null; price: number | null;
-  from_high: number | null; sales_cagr_3y: number | null; net_margin: number | null; opm: number | null; debt_equity: number | null;
+  from_high: number | null; sales_cagr_3y: number | null; sales_cagr_5y?: number | null; profit_cagr_3y?: number | null; profit_cagr_5y?: number | null;
+  /** the promoters' share of the company, % (India) */ promoters?: number | null; net_margin: number | null; opm: number | null; debt_equity: number | null;
   roe: number | null; roce: number | null; div_yield: number | null; pe: number | null; stage: number | null; red_flags: number | null;
   price_at: string | null;
   /** the stock's exchange surveillance flags today (India) */

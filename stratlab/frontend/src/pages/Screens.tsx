@@ -34,6 +34,9 @@ const COLS: Col[] = [
   { id: "price", label: "Last close", cell: (r, g) => (r.price == null ? "–" : price(r.price, g === "IN" ? "INR" : "USD")) },
   { id: "from_high", label: "vs 52-week high", cell: (r) => (r.from_high == null ? "–" : pct(r.from_high)) },
   { id: "sales_cagr_3y", label: "Revenue growth, 3y", cell: (r) => (r.sales_cagr_3y == null ? "–" : <Signed value={r.sales_cagr_3y}>{pct(r.sales_cagr_3y)}</Signed>) },
+  { id: "sales_cagr_5y", label: "Revenue growth, 5y", cell: (r) => (r.sales_cagr_5y == null ? "–" : <Signed value={r.sales_cagr_5y}>{pct(r.sales_cagr_5y)}</Signed>) },
+  { id: "profit_cagr_3y", label: "Profit growth, 3y", cell: (r) => (r.profit_cagr_3y == null ? "–" : <Signed value={r.profit_cagr_3y}>{pct(r.profit_cagr_3y)}</Signed>) },
+  { id: "profit_cagr_5y", label: "Profit growth, 5y", cell: (r) => (r.profit_cagr_5y == null ? "–" : <Signed value={r.profit_cagr_5y}>{pct(r.profit_cagr_5y)}</Signed>) },
   { id: "net_margin", label: "Net margin", cell: (r) => num(r.net_margin, 1, "%") },
   { id: "opm", label: "EBITDA margin", cell: (r) => marginText(r.opm) },
   { id: "debt_equity", label: "Debt to equity", cell: (r) => ratio(r.debt_equity) },
@@ -41,6 +44,7 @@ const COLS: Col[] = [
   { id: "roce", label: "ROCE", cell: (r) => num(r.roce, 1, "%") },
   { id: "div_yield", label: "Dividend yield", cell: (r) => num(r.div_yield, 2, "%") },
   { id: "pe", label: "P/E", cell: (r) => num(r.pe, 1) },
+  { id: "promoters", label: "Promoter holding", india: true, cell: (r) => (r.promoters == null ? "–" : num(r.promoters, 1, "%")) },
   { id: "stage", label: "Stage", cell: (r) => (r.stage == null ? "–" : String(r.stage)) },
   { id: "red_flags", label: "Red-flag filings (3 months)", short: "Red flags", cell: (r) => (r.red_flags == null ? "–" : String(r.red_flags)) },
 ];

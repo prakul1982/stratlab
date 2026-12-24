@@ -67,3 +67,43 @@ export function spanCheck(maxDays: number, minDays = 1) {
     return { value: `${n} ${unit}` };
   };
 }
+
+/* ---------- a period typed or picked by its dates (Release 226) ---------- */
+
+const UNIT_SHORT: Record<string, string> = { yr: "year", yrs: "years", mth: "month", mths: "months", mo: "month", mos: "months", wk: "week", wks: "weeks", hr: "hour", hrs: "hours", mins: "minutes" };
+/** What was typed in a "+ Custom" box: a whole number, with its unit when one was typed too ("18m", "2 years"). A part of a year becomes months
+ * ("1.5y" is 18 months; it used to lose its point and become 15), and anything else that isn't a whole number is said, never rounded.
+ * `unit` is the one picked beside the box. */
+export function readSpan(text: string, units: CustomUnit[], unit: string): { n: number; unit: string } | { error: string } {
+  const m = /^(-?)\s*(\d{1,4}(?:\.\d+)?)\s*([a-z]*)$/.exec(text.trim().toLowerCase());
+  if (!m) return { error: /^\d{5,}/.test(text.trim()) ? "Use a whole number from 1 to 9,999." : "Type a whole number, like 35." };
+  if (m[1]) return { error: "Use a whole number of 1 or more. A minus sign isn't allowed." };
+  let u = unit;
+  if (m[3]) {
+    const word = UNIT_SHORT[m[3]] ?? m[3];
+    const hit = units.find((x) => [x.value, x.label, x.plural ?? x.label].some((w) => w.toLowerCase().startsWith(word)));
+    if (!hit) return { error: `Use ${units.map((x) => x.plural ?? x.label).join(", ").replace(/, ([^,]*)$/, " or $1")}.` };
+    u = hit.value;
+  }
+  let n = Number(m[2]);
+  if (!Number.isInteger(n) && u === "years" && Number.isInteger(+(n * 12).toFixed(6)) && units.some((x) => x.value === "months")) { n = +(n * 12).toFixed(6); u = "months"; }
+  if (!Number.isInteger(n)) return { error: `Use a whole number of ${units.find((x) => x.value === u)?.plural ?? "them"}.` };
+  if (n < 1) return { error: "Use a whole number from 1 to 9,999." };
+  return { n, unit: u };
+}
+
+const DAY_MS = 864e5;
+/** A period between two calendar days as a choice's value, "2020-01-01 to 2020-12-31", and back; null for a period of the last so many days. */
+export const dateSpan = (start: string, end: string) => `${start} to ${end}`;
+export function spanDates(v: string): { start: string; end: string; days: number } | null {
+  const m = /^(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/.exec(v);
+  if (!m) return null;
+  return { start: m[1], end: m[2], days: Math.round((Date.parse(m[2]) - Date.parse(m[1])) / DAY_MS) + 1 };
+}
+/** What is wrong with a pair of dates, or null: both given, in order, at least `minDays` apart. */
+export function datesProblem(start: string, end: string, minDays = 1): string | null {
+  if (!start || !end) return "Pick both dates.";
+  if (end < start) return "The end date is before the start date.";
+  if (Math.round((Date.parse(end) - Date.parse(start)) / DAY_MS) + 1 < minDays) return `Leave at least ${minDays} days between them.`;
+  return null;
+}

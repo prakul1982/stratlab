@@ -50,6 +50,8 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
   const [inst, setInst] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<Result | null>(null);
+  // the tests run before this one, a line each, so two stocks or two rule sets can be read side by side: picking another cleared the last (Release 226)
+  const [ran, setRan] = useState<Result[]>([]);
   const [problem, setProblem] = useState<{ msg: string; limit: boolean } | null>(null);
   const base = useId();
   useEffect(() => {
@@ -70,7 +72,11 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
     setBusy(true); setProblem(null);
     const pick = opts?.instruments.find((i) => i.id === inst);
     track("guest try run", { kind: idea, region: pick?.market, source: where, channel: tryChannel(location.search) });
-    try { setRes(await publicPost<Result>("/public/try", { idea, instrument: inst })); }
+    try {
+      const r = await publicPost<Result>("/public/try", { idea, instrument: inst });
+      setRes(r);
+      setRan((x) => [r, ...x.filter((y) => y.idea.id !== r.idea.id || y.instrument.id !== r.instrument.id)].slice(0, 5));
+    }
     catch (e) { const x = e as ApiError; setProblem({ msg: x?.message || "The test couldn't run. Try again in a minute.", limit: x?.status === 429 }); }
     finally { setBusy(false); }
   };
@@ -89,6 +95,17 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
             </div>
             <span className="small muted">This test is saved to your account once you sign in. No card.{r.left > 0 ? ` ${r.left} more ${r.left === 1 ? "try" : "tries"} today without an account.` : ""}</span>
           </div>
+  );
+
+  const before = ran.filter((r) => r !== res);
+  const earlier = before.length > 0 && (
+    <div className="stack g8 small gt-earlier" data-testid="guest-earlier">
+      <b>Tested before this one</b>
+      {before.map((r) => (
+        <div key={`${r.idea.id}${r.instrument.id}`} className="spread g8 wrap"><span>{r.idea.name} · {r.instrument.symbol}</span>
+          <span>After costs <Pct v={r.stats.ret} />, buy and hold <Pct v={r.stats.buy_hold} />{r.stats.trades != null ? `, ${r.stats.trades} trade${r.stats.trades === 1 ? "" : "s"}` : ""}</span></div>
+      ))}
+    </div>
   );
 
   if (failed) return <p className="small muted" role="status">{failed}</p>;
@@ -143,6 +160,7 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
           {nextStep(res)}
         </div>
       )}
+      {earlier}
     </div>
   );
   return (
@@ -204,6 +222,7 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
           {nextStep(res)}
         </div>
       )}
+      {earlier}
     </div>
   );
 }

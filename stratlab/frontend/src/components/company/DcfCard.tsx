@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { fmtDate, money } from "../../lib/format";
-import { around, dcf, full, fullAround, fullOpening, GROWTH, opening, startSales, type DcfAnswer, type DcfFacts, type DcfInputs, type FullInputs, type FullRow } from "../../lib/dcf";
+import { around, bookAround, bookOpening, bookValue, dcf, full, fullAround, fullOpening, GROWTH, opening, startSales, type BookFacts, type BookInputs, type DcfAnswer, type DcfFacts, type DcfInputs, type FullInputs, type FullRow } from "../../lib/dcf";
 import { Card, CardHead, DataTable, Disclosure, ErrorState, Seg, Working } from "../kit";
 import { CompanyWorkbookButton } from "../CompanyWorkbookButton";
 import { InputRow } from "./InputRow";
@@ -24,12 +24,12 @@ export function DcfCard({ region, symbol, name }: { region: "IN" | "US"; symbol:
   if (error) return <ErrorState title="Its filed figures couldn't be read just now" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>;
   if (!got) return <Card><Working label={`Reading ${name}'s filed figures`} /></Card>;
   if (!got.ok) return <Card><CardHead title="Value it yourself" /><p className="k-small" data-testid="dcf-none">{got.why}</p></Card>;
-  return <Dcf f={got} name={name} />;
+  return "basis" in got ? <Book f={got} name={name} /> : <Dcf f={got} name={name} />;
 }
 
 const pct = (v: number) => `${v.toFixed(1)}%`;
-const amounts = (f: DcfFacts) => (v: number) => Math.round(v).toLocaleString(f.region === "US" ? "en-US" : "en-IN");
-const prices = (f: DcfFacts) => (v: number) => money(v, f.currency, f.price < 1000 ? 2 : 0);
+const amounts = (f: Pick<DcfFacts, "region">) => (v: number) => Math.round(v).toLocaleString(f.region === "US" ? "en-US" : "en-IN");
+const prices = (f: Pick<DcfFacts, "currency" | "price">) => (v: number) => money(v, f.currency, f.price < 1000 ? 2 : 0);
 
 /** Both views keep what was set in them while the other is open. */
 function Dcf({ f, name }: { f: DcfFacts; name: string }) {
@@ -53,8 +53,51 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
   );
 }
 
+/** Release 226: a bank, a lender or an insurer, on its book value: the Excel model's basic sheet for one (its full one is in the file). */
+function Book({ f, name }: { f: BookFacts; name: string }) {
+  const [open] = useState(() => bookOpening(f));
+  const [x, setX] = useState<BookInputs>(open.inputs);
+  const set = (k: keyof BookInputs) => (v: number) => setX((o) => ({ ...o, [k]: v }));
+  const changed = (Object.keys(x) as (keyof BookInputs)[]).some((k) => x[k] !== open.inputs[k]);
+  const out = bookValue(x), amount = amounts(f), show = open.priced || changed;
+  const last = f.years[f.years.length - 1].year;
+  return (
+    <Card id="co-dcf" testId="dcf">
+      <CardHead title="Value it yourself" info={`${name} is a bank, a lender or an insurer, so it isn't valued on free cash flow: its cash moves with its loans, deposits and policies. This sum starts from its book value (what shareholders own on its balance sheet) and adds what the book earns above the return you want, for ten years and after them, brought back to today. Every assumption is yours.`}
+        actions={<button type="button" className="btn quiet sm" disabled={!changed} onClick={() => setX(open.inputs)}>Reset</button>} />
+      <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and return on equity")}</p>
+      <div className="cw-tool">
+        <div className="cw-tool-inputs">
+          <InputRow name="Return on equity" unit="%" value={x.roe} min={-10} max={60} step={0.1} onChange={set("roe")} hint={open.roeFrom} />
+          <InputRow name="Book value growth a year, years 1 to 5" unit="%" value={x.g1} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g1")} />
+          <InputRow name="Book value growth a year, years 6 to 10" unit="%" value={x.g2} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g2")} />
+          <InputRow name="Cost of equity" unit="%" value={x.rate} min={4} max={25} step={0.1} onChange={set("rate")} hint="The return you want a year" />
+          <InputRow name="Growth forever after" unit="%" value={x.forever} min={0} max={10} step={0.1} onChange={set("forever")} hint="Below the cost of equity" />
+          <Disclosure summary="Change the filed figure too">
+            <InputRow name={`Book value, ${last}`} unit={f.unit} value={x.book} min={open.inputs.book * 0.5} max={open.inputs.book * 2} step={1} free onChange={set("book")} />
+          </Disclosure>
+        </div>
+        <Answer f={f} share={out?.share ?? null} tailPct={out?.tailPct ?? 0} waiting={!show} bad="The cost of equity must be above the growth forever." />
+      </div>
+      {show && out && <>
+        <Around f={f} near={bookAround(x)} label="Value a share by cost of equity and growth forever" rate="cost of equity" />
+        <Disclosure summary="Year by year">
+          <DataTable label="The ten years of the sum" stack={false} rows={out.rows} rowKey={(r) => String(r.n)} columns={[
+            { key: "n", header: "Year", rowHeader: true, cell: (r) => r.n }, { key: "b", header: `Book value at its start (${f.unit})`, numeric: true, cell: (r) => amount(r.book) },
+            { key: "p", header: "Profit", numeric: true, cell: (r) => amount(r.profit) }, { key: "a", header: "Above the cost of equity", numeric: true, cell: (r) => amount(r.above) },
+            { key: "t", header: "Worth today", numeric: true, cell: (r) => amount(r.today) }]} />
+        </Disclosure>
+      </>}
+      <div className="k-row"><span className="k-small k-muted">In Excel, with a fuller version, filled in and ready to change:</span>
+        <CompanyWorkbookButton region={f.region} symbol={f.symbol} name={name} /></div>
+      <p className="k-note">Your assumptions, your answer: StratLab doesn't put a value on any share. A small change in the return on equity or the cost of equity moves the answer a lot. Not investment advice.</p>
+    </Card>
+  );
+}
+
 /** The answer at the reader's inputs, beside the price. */
-function Answer({ f, share, tailPct, waiting, bad, more = [] }: { f: DcfFacts; share: number | null; tailPct: number; waiting: boolean; bad: string; more?: [string, string][] }) {
+type Priced = Pick<DcfFacts, "region" | "currency" | "price" | "price_at" | "shares">;
+function Answer({ f, share, tailPct, waiting, bad, more = [] }: { f: Priced; share: number | null; tailPct: number; waiting: boolean; bad: string; more?: [string, string][] }) {
   const px = prices(f), gap = share == null ? 0 : (share / f.price - 1) * 100;
   return (
     <div className="cw-pick" role="status" data-testid="dcf-out">
@@ -73,10 +116,10 @@ function Answer({ f, share, tailPct, waiting, bad, more = [] }: { f: DcfFacts; s
   );
 }
 
-function Around({ f, near, label }: { f: DcfFacts; near: ReturnType<typeof around>; label: string }) {
+function Around({ f, near, label, rate = "discount rate" }: { f: Priced; near: ReturnType<typeof around>; label: string; rate?: string }) {
   const px = prices(f);
   return <>
-    <h3 className="k-sub">Your value a share at rates around yours: discount rate down, growth forever across</h3>
+    <h3 className="k-sub">Your value a share at rates around yours: {rate} down, growth forever across</h3>
     {/* rel217: the four columns whole on a phone, never the last one behind a sideways swipe */}
     <div className="dd-fit"><DataTable label={label} stack={false} rows={near.rates.map((r, i) => ({ r, cells: near.cells[i] }))} rowKey={(r) => String(r.r)}
       columns={[{ key: "r", header: "Rate", rowHeader: true, cell: (r) => pct(r.r) },

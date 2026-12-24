@@ -291,7 +291,7 @@ test("R5B-016: the rule editor's number boxes keep what is typed and put the rul
   assert.match(nf, /const \[txt, setTxt\] = useState\(String\(value\)\);/);
   assert.match(nf, /value=\{txt\}/);
   assert.match(nf, /onChange=\{\(e\) => \{ setTxt\(e\.target\.value\);/);
-  assert.match(nf, /onBlur=\{\(\) => setTxt\(String\(value\)\)\}/);
+  assert.match(nf, /onBlur=\{\(\) => \{ sent\.current = null; setTxt\(String\(value\)\); \}\}/);       // (updated on purpose, Release 226: the box also forgets what it last sent)
   assert.doesNotMatch(nf, /value=\{value\}/);
 });
 

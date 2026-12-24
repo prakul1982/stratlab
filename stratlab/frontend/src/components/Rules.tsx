@@ -4,6 +4,7 @@ import { useApp } from "../lib/app";
 import { money, TF_NAME } from "../lib/format";
 import { DEFAULTS, defaultExit, INDICATOR_GROUPS, INDICATORS, MAX_RULES, meaningful, mkRef, NO_SESSION, OPS, opSay, rebuiltRisk, refName, selfMultipleNote, NO_STOP_SIZE_NOTE, sizedWithoutStop, stopWords, switchStopUnit } from "../lib/rules";
 import { HELP } from "../lib/help";
+import { rangeProblem } from "../lib/validate";
 import { CANDLE_LIMITS, CANDLE_SIZES, CANDLE_UNITS, candleCheck } from "../lib/intervals";
 import { Info } from "./ui";
 import { Pencil } from "./Icons";
@@ -33,21 +34,27 @@ function Pop({ label, cls = "", children, title, plain }: { label: ReactNode; cl
   );
 }
 
+/** The most the server keeps for a capital, or for one trade's (models.Risk): a bigger one was taken here and then never saved. */
+const MOST_MONEY = 1e10;
 const TF_ORDER: Tf[] = ["5m", "15m", "1h", "1d"];
 const HTF_NAME: Record<HigherTf, string> = { "15m": "15-minute candles", "1h": "1-hour candles", "1d": "Daily candles" };
 const HTF_ONE: Record<HigherTf, string> = { "15m": "15-minute", "1h": "1-hour", "1d": "daily" };
 
 /** A number box for the small editors: the kit's Field with its hint behind an (i). What is typed stays in the box while
  * it is typed (an empty box, "0.", a number out of range on its way to one in range); each number is handed to `onValid`,
- * which keeps it only if it's in range, and leaving the box puts back the value the rules hold. */
-function NumField({ label, value, min, max, step, hint, onValid }: { label: string; value: number | string; min?: number; max?: number; step?: number | string; hint?: ReactNode; onValid: (v: number) => void }) {
+ * which keeps it only if it's in range; one out of range is said under the box with the range, and leaving the box puts back the value the rules
+ * hold. `whole`: only whole numbers. */
+function NumField({ label, value, min, max, step, hint, onValid, whole }: { label: string; value: number | string; min?: number; max?: number; step?: number | string; hint?: ReactNode; onValid: (v: number) => void; whole?: boolean }) {
   const [txt, setTxt] = useState(String(value));
-  // the rules changed elsewhere: show their value, unless the box already says that number ("1.50" for 1.5)
-  useEffect(() => { setTxt((t) => (t !== "" && parseFloat(t) === Number(value) ? t : String(value))); }, [value]);
+  const was = useRef(value), sent = useRef<number | null>(null);
+  // the rules changed elsewhere: show their value, unless the box already says that number ("1.50" for 1.5) or this box just sent it
+  useEffect(() => { if (sent.current === Number(value)) return; setTxt((t) => (t !== "" && parseFloat(t) === Number(value) ? t : String(value))); }, [value]);
   return (
-    <Field label={label} info={hint} type="number" min={min} max={max} step={step} value={txt}
-      onChange={(e) => { setTxt(e.target.value); const v = parseFloat(e.target.value); if (Number.isFinite(v)) onValid(v); }}
-      onBlur={() => setTxt(String(value))} />
+    <Field label={label} info={hint} type="number" min={min} max={max} step={step} value={txt} error={rangeProblem(txt, { min, max, whole }, String(was.current))}
+      onFocus={() => { was.current = value; }}
+      // out of range, the rules go back to what they held before this edit: typing 500 must not leave the 50 it passed through
+      onChange={(e) => { setTxt(e.target.value); const v = rangeProblem(e.target.value, { min, max, whole }) ? (was.current === "" ? NaN : Number(was.current)) : parseFloat(e.target.value); if (Number.isFinite(v)) { sent.current = v; onValid(v); } }}
+      onBlur={() => { sent.current = null; setTxt(String(value)); }} />
   );
 }
 
@@ -80,18 +87,18 @@ function RefEditor({ value, onChange, allowNum, allIndicators, tf }: { value: Re
       {value.t === "num" && <NumField label="Value" step="any" value={value.v ?? ""} onValid={(v) => onChange({ ...value, v })} />}
       {def && (
         <NumField label={value.t.startsWith("macd") ? "Fast length" : value.t === "supertrend" ? "ATR length" : value.t === "stage" ? "Average length" : "Length (candles)"}
-          min={1} max={500} value={value.p ?? def[0]} onValid={(p) => { if (Number.isInteger(p) && p >= 1 && p <= 500) onChange({ ...value, p }); }} />
+          min={1} max={500} whole value={value.p ?? def[0]} onValid={(p) => { if (Number.isInteger(p) && p >= 1 && p <= 500) onChange({ ...value, p }); }} />
       )}
       {def && def[1] != null && (
         <NumField label={value.t.startsWith("macd") ? "Slow length" : value.t.startsWith("bb") ? "Std devs" : value.t === "stoch_k" ? "Smoothing" : value.t === "stage" ? "Slope over (candles)" : "Multiplier"}
-          min={0.1} step="0.1" value={value.m ?? def[1]} onValid={(m) => { if (m > 0 && m <= 500) onChange({ ...value, m }); }} />
+          min={0.1} max={500} step="0.1" value={value.m ?? def[1]} onValid={(m) => { if (m >= 0.1 && m <= 500) onChange({ ...value, m }); }} />
       )}
       {value.t !== "num" && (
         <Disclosure open={!!(value.ago || value.k || value.tf)} summary="More: earlier candles, multiplier, timeframe">
-          <NumField label="Candles ago" min={0} max={100} value={value.ago ?? 0} hint={value.tf ? `0 = the last ${HTF_ONE[value.tf]} candle that has closed. 1 = the one before it.` : "0 = this candle. 1 = the one before it."}
+          <NumField label="Candles ago" min={0} max={100} whole value={value.ago ?? 0} hint={value.tf ? `0 = the last ${HTF_ONE[value.tf]} candle that has closed. 1 = the one before it.` : "0 = this candle. 1 = the one before it."}
             onValid={(n) => { if (Number.isInteger(n) && n >= 0 && n <= 100) onChange({ ...value, ago: n || null }); }} />
           <NumField label="Multiply by" min={0.01} max={100} step="0.1" value={value.k ?? 1} hint={'For rules like "the lower wick is more than 1.5 × the body".'}
-            onValid={(k) => { if (k > 0 && k <= 100) onChange({ ...value, k: k === 1 ? null : k }); }} />
+            onValid={(k) => { if (k >= 0.01 && k <= 100) onChange({ ...value, k: k === 1 ? null : k }); }} />
           {higher.length > 0 && (
             <Field label="Timeframe" info="A higher timeframe only uses candles that have finished, so the test never peeks ahead.">{(id) => (
               <Select id={id} value={value.tf ?? ""} onChange={(v) => onChange({ ...value, tf: (v || null) as HigherTf | null })}
@@ -141,18 +148,33 @@ function NumTok({ value, suffix = "", prefix = "", title, min = 0, max, step = 0
   value: number; suffix?: string; prefix?: string; title: string; min?: number; max?: number; step?: number;
   missing?: string; render?: (v: number) => string; onChange: (v: number) => void; hint?: string;
 }) {
-  const label = missing && value === 0 ? missing : render ? render(value) : `${prefix}${value}${suffix}`;
+  const say = (v: number) => (missing && v === 0 ? missing : render ? render(v) : `${prefix}${v}${suffix}`);
+  const label = say(value);
   return (
     <Pop title={title} label={label} cls={missing && value === 0 ? "missing" : "risk"}>
-      {(close) => (
-        <Field label={title} info={hint} type="number" defaultValue={value} min={min} max={max} step={step}
-          onKeyDown={(e) => { if (e.key === "Enter") close(); }}
-          onChange={(e) => {
-            const v = parseFloat(e.target.value);
-            if (Number.isFinite(v) && v >= min && (max == null || v <= max)) onChange(v);
-          }} />
-      )}
+      {(close) => <NumEdit title={title} value={value} min={min} max={max} step={step} hint={hint} say={say} onChange={onChange} close={close} />}
     </Pop>
+  );
+}
+
+/** The box a number in a sentence opens: its value picked out, so typing replaces it. A number in range is used as it is typed; one out of range
+ * stays in the box with the allowed range under it, the rules going back to what they held when the box opened (typing 500 must not leave the
+ * 50 it passed through), and Enter closes the box only on a number that was taken (Release 226: risk 500, stop 150 and
+ * capital 0 went back to the old value with no word). */
+function NumEdit({ title, value, min, max, step, hint, say, onChange, close }: {
+  title: string; value: number; min: number; max?: number; step: number; hint?: string; say: (v: number) => string; onChange: (v: number) => void; close: () => void;
+}) {
+  const [txt, setTxt] = useState(String(value));
+  const was = useRef(value);
+  const problem = rangeProblem(txt, { min, max, whole: step === 1 }, say(was.current));
+  return (
+    <Field label={title} info={hint} type="number" value={txt} min={min} max={max} step={step} error={problem}
+      onFocus={(e) => e.target.select()}
+      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!problem) close(); } }}
+      onChange={(e) => {
+        setTxt(e.target.value);
+        onChange(rangeProblem(e.target.value, { min, max, whole: step === 1 }) ? was.current : parseFloat(e.target.value));
+      }} />
   );
 }
 
@@ -457,7 +479,7 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop }: {
           </p>
         ) : (
           <p className="sentence">
-            <b>Put</b>{" "}<NumTok title="Capital per trade" value={r.perTrade ?? 0} min={0} step={1000} missing="all" render={(v) => money(v, currency)}
+            <b>Put</b>{" "}<NumTok title="Capital per trade" value={r.perTrade ?? 0} min={0} max={MOST_MONEY} step={1000} missing="all" render={(v) => money(v, currency)}
               onChange={(v) => setRisk({ perTrade: v })} hint="The margin each trade uses. 0 uses the max capital per trade % below." />
             {(r.leverage ?? 1) > 1 && <>{" "}× <NumTok title="Leverage" value={r.leverage ?? 1} min={1} max={20} step={0.5} render={(v) => `${v} leverage`} onChange={(v) => setRisk({ leverage: v })} hint="The position is this many times the capital per trade (intraday margin)." /></>}{" "}
             on each trade, from your capital.
@@ -465,7 +487,7 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop }: {
         )}
         <p className="sentence">
           <b>Your capital:</b>{" "}
-          <NumTok title="Capital" value={r.capital} min={1} step={1000} render={(v) => money(v, currency)} onChange={(v) => setRisk({ capital: v })}
+          <NumTok title="Capital" value={r.capital} min={1} max={MOST_MONEY} step={1000} render={(v) => money(v, currency)} onChange={(v) => setRisk({ capital: v })}
             hint="Pretend money the test starts with." />{" "}checked on {candlePick}.
           <Info label="What do capital and candles mean?"><b>Capital:</b> {HELP.capital}<br /><br /><b>Candles:</b> {HELP.candles}</Info>
         </p>
@@ -505,11 +527,11 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop }: {
               options={[{ value: "risk", label: "By risk (% of capital)" }, { value: "capital", label: "Fixed capital per trade" }]} />
           )}</Field>
           {(r.sizing ?? "risk") === "capital" && <>
-            <NumField label="Capital per trade" min={0} step={1000} value={r.perTrade ?? 0} onValid={(v) => { if (v >= 0) setRisk({ perTrade: v }); }} />
+            <NumField label="Capital per trade" min={0} max={MOST_MONEY} step={1000} value={r.perTrade ?? 0} onValid={(v) => { if (v >= 0 && v <= MOST_MONEY) setRisk({ perTrade: v }); }} />
             <NumField label="Leverage (×)" min={1} max={20} step={0.5} value={r.leverage ?? 1} onValid={(v) => { if (v >= 1 && v <= 20) setRisk({ leverage: v }); }} />
           </>}
           <NumField label="Max capital per trade (%)" min={1} max={100} value={r.maxAlloc} onValid={(v) => { if (v >= 1 && v <= 100) setRisk({ maxAlloc: v }); }} />
-          <NumField label={`Brokerage per order (${currency || "flat"})`} min={0} step={1} value={r.brokerage} onValid={(v) => { if (v >= 0) setRisk({ brokerage: v }); }} />
+          <NumField label={`Brokerage per order (${currency || "flat"})`} min={0} max={1000000} step={1} value={r.brokerage} onValid={(v) => { if (v >= 0 && v <= 1000000) setRisk({ brokerage: v }); }} />
           <NumField label="Slippage (%)" min={0} max={5} step={0.01} value={r.slippage} onValid={(v) => { if (v >= 0 && v <= 5) setRisk({ slippage: v }); }} />
           {currency === "INR" && (
             <Field label="Indian stock costs">{(id) => (

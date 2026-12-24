@@ -105,8 +105,8 @@ export async function buildIdea(idea: string, market?: string, opts: { allIndica
     fallback = err.code === "ai_limit" || err.code === "ai_daily_limit"
       ? `${err.message} The simple converter read your idea instead, and it can get an idea wrong, so check the rules it made.`
       : err.code === "network" || err.code === "no_backend"
-      ? `${err.message} The simple converter read your idea here (it understands SMA, EMA, RSI and price rules), and it can get an idea wrong, so check the rules it made. Saving them as a notebook needs the connection.`
-      : "The AI builder isn't available right now, so the simple converter read your idea (it understands SMA, EMA, RSI and price rules). It can get an idea wrong, so check the rules it made.";
+      ? `${err.message} The simple converter read your idea here (it understands SMA, EMA, RSI, Supertrend and price rules), and it can get an idea wrong, so check the rules it made. Saving them as a notebook needs the connection.`
+      : "The AI builder isn't available right now, so the simple converter read your idea (it understands SMA, EMA, RSI, Supertrend and price rules). It can get an idea wrong, so check the rules it made.";
     const p = parseStrategyText(idea);
     parsedDropped = p.dropped;
     parsedUnread = p.unread;
@@ -128,7 +128,7 @@ export async function buildIdea(idea: string, market?: string, opts: { allIndica
       if (p.exit.length) mentioned.push("exit");
       if (tf) mentioned.push("tf");
       if (inst) mentioned.push("instrument");
-      fallback = "The AI builder gave back no rules for this, so the simple converter read your idea (it understands SMA, EMA, RSI and price rules). It can get an idea wrong, so check the rules it made.";
+      fallback = "The AI builder gave back no rules for this, so the simple converter read your idea (it understands SMA, EMA, RSI, Supertrend and price rules). It can get an idea wrong, so check the rules it made.";
       out = { ...out, entry: p.entry, exit: p.exit, entryJoin: "all", tf: out.tf ?? tf, instrument: out.instrument ?? inst, risk: { ...out.risk, ...p.risk }, mentioned, side: p.side };
     }
   }
@@ -136,7 +136,7 @@ export async function buildIdea(idea: string, market?: string, opts: { allIndica
   if (!out.entry?.length) {
     const r = noRuleNote(idea, out.notes);
     // a clause the converter couldn't read is the reason, not "your wording looks fine, it's on our side"
-    const why = unreadNote && r.system ? "Describe the rule with price, SMA, EMA or RSI, or build the rules by hand." : r.note;
+    const why = unreadNote && r.system ? "Describe the rule with price, SMA, EMA, RSI or Supertrend, or build the rules by hand." : r.note;
     return { built: null, usedAI, system: r.system && !unreadNote, note: [fallback, unreadNote, why].filter(Boolean).join(" ") };
   }
   const instrument = out.instrument ? await findInstrument(out.instrument, out.market || (market && market !== "CSV" ? market : null)) : null;
@@ -247,11 +247,18 @@ export function IdeaComposer({ onBuilt, busyLabel = "Build my notebook", autoFoc
   const classic = typeof document !== "undefined" ? document.getElementById("classic-ideas") : null;
   const buildByHand = async () => {
     const idea = text.trim();
-    const p = parseStrategyText(idea), s = blankStrategy(nameFor(blankStrategy(), symbol ?? undefined));
+    const p = parseStrategyText(idea);
     setBusy(true);
     try {
-      if (await onBuilt({ strategy: { ...s, text: idea, risk: { ...s.risk, ...p.risk } }, instrument: null, question: questionFrom(idea, symbol),
-        gaps: { mentioned: Object.keys(p.risk), notes: [], instName: null, usedAI: false, fallback: "" } }) !== false) setText("");
+      // the stock and the candles the words name are kept, as a build keeps them; only the rules are left to write (Release 226: "your words name
+      // none" under a title quoting "Buy INFY when…")
+      const said = symbol ? null : detectInstrument(idea), tf = detectTf(idea);
+      const where = market && market !== "CSV" ? market : null;
+      const instrument = said ? await findInstrument(said, where) : null;
+      const s = blankStrategy(nameFor(blankStrategy(), symbol ?? instrument?.symbol));
+      if (await onBuilt({ strategy: { ...s, text: idea, tf: tf ?? s.tf, risk: riskForCurrency({ ...s.risk, ...p.risk }, instrument?.currency, instrument ? { market: instrument.market, type: instrument.type, tf: tf ?? s.tf } : undefined) },
+        instrument, question: questionFrom(idea, symbol ?? instrument?.symbol),
+        gaps: { mentioned: [...Object.keys(p.risk), ...(tf ? ["tf"] : []), ...(said ? ["instrument"] : [])], notes: [], instName: said, instMarket: where, usedAI: false, fallback: "" } }) !== false) setText("");
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
 
@@ -266,7 +273,7 @@ export function IdeaComposer({ onBuilt, busyLabel = "Build my notebook", autoFoc
       <div className="k-row">
         <button type="button" className="btn" disabled={busy} onClick={() => build()}>{busy ? "Building…" : busyLabel}</button>
         {u && <span className="k-small k-muted k-row">{u.ai_limit == null ? (u.ai_builds_per_day ? `Up to ${u.ai_builds_per_day} AI builds a day` : "Unlimited AI builds") : `${Math.max(0, u.ai_limit - u.ai_used)} of ${u.ai_limit} AI builds left this month`}
-          <Info>The AI turns your sentence into exact rules. If it's unavailable, a simple built-in converter takes over (it understands SMA, EMA, RSI and price rules).</Info></span>}
+          <Info>The AI turns your sentence into exact rules. If it's unavailable, a simple built-in converter takes over (it understands SMA, EMA, RSI, Supertrend and price rules).</Info></span>}
       </div>
       {note && (
         <Notice tone="warn" role="status" actions={options ? <Link className="btn sm" to="/options">Open the Options builder</Link> : locked ? <>

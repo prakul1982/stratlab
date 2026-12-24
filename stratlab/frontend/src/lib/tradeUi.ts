@@ -217,3 +217,30 @@ export function notRunning(rows: { status?: string | null }[]): string[] {
   const stopped = rows.filter((r) => r.status !== "running" && r.status !== "paused").length;
   return [paused ? `${paused} paused` : "", stopped ? `${stopped} stopped` : ""].filter(Boolean);
 }
+
+/* ---------- Release 226 ---------- */
+
+type Lines = { series: { t: string[]; equity: (number | null)[]; split: number | null } };
+
+/** The account over the unseen part, as the chart draws it: what it held when that part began, what it ended with, and the change. The check's own
+ * figure is the part's profit as a share of the starting capital, so the two parts add up to the total; after a big gain or loss in the
+ * built part the account's own change is a different number (a group: -7.5% of the start, while the account went from 97,500 to 63,965, -34%).
+ * Null when the run keeps no line or no split. */
+export function unseenAccount(e: Lines): { from: number; to: number; ret: number; on: string } | null {
+  const { equity, split, t } = e.series;
+  if (split == null || split < 0 || split >= equity.length - 1) return null;
+  const from = equity[split], last = [...equity].reverse().find((x) => x != null);
+  if (from == null || last == null || !(from > 0)) return null;
+  return { from, to: last, ret: (last / from - 1) * 100, on: t[split] ?? "" };
+}
+
+/** Buying and holding's worst fall over a run, 0 or below: kept with the run, or read off the line its chart keeps (`near`: that line is thinned
+ * to some 240 points, so the true low can be a little lower). Null when neither is there. */
+export function holdFall(e: { series: { buy_hold: (number | null)[] }; stats: { buy_hold_mdd?: number }; candles?: number }): { v: number; near: boolean } | null {
+  if (typeof e.stats.buy_hold_mdd === "number") return { v: e.stats.buy_hold_mdd, near: false };
+  const line = e.series.buy_hold.filter((x): x is number => x != null && x > 0);
+  if (line.length < 2) return null;
+  let peak = 0, worst = 0;
+  for (const x of line) { peak = Math.max(peak, x); worst = Math.min(worst, x / peak - 1); }
+  return { v: worst * 100, near: (e.candles ?? 0) > e.series.buy_hold.length };
+}

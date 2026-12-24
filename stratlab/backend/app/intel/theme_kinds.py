@@ -212,10 +212,20 @@ def other_goods(words: str) -> tuple[str, str]:
     return (min(hits)[1], min(hits)[2]) if hits else ("", "")
 
 
+# who runs a telephone network makes no chips (Nippon Telegraph & Telephone, "the largest provider of fixed and mobile voice related services", listed
+# in Semiconductors' equipment makers for the "telecommunications equipment" it also sells): its official industry and its own words both say so
+RUNS_NETWORK = re.compile(r"\b(?:provider of|provides?|operat(?:es?|or of))\b[^.;]{0,80}\b(?:voice|telephone|mobile|wireless|broadband)\b[^.;]{0,20}\b(?:services|networks?)\b", re.I)
+_PHONE_INDUSTRY = re.compile(r"\btele(?:phone|graph) communications?\b|\bradiotelephone\b|\btelecom(?:munications?)? services\b|\bcommunications services\b", re.I)
+
+
 def outside(c: dict, words: str | None, theme: str) -> str:
     """Why a company is not of the theme at all, "" when it is or nothing says so. A drug theme's official industries ("Pharmaceutical
     Preparations", "Medicinal Chemicals & Botanical Products") also hold sellers of supplements and cannabis: the industry code and the company's
     own words must both be drugs."""
+    if CHIP_THEME.search(str(theme or "")):
+        ind = str(c.get("industry") or "")
+        m = RUNS_NETWORK.search(_words(c, words)) if _PHONE_INDUSTRY.search(ind) else None
+        return f"its official industry is “{ind}” and its own words say it runs a network (“{_said(m)}”), so it makes no chips" if m else ""
     if not DRUG_THEME.search(str(theme or "")):
         return ""
     w = _words(c, words)

@@ -61,6 +61,17 @@ def _unseen_hold(exp: dict) -> float | None:
     return None
 
 
+def _hold_fall(exp: dict) -> float | None:
+    """Buying and holding's worst fall over the test, beside the strategy's own: kept with the run since Release 226, and for an older run read
+    off the line its chart keeps (None when it keeps none)."""
+    got = (exp.get("stats") or {}).get("buy_hold_mdd")
+    if isinstance(got, (int, float)):
+        return got
+    line = [x for x in (exp.get("series") or {}).get("buy_hold") or [] if isinstance(x, (int, float))]
+    from .engine.hold import worst_fall
+    return worst_fall(line) if len(line) > 1 else None
+
+
 def _group_of(nb: dict, exp: dict) -> dict | None:
     """The group an experiment ran on, from the experiment itself. The notebook's group is used only when it is that
     same group; the notebook may have been switched since."""
@@ -78,6 +89,7 @@ def _group_of(nb: dict, exp: dict) -> dict | None:
 
 def entry(nb: dict, exp: dict, owner: str, author: str, description: str, entry_id: str | None = None) -> dict:
     from .engine.verdict import restate_empty
+    from .research import run_name
     exp = restate_empty(exp)                 # a run saved before accounts stopped at zero is published with its account held to what it had
     v = exp.get("verdict") or {}
     st = exp.get("stats") or {}
@@ -85,7 +97,7 @@ def entry(nb: dict, exp: dict, owner: str, author: str, description: str, entry_
     ngroup = _group_of(nb, exp)
     return {
         "id": entry_id or secrets.token_urlsafe(8),
-        "name": nb.get("name") or "Untitled", "question": nb.get("question") or "", "description": description.strip(),
+        "name": run_name(nb, exp) or "Untitled", "question": nb.get("question") or "", "description": description.strip(),
         "author": author.strip() or "A StratLab user",
         "market": inst.get("market") or (ngroup or {}).get("market") or "IN",
         "instrument": None if ngroup else {k: inst.get(k) for k in ("id", "symbol", "name", "market", "currency")},
@@ -95,6 +107,7 @@ def entry(nb: dict, exp: dict, owner: str, author: str, description: str, entry_
         "verdict": {**{k: v.get(k) for k in ("verdict", "headline", "summary", "passed", "total")},
                     "checks": [{"id": c.get("id"), "status": c.get("status")} for c in v.get("checks") or [] if isinstance(c, dict)]},
         "stats": {"ret": st.get("ret"), "buy_hold": st.get("buy_hold_ret"), "mdd": st.get("mdd"), "trades": st.get("n"), "unseen": _unseen(exp),
+                  "hold_mdd": _hold_fall(exp),
                   # bt114: the checks' yardstick and the matched line, said wherever the figures are shown
                   "unseen_hold": _unseen_hold(exp), "buy_hold_matched": st.get("buy_hold_matched_ret"), "exposure": st.get("exposure"),
                   "dividends": st.get("dividends")},

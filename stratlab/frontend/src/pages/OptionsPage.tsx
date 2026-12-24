@@ -9,7 +9,7 @@ import { axisInrFor, dayIn, money, price, fmtDate, fmtDateTime, IST, tzLabel } f
 import { chainStamp, exchangeTime, optionsMarket } from "../lib/marketHours";
 import { HELP } from "../lib/help";
 import { optionsOfflineLine } from "../lib/dataBack";
-import { blankOptions, clampTyped, FALLBACK_HOURS, convertOptLimit, expiryChoices, IMPORTED, isAutoName, OPTIONS_DRAFT, OPTIONS_NOTES, legName, legWords, levelText, lotOf, mergeDraft, offsetsIn, optMoney, payoff, pickedExpiry, PICKS, POPULAR_FALLBACK, rangeText, recordedLine, sameExpiryNote, sessionFor, signalFrom, startWhenText, signalLine, spotText, staleQuoteLine, STRUCTURES, STT_NOTE, timingIssues } from "../lib/options";
+import { blankOptions, clampTyped, limitOn, FALLBACK_HOURS, convertOptLimit, expiryChoices, IMPORTED, isAutoName, OPTIONS_DRAFT, OPTIONS_NOTES, legName, legWords, levelText, lotOf, mergeDraft, offsetsIn, optMoney, payoff, pickedExpiry, PICKS, POPULAR_FALLBACK, rangeText, recordedLine, sameExpiryNote, sessionFor, signalFrom, startWhenText, signalLine, spotText, staleQuoteLine, STRUCTURES, STT_NOTE, timingIssues } from "../lib/options";
 import type { LiveRow, Notebook, OptChain, OptCharges, OptionStrategy, OptLeg, OptPreview, StrikePick, Underlying } from "../lib/types";
 import { PayoffChart, type PayoffCurve, type PayoffMarker } from "../components/Charts";
 import { ModelInputs, ModelPanel, RollPreview, type ModelRow } from "../components/OptionModel";
@@ -560,8 +560,9 @@ export function OptionsPage() {
   // the times checked against each other and the exchange's hours (DB-004)
   const hours = optionsMarket(markets, s.exchange)?.hours ?? FALLBACK_HOURS[s.exchange];
   const timeIssues = timingIssues(s.timing, hours?.open, hours?.close);
-  const stopWord = r.stopType === "none" ? "" : `, stopping out if the loss reaches ${r.stopType === "amount" ? inr(r.stop) : `${r.stop}% of the premium`}`;
-  const tgtWord = r.tgtType === "none" ? "" : ` and taking profit at ${r.tgtType === "amount" ? inr(r.tgt) : `${r.tgt}% of the premium`}`;
+  // a stop or target of 0 is off, as the paper engine and the backtest read it (Release 226: "stopping out if the loss reaches 0% of the premium")
+  const stopWord = !limitOn(r.stopType, r.stop) ? "" : `, stopping out if the loss reaches ${r.stopType === "amount" ? inr(r.stop) : `${r.stop}% of the premium`}`;
+  const tgtWord = !limitOn(r.tgtType, r.tgt) ? "" : ` and taking profit at ${r.tgtType === "amount" ? inr(r.tgt) : `${r.tgt}% of the premium`}`;
   const words = `${s.name}: ${legsText}, on ${expiryNames[s.expiry] ?? `the ${s.expiry} expiry`}. ${s.signal ? `Enters whenever "${s.signal.name}" signals a trade, from ${t.entry} to ${t.lastEntry} ${ZONE}` : `Enters at ${t.entry} ${ZONE}, no later than ${t.lastEntry} ${ZONE}`}, and exits by ${t.squareoff} ${ZONE}${stopWord}${tgtWord}.`;
   const tileGroups: TileGroup[] = [
     ...TILE_GROUPS.map((g) => ({ title: g.title, tiles: g.ids.map((id) => {
@@ -574,7 +575,7 @@ export function OptionsPage() {
     <div className="k-page">
       {/* one "i" for the page, holding how options backtests work too: two icons around the chip read as stray (DP1-025) */}
       <PageHeader eyebrow="Trade · Practise" title="Options builder" info={<>{HELP.options}<br /><br /><b>Backtesting a structure:</b> {HELP.optBacktest}</>} infoLabel="About options"
-        lede="Paper trade option structures on live NSE, BSE, MCX and NSE currency (USDINR) prices. Fills use the real bid and ask; a contract with none is priced from its last trade, and the page says so."
+        lede={<><b data-testid="opt-same-day">Same-day only: every trade opens and closes on one market day.</b> Paper trade option structures on live NSE, BSE, MCX and NSE currency (USDINR) prices. Fills use the real bid and ask; a contract with none is priced from its last trade, and the page says so. To see how a structure did held for days, use Backtest this structure.</>}
         actions={<span title={HELP.optBacktest}><Badge tone="plain" dot={false}>Backtest on end-of-day prices (Pro)</Badge></span>} />
 
       {/* LIVE18B-008: with Indian data offline (known as the page starts) the note is drawn at once, in the server's words, not inserted above
@@ -686,6 +687,7 @@ export function OptionsPage() {
                 <Seg label="Stop type" value={r.stopType} options={lossOpts} onChange={(v) => switchLimit("stop", v as OptionStrategy["risk"]["stopType"])} />
                 {r.stopType !== "none" && <input className="k-input k-in num" type="number" min={0} aria-label="Stop value" value={r.stop} onChange={(e) => setRisk({ stop: Math.max(0, +e.target.value || 0) })} />}
               </div>
+              {r.stopType !== "none" && !r.stop && <span className="k-note" data-testid="stop-off">0 is no stop: the trade closes at the time above{limitOn(r.tgtType, r.tgt) ? " or at the target" : ""}.</span>}
               {r.stopType === "credit_pct" && r.stop > 100 && <span className="k-note">A stop of {r.stop}% of the premium exits only once the loss is {+(r.stop / 100).toFixed(2)} times the premium.</span>}
             </div>
             <div className="k-field">
@@ -694,6 +696,7 @@ export function OptionsPage() {
                 <Seg label="Target type" value={r.tgtType} options={lossOpts} onChange={(v) => switchLimit("tgt", v as OptionStrategy["risk"]["tgtType"])} />
                 {r.tgtType !== "none" && <input className="k-input k-in num" type="number" min={0} aria-label="Target value" value={r.tgt} onChange={(e) => setRisk({ tgt: Math.max(0, +e.target.value || 0) })} />}
               </div>
+              {r.tgtType !== "none" && !r.tgt && <span className="k-note">0 is no target.</span>}
             </div>
           </div>
           <p className="k-sentence"><b>Trade</b> <InNum label="Units" value={z.lots} min={1} max={1000} whole onChange={(v) => setZ({ lots: Math.round(v) })} /> unit{z.lots === 1 ? "" : "s"} of the structure.{lot != null ? ` A lot is ${lot} ${s.underlying}.` : ""}

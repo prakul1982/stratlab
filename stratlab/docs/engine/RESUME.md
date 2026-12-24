@@ -121,6 +121,9 @@ collections are timed (GET /admin/memory `collections.all`, "whole collections s
 its deploy, read the stacks of the first two minutes: they name what is left, if anything.
 
 **Release 224** (branch rel224): the slow minute after a deploy. Its cause was not the collections (2.6 s in all, R223's log): the day's instrument list was
+- **Release 226 (24 Dec 2026):** notebooks and options (a verdict lists its rules and brings them back; tests between two dates, `start`/`end` on a run;
+  buy and hold's worst fall), the screener's promoter holding, profit growth and five-year growth (`screens.RANGES`, `INDIA_RANGES`), "Value it yourself" for
+  a bank on book value (`dcf_inputs` basis "book", `lib/dcf.ts` bookValue, the Excel sheet's own sum). Release 225 went live 22:28 UTC the same day.
 - **Release 225 (PR 582, draft while the lanes finish, 24 Dec 2026):** six reviews of the site as customers and an engineer (reports in the session's
   scratchpad `review225/<name>/report.md`), and their fixes. On the branch: monthly updates read by the line's own words (`biz_updates.now_and_before`), prices as
   traded on the chart and in the year's change, ten-year growth, index and VIX closes past midnight (`company._with_today`, `vix.feed_quote`), the SME IPO

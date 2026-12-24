@@ -1,10 +1,11 @@
-import { money, periodName, TF_NAME } from "./format";
+import { fmtDate, money, periodName, TF_NAME } from "./format";
 import { opSay, refName } from "./rules";
 import type { Cond, Risk, Strategy } from "./types";
 
 /* What differs between two experiments' setups, in plain words (the compare page's "What changed"). */
 
-export interface CompareRun { strategy: Strategy; instrument?: { symbol?: string; currency?: string | null } | null; days: number }
+export interface CompareRun { strategy: Strategy; instrument?: { symbol?: string; currency?: string | null } | null; days: number;
+  /** the two dates it was asked to run between, when it was */ req_range?: { start: string | null; end: string | null } | null }
 
 const condText = (c: Cond) => `${refName(c.l)} ${opSay(c.op)} ${refName(c.r)}`;
 /** A strategy's direction as the notebook says it: "both ways" is its own, not "long". */
@@ -55,7 +56,8 @@ export function changes(a: CompareRun, b: CompareRun): string[] {
   if (a.instrument?.symbol !== b.instrument?.symbol) out.push(`Instrument: ${a.instrument?.symbol} → ${b.instrument?.symbol}`);
   if ((sa.side ?? "long") !== (sb.side ?? "long")) out.push(`Direction: ${SIDE[sa.side ?? "long"]} → ${SIDE[sb.side ?? "long"]}`);
   if (sa.tf !== sb.tf) out.push(`Candles: ${TF_NAME[sa.tf]} → ${TF_NAME[sb.tf]}`);
-  if (a.days !== b.days) out.push(`Test period: ${spanIn(a.days)} → ${spanIn(b.days)}`);
+  const span = (x: CompareRun) => (x.req_range?.start && x.req_range.end ? `${fmtDate(x.req_range.start)} to ${fmtDate(x.req_range.end)}` : spanIn(x.days));
+  if (span(a) !== span(b)) out.push(`Test period: ${span(a)} → ${span(b)}`);
   const rules = (s: Strategy, k: "entry" | "exit" | "shortEntry" | "shortExit") => (s[k] ?? []).map(condText).join(" · ") || "none";
   if (rules(sa, "entry") !== rules(sb, "entry") || sa.entryJoin !== sb.entryJoin) out.push(`Entry: ${rules(sa, "entry")} → ${rules(sb, "entry")}`);
   if (rules(sa, "exit") !== rules(sb, "exit")) out.push(`Exit: ${rules(sa, "exit")} → ${rules(sb, "exit")}`);
@@ -89,6 +91,65 @@ export function changes(a: CompareRun, b: CompareRun): string[] {
     if (say(x) !== say(y)) out.push(`${label}: ${say(x)} → ${say(y)}`);
   }
   return out;
+}
+
+/** What a run tested, a line each: what it ran on, the rules, the stop and target, the size and the costs. A verdict's page shows it, so a
+ * result can be read with the rules it came from (Release 226: v1's page named no rule at all). */
+export function rulesTested(e: { strategy: Strategy; tf?: string; instrument?: { symbol?: string; currency?: string | null } | null; group?: { max_open?: number; members?: unknown[] } | null }): { id: string; k: string; v: string }[] {
+  const s = e.strategy, r = s.risk, cur = e.instrument?.currency;
+  const short = s.side === "short", both = s.side === "both";
+  const joined = (cs: Cond[] | undefined, by: string) => (cs ?? []).map(condText).join(by);
+  const entryBy = s.entryJoin === "any" ? " or " : s.entryJoin === "score" ? " · " : " and ";
+  const out: { id: string; k: string; v: string }[] = [];
+  const add = (id: string, k: string, v: string | false | null | undefined) => { if (v) out.push({ id, k, v }); };
+  add("on", "Tested on", `${e.instrument?.symbol ?? "uploaded data"}${e.group?.members?.length ? ` (${e.group.members.length} together, up to ${e.group.max_open} at once)` : ""}, ${(TF_NAME[s.tf] ?? s.tf).toLowerCase()} candles`);
+  add("entry", short ? "Sell short when" : "Buy when", joined(s.entry, entryBy) || "no entry rule");
+  add("score", "Entry needs", s.entryJoin === "score" && (s.minScore ? `a score of at least ${s.minScore}` : "every rule true"));
+  add("exit", short ? "Buy back when" : "Sell when", joined(s.exit, " or ") || "no exit rule");
+  if (both) {
+    add("shortEntry", "Sell short when", joined(s.shortEntry, entryBy));
+    add("shortExit", "Buy back a short when", joined(s.shortExit, " or "));
+  }
+  add("sl", "Stop loss", stopIn(r.sl, r.stopType ?? "pct"));
+  add("tgt", "Target", targetIn(r.tgt, r.tgtType ?? "pct"));
+  add("trail", "Trailing stop", !!r.trail && `${r.trail}%`);
+  add("maxBars", "Time limit", !!r.maxBars && `${r.maxBars} candles`);
+  const x = s.session;
+  if (x && s.tf !== "1d") {
+    add("hours", "Entries", (!!x.start || !!x.end) && `${x.start ? `from ${x.start}` : "from the open"} ${x.end ? `to ${x.end}` : "to the close"}`);
+    add("squareoff", "Square-off", x.squareoff);
+    add("day", "Limits in a day", [x.maxTradesDay ? `${x.maxTradesDay} trades` : "", x.cooldown ? `${x.cooldown} candles between trades` : "", x.dailyLossPct ? `a loss of ${x.dailyLossPct}%` : ""].filter(Boolean).join(", "));
+  }
+  const lev = (r.leverage ?? 1) > 1 ? ` × ${r.leverage} leverage` : "";
+  const byRisk = (r.sizing ?? "risk") === "risk" && (r.sl > 0 || (r.trail ?? 0) > 0);
+  add("size", "Position size", byRisk ? `${r.riskPct}% of capital at risk a trade, at most ${r.maxAlloc}% in one${lev}`
+    : (r.sizing ?? "risk") === "capital" && r.perTrade ? `${money(r.perTrade, cur)} a trade${lev}` : `up to ${r.maxAlloc}% of capital a trade${lev}`);
+  add("capital", "Starting capital", money(r.capital, cur));
+  add("costs", "Costs assumed", `${r.brokerage ? `${money(r.brokerage, cur)} an order` : "no brokerage"}, ${r.slippage}% slippage${s.product && s.product !== "auto" ? `, ${PRODUCT[s.product]}` : ""}, plus the market's charges`);
+  return out;
+}
+
+type Bench = { strategy: Strategy; instrument?: unknown; group?: { name?: string; maxOpen?: number; members?: { symbol?: string }[] } | null };
+
+/** Whether a run tested what its notebook holds now: the same rules on the same market. When it didn't, a button on the run's page acts on the
+ * run's own rules, never on the ones written since (Release 226: "Only buy above the 200-period average" on v1 changed v3's rules). */
+export function isCurrentSetup(e: CompareRun & { group?: { max_open?: number; members?: { symbol?: string }[] } | null }, nb: Bench): boolean {
+  const g = nb.group?.members?.length ? nb.group : null;
+  if (!!g !== !!e.group) return false;
+  const i = nb.instrument as { symbol?: string; currency?: string | null; id?: string } | null | undefined;
+  const run = e.instrument as { symbol?: string; id?: string } | null | undefined;
+  if (!g && i?.id && run?.id && i.id !== run.id) return false;
+  const custom = !!g && (g as { id?: string }).id === "custom";
+  if (g && !custom && run?.id && run.id !== `GROUP:${(g as { id?: string }).id}`) return false;      // a ready-made list follows its index by itself
+  if (g && (g.maxOpen ?? 0) !== (e.group?.max_open ?? 0)) return false;
+  if (custom && g && e.group?.members) {
+    const names = (m: { symbol?: string }[]) => m.map((x) => x.symbol ?? "").sort().join("|");
+    const ran = names(e.group.members), has = names(g.members ?? []);
+    // a run lists the members that had prices: those must all still be in the group
+    if (ran !== has && !ran.split("|").every((x) => has.split("|").includes(x))) return false;
+  }
+  const on = g ? { symbol: g.name, currency: e.instrument?.currency } : { symbol: i?.symbol, currency: i?.currency ?? e.instrument?.currency };
+  return changes({ ...e, req_range: null, instrument: { symbol: e.instrument?.symbol, currency: on.currency } }, { strategy: nb.strategy, instrument: on, days: e.days }).length === 0;
 }
 
 /** One run's values on the dates of both runs' charts: its own points as they are, a date between two of them read off

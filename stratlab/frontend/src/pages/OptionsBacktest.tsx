@@ -5,8 +5,8 @@ import { useApp } from "../lib/app";
 import { fmtDate, money, pct } from "../lib/format";
 import { moneyCompact } from "../lib/chartFormat";
 import { USD_INR_FALLBACK } from "../lib/currency";
-import { blankOptions, legWords, mergeDraft, OPTIONS_DRAFT } from "../lib/options";
-import { CHECKS, checksLine, verdictLines } from "../lib/tradeUi";
+import { backtestTimesNote, blankOptions, legWords, limitWords, mergeDraft, OPTIONS_DRAFT } from "../lib/options";
+import { CHECKS, checksLine, unseenAccount, verdictLines } from "../lib/tradeUi";
 import { HELP } from "../lib/help";
 import type { Notebook, OptBtAnswer, OptBtCycle, OptBtProgress, OptBtResult, OptBtTrade, OptionStrategy } from "../lib/types";
 import { XYChart } from "../components/Charts";
@@ -98,7 +98,7 @@ export function BtResult({ r }: { r: OptBtResult }) {
       <section className="k-checks" aria-label="The four checks">
         {[0, 1].map((col) => (
           <div key={col} className="k-checks-col">
-            {v.checks.map((c, i) => (i % 2 === col ? <div key={c.id} className="k-checks-slot" data-i={i}><CheckCard c={c} cur="INR" /></div> : null))}
+            {v.checks.map((c, i) => (i % 2 === col ? <div key={c.id} className="k-checks-slot" data-i={i}><CheckCard c={c} cur="INR" capital={r.capital} account={c.id === "unseen" ? unseenAccount(r) : null} /></div> : null))}
           </div>
         ))}
       </section>
@@ -199,7 +199,7 @@ export function OptionsBacktest() {
           <CardHead title="The structure" level={2} />
           <p className="k-small">{s.underlying} {s.exchange === "BFO" ? "(BSE)" : "(NSE)"}, {s.expiry === "month" ? "the monthly expiry" : s.expiry === "next" ? "the next expiry" : "the nearest expiry"}:</p>
           <ul className="k-list" data-testid="options-bt-legs">{legs.map((l, i) => <li key={i}>{l}</li>)}</ul>
-          <p className="k-note">Target and stop on the combined premium come from the builder's Risk settings ({s.risk.tgtType === "none" ? "no target" : "target set"}, {s.risk.stopType === "none" ? "no stop" : "stop set"}). <Link className="link" to="/options">Change the structure</Link></p>
+          <p className="k-note">From the builder's "When it trades" card, on the combined premium: {limitWords(s.risk.stopType, s.risk.stop, "stop")} and {limitWords(s.risk.tgtType, s.risk.tgt, "target")}, checked at each day's close. <Link className="link" to="/options">Change the structure</Link></p>
           <form onSubmit={(e) => { e.preventDefault(); void run(); }} className="k-stack">
             <FormGrid>
               <Field label="From" type="date" value={start} onChange={(e) => setStart(e.target.value)} max={end} />
@@ -225,6 +225,7 @@ export function OptionsBacktest() {
                 <Field label="VIX at most" type="number" min={0} value={vmax} onChange={(e) => setVmax(e.target.value)} />
               </FormGrid>
             )}
+            <Notice label="The builder's times"><span data-testid="options-bt-times">{backtestTimesNote(s, Number(hold) || 0)}</span></Notice>
             <FormActions><button className="btn" type="submit" disabled={busy} data-testid="options-bt-run">{busy ? "Working…" : "Run the backtest"}</button></FormActions>
           </form>
           {progress && (

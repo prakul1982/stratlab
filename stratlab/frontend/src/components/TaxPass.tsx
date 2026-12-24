@@ -6,7 +6,7 @@ import { openCheckout, type OneTimeOrder } from "../lib/checkout";
 import { track } from "../lib/analytics";
 import { Card, Notice } from "./kit";
 
-/** pass146 (owner, 6 Dec: a tax pass, "keep a competitive pricing"): the tax tools for one payment until the 31 July after it (the ITR
+/** pass146 (owner, 6 Dec: a tax pass, "keep a competitive pricing"): the tax tools for one payment until the 31 October after it (the last ITR
  * due date), for someone who doesn't want a plan. Shown where a tax feature is locked (Plans, Tax tools); hidden on a plan that has them,
  * and while payments are off. Checkout opens a Razorpay order; the server checks the payment before the pass turns on. */
 export function TaxPassCard({ source }: { source: "plans" | "tax_tools" }) {
@@ -47,7 +47,7 @@ export function TaxPassCard({ source }: { source: "plans" | "tax_tools" }) {
         <div className="tax-pass-words">
           <b>Tax pass: ₹{offer.price.toLocaleString("en-IN")} once, until {day(offer.until)}</b>
           <span className="small muted">Every tax tool without a plan: advance tax amounts, the tax report's CSV and PDF, the ITR-ready schedules and
-            pack for your CA, and US shares in Indian tax. It covers the March instalment and a return due by 31 July; a return with F&O or intraday income is due 31 August (31 October with a tax audit). Nothing renews.</span>
+            pack for your CA, and US shares in Indian tax. It covers the March instalment and the return, whichever date yours is due: 31 July, 31 August with F&O or intraday income, 31 October with a tax audit. Nothing renews.</span>
         </div>
         <button type="button" className="btn" disabled={busy} onClick={() => void buy()} data-testid="tax-pass-buy">{busy ? "Opening…" : "Get the tax pass"}</button>
       </div>

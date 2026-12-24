@@ -2270,7 +2270,10 @@ def run_group_test(profile, strategy: Strategy, group: dict, req, version: int) 
     check_group_size(profile, len(group.get("members") or []))
     with backtest_slot(profile) as limit:
         ids, missing = universes.resolve(markets, market, group.get("members") or [])
-        datasets, problems = universes.load_all(markets, strategy, ids, req.days)
+        dates = research.range_dates({"req_range": research.asked_range(req)})
+        if dates:
+            research.between(req, prov.max_days[strategy.tf])       # dates in the wrong order or too early are said once, not for each stock
+        datasets, problems = universes.load_all(markets, strategy, ids, req.days, dates)
         problems = [f"{m}: not listed any more" for m in missing] + problems
         if len(datasets) < 2:
             err(400, "group_empty", "Fewer than two of this group's instruments had data for this period. "
@@ -2278,7 +2281,7 @@ def run_group_test(profile, strategy: Strategy, group: dict, req, version: int) 
         for d in datasets:
             check_features(profile, strategy, d["inst"])
         max_days = min(d["max_days"] for d in datasets)
-        result = research.run_group(datasets, strategy, group, min(req.days, max_days), max_days)
+        result = research.run_group(datasets, strategy, group, datasets[0]["days"] if dates else min(req.days, max_days), max_days)
         db.add_usage(profile["id"], "backtest")
     invite_rewards.safe_touch(profile, "backtest")
     growth.safe_on_backtest(profile)                       # auto105: the invite bonus on an invited friend's first backtest
@@ -2498,7 +2501,7 @@ def run_experiment(nid: str, req: ExperimentReq, profile=Depends(current_profile
         nb["instrument"] = instrument_summary(first["id"])
         defaulted = first.get("symbol") or first["id"]
     same = research.unchanged(experiments, strategy, f"GROUP:{group.get('id') or 'custom'}" if group else (nb.get("instrument") or {}).get("id"),
-                              req.days, db.now_iso()) if not req.bars and not req.instrument else None
+                              req.days, db.now_iso(), research.asked_range(req)) if not req.bars and not req.instrument else None
     if same is not None:
         last_v = experiments[-1].get("v") if experiments else None
         err(409, "unchanged", f"{'Nothing has changed since' if same == last_v else 'This is the same set-up as'} v{same}: the same rules, "
@@ -2518,6 +2521,8 @@ def run_experiment(nid: str, req: ExperimentReq, profile=Depends(current_profile
             day = date.fromisoformat(out["stored_through"])
             rec["verdict"] = with_notes(rec["verdict"], [f"Indian live data was offline, so this ran on the stored daily closes, up to the close of {day.day} {day:%b %Y}."])
     rec["req_days"] = req.days
+    if asked := research.asked_range(req):
+        rec["req_range"] = asked
     stop_note = research.assumed_stop_note(nb.get("gaps"), strategy)
     if stop_note and isinstance(rec.get("verdict"), dict):
         rec["verdict"] = with_notes(rec["verdict"], [stop_note])
@@ -2568,7 +2573,7 @@ def run_basket(nid: str, version: int, profile=Depends(current_profile)):
     with backtest_slot(profile) as limit:          # the whole check counts as one experiment
         check_features(profile, strategy, inst)
         try:
-            out = basket.run(markets, strategy, inst.get("market", "IN"), inst.get("id"), exp.get("days") or 365)
+            out = basket.run(markets, strategy, inst.get("market", "IN"), inst.get("id"), exp.get("days") or 365, research.range_dates(exp))
         except research.ResearchError as e:
             err(e.status, e.code, e.message)
         db.add_usage(profile["id"], "backtest")
@@ -2594,7 +2599,7 @@ def run_walkforward(nid: str, version: int, profile=Depends(current_profile)):
     strategy = Strategy(**exp["strategy"])
     with backtest_slot(profile) as limit:
         check_features(profile, strategy, inst)
-        data = research.load(markets, strategy, basket._Req(inst["id"], exp.get("days") or 365))
+        data = research.load(markets, strategy, basket._Req(inst["id"], exp.get("days") or 365, **research.range_dates(exp)))
         out = walkforward.run(data["bars"], strategy, data["start"], data["lot"], data["kind"])
         db.add_usage(profile["id"], "backtest")
     exp["walkforward"] = out

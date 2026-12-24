@@ -185,7 +185,7 @@ def _deck_words(period: str) -> str:
 
 
 def _day_words(iso: str) -> str:
-    """pass146: "31 Jul 2027" for a tax pass's end (its `period` is the day it runs to)."""
+    """pass146: "31 Oct 2027" for a tax pass's end (its `period` is the day it runs to)."""
     try:
         return datetime.fromisoformat(str(iso)).strftime("%-d %b %Y")
     except ValueError:
