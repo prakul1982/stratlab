@@ -54,7 +54,6 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 _cache = TTLCache(max_items=50)
 _feed = {"fn": None}
-_lock = threading.Lock()
 
 
 def setup(feed_fn):

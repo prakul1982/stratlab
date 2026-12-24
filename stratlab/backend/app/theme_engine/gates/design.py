@@ -134,9 +134,6 @@ def _scenes(sc):
             yield from _scenes(inner)
 
 
-BARS = frozenset({"share_bars", "layer_bars"})        # one family to the eye: "no two plain bar charts in a row"
-
-
 def _visual_kind(b) -> str:
     """What kind of picture a layout block draws (its visual's name; the bar charts as one kind): the paginator's own reading (tel183: it
     picks another lead by the same rule, layout/paginate.lead_kind)."""

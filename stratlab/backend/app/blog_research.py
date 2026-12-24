@@ -39,10 +39,6 @@ def p1(x) -> str:
     return kit.pct(x, 1)
 
 
-def n1(x) -> str:
-    return f"{float(x):,.1f}"
-
-
 # ---------- (a) the strategy library's samples ----------
 def classic_strategies(entries: list[dict], now: datetime | None = None) -> dict | None:
     """The post on StratLab's own published strategy samples (library entries made by library_seed, as library.public_entries

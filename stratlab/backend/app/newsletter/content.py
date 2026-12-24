@@ -17,7 +17,6 @@ REGIONS = ("IN", "US")
 MAX_STOCKS = 25
 HEADLINES = 6
 MOVE = {False: 3.0, True: 5.0}       # a price move this big (%, daily or weekly) counts as news on its own
-EQUITY = {None, "", "EQ", "ETF"}
 CLOSE = {"IN": ("Asia/Kolkata", time(15, 30)), "US": ("America/New_York", time(16, 0))}
 # the US day's prints are final this long after the bell, the public pages' settle step (stock_pages.SETTLE, R13-003)
 SETTLE_MIN = {"US": 45}

@@ -36,7 +36,6 @@ from __future__ import annotations
 
 import json
 from datetime import date, datetime, timedelta, timezone
-from typing import Any
 
 SCHEMA = "company-changes/1"
 STORE_SCHEMA = "company-changes-store/1"
@@ -56,7 +55,6 @@ CAT_WORDS = {"promoter": "Promoter group", "fii": "Foreign institutions", "dii":
              "public": "Public"}
 RESULT_LINES = (("sales", "Sales", "amt"), ("profit", "Net profit", "amt"), ("opm", "Operating margin", "pct"), ("eps", "EPS", "price"))
 SETTLED = ("met", "missed")
-OPEN = ("pending", "unchecked")
 # results day
 NOTES_PER_DAY = 20
 NOTE_DAYS = 3                   # a results filing looked for this many days after its day
@@ -766,7 +764,3 @@ def results_tick(now: datetime | None = None, entries: list[dict] | None = None,
     except Exception as e:
         print("company results notes: not done:", type(e).__name__, str(e)[:120])
         return {}
-
-
-def as_json(x: Any) -> Any:
-    return json.loads(json.dumps(x, default=str))

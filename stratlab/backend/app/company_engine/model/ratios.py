@@ -28,9 +28,6 @@ CAGR_YEARS = (3, 5, 10)
 CUMULATIVE_YEARS = (5, 10)
 LENDER_NA = ("ebitda_margin", "debt_equity", "debt_ebitda", "interest_cover", "cfo_to_profit", "cfo_to_profit_5y", "cfo_to_profit_10y",
              "capex_to_dep", "fcf_margin", "roce", "cwip_share")
-NOT_LENDER = ("roa",)                   # a lender's return on assets; for any other company its ROCE says it
-TINY_BASE = 20                          # deepdive.TINY_BASE
-TINY_MARGIN = 0.03                      # deepdive.TINY_MARGIN
 
 UNITS = {"sales_cagr_3y": "%", "sales_cagr_5y": "%", "sales_cagr_10y": "%", "profit_cagr_3y": "%", "profit_cagr_5y": "%",
          "profit_cagr_10y": "%", "ebitda_margin": "%", "net_margin": "%", "roe": "%", "roce": "%", "roa": "%", "cfo_to_profit": "%",

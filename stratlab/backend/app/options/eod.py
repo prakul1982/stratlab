@@ -60,7 +60,6 @@ CAP_BYTES = 40 * 1024 * 1024
 SAVE_EVERY = 5                         # days a fetch reads before it writes the month it is in
 SOURCE_NAME = "the exchanges' daily F&O files (bhavcopy): NSE, and BSE for SENSEX"
 _cache = TTLCache(max_items=120, max_bytes=64 * 1024 * 1024)      # unpacked months, read by backtests
-_lock = threading.Lock()
 
 
 def forget():

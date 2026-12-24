@@ -564,7 +564,6 @@ class _Builder:
         q, tables, row = X.quoted(sh.name), {}, 25
 
         def block(title: str, extra: list[str]) -> None:
-            nonlocal row
             sh.set(row, 1, title, S_HEAD_L)
             for y in ys:
                 sh.set(row, cc[y], head[y], S_HEAD)

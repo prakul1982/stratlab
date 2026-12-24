@@ -39,11 +39,10 @@ from datetime import date
 from ... import xlsx_book as X
 from ...branding import HIDDEN_LINKS, public_text
 from ...data_rules import CAPEX_EST_DEP_MIN
-from ...xlsx_styles import (DAYS, FACTOR, INPUT_BLUE, INPUT_FILL, MISSING_FILL, MONEY, MUTED, NAVY, NUM2, PCT, PCT2, PRICE, S_BAND, S_BAND_SUB,
-                            S_FOOT, S_HEAD, S_HEAD_L, S_INPUT, S_LABEL, S_LABEL_B, S_LINK, S_MARK, S_MISSING, S_NOTE, S_OUT, S_SECTION, S_SHARE,
-                            S_STATE, S_SUB, S_SUBTOTAL, S_TEXT, S_TITLE, S_TOTAL, S_UNIT, S_WORKED, S_YOURS, TIMES, fit)   # noqa: F401  (every one is this module's to its tests)
+from ...xlsx_styles import (DAYS, INPUT_BLUE, INPUT_FILL, MISSING_FILL, MONEY, MUTED, NAVY, NUM2, PCT, PCT2, PRICE, S_BAND, S_BAND_SUB,
+                            S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_LINK, S_MARK, S_MISSING, S_NOTE, S_SECTION, S_SHARE,
+                            S_STATE, S_SUBTOTAL, S_TEXT, S_TOTAL, S_UNIT, S_YOURS, TIMES)
 from ..contracts import CompanyModel
-from ..model import ratios as RT
 from . import refs as R
 from . import workbook_dcf as D
 from .sections import assumes as A_SEC

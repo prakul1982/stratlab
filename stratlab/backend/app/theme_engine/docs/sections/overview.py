@@ -5,7 +5,7 @@ from ...contracts import DocSection
 from ...narrative import headlines as H
 from ...narrative import text as T
 from .. import spec as S
-from .base import Ctx, count_spans, shown_layers, theme_margin_key, usable
+from .base import Ctx, count_spans, theme_margin_key, usable
 
 
 def _tile(ctx: Ctx, ref: str, lab: str, sub: list[dict] | None = None, series_id: str = "") -> dict | None:
@@ -32,18 +32,6 @@ def kpi_tiles(ctx: Ctx, scope: str = "theme") -> list[dict]:
         _tile(ctx, f"{m}:pe:median", "Median P/E"),
     ]
     return [t for t in tiles if t]
-
-
-def stages(ctx: Ctx) -> list[dict]:
-    """The value chain's stages: each layer shown, its words (layer text) and its count."""
-    out = []
-    for x in shown_layers(ctx):
-        lid = x.def_.id
-        sub = count_spans(ctx, f"layer:{lid}:members:count", "company counted", "companies counted")
-        if x.adjacent:
-            sub += [{"text": ", "}] + count_spans(ctx, f"model:listed:{lid}", "listed", "listed")
-        out.append({"key": lid, "name": x.def_.name, "text": S.text_cell(ctx.layer_text.get(lid, "")), "sub": sub})
-    return out
 
 
 SPARK_MIN = 2            # points a tile's series needs for its line to be drawn (viz/tiles.py)
@@ -94,15 +82,6 @@ def _legend() -> list[tuple[str, str]]:
 
 
 LEGEND = _legend()
-
-
-def how_to_read(ctx: Ctx) -> DocSection:
-    items = [{"badge": b, "title": S.text_cell(b), "text": S.text_cell(t)} for b, t in LEGEND]
-    blocks = [S.visual("icons", "legend", "Marks used in this document", {"items": items, "cols": 4},
-                       "Each mark beside a figure says what kind of figure it is.", min_h=2.0)]
-    blocks.append(S.words("how_counted", [{"text": "Every total, median and count is worked out once, from the companies counted, and printed the "
-                                                   "same way on the page, in the deck and in the guide."}]))
-    return S.section("how_to_read", "how_to_read", "How to read this document", H.for_section("how_to_read", ctx.model), blocks)
 
 
 def _insight_item(ctx: Ctx, ins) -> dict | None:

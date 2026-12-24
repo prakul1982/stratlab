@@ -272,7 +272,6 @@ def _year_ends(head: str) -> list[tuple[str, int, int]]:
 TO_CRORE = {"million": 0.1, "mn": 0.1, "lakh": 0.01, "lakhs": 0.01, "crore": 1.0, "crores": 1.0}
 UNIT = re.compile(r"(?:₹|Rs\.?|INR)\s*(?:in\s*)?(million|mn|lakhs?|crores?)|\bin\s+(?:₹|Rs\.?\s*)?(million|mn|lakhs?|crores?)\b|\b(million|lakhs?|crores?)\b", re.I)
 NUM = re.compile(r"(?<![\w.])\(?-?\d[\d,]*(?:\.\d+)?\)?(?![\w.])|(?<![\w-])-(?![\w-])")      # a figure, or a dash for nil
-PREFIX = r"(?:\(?[a-z0-9]{1,3}\)\s*|\(?[IVX]{1,5}\)?\.?\s+|\d{1,2}\.\s+)?"
 FIN_LABELS = (("revenue", re.compile(r"\bRevenue\s+from\s+operations\b", re.I), None),
               ("income", re.compile(r"\bTotal\s+income\b", re.I), re.compile(r"expense|comprehensive", re.I)),
               ("profit", re.compile(r"\b(?:profit|loss)\b.{0,40}\b(?:after tax|for the (?:year|period)|from the (?:year|period)|for the period/year)", re.I),

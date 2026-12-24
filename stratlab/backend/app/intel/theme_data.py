@@ -577,7 +577,6 @@ CHECKS = {"sign": "net profit positive, return on capital negative", "sign_page"
           # place182 (RC12)
           "one_off_year": f"revenue {ONE_OFF_JUMP:.0f} times the year before's or more, with an EBITDA margin {ONE_OFF_SWING:.0f} points or more above "
                           "every earlier stored year's: a one-off year, not the business's run rate"}
-STATE_WORDS = {VERIFIED: "verified against its own filed figures", UNVERIFIED: "not reconciled", INVALID: "invalid"}
 PAGE_CAP_TOL = 0.10          # acc113 (LIVE20-005): a deck's market value for a company and its page's within this share of each other, else out of the totals
 REVENUE_CAP_MAX = 200         # lane n2: a revenue above this many times the market value...
 REVENUE_PROFIT_MIN = 0.002    # ...whose years' profit or loss never reached this share of it is out of scale with the filing (a unit slip)

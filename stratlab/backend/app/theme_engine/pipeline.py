@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from . import compat, hashing
+from . import compat
 from .contracts import Company, CompanyFigures, GateReport, Membership, ThemeModel
 from .figures import company as fig_company
 from .figures import events as fig_events
