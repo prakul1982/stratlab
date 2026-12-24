@@ -334,10 +334,22 @@ class KiteService:
             time.sleep(wait)
 
     # ---------- instruments ----------
+    # rel224 (24 Dec: after a deploy the first Indian page took 15-30 s): every page that met the day's empty list fetched and unpacked its own
+    # copy of some hundred thousand rows, all at once. One reads it; the others wait for that one
+    _inst_lock = threading.RLock()
+
+    def _has_instruments(self) -> bool:
+        return bool(self._inst_day == today_ist() and self._inst)
+
     def _load_instruments(self):
-        if self._inst_day == today_ist() and self._inst:
+        if self._has_instruments():
             return
         self._require()
+        with self._inst_lock:
+            if not self._has_instruments():
+                self._read_instruments()
+
+    def _read_instruments(self):
         rows = []
         for exch in ("NSE", "NFO", "BSE"):
             self._throttle()

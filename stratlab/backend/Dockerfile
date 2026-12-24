@@ -12,4 +12,4 @@ COPY . .
 RUN useradd --create-home --uid 10001 --user-group --shell /usr/sbin/nologin app
 USER 10001:10001
 # railway.json's startCommand runs the app; this is the same command for a plain `docker run`
-CMD ["sh", "-c", "PYTHONMALLOC=${PYTHONMALLOC:-malloc} uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --timeout-keep-alive 75"]
+CMD ["sh", "-c", "exec env PYTHONMALLOC=${PYTHONMALLOC:-malloc} uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --timeout-keep-alive 75 --timeout-graceful-shutdown 10"]
