@@ -1700,6 +1700,35 @@ def shown_pe(f: dict | None):
     return pe
 
 
+_PE_SAID = {"full-year loss": "the last full year was a loss",
+            "far from market value over the year's profit": "the last four quarters' earnings are far from the last full year's (a one-off charge or gain), so a P/E on them says little",
+            "earnings from before a demerger or spin-off": "the last four quarters' earnings include a business since demerged or spun off",
+            "negative book value": "its book value is below zero after losses"}
+
+
+def pe_missing_why(f: dict | None) -> str | None:
+    """Why a stored page shows no P/E, in a reader's words (Release 227: Merck's and KLA's was a dash with no reason, on the page and in the themes);
+    None when it shows one, or when no reason is known."""
+    f = f or {}
+    if shown_pe(f) is not None or f.get("thin_trading"):
+        return None
+    pe, eps = _num(f.get("pe")), _num(f.get("eps"))
+    if f.get("pe_why"):                          # two ways of working it out disagree (LIVE2-025)
+        return str(f["pe_why"])[:1].lower() + str(f["pe_why"])[1:]
+    if (eps is not None and eps <= 0) or (pe is not None and pe <= 0) or (_num(f.get("profit_ttm")) or 0) < 0:
+        return "the company made a loss over the last 12 months, and a loss has no P/E"
+    if pe is None:
+        return None
+    if pe > PE_MAX:
+        return f"it is above {PE_MAX:,.0f}: the last four quarters' earnings are close to nil"
+    if cap_problem(f):
+        return "its market value fails a check"
+    if pe_stale(f):
+        return "its latest earnings are more than about 15 months old"
+    why = pe_problem(f, pe)
+    return _PE_SAID.get(why, why) if why else None
+
+
 def pe_problem(f: dict | None, pe: float | None = None) -> str | None:
     """(acc113, LIVE20-019) why a positive P/E doesn't fit the company's own latest full year: that year is a loss (JSW Cement, Kesoram,
     ideaForge, Centum: a P/E on four quarters beside a year of losses), or the P/E is more than PE_VS_FY times off the market value over
@@ -1736,7 +1765,10 @@ def pe_problem(f: dict | None, pe: float | None = None) -> str | None:
     if oi and oi > 0 and ((pbt and pbt > 0 and oi > PE_GAIN_SHARE * pbt) or (not pbt and fy > 0 and oi > PE_GAIN_SHARE * fy)):
         return "gain-driven: other income is over half the year's profit before tax"
     bv, pbv = _num(f.get("book_value")), _num(f.get("pb"))
-    if (bv is not None and bv < 0) or (pbv is not None and pbv < 0):
+    # Release 227 (AbbVie, a dash beside $4 bn of profit a year): a book value below zero after losses says the profit is not to be priced (Vodafone Idea);
+    # after three full years of profit it is what buybacks and dividends left (AbbVie, McDonald's, Lowe's), and the P/E is the market's own
+    earned = [_num(y.get("profit")) for y in years[-3:]]
+    if ((bv is not None and bv < 0) or (pbv is not None and pbv < 0)) and not (len(earned) == 3 and all(v and v > 0 for v in earned)):
         return "negative book value"
     cap = _num(f.get("market_cap"))
     unit, cap_unit = str(f.get("unit") or ""), str(f.get("market_cap_unit") or "")
@@ -4393,6 +4425,8 @@ def _notes(f: dict) -> list[str]:
         elif loss is not None and loss < 0:
             # LIVE2-017: a loss-maker's missing P/E is said, not left as a tile that isn't there
             out.append('<p class="note" data-pe-loss>P/E isn\'t shown: the company made a loss over the last 12 months, and a loss has no P/E.</p>')
+        elif why := pe_missing_why(f):          # Release 227: any other reason said too (Merck: a one-off charge)
+            out.append(f'<p class="note" data-pe-why>P/E isn\'t shown: {e(why)}.</p>')
     gap = pe_profit_gap(f)
     if gap:
         pe, implied, profit = gap

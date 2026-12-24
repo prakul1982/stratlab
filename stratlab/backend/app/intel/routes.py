@@ -521,8 +521,11 @@ def with_public_eps(region: str, c: dict) -> dict:
     if num(f.get("pe")) is None and "pe" not in f:
         return out
     if not pe0:
-        # the public page's P/E is n/a: so is the app's, and an EPS from another class of shares goes with it
-        out = _drop_metric(out, "P/E")
+        # the public page's P/E is n/a: so is the app's, with why (Release 227), and an EPS from another class of shares goes with it
+        out, why = _drop_metric(out, "P/E"), stock_pages.pe_missing_why(f)
+        if why:
+            out = _put_metric(out, "P/E", None, f"Not shown: {why}.")
+            out = {**out, "metrics": [{**g, "items": [{**i, "text": "n/a"} if i["label"] == "P/E" else i for i in g["items"]]} for g in out["metrics"]]}
         eps = _metric(out, "EPS TTM")
         if eps and num(eps.get("value")) and num(eps["value"]) > live:
             out = _drop_metric(out, "EPS TTM")
