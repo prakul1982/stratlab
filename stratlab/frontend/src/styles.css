@@ -3836,3 +3836,10 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 .ask-cites { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: var(--s1); font-size: var(--t-note); }
 /* follow211: the Follow button's place while the list of followed companies is read */
 .follow-hold { pointer-events: none; }        /* rel221: drawn as it will be; hidden, it left a gap before "More" */
+
+/* Release 225: the words list on Help; the search shortcut said as keys on a computer and as the button on a phone or tablet */
+.words-list { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--s3) var(--s5); }
+.words-list dt { font-weight: 600; }
+.words-list dd { margin: 2px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.help-tap { display: none; }
+@media (hover: none) { .help-tap { display: inline; } .help-keys { display: none; } }

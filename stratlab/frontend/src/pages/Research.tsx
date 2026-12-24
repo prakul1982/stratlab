@@ -2,10 +2,11 @@ import { DocSearchLink } from "../components/DocSearchLink";
 import { openMarkets } from "../components/watch/Launcher";
 import { getLists } from "../lib/watchApi";
 import { labelOf, type WatchList } from "../lib/watch";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, type ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
+import { addRecent, readRecent } from "../lib/recent";
 import { asOf, dayIn, fmtDate, fmtTime, marketTz, pct, price, quoteAt, safeHref, signed } from "../lib/format";
 import { HELP } from "../lib/help";
 import { marketState } from "../lib/marketHours";
@@ -169,6 +170,8 @@ export function ResearchHome() {
   const q = (params.get("q") ?? "").slice(0, 40);
   const p = usePulse(region);
   const pulse = p.data;
+  const { me } = useApp();
+  const recent = useMemo(() => readRecent(me?.id), [me?.id]);
   return (
     <div className="k-page">
       <PageHeader eyebrow={eyebrowOf("/research")} title="Look up a company"
@@ -181,6 +184,10 @@ export function ResearchHome() {
           <span className="k-small k-muted">Try</span>
           {STARTER_TICKERS[region].map((s) => <Link key={s} to={`/research/${region}/${s}`} className="btn quiet sm">{s}</Link>)}
         </div>
+        {recent.length > 0 && <div className="k-row" data-testid="recent-companies">
+          <span className="k-small k-muted">Opened lately</span>
+          {recent.map((x) => <Link key={`${x.region}-${x.symbol}`} to={`/research/${x.region}/${encodeURIComponent(x.symbol)}`} className="btn quiet sm" title={x.name}>{x.symbol}</Link>)}
+        </div>}
       </Card>
       <Card>
         <CardHead title={`${REGION_NAME[region]} today`} info={HELP.researchPulse} actions={<Link to={`/research/pulse?region=${region}`} className="btn quiet sm">Market mood in full →</Link>} />
@@ -271,7 +278,9 @@ function CompanyView() {
   // BRK.B is BRK-B's page, at BRK-B's address (R13-001): the server answers either, the address says one
   const sym = canonTicker(region, symbol);
   const moved = sym !== symbol.toUpperCase();
-  const { fail, focus } = useApp();
+  const { fail, focus, me } = useApp();
+  const meId = useRef(me?.id);
+  meId.current = me?.id;
   const test = useTestOnStratLab();
   const [c, setC] = useState<Company | null>(null);
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
@@ -318,6 +327,7 @@ function CompanyView() {
       // a BSE code of a company NSE lists too opens its one page, at the NSE symbol's address (DD-003: 500325 is RELIANCE)
       if (bseTwinMoved(sym, x)) { nav(`/research/${region}/${encodeURIComponent(x.symbol)}${window.location.search}`, { replace: true }); return; }
       setC(x);
+      addRecent(meId.current, { region, symbol: x.symbol || sym, name: x.name });
       // the results calendar under the page's own symbol (ZOMATO's page is ETERNAL's), not the one in the address
       api<{ next: ResultRow | null; last: ResultRow | null }>(`/research/results/${region}/${encodeURIComponent(x.symbol || sym)}`)
         .then((r) => live && setResults(r)).catch(() => undefined);      // the calendar is a nice-to-have here
@@ -329,6 +339,8 @@ function CompanyView() {
     if (region === "IN") { void loadSurveillance(); void loadEtfGaps(); void loadFoChanges(); }
     return () => { live = false; };
   }, [region, sym, fail, tries]);
+  const lim = me?.plan === "free" ? me.usage?.deepdive_limit : null;
+  const freeLeft = lim != null ? Math.max(0, lim - (me?.usage.deepdive_used ?? 0)) : null;
   const nextDay = results?.next?.date ?? c?.next_earnings?.date ?? null;
   const latestQuarter = c?.quarters?.cols.length ? c.quarters.cols[c.quarters.cols.length - 1] : null;
   // a results day whose quarter is already in the table has brought its results: not "Results on" any more (R6O-016)
@@ -376,7 +388,7 @@ function CompanyView() {
   })() : null;
   return (
     <div className="k-page">
-      <PageHeader eyebrow={eyebrow} title={c.name} lede={`${c.exchange || REGION_NAME[region]} · ${c.symbol}${c.industry ? ` · ${c.industry}` : ""}`}
+      <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.exchange || REGION_NAME[region]} · ${c.symbol}${c.industry ? ` · ${c.industry}` : ""}`}{c.what && <span className="co-what" data-testid="co-what">{c.what}{c.what.endsWith("…") ? "" : "."}</span>}</>}
         asOf={c.as_of} asOfLabel={c.phase === "settling" ? "Provisional prices as of" : "Prices as of"} asOfTz={marketTz(region)} actions={c.quarters?.cols.length ? <Badge>Latest results: quarter to {c.quarters.cols[c.quarters.cols.length - 1]}{resultsAge(c.quarters.cols[c.quarters.cols.length - 1])}</Badge> : c.numbers_at ? <Badge>Reported numbers as of {asOf(c.numbers_at, { tz: marketTz(region) })}</Badge> : undefined} />
       <Card>
         {/* UI-CO item 4: one balanced block, three equal-weight columns on a wide page (the price and its move, with the close it moves from; the market value; the
@@ -438,6 +450,9 @@ function CompanyView() {
               ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
             ]} />
           </div>
+          {/* Release 225: the button took a Free account's only full analysis of the month without a word */}
+          {!c.delisted && freeLeft != null && <p className="k-note inv-free-note" data-testid="free-analysis-note">{freeLeft > 0
+            ? `A full analysis of a new company uses one of your ${me!.usage.deepdive_limit} this month (${freeLeft} left).` : "Your plan's full analyses for this month are used. Ones you already opened stay open."}</p>}
         </div>
       </Card>
       <SourcesNote sources={c.sources} />

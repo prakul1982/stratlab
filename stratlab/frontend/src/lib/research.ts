@@ -22,6 +22,7 @@ export interface SourceStatus { source: string; ok: boolean; error: string | nul
 export interface SeriesPoint { y: string; v: number }
 
 export interface Company {
+  /** what it does, in one line, from its own stored description (Release 225); absent when there is none */ what?: string | null;
   region: Region; symbol: string; name: string; exchange: string | null; currency: string; logo: string | null;
   website: string | null; industry: string | null; facts: { label: string; value: string }[];
   market_cap: number | null; cap_note?: string | null;

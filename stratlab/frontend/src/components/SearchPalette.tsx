@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { api, supabase } from "../lib/api";
 import { searchAiNotice } from "../lib/aiReason";
 import { useApp } from "../lib/app";
+import { readRecent } from "../lib/recent";
 import { match, OWN_PAGES, resolve } from "../lib/features";
 import { matchHelp } from "../lib/helpTopics";
 import { askExamples, useRotating } from "../lib/rotating";
@@ -256,6 +257,9 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
         "What is a walk-forward test?": "Ask anything about investing, trading or StratLab",
         "Momentum ideas for bank stocks": "Ideas you can test in one click",
       };
+      const recent = readRecent(me?.id).slice(0, 5);
+      if (recent.length) out.push({ group: "Opened lately", items: recent.map((c) => ({
+        key: `r-${c.region}-${c.symbol}`, icon: <Lens size={18} />, title: c.name, sub: `${c.symbol} · ${c.region === "US" ? "US" : "India"}`, run: () => go(`/research/${c.region}/${encodeURIComponent(c.symbol)}`) })) });
       out.push({ group: "Try", items: askExamples(focus).slice(0, 6).map((ex, n) => ({
         key: `t${n}`, icon: intentFor(ex) ? <Lens size={18} /> : <Sparkle size={18} />, title: ex, sub: subs[ex], run: () => setQ(ex) })) });
       out.push({ group: "Browse", items: [{ key: "features", icon: <Compass size={18} />, title: "All features", sub: "Every page by space and group, with what it is for in a line", run: () => go("/features") }] });

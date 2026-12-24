@@ -315,7 +315,9 @@ def company(region: str, symbol: str, lean: bool = False, profile=Depends(curren
     r = region_of(region)
     s = symbol_of(symbol, r)
     c = page_figures(r, source_call(lambda: hub.company(r, s, lean=True) if lean else hub.company(r, s)))
-    return ok({**c, "as_of": prices_as_of(c, r), "market_open": market_open(r), "phase": price_phase(r, c), "quote_day": quote_day(r, c)})
+    from .. import what_it_does
+    return ok({**c, "as_of": prices_as_of(c, r), "market_open": market_open(r), "phase": price_phase(r, c), "quote_day": quote_day(r, c),
+               "what": what_it_does.line(r, c.get("symbol") or s, (c.get("about") or {}).get("profile")) or None})
 
 
 @router.get("/company/{region}/{symbol}/more")

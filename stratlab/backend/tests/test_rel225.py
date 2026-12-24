@@ -66,3 +66,34 @@ def test_ten_year_growth_is_worked_out_from_the_stored_years():
     assert round(n["growth"]["sales_cagr_10y"], 1) == 7.4 and round(n["growth"]["profit_cagr_10y"], 1) == 8.3
     row = C.same_rounding([{"label": "1Y", "unit": "%±", "value": -23.52, "dp": None}, {"label": "3Y", "unit": "%±", "value": -11.0, "dp": 0}])
     assert row[0].get("dp") is None and row[1]["dp"] == 0                      # the price's own year keeps its decimal
+
+
+def test_a_companys_line_is_its_own_sentence_and_nothing_else():
+    from app import what_it_does as W
+    itc = ("Established in 1910, ITC is the largest cigarette manufacturer and seller in the country. ITC operates in four business segments at present - "
+           "FMCG Cigarettes, FMCG Others, Paperboards, Paper and Packaging, and Agri Business.")
+    assert W.tidy(itc, "IN") == "ITC is the largest cigarette manufacturer and seller in the country"
+    assert W.tidy("From its own filings: 10-K; 8-K", "US") == "" and W.tidy(None, "IN") == "" and W.tidy("Ltd.", "IN") == ""
+    long = "The company makes " + "very useful things for many people, " * 12
+    got = W.tidy(long, "IN")
+    assert len(got) <= W.MOST + 1 and got.endswith("…") and " ".join(got[:-1].split()) in " ".join(long.split())
+
+
+def test_a_slow_slide_between_two_groups_is_not_a_change_of_class():
+    # HDFC Bank: foreign holders fell every quarter while funds bought; a holder moved between classes shows in one quarter's filing
+    rows = [{"label": "FIIs", "value": 39.39, "change": -8.99}, {"label": "DIIs", "value": 44.0, "change": 7.4}]
+    slow = {"FIIs": [48.38, 47.67, 44.05, 41.82, 39.39], "DIIs": [36.6, 37.1, 39.9, 41.9, 44.0]}
+    assert C.class_move_note(rows, slow) is None
+    jump = {"FIIs": [48.38, 48.3, 48.2, 39.5, 39.39], "DIIs": [36.6, 36.7, 36.8, 44.1, 44.0]}
+    assert "moved from one class to the other" in C.class_move_note(rows, jump)
+
+
+def test_the_insider_net_is_of_market_trades_only():
+    # AAPL, 24 Dec 2026: "Net -18,853" added share units settling, tax held back and gifts to 2,512 shares sold in the market
+    rows = [{"name": "A", "change": 30104, "transactionCode": "M", "transactionDate": "2026-12-15"}, {"name": "A", "change": -30104, "transactionCode": "M", "transactionDate": "2026-12-15"},
+            {"name": "A", "change": -16341, "transactionCode": "F", "transactionDate": "2026-12-15"}, {"name": "B", "change": -2398, "transactionCode": "S", "transactionDate": "2026-12-14", "filingDate": "2026-12-16", "transactionPrice": 340.1},
+            {"name": "C", "change": -114, "transactionCode": "S", "transactionDate": "2026-12-11"}]
+    got = C.insider_view(rows)
+    assert got["net"] == -2512 and got["trades"] == 2 and got["count"] == 5
+    assert got["rows"][3]["what"] == "Sold in the market" and got["rows"][3]["date"] == "2026-12-14" and got["rows"][2]["what"] == "Shares kept back for tax"
+    assert C.insider_view([{"name": "A", "change": -5}])["net"] == -5          # a source with no codes: the rows' sum, as before

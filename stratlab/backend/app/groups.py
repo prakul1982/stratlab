@@ -303,6 +303,26 @@ def _teaser(change: dict, full: bool) -> dict:
     return change if full else {p: (v if p in TEASER_PERIODS else None) for p, v in change.items()}
 
 
+_ENDING = re.compile(r"\s*(?:\(India\)\s*)?\b(?:co(?:mpany)?\.?\s+)?(?:ltd|limited)\.?\s*$", re.I)
+
+
+def shown_name(g: dict, top: list[dict]) -> str:
+    """The name a reader knows a group by (Release 225). One named after its companies' shared word keeps it. One that was named after its promoter
+    is called after its largest companies instead: "Siddeshwari Tradex Private Limited" is JSW Steel and Jindal Steel, "Puran Associates" Dabur,
+    names nobody uses. A group promoted by one of its own companies is that company's ("Ambuja Cements"). Its address keeps the filed name."""
+    if g.get("named_by") != "promoter":
+        return g["name"]
+    short = lambda n: _ENDING.sub("", str(n or "")).strip()          # noqa: E731
+    own = shareholders.holder_key(g.get("anchor") or "")
+    for m in g["members"]:
+        if own and shareholders.holder_key(m["name"]) == own:
+            return short(m["name"])
+    names = [short(t.get("name")) for t in top[:2] if t.get("name")]
+    if not names:
+        return g["name"]
+    return " and ".join(names) if len(g["members"]) <= len(names) else f"{', '.join(names)} and others"
+
+
 def index_view(full: bool = True) -> dict:
     got = made()
     every = sorted({m["symbol"] for g in got["groups"] for m in g["members"]})
@@ -312,9 +332,10 @@ def index_view(full: bool = True) -> dict:
         mine = [tiles[m["symbol"]] for m in g["members"] if m["symbol"] in tiles]
         c = combined(mine)
         top = sorted(mine, key=lambda t: -(t.get("cap") or 0))[:3]
-        out.append({"slug": g["slug"], "name": g["name"], "companies": len(g["members"]), "confidence": g["confidence"],
+        largest = [{"symbol": t["s"], "name": t["n"]} for t in top] or [{"symbol": m["symbol"], "name": m["name"]} for m in g["members"][:3]]
+        out.append({"slug": g["slug"], "name": shown_name(g, largest), "companies": len(g["members"]), "confidence": g["confidence"],
                     "anchor": g["anchor"], "cap": c["cap"], "change": _teaser(c["change"], full),
-                    "largest": [{"symbol": t["s"], "name": t["n"]} for t in top] or [{"symbol": m["symbol"], "name": m["name"]} for m in g["members"][:3]]})
+                    "largest": largest})
     out.sort(key=lambda g: (-(g["cap"] or 0), g["name"]))
     return {"groups": out, "as_of": day, "companies": sum(g["companies"] for g in out), "read": got["companies"],
             "left_out": len(got["left_out"]), "note": NOTE, "rule": RULE, "full": full}
@@ -327,7 +348,7 @@ RULE = [f"A company's promoters are the promoter-group members named in its late
         "least one of them, or two of the same promoter individuals, or when one company is the largest promoter of the other.",
         f"A group is every company tied to another member, of {MIN_MEMBERS} companies or more; a set of more than {MAX_MEMBERS} "
         "is left out as unreliable.",
-        "Its name is the first word most of its companies' names share; otherwise the promoter named in the most of them.",
+        "Its name is the first word most of its companies' names share; otherwise the company that promotes the others, or its two largest companies.",
         f"'High' confidence: at least {int(HIGH_SHARE * 100)}% of its companies name the same promoter. 'Medium': some are in "
         "only through a chain of shared promoters."]
 
@@ -351,7 +372,7 @@ def group_view(slug: str, full: bool = True) -> dict | None:
         rows.append(row)
     rows.sort(key=lambda r: (-(r["cap"] or 0), r["name"]))
     c = combined(list(tiles.values()))
-    return {"slug": g["slug"], "name": g["name"], "named_by": g["named_by"], "anchor": g["anchor"], "anchor_count": g["anchor_count"],
+    return {"slug": g["slug"], "name": shown_name(g, [r for r in rows if r["cap"]] or rows), "named_by": g["named_by"], "anchor": g["anchor"], "anchor_count": g["anchor_count"],
             "confidence": g["confidence"], "companies": rows, "tiles": [tiles[s] for s in syms if s in tiles] if full else [], "cap": c["cap"],
             "change": _teaser(c["change"], full), "as_of": day, "quarter": max((m["quarter"] for m in g["members"]), default=None),
             "note": NOTE, "rule": RULE, "full": full}
@@ -360,5 +381,7 @@ def group_view(slug: str, full: bool = True) -> dict | None:
 def group_of(symbol: str) -> dict | None:
     for g in made()["groups"]:
         if any(m["symbol"] == symbol for m in g["members"]):
-            return {"slug": g["slug"], "name": g["name"], "companies": len(g["members"]), "confidence": g["confidence"]}
+            tiles, _day = _tiles([m["symbol"] for m in g["members"]], on_demand=False)
+            top = sorted(tiles.values(), key=lambda t: -(t.get("cap") or 0))
+            return {"slug": g["slug"], "name": shown_name(g, [{"name": t["n"]} for t in top] or g["members"]), "companies": len(g["members"]), "confidence": g["confidence"]}
     return None

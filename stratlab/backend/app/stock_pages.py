@@ -3994,7 +3994,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     notes = _notes(f)
     # PUB-2: the name, one quiet line, the price; then the chart; then the key figures; the explanations come last
     parts = [f"""{crumbs}<h1>{e(name)} <span class="muted">({e(symbol)})</span></h1>
-{_sub_line(f.get("exchange") or country, ind)}{_price_block(f, as_of)}
+{_sub_line(f.get("exchange") or country, ind)}{_what_line(market, symbol)}{_price_block(f, as_of)}
 <p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p>""", _cta_top(symbol, test, deep)]
     parts.append(price_chart_html(f, region, symbol))       # PUB-1: the share price, drawn in the browser from the cached closes
     figs = _figures(f)
@@ -4108,6 +4108,16 @@ def _stats(f: dict) -> list[tuple[str, str]]:
 
 # ---------- the top of a company's page (PUB-2) ----------
 TILE_LABEL_MAX = 24            # a tile's label is one short line (two on a phone), never three: the longer wording is its title and the notes at the foot
+
+
+def _what_line(market: str, symbol: str) -> str:
+    """What the company does, in one line under its name (Release 225), from its kept description; "" without one."""
+    try:
+        from . import what_it_does
+        text = what_it_does.line(market, symbol)
+    except Exception:
+        text = ""
+    return f'<p class="what" data-what>{e(text)}{"" if text.endswith("…") else "."}</p>\n' if text else ""
 
 
 def _sub_line(exchange: str, industry: str) -> str:

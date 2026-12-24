@@ -41,6 +41,7 @@ const PublicAdLazy = lazy(() => import("../components/AdUnit").then((m) => ({ de
 const PublicAd = () => (ADS_HERE ? <Suspense fallback={null}><PublicAdLazy /></Suspense> : null);
 // conv101 (P1): try one idea without signing in; its code loads only when a visitor opens it (the landing's 450 KB budget, review-r5)
 const GuestTry = lazy(() => importWithRetry(() => import("../components/GuestTry")).then((m) => ({ default: m.GuestTry })));
+const Words = lazy(() => importWithRetry(() => import("../components/Words")).then((m) => ({ default: m.Words })));
 const PlanCompare = lazy(() => importWithRetry(() => import("../components/PlanCompare")).then((m) => ({ default: m.PlanCompare })));
 const MakerBlock = lazy(() => import("../components/MakerBlock"));        // LIVE20B-010: who makes StratLab, hidden until the owner names himself
 /** rel105: the maker block's code and its read come only as a visitor nears the foot of the page, so the landing's first download stays under
@@ -228,7 +229,7 @@ const MARKETS: [ReactNode, string][] = [
 const REAL_COMPANIES: [string, string][] = [["/stocks/in/RELIANCE", "Reliance Industries"], ["/stocks/us/AAPL", "Apple"]];
 
 /** /help's short list: where each kind of question goes (DK-011). */
-const HELP_LINKS: [string, string][] = [["/contact", "Contact us"], ["/plans", "Plans and prices"], ["/refunds", "Cancel a plan and refunds"],
+const HELP_LINKS: [string, string][] = [["/help#words", "New to shares? The words, explained"], ["/contact", "Contact us"], ["/plans", "Plans and prices"], ["/refunds", "Cancel a plan and refunds"],
   ["/library", "How a strategy's checks come out, in the library"], ["/privacy", "What we keep, and who sees it"]];
 
 /** The header's links: the site's public pages, the same list on the landing page as on every other public page and the pages the
@@ -424,6 +425,8 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
               {/* NAV3: a real result anyone can open without signing in; conv101 (P4): one that held up, explained on its own page, not the list */}
               {full && <HeroProof />}
             </div>
+            {/* Release 225: a person new to shares found nothing on the first screen meant for them */}
+            {full && <p className="small muted lp-new" data-testid="hero-new">New to shares? <Link className="link" to="/help#words">The words, explained</Link>, or <a className="link" href="/stocks">look at a company</a>.</p>}
             {/* its place held from the first frame (LIVE12B-008: the form arrived after it and pushed the small print 208 px down on a phone) */}
             {login && emailSignInOn() && (EmailNow ? <EmailNow signup={signup} /> : <Suspense fallback={<i className="email-slot" />}><EmailSignIn signup={signup} /></Suspense>)}
             {error && <p className="banner" role="alert">{error}</p>}
@@ -567,7 +570,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
             {heading === "Help" ? (
               <>
                 <Head eyebrow="Questions and contact" title="Help" h1>
-                  The questions people ask first are beside this. The links below go to the rest, and the Contact page reaches a person.
+                  The questions people ask first are on this page. The links below go to the rest, and the Contact page reaches a person.
                 </Head>
                 <ul className="lp-help-links" aria-label="Where to find help">
                   {HELP_LINKS.map(([to, label]) => <li key={to}><Link className="link" to={to}>{label}</Link></li>)}
@@ -589,6 +592,10 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
           </div>
         </div>
       </section>}
+
+      {heading === "Help" && <section id="words" className="lp-sec"><div className="lp-wrap stack g18">
+        <Head eyebrow="New to shares?" title="The words, explained.">One or two plain sentences each. Facts, not advice.</Head>
+        <Suspense fallback={null}><Words /></Suspense></div></section>}
 
       {!login && <section className="lp-final ruled">
         <div className="lp-wrap stack g20 lp-center">

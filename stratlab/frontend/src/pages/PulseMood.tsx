@@ -214,7 +214,7 @@ export function CalendarTable({ c, today, region = "IN" }: { c: NonNullable<Puls
   const ahead = <T,>(xs: T[], at: (x: T) => string | null | undefined) => xs.filter((x) => { const d = at(x); return !today || !d || d.slice(0, 10) >= today; });
   const rows: Row[] = [
     ...ahead(c.results, (r) => r.date).map((r) => ({ key: `r-${r.symbol}-${r.date}`, when: day(r.date), kind: "Results", what: <>{r.name}{r.purpose ? <span className="k-sub-line">{r.purpose}</span> : null}</> })),
-    ...c.ipos.map((i) => ({ key: `i-${i.name}`, when: i.close ? `closes ${day(i.close)}` : "open", kind: "IPO open", what: <>{i.name}{i.low != null && i.high != null ? <span className="k-sub-line">Price band {region === "US" ? "$" : "₹"}{i.low}–{i.high}</span> : null}</> })),
+    ...ahead(c.ipos, (i) => i.close).map((i) => ({ key: `i-${i.name}`, when: i.close ? `closes ${day(i.close)}` : "open", kind: "IPO open", what: <>{i.name}{i.low != null && i.high != null ? <span className="k-sub-line">Price band {region === "US" ? "$" : "₹"}{i.low}–{i.high}</span> : null}</> })),
     ...ahead(c.events, (e) => e.date).map((e) => ({ key: `e-${e.date}-${e.title}`, when: `${day(e.date)}${e.time ? `, ${e.time}` : ""}`, kind: "Event", what: e.title })),
   ];
   const cols: Column<Row>[] = [

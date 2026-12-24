@@ -338,6 +338,7 @@ function Routed() {
         <Route path="/plans" element={<PlansPage />} />
         {/* the landing page's addresses, signed in: Plans is the pricing page inside the app, Help has its own page */}
         <Route path="/pricing" element={<Redirect to="/plans" />} />
+        {["/mutual-funds", "/funds"].map((p) => <Route key={p} path={p} element={<Redirect to="/invest/funds" />} />)}
         <Route path="/upgrade" element={<Redirect to="/plans" />} />
         <Route path="/help" element={<HelpPage />} />
         <Route path="/tour" element={<TourRoute />} />
