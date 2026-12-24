@@ -105,18 +105,14 @@ def not_counted(ctx: Ctx) -> list[dict]:
         if not syms:
             continue
         shown = syms[:NOT_COUNTED_NAMES]
-        if spans:
-            spans.append({"text": " "})
+        spans.append({"text": (" " if spans else "") + ("Listed in the US but based abroad" if k == ABROAD else "With only a part of the business in this theme")
+                      + ", so in no total, median or chart here: "})
         for i, s in enumerate(shown):
             spans += ([{"text": " and " if i == len(shown) - 1 and len(syms) == len(shown) else ", "}] if i else []) + [S.name_cell(m, s)]
             if k == PART:
                 seg = next(str(r).split("“", 1)[1].split("”", 1)[0] for r in m.companies[s].decision.reasons if str(r).startswith(PART))
                 spans.append({"text": f" (its segment “{seg}”)"})
-        more = " and others" if len(syms) > len(shown) else ""
-        one = len(syms) == 1
-        spans.append({"text": more + ((" is" if one else " are") + " listed in the US but based abroad, so" if k == ABROAD else
-                                      (" has" if one else " have") + " only a part of the business in this theme, so")
-                      + (" it is" if one else " they are") + " in no total, median or chart here."})
+        spans.append({"text": " and others." if len(syms) > len(shown) else "."})
     return spans
 
 

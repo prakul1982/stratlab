@@ -221,8 +221,8 @@ def test_fix20_the_public_tally_names_every_state_so_it_adds_up():
     """Fails before (LIVE14A-004): Fertilizers "284 companies ...: 266 description-verified, 12 industry-supported, 0 not checked" (278)."""
     from app import public_themes as P
     said = P.evidence_said({"description_verified": 266, "industry_code_supported": 12, "not_confirmed": 6, "membership_unverified": 0})
-    assert said == "266 description-verified, 12 industry-supported, 6 own words describe other work, 0 not checked"
-    assert "own words" not in P.evidence_said({"description_verified": 3, "industry_code_supported": 1, "membership_unverified": 0})
+    assert said == "266 checked in their own words, 12 on their official industry only, 6 whose own words describe other work, 0 not checked yet"  # rel225 (changed on purpose: plain words on the public pages)
+    assert "describe other work" not in P.evidence_said({"description_verified": 3, "industry_code_supported": 1, "membership_unverified": 0})
 
 
 def test_fix20_the_sample_deck_is_one_whose_gate_passed():

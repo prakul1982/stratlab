@@ -316,10 +316,10 @@ def _mix_headline(ctx: Ctx, mix_block: Block | None) -> list[dict]:
     if best and best.get("cell", {}).get("ref"):
         scope = (mix_block.meta.get("coverage") or []) if mix_block is not None else []
         # rel225 (the live Paper page: "Packaging board and kraft is the largest segment of paper and packaging, with 56.1% of its revenue", every
-        # integrated mill, JK Paper's office papers among them, only because the part is called "paper and board mills"): a share worked out from
-        # the parts' names is no company's segment, so no sentence calls it one; the parts themselves are what the page can compare
+        # integrated mill, JK Paper's office papers among them, only because the part is called "paper and board mills"): a share worked out from the
+        # parts is said of the part, by its own name, never of a segment no company reports
         if mix_block.meta.get("basis") != "reported":
-            return H.for_section("sector_lens", m)
+            return [{"text": f"{best['name']}: "}, best["cell"], {"text": " of the revenue of "}] + (scope or [{"text": "the companies counted"}])
         if scope:            # design round 3: the title says whose split it is, never the whole family's from a subset
             return ([{"text": f"{best['name']} is the largest segment of the "}] + scope +
                     [{"text": " with a segment split, at "}, best["cell"], {"text": " of their revenue"}])

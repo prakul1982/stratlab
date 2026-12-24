@@ -153,9 +153,9 @@ def test_live14a_008_a_public_theme_tables_membership_and_revenue_cells_wrap_so_
          "evidence": {"description_verified": 2, "industry_code_supported": 2}, "older": False, "rechecking": False, "summary": "",
          "prices": None, "day": None, "indexable": True, "layers": [{"name": "Auto components", "companies": rows, "evidence": {}}]}
     html = P.render(v)
-    assert '.cotbl td[data-label=Membership]{white-space:normal;min-width:8em}' in html
+    assert '.cotbl td[data-label="How checked"]{white-space:normal;min-width:8em}' in html  # rel225 (changed on purpose: plain words on the public pages)
     assert '.cotbl td[data-label=Revenue]{white-space:normal}' in html
-    assert 'data-label="Membership">industry-supported (official industry only)</td>' in html
+    assert 'data-label="How checked">official industry only</td>' in html
 
 
 def test_live14b_002_the_vix_tile_reads_a_few_weeks_of_closes_and_its_answer_is_shared_while_the_market_is_shut(monkeypatch):

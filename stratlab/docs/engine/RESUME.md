@@ -21,6 +21,13 @@ so a kind that only says which part it is of goes in `theme_base.PART_KINDS`), a
 re-check is looked at on its next view (`theme_routes.look_again`). After a rules change all ~60 stored themes are re-checked one by one (1 to 2 hours);
 polling their pages meanwhile makes the re-check give way, so look rarely.
 
+**Release 225, theme placements** (membership 13, docspec 18, no rules bump): what kind of company a part can hold is one set of rules in `app/intel/theme_kinds.py`
+(banks by licence and owner; memory, fabless, foundry and materials in a chip theme; a drug theme's sellers of other goods; approved products out of a
+clinical-stage part; parts that say the same thing). `settle(value_chain, words_of, theme)` runs as the last step of `theme_base.place_rest`, at the start of the
+engine's build (`universe.kinds_settled`) and on every public or shared page (`public_themes.settled`), so a stored map follows a new rule without a re-check: **add
+a rule of this sort there, once, and bump only `membership`.** A rules bump would ask the AI's fit and audit questions again for every theme
+(`theme_base.misfit_moves`, `audit_moves` keep their answer by RULES). Replay: 21 golden themes and live captures of the three US and Indian themes, before and after.
+
 **Release 219** (branch rel219, the owner's page requests of 24 Dec): the company page has four views (`Research.tsx` COMPANY_VIEWS: overview,
 analysis, filings, dcf); the deep dive is the lower part of Full analysis (`pages/DeepDive.tsx` DeepPart; `/deep` redirects there; its growth
 and cash tables show only where the deck's own sections are not open to the reader: `CompanyWebPage onState`). A link to one part

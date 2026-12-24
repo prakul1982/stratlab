@@ -230,9 +230,9 @@ def test_public_layer_tables_have_one_set_of_columns_and_marks_only_the_exceptio
                     {"name": "Foundry", "companies": rows("description_verified", "industry_code_supported"),
                      "evidence": {"description_verified": 1, "industry_code_supported": 1}}]}
     html = P.render(v)
-    assert html.count('<th scope="col" class="l">Membership</th>') == 2              # both tables, one set of columns
+    assert html.count('<th scope="col" class="l">How checked</th>') == 2              # both tables, one set of columns
     # ux124 (R-005, updated on purpose): no blank Membership cell; a description-verified company says so in its cell
-    assert '<td class="l" data-label="Membership">description-verified</td>' in html and '<td class="l"></td>' not in html
+    assert '<td class="l" data-label="How checked">checked in its own words</td>' in html and '<td class="l"></td>' not in html
 
 
 # ---------- next-engine: a quoted reason never cut on a joining word ----------
@@ -284,7 +284,7 @@ def test_the_deck_and_the_public_page_say_the_dives_one_tally(monkeypatch):
     got = P.view({"region": "US", "label": "Semiconductors", "slug": "semiconductors", "name": "semiconductors", "rules": None}, p)
     assert got["all"] == 103 and got["evidence"]["description_verified"] == 93 and got["evidence"]["membership_unverified"] == 2
     html = P.render(got)
-    assert "Membership of the theme's 103 companies, as checked on" in html
+    assert "How the theme's 103 companies were checked, on" in html  # rel225 (changed on purpose: plain words on the public pages)
 
 
 # ---------- next-engine (the live R67 Hotels deck): a move's quote never says the layer it moves the company out of ----------

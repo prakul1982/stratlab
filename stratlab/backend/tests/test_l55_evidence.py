@@ -18,9 +18,9 @@ def test_the_public_page_says_each_state_by_name_and_each_layer_its_mix(monkeypa
     monkeypatch.setattr(public_themes.stock_pages, "companies", lambda r: set())
     v = public_themes.view({"region": "IN", "name": "Ships", "label": "Ships", "slug": "ships", "at": None}, payload)
     page = public_themes.render(v)
-    assert "Membership: 1 description-verified, 2 industry-supported, 1 not checked." in page
-    assert page.count("data-layer-evidence") == 2 and "1 description-verified, 1 industry-supported, 0 not checked</p>" in page \
-        and "0 description-verified, 1 industry-supported, 1 not checked</p>" in page
-    assert "confirmed by its own description" not in page and "description-verified (its own description was checked" in public_themes.METHOD
+    assert "How its companies were checked: 1 checked in their own words, 2 on their official industry only, 1 not checked yet." in page  # rel225 (changed on purpose: plain words on the public pages)
+    assert page.count("data-layer-evidence") == 2 and "1 checked in their own words, 1 on their official industry only, 0 not checked yet</p>" in page \
+        and "0 checked in their own words, 1 on their official industry only, 1 not checked yet</p>" in page
+    assert "confirmed by its own description" not in page and "checked in its own words (its own description or filings were read" in public_themes.METHOD
     # (changed on purpose, R211, the owner 24 Dec: the workbook is made from the deck's model; each company's state and the theme's mix of them
     # are checked on it in tests/theme_engine/test_wb211_workbook.py)

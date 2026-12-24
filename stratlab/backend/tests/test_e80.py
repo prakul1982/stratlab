@@ -197,7 +197,7 @@ def test_e80_a_description_verified_row_carries_no_empty_membership_label(monkey
              {"name": "Paramount Group", "page": None, "symbol": "PGRE", "cap": "$1B", "revenue": None, "evidence": "industry_code_supported"}]}]}
     html = public_themes.render(v)
     # ux124 (R-005, updated on purpose): the verified row says so in its cell instead of an empty one
-    assert html.count('data-label="Membership"') == 2 and '<td class="l"></td>' not in html
+    assert html.count('<td class="l" data-label="How checked"') == 2 and '<td class="l"></td>' not in html
     assert ".cotbl[data-stack] td:empty{display:none}" in html
 
 
@@ -223,7 +223,7 @@ def test_e80_the_public_tally_adds_up_with_the_members_whose_words_describe_othe
     dt = {"description_verified": 266, "industry_code_supported": 12, "not_confirmed": 6, "membership_unverified": 0}
     tally = {k: int(dt.get(k) or 0) for k in public_themes.EVIDENCE_PUBLIC}
     assert sum(tally.values()) == 284
-    assert public_themes.evidence_said(tally) == "266 description-verified, 12 industry-supported, 6 own words describe other work, 0 not checked"
+    assert public_themes.evidence_said(tally) == "266 checked in their own words, 12 on their official industry only, 6 whose own words describe other work, 0 not checked yet"  # rel225 (changed on purpose: plain words on the public pages)
 
 
 # ---------- 5. LIVE16A-011: a layer with members but none in the figures says how many it lists ----------
