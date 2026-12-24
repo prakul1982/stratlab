@@ -43,7 +43,7 @@ async function sane(page: Page, errors: string[], scope: string) {
 }
 
 test("company card: Free sees the latest three links and a Basic lock", async ({ page }, info) => {
-  const errors = await open(page, "/research/IN/RELIANCE", "Reliance", load(info.project.name === "phone" ? 243 : 240));
+  const errors = await open(page, "/research/IN/RELIANCE?view=filings", "Reliance", load(info.project.name === "phone" ? 243 : 240));
   const card = page.locator("#customers-suppliers");
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByRole("heading", { name: "Customers and suppliers" })).toBeVisible({ timeout: 20_000 });
@@ -58,7 +58,7 @@ test("company card: Free sees the latest three links and a Basic lock", async ({
 });
 
 test("company card: Basic sees every link with its quote and filing, both sides", async ({ page }, info) => {
-  const errors = await open(page, "/research/IN/RELIANCE", "Reliance", load(info.project.name === "phone" ? 244 : 241));
+  const errors = await open(page, "/research/IN/RELIANCE?view=filings", "Reliance", load(info.project.name === "phone" ? 244 : 241));
   const card = page.locator("#customers-suppliers");
   await card.scrollIntoViewIfNeeded();
   await expect(card.locator("li[data-link]")).toHaveCount(6, { timeout: 20_000 });
@@ -77,13 +77,13 @@ test("company card: Basic sees every link with its quote and filing, both sides"
 });
 
 test("company card: Pro downloads the links as a CSV; a US company's supplier", async ({ page }, info) => {
-  const errors = await open(page, "/research/IN/RELIANCE", "Reliance", load(info.project.name === "phone" ? 245 : 242));
+  const errors = await open(page, "/research/IN/RELIANCE?view=filings", "Reliance", load(info.project.name === "phone" ? 245 : 242));
   const card = page.locator("#customers-suppliers");
   await card.scrollIntoViewIfNeeded();
   const [file] = await Promise.all([page.waitForEvent("download"), card.getByRole("button", { name: "CSV" }).click()]);
   expect(file.suggestedFilename()).toBe("reliance-customers-suppliers.csv");
   await sane(page, errors, "#customers-suppliers");
-  await page.goto("/research/US/AAPL");
+  await page.goto("/research/US/AAPL?view=filings");
   const us = page.locator("#customers-suppliers");
   await us.scrollIntoViewIfNeeded();
   await expect(us.getByRole("heading", { name: "Names as suppliers" })).toBeVisible({ timeout: 30_000 });

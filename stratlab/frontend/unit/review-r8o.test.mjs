@@ -40,7 +40,7 @@ test("R8O-002: Plans lists the fresh AI reads a day, from the same numbers as th
   assert.equal(LIMITS.basic.ai_reads_per_day, 60);
   assert.equal(LIMITS.pro.ai_reads_per_day, null);
   assert.ok(NUMBERS.some(([k, label]) => k === "ai_reads_per_day" && /market mood, never count/.test(label)));
-  assert.ok(FEATURES.pro.some((f) => /up to 200 AI builds a day/.test(f) && /deep dives and decks/.test(f)));
+  assert.ok(FEATURES.pro.some((f) => /up to 200 AI builds a day/.test(f) && /company analyses and decks/.test(f)));
   assert.match(read("src/pages/AccountPage.tsx"), /"Fresh AI reads today", aiReadsUse\(/);
 });
 
@@ -88,7 +88,7 @@ test("R8O-009: a company's tab says its name from the first frame once it has be
   rememberName("IN", "POLYCAB", "Polycab India Ltd");
   assert.equal(knownName("in", "polycab"), "Polycab India Ltd");
   assert.equal(titleFor("/research/IN/POLYCAB"), "Polycab India Ltd (POLYCAB) · StratLab");
-  assert.equal(titleFor("/research/IN/POLYCAB/deep"), "Polycab India Ltd (POLYCAB) deep dive · StratLab");
+  assert.equal(titleFor("/research/IN/POLYCAB/deep"), "Polycab India Ltd (POLYCAB) full analysis · StratLab");
   // the app's shell sets the address's title before the sign-in is read
   assert.match(read("src/main.tsx"), /useLayoutEffect\(\(\) => \{ if \(!everyone && \(!ready \|\| session\)\) document\.title = titleFor\(loc\.pathname\); \}/);
 });

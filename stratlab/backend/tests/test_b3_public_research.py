@@ -79,7 +79,7 @@ def test_deep_dive_link_is_a_frozen_dated_teaser_with_no_user_data(w):
     assert 'property="og:title"' in page.text and "twitter:card" in page.text
     assert "See the full research on StratLab" in page.text and "/research/IN/RELIANCE/deep" in page.text
     assert "Reliance refines oil and runs retail stores." in page.text and "Oil to chemicals (55% of revenue)" in page.text
-    assert "Shared from StratLab" in page.text and "a snapshot of this deep dive taken on" in page.text
+    assert "Shared from StratLab" in page.text and "a snapshot of this company analysis taken on" in page.text
     assert not PROVIDERS.search(page.text) and not ADVICE.search(page.text.split("<body>")[1])
     assert "<script" not in page.text.split("</head>")[1]
     # frozen: a later read of the company changes nothing on the link

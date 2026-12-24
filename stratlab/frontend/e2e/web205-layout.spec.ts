@@ -104,3 +104,41 @@ for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", 
     });
   }
 }
+
+// rel219 (Apple's twelve quarters at 1280: the newest three past the table's edge): a table of periods fits its card and opens on the newest
+test("a table of many quarters shows the ones that fit, the newest first, with Earlier and Later", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "on a phone its rows are cards");
+  test.setTimeout(180_000);                     // its analysis is built on the first visit
+  await page.setViewportSize({ width: 1024, height: 900 });       // (even the eight quarters of a fresh store don't fit)
+  await open(page, "/research/US/AAPL?view=analysis", "company-v2", "light");
+  const bar = page.getByTestId("te-window").first(), table = bar.locator("xpath=following-sibling::*[1]").getByRole("table");
+  await expect(bar.getByRole("button", { name: "Later →" })).toBeDisabled();
+  const heads = () => table.locator("thead th").allInnerTexts();
+  const newest = await heads();
+  expect(await table.evaluate((t) => { const w = t.closest(".k-tbl-wrap")!; return w.scrollWidth - w.clientWidth; }), "no column past the edge").toBeLessThanOrEqual(1);
+  await bar.getByRole("button", { name: "← Earlier" }).click();
+  expect((await heads()).slice(1).some((h) => !newest.includes(h)), "earlier quarters").toBe(true);
+  await bar.getByRole("button", { name: "Later →" }).click();
+  expect(await heads()).toEqual(newest);
+});
+
+test("a table of quarters is measured again when its card gets narrower or its letters wider (a font that arrives late)", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "on a phone its rows are cards");
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  // small letters first: every quarter fits, so there is nothing to page through
+  await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
+    const s = document.createElement("style"); s.id = "narrow"; s.textContent = ".k-tbl-wrap :is(th, td, th *, td *) { font-size: 3px !important; padding: 0 !important; min-width: 0 !important } .k-tbl-wrap th button { display: none !important }";
+    document.head.append(s);
+  }));
+  await open(page, "/research/US/AAPL?view=analysis", "company-v2", "light");
+  const bar = page.getByTestId("te-window"), table = page.locator(".k-tbl-wrap", { has: page.getByRole("table", { name: "Every quarter stored" }) });
+  await expect(table).toBeAttached();
+  await expect(bar).toHaveCount(0);
+  await page.evaluate(() => document.getElementById("narrow")!.remove());
+  await expect(bar.first()).toBeVisible();
+  const past = () => table.evaluate((w) => w.scrollWidth - w.clientWidth);
+  await expect.poll(past, "no column past the edge").toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 900, height: 900 });
+  await expect.poll(past, "nor in a narrower window").toBeLessThanOrEqual(1);
+});

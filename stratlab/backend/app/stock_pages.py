@@ -4039,7 +4039,7 @@ def _cta_top(symbol: str, test: str, deep: str) -> str:
     on a phone too. Their words say they sign up or sign in, so no "(needs sign-in)" is added to them. grow130: the first one is the no-sign-in
     try-out (/new with the company picked: the rule and the stock, one Run button) and says so; a click on it is counted (pv.js, stock_page_cta)."""
     return (f'<div class="ctas" data-cta-top><a class="btn" href="{e(test)}" data-stock-cta="try">Try it free, no sign-in: test an idea on {e(symbol)}</a>'
-            f'<a class="btn ghost" href="{e(deep)}">Sign in for the full deep dive</a></div>'
+            f'<a class="btn ghost" href="{e(deep)}">Sign in for the full analysis</a></div>'
             # follow211: the company followed by email; its page in the app opens the sheet that says what is mailed, after a free sign-in
             f'<p class="small" data-follow><a href="{e(deep.rsplit("/deep", 1)[0])}?follow=1">Follow {e(symbol)} by email</a>: '
             f'<span class="muted">its results, dividends, and holding and rating changes, one email a morning at most. Free, after you sign in.</span></p>')
@@ -4047,8 +4047,8 @@ def _cta_top(symbol: str, test: str, deep: str) -> str:
 
 def _cta(symbol: str, test: str, deep: str) -> str:
     return f"""<div class="card"><h2>Go further with {e(symbol)}</h2>
-<p class="muted">Free to start: test a trading idea on {e(symbol)}'s real prices after costs, or open the full deep dive with ten years of numbers, red flags and management's record.</p>
-<div class="ctas"><a class="btn" href="{e(test)}">Test a strategy on {e(symbol)}</a><a class="btn ghost" href="{e(deep)}">Open the full deep dive</a></div></div>"""
+<p class="muted">Free to start: test a trading idea on {e(symbol)}'s real prices after costs, or open the full analysis with ten years of numbers, red flags and management's record.</p>
+<div class="ctas"><a class="btn" href="{e(test)}">Test a strategy on {e(symbol)}</a><a class="btn ghost" href="{e(deep)}">Open the full analysis</a></div></div>"""
 
 
 def _whole(values) -> bool:

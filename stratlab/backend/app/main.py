@@ -1406,7 +1406,7 @@ def _journal_count(uid: str) -> int:
 # LIVE7B-002: a Refresh of a stored read is a fresh AI read, held to that one daily count (no separate refresh count)
 USAGE_LABELS = {"research_ai": "Fresh AI reads, refreshes included", "search_ai": "AI answers in the search box",
                 "theme": "New themes mapped", "backtest": "Backtests", "ai": "AI strategy builds", "ai_day": "AI strategy builds today",
-                "deepdive": "Company deep dives", "deck": "Decks (PDF or PowerPoint)", "stock_alerts": "Active stock alerts",
+                "deepdive": "Company analyses", "deck": "Decks (PDF or PowerPoint)", "stock_alerts": "Active stock alerts",
                 "screens": "Saved screens", "holdings": "Stocks in My Holdings", "mf_schemes": "Mutual fund schemes",
                 "networth_items": "Net worth entries", "journal_trades": "Journal trades kept"}
 
@@ -3355,7 +3355,7 @@ REGIONS = ("IN", "US")
 def deep_region(region: str) -> str:
     r = (region or "IN").upper()
     if r not in REGIONS:
-        err(400, "bad_region", "The deep dive covers Indian (IN) and US companies.")
+        err(400, "bad_region", "The full analysis covers Indian (IN) and US companies.")
     return r
 
 
@@ -3477,7 +3477,7 @@ BSE_WAIT = "Documents are not available from BSE right now (it is turning reques
 
 DEEP_WAIT = 6.0
 DEEP_BUSY = ("The company's figures are being read: the source is taking requests slowly just now. This page asks again on its own "
-             "in a few seconds, and this deep dive isn't counted until it opens.")
+             "in a few seconds, and this company isn't counted until it opens.")
 
 _deep_pool = ThreadPoolExecutor(max_workers=12, thread_name_prefix="deep-dive")   # the deep dive's sources, read side by side
 
@@ -3812,13 +3812,13 @@ def check_deep(profile, kind: str, sym: str, region: str, mark: str | None = Non
     limit = limit_of(profile)              # a profile: a Free account in the grace keeps its old count (plans._limit)
     if limit == 0:
         # FREE-TIER: none on the plan: said as "Slide decks are on Basic: 5 a month.", never "You've made 0 decks this month"
-        upgrade(not_on_plan(profile["_plan"], key, "Slide decks" if kind == "deck" else "Company deep dives",
+        upgrade(not_on_plan(profile["_plan"], key, "Slide decks" if kind == "deck" else "Company analyses",
                             after="The sample deck on the Plans page shows what one holds." if kind == "deck" else ""), f"{kind}_limit")
     if limit is not None and deep_used(profile, kind) >= limit:
         # the one lock wording, with when the count starts again (DP2-022, DP1-018)
         if kind == "deepdive":
-            upgrade(plan_limit_message(profile["_plan"], key, f"You've opened {limit} compan{'y' if limit == 1 else 'ies'} in the deep dive this month",
-                                       "deep dives", monthly=True, after="Companies you've already opened this month still open."), "deepdive_limit")
+            upgrade(plan_limit_message(profile["_plan"], key, f"You've opened {limit} compan{'y' if limit == 1 else 'ies'} in full this month",
+                                       "company analyses", monthly=True, after="Companies you've already opened this month still open."), "deepdive_limit")
         # a deck is a company's or a theme's: its PDF and its PowerPoint count as one, so those still download (DP1-026); a company's and
         # a theme's decks share the month's count (EXPORT)
         # price102: Free's one deck is a theme's PDF (plans.DECK_RULES), so its words name no PowerPoint

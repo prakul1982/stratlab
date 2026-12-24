@@ -45,7 +45,7 @@ export function pageName(path: string): string | null {
     // page's numbers arrived)
     const sym = decodeURIComponent(company[2]).toUpperCase();
     const name = knownName(company[1], sym);
-    return `${companyName(name, sym)}${company[3] ? " deep dive" : ""}`;
+    return `${companyName(name, sym)}${company[3] ? " full analysis" : ""}`;
   }
   const chart = p.match(/^\/chart\/([^/]+)\/([^/]+)$/);
   if (chart) { let sym = chart[2]; try { sym = decodeURIComponent(sym); } catch { /* as written */ } return `${sym.toUpperCase()} chart`; }

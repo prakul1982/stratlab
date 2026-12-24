@@ -92,7 +92,7 @@ The full list, with where each thing lives in the app, is in **[docs/FEATURES.md
 - Market Watch on every page: named lists of any instrument the app covers (stocks, indices, crypto, forex, commodities), prices every 5 seconds and tick by tick where the broker's feed carries them, and a chart workspace with every timeframe from 1 minute to 1 month, drawings, indicators and the timeframe kept on your account per symbol (`/chart/<market>/<symbol>` as a page).
 - Company pages for every Indian (NSE, and BSE-only) and US company, with a price chart (candles, Heikin-Ashi, bars, line; 1 minute to 1 month; indicators; drawings kept on your account; compare on a % scale), plus public facts pages at `/stocks/in/SYMBOL` and `/stocks/us/SYMBOL` for search engines.
 - Deep dive: ten years of numbers, the business and its plans read from the company's own presentations, calls or 10-K, industry measures, valuation on the yardstick its industry uses, a management report card, an investor checklist, and the whole thing as PowerPoint or PDF slides.
-- Themes (`/research/themes`): name a theme (defence, EVs, AI, railways, anything) and StratLab maps the listed companies in it, India or US: every company of the theme's official industries plus the ones whose own descriptions show the work, each placed in one layer of the value chain by how it earns, with each layer's revenue, margins and returns worked out from the companies' filed figures (medians only where a layer has enough comparable companies, and every count traced to the companies behind it). The whole theme downloads as a slide deck (PowerPoint or PDF) that passes a publication check before it is kept, and so does any company's deep dive. A finished theme read is kept once for everyone, so the same theme however it's written opens at once ("Ready to open"), until someone presses Refresh.
+- Themes (`/research/themes`): name a theme (defence, EVs, AI, railways, anything) and StratLab maps the listed companies in it, India or US: every company of the theme's official industries plus the ones whose own descriptions show the work, each placed in one layer of the value chain by how it earns, with each layer's revenue, margins and returns worked out from the companies' filed figures (medians only where a layer has enough comparable companies, and every count traced to the companies behind it). The whole theme downloads as a slide deck (PowerPoint or PDF) that passes a publication check before it is kept, and so does any company's full analysis. A finished theme read is kept once for everyone, so the same theme however it's written opens at once ("Ready to open"), until someone presses Refresh.
 - Market mood (`/research/pulse`): the day in one page, every figure from one source: breadth, sectors, the stocks that moved the index, flows, volatility, currencies, other markets and today's calendar.
 - Heatmap (`/invest/heatmap`): every company of an index as a tile, sized by market value and coloured by its move over a day to a year, grouped by sector or industry, for India and the US; a theme's companies grouped by layer. Flows (`/invest/flows`): the FIIs' and DIIs' buying and selling in the cash market, each day.
 - IPOs (`/invest/ipos`): India's main-board and SME issues from NSE's and BSE's issue pages and SEBI's DRHP and RHP lists, and US IPOs from the IPO calendar and SEC filings, in tabs (upcoming, open, closed, listed, filed), with withdrawn issues kept apart. Each issue's page has its dates, price band, lot, size, bids by category while it is open, its documents and its trading since listing. A daily check compares the lists with the exchanges' and the regulator's own. The offer document's summary (each statement checked against a quote) and IPO alerts are on Basic.
@@ -119,7 +119,7 @@ The full list, with where each thing lives in the app, is in **[docs/FEATURES.md
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/deepdive-dark.png">
-  <img alt="A company deep dive: growth over 3 and 5 years, ten years of sales and profit, and quarters with growth on a year earlier" src="docs/images/deepdive-light.png">
+  <img alt="A company's full analysis: growth over 3 and 5 years, ten years of sales and profit, and quarters with growth on a year earlier" src="docs/images/deepdive-light.png">
 </picture>
 
 **Money: what you own**
@@ -150,7 +150,7 @@ The full list, with where each thing lives in the app, is in **[docs/FEATURES.md
 - Feedback from the account menu, straight to the team; a loading bar wherever something takes a moment, never a raw error.
 - Connect an AI assistant (Pro): keys that let Claude or ChatGPT read your StratLab and place paper orders in your own paper sessions, each key revocable.
 
-**Getting started:** a first-steps checklist on each space's home (a backtest, a watchlist, a deep dive, paper trading, alerts), a short tour, share cards for a company's facts, and invite rewards (a free month of Basic for both once a friend is active).
+**Getting started:** a first-steps checklist on each space's home (a backtest, a watchlist, a company's full analysis, paper trading, alerts), a short tour, share cards for a company's facts, and invite rewards (a free month of Basic for both once a friend is active).
 
 More screenshots are in [docs/screenshots](docs/screenshots) and [docs/images](docs/images); `stratlab/frontend/scripts/docs-shots.spec.ts` retakes the ones in docs/screenshots. <sub>Screenshots use synthetic sample data, not real market data.</sub>
 
@@ -170,7 +170,7 @@ and the landing page's e2e test checks the plans it shows against the server's.
 | AI strategy builds | 5 a month | 100 a month | Unlimited (a daily safety cap applies) |
 | Paper trading | 1 session, for 5 market days | 2 at a time | 10 at a time |
 | Instruments in a group test | 5 | 25 | 50 |
-| Company deep dives (each company counted once a month) | 1 a month | 15 a month | Unlimited |
+| Company analyses (each company counted once a month) | 1 a month | 15 a month | Unlimited |
 | Slide decks, of a company or a theme (its PDF and PowerPoint are one deck) | 1 theme deck a month (PDF, marked "Made with StratLab · stratlab.studio" with the theme's link) | 5 a month | Unlimited |
 | New themes mapped (every theme already in the library opens on every plan) | 1 a month | 10 a month | Unlimited |
 | Fresh AI reads a day, refreshes included (a read already written never counts; Free gets the Basic/Pro read when there is one) | 5 | 60 | Unlimited |
@@ -199,7 +199,7 @@ and the landing page's e2e test checks the plans it shows against the server's.
 
 Free is a teaser: the public pages and everything already written (company reads, themes in the library) are for everyone, and the
 counts above are kept small. Accounts made before the change (`FREE_TIER_CHANGE_AT` in
-[`config.py`](stratlab/backend/app/config.py)) keep Free's earlier counts (10 backtests and AI builds, 2 deep dives, 1 deck, 60 AI
+[`config.py`](stratlab/backend/app/config.py)) keep Free's earlier counts (10 backtests and AI builds, 2 company analyses, 1 deck, 60 AI
 reads with Refresh, 40 search answers, 5 alerts, 2 screens, groups of 10, the tax report downloads) for 14 days after it, and see a
 one-time notice on Account and My space saying what changes and when; no email is sent.
 

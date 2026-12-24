@@ -149,7 +149,7 @@ test("every route in main.tsx is an app address, and nothing else is", () => {
 
 test("a signed-out visitor is told what's at the address", () => {
   assert.deepEqual(describePath("/research/IN/reliance"), { what: "RELIANCE", company: { region: "IN", symbol: "RELIANCE", deep: false } });
-  assert.equal(describePath("/research/US/NVDA/deep").what, "the deep dive on NVDA");
+  assert.equal(describePath("/research/US/NVDA/deep").what, "the full analysis of NVDA");
   assert.equal(describePath("/research/watchlist").company, undefined);
   assert.equal(describePath("/n/abc").what, "this notebook");
   assert.equal(describePath("/n/abc/e/2").what, "this experiment");

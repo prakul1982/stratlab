@@ -20,7 +20,7 @@ export type ToolPrice = {
 };
 
 export const SEPARATE_TOOLS: ToolPrice[] = [
-  { part: "Company fundamentals and screens", pro: "Company pages, deep dives and screens, India and US", tool: "Screener.in Premium",
+  { part: "Company fundamentals and screens", pro: "Company pages, full analyses and screens, India and US", tool: "Screener.in Premium",
     low: 4999, high: 4999, price: "₹4,999 a year", source: "https://www.screener.in/premium/", sourceName: "screener.in/premium", asOf: "25 Oct 2026" },
   { part: "Research data and screeners", pro: "Screens, sector rotation, filings and themes", tool: "Trendlyne GuruQ",
     low: 2990, high: 2990, price: "₹2,990 a year (list price)",

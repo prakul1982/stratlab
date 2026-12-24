@@ -88,7 +88,7 @@ test("Basic: every filter, the empty start and a search with no results", async 
 });
 
 test("the ways in: a company page's link and the palette's \"Search filings for …\"", async ({ page }, info) => {
-  const errors = await open(page, "/research/IN/RELIANCE", "Reliance", who(info, 5));
+  const errors = await open(page, "/research/IN/RELIANCE?view=filings", "Reliance", who(info, 5));
   const link = page.locator("#filings").getByTestId("doc-search-link");
   await link.scrollIntoViewIfNeeded();
   await link.click();

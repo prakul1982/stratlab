@@ -89,6 +89,6 @@ test("DD-050: a report card target keeps its unit, and its cells agree when noth
 
 test("DD-070: At a glance never counts or deep-dives a saved symbol that is no listed company", () => {
   const p = read("src/pages/InvestorHome.tsx");
-  assert.match(p, /\{!r\.unknown && <Link className="btn quiet sm" to=\{`\/research\/\$\{region\}\/\$\{encodeURIComponent\(r\.symbol\)\}\/deep`\}/);
+  assert.match(p, /\{!r\.unknown && <Link className="btn quiet sm" to=\{`\/research\/\$\{region\}\/\$\{encodeURIComponent\(r\.symbol\)\}\?view=analysis`\}/);
   assert.match(p, /rows\.filter\(\(r\) => !r\.unknown\)\.length/);
 });

@@ -72,7 +72,7 @@ test("the results-day note says when the results were filed and while their figu
 test("the company page carries the web page under the deck button's company, drawn by the theme's DocSpecView", () => {
   const r = read("src/pages/Research.tsx");
   assert.match(r, /import \{ CompanyWebPage \} from "\.\.\/components\/company\/CompanyWebPage";/);
-  assert.match(r, /<CompanyWebPage region=\{region === "US" \? "US" : "IN"\} symbol=\{c\.symbol\} name=\{c\.name\} \/>/);
+  assert.match(r, /<CompanyWebPage region=\{region === "US" \? "US" : "IN"\} symbol=\{c\.symbol\} name=\{c\.name\} onState=\{setWeb\} \/>/);
   const s = read("src/components/company/CompanyWebPage.tsx");
   assert.match(s, /<DocSpecView spec=\{web!\.docspec_web!\} scenes=\{web!\.scenes\} region=\{region\} subject="company" after=\{after\} \/>/);
   assert.match(s, /webPath\(symbol, region, open\)/);

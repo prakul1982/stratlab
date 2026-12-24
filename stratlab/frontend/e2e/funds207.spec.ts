@@ -45,6 +45,13 @@ test("the funds list: a category's funds, largest first, by name, each opening i
   await shot(page, "funds-list", phone);
   await page.getByLabel("Category").selectOption("Small Cap");
   await expect(table.locator("[data-fund]")).toHaveCount(4);
+  // rel219 (the owner, 24 Dec: "all category not working"): every category at once, and it holds when the page is opened again
+  await page.getByLabel("Category").selectOption({ label: "All categories" });
+  await expect(page.getByRole("heading", { name: "Every fund, largest first" })).toBeVisible();
+  await expect.poll(() => table.locator("[data-fund]").count()).toBeGreaterThan(5);
+  await page.reload();
+  await expect(page.getByLabel("Category").locator("option:checked")).toHaveText("All categories");
+  await expect.poll(() => table.locator("[data-fund]").count()).toBeGreaterThan(5);
   await page.getByLabel("Fund or fund house").fill("parag");
   await expect(table.locator("[data-fund]")).toHaveCount(1);
   expect(await page.locator("main").innerText()).not.toMatch(ADVICE);
@@ -95,7 +102,7 @@ test("Pro sees every holding with the change in shares since the month before", 
 test("a company page names the funds that added or cut it", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   await signIn(page, who("basic", phone));
-  await page.goto("/research/IN/RELIANCE");
+  await page.goto("/research/IN/RELIANCE?view=filings");
   const card = page.locator("#fund-moves");
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByRole("heading", { name: "Mutual funds that added or cut it" })).toBeVisible({ timeout: 30_000 });

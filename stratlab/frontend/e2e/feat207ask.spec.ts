@@ -43,8 +43,16 @@ async function shot(page: Page, name: string, el?: string) {
   else await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: false });
 }
 
-async function askIt(page: Page, q: string) {
+// (changed on purpose, rel219, the owner 24 Dec: "make it a button in panel only for now": the box opens from a button at the top of the page)
+async function openBox(page: Page) {
   const card = page.getByTestId("ask-deck");
+  if (!(await card.isVisible())) await page.getByRole("button", { name: "Ask this analysis" }).click();
+  await expect(card).toBeVisible();
+  return card;
+}
+
+async function askIt(page: Page, q: string) {
+  const card = await openBox(page);
   await card.getByLabel("Your question").fill(q);
   await card.getByTestId("ask-deck-send").click();
   await expect(card.getByTestId("ask-deck-answer")).toBeVisible({ timeout: 30_000 });
@@ -54,12 +62,11 @@ async function askIt(page: Page, q: string) {
 test("a company's full analysis answers a question from its own sections, each sentence tied to one, and refuses a call", async ({ page }) => {
   test.setTimeout(150_000);
   const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-v2");
-  const card = page.getByTestId("ask-deck");
-  await expect(card).toBeVisible();
-  await expect(card.getByRole("heading", { name: "Ask this analysis" })).toBeVisible();
-  // it sits above the analysis's sections
-  const [cardTop, firstSection] = await Promise.all([card.boundingBox(), page.locator('[data-testid^="te-section-"]').first().boundingBox()]);
+  // its button sits above the analysis's sections, among the company's own
+  const [cardTop, firstSection] = await Promise.all([page.locator(".inv-actions").getByTestId("ask-open").boundingBox(), page.locator('[data-testid^="te-section-"]').first().boundingBox()]);
   expect(cardTop!.y).toBeLessThan(firstSection!.y);
+  const card = await openBox(page);
+  await expect(page.getByRole("dialog", { name: "Ask this analysis" })).toBeVisible();
   await askIt(page, "What were sales in the latest year?");
   const ans = card.getByTestId("ask-deck-answer");
   await expect(ans).toHaveAttribute("data-status", "answered");
@@ -73,11 +80,13 @@ test("a company's full analysis answers a question from its own sections, each s
   const href = await cites.first().locator("a").getAttribute("href");
   expect(href).toMatch(/^#te-/);
   await cites.first().locator("a").click();
+  await expect(card, "the box closes on the way to the section").toHaveCount(0);
   await expect(page.locator(href!)).toBeInViewport({ timeout: 5000 });
+  await openBox(page);
+  await expect(card.getByTestId("ask-deck-answer"), "the last answer is still there").toBeVisible();
   await expect(card.getByText(/Not investment advice/)).toBeVisible();
   await shot(page, "company-answer-desktop-light", '[data-testid="ask-deck"]');
   // a question asking for a call: the fixed line, no answer
-  await card.scrollIntoViewIfNeeded();
   await askIt(page, "Should I buy Tata Steel now?");
   await expect(card.getByTestId("ask-deck-answer")).toHaveAttribute("data-status", "refused");
   await expect(card.getByTestId("ask-deck-message")).toContainText("It doesn't say whether to buy, sell or hold");
@@ -88,8 +97,21 @@ test("a company's full analysis answers a question from its own sections, each s
 test("a theme's page takes a starter question and answers it with its sections", async ({ page }) => {
   test.setTimeout(150_000);
   const errors = await open(page, THEME_URL, "theme-v2");
-  const card = page.getByTestId("ask-deck");
-  await expect(card).toBeVisible();
+  // the theme's own actions stand on one line, the files in a menu: nothing floats alone under them (the owner, 24 Dec)
+  const row = page.getByTestId("theme-actions");
+  await expect(row.getByTestId("ask-open")).toBeVisible();
+  const tops = await row.locator(".btn:visible").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(tops.length).toBe(3);
+  expect(Math.max(...tops) - Math.min(...tops), "Download, Heatmap and Ask on one line").toBeLessThanOrEqual(1);
+  await row.getByRole("button", { name: "Download" }).click();
+  const menu = row.getByRole("group", { name: "Download this theme" });
+  for (const f of ["Slides (PDF)", "Industry guide (PDF)", "Workbook (XLSX)"]) await expect(menu.getByRole("button", { name: f })).toBeVisible();
+  const box = (await menu.boundingBox())!, wide = page.viewportSize()!.width;
+  expect(box.x >= 0 && box.x + box.width <= wide, "the menu fits the screen").toBe(true);
+  await shot(page, `theme-menu-${wide}`);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  const card = await openBox(page);
   const starters = card.getByRole("group", { name: "Questions to start from" }).getByRole("button");
   await expect(starters).toHaveCount(3);
   await starters.first().click();
@@ -135,16 +157,15 @@ for (const [w, h, tag] of [[1440, 1000, "1440"], [1280, 900, "1280"], [390, 844,
       test.setTimeout(180_000);
       await page.setViewportSize({ width: w, height: h });
       const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-v2", scheme);
-      const card = page.getByTestId("ask-deck");
-      await card.scrollIntoViewIfNeeded();
+      await shot(page, `company-top-${tag}-${scheme}`);
+      await openBox(page);
       await shot(page, `company-empty-${tag}-${scheme}`, '[data-testid="ask-deck"]');
       await askIt(page, "Who owns the shares?");
-      await card.scrollIntoViewIfNeeded();
       await shot(page, `company-answer-${tag}-${scheme}`, '[data-testid="ask-deck"]');
       await shot(page, `company-page-${tag}-${scheme}`);
       await open(page, THEME_URL, "theme-v2", scheme);
+      await shot(page, `theme-top-${tag}-${scheme}`);
       await askIt(page, "Which companies are the largest?");
-      await page.getByTestId("ask-deck").scrollIntoViewIfNeeded();
       await shot(page, `theme-answer-${tag}-${scheme}`, '[data-testid="ask-deck"]');
       await open(page, "/admin/engines", "admin-ask-deck", scheme);
       await page.getByTestId("admin-ask-deck").scrollIntoViewIfNeeded();

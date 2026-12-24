@@ -1,30 +1,21 @@
-import { download } from "../lib/share";
-import { deckFileName } from "../lib/deckName";
 import { unsettledNote, saidOn } from "../lib/reportCard";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { companyDeckLock, deckLock, deepDiveLimitLine } from "../lib/account";
-import { SampleDeckLink } from "../components/SampleDeck";
+import { deepDiveLimitLine } from "../lib/account";
 import { asOf, CRORE, inrCompact, lowerKeepAcronyms, marketTz, pct, safeHref, fmtDate } from "../lib/format";
-import { eyebrowOf } from "../lib/eyebrow";
 import { millionsOf, scaleFor, usdAmount } from "../lib/research";
 import { Panel, TrendBars } from "../components/Research";
 import { ReportScope } from "../components/kit/ReportFigure";
-import { Badge, CardNote, Card, CardHead, CsvButton, DataTable, ErrorState, Meter, PageHeader, PlanNote, Select, Signed, Skeleton, Stat, StatRow, Working, type Column } from "../components/kit";
-import { AlertButton } from "../components/AlertForm";
+import { CardNote, Card, CardHead, CsvButton, DataTable, ErrorState, Meter, PlanNote, Select, Signed, Skeleton, Stat, StatRow, type Column } from "../components/kit";
 import { SaveButton } from "../components/SavedSearches";
-import { ShareCompanyButton } from "../components/ShareCompany";
 import { ShareResearchButton } from "../components/ShareResearch";
 import { track } from "../lib/analytics";
 import { CHECK_BADGE, checkCountsLine } from "../lib/checklistText";
 import { busyLine, busyRetryIn } from "../lib/busyRetry";
-import { DeckButton } from "../components/DeckButton";
-import { DeckPassCard, DeckPassDialog, DeckPassHeld, DeckPassRecovery, useDeckPass } from "../components/DeckPass";
-import { heldDeck, passAnswers } from "../lib/deckPass";
-import { CompanyWorkbookButton } from "../components/CompanyWorkbookButton";
-import { DECK_WAIT_MS, DeckNotReady } from "../lib/deckReady";
+import { DeckPassCard } from "../components/DeckPass";
+import { heldDeck } from "../lib/deckPass";
 
 type Year = { year: string; sales: number | null; profit: number | null; opm: number | null; capex: number | null;
   capex_pct_sales: number | null; cfo: number | null; cfi: number | null; fcf: number | null; debt: number | null };
@@ -203,10 +194,20 @@ const yearCsv = (unit: string): Column<Year>[] => {
   ];
 };
 
+/** rel219 (the owner, 24 Dec: "are they just the same thing? and if so just remove the deep dive"): the deep dive's own address opens the company
+ * page's Full analysis, which holds what the deep dive added. */
 export function DeepDivePage() {
   const { symbol = "" } = useParams();
-  const region: "IN" | "US" = useLocation().pathname.startsWith("/research/US/") ? "US" : "IN";
-  const sym = symbol.toUpperCase();
+  const loc = useLocation();
+  const q = new URLSearchParams(loc.search);
+  q.set("view", "analysis");
+  return <Navigate replace to={{ pathname: `/research/${loc.pathname.startsWith("/research/US/") ? "US" : "IN"}/${encodeURIComponent(symbol.toUpperCase())}`, search: `?${q}`, hash: loc.hash }} />;
+}
+
+/** The part of a company's Full analysis that is asked for and read on the spot, under the deck's own sections: the rule checks, the company's
+ * documents and what they say, management's promises. `figures`: the growth and cash tables too, for a reader whose plan does not open the
+ * deck's sections (they hold the same figures over more years). Opening it is what the plan counts as a company opened. */
+export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" | "US"; symbol: string; name: string; figures: boolean }) {
   const us = region === "US";
   const q = (extra = "") => (us ? `?region=US${extra ? `&${extra}` : ""}` : extra ? `?${extra}` : "");
   const { me, fail, notify, refreshMe } = useApp();
@@ -220,40 +221,11 @@ export function DeepDivePage() {
   // price102: Free's one deck a month is a theme's PDF (plans.DECK_RULES); a company's deck is Basic's
   const bought = heldDeck(me, region, sym);          // follow211: this company's deck, bought for one payment, is open whatever the plan
   const planDecks = (me?.plan_info?.deck_kinds ?? ["company", "theme"]).includes("company");
-  const companyDecks = planDecks || !!bought;
-  const pass = useDeckPass(region, sym);
-  const [passFor, setPassFor] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [carding, setCarding] = useState(false);
-  const [decking, setDecking] = useState<"pptx" | "pdf" | null>(null);
-  const [preparing, setPreparing] = useState<string | null>(null);   // cdeck1b: the company engine's deck being built (202): asked again
   const [span, setSpan] = useState(2);            // years of documents a read looks back over
   const here = useRef("");                         // the company on the page now: a read or a check that finishes for another is ignored
   here.current = `${region}:${sym}`;
-
-  const downloadDeck = async (format: "pptx" | "pdf") => {
-    setDecking(format);
-    try {
-      // cdeck1b (company plan 6.1): a company served by the engine may answer 202 {"preparing", "retry_after"} while its deck is built:
-      // the kit's bar shows and the page asks again (lib/deckReady's waits), never an error at once
-      const get = () => api<Response>(`/research/deep/${encodeURIComponent(sym)}/deck${q(`format=${format}`)}`, { raw: true });
-      const start = Date.now();
-      let r = await get();
-      while (r.status === 202) {
-        let wait = 10;
-        try { wait = Math.min(30, Math.max(3, Number((await r.json())?.retry_after) || 10)); } catch { /* the default wait */ }
-        if (Date.now() - start + wait * 1000 > DECK_WAIT_MS) throw new DeckNotReady();
-        setPreparing(`Preparing ${v?.name ?? sym}'s deck: reading its filings`);
-        await new Promise((res) => setTimeout(res, wait * 1000));
-        r = await get();
-      }
-      download(await r.blob(), deckFileName(`${v?.name ?? sym} deep dive`, format));
-      void refreshMe();                               // the deck count in Account
-    } catch (e) {
-      if (pass && passAnswers(e)) setPassFor((e as Error).message);
-      else fail(e instanceof DeckNotReady ? new Error(`${v?.name ?? sym}'s deck is still being prepared from its filings. Try again in a few minutes.`) : e);
-    } finally { setDecking(null); setPreparing(null); }
-  };
 
   useEffect(() => { track("deep dive opened", { region }); }, [sym, region]);
 
@@ -277,6 +249,7 @@ export function DeepDivePage() {
     return () => { live = false; window.clearTimeout(timer); };
   }, [sym, region, tries]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { auto.current = 0; setBusy(null); }, [sym, region]);
+  useEffect(() => { if (bought) setTries((n) => (limited ? n + 1 : n)); }, [bought]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const readDocs = async (refresh = false) => {
     const mine = here.current;
@@ -309,53 +282,22 @@ export function DeepDivePage() {
   const capS = scaleFor([...years].reverse().slice(0, 8).flatMap((y) => [y.sales, y.capex, y.cfo, y.fcf, y.debt]), us, n?.unit);
   const b = v?.reads?.business, p = v?.reads?.plans;
   return (
-    <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research")} title={`${v?.name ?? sym}: business, capex and growth`}
-        asOf={v?.numbers_at} asOfPending={!v} asOfLabel="Reported numbers as of" asOfTz={marketTz(region)}
-        lede={us
-          ? <>The numbers the company reports to the SEC in its annual and quarterly filings (10-K and 10-Q), in {cur === "$" ? "dollars" : `the currency it reports in (${cur})`}, each table and chart labelled with its unit{v?.source_url ? <> (<a className="link" href={safeHref(v.source_url)} target="_blank" rel="noopener noreferrer">its filings ↗</a>)</> : null}. Facts, not advice.</>
-          : "The reported numbers, and what the company itself says in its latest investor presentation and earnings calls. Facts and the company's own words, not advice."}
-        actions={<>
-          {v?.price_at && <Badge>Last close as of {asOf(v.price_at, { tz: marketTz(region) })}</Badge>}
-          <Link className="btn quiet sm" to={`/research/${region}/${encodeURIComponent(sym)}`}>← {v?.name ?? sym}</Link>
-          {v && <SaveButton kind="deep_dive" label="Save deep dive" name={`${v.name ?? sym} deep dive`} params={{ region, symbol: sym }} />}
-        </>} />
-      {/* the tools' row keeps a button's height while the dive loads, so the page doesn't drop when they arrive (LIVE9B-013: 0.196) */}
+    <section className="k-stack co-deep" aria-label={`${v?.name ?? name}: checks, documents and promises`} data-testid="company-deep">
       <div className="k-row dd-tools">
+        <h2 className="k-section-title">{figures ? "Figures, checks and documents" : "Checks and documents"}</h2>
         {v && <>
-          {/* FREE-TIER: no company decks on Free (price102: its one deck a month is a theme's PDF): a locked button that says where they are,
-              and the sample deck beside it */}
-          {(u?.deck_limit === 0 && !bought) || !companyDecks ? <>
-            <Link className="btn quiet sm" to="/plans" title={u?.deck_limit === 0 ? deckLock() : companyDeckLock()} data-testid="deck-locked">🔒 Slides: on Basic</Link>
-            {/* follow211: beside the plans' lock, this one company's deck for one payment */}
-            {pass && <button type="button" className="btn quiet sm" aria-haspopup="dialog" onClick={() => setPassFor(companyDeckLock())} data-testid="deck-pass-open">Only this company: ₹{pass.price}</button>}
-            <SampleDeckLink className="btn quiet sm" label="Sample deck" />
-          </> : <>
-          <DeckButton format="pptx" making={decking === "pptx"} disabled={!!decking} onClick={() => downloadDeck("pptx")} title="Numbers, business, plans, report card and checklist as slides, with sources" />
-          <DeckButton format="pdf" making={decking === "pdf"} disabled={!!decking} onClick={() => downloadDeck("pdf")} title="The same slides as a PDF, to read or share anywhere" />
-          {/* feat207xls: the company's model in Excel, from the version the deck is drawn from (counted with its slides as one deck) */}
-          <CompanyWorkbookButton region={us ? "US" : "IN"} symbol={sym} name={v?.name ?? sym} />
-          {preparing && <Working small label={preparing} />}
-          <DeckPassHeld region={region} symbol={sym} />
-          </>}
+          <SaveButton kind="deep_dive" label="Save this analysis" name={`${v.name ?? sym} full analysis`} params={{ region, symbol: sym }} />
           {/* EXPORT: every reported year's figures, as numbers in the reporting unit (the company page's 10 years) */}
           {(n?.years.length ?? 0) > 0 && <CsvButton name={`${sym} figures by year`} label="every reported year's figures" text="Figures (CSV)" rows={n!.years}
             columns={yearCsv(n!.unit)} />}
+          <ShareResearchButton kind="deep" region={region} target={sym} label="this analysis" />
         </>}
-        <AlertButton region={region} symbol={sym} />
-        <ShareCompanyButton region={region} symbol={sym} />
-        {v && <ShareResearchButton kind="deep" region={region} target={sym} label="this deep dive" />}
-        {v && <Link className="btn quiet sm" to="/research/investor">Watchlist at a glance →</Link>}
       </div>
-      {/* owner, 18 Nov ("why are we putting repeated thing which we already have in the normal stock page?"): the deep dive keeps what it adds
-          (10 years, growth rates, the checklist, capex and cash, the company's own documents, the report card); the rest is the company page's */}
-      {v && <p className="k-small k-muted" data-testid="dd-elsewhere">Price, valuation, peers, the statements, shareholding, business updates and filings are on the{" "}
-        <Link className="link" to={`/research/${region}/${encodeURIComponent(sym)}`}>company page</Link>.</p>}
+      {v?.numbers_at && <p className="k-note">Reported numbers as of {asOf(v.numbers_at, { tz: marketTz(region) })}{v.price_at ? `; last close as of ${asOf(v.price_at, { tz: marketTz(region) })}` : ""}.
+        {us && v.source_url && <> From the company's <a className="link" href={safeHref(v.source_url)} target="_blank" rel="noopener noreferrer">filings with the SEC ↗</a>.</>}</p>}
       {limited && <PlanNote>{error}</PlanNote>}
       {limited && <DeckPassCard region={region} symbol={sym} name={v?.name ?? sym} source="deep_dive_limit" onDone={() => setTries((n) => n + 1)} />}
-      <DeckPassRecovery region={region} symbol={sym} onDone={() => { if (limited) setTries((n) => n + 1); }} />
-      {passFor && <DeckPassDialog region={region} symbol={sym} name={v?.name ?? sym} source="deep_dive" why={passFor} onClose={() => setPassFor(null)} />}
-      {!limited && error && <ErrorState title="The deep dive couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
+      {!limited && error && <ErrorState title="The checks and documents couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
       {!v && !error && <Card>{busy && <p className="k-small" role="status" data-testid="deep-busy">{busy}</p>}<Skeleton label="Reading the reported numbers" lines={5} /></Card>}
       {v?.figures_kept && <p className="k-small k-muted" data-figures-kept>These are the company's figures as read on {fmtDate(v.numbers_at ?? "")}: the latest couldn't be read just now.</p>}
       {v && u?.deepdive_limit != null && (
@@ -363,7 +305,7 @@ export function DeepDivePage() {
       )}
       {v && n && (
         <>
-          <ReportScope section="Growth and margins" source="The company's reported annual and quarterly results">
+          {figures && <ReportScope section="Growth and margins" source="The company's reported annual and quarterly results">
           <Panel title="Growth and margins" info="Compound annual growth from the reported annual sales and net profit. EBITDA margin is operating profit before depreciation, interest and tax, as a share of sales.">
             {(() => {
               // a table: Sales, Net profit and earnings per share by the 3 and 5 years' rate a year; a reason a rate is blank is a numbered note under it
@@ -389,7 +331,7 @@ export function DeepDivePage() {
                 baseSales={(() => { const f = years.find((y) => y.profit != null); return f?.sales != null ? f.sales / profitS.k : null; })()} />
             </div>
           </Panel>
-          </ReportScope>
+          </ReportScope>}
 
 
           {v.checklist && <ChecklistPanel c={v.checklist} />}
@@ -397,7 +339,7 @@ export function DeepDivePage() {
 
           {/* the named holders and the deals tables are the company page's (DD-054); no card here that only linked to them (R15, owner 7 Nov) */}
 
-          {n.bank ? (
+          {!figures ? null : n.bank ? (
             <Panel title="Capex and cash">
               <p className="k-small k-muted">This is a bank or lender: its revenue is mostly interest, and lending runs through its cash flow, so capex, free cash flow, operating margin and debt to equity don't describe it. The checklist uses return on equity instead.</p>
             </Panel>
@@ -523,6 +465,6 @@ export function DeepDivePage() {
             {" "}The document read quotes the company and links each point to its source; it can miss or misread things, so open the source before relying on it. Nothing here is investment advice.</p></CardNote>
         </>
       )}
-    </div>
+    </section>
   );
 }

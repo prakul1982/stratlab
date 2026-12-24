@@ -78,15 +78,15 @@ export const KEY: Record<PlanId, string[]> = {
     `${L.free.backtests_per_month} backtests and ${L.free.ai_builds_per_month} AI strategy builds a month`,
     `Paper trading trial: ${L.free.live_limit} strategy for 5 market days`,
     // price102 (owner, 28 Nov, GTM P2): Free's one theme deck a month, a PDF marked "Made with StratLab"
-    `${L.free.deepdives_per_month} deep dive and ${L.free.decks_per_month} theme deck (PDF) a month, ${L.free.ai_reads_per_day} AI reads a day`,
+    `${L.free.deepdives_per_month} company analysis and ${L.free.decks_per_month} theme deck (PDF) a month, ${L.free.ai_reads_per_day} AI reads a day`,
     `${L.free.stock_alerts} stock alerts, ${L.free.screens} saved screen, ${L.free.holdings} holdings`],
   basic: ["Everything in Free, with no ads",
     `${L.basic.backtests_per_month} backtests and ${L.basic.ai_builds_per_month} AI builds a month, all 20+ indicators`,
     `Paper trade ${L.basic.live_limit} strategies at a time, with options and whole groups`,
     "Full trade journal, alerts and the daily Market Brief by email",
-    `${L.basic.deepdives_per_month} deep dives and ${L.basic.decks_per_month} slide decks a month`],
+    `${L.basic.deepdives_per_month} company analyses and ${L.basic.decks_per_month} slide decks a month`],
   pro: ["Everything in Basic",
-    `Unlimited backtests, deep dives and decks; up to ${AI_BUILDS_PER_DAY} AI builds a day`,
+    `Unlimited backtests, analyses and decks; up to ${AI_BUILDS_PER_DAY} AI builds a day`,
     `Paper trade ${L.pro.live_limit} strategies at a time, groups of up to ${L.pro.group_size}`,
     "Indian F&O in notebooks, and options on your own rules' signals",
     // LIVE7B-026: Basic has Tax tools' dividends; what Pro adds there is the advance tax and the long-term exemption

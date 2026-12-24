@@ -64,7 +64,7 @@ def test_a_link_into_the_app_says_it_needs_sign_in_and_is_not_followed():
     page = stock_pages.render(_facts(), "IN", "ACME", "Acme Ltd")
     main = page[page.index("<main"):page.index("</main>")]
     app_links = [m for m in re.finditer(r'<a ([^>]*)href="([^"]*)"([^>]*)>(.*?)</a>', main, re.S) if stock_pages.APP_PATH.match(m.group(2))]
-    assert app_links                                                       # the page's "Test a strategy" and "Open the full deep dive"
+    assert app_links                                                       # the page's "Test a strategy" and "Open the full analysis"
     for m in app_links:
         assert "nofollow" in m.group(1) + m.group(3), m.group(0)
         assert re.search(r"sign[ -]?in", re.sub(r"<[^>]+>", " ", m.group(4)), re.I), m.group(0)

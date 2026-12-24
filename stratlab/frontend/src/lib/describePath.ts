@@ -17,7 +17,7 @@ export function describePath(path: string): Described | null {
     try { symbol = decodeURIComponent(symbol); } catch { /* keep it as written */ }
     symbol = symbol.toUpperCase().slice(0, 20);
     const deep = !!co[3];
-    return { what: deep ? `the deep dive on ${symbol}` : symbol, company: { region: co[1].toUpperCase() as "IN" | "US", symbol, deep } };
+    return { what: deep ? `the full analysis of ${symbol}` : symbol, company: { region: co[1].toUpperCase() as "IN" | "US", symbol, deep } };
   }
   if (/^\/chart\/[^/]+\/[^/]+$/.test(p)) return { what: "this chart" };
   if (/^\/n\/[^/]+\/e\//.test(p)) return { what: "this experiment" };

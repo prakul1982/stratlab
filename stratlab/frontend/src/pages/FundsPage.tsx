@@ -14,7 +14,10 @@ const ALL = "";
 
 export function FundsPage() {
   const [params, setParams] = useSearchParams();
-  const sub = params.get("sub") ?? "Flexi Cap";
+  // rel219 (the owner, 24 Dec: "all category not working"): every category is said in the address (?sub=all); with nothing there the page opens on
+  // its first category, so taking the choice out of the address went straight back to it
+  const asked = params.get("sub");
+  const sub = asked == null ? "Flexi Cap" : asked === "all" ? ALL : asked;
   const [q, setQ] = useState(params.get("q") ?? "");
   const [typed, setTyped] = useState(q);
   const [data, setData] = useState<FundList | null>(null);
@@ -36,7 +39,7 @@ export function FundsPage() {
   }, [q, sub, tries]);
 
   const rate = data?.usd_inr?.rate ?? null;
-  const pick = (v: string) => { const p = new URLSearchParams(params); if (v) p.set("sub", v); else p.delete("sub"); setParams(p, { replace: true }); };
+  const pick = (v: string) => { const p = new URLSearchParams(params); p.set("sub", v || "all"); setParams(p, { replace: true }); };
   const options = useMemo(() => [{ value: ALL, label: "All categories" },
     ...(data?.subs ?? []).map((s) => ({ value: s.name, label: `${s.category}: ${s.name} (${s.funds})` }))], [data]);
 

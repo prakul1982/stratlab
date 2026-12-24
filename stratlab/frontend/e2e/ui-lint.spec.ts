@@ -67,6 +67,7 @@ export const RULES: Record<string, string> = {
   R28: "Off-centre (owner, 18 Nov): a table header aligned otherwise than its column's cells, or a card head's controls > 2px off the middle of the title's line",
   R29: "Off its row's centre (owner, 20 Nov): a table cell's contents > 2px off the cell's centre, fold-row cells side by side with centres > 2px apart or an off-centre chevron, an opened fold with unequal insets or tables not the row's width, a table wider than its box on a desktop",
   R30: "Uneven pair, hidden items or a block not sized to the screen (owner, 21 Nov; site87): two cards side by side, or a card beside a column of cards, whose heights differ by > 2px; a \"+N more\" with nothing to press; a list's rows cut off by a box that doesn't scroll; (a) a list or table taller than the screen that doesn't scroll inside its block; (b) a scroll box hiding fewer than 3 rows; (c) a scroll box taller than the screen; (d) a paging or show-more control on a list",
+  R31: "Switch not filled (owner, 24 Dec): a switch whose choices sit off its middle, the space over and under them (or beside them) differing by > 2px",
 };
 
 interface Row extends Violation { page: string; label: string; width: number; theme: string; shot?: string; allowed?: string }
@@ -336,6 +337,10 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   const wide29 = (w: number) => `<div class="k-tbl-wrap" style="width:300px;overflow-x:auto"><table class="k-table" style="width:${w}px"><tbody><tr><td>A</td><td>B</td></tr></tbody></table></div>`;
   expect(await fire(wide29(500)), "R29 a table wider than its box").toContain("R29");
   expect(await fire(wide29(280)), "R29 a table that fits").not.toContain("R29");
+  // R31 (owner, 24 Dec) the Scan form's India | United States: 32px choices at the top of a 44px switch
+  const sw31 = (h: string) => `<div class="k-seg" style="display:flex;width:max-content;height:44px;padding:3px;gap:2px;box-sizing:border-box"><button style="${h}">India</button><button style="${h}">United States</button></div>`;
+  expect(await fire(sw31("height:32px;align-self:flex-start")), "R31 choices stuck to the top").toContain("R31");
+  expect(await fire(sw31("min-height:32px;height:auto")), "R31 choices that fill it").not.toContain("R31");
   // R30 (owner, 21 Nov: "add a scroll, don't extend it") two cards side by side of different heights; "+24 more" with nothing to press
   const pair30 = (h: number) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;width:800px;align-items:start"><section class="k-card" style="border:1px solid #888;height:300px">A</section><section class="k-card" style="border:1px solid #888;height:${h}px">B</section></div>`;
   expect(await fire(pair30(360)), "R30 a card 60px taller than its neighbour").toContain("R30");

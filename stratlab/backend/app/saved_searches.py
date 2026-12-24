@@ -49,7 +49,7 @@ KINDS: dict[str, dict] = {
     "compare": {"label": "Two companies compared", "path": "/research/compare", "required": ("region", "a", "b"), "ai": True,
                 "params": {"region": (2, REGION), "a": (24, None), "b": (24, None)}},
     # a deep dive draws on the plan's monthly deep dives: Update opens its page, whose own button reads it again
-    "deep_dive": {"label": "Deep dive", "path": "/research/{region}/{symbol}/deep", "required": ("region", "symbol"), "ai": True, "open_only": True,
+    "deep_dive": {"label": "Company analysis", "path": "/research/{region}/{symbol}/deep", "required": ("region", "symbol"), "ai": True, "open_only": True,
                   "params": {"region": (2, REGION), "symbol": (24, None)}},
 }
 SYMBOL = re.compile(r"^[A-Z0-9][A-Z0-9&._\-]{0,23}\Z")

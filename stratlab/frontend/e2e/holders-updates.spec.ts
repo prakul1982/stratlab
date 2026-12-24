@@ -45,7 +45,7 @@ async function sane(page: Page, errors: string[], scope = "main") {
 
 test("company page: business updates in numbers and the named holders", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/IN/RELIANCE", "Reliance", phone ? 280 : 277);
+  const errors = await open(page, "/research/IN/RELIANCE?view=filings", "Reliance", phone ? 280 : 277);
   const biz = page.locator("#business-updates");
   await biz.scrollIntoViewIfNeeded();
   await expect(biz.getByRole("heading", { name: "Business updates" })).toBeVisible({ timeout: 20_000 });

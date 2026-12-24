@@ -172,7 +172,7 @@ test("a phone's statements end no row name in a dot and write EPS in rupees (LIV
   await page.setViewportSize({ width: 390, height: 844 });
   await settled(page);
   await watchShifts(page, own(8, info.project.name === "phone"));
-  await page.goto("/research/IN/TATASTEEL");
+  await page.goto("/research/IN/TATASTEEL?view=analysis");
   const st = page.locator("#co-statements");
   await st.scrollIntoViewIfNeeded();
   await expect(st.getByTestId("ct-window")).toBeVisible({ timeout: 30_000 });

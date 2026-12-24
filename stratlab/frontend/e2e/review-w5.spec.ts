@@ -31,13 +31,15 @@ test("Instinct #3: one Slides (PDF) click makes one file, once (and PowerPoint o
   });
   const decks: string[] = [];
   page.on("request", (r) => { if (/\/research\/deep\/TCS\/deck/.test(r.url())) decks.push(new URL(r.url()).searchParams.get("format") ?? ""); });
-  const errors = await signIn(page, u, "/research/IN/TCS/deep", "business, capex and growth");
+  const errors = await signIn(page, u, "/research/IN/TCS", "Key numbers");
+  // (changed on purpose, rel219, the owner 24 Dec: the deep dive is the company page's Full analysis; its own address opens that)
+  await page.getByTestId("company-downloads").getByRole("button", { name: "Download" }).click();
   const blobs = () => page.evaluate(() => (window as unknown as { __blobs: { size: number; type: string }[] }).__blobs);
   const before = (await blobs()).length;
 
   const pdf = page.getByRole("button", { name: "Slides (PDF)" });
   const [file] = await Promise.all([page.waitForEvent("download"), pdf.click()]);
-  expect(file.suggestedFilename()).toMatch(/^StratLab - .*(TCS|Tata Consultancy).* deep dive - \d{1,2} [A-Z][a-z]{2} \d{4}\.pdf$/);   // readable name (owner, 5 Nov)
+  expect(file.suggestedFilename()).toMatch(/^StratLab - .*(TCS|Tata Consultancy).* company deck - \d{1,2} [A-Z][a-z]{2} \d{4}\.pdf$/);   // readable name (owner, 5 Nov)
   await expect(pdf).toBeEnabled();
   await page.waitForTimeout(1500);              // a loop would go on making addresses after the first file
   const afterPdf = (await blobs()).slice(before);
@@ -47,7 +49,7 @@ test("Instinct #3: one Slides (PDF) click makes one file, once (and PowerPoint o
   expect(decks).toEqual(["pdf"]);
 
   const [deck] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Slides (PowerPoint)" }).click()]);
-  expect(deck.suggestedFilename()).toMatch(/^StratLab - .*(TCS|Tata Consultancy).* deep dive - \d{1,2} [A-Z][a-z]{2} \d{4}\.pptx$/);
+  expect(deck.suggestedFilename()).toMatch(/^StratLab - .*(TCS|Tata Consultancy).* company deck - \d{1,2} [A-Z][a-z]{2} \d{4}\.pptx$/);
   await page.waitForTimeout(1000);
   expect((await blobs()).length - before).toBe(2);
   expect(decks).toEqual(["pdf", "pptx"]);

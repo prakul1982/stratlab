@@ -255,14 +255,14 @@ export function ThemesPage() {
             {(r.intro || r.summary) && <p className="k-lede" data-testid={r.intro ? "theme-intro" : undefined}>{r.intro || r.summary}</p>}
             {/* LIVE13A-020 (LIVE12A-021): after a colon the phrase keeps its own capital ("converges on Leading-edge…" read as a typo) */}
             {r.core && <p className="k-small">The point everything converges on: <b>{r.core}</b>.</p>}
-            <ThemeDownloads r={r} dive={dive} region={region} theme={q} />
-            {/* L4: the theme's companies as tiles, grouped by layer, sized by market value and coloured by what the price did */}
-            {r.value_chain.some((v) => v.companies.length > 0) && (
-              <div className="k-row" data-testid="theme-heatmap">
-                <span className="k-small k-muted">See</span>
-                <Link className="btn quiet sm" to={`/invest/heatmap?theme=${encodeURIComponent(q)}&region=${region}`}>Heatmap of this theme</Link>
-              </div>
-            )}
+            {/* rel219 (the owner, 24 Dec: "streamline it, there is a lot of empty space", "this button is just floating alone"): one line: the files
+                in a menu, the theme as a heatmap (L4), and questions about its analysis (feat207ask, only while the owner has it on) */}
+            <div className="k-row" data-testid="theme-actions">
+              <ThemeDownloads r={r} dive={dive} region={region} theme={q} />
+              {r.value_chain.some((v) => v.companies.length > 0) && <span data-testid="theme-heatmap"><Link className="btn quiet sm"
+                aria-label="Heatmap of this theme" to={`/invest/heatmap?theme=${encodeURIComponent(q)}&region=${region}`}>Heatmap</Link></span>}
+              {v2Dive && <AskDeck kind="theme" region={region} subject={q} name={q} />}
+            </div>
             {themeFunds(r.etfs).funds.length > 0 && (
               <DataTable label="Funds that track the theme" columns={[
                 { key: "t", header: "Fund", rowHeader: true, cell: (e: (typeof r.etfs)[number]) => <Link className="link" to={`/research/${region}/${encodeURIComponent(e.ticker)}`}><b>{e.ticker}</b></Link> },
@@ -284,8 +284,6 @@ export function ThemesPage() {
             <>
               {dive.updating && <p className="k-note" data-testid="theme-dive-updating">{DIVE_UPDATING}</p>}
               {/* r2c: the theme engine's v2 page, when the server sent one, in place of the v1 cards from here to the sub-themes */}
-              {/* feat207ask: questions about the theme's analysis, answered from its own figures (shown only while the owner has it on) */}
-              {v2Dive && <AskDeck kind="theme" region={region} subject={q} name={q} />}
               {v2Dive ? <ThemeV2 dive={v2Dive} /> : <>
               {dive.members === 0 ? (working ? null :          /* e2e198: while the map is written, the Working bar says so; this line is for after */
                 <Card><p className="k-small">No company in this theme has stored figures yet: none is in an official industry of the theme, and none the map named has a description that shows it does the work. Try a more specific theme.</p></Card>

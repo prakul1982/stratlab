@@ -149,8 +149,8 @@ test("account: Free's limits match the Plans page, and deleting all your data as
   const errors = await signIn(page, request, u, "/account");
   const main = page.locator("main");
   const plan = main.locator("#plan");
-  await expect(plan.getByText("Deep dives this month")).toBeVisible({ timeout: 30_000 });
-  for (const [label, n] of [["Deep dives this month", plans.free.deepdives_per_month]] as const) {
+  await expect(plan.getByText("Company analyses this month")).toBeVisible({ timeout: 30_000 });
+  for (const [label, n] of [["Company analyses this month", plans.free.deepdives_per_month]] as const) {
     const row = plan.locator(".k-rows > div", { hasText: label });
     await expect(row).toContainText(new RegExp(`(of ${n}$|Free has ${n} a month)`));
   }

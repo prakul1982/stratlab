@@ -96,8 +96,8 @@ test("R15 #12: the breadth table is in the kit's colours on the Invest home and 
 });
 
 test("R15 #15: the deep dive has no Holders and deals card", async ({ page }) => {
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "Growth and margins");
-  await expect(page.getByRole("heading", { name: "Growth and margins" }).first()).toBeVisible({ timeout: 30_000 });
+  const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
+  await expect(page.getByRole("heading", { name: "Investor checklist" }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Holders and deals" })).toHaveCount(0);
   await sane(page, errors);
 });

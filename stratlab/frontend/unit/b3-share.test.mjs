@@ -20,7 +20,7 @@ test("the share count line and labels say what a link is, with or without a limi
   assert.equal(shareCountLine(2, 30), "2 of 30 share links made this month");
   assert.equal(shareCountLine(1, null), "1 share link made this month (no limit on your plan)");
   assert.equal(shareKindLabel({ kind: "theme", region: "US" }), "Theme · US");
-  assert.equal(shareKindLabel({ kind: "deep", region: "IN" }), "Deep dive · India");
+  assert.equal(shareKindLabel({ kind: "deep", region: "IN" }), "Company analysis · India");
   assert.doesNotMatch(shareCountLine(3, 30), /\b(buy|sell|upside|target)\b/i);
 });
 
@@ -29,8 +29,8 @@ test("every plan's full list names its share links with the server's number, and
   assert.deepEqual(SHARE_LINKS, { free: 1, basic: 30, pro: null });
   assert.ok(FEATURES.free.some((f) => /\b1 share link$/.test(f)));
   assert.ok(FEATURES.basic.some((f) => /\b30 public share links\b/.test(f)));
-  assert.ok(FEATURES.pro.some((f) => /deep dives and decks, with unlimited share links/.test(f)));
-  assert.match(read("src/components/PlanCompare.tsx"), /Public share links a month, of a deep dive or a theme/);
+  assert.ok(FEATURES.pro.some((f) => /company analyses and decks, with unlimited share links/.test(f)));
+  assert.match(read("src/components/PlanCompare.tsx"), /Public share links a month, of a company's analysis or a theme/);
   // the landing page's first load (plans.ts) doesn't carry it: its JavaScript budget has no room (review-r5)
   assert.doesNotMatch(read("src/lib/plans.ts"), /share_links/);
 });

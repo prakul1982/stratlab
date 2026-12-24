@@ -33,7 +33,7 @@ test("plans: short cards, the full comparison, and backtests (not experiments)",
   // R11: five short lines a card (lib/plans.ts KEY), the long lists in the table below
   // (updated on purpose, FREE-TIER: Free's card says its smaller counts, and a deep dive and its daily AI reads in place of a deck)
   for (const line of ["Everything in Free, with no ads", "Everything in Basic", "5 backtests and 5 AI strategy builds a month",
-    "1 deep dive and 1 theme deck (PDF) a month, 5 AI reads a day", "Indian F&O in notebooks, and options on your own rules' signals"]) {
+    "1 company analysis and 1 theme deck (PDF) a month, 5 AI reads a day", "Indian F&O in notebooks, and options on your own rules' signals"]) {
     await expect(page.locator(".k-plans li", { hasText: line })).toBeVisible();
   }
   for (const card of await page.locator(".k-plans > .k-card").all()) expect(await card.locator("li").count()).toBe(5);
@@ -44,7 +44,8 @@ test("plans: short cards, the full comparison, and backtests (not experiments)",
   const row = (label: string) => table.locator("tr", { has: page.getByText(label, { exact: true }) }).locator("td");
   // (updated on purpose, FREE-TIER: Free's 5 backtests, 1 deep dive, no decks but the sample deck, and 1 new theme a month)
   await expect(row("Backtests a month, each with a verdict")).toHaveText(["Backtests a month, each with a verdict", "5", "100", "Unlimited"]);
-  await expect(row("Company deep dives a month")).toHaveText(["Company deep dives a month", "1", "15", "Unlimited"]);
+  // (changed on purpose, rel219: the deep dive is the full analysis now, its row named so)
+  await expect(row("Full company analyses a month")).toHaveText(["Full company analyses a month", "1", "15", "Unlimited"]);
   await expect(row("New themes mapped a month")).toHaveText(["New themes mapped a month", "1", "10", "Unlimited"]);
   await expect(row("Tax report downloads: CSV and PDF")).toHaveText(["Tax report downloads: CSV and PDF", "–", "✓", "✓"]);
   await expect(row("Trades the journal keeps")).toHaveText(["Trades the journal keeps", "50", "Unlimited", "Unlimited"]);

@@ -87,7 +87,7 @@ test("LIVE9B-013: late answers hold their place: plan notes' price line, the cor
   assert.match(ca, /asOfPending=\{!data && !error\}/);
   assert.match(ca, /\{!data && !error && <span className="k-meta-wait" aria-hidden="true"><CheckField/);
   const dd = read("src/pages/DeepDive.tsx");
-  assert.match(dd, /asOfPending=\{!v\}/);
+  assert.match(dd, /\{!v && !error && <Card>/);      // (changed on purpose, rel219: it has no page header of its own)
   assert.match(dd, /className="k-row dd-tools"/);
   assert.match(read("src/styles.css"), /\.dd-tools \{ min-height: 32px; \}/);
   const sg = read("src/pages/trade/SignalsPage.tsx");
@@ -170,7 +170,7 @@ test("LIVE9B-026: the upsell card quotes Basic's numbers in good grammar, and /a
   const H = await import("../src/lib/houseAds.ts");
   const plans = H.HOUSE.find((c) => c.id === "plans");
   assert.doesNotMatch(plans.text, /1 company deep dives/);
-  assert.match(plans.text, /^Basic includes \d+ AI strategy builds and \d+ company deep dives? a month/);
+  assert.match(plans.text, /^Basic includes \d+ AI strategy builds and \d+ company analys[ei]s a month/);
   const a = read("src/pages/AlertsPage.tsx");
   assert.match(a, /data-testid="alerts-grace">From \{changeDay\(fc\.on\)\} your Free plan has \{row\.after\} alerts on at a time/);
 });

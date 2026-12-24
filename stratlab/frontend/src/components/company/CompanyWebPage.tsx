@@ -2,14 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { heldDeck } from "../../lib/deckPass";
-import { askLine, noteHeading, webPath, webState, type CompanyWeb, type ResultsNote } from "../../lib/companyPage";
+import { askLine, noteHeading, webPath, webState, type CompanyWeb, type ResultsNote, type WebState } from "../../lib/companyPage";
 import { assumesOf } from "../../lib/priceAssumes";
 import { AssumesTool } from "./AssumesTool";
 import { resultDay } from "../../lib/resultDay";
 import { safeHref } from "../../lib/format";
 import { Card, CardHead, PlanNote, Working } from "../kit";
+import { companyDeckLock } from "../../lib/account";
+import { DeckPassDialog, DeckPassHeld, useDeckPass } from "../DeckPass";
+import { SampleDeckLink } from "../SampleDeck";
 import { DocSpecView } from "../theme/DocSpecView";
-import { AskDeck } from "../AskDeck";
 import { knownIssues, type DocSection } from "../theme/docspec";
 
 /* cdeck4b (company plan 2.1 and 6.1, phase 4): the company deck's facts on the company page, while the company is on the engine's v2 mode
@@ -34,7 +36,27 @@ export function ResultsNoteCard({ note }: { note: ResultsNote }) {
   );
 }
 
-export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; symbol: string; name: string }) {
+/** On a plan with no company decks: what the rest of the analysis is, a sample of it, and (while decks are sold) this one company's for one payment. */
+function LockedAnalysis({ region, symbol, name }: { region: "IN" | "US"; symbol: string; name: string }) {
+  const pass = useDeckPass(region, symbol);
+  const [offer, setOffer] = useState(false);
+  return (
+    <Card testId="company-web-locked">
+      <CardHead title="The whole analysis, chart by chart" />
+      <PlanNote plan="basic">{`${name}'s full analysis comes with the plans that make company decks: ten years in charts, its industry's own measures, peers, valuation, ownership and what the filings show.`}</PlanNote>
+      <div className="k-row">
+        {pass && <button type="button" className="btn quiet sm" aria-haspopup="dialog" onClick={() => setOffer(true)} data-testid="deck-pass-open">Only this company: ₹{pass.price}</button>}
+        <SampleDeckLink className="btn quiet sm" label="Sample deck" />
+      </div>
+      {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="deep_dive" why={companyDeckLock()} onClose={() => setOffer(false)} />}
+    </Card>
+  );
+}
+
+export function CompanyWebPage({ region, symbol, name, onState }: { region: "IN" | "US"; symbol: string; name: string;
+  /** Where the analysis stands for this reader ("wait" until the server has said): the page's "Ask this analysis" button and the parts under it
+   *  go with it. */
+  onState?: (state: WebState | "wait") => void }) {
   const { me } = useApp();
   const bought = !!heldDeck(me, region, symbol);      // follow211: bought while the page is open, it is asked for again and shows
   const [web, setWeb] = useState<CompanyWeb | null>(null);
@@ -67,8 +89,10 @@ export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; 
 
   const tool = useMemo(() => assumesOf(web?.docspec_web), [web]);
   const state = webState(web);
+  const stands = asked ? state : "wait";
+  useEffect(() => { onState?.(stands); }, [stands, symbol]);    // eslint-disable-line react-hooks/exhaustive-deps
   if (!asked || state === "preparing") return <Card><Working label={web?.message || `Preparing ${name}'s full analysis from its filings`} /></Card>;
-  if (state === "locked") return <Card><CardHead title="Full analysis" /><PlanNote plan="basic">{`${name}'s full analysis comes with the plans that make company decks.`}</PlanNote></Card>;
+  if (state === "locked") return <LockedAnalysis region={region} symbol={symbol} name={name} />;
   if (state === "none") return <Card><CardHead title="Full analysis" /><p className="k-small" data-testid="company-web-none">{`${name}'s full analysis isn't ready yet. Its deck button above makes it.`}</p></Card>;
   if (state === "ask") {
     const open = async () => {
@@ -98,9 +122,8 @@ export function CompanyWebPage({ region, symbol, name }: { region: "IN" | "US"; 
           <ul className="k-list">{issues.items.map((x, i) => <li key={i}>{x.what}{x.where ? ` (${x.where})` : ""}</li>)}</ul>
         </Card>
       )}
+      <DeckPassHeld region={region} symbol={symbol} />
       {web?.results_note && <ResultsNoteCard note={web.results_note} />}
-      {/* feat207ask: questions about this analysis, answered from its own figures (shown only while the owner has it on) */}
-      <AskDeck kind="company" region={region} subject={symbol} name={name} />
       <DocSpecView spec={web!.docspec_web!} scenes={web!.scenes} region={region} subject="company" after={after} />
     </section>
   );

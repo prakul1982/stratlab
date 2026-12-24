@@ -65,13 +65,16 @@ test("Admin shows costs in dollars with their rupees, the daily numbers and what
 });
 
 test("the box sits on the company's full analysis and on a theme's engine page, and Admin → Decks and engines has the panel", () => {
-  const co = read("src/components/company/CompanyWebPage.tsx");
-  assert.match(co, /<AskDeck kind="company" region=\{region\} subject=\{symbol\} name=\{name\} \/>/);
+  // (changed on purpose, rel219, the owner 24 Dec: "make it a button in panel only for now": a button among the page's own at the top, once the
+  // full analysis is open to the reader; on a theme it stands in the line with Download and Heatmap)
+  assert.match(read("src/pages/Research.tsx"), /\{!c\.delisted && web === "page" && <AskDeck kind="company"[^>]*subject=\{c\.symbol\}/);
+  assert.match(read("src/components/company/CompanyWebPage.tsx"), /onState\?\.\(stands\)/);
   const th = read("src/pages/ThemesPage.tsx");
-  assert.match(th, /\{v2Dive && <AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/>\}\n\s+\{v2Dive \? <ThemeV2 dive=\{v2Dive\} \/> : <>/);
+  assert.match(th, /\{v2Dive && <AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/>\}\n\s+<\/div>/);
   // (changed on purpose, admin209: the panel moved from System to Decks and engines, beside the decks it answers from)
   assert.match(read("src/pages/admin/EnginesSection.tsx"), /<CompanyDeckPanel \/>\n\s+<AskDeckPanel \/>/);
   const card = read("src/components/AskDeck.tsx");
+  assert.match(card, /<Dialog title="Ask this analysis"/);
   assert.match(card, /if \(!askShown\(status\)\) return null;/);
   assert.match(card, /aria-live="polite"/);
   assert.ok(!card.includes("ResizeObserver("));

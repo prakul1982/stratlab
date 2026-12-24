@@ -15,5 +15,5 @@ export function shareCountLine(used: number, limit: number | null): string {
 
 /** What a link is, for the list and the screen reader: "Deep dive · India" / "Theme · US". */
 export function shareKindLabel(r: Pick<ShareRow, "kind" | "region">): string {
-  return `${r.kind === "theme" ? "Theme" : "Deep dive"} · ${r.region === "US" ? "US" : "India"}`;
+  return `${r.kind === "theme" ? "Theme" : "Company analysis"} · ${r.region === "US" ? "US" : "India"}`;
 }

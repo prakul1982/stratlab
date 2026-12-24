@@ -7,14 +7,15 @@ import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("the deep dive's deck download asks again while the server answers 202, and says what it waits for", () => {
-  const s = read("src/pages/DeepDive.tsx");
-  assert.match(s, /while \(r\.status === 202\) \{/);
-  assert.match(s, /Number\(\(await r\.json\(\)\)\?\.retry_after\)/);
-  assert.match(s, /if \(Date\.now\(\) - start \+ wait \* 1000 > DECK_WAIT_MS\) throw new DeckNotReady\(\);/);
-  assert.match(s, /setPreparing\(`Preparing \$\{v\?\.name \?\? sym\}'s deck: reading its filings`\)/);
+// (changed on purpose, rel219, the owner 24 Dec: the deep dive is the company page's Full analysis)
+test("a company's deck download asks again while the server answers 202, and says what it waits for", () => {
+  const s = read("src/components/CompanyDeckButton.tsx"), wait = read("src/lib/deckReady.ts");
+  assert.match(s, /deckWhenReady\(\(\) => api<Response>\(path, \{ raw: true \}\)/);
+  assert.match(wait, /status (===|!==) 202/);
+  assert.match(wait, /> limit\w*\) throw new DeckNotReady\(/);
+  assert.match(s, /setPreparing\(`Preparing \$\{name\}'s deck: reading its filings`\)/);
   assert.match(s, /\{preparing && <Working small label=\{preparing\} \/>\}/);
-  assert.match(s, /finally \{ setDecking\(null\); setPreparing\(null\); \}/);
+  assert.match(s, /finally \{ setMaking\(false\); setPreparing\(null\); \}/);
 });
 
 // (changed on purpose, admin209: the company decks moved from Library to their own section, Decks and engines)

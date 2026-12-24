@@ -47,7 +47,7 @@ test("landing: the three spaces with Trade first, alerts, plans, FAQ and markets
   expect(await more.count(), "the tool lists fold").toBeGreaterThanOrEqual(3);
   for (const s of await more.all()) await s.click();
   const research = page.locator("#invest");
-  for (const t of ["Companies", "Deep dive", "Results calendar", "Corporate actions", "Deals and insider trades", "Surveillance lists", // (changed on purpose, ux128 B-010: one name, "Companies", on the landing page, /stocks, the menu and the blog)
+  for (const t of ["Companies", "Full analysis", "Results calendar", "Corporate actions", "Deals and insider trades", "Surveillance lists", // (changed on purpose, ux128 B-010: one name, "Companies", on the landing page, /stocks, the menu and the blog)
     "Filings and red flags", "Screens", "Stage 2 scan", "Sector rotation", "Market breadth", "Price charts", "ETF price vs NAV",
     "IPOs", "Business updates", "Named holders", "Stock lending fees", "Themes", "Company decks", "Market mood", "Research posts"]) await expect(research.getByText(t, { exact: true })).toBeVisible();
   const portfolio = page.locator("#money");
@@ -106,7 +106,7 @@ test("landing: the plans match the server's plans exactly", async ({ page, reque
   // (updated on purpose, FREE-TIER: Free keeps 1 saved screen, said in the singular)
   await expect(page.locator('.lp-price[data-plan="free"]')).toContainText(`${plans.free.stock_alerts} stock alerts, ${plans.free.screens} saved screen, ${plans.free.holdings} holdings`);
   // (changed on purpose, price102: the owner's GTM P2, Free's card line names its one theme deck a month as a PDF)
-  await expect(page.locator('.lp-price[data-plan="free"]')).toContainText(`${plans.free.deepdives_per_month} deep dive and ${plans.free.decks_per_month} theme deck (PDF) a month, ${plans.free.ai_reads_per_day} AI reads a day`);
+  await expect(page.locator('.lp-price[data-plan="free"]')).toContainText(`${plans.free.deepdives_per_month} company analysis and ${plans.free.decks_per_month} theme deck (PDF) a month, ${plans.free.ai_reads_per_day} AI reads a day`);
   await expect(page.locator('.lp-price[data-plan="pro"]')).toContainText(`Paper trade ${plans.pro.live_limit} strategies`);
   const all = page.getByTestId("all-features");
   await all.locator("summary").click();

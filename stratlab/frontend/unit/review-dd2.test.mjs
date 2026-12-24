@@ -57,7 +57,7 @@ test("DD-006, DC-002, DP2-036: the weekend line says when the market opens, on o
 
 test("DD-019 (UI-CO item 4): the company card is one block: price, market value and 52-week bar in three columns, then the buttons across the width", () => {
   const css = read("src/styles-invest.css");
-  assert.match(css, /\.inv-head \{ display: grid; grid-template-columns: minmax\(0, 1\.1fr\) minmax\(0, 1fr\) minmax\(0, 1\.2fr\);/);
+  assert.match(css, /\.inv-head \{ display: grid; grid-template-columns: minmax\(0, 1\.1fr\) minmax\(0, 1\.2fr\) minmax\(0, 1\.1fr\);/);
   assert.match(css, /\.inv-head > \.inv-head-more, \.inv-head > \.inv-actions \{ grid-column: 1 \/ -1; \}/);
   assert.match(read("src/pages/Research.tsx"), /<div className="k-row inv-actions">/);
 });

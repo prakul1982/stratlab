@@ -145,7 +145,7 @@ test("a phone's statements show every period the window names, none out of view 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript((s) => { try { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); } catch { /* none */ } }, PRO);
   await page.route(`${API}/me`, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), established: true } }); });
-  await page.goto("/research/IN/TATASTEEL");
+  await page.goto("/research/IN/TATASTEEL?view=analysis");
   const st = page.locator("#co-statements");
   await st.scrollIntoViewIfNeeded();
   await expect(st.getByTestId("ct-window")).toBeVisible({ timeout: 30_000 });

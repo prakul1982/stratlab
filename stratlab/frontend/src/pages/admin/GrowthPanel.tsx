@@ -50,7 +50,7 @@ export function GrowthPanel() {
     { id: "inv", k: "Friends who joined through invite links", v: `${g.invites.joined} (${g.invites.joined_this_month} this month) from ${g.invites.inviters} inviter${g.invites.inviters === 1 ? "" : "s"}` },
     { id: "bonus", k: `Invite bonus this month (+${g.bonus.size} backtests each side)`, v: `${g.bonus.friends_this_month} friend${g.bonus.friends_this_month === 1 ? "" : "s"}${g.bonus.inviters_capped ? `, ${g.bonus.inviters_capped} at the cap of ${g.bonus.cap}` : ""} · ${g.bonus.ever} ever` },
     { id: "guest", k: "Guest tests saved after sign-in", v: `${g.guest_saves.this_month} this month · ${g.guest_saves.ever} ever` },
-    { id: "share", k: "Visits from shared links, last 30 days (people)", v: `${g.share_visits.r + g.share_visits.v}: ${g.share_visits.r} to themes and deep dives, ${g.share_visits.v} to backtest verdicts` },
+    { id: "share", k: "Visits from shared links, last 30 days (people)", v: `${g.share_visits.r + g.share_visits.v}: ${g.share_visits.r} to themes and company analyses, ${g.share_visits.v} to backtest verdicts` },
   ];
   return (
     <Card testId="admin-growth" label="Growth loops">

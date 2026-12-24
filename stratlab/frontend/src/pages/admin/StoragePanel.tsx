@@ -30,7 +30,7 @@ export const movesDone = (s: Storage): boolean =>
 
 export const mb = (n: number) => `${(n / 1024 / 1024).toLocaleString("en-IN", { maximumFractionDigits: n < 10 * 1024 * 1024 ? 1 : 0 })} MB`;
 
-const GROUP: Record<string, string> = { stocks: "Company pages", audit: "Company checks", deep: "Company deep dives", "cres:engine:model": "Theme and company builds",
+const GROUP: Record<string, string> = { stocks: "Company pages", audit: "Company checks", deep: "Company analyses", "cres:engine:model": "Theme and company builds",
   "cres:deck:theme": "Theme decks", "cres:theme:dive": "Theme figures", "cres:theme:facts": "Company figures for themes", "cres:theme": "Theme library", mfport: "Fund portfolios",
   results: "Results", corpact: "Corporate actions", shp: "Shareholding", "cres:company:long": "10-year statements", "cres:company:filings": "Company announcements",
   "cres:ai:company": "Company AI reads", "cres:engine:figures": "Unused daily figures" };

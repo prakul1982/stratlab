@@ -80,7 +80,7 @@ export const FEATURES: Feature[] = [
     words: "movers top gainers losers most active traded volume spikes shockers 52 week high low" },
   { id: "filings", title: "Filings and red flags", what: "Fund raises (QIP), pledges, resignations and defaults your watchlist companies filed, with an evening alert.", to: "/research/filings",
     words: "filings announcements red flags qip fund raise preferential rights issue pledge resignation auditor default sebi rating downgrade nse bse alert", home: true, goal: "find", flag: "filings" },
-  { id: "deepdive", title: "Company deep dive", what: "Open any Indian or US company, then Deep dive: 10 years of numbers, its business, capex plans and whether management delivered.", to: "/research",
+  { id: "deepdive", title: "Company full analysis", what: "Open any Indian or US company, then Full analysis: 10 years of numbers, its business, capex plans and whether management delivered.", to: "/research",
     words: "deep dive business model segments capex capacity expansion growth margins cash flow free cash flow presentation concall transcript management guidance report card promises checklist deck slides powerpoint pptx", home: true, goal: "understand" },
   { id: "investor", title: "Investor home", what: "Every watchlist company, India or US, on one page: trend, sector, red flags, checklist and management's track record.", to: "/research/investor",
     words: "investor home dashboard watchlist checklist report card management track record long term", home: true, goal: "find", flag: "investor_home" },
@@ -122,7 +122,7 @@ const EXTRA: Feature[] = [
   { id: "theme", title: "Theme: dark or light", what: "Dark, light or the same as your device, in Settings → Experience.", to: "/settings#theme",
     words: "dark mode light mode theme appearance night colours colors" },
   // bet 3: the share links a person made to deep dives and themes, on Account
-  { id: "shares", title: "Shared research links", what: "The public links you made to deep dives and themes, each one open or turned off.", to: "/account#shares",
+  { id: "shares", title: "Shared research links", what: "The public links you made to company analyses and themes, each one open or turned off.", to: "/account#shares",
     words: "share shared link links public snapshot research deep dive theme turn off unshare" },
   { id: "signout", title: "Sign out", what: "Sign out of StratLab in this browser.", to: "@signout",
     words: "sign out log out logout signout leave" },

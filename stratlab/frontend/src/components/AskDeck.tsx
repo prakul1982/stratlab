@@ -3,13 +3,18 @@ import { api } from "../lib/api";
 import { ApiError } from "../lib/http";
 import { ASK_FOOT, ASK_PATH, ASK_STATUS_PATH, MAX_QUESTION, askBody, askShown, canAsk, citeLabel, sectionAnchor, starters, usageLine,
   type AskAnswer, type AskKind, type AskStatus } from "../lib/askDeck";
-import { Card, CardHead, Field, FormActions, FormGrid, Working } from "./kit";
+import { Dialog, Field, FormActions, FormGrid, usePhone, Working } from "./kit";
 
-/* feat207ask: "Ask this analysis", the question box above a company's full analysis and a theme's page. Shown only while the owner has it
+/* feat207ask: "Ask this analysis". rel219 (the owner, 24 Dec: "make it a button in panel only for now"): a button among the page's own at the
+ * top, opening the question box in front of the page; the last answer is still there when it is opened again. Shown only while the owner has it
  * on (the server says); the answer is the page's own figures and words, each sentence with its section numbers, and the sections listed
  * under it with their period and source (a link scrolls to the section's card). A question asking for a call gets the server's one fixed
  * line; what the server left out of an answer is said. */
-export function AskDeck({ kind, region, subject, name }: { kind: AskKind; region: string; subject: string; name: string }) {
+export function AskDeck({ kind, region, subject, name, onJump }: { kind: AskKind; region: string; subject: string; name: string;
+  /** Before a citation takes the reader to its section: the page brings the analysis into view (a company's other tabs hide it). */
+  onJump?: () => void }) {
+  const [shown, setShown] = useState(false);
+  const phone = usePhone();
   const [status, setStatus] = useState<AskStatus | null>(null);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,7 +25,7 @@ export function AskDeck({ kind, region, subject, name }: { kind: AskKind; region
 
   useEffect(() => {
     let live = true;
-    setStatus(null); setGot(null); setError(null);
+    setStatus(null); setGot(null); setError(null); setShown(false);
     api<AskStatus>(ASK_STATUS_PATH).then((s) => { if (live) setStatus(s); }).catch(() => { if (live) setStatus(null); });
     return () => { live = false; };
   }, [kind, region, subject]);
@@ -44,13 +49,19 @@ export function AskDeck({ kind, region, subject, name }: { kind: AskKind; region
   const open = canAsk(status);
   const usage = usageLine(status);
   const jump = (id: string) => {
-    const el = document.getElementById(sectionAnchor(id));
-    if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); (el.querySelector("h2, h3") as HTMLElement | null)?.focus?.(); }
+    setShown(false);
+    onJump?.();
+    window.setTimeout(() => {            // after the box has closed (focus is back on its button) and the section's tab has opened
+      const el = document.getElementById(sectionAnchor(id));
+      if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); (el.querySelector("h2, h3") as HTMLElement | null)?.focus?.({ preventScroll: true }); }
+    }, 80);
   };
 
   return (
-    <Card id="ask-deck" label={`Ask about ${name}`} testId="ask-deck">
-      <CardHead title="Ask this analysis" info={<>Ask about a figure, a period or a section of {name}'s analysis. The answer uses only what this analysis prints, each sentence numbered to the section it comes from; it never says whether to buy, sell or hold.</>} />
+    <>
+    <button type="button" className="btn quiet sm" onClick={() => setShown(true)} aria-haspopup="dialog" aria-label="Ask this analysis" data-testid="ask-open">{phone ? "Ask" : "Ask this analysis"}</button>
+    {shown && <Dialog title="Ask this analysis" wide onClose={() => setShown(false)}>
+    <div className="k-stack" data-testid="ask-deck">
       {status.limit === 0 ? (
         <p className="k-small" data-testid="ask-deck-plan">Asking questions of an analysis isn't on your plan.</p>
       ) : (
@@ -111,6 +122,8 @@ export function AskDeck({ kind, region, subject, name }: { kind: AskKind; region
         )}
       </div>
       <p className="k-note">{ASK_FOOT}{usage && <> <span data-testid="ask-deck-usage">{usage}</span></>}</p>
-    </Card>
+    </div>
+    </Dialog>}
+    </>
   );
 }

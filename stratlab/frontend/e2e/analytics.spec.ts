@@ -78,7 +78,7 @@ test.describe("analytics in the app", () => {
 
   test("with no key nothing loads and nothing is sent", async ({ page }) => {
     test.setTimeout(120_000);      // two full pages, the deep dive the heaviest, on a busy CI runner
-    const rs = await open(page, "/research/IN/RELIANCE/deep", "Growth and margins");
+    const rs = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
     await page.goto("/admin");
     await expect(page.getByText("Needs your attention")).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(2500);
@@ -103,13 +103,13 @@ test.describe("analytics in the app", () => {
     });
     const rs = await open(page, "/research", "Companies", "phc_test", customer);
     await page.goto("/research/IN/RELIANCE/deep?email=owner%40example.com&ref=owner@example.com");     // a query never goes out
-    await expect(page.getByText("Growth and margins").first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Investor checklist").first()).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => events(rs).map((e) => e.event), { timeout: 20_000 }).toEqual(expect.arrayContaining(["$pageview", "deep dive opened"]));
     expect(toPostHog(rs).every((r) => r.url().startsWith(HOST + "/")), "only the PostHog host is called").toBe(true);
     const all = events(rs);
     const deep = all.find((e) => e.event === "deep dive opened")!;
     expect(deep.properties.region).toBe("IN");
-    expect(all.find((e) => e.event === "$pageview" && String(e.properties.$current_url).endsWith("/research/IN/RELIANCE/deep"))).toBeTruthy();
+    expect(all.find((e) => e.event === "$pageview" && String(e.properties.$current_url).endsWith("/research/IN/RELIANCE"))).toBeTruthy();      // (changed on purpose, rel219: the deep dive's address opens the company page)
     expect(all.some((e) => e.properties.distinct_id === "u-pro"), "identified by the internal user id").toBe(true);
     const sent = toPostHog(rs).map((r) => r.postData() || "").join("\n");
     for (const personal of ["owner@example.com", "owner%40example.com", "email="]) expect(sent).not.toContain(personal);

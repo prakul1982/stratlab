@@ -33,16 +33,16 @@ test("Free's limits are the teaser ones; Basic and Pro are as before", () => {
 test("the Free card says its numbers from LIMITS and never '0 slide deck'", () => {
   const card = plans.KEY.free.join(" | ");
   assert.match(card, /5 backtests and 5 AI strategy builds a month/);
-  assert.match(card, /1 deep dive and 1 theme deck \(PDF\) a month, 5 AI reads a day/);     // (changed on purpose, price102)
+  assert.match(card, /1 company analysis and 1 theme deck \(PDF\) a month, 5 AI reads a day/);     // (changed on purpose, price102)
   assert.match(card, /3 stock alerts, 1 saved screen, 30 holdings/);
   assert.doesNotMatch(card, /\b0 slide deck|1 saved screens/);
   const all = FEATURES.free.join(" | ");
   // (changed on purpose, price102: Free's one theme deck a month, a marked PDF)
-  assert.match(all, /1 company deep dive a month with the report card and checklist, 1 theme deck \(PDF\) a month, 5 fresh AI reads a day, and the sample deck to download/);
+  assert.match(all, /1 company analysis a month with the report card and checklist, 1 theme deck \(PDF\) a month, 5 fresh AI reads a day, and the sample deck to download/);
   assert.match(all, /every theme already mapped \(and 1 new theme a month\)/);
   assert.match(all, /3 stock alerts and 1 saved screen;/);
   assert.match(FEATURES.basic.join(" "), /Money: tax report downloads, /);
-  assert.match(FEATURES.basic.join(" "), /15 company deep dives, 5 slide decks and 10 new themes a month/);
+  assert.match(FEATURES.basic.join(" "), /15 company analyses, 5 slide decks and 10 new themes a month/);
 });
 
 test("the table has the new themes row and the tax downloads row, and the for-everyone list says what stays open", () => {
@@ -65,13 +65,13 @@ test("the deck lock reads well for a limit of 0, as the server's words", () => {
   // Basic's line as before
   assert.match(acct.deepDiveLimitLine(3, 15, 1, 5), /Decks: 1 of 5; a company's or a theme's PDF and PowerPoint are one deck\./);
   assert.equal(acct.noneOnPlan("Free", "Basic", 5, "The sample deck is on Plans."), "None on Free: on Basic, 5 a month. The sample deck is on Plans.");
-  // the locked buttons: on the deep dive and the theme page, with the sample deck beside them
-  for (const f of ["src/pages/DeepDive.tsx", "src/components/ThemeDive.tsx"]) {
-    const src = read(f);
-    assert.match(src, /deck_limit === 0/);
-    assert.match(src, /data-testid="deck-locked">🔒 Slides: on Basic<\/Link>/);
-    assert.match(src, /<SampleDeckLink className="btn quiet sm" label="Sample deck" \/>/);
-  }
+  // the locked buttons: on the theme page and in a company's full analysis (rel219), with the sample deck beside them
+  const theme = read("src/components/ThemeDive.tsx"), co = read("src/components/company/CompanyWebPage.tsx");
+  assert.match(theme, /deck_limit === 0/);
+  assert.match(theme, /data-testid="deck-locked">🔒 Slides: on Basic<\/Link>/);
+  assert.match(co, /testId="company-web-locked"/);
+  assert.match(co, /comes with the plans that make company decks/);
+  for (const src of [theme, co]) assert.match(src, /<SampleDeckLink className="btn quiet sm" label="Sample deck" \/>/);
   // (updated on purpose, LIVE10A-003: a Free account in its grace is told it keeps its earlier decks, inside the same sentence)
   // (changed on purpose, price102: Free makes one theme deck a month as a marked PDF)
   assert.match(read("src/pages/PlansPage.tsx"), /Free makes one theme deck a month as a PDF, marked "Made with StratLab"; Basic and Pro make more, of a company or a theme, as PDF or PowerPoint\{deckGrace \? .*: ""\}\. <SampleDeckLink label="Download a sample deck" \/>/);

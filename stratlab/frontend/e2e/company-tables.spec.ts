@@ -46,7 +46,7 @@ const who = (base: number, phone: boolean) => base + (phone ? 4 : 0);
 
 test("Free: three peers and the company's own row, three years of profit and loss, the latest quarter, each lock naming Basic", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/IN/TATASTEEL", "Tata Steel", who(0, phone));
+  const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "Tata Steel", who(0, phone));
   const peers = page.locator("#co-peers");
   await peers.scrollIntoViewIfNeeded();
   const table = peers.getByRole("table", { name: "TATASTEEL and its peers" });
@@ -95,7 +95,7 @@ test("Free: three peers and the company's own row, three years of profit and los
 
 test("Basic: every peer and sorting, every statement and the quarters, twelve quarters of shareholding with the chart", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/IN/TATASTEEL", "Tata Steel", who(8, phone));
+  const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "Tata Steel", who(8, phone));
   const peers = page.locator("#co-peers");
   await peers.scrollIntoViewIfNeeded();
   const table = peers.getByRole("table", { name: "TATASTEEL and its peers" });
@@ -155,7 +155,7 @@ test("Basic: every peer and sorting, every statement and the quarters, twelve qu
 
 test("Pro: the peers download as CSV and the statements as Excel", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/IN/TATASTEEL", "Tata Steel", who(16, phone));
+  const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "Tata Steel", who(16, phone));
   const peers = page.locator("#co-peers");
   await peers.scrollIntoViewIfNeeded();
   // (updated on purpose, LIVE8B-012: a phone shows the company and its five nearest first)
@@ -174,7 +174,7 @@ test("Pro: the peers download as CSV and the statements as Excel", async ({ page
 
 test("a US company: its SEC statements, and a note in place of a shareholding pattern", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/US/AAPL", "Apple", who(9, phone));
+  const errors = await open(page, "/research/US/AAPL?view=analysis", "Apple", who(9, phone));
   const st = page.locator("#co-statements");
   await st.scrollIntoViewIfNeeded();
   await expect(st.getByRole("table", { name: /Profit and loss/ })).toBeVisible({ timeout: 30_000 });
@@ -185,24 +185,22 @@ test("a US company: its SEC statements, and a note in place of a shareholding pa
   await sane(page, errors, "#co-holding-history");
 });
 
-// (updated on purpose, owner 18 Nov: "in deep dive why are we putting repeated thing which we already have in the normal stock page?": the
-// three cards are the company page's; the deep dive keeps none of them and points to the company page)
-test("the deep dive leaves the three cards to the company page and points there", async ({ page }, info) => {
+// (changed on purpose, rel219, the owner 24 Dec: "are they just the same thing? and if so just remove the deep dive": one full analysis)
+test("the deep dive's address opens the company page's full analysis, which holds each of the three cards once", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "business, capex and growth", who(10, phone));
-  await expect(page.getByRole("heading", { name: "Growth and margins" })).toBeVisible({ timeout: 30_000 });
-  for (const id of ["#dd-peers", "#dd-statements", "#dd-holding-history"]) await expect(page.locator(id)).toHaveCount(0);
-  for (const h of ["Peers", "Shareholding history", "Business updates", "How it's valued"]) await expect(page.getByRole("heading", { name: h, exact: true })).toHaveCount(0);
+  // (changed on purpose, rel219, the owner 24 Dec: the deep dive is the company page's Full analysis; its own address opens that)
+  const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist", who(10, phone));
+  await expect(page).toHaveURL(/\/research\/IN\/RELIANCE\?view=analysis$/);
+  const all = page.getByTestId("view-analysis");
+  for (const h of ["Peers", "Financial statements", "Shareholding history"]) await expect(all.getByRole("heading", { name: h, exact: true })).toHaveCount(1);
+  for (const h of ["Business updates", "How it's valued"]) await expect(all.getByRole("heading", { name: h, exact: true })).toHaveCount(0);
   await expect(page.getByRole("table", { name: "The last eight quarters" })).toHaveCount(0);
-  const pointer = page.getByTestId("dd-elsewhere");
-  await expect(pointer).toContainText("Price, valuation, peers, the statements, shareholding, business updates and filings are on the company page.");
-  await expect(pointer.getByRole("link", { name: "company page" })).toHaveAttribute("href", "/research/IN/RELIANCE");
-  await sane(page, errors, "[data-testid=dd-elsewhere]");
+  await sane(page, errors, "[data-testid=view-analysis] #co-statements");
 });
 
 test("LIVE8B-003: a statements table wider than its card opens on the latest years with the row names in view", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/IN/TATASTEEL", "Tata Steel", who(11, phone));
+  const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "Tata Steel", who(11, phone));
   const st = page.locator("#co-statements");
   await st.scrollIntoViewIfNeeded();
   const pl = st.getByRole("table", { name: /Profit and loss/ });
