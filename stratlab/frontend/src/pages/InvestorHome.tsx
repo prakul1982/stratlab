@@ -105,7 +105,7 @@ export function InvestorHomePage() {
               <CardHead level={3} title={<Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}>{r.name}</Link>}
                 actions={<>{r.price != null && <><span className="k-small">{us ? money(r.price, "USD", 2) : inr(r.price, 2)}</span>{r.chg != null && <Delta value={r.chg}>{pct(r.chg, 2)}</Delta>}
                   {r.price_at && <span className="k-note">{quoteAt(r.price_at, marketTz(region))}</span>}</>}
-                  {!r.unknown && <Link className="btn quiet sm" to={`/research/${region}/${encodeURIComponent(r.symbol)}/deep`} aria-label={`Deep dive into ${r.name}`}>Deep dive →</Link>}</>} />
+                  {!r.unknown && <Link className="btn quiet sm" to={`/research/${region}/${encodeURIComponent(r.symbol)}?view=analysis`} aria-label={`Full analysis of ${r.name}`}>Full analysis →</Link>}</>} />
               <span className="k-note">{r.symbol}</span>
               {r.problem && <p className="k-note">{r.unknown ? `${r.symbol} is ${r.problem}` : `Company numbers unavailable: ${r.problem}`}</p>}
               <div className="inv-stat-cells">
@@ -118,7 +118,7 @@ export function InvestorHomePage() {
               {r.fails.length > 0 && <p className="k-note">Outside the stated threshold: {r.fails.join(" · ")}</p>}
             </Card>
           ))}
-          <p className="k-note inv-text">Checks use fixed rules shown on each company's deep dive. The report card appears once someone has checked that company's past calls. Nothing here is investment advice.</p>
+          <p className="k-note inv-text">Checks use fixed rules shown on each company's full analysis. The report card appears once someone has checked that company's past calls. Nothing here is investment advice.</p>
         </>
       )}
     </div>

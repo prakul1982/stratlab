@@ -130,7 +130,7 @@ export function SystemSection() {
                 ? `${filing.count} filings in the last year. Latest: ${(filing.latest ?? []).map((l) => `${l.at.slice(0, 10)} ${l.label}`).join("; ") || "none"}`
                 : `${filing.error} The exchange sometimes turns cloud servers away for a while: that is its side, StratLab asks again by itself, and Overview → Data sources says since when. Nothing to do.`}
               actions={<button type="button" className="btn quiet sm" disabled={busy === "filings"} onClick={checkFilings}>{busy === "filings" ? "Asking the exchange…" : "Check filings feed"}</button>} />
-            {filing?.ok && <StatusRow state={filing.document?.ok ? "ok" : "warn"} label="Company documents (deep dive)"
+            {filing?.ok && <StatusRow state={filing.document?.ok ? "ok" : "warn"} label="Company documents (full analysis)"
               detail={!filing.document ? `No presentation or call transcript among ${filing.symbol}'s filings to try.`
                 : filing.document.ok ? `Read "${filing.document.title}" (${filing.document.kind}): ${filing.document.chars?.toLocaleString("en-IN")} characters of text. ${filing.documents_found} documents found.`
                   : `Couldn't read "${filing.document.title}": ${filing.document.error}`} />}

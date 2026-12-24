@@ -33,7 +33,7 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
     // a phone's row holds one line: "Invest › Infosys › Deep dive" (the longer trail broke onto a second line and pushed the title 43px down, ui-lint R17)
     const short = [{ label: NAV.invest.label, to: NAV.invest.home }, ...(co[3] ? [{ label: name, to: `/research/${region}/${co[2]}` }] : [])];
     const trail = phone ? short : [{ label: NAV.invest.label, to: NAV.invest.home }, ...(home ? [{ label: home.group.label, to: groupPath(home.space, home.group) }] : []), { label: "Look up a company", to: "/research" }, ...(co[3] ? [{ label: name, to: `/research/${region}/${co[2]}` }] : [])];
-    return <Breadcrumb trail={trail} page={co[3] ? "Deep dive" : name} />;
+    return <Breadcrumb trail={trail} page={co[3] ? "Full analysis" : name} />;
   }
   if (pathname === MINE_HOME) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} />;
   // every space's home starts the same way as My space: its one-word name (R1-028)

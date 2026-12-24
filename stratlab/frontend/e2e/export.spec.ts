@@ -77,6 +77,7 @@ test("R21: a theme's first deck shows the loading bar while the AI map is writte
     }
   });
   const box = page.getByTestId("theme-downloads");
+  await box.getByRole("button", { name: "Download" }).click();       // (changed on purpose, rel219: the theme's files are in one menu)
   const done = page.waitForEvent("download", { timeout: 60_000 });
   await box.getByRole("button", { name: "Slides (PDF)" }).click();
   await expect(box.getByRole("status").filter({ hasText: "Preparing the deck: the AI map is being written" }).first()).toBeAttached({ timeout: 5_000 });
@@ -94,6 +95,7 @@ test("themes: Slides (PDF), Slides (PowerPoint) and the companies' CSV each save
   const errors = await open(page, THEME, "Figures from the theme's model", as(0, phone));
   const box = page.getByTestId("theme-downloads");
   await expect(box).toBeVisible();
+  await box.getByRole("button", { name: "Download" }).click();       // (changed on purpose, rel219: the theme's files are in one menu)
   const [pdf] = await Promise.all([page.waitForEvent("download"), box.getByRole("button", { name: "Slides (PDF)" }).click()]);
   // a name people can read in their Downloads (owner, 5 Nov): StratLab - <theme> theme (<market>) - <day>
   expect(pdf.suggestedFilename()).toMatch(/^StratLab - India steel and mining theme \(India\) - \d{1,2} [A-Z][a-z]{2} \d{4}\.pdf$/i);
@@ -122,6 +124,7 @@ test("a Free account's theme deck is a PDF, and its PowerPoint button is locked 
   // (changed on purpose, e2e198: rm199 serves the engine's page, whose ready line is "Figures from the theme's model", not v1's "The whole chain in one table")
   const errors = await open(page, THEME, "Figures from the theme's model", who);
   const box = page.getByTestId("theme-downloads");
+  await box.getByRole("button", { name: "Download" }).click();       // (changed on purpose, rel219: the theme's files are in one menu)
   const lock = box.getByTestId("pptx-locked");
   await expect(lock).toHaveText("🔒 PowerPoint: on Basic", { timeout: 30_000 });
   await expect(lock).toHaveAttribute("href", "/plans");
@@ -148,7 +151,7 @@ const PAGES: [string, string][] = [
   ["/trade/positioning", "Positioning"], ["/trade/positioning/stocks", "Stock futures"], ["/research/corporate-actions?scope=all", "Corporate actions"],
 ["/trade/events", "Index changes"], ["/invest/etf-gaps", "ETF"], ["/invest/flows", "FII"],
   ["/invest/stock-lending", "Lending"], ["/trade/closing-auction", "auction"], ["/research/rotation", "rotation"],
-  ["/research/pulse", "Sector"], ["/research/IN/RELIANCE/deep", "business, capex and growth"], ["/research/compare?region=IN&a=TCS&b=INFY", "side by side"],
+  ["/research/pulse", "Sector"], ["/research/IN/RELIANCE/deep", "Investor checklist"], ["/research/compare?region=IN&a=TCS&b=INFY", "side by side"],
   ["/research/filings?view=all", "Red flags across companies"],
 ];
 

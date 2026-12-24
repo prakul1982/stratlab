@@ -7,14 +7,12 @@ import { deckFileName } from "../src/lib/deckName.ts";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("the deep dive carries Excel model beside the slides, inside the plan's company-deck branch", () => {
-  const s = read("src/pages/DeepDive.tsx");
-  assert.match(s, /import \{ CompanyWorkbookButton \} from "\.\.\/components\/CompanyWorkbookButton";/);
-  const pdf = s.indexOf('<DeckButton format="pdf"');
-  const xls = s.indexOf("<CompanyWorkbookButton region={us ? \"US\" : \"IN\"} symbol={sym} name={v?.name ?? sym} />");
-  const locked = s.indexOf('data-testid="deck-locked"');
-  assert.ok(pdf > 0 && xls > pdf, "right after Slides (PDF)");
-  assert.ok(locked > 0 && locked < pdf, "the locked branch (no company decks on the plan) comes first and has no Excel model");
+// (changed on purpose, rel219, the owner 24 Dec: the deep dive is the company page's Full analysis)
+test("a company's Download menu carries Excel model after its slides; on a plan without company decks it says where it is", () => {
+  const s = read("src/components/CompanyDownloads.tsx");
+  const pdf = s.indexOf('format="pdf"'), ppt = s.indexOf('format="pptx"'), xls = s.indexOf("<CompanyWorkbookButton region={region} symbol={symbol} name={name} />");
+  assert.ok(pdf > 0 && ppt > pdf && xls > ppt, "after the slides");
+  assert.match(read("src/components/CompanyWorkbookButton.tsx"), /if \(locked\) \{ if \(pass\) setOffer\(companyWorkbookLock\(\)\); else setError\(companyWorkbookLock\(\)\); return; \}/);
 });
 
 test("the button asks for the company's workbook and waits through 202 with the kit's bar, saying what it waits for", () => {

@@ -69,6 +69,9 @@
 //                                            (b) a scroll box that hides fewer than 3 rows; (c) a scroll box taller than the screen;
 //                                            (d) any paging or show-more control on a list ("Show more", "Show all N", "Show 12 more", "Fewer
 //                                            themes", "Load more", Previous/Next page)
+// Owner, 24 Dec ("some places this India and US are not proper UI"):
+//   R31 switch not filled                    a switch (a row of choices in one box) whose choices sit off its middle: the space over and under
+//                                            them differs by > 2px, or the two sides' does
 export interface Violation { rule: string; element: string; key: string; detail: string }
 export interface LintOpts { phone: boolean; mark: boolean }
 export interface PageFrame { h1Top: number; h1Left: number; right: number }
@@ -702,6 +705,16 @@ export function lintPage(opts: LintOpts): LintResult {
     }
   }
 
+  // ---- R31 a switch its choices don't fill -----------------------------------------------------------------------------------
+  for (const seg of all) if (seg.matches(".k-seg") && shown(seg)) {
+    const b = Array.from(seg.querySelectorAll(":scope > button")).filter(shown).map(R), s = R(seg);
+    if (!b.length) continue;
+    const over = Math.min(...b.map((x) => x.top)) - s.top, under = s.bottom - Math.max(...b.map((x) => x.bottom));
+    const left = Math.min(...b.map((x) => x.left)) - s.left, right = s.right - Math.max(...b.map((x) => x.right));
+    if (Math.abs(over - under) > 2) add("R31", seg, `its choices sit ${Math.round(over)}px from the top and ${Math.round(under)}px from the bottom`);
+    else if (Math.abs(left - right) > 2) add("R31", seg, `its choices sit ${Math.round(left)}px from the left and ${Math.round(right)}px from the right`);
+  }
+
   // ---- R16 uneven stat row (G4) ----------------------------------------------------------------------------------------------
   {
     const groups = new Map<Element, Element[]>();
@@ -1081,7 +1094,7 @@ export function lintPage(opts: LintOpts): LintResult {
     if (counts[f.rule] <= 25) violations.push({ rule: f.rule, element: f.el === document.body ? "body" : labelOf(f.el), key: f.el === document.body ? "body" : keyOf(f.el), detail: f.detail });
   }
   if (opts.mark) {
-    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00" };
+    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff" };
     const st = document.createElement("style");
     st.textContent = Object.entries(colour).map(([r, c]) => `[data-uilint~="${r}"]{outline:3px solid ${c} !important;outline-offset:-2px !important}`).join("\n");
     document.head.appendChild(st);

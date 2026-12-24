@@ -122,7 +122,7 @@ test("business groups on Free: members, market value and the day's change, the r
 
 test("a company page links to its business group", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/IN/TCS", "Tata Consultancy", who(phone, "basic"));
+  const errors = await open(page, "/research/IN/TCS?view=filings", "Tata Consultancy", who(phone, "basic"));
   const link = page.getByTestId("group-link");
   await link.scrollIntoViewIfNeeded().catch(() => undefined);
   await expect(link).toContainText("Northwind Holdings Private Limited group", { timeout: 20_000 });

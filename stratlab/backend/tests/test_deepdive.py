@@ -468,7 +468,7 @@ def test_monthly_deep_dives_and_decks_count_each_company_once(api, monkeypatch):
     r = c.get("/research/deep/AAA?region=US")                                    # another market: another company
     assert r.status_code == 402 and r.json()["detail"]["code"] == "deepdive_limit"
     msg = r.json()["detail"]["message"]
-    assert "You've opened 1 company in the deep dive this month" in msg and "The count starts again on " in msg and "Basic gives 15 a month." in msg   # DP2-022
+    assert "You've opened 1 company in full this month" in msg and "The count starts again on " in msg and "Basic gives 15 a month." in msg   # DP2-022
     assert c.get("/research/deep/AAA").status_code == 200                        # already opened: still opens
     assert c.post("/research/deep/CCC/card").status_code == 402                  # the report card counts the same way
     r = c.get("/research/deep/AAA/deck")
@@ -482,7 +482,7 @@ def test_monthly_deep_dives_and_decks_count_each_company_once(api, monkeypatch):
     for i in range(14):
         assert c.get(f"/research/deep/B{i:02d}").status_code == 200
     r = c.get("/research/deep/ZZZ")
-    assert r.status_code == 402 and r.json()["detail"]["message"].endswith("Pro has no limit on deep dives.")
+    assert r.status_code == 402 and r.json()["detail"]["message"].endswith("Pro has no limit on company analyses.")
     me = c.get("/me").json()["usage"]
     assert (me["deepdive_used"], me["deepdive_limit"], me["deck_used"], me["deck_limit"]) == (15, 15, 1, 5)
     who["p"] = {"id": "u1", "plan": "pro", "_plan": "pro"}

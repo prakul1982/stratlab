@@ -207,7 +207,7 @@ def test_one_deep_dive_a_month(counts):
     counts.extend(["deepdive", "deepdive:IN:AAA"])
     assert main.check_deep(free(), "deepdive", "AAA", "IN") is None              # the same company again: free
     status, d = _code(main.check_deep, free(), "deepdive", "BBB", "IN")
-    assert status == 402 and "You've opened 1 company in the deep dive this month" in d["message"] and "Basic gives 15 a month." in d["message"]
+    assert status == 402 and "You've opened 1 company in full this month" in d["message"] and "Basic gives 15 a month." in d["message"]
 
 
 def test_an_old_account_still_has_its_deck_in_the_grace(counts, time_machine):

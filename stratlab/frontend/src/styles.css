@@ -965,6 +965,12 @@ table.legs input[type=number] { width: 72px !important; }
   padding: 9px 10px; border-radius: 8px; cursor: pointer; text-align: left; }
 .more-pop button:hover, .more-pop button:focus-visible { background: var(--chip); outline: none; }
 .more-pop button.danger { color: var(--orange-ink); }
+/* rel219: a theme's or a company's files in one menu: a row a file, the month's count and what is being made under them */
+.more-pop[hidden] { display: none; }
+.dl-pop { gap: 0; }
+.dl-pop > .btn { width: 100%; justify-content: flex-start; border-color: transparent; background: transparent; font-weight: 500; }
+.dl-pop > .btn:hover, .dl-pop > .btn:focus-visible { background: var(--chip); }
+.dl-pop > :not(.btn) { margin: 6px 10px; }
 .lp-beyond-card { display: flex; flex-direction: column; gap: 10px; padding: 24px; }
 .lp-beyond-card b { font-size: 18px; }
 .pub { min-height: 100vh; background: var(--paper); }
@@ -1840,7 +1846,9 @@ ul.leg-picks { margin: 0; padding-left: 18px; }
 
 /* segmented switch: sized to its content, never stretched */
 .k-seg { display: inline-flex; align-self: flex-start; width: max-content; max-width: 100%; padding: 3px; gap: 2px; border-radius: var(--r-ctl); background: var(--chip); }
-.k-seg button { height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-weight: 500; font-size: var(--t-body); cursor: pointer; white-space: nowrap; }
+/* rel219 (the owner, 24 Dec, the Scan form's India | United States): a switch made as tall as the box beside it is filled by its buttons (stretched,
+   never a fixed 32 px stuck to its top) */
+.k-seg button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-weight: 500; font-size: var(--t-body); cursor: pointer; white-space: nowrap; }
 .k-seg button:hover { color: var(--ink); }
 .k-seg button[aria-checked="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); font-weight: 600; }
 /* in dark mode the card and the track are close in tone: a ring shows which choice is on (R49-017) */
@@ -3035,6 +3043,14 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 /* R211: a page's view behind a switch: its blocks stand in the page's own column, and a closed view keeps what it has read */
 .k-view { display: contents; }
 .k-view[hidden] { display: none; }
+/* rel219: a company's full analysis: the deck's sections, then what is read on the spot, then its tables; a reader whose plan doesn't open the
+   deck's sections has their own figures first and what the rest is after them */
+.co-full { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
+.co-full > * { min-width: 0; }
+.co-full[data-below] > .co-full-deck { order: 2; }
+.co-deep { gap: var(--s5); }
+.co-deep > .dd-tools > .k-section-title { margin: 0; margin-inline-end: auto; }
+@media (max-width: 640px) { .co-deep > .dd-tools > .k-section-title { flex: 1 1 100%; } }
 .k-card[id] { scroll-margin-top: 72px; }
 .k-card[tabindex="-1"]:focus { outline: none; }
 
@@ -3699,7 +3715,7 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 .k-sform-row > .k-field { min-width: 0; }
 .k-sform-market { display: flex; flex-direction: column; gap: 6px; }
 .k-sform-lab { font-size: var(--t-small, 13px); font-weight: 600; color: var(--ink-2); line-height: 20px; }
-.k-sform-market .k-seg, .k-sform-row > .k-field > .k-seg { height: 44px; }
+.k-sform-market .k-seg, .k-sform-row > .k-field > .k-seg { min-height: 44px; box-sizing: border-box; }
 .k-sform-go { height: 44px; min-width: 120px; }
 .k-sform-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .k-sform-save { grid-template-columns: minmax(0, 1fr) auto auto; }

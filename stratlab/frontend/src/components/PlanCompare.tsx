@@ -54,7 +54,7 @@ export function PlanCompare({ plans, grace }: { plans?: Record<string, Partial<L
     // "Ads" closes the limits: a fact about the plan like the numbers above it (ADS-1)
     { id: "limits", title: "How much", rows: [...NUMBERS.map(([k, label]) => ({ id: String(k), label, cell: (p: PlanId) => num(p, k) })),
       // bet 3: public share links (planFeatures.ts SHARE_LINKS, the server's share_links_per_month), after the other limits
-      { id: "share_links_per_month", label: "Public share links a month, of a deep dive or a theme", cell: (p: PlanId) => shareCell(p) },
+      { id: "share_links_per_month", label: "Public share links a month, of a company's analysis or a theme", cell: (p: PlanId) => shareCell(p) },
       // feat108: saved formula screens (planFeatures.ts FORMULA_SCREENS, the server's formula_screens)
       { id: "formula_screens", label: "Saved formula screens", cell: (p: PlanId) => formulaCell(p) },
       // feat118: screen backtests a day and how far back (planFeatures.ts SCREEN_BACKTESTS, the server's screen_backtests_per_day and screen_backtest_years)
@@ -77,7 +77,7 @@ export function PlanCompare({ plans, grace }: { plans?: Record<string, Partial<L
     { id: "g-backtests", label: "Backtests a month", cell: (p) => num(p, "backtests_per_month") },
     { id: "g-builds", label: "AI strategy builds a month", cell: (p) => num(p, "ai_builds_per_month") },
     { id: "g-paper", label: "Paper trading sessions at once", cell: (p) => num(p, "live_limit") },
-    { id: "g-deep", label: "Deep dives a month", cell: (p) => num(p, "deepdives_per_month") },
+    { id: "g-deep", label: "Company analyses a month", cell: (p) => num(p, "deepdives_per_month") },
     { id: "g-decks", label: "Slide decks a month (a company or a theme)", cell: (p) => num(p, "decks_per_month") },
     { id: "g-themes", label: "New themes a month", cell: (p) => num(p, "themes_per_month") },
     { id: "g-alerts", label: "Stock alerts and saved screens", cell: (p) => lims(p, "stock_alerts", "screens") },

@@ -175,13 +175,13 @@ test("a phone: one line with the section's name, held under the header, that ope
 test("a company's page has the same bar, a link a section, and none in its other views", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const { errors, bar } = await open(page, phone, "/research/IN/RELIANCE");
-  await expect(page.locator("#co-statements h2").first()).toBeVisible({ timeout: 60_000 });
-  if (phone) { await bar.getByRole("button").click(); await page.getByRole("dialog", { name: "On this page" }).getByRole("link", { name: "Statements" }).click(); }
+  await expect(page.locator("#co-quarters h2").first()).toBeVisible({ timeout: 60_000 });
+  if (phone) { await bar.getByRole("button").click(); await page.getByRole("dialog", { name: "On this page" }).getByRole("link", { name: "Last quarters" }).click(); }
   else {
     await expect(bar.getByRole("button", { name: "More" })).toBeHidden();                       // 1440: they all fit
-    await bar.getByRole("link", { name: "Statements", exact: true }).click();
+    await bar.getByRole("link", { name: "Last quarters", exact: true }).click();
   }
-  await under(page, bar, "co-statements");
+  await under(page, bar, "co-quarters");
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await page.getByRole("radio", { name: "Full analysis" }).click();
   await expect(bar).toBeHidden();

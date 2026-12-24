@@ -9,7 +9,7 @@ import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState
 
 /* Admin → Library (R19, owner 7 Nov: "make a tab in admin too where i can see all the data"): everything kept once for every user.
  * The shared store's kinds with their counts, sizes, hits, refreshes and the work the hits saved; the theme library row by row with
- * Refresh now and Remove; the other shared data the app keeps (company pages, deep dives, results ...); people's saved searches as counts. */
+ * Refresh now and Remove; the other shared data the app keeps (company pages, analyses, results ...); people's saved searches as counts. */
 
 type Store = { kind: string; label: string; entries: number; bytes: number; hits: number; misses: number; hit_rate: number | null; refreshes: number;
   by: Record<string, number>;
@@ -238,7 +238,7 @@ export function LibrarySection() {
             : <DataTable label="Theme decks and their publication check" rows={view.decks} rowKey={(d) => d.id} columns={deckCols} stack />}
       </Card>
       <Card label="Other shared data">
-        <CardHead title="Other shared data" info="What the app already keeps in the database for every user: company pages, deep dives, results and the rest, worked out by its own jobs." />
+        <CardHead title="Other shared data" info="What the app already keeps in the database for every user: company pages, analyses, results and the rest, worked out by its own jobs." />
         {!view ? <Skeleton label="Counting" lines={3} /> : <DataTable label="Other shared data" rows={view.stored} rowKey={(s) => s.prefix} columns={prefixCols} stack />}
       </Card>
       <Card label="Saved searches">

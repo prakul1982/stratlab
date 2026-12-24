@@ -11,7 +11,7 @@ test("a deep dive that fails to open offers Try again, like every other page's e
   assert.match(src, /const \[tries, setTries\] = useState\(0\)/);
   // the reading starts again when the count changes
   assert.match(src, /\}, \[sym, region, tries\]\);/);
-  assert.match(src, /<ErrorState title="The deep dive couldn't be opened" action=\{\{ label: "Try again", onClick: \(\) => setTries\(\(n\) => n \+ 1\) \}\}>/);
+  assert.match(src, /<ErrorState title="The checks and documents couldn't be opened" action=\{\{ label: "Try again", onClick: \(\) => setTries\(\(n\) => n \+ 1\) \}\}>/);
 });
 
 test("on a phone the tour waits for the menu to slide away before it points at the next thing (RC5-002)", () => {

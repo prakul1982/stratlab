@@ -21,7 +21,14 @@ so a kind that only says which part it is of goes in `theme_base.PART_KINDS`), a
 re-check is looked at on its next view (`theme_routes.look_again`). After a rules change all ~60 stored themes are re-checked one by one (1 to 2 hours);
 polling their pages meanwhile makes the re-check give way, so look rarely.
 
-**Release 218** (branch rel218): a theme's model is written, hashed and read back in pieces (`theme_engine/hashing.dump_model`, `_pieces`,
+**Release 219** (branch rel219, the owner's page requests of 24 Dec): the company page has four views (`Research.tsx` COMPANY_VIEWS: overview,
+analysis, filings, dcf); the deep dive is the lower part of Full analysis (`pages/DeepDive.tsx` DeepPart; `/deep` redirects there; its growth
+and cash tables show only where the deck's own sections are not open to the reader: `CompanyWebPage onState`). A link to one part
+(`#filings`, `#co-peers`) opens its view (PART_VIEW, `lib/seekTo`). Every file is in one Download menu (`kit/DownloadMenu`), for a theme and a company.
+"Ask this analysis" is a button that opens a box. UI checker rule R31: a switch filled by its choices. `/research/deep/*` API paths, the usage key
+"deepdive" and the plan field `deepdives_per_month` keep their names; readers see "company analyses".
+
+**Release 218** (live, PR 575, main c3de0da, 11:39 UTC 24 Dec): a theme's model is written, hashed and read back in pieces (`theme_engine/hashing.dump_model`, `_pieces`,
 `contracts.model_from_json`): the live stall watch (`memguard.stall_watch`, "Timeout (0:00:04)!" in the logs) showed the server standing still
 4 s and more in one json.dumps of a 10 MB model; the bytes and keys are the same, so nothing is rebuilt for it. A company's kept statements carry
 their reader (`company_engine/figures/keep.READER`): raise it when a reader learns to read more, and the next click reads the company again.

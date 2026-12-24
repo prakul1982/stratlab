@@ -123,7 +123,7 @@ test("the audit as a class: every page whose main content is a table offers its 
   // the downloads that were there before keep their own server files, each saved through lib/share.ts
   for (const [f, re] of [["src/pages/TaxReportPage.tsx", /saveFile\(await r\.blob\(\), `stratlab-tax-FY-/], ["src/pages/money/NetWorthPage.tsx", /saveFile\(await r\.blob\(\), `stratlab-net-worth-/],
     ["src/pages/money/UsTaxPage.tsx", /saveFile\(await r\.blob\(\), `stratlab-schedule-FA-CY/], ["src/pages/money/ItrExportPage.tsx", /saveFile\(await r\.blob\(\)/],
-    ["src/pages/ExperimentPage.tsx", /download\(await r\.blob\(\), `.*-trades\.csv`\)/], ["src/pages/DeepDive.tsx", /download\(await r\.blob\(\), deckFileName\(/],
+    ["src/pages/ExperimentPage.tsx", /download\(await r\.blob\(\), `.*-trades\.csv`\)/], ["src/components/CompanyDeckButton.tsx", /download\(blob, deckFileName\(/],
     ["src/components/ThemeChanges.tsx", /\/research\/theme-dive\/companies\.csv\?[^\n]*\n[^\n]*deckWhenReady[^\n]*\n\s*download\(blob, csvName\(`theme \$\{theme\} \$\{region\} companies`, istToday\(\)\)\);/]])
     assert.match(read(f), re, f);
 });
@@ -161,5 +161,5 @@ test("a deck's file name reads as words: StratLab - what it is - the day in Indi
   // plain ASCII: Chrome saves a name with "–" as "download"
   assert.equal(deckFileName("Société Générale – banks", "pdf", at), "StratLab - Societe Generale - banks - 6 Nov 2026.pdf");
   assert.match(deckFileName("Danaher ₹ € 日本", "pdf", at), /^[\x20-\x7e]+$/);
-  assert.match(read("src/pages/DeepDive.tsx"), /download\(await r\.blob\(\), deckFileName\(`\$\{v\?\.name \?\? sym\} deep dive`, format\)\)/);
+  assert.match(read("src/components/CompanyDeckButton.tsx"), /download\(blob, deckFileName\(`\$\{name\} company deck`, format\)\)/);
 });

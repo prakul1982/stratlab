@@ -4,7 +4,7 @@ import { deckFileName } from "../lib/deckName";
 import { deckWhenReady } from "../lib/deckReady";
 import { REGION_NAME } from "../lib/research";
 import { Link } from "react-router-dom";
-import { Badge, Card, CardHead, DataTable, Select, Spark, Signed, Meter, PlanNote, usePhone, Working, type Column } from "./kit";
+import { Badge, Card, CardHead, DataTable, Select, Spark, Signed, Meter, PlanNote, usePhone, DownloadMenu, Working, type Column } from "./kit";
 import { DeckButton } from "./DeckButton";
 import { ThemeCsvButton, WorkbookButton } from "./ThemeChanges";
 import { useApp } from "../lib/app";
@@ -244,8 +244,7 @@ export function ThemeDownloads({ r, dive, region, theme }: { r: SectorAI; dive: 
   };
   const busy = !!making || !!guiding;
   return (
-    <div className="k-row" role="group" aria-label="Download this theme" data-testid="theme-downloads">
-      <span className="k-small k-muted">Download</span>
+    <DownloadMenu label="Download this theme" testId="theme-downloads" busy={busy}>
       {locked ? <><Link className="btn quiet sm" to="/plans" title={deckLock()} data-testid="deck-locked">🔒 Slides: on Basic</Link>
         <SampleDeckLink className="btn quiet sm" label="Sample deck" /></> : <>
       <DeckButton format="pdf" making={making === "pdf"} disabled={busy || !dive} onClick={() => deck("pdf")} title="The whole theme as slides in a PDF: the chain and each layer, every company with its figures, the tailwinds and risks with their sources, the news and the theme in numbers" />
@@ -260,7 +259,7 @@ export function ThemeDownloads({ r, dive, region, theme }: { r: SectorAI; dive: 
       {preparing && <Working small label={preparing} />}
       {busy && !preparing && <DeckSteps />}
       {spent && lock === "deck" && <div className="theme-wb-lock" role="status" data-testid="deck-spent"><PlanNote plan="basic">{spent}</PlanNote> <SampleDeckLink className="link" label="Sample deck" /></div>}
-    </div>
+    </DownloadMenu>
   );
 }
 

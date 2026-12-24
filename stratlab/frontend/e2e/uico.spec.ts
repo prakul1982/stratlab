@@ -41,11 +41,12 @@ const overflowing = (page: Page, root: string) => page.evaluate((sel) => Array.f
 }).length, root);
 
 test("company page: corporate actions, key numbers and the AI read are tables with headers", async ({ page }) => {
-  const errors = await open(page, "/research/IN/TCS", "Corporate actions");
+  const errors = await open(page, "/research/IN/TCS?view=filings", "Corporate actions");
   const actions = page.locator("#corporate-actions").getByRole("table", { name: /Corporate actions/ });
   await expect(actions.getByRole("columnheader")).toHaveText(["Ex-date", "Type", "Amount a share", "Record date"], { timeout: 30_000 });
   expect(await actions.locator("tbody tr").count()).toBeGreaterThan(1);
   await expect(page.locator("#corporate-actions").getByText(/Dividends with an ex-date in the last 12 months/)).toBeVisible();      // the total stays a line above the table
+  await page.getByRole("radio", { name: "Overview" }).click();      // (changed on purpose, rel219: what a company files has its own view)
   // Key numbers: a table a group, all of one width, each with Value and Basis columns
   const val = page.getByRole("table", { name: "Key numbers: Valuation" });
   await expect(val.getByRole("columnheader")).toHaveText(["Valuation", "Value", "Basis", "Usual range"]);
@@ -65,6 +66,16 @@ test("company page: the price header is one balanced block, the buttons under it
   const acts = await page.locator(".inv-actions").boundingBox();
   expect(q && cap && rail && acts).toBeTruthy();
   expect(acts!.y, "the buttons are under the figures").toBeGreaterThan(Math.max(q!.y + q!.height, cap!.y + cap!.height, rail!.y + rail!.height) - 1);
+  // rel219 (the owner, 24 Dec: "make the market cap bigger too"): the two figures one size, each on one line, at every width
+  for (const width of info.project.name === "phone" ? [390] : [1440, 1280, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [a, b] = await page.locator(".inv-quote .k-stat-v, .inv-head-cap .k-stat-v").evaluateAll((els) => els.slice(0, 2).map((e) => { const r = document.createRange(); r.selectNodeContents(e);
+      return { size: getComputedStyle(e).fontSize, lines: r.getClientRects().length, spill: Math.round(r.getBoundingClientRect().right - e.parentElement!.parentElement!.getBoundingClientRect().right) }; }));
+    expect(a.size, `at ${width}`).toBe(b.size);
+    expect(b.lines).toBe(1); expect(b.spill, `at ${width}: past its column`).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `at ${width}: sideways`).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize(info.project.name === "phone" ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
   if (info.project.name !== "phone") {
     expect(Math.abs(q!.y - cap!.y), "price and market value start together").toBeLessThan(40);
     expect(cap!.x - (q!.x + q!.width), "no wide empty middle between the price and the market value").toBeLessThan(260);
@@ -102,6 +113,8 @@ test("deep dive: the report card is a table with the quote under each target, an
 });
 
 test("deep dive: growth, the checklist, the documents read and the business model are tables", async ({ page }) => {
+  // (changed on purpose, rel219: the growth and cash tables are for a reader whose plan does not open the deck's sections, which hold them over more years)
+  await page.route(/\/research\/deep\/RELIANCE\/web/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ engine_mode: "v2", locked: true }) }));
   const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
   await expect(page.getByRole("table", { name: "Growth a year" }).getByRole("columnheader")).toHaveText(["Growth a year", "Last 3 years", "Last 5 years"]);
   const groups = page.getByRole("table", { name: /^Investor checklist: / });

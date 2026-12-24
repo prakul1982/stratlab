@@ -124,10 +124,10 @@ const CHECKS: { title: string; body: string; art: JSX.Element }[] = [
  * nothing here says what to buy or sell, rates a company or names a data source. */
 const RESEARCH: [string, string][] = [
   ["Companies", "Any NSE, BSE or US company: price, key numbers, results, owners and news."],
-  ["Deep dive", "Ten years of numbers, then the business and its plans in its own words."],
+  ["Full analysis", "Ten years of numbers, then the business and its plans in its own words."],
   ["Report card and checklist", "What management promised on past calls, against what followed."],
   ["Themes", "Any theme's listed companies and their numbers, as a deck too."],
-  ["Company decks", "A deep dive as slides (Basic and Pro)."],
+  ["Company decks", "A company's analysis as slides (Basic and Pro)."],
   ["Market mood", "The day in one page: breadth, sectors, flows."],
   ["Heatmap", "An index's companies as tiles, coloured by their move."],
   ["Flows", "FII and DII buying and selling, day by day."],

@@ -104,3 +104,20 @@ for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", 
     });
   }
 }
+
+// rel219 (Apple's twelve quarters at 1280: the newest three past the table's edge): a table of periods fits its card and opens on the newest
+test("a table of many quarters shows the ones that fit, the newest first, with Earlier and Later", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "on a phone its rows are cards");
+  test.setTimeout(180_000);                     // its analysis is built on the first visit
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "/research/US/AAPL?view=analysis", "company-v2", "light");
+  const bar = page.getByTestId("te-window").first(), table = bar.locator("xpath=following-sibling::*[1]").getByRole("table");
+  await expect(bar.getByRole("button", { name: "Later →" })).toBeDisabled();
+  const heads = () => table.locator("thead th").allInnerTexts();
+  const newest = await heads();
+  expect(await table.evaluate((t) => { const w = t.closest(".k-tbl-wrap")!; return w.scrollWidth - w.clientWidth; }), "no column past the edge").toBeLessThanOrEqual(1);
+  await bar.getByRole("button", { name: "← Earlier" }).click();
+  expect((await heads()).slice(1).some((h) => !newest.includes(h)), "earlier quarters").toBe(true);
+  await bar.getByRole("button", { name: "Later →" }).click();
+  expect(await heads()).toEqual(newest);
+});

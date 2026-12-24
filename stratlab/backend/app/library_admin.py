@@ -18,7 +18,7 @@ from .responses import err
 router = APIRouter(prefix="/admin/stored", tags=["admin"])       # (/admin/library is the strategy library's moderation queue)
 
 # the shared data kept before the store, by app_settings prefix: what it is, for the table
-STORED = (("stocks:", "Company pages"), ("deep:", "Company deep dives"), ("audit:", "Company checks"), ("results:", "Results calendar and past results"),
+STORED = (("stocks:", "Company pages"), ("deep:", "Company analyses"), ("audit:", "Company checks"), ("results:", "Results calendar and past results"),
           ("bizupd:", "Business updates"), ("deals:", "Bulk and block deals"), ("corpact:", "Corporate actions"), ("shp:", "Shareholding"),
           ("redflags:", "Red flags"), ("screens:index:", "Screener index"), ("ipo:", "IPOs"), ("breadth:", "Market breadth"),
           ("theme:evidence:", "Company descriptions (themes)"), ("theme:hist:", "Theme valuation history"), ("mfnav:", "Mutual fund NAVs"),

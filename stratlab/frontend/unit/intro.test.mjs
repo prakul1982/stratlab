@@ -28,7 +28,7 @@ test("four tours, one per space, each with what is worth knowing there (the old 
   assert.equal(new Set(ALL.map((s) => s.id)).size, ALL.length, "step ids are unique");
   // what StratLab is for, not only its chrome: the real strengths each have a step
   const titles = ALL.map((s) => `${s.title} ${s.body}`).join("\n");
-  for (const must of [/deep dive/i, /AI read/i, /Themes?/, /slides/i, /Heatmap|tile/i, /Market mood, Breadth, Sector rotation and Flows/, /Results/, /IPO/, /plain words/,
+  for (const must of [/full analysis/i, /AI read/i, /Themes?/, /slides/i, /Heatmap|tile/i, /Market mood, Breadth, Sector rotation and Flows/, /Results/, /IPO/, /plain words/,
     /past prices|real prices/, /paper trad/i, /options|straddle/i, /holdings/i, /capital gains|Capital gains/, /net worth|own and owe/i, /brief/i, /Ask or do anything/, /Market Watch/])
     assert.match(titles, must);
 });
@@ -71,7 +71,7 @@ test("plan gating: no step points at a page its plan locks as a whole, and every
   const company = ALL.find((s) => s.id === "company");
   // (updated on purpose, FREE-TIER: Free has 1 deep dive a month and no slide decks)
   // (changed on purpose, price102: one theme deck a month as a PDF on Free, a company's deck on Basic)
-  assert.deepEqual(I.planLines(company, {}, "free"), [`On Free: ${LIMITS.free.deepdives_per_month} deep dive and ${LIMITS.free.decks_per_month} theme deck (PDF) a month; a company's slide deck is on Basic.`]);
+  assert.deepEqual(I.planLines(company, {}, "free"), [`On Free: ${LIMITS.free.deepdives_per_month} company analysis and ${LIMITS.free.decks_per_month} theme deck (PDF) a month; a company's slide deck is on Basic.`]);
   const tax = ALL.find((s) => s.id === "tax");
   assert.equal(I.lockLine(tax, { tax_export: false }), "Tax report downloads: CSV and PDF: on the Basic plan.");
   assert.deepEqual(I.planLines(company, {}, "pro"), []);

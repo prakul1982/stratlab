@@ -352,11 +352,11 @@ def render(token: str, snap: dict) -> str:
     e = html.escape
     site = settings.PUBLIC_SITE_URL
     app = site + (snap.get("app") or "/")
-    title = page_title(f"{snap['title']}: {'theme' if snap['kind'] == 'theme' else 'deep dive'} snapshot")
+    title = page_title(f"{snap['title']}: {'theme' if snap['kind'] == 'theme' else 'company analysis'} snapshot")
     head = stock_pages._head(title, description(snap), url(token), robots="noindex,follow", og_type="article", image=f"{site}/r/{token}.png")
     made = day_text(snap.get("made"))
     as_of = snap.get("as_of") or ""
-    what = "theme map" if snap["kind"] == "theme" else "deep dive"
+    what = "theme map" if snap["kind"] == "theme" else "company analysis"
     body = (f'<p class="muted small" data-shared>Shared from StratLab · a snapshot of this {what} taken on {e(made)}'
             + (f" · {'map made' if snap['kind'] == 'theme' else 'prices as of'} {e(as_of)}" if as_of else "") + "</p>"
             f"<h1>{e(snap['title'])}</h1>" + (f'<p class="muted">{e(snap["subtitle"])}</p>' if snap.get("subtitle") else ""))

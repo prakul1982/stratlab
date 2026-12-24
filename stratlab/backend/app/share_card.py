@@ -144,7 +144,7 @@ def research_card(token: str, snap: dict) -> bytes:
         figs = [(x["name"], f"{x['n']} compan{'y' if x['n'] == 1 else 'ies'}", "") for x in layers[:4]]
         line = snap.get("subtitle") or ""
     else:
-        eyebrow = f"Company deep dive · {snap.get('symbol') or ''} · {BRAND}"
+        eyebrow = f"Company analysis · {snap.get('symbol') or ''} · {BRAND}"
         figs = [(k, v, "") for k, v in (snap.get("facts") or [])[:4]]
         line = snap.get("subtitle") or ""
     foot = f"Facts, not advice · snapshot {made}" if made else "Facts, not advice"

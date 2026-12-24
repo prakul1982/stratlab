@@ -103,11 +103,11 @@ test("R5C-009: the at a glance page says it shows 20 of N, with the full watchli
   assert.match(page, /<Link className="link" to=\{`\/research\/watchlist\?region=\$\{region\}`\}>See all \{total\} on your watchlist<\/Link>/);
 });
 
-test("R5C-010: the at a glance titles open the company page; the deep dive is its own link", () => {
+test("R5C-010: the at a glance titles open the company page; the full analysis is its own link", () => {
   const page = read("src/pages/InvestorHome.tsx");
   assert.match(page, /title=\{<Link className="link" to=\{`\/research\/\$\{region\}\/\$\{encodeURIComponent\(r\.symbol\)\}`\}>\{r\.name\}<\/Link>\}/);
-  assert.match(page, /aria-label=\{`Deep dive into \$\{r\.name\}`\}>Deep dive →<\/Link>/);
-  assert.equal((page.match(/\/deep`/g) ?? []).length, 1, "one deep dive link per card, said as one");
+  assert.match(page, /aria-label=\{`Full analysis of \$\{r\.name\}`\}>Full analysis →<\/Link>/);
+  assert.equal((page.match(/\?view=analysis`/g) ?? []).length, 1, "one full analysis link per card, said as one");
 });
 
 /* ---------- 4. compare's "Ask again" ---------- */
@@ -200,7 +200,7 @@ test("R5C-008: Ctrl K's deep dive and compare look in every market and use the c
   assert.equal(compareTo(null, null, "US"), "/research/compare?region=US");
   const pal = read("src/components/SearchPalette.tsx");
   assert.doesNotMatch(pal, /findInstrument\(it\.deep, "IN"\)|findInstrument\(n, "IN"\)|compare\?region=IN\$/);
-  assert.match(pal, /`\/research\/\$\{inst\.market\}\/\$\{encodeURIComponent\(inst\.symbol\)\}\/deep` : `\/research\?q=\$\{encodeURIComponent\(it\.deep\)\}`/);
+  assert.match(pal, /`\/research\/\$\{inst\.market\}\/\$\{encodeURIComponent\(inst\.symbol\)\}\?view=analysis` : `\/research\?q=\$\{encodeURIComponent\(it\.deep\)\}`/);
   assert.match(pal, /\/instruments\/search\?q=\$\{encodeURIComponent\(name\.trim\(\)\.slice\(0, 40\)\)\}`\)/);          // no market
   // /research?q= opens with the name typed in the search box, its matches listed
   const page = read("src/pages/Research.tsx");

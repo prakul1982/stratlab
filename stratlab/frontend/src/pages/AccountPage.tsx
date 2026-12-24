@@ -92,7 +92,7 @@ export function AccountPage() {
     ["Backtests this month", monthlyUse(u.backtests_used, u.backtests_limit)],
     ["AI builds this month", aiBuildsUse(u.ai_used, u.ai_limit, u.ai_builds_per_day, !!me.is_admin)],
     // the plan's own limits are the Plans page's; when early access or the launch offer lifts them, it says so
-    ...(u.deepdive_used != null ? [["Deep dives this month", monthlyUse(u.deepdive_used, u.deepdive_limit, u.deepdive_plan_limit, u.lifted_by, planName)] as [string, string]] : []),
+    ...(u.deepdive_used != null ? [["Company analyses this month", monthlyUse(u.deepdive_used, u.deepdive_limit, u.deepdive_plan_limit, u.lifted_by, planName)] as [string, string]] : []),
     ...(u.deck_used != null ? [["Slide decks this month", u.deck_limit === 0 ? noneOnPlan(planName, "Basic", LIMITS.basic.decks_per_month, "The sample deck is on Plans.")
       : monthlyUse(u.deck_used, u.deck_limit, u.deck_plan_limit, u.lifted_by, planName)] as [string, string]] : []),
     // FREE-TIER: new themes mapped this month (every theme already in the library opens on every plan)

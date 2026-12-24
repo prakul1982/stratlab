@@ -22,7 +22,7 @@
 .ds-row > .k-field { min-width: 0; }
 .ds-market { display: flex; flex-direction: column; gap: 6px; }
 .ds-lab { font-size: var(--t-small, 13px); font-weight: 600; color: var(--ink-2); line-height: 20px; }
-.ds-market .k-seg { height: 44px; }
+.ds-market .k-seg { min-height: 44px; box-sizing: border-box; }
 .ds-go { height: 44px; min-width: 120px; }
 .ds-picked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); }
 @media (max-width: 900px) {

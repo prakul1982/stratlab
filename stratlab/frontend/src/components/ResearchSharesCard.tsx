@@ -36,11 +36,11 @@ export function ResearchSharesCard() {
   ];
   return (
     <Card id="shares" label="Shared research links">
-      <CardHead title="Shared research links" info="A share link opens a dated snapshot of a deep dive or a theme for anyone, without signing in: its headline facts and the first sections, never your name, email, watchlist or holdings. Make one with Share link on a deep dive or a theme." />
+      <CardHead title="Shared research links" info="A share link opens a dated snapshot of a company's analysis or a theme for anyone, without signing in: its headline facts and the first sections, never your name, email, watchlist or holdings. Make one with Share link on a deep dive or a theme." />
       {failed && <p className="k-small">Your links couldn't be loaded. <button type="button" className="btn quiet sm" onClick={load}>Try again</button></p>}
       {!data && !failed && <Skeleton label="Loading your share links" lines={2} />}
       {data && <p className="k-small k-muted k-hint-line" data-testid="share-count">{shareCountLine(data.used, data.limit)}. <Link className="link" to="/plans">Plans</Link></p>}
-      {data && data.links.length === 0 && <EmptyState title="No share links yet">Open a deep dive or a theme and press Share link to make a public snapshot of it.</EmptyState>}
+      {data && data.links.length === 0 && <EmptyState title="No share links yet">Open a company's full analysis or a theme and press Share link to make a public snapshot of it.</EmptyState>}
       {data && data.links.length > 0 && <DataTable label="Your share links" columns={columns} rows={data.links} rowKey={(r) => r.token} />}
       {ask && <ConfirmDialog title="Turn this link off?" confirmLabel="Turn off" busy={busy} onConfirm={() => void off()} onClose={() => setAsk(null)}>
         Anyone who opens the link to {ask.title} will see that it isn't available. This can't be undone; you can share it again as a new link.</ConfirmDialog>}

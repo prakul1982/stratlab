@@ -120,7 +120,7 @@ def test_the_limit_itself_is_enforced_as_that_plan(w):
     assert owner["_plan"] == "free" and owner["_view_as"] == "free"
     with pytest.raises(Exception) as e:
         main.use_deep(owner, "deepdive", "NEWCO", "IN")
-    assert getattr(e.value, "status_code", None) == 402 and "deep dive" in str(e.value.detail["message"])
+    assert getattr(e.value, "status_code", None) == 402 and "in full this month" in str(e.value.detail["message"])
     off = main.current_profile("Bearer " + OWNER, None)
     main.use_deep(off, "deepdive", "NEWCO", "IN")                          # unlimited when it is off
 

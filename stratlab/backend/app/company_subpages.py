@@ -355,7 +355,7 @@ def peers_page(symbol: str, co: dict, f: dict, have: list[str]) -> str:
             + K.table(f"{name} and its peers", [("Company", "l"), ("Market value", ""), ("P/E", ""), ("Return on equity", ""), ("Net margin", ""),
                                                ("Revenue growth a year, 3 years", ""), ("Dividend yield", "")], trs, sort=False)]
     site = settings.PUBLIC_SITE_URL
-    body.append(f'<div class="card signin" data-signin><p><b>Sorting the peers</b>, ten of them beside the company in its deep dive and the peers as a CSV are on '
+    body.append(f'<div class="card signin" data-signin><p><b>Sorting the peers</b>, ten of them beside the company in its full analysis and the peers as a CSV are on '
                 f'StratLab\'s Basic and Pro plans.</p><a class="btn" href="{e(site)}/research/IN/{e(symbol)}#co-peers">Sign in to compare peers</a></div>')
     rank = sp.industry_rank("IN", symbol, f)
     where = "its wider sector" if sec and sec["title"] == "Same sector" else "its industry"

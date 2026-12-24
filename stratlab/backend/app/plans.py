@@ -275,7 +275,7 @@ FREE_GRACE_DAYS = 14
 FREE_CHANGE_WORDS = (("ai_reads_per_day", "Fresh AI reads a day"),
                      ("search_ai_per_day", "AI answers in the search box a day"), ("themes_per_month", "New themes mapped a month"),
                      ("backtests_per_month", "Backtests a month"), ("ai_builds_per_month", "AI strategy builds a month"),
-                     ("deepdives_per_month", "Company deep dives a month"), ("decks_per_month", "Slide decks a month"),
+                     ("deepdives_per_month", "Company analyses a month"), ("decks_per_month", "Slide decks a month"),
                      ("stock_alerts", "Stock alerts on at a time"), ("screens", "Saved screens"), ("group_size", "Instruments in a group test"))
 
 

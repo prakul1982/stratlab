@@ -268,7 +268,7 @@ def test_the_stock_pages_ways_in_are_under_the_price_and_the_footer_names_sebi_a
     top = page.index("data-cta-top")
     assert page.index("data-price") < top < page.index("data-chart") if "data-chart" in page else page.index("data-price") < top
     # (changed on purpose, grow130: the first button is the no-sign-in try-out and says so, "Free sign-in: backtest…" promised the opposite)
-    assert "Try it free, no sign-in: test an idea on RELIANCE</a>" in page and "Sign in for the full deep dive</a>" in page
+    assert "Try it free, no sign-in: test an idea on RELIANCE</a>" in page and "Sign in for the full analysis</a>" in page
     assert "no sign-in: test an idea on RELIANCE (needs sign-in)" not in page
     assert "Go further with RELIANCE" in page, "the way in at the foot stays"
     assert "StratLab is not a SEBI-registered investment adviser or research analyst." in page

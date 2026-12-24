@@ -70,7 +70,7 @@ export function AuditPanel({ region }: { region: Region }) {
 
   return (
     <Card label="Data audit">
-      <CardHead title="Data audit" info="Runs every company in a set through the deep dive on this server: numbers, prices, industry, valuation, checklist and documents, each compared with its source. Mismatches are numbers that disagree with the source; gaps are things a user would still have to look up elsewhere. No AI is used. About 3 to 10 seconds a company." />
+      <CardHead title="Data audit" info="Runs every company in a set through the full analysis on this server: numbers, prices, industry, valuation, checklist and documents, each compared with its source. Mismatches are numbers that disagree with the source; gaps are things a user would still have to look up elsewhere. No AI is used. About 3 to 10 seconds a company." />
       {!s ? <Skeleton label="Loading the audit" lines={3} /> : (
         <>
           {/* the run controls behind one fold, open while a run is going: the results are what the page is for (LIVE1C-020) */}
@@ -251,7 +251,7 @@ export function MarketAuditPanel({ region = "IN" }: { region?: Region }) {
           </p>
           {m.new_listings.length > 0 && (
             <p className="k-small">New listings: {m.new_listings.slice(0, 12).map((n, i) => (
-              <span key={n.symbol}>{i ? ", " : ""}<Link className="link" to={`/research/${region}/${encodeURIComponent(pageSymbol(n.symbol))}/deep`}>{n.symbol}</Link>
+              <span key={n.symbol}>{i ? ", " : ""}<Link className="link" to={`/research/${region}/${encodeURIComponent(pageSymbol(n.symbol))}?view=analysis`}>{n.symbol}</Link>
                 <span className="k-muted">{n.listed ? ` (${dayMonth(n.listed)})` : ""}{n.checked ? "" : " · queued"}</span></span>))}</p>
           )}
           {sum && sum.companies > 0 && (
@@ -319,7 +319,7 @@ function Findings({ rows: all, sum, running, file, region, onRecheck, old }: { r
           {rows.slice(0, upTo).map((r) => (
             <div key={r.symbol} className="k-stack k-small">
               <span className="k-row">
-                <span><Link className="link" to={`/research/${region}/${encodeURIComponent(pageSymbol(r.symbol))}/deep`}><b>{r.name}</b></Link> <span className="adm-mono k-muted">{r.symbol} · {r.seconds}s</span>
+                <span><Link className="link" to={`/research/${region}/${encodeURIComponent(pageSymbol(r.symbol))}?view=analysis`}><b>{r.name}</b></Link> <span className="adm-mono k-muted">{r.symbol} · {r.seconds}s</span>
                   {r.at && <span className="k-muted" data-testid="audit-checked"> · checked {fmtDate(r.at, { year: false })}</span>}</span>
                 {onRecheck && <button type="button" className="btn quiet sm" disabled={!!again} aria-label={`Re-check ${r.name}`}
                   onClick={async () => { setAgain(r.symbol); try { await onRecheck(r.symbol); } finally { setAgain(null); } }}>{again === r.symbol ? "Checking…" : "Re-check"}</button>}

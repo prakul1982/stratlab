@@ -40,10 +40,11 @@ test("it opens at the growth that gives today's price, on the filed figures, and
   assert.doesNotMatch(card, /undervalued|overvalued|cheap|expensive|fair value/i);
 });
 
-test("the company page has three views in the address, and a closed one takes no room", () => {
+test("the company page has four views in the address, and a closed one takes no room", () => {
   const r = read("src/pages/Research.tsx");
-  assert.match(r, /const COMPANY_VIEWS = \["overview", "analysis", "dcf"\] as const;/);
-  assert.match(r, /<div className="k-view" hidden=\{view !== "analysis"\}><CompanyWebPage /);
-  assert.match(r, /<div className="k-view" hidden=\{!c\.delisted && view !== "overview"\}>/);
+  assert.match(r, /const COMPANY_VIEWS = \["overview", "analysis", "filings", "dcf"\] as const;/);
+  assert.match(r, /<div className="k-view" hidden=\{view !== "analysis"\}[^>]*>\s*<div className="co-full"/);
+  assert.match(r, /<div className="k-view" hidden=\{!c\.delisted && view !== "filings"\}/);      // (rel219: what the company files has its own view)
+  assert.match(r, /<div className="k-view" hidden=\{!c\.delisted && view !== "overview"\}/);
   assert.match(read("src/styles.css"), /\.k-view\[hidden\] \{ display: none; \}/);
 });

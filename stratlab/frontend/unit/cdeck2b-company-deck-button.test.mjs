@@ -7,15 +7,16 @@ import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("the company page carries the Company deck button, beside its other actions", () => {
-  const s = read("src/pages/Research.tsx");
-  assert.match(s, /import \{ CompanyDeckButton \} from "\.\.\/components\/CompanyDeckButton";/);
-  assert.match(s, /<CompanyDeckButton region=\{region === "US" \? "US" : "IN"\} symbol=\{c\.symbol\} name=\{c\.name\} \/>/);
+// (changed on purpose, rel219, the owner 24 Dec: "give the same option for download in company too": the files are in one Download menu)
+test("the company page carries its files in one Download menu, beside its other actions", () => {
+  const s = read("src/pages/Research.tsx"), menu = read("src/components/CompanyDownloads.tsx");
+  for (const f of [/<CompanyDeckButton [^>]*format="pdf" \/>/, /<CompanyDeckButton [^>]*format="pptx" \/>/, /<CompanyWorkbookButton /]) assert.match(menu, f);
+  assert.match(s, /<CompanyDownloads region=\{region === "US" \? "US" : "IN"\} symbol=\{c\.symbol\} name=\{c\.name\} \/>/);
 });
 
 test("the button asks for the company's deck and waits through 202 with the kit's bar, saying what it waits for", () => {
   const s = read("src/components/CompanyDeckButton.tsx");
-  assert.match(s, /\/research\/deep\/\$\{encodeURIComponent\(symbol\)\}\/deck\?format=pdf/);
+  assert.match(s, /\/research\/deep\/\$\{encodeURIComponent\(symbol\)\}\/deck\?format=\$\{format\}/);
   assert.match(s, /deckWhenReady\(\(\) => api<Response>\(path, \{ raw: true \}\)/);
   assert.match(s, /setPreparing\(`Preparing \$\{name\}'s deck: reading its filings`\)/);
   assert.match(s, /\{preparing && <Working small label=\{preparing\} \/>\}/);

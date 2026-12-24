@@ -65,7 +65,7 @@ test("ads off: a Free account sees one StratLab card under the AI read; Basic an
   await expect(card).toHaveCount(1);
   await card.scrollIntoViewIfNeeded();
   await expect(card).toBeVisible();
-  expect(["Basic has more AI builds and deep dives", "Test your idea with the four luck checks", "Read today's market brief"]).toContain(await card.locator("b").innerText());
+  expect(["Basic has more AI builds and company analyses", "Test your idea with the four luck checks", "Read today's market brief"]).toContain(await card.locator("b").innerText());
   await expect(card.locator(".ad-label")).toHaveText("From StratLab");
   await expect(card.getByRole("link")).toHaveCount(1);
   await expect(page.getByTestId("ad-slot")).toHaveCount(0);

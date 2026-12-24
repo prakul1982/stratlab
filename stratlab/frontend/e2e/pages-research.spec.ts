@@ -25,6 +25,8 @@ test("losses hang below the zero line, with exact labels (company page)", async 
 });
 
 test("losses hang below the zero line (deep dive)", async ({ page }) => {
+  // (changed on purpose, rel219: the growth and cash tables are for a reader whose plan does not open the deck's sections, which hold them over more years)
+  await page.route(/\/research\/deep\/ORIONPOLY\/web/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ engine_mode: "v2", locked: true }) }));
   const errors = await open(page, "/research/IN/ORIONPOLY/deep", "Growth and margins");
   await barsAroundZero(page);
   await expect(page.getByText("A loss year in the period, so no yearly rate").first()).toBeVisible();
@@ -62,6 +64,8 @@ test("the company AI read shows plain numbers, never 0-100 scores", async ({ pag
 });
 
 test("a US deep dive is in dollars, from the SEC's filings", async ({ page }) => {
+  // (rel219: its growth and cash tables are for a reader whose plan does not open the deck's sections)
+  await page.route(/\/research\/deep\/AAPL\/web/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ engine_mode: "v2", locked: true }) }));
   const errors = await open(page, "/research/US/AAPL/deep", "Growth and margins");
   await expect(page.getByText("$ billion").first()).toBeVisible();          // a company this size reads in billions
   expect(await page.locator("main").innerText()).not.toMatch(/\d{3},\d{3} million/);
@@ -79,7 +83,7 @@ for (const [path, name, symbol] of [["/stocks/in/RELIANCE", "Reliance Industries
     await page.goto(API + path);
     await expect(page.locator("h1")).toContainText(name);
     await expect(page.getByRole("link", { name: `Test a strategy on ${symbol}` })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open the full deep dive" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open the full analysis" })).toBeVisible();
     await expect(page.getByText(/As of \d+ \w+ \d{4}/).first()).toBeVisible();
     expect(errors).toEqual([]);
     const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
@@ -94,16 +98,15 @@ test("a company page's test link opens a new test on that company", async ({ pag
   await sane(page, errors);
 });
 
-for (const [path, ready] of [["/research/IN/RELIANCE", "Reliance"], ["/research/US/AAPL/deep", "Growth and margins"]]) {
+for (const [path, ready] of [["/research/IN/RELIANCE", "Reliance"], ["/research/US/AAPL/deep", "Investor checklist"]]) {
   test(`share a company's fact card from ${path}`, async ({ page, request }, info) => {
     const phone = info.project.name === "phone";
     await watchSharing(page);
     const errors = await open(page, path, ready);
     await answerLevel(page);
-    // a company page keeps Share under More (R1-042); the deep dive shows it as a button
-    const more = path.endsWith("/deep") ? null : page.locator("main").getByRole("button", { name: "More", exact: true }).first();
-    if (more) await more.click();
-    const button = more ? page.getByRole("menuitem", { name: "Share", exact: true }) : page.getByRole("button", { name: "Share", exact: true });
+    // a company page keeps Share under More (R1-042), in each of its views
+    await page.locator("main").getByRole("button", { name: "More", exact: true }).first().click();
+    const button = page.getByRole("menuitem", { name: "Share", exact: true });
     await expect(button).toBeVisible();
     if (phone) await touchable(page);
     await button.click();
@@ -175,7 +178,7 @@ test("as-of lines: the company page, deep dive and holdings say how fresh their 
   let errors = await open(page, "/research/IN/RELIANCE", "Reliance");
   await expect(page.getByText(/Prices as of \d+ \w+ \d{4}, \d\d:\d\d/).first()).toBeVisible();
   await sane(page, errors);
-  errors = await open(page, "/research/IN/RELIANCE/deep", "Growth and margins");
+  errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
   await expect(page.getByText(/Reported numbers as of \d+ \w+ \d{4}/).first()).toBeVisible();
   await sane(page, errors);
   errors = await open(page, "/holdings", "By sector");
@@ -185,7 +188,7 @@ test("as-of lines: the company page, deep dive and holdings say how fresh their 
 
 test("deals and insider trades: a dated table on the company page and the deep dive, facts only", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  let errors = await open(page, "/research/IN/RELIANCE", "Deals and insider trades");
+  let errors = await open(page, "/research/IN/RELIANCE?view=filings", "Deals and insider trades");
   const panel = page.locator("#deals");
   const table = panel.locator(".deals-table");
   await expect(table).toContainText("Mukesh Shah Family Trust", { timeout: 30_000 });
@@ -203,7 +206,7 @@ test("deals and insider trades: a dated table on the company page and the deep d
   if (phone) await touchable(page);
   await sane(page, errors);
 
-  errors = await open(page, "/research/IN/RELIANCE/deep", "Growth and margins");
+  errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
   await expect(page.getByText("Promoter and insider buying and selling, 6 months").first()).toBeVisible({ timeout: 30_000 });
   // the deals are the company page's own table (DD-054); R15 #15 (owner, 7 Nov, changed on purpose): no "Holders and deals" card that only linked there
   await expect(page.getByRole("heading", { name: "Holders and deals" })).toHaveCount(0);
@@ -308,7 +311,7 @@ test("corporate actions: the calendar, a company's actions, and a bonus applied 
   if (info.project.name === "phone") await touchable(page);
   expect(await page.locator("main").innerText()).not.toMatch(/yahoo|finnhub|kite|screener/i);
 
-  await page.goto("/research/IN/TCS");
+  await page.goto("/research/IN/TCS?view=filings");
   const panel = page.locator("#corporate-actions");
   // the fake exchange's dates are relative to India's day, so a run that crosses midnight IST reads the list again and
   // carries the dividend under two ex-dates (CI at 00:10 IST, 24 Oct): one is enough, as in the calendar above

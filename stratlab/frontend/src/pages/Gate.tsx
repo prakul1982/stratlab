@@ -52,7 +52,7 @@ export function SignInGate() {
   const co = look.state === "found" ? look.co : null;
   const deep = !!d.company?.deep;
   const none = !!d.company && look.state === "none";
-  const what = d.company ? (co ? (deep ? `the deep dive on ${co.name}` : co.name) : deep ? "this company's deep dive" : "this company's page") : d.what;
+  const what = d.company ? (co ? (deep ? `the full analysis of ${co.name}` : co.name) : deep ? "this company's full analysis" : "this company's page") : d.what;
   // signed out by the server in the middle of a visit (a 401): said so, with where they were kept, so it isn't taken for a first visit (RC7-009)
   const ended = !none && signInEnded();
   // a sign-in that came back but couldn't be completed: said in words, with Continue with Google to try again (LIVE3-009)

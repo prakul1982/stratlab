@@ -100,6 +100,10 @@ test("the company page, the two-company page and the screener open the compariso
   await ticks.nth(1).check();
   await page.getByTestId("screens-compare").click();
   await expect(page).toHaveURL(/\/research\/compare\/deck\?symbols=[A-Z]+,[A-Z]+$/);
+  // rel219 (the owner, 24 Dec: "write somewhere that you can compare and make a deck"): said and offered before anything is picked
+  await page.goto("/research/compare?region=IN");
+  await expect(page.locator(".k-page-head")).toContainText("compare two to four and download the comparison as a deck");
+  await expect(page.getByTestId("cmp-to-deck").getByRole("link", { name: "Compare 2 to 4 companies as a deck" })).toHaveAttribute("href", /\/research\/compare\/deck/);
   await page.goto("/research/compare?region=IN&a=TCS&b=INFY");
   await page.getByTestId("cmp-to-deck").getByRole("link").click();
   await expect(page).toHaveURL(/\/research\/compare\/deck\?symbols=TCS,INFY$/);

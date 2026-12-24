@@ -26,7 +26,7 @@ test("VR4-001: Account's six data cards share the rows, three and three, on a de
 });
 
 test("VR4-005 and VR4-013: a company page's update filings start their titles at one x, and 'What they do' says each thing once", async ({ page }) => {
-  await open(page, "/research/IN/RELIANCE", ADMIN);
+  await open(page, "/research/IN/RELIANCE?view=filings", ADMIN);
   const days = page.locator(".biz-filings .biz-day");
   await expect(days.first()).toBeVisible({ timeout: 30_000 });
   // (updated on purpose, owner 18 Nov: date | subject | link is one grid, so the subjects start at one x and the links end at one x)
@@ -34,6 +34,7 @@ test("VR4-005 and VR4-013: a company page's update filings start their titles at
   expect(new Set(lefts).size, `title starts ${lefts}`).toBe(1);
   const rights = await page.locator(".biz-filings .biz-link").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
   expect(new Set(rights).size, `link ends ${rights}`).toBe(1);
+  await page.getByRole("radio", { name: "Overview" }).click();      // (changed on purpose, rel219: what a company files has its own view)
   const card = page.locator(".k-card", { has: page.getByRole("heading", { name: "What they do" }) });
   await expect(card).toBeVisible();
   const text = await card.innerText();

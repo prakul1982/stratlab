@@ -58,15 +58,15 @@ test("RC5-001: a deep dive that fails to open says so and Try again opens it", a
   const errors = await signIn(page, u, "/mine");
   await expect(page.locator("main h1")).toBeVisible({ timeout: 30_000 });
   let fail = true;
-  await page.route(`${API}/research/deep/TCS*`, (r) => (fail && r.request().method() === "GET" && !r.request().url().includes("/deck")
+  await page.route(`${API}/research/deep/TCS*`, (r) => (fail && r.request().method() === "GET" && !/\/(deck|web|workbook|dcf)/.test(r.request().url())
     ? r.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error", headers: { "access-control-allow-origin": "*" } }) : r.fallback()));
   await page.goto("/research/IN/TCS/deep");
-  const state = page.getByText("The deep dive couldn't be opened");
+  const state = page.getByText("The checks and documents couldn't be opened");
   await expect(state).toBeVisible({ timeout: 30_000 });
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(state).toHaveCount(0);
-  await expect(page.locator("main h1")).toContainText("business, capex and growth");
+  await expect(page.getByTestId("company-deep").getByRole("heading", { name: "Investor checklist" })).toBeVisible({ timeout: 30_000 });      // (changed on purpose, rel219, the owner 24 Dec: the deep dive is the company page's Full analysis; its own address opens that)
   await expect(page.getByText("Reading the reported numbers")).toHaveCount(0, { timeout: 30_000 });
   expect(errors.filter((e) => !/Internal Server Error|500/.test(e))).toEqual([]);
 });

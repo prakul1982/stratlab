@@ -153,8 +153,8 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
       { id: "companies", label: "Companies", icon: "lens",
         blurb: "Look up any Indian or US company, put two side by side, read the monthly and quarterly updates companies file, or find where a holder is named.", pages: [
         page("/research", "Look up a company", "lens", "company stock fundamentals analysis ai read valuation news research search ticker deep dive business model capex growth margins cash flow management report card concall presentation",
-          { line: "Any Indian or US company: price, key numbers, results, news, and a deep dive.", blurb: "Price, valuation, growth, news and an AI read for any Indian or US company, and a deep dive into 10 years of its numbers and its business.", tab: "Look up", also: /^\/research\/(IN|US)\/.*$/ }),
-        page("/research/compare", "Compare", "layers", "compare companies versus vs side by side two stocks", { line: "Two companies side by side, with an AI read of the differences." }),
+          { line: "Any Indian or US company: price, key numbers, results, news, and the full analysis.", blurb: "Price, valuation, growth, news and an AI read for any Indian or US company, and a full analysis of 10 years of its numbers and its business.", tab: "Look up", also: /^\/research\/(IN|US)\/.*$/ }),
+        page("/research/compare", "Compare", "layers", "compare companies versus vs side by side two stocks", { line: "Two companies side by side, or two to four as a deck, with an AI read of the differences." }),
         // IA-1 item 4: each company's own updates and holders are on its page and in Themes; the lists across companies stay here
         page("/invest/business-updates", "Business updates", "calendar", "business updates monthly sales automakers vehicle sales lenders quarterly figures advances deposits", { flag: "biz_updates", tab: "Updates" }),
         page("/invest/groups", "Business groups", "layers", "business group groups conglomerate family promoter group group companies listed companies of a group combined market value",

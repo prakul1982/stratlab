@@ -86,7 +86,7 @@ test("a new user's first session, from the invite link to the plans", async ({ p
   await check(page, errors, phone);
 
   // 3. a company: its deals and insider trades, its corporate actions, then an alert on it
-  await page.goto("/research/IN/TCS");
+  await page.goto("/research/IN/TCS?view=filings");
   await expect(page.locator("#deals")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("#corporate-actions").getByText(/dividend/i).first()).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Set alert" }).first().click();

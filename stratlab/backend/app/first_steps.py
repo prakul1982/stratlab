@@ -16,7 +16,7 @@ EVER = "2000-01-01T00:00:00+00:00"
 STEPS = [
     ("backtest", "Run a backtest on a ready-made idea", "/new"),
     ("watchlist", "Add a stock to your watchlist", "/research"),
-    ("deepdive", "Open a company deep dive", "/research/IN/RELIANCE/deep"),
+    ("deepdive", "Open a company's full analysis", "/research/IN/RELIANCE?view=analysis"),
     ("paper", "Start paper trading", "/paper"),
     ("alerts", "Set up newsletters or phone alerts", "/settings#notifications"),
     ("holdings", "Add your holdings from your broker's file", "/holdings"),

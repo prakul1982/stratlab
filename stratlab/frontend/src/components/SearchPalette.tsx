@@ -35,7 +35,7 @@ const here = (to: string) => { const l = pageAt(to); return l ? placeLabel(l, tr
 function intentFor(q: string): Intent | null {
   const t = q.trim();
   let m = t.match(/^(?:deep ?dive|deepdive)(?:\s+(?:on|of|into|for))?\s+(.+)$/i) || t.match(/^(.+?)\s+deep ?dive$/i);
-  if (m) return { title: `Deep dive: ${m[1]}`, sub: "Its business, 10 years of numbers, capex plans and whether management delivered", deep: m[1] };
+  if (m) return { title: `Full analysis: ${m[1]}`, sub: "Its business, 10 years of numbers, capex plans and whether management delivered", deep: m[1] };
   m = t.match(/^compare\s+(.+?)\s+(?:and|vs\.?|versus|with)\s+(.+)$/i);
   if (m) return { title: `Compare ${m[1]} and ${m[2]}`, sub: "Side by side, with an AI read", compare: [m[1], m[2]] };
   if (/\bsector(s)?\b.*\b(lead|leading|rotat|strong|weak|lagging|improving)|sector rotation/i.test(t))
@@ -197,7 +197,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
         const inst = await findCompany(it.deep);
         if (cancelled.current) return;
         setSteps(null);
-        return go(inst ? `/research/${inst.market}/${encodeURIComponent(inst.symbol)}/deep` : `/research?q=${encodeURIComponent(it.deep)}`);
+        return go(inst ? `/research/${inst.market}/${encodeURIComponent(inst.symbol)}?view=analysis` : `/research?q=${encodeURIComponent(it.deep)}`);
       }
       const [a, b] = await Promise.all(it.compare!.map((n) => findCompany(n)));
       if (cancelled.current) return;

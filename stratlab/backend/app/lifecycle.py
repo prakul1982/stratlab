@@ -73,7 +73,7 @@ DECK_UNTIL_DAY = 7                                       # ...to this one (a swe
 WHATS_NEW = [
     ("Newsletters", "A Market Brief for India and the US after each close, and My Stocks: what changed for the "
                     "companies you follow.", "/news"),
-    ("Company deep dive", "Growth, margins, capex and cash flow from the reported numbers, with a read of the company's "
+    ("Full company analysis", "Growth, margins, capex and cash flow from the reported numbers, with a read of the company's "
                           "own presentations and calls.", "/research"),
     ("Filings and red flags", "Fund raises, pledges, resignations and defaults your watchlist companies reported to "
                               "the exchange.", "/research/filings"),
@@ -409,7 +409,7 @@ def build(kind: str, profile: dict, ctx: dict | None = None) -> tuple[str, str, 
         b = PLANS["basic"]
         includes = kit.card("Basic includes", [
             kit.Row("Backtests", value=f"{b['backtests_per_month']} a month"), kit.Row("AI strategy builds", value=f"{b['ai_builds_per_month']} a month"),
-            kit.Row("Paper trading", value=f"{b['live_limit']} sessions at a time"), kit.Row("Company deep dives", value=f"{b['deepdives_per_month']} a month"),
+            kit.Row("Paper trading", value=f"{b['live_limit']} sessions at a time"), kit.Row("Company analyses", value=f"{b['deepdives_per_month']} a month"),
             kit.Row("Decks", value=f"{b['decks_per_month']} a month")], foot="Every indicator, trade notifications and the daily newsletters too.")
         until = ctx.get("until")
         if ctx.get("banked") and not until:
@@ -477,7 +477,7 @@ def growth_email(kind: str, profile: dict, ctx: dict) -> tuple[str, str, str]:
             f"The founding-member yearly price for StratLab Pro ends {_end_text(end)}, or when {offers.FOUNDING_SEATS} members have paid, if that "
             "comes first.",
             "The price stays the same for as long as you renew. Monthly prices don't change.",
-            f"Basic stays {money(b['price_year'])} a year. It gives {b['backtests_per_month']} backtests a month, {b['deepdives_per_month']} company deep dives and "
+            f"Basic stays {money(b['price_year'])} a year. It gives {b['backtests_per_month']} backtests a month, {b['deepdives_per_month']} company analyses and "
             f"{b['decks_per_month']} theme or company decks a month, in PowerPoint too.",
             "If you do nothing, your Free plan stays as it is."],
             ("See plans", "/plans"), label="Founding-member price",
