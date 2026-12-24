@@ -205,16 +205,6 @@ the server so the stop signal reaches it. Look for "startup: ready for people in
 
 ## 1. Check state first (GET only, nothing else)
 - `curl -s --cacert /root/.ccr/ca-bundle.crt https://stratlab-production-ca25.up.railway.app/health`: note the version.
-- `gh api repos/prakul1982/stratlab/pulls/525 --jq '.state,.merged'`: Release 169 (sector KPI collector `app/intel/kpi_collect.py` +
-  shadow build queue). Expected: merged and live.
-  - If not merged: read its check runs (`gh api "repos/prakul1982/stratlab/commits/<head>/check-runs?per_page=100"`), fix the real cause,
-    or use the one allowed re-run for a one-off browser failure.
-  - Then ship with `scratchpad/ship160.sh`: set `SHA=<head>; PR=525`; it merges on green, never between 02:00 and 03:00 UTC, and waits
-    for /health.
-- Shadow grades: `python3 scratchpad/shadowcheck.py` (opens the hospital, private bank and it service pages, then reads
-  /admin/theme-engine/switch/IN/<id>). Shadow themes (owner approved): IN hospital, private-bank, it-service, cement, insurance, telecom.
-  - Last known (13 Dec 09:00 UTC): hospital A97, streak 2; private-bank A97, streak 1; it-service F (old build); the rest not built yet.
-  - A theme needs 3 passing builds in a row.
 - If the machine was replaced, the scratchpad is gone: everything is on GitHub (branch `claude/repo-setup-tdvo6x`, main).
   - The prod sign-in kit (`scratchpad/prod-kit/token.sh`) would be gone too. Ask the owner how to sign in again; never guess
     credentials.
@@ -230,76 +220,10 @@ the server so the stop signal reaches it. Look for "startup: ready for people in
   - `Claude-Session: https://claude.ai/code/session_01QCGeNSveSSmNFs12Q4F29N`
 - PR bodies end with the 🤖 Generated line, a blank line, then the session link.
 
-## 3. Next work, in order
-1. **Builder "serve"** (owner asked, 13 Dec). Branch from origin/main. Two parts:
-   - **Best version served.** On every build, grade the candidates with the same checks: the new v2 build, the last good v2 build, and
-     v1's deck (`theme_engine/v1_grade.py`).
-     - Serve the candidate with no P0 and the highest score.
-     - If every candidate has a P0, serve the one with the fewest P0, then the highest score, and flag the theme urgent in Admin.
-     - v1 is served only when it genuinely grades better. Today v1 is F on almost every theme.
-     - Grades: any P0 is F; score = 100 − 3×P1 − P2; A ≥ 95, B ≥ 85, C ≥ 70.
-   - **Known-issues notice.** Shown whenever the served version has any P0:
-     - deck cover (PDF and PPTX): "Under review: N known issues, listed on the last page";
-     - a last page "Known issues": each P0 in plain words, with its page;
-     - web page: a notice at the top, plus a "See known issues" list.
-     - P1 never triggers it. It disappears by itself when a passing build is served.
-     - Admin lists the themes serving with known issues, worst first.
-2. **Read the live v2 decks myself**: hospital and private-bank (deck, guide and web page, from the theme's own page and
-   downloads; the grades in `/admin/theme-engine/switch/IN/<theme_id>`; the v1 comparison route was removed in admin209), every page.
-   - Fix anything wrong globally.
-   - Then ask the owner to switch them to v2: `PUT /admin/theme-engine/mode` with `{"scope":"theme","mode":"v2",...}`.
-   - Rollback is one click.
-3. **Then:**
-   - Ask the owner about a daily scheduled check: read the failure log, group by cause, fix the top causes through normal releases.
-   - Shadow more themes in batches.
-   - End state: v2 is the default for all themes, with the serving rule and fallback.
-4. **Company deck, full depth, one click** (owner asked, 13 Dec). Today's company deck (`app/deck.py` `build`/`build_pdf`) is thin.
-   - Goal: one click gives a complete deck for any listed stock, as deep as the theme decks.
-   - Do it the way the theme engine does it: the same staged pipeline, gates and grades (`app/theme_engine/`).
-   - Scope it after the theme switch (items 1–3), as its own plan in `stratlab/docs/engine/`, then build it phase by phase.
-   - Contents: the business and how it earns, segments, 10-year financials and ratios with charts, quarterly trend, peers and
-     valuation against them, cash flow and balance sheet quality, management and shareholding, risks and what moves the stock,
-     filings and events, and a method/sources page.
-   - Every figure is checked against its filing. One measure per chart. No empty or "continued" pages.
-   - **"What most investors miss"** section (owner, 13 Dec): the point is real research in one click, including things buried in filings.
-     For companies, and rolled up for themes ("which companies in this theme carry these"). Each flag is a fact with its filing,
-     year and page, and what it means in plain words. Facts only, never an accusation. The gate holds any flag it can't source.
-     Candidates, each read from annual reports, results, exchange filings and rating reports:
-     - Related-party dealings growing faster than sales; loans, guarantees or investments into promoter-group companies.
-     - Contingent liabilities and guarantees against net worth; large pending tax or legal disputes.
-     - Auditor's report: qualifications, emphasis of matter, key audit matters, CARO remarks; an auditor resigning or changing.
-     - Promoter pledge, and changes to it; insider and promoter selling; preferential issues and warrants; ESOP dilution.
-     - Profit not turning into cash: operating cash flow against profit, receivable and inventory days rising faster than sales.
-     - Capital work in progress stuck for years; interest or costs capitalised; depreciation or accounting policy changes.
-     - Other income or one-off "exceptional" items that recur; tax rate oddities.
-     - Standalone against consolidated gap (losses parked in subsidiaries); segment numbers reclassified.
-     - CFO, company secretary or independent director exits; key managers' pay against profit.
-     - Credit rating actions and their wording; customer or government concentration; order book quality.
-     - Business updates the market overlooks: capacity additions, new approvals or licences, regulatory notices.
-     Themes also get theme-level hidden trends: capacity coming on stream across the theme, margin pressure showing first in the
-     smaller players, and where working capital is stretching.
-   - **One-stop research: suggestions put to the owner, 13 Dec (awaiting his pick after the researcher below; don't build before he picks).**
-     End state: 3 full decks for every user (theme analysis, industry guide, company deck). Suggested additions:
-     - Recommended first:
-       - "What changed": after each result or filing, a short update to the deck saying what's new, plus an alert for watchlists.
-       - Promise tracker: what management said on calls and in reports against what was delivered.
-       - "What the price assumes": a reverse valuation, plus bull, base and bear cases.
-     - Others:
-       - head-to-head comparison deck for 2–3 companies;
-       - results-day note within hours of results;
-       - who's buying and selling (funds, FIIs, bulk and block deals);
-       - portfolio X-ray: a user's holdings, their theme exposure and flags across them;
-       - ask questions of the deck, answered with filing citations;
-       - an Excel model download with every number sourced;
-       - links from a theme deck to each company's deck.
-   - **Researcher before choosing (owner, 13 Dec):** before building any of the suggestions above, run one research agent (one at a
-     time, read-only, web and our own data) to find the best things to build for a one-stop stock and theme research product:
-     - what Indian investors pay for and complain about;
-     - what competitors offer and miss (Screener, Tijori, Trendlyne, Tickertape, Smallcase, Value Research, global tools);
-     - which filing-based insights matter most;
-     - what our PostHog usage says people use.
-     Output: a ranked list (impact, effort, fit with the three decks), merged with the suggestions above, in
-     `stratlab/docs/engine/research-picks.md`. Then put the ranked list to the owner to pick.
+## 3. Left from 13 to 15 Dec
+Items 1 to 4 (best version served, the switch to v2, the company deck in full, the research picks) are done and live; their text is in this
+file's git history before clean225.
+
 5. **Open live findings:**
    - P&G Hygiene sits in packaged foods (should be personal care).
    - ITC's segments need a results-XBRL segment reader.
@@ -314,7 +238,6 @@ the server so the stop signal reaches it. Look for "startup: ready for people in
      outside the Python process. Look at files the app writes to the container's /tmp (temporary files count as memory there) and at
      page cache. /admin/memory does not report either yet; add them.
 6. **Other:**
-   - Meta ads end 15 Dec 23:59 IST (cap ₹2,500, about ₹979 left; never touch ad account 1941268029894819).
    - Creator outreach drafts need the owner's OK before sending.
    - Gmail BIMI needs a DNS record from the owner.
 
