@@ -73,3 +73,18 @@ def test_a_company_with_its_own_plants_is_not_fabless():
     vc, rows = B.kind_bars([layer("Fabless chip design", "INTC", "NVDA", "MRVL"), layer("Makers of their own products", "X", "Y")], words.get, "Semiconductors")
     got = at(vc)
     assert got["INTC"] == "Makers of their own products" and got["NVDA"] == got["MRVL"] == "Fabless chip design" and len(rows) == 1
+
+
+def test_a_company_in_the_wrong_part_is_never_left_out_of_the_theme(monkeypatch):
+    """The deck engine reads kind_bar as a veto: Intel was excluded from Semiconductors, not moved."""
+    from types import SimpleNamespace as NS
+    from app.theme_engine.universe import verify
+    cand = lambda sym, about: NS(symbol=sym, name=sym, about=about, map_what="", industry=[])      # noqa: E731
+    ctx = lambda theme, name: NS(theme=theme, layer=lambda _i: NS(name=name))      # noqa: E731
+    intel = cand("INTC", "We are a global designer and manufacturer of semiconductor products.")
+    assert B.kind_bar("Fabless chip design", {"name": "INTC"}, intel.about, "Semiconductors")[1] == "maker"
+    assert verify.vetoes_of(intel, ctx("Semiconductors", "Fabless chip design"), "x") == []
+    assert verify.vetoes_of(cand("AMGN", WORDS["AMGN"]), ctx("Biotech", "Research tools and diagnostics suppliers"), "x") == []
+    lender = cand("LEND", "The company is a real estate finance company that originates senior mortgage loans.")
+    assert B.kind_bar("Office property owners", {"name": "LEND"}, lender.about, "REITs")[1] == "lending"
+    assert verify.vetoes_of(lender, ctx("REITs", "Office property owners"), "x")                      # the vetoes that were there still hold

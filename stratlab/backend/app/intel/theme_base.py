@@ -5388,6 +5388,10 @@ SUPPLIES = re.compile(r"\b(?:instruments?|reagents?|bioprocess\w*|consumables|di
                       r"cdmo|cro|equipment|life sciences? tools?|genomics?)\b", re.I)
 
 
+# R214: the kinds that only say which part of the theme a company is of (kind_bars moves it there): never a reason to leave it out of the theme
+PART_KINDS = frozenset({"maker", "drugs"})
+
+
 def kind_bar(layer: str, c: dict, words, theme: str) -> tuple[str, str]:
     """e81: (why the company is a kind the layer can never hold, the kind of layer it belongs in: "lending" or ""), ("", "") when none."""
     name = _HALF_RX.sub("", str(layer or ""))
