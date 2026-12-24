@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, useDeferredValue, type ReactNode } from "react";
 import { Card, CardHead, usePhone } from "../kit";
 import { composeCheckTables, fillRows, splitEmptyRows, withoutTablePointer, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
@@ -7,6 +7,7 @@ import { ListBlock, TextBlock } from "./blocks/TextBlock";
 import { TilesBlock } from "./blocks/TilesBlock";
 import { VisualBlock } from "./blocks/VisualBlock";
 import { foldedTables, nativeKind, scorecardOf } from "../chart/web/model";
+import { PiecesCtx, usePieces } from "./usePieces";
 import "./docspec.css";
 
 /* The theme page from the server's web DocSpec (theme engine release 2): every section is a card, its headline the server's words and
@@ -47,10 +48,63 @@ function webSpan(block: Block, role: string): 12 | 8 | 6 | 4 {
   return role === "table" && tableColumns(block).length >= 5 ? 12 : spanOf(block);
 }
 
-export function DocSpecView({ spec, scenes, region, subject = "theme", after }: { spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null;
-  region?: string; subject?: "theme" | "company" | "compare"; after?: (section: DocSection) => ReactNode }) {
+/** One section's card. Kept as it is while its own part of the page is (F5: every price read drew all 25 again). `after`: the page's own controls
+ *  under it; the page keeps the same function from one drawing to the next. */
+const SectionCard = memo(function SectionCard({ s, sc, cls, region, money, source, after }: { s: DocSection; sc: Record<string, SceneSet>; cls: WidthClass;
+  region?: string; money?: string; source: string; after?: (section: DocSection) => ReactNode }) {
+  const head = headlineSpans(s);
+  return (
+    <Card id={`te-${s.id}`} label={s.title || s.id} testId={`te-section-${s.id}`}>
+      {s.title && <CardHead title={s.title} />}
+      {head.length > 0 && <p className="k-lede" data-testid="te-headline"><Spans spans={head} region={region} /></p>}
+      <div className="te-blocks">
+        {(() => {
+          // deep206web: a table that only repeats a chart beside it is folded into that chart (its note moves under the chart)
+          const composed = composeCheckTables(s.blocks ?? []);
+          const all = composed.blocks;
+          const fold = foldedTables(all);
+          const notes = new Map<number, string>();
+          fold.forEach((j, i) => { const n = [all[i].how_to_read, all[i].excluded_note].filter(Boolean).join(" "); if (n) notes.set(j, [notes.get(j), n].filter(Boolean).join(" ")); });
+          // deep206web: a measures table's rows with no figure (three or more) are said in a line under it, not as rows; a line the
+          // section already says (its "Not disclosed: …" text names every one of them) is not said twice
+          const said = (names: string, i: number) => all.some((o, k) => k !== i && o.kind !== "table" && names.split(/, | and /).every((n) => JSON.stringify(o).includes(n)));
+          const everyRow = all.some((b, i) => b.id === "lens_table" && !fold.has(i) && splitEmptyRows(b).lines.length === 0);
+          const bs = all.map((b0, i) => {
+            if (b0.kind !== "table") return { b: withoutTablePointer(b0, everyRow), i, lines: [] as string[] };
+            const sp = splitEmptyRows(b0);
+            return { b: sp.block, i, lines: [...(composed.lines.get(b0) ?? []), ...sp.lines.filter((l) => !said(l.slice(l.indexOf(": ") + 2).replace(/ \(.*$/, "").replace(/\.$/, ""), i))] };
+          }).filter(({ i }) => !fold.has(i));
+          const raw = bs.map(({ b }) => webSpan(b, roleOf(s, b, sc)));
+          // deep206web (HDFCBANK's price grid: two columns in the left half of the card, the right half empty, the tiles under it):
+          // a heat grid of three columns or fewer takes half the row, and tiles that follow it sit beside it
+          bs.forEach(({ b }, k) => {
+            const nx = bs[k + 1];
+            if (b.kind !== "scorecard" || !nx || (nx.b.kind !== "kpi_tiles" && roleOf(s, nx.b, sc) !== "tiles")) return;
+            const g = scorecardOf(b);
+            if (g.heat?.mode === "grid" && g.cols.length <= 3) { raw[k] = 6; raw[k + 1] = 6; }
+          });
+          const spans = fillRows(raw);
+          return bs.map(({ b, i, lines: bl }, k) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} money={money} span={spans[k]} note={notes.get(i)} lines={bl} />);
+        })()}
+      </div>
+      {after?.(s)}
+      <p className="te-source" data-testid="te-source">{source}</p>
+    </Card>
+  );
+});
+
+const NO_SCENES: Record<string, SceneSet> = {};
+export const sectionCardId = (s: { id: string }) => `te-${s.id}`;
+
+export function DocSpecView({ spec: given, scenes, region, subject = "theme", after, later, onWhole }: { spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null;
+  region?: string; subject?: "theme" | "company" | "compare"; after?: (section: DocSection) => ReactNode;
+  /** The ids of what the page draws under the sections once they are all in (their links wait for them), and when they are. */
+  later?: string[]; onWhole?: (whole: boolean) => void }) {
+  // the same page read again (newer figures) is worked out beside what is on the screen, not in one stop
+  const spec = useDeferredValue(given);
+  const sc = useDeferredValue(scenes) ?? NO_SCENES;
+  const { drawn, whole, rest, ctx } = usePieces(spec.sections.map(sectionCardId), { later, onWhole });
   const cls = widthClass(usePhone());
-  const sc = scenes ?? {};
   const asOf = spec.header?.prices_as_of;
   const source = sourceLine(spec.header);
   const co = subject === "company";
@@ -61,48 +115,9 @@ export function DocSpecView({ spec, scenes, region, subject = "theme", after }: 
   return (
     <div className="te-page" data-testid={tid} data-theme-id={spec.theme_id}>
       {asOf != null && <p className="k-note" data-testid={`${tid}-asof`}>{cmp ? "Figures from each company's filings" : co ? "Figures from the company's filings" : "Figures from the theme's model"}, prices to the {cellText(asOf)} close.</p>}
-      {spec.sections.map((s) => {
-        const head = headlineSpans(s);
-        return (
-          <Card key={s.id} id={`te-${s.id}`} label={s.title || s.id} testId={`te-section-${s.id}`}>
-            {s.title && <CardHead title={s.title} />}
-            {head.length > 0 && <p className="k-lede" data-testid="te-headline"><Spans spans={head} region={region} /></p>}
-            <div className="te-blocks">
-              {(() => {
-                // deep206web: a table that only repeats a chart beside it is folded into that chart (its note moves under the chart)
-                const composed = composeCheckTables(s.blocks ?? []);
-                const all = composed.blocks;
-                const fold = foldedTables(all);
-                const notes = new Map<number, string>();
-                fold.forEach((j, i) => { const n = [all[i].how_to_read, all[i].excluded_note].filter(Boolean).join(" "); if (n) notes.set(j, [notes.get(j), n].filter(Boolean).join(" ")); });
-                // deep206web: a measures table's rows with no figure (three or more) are said in a line under it, not as rows; a line the
-                // section already says (its "Not disclosed: …" text names every one of them) is not said twice
-                const said = (names: string, i: number) => all.some((o, k) => k !== i && o.kind !== "table" && names.split(/, | and /).every((n) => JSON.stringify(o).includes(n)));
-                const everyRow = all.some((b, i) => b.id === "lens_table" && !fold.has(i) && splitEmptyRows(b).lines.length === 0);
-                const bs = all.map((b0, i) => {
-                  if (b0.kind !== "table") return { b: withoutTablePointer(b0, everyRow), i, lines: [] as string[] };
-                  const sp = splitEmptyRows(b0);
-                  return { b: sp.block, i, lines: [...(composed.lines.get(b0) ?? []), ...sp.lines.filter((l) => !said(l.slice(l.indexOf(": ") + 2).replace(/ \(.*$/, "").replace(/\.$/, ""), i))] };
-                }).filter(({ i }) => !fold.has(i));
-                const raw = bs.map(({ b }) => webSpan(b, roleOf(s, b, sc)));
-                // deep206web (HDFCBANK's price grid: two columns in the left half of the card, the right half empty, the tiles under it):
-                // a heat grid of three columns or fewer takes half the row, and tiles that follow it sit beside it
-                bs.forEach(({ b }, k) => {
-                  const nx = bs[k + 1];
-                  if (b.kind !== "scorecard" || !nx || (nx.b.kind !== "kpi_tiles" && roleOf(s, nx.b, sc) !== "tiles")) return;
-                  const g = scorecardOf(b);
-                  if (g.heat?.mode === "grid" && g.cols.length <= 3) { raw[k] = 6; raw[k + 1] = 6; }
-                });
-                const spans = fillRows(raw);
-                return bs.map(({ b, i, lines: bl }, k) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} money={money} span={spans[k]} note={notes.get(i)} lines={bl} />);
-              })()}
-            </div>
-            {after?.(s)}
-            <p className="te-source" data-testid="te-source">{source}</p>
-          </Card>
-        );
-      })}
-      {(spec.omitted ?? []).length > 0 && (
+      <PiecesCtx.Provider value={ctx}>{spec.sections.map((s) => drawn.has(sectionCardId(s)) && <SectionCard key={s.id} s={s} sc={sc} cls={cls} region={region} money={money} source={source} after={after} />)}</PiecesCtx.Provider>
+      {rest}
+      {whole && (spec.omitted ?? []).length > 0 && (
         <p className="k-note" data-testid={`${tid}-omitted`}>Not shown for this {cmp ? "comparison" : co ? "company" : "theme"}: {(spec.omitted ?? []).map((o) => `${o.title || o.section || o.id || ""}${o.why ? ` (${o.why})` : ""}`).join("; ")}.</p>
       )}
     </div>

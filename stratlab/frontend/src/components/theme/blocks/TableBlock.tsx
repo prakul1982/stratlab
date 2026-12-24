@@ -1,6 +1,7 @@
 import { useLayoutEffect, useReducer, useRef, useState } from "react";
 import { DataTable, usePhone, type Column } from "../../kit";
 import { periodWindow } from "../../../lib/companyTables";
+import { useRowPieces } from "../usePieces";
 import { cellName, cellRef, cellText, rowCells, rowKey, tableColumns, type Block, type Row } from "../docspec";
 import { Link } from "react-router-dom";
 import { safeHref } from "../../../lib/format";
@@ -67,10 +68,12 @@ function PeriodTable({ label, cols, rows }: { label: string; cols: Column<Row>[]
   );
 }
 
+const NO_ROWS: Row[] = [];
+
 /** A table from the block's display rows: the server's columns and strings, numeric columns right-aligned and never wrapped. A cell that
  *  names a company links to its page. */
 export function TableBlock({ block, region, lines }: { block: Block; region?: string; lines?: string[] }) {
-  const rows = block.rows ?? [];
+  const rows = useRowPieces(block.rows ?? NO_ROWS);
   const cols: Column<Row>[] = tableColumns(block).map((c, i) => ({
     key: c.id, header: c.label ?? c.id, numeric: !!c.numeric, rowHeader: i === 0, wrap: !c.numeric,
     sortValue: (r: Row) => { const v = rowCells(r)[c.id]; const raw = typeof v === "object" && v !== null && "value" in v ? (v as { value?: unknown }).value : v;

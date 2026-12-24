@@ -2,6 +2,13 @@
    own box had no style: a gap between cards as on every other page, and the as-of line close to the page it is about */
 .te-page, .co-web { display: flex; flex-direction: column; gap: var(--s5); }
 .te-page > *, .co-web > * { margin: 0; min-width: 0; }
+/* F5: what is still to be drawn: the bar at the page's end, and over it an unseen mark for each section to come (usePieces) */
+[data-pieces-left] > [data-pending] { height: 0; outline: none; }
+/* F5: a long table's cards on a phone (Biotech's appendix: 792 rows in three blocks that scroll inside themselves) past its first two dozen are
+   worked out by the browser when they come near the screen; they are in the page all the same, for find-in-page and a screen reader */
+@media screen and (max-width: 640px) {
+  .te-block > .k-tbl-wrap.stack > .k-table > tbody > tr:nth-child(n + 25) { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+}
 .te-page > .k-note:first-child { margin-bottom: calc(-1 * var(--s3)); }
 /* the note under a table stands clear of it; on a phone a two-column table's short labels take a quarter of it, not 40% */
 .te-block > .k-tbl-wrap + .k-note { margin-top: var(--s2); }

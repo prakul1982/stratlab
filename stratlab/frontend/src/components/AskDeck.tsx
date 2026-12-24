@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { ApiError } from "../lib/http";
+import { seekTo } from "../lib/seekTo";
 import { ASK_FOOT, ASK_PATH, ASK_STATUS_PATH, MAX_QUESTION, askBody, askShown, canAsk, citeLabel, sectionAnchor, starters, usageLine,
   type AskAnswer, type AskKind, type AskStatus } from "../lib/askDeck";
 import { Dialog, Field, FormActions, FormGrid, usePhone, Working } from "./kit";
@@ -10,12 +11,21 @@ import { Dialog, Field, FormActions, FormGrid, usePhone, Working } from "./kit";
  * on (the server says); the answer is the page's own figures and words, each sentence with its section numbers, and the sections listed
  * under it with their period and source (a link scrolls to the section's card). A question asking for a call gets the server's one fixed
  * line; what the server left out of an answer is said. */
-export function AskDeck({ kind, region, subject, name, onJump }: { kind: AskKind; region: string; subject: string; name: string;
+/** F8 (Release 225): the button came seconds after its row was drawn, wrapped it, and the page dropped 42 px under the reader. Its place is held, unseen,
+ * from the first moment until the server has said whether it shows; where it didn't show last time on this device, no place is held. */
+const placeKey = (kind: AskKind) => `stratlab.ask.${kind}`;
+const showedLast = (kind: AskKind): boolean => { try { return localStorage.getItem(placeKey(kind)) !== "0"; } catch { return true; } };
+const remember = (kind: AskKind, showed: boolean) => { try { localStorage.setItem(placeKey(kind), showed ? "1" : "0"); } catch { /* storage off */ } };
+
+export function AskDeck({ kind, region, subject, name, ready = true, onJump }: { kind: AskKind; region: string; subject: string; name: string;
+  /** Is the analysis open to this reader? null: not known yet. */
+  ready?: boolean | null;
   /** Before a citation takes the reader to its section: the page brings the analysis into view (a company's other tabs hide it). */
   onJump?: () => void }) {
   const [shown, setShown] = useState(false);
   const phone = usePhone();
-  const [status, setStatus] = useState<AskStatus | null>(null);
+  const [status, setStatus] = useState<AskStatus | null | undefined>(undefined);      // undefined: not said yet; null: it couldn't be read
+  const [place] = useState(() => showedLast(kind));
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [got, setGot] = useState<AskAnswer | null>(null);
@@ -25,11 +35,17 @@ export function AskDeck({ kind, region, subject, name, onJump }: { kind: AskKind
 
   useEffect(() => {
     let live = true;
-    setStatus(null); setGot(null); setError(null); setShown(false);
+    setStatus(undefined); setGot(null); setError(null); setShown(false);
+    if (!ready) return;
     api<AskStatus>(ASK_STATUS_PATH).then((s) => { if (live) setStatus(s); }).catch(() => { if (live) setStatus(null); });
     return () => { live = false; };
-  }, [kind, region, subject]);
+  }, [kind, region, subject, ready]);
+  const settled = ready === false || (ready === true && status !== undefined);
+  const shows = ready === true && askShown(status);
+  useEffect(() => { if (settled && status !== null) remember(kind, shows); }, [kind, settled, shows, status]);
 
+  if (!settled && place) return <span className="btn quiet sm ask-place" aria-hidden="true" data-testid="ask-place">{phone ? "Ask" : "Ask this analysis"}</span>;
+  if (!shows) return null;
   if (!askShown(status)) return null;
   const send = async (question: string) => {
     const text = question.trim();
@@ -53,7 +69,9 @@ export function AskDeck({ kind, region, subject, name, onJump }: { kind: AskKind
     onJump?.();
     window.setTimeout(() => {            // after the box has closed (focus is back on its button) and the section's tab has opened
       const el = document.getElementById(sectionAnchor(id));
-      if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); (el.querySelector("h2, h3") as HTMLElement | null)?.focus?.({ preventScroll: true }); }
+      // F5: a section not drawn yet is drawn next, and the page goes there when it is
+      if (!el || el.hasAttribute("data-pending")) { seekTo(sectionAnchor(id)); return; }
+      el.scrollIntoView({ behavior: "smooth", block: "start" }); (el.querySelector("h2, h3") as HTMLElement | null)?.focus?.({ preventScroll: true });
     }, 80);
   };
 

@@ -34,7 +34,7 @@ test("item 15: the Draft a blog post bar is drawn for an admin only, and its end
   const page = read("src/pages/ThemesPage.tsx");
   // R15 (owner: "did you remove the blog button for me too?"): on every theme with figures, not only a notable one
   // (changed on purpose, R217, the owner, 24 Dec: the row is the page's very last, outside the block that needs the dive, so it asks for the dive itself)
-  assert.match(page, /\{me\?\.is_admin && dive && dive\.members > 0 && \(\s*<div className="k-row" data-testid="theme-blog">[\s\S]{0,600}onClick=\{draftIt\}[^>]*>Draft a blog post<\/button>/);
+  assert.match(page, /\{me\?\.is_admin && dive && below && dive\.members > 0 && \(\s*<div className="k-row" data-testid="theme-blog">[\s\S]{0,600}onClick=\{draftIt\}[^>]*>Draft a blog post<\/button>/);
   assert.ok(page.indexOf('data-testid="theme-blog"') > page.indexOf('<CardNote summary="About this page">'), "the row is under everything a reader sees");
   assert.match(read("src/lib/theme.ts"), /draft: \(r: Region, theme: string\) => api<[^>]+>\("\/admin\/blog\/theme"/);
   assert.match(read("../backend/app/blog_pages.py"), /@admin_router\.post\("\/admin\/blog\/theme"\)\ndef admin_blog_theme\(req: ThemeDraft, profile=Depends\(admin\.admin_profile\)\)/);
