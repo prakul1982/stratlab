@@ -121,6 +121,8 @@ def docs(model, spec: Any, kind: str = DOC, laid: bool = True, held: list | None
     findings = C.check(model, {kind: js}, None, refs_module=R)
     findings += design_checks(js, kind) + narrative_checks(model, js, kind) + advice.check(js) + X.check_doc(model, js, held)
     findings += W.check(js, model, laid=False)
+    from ...theme_engine.gates import money as M
+    findings += M.check(js, model.header.region, kind, model.header.unit or "")
     notes = []
     if laid:
         try:
