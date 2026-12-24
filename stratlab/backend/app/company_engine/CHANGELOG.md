@@ -3,6 +3,27 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel225 (the investor's and the analyst's reviews of 24 Dec: one figure, one meaning)
+
+- 2026-12-24: identity 13. A US company filed as a maker of computers stays one unless its description speaks of another family more often than of
+  devices (Apple was read as software, for one word).
+- 2026-12-24: figures 19. The profit that belongs to the shareholders is a line of its own (profit_owners), worked out from the earnings a share where the
+  source prints only the whole group's; a US company's operating income as filed stands beside its EBITDA; the newest balance sheet and the last four
+  quarters are kept for the DCF (model.newest); a holder's stake is put on today's share count and dated; a results day's move is the move of the session
+  that answered the results, with that session named (results_react.py).
+- 2026-12-24: model 17. Return on equity is the shareholders' profit over their average equity, for the company and each peer; operating margin is a ratio
+  of its own; a peer's debt to equity is at its year end.
+- 2026-12-24: flags 8. A US filing titled a departure, an election or an appointment is worded as a change of a director or an officer: the title is the
+  form's own and names no departure by itself.
+- 2026-12-24: narrative 11. The balance sheet page's title says debt and shareholders' equity for a US company.
+- 2026-12-24: docspec 27. The one-off a profit holds is said on the page that prints the profit; the results-day table names the session and both closes; the
+  price chart is dated by the last close it draws; shares and shareholders of an Indian company are counted in lakh and crore; a ratio under a tenth is
+  "0.03x" or "<0.01x", never "0.0x"; the headline on what today's price assumes stands on the lower of the medians.
+- 2026-12-24: layout 11. A column mixing a ratio under a tenth with larger ones is no longer a mix of decimals.
+- 2026-12-24: gates 12. N10: a US company's or theme's page with a rupee sign, crore or lakh in our own words is not served.
+- The Excel model (workbook.VERSION 3): both DCF sheets start from the newest balance sheet's cash, short-term investments and debt and from the last four
+  quarters' sales.
+
 ## rel217
 
 - 2026-12-24: identity 12. More of the exchange's industry names are mapped to a family or named as ones no family reads (industries.json): a paper maker was

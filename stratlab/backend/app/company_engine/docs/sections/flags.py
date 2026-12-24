@@ -223,6 +223,9 @@ def _standing_text(f) -> str:
     if rule.get("kind") == "event":
         if RL.fired(f):
             return "Filed in the last three years"
+        # rel225 (Microsoft's 8-K "Departure of Directors or Certain Officers" of 5 Nov beside "Not filed in the filings stored")
+        if any(fa.text_template_id.endswith((".unnamed", ".changed")) for fa in f.facts):
+            return "A change was filed; the filing's title doesn't say who left"
         return "Not filed in the filings stored" if f.facts and f.facts[0].text_template_id.endswith(".none") else "Below the check's threshold"
     if rule.get("kind") == "own":
         return "Against its own figures"

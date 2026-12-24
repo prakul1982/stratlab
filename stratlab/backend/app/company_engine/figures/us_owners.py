@@ -473,6 +473,34 @@ def refresh(symbol: str, client=None, now: datetime | None = None) -> dict:
 
 
 # ---------- the model's parts (pure) ----------
+SPLITS = (2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50)
+SPLIT_NEAR = 0.12              # a stated share count this near a whole split of what its percentage makes of today's shares is on the old basis
+STALE_DAYS = 457               # rel225: a stake filed over 15 months ago is marked an older filing
+
+
+def as_of_today(rows: list[NamedHolder], shares_out: float | None, today: str | None) -> list[NamedHolder]:
+    """rel225 (NVIDIA: BlackRock "7.3%, 180,593,555 shares" of January 2024, before the ten-for-one split of that June, beside Vanguard's "7.3%,
+    1,777,408,252"): a stake's shares on today's share basis, and one filed over STALE_DAYS ago marked. The split is read off the filing's own two
+    figures: its percentage of the shares in issue today against the shares it states, when they are a whole split apart (`shares_out`: the shares
+    today's market value makes). Never a guess: any other gap leaves the filing's figure as it is."""
+    from datetime import date
+    out = []
+    for h in rows:
+        upd: dict = {}
+        if h.shares and h.pct and shares_out:
+            k = shares_out * h.pct / 100 / h.shares
+            n = next((n for n in SPLITS if abs(k / n - 1) <= SPLIT_NEAR), None)
+            m = next((n for n in SPLITS if abs(k * n - 1) <= SPLIT_NEAR), None)
+            if n or m:
+                upd = {"shares": float(round(h.shares * n if n else h.shares / m)), "split": f"{n} for one" if n else f"one for {m}"}
+        try:
+            old = bool(h.filed and today) and (date.fromisoformat(str(today)[:10]) - date.fromisoformat(str(h.filed)[:10])).days > STALE_DAYS
+        except ValueError:
+            old = False
+        out.append(h.model_copy(update={**upd, "stale": old}) if upd or old else h)
+    return out
+
+
 def named(piece: dict) -> list[NamedHolder]:
     """The holders above 5%, each at its latest schedule, the largest first, with the change on its schedule before in points."""
     by: dict[str, list[dict]] = {}
