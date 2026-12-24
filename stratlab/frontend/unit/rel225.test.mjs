@@ -49,3 +49,9 @@ test("the smallest SME bid names its lots; a scrolling list says how many rows i
   assert.equal(ruleSummary(50, 48), "Index and arbitrage funds (48 hold it, 2 sold all of it)");
   assert.equal(ruleSummary(14, 14), "Index and arbitrage funds (14)");
 });
+
+test("a deal whose two sides are one holder says so, and never the same name twice", async () => {
+  const { fromLine } = await import("../src/lib/dealRows.ts");
+  assert.equal(fromLine("The Master Trust Bank of Japan, Ltd.", "THE MASTER TRUST BANK OF JAPAN LTD"), "between accounts of the same holder");
+  assert.equal(fromLine("Goldman Sachs Fund", "Asha Rao"), "from Asha Rao");
+});
