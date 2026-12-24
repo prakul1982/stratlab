@@ -3846,3 +3846,10 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 /* Release 225: a fixed column's second line wraps in it ("7.08% a year compounded" ran into the next column); a choice the plan doesn't offer is drawn off */
 .rates-page .k-table .k-sub-line { white-space: normal; }
 .k-chip:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Release 225: a word that opens its own meaning where it stands (kit/Term.tsx) */
+.k-term { all: unset; cursor: pointer; text-decoration: underline dotted var(--line-2); text-underline-offset: 3px; }
+.k-term:hover { text-decoration-color: currentColor; }
+.k-term:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+.k-term-means { display: block; margin-top: 4px; max-width: 46ch; font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--ink-2); white-space: normal; }
+@media (max-width: 640px) { .k-table th .k-term { min-height: 32px; display: inline-flex; align-items: center; } }

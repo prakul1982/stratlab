@@ -1072,16 +1072,21 @@ def ahead_known(region: str, rows: list[dict], declared_at: str | None = None) -
     return region == "IN" or bool(declared_at) or any(r.get("src") == "market calendar" for r in rows)
 
 
+# Release 225: the market calendar read for the days ahead lists companies on Nasdaq only (on 24 Dec 2026 every one of its dividends was one's, and
+# JPMorgan's, declared on 8 Dec for 6 Jan, wasn't there), so "none declared" was never ours to say of a company on the NYSE
+US_AHEAD_COVERS = "The calendar read ahead lists companies on Nasdaq; a dividend of one on the NYSE shows here from its ex-date."
+
+
 def ahead_note(region: str, known: bool, has_ahead: bool, cal: dict) -> str | None:
     """Why a page has no dividends ahead to show, in words, or None when it has some (RC1-006: the US list was empty with
     nothing said). A calendar that was never read is said to be unread, not to be empty."""
     if has_ahead:
-        return None
+        return US_AHEAD_COVERS if region == "US" else None
     if region == "US" and not known:
         return ("Dividends companies have declared for the next four weeks couldn't be read yet, so none is listed here. "
                 "They are read from the US market calendar every morning; the ex-dates that have passed are below.")
     if region == "US":
-        return "No dividend is declared with an ex-date in the next four weeks, for the companies shown here. A split ahead isn't listed until its ex-date."
+        return f"None found with an ex-date in the next four weeks, for the companies shown here. {US_AHEAD_COVERS} A split ahead isn't listed until its ex-date."
     return "Nothing announced with an ex-date ahead."
 
 

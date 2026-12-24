@@ -17,7 +17,7 @@ import { surpriseShown } from "../lib/surprise";
 import { tinyBase } from "../lib/researchFormat";
 import { Star } from "./Icons";
 import { Info } from "./ui";
-import { Card, CardNote, CardHead, DataTable, Delta, Disclosure, Meter, Notice, ScrollList, Seg, Signed, Skeleton, type Column } from "./kit";
+import { Term, Card, CardNote, CardHead, DataTable, Delta, Disclosure, Meter, Notice, ScrollList, Seg, Signed, Skeleton, type Column } from "./kit";
 import { SurvBadges } from "./Surveillance";
 import { AiAd } from "./AiAd";
 import { StoredNote, StoredStamp, useStoredRefresh } from "./StoredStamp";
@@ -256,7 +256,7 @@ export function MetricsGrid({ groups, currency, industry }: { groups: MetricGrou
                     twelve rows on the right */}
                 <DataTable label={`Key numbers: ${g.title}`} rows={g.items} rowKey={(m) => m.label} stack
                   columns={[
-                    { key: "m", header: g.title, rowHeader: true, cell: (m) => <span className="k-small">{m.label}</span> },
+                    { key: "m", header: g.title, rowHeader: true, cell: (m) => <span className="k-small"><Term means={TERMS[m.label]}>{m.label}</Term></span> },
                     { key: "v", header: "Value", numeric: true, cell: (m) => <b className={`inv-metric-v ${m.unit === "%±" ? signCls(m.value) : ""}`}>{metricText(m, currency)}{m.stale && <span className="k-note k-down inv-stale" data-testid="stale-mark"> stale · {m.stale}</span>}{mark(m) && <sup className="cmp-foot-mark" aria-label={`see note ${mark(m)!.n}`}>{mark(m)!.n}</sup>}</b> },
                     ...(g.items.some((m) => m.note && !mark(m)) ? [{ key: "b", header: "Basis", cell: (m: MetricGroup["items"][number]) => <span className="k-note">{m.note && !mark(m) ? m.note : ""}</span> }] : []),
                     ...(g.items.some((m) => bandPosition(m.label, m.value, industry)) ? [{ key: "r", header: "Usual range", cardLabel: "Usual range", cell: (m: MetricGroup["items"][number]) => { const b = bandPosition(m.label, m.value, industry); return b ? <RangeBar b={b} m={m} currency={currency} industry={industry} /> : null; } }] : []),

@@ -41,3 +41,4 @@ export { Light, HealthGrid, HealthTile, StatusList, StatusRow, type HealthState 
 export { Coachmark } from "./Coachmark";
 export { PageNav } from "./PageNav";
 export { ScrollList, useScrollRows } from "./ScrollList";
+export { Term } from "./Term";

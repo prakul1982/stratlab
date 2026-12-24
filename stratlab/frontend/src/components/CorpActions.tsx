@@ -97,7 +97,7 @@ export function CompanyActions({ region, symbol }: { region: Region; symbol: str
   // SCROLL (owner, 21 Nov: "add a scroll, don't extend it"): every row, scrolling inside the card (it was the last five and "Show all")
   const past = data.past;
   const ccy = region === "IN" ? "INR" : "USD";
-  const none = data.ahead_known ? (region === "US" ? "No dividend declared with an ex-date in the next four weeks." : "Nothing announced with an ex-date ahead.")
+  const none = data.ahead_known ? (region === "US" ? "None found with an ex-date in the next four weeks. The calendar read ahead lists companies on Nasdaq; a dividend of one on the NYSE shows here from its ex-date." : "Nothing announced with an ex-date ahead.")
     : "Dividends declared for the next four weeks couldn't be read yet, so none is listed. A split ahead isn't listed until its ex-date; past ones are below.";
   const rows: ActionRow[] = [
     ...(data.ahead.length ? data.ahead.map((a) => ({ id: a.id, a, ahead: true })) : [{ id: "ahead-none", gap: none, head: "Coming up" }]),

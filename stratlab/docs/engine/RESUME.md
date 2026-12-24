@@ -114,6 +114,12 @@ collections are timed (GET /admin/memory `collections.all`, "whole collections s
 its deploy, read the stacks of the first two minutes: they name what is left, if anything.
 
 **Release 224** (branch rel224): the slow minute after a deploy. Its cause was not the collections (2.6 s in all, R223's log): the day's instrument list was
+- **Release 225 (PR 582, draft while the lanes finish, 24 Dec 2026):** six reviews of the site as customers and an engineer (reports in the session's
+  scratchpad `review225/<name>/report.md`), and their fixes. On the branch: monthly updates read by the line's own words (`biz_updates.now_and_before`), prices as
+  traded on the chart and in the year's change, ten-year growth, index and VIX closes past midnight (`company._with_today`, `vix.feed_quote`), the SME IPO
+  minimum (`ipo.min_lots`), "Your market" (`prefs.market`, `lib/homeMarket`), failed reads said so on My space and Trade home, `what_it_does.py`, `lib/recent.ts`,
+  the auction by its day's timetable (`closing_auction.read_hours`), Chartink alerts (`signals._from_chartink`), group names (`groups.shown_name`).
+  Lanes to merge: `lane-fig225` (figures agree), `lane-place225` (theme parts), `lane-tax225`, `lane-speed225`, `lane-clean225`; `lane-trade226` is Release 226.
 read on the first page's request, once per page asking at the same time, and the old container was killed at once (no draining time), so the new
 one led 55-60 s late. Now: one read at a time (`KiteService._inst_lock`); /health answers 503 "starting" on the host until `main.warm_first` is done
 (45 s at most), so people are sent over only then; railway.json has `drainingSeconds` 30 and uvicorn 10 s for its last requests, and the shell execs

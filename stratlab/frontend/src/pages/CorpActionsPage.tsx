@@ -220,6 +220,7 @@ export function CorpActionsPage() {
           <Card>
             <CardHead title="Coming up" />
             {data.ahead.length === 0 ? <span className="k-small k-muted" data-testid="ahead-note">{n ? "Nothing ahead meets the filters." : data.ahead_note ?? "Nothing announced with an ex-date ahead."}</span> : groups(data.ahead, "ahead")}
+            {data.ahead.length > 0 && data.ahead_note && <p className="k-note" data-testid="ahead-covers">{data.ahead_note}</p>}
           </Card>
           {/* ex-dates gone by fold under one line, open only when there is nothing ahead to show */}
           {data.recent.length > 0 && (
