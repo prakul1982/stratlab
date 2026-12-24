@@ -144,7 +144,7 @@ const FIELD_HELP: Record<string, string> = {
 
 /** A readable message for FastAPI's list of invalid fields: the field named, with its limit ("Check the quantity:
  * enter at most 1,00,00,00,000."). A page that shows problems under its boxes reads `ApiError.fields` instead. */
-function invalidMessage(items: { loc?: (string | number)[]; type?: string; ctx?: Record<string, unknown> }[]): string {
+function invalidMessage(items: { loc?: (string | number)[]; type?: string; msg?: string; ctx?: Record<string, unknown> }[]): string {
   for (const it of items) {
     const field = [...(it.loc ?? [])].reverse().find((x) => typeof x === "string" && FIELD_HELP[x as string]);
     if (field) return FIELD_HELP[field as string];
@@ -152,6 +152,10 @@ function invalidMessage(items: { loc?: (string | number)[]; type?: string; ctx?:
   const first = items[0];
   const f = first ? invalidField(first) : null;
   if (first && f) return `Check the ${fieldWords(f)}: ${invalidText(first).replace(/^./, (c) => c.toLowerCase())}`;
+  // a rule over more than one box ("The backtest's start has to come before its end."): the server's own words (Release 225: "Some settings are out of
+  // range" named neither)
+  const own = first?.type === "value_error" ? /^Value error, (.{10,200}\.)$/.exec(first.msg ?? "")?.[1] : null;
+  if (own) return own;
   return "Some settings are out of range. Check the numbers and try again.";
 }
 

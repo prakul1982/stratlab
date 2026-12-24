@@ -341,9 +341,9 @@ function Chain({ s, offline }: { s: OptionStrategy; offline: boolean }) {
     g("pe_g", (x) => String(+x.gamma!.toPrecision(2)), "g", "Put gamma"), g("pe_g", (x) => n(x.theta!, 2), "t", "Put theta"), g("pe_g", (x) => n(x.vega!, 2), "v", "Put vega"),
   ];
   const quoteCols: Column<CRow>[] = [
-    { key: "cq", header: "Call bid / ask", numeric: true, cell: (r) => q(r.ce) }, { key: "co", header: "Call OI", numeric: true, cell: (r) => r.ce?.oi?.toLocaleString("en-IN") ?? "–" },
+    { key: "cq", header: "Call bid / ask", numeric: true, cell: (r) => q(r.ce) }, { key: "co", header: "Call OI (shares)", numeric: true, cell: (r) => r.ce?.oi?.toLocaleString("en-IN") ?? "–" },
     { key: "k", header: "Strike", numeric: true, cell: (r) => <b>{r.strike.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</b> },
-    { key: "pq", header: "Put bid / ask", numeric: true, cell: (r) => q(r.pe) }, { key: "po", header: "Put OI", numeric: true, cell: (r) => r.pe?.oi?.toLocaleString("en-IN") ?? "–" },
+    { key: "pq", header: "Put bid / ask", numeric: true, cell: (r) => q(r.pe) }, { key: "po", header: "Put OI (shares)", numeric: true, cell: (r) => r.pe?.oi?.toLocaleString("en-IN") ?? "–" },
   ];
   // Indian index and stock options trade in the Indian market's hours; outside them the prices are the last ones struck (R20-012)
   // a recorded chain (the live feed offline) says so and when, as the payoff above does (DB-001)

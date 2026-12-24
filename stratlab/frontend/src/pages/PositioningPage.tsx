@@ -264,9 +264,9 @@ function Chain({ names, full, plan }: { names: string[]; full: boolean; plan: st
   const unit = c && c !== "error" ? chainUnit(c) : "contracts";
   const rowCols: Column<CR>[] = c && c !== "error" ? [
     { key: "k", header: "Strike", rowHeader: true, cell: (r) => strike(r.strike) },
-    { key: "co", header: "Call OI", numeric: true, cell: (r) => contracts(r.call_oi) }, { key: "cc", header: "Change", numeric: true, cell: (r) => <Sgn v={r.call_chg} /> },
+    { key: "co", header: "Call OI (contracts)", numeric: true, cell: (r) => contracts(r.call_oi) }, { key: "cc", header: "Change", numeric: true, cell: (r) => <Sgn v={r.call_chg} /> },
     { key: "cv", header: "Call volume", numeric: true, cell: (r) => contracts(r.call_vol) },
-    { key: "po", header: "Put OI", numeric: true, cell: (r) => contracts(r.put_oi) }, { key: "pc", header: "Change", numeric: true, cell: (r) => <Sgn v={r.put_chg} /> },
+    { key: "po", header: "Put OI (contracts)", numeric: true, cell: (r) => contracts(r.put_oi) }, { key: "pc", header: "Change", numeric: true, cell: (r) => <Sgn v={r.put_chg} /> },
     { key: "pv", header: "Put volume", numeric: true, cell: (r) => contracts(r.put_vol) },
   ] : [];
   return (

@@ -134,3 +134,9 @@ def test_the_alert_message_the_page_gives_works_as_it_is_and_a_chartink_alert_to
             assert False
         except SG.SignalError as e:
             assert "?session=" in e.message
+
+
+def test_a_weekly_indexs_last_expiry_of_the_month_is_monthly():
+    from app import positioning as P
+    assert P.cycle_of("NFO", "NIFTY", "2026-12-29") == "monthly" == P.cycle_of("NFO", "BANKNIFTY", "2026-12-29")
+    assert P.cycle_of("NFO", "NIFTY", "2026-12-22") == "weekly" and P.cycle_of("BFO", "SENSEX", "2026-12-31") == "monthly"

@@ -3843,3 +3843,6 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 .words-list dd { margin: 2px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
 .help-tap { display: none; }
 @media (hover: none) { .help-tap { display: inline; } .help-keys { display: none; } }
+/* Release 225: a fixed column's second line wraps in it ("7.08% a year compounded" ran into the next column); a choice the plan doesn't offer is drawn off */
+.rates-page .k-table .k-sub-line { white-space: normal; }
+.k-chip:disabled { opacity: .55; cursor: not-allowed; }
