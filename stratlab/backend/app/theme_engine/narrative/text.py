@@ -240,6 +240,8 @@ def _cased(name: str) -> str:
     and any name with a lower-case letter stay as filed."""
     if re.search(r"[a-z]", name):
         return name
+    from ...stock_pages import _squash, spellings
+    own = spellings()                       # Release 227: a word the US market list spells its own way ("Lam Research", "Eli Lilly", "AbbVie")
     out = []
     for i, w in enumerate(name.split(" ")):
         core = re.sub(r"[^A-Za-z]", "", w)
@@ -247,6 +249,8 @@ def _cased(name: str) -> str:
             out.append(w.lower())
         elif i and core.lower() in ("inc", "ltd", "corp", "co", "llc", "plc"):
             out.append(w[:1] + w[1:].lower())
+        elif len(core) >= 3 and re.search(r"[a-z]", own.get(_squash(w), "")):
+            out.append(w.replace(core, own[_squash(w)]) if core.isalpha() and core in w else own[_squash(w)])
         elif len(core) >= 4 and core.isalpha() and re.search(r"[AEIOU]", core[1:]):     # "DATA", "NVIDIA"; "HDFC", "IBM" stay
             out.append(w[:1] + w[1:].lower())
         else:

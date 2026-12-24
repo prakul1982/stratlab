@@ -92,3 +92,41 @@ def test_the_newest_filed_quarter_is_named_when_the_estimates_source_is_behind(m
     assert got["earnings_filed"] == {"period": "2026-10-25", "gaap": 2.70, "fiscal": "Q3 FY27"} and len(got["earnings"]) == 3
     now = routes.with_filed_results("US", {**c, "earnings": rows + [{"period": "2026-12-31", "actual": 2.5, "estimate": 2.4, "surprise_pct": 4.2}]})
     assert "earnings_filed" not in now
+
+
+def test_names_holidays_and_page_names_are_written_as_people_write_them():
+    """The analyst's F30: "LAM Research", "ELI Lilly", "President's Day", "Conservative Hyrbid" and "working_capital" on the page."""
+    from datetime import date
+
+    from app import money_mf_nav
+    from app.data import calendar as tc
+    from app.theme_engine.narrative.text import short_name
+    assert [short_name(n) for n in ("LAM RESEARCH CORP", "ELI LILLY & Co", "ABBVIE INC", "KLA CORP", "ITC LTD", "ABB INDIA LTD", "HDFC BANK LTD")] \
+        == ["Lam Research", "Eli Lilly", "AbbVie", "KLA", "ITC", "ABB India", "HDFC Bank"]
+    assert tc.holiday_name("US", date(2027, 2, 15)) == "Presidents' Day" and tc.holiday_name("US", date(2027, 7, 5)) == "Independence Day"
+    head = "Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Net Asset Value;Date\n"
+    got = money_mf_nav.parse(head + "\nOpen Ended Schemes(Hybrid Scheme - Conservative Hyrbid Fund)\n\nX Mutual Fund\n101;INF1;-;X Fund;10.5;23-Dec-2026\n")
+    assert got["schemes"]["101"]["category"] == "Hybrid Scheme - Conservative Hybrid Fund"
+    from app.company_engine.docs.sections.closing import SECTION_WORDS
+    assert SECTION_WORDS["working_capital"] == "Working capital"
+
+
+def test_with_the_brokers_login_ended_the_deep_view_stands_on_the_pages_own_candles(monkeypatch):
+    """HDFC Bank, 25 Dec 2026, 5 am IST: ₹860.00 in the calculator beside ₹859.80 on the page, and no trend."""
+    from datetime import date, timedelta
+
+    from app import main
+    from app.intel import company
+    monkeypatch.setattr(main, "price_status", lambda s, m="IN": (None, "error"))
+    day = date.today()
+    bars = [{"t": f"{day - timedelta(days=299 - i)}T00:00:00+05:30", "o": 800 + i / 5, "h": 802 + i / 5, "l": 799 + i / 5, "c": 800 + i / 5} for i in range(300)]
+    monkeypatch.setattr(main.research_hub, "chart", lambda *a, **k: {"candles": bars})
+    monkeypatch.setattr(main, "with_session", lambda t, b, m, now=None: t)
+    trend, why = main.price_status_page("HDFCBANK")
+    assert why is None and trend["price"] == 859.8 and trend["st_up"]
+    snap = company.at_live_price({"price": 860.0, "market_cap_cr": 1327214.0, "pe": 16.5}, main.close_price(trend))
+    assert snap["price"] == 859.8 and round(snap["market_cap_cr"]) == 1326905
+    monkeypatch.setattr(main.research_hub, "chart", lambda *a, **k: 1 / 0)
+    assert main.price_status_page("HDFCBANK") == (None, "error")
+    monkeypatch.setattr(main, "price_status", lambda s, m="IN": (None, "untraded"))
+    assert main.price_status_page("X") == (None, "untraded")

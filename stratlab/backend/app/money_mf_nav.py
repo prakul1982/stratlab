@@ -111,6 +111,11 @@ def _columns(header: str) -> dict[str, int] | None:
     return out if {"code", "nav"} <= out.keys() else None
 
 
+def said_right(category: str) -> str:
+    """The official category with its file's own slip put right (Release 227: AMFI's "Hybrid Scheme - Conservative Hyrbid Fund")."""
+    return re.sub(r"\bHyrbid\b", "Hybrid", category)
+
+
 def parse(text: str) -> dict:
     """The daily NAV file (or the NAV history report) as {"schemes": {code: {code, isin, isin2, name, nav, date,
     category, amc, plan, option}}, "isin": {isin: code}}. Section lines carry the scheme category ("Open Ended Schemes(Equity Scheme
@@ -127,7 +132,7 @@ def parse(text: str) -> dict:
         if ";" not in line:
             m = CATEGORY_RX.match(line)
             if m:
-                category, amc = m.group(2).strip(), ""
+                category, amc = said_right(m.group(2).strip()), ""
             elif len(line) < 120:
                 amc = line
             continue
@@ -170,7 +175,7 @@ def _unpack(raw) -> tuple[dict, float] | None:
     got = db.json_value(raw, {})
     if not isinstance(got, dict) or not isinstance(got.get("rows"), list):
         return None
-    cats, amcs, words = got.get("cats") or [], got.get("amcs") or [], got.get("words") or []
+    cats, amcs, words = [said_right(str(c)) for c in got.get("cats") or []], got.get("amcs") or [], got.get("words") or []
     word = lambda i: words[i] if isinstance(i, int) and 0 <= i < len(words) else ""     # noqa: E731
     schemes, by_isin = {}, {}
     for r in got["rows"]:
