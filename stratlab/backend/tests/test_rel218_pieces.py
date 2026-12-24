@@ -105,3 +105,22 @@ def test_a_build_begun_before_the_statements_were_stored_is_made_again(monkeypat
 
 def test_the_rules_cards_stand_in_even_rows():
     assert [guide._cols(n) for n in (2, 3, 4, 5, 6)] == [2, 3, 2, 3, 3]
+
+
+def test_the_money_arrows_say_what_the_figures_say(model, monkeypatch):
+    """The live Biotech page: "tax and dividends, from a median net margin of -4.3%" and "interest, on a median debt of 0.0x equity"."""
+    from app.theme_engine.docs.sections import depth
+    from app.theme_engine.docs.sections.base import Ctx
+    ctx = Ctx(model, "web")
+    said = lambda: [f["text"][0]["text"] for f in depth._maker_flow(ctx)[1][1:]]                       # noqa: E731
+    real = depth.raw
+    fig = {"theme:ebitda:weighted": 20.0, "theme:debt_equity:median": 0.4, "theme:net:median": 8.0}
+    monkeypatch.setattr(depth, "usable", lambda c, r: True)
+    monkeypatch.setattr(depth, "raw", lambda c, r: fig[r] if r in fig else real(c, r))
+    assert said() == ["running costs, leaving an EBITDA margin of ", "interest, on a median debt of ", "tax and dividends, from a median net margin of "]
+    fig.update({"theme:ebitda:weighted": -12.0, "theme:debt_equity:median": 0.02, "theme:net:median": -4.3})
+    assert said() == ["running costs above revenue, an EBITDA margin of ", "interest; the median company has almost no debt",
+                      "tax; the median net margin is a loss, "]
+    assert "left after running costs" not in "".join(x.get("text", "") for x in depth._maker_flow(ctx)[2])
+    monkeypatch.setattr(depth, "usable", lambda c, r: r == "theme:revenue:sum")
+    assert said() == ["running costs", "interest on what they borrow", "tax and dividends, from the profit"]

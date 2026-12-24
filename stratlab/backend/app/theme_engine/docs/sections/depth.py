@@ -84,6 +84,15 @@ def _cell(ctx: Ctx, ref: str, fallback: str = "") -> list[dict]:
     return [S.ref_cell(ctx.model, ref)] if usable(ctx, ref) else ([{"text": fallback}] if fallback else [])
 
 
+def _on_arrow(ctx: Ctx, ref: str, before: str, without: str, loss: str = "", after: str = "") -> list[dict]:
+    """rel218: an arrow's words that end in a figure, written for what the figure says: `without` when there is none ("an EBITDA margin of a
+    margin"), `loss` when it is below zero (the live Biotech page: "tax and dividends, from a median net margin of -4.3%": a loss pays none)."""
+    if not usable(ctx, ref):
+        return [{"text": without}]
+    v = raw(ctx, ref)
+    return [{"text": loss if loss and v is not None and v < 0 else before}, S.ref_cell(ctx.model, ref)] + ([{"text": after}] if after else [])
+
+
 def _maker_flow(ctx: Ctx):
     m = ctx.model
     items = [{"title": S.text_cell("The companies counted"), "text": S.text_cell("")},
@@ -91,14 +100,18 @@ def _maker_flow(ctx: Ctx):
              {"title": S.text_cell("Suppliers and staff"), "text": S.text_cell("paid for materials, services and wages")},
              {"title": S.text_cell("Lenders"), "text": S.text_cell("paid interest on what they lend")},
              {"title": S.text_cell("The state and shareholders"), "text": S.text_cell("paid tax, then dividends")}]
+    debt = raw(ctx, "theme:debt_equity:median") if usable(ctx, "theme:debt_equity:median") else None
+    no_debt = debt is not None and 0 <= debt < 0.05                       # it would print "0.0x equity"
     flows = [{"a": 1, "b": 0, "text": _cell(ctx, "theme:revenue:sum") + [{"text": " of revenue, the latest year"}]},
-             {"a": 0, "b": 2, "text": [{"text": "running costs, leaving an EBITDA margin of "}] + _cell(ctx, "theme:ebitda:weighted", "a margin")},
-             {"a": 0, "b": 3, "text": [{"text": "interest, on a median debt of "}] + _cell(ctx, "theme:debt_equity:median", "some") +
-              [{"text": " equity"}]},
-             {"a": 0, "b": 4, "text": [{"text": "tax and dividends, from a median net margin of "}] + _cell(ctx, "theme:net:median", "the profit")}]
+             {"a": 0, "b": 2, "text": _on_arrow(ctx, "theme:ebitda:weighted", "running costs, leaving an EBITDA margin of ", "running costs",
+                                                "running costs above revenue, an EBITDA margin of ")},
+             {"a": 0, "b": 3, "text": [{"text": "interest; the median company has almost no debt"}] if no_debt else
+              _on_arrow(ctx, "theme:debt_equity:median", "interest, on a median debt of ", "interest on what they borrow", after=" equity")},
+             {"a": 0, "b": 4, "text": _on_arrow(ctx, "theme:net:median", "tax and dividends, from a median net margin of ", "tax and dividends, from the profit",
+                                                "tax; the median net margin is a loss, ")}]
     head = ([{"text": "Customers pay the companies "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year; "}] +
-            ([S.ref_cell(m, "theme:ebitda:weighted"), {"text": " of it is left after running costs"}] if usable(ctx, "theme:ebitda:weighted")
-             and not _thin(ctx, "theme:ebitda:weighted") else [{"text": "the rest pays suppliers, staff, lenders and the state"}]))
+            ([S.ref_cell(m, "theme:ebitda:weighted"), {"text": " of it is left after running costs"}]
+             if usable(ctx, "theme:ebitda:weighted") and (raw(ctx, "theme:ebitda:weighted") or 0) > 0 and not _thin(ctx, "theme:ebitda:weighted") else [{"text": "the rest pays suppliers, staff, lenders and the state"}]))
     return items, flows, head
 
 
@@ -127,7 +140,8 @@ def _insurer_flow(ctx: Ctx):
               [{"text": "; combined ratio "}] + _cell(ctx, f"{f}:combined_ratio:median", "stated")},
              {"a": 0, "b": 3, "text": [{"text": "the float, invested; solvency a median "}] + _cell(ctx, f"{f}:solvency:median", "stated")},
              {"a": 3, "b": 0, "text": [{"text": "investment income"}]},
-             {"a": 0, "b": 4, "text": [{"text": "tax and dividends, from a median return on equity of "}] + _cell(ctx, f"{f}:roe:median", "the profit")}]
+             {"a": 0, "b": 4, "text": _on_arrow(ctx, f"{f}:roe:median", "tax and dividends, from a median return on equity of ",
+                                                "tax and dividends, from the profit", "tax; the median return on equity is a loss, ")}]
     head = [{"text": "Policyholders and investments bring the insurers "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year"}]
     if usable(ctx, f"{f}:combined_ratio:median"):
         head += [{"text": "; the median of the "}, S.ref_cell(m, f"{f}:combined_ratio:median#n"), {"text": " that disclose it pays out "},
@@ -146,7 +160,8 @@ def _lender_flow(ctx: Ctx):
              {"a": 2, "b": 0, "text": _cell(ctx, "theme:revenue:sum") + [{"text": " of income, the latest year"}]},
              {"a": 0, "b": 1, "text": [{"text": "interest, leaving income on assets of "}] + _cell(ctx, "theme:nii_assets:median", "a spread")},
              {"a": 0, "b": 3, "text": [{"text": "costs and provisions; median gross bad loans "}] + _cell(ctx, "theme:gnpa:median", "stated")},
-             {"a": 0, "b": 4, "text": [{"text": "tax and dividends, from a median return on assets of "}] + _cell(ctx, "theme:roa:median", "the profit")}]
+             {"a": 0, "b": 4, "text": _on_arrow(ctx, "theme:roa:median", "tax and dividends, from a median return on assets of ",
+                                                "tax and dividends, from the profit", "tax; the median return on assets is a loss, ")}]
     head = ([{"text": "Borrowers pay the lenders "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year"}] +
             ([{"text": "; the median lender keeps "}, S.ref_cell(m, "theme:roa:median"), {"text": " of its assets as profit"}]
              if usable(ctx, "theme:roa:median") else []))

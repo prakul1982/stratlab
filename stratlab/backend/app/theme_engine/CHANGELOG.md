@@ -5,7 +5,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## rel218
 
-- 2026-12-24: docspec 17. The guide's rules under the revenue chart stand in even rows (five were four and one).
+- 2026-12-24: docspec 17. The guide's rules under the revenue chart stand in even rows (five were four and one). Who pays
+  whom says what the figures say: a median net margin below zero pays tax, no dividends; a median debt of nothing is said in words; an arrow with
+  no figure ends without one.
 - No stage changes: a model is written, hashed and read back in pieces (hashing.dump_model, _pieces; contracts.model_from_json), the same
   bytes and the same keys: on the live server a large theme's build held every other request for 4 seconds and more, again and again.
 
