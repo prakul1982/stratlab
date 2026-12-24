@@ -293,7 +293,7 @@ export function TrendBars({ points, label, unit, tone = "ink", baseSales }: { po
   // a figure too long for its bar ("10,55,780" over ten bars at half the page) is written in short for every bar of the
   // chart ("10.56L"), never cut with an ellipsis ("10,55,7…"); the whole figure is in the bar's tooltip and the table
   // (DD-020, DD-054)
-  const tight = points.some((p) => trendValue(p.v, unit).length > (points.length >= DENSE_BARS ? 6 : 7));
+  const tight = points.some((p) => trendValue(p.v, unit).length > (points.length >= DENSE_BARS ? 5 : 7));
   const shown = (v: number) => (tight ? compactValue(v, unit) ?? trendShort(v, unit) : null) ?? trendValue(v, unit);
   return (
     <div className="k-stack">
