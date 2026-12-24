@@ -98,12 +98,13 @@ test("R20-008: a phone table's first column wraps inside 40vw so the next column
 });
 
 test("R20-017: a bar's figure of six characters or more has a five-character form on a phone", async () => {
-  const { trendShort, trendValue } = await import("../src/lib/researchFormat.ts");
+  const { trendValue } = await import("../src/lib/researchFormat.ts");
+  const { compactValue: trendShort } = await import("../src/lib/phoneFit.ts");      // (changed on purpose, Release 227: crore in lakh, never in thousands; one function for both)
   assert.equal(trendValue(31542, "₹ Cr"), "31,542");
-  assert.equal(trendShort(31542, "₹ Cr"), "31.5k");
-  assert.equal(trendShort(146882, "₹ Cr"), "147k");
-  assert.equal(trendShort(40012, "₹ Cr"), "40k");                                    // never "40.0k" (a page check reads "0k" as a zero)
-  assert.equal(trendShort(-28046, "₹ Cr"), "−28k");
+  assert.equal(trendShort(31542, "₹ Cr"), "0.32L");
+  assert.equal(trendShort(146882, "₹ Cr"), "1.47L");
+  assert.equal(trendShort(40012, "₹ Cr"), "0.40L");
+  assert.equal(trendShort(-28046, "₹ Cr"), "−0.28L");
   assert.equal(trendShort(4200, "₹ Cr"), null);
   assert.equal(trendShort(1234567, "USD"), null);
   assert.match(read("src/styles-invest.css"), /\.tbar-num:has\(\.tbar-short\) \.tbar-full \{ display: none; \}/);

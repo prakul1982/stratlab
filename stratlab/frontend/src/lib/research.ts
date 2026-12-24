@@ -439,7 +439,7 @@ export function useWatchlist() {
 /* Big money in the units people say ($4.31T, ₹1.51 lakh cr): bigMoney, in format.ts. Units for groups of amounts,
  * trend values and metric figures: researchFormat.ts (no browser needed, so the unit tests read them). */
 export { bigMoney } from "./format";
-export { atPrice, focusParam, holderRowName, linkLabel, marginText, metricText, missingLine, missingWhat, millionsOf, monthsOld, newsAge, newsWhen, periodEnd, pulseClosedDay, pulseDelayedAt, pulseLede, resultsFiled, scaleFor, screenCap, screenNum, staleQuarter, trendShort, trendValue, usdAmount, type Scale } from "./researchFormat";
+export { atPrice, focusParam, holderRowName, linkLabel, marginText, metricText, missingLine, missingWhat, millionsOf, monthsOld, newsAge, newsWhen, periodEnd, pulseClosedDay, pulseDelayedAt, pulseLede, resultsFiled, scaleFor, screenCap, screenNum, staleQuarter, trendValue, usdAmount, type Scale } from "./researchFormat";
 
 export { bandPosition } from "./bands";
 
