@@ -83,10 +83,37 @@ PLACES = frozenset(("indian american british german french japanese chinese euro
     "south africa", "sri lanka", "united kingdom", "middle east", "north america", "south korea", "united arab emirates"}
 
 
+# rel225 (the live Semiconductors and Biotech pages, "Named outside the theme": "Creating New Products" and "Enhancing Existing Products" of the
+# risk heading "We Depend on Creating New Products and Processes", "Direct Customers Sales", "Distribution Distributors", "Original Design
+# Manufacturers ("ODMs")", "China-based" of "China-based suppliers"): headings and kinds of buyer in capitals, no company's name
+TRADE_WORDS = frozenset("""customer customers client clients supplier suppliers vendor vendors distributor distributors distribution reseller resellers wholesaler wholesalers
+    retailer retailers dealer dealers partner partners channel channels direct indirect sales sale revenue revenues original equipment design device manufacturer
+    manufacturers manufacturing oem oems odm odms ems contract third party parties end user users product products process processes service services technology
+    technologies new existing future current key major other others various and or of the our its to from by for in with through""".split())
+
+
+def common_words(name: str | None) -> bool:
+    """Whether a "name" is made only of words of trade (TRADE_WORDS), a first word that is a doing ("Creating", "Enhancing") aside, or says where
+    someone is ("China-based")."""
+    ws = re.findall(r"[a-z][a-z'-]*", plain(name).lower())
+    if not ws or re.fullmatch(r"[\w. ]+-based", plain(name).lower().strip()):
+        return True
+    rest = ws[1:] if len(ws) > 1 and re.fullmatch(r"[a-z]{3,}ing", ws[0]) else ws
+    return all(w in TRADE_WORDS for w in rest)
+
+
+_BUYER = re.compile(r"\b(?:customers?|clients?|distributors?|wholesalers?|retailers?|resellers?|dealers?|buyers?|purchas\w+|sales to|sold to|revenues? from)\b", re.I)
+
+
+def says_buyer(quote: str | None) -> bool:
+    """Whether a sentence that gives a share of sales calls whom it names a buyer: "Eliquis accounted for 13% of Total revenues" is a drug's share."""
+    return bool(_BUYER.search(plain(quote)))
+
+
 def is_name(name: str | None) -> bool:
     """Whether words read as a counterparty can name one: not a place or a nationality alone, nor a word that starts a phrase."""
     n = plain(name).lower().strip(" .,")
-    return bool(n) and n not in PLACES and n not in NOT_NAMES and n not in WHOLE_NOT
+    return bool(n) and n not in PLACES and n not in NOT_NAMES and n not in WHOLE_NOT and not common_words(n)
 
 
 BAD_NAME = re.compile(r"^(?:FY|CY|Q[1-4]|H[12])?['\s]?\d|^Item\b|^Note\b|^Part\b", re.I)

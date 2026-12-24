@@ -270,7 +270,7 @@ def save_links(links: list[dict], region: str, stated_by: str, stated_name: str 
     n = 0
     for x in links:
         m = match(x["counterparty"], region, stated_by)
-        if m is None:
+        if m is None or not shown({**m, "cp_symbol": m.get("symbol"), "counterparty": x["counterparty"], "basis": x["basis"], "quote": x["quote"]}):
             continue
         cp = norm(x["counterparty"])
         row = {"region": region, "stated_by": stated_by, "stated_name": stated_name, "direction": x["direction"],
@@ -488,6 +488,16 @@ RELATION = {  # (whose document, direction) -> the company page's section
 BASIS = {"order_win": "Order win", "concentration": "Share of sales", "customer_named": "Named customer", "supplier_named": "Named supplier"}
 
 
+def shown(r: dict) -> bool:
+    """rel225: whether a stored link is shown: its state says so and it names someone. One matched to a listed company, or that Admin confirmed, stands;
+    any other must be a name (supply_extract.is_name), and a share of sales must be of someone its sentence calls a buyer, never a product's."""
+    if r.get("state") not in SHOWN:
+        return False
+    if r["state"] in LINKED and r.get("cp_symbol"):
+        return True
+    return X.is_name(r.get("counterparty")) and (r.get("basis") != "concentration" or X.says_buyer(r.get("quote")))
+
+
 def _item(r: dict, own: bool) -> dict:
     group, words = RELATION[("own" if own else "other", r["direction"])]
     linked = r["state"] in LINKED and bool(r.get("cp_symbol"))
@@ -504,7 +514,7 @@ def _item(r: dict, own: bool) -> dict:
 def company_links(region: str, symbol: str) -> list[dict]:
     """Every link shown on a company's page, newest first: what its filings name, and where other companies' filings name it."""
     t = _sb().table("supply_links")
-    own = [r for r in t.select("*").eq("region", region).eq("stated_by", symbol).execute().data or [] if r["state"] in SHOWN]
+    own = [r for r in t.select("*").eq("region", region).eq("stated_by", symbol).execute().data or [] if shown(r)]
     named = [r for r in _sb().table("supply_links").select("*").eq("cp_region", region).eq("cp_symbol", symbol).execute().data or []
              if r["state"] in LINKED and r["stated_by"] != symbol]
     items = [_item(r, True) for r in own] + [_item(r, False) for r in named]
@@ -537,7 +547,7 @@ def theme_view(region: str, members: dict[str, str]) -> dict:
     """Links among a theme's members by value-chain layer ({ticker: layer}): layer-to-layer counts (supplier's layer to the
     customer's), the edges, and the counterparties outside the theme named most often."""
     rows = [r for r in (_sb().table("supply_links").select("*").eq("region", region).in_("stated_by", sorted(members)).execute().data or [])
-            if r["state"] in SHOWN]
+            if shown(r)]
     edges, pairs, outside = [], {}, {}
     for r in rows:
         linked = r["state"] in LINKED and r.get("cp_symbol")
