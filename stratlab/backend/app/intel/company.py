@@ -83,6 +83,24 @@ def market_today(region: str, now: datetime | None = None) -> str:
     return (now or datetime.now(timezone.utc)).astimezone(ZoneInfo(tz)).date().isoformat()
 
 
+def session_on(region: str, day: str) -> bool:
+    """Whether the market has a session on that day (its holidays and special sessions counted)."""
+    from ..data.calendar import had_session
+    try:
+        return had_session(region, date.fromisoformat(day))
+    except Exception:
+        return True
+
+
+def session_between(region: str, after: str, upto: str) -> bool:
+    """Whether the market had a session after one day, up to and with another."""
+    try:
+        a, b = date.fromisoformat(after), date.fromisoformat(upto)
+    except ValueError:
+        return True
+    return (b - a).days > 14 or any(session_on(region, (a + timedelta(days=n)).isoformat()) for n in range(1, (b - a).days + 1))
+
+
 def session_day(at, region: str) -> str | None:
     """The trading day (in the market's own zone) a quote's time falls on; None without a readable time."""
     from zoneinfo import ZoneInfo
@@ -291,8 +309,10 @@ def _groups(*groups) -> list[dict]:
 def same_rounding(items: list[dict]) -> list[dict]:
     """One rounding for one kind of figure in a row: the compounded growth rates (3Y, 5Y, 10Y CAGR, the price's 1Y to 10Y) of a group
     are all whole numbers when the source gave any of them in whole numbers (LIVE4-013 partial: "3Y CAGR +7.1% · 5Y +7.8% · 10Y CAGR
-    +7%"), never a precise-looking "+7.0%" beside them. The latest year-on-year figure is another kind and keeps its decimal."""
-    rates = [i for i in items if i.get("unit") == "%±" and i.get("label") != "Latest YoY" and i.get("value") is not None]
+    +7%"), never a precise-looking "+7.0%" beside them. The latest year-on-year figure is another kind and keeps its decimal, and so
+    is the price's last year, worked out here from the daily closes (Release 225: the source's "+8%" was drawn "+8.0%" beside it, a decimal nobody
+    worked out)."""
+    rates = [i for i in items if i.get("unit") == "%±" and i.get("label") not in ("Latest YoY", "1Y") and i.get("value") is not None]
     if any(i.get("dp") == 0 for i in rates):
         ids = {id(i) for i in rates}
         items = [{**i, "dp": 0} if id(i) in ids else i for i in items]
@@ -674,7 +694,7 @@ def _set_metric(c: dict, label: str, value: float | None, note: str | None) -> d
 
 
 def reported_growth(scr: dict | None, bars: list[dict] | None) -> dict:
-    """Sales and profit compounded over the last 3 and 5 reported years (the deep dive's and the AI read facts' own
+    """Sales and profit compounded over the last 3, 5 and 10 reported years (the deep dive's and the AI read facts' own
     sums), and the price's change over a year of daily candles. Empty for what can't be worked out."""
     out: dict = {}
     if scr:
@@ -1292,7 +1312,13 @@ class Research:
                 from ..data import KITE_MAX_DAYS
                 days, more = window(tf, rng, until, KITE_MAX_DAYS.get(tf))
                 try:
-                    bars = older(self.kite.history(inst["token"], tf, days, ttl=60 if forming else None), until)
+                    bars = self.kite.history(inst["token"], tf, days, ttl=60 if forming else None)
+                    if symbol not in KITE_INDEX:
+                        # Release 225: as they traded, as the public page's chart is: the broker scales every candle before a dividend above 2%
+                        # of the price (ITC's 23 Dec 2025 close drew 388.40 against 407.35), and the chart says it isn't adjusted for dividends
+                        from ..stock_pages import broker_as_traded
+                        bars = broker_as_traded(bars, symbol)
+                    bars = older(bars, until)
                     return {"currency": "INR", "source": "Kite", "tf": tf, "more": more,
                             "candles": self._day_candles(region, symbol, bars, forming, tf, until)}
                 except Exception:
@@ -1406,8 +1432,16 @@ class Research:
     def _with_today(self, region: str, symbol: str, bars: list[dict], level: bool = False) -> list[dict]:
         """Daily candles with today's, from the quote, when the source's last one is a previous session's while the market
         trades (R7T-003: SENSEX's chart had no 9 Oct candle at 09:39 IST). `level`: a market index's, whose today candle also
-        closes on the index's level now, the session still trading or closed (LIVE6-004)."""
+        closes on the index's level now, the session still trading or closed (LIVE6-004).
+        Release 225: that holds past midnight, at the weekend and on a holiday too: the candle of the level's own session ends on the level,
+        whatever today is (at 00:06 IST on 25 Dec My space gave NIFTY's 24 Dec close as 25,264, the last trade; Mood had the 25,280.40 close)."""
         today = market_today(region)
+        if level and bars and str(bars[-1].get("t", ""))[:10] < today:
+            q = self._index_level(region, symbol)
+            day, last = session_day((q or {}).get("at"), region), str(bars[-1].get("t", ""))[:10]
+            if num((q or {}).get("price")) and day and (day != today or not session_on(region, today)):
+                # a reading taken on a shut day carries that day's stamp: it is still the last session's level
+                return self._on_level(bars, num(q["price"])) if last == day or (day > last and not session_between(region, last, day)) else bars
         has_today = bool(bars) and str(bars[-1].get("t", ""))[:10] >= today
         if has_today and not level:
             return bars
@@ -1416,17 +1450,22 @@ class Research:
         if not px or session_day((q or {}).get("at"), region) != today:
             return bars
         if has_today:
-            b = bars[-1]
-            if str(b.get("t", ""))[:10] != today or num(b.get("c")) == px:
-                return bars
-            hi, lo = num(b.get("h")), num(b.get("l"))
-            return [*bars[:-1], {**b, "c": px, "h": max(hi, px) if hi else px, "l": min(lo, px) if lo else px}]
+            return self._on_level(bars, px) if str(bars[-1].get("t", ""))[:10] == today else bars
         from zoneinfo import ZoneInfo
         from ..data.markets import BY_ID
         t = datetime.fromisoformat(today).replace(tzinfo=ZoneInfo(BY_ID[region]["tz"])).isoformat()
         o = num(q.get("open")) or px
         hi, lo = max(x for x in (num(q.get("high")), o, px) if x), min(x for x in (num(q.get("low")), o, px) if x)
         return [*bars, {"t": t, "o": o, "h": hi, "l": lo, "c": px, "v": num(q.get("volume")) or 0.0}]
+
+    @staticmethod
+    def _on_level(bars: list[dict], px: float) -> list[dict]:
+        """The candles with the last one ending on the level `px`."""
+        b = bars[-1]
+        if num(b.get("c")) == px:
+            return bars
+        hi, lo = num(b.get("h")), num(b.get("l"))
+        return [*bars[:-1], {**b, "c": px, "h": max(hi, px) if hi else px, "l": min(lo, px) if lo else px}]
 
     # ---------- market pulse ----------
     LEVELS_WITHIN = 8.0       # seconds the index levels' reads may take together (R24-001: 20 s each, one after the other)
@@ -1889,13 +1928,14 @@ class Research:
             # with the time of its last trade: a price from an earlier session is said as that session's, never "now"
             quote = {k: y.get(k) for k in ("price", "change", "change_pct", "high", "low", "prev_close", "volume", "at")}
             lo52, hi52 = y.get("low52") or lo52, y.get("high52") or hi52
+        traded = r.get("k1y")
         if r.get("k1y"):
             # the year's range as the public page works it out: the candles of exactly the last 365 days (R12-003: the
             # last 252 candles reached 368 days back, to TITAN's ₹3,401.00), as the exchange printed them, the broker's
             # scaling for an extraordinary dividend undone (R12-001: INFY ₹1,691.40 against 1,728.00)
             from .. import stock_pages
-            bars = stock_pages.as_traded(r["k1y"], _stored_dividends_in(sym),
-                                         reference=lambda: self.yahoo.chart(_yahoo_in(code or sym), "1d", 400)["candles"])
+            traded = bars = stock_pages.as_traded(r["k1y"], _stored_dividends_in(sym),
+                                                  reference=lambda: self.yahoo.chart(_yahoo_in(code or sym), "1d", 400)["candles"])
             lo, hi = stock_pages.year_low_high(bars)
             if lo is not None and hi is not None:
                 lo52, hi52 = lo, hi
@@ -1914,10 +1954,11 @@ class Research:
         g = (scr or {}).get("growth", {})
         gs, gp, gpr = g.get("sales", {}), g.get("profit", {}), g.get("price", {})
         # one value per figure on the page: growth compounded over the reported years (as the AI read's facts and the
-        # deep dive work it out), and the price's year from the same daily candles as the chart
-        mine = reported_growth(scr, r.get("k1y"))
-        gs = {**gs, **{k: v for k, v in (("3 Years", mine.get("sales_cagr_3y")), ("5 Years", mine.get("sales_cagr_5y"))) if v is not None}}
-        gp = {**gp, **{k: v for k, v in (("3 Years", mine.get("profit_cagr_3y")), ("5 Years", mine.get("profit_cagr_5y"))) if v is not None}}
+        # deep dive work it out), and the price's year from the same daily candles as the chart, as they traded (Release 225: ITC's year read
+        # -23.5% here and -27.2% on its public page: the broker's candles are scaled down before each dividend above 2% of the price)
+        mine = reported_growth(scr, traded)
+        gs = {**gs, **{k: v for k, v in (("3 Years", mine.get("sales_cagr_3y")), ("5 Years", mine.get("sales_cagr_5y")), ("10 Years", mine.get("sales_cagr_10y"))) if v is not None}}
+        gp = {**gp, **{k: v for k, v in (("3 Years", mine.get("profit_cagr_3y")), ("5 Years", mine.get("profit_cagr_5y")), ("10 Years", mine.get("profit_cagr_10y"))) if v is not None}}
         if mine.get("price_1y") is not None:
             gpr = {**gpr, "1 Year": mine["price_1y"]}
         pl = (scr or {}).get("pl")

@@ -143,10 +143,10 @@ export function metricText(m: MetricItem, currency: string): string {
   if (m.unit === "%" && m.label === "EBITDA margin") return marginText(v);
   if (m.unit === "x" && ONE_DECIMAL.test(m.label)) return minus(v.toFixed(1));
   // a percentage that isn't zero never reads as "0.0%": a tiny one keeps two decimals (a 0.01% net margin)
-  // a figure the source gives in whole numbers (its growth rates: "-12%") is shown whole, never as a precise "-12.0%"
-  // (acc113, LIVE20-032) one formatter per unit, fixed decimals per metric: a percentage always shows one decimal (two for a tiny one), whatever
-  // the source gave ("+4%" beside "12.1%" read as two kinds of figure); `m.dp` no longer changes it
-  const dp = v !== 0 && Math.abs(v) < 0.05 ? 2 : 1;
+  // one formatter per unit, fixed decimals per metric: a percentage shows one decimal, two for a tiny one (acc113, LIVE20-032). A growth rate the
+  // source gives only in whole numbers (`dp` 0, the same for every rate of its row: company.same_rounding) is shown whole: "+8%", never a
+  // "+8.0%" nobody worked out (Release 225: ten of them read as precise and disagreed with the full analysis)
+  const dp = m.unit === "%±" && m.dp === 0 ? 0 : v !== 0 && Math.abs(v) < 0.05 ? 2 : 1;
   if (m.unit === "%") return minus(`${v.toFixed(dp)}%`);
   if (m.unit === "%±") return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(dp)}%`;
   if (m.unit === "money") return signFirst(v, `${currencySymbol(currency)}${Math.abs(v).toLocaleString(currency === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);

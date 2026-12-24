@@ -339,10 +339,15 @@ def gain_driven_profit(p: dict, latest: int | None) -> str | None:
     crore of other income, while the last four quarters lost money): a net margin and a profit growth rate on a year whose profit is mostly other
     income (over half the profit before tax), or when the latest four reported quarters together are a loss, are not measures of the business.
     The reason is returned (the page shows "n/m (gain-driven)" with it); None when they stand. Indian pages only: a US filer's other income
-    isn't stored the same way."""
+    isn't stored the same way, and never a lender's."""
     if p.get("region") == "US" or latest is None:
         return None
     pl = p.get("pl")
+    # Release 225 (HDFC Bank's net margin and profit growth read "n/m (gain-driven)"): a bank's, lender's or insurer's other income is its fees and
+    # treasury income, part of its business, as the P/E's own rule already holds (stock_pages.pe_problem, deck177)
+    from .company import is_lender
+    if is_lender(p):
+        return None
     oi, pbt = _row(pl, "Other Income"), _row(pl, "Profit before tax")
     o, b = (oi[latest] if latest < len(oi) else None), (pbt[latest] if latest < len(pbt) else None)
     if isinstance(o, (int, float)) and isinstance(b, (int, float)) and o > 0 and b > 0 and o > GAIN_SHARE * b:

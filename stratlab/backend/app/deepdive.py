@@ -254,13 +254,13 @@ def numbers(p: dict) -> dict:
         notes.append(note)
     return {
         "years": years[-10:], "quarters": quarters[-12:],
-        "growth": {"sales_cagr_3y": _cagr(full(sales), 3), "sales_cagr_5y": _cagr(full(sales), 5),
-                   "profit_cagr_3y": _cagr(full(profit), 3), "profit_cagr_5y": _cagr(full(profit), 5),
+        "growth": {"sales_cagr_3y": _cagr(full(sales), 3), "sales_cagr_5y": _cagr(full(sales), 5), "sales_cagr_10y": _cagr(full(sales), 10),
+                   "profit_cagr_3y": _cagr(full(profit), 3), "profit_cagr_5y": _cagr(full(profit), 5), "profit_cagr_10y": _cagr(full(profit), 10),
                    "eps_cagr_3y": _cagr(full(eps), 3), "eps_cagr_5y": _cagr(full(eps), 5)},
         # a rate from a tiny base is not a meaningful growth rate: {key: {"from", "year"}} for the pages to say n/m (DD-018)
         "growth_nm": {f"{k}_cagr_{y}y": {"from": vals[i], "year": scols[i]}
                       for k, vals, scale in (("sales", full(sales), None), ("profit", full(profit), spread_sales), ("eps", full(eps), None))
-                      for y in (3, 5) if (i := tiny_base(vals, y, scale)) is not None and (k != "eps" or tiny_base(full(profit), y, spread_sales) is not None)},
+                      for y in ((3, 5) if k == "eps" else (3, 5, 10)) if (i := tiny_base(vals, y, scale)) is not None and (k != "eps" or tiny_base(full(profit), y, spread_sales) is not None)},
         "capex_3y_total": round(sum(recent_capex), 1) if recent_capex else None, "capex_years": len(recent_capex),     # of the last 3
         "names": [str(p[k]) for k in ("symbol", "name") if p.get(k)],          # R212: the company's own name in a target is no part of it
         "unit": p.get("unit") or "₹ crore", "fye": _fye(p), "capex_reported": any(v is not None for v in reported), "bank": bank, "basis": p.get("basis"), "notes": notes,
