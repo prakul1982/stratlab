@@ -15,6 +15,10 @@ wb211 (additive, a theme's workbook): a sheet can carry a filter on its header r
 cell's value from, header rows repeated on every printed page, and native charts (`Chart`: columns, bars or lines over ranges of the
 workbook, their points stored in the file too); a book can name its ranges (`Book.names`), so a formula reads as words.
 
+rel217 (additive, a company's DCF sheets): SUMPRODUCT, a total's border (a thin line above, a double one below), words that take a colour
+when a cell says them (`Sheet.flags`), a footer on every printed page (`Sheet.footer`), and `shown`: a number as its format prints it, so a
+column's width is set by the longest figure in it.
+
 Coordinates are Excel's own: rows and columns from 1 (`ref(5, 3)` is "C5")."""
 from __future__ import annotations
 
@@ -72,7 +76,8 @@ def sheet_name(name: str, used: set[str]) -> str:
 
 @dataclass(frozen=True)
 class Style:
-    """How a cell looks. Colours are RGB hex ("1F4E79"); `fmt` is an Excel number format code; `border` "bottom" or "top" (thin)."""
+    """How a cell looks. Colours are RGB hex ("1F4E79"); `fmt` is an Excel number format code; `border` "bottom" or "top" (thin), or "total" (rel217:
+    thin above, double below)."""
     bold: bool = False
     italic: bool = False
     size: float | None = None
@@ -133,6 +138,10 @@ class Sheet:
     repeat: tuple[int, int] | None = None               # (first, last) row printed again at the top of every page
     one_page: bool = False                              # printed on one page, not one page wide
     charts: list = field(default_factory=list)          # Chart
+    # rel217 (additive)
+    flags: list = field(default_factory=list)           # (range, word, colour): the cell's own words in that colour, bold, when it says the word
+    footer: str = ""                                    # printed at the foot of every page, with the page's number
+    breaks: list = field(default_factory=list)          # rows after which a printed page ends
 
     def set(self, row: int, col: int, value=None, style: Style = PLAIN, formula: str | None = None, array: bool = False) -> str:
         """Put a value or a formula (`formula`, no "=") in a cell; returns the cell's reference ("C5")."""
@@ -211,6 +220,7 @@ class Book:
                        + "".join(f'<Relationship Id="rId{i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i + 1}.xml"/>'
                                  for i in range(n))
                        + f'<Relationship Id="rId{n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>')
+            st.dxfs = list(dict.fromkeys(color for s in self.sheets for _at, _word, color in s.flags))
             bodies = [_sheet_xml(s, st, i == 0, cached) for i, s in enumerate(self.sheets)]
             self._draw(z, drawn)
             z.writestr("xl/styles.xml", st.xml())
@@ -334,6 +344,7 @@ class _Styles:
         self.fmts: list[str] = []
         self.xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>']
         self._by: dict[Style, int] = {}
+        self.dxfs: list[str] = []                        # rel217: the colours of the sheets' flags
 
     def _font(self, s: Style) -> int:
         x = ("<font>" + ("<b/>" if s.bold else "") + ("<i/>" if s.italic else "") + f'<sz val="{s.size or 11}"/>'
@@ -355,6 +366,8 @@ class _Styles:
             return 0
         side = '<{0} style="thin"><color rgb="FF9AA5B1"/></{0}>'
         parts = "".join(side.format(k) if k == s.border else f"<{k}/>" for k in ("left", "right", "top", "bottom"))
+        if s.border == "total":
+            parts = "<left/><right/>" + side.format("top") + side.format("bottom").replace("thin", "double")
         x = f"<border>{parts}<diagonal/></border>"
         if x not in self.borders:
             self.borders.append(x)
@@ -392,7 +405,8 @@ class _Styles:
                 + f'<cellXfs count="{len(self.xfs)}">{"".join(self.xfs)}</cellXfs>'
                 # the named "Normal" style: without it Excel readers warn "Workbook contains no default style" (DH-013)
                 + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
-                + '<dxfs count="0"/><tableStyles count="0"/></styleSheet>')
+                + (f'<dxfs count="{len(self.dxfs)}">' + "".join(f'<dxf><font><b/><color rgb="FF{c}"/></font></dxf>' for c in self.dxfs) + "</dxfs>"
+                   if self.dxfs else '<dxfs count="0"/>') + '<tableStyles count="0"/></styleSheet>')
 
 
 def _text(v) -> str:
@@ -447,17 +461,23 @@ def _sheet_xml(sh: Sheet, st: _Styles, first: bool, cached: bool) -> str:
     cols = "".join(f'<col min="{c}" max="{c}" width="{w}" customWidth="1"/>' for c, w in sorted(sh.widths.items()))
     merges = (f'<mergeCells count="{len(sh.merges)}">' + "".join(f'<mergeCell ref="{m}"/>' for m in sh.merges) + "</mergeCells>") if sh.merges else ""
     return (HEAD + f"<worksheet {NS}>{pr}{view}" + '<sheetFormatPr defaultRowHeight="15"/>' + (f"<cols>{cols}</cols>" if cols else "")
-            + f'<sheetData>{"".join(body)}</sheetData>' + (f'<autoFilter ref="{sh.filter}"/>' if sh.filter else "") + merges + _extras_xml(sh)
+            + f'<sheetData>{"".join(body)}</sheetData>' + (f'<autoFilter ref="{sh.filter}"/>' if sh.filter else "") + merges + _extras_xml(sh, st.dxfs)
             + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
-            + '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="' + str(int(sh.one_page)) + '"/>' + ('<drawing r:id="rId1"/>' if sh.charts else "")
+            + '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="' + str(int(sh.one_page)) + '"/>'
+            + (f'<headerFooter><oddFooter>&amp;L&amp;8{_text(sh.footer.replace("&", "&&"))}&amp;R&amp;8Page &amp;P of &amp;N</oddFooter></headerFooter>' if sh.footer else "")
+            + (f'<rowBreaks count="{len(sh.breaks)}" manualBreakCount="{len(sh.breaks)}">' + "".join(f'<brk id="{r}" max="16383" man="1"/>' for r in sh.breaks)
+               + "</rowBreaks>" if sh.breaks else "")
+            + ('<drawing r:id="rId1"/>' if sh.charts else "")
             + "</worksheet>")
 
 
-def _extras_xml(sh: Sheet) -> str:
+def _extras_xml(sh: Sheet, dxfs: list[str] = ()) -> str:
     """A sheet's data bars, lists to pick from and links (wb211), in the order the file format asks for."""
     q = {chr(34): "&quot;"}
     out = [f'<conditionalFormatting sqref="{at}"><cfRule type="dataBar" priority="{i + 1}"><dataBar><cfvo type="num" val="0"/><cfvo type="max"/>'
            f'<color rgb="FF{color}"/></dataBar></cfRule></conditionalFormatting>' for i, (at, color) in enumerate(sh.bars)]
+    out += [f'<conditionalFormatting sqref="{at}"><cfRule type="cellIs" dxfId="{dxfs.index(color)}" priority="{len(sh.bars) + i + 1}" operator="equal">'
+            f'<formula>"{escape(word, q)}"</formula></cfRule></conditionalFormatting>' for i, (at, word, color) in enumerate(sh.flags)]
     if sh.pick:
         out.append(f'<dataValidations count="{len(sh.pick)}">' + "".join(
             f'<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="{at}"><formula1>"{escape(",".join(xs), q)}"</formula1></dataValidation>'
@@ -741,7 +761,10 @@ class Evaluator:
                 return XErr("#NAME?")
             return self.ev(("ref", at), here)
         if kind == "neg":
-            v = _num(self.ev(t[1], here))
+            got = self.ev(t[1], here)
+            if self.array and isinstance(got, list):
+                return [v if isinstance(v, XErr) else -v for v in map(_num, got)]
+            v = _num(got)
             return v if isinstance(v, XErr) else -v
         if kind == "pct":
             v = _num(self.ev(t[1], here))
@@ -865,6 +888,25 @@ class Evaluator:
             if not vals:
                 return 0.0
             return min(vals) if name == "MIN" else max(vals)
+        if name == "SUMPRODUCT":                         # rel217: a range's words and blanks count as nil; what a sum inside it gives must be numbers
+            outer, self.array = self.array, True
+            try:
+                xs = []
+                for a in args:
+                    v = self.ev(a, here)
+                    v = v if isinstance(v, list) else [v]
+                    xs.append([x if isinstance(x, XErr) else float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else 0.0 for x in v])
+            finally:
+                self.array = outer
+            if len({len(x) for x in xs}) != 1:
+                return XErr("#VALUE!")
+            total = 0.0
+            for row in zip(*xs):
+                err = next((x for x in row if isinstance(x, XErr)), None)
+                if err is not None:
+                    return err
+                total += math.prod(row)
+            return total
         if name == "MEDIAN":
             vals = self._flat(args, here)
             err = next((v for v in vals if isinstance(v, XErr)), None)
@@ -968,3 +1010,22 @@ def evaluate(book: Book) -> dict[tuple, object]:
     """Every formula's value: {(sheet, row, col): value}."""
     ev = Evaluator(book)
     return {(s.name, r, c): ev.cell(s.name, r, c) for s in book.sheets for (r, c), cell in s.cells.items() if cell.formula is not None}
+
+
+def shown(value, fmt: str | None) -> str:
+    """rel217: a number as this app's number formats print it ("#,##0", "0.0%", '0.00"x"', "0.0000"), for a column's width; words as they are."""
+    if value is None or isinstance(value, bool):
+        return "" if value is None else str(value).upper()
+    if not isinstance(value, (int, float)):
+        return str(value)
+    parts = (fmt or "General").split(";")
+    code = parts[1] if value < 0 and len(parts) > 1 else parts[0]
+    x = abs(value) if value < 0 and len(parts) > 1 else value
+    code = re.sub(r"\[[^\]]*\]", "", code)
+    m = re.search(r"[#0][#0,]*(?:\.([0#]+))?", code)
+    if not m:
+        return f"{value:.10g}"
+    if "%" in code:
+        x *= 100
+    n = f"{x:{',' if ',' in m.group(0) else ''}.{len(m.group(1) or '')}f}"
+    return (code[:m.start()] + n + code[m.end():]).replace('"', "").replace("\\", "")
