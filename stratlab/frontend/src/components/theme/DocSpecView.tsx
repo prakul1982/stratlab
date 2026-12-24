@@ -103,7 +103,7 @@ export function DocSpecView({ spec: given, scenes, region, subject = "theme", af
   // the same page read again (newer figures) is worked out beside what is on the screen, not in one stop
   const spec = useDeferredValue(given);
   const sc = useDeferredValue(scenes) ?? NO_SCENES;
-  const { drawn, whole, rest, ctx } = usePieces(spec.sections.map(sectionCardId), { later, onWhole });
+  const { has, whole, rest, ctx } = usePieces(spec.sections.map(sectionCardId), { later, onWhole });
   const cls = widthClass(usePhone());
   const asOf = spec.header?.prices_as_of;
   const source = sourceLine(spec.header);
@@ -115,7 +115,7 @@ export function DocSpecView({ spec: given, scenes, region, subject = "theme", af
   return (
     <div className="te-page" data-testid={tid} data-theme-id={spec.theme_id}>
       {asOf != null && <p className="k-note" data-testid={`${tid}-asof`}>{cmp ? "Figures from each company's filings" : co ? "Figures from the company's filings" : "Figures from the theme's model"}, prices to the {cellText(asOf)} close.</p>}
-      <PiecesCtx.Provider value={ctx}>{spec.sections.map((s) => drawn.has(sectionCardId(s)) && <SectionCard key={s.id} s={s} sc={sc} cls={cls} region={region} money={money} source={source} after={after} />)}</PiecesCtx.Provider>
+      <PiecesCtx.Provider value={ctx}>{spec.sections.map((s) => has(sectionCardId(s)) && <SectionCard key={s.id} s={s} sc={sc} cls={cls} region={region} money={money} source={source} after={after} />)}</PiecesCtx.Provider>
       {rest}
       {whole && (spec.omitted ?? []).length > 0 && (
         <p className="k-note" data-testid={`${tid}-omitted`}>Not shown for this {cmp ? "comparison" : co ? "company" : "theme"}: {(spec.omitted ?? []).map((o) => `${o.title || o.section || o.id || ""}${o.why ? ` (${o.why})` : ""}`).join("; ")}.</p>

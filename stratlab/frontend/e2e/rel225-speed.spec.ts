@@ -67,6 +67,7 @@ test("a contents link to a section not drawn yet draws it next and stays with it
   const at = page.locator('[id="te-appendix"]');
   await expect(at.locator("h2")).toBeInViewport({ timeout: 10_000 });
   await expect(cards(page)).toHaveCount(3);
+  await expect(at).toBeFocused();
   await free(page, true);
   await expect(left(page)).toHaveCount(0, { timeout: 60_000 });
   await expect(at.locator("h2")).toBeInViewport();

@@ -51,7 +51,11 @@ export function usePieces(ids: string[], { later, onWhole }: { later?: string[];
     return () => { rowsHeld.current--; setHolds((n) => n - 1); };
   }, []);
   const ctx = useMemo(() => ({ all, hold }), [all, hold]);
-  const done = left.length === 0, whole = done && holds === 0;
+  // once whole, whole it stays: newer figures that bring one more section don't take away what stands under them, nor put the bar back (the owner,
+  // 7 Nov: "it was vanishing all the data for a sec and then bringing it all back")
+  const was = useRef(false);
+  const done = was.current || left.length === 0, whole = was.current || (done && holds === 0);
+  const has = (id: string) => was.current || drawn.has(id);
 
   const more = useCallback((next: string[]) => {
     if (!anchors()) {
@@ -70,6 +74,18 @@ export function usePieces(ids: string[], { later, onWhole }: { later?: string[];
     if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: "auto" });
   }, [drawn]);
 
+  // a contents link gives its section the focus; given to the mark, it goes on to the section when that is drawn in the mark's place
+  const focus = useRef<string | null>(null);
+  const passFocus = useCallback(() => {
+    const id = focus.current, el = id ? document.getElementById(id) : null, on = document.activeElement;
+    if (!el || el.hasAttribute("data-pending")) return;
+    focus.current = null;
+    if (on && on !== document.body) return;                 // the reader has gone on to something else
+    el.setAttribute("tabindex", "-1");
+    el.focus({ preventScroll: true });
+  }, []);
+  useLayoutEffect(passFocus, [drawn, passFocus]);
+
   // one lot after another, each its own short piece of work
   useEffect(() => {
     if (done) return;
@@ -81,7 +97,12 @@ export function usePieces(ids: string[], { later, onWhole }: { later?: string[];
     });
   }, [drawn, done, order, more]);
 
-  useLayoutEffect(() => { onWhole?.(whole && rowsHeld.current === 0); }, [whole]);    // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const now = whole && rowsHeld.current === 0;
+    if (now) was.current = true;
+    onWhole?.(now);
+    if (now && focus.current) window.requestAnimationFrame(passFocus);        // what stands under the sections is drawn by the page itself, after this
+  }, [whole]);    // eslint-disable-line react-hooks/exhaustive-deps
 
   // printing, or saving as a PDF: the whole page, now
   useEffect(() => {
@@ -91,18 +112,10 @@ export function usePieces(ids: string[], { later, onWhole }: { later?: string[];
     return () => window.removeEventListener("beforeprint", now);
   }, [whole, order]);
 
-  /** A link to a section not drawn yet: it comes next, at once, and takes the focus the link gave its mark. */
+  /** A link to a section not drawn yet: it comes next, at once. */
   const want = useCallback((id: string) => {
     wanted.current = id;
-    if (!order.includes(id)) return;
-    const focused = document.activeElement?.id === id;
-    more([id]);
-    if (focused) window.requestAnimationFrame(() => {
-      const el = document.getElementById(id);
-      if (!el || el === document.activeElement || (document.activeElement && document.activeElement !== document.body)) return;
-      el.setAttribute("tabindex", "-1");
-      el.focus({ preventScroll: true });
-    });
+    if (order.includes(id)) more([id]);
   }, [order, more]);
 
   // an address that names a section (…#te-peers) opens there
@@ -111,15 +124,15 @@ export function usePieces(ids: string[], { later, onWhole }: { later?: string[];
 
   const rest = whole ? null : (
     <div data-pieces-left={left.length} data-testid="pieces-left">
-      {[...left, ...(later ?? [])].map((id) => <Mark key={id} id={id} want={want} />)}
+      {[...left, ...(later ?? [])].map((id) => <Mark key={id} id={id} want={want} onFocus={() => { focus.current = id; }} />)}
       <Card><Working label={piecesLine(left.length)} /></Card>
     </div>
   );
-  return { drawn, whole, rest, ctx };
+  return { has, whole, rest, ctx };
 }
 
 /** Where a section still to be drawn will be: unseen, with its id, so a link to it has somewhere to go. */
-function Mark({ id, want }: { id: string; want: (id: string) => void }) {
+function Mark({ id, want, onFocus }: { id: string; want: (id: string) => void; onFocus: () => void }) {
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = el.current;
@@ -127,5 +140,5 @@ function Mark({ id, want }: { id: string; want: (id: string) => void }) {
     node?.addEventListener("k-section-open", f);
     return () => node?.removeEventListener("k-section-open", f);
   }, [id, want]);
-  return <div ref={el} id={id} data-section={id} data-pending="" />;
+  return <div ref={el} id={id} data-section={id} data-pending="" onFocus={onFocus} />;
 }
