@@ -14,6 +14,7 @@
    unconfirmed;
 6. supplier: a core verdict whose own words name an input material, of an industry far from the theme's, and no product of the theme, is a
    supplier (Hindalco in Air conditioners);
+5b. (rel225) unless one of its reported segments is the theme's own business (`theme_part`: ITC in Paper): then an adjacent participant;
 7. the conglomerate rule: the theme's segment under SEGMENT_MAIN of revenue makes a conglomerate_segment member, counted by that segment;
    a principal segment of another business with the product only one line of a list makes it adjacent; a company filed as diversified with
    no segments stored is unconfirmed (data gap no_segments).
@@ -144,6 +145,20 @@ def strong_core(f: dict, x, ctx: Ctx) -> bool:
     return not (work_stems(f"{f.get('quote') or ''} {(f.get('industry') or '').split(' > ')[-1]}") & layer_work(x, ctx))
 
 
+_SEGMENT_FOR = re.compile(r"\b(?:chemicals?|machinery|machines?|equipment|tools?|software|services?|finance|trading|logistics|for)\b", re.I)
+
+
+def theme_part(c: Cand, f: dict) -> str:
+    """rel225 (the live Paper theme never named ITC, whose "Paperboards, Paper and Packaging" is one of its four segments): why a company of another
+    industry is listed with the theme: a segment it reports is the theme's own business (never one that supplies it: "Paper chemicals"), too small
+    a share of its revenue, or a share it doesn't state, to count it by. "" when it reports none."""
+    seg = f.get("seg")
+    if not seg or len(c.segments or []) < 2 or _SEGMENT_FOR.search(str(seg["name"])) or (f.get("largest") or {}).get("name") == seg["name"]:
+        return ""
+    share = f"{seg['pct']:g}% of its revenue" if seg.get("pct") is not None else "no share of revenue stored"
+    return f"part of the theme by one of its {len(c.segments)} segments, “{seg['name']}” ({share}): listed with its layer, in no total"
+
+
 def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     """The verdict checked (see the module's note); a new Verdict, the input untouched."""
     v = Verdict.from_json(v.to_json())
@@ -174,6 +189,17 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     if f.get("idle") and v.role in COUNTED:
         v.role, v.confidence, v.layer = "excluded", "medium", None
         v.reasons.append(f"its own words say its business has stopped (“{f['idle'][:160]}”): not of the theme, in no figure")
+        return v
+    if v.role in ("supplier", "excluded", "unconfirmed") and not c.kind_out and not f.get("idle") and (part := theme_part(c, f)):
+        v.role, v.confidence = "adjacent", "medium"
+        v.layer = best_layer(c, ctx, f["seg"]["name"])
+        v.reasons.append(part)
+        return v
+    # rel225: not of the theme by its own words, whatever its industry code or the map says (intel/theme_kinds.outside: a cannabis grower or a
+    # seller of supplements filed under a drug maker's code)
+    if c.kind_out and v.role in COUNTED + ("adjacent",):
+        v.role, v.confidence, v.layer = "excluded", "medium", None
+        v.reasons.append(f"{c.kind_out}: not of the theme, in no figure")
         return v
     # 2b. r3m: its own first business sentence states a principal business of another kind than the theme's (other_kind): not of the
     # theme, whatever placed it (the map, the official industry, the AI); a supplier when its words say it supplies others
@@ -217,7 +243,10 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         strong = ev_quote or ev_seg or ev_ind or ev_map
         # 5. industry_far with no words of its own naming the product: a supplier when its words name an input, else listed only
         if f.get("far") and not strong:
-            if f.get("material") or f.get("supplier_says"):
+            if part := theme_part(c, f):
+                v.role, v.confidence = "adjacent", "medium"
+                v.reasons.append(part)
+            elif f.get("material") or f.get("supplier_says"):
                 v.role, v.confidence = "supplier", "medium"
                 v.quote = f.get("material_quote") or v.quote
                 v.reasons.append(f"its official industry ({f['industry']}) is far from the theme's work and its own words name "
@@ -273,7 +302,10 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         if moved and moved not in v.reasons:
             v.reasons.append(moved)
     # r1m (item 1): a company based abroad, and a member of a layer the map marks adjacent, are adjacent participants: listed, never counted
-    if v.role in COUNTED and f.get("foreign"):
+    # rel225: one based abroad whose official industry and own words are another family's (Nippon Telegraph & Telephone listed among chip equipment
+    # makers) is left out by rule 8 below, never listed as a participant of the theme
+    of = f.get("other_family")
+    if v.role in COUNTED and f.get("foreign") and not (of and of.get("by") == "industry_words"):
         v.role = "adjacent"
         v.reasons.append(f"listed in the US but based abroad (its annual report is a foreign issuer's, Form {c.annual_form}): an adjacent "
                          "participant, listed with its layer, in no total")

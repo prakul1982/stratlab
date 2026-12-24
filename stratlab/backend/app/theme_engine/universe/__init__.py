@@ -102,6 +102,30 @@ def Vetted_kept(v):
                      why=v.why + "; every core layer of the theme read so, so none is made adjacent")
 
 
+def kinds_settled(region: str, theme: str, m: dict, cands: dict[str, CA.Cand]) -> dict:
+    """rel225: the map with every company in a part its kind allows (intel/theme_kinds, the rules the map's own placement ends on and the public
+    page reads), so a map stored before them is read as one made today: each candidate's map part follows, and one that is not of the theme at all
+    carries why (`kind_out`: verify leaves it out)."""
+    from ...intel import theme_base as B
+    from ...intel import theme_kinds as K
+    say = lambda s: (cands[s].about if s in cands else None)      # noqa: E731
+    money = lambda c: CL.own_money(cands[c["ticker"]], region) if c.get("ticker") in cands else None      # noqa: E731
+    vc, rows = K.settle(m.get("value_chain") or [], say, theme, B.other_label(theme), money,
+                       lambda s: cands[s].industry[-1] if s in cands and cands[s].industry else None)
+    if rows:
+        at = {c["ticker"]: (v, c) for v in vc for c in v["companies"] if c.get("ticker")}
+        for r in rows:
+            c, (v, row) = cands.get(str(r["ticker"]).upper()), at.get(r["ticker"], ({}, {}))
+            if c is not None and v and not (row.get("kind_out") and not K.outside(CL.kind_row(c), c.about, theme)):
+                # (one with no part for its kind keeps the map's placement as what the map said of it: its own words decide below whether it is
+                # an adjacent participant, Centrum Capital by its small finance bank; it is never counted there, CL.kind_part)
+                c.map_layer, c.map_official = str(v.get("layer") or ""), bool(v.get("official"))
+        m = {**m, "value_chain": vc}
+    for c in cands.values():
+        c.kind_out = c.kind_out or K.outside(CL.kind_row(c), c.about, theme)
+    return m
+
+
 def _order(cands: dict[str, CA.Cand]) -> list[str]:
     rank = {s: i for i, s in enumerate(SOURCES)}
     return sorted(cands, key=lambda s: (min((rank.get(x, 99) for x in cands[s].sources), default=99), -(cands[s].cap or 0), s))
@@ -171,6 +195,7 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
             c.about, c.about_from = c.map_what, "map_line"      # the map's line is a quote of its own words (v1's quotable)
         if not c.industry and rows_by.get(s):
             c.industry = T.industry_path(rows_by[s].get("industry"))
+    m = kinds_settled(region, name, m, cands)
     # 3. layers
     layers, expected, how = LA.design(name, m, cands, asker, rc.terms)
     if not layers:
@@ -230,6 +255,15 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
     for s, v in verdicts.items():
         if v.role in RO.LAYERED:
             v.layer = v.layer if ctx.layer(v.layer) else CL.best_layer(cands[s], ctx, v.quote)
+            if (kind := CL.kind_part(cands[s], ctx, v.layer)) and kind[0] is None:
+                if v.role == "adjacent":
+                    continue
+                v.role, v.confidence, v.layer = "excluded", "medium", None
+                v.reasons = list(v.reasons) + [f"{kind[1]}: no part of the theme is for its kind, in no figure"]
+                continue
+            if kind:
+                v.layer = kind[0]
+                v.reasons = list(v.reasons) + [f"{kind[1]}: placed in “{ctx.layer(kind[0]).name}”"]
             if to := CL.settled_part(cands[s], ctx, v.layer, mapped=CL.mapped_layer(cands[s], ctx) is not None):
                 v.layer = to[0]
                 v.reasons = list(v.reasons) + [to[1]]

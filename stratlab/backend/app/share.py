@@ -123,6 +123,8 @@ def deep_snapshot(card: dict, reads: dict | None) -> dict:
 def checked(c: dict) -> bool:
     """A company shown publicly as in a theme: one whose own words were checked against its layer, or one in the theme's official
     industry (the exchange's classification). A company placed by the map and not yet confirmed is never shown."""
+    if c.get("kind_out"):          # rel225: of another kind of business than the theme's (theme_kinds): never shown as in it
+        return False
     return bool(c.get("ticker")) and (c.get("verified") is True or (c.get("basis") == "industry" and c.get("base") is True))
 
 
@@ -146,7 +148,8 @@ def theme_layers(payload: dict) -> list[dict]:
 def theme_snapshot(region: str, got: dict) -> dict:
     """A stored theme as a teaser: its name, when its map was made, a short description, and its layers with how many checked
     companies each holds. No company list, no figures, no tailwinds or risks."""
-    payload, entry = got["payload"], got["entry"]
+    from . import public_themes
+    payload, entry = public_themes.settled(region, got["name"], got["payload"]), got["entry"]      # rel225: as its public page shows it
     label = public_words(entry.get("label") or payload.get("sector") or got["name"], 120)
     layers = theme_layers(payload)
     n = len({c["ticker"] for v in layers for c in v["companies"]})
@@ -154,7 +157,6 @@ def theme_snapshot(region: str, got: dict) -> dict:
     summary = public_words(payload.get("summary"), SECTION_MAX)
     if summary:
         sections.append({"title": "About the theme", "text": summary, "items": []})
-    from . import public_themes
     page = public_themes.page_path(region, got["name"])        # the page's own address (LIVE9A-029), not the library key's old alias
     slug = page.rsplit("/", 1)[-1]
     return {"v": 1, "kind": "theme", "region": region, "slug": slug, "title": label,

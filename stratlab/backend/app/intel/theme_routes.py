@@ -2350,7 +2350,7 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
         # kept in the store's index beside the dive: a /themes card and the members table read them without reading the dive itself
         try:
             from .. import public_themes
-            pub = public_themes.counts(m, hit)
+            pub = public_themes.counts(public_themes.settled(r, theme, m), hit)        # rel225: of the map as the page shows it
             # e83 (LIVE19A-001): with the dive's own count of its companies not checked yet, listed or not (the public gate's measure)
             pub["unchecked"] = int((hit.get("tally") or {}).get("membership_unverified") or 0)
             # e85 (LIVE21A-001): and its companies on evidence of the theme's work, of the tally's total (the gate's other measure)

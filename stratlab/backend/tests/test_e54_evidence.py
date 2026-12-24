@@ -108,11 +108,11 @@ def test_the_public_page_says_each_companys_evidence_state_from_the_stored_dive(
     assert v["evidence"] == {"description_verified": 1, "industry_code_supported": 1, "list_supported": 0, "membership_unverified": 1, "not_confirmed": 0}
     page = public_themes.render(v)
     # l55 (R55, the owner's review of the live R54 decks, updated on purpose): the deck's state names, never "confirmed"
-    assert "Membership: 1 description-verified, 1 industry-supported, 1 not checked." in page
+    assert "How its companies were checked: 1 checked in their own words, 1 on their official industry only, 1 not checked yet." in page  # rel225 (changed on purpose: plain words on the public pages)
     # (updated on purpose, LIVE9A-011: each company's state is its row's Membership cell in the layer's table)
     # (updated on purpose, LIVE10A-007: each cell carries its column's name for the phone's stacked rows)
-    assert re.search(r'<td class="l" data-label="Ticker">B</td>.*?<td class="l" data-label="Membership">industry-supported \(official industry only\)</td>', page, re.S)
-    assert re.search(r'<td class="l" data-label="Ticker">D</td>.*?<td class="l" data-label="Membership">not checked</td>', page, re.S) and "3 companies in 1 layer" in page
+    assert re.search(r'<td class="l" data-label="Ticker">B</td>.*?<td class="l" data-label="How checked">official industry only</td>', page, re.S)
+    assert re.search(r'<td class="l" data-label="Ticker">D</td>.*?<td class="l" data-label="How checked">not checked yet</td>', page, re.S) and "3 companies in 1 layer" in page
 
 
 def test_the_description_reads_move_on_past_the_largest_companies_once_those_are_described(monkeypatch):

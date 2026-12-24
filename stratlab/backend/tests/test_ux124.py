@@ -15,7 +15,7 @@ def test_r005_no_membership_cell_is_empty():
     from app import public_themes as P
     html = P.render(_v(["description_verified", "industry_code_supported"]))
     cells = re.findall(r'<td class="l"[^>]*>(.*?)</td>', html)
-    assert "" not in cells and "description-verified" in cells
+    assert "" not in cells and "checked in its own words" in cells
     assert "data-membership-note" not in html
 
 

@@ -200,7 +200,7 @@
   ],
   "CRUS": [
    "core",
-   "Analog and power integrated device makers",
+   "Fabless chip design",
    "high"
   ],
   "DIOD": [
@@ -360,7 +360,7 @@
   ],
   "MRAM": [
    "core",
-   "Makers of their own products",
+   "Memory chip makers",
    "medium"
   ],
   "MRVL": [
@@ -380,7 +380,7 @@
   ],
   "MU": [
    "core",
-   "Analog and power integrated device makers",
+   "Memory chip makers",
    "high"
   ],
   "MX": [
@@ -405,13 +405,13 @@
   ],
   "NLST": [
    "core",
-   "Makers of their own products",
+   "Memory chip makers",
    "medium"
   ],
   "NTTYY": [
-   "adjacent",
-   "Chip equipment and subsystem suppliers",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "NVDA": [
    "core",
@@ -455,12 +455,12 @@
   ],
   "PENG": [
    "core",
-   "Contract wafer foundries",
+   "Makers of their own products",
    "medium"
   ],
   "PLAB": [
    "core",
-   "Contract wafer foundries",
+   "Parts, component and ingredient makers",
    "medium"
   ],
   "POET": [
@@ -480,7 +480,7 @@
   ],
   "Q": [
    "core",
-   "Analog and power integrated device makers",
+   "Parts, component and ingredient makers",
    "medium"
   ],
   "QCOM": [
@@ -520,7 +520,7 @@
   ],
   "SKHY": [
    "core",
-   "Fabless chip design",
+   "Memory chip makers",
    "medium"
   ],
   "SLAB": [
@@ -540,7 +540,7 @@
   ],
   "SNDK": [
    "core",
-   "Analog and power integrated device makers",
+   "Memory chip makers",
    "high"
   ],
   "SNPS": [
@@ -644,7 +644,7 @@
   },
   {
    "id": "makers-of-their-own-products",
-   "members": 10,
+   "members": 9,
    "name": "Makers of their own products",
    "role": "core"
   },
@@ -656,13 +656,13 @@
   },
   {
    "id": "contract-wafer-foundries",
-   "members": 3,
+   "members": 1,
    "name": "Contract wafer foundries",
    "role": "core"
   },
   {
    "id": "analog-and-power-integrated-device-makers",
-   "members": 31,
+   "members": 27,
    "name": "Analog and power integrated device makers",
    "role": "core"
   },
@@ -680,8 +680,14 @@
   },
   {
    "id": "parts-component-and-ingredient-makers",
-   "members": 1,
+   "members": 3,
    "name": "Parts, component and ingredient makers",
+   "role": "core"
+  },
+  {
+   "id": "memory-chip-makers",
+   "members": 5,
+   "name": "Memory chip makers",
    "role": "core"
   }
  ],
