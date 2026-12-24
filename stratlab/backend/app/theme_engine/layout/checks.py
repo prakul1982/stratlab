@@ -44,6 +44,9 @@ def unit_form(text: str) -> str:
                 form += "<10"
         except ValueError:
             pass
+    # rel225: a multiple under a tenth is printed to two decimals (fmt.times: a debt to equity of 0.03x, never "0.0x"), beside larger ones to one
+    if m and t[m.end():m.end() + 1] == "x" and 0 < abs(float(m.group(0).replace(",", "").replace("\u2212", "-"))) < 0.1:
+        form = form.replace("<", "") + "<0.1"
     return form
 
 
