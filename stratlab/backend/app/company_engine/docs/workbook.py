@@ -54,6 +54,7 @@ VERSION = 2                        # part of the kept file's key (serve.v2_workb
 YEARS_MAX = 11                     # ten years of change and the year before the first (the model keeps eleven: figures/long.YEARS_KEPT)
 QUARTERS_MAX = 13
 GAPS_MOST = 8                      # the data gaps the cover lists
+OUR_WORDS = ("long piece", "build's inputs", "were parsed")      # a gap told in the store's own words says nothing to a reader: not on the cover
 BOOK_FAMILIES = ("banks", "nbfc", "insurance", "life_insurance", "mortgage_insurance")
 # a band's basis ends with where its closes came from (model/valuation.band): the feeds are not named in print, so that part is left out
 BAND_SOURCES = re.compile(r"\s*\((?:kept month-end closes|the month ends of the stored daily closes).*\)\s*$")
@@ -63,7 +64,7 @@ KIND_FMT = {"amt": MONEY, "pct": PCT, "chg": PCT, "x": TIMES, "price": PRICE, "w
 SOURCE_WORDS = {
     "company:long": "the company's annual statements as filed",
     "screener:kept": "the company's statements as filed",
-    "page": "the company's statements as filed, its stored page",
+    "page": "the company's statements as filed",
     "ratios": "worked out once by StratLab's company model from the statements",
     "valuation": "worked out from the stored month-end closes and the statements",
     "peers": "the median of the company's peers' stored figures",
@@ -304,7 +305,7 @@ class _Builder:
                 continue
             unit = {"price": f", {self.px}", "num": f", {'crore' if self.region == 'IN' else 'million'}"}.get(kind, "")
             lk = LOOKS[look]
-            sh.set(row, LABEL, label + unit, lk.but(color=lk.color or "1B1F24", indent=1 if look == "share" else 0))
+            sh.set(row, LABEL, label + unit, lk.but(color=lk.color or "1B1F24", align="left", indent=1 if look == "share" else 0))
             why: dict[str, list[str]] = {}
             for i, y in enumerate(self.years):
                 r = self.put_figure(sh, row, C0 + i, vals[i], kind, label, y, 100.0 if kind == "pct" else 1.0, lk)
@@ -489,7 +490,7 @@ class _Builder:
                 self.absent.setdefault(sh.name, []).append(label.removesuffix(", as stated"))
                 continue
             lk = LOOKS[look]
-            sh.set(row, LABEL, label + (f", {self.px}" if kind == "price" else ""), lk.but(color=lk.color or "1B1F24", indent=1 if look == "share" else 0))
+            sh.set(row, LABEL, label + (f", {self.px}" if kind == "price" else ""), lk.but(color=lk.color or "1B1F24", align="left", indent=1 if look == "share" else 0))
             blank = []
             for i, (q, v) in enumerate(zip(qs, vals)):
                 if v is None or (field in ("sales", "profit") and q.state != "ok"):
@@ -536,8 +537,7 @@ class _Builder:
 
     # ---------- ratios ----------
     def ratios_sheet(self) -> None:
-        sh = self.annual_sheet("Ratios", "ratios by year", "C55A11", "Every ratio is a live formula over the statement sheets: change a figure there and it follows. n.m.: not "
-                                                                     "meaningful, over a nil or negative figure.")
+        sh = self.annual_sheet("Ratios", "ratios by year", "C55A11", "Live formulas over the statement sheets. n.m.: not meaningful, over a nil or negative figure.")
         P = lambda line, c: self.a("pl", line, c) if c is not None else None  # noqa: E731
         B = lambda line, c: self.a("bs", line, c) if c is not None else None  # noqa: E731
         C = lambda line, c: self.a("cf", line, c) if c is not None else None  # noqa: E731
@@ -621,9 +621,11 @@ class _Builder:
             self.mark(sh, row, "The latest year only, as stated for a lender.")
             self.at[("rt", "roa")] = (sh.name, row)
             row += 1
-        sh.breaks.append(row)
-        sh.repeat = (1, 2)                    # the last block's columns are spans of years, not the years of the header above
-        row = self.growth_block(sh, row + 1)
+        end = self.growth_block(sh, row + 1)
+        if end > row + 1:                     # the last block's columns are spans of years, not the years of the header above: on a page of its own
+            sh.breaks.append(row)
+            sh.repeat = (1, 2)
+            row = end
         self.finish(sh, row + 1, self.notes_col)
 
     def _worth_before(self, c: int) -> str | None:
@@ -648,17 +650,22 @@ class _Builder:
             return row
         last, i_last, Y = C0 + n - 1, n - 1, self.years[-1]
         starts = {yrs: self.back(i_last, yrs) for yrs in (3, 5, 10)}
+        whole = lambda yrs: (j := self.back(i_last, yrs - 1)) is not None and i_last - j == yrs - 1  # noqa: E731  (that many years, none missing)
+        shown = [yrs for yrs in (3, 5, 10) if starts[yrs] is not None or whole(yrs)]
+        gone = [f"{yrs}" for yrs, j in starts.items() if j is None]
+        away = "" if not gone else (f"The year-end {' or '.join([', '.join(gone[:-1]), gone[-1]] if len(gone) > 1 else gone)} years before {Y} is not stored, so there is no rate over "
+                                    "it here.")
+        if not shown:
+            self.feet.setdefault(sh.name, []).append(away)
+            return row
         sh.set(row, LABEL, f"Over several years, to {Y}", S_HEAD_L)
-        for k, yrs in enumerate((3, 5, 10)):
+        for k, yrs in enumerate(shown):
             sh.set(row, C0 + k, f"{yrs} years", S_HEAD.but(align="right"))
-        for c in range(C0 + 3, self.notes_col + 1):
+        for c in range(C0 + len(shown), self.notes_col + 1):
             sh.set(row, c, None, S_HEAD)
         row += 1
         nc = {x.year for x in self.m.statements.not_comparable}
         sales_ref = lambda c: self.a("pl", "sales", c)  # noqa: E731
-        gone = [f"{yrs}" for yrs, j in starts.items() if j is None]
-        away = "" if not gone else (f"Grey: the year-end {' or '.join([', '.join(gone[:-1]), gone[-1]] if len(gone) > 1 else gone)} years before {Y} is not stored, so there is no "
-                                    "rate over it.")
         items = [("sales", "pl", "Revenue growth a year" if self.lender else "Sales growth a year", (3, 5, 10)), ("profit", "pl", "Net profit growth a year", (3, 5, 10)),
                  ("net_worth", "bs", "Net worth growth a year", (3, 5, 10)), ("eps", "pl", "EPS growth a year", (3, 5, 10)), ("shares", "bs", "Share count growth a year", (5,))]
         for line, key, label, spans in items:
@@ -666,14 +673,14 @@ class _Builder:
                 continue
             sh.set(row, LABEL, label, S_LABEL)
             notes = ["Compounded between the two year-ends; n.m. from a loss or nil at either end, or from a tiny first year."]
-            for k, yrs in enumerate((3, 5, 10)):
+            notes.append(away if len(spans) > 1 or starts[spans[0]] is None else "")
+            for k, yrs in enumerate(shown):
                 if yrs not in spans:
                     continue
                 j = starts[yrs]
                 c = C0 + k
                 if j is None:
                     sh.set(row, c, None, S_MISSING)
-                    notes.append(away)
                     continue
                 y0 = self.years[j]
                 if y0 in nc or Y in nc:
@@ -685,7 +692,6 @@ class _Builder:
                     self.at_growth[(line, yrs)] = (f"{X.quoted(sh.name)}!{X.ref(row, c, True)}", f"{y0} to {Y}")
             self.mark(sh, row, *dict.fromkeys(notes))
             row += 1
-        whole = lambda yrs: (j := self.back(i_last, yrs - 1)) is not None and i_last - j == yrs - 1  # noqa: E731  (that many years, none missing)
 
         def several(label: str, spans: tuple, make, note: str, name: str) -> None:
             nonlocal row
@@ -694,7 +700,7 @@ class _Builder:
             if not any(ev.ev(X.parse(f), sh.name) not in (None, "") for f in got.values()):
                 return
             sh.set(row, LABEL, label, S_LABEL)
-            for k, yrs in enumerate((3, 5, 10)):
+            for k, yrs in enumerate(shown):
                 if yrs in got:
                     sh.set(row, C0 + k, None, X.Style(fmt=PCT, bold=True, align="right"), formula=got[yrs])
                     self.at_growth[(name, yrs)] = (f"{X.quoted(sh.name)}!{X.ref(row, C0 + k, True)}", f"{self.years[i_last - yrs + 1]} to {Y}")
@@ -756,7 +762,7 @@ class _Builder:
             else:
                 sh.set(row, 5, "–", S_UNIT.but(align="right"))
             d = " ".join(str(m.get("definition") or "").split())
-            sh.set(row, 6, public_text(d) or None, S_NOTE.but(valign="center", indent=1))
+            sh.set(row, 6, public_text(d) or None, S_NOTE.but(valign="center", align="left", indent=1))
             for t, w in ((d, 66), (m["name"], 36), (L_SEC.period_words(last_), 24)):
                 self.tall(sh, row, t, w)
             for lab in m["labels"]:
@@ -777,7 +783,7 @@ class _Builder:
             for (status, why), names in reasons.items():
                 sh.set(row, 1, status, S_LABEL_B)
                 self.para(sh, row, 2, 5, ", ".join(names), S_NOTE.but(valign="center", size=10))
-                sh.set(row, 6, public_text(why), S_NOTE.but(valign="center", size=10, indent=1))
+                sh.set(row, 6, public_text(why), S_NOTE.but(valign="center", size=10, align="left", indent=1))
                 self.tall(sh, row, why, 64, 10)
                 row += 1
         row += 1
@@ -797,7 +803,7 @@ class _Builder:
             sh.set(row, 5, med / scale if isinstance(med, (int, float)) else "–", (X.Style(fmt=fmt) if isinstance(med, (int, float)) else S_UNIT.but(align="right")).but(**top))
             src = pfv.source if pfv is not None else None
             words = ", ".join(x for x in (_day(src.as_of), source_words(src.kind)) if x) if src else ""
-            sh.set(row, 6, public_text(words) or None, S_NOTE.but(valign="center", wrap=False, size=10, indent=1, **top))
+            sh.set(row, 6, public_text(words) or None, S_NOTE.but(valign="center", wrap=False, size=10, align="left", indent=1, **top))
             before = name
             row += 1
 
@@ -999,9 +1005,9 @@ class _Builder:
         last = 7
         self.band(sh, f"{self.h.name} ({self.h.symbol}): where each figure comes from",
                   "A row for each line this workbook prints as stored. Every other cell is a formula over these.", last)
-        for c, w in zip(range(1, last + 1), (18, 40, 27, 9, 44, 48, 13)):
+        for c, w in zip(range(1, last + 1), (18, 40, 27, 9, 44, 48 if any(s[6] or s[8] for s in self.sources) else 9, 13)):
             sh.width(c, w)
-        for i, t in enumerate(["Sheet", "Line", "Periods", "Figures", "Source", "As filed", "Read on"]):
+        for i, t in enumerate(["Sheet", "Line", "Periods", "Figures", "Source", "As filed" if sh.widths[6] > 9 else None, "Read on"]):
             sh.set(4, 1 + i, t, S_HEAD if i in (3, 6) else S_HEAD_L)
         sh.heights[4] = 20
         sh.freeze, sh.repeat = (4, 0), (1, 4)
@@ -1041,7 +1047,7 @@ class _Builder:
         row = self.part(sh, 4, "The company", last)
         fam = L_SEC.family_word(h.family, h.region) if h.family else ""
         n_q = len(m.quarterly.quarters[-QUARTERS_MAX:])
-        facts = [("Market", (f"{h.exchange}, " if h.exchange else "") + ("India" if self.region == "IN" else "United States")),
+        facts = [("Market", "United States" if self.region == "US" else (f"{h.exchange}, " if h.exchange else "") + "India"),
                  ("Industry", fam[:1].upper() + fam[1:] if fam else "Not placed in one yet"),
                  ("Statements", f"{(h.basis or 'consolidated').capitalize()}, {self.unit}; a share's figures in {self.px}" + (f". {h.basis_note}" if h.basis_note else "")),
                  ("Years and quarters", (f"{len(self.years)} year-ends, {self.years[0]} to {self.years[-1]}" if self.years else "No yearly figures are stored yet")
@@ -1063,7 +1069,7 @@ class _Builder:
                 "Quarters": "The stored quarters, with the change on the year.", "Ratios": "Every ratio as a live formula, and growth over 3, 5 and 10 years.",
                 "Industry measures": "The measures its industry is read by, with every stored period.",
                 "Valuation": "Today's price and multiples beside their history" + ("; what today's price assumes." if self.assumes else "."),
-                D.BASIC: "Value it yourself on one page: " + ("book value" if self.book_based else "cash flow") + " for ten years and after. Filled in, opening on today's price.",
+                D.BASIC: "Value it yourself on one page: " + ("book value" if self.book_based else "cash flow") + " for ten years and after. " + ("Filled in, opening on today's price." if self.years else "It waits for the figures you type."),
                 D.FULL: "The same built from its parts, a year at a time: " + ("return on equity, growth and the cost of equity." if self.book_based
                                                                               else "growth, margin, tax, capital spending, working capital and the discount rate."),
                 D.WORK: "How the DCF sheets find the growth today's price needs.", "Sources": "Where each figure comes from and when it was read."}
@@ -1125,7 +1131,7 @@ class _Builder:
             if g.section in closing.OWN_TABLES or (g.section == "assumes" and not self.assumes):          # the industry's measures: each with why on its own sheet
                 continue
             t = closing._plain(public_text(g.what))       # the deck's method page's words for a gap (no figure, none of the banned words)
-            if not t:
+            if not t or any(w in t for w in OUR_WORDS):
                 continue
             t = closing._cut(t, 160)
             why = closing.GAP_WORDS.get(g.why, "")

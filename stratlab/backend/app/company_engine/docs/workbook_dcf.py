@@ -17,7 +17,7 @@ cost of equity, for ten years and after.
 
 StratLab puts no value of its own on a share: both sheets open on today's price wherever a growth from -20% to 60% a year gives it. Where none
 does, or a filed line a start needs is missing, a round number stands in and one sentence at the top says so: a sheet is never blank for want of
-a line. The order of the fall-backs: EBITDA as filed, else sales times the stated operating margin, else 10% of sales; capital spending as filed,
+a line. The order of the fall-backs: EBITDA as filed, else sales times the stated operating margin, else depreciation plus 10% of sales; capital spending as filed,
 else the change in fixed assets plus depreciation (the Cash flow sheet); free cash flow as filed, else cash from operations less that, else 5% of
 sales. Only a company with no sales at all (or a lender with no book value) waits for a figure typed in the yellow cell."""
 from __future__ import annotations
@@ -178,6 +178,8 @@ class Sheets:
         self.basic_book() if self.basis == "book" else self.basic_cash()
         if self.i_last >= 0:
             self.full_sheet()
+        else:                                                # no filed year: Workings holds the basic sheet's search alone
+            self.R = {**self.R, "search": 8}
         self.workings()
         # the basic sheet's two growth cells open at the growth today's price needs, typed as numbers (as the page's calculator opens)
         g = self.val(self.there(WORK, self.basic["need"].rpartition("!")[2])) if self.basic.get("need") else None
@@ -185,6 +187,8 @@ class Sheets:
         for k in ("g1", "g2"):
             m = X._CELL.fullmatch(self.basic[k])
             sh.cells[(int(m.group(2)), X.col_index(m.group(1)))].value = ROUND_GROWTH if g is None else g
+            if g is None:
+                sh.cells[(int(m.group(2)), 3)].value = "A round number: none gives the price" if self.priced else "A round number"
 
     # ---------- the basic sheet ----------
     def basic_frame(self, title: str, sub: str) -> tuple[X.Sheet, int]:
@@ -205,7 +209,7 @@ class Sheets:
         """An input: its label, its yellow cell, and where it starts from in a few words beside it."""
         at = self.pair(sh, row, 1, 2, label, value, formula, S_YOURS.but(fmt=fmt))
         for c in range(3, note_to + 1):
-            sh.set(row, c, public_text(note) if c == 3 else None, S_NOTE.but(size=10, wrap=False, valign="center", indent=1))
+            sh.set(row, c, public_text(note) if c == 3 else None, S_NOTE.but(size=10, wrap=False, valign="center", align="left", indent=1))
         sh.merges.append(f"C{row}:{X.col_name(note_to)}{row}")
         self.b.input_rows.append((sh.name, row))
         return at
@@ -648,11 +652,11 @@ class Sheets:
         tot = lambda k: sum(self.filed(k, i) for i in got[k])  # noqa: E731
         # EBITDA margin
         good = bool(got["ebitda"]) and tot("ebitda") > 0
-        self.row_label(sh, m, "EBITDA margin", f"Filed, {span(got['ebitda'])}" if good else "A round 10%")
-        self.driver(sh, m, P0, None if good else ROUND["ebitda"], f"ROUND({ratio(E, got['ebitda'])},3)" if good else None, after=X.ref(m, P0 + N - 1))
+        self.row_label(sh, m, "EBITDA margin", f"Filed, {span(got['ebitda'])}" if good else "Depreciation plus 10%")
+        self.driver(sh, m, P0, None, f"ROUND({ratio(E, got['ebitda'])},3)" if good else f"{X.ref(d, P0)}+{ROUND['ebitda']}", after=X.ref(m, P0 + N - 1))
         if not good:
-            self.said.append("Its EBITDA was below nil in those years, so the margin starts at a round 10%." if got["ebitda"] else
-                             "Its EBITDA isn't in the stored filings, so the margin starts at a round 10%.")
+            self.said.append(f"Its EBITDA was below nil in {span(got['ebitda'])}, so the margin starts at its depreciation plus a round 10% of sales." if got["ebitda"] else
+                             "Its EBITDA isn't in the stored filings, so the margin starts at its depreciation plus a round 10% of sales.")
         self.row_label(sh, d, "Depreciation, share of sales", f"Filed, {span(got['dep'])}" if got["dep"] else "A round 3%")
         self.driver(sh, d, P0, None if got["dep"] else ROUND["dep"], f"ROUND({ratio(D, got['dep'])},3)" if got["dep"] else None, after=X.ref(d, P0 + N - 1))
         lo, hi = TAX_IN
@@ -979,7 +983,7 @@ class Sheets:
             sh.width(c, 11.5)
         self.b.same.setdefault(WORK, []).append((3, 14))
         look = lambda fmt: X.Style(fmt=fmt, color=INK)  # noqa: E731
-        sh.set(4, 1, "The full sheet, a year at a time", S_HEAD_L)
+        sh.set(4, 1, "The full sheet, a year at a time" if F else "The ten years", S_HEAD_L)
         sh.set(4, 2, None, S_HEAD)
         for t in range(1, N + 1):
             sh.set(4, 2 + t, f"Year {t}", S_HEAD)
@@ -1122,7 +1126,7 @@ class Sheets:
             F["need"] = self.there(WORK, found["full"])
             self._fill(self.book.get(FULL), F["need_here"], self.words_or(F["need"]))
             have[FULL] = self.val(F["need"]) is not None
-        priced = bool(self.val(self.there(BASIC, B["cap"])) and self.val(self.there(BASIC, B["close"])))
+        priced = self.priced = bool(self.val(self.there(BASIC, B["cap"])) and self.val(self.there(BASIC, B["close"])))
         based = bool(self.val(self.there(BASIC, B["s0"])))
         for name, last, head, said, what in self.say_cells:
             self.write_say(name, last, head, said, what, have[name], priced, based)
