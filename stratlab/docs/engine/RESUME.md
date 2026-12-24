@@ -108,6 +108,11 @@ login is no alert (`main.before_login`). Stalls are the log lines "Timeout (0:00
 loads, the US Filings tab's contents in the page's order, SEC filers' names in one style (`themeFormat.filerName`), Refresh beside the other
 buttons on a phone. Deck notes F26 and F31 are closed: the grader flags neither page on any of the 35 built themes (24 Dec).
 
+**Release 222** put a theme's Refresh, Save and Share in one row on a phone. **Release 223** (branch rel223): the minute after a deploy was slow for
+everyone (24 Dec 17:11 UTC: every request 6-30 s). The stall watch starts with the process now, not with the leader's jobs, and Python's own whole
+collections are timed (GET /admin/memory `collections.all`, "whole collections since the start" in the log) and their survivors set aside. After
+its deploy, read the stacks of the first two minutes: they name what is left, if anything.
+
 ## 0b. State at 20 Dec 2026 17:00 UTC (read after 0c)
 
 - Live: Release 201 (main df0ca4d); Release 202 (PR 560: bank catch-up log line + Vite 8.3.7) in CI, merges itself on green.

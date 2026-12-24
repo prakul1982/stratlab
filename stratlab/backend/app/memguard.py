@@ -163,6 +163,45 @@ _gc_state = {"frozen": False, "deep_at": time.monotonic(), "full_s": 0.0, "slowe
 _gc_lock = threading.Lock()
 
 
+# rel223 (24 Dec 17:11 UTC, the minute after a deploy: every request 6-30 s, an idle one too, the processor half idle): Python collects by itself
+# as the heap grows, and while the indexes load each such pass walks everything loaded so far. They are timed here, and a slow one's survivors set
+# aside like a collection of ours. The callback runs inside the collection, in whatever thread met it: it only notes; stall_watch acts and prints.
+_auto = {"began": None, "n": 0, "total_s": 0.0, "slowest_s": 0.0, "due": False, "said_s": 0.0}
+
+
+def _on_gc(phase: str, info: dict) -> None:
+    if info.get("generation") != 2:
+        return
+    if phase == "start":
+        _auto["began"] = time.perf_counter()
+    elif _auto["began"] is not None:
+        took, _auto["began"] = time.perf_counter() - _auto["began"], None
+        _auto["n"] += 1
+        _auto["total_s"] += took
+        _auto["slowest_s"] = max(_auto["slowest_s"], took)
+        if took > SLOW_COLLECT_S:
+            _auto["due"] = True
+
+
+def watch_gc() -> None:
+    if _on_gc not in gc.callbacks:
+        gc.callbacks.append(_on_gc)
+
+
+def settle_gc() -> bool:
+    """After a slow pass: its survivors set aside, and the seconds spent collecting said in the log each time they grow by two."""
+    if not _auto["due"]:
+        return False
+    _auto["due"] = False
+    with _gc_lock:
+        gc.freeze()
+        _gc_state["frozen"] = True
+    if _auto["total_s"] - _auto["said_s"] >= 2:
+        _auto["said_s"] = _auto["total_s"]
+        print(f"memguard: {_auto['total_s']:.1f}s spent in {_auto['n']} whole collections since the start (slowest {_auto['slowest_s']:.1f}s)")
+    return True
+
+
 def collect(full: bool = True) -> float:
     """A garbage collection that doesn't stop the site: the seconds it took. `full`: every generation, but only what came since the last slow
     one (see above); else the young ones."""
@@ -357,7 +396,8 @@ def status() -> dict:
             "workers_mb": compute.workers_mb(),
             "cache_mb": round(net.cache_bytes() / 1048576, 1), "cache_budget_mb": round(CACHE_BUDGET / 1048576),
             # the collections: the last full one, the slowest since the start and the last whole pass, in seconds (rel220)
-            "collections": {k: _gc_state[k] for k in ("full_s", "slowest_s", "deep_s", "frozen")},
+            "collections": {**{k: _gc_state[k] for k in ("full_s", "slowest_s", "deep_s", "frozen")},
+                            "all": {"n": _auto["n"], "total_s": round(_auto["total_s"], 1), "slowest_s": round(_auto["slowest_s"], 2)}},
             "allocators": allocators()}
 
 
@@ -498,8 +538,10 @@ def stall_watch(clock=time.monotonic, sleep=time.sleep, runs: int | None = None)
             return
         _stall_started.set()
     window, dumps, n = clock(), 0, 0
+    watch_gc()
     while runs is None or n < runs:
         n += 1
+        settle_gc()
         if clock() - window > 3600:
             window, dumps = clock(), 0
         armed = dumps < STALL_DUMPS
