@@ -201,6 +201,7 @@ def test_a_newest_balance_sheet_is_never_an_old_one():
 def test_a_small_ratio_is_never_a_nil_and_its_balance_sheet_is_dated():
     from app.theme_engine.docs import fmt
     assert fmt.times(0.03) == "0.03x" and fmt.times(0.004) == "<0.01x" and fmt.times(0) == "0.0x" and fmt.times(1.25) == "1.3x"
+    assert fmt.times(0.0954) == "0.1x" and fmt.times(0.0949) == "0.09x" and fmt.times(-0.097) == "\u22120.1x"      # one that rounds up to a tenth is a tenth
     itc = {"region": "IN", "debt_equity": 0.01, "debt_as_of": "Sep 2026", "years": [{"year": "Mar 2026", "debt": 2200.0, "worth": 73000.0}]}
     assert SP.debt_when(itc) == " (Sep 2026)" and SP.debt_when({**itc, "debt_as_of": "Mar 2026"}) == ""
     assert SP.debt_when({k: v for k, v in itc.items() if k != "debt_as_of"}) == " (latest balance sheet)"
