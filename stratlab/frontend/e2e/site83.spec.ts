@@ -1,18 +1,8 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 // site83 (Release 83) on the fake world, desktop and phone. Every layout-shift check holds the slow part of the page back on purpose, so it
 // holds on any machine and any fonts (CI has none of this machine's): the page must keep the room, not win a race.
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
-const ZIP = path.resolve(process.cwd(), "../backend/tests/fixtures/taxpnl/zerodha_taxpnl_2024_2025.zip");
-
-/** An address as production serves it: the build's own page (dist/<path>/index.html), which vite preview serves only with the slash. */
-async function servedAsLive(page: Page, p: string) {
-  await page.route((u) => u.pathname === p, (r) => r.request().resourceType() === "document"
-    ? r.fulfill({ status: 200, contentType: "text/html", body: readFileSync(new URL(`../dist${p}/index.html`, import.meta.url), "utf8") })
-    : r.fallback());
-}
 
 async function signedIn(page: Page, token: string) {
   const known: Record<string, [string, string]> = { "free-token": ["u-free", "free@example.com"], "pro-token": ["u-pro", "u-pro@example.com"], "admin-token": ["u-admin", "owner@example.com"] };
