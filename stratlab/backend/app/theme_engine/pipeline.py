@@ -42,10 +42,11 @@ def membership_for(region: str, theme: str, m: dict, v1_dive: dict | None, src=N
         build_membership = None
     if build_membership is not None:
         got = build_membership(region, theme, m, src=src)
-        if isinstance(got, tuple):
-            return got
-        return got, {}
-    return compat.membership_from_v1(region, theme, m, v1_dive)
+        got = got if isinstance(got, tuple) else (got, {})
+    else:
+        got = compat.membership_from_v1(region, theme, m, v1_dive)
+    from .lens import placing                           # R217: each part's industry settled by its companies, never by a word of its description
+    return placing.settled(*got), got[1]
 
 
 def run(region: str, theme: str, m: dict, v1_dive: dict | None, src, page_facts, index_row=None, store: Store | None = None,

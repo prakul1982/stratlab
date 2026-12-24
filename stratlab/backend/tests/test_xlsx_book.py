@@ -170,3 +170,32 @@ def test_a_chart_a_filter_a_link_and_a_list_are_written_as_excel_keeps_them():
     assert [type(c).__name__ for c in wb["Sums"]._charts] == ["LineChart", "BarChart", "BarChart"]
     xml = zipfile.ZipFile(io.BytesIO(data)).read("xl/charts/chart1.xml").decode()
     assert xml.count("<c:v>") == 1 + 7 + 5                          # its name, its categories, and the five values that are numbers (words are a gap)
+
+
+def test_a_long_chain_of_cells_and_a_sum_of_products_are_worked_out():
+    """rel217 (a company's DCF sheets): a search of many steps, each on the one before, asked for from its end; SUMPRODUCT over ranges and over the
+    sums made of them, words and blanks counting as nil; a circular chain is still a writer's mistake."""
+    b = X.Book()
+    s = b.sheet("S")
+    s.set(1, 1, 1.0)
+    for r in range(2, 3001):
+        s.set(r, 1, formula=f"IF(ISNUMBER(A{r - 1}),A{r - 1}+1,\"\")")
+    assert X.Evaluator(b).cell("S", 3000, 1) == 3000.0
+    for i, (x, y) in enumerate(((1.0, 2.0), (3.0, 4.0), ("n.m.", 5.0), (None, 6.0)), 1):
+        s.set(i, 3, x)
+        s.set(i, 4, y)
+    s.set(1, 5, formula="SUMPRODUCT(C1:C4,D1:D4)")
+    s.set(2, 5, formula="SUMPRODUCT(D1:D2*(1+0.5)^C1:C2-1)")
+    s.set(3, 5, formula="SUMPRODUCT(C1:C2,D1:D3)")
+    ev = X.Evaluator(b)
+    assert ev.cell("S", 1, 5) == 14.0 and ev.cell("S", 2, 5) == pytest.approx(2 * 1.5 + 4 * 1.5 ** 3 - 2) and ev.cell("S", 3, 5) == X.XErr("#VALUE!")
+    s.set(1, 6, formula="F2+1")
+    s.set(2, 6, formula="F1+1")
+    with pytest.raises(X.FormulaError):
+        X.Evaluator(b).cell("S", 1, 6)
+
+
+@pytest.mark.parametrize("value,fmt,want", [(-1234567.5, "#,##0;[Red]-#,##0", "-1,234,568"), (0.1234, "0.0%;[Red]-0.0%", "12.3%"), (-2.5, '0.00"x";[Red]-0.00"x"', "-2.50x"),
+                                            (0.5, "0.0000", "0.5000"), (7, "0", "7"), ("n.m.", "0", "n.m."), (None, "0", "")])
+def test_a_number_as_its_format_prints_it(value, fmt, want):
+    assert X.shown(value, fmt) == want

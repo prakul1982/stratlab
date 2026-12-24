@@ -33,6 +33,20 @@ S_STATE = X.Style(color=MUTED, italic=True, align="right")
 S_INPUT = X.Style(color=INPUT_BLUE, fill=INPUT_FILL, bold=True, border="bottom")
 S_OUT = X.Style(bold=True, fill=OUT_FILL, border="top")
 
+# rel217 (a company's workbook): the band across a sheet's top, an answer first in words, a total ruled above and below, a subtotal, a share
+# of sales under its amount, a block's own small heading
+TOTAL_FILL, SAY_FILL = "EEF3F9", "FFF9E8"
+S_BAND = X.Style(bold=True, size=14, color="FFFFFF", fill=NAVY)
+S_BAND_SUB = X.Style(color=MUTED, fill=SECTION_FILL, size=10)
+S_SAY = X.Style(color=INK, fill=SAY_FILL, wrap=True, valign="center")
+S_TOTAL = X.Style(bold=True, color=INK, fill=TOTAL_FILL, border="total")
+S_SUBTOTAL = X.Style(bold=True, color=INK, border="top")
+S_SHARE = X.Style(color=MUTED, italic=True, size=10)
+S_FOOT = X.Style(color=MUTED, size=10, wrap=True, valign="top")
+S_MARK = X.Style(color=MUTED, size=9, align="center")
+S_LINK = X.Style(color="1F5FBF", bold=True)
+S_YOURS = X.Style(color=INPUT_BLUE, fill=INPUT_FILL, bold=True, border="bottom", align="right")
+
 
 def fit(sh: X.Sheet, row: int, text: str, width: float) -> None:
     """The row's height for `text` wrapped in a column `width` characters wide (about 1.1 characters of text a width unit), never lower

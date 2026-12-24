@@ -25,8 +25,13 @@ def test_where_it_cannot_start_it_says_why():
     v = _view()
     assert D.inputs(P, _view(numbers={**v["numbers"], "bank": True}))["why"] == D.LENDER
     assert "EUR" in D.inputs(P, _view(reporting_currency="EUR"))["why"]
+    # (changed on purpose, rel217, the owner 24 Dec: "all sheets in it are empty") no free cash flow stored is no longer a refusal: the page starts
+    # from a round share of sales and says so; only a company with no sales has nothing to start from
     none = [{**y, "fcf": None} for y in v["numbers"]["years"]]
-    assert D.inputs(P, _view(numbers={**v["numbers"], "years": none}))["why"] == D.NO_CASH
+    got = D.inputs(P, _view(numbers={**v["numbers"], "years": none}))
+    assert got["ok"] and all(y["fcf"] is None for y in got["years"])
+    none = [{**y, "sales": None} for y in v["numbers"]["years"]]
+    assert D.inputs(P, _view(numbers={**v["numbers"], "years": none}))["why"] == D.NO_SALES
     assert D.inputs(P, _view(numbers={**v["numbers"], "years": []}))["ok"] is False
     assert D.inputs(P, _view(snapshot={"price": None, "market_cap_cr": 1.0}))["why"] == D.NO_PRICE
     assert D.inputs(P, _view(snapshot={"price": 5.0, "market_cap_cr": None, "cap_note": "Under check"}))["why"] == "Under check"
@@ -36,3 +41,15 @@ def test_cash_not_read_is_said_as_not_read_never_nil():
     assert D.cash_of({}) is None and D.cash_of({"balance": {"rows": {"Cash": [1.0, None]}}}) is None
     assert D.cash_of({"balance": {"rows": {"Cash": [1.0, 7.0]}}}) == 7.0
     assert D.inputs({}, _view())["cash"] is None
+
+
+def test_the_full_views_lines_are_the_filed_ones_a_year():
+    v = _view()
+    ys = [{**y, "op": 150.0, "opm": 13.0, "dep": 30.0, "tax_pct": 25.0, "capex": 60.0, "interest": 9.0} for y in v["numbers"]["years"]]
+    ys[-2]["op"] = None                                             # EBITDA not filed: sales times the stated margin
+    p = {**P, "ratios_table": {"cols": ["Mar 2025", "Mar 2026"], "rows": {"Working Capital Days": [40.0, -12.0], "ROCE %": [20.0, 21.0]}}}
+    got = D.inputs(p, _view(numbers={**v["numbers"], "years": ys}))["years"]
+    assert got[-1] == {"year": "Mar 2026", "sales": 1700.0, "fcf": 57.0, "op": 150.0, "dep": 30.0, "tax_pct": 25.0, "capex": 60.0, "interest": 9.0,
+                       "debt": 300.0, "wc_days": -12.0}
+    assert got[-2]["op"] == 208.0 and got[-2]["wc_days"] == 40.0 and got[0]["wc_days"] is None
+    assert D.wc_days({}) == {}

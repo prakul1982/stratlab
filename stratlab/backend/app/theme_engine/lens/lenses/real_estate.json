@@ -3,6 +3,10 @@
  "precedence": 21,
  "name": "Real estate",
  "names": "real estate|realty|developers?\\b|residential|commercial leasing|office|property|landlord|housing projects",
+ "part_names": "real estate|realty|(?:property|housing|land|township|commercial|\\boffices?\\b|home|estate|listed|mid-size|large|small|regional|city|metro|premium|luxury|affordable|mumbai|bengaluru|ncr|pune|chennai|hyderabad|kolkata) developers?\\b|residential|commercial leasing|office|property|landlord|housing projects",
+ "part_vetoes": [
+  {"says": "reactor|clinical|platform developers|(?:solar|wind|renewable|game|app|power) (?:\\w+ )?developers", "why": "R217: who develops drugs, reactors, games or power plants builds no property"}
+ ],
  "theme": "real estate|realty|property",
  "vetoes": [
   {

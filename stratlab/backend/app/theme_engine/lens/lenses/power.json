@@ -3,6 +3,10 @@
  "precedence": 22,
  "name": "Power and utilities",
  "names": "\\bpower\\b|electricity|generation|renewable|solar|\\bwind\\b|hydro|thermal|transmission|grid|utilit(?:y|ies)(?! vehicle)|distribution compan|discom|transformer|cables? and wires?|city gas",
+ "part_names": "\\bpower\\b|electricity|(?:power|electricity|thermal|hydro|solar|wind|renewable|captive|nuclear|coal|gas-fired) generation|generation (?:compan|utilit|assets|and)|renewable|solar|\\bwind\\b|\\bhydro(?:power|electric)?\\b|thermal (?:and|power|plants?|coal|generat)|(?<!gas )(?<!oil )(?<!automatic )transmission|grid|utilit(?:y|ies)(?! vehicle)|distribution compan|discom",
+ "part_vetoes": [
+  {"says": "equipment|makers?\\b|manufactur|contractors?", "why": "R217: who makes or builds power equipment (transformers, turbines, modules, lines) is a capital-goods company, never a generator"}
+ ],
  "theme": "\\bpower\\b|utilit(?:y|ies)|electricity|renewable",
  "vetoes": [
   {

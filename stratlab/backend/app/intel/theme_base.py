@@ -5386,6 +5386,10 @@ SUPPLIER_LAYER = re.compile(r"\b(?:research|lab(?:oratory)?) (?:tools|instrument
 DRUG_MAKER = re.compile(r"\b(?:bio)?pharma(?:ceuticals?)? company\b|\bdrug ?makers?\b|\b(?:discover|develop|manufactur|commerciali[sz])\w*[^.;]{0,60}\b(?:medicines|therapies|therapeutics|drugs)\b", re.I)
 SUPPLIES = re.compile(r"\b(?:instruments?|reagents?|bioprocess\w*|consumables|diagnostics?|suppl(?:y|ies|ier|iers)|sequenc\w*|assays?|laborator\w*|contract (?:research|development|manufactur\w*)|"
                       r"cdmo|cro|equipment|life sciences? tools?|genomics?)\b", re.I)
+# rel217 (the live Biotech deck: Amgen, "operates in one operating segment: human therapeutics", stayed with the suppliers of laboratory tools because a
+# word of laboratories stands somewhere in its long description): a company that says it is a drug maker, or that its one segment is medicines
+IS_DRUG_MAKER = re.compile(r"\b(?:is|as) (?:an?|one of|the)\b[^.;:]{0,80}\b(?:bio)?pharma(?:ceuticals?)? company\b|"
+                           r"\b(?:one|single|sole) (?:operating |reportable |business |reporting )*segment\b[^.;]{0,60}\b(?:therapeutics|medicines|drugs|(?:bio)?pharmaceuticals)\b", re.I)
 
 
 # R214: the kinds that only say which part of the theme a company is of (kind_bars moves it there): never a reason to leave it out of the theme
@@ -5400,8 +5404,11 @@ def kind_bar(layer: str, c: dict, words, theme: str) -> tuple[str, str]:
     # R214 (the live Biotech deck: Amgen, "an American multinational biopharmaceutical company", in "Research tools and diagnostics suppliers",
     # Praxis and Alkermes in "Bioprocessing suppliers"): a company that calls itself a drug maker supplies no drug maker's laboratory
     if SUPPLIER_LAYER.search(name):
-        said = DRUG_MAKER.search(text)
-        if said and not SUPPLIES.search(text):
+        # (what it says it is, in one sentence that names no supplies, before a word of supplies anywhere else)
+        said = next((x for t in _sentences(text) if (x := IS_DRUG_MAKER.search(t)) and not SUPPLIES.search(t)), None)
+        if not said and not SUPPLIES.search(text):
+            said = DRUG_MAKER.search(text)
+        if said:
             return f"its own words call it a drug maker (“{' '.join(said.group(0).split())}”), and this layer's companies sell tools and supplies to drug makers", "drugs"
     # R214 (the live Semiconductors deck: Intel, "a global designer and manufacturer of semiconductor products", in "Fabless chip design")
     if re.search(r"\bfabless\b", name, re.I) and (made := OWN_FABS.search(text)):

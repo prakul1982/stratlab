@@ -1,0 +1,363 @@
+{
+ "family": "paper",
+ "precedence": 32,
+ "name": "Paper and packaging",
+ "names": "\\bpapers?\\b|paperboard|\\bpulp\\b|newsprint|corrugated|\\bcartons?\\b|packaging (?:makers?|products?|converters?|converting|films?|materials?|board|solutions)|(?:flexible|rigid|glass|consumer|plastic|industrial) packaging|bottle and packaging",
+ "theme": "\\bpapers?\\b|packaging",
+ "vetoes": [
+  {
+   "says": "packaging and test|packaged|semiconductor|chips?\\b",
+   "why": "packing chips or foods is another family's business"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "realisation_t",
+   "name": "Realisation per tonne",
+   "definition": "Revenue a tonne sold, as stated",
+   "unit": "₹ a tonne",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "realisation_t"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    10000,
+    400000
+   ],
+   "core": true
+  },
+  {
+   "id": "ebitda_t",
+   "name": "EBITDA per tonne",
+   "definition": "EBITDA over tonnes sold, the latest quarter",
+   "unit": "₹ a tonne",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ebitda_t"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -10000,
+    60000
+   ],
+   "core": true
+  },
+  {
+   "id": "sales_volume",
+   "name": "Sales volume",
+   "definition": "Tonnes of paper, board or packaging sold in the period, as the company states it",
+   "unit": "million tonnes",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "sales_volume"
+    }
+   ],
+   "reader": "presentations",
+   "core": true
+  },
+  {
+   "id": "capacity_util",
+   "name": "Capacity use",
+   "definition": "Output over installed capacity, the latest period",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_util"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    120
+   ],
+   "core": true
+  },
+  {
+   "id": "volume_growth",
+   "name": "Volume growth",
+   "definition": "Tonnes sold against the same period a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "volume_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -100,
+    300
+   ],
+   "core": true
+  },
+  {
+   "id": "gross_margin",
+   "name": "Gross margin",
+   "definition": "Revenue less the cost of materials and goods bought, over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "results",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gross_margin"
+    }
+   ],
+   "reader": "results_lines",
+   "range": [
+    -50,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings over EBITDA, the latest year",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over cost of goods sold, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ],
+   "core": true
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "production",
+   "name": "Production",
+   "definition": "Tonnes made in the period, as the company states it",
+   "unit": "million tonnes",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "production"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "export_share",
+   "name": "Export share",
+   "definition": "Revenue from customers outside the home country over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "export_share"
+    }
+   ],
+   "reader": "segment_splits",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": false
+  }
+ ],
+ "segments": [
+  {
+   "id": "writing_printing",
+   "name": "Writing and printing paper",
+   "means": "Copier, notebook, book and printing paper",
+   "words": [
+    "writing",
+    "printing paper",
+    "copier",
+    "maplitho",
+    "newsprint",
+    "stationery"
+   ]
+  },
+  {
+   "id": "packaging_board",
+   "name": "Packaging board and kraft",
+   "means": "Boards and kraft paper for boxes and cartons",
+   "words": [
+    "paper ?board",
+    "\\bboard\\b",
+    "kraft",
+    "carton",
+    "corrugat",
+    "duplex"
+   ]
+  },
+  {
+   "id": "tissue_specialty",
+   "name": "Tissue and specialty paper",
+   "means": "Tissue, decor and other specialty papers",
+   "words": [
+    "tissue",
+    "special(?:i)?ty paper",
+    "decor"
+   ]
+  },
+  {
+   "id": "flexible_rigid",
+   "name": "Plastic and glass packaging",
+   "means": "Films, laminates, tubes, bottles and containers",
+   "words": [
+    "flexible",
+    "film",
+    "laminat",
+    "tube",
+    "bottle",
+    "glass",
+    "rigid",
+    "container"
+   ]
+  },
+  {
+   "id": "pulp_wood",
+   "name": "Pulp and wood",
+   "means": "Pulp sold and wood grown",
+   "words": [
+    "pulp",
+    "wood",
+    "plantation"
+   ]
+  }
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "peer_scatter": [
+   "ev_ebitda",
+   "roce"
+  ]
+ }
+}

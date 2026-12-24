@@ -1,0 +1,223 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+// R217 (the owner, 24 Dec: the theme page's contents list is "still trash ui"): a section bar one line tall, held at the top of the screen,
+// its groups marked as the page is read; on a phone one button and a sheet. On the fake world's theme and a company.
+const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
+const SHOTS = process.env.E2E_SHOTS;
+const BAR = 46;
+
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
+
+async function open(page: Page, phone: boolean, url = THEME_URL, scheme: "light" | "dark" = "light", admin = false) {
+  const n = phone ? 280 : 277, exp = Math.floor(Date.now() / 1000) + 86400;
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+  await page.route("**/*", (r) => {
+    const host = new URL(r.request().url()).hostname;
+    return host === "127.0.0.1" || host === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" });
+  });
+  await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); },
+    { access_token: admin ? "admin-token" : `load-${n}`, token_type: "bearer", expires_in: 86400, expires_at: exp, refresh_token: "r",
+      user: { id: admin ? "u-admin" : `u-load-${n}`, aud: "authenticated", email: admin ? "owner@example.com" : `load${n}@example.com`, role: "authenticated", app_metadata: {}, user_metadata: {} } });
+  await page.goto(url);
+  const welcome = page.getByRole("dialog", { name: "What brings you here?" });
+  if (await welcome.waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) { await welcome.getByRole("button", { name: /^All of it/ }).click(); await page.goto(url); }
+  const bar = page.getByRole("navigation", { name: "On this page" });
+  await expect(bar).toBeVisible({ timeout: 90_000 });
+  return { errors, bar };
+}
+
+const box = async (l: Locator) => (await l.boundingBox())!;
+const headerH = (page: Page) => page.evaluate(() => { const t = document.querySelector(".topbar"); return t && getComputedStyle(t).display !== "none" ? t.getBoundingClientRect().height : 0; });
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/** A section's heading is on the screen, wholly under the bar and close to it. */
+async function under(page: Page, bar: Locator, id: string) {
+  await expect.poll(async () => {
+    const b = await box(bar), h = await box(page.locator(`[id="${id}"] h2`).first());
+    const d = h.y - (b.y + b.height);
+    return d >= 0 && d < 90 ? "under the bar" : `${Math.round(d)}px from the bar`;
+  }).toBe("under the bar");
+}
+
+test("a laptop: one line of groups that stays at the top, opens a menu, goes to the section and marks where the reader is", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "the phone has its own below");
+  const { errors, bar } = await open(page, false);
+  const menuBtn = (name: string) => bar.getByRole("button", { name, exact: true });
+  expect((await box(bar)).height).toBe(BAR);
+  // the groups in the page's order; one with a single section is a link
+  await expect(bar.locator(".k-pagebar-t:visible")).toHaveText(["Overview", "The parts", "Revenue and margins", "Measures and valuation", "Companies", "News and notes"]);
+  await expect(bar.locator(".k-pagebar-t[aria-current]:visible")).toHaveText(["Overview"]);
+  // held at the top, and the page doesn't move as it becomes so
+  const before = await box(page.locator("#te-cover"));
+  const y0 = (await box(bar)).y;
+  await page.evaluate((y) => window.scrollTo(0, y), y0 + 300);
+  await expect(bar).toHaveAttribute("data-stuck", "true");
+  expect((await box(bar)).y).toBe(0);
+  expect(Math.round((await box(page.locator("#te-cover"))).y + y0 + 300)).toBe(Math.round(before.y));
+  // a menu: open, choose, closed, there
+  await menuBtn("Measures and valuation").click();
+  await expect(menuBtn("Measures and valuation")).toHaveAttribute("aria-expanded", "true");
+  await bar.getByRole("link", { name: "Balance sheets" }).click();
+  await expect(bar.locator(".k-pagebar-menu")).toHaveCount(0);
+  await under(page, bar, "te-balance");
+  await expect(page.locator("#te-balance")).toBeFocused();
+  await expect(bar.locator(".k-pagebar-t[aria-current]:visible")).toHaveText(["Measures and valuation"]);
+  await menuBtn("Measures and valuation").click();
+  await expect(bar.locator(".k-navlist-a[aria-current=location]")).toHaveText(["Balance sheets"]);
+  // a chart above it that draws late doesn't push the section away
+  await page.locator("#te-cover").evaluate((e) => { e.style.paddingBottom = "700px"; });
+  await page.waitForTimeout(400);
+  await under(page, bar, "te-balance");
+  await expect(bar.locator(".k-navlist-a[aria-current=location]")).toHaveText(["Balance sheets"]);
+  // Escape closes it and gives the focus back; so does a press elsewhere close it
+  await page.keyboard.press("Escape");
+  await expect(bar.locator(".k-pagebar-menu")).toHaveCount(0);
+  await expect(menuBtn("Measures and valuation")).toBeFocused();
+  await menuBtn("Overview").click();
+  await expect(bar.locator(".k-pagebar-menu")).toHaveCount(1);
+  await page.mouse.click(1400, 700);
+  await expect(bar.locator(".k-pagebar-menu")).toHaveCount(0);
+  // by keyboard alone: along the bar, down into the menu, Enter
+  const still = await page.evaluate(() => window.scrollY);
+  await menuBtn("Overview").focus();
+  expect(await page.evaluate(() => window.scrollY), "a focus on the bar doesn't move the page").toBe(still);
+  await page.keyboard.press("ArrowRight");
+  await expect(bar.getByRole("link", { name: "The parts", exact: true })).toBeFocused();          // one part has a section here, so it is a link
+  await page.keyboard.press("ArrowRight");
+  await expect(menuBtn("Revenue and margins")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await expect(bar.locator(".k-navlist-a").first()).toBeFocused();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowDown");                                  // round to the first
+  await expect(bar.locator(".k-navlist-a").first()).toBeFocused();
+  const id = (await bar.locator(".k-navlist-a").first().getAttribute("href"))!.slice(1);
+  await page.keyboard.press("Enter");
+  await under(page, bar, id);
+  // read on by scrolling: the mark follows
+  await page.locator("#te-trend_revenue, #te-scorecard, #te-economics").first().evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 60));
+  await expect(bar.locator(".k-pagebar-t[aria-current]:visible")).toHaveText(["Revenue and margins"]);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(bar.locator(".k-pagebar-t[aria-current]:visible")).toHaveText(["News and notes"]);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(bar).not.toHaveAttribute("data-stuck", "true");
+  await expect(bar.locator(".k-pagebar-t[aria-current]:visible")).toHaveText(["Overview"]);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await expect(page.getByTestId("theme-blog")).toHaveCount(0);              // the admin's row is the admin's
+  // printed without it
+  await page.emulateMedia({ media: "print" });
+  await expect(bar).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("a narrower window keeps one line: what doesn't fit is behind More, and every section can still be reached", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a laptop's window");
+  await page.setViewportSize({ width: 960, height: 800 });
+  const { bar } = await open(page, false);
+  const right = async () => { const b = await box(bar); return Math.max(...await bar.locator(".k-pagebar-t:visible").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right))) - (b.x + b.width); };
+  for (const width of [960, 760, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(right, `at ${width}px`).toBeLessThanOrEqual(13);       // a tab's own padding may hang over the edge, its words don't
+    expect((await box(bar)).height).toBe(BAR);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 760, height: 800 });
+  await bar.getByRole("button", { name: "More", exact: true }).click();
+  const menu = await box(bar.locator(".k-pagebar-menu")), b = await box(bar);
+  await expect(bar.locator(".k-pagebar-menu .k-navlist-k").last()).toHaveText("News and notes");       // its groups keep their names there
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/theme-760-light-more.png` });
+  expect(menu.x + menu.width).toBeLessThanOrEqual(b.x + b.width + 1);
+  await page.emulateMedia({ reducedMotion: "no-preference" });                // the page glides there, and the groups flown past are never marked
+  await page.evaluate(() => { const w = window as unknown as { __marks: Set<string> }; w.__marks = new Set();
+    new MutationObserver(() => document.querySelectorAll(".k-pagebar-tabs > li:not([hidden]) > [aria-current]").forEach((e) => w.__marks.add(e.textContent || "")))
+      .observe(document.querySelector(".k-pagebar")!, { subtree: true, attributes: true, childList: true }); });
+  await bar.getByRole("link", { name: "Tailwinds and risks" }).click();
+  await under(page, bar, "te-claims");
+  await expect(bar.getByRole("button", { name: "More", exact: true })).toHaveAttribute("aria-current", "true");
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => [...(window as unknown as { __marks: Set<string> }).__marks])).toEqual(["More"]);
+});
+
+test("a phone: one line with the section's name, held under the header, that opens the whole list", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "the laptop has its own above");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { errors, bar } = await open(page, true);
+  const now = bar.getByRole("button");
+  await expect(now).toHaveText(/On this page\s*At a glance/);
+  expect((await box(now)).height).toBeGreaterThanOrEqual(44);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await now.click();
+  const sheet = page.getByRole("dialog", { name: "On this page" });
+  await expect(sheet).toBeVisible();
+  const s = await box(sheet);
+  expect([s.x, s.width, Math.round(s.y + s.height)]).toEqual([0, 390, 844]);
+  for (const g of ["Overview", "The parts", "Measures and valuation", "News and notes"]) await expect(sheet.locator(".k-navlist-k", { hasText: g })).toBeVisible();
+  for (const h of await sheet.locator(".k-navlist-a").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44);
+  await sheet.getByRole("link", { name: "Balance sheets" }).click();
+  await expect(sheet).toHaveCount(0);
+  await under(page, bar, "te-balance");
+  await expect(bar).toHaveAttribute("data-stuck", "true");
+  expect(Math.abs((await box(bar)).y - await headerH(page)), "the bar sits on the header's edge").toBeLessThanOrEqual(1);
+  await expect(now).toHaveText(/Balance sheets/);
+  // opened again, it starts on the section being read; Escape closes it
+  await now.click();
+  await expect(sheet.locator("[aria-current=location]")).toBeFocused();
+  await expect(sheet.locator("[aria-current=location]")).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(now).toBeFocused();
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+// (the tax report's bar, with a section moved, is in r15-frame.spec.ts)
+test("a company's page has the same bar, a link a section, and none in its other views", async ({ page }, info) => {
+  const phone = info.project.name === "phone";
+  const { errors, bar } = await open(page, phone, "/research/IN/RELIANCE");
+  await expect(page.locator("#co-statements h2").first()).toBeVisible({ timeout: 60_000 });
+  if (phone) { await bar.getByRole("button").click(); await page.getByRole("dialog", { name: "On this page" }).getByRole("link", { name: "Statements" }).click(); }
+  else {
+    await expect(bar.getByRole("button", { name: "More" })).toBeHidden();                       // 1440: they all fit
+    await bar.getByRole("link", { name: "Statements", exact: true }).click();
+  }
+  await under(page, bar, "co-statements");
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await page.getByRole("radio", { name: "Full analysis" }).click();
+  await expect(bar).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("the admin's row to draft a post is the theme page's very last, and no one else has it", async ({ page }, info) => {
+  await open(page, info.project.name === "phone", THEME_URL, "light", true);
+  const row = page.getByTestId("theme-blog");
+  await expect(row).toContainText("Only you see this");
+  expect(await row.evaluate((e) => e.parentElement!.classList.contains("k-page") && !e.nextElementSibling), "nothing is under it").toBe(true);
+  await row.scrollIntoViewIfNeeded();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/theme-admin-row-${info.project.name}.png` });
+});
+
+// pictures to look at: E2E_SHOTS=<folder>
+for (const scheme of ["light", "dark"] as const) {
+  test(`screenshots (${scheme})`, async ({ page }, info) => {
+    test.skip(!SHOTS, "only when E2E_SHOTS names a folder");
+    test.setTimeout(180_000);
+    const phone = info.project.name === "phone";
+    await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+    for (const [what, url] of [["theme", THEME_URL], ["company", "/research/IN/RELIANCE"]] as const) {
+      const { bar } = await open(page, phone, url, scheme);
+      await page.waitForTimeout(1500);
+      await page.mouse.move(700, 600);
+      const shot = (s: string) => page.screenshot({ path: `${SHOTS}/${what}-${phone ? 390 : 1440}-${scheme}-${s}.png` });
+      const y = (await box(bar)).y + await page.evaluate(() => window.scrollY);
+      await page.evaluate((to) => window.scrollTo(0, to), y - 380);
+      await page.waitForTimeout(200);
+      await shot("1-top");
+      await page.evaluate((to) => window.scrollTo(0, to), y + 2600);
+      await page.waitForTimeout(300);
+      await shot("2-held");
+      const b = phone ? bar.getByRole("button") : bar.getByRole("button", { name: /^(Measures and valuation|More)$/ }).filter({ visible: true }).first();
+      if (await b.count()) { await b.click(); await page.waitForTimeout(200); await shot("3-open"); }
+    }
+  });
+}

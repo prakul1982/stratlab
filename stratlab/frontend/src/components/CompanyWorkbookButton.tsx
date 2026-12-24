@@ -11,7 +11,7 @@ import { DeckPassDialog, useDeckPass } from "./DeckPass";
 import { Download } from "./Icons";
 
 /** feat207xls: "Excel model" beside a company's deck downloads: the company's statements a year, the quarters, every ratio as a live formula
- * over the statement cells, the industry's own measures, valuation, a DCF sheet for your own assumptions and the source of every figure, as one .xlsx (GET
+ * over the statement cells, the industry's own measures, valuation, a basic and a full DCF you can change and the source of every figure, as one .xlsx (GET
  * /research/deep/{symbol}/workbook). Built from the version the deck is drawn from; while that version is being built the server answers 202
  * {"preparing", "retry_after"} and the kit's bar shows while the button asks again (lib/deckReady's waits), never an error at once. A
  * company deck's plan rules: on a plan without company decks the button says where it is; it counts as that company's deck of the month. */
@@ -43,7 +43,7 @@ export function CompanyWorkbookButton({ region, symbol, name }: { region: "IN" |
     <>
       <button type="button" className="btn quiet sm" disabled={making} onClick={() => { void run(); }} data-testid="company-workbook"
         aria-describedby={error ? `wb-note-${symbol}` : undefined}
-        title={locked ? companyWorkbookLock() : "The company's model in Excel: its statements over the years, the quarters, every ratio as a live formula, the industry's own measures, valuation, a DCF sheet for your own assumptions and the source of every figure"}>
+        title={locked ? companyWorkbookLock() : "The company's model in Excel: its statements over the years, the quarters, every ratio as a live formula, the industry's own measures, valuation, a basic and a full DCF you can change and the source of every figure"}>
         <Download size={16} />{making ? "Making the model…" : "Excel model"}
       </button>
       {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_workbook" why={offer} onClose={() => setOffer(null)} />}

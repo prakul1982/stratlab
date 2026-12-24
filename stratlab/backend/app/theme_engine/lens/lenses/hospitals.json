@@ -3,6 +3,10 @@
  "precedence": 7,
  "name": "Hospitals",
  "names": "hospital|health ?care services|\\bclinics?\\b|diagnostic|\\blabs?\\b|patholog|medical",
+ "part_names": "\\bhospitals?\\b|health ?care services|\\bclinics?\\b|diagnostic (?:chains?|cent(?:re|er)s?|labs?|services?|imaging|networks?|and patholog)|diagnostics? (?:chains?|companies|providers?)|\\blabs?\\b|patholog|medical (?:services|cent(?:re|er)s?|colleges?|care|facilit)",
+ "part_vetoes": [
+  {"says": "suppl(?:ier|y)|makers?\\b|\\btools?\\b|\\bkits?\\b|instruments?|\\bdevices?\\b", "why": "R217: who makes or sells what a hospital or laboratory uses is not one"}
+ ],
  "theme": "hospital|health ?care",
  "vetoes": [],
  "kpis": [

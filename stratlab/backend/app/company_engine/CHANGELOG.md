@@ -3,6 +3,30 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel217
+
+- 2026-12-24: identity 12. More of the exchange's industry names are mapped to a family or named as ones no family reads (industries.json): a paper maker was
+  read by a word of its description as a telecom operator, a medical-equipment maker as a hospital. A part's tightened name words (lens 9) place a
+  company listed in it.
+- 2026-12-24: figures 18. A company whose group accounts skip years, while it alone makes nearly all the group's sales, is read by its standalone accounts
+  (ABB India: ten whole years for four), and its ten-year statements are read before its first deck or Excel model.
+- 2026-12-24: figures 18. A US company's ten-year statements hold its interest, profit before tax, tax rate, dividend payout, other assets and liabilities and
+  financing cash flow too, from the same filed figures (sec.more_lines): its balance sheet adds up on the page and in the Excel model.
+- 2026-12-24: model 16. A growth rate over three, five or ten years is over calendar years: none where the years between are not stored.
+- 2026-12-24: layout 10. No word is drawn in two pieces (the theme engine's layout 15).
+
+### The Excel model (the owner, 24 Dec: "i saw the dcf model and all sheets in it are empty and its all not that properly formatted ... make a option of basic dcf and complex dcf")
+
+- 2026-12-24: the Excel model (docs/workbook.py, docs/workbook_dcf.py; no stage's artifact changes, so no stage is bumped: the kept file's key in
+  serve.v2_workbook now holds workbook.VERSION, 2). Two DCF sheets for every reader, filled in and live: "DCF (basic)", the company page's calculator on
+  one page, and "DCF (full)", an unlevered model a year at a time (for a lender or an insurer, the return above its cost of equity on book value), with a
+  discount rate built from its parts, three growth cases, two endings, two tables, checks and charts. Both open at the growth that makes the sum equal
+  today's price; where none does, or a filed line is missing, a round number stands in and one sentence says so.
+- Every sheet laid out again: the unit said once, notes numbered under the table, totals ruled, a line with no stored year left out and named once, columns
+  as wide as their longest figure, one row a line on Sources, the cover's sheet list as links. A sheet with nothing to hold is left out; a company with no
+  yearly figures (embassy, ltim, tatamotors) no longer breaks the builder. Capital spending is estimated by the page's own rule where none is stored.
+- Growth over 3, 5 and 10 years is over calendar years, never a count of columns: ABB's stored 2011, 2012, 2024 and 2025 gave a "3 years" rate over fourteen.
+
 ## rel216
 
 - 2026-12-24: docspec 26. The stakes page's title counts the companies it values (Bajaj Holdings: "7 listed companies" over six bars, one having no

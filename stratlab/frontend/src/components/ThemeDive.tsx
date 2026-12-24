@@ -25,6 +25,7 @@ import {
   themeApi, EVIDENCE_ONE, evidenceLine, evidenceOf, membershipLine,
   type BizRow, type Business, type Dive, type DiveRow, type Layer, type LayerLine, type Listing, type NewsRow, type Prices, type Stat,
 } from "../lib/theme";
+import { themeNav } from "../lib/themeNav";
 
 /* The theme deep dive's cards (THEME-1). Every block that shows figures is a table with a header row and aligned columns; every figure is from
  * the stored company facts, with its year and basis said once under the chain table. The AI wrote none of them. */
@@ -760,17 +761,8 @@ export function V2LiveCards({ dive, prices, pricesBusy }: { dive: Dive; prices: 
   );
 }
 
-/** Under v2: the page's sections, for its links at the top (the model's sections, then the live news), in groups. R211 (the owner, 24 Dec: 26
- *  equal pills in five rows, "Sector lens: Automobiles" twice): a short contents list, each name once, the theme's own section as "At a glance". */
-const NAV_GROUP: [RegExp, string][] = [
-  [/^(cover|value_chain|money|carriers|about|summary)/, "Overview"],
-  [/^(layer:|layer|profile)/, "Parts and companies"],
-  [/^(trend_|scorecard|economics|bridge|growth_margin|costs|quarter)/, "Revenue and margins"],
-  [/^(sector_lens|lens_|family_|size_|balance|price|industry_)/, "Measures and valuation"],
-];
+/** Under v2: the page's sections in groups, for the bar at its top (lib/themeNav.ts), then the page's own live cards under them. */
 export function v2Nav(dive: Dive): { id: string; label: string; group: string }[] {
   if (!isV2(dive)) return [];
-  const named = dive.docspec_web.sections.filter((s, i, all) => s.title && all.findIndex((x) => x.title === s.title) === i);
-  return [...named.map((s) => ({ id: `te-${s.id}`, label: s.id === "cover" ? "At a glance" : s.title as string,
-    group: NAV_GROUP.find(([rx]) => rx.test(s.id))?.[1] ?? "News and notes" })), { id: "theme-news", label: "Latest", group: "News and notes" }];
+  return [...themeNav(dive.docspec_web.sections), { id: "theme-news", label: "Latest", group: "News and notes" }, { id: "numbers-listings", label: "New listings", group: "News and notes" }];
 }

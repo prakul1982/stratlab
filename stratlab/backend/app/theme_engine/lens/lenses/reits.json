@@ -3,6 +3,7 @@
  "precedence": 3,
  "name": "Real estate investment trusts",
  "names": "\\bREITs?\\b|landlords?|property owners?|propert(?:y|ies)|net lease|self-?storage|cold storage|data cent|towers?\\b",
+ "part_names": "\\bREITs?\\b|landlords?|property owners?|propert(?:y|ies)|net lease|self-?storage|cold storage|towers?\\b",
  "theme": "\\bREITs?\\b|real estate investment trust",
  "vetoes": [],
  "kpis": [

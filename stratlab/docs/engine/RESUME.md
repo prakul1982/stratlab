@@ -21,6 +21,14 @@ so a kind that only says which part it is of goes in `theme_base.PART_KINDS`), a
 re-check is looked at on its next view (`theme_routes.look_again`). After a rules change all ~60 stored themes are re-checked one by one (1 to 2 hours);
 polling their pages meanwhile makes the re-check give way, so look rarely.
 
+**Release 217** (branch rel217, PR 574): a theme part's industry is settled by its own companies, never by a word of its description
+(`theme_engine/lens/placing.py`; `LayerDef.family_by`; the lens files' `part_names` and `part_vetoes` read a part's name, `names` still read a company's own words;
+`industries.json` has `map`, `no_lens` and `parts`, the last read only for a theme's part). A paper and packaging lens. No word drawn in two pieces (`Scene.cut`, gate L3 P1).
+The Excel model's two DCF sheets (`company_engine/docs/workbook_dcf.py`), opened at today's price for every reader, as the page's calculator is
+(`frontend/src/lib/dcf.ts`; both held to one fixture). A company's ten-year statements are read before its first deck or workbook; a group whose years skip gives way to the
+company's own accounts (`screener._gapped_group`); US statements hold interest, tax, other assets and liabilities (`sec.more_lines`). The contents list is a one-line
+sticky bar (`kit/PageNav.tsx`, `lib/themeNav.ts`). A draft request runs every check and does not merge: use one to test in Indian market hours.
+
 - **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other
   model names in commits, code or PRs. The product's own AI (`app/ai_spend.py`, Sonnet and Haiku with a dollar cap) is a separate thing
@@ -54,6 +62,9 @@ polling their pages meanwhile makes the re-check give way, so look rarely.
   and names the closest section; the company page has three views (?view=analysis, ?view=dcf); a DCF calculator (GET /research/deep/{sym}/dcf,
   app/dcf_inputs.py, frontend lib/dcf.ts) that opens on today's price, StratLab putting no value on a share; a DCF sheet in every copy of the company
   Excel, its assumptions blank outside the page-13 audience; the theme Excel made from the deck's model (theme_engine/docs/workbook.py, wb211).
+- **Release 216 live 24 Dec 03:40 UTC (main 3dbae31a, PR 573), checked:** Biotech's Lilly, AbbVie, Novo, Takeda, Jazz and Bausch out of the clinical-stage part.
+  **Release 217 (branch rel217, membership 12):** Amgen, placed by the map with the tools suppliers: what a company says it is (`theme_base.IS_DRUG_MAKER`) counts before a
+  word of supplies elsewhere in its description. No rules bump: the engine applies it on the next view, the map at its next re-check.
 - **Release 216 also (membership 11):** Release 214's rules ran on the map only; the deck engine then places the companies of the map's "Other" group itself
   (`universe/classify.best_layer`: the part most of its official industry's companies are in), so Eli Lilly, AbbVie, Novo and Takeda went straight back to Biotech's
   clinical-stage part. `classify.settled_part` applies both rules there, and `industry_says` drops what an industry's name says it is not ("(No Diagnostic

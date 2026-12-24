@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { fmtDate, money } from "../../lib/format";
-import { around, dcf, GROWTH, opening, type DcfAnswer, type DcfFacts, type DcfInputs } from "../../lib/dcf";
-import { Card, CardHead, DataTable, Disclosure, ErrorState, Working } from "../kit";
+import { around, dcf, full, fullAround, fullOpening, GROWTH, opening, type DcfAnswer, type DcfFacts, type DcfInputs, type FullInputs, type FullRow } from "../../lib/dcf";
+import { Card, CardHead, DataTable, Disclosure, ErrorState, Seg, Working } from "../kit";
 import { CompanyWorkbookButton } from "../CompanyWorkbookButton";
 import { InputRow } from "./InputRow";
 import "../theme/docspec.css";
 
 /* R211 (the owner, 24 Dec: "can we give a basic editable dcf calc"): value the company yourself. The figures it starts from are the filed ones;
- * every assumption is the reader's. Education, not advice: the page never calls a price high or low. */
+ * every assumption is the reader's. Education, not advice: the page never calls a price high or low.
+ * rel217 (the owner, 24 Dec: "make a option of basic dcf and complex dcf"): a Basic and a Full view, the same two sheets as the Excel model's. */
 export function DcfCard({ region, symbol, name }: { region: "IN" | "US"; symbol: string; name: string }) {
   const [got, setGot] = useState<DcfAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,64 +27,146 @@ export function DcfCard({ region, symbol, name }: { region: "IN" | "US"; symbol:
   return <Dcf f={got} name={name} />;
 }
 
+const pct = (v: number) => `${v.toFixed(1)}%`;
+const amounts = (f: DcfFacts) => (v: number) => Math.round(v).toLocaleString(f.region === "US" ? "en-US" : "en-IN");
+const prices = (f: DcfFacts) => (v: number) => money(v, f.currency, f.price < 1000 ? 2 : 0);
+
+/** Both views keep what was set in them while the other is open. */
 function Dcf({ f, name }: { f: DcfFacts; name: string }) {
+  const [view, setView] = useState("basic");
   const [open] = useState(() => opening(f));
   const [x, setX] = useState<DcfInputs>(open.inputs);
-  const set = (k: keyof DcfInputs) => (v: number) => setX((o) => ({ ...o, [k]: v }));
-  const changed = (Object.keys(x) as (keyof DcfInputs)[]).some((k) => x[k] !== open.inputs[k]);
-  const out = dcf(x);
-  const show = open.priced || changed;            // no growth gives today's price: nothing is valued until the reader sets the growth
-  const px = (v: number) => money(v, f.currency, f.price < 1000 ? 2 : 0);
-  const amount = (v: number) => Math.round(v).toLocaleString(f.region === "US" ? "en-US" : "en-IN");
-  const gap = out ? (out.share / f.price - 1) * 100 : 0;
-  const near = around(x);
-  const pct = (v: number) => `${v.toFixed(1)}%`;
+  const [wide] = useState(() => fullOpening(f));
+  const [y, setY] = useState<FullInputs>(wide.inputs);
+  const isFull = view === "full";
+  const changed = isFull ? (Object.keys(y) as (keyof FullInputs)[]).some((k) => y[k] !== wide.inputs[k]) : (Object.keys(x) as (keyof DcfInputs)[]).some((k) => x[k] !== open.inputs[k]);
   return (
     <Card id="co-dcf" testId="dcf">
-      <CardHead title="Value it yourself" info={`A discounted cash flow sum on ${name}'s filed figures: ten years of free cash flow, then the years after them, brought back to today at the rate you choose. Every assumption is yours.`}
-        actions={<button type="button" className="btn quiet sm" disabled={!changed} onClick={() => setX(open.inputs)}>Reset</button>} />
-      <p className="k-small k-muted">{open.priced
-        ? <>It opens at the growth that makes the sum equal today's price: {pct(open.inputs.g1)} a year for ten years. Change anything to your own view.</>
-        : "No growth up to 60% a year gives today's price at these rates. Set your own growth and margin to see a value."}</p>
-      <div className="cw-tool">
-        <div className="cw-tool-inputs">
-          <InputRow name="Sales growth a year, years 1 to 5" unit="%" value={x.g1} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g1")} />
-          <InputRow name="Sales growth a year, years 6 to 10" unit="%" value={x.g2} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g2")} />
-          <InputRow name="Free cash flow, share of sales" unit="%" value={x.margin} min={-10} max={60} step={0.1} onChange={set("margin")} hint={`Filed: ${open.marginFrom}`} />
-          <InputRow name="Discount rate" unit="%" value={x.rate} min={4} max={25} step={0.1} onChange={set("rate")} hint="The return you want a year" />
-          <InputRow name="Growth forever after" unit="%" value={x.forever} min={0} max={10} step={0.1} onChange={set("forever")} hint="Below the discount rate" />
-          <Disclosure summary="Change the filed figures too">
-            <InputRow name={`Sales, year to ${f.years[f.years.length - 1].year}`} unit={f.unit} value={x.sales} min={x.sales > 0 ? open.inputs.sales * 0.5 : 0} max={open.inputs.sales * 2} step={1} free onChange={set("sales")} />
-            <InputRow name="Borrowings less cash" unit={f.unit} value={x.netDebt} min={-Math.abs(open.inputs.sales)} max={Math.abs(open.inputs.sales)} step={1} free onChange={set("netDebt")}
-              hint={f.cash == null ? "Its cash isn't stored: borrowings alone" : f.debt == null ? "Its borrowings aren't stored: cash alone" : undefined} />
-          </Disclosure>
-        </div>
-        <div className="cw-pick" role="status" data-testid="dcf-out">
-          {!show ? <span className="cw-pick-k">Set your own growth to see a value a share.</span> : out ? <>
-            <span className="cw-pick-k">Value a share at your inputs</span>
-            <strong className="te-num cw-pick-v" data-testid="dcf-share">{px(out.share)}</strong>
-            <dl className="cw-tool-was">
-              <div><dt>Price{f.price_at ? `, ${fmtDate(f.price_at)}` : ""}</dt><dd className="te-num">{px(f.price)}</dd></div>
-              <div><dt>Your value against it</dt><dd className="te-num">{Math.abs(gap) < 0.05 ? "the same" : `${Math.abs(gap).toFixed(1)}% ${gap > 0 ? "above" : "below"}`}</dd></div>
-              <div><dt>Of it, from after year ten</dt><dd className="te-num">{out.tailPct.toFixed(0)}%</dd></div>
-            </dl>
-          </> : <span className="cw-pick-k">The discount rate must be above the growth forever.</span>}
-        </div>
-      </div>
-      {show && out && <>
-        <h3 className="k-sub">Your value a share at rates around yours: discount rate down, growth forever across</h3>
-        <DataTable label="Value a share by discount rate and growth forever" stack={false} rows={near.rates.map((r, i) => ({ r, cells: near.cells[i] }))} rowKey={(r) => String(r.r)}
-          columns={[{ key: "r", header: "Rate", rowHeader: true, cell: (r) => pct(r.r) },
-            ...near.forever.map((g, j) => ({ key: `g${j}`, header: pct(g), numeric: true, cell: (r: { r: number; cells: (number | null)[] }) => (r.cells[j] == null ? "–" : px(r.cells[j] as number)) }))]} />
-        <Disclosure summary="Year by year">
-          <DataTable label="The ten years of the sum" stack={false} rows={out.rows} rowKey={(r) => String(r.n)} columns={[
-            { key: "n", header: "Year", rowHeader: true, cell: (r) => r.n }, { key: "s", header: `Sales (${f.unit})`, numeric: true, cell: (r) => amount(r.sales) },
-            { key: "f", header: "Free cash flow", numeric: true, cell: (r) => amount(r.fcf) }, { key: "t", header: "Worth today", numeric: true, cell: (r) => amount(r.today) }]} />
-        </Disclosure>
-      </>}
-      <div className="k-row"><span className="k-small k-muted">The same sum in Excel, with every filed figure filled in and the assumptions left for you:</span>
+      <CardHead title="Value it yourself" info={`A discounted cash flow sum on ${name}'s filed figures: ten years of free cash flow, then the years after them, brought back to today at the rate you choose. Every assumption is yours. Basic takes free cash flow as one share of sales. Full builds it from margin, tax, capital spending and working capital, and the rate from its parts.`}
+        actions={<><Seg label="How detailed" value={view} onChange={setView} options={[{ value: "basic", label: "Basic" }, { value: "full", label: "Full" }]} />
+          <button type="button" className="btn quiet sm" disabled={!changed} onClick={() => (isFull ? setY(wide.inputs) : setX(open.inputs))}>Reset</button></>} />
+      {isFull ? <Full f={f} open={wide} x={y} setX={setY} changed={changed} /> : <Basic f={f} open={open} x={x} setX={setX} changed={changed} />}
+      <div className="k-row"><span className="k-small k-muted">Both in Excel, filled in and ready to change:</span>
         <CompanyWorkbookButton region={f.region} symbol={f.symbol} name={name} /></div>
       <p className="k-note">Your assumptions, your answer: StratLab doesn't put a value on any share. Free cash flow is cash from operations less capital spending{f.capex_estimated ? ", which is estimated from the balance sheet" : ""}, as filed. A small change in the rates moves the result a lot. Not investment advice.</p>
     </Card>
   );
+}
+
+/** The answer at the reader's inputs, beside the price. */
+function Answer({ f, share, tailPct, waiting, bad, more = [] }: { f: DcfFacts; share: number | null; tailPct: number; waiting: boolean; bad: string; more?: [string, string][] }) {
+  const px = prices(f), gap = share == null ? 0 : (share / f.price - 1) * 100;
+  return (
+    <div className="cw-pick" role="status" data-testid="dcf-out">
+      {waiting ? <span className="cw-pick-k">Set your own growth to see a value a share.</span> : share != null ? <>
+        <span className="cw-pick-k">Value a share at your inputs</span>
+        <strong className="te-num cw-pick-v" data-testid="dcf-share">{px(share)}</strong>
+        <dl className="cw-tool-was">
+          <div><dt>Price{f.price_at ? `, ${fmtDate(f.price_at)}` : ""}</dt><dd className="te-num">{px(f.price)}</dd></div>
+          <div><dt>Your value against it</dt><dd className="te-num">{Math.abs(gap) < 0.05 ? "the same" : `${Math.abs(gap).toFixed(1)}% ${gap > 0 ? "above" : "below"}`}</dd></div>
+          <div><dt>Of it, from after year ten</dt><dd className="te-num">{tailPct.toFixed(0)}%</dd></div>
+          {more.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="te-num">{v}</dd></div>)}
+        </dl>
+      </> : <span className="cw-pick-k">{bad}</span>}
+    </div>
+  );
+}
+
+function Around({ f, near, label }: { f: DcfFacts; near: ReturnType<typeof around>; label: string }) {
+  const px = prices(f);
+  return <>
+    <h3 className="k-sub">Your value a share at rates around yours: discount rate down, growth forever across</h3>
+    {/* rel217: the four columns whole on a phone, never the last one behind a sideways swipe */}
+    <div className="dd-fit"><DataTable label={label} stack={false} rows={near.rates.map((r, i) => ({ r, cells: near.cells[i] }))} rowKey={(r) => String(r.r)}
+      columns={[{ key: "r", header: "Rate", rowHeader: true, cell: (r) => pct(r.r) },
+        ...near.forever.map((g, j) => ({ key: `g${j}`, header: pct(g), numeric: true, cell: (r: { r: number; cells: (number | null)[] }) => (r.cells[j] == null ? "–" : px(r.cells[j] as number)) }))]} /></div>
+  </>;
+}
+
+const opensAt = (priced: boolean, g: number, own: string) => (priced
+  ? <>It opens at the growth that makes the sum equal today's price: {pct(g)} a year for ten years. Change anything to your own view.</>
+  : `No growth up to 60% a year gives today's price at these rates. Set your own ${own} to see a value.`);
+
+function Basic({ f, open, x, setX, changed }: { f: DcfFacts; open: ReturnType<typeof opening>; x: DcfInputs; setX: (u: (o: DcfInputs) => DcfInputs) => void; changed: boolean }) {
+  const set = (k: keyof DcfInputs) => (v: number) => setX((o) => ({ ...o, [k]: v }));
+  const out = dcf(x), amount = amounts(f);
+  const show = open.priced || changed;            // no growth gives today's price: nothing is valued until the reader sets the growth
+  return <>
+    <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and margin")}</p>
+    <div className="cw-tool">
+      <div className="cw-tool-inputs">
+        <InputRow name="Sales growth a year, years 1 to 5" unit="%" value={x.g1} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g1")} />
+        <InputRow name="Sales growth a year, years 6 to 10" unit="%" value={x.g2} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g2")} />
+        <InputRow name="Free cash flow, share of sales" unit="%" value={x.margin} min={-10} max={60} step={0.1} onChange={set("margin")} hint={/^a round/.test(open.marginFrom) ? open.marginFrom.replace(/^a/, "A") : `Filed: ${open.marginFrom}`} />
+        <InputRow name="Discount rate" unit="%" value={x.rate} min={4} max={25} step={0.1} onChange={set("rate")} hint="The return you want a year" />
+        <InputRow name="Growth forever after" unit="%" value={x.forever} min={0} max={10} step={0.1} onChange={set("forever")} hint="Below the discount rate" />
+        <Disclosure summary="Change the filed figures too">
+          <InputRow name={`Sales, year to ${f.years[f.years.length - 1].year}`} unit={f.unit} value={x.sales} min={x.sales > 0 ? open.inputs.sales * 0.5 : 0} max={open.inputs.sales * 2} step={1} free onChange={set("sales")} />
+          <InputRow name="Borrowings less cash" unit={f.unit} value={x.netDebt} min={-Math.abs(open.inputs.sales)} max={Math.abs(open.inputs.sales)} step={1} free onChange={set("netDebt")}
+            hint={f.cash == null ? "Its cash isn't stored: borrowings alone" : f.debt == null ? "Its borrowings aren't stored: cash alone" : undefined} />
+        </Disclosure>
+      </div>
+      <Answer f={f} share={out?.share ?? null} tailPct={out?.tailPct ?? 0} waiting={!show} bad="The discount rate must be above the growth forever." />
+    </div>
+    {show && out && <>
+      <Around f={f} near={around(x)} label="Value a share by discount rate and growth forever" />
+      <Disclosure summary="Year by year">
+        <DataTable label="The ten years of the sum" stack={false} rows={out.rows} rowKey={(r) => String(r.n)} columns={[
+          { key: "n", header: "Year", rowHeader: true, cell: (r) => r.n }, { key: "s", header: `Sales (${f.unit})`, numeric: true, cell: (r) => amount(r.sales) },
+          { key: "f", header: "Free cash flow", numeric: true, cell: (r) => amount(r.fcf) }, { key: "t", header: "Worth today", numeric: true, cell: (r) => amount(r.today) }]} />
+      </Disclosure>
+    </>}
+  </>;
+}
+
+function Full({ f, open, x, setX, changed }: { f: DcfFacts; open: ReturnType<typeof fullOpening>; x: FullInputs; setX: (u: (o: FullInputs) => FullInputs) => void; changed: boolean }) {
+  type Num = { [K in keyof FullInputs]: FullInputs[K] extends number ? K : never }[keyof FullInputs];
+  const set = (k: Num) => (v: number) => setX((o) => ({ ...o, [k]: v }));
+  const out = full(x), amount = amounts(f), show = open.priced || changed, from = open.from;
+  const row = (k: Num, name: string, min: number, max: number, hint?: string) => <InputRow name={name} unit="%" value={x[k]} min={min} max={max} step={0.1} onChange={set(k)} hint={hint} />;
+  const last = f.years[f.years.length - 1].year, s0 = open.inputs.sales;
+  const col = (key: keyof FullRow, header: string) => ({ key, header, numeric: true, cell: (r: FullRow) => amount(r[key]) });
+  return <>
+    <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and margin")}</p>
+    <div className="cw-tool">
+      <div className="cw-tool-inputs">
+        <h3 className="k-sub">Sales and what is left of them</h3>
+        {row("g1", "Sales growth a year, years 1 to 5", GROWTH.min, GROWTH.max)}
+        {row("g2", "Sales growth a year, years 6 to 10", GROWTH.min, GROWTH.max)}
+        {row("margin", "EBITDA margin", -20, 90, from.margin)}
+        {row("tax", "Tax rate", 0, 60, from.tax)}
+        <Disclosure summary="Depreciation, capital spending and working capital">
+          {row("dep", "Depreciation, share of sales", 0, 60, from.dep)}
+          {row("capex", "Capital spending, share of sales, year 1", 0, 80, from.capex)}
+          {row("capexEnd", "Capital spending by year ten", 0, 80, "Starts at depreciation and a fifth more")}
+          {row("wc", "Working capital, share of each year's new sales", -40, 60, from.wc)}
+        </Disclosure>
+        <h3 className="k-sub">The discount rate: {out ? pct(out.rate) : "–"}</h3>
+        {row("rf", "Risk-free rate", 0, 15, "A round number: government bonds")}
+        <InputRow name="Beta" unit="x" value={x.beta} min={0} max={3} step={0.1} onChange={set("beta")} hint="1 moves with the market" />
+        {row("erp", "Extra return asked of shares", 0, 15, `A round number. Cost of equity: ${out ? pct(out.coe) : "–"}`)}
+        {row("kd", "Cost of borrowing, before tax", 0, 25, from.kd)}
+        <h3 className="k-sub">The years after year ten</h3>
+        <Seg label="The years after year ten" value={x.after} onChange={(v) => setX((o) => ({ ...o, after: v as FullInputs["after"] }))} options={[{ value: "growth", label: "Growth forever" }, { value: "exit", label: "Exit multiple" }]} />
+        {x.after === "growth" ? row("forever", "Growth forever after", 0, 10, "Below the discount rate")
+          : <InputRow name="EV/EBITDA at year ten" unit="x" value={x.multiple} min={0} max={Math.max(60, open.inputs.multiple)} step={0.1} onChange={set("multiple")} hint="Starts at today's, on its filed figures" />}
+        <Disclosure summary="Change the filed figures and the timing too">
+          <InputRow name={`Sales, year to ${last}`} unit={f.unit} value={x.sales} min={s0 * 0.5} max={s0 * 2} step={1} free onChange={set("sales")} />
+          <InputRow name="Borrowings" unit={f.unit} value={x.debt} min={0} max={Math.max(open.inputs.debt * 2, s0)} step={1} free onChange={set("debt")} hint={f.debt == null ? "Not stored: nil" : undefined} />
+          <InputRow name="Cash" unit={f.unit} value={x.cash} min={0} max={Math.max(open.inputs.cash * 2, s0)} step={1} free onChange={set("cash")} hint={f.cash == null ? "Not stored: nil" : undefined} />
+          <Seg label="Each year's cash counted at" value={x.timing} onChange={(v) => setX((o) => ({ ...o, timing: v as FullInputs["timing"] }))} options={[{ value: "end", label: "Year end" }, { value: "mid", label: "Mid-year" }]} />
+        </Disclosure>
+      </div>
+      <Answer f={f} share={out?.share ?? null} tailPct={out?.tailPct ?? 0} waiting={!show} bad="The discount rate must be above the growth forever."
+        more={out ? [["Discount rate", pct(out.rate)], [`The business (${f.unit})`, amount(out.business)], ["Less borrowings, plus cash", amount(x.cash - x.debt)]] : []} />
+    </div>
+    {show && out && <>
+      {x.after === "growth" && <Around f={f} near={fullAround(x)} label="Value a share by discount rate and growth forever" />}
+      <Disclosure summary="Year by year, from sales to free cash flow">
+        <DataTable label={`The ten years of the full sum, ${f.unit}`} stack={false} rows={out.rows} rowKey={(r) => String(r.n)} columns={[
+          { key: "n", header: "Year", rowHeader: true, cell: (r) => r.n }, col("sales", "Sales"), col("ebitda", "EBITDA"), col("ebit", "After depreciation"), col("tax", "Tax"),
+          col("capex", "Capital spending"), col("wc", "Working capital"), col("fcf", "Free cash flow"), col("today", "Worth today")]} />
+      </Disclosure>
+    </>}
+  </>;
 }

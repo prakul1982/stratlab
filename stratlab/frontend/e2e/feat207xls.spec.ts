@@ -4,16 +4,17 @@ import { inflateRawSync } from "node:zlib";
 import { API, open, sane, session, sessionAs } from "./pages-kit";
 
 // feat207xls (owner, 23 Dec: "lets build all these"): a company's model as an Excel workbook, "Excel model" beside the deck downloads on
-// the deep dive. It saves one .xlsx named like the decks, with the model's nine sheets; while the deck's model is being built the server
+// the deep dive. It saves one .xlsx named like the decks, with the model's sheets; while the deck's model is being built the server
 // answers 202 and the kit's bar says so; a plan without company decks has no Excel model either. Each test signs in as its own fake
 // account per project (feat207xls-N in tests/fake_db.py: 0 to 7 Pro, 8 to 15 Free), desktop and phone, light and dark.
 
 const as = (n: number, phone: boolean) => { const i = n * 2 + (phone ? 1 : 0); return sessionAs(`feat207xls-${i}`, `u-feat207xls-${i}`, `feat207xls${i}@example.com`); };
 const DEEP = "/research/IN/TCS/deep";
 const SHOTS = process.env.E2E_SHOTS;
-// every reader's copy has the DCF sheet and its Workings (changed on purpose, R211, the owner 24 Dec)
-const SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "DCF", "Workings", "Sources"];
-const SHEETS_WIDE = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "DCF", "Workings", "Sources"];
+// (changed on purpose, rel217, the owner 24 Dec: "make a option of basic dcf and complex dcf") every reader's copy has two DCF sheets, filled in; a
+// sheet the company has nothing stored for is left out
+const SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "DCF (basic)", "DCF (full)", "Workings", "Sources"];
+const DCF = ["DCF (basic)", "DCF (full)"];
 
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 
@@ -33,6 +34,14 @@ function unzip(buf: Buffer): Record<string, string> {
 
 const sheetNames = (files: Record<string, string>) =>
   [...(files["xl/workbook.xml"] ?? "").matchAll(/<sheet name="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+const sheet = (files: Record<string, string>, name: string) => files[`xl/worksheets/sheet${sheetNames(files).indexOf(name) + 1}.xml`] ?? "";
+/** The sheets are in their order, and both DCF sheets are there and filled in (the fake world stores no price, so a share's figure waits for one). */
+function whole(files: Record<string, string>) {
+  const names = sheetNames(files);
+  expect(names).toEqual(SHEETS.filter((n) => names.includes(n)));
+  for (const n of ["Cover", "Annual P&L", "Ratios", "Valuation", ...DCF, "Workings"]) expect(names).toContain(n);
+  for (const n of DCF) expect((sheet(files, n).match(/<\/f><v>-?[\d.]/g) ?? []).length).toBeGreaterThan(50);
+}
 
 async function shoot(page: Page, name: string, phone: boolean) {
   if (!SHOTS) return;
@@ -64,12 +73,12 @@ test("Excel model on the deep dive saves the company's workbook, beside the slid
   const buf = await readFile((await file.path())!);
   expect(buf.subarray(0, 2).toString()).toBe("PK");
   const files = unzip(buf);
-  expect(sheetNames(files)).toEqual(SHEETS);
+  whole(files);
   // a ratio is a live formula over the statement cells, with its result stored beside it
-  const ratios = files["xl/worksheets/sheet6.xml"] ?? "";
+  const ratios = sheet(files, "Ratios");
   expect(ratios).toMatch(/<f>[^<]*'Annual P&amp;L'![A-Z]+\d+[^<]*<\/f><v>/);
   // a Pro reader's copy: the market today on the Valuation sheet; what the price assumes is for the deck's page-13 audience (admin here)
-  const valuation = files["xl/worksheets/sheet8.xml"] ?? "";
+  const valuation = sheet(files, "Valuation");
   expect(valuation).toContain("The market today");
   expect(valuation).not.toContain("What today's price assumes");
   await expect(button).toBeEnabled();
@@ -113,13 +122,12 @@ test("the deck's page-13 audience gets what the price assumes in its Excel model
   expect(r.status()).toBe(200);
   expect(r.headers()["content-type"]).toContain("spreadsheetml");
   const files = unzip(Buffer.from(await r.body()));
-  expect(sheetNames(files)).toEqual(SHEETS_WIDE);
-  const valuation = files["xl/worksheets/sheet8.xml"] ?? "";
+  whole(files);
+  const valuation = sheet(files, "Valuation");
   expect(valuation).toContain("What today's price assumes");
-  // (changed on purpose, R211, the owner 24 Dec: the cash-flow arithmetic has a sheet of its own, DCF, after Valuation)
-  const dcf = files["xl/worksheets/sheet9.xml"] ?? "";
-  expect(dcf).toContain("What today's market value assumes, by cash flows");
-  for (const x of [valuation, dcf]) expect(x).not.toMatch(/Value a share at your inputs|fair value/i);
+  const dcf = DCF.map((n) => sheet(files, n));
+  for (const x of dcf) expect(x).toContain("StratLab puts no value on any share");
+  for (const x of [valuation, ...dcf]) expect(x).not.toMatch(/Value a share at your inputs|fair value/i);
 });
 
 test("a plan without company decks has no Excel model: the slides' lock says where they are", async ({ page }, info) => {

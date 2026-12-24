@@ -94,6 +94,20 @@ def in_sentence(xs) -> list[str]:
     return [one(x) for x in xs]
 
 
+# the words of a theme's name that are names themselves, kept with their capital inside a sentence
+_PLACES = re.compile(r"^(?:India|Indian|Indians|America|American|Americas|Europe|European|Asia|Asian|China|Chinese|Japan|Japanese|Korea|Korean|Mumbai|Delhi|"
+                     r"Gulf|Texas|Florida|California|Permian|Bitcoin|Ethereum|Internet)$")
+
+
+def theme_in_sentence(name: str) -> str:
+    """R217: a theme's name inside a sentence: "Paper and Paperboard" -> "paper and paperboard" (the live guide's title read "How paper and
+    Paperboard serves"), its acronyms, names with inner capitals and places kept ("IT services", "EPC contractors", "Indian pharma")."""
+    def one(m):
+        w = m.group(0)
+        return w if any(c.isupper() for c in w[1:]) or _PLACES.match(w) else w[:1].lower() + w[1:]
+    return re.sub(r"[A-Za-z][A-Za-z'&]*", one, str(name or ""))
+
+
 def plural(name: str) -> bool:
     from ...deckkit.text import plural_name
     return plural_name(name)

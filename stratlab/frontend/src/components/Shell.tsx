@@ -383,7 +383,7 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
       <a className="skip-link sr-only" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>Skip to content</a>
       <a className="skip-link sr-only" href="#main" onClick={(e) => {
         e.preventDefault();
-        const first = document.querySelector<HTMLElement>("#main .k-pagenav a");
+        const first = Array.from(document.querySelectorAll<HTMLElement>("#main .k-pagebar :is(a, button)")).find((x) => x.getClientRects().length > 0);
         const to = first ?? document.querySelector<HTMLElement>("#main h1") ?? document.getElementById("main");
         if (to && !first && !to.hasAttribute("tabindex")) to.setAttribute("tabindex", "-1");
         to?.focus();

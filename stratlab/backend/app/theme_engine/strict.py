@@ -73,4 +73,5 @@ def industry_layers_only(mem: Membership, comps: dict[str, Company]) -> Membersh
         else:
             decisions.append(d.model_copy(update={"layer_id": lid}))
     out = mem.model_copy(update={"layers": layers, "decisions": decisions, "hash": ""})
-    return out.model_copy(update={"hash": hashing.content_hash(out)})
+    from .lens import placing
+    return placing.settled(out.model_copy(update={"hash": hashing.content_hash(out)}), comps)

@@ -99,13 +99,17 @@ def page_of(p: dict, splits: list[dict] | None = None, fetched_at: str = "") -> 
     q_rows = dict(q.get("rows") or {})
     if any(v is not None for v in eps_q):
         q_rows[EPS_ROW] = eps_q
+    # R217: the lines its page does not print (sec.more_lines: interest, profit before tax, the tax rate, other assets and liabilities, the financing
+    # cash flow), each a figure a year; a results table with a TTM column has no such figure for it
+    more = p.get("more") or {}
+    rows.update({k: [*v, *([None] * (len(pl["cols"]) - len(v)))] for k, v in (more.get("pl") or {}).items() if k not in rows})
     roce = roce_by_year(p)
     days = sorted({str(d.get("at") or "")[:10] for d in p.get("documents") or [] if isinstance(d, dict) and d.get("kind") == "earnings_release" and d.get("at")})
     return {"results_days": days, "basis": "consolidated", "name": p.get("name") or "", "industry_path": p.get("industry_path") or [], "about": p.get("about") or "",
             "bank": bool(p.get("bank")), "unit": p.get("unit") or "$ million", "url": p.get("url") or "", "fetched_at": fetched_at,
             "pl": {"cols": pl["cols"], "rows": rows},
-            "balance": {"cols": bal.get("cols") or [], "rows": {("Cash Equivalents" if k == "Cash" else k): v for k, v in (bal.get("rows") or {}).items()}},
-            "cashflow": p.get("cashflow"), "quarters": {"cols": q.get("cols") or [], "rows": q_rows},
+            "balance": {"cols": bal.get("cols") or [], "rows": {("Cash Equivalents" if k == "Cash" else k): v for k, v in {**(bal.get("rows") or {}), **(more.get("balance") or {})}.items()}},
+            "cashflow": {**(p.get("cashflow") or {}), "rows": {**((p.get("cashflow") or {}).get("rows") or {}), **(more.get("cashflow") or {})}} if p.get("cashflow") else None, "quarters": {"cols": q.get("cols") or [], "rows": q_rows},
             **({"ratios_table": {"cols": list(bal.get("cols") or []), "rows": {"ROCE %": [roce.get(c) for c in bal.get("cols") or []]}}} if roce else {})}
 
 

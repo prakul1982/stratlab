@@ -1,6 +1,7 @@
 """R211 (the owner, 24 Dec: "can we give a basic editable dcf calc"): what a company's page starts its discounted cash flow calculator from:
 its filed yearly sales and free cash flow, its borrowings and cash, today's price and the shares that price and the market value make. Figures as
-filed only: every assumption (growth, margin, rate) is the reader's, and the sum itself is done on the page (frontend lib/dcf.ts), never stored
+filed only (rel217: with the lines its full view builds a cash flow from: EBITDA, depreciation, the tax rate, capital spending, interest, borrowings and
+working capital days a year): every assumption (growth, margin, rate) is the reader's, and the sum itself is done on the page (frontend lib/dcf.ts), never stored
 and never printed as StratLab's own value of a share. Pure: the caller hands the company's read and its deep view."""
 from __future__ import annotations
 
@@ -8,7 +9,7 @@ YEARS_KEPT = 5
 LENDER = ("A bank, lender or insurer isn't valued on free cash flow: its cash flow moves with its loans and deposits. The inputs under \"What the "
           "price assumes\" in its full analysis start from its book value instead.")
 CURRENCY = "It files its accounts in {filed} and its share trades in {price}, so the two can't be set against each other here."
-NO_CASH = "Its yearly free cash flow isn't stored, so there is nothing to start from."
+NO_SALES = "Its yearly sales aren't stored, so there is nothing to start from."
 NO_PRICE = "Its price or market value isn't stored just now, so there is nothing to set a value against."
 
 
@@ -26,6 +27,22 @@ def cash_of(p: dict) -> float | None:
     return None
 
 
+def wc_days(p: dict) -> dict[str, float]:
+    """The working capital days its ratios table states, by year ("Mar 2026" -> -29.0); {} where it has none (a US company)."""
+    t = (p or {}).get("ratios_table") or {}
+    xs = next((v for k, v in (t.get("rows") or {}).items() if str(k).strip().lower().startswith("working capital days")), None) or []
+    return {str(c).strip(): got for c, v in zip(t.get("cols") or [], xs) if (got := _num(v)) is not None}
+
+
+def _year(y: dict, days: dict[str, float]) -> dict:
+    """One filed year. EBITDA as filed, else sales times the stated operating margin."""
+    sales, op, opm = (_num(y.get(k)) for k in ("sales", "op", "opm"))
+    if op is None and sales is not None and opm is not None:
+        op = round(sales * opm / 100, 1)
+    return {"year": y.get("year"), "sales": sales, "fcf": _num(y.get("fcf")), "op": op,
+            **{k: _num(y.get(k)) for k in ("dep", "tax_pct", "capex", "interest", "debt")}, "wc_days": days.get(str(y.get("year") or "").strip())}
+
+
 def inputs(p: dict, view: dict) -> dict:
     """{"ok": True, the figures} or {"ok": False, "why"} for one company: `p` its read, `view` main.deep_view's answer (same figures, same price)."""
     n, snap = view.get("numbers") or {}, view.get("snapshot") or {}
@@ -38,10 +55,11 @@ def inputs(p: dict, view: dict) -> dict:
         return no(LENDER)
     if (view.get("reporting_currency") or base["currency"]) != base["currency"]:
         return no(CURRENCY.format(filed=view["reporting_currency"], price=base["currency"]))
-    years = [{"year": y.get("year"), "sales": _num(y.get("sales")), "fcf": _num(y.get("fcf"))} for y in n.get("years") or [] if isinstance(y, dict)]
-    years = years[-YEARS_KEPT:]
-    if not years or not (years[-1]["sales"] or 0) > 0 or not any(y["fcf"] is not None and (y["sales"] or 0) > 0 for y in years[-3:]):
-        return no(NO_CASH)
+    days = wc_days(p)
+    years = [_year(y, days) for y in n.get("years") or [] if isinstance(y, dict)][-YEARS_KEPT:]
+    # rel217: a company with sales and no free cash flow stored starts from a round share of sales, said so on the page (lib/dcf.ts)
+    if not years or not (years[-1]["sales"] or 0) > 0:
+        return no(NO_SALES)
     price, cap = _num(snap.get("price")), _num(snap.get("market_cap_cr"))
     if not price or not cap or price <= 0 or cap <= 0:
         return no(snap.get("cap_note") or NO_PRICE)

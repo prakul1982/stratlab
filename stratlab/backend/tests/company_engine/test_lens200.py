@@ -242,7 +242,9 @@ def test_the_collector_asks_each_new_family_s_measures_core_first():
     ("Exploration and production", "Oil and gas", "", "oil_gas"),
     ("LNG import and gas transmission", "Oil and gas", "", "oil_gas"),
     ("Integrated oil majors", "Oil and gas", "", "oil_gas"),
-    ("City gas distribution", "Oil and gas", "", "power"),                          # a city gas distributor stays in the power lens
+    # (changed on purpose, rel217: the power lens asks a gas distributor for megawatts and plant load; the oil and gas lens holds its gas volumes,
+    # and its company page has read it so since Release 206)
+    ("City gas distribution", "Oil and gas", "", "oil_gas"),
     ("Port and terminal operators", "Ports and shipping", "", "ports"),
     ("Port-linked rail and container logistics", "Ports and shipping", "", "logistics"),
     ("Shipbuilding and repair", "Ports and shipping", "", "capital_goods"),

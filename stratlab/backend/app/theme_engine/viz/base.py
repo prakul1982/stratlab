@@ -363,7 +363,8 @@ def money_unit(points: list[dict]) -> str:
         cur = m["cur"]
         if v is not None:
             want = float(m["num"].replace(",", "")) * _MULT[(m["cur"], m["word"])]
-            if abs(abs(float(v)) - want) > max(0.02 * want, 0.6 * _MULT[(m["cur"], m["word"])] * 10 ** -2):
+            dp = len(m["num"].partition(".")[2])               # R217: agreement to the decimals printed ($1,050 m prints as "$1.1 bn")
+            if abs(abs(float(v)) - want) > max(0.02 * want, 0.51 * _MULT[(m["cur"], m["word"])] * 10 ** -dp):
                 return ""
         seen += 1
     return "" if not seen else RUPEE_CR if cur == "₹" else USD_M

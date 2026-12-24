@@ -3,7 +3,8 @@
  "precedence": 5,
  "name": "Software",
  "names": "software|\\bSaaS\\b|subscription|platforms?\\b|applications?\\b|cybersecurity|security software",
- "theme": "software|\\bSaaS\\b",
+ "part_names": "software|\\bSaaS\\b|software (?:platforms?|subscriptions?|applications?)|(?:enterprise|business|application|cloud) (?:platforms?|applications?|software)|cybersecurity|security software",
+ "theme": "software|cyber ?security|\\bSaaS\\b",
  "vetoes": [
   {
    "says": "software services|\\bIT services",

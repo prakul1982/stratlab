@@ -19,8 +19,8 @@ is needed: the lens reads whatever the model carries. A value outside the KPI's 
 KPI that no company of the family has is "not disclosed", printed as such, never a blank and never a stand-in figure.
 `readers()` lists every (reader, bucket, key) the library waits on; `interface()` the whole table.
 
-`apply(model, segment_maps)` is pure: it places each layer in a family (family_for: layer name, then builder A's LayerDef.family, then
-the theme's name, then the definition; a veto puts a family out), picks the theme's family by revenue (C6), computes each family's KPI
+`apply(model, segment_maps)` is pure: it places each layer in a family (family_for: the one its companies settled, lens/placing; else layer name,
+builder A's LayerDef.family, the theme's name; a veto puts a family out), picks the theme's family by revenue (C6), computes each family's KPI
 medians over the family's counted whole-company members (aggregates.median, scope "family:<family>"; never pooled across families),
 the counts of KPIs disclosed and not disclosed (C4: every surface prints them), the segment mix (reported segment splits mapped onto
 the taxonomy, else the revenue of the parts mapped onto it) and the who-sells-what matrix, each mapping with its evidence.
@@ -71,8 +71,9 @@ KPI_FIELDS = frozenset({"id", "name", "definition", "unit", "direction", "period
 MARKETS = frozenset({"IN", "US"})          # deep206deck: a measure only one market's filings state ("markets": ["IN"]: an Indian bank's CASA)
 PERIOD_TEXT = {"quarter": "Quarter", "year": "Year", "month": "Month", "ttm": "Last twelve months"}
 
-# how strongly each source of evidence places a layer in a family (a tie keeps builder A's LayerDef.family, then the lens precedence)
-WEIGHT = {"name": 4, "layer_family": 3, "theme": 3, "definition": 1}
+# how strongly each source of evidence places a layer in a family (a tie keeps builder A's LayerDef.family, then the lens precedence). R217: a
+# layer's description never does (lens/placing: a mill's "fibre supply" read it as a telecom operator)
+WEIGHT = {"name": 4, "layer_family": 3, "theme": 3}
 MIX_MIN_SHARE = 50.0          # a mix built from the parts is shown only when the parts mapped hold this share of the family's revenue
 MATRIX_ROWS = 12              # the who-sells-what matrix shows this many companies, the largest by revenue
 
@@ -136,6 +137,18 @@ class LensSpec:
     # places a company by, and vetoes on a layer's name; the theme engine's layers and members are read as before
     place_names: str = ""
     place_vetoes: tuple[Veto, ...] = ()
+    # R217: a theme part's name (named_family, family_for) is read by `part_names` where the file has them, and by these vetoes too; `names` read a
+    # company's own words, where a loose word is one of many ("casting", "developer"), and stay as they were
+    part_names: str = ""
+    part_vetoes: tuple[Veto, ...] = ()
+
+    @property
+    def part_rx(self) -> str:
+        return self.part_names or self.names
+
+    def not_part(self, name: str, company: bool = False) -> bool:
+        """Whether a part's name says this lens is not its (a company's placement reads place_vetoes too)."""
+        return any(says(v.says, name) for v in self.vetoes + self.part_vetoes + (self.place_vetoes if company else ()))
 
     def kpi(self, kid: str) -> KPI | None:
         return next((k for k in self.kpis if k.id == kid), None)
@@ -202,8 +215,8 @@ def problems(d: dict, fname: str = "") -> list[str]:
             out.append(f"{where}: no {f}")
     if fname and d.get("family") and fname != f"{d['family']}.json":
         out.append(f"{where}: file {fname} is not named after its family")
-    for rx in [d.get("names") or "", d.get("theme") or "", d.get("place_names") or ""] + [
-            v.get("says") or "" for v in list(d.get("vetoes") or []) + list(d.get("place_vetoes") or [])]:
+    for rx in [d.get("names") or "", d.get("theme") or "", d.get("place_names") or "", d.get("part_names") or ""] + [
+            v.get("says") or "" for v in list(d.get("vetoes") or []) + list(d.get("place_vetoes") or []) + list(d.get("part_vetoes") or [])]:
         try:
             re.compile(rx)
         except re.error as e:
@@ -278,7 +291,8 @@ def _spec(d: dict) -> LensSpec:
                        markets=tuple(k.get("markets") or ())) for k in d["kpis"]),
         segments=tuple(Seg(s["id"], s["name"], s["means"], tuple(s["words"])) for s in d["segments"]),
         place_names=str(d.get("place_names") or ""),
-        place_vetoes=tuple(Veto(v["says"], v.get("why", "")) for v in d.get("place_vetoes") or []))
+        place_vetoes=tuple(Veto(v["says"], v.get("why", "")) for v in d.get("place_vetoes") or []),
+        part_names=str(d.get("part_names") or ""), part_vetoes=tuple(Veto(v["says"], v.get("why", "")) for v in d.get("part_vetoes") or []))
 
 
 def load_raw() -> dict[str, dict]:
@@ -453,27 +467,49 @@ def says(rx: str, text: str) -> str | None:
 
 
 # ---------- a layer's family ----------
+def named_family(name: str, theme: str = "", company: bool = False) -> tuple[str, str]:
+    """(family, the words that say it) a layer's own name says: of the lenses whose names it says and whose vetoes it does not, the one the
+    theme's name says too ("Investment banking" in Capital markets), else the first by precedence."""
+    for fam, sp in sorted(load().items(), key=lambda kv: (0 if theme and says(kv[1].theme, theme) else 1, kv[1].precedence, kv[0])):
+        if sp.not_part(name, company):
+            continue
+        w = says(sp.part_rx, name) or (says(sp.place_names, name) if company and sp.place_names else None)
+        if w:
+            return fam, w
+    return "", ""
+
+
+def theme_family(theme: str, layer_name: str = "") -> tuple[str, str]:
+    """(family, the words that say it) a theme's name says, less the lenses the layer's own name vetoes."""
+    for fam, sp in sorted(load().items(), key=lambda kv: (kv[1].precedence, kv[0])):
+        if sp.not_part(layer_name):
+            continue
+        if (w := says(sp.theme, theme)):
+            return fam, w
+    return "", ""
+
+
 def family_for(layer: LayerDef, theme: str = "", company: bool = False) -> tuple[str, list[dict]]:
-    """(family, evidence): the lens a layer is read through. Each lens scores its pattern's hits in the layer's name (WEIGHT name), builder
-    A's LayerDef.family (layer_family), the theme's name (theme) and the layer's definition and includes (definition); a veto in the
-    layer's name puts the lens out. The best score wins; a tie keeps LayerDef.family, then the lens precedence. "" when nothing fits.
+    """(family, evidence): the lens a layer is read through. R217: the family its companies settled (lens/placing, on every membership built
+    since), when it has one. Else each lens scores its pattern's hits in the layer's name (WEIGHT name), builder A's LayerDef.family
+    (layer_family) and the theme's name (theme); a veto in the layer's name puts the lens out. The best score wins; a tie keeps
+    LayerDef.family, then the lens precedence. "" when nothing fits. The layer's description is never read (placing's note says why).
     deep206deck: `company`, a company's placement by its theme layer (company_engine/family): each lens's place_names count as its names
     and its place_vetoes as vetoes too (an equipment maker's layer is no power generator's for its deck); the theme engine calls without."""
     lib = load()
-    defn = " ".join([layer.definition or ""] + list(layer.includes or []))
+    if layer.family_by:
+        return (layer.family if layer.family in lib else ""), [{"source": layer.family_by, "says": layer.family_why}]
     best: tuple | None = None
     for fam, sp in lib.items():
         ev = []
-        if any(says(v.says, layer.name) for v in sp.vetoes + (sp.place_vetoes if company else ())):
+        if sp.not_part(layer.name, company):
             continue
-        if (w := says(sp.names, layer.name) or (says(sp.place_names, layer.name) if company and sp.place_names else None)):
+        if (w := says(sp.part_rx, layer.name) or (says(sp.place_names, layer.name) if company and sp.place_names else None)):
             ev.append({"source": "name", "says": w})
         if layer.family == fam:
             ev.append({"source": "layer_family", "says": fam})
         if (w := says(sp.theme, theme)):
             ev.append({"source": "theme", "says": w})
-        if (w := says(sp.names, defn)):
-            ev.append({"source": "definition", "says": w})
         score = sum(WEIGHT[e["source"]] for e in ev)
         if not score:
             continue

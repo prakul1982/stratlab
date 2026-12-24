@@ -60,10 +60,11 @@ def test_a_passing_word_places_no_layer(layer, theme, not_):
     assert fam != not_, (layer, fam)
 
 
-def test_the_theme_engine_places_its_layers_as_before():
-    # the company placement's names and vetoes never move a theme's layer (its members and measures are read as before: golden diff)
-    for layer, theme, was in (("Cables, transformers and electrical equipment makers", "Capital goods", "power"),
-                              ("Personal and multi-line P&C carriers", "Insurance", "telecom")):
+def test_the_theme_engine_reads_its_layers_as_a_companys_page_does():
+    # (changed on purpose, rel217, the owner's "fix it properly globally": this pinned the theme engine's own misreadings, the makers of cables and
+    # transformers as power generators and an insurer's "carriers" as telecom operators; the lens files' part_names place both now)
+    for layer, theme, was in (("Cables, transformers and electrical equipment makers", "Capital goods", "capital_goods"),
+                              ("Personal and multi-line P&C carriers", "Insurance", "insurance")):
         assert library.family_for(LayerDef(id="x", name=layer), theme)[0] == was
 
 

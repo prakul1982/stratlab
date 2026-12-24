@@ -74,7 +74,7 @@ def making_headline(ctx: Ctx, n: int) -> list[dict]:
     its buyers, in seven steps" (the primer's first product); a service names whom it serves: "How private banks serve households and
     small businesses, in five steps" (the primer's first two buyers). Never "step by step, starting with: <the first step>"."""
     import re
-    from ...narrative.text import in_sentence, join_and, number_word, plural
+    from ...narrative.text import in_sentence, join_and, number_word, plural, theme_in_sentence
     p = ctx.primer or {}
     steps = f", in {number_word(n)} steps" if 2 <= n <= 12 else ""
     theme = re.sub(r"\s*\([^)]*\)", "", ctx.model.header.name or "").strip() or "the industry"
@@ -84,10 +84,10 @@ def making_headline(ctx: Ctx, n: int) -> list[dict]:
     if str(ctx.model.lens.family or "") in SERVICE_FAMILIES:
         pl = plural(theme)
         if buyers:
-            return [{"text": f"How {_lower_first(theme)} {'serve' if pl else 'serves'} "}, {"text": join_and(buyers), "ai": True},
+            return [{"text": f"How {theme_in_sentence(theme)} {'serve' if pl else 'serves'} "}, {"text": join_and(buyers), "ai": True},
                     {"text": steps}]
-        return [{"text": f"How {_lower_first(theme)} {'serve their' if pl else 'serves its'} customers{steps}"}]
-    subject = made[0] if made else _lower_first(theme)
+        return [{"text": f"How {theme_in_sentence(theme)} {'serve their' if pl else 'serves its'} customers{steps}"}]
+    subject = made[0] if made else theme_in_sentence(theme)
     pl = plural(subject)
     return [{"text": "How "}, {"text": subject, **({"ai": True} if made else {})},
             {"text": f" {'are made and reach their' if pl else 'is made and reaches its'} buyers{steps}"}]
@@ -402,7 +402,9 @@ def costs(ctx: Ctx) -> DocSection | None:
                 if bare and len(bare) < len(xs) else
                 "None of these is stored as a share of revenue for the companies counted, so each is named without a number." if bare else "")
         cards = S.visual("icons", "costs", "Inside the running costs, the largest first", {"items": items, "drawn": True,
-                                                                                          "cols": len(items) if fall else _cols(len(items))},
+                                                                                          "cols": len(items) if fall and len(items) <= 4 else _cols(len(items)),
+                                                                                          # R217: a page of their own says its finding
+                                                                                          "headline_spans": primer_headline(CARD_HEADS["costs"][0], _names(xs, 1), CARD_HEADS["costs"][1])},
                          "Each card is one of a typical company's main costs, the largest first, with its median share of revenue where "
                          "StratLab stores one.", span=12, priority=1 if fall is None else 2, min_h=1.2 if fall else 3.0, excluded_note=note)
     if fall is None and cards is None:
@@ -412,7 +414,7 @@ def costs(ctx: Ctx) -> DocSection | None:
     plain = {" goes on operating costs and ": " goes on running costs and ", " on depreciation, interest and tax": " on the wear of plant "
              "(depreciation), interest and tax"}
     head = ([{**x, "text": plain.get(x.get("text"), x.get("text"))} if "ref" not in x else x for x in bridge_headline(ctx)] if fall
-            else primer_headline(lead, xs[0]["title"], tail))
+            else primer_headline(lead, _names(xs, 1), tail))
     return S.section("costs", "costs", f"Where each {unit} of revenue goes", head, [b for b in (fall, cards) if b is not None])
 
 
@@ -437,7 +439,7 @@ def drivers(ctx: Ctx) -> DocSection | None:
                                                                 "cols": min(4, len(xs))},
                      "Each card is a regulator, law or rule in force on the document's day.", priority=2) if xs else None
     if rules is not None:      # on a page of its own when it does not fit under the chart: that page's finding
-        first = ((ctx.primer or {}).get("rules") or [{}])[0].get("title", "")
+        first = ((ctx.primer or {}).get("rules") or [{}])[0].get("title", "")          # a law's or regulator's own name
         rules = rules.model_copy(update={"meta": {**rules.meta, "headline_spans": primer_headline(CARD_HEADS["rules"][0], first)}})
     return S.section("drivers", "drivers", "What moved the industry", tr.headline_spans, [b for b in (chart, rules) if b is not None])
 

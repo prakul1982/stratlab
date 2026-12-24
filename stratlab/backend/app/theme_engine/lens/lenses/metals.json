@@ -3,6 +3,7 @@
  "precedence": 16,
  "name": "Metals and mining",
  "names": "metal|alumin|steel|copper|zinc|mining|\\bores?\\b|iron|ferro|stainless|smelt",
+ "part_names": "metal|alumin|steel|copper|zinc|mining|\\bores?\\b|\\biron\\b|ferro|stainless|smelt",
  "theme": "metal|alumin|steel|mining",
  "vetoes": [
   {

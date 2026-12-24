@@ -3,6 +3,10 @@
  "precedence": 6,
  "name": "Pharmaceuticals",
  "names": "pharma|drugs?\\b|formulation|generic|\\bAPIs?\\b|active ingredient|biosimilar|\\bCDMO\\b|\\bCRAMS\\b|\\bCRDMO\\b|medicine|biotech|biopharma|clinical[- ]stage|vaccines?\\b|gene (?:therap|edit)",
+ "part_names": "pharma(?!c(?:y|ies))|drugs?\\b|formulation|generic|\\bAPIs?\\b|active ingredient|biosimilar|\\bCDMO\\b|\\bCRAMS\\b|\\bCRDMO\\b|medicine|biotech|biopharma|clinical[- ]stage|vaccines?\\b|gene (?:therap|edit)",
+ "part_vetoes": [
+  {"says": "drug ?stores?", "why": "R217: a drug store is a retailer"}
+ ],
  "theme": "pharma|drugs?\\b|formulation|biotech",
  "vetoes": [],
  "kpis": [

@@ -3,6 +3,7 @@
  "precedence": 17,
  "name": "Telecom",
  "names": "telecom|wireless|tower|mobile|broadband|fib(?:re|er)|connectivity|network operators?|carriers?\\b|messaging|\\bCPaaS\\b",
+ "part_names": "telecom|wireless|(?:telecom|cell|mobile) towers?|tower (?:compan|operator|infrastructure)|mobile (?:operators?|networks?|carriers?|services|telephony|subscribers?|and broadband|and fixed)|broadband|(?:optical|optic|telecom|home) fib(?:re|er)|fib(?:re|er) (?:optic|optics|network|broadband|to the home|and broadband|and cable)|connectivity|network operators?|(?:telecom|wireless|mobile|network|long-distance|voice|data) carriers?\\b|messaging|\\bCPaaS\\b",
  "theme": "telecom|wireless|tower",
  "vetoes": [
   {

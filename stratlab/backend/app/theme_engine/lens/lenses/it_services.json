@@ -3,6 +3,7 @@
  "precedence": 4,
  "name": "IT services",
  "names": "\\bIT\\b|software services|digital|cloud|outsourc|consult|business process|\\bBPO\\b|\\bBPM\\b|data cent|engineering R&D|\\bER&D\\b|systems integration|managed services|technology services",
+ "part_names": "\\bIT\\b|software services|digital (?:engineering|transformation|services firms)|cloud|outsourc|(?:IT|technology|digital|software) consult\\w*|business process|\\bBPO\\b|\\bBPM\\b|data cent|engineering R&D|\\bER&D\\b|systems integration|managed services|technology services",
  "theme": "\\bIT\\b|software services|technology services",
  "vetoes": [],
  "kpis": [

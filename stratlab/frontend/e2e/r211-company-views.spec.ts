@@ -6,8 +6,11 @@ import { open, sane } from "./pages-kit";
 const SHOTS = process.env.E2E_SHOTS;
 const FACTS = { ok: true, symbol: "TATASTEEL", region: "IN", name: "Tata Steel Ltd", currency: "INR", unit: "₹ crore", price: 13450, price_at: "2026-12-23", market_cap: 422871,
   shares: 422871 / 13450, debt: 102, cash: 3200, capex_estimated: true,
-  years: [{ year: "Mar 2022", sales: 88330, fcf: -1200 }, { year: "Mar 2023", sales: 118410, fcf: -9432 }, { year: "Mar 2024", sales: 141858, fcf: 8029 },
-    { year: "Mar 2025", sales: 152913, fcf: 5260 }, { year: "Mar 2026", sales: 183316, fcf: 8909 }] };
+  years: [{ year: "Mar 2022", sales: 88330, fcf: -1200, op: 5752, dep: 2789, tax_pct: 17, capex: 2986, interest: 127, debt: 426, wc_days: -30 },
+    { year: "Mar 2023", sales: 118410, fcf: -9432, op: 13122, dep: 4846, tax_pct: 21, capex: 20247, interest: 252, debt: 1248, wc_days: -30 },
+    { year: "Mar 2024", sales: 141858, fcf: 8029, op: 18626, dep: 5256, tax_pct: 23, capex: 8772, interest: 194, debt: 119, wc_days: -26 },
+    { year: "Mar 2025", sales: 152913, fcf: 5260, op: 20224, dep: 5608, tax_pct: 26, capex: 10920, interest: 194, debt: 87, wc_days: -24 },
+    { year: "Mar 2026", sales: 183316, fcf: 8909, op: 21530, dep: 6742, tax_pct: 23, capex: 10191, interest: 239, debt: 102, wc_days: -29 }] };
 
 test("a company's page: three views, and the calculator opens on today's price and follows the reader's inputs", async ({ page }, info) => {
   test.setTimeout(120_000);
@@ -23,6 +26,8 @@ test("a company's page: three views, and the calculator opens on today's price a
   await expect(card).toContainText("It opens at the growth that makes the sum equal today's price");
   await expect(page.getByTestId("dcf-out")).toContainText("the same");
   await expect(card.getByRole("table", { name: /Value a share by discount rate/ }).getByRole("row")).toHaveCount(6);
+  // rel217: the whole table on a phone, no column behind a sideways swipe
+  expect(await card.getByRole("table", { name: /Value a share by discount rate/ }).evaluate((x) => { const w = x.parentElement!; return w.scrollWidth - w.clientWidth; })).toBeLessThanOrEqual(1);
   // a number typed, then a slider moved: the value follows, and is only set against the price in figures
   const rate = card.getByRole("textbox", { name: "Discount rate, %" });
   await rate.fill("14"); await rate.press("Enter");
@@ -38,6 +43,38 @@ test("a company's page: three views, and the calculator opens on today's price a
   await seg.getByRole("radio", { name: "Overview" }).click();
   await expect(page.locator("#co-numbers")).toBeVisible();
   await expect(page).not.toHaveURL(/view=/);
+});
+
+// rel217 (the owner, 24 Dec: "make a option of basic dcf and complex dcf"): the calculator's Full view builds the cash flow and the rate from their parts
+test("the full calculator opens on today's price too, follows its own inputs, and keeps the basic one's", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await page.route("**/research/deep/TATASTEEL/dcf*", (r) => r.fulfill({ json: FACTS }));
+  const errors = await open(page, "/research/IN/TATASTEEL?view=dcf", "Value it yourself");
+  const card = page.getByTestId("dcf"), share = page.getByTestId("dcf-share"), out = page.getByTestId("dcf-out");
+  await card.getByRole("textbox", { name: "Discount rate, %" }).fill("14"); await card.getByRole("textbox", { name: "Discount rate, %" }).press("Enter");
+  const basic = await share.textContent();
+  await card.getByRole("radiogroup", { name: "How detailed" }).getByRole("radio", { name: "Full" }).click();
+  await expect(share).toHaveText("₹13,450");
+  await expect(out).toContainText("the same"); await expect(out).toContainText("Discount rate");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/dcf-full-${info.project.name}.png`, fullPage: true });
+  // the margin up: worth more; an exit multiple in place of growth forever: its own input appears and the rates' table goes
+  const margin = card.getByRole("textbox", { name: "EBITDA margin, %" });
+  await margin.fill("15"); await margin.press("Enter");
+  await expect(out).toContainText(/\d+\.\d% above/);
+  await expect(card.getByRole("table", { name: /Value a share by discount rate/ }).getByRole("row")).toHaveCount(6);
+  await card.getByRole("radiogroup", { name: "The years after year ten" }).getByRole("radio", { name: "Exit multiple" }).click();
+  await expect(card.getByRole("textbox", { name: "EV/EBITDA at year ten, x" })).toBeVisible();
+  await expect(card.getByRole("table", { name: /Value a share by discount rate/ })).toHaveCount(0);
+  await card.getByText("Year by year, from sales to free cash flow").click();
+  await expect(card.getByRole("table", { name: /ten years of the full sum/ }).getByRole("row")).toHaveCount(11);
+  await expect(card).not.toContainText(/undervalued|overvalued|fair value|cheap/i);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/dcf-full-changed-${info.project.name}.png`, fullPage: true });
+  await card.getByRole("button", { name: "Reset" }).click();
+  await expect(share).toHaveText("₹13,450");
+  // the basic view as it was left
+  await card.getByRole("radiogroup", { name: "How detailed" }).getByRole("radio", { name: "Basic" }).click();
+  await expect(share).toHaveText(basic!);
+  await sane(page, errors);
 });
 
 test("a bank's calculator says why it has none", async ({ page }) => {

@@ -463,7 +463,7 @@ def v2_workbook(r: str, sym: str, name: str = "", store=None, builder=None, wait
         from .docs import workbook
         from .docs.sections import assumes
         rate, at = usd if r == "IN" else (None, None)
-        fk = (r, sym, "xlsx", got.chosen.get("model_key") or (got.built.model_key if got.built is not None else ""),
+        fk = (r, sym, "xlsx", workbook.VERSION, got.chosen.get("model_key") or (got.built.model_key if got.built is not None else ""),
               "assumes" if assumes.allowed(audience) else "", round(rate, 4) if rate else None)
         body = _file_get(fk)
         if body is None:

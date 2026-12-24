@@ -3,6 +3,7 @@
  "precedence": 13,
  "name": "Chemicals",
  "names": "chemical|chlor|alkali|soda ash|fluoro|agrochem|pigment|\\bdyes?\\b|petrochem|intermediates|surfactant|industrial gases|specialty|speciality|custom synthesis|polymer",
+ "part_names": "chemical|chlor|alkali|soda ash|fluoro|agrochem|pigment|\\bdyes?\\b|petrochem|intermediates|surfactant|industrial gases|custom synthesis|polymer",
  "theme": "chemical",
  "vetoes": [
   {

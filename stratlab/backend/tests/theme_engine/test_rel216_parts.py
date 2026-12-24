@@ -77,3 +77,37 @@ def test_a_drug_maker_is_settled_out_of_the_tools_suppliers():
     tool = Cand("T", name="Tool Inc", industry=["Manufacturing", DIAG], about="A supplier of laboratory instruments to pharmaceutical companies.", revenue=2000.0)
     assert CL.settled_part(drug, ctx, TOOLS)[0] == BIG and CL.settled_part(tool, ctx, TOOLS) is None
     assert CL.settled_part(drug, ctx, BIG) is None and CL.settled_part(drug, ctx, None) is None
+
+
+def test_a_company_that_says_it_is_a_drug_maker_is_one_whatever_else_it_mentions():
+    """rel217 (the live Biotech deck: Amgen, placed by the map with the laboratory suppliers)."""
+    from app.intel import theme_base as B
+    at = lambda words: B.kind_bar(TOOLS, {"name": "X Inc"}, words, "Biotech")[1]      # noqa: E731
+    lab = " It has laboratories in ten countries and bought a genomics company."
+    assert at("Amgen operates in one operating segment: human therapeutics." + lab) == "drugs"
+    assert at("X is an American multinational biopharmaceutical company." + lab) == "drugs"
+    for words in ("X is a supplier of instruments and reagents to every pharmaceutical company.", "X supplies laboratory instruments. Its customers develop medicines.",
+                  "X is a pharmaceutical company and supplier of laboratory reagents.", "X operates in one segment: diagnostics.", "X makes sequencing instruments." + lab):
+        assert at(words) == "", words
+
+
+def test_the_map_s_placement_with_the_suppliers_is_mended_and_its_stage_reading_stands():
+    from app.theme_engine.contracts import LayerDef
+    from app.theme_engine.universe.candidates import Cand
+    layers = [LayerDef(id=n, name=n, family="", order=i) for i, n in enumerate((TOOLS, STAGE, BIG))]
+    ctx = CL.Ctx(region="US", theme="Biotech", theme_id="biotech", layers=layers, phrases=[], layer_sales={BIG: 40000.0})
+    drug = Cand("D", name="Drug Inc", industry=["Manufacturing", BIO], about="Drug Inc operates in one operating segment: human therapeutics. It has laboratories.", revenue=36000.0)
+    assert CL.settled_part(drug, ctx, TOOLS, mapped=True)[0] == BIG
+    assert CL.settled_part(drug, ctx, STAGE, mapped=True) is None and CL.settled_part(drug, ctx, STAGE)[0] == BIG
+
+
+def test_a_chip_maker_goes_to_the_makers_or_stays():
+    """rel217: Semiconductors' golden map has Intel in "Fabless chip design" and no layer of makers its words fit: never "Outsourced packaging and test"."""
+    from app.theme_engine.contracts import LayerDef
+    from app.theme_engine.universe.candidates import Cand
+    fabless, pack, idm = "Fabless chip design", "Outsourced packaging and test", "Analog and power integrated device makers"
+    of = lambda *ns: CL.Ctx(region="US", theme="Semiconductors", theme_id="s", layers=[LayerDef(id=n, name=n, family="", order=i) for i, n in enumerate(ns)], phrases=[])      # noqa: E731
+    chip = Cand("I", name="Chip Inc", industry=["Manufacturing", "Semiconductors & Related Devices"], about="A global designer and manufacturer of semiconductor products, with packaging and test sites.", revenue=50000.0)
+    assert CL.settled_part(chip, of(fabless, pack), fabless) is None
+    assert CL.settled_part(chip, of(fabless, pack, idm), fabless)[0] == idm
+    assert CL.settled_part(chip, of(fabless, pack, idm), fabless, mapped=True) is None

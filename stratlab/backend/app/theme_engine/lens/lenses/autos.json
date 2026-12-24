@@ -3,6 +3,10 @@
  "precedence": 9,
  "name": "Automobiles",
  "names": "two-?wheeler|motorcycle|scooter|\\bcars?\\b|vehicle|automobile|tractor|\\bSUVs?\\b|\\bEVs?\\b|electric vehicle|three-?wheeler|automotive|auto makers|carmakers",
+ "part_names": "two-?wheeler|motorcycle|scooter|\\bcars?\\b|vehicle|automobile|\\btractors?\\b|\\bSUVs?\\b|\\bEVs?\\b|electric vehicle|three-?wheeler|automotive|auto makers|carmakers",
+ "part_vetoes": [
+  {"says": "\\bspace|defen[cs]e|launch|military|armou?red", "why": "R217: a defence or launch vehicle's maker is a capital-goods company"}
+ ],
  "theme": "automo|automobile|\\bauto\\b|vehicle|two-?wheeler|\\bEVs?\\b",
  "vetoes": [
   {
