@@ -682,6 +682,20 @@ def _round(x: float, n: int) -> float:
     return float(Decimal(f"{x:.15g}").quantize(Decimal(1).scaleb(-n), ROUND_HALF_UP))
 
 
+@lru_cache(maxsize=8192)
+def _refs(tree) -> tuple[str, ...]:
+    """The cells, ranges and names a formula's tree reads, each once, in order."""
+    out: dict[str, None] = {}
+    todo = [tree]
+    while todo:
+        t = todo.pop()
+        if t[0] in ("ref", "name"):
+            out[t[1]] = None
+        else:
+            todo.extend(y for x in reversed(t[1:]) for y in (reversed(x) if isinstance(x, tuple) and x and isinstance(x[0], tuple) else (x,)) if isinstance(y, tuple))
+    return tuple(out)
+
+
 class Evaluator:
     def __init__(self, book: Book) -> None:
         self.book = book
@@ -691,6 +705,7 @@ class Evaluator:
         self.trees: dict[str, object] = {}
         self.array = False                                # wb211: the cell being worked out holds an array formula
         self.ranges: dict[tuple, list] = {}               # (sheet, "A5:A20") -> its values
+        self.ahead = False                                # rel217: the cells a formula stands on are being worked out before it (_ahead)
         self.parts: dict[tuple, object] = {}              # an array formula's conditions, each worked out once (a part's row asks many times)
 
     def cell(self, sheet: str, r: int, c: int):
@@ -705,6 +720,12 @@ class Evaluator:
             return None
         if cell.formula is None:
             return cell.value
+        if not self.ahead:
+            self.ahead = True
+            try:
+                self._ahead(k)
+            finally:
+                self.ahead = False
         if k in self.busy:
             raise FormulaError(f"circular reference at {sheet}!{ref(r, c)}")
         self.busy.add(k)
@@ -723,6 +744,39 @@ class Evaluator:
             self.busy.discard(k)
         self.memo[k] = v
         return v
+
+    def _needs(self, k: tuple):
+        """The formula cells the formula at k reads (not worked out yet)."""
+        tree = parse(self.sheets[k[0]].cells[k[1:]].formula)
+        for text in _refs(tree):
+            sh, rest = self._where(self.book.names.get(text, text), k[0])
+            cells = self.sheets[sh].cells if sh in self.sheets else {}
+            a, _, b = rest.partition(":")
+            ma, mb = _CELL.fullmatch(a), _CELL.fullmatch(b or a)
+            if (sh, rest) in self.ranges or not (ma and mb):
+                continue
+            r1, r2 = sorted((int(ma.group(2)), int(mb.group(2))))
+            c1, c2 = sorted((col_index(ma.group(1)), col_index(mb.group(1))))
+            for r in range(r1, r2 + 1):
+                for c in range(c1, c2 + 1):
+                    x = cells.get((r, c))
+                    if x is not None and x.formula is not None and (sh, r, c) not in self.memo:
+                        yield (sh, r, c)
+
+    def _ahead(self, k: tuple) -> None:
+        """rel217: what the formula at k stands on, worked out from the bottom up with a list of its own, so a long chain of cells (a search of
+        forty steps, each on the one before) never runs into the program's own limit on calls within calls."""
+        stack, on = [(k, self._needs(k))], {k}
+        while stack:
+            at, needs = stack[-1]
+            nxt = next((x for x in needs if x not in on), None)
+            if nxt is not None:
+                on.add(nxt)
+                stack.append((nxt, self._needs(nxt)))
+                continue
+            stack.pop()
+            if stack and at not in self.memo:
+                self.cell(*at)
 
     def _where(self, text: str, here: str) -> tuple[str, str]:
         if "!" in text:

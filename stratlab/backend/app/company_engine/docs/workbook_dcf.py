@@ -90,6 +90,10 @@ class Sheets:
         self.run = b.run_of_years()                          # the filed years up to the latest with none missing between (positions in b.years)
         self.hist = self.run[-5:]
         self.market = b.market
+        filed = str(self.m.header.currency or "")            # the page's own rule (dcf_inputs.CURRENCY)
+        self.mixed = bool(filed) and filed != ("USD" if b.region == "US" else "INR")
+        if self.mixed:
+            self.market = {}
         self.basic: dict[str, str] = {}                      # the cells of each sheet, by name (tests and Workings read them)
         self.full: dict[str, str] = {}
         self.say_cells: list[tuple] = []                     # each sheet's first sentence, written once the searches are done
@@ -203,6 +207,8 @@ class Sheets:
 
     def market_pairs(self) -> tuple[str | None, str | None, str]:
         cap, close = self.market.get("cap"), self.market.get("close")
+        if self.mixed:                                       # its market value is in one currency and its accounts in another: never set against each other
+            return None, None, ""
         return cap if self.val(cap) else None, close if self.val(close) else None, self.b.day(self.m.valuation.close.date)
 
     def put_input(self, sh: X.Sheet, row: int, label: str, fmt: str, note: str, value=None, formula: str | None = None, note_to: int = 5) -> str:
@@ -387,6 +393,9 @@ class Sheets:
         base = "book value" if what == "book value" else "yearly sales"
         if not based:
             text = f"Its {base} {'is' if what == 'book value' else 'are'}n't in the stored filings. Type a figure in the first yellow cell and the sheet works itself out."
+        elif not priced and self.mixed:
+            text = (f"It files its accounts in {self.m.header.currency} and its share trades in {'dollars' if self.region == 'US' else 'rupees'}, so the two are not set against each other here. "
+                    f"Type its market value and its price in {self.m.header.currency} in the yellow cells; until then the {what} growth is a round 10% a year.")
         elif not priced:
             text = (f"Today's market value or price isn't stored just now, so the {what} growth starts at a round 10% a year. Type both in the yellow cells to see a "
                     "share's figure against the price.")

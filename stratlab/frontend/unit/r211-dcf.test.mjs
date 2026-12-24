@@ -30,7 +30,7 @@ test("it opens at the growth that gives today's price, on the filed figures, and
   const loss = D.opening({ ...F, years: F.years.map((y) => ({ ...y, fcf: -5 })) });
   assert.match(loss.marginFrom, /below nil/);
   // the Excel model's DCF sheet and the page start at the same rates
-  const wb = read("../backend/app/company_engine/docs/workbook.py");
+  const wb = read("../backend/app/company_engine/docs/workbook_dcf.py");
   assert.match(wb, /DISCOUNT_START = 0\.12 /); assert.match(wb, /"IN": \(0\.04,/); assert.match(wb, /"US": \(0\.02,/);
   assert.deepEqual([o.inputs.rate, o.inputs.forever, D.opening({ ...F, region: "US" }).inputs.forever], [12, 4, 2]);
   const a = D.around(o.inputs);
