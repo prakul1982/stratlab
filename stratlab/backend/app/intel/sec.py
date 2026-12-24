@@ -856,10 +856,11 @@ def _mn(v: float | None) -> float | None:
     return round(v / M, 2) if v is not None else None
 
 
-def newest_balance(facts: dict, unit: str, debt: dict, cash: dict, equity: dict) -> dict | None:
+def newest_balance(facts: dict, unit: str, debt: dict, cash: dict, equity: dict, year_end: str | None = None) -> dict | None:
     """rel225: {"at", "debt", "cash", "short_term_investments", "equity"} at the newest balance sheet date that states equity and cash, in millions
-    (latest_figures.balance_now). The borrowings are that date's, else the newest stated within a year before it, dated `debt_at`."""
-    ends = sorted(set(equity) & set(cash))
+    (latest_figures.balance_now). The borrowings are that date's, else the newest stated within a year before it, dated `debt_at`. None when no
+    date from the latest year's end (`year_end`) on states both: Brookfield last stated its owners' equity in 2017."""
+    ends = [d for d in sorted(set(equity) & set(cash)) if not year_end or d >= year_end]
     if not ends:
         return None
     e = ends[-1]
@@ -1386,7 +1387,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     out = {"name": subs.get("name") or facts_json.get("entityName") or "", "ratios": {}, "growth": {}, "pros": [], "cons": [],
            "pl": {"cols": pl_cols, "rows": pl_rows}, "balance": bal, "cashflow": cf, "quarters": quarters,
            "more": more_lines(facts, ends, cur, {"op": eb_a, "dep": dep_a, "ni": ni_a, "div": div_a, "equity": equity, "debt": debt, "ppe": ppe}, lender),
-           "balance_now": newest_balance(facts, cur, debt, cash, equity),
+           "balance_now": newest_balance(facts, cur, debt, cash, equity, ends[-1] if ends else None),
            "basis": "consolidated", "unit": "$ million" if cur == "USD" else f"{cur} million", "currency": cur, "region": "US",
            "cik": facts_json.get("cik"), "sic": sic, "shares": shares[1] if shares else None, "shares_at": shares[0] if shares else None,
            "fiscal_year_end": subs.get("fiscalYearEnd"),

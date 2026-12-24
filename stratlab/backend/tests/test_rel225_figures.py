@@ -187,6 +187,16 @@ def test_the_calculator_starts_from_the_newest_balance_sheet_and_four_quarters()
     assert LF.balance_now(ind) == {"at": "Mar 2026", "debt": 300.0, "cash": 50.0, "short_term_investments": None, "equity": 100.0}    # one date for all
 
 
+def test_a_newest_balance_sheet_is_never_an_old_one():
+    from app.intel import sec
+    from app import latest_figures as LF
+    facts = {"us-gaap": {}}
+    eq, cash, debt = {"2017-12-31": 28244e6}, {"2017-12-31": 4500e6, "2025-12-31": 9000e6}, {"2025-12-31": 5e9}
+    assert sec.newest_balance(facts, "USD", debt, cash, eq, "2025-12-31") is None                      # Brookfield: its owners' equity last stated in 2017
+    old = {"balance": {"cols": ["Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026"], "rows": {"Borrowings": [1.0, 1.0, 1.0, 1.0], "Cash Equivalents": [5.0, None, None, None]}}}
+    assert LF.balance_now(old) is None
+
+
 # ---------- the investor's roundings, dates and headings ----------
 def test_a_small_ratio_is_never_a_nil_and_its_balance_sheet_is_dated():
     from app.theme_engine.docs import fmt

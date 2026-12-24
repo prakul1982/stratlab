@@ -28,7 +28,7 @@ def balance_now(p: dict | None) -> dict | None:
     cap, res = _row(t, "equity capital"), _row(t, "reserves")
     eq = [a + b if _num(a) is not None and _num(b) is not None else None for a, b in zip(cap, res)] if cap and res else _row(t, "equity")
     at = lambda xs, i: _num(xs[i]) if i < len(xs) else None            # noqa: E731
-    for i in range(len(cols) - 1, -1, -1):
+    for i in range(len(cols) - 1, max(-1, len(cols) - 3), -1):          # the latest column or the one before it, never an older year's
         if at(debt, i) is not None and at(cash, i) is not None:
             return {"at": cols[i], "debt": at(debt, i), "cash": at(cash, i), "short_term_investments": None, "equity": at(eq, i)}
     return None
