@@ -18,7 +18,7 @@ from . import long as L
 
 KEEP = 13
 ROWS = {"sales": ("Sales", "Revenue"), "profit": ("Net Profit",), "opm": ("OPM",), "other_income": ("Other Income",), "eps": ("EPS",),
-        "exceptional": ("Exceptional",)}
+        "exceptional": ("Exceptional",), "operating_income": ("Operating Income",)}
 
 
 def _n(v):
@@ -42,6 +42,7 @@ def from_table(t: dict, lender: bool) -> list[CompanyQuarter]:
             return _n(v[i]) if i < len(v) else None
         out.append(CompanyQuarter(period_end=end, label=label, sales=at("sales"), profit=at("profit"), opm=None if lender else at("opm"),
                                   other_income=at("other_income"), eps=at("eps"), exceptional=at("exceptional"),
+                                  operating_margin=ratios.ratio(at("operating_income"), at("sales")) if not lender and (at("sales") or 0) > 0 else None,
                                   state="ok" if end else "check"))
     return out
 

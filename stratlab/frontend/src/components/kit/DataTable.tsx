@@ -154,7 +154,7 @@ function markLong(b: HTMLElement) {
   for (const c of b.querySelectorAll<HTMLElement>(":scope > table > tbody > tr > td")) c.toggleAttribute("data-long", (c.textContent ?? "").trim().length > LONG_CELL);
 }
 
-export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey, empty = "Nothing to show yet.", rowAttrs, rowNote, foot, sticky: _sticky, stack: stackProp, grid, pinHead, sort, scrollEnd, csv, csvInMenu, more, detail, selectAll, compact }: {
+export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey, empty = "Nothing to show yet.", rowAttrs, rowNote, foot, stack: stackProp, grid, pinHead, sort, scrollEnd, csv, csvInMenu, more, detail, selectAll, compact }: {
   label: string; columns: Column<R>[]; rows: R[]; rowKey: (row: R, index: number) => string; empty?: ReactNode;
   /** EXPORT: a "Download CSV" button over the table, the file named after this (stratlab-<name>-<today>.csv); `rows` when the file
    * holds more than the table shows now (a group showing its first 12). */
@@ -167,12 +167,6 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
    *  `loaded` (site89b): the rows of the whole list loaded so far, when this table draws only its last part (a list drawn day by day, one
    *  table a day, with the next page asked for from the last day's table); the table's own rows otherwise. */
   more?: { total: number; load: () => void; busy?: boolean; noun?: string; loaded?: number };
-  /** No longer used: every table's block is sized to the screen (SCROLL BY SCREEN, site87). Kept so callers need not change. */
-  sticky?: boolean;
-  /** No longer used (site87): the screen, not a row count, sets when a table scrolls. */
-  scrollRows?: number;
-  /** No longer used (site87): the Library's list is a block sized to the screen too. */
-  noScroll?: boolean;
   /** On a phone, each row becomes a card (the first column as its title, every other cell under its own column name),
    * so nothing is cut off at the edge and the figures that matter are all in view. Desktop is unchanged. */
   stack?: boolean;
@@ -192,10 +186,6 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
   /** A totals row under the rows: a cell for each column key (the first column's names the row). */
   foot?: Record<string, ReactNode>;
   rowAttrs?: (row: R) => Record<string, string>; rowNote?: (row: R) => ReactNode | undefined;
-  /** No longer used (site87, owner: no "Show more" on any list): a phone's cards are a block sized to its screen, scrolling inside. */
-  phonePage?: number;
-  /** No longer used (site87). */
-  pageDesktop?: boolean;
   /** With `stack`: on a phone each row is two short lines, not a card of labelled figures (LIVE4-010: a results day of ten companies was
    *  2,900 px of cards): the name with the `brief` figures at its right, then the other figures in one line, each after a short label; a
    *  column marked `phone: false` and a cell that is only a dash are left out. Desktop is unchanged. */

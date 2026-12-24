@@ -5,16 +5,7 @@ import io
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
 from tests.test_research_api import api  # noqa: F401  (the research API on the fake sources)
-from tests.test_theme1 import CHECKED, src
-
-MAP = {**CHECKED, "summary": "Mining the ore and making the cells.",
-       "value_chain": [{**v, "companies": [{**c, "base": i == 0, "basis": "industry" if i == 0 else "added", "verified": c["ticker"] != "CELLB", "cap": 1000.0 * (k + 1)}
-                                           for k, c in enumerate(v["companies"])]} for i, v in enumerate(CHECKED["value_chain"])],
-       "sub_themes": [{"name": "Recycling", "detail": "", "companies": [{"name": "Scrap Co", "ticker": "SCRAP", "base": False, "verified": False}]}],
-       "tailwinds": [{"text": "A battery subsidy", "status": "current",
-                      "source": {"headline": "Subsidy scheme extended", "at": "2026-09-01", "outlet": "A daily", "url": "https://example.com/news/subsidy"}}],
-       "risks": [{"text": "Ore prices swing", "status": "general", "source": None}],
-       "placements": {"checked": True, "pending": 0, "placed": 5, "total": 6, "base": 2, "named": 0, "added": 4, "confirmed": 2, "timed_out": 1}}
+from tests.test_theme1 import src
 
 
 def texts(slides):
@@ -54,4 +45,3 @@ def test_evening_out_pages_with_tall_rows_ends_and_drops_no_row():
     rows = [row(i, 100 if i in (2, 3) else 1) for i in range(5)]
     t = time.time()
     assert time.time() - t < 5
-

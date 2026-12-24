@@ -12,7 +12,9 @@ export type TaxYear = {
   carry_forward: { st: number; lt: number };
 };
 export type TryOut = {
-  sample: boolean; typed?: boolean; tds?: number; other?: number; salary_tax?: number; broker: string; kind: string; read: number; fno_lines: number; fy: number; label: string; as_of: string;
+  sample: boolean; typed?: boolean; tds?: number; other?: number; salary_tax?: number;
+  /** the section 87A rebate the salary alone had and the gains take away (Release 225) */
+  rebate_ended?: { lost: number; left: number; limit: number; income: number } | null; broker: string; kind: string; read: number; fno_lines: number; fy: number; label: string; as_of: string;
   year: TaxYear; other_years: TaxYear[];
   advance: { tax: number; net?: number; due: boolean; threshold: number; instalments: Instalment[]; by_dec: Instalment | null; by_mar: Instalment | null; business: boolean };
   unmatched: { companies: number; lines: number }; problem_count: number; problems: unknown[]; skipped: unknown[]; notes: string[]; disclaimer: string;
@@ -52,9 +54,10 @@ export const tryTyped = (v: { stcg: number; ltcg: number; business: number; tds:
   call("/public/tax-tryout/typed", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ ...v, other: v.other ?? 0 }) });
 
-/** A file from the broker, sent as the body itself; the name only picks the reader (the server never stores either). */
-export const tryFile = (file: File): Promise<TryOut> =>
-  call(`/public/tax-tryout?filename=${encodeURIComponent(file.name.slice(0, 200))}`,
+/** A file from the broker, sent as the body itself; the name only picks the reader (the server never stores either).
+ * Release 225: `on`, the salary and other income and the TDS typed on the page, counted with the file. */
+export const tryFile = (file: File, on: { other: number; tds: number } = { other: 0, tds: 0 }): Promise<TryOut> =>
+  call(`/public/tax-tryout?filename=${encodeURIComponent(file.name.slice(0, 200))}&other=${on.other}&tds=${on.tds}`,
     { method: "POST", headers: { "Content-Type": "application/octet-stream", Accept: "application/json" }, body: file });
 
 /** An event sent at once, by beacon, so it survives the page leaving for sign-in (the ad landing's way, pages/AdLanding.tsx): only when

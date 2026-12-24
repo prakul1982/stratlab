@@ -7,13 +7,16 @@ rebased beside them, its 52-week range and the price moves on its results days.
 - The index (company_deck.INDEX: NIFTY 50, S&P 500; kept the same way under its own symbol), rebased to the company's close at the
   start of one window: the month ends when both hold MONTHS_FROM or more of them, else the daily year. Only days both hold are kept.
 - The 52-week range and the last close: the stored page's (high52, low52, price at price_at).
-- Results-day moves, the last 12 results days: results.py's stored moves (the close on the results day against the close before it)
-  where stored, else worked out the same way from the daily closes (the first session on or after the results day against the session
-  before it); the index's move on the same days from its daily closes, None where they are not stored (never estimated).
+- Results-day moves, the last 12 results days, by the app's one rule (app/results_react.py, rel225: results out after the close are answered by the
+  next session's close): from the daily closes, else results.py's stored move, worked out by the same rule; the index's move over the same
+  sessions from its daily closes, None where they are not stored (never estimated).
   R211: a US company's results days are also its earnings releases' filing days, kept with its long piece (figures/us_long).
 Pure: everything is read from the inputs passed in."""
 from __future__ import annotations
 
+from datetime import date
+
+from ... import results_react
 from ...theme_engine.contracts import Close
 from ..contracts import DataGap, Price, Range52w, ResultsMove
 
@@ -50,11 +53,12 @@ def month_ends(daily: list[Close]) -> list[Close]:
 
 
 def results_moves(results: dict | None) -> list[ResultsMove]:
+    """results.py's stored moves, those worked out by the app's one rule (results_react.RULE) only."""
     mv = (results or {}).get("moves") if isinstance((results or {}).get("moves"), dict) else {}
     out = []
-    for m in mv.get("moves") or []:
+    for m in (mv.get("moves") or []) if mv.get("rule") == results_react.RULE else []:
         if isinstance(m, (list, tuple)) and len(m) >= 2 and _day(m[0]):
-            out.append(ResultsMove(results_date=_day(m[0]), move_pct=_n(m[1])))
+            out.append(ResultsMove(results_date=_day(m[0]), move_pct=_n(m[1]), when=str(m[2] or "") if len(m) > 2 else ""))
     out.sort(key=lambda x: x.results_date)
     return out[-MOVES_KEEP:]
 
@@ -91,26 +95,30 @@ def rebased(own: list[Close], index: list[Close]) -> list[Close]:
     return [Close(price=round(at[c.date] * k, 4), date=c.date) for c in common]
 
 
-def _move(closes: list[Close], day: str) -> float | None:
-    """The close on the first session on or after `day` against the session before it, in %."""
-    from datetime import date
-    i = next((i for i, c in enumerate(closes) if c.date >= day), None)
-    if i is None or i == 0 or not closes[i - 1].price:
+def _move(closes: list[Close], day: str, when: str | None = None) -> dict | None:
+    """The move of one results day from daily closes by the app's one rule (results_react.react), {"pct", "from", "to"}; None when the closes do
+    not reach the day (SESSION_GAP), never a guess."""
+    got = results_react.react([(c.date, c.price) for c in closes], day, when)
+    if got is None:
         return None
-    d, a, b = date.fromisoformat(day), date.fromisoformat(closes[i].date), date.fromisoformat(closes[i - 1].date)
-    if (a - d).days > SESSION_GAP or (d - b).days > SESSION_GAP:      # the closes do not reach the day: no move, never a guess
-        return None
-    return round((closes[i].price / closes[i - 1].price - 1) * 100, 2)
+    d = date.fromisoformat(day)
+    apart = max(abs((date.fromisoformat(got[k]) - d).days) for k in ("from", "to"))
+    # (the last close held is the results day's own, and the results came after it: the session that answers them isn't here yet)
+    return got if apart <= SESSION_GAP and not (when != results_react.BEFORE and when != results_react.DURING and got["to"] == day) else None
 
 
-def moves_from(days, own: list[Close], index: list[Close], stored: list[ResultsMove]) -> list[ResultsMove]:
-    """The last MOVES_KEEP results days' moves: the stored move where results.py keeps one, else the daily closes'; the index's move from
-    its daily closes (pure)."""
+def moves_from(days, own: list[Close], index: list[Close], stored: list[ResultsMove], whens: dict | None = None) -> list[ResultsMove]:
+    """The last MOVES_KEEP results days' moves by the app's one rule: from the daily closes, with the sessions each is measured between, else
+    results.py's stored one (worked out by the same rule); the index's move over the same sessions (pure)."""
     by = {m.results_date: m for m in stored}
     for d in sorted({_day(x) for x in days or [] if _day(x)} | set(by)):
-        m = by.get(d) or ResultsMove(results_date=d, move_pct=_move(own, d))
-        if m.index_move_pct is None and index:
-            m = m.model_copy(update={"index_move_pct": _move(index, d)})
+        kept = by.get(d)
+        when = (whens or {}).get(d) or (kept.when if kept else "") or ""
+        got = _move(own, d, when)
+        m = ResultsMove(results_date=d, move_pct=got["pct"], when=when, measured_from=got["from"], measured_to=got["to"]) if got else (kept or ResultsMove(results_date=d, when=when))
+        ix = _move(index, d, when) if index else None
+        if ix:
+            m = m.model_copy(update={"index_move_pct": ix["pct"]})
         by[d] = m
     out = [by[d] for d in sorted(by) if by[d].move_pct is not None]
     return out[-MOVES_KEEP:]
@@ -133,7 +141,11 @@ def price(inputs: dict) -> tuple[Price, list[DataGap]]:
     f = inputs.get("filings") if isinstance(inputs.get("filings"), dict) else {}
     res = f.get("results") if isinstance(f.get("results"), dict) else None
     lp = inputs.get("long_piece") if isinstance(inputs.get("long_piece"), dict) else {}
-    moves = moves_from([*((res or {}).get("past") or []), *(lp.get("results_days") or [])], daily, ix_daily, results_moves(res))
+    region = str(inputs.get("region") or "")
+    kf = inputs.get("kept") if isinstance(inputs.get("kept"), dict) else {}
+    whens = {**results_react.times_of(region, (kf.get("filings") or {}).get("rows") if isinstance(kf.get("filings"), dict) else None),
+             **(lp.get("results_when") if isinstance(lp.get("results_when"), dict) else {}), **((res or {}).get("when") or {})}
+    moves = moves_from([*((res or {}).get("past") or []), *(lp.get("results_days") or [])], daily, ix_daily, results_moves(res), whens)
     gaps = []
     if not daily:
         gaps.append(DataGap(section="risks", what="daily closes: none held in the server's price cache for the company", why="not_read_yet"))

@@ -6,7 +6,6 @@ import { cleanDrawings, splitKey, type Drawing } from "./drawGeo";
 import { cleanLayout } from "./drawChoose";
 
 export type { Layout, Saved } from "./drawChoose";
-export { cleanLayout } from "./drawChoose";
 import type { Layout, Saved } from "./drawChoose";
 
 const LS = "stratlab.pc.dr.";

@@ -43,26 +43,31 @@ function listen() {
   window.addEventListener("unhandledrejection", (e) => reportCrash(e.reason, "promise"));
 }
 
-/** Error alerts: only when a Sentry DSN is in config.js, and the SDK is only downloaded then. With `lazy` (a visitor's
- * page: the policies, the library), it isn't downloaded at all until something actually goes wrong, so a page of
- * text doesn't carry the error reporter's weight (R6V-018); the error that woke it is reported once it has loaded. */
-/** LIVE12A-002: without `lazy` (a signed-in app), the SDK (about 140 kB compressed) is downloaded a few seconds after the page has
- * loaded, not beside the app's own code on the first load, where it slowed the first app page of a session; an error before then wakes
- * it at once and is reported, as with `lazy`. Once it is loaded its own handlers report, and the early ones stop (nothing twice). */
-const SENTRY_AFTER_MS = 4000;
+/** Error alerts: only when a Sentry DSN is in config.js. The SDK (about 140 kB compressed) is downloaded when something first goes wrong, never with
+ * a page: first on a visitor's pages (R6V-018), then on the signed-in app's too (S5, Release 225: until then it came 4 s after the page, LIVE12A-002,
+ * while a phone was still reading the page's own figures). The error that woke it is reported once it has loaded, and so are the others that happen
+ * while it downloads (WAITING_MAX at most) and the ones from before this file was here (`before`, kept by entry.tsx). Once it is loaded its own
+ * handlers report, and the early ones stop (nothing twice). */
+const WAITING_MAX = 10;
 
-export function startErrorReports({ lazy = false }: { lazy?: boolean } = {}) {
+export function startErrorReports({ before = [] }: { before?: unknown[] } = {}) {
   listen();
+  before.forEach((err) => reportCrash(err, "window"));
   if (!CFG.SENTRY_DSN) return;
-  const first = (err: unknown) => {
-    removeEventListener("error", onError);
-    removeEventListener("unhandledrejection", onRejection);
-    void load().then((S) => { if (S && err) S.captureException(err); });
+  const waiting: unknown[] = [];
+  const take = (err: unknown) => {
+    if (!err) return;
+    if (waiting.length < WAITING_MAX) waiting.push(err);
+    if (waiting.length > 1) return;                     // the first one asks for the SDK
+    void load().then((S) => {
+      removeEventListener("error", onError);
+      removeEventListener("unhandledrejection", onRejection);
+      if (S) waiting.splice(0).forEach((x) => S.captureException(x));
+    });
   };
-  const onError = (e: ErrorEvent) => { if (e.error) first(e.error); };                 // a script error, not a failed image
-  const onRejection = (e: PromiseRejectionEvent) => first(e.reason);
+  const onError = (e: ErrorEvent) => take(e.error);                 // a script error, not a failed image
+  const onRejection = (e: PromiseRejectionEvent) => take(e.reason);
   addEventListener("error", onError);
   addEventListener("unhandledrejection", onRejection);
-  const go = () => setTimeout(first, SENTRY_AFTER_MS);
-  if (!lazy) { if (document.readyState == "complete") go(); else addEventListener("load", go, { once: true }); }
+  before.forEach(take);
 }

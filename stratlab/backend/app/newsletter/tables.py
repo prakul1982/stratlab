@@ -93,11 +93,6 @@ def rotation(sec: dict) -> dict:
                   link={"a": "Open the rotation chart", "href": url} if url else None)
 
 
-def _since(item: dict) -> str:
-    d = item.get("since_day")
-    return kit.fmt_date(d, year=False, weekday=True) if d else ""
-
-
 def scan(sec: dict, region: str) -> dict:
     both = str(sec["title"]).startswith("Newly matched Stage 2")
     rows = []

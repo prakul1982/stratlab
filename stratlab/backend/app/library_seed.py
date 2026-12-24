@@ -137,7 +137,6 @@ STRATEGIES: dict[str, dict] = {
                  "entry": [_c({"t": "ema", "p": 20}, "xa", {"t": "ema", "p": 50})], "exit": [_c({"t": "ema", "p": 20}, "xb", {"t": "ema", "p": 50})],
                  "shortEntry": [_c({"t": "ema", "p": 20}, "xb", {"t": "ema", "p": 50})], "shortExit": [_c({"t": "ema", "p": 20}, "xa", {"t": "ema", "p": 50})]}},
 }
-NOTE = library.SEED_NOTE        # said once on the library page, no longer at the end of every entry's description (DA-037)
 
 
 class SeedError(Exception):

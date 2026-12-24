@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { heldDeck } from "../../lib/deckPass";
@@ -53,10 +53,13 @@ function LockedAnalysis({ region, symbol, name }: { region: "IN" | "US"; symbol:
   );
 }
 
-export function CompanyWebPage({ region, symbol, name, onState }: { region: "IN" | "US"; symbol: string; name: string;
+export function CompanyWebPage({ region, symbol, name, onState, show = true, onWhole }: { region: "IN" | "US"; symbol: string; name: string;
   /** Where the analysis stands for this reader ("wait" until the server has said): the page's "Ask this analysis" button and the parts under it
    *  go with it. */
-  onState?: (state: WebState | "wait") => void }) {
+  onState?: (state: WebState | "wait") => void;
+  /** F6: false until the reader first opens the analysis: it is asked for with the page (the owner wants it ready), but not drawn behind a closed
+   *  view (about 5,000 elements in one go held a phone for 1.9 s on the overview). `onWhole`: when its last section is drawn. */
+  show?: boolean; onWhole?: (whole: boolean) => void }) {
   const { me } = useApp();
   const bought = !!heldDeck(me, region, symbol);      // follow211: bought while the page is open, it is asked for again and shows
   const [web, setWeb] = useState<CompanyWeb | null>(null);
@@ -91,9 +94,11 @@ export function CompanyWebPage({ region, symbol, name, onState }: { region: "IN"
   const state = webState(web);
   const stands = asked ? state : "wait";
   useEffect(() => { onState?.(stands); }, [stands, symbol]);    // eslint-disable-line react-hooks/exhaustive-deps
+  const after = useCallback((s: DocSection) => (tool && (s.kind === "assumes" || s.id === "assumes") ? <AssumesTool key={symbol} of={tool} /> : null), [tool, symbol]);
+  if (!show) return null;
   if (!asked || state === "preparing") return <Card><Working label={web?.message || `Preparing ${name}'s full analysis from its filings`} /></Card>;
   if (state === "locked") return <LockedAnalysis region={region} symbol={symbol} name={name} />;
-  if (state === "none") return <Card><CardHead title="Full analysis" /><p className="k-small" data-testid="company-web-none">{`${name}'s full analysis isn't ready yet. Its deck button above makes it.`}</p></Card>;
+  if (state === "none") return <Card><CardHead title="Full analysis" /><p className="k-small" data-testid="company-web-none">{`${name}'s full analysis isn't made yet. Download above makes it: pick the PDF or the PowerPoint deck, and it opens here once it is ready.`}</p></Card>;
   if (state === "ask") {
     const open = async () => {
       setOpening(true); setError(null);
@@ -112,7 +117,6 @@ export function CompanyWebPage({ region, symbol, name, onState }: { region: "IN"
     );
   }
   const issues = knownIssues({ known_issues: web?.known_issues });
-  const after = (s: DocSection) => (tool && (s.kind === "assumes" || s.id === "assumes") ? <AssumesTool key={symbol} of={tool} /> : null);
   return (
     <section className="co-web" aria-label={`${name}: the full analysis`} data-testid="company-web">
       {issues && (
@@ -124,7 +128,7 @@ export function CompanyWebPage({ region, symbol, name, onState }: { region: "IN"
       )}
       <DeckPassHeld region={region} symbol={symbol} />
       {web?.results_note && <ResultsNoteCard note={web.results_note} />}
-      <DocSpecView spec={web!.docspec_web!} scenes={web!.scenes} region={region} subject="company" after={after} />
+      <DocSpecView spec={web!.docspec_web!} scenes={web!.scenes} region={region} subject="company" after={after} onWhole={onWhole} />
     </section>
   );
 }

@@ -15,6 +15,7 @@ from .docs import pdf_links, quote_found, ranked_windows, windows
 from .intel.filings import file_words as _file_words, is_call, ist_now
 from .intel.grounding import ADVICE, _SENT
 from .intel.net import num
+from .intel.screener import OWNERS_ROW, roe_by_year
 
 KEEP = 7 * 86400              # a document read is reused for a week
 DOC_DAYS = 730                # filings searched for documents: two years
@@ -192,6 +193,7 @@ def numbers(p: dict) -> dict:
     # assets bought, a year with the breakdown but no such line bought none (MS1-003: Balkrishna Paper, Tecil Chemicals)
     first_bought = next((i for i, v in enumerate(reported) if v is not None), None) if p.get("region") != "US" else None
 
+    roes, owners = roe_by_year(p), _series(pl, OWNERS_ROW)[:n]
     years = []
     for i, y in enumerate(ycols):
         capex, cut = None, False          # estimated: growth in fixed assets and work in progress, plus the year's depreciation
@@ -215,10 +217,9 @@ def numbers(p: dict) -> dict:
         s = sales[i] if i < len(sales) else None
         c = cfo[i] if cfo else None
         pr = profit[i] if i < len(profit) else None
-        # profit over the average of this year's and the year before's equity (the year's own when it is the first)
-        base = [w for w in (worth[i], worth[i - 1] if i > 0 else None) if w is not None and w > 0] if i < len(worth) else []
-        roe = round(pr / (sum(base) / len(base)) * 100, 1) if pr is not None and base and not part_year(y) else None
-        years.append({"year": y, "roe": roe, "worth": worth[i] if i < len(worth) else None, "sales": s, "profit": profit[i] if i < len(profit) else None, "opm": opm[i] if i < len(opm) else None,
+        # rel225: the one return on equity (screener.roe_by_year: the shareholders' profit over the average of the year's and the year before's equity)
+        roe = roes.get(str(y).strip())
+        years.append({"year": y, "roe": round(roe, 1) if roe is not None else None, **({"owners": owners[i]} if i < len(owners) and owners[i] is not None else {}), "worth": worth[i] if i < len(worth) else None, "sales": s, "profit": profit[i] if i < len(profit) else None, "opm": opm[i] if i < len(opm) else None,
                       "capex": round(capex, 1) if capex is not None else None,
                       "capex_pct_sales": round(capex / s * 100, 1) if capex is not None and s else None, "capex_cut": cut,
                       "capex_na": capex is None and not cut,            # no balance sheet for the year yet (a half-yearly reporter)
@@ -495,6 +496,38 @@ def clean_measures(d: dict, labels: dict, texts: dict | None = None) -> list[dic
     return out
 
 
+_SALES_GROWTH = re.compile(r"\b(?:revenue|sales|turnover)\b", re.I)
+_PART_OF = re.compile(r"\b(?:segment|division|business|vertical|constant[- ]currency|organic|like[- ]to[- ]like|underlying|volume|export|domestic|international|India|"
+                      r"core|same[- ]store|cloud|subscription|per)\b", re.I)
+_PCT_YEAR = re.compile(r"(?P<sign>[-\u2212+]?)(?P<n>\d+(?:\.\d+)?)\s?%\s*(?:YoY|y-o-y|year[- ]on[- ]year|over (?:the )?(?:last|previous|prior) year)", re.I)
+_FQ = re.compile(r"\bQ([1-4])\s*FY\s*'?(\d{2})(?:\d{2})?\b", re.I)
+GROWTH_APART = 5.0             # percentage points between a growth rate the company quotes and the filed one before it is said
+
+
+def against_filed(measures: list, nums: dict) -> list:
+    """rel225 (ITC's page: "Consolidated Revenue up 19% YoY" from its press release beside a filed quarter up 3.9%, neither explaining the other): a
+    measure that quotes the whole company's revenue growth on the year for a quarter whose filed sales changed by GROWTH_APART points more or less says
+    so ("filed_note"): the two are on different bases (excise or taxes in or out, a part sold or bought). A segment's, an organic or a constant-currency
+    rate names its own basis and is left alone."""
+    fye = int((nums or {}).get("fye") or 3)
+    at = {_month(q.get("quarter")): q for q in (nums or {}).get("quarters") or [] if isinstance(q, dict) and _month(q.get("quarter"))}
+    out = []
+    for m in measures or []:
+        hit = _FQ.search(str((m or {}).get("period") or "")) if isinstance(m, dict) else None
+        name = str((m or {}).get("name") or "") if isinstance(m, dict) else ""
+        said = _PCT_YEAR.search(str(m.get("change") or "") + " " + str(m.get("value") or "")) if hit and _SALES_GROWTH.search(name) and not _PART_OF.search(name) else None
+        if said:
+            q, fy = int(hit.group(1)), 2000 + int(hit.group(2))
+            month = (fye + 3 * q - 1) % 12 + 1
+            filed = (at.get((fy if month <= fye else fy - 1, month)) or {}).get("sales_yoy")
+            words = f"{m.get('change') or ''} {m.get('value') or ''}"
+            quoted = float(said.group("n")) * (-1 if said.group("sign") in ("-", "\u2212") or re.search(r"\b(?:down|fell|decline[ds]?|lower)\b", words, re.I) else 1)
+            if isinstance(filed, (int, float)) and abs(filed - quoted) > GROWTH_APART:
+                m = {**m, "filed_note": f"The filed quarter's sales changed by {filed:+.1f}% on the year: the company's own figure is on another basis"}
+        out.append(m)
+    return out
+
+
 def _plain(text, length: int) -> str:
     """The AI's words with any sentence worded as advice or a forecast left out (a filing's own text can't make the read say
     "buy" or "upside"); cut at `length`."""
@@ -522,6 +555,19 @@ def fill_shares(segs: list[dict], amounts: list) -> list[dict]:
         if total > 0:
             return [{**s, "share_pct": round(a / total * 100, 1), "share_of": "listed segments"} for s, a in zip(segs, amounts)]
     return segs
+
+
+def share_head(business: dict | None, lender: bool) -> str | None:
+    """rel225 (HDFC Bank's loan mix, "share is of AUM mix" in its own small print, under the heading "Share of revenue"): the heading of a split's
+    share column by what its shares are of, the deck's own reading of it (company_engine/figures/segments.share_of); None without a share."""
+    segs = [s for s in (business or {}).get("segments") or [] if isinstance(s, dict)]
+    if not any(s.get("share_pct") is not None for s in segs):
+        return None
+    if any(s.get("share_of") for s in segs):
+        return "Share of listed segments"
+    from .company_engine.docs.sections.segments import SHARE_WORDS
+    from .company_engine.figures.segments import share_of
+    return f"Share of {SHARE_WORDS[share_of(segs, 'banks' if lender else '')][0]}"
 
 
 def clean_business(d: dict) -> dict:

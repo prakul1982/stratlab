@@ -132,7 +132,9 @@ test("typed numbers that are not numbers, or none at all, get a plain message an
   await expect(page.getByRole("alert")).toContainText("this year's gains");
   await page.getByTestId("tax-quick").fill("lots");
   await page.getByTestId("tax-first-cta").click();
-  await expect(page.getByRole("alert")).toContainText("plain numbers");
+  // (changed on purpose, Release 225: the box itself says how to type an amount; the button's line says which box can't be read)
+  await expect(page.getByTestId("tax-box-bad")).toContainText("Type an amount in rupees, like 2500000, 25 lakh or 1.2 cr");
+  await expect(page.getByRole("alert")).toContainText("no amount we can read");
   expect(sent).toBe(0);
 });
 

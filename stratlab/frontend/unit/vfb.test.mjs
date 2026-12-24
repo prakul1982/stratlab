@@ -9,7 +9,6 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const css = read("src/styles.css");
-const invest = read("src/styles-invest.css");
 
 // VFB: the visual review's findings VR1-100 .. VR1-181 (Find stocks, Market view, Company news, Alerts, Money, Account and Plans,
 // the signed-out pages and the Library)

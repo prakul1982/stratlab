@@ -5,7 +5,7 @@ from __future__ import annotations
 from . import xlsx_book as X
 
 # colours (RGB) and styles
-NAVY, INK, MUTED, RED_ = "1F3A5F", "1B1F24", "5F6B7A", "C00000"
+NAVY, INK, MUTED = "1F3A5F", "1B1F24", "5F6B7A"
 HEAD_FILL, INPUT_FILL, MISSING_FILL, OUT_FILL, SECTION_FILL = "E8EEF5", "FFF2CC", "EDEDED", "E2F0D9", "F4F6F9"
 INPUT_BLUE = "0000FF"
 MONEY = "#,##0;[Red]-#,##0"

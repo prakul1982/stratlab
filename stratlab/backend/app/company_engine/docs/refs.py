@@ -45,7 +45,7 @@ Ids (each reads only the model; the measure C7 reads from it in brackets, theme 
 - "restated:<i>:before" | "restated:<i>:now": the i-th restated year's line as first filed and as restated;
 - "event:<i>:date": the date of the i-th event of model.events;
 - "model:years" | "model:quarters" | "model:peers" | "model:events" | "model:holding_quarters": how many the model holds (counts);
-- "px:low52" | "px:high52" | "px:last": the 52-week range.
+- "px:low52" | "px:high52" | "px:last": the 52-week range; "px:close_to" | "px:month_to": the day of the last close stored (rel225).
 `resolve` reads only the model, so a reproduce check is: display(model, ref) == the printed text."""
 from __future__ import annotations
 
@@ -73,9 +73,9 @@ class UnknownRef(KeyError):
 MEDIAN_MIN_N = 3              # the house rule (theme docs/refs): a median of fewer companies is never printed
 COUNT_REFS: dict[str, str] = {}     # the counts every surface prints (C4): a company deck prints its own, each a ref'd cell
 
-AMOUNT_LINES = frozenset({"sales", "expenses", "ebitda", "other_income", "interest", "dep", "pbt", "profit", "equity_capital", "reserves",
+AMOUNT_LINES = frozenset({"sales", "expenses", "ebitda", "other_income", "interest", "dep", "pbt", "profit", "profit_owners", "equity_capital", "reserves",
                           "net_worth", "borrowings", "other_liabilities", "fixed_assets", "cwip", "investments", "other_assets", "cash",
-                          "cfo", "cfi", "cff", "capex", "fcf", "after_ebitda"})
+                          "cfo", "cfi", "cff", "capex", "fcf", "after_ebitda", "operating_income"})
 PCT_LINES = frozenset({"opm", "tax_pct", "dividend_payout", "roce", "roe"})
 DAY_LINES = frozenset({"receivable_days", "inventory_days", "payable_days", "ccc", "wc_days"})
 CHG_RATIOS = frozenset({"sales_cagr_3y", "sales_cagr_5y", "sales_cagr_10y", "profit_cagr_3y", "profit_cagr_5y", "profit_cagr_10y",
@@ -83,7 +83,7 @@ CHG_RATIOS = frozenset({"sales_cagr_3y", "sales_cagr_5y", "sales_cagr_10y", "pro
 X_RATIOS = frozenset({"cfo_to_profit", "cfo_to_profit_5y", "cfo_to_profit_10y", "capex_to_dep", "debt_equity", "debt_ebitda",
                       "interest_cover"})
 VALUATION = {"cap": "amt", "pe": "x", "pb": "x", "ev_ebitda": "x", "div_yield": "pct"}
-QUARTER_FIELDS = {"sales": "amt", "profit": "amt", "other_income": "amt", "exceptional": "amt", "opm": "pct", "eps": "price",
+QUARTER_FIELDS = {"sales": "amt", "profit": "amt", "other_income": "amt", "exceptional": "amt", "opm": "pct", "operating_margin": "pct", "eps": "price",
                   "sales_yoy": "chg", "profit_yoy": "chg"}
 HOLD_FIELDS = ("promoter", "fii", "dii", "govt", "public", "others", "pledge_pct")
 HEADER_DATES = ("prices_as_of", "figures_as_of", "latest_filing_at", "built_at")
@@ -390,6 +390,9 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         k = ref.split(":", 1)[1]
         if "@" in k:
             return _price_point(model, ref, k)
+        if k in ("close_to", "month_to"):                      # rel225: the day of the last close a chart draws, never the header's own date
+            days = [c.date for c in (model.price.closes if k == "close_to" else model.price.closes_month_end) if c.date and c.price is not None]
+            return Resolved(max(days) if days else None, "date")
         r = model.price.range_52w
         got = {"low52": r.low, "high52": r.high, "last": r.last}
         if k not in got:
@@ -620,12 +623,16 @@ def _trade_quarter(model: CompanyModel, ref: str) -> Resolved:
 
 
 def _move(model: CompanyModel, ref: str) -> Resolved:
-    """"move:<pct|index_pct|date>@<i>": the price's move on the i-th results day (model.price.results_moves), the index's, the day."""
+    """"move:<pct|index_pct|date|from|to>@<i>": the price's move on the i-th results day (model.price.results_moves), the index's, the day, and the
+    sessions the move is measured from and to (results_react's rule)."""
     field, _, key = ref[5:].partition("@")
     ms = model.price.results_moves
     m = ms[_index(ref, key, len(ms))]
     if field == "date":
         return Resolved(m.results_date, "date")
+    if field in ("from", "to"):
+        d = m.measured_from if field == "from" else m.measured_to
+        return Resolved(d or None, "date", "ok" if d else "unavailable")
     if field in ("pct", "index_pct"):
         v = m.move_pct if field == "pct" else m.index_move_pct
         return Resolved(v, "chg", "ok" if v is not None else "unavailable")
@@ -911,6 +918,8 @@ PHASE4 = (("chg:", _changes), ("chgn:", _changes_count))
 
 def display(model: CompanyModel, ref: str) -> str:
     r = resolve(model, ref)
+    if r.kind == "count" and r.state == "ok" and model.header.region == "IN" and isinstance(r.value, (int, float)) and abs(r.value) >= 1e5:
+        return fmt.count_in(r.value) + r.mark
     return fmt.show(r.value, r.kind, r.state, r.unit or (amount_unit(model) if r.kind == "amt" else ""), r.whole, r.mark)
 
 

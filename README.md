@@ -229,7 +229,7 @@ stratlab/
 ├── frontend/src/     pages, components (the shared chart system), lib (API client, formatting)
 ├── frontend/e2e/     Playwright browser tests and the UI layout checker
 └── supabase/         schema.sql
-docs/                 FEATURES.md, ADMIN.md, UI_CHECKER.md, AI_ASSISTANT.md, ROADMAP.md, images/, screenshots/
+docs/                 FEATURES.md, ADMIN.md, UI_CHECKER.md, AI_ASSISTANT.md, ROADMAP.md, audits/, ops/, images/, screenshots/
 ```
 
 ## Local setup
@@ -272,8 +272,7 @@ deploy, Admin → System → **Check every feature** runs every feature against 
 
 ## What's new
 
-The [changelog](CHANGELOG.md) has one line per release, up to Release 39 (12 November 2026); the [roadmap](docs/ROADMAP.md)
-lists what's next. More:
+The [changelog](CHANGELOG.md) has one line per release; the [roadmap](docs/ROADMAP.md) lists what's next. More:
 [what StratLab does and where to find it](docs/FEATURES.md) and [StratLab in your AI assistant](docs/AI_ASSISTANT.md).
 
 ## Security

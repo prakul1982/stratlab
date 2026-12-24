@@ -83,7 +83,7 @@ test("boot178: the app's own entry or chunk failing still reloads once, then sho
 
 test("boot178: the start-up asks for the error reporter but never waits for it, and a failed download is caught", () => {
   const e = read("src/entry.tsx");
-  assert.match(e, /import\("\.\/lib\/sentry"\)\.then\(\(m\) => m\.startErrorReports\(\{ lazy: !account \}\)\)\.catch\(\(\) => undefined\);/);
+  assert.match(e, /import\("\.\/lib\/sentry"\)\.then\(\(m\) => \{ [^\n]*m\.startErrorReports\(\{ before: errors \}\); \}\)\.catch\(\(\) => undefined\);/);
   assert.doesNotMatch(e, /await[^\n]*import\("\.\/lib\/sentry"\)/);
   assert.doesNotMatch(e, /Promise\.all\(\[[^\n]*lib\/sentry/);
   // the other places that load it catch too

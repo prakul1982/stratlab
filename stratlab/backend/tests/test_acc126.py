@@ -84,5 +84,9 @@ def test_research_post_checks_cell_never_holds_the_banned_words():
     lab = "Trailed buy and hold by 98.0 points; 3 of 4 robustness checks run, all 3 passed"
     assert blog_research.checks_words(lab) == "3 of 4 checks run · all 3 passed"
     assert blog_research.checks_words("Held up on unseen years") == "Held up on unseen years"
+    # Release 225: the label for a rule set up on the unseen years but behind them; its words held the whole post back
+    kept = blog_research.checks_words("Trailed buy and hold on the unseen years")
+    assert kept == "Trailed the passive return on the unseen years"
+    assert blog_research.advice_words({"title": "t", "summary": "s", "blocks": [{"t": "p", "text": kept}]}) is None
     assert blog_research.advice_words({"title": "t", "summary": "s", "blocks": [{"t": "p", "text": blog_research.checks_words(lab)}]}) is None
     assert blog_research.advice_words({"title": "t", "summary": "s", "blocks": [{"t": "p", "text": lab}]}) is not None

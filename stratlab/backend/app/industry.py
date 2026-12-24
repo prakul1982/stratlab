@@ -91,6 +91,10 @@ MEASURES = [
      ["Same-store sales growth", "Store count", "Average daily sales per store", "Delivery share"]),
     ("retail", "Retail", r"retail|department store|hypermarket|apparel retail",
      ["Revenue per sq ft", "Same-store sales growth", "Store count", "Retail area (sq ft)"]),
+    # rel225 (Microsoft's page headed "IT services measures": deal wins, attrition): a US maker of packaged software
+    ("software", "Software", r"prepackaged software",
+     ["Cloud or subscription revenue growth", "Annual recurring revenue (ARR)", "Net revenue retention", "Contracted revenue not yet recognised (RPO)",
+      "Large customers"]),
     ("it", "IT services", r"\bit\b|software|computer (?:programming|services|integrated|processing)|information technology|it enabled",
      ["Constant-currency revenue growth", "Deal wins (TCV)", "Attrition %", "Headcount", "Top-client concentration"]),
     ("pharma", "Pharmaceuticals", r"pharma|drug|formulation",

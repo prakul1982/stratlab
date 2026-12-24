@@ -7,6 +7,7 @@ The lead picture is the price line when closes are stored, else the results-day 
 page: it is named on the method page. Nothing here computes a number: every figure is a "px:*", "move:*" or "rating:*" id."""
 from __future__ import annotations
 
+from .... import results_react
 from ....theme_engine.docs import spec as S
 from ...gates.advice import banned_in
 from ...narrative import headlines as H
@@ -118,29 +119,36 @@ def risks(ctx: Ctx):
                                "The line is the share's close" + (f"; the grey line is {iname}, rebased to the share's first close"
                                                                   if len(idx) >= 2 else "") + ". Results days and rating actions are marked "
                                "under the chart.", min_h=3.0))
-        said = [{"text": "Closes to "}, cell(ctx, "header:prices_as_of")] if usable(ctx, "header:prices_as_of") else [{"text": "Closes as stored"}]
+        said = [{"text": "Closes to "}, cell(ctx, f"px:{field}_to")]              # rel225: the last close drawn, never the page's own price date
         if len(idx) >= 2 and m.price.index_name:
             said += [{"text": "; the index is "}, {"text": m.price.index_name, "name": "index"}]
         blocks.append(S.words("price_dates", said + [{"text": "."}], priority=3))
     if len(moves) >= 2:
         own = [{"label": cell(ctx, f"move:date@{i}")["text"], "value": raw(ctx, f"move:pct@{i}"), "cell": cell(ctx, f"move:pct@{i}")}
                for i in moves]
-        groups = [{"name": "The share, on the results day", "key": "move", "points": own}]
+        groups = [{"name": "The share, on its results", "key": "move", "points": own}]
         ix = [{"label": cell(ctx, f"move:date@{i}")["text"], "value": raw(ctx, f"move:index_pct@{i}"), "cell": cell(ctx, f"move:index_pct@{i}")}
               for i in moves if usable(ctx, f"move:index_pct@{i}")]
         if len(ix) >= 2:
-            groups.append({"name": "The index, the same days", "key": "index", "points": ix})
+            groups.append({"name": "The index, the same sessions", "key": "index", "points": ix})
         if not pts:
             blocks.append(S.visual("small_multiples", "results_moves", "How the share moved on its results days",
                                    {"groups": groups, "shared": True, "cols": len(groups)},
-                                   "A point a results day, oldest on the left: the share's move that day, and the index's beside it on the "
+                                   "A point a results day, oldest on the left: the share's move on the results, and the index's beside it on the "
                                    "same scale.", min_h=2.6))
-        rows = [S.row(f"m{i}", {"date": cell(ctx, f"move:date@{i}"), "own": cell(ctx, f"move:pct@{i}"),
+        # rel225 (Microsoft's results of 29 Jul 2026, out after the close, read -0.7%, that day's own move, beside a next session of +15.5%): the
+        # move is of the session that answered the results, and the row names it
+        ms = m.price.results_moves
+        timed, spans = any(ms[i].when for i in moves), any(ms[i].measured_to for i in moves)
+        rows = [S.row(f"m{i}", {"date": cell(ctx, f"move:date@{i}"), **({"when": text(results_react.WHEN.get(ms[i].when, "–").capitalize())} if timed else {}),
+                                **({k: cell(ctx, f"move:{k}@{i}") if usable(ctx, f"move:{k}@{i}") else text("–") for k in ("to", "from")} if spans else {}), "own": cell(ctx, f"move:pct@{i}"),
                                 "ix": cell(ctx, f"move:index_pct@{i}") if usable(ctx, f"move:index_pct@{i}") else text("–")})
                 for i in reversed(moves)]
-        blocks.append(S.table("moves_table", "Results days: the share and the index", [S.col("date", "Results day"),
-                              S.col("own", "The share", True), S.col("ix", "The index", True)], rows,
-                              "The change in the close on the results day, against the day before.", priority=2))
+        blocks.append(S.table("moves_table", "Results days: the share and the index", [S.col("date", "Results day"), *([S.col("when", "Out")] if timed else []),
+                              *([S.col("to", "Close of"), S.col("from", "against")] if spans else []), S.col("own", "The share", True), S.col("ix", "The index", True)], rows,
+                              "The change in the close: results out before the close, that day's against the day before's; results out after it, the "
+                              "next session's against that day's" + ("" if all(ms[i].when for i in moves) else "; where the time isn't known, the session "
+                              "after against the session before") + ".", priority=2))
     if named:
         rows = []
         for i, c in named:

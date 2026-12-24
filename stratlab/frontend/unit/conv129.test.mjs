@@ -62,9 +62,9 @@ test("conv133: the first screen says who must pay and what missing the next due 
   const dec = W.nextAdvanceTaxDue(), mar = W.nextAdvanceTaxDue(new Date("2026-12-18T10:00:00+05:30"));
   assert.match(W.taxMissLine(dec), /234C/); assert.match(W.taxMissLine(dec), /1% a month/);
   assert.equal(W.taxSample234C(dec), Math.round(12675 * 0.01 * 3));      // 380: 3 months on the 15 Dec instalment
-  assert.equal(W.taxMissLine(dec), "Miss 15 Dec and section 234C adds 1% a month on the shortfall: ₹380 on the sample below.");
+  assert.equal(W.taxMissLine(dec), /* (changed on purpose, Release 225: the Income-tax Act, 2025's numbers from FY 2026-27, the old one beside) */ "Miss 15 Dec and section 425 (234C before) adds 1% a month on the shortfall: ₹380 on the sample below.");
   assert.equal(W.taxSample234C(mar), Math.round(16900 * 0.01 * 1));      // 169: 1 month on the 15 Mar instalment
-  assert.equal(W.taxMissLine(mar), "Miss 15 Mar and section 234C adds 1% a month on the shortfall: ₹169 on the sample below.");
+  assert.equal(W.taxMissLine(mar), "Miss 15 Mar and section 425 (234C before) adds 1% a month on the shortfall: ₹169 on the sample below.");
   assert.equal(W.TAX_CAL_EVENT, "tax_calendar_add");
   assert.ok(t.includes("tax_landing_view") && t.includes("tax_tryout_run") && t.includes("tax_signup") && t.includes("TAX_FIRST_EVENT"));
   const { calendarText } = await import("../src/lib/taxCalendar.ts");

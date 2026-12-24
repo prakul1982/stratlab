@@ -30,7 +30,6 @@ SIDES = ("bought", "sold", "pledged", "released", "invoked")
 INSIDERS = ("director", "kmp", "employee")
 US_WINDOW_DAYS = 365                    # us211: twelve months of Form 4 filings
 US_INSIDERS = ("director", "kmp", "holder", "other")
-CATEGORY_WORDS = {"promoter": "promoter group", "director": "director", "kmp": "key officer", "employee": "employee", "other": "other"}
 KIND_WORDS = {"insider": "insider trades and pledges", "sast": "substantial acquisitions and sales (SAST)", "bulk": "bulk deals",
               "block": "block deals"}
 

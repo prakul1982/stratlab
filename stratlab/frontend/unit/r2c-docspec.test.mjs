@@ -123,7 +123,7 @@ test("the page: the switch sits where the v1 cards are, and the v2 page draws bl
   // (changed on purpose, e2e198: the switch is v2Dive, the engine's page unless it counts no company while the AI map is still written, when
   // the exchange's companies list shows in its place)
   assert.match(page, /const v2Dive = isV2\(dive\) && !\(working && dive\.members === 0\) \? dive : null;/);
-  assert.match(page, /v2Dive \? <ThemeV2 dive=\{v2Dive\} \/> : <>/);
+  assert.match(page, /v2Dive \? <ThemeV2 dive=\{v2Dive\} later=\{V2_LATER\} onWhole=\{setWhole\} \/> : <>/);
   assert.match(page, /\{!v2Dive && <MembersCard /);
   assert.match(page, /\{!v2Dive && <ClaimsCard /);
   assert.match(page, /dive && !v2Dive && dive\.members > 0 &&/);

@@ -435,6 +435,8 @@ export function lintPage(opts: LintOpts): LintResult {
   for (const b of all) {
     if (!b.matches("button, [role=button], a.btn, .k-chip, [role=radio], [role=tab]") || b.matches(".info-btn, .chip-x") || !shown(b)) continue;
     if (Array.from(b.querySelectorAll("*")).some((d) => /^(block|flex|grid|list-item|table)/.test(S(d).display) && textOf(d))) continue;   // a tile, not a label
+    // a word in a line of text that opens its meaning (kit/Term, Release 225): inline, with no box of its own, so it wraps as the words around it do
+    if (S(b).display === "inline" && parseFloat(S(b).borderTopWidth) === 0 && parseFloat(S(b).paddingLeft) === 0 && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(S(b).backgroundColor)) continue;
     const tops: number[] = [];
     const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {

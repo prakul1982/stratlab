@@ -17,7 +17,7 @@ import { surpriseShown } from "../lib/surprise";
 import { tinyBase } from "../lib/researchFormat";
 import { Star } from "./Icons";
 import { Info } from "./ui";
-import { Card, CardNote, CardHead, DataTable, Delta, Disclosure, Meter, Notice, ScrollList, Seg, Signed, Skeleton, type Column } from "./kit";
+import { Term, Card, CardNote, CardHead, DataTable, Delta, Disclosure, Meter, Notice, ScrollList, Seg, Signed, Skeleton, type Column } from "./kit";
 import { SurvBadges } from "./Surveillance";
 import { AiAd } from "./AiAd";
 import { StoredNote, StoredStamp, useStoredRefresh } from "./StoredStamp";
@@ -256,7 +256,7 @@ export function MetricsGrid({ groups, currency, industry }: { groups: MetricGrou
                     twelve rows on the right */}
                 <DataTable label={`Key numbers: ${g.title}`} rows={g.items} rowKey={(m) => m.label} stack
                   columns={[
-                    { key: "m", header: g.title, rowHeader: true, cell: (m) => <span className="k-small">{m.label}</span> },
+                    { key: "m", header: g.title, rowHeader: true, cell: (m) => <span className="k-small"><Term means={TERMS[m.label]}>{m.label}</Term></span> },
                     { key: "v", header: "Value", numeric: true, cell: (m) => <b className={`inv-metric-v ${m.unit === "%±" ? signCls(m.value) : ""}`}>{metricText(m, currency)}{m.stale && <span className="k-note k-down inv-stale" data-testid="stale-mark"> stale · {m.stale}</span>}{mark(m) && <sup className="cmp-foot-mark" aria-label={`see note ${mark(m)!.n}`}>{mark(m)!.n}</sup>}</b> },
                     ...(g.items.some((m) => m.note && !mark(m)) ? [{ key: "b", header: "Basis", cell: (m: MetricGroup["items"][number]) => <span className="k-note">{m.note && !mark(m) ? m.note : ""}</span> }] : []),
                     ...(g.items.some((m) => bandPosition(m.label, m.value, industry)) ? [{ key: "r", header: "Usual range", cardLabel: "Usual range", cell: (m: MetricGroup["items"][number]) => { const b = bandPosition(m.label, m.value, industry); return b ? <RangeBar b={b} m={m} currency={currency} industry={industry} /> : null; } }] : []),
@@ -293,7 +293,7 @@ export function TrendBars({ points, label, unit, tone = "ink", baseSales }: { po
   // a figure too long for its bar ("10,55,780" over ten bars at half the page) is written in short for every bar of the
   // chart ("10.56L"), never cut with an ellipsis ("10,55,7…"); the whole figure is in the bar's tooltip and the table
   // (DD-020, DD-054)
-  const tight = points.some((p) => trendValue(p.v, unit).length > (points.length >= DENSE_BARS ? 6 : 7));
+  const tight = points.some((p) => trendValue(p.v, unit).length > (points.length >= DENSE_BARS ? 5 : 7));
   const shown = (v: number) => (tight ? compactValue(v, unit) ?? trendShort(v, unit) : null) ?? trendValue(v, unit);
   return (
     <div className="k-stack">
@@ -399,14 +399,14 @@ function ReadTable({ r }: { r: CompanyAI }) {
 }
 
 /* ---------- lists ---------- */
-/** Every headline, newest first; past `limit` rows the list scrolls inside its card (SCROLL, owner 21 Nov; it showed the first `limit`). */
-export function NewsList({ items, limit = 8 }: { items: NewsItem[]; limit?: number }) {
+/** Every headline, newest first; a long list scrolls inside its card (SCROLL, owner 21 Nov). */
+export function NewsList({ items }: { items: NewsItem[] }) {
   if (!items.length) return <p className="k-small k-muted">No recent headlines.</p>;
   // newest first; an item over a week old says how old it is beside its date, so it never reads as today's news
   const when = (n: NewsItem) => (n.at ? new Date(n.at).getTime() : -Infinity);
   const sorted = [...items].sort((a, b) => when(b) - when(a));
   return (
-    <ScrollList label="Headlines" rows={limit}><div className="inv-news">
+    <ScrollList label="Headlines"><div className="inv-news">
       {sorted.map((n, i) => {
         return (
           <a key={i} className="inv-news-row" href={safeHref(n.url)} target="_blank" rel="noopener noreferrer">

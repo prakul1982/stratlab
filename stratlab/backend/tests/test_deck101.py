@@ -5,33 +5,6 @@ from app.intel import theme_data as D
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
-LARGER, SMALLER = "Spirits brand owning and bottling (larger)", "Spirits brand owning and bottling (smaller)"
-BASE = "Spirits brand owning and bottling"
-
-
-def _halves(v):
-    """The fixture's two spirits layers as the dive splits one layer into halves by market value (scale, sibling)."""
-    by = {b["layer"]: b for b in v["layers"]}
-    by[LARGER].update(scale="larger", sibling=SMALLER)
-    by[SMALLER].update(scale="smaller", sibling=LARGER)
-    for r in v["chain"]["rows"]:
-        if r["layer"] in (LARGER, SMALLER):
-            r["scale"] = "larger" if r["layer"] == LARGER else "smaller"
-    return v
-
-
-def _rows(slide):
-    return [[deckkit_figures._cell_text(x) for x in r] for b in slide.blocks if b["kind"] == "table" for r in b.get("rows") or [] if not isinstance(r, dict)]
-
-
-def _page(slides, title):
-    return next(s for s in slides if s.title.startswith(title))
-
-
-def _layer(name, *cos, wide=()):
-    return {"layer": name, "revenue": sum(r for _, r in cos), "company_wide": list(wide),
-            "companies": [{"symbol": s, "name": s, "revenue": r, "status": "description_verified"} for s, r in cos]}
-
 
 def test_a_cell_cut_to_whole_clauses_never_ends_on_a_word_that_needs_what_follows_it():
     # the live R99 Alcoholic beverages deck: "Som Distilleries & Breweries Ltd. is one of the leading alcoholic beverages manufacturers in India

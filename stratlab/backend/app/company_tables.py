@@ -246,8 +246,18 @@ BASIS_WORDS = {"industry_wide": "same industry, market value within 200 times of
                        "in the stored list"}
 
 
-def peers_view(region: str, symbol: str, rows: list[dict], facts: dict | None, see: dict, as_of: str | None = None) -> dict:
+def peers_view(region: str, symbol: str, rows: list[dict], facts: dict | None, see: dict, as_of: str | None = None,
+               chosen: dict | None = None) -> dict:
+    """`chosen` (rel225): the peers the company's full analysis is set against ({"members", "basis"}: company_engine/figures/us_peers), for a US company:
+    one list on every part of its page (Microsoft's P/E stood beside a median of 38.2x from one list and 56.1x from another)."""
     own, peers, basis = peer_set(rows, symbol)
+    words = BASIS_WORDS[basis]
+    if own and chosen and chosen.get("members"):
+        at = {r.get("symbol"): r for r in rows}
+        if picked := [at[m["symbol"]] for m in chosen["members"] if m.get("symbol") in at]:
+            from .company_engine.docs.sections.market import NEAR_WORDS
+            peers, basis = picked, str(chosen.get("basis") or "industry")
+            words = NEAR_WORDS.get(basis.partition(":")[2], NEAR_WORDS["industry"]).rstrip(".")
     lender = is_lender(own, facts)
     all_rows = [peer_row(r, lender) for r in peers]
     if region == "US":
@@ -262,7 +272,7 @@ def peers_view(region: str, symbol: str, rows: list[dict], facts: dict | None, s
     own_row = pe_check(own_row, median_row(all_rows) if all_rows else None)
     shown = all_rows if see["full"] else all_rows[:PEERS_FREE]
     hidden = len(all_rows) - len(shown)
-    out = {"symbol": symbol, "region": region, "basis": basis, "basis_words": BASIS_WORDS[basis], "lender": lender,
+    out = {"symbol": symbol, "region": region, "basis": basis, "basis_words": words, "lender": lender,
            "return_label": "ROE" if lender else "ROCE", "unit": "₹ crore" if region == "IN" else "$ million",
            "own": own_row, "rows": shown, "total": len(all_rows),
            "median": median_row(shown) if shown else None, "can_sort": see["full"], "can_export": see["export"], "as_of": as_of,
@@ -295,7 +305,14 @@ def _facts(region: str, symbol: str) -> dict | None:
 
 def _peers(region: str, symbol: str, see: dict) -> dict:
     ix = _index(region)
-    return peers_view(region, symbol, ix.get("rows") or [], _facts(region, symbol), see, ix.get("at"))
+    chosen = None
+    if region == "US":
+        from .company_engine.figures import us_peers
+        try:
+            chosen = us_peers.stored(symbol)
+        except Exception as e:                   # the list by business and size can't be made: the industry's companies stand
+            print("peers: not chosen by business:", symbol, type(e).__name__, str(e)[:100])
+    return peers_view(region, symbol, ix.get("rows") or [], _facts(region, symbol), see, ix.get("at"), chosen)
 
 
 @router.get("/research/company/{region}/{symbol}/peers")
@@ -425,9 +442,9 @@ def real_margins(pl: list[dict]) -> list[dict]:
     return out
 
 
-def worked_ratios(pl: list[dict], bal: list[dict], have: set[str], lender: bool) -> list[dict]:
+def worked_ratios(pl: list[dict], bal: list[dict], have: set[str], lender: bool, roe: list | None = None) -> list[dict]:
     """The usual ratios worked out from two figures of the same year, each only where the page's own ratios table doesn't
-    already have it: sales growth, EBITDA margin, net margin, return on equity (year-end equity), debt to equity."""
+    already have it: sales growth, EBITDA margin, net margin, return on equity (`roe`: the app's one, screener.roe_by_year), debt to equity."""
     sales = _find(pl, "sales", "revenue")
     profit = _find(pl, "net profit")
     equity = _find(bal, "equity", "total equity", "shareholders")
@@ -444,10 +461,37 @@ def worked_ratios(pl: list[dict], bal: list[dict], have: set[str], lender: bool)
     if not lender and not _find(pl, "opm"):
         add("EBITDA margin %", _ratio(_find(pl, "operating profit"), sales))
     add("Net margin %", _ratio(profit, sales))
-    add("Return on equity %", _ratio(profit, equity))
+    add("Return on equity %", roe if roe and any(v is not None for v in roe) else None)
     if not lender:
         add("Debt to equity", _ratio(debt, equity, 1.0, 2), "ratio")
     return out
+
+
+# rel225: a US company's rows in the words its own filings use. The source rows "Operating Profit" and "OPM" are before depreciation, which no US filing
+# calls operating profit: they are its EBITDA, and the operating income it files is a row of its own (sec.OPERATING_INCOME)
+US_LABELS = {"operating profit": "EBITDA", "opm %": "EBITDA margin %", "fixed assets": "Property, plant and equipment", "borrowings": "Debt",
+             "equity": "Shareholders' equity", "net profit": "Net income", "sales": "Revenue", "sales growth %": "Revenue growth %", "cash": "Cash and equivalents"}
+
+
+def us_rows(rows: list[dict]) -> list[dict]:
+    """A US company's statement rows named as its filings name them, with its operating margin (the filed operating income over revenue) under
+    the operating income."""
+    sales, op, out = _find(rows, "sales", "revenue"), _find(rows, "operating income"), []
+    for r in rows:
+        out.append({**r, "label": US_LABELS.get(r["label"].lower(), r["label"])})
+        if r["label"].lower() == "operating income" and (m := _ratio(op, sales)):
+            out.append({"label": "Operating margin %", "kind": "pct", "values": m, "worked": True})
+    return out
+
+
+def financing_note(p: dict, cols: list[str]) -> str | None:
+    """rel225 (HDFC Bank's Financing Profit blank for FY24 to FY26 as "The stored filings have no figure", with every line it is made of in the
+    table): why a lender's financing profit is left out of some years (screener.fix_lender_margins)."""
+    gone = [c for c in p.get("financing_left_out") or [] if c in cols]
+    if not gone:
+        return None
+    return (f"Financing profit and its margin aren't shown for {', '.join(gone)}: revenue less interest and expenses comes out below nil in a year of "
+            "profit, because the group's insurance and broking businesses book their costs in expenses and their income in other income. That isn't the lender's margin.")
 
 
 def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[str]) -> dict:
@@ -461,6 +505,8 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
     cols = cols[-YEARS_MAX:]
     lender = bool(p.get("bank")) or any(str(k).lower().startswith(("revenue", "financing")) for k in (pl_t.get("rows") or {}))
     sections = []
+    from .intel.screener import roe_by_year
+    roes = roe_by_year(p)
     for key, title in SECTIONS:
         rows = aligned(p.get(key), cols)
         if key == "pl":
@@ -471,7 +517,7 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
             whole = {r["label"].lower().rstrip(" %") for r in rows if r["kind"] == "pct" and _whole_only(r["values"])}
             have = {r["label"].lower().rstrip(" %") for r in rows} - whole
             worked = worked_ratios(sections[0]["rows"] if sections else [], next((s["rows"] for s in sections if s["key"] == "balance"), []),
-                                   have, lender)
+                                   have, lender, [round(v, 1) if v is not None else None for v in (roes.get(c) for c in cols)])
             took = {w["label"].lower().rstrip(" %") for w in worked}
             rows = [r for r in rows if not (r["label"].lower().rstrip(" %") in whole and r["label"].lower().rstrip(" %") in took)] + worked
         rows = [r for r in rows if any(v is not None for v in r["values"])]
@@ -480,6 +526,9 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
     q_t = p.get("quarters") or {}
     q_cols = [str(c).strip() for c in q_t.get("cols") or []][-QUARTERS_MAX:]
     q_rows = [r for r in aligned(q_t, q_cols) if any(v is not None for v in r["values"])]
+    if region == "US":
+        sections = [{**s, "rows": us_rows(s["rows"])} for s in sections]
+        q_rows = us_rows(q_rows)
     missing = any(v is None for s in sections for r in s["rows"] for v in r["values"]) or any(v is None for r in q_rows for v in r["values"])
     unit = p.get("unit") or ("₹ crore" if region == "IN" else "$ million")
     if region == "IN" and unit in ("₹ Cr", "Rs Cr"):
@@ -489,7 +538,7 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
            "lender": lender, "years_stored": stored, "cols": cols, "sections": sections,
            "quarters": {"cols": q_cols, "rows": q_rows} if q_cols and q_rows else None,
            "full": see["full"], "can_export": see["export"], "locked": None, "export_locked": None,
-           "notes": [MISSING_NOTE] if missing else [], "numbers_at": p.get("fetched_at")}
+           "notes": [*([financing_note(p, cols)] if financing_note(p, cols) else []), *([MISSING_NOTE] if missing else [])], "numbers_at": p.get("fetched_at")}
     if not see["full"]:
         keep = cols[-YEARS_FREE:]
         pl = next((s for s in sections if s["key"] == "pl"), None)

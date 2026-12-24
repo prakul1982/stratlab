@@ -11,7 +11,6 @@ import json
 
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
-from tests.synth_structures_r27class import _rows, build
 from tests.synthetic_themes_r27 import chemicals_in
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
@@ -20,37 +19,7 @@ def chemicals(day="2026-10-06"):
     return region, m, f, [{**x, "price_at": day} for x in market]
 
 
-def paras(slides, title):
-    return [p for s in slides if s.title.startswith(title) for b in s.blocks if b["kind"] == "text" for p in b["paras"]]
-
-
 # ---------- 2. who is in a layer's calculations ----------
-def it_theme():
-    """One layer of thirty listed companies with twenty in its calculations (the live IT deck's shape: 27 listed, 17 in), and one of four."""
-    t = build("IN", "IT services", [
-        ("Large outsourcing", "Runs clients' systems.",
-         _rows("RUN", 20, "Runwell Managed Services", "runs clients' IT systems under managed services contracts", "Computers - Software & Consulting",
-               "managed_services")
-         + _rows("TAG", 7, "Tagalong Software", "sells subscriptions for its own software", "Software Products", "software")
-         + _rows("VAG", 2, "Vague", "a technology group", "Computers - Software & Consulting", "")
-         + _rows("STR", 1, "Stranger", "a maker of steel pipes and tubes", "Iron & Steel Products", "")),
-        ("Software products", "Sells software.", _rows("SAS", 4, "Cloudly", "sells subscriptions for its own SaaS software", "Software Products", "software")),
-    ], [])
-    m = t["map"]
-    for c in m["value_chain"][0]["companies"]:
-        kind = c["ticker"][:3]
-        c.update(model={"RUN": "managed_services", "TAG": "software"}.get(kind, ""), model_confidence="high" if kind in ("RUN", "TAG") else "")
-        if kind == "TAG":
-            c["model_out"] = "other"
-        elif kind == "VAG":
-            c["model_out"] = "unknown"
-        elif kind == "STR":
-            c.update(base=False, basis="added", verified=False, model_out="unknown")
-    for c in m["value_chain"][1]["companies"]:
-        c.update(model="software", model_confidence="high")
-    return t["region"], m, t["facts"]
-
-
 # ---------- 3. the peers behind a peer median, and a median that moved ----------
 def test_each_peer_median_keeps_its_peers_and_their_price_date():
     region, m, f, market = chemicals()

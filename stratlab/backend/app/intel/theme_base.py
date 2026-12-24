@@ -1267,7 +1267,13 @@ def place_rest(m: dict, theme: str, about_of, ask=None, kept: dict | None = None
         out_vc, word_rows = kind_word_moves(out_vc, words_of, theme)
         # R214: last of all, the filed accounts: a business with large sales is in no early-stage layer, whatever kept it there
         out_vc, grown_rows = grown_moves(out_vc, words_of, theme, figures_for if figures_of is not None else None)
-        word_rows = word_rows + grown_rows
+        # rel225: and no company in a part its licence or its own business can't be of (a lender in a banks' part, a memory maker among analog
+        # makers), none that is no drug maker in a drug theme, and no two parts that say the same thing (theme_kinds, the engine's rule too)
+        from . import theme_kinds
+        out_vc, kind_set = theme_kinds.settle(out_vc, words_of, theme, other_label(theme),
+                                              (lambda c_: earned(figures_for(c_.get("ticker")))) if figures_of is not None else None,
+                                              lambda s_: (facts_for(s_) or {}).get("industry"))
+        word_rows = word_rows + grown_rows + kind_set
         single_rows = single_rows + listed_rows + bar_rows + hold_rows + lend_rows + word_rows
         single_rows = other_rows + single_rows
         held_rows = held_rows + compute_rows + single_rows
@@ -5835,6 +5841,13 @@ def grown_sales(revenue, margin) -> bool:
     return (revenue or 0) >= GROWN_REVENUE or (revenue or 0) >= GROWN_EARNING and (margin or 0) > 0
 
 
+def earned(f: dict | None) -> tuple[float, float | None]:
+    """rel225: (a year's revenue, its operating margin, else its net margin when the filing gives no operating profit: Harmony Biosciences, $868
+    million of sales at a net margin of 18.3%, had stayed among the clinical-stage developers for want of the first)."""
+    f = f or {}
+    return f.get("revenue") or 0, f.get("ebitda") if f.get("ebitda") is not None else f.get("net")
+
+
 def sells_too(name: str) -> bool:
     """R214: a stage layer that also holds companies with products on sale ("Specialty and clinical-stage biotechs")."""
     return bool(re.search(GROWN_MIXED, str(name or ""), re.I))
@@ -5862,14 +5875,14 @@ def grown_moves(vc: list[dict], words_of, theme: str, figures_of) -> tuple[list[
     for v in young:
         for c in list(v["companies"]):
             f = figures_of(c.get("ticker")) or {}
-            rev, margin = f.get("revenue") or 0, f.get("ebitda")
+            rev, margin = earned(f)
             if not grown_sales(rev, margin) or len(v["companies"]) <= 2:
                 continue
             text = f"{own_text((words_of(c.get('ticker')) if words_of else None) or c.get('what') or '')} . {plain_industry(c.get('industry') or '')}"
             to = max(homes, key=lambda h: (kind_score(h, _kind_read(text), tw)[0], mid[id(h)]))
             if sells_too(shown(v)) and rev < mid[id(to)]:
                 continue
-            why = ("its latest filed year has the revenue of a commercial business" + (f" and an EBITDA margin of {margin:.1f}%" if (margin or 0) > 0 else "")
+            why = ("its latest filed year has the revenue of a commercial business" + (f" and {'an EBITDA' if f.get('ebitda') is not None else 'a net'} margin of {margin:.1f}%" if (margin or 0) > 0 else "")
                    + f", and “{shown(v)}” is named by a development stage")
             v["companies"] = [x for x in v["companies"] if x is not c]
             to["companies"] = list(to["companies"]) + [{**{k: x for k, x in c.items() if k not in ("sold_by", "unfit", "unfit_why", "held", "held_published")},

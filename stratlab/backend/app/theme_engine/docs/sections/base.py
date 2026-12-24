@@ -72,15 +72,6 @@ def theme_margin_key(ctx: Ctx) -> str:
     return chart_margin(ctx.model)
 
 
-def margin_key(ctx: Ctx, layer_id: str) -> str:
-    """The margin a layer is shown with: EBITDA margin, or return on assets for a lender."""
-    if usable(ctx, f"layer:{layer_id}:ebitda:median"):
-        return "ebitda"
-    if usable(ctx, f"layer:{layer_id}:roa:median"):
-        return "roa"
-    return "ebitda"
-
-
 def count_spans(ctx: Ctx, ref: str, one: str, many: str) -> list[dict]:
     """"12 companies" as spans: the count a ref'd span, the noun words."""
     c = S.ref_cell(ctx.model, ref)

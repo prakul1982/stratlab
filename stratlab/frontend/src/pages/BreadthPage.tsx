@@ -381,7 +381,7 @@ function PhoneFold({ phone, title, meta, testId, children }: { phone: boolean; t
 function SectorHeat({ t }: { t: SectorTable }) {
   return (
     <div className="k-stack">
-      <DataTable csv="breadth sectors above 50-day average" stack label="Share of each sector's stocks above their 50-day average" rows={t.rows} rowKey={(r) => r.sector} sticky={t.rows.length > 14}
+      <DataTable csv="breadth sectors above 50-day average" stack label="Share of each sector's stocks above their 50-day average" rows={t.rows} rowKey={(r) => r.sector}
         columns={[{ key: "s", header: "Sector", rowHeader: true, cell: (r) => <span className="hyphens">{softHyphens(r.sector)}</span> /* "Telecommunica-tion", not "Telecommunicatio / n" on a phone (R54-012, R55-001) */ }, { key: "n", header: "Stocks", numeric: true, cell: (r) => r.stocks },
           ...t.columns.map((c, i) => ({ key: c.label, header: <span title={c.day}>{sectorColumnLabel(c, shortDay)}</span>, cardLabel: sectorColumnLabel(c, shortDay), numeric: true,
             cell: (r: SectorTable["rows"][number]) => {

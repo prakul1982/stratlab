@@ -64,7 +64,7 @@ test("DD-019 (UI-CO item 4): the company card is one block: price, market value 
 
 test("DD-020, DD-054: a bar's figure that won't fit is written short for the whole chart; the latest bars share a colour", () => {
   const bars = read("src/components/Research.tsx");
-  assert.match(bars, /const tight = points\.some\(\(p\) => trendValue\(p\.v, unit\)\.length > \(points\.length >= DENSE_BARS \? 6 : 7\)\);/);
+  assert.match(bars, /const tight = points\.some\(\(p\) => trendValue\(p\.v, unit\)\.length > \(points\.length >= DENSE_BARS \? 5 : 7\)\);/);      // rel225: "15,317" over one of ten bars was cut to "15,…"
   for (const f of ["src/pages/Research.tsx", "src/pages/DeepDive.tsx"]) assert.doesNotMatch(read(f), /<TrendBars[^>]*tone="blue"/, f);
 });
 

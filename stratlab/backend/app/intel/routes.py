@@ -335,7 +335,7 @@ def page_figures(region: str, c: dict) -> dict:
     52-week range checked against the price and taking in today's high and low (R7T-001, R7T-007)."""
     from .company import with_today_range
     # the public EPS first: the payout ratio is the dividends over the EPS TTM the page shows, not the source's (R29B-013: $8.72 vs $8.71)
-    out = with_dividend_yield(with_filed_results(region, with_public_pe_in(region, with_public_eps(region, c))), stored_dividends(region, c["symbol"]), datetime.now(IST).date().isoformat(),
+    out = with_dividend_yield(with_filed_results(region, with_public_pe_in(region, with_filed_ratios(region, with_public_eps(region, c)))), stored_dividends(region, c["symbol"]), datetime.now(IST).date().isoformat(),
                               listed=_list_read(region, c["symbol"]))
     from .company import with_sector_panel, without_thin_ratios
     return without_thin_ratios(with_sector_panel(with_today_range(yoy_confirmed(region, per_share_checked(out)))))
@@ -397,6 +397,73 @@ def _put_metric(c: dict, label: str, value, note: str | None, group: str = "Valu
     else:
         groups.insert(0, {"title": group, "items": [item]})
     return {**c, "metrics": groups}
+
+
+YEARLY = "from its filings, as in its full analysis"
+
+
+def with_filed_ratios(region: str, c: dict) -> dict:
+    """rel225 (the analyst's F4 to F6 and F18): a US page's ratios from the company's own filed figures, the ones its full analysis, peers and public page
+    print, in place of the market data's, which are worked out on other lines: Microsoft's interest cover 892 against 55.4 from its filings, JPMorgan's
+    revenue growth 3.4% a year against 12.3% (its revenue net of interest paid), its price to sales 2.9 against 4.1, NVIDIA's cover 75.7 against
+    547. Each says its period. The market data's own interest cover, return on equity and (for a lender) revenue figures are never shown beside
+    filings that give none. Unchanged without a stored public page."""
+    if region != "US" or not callable(public_facts):
+        return c
+    try:
+        f = public_facts("US", c["symbol"]) or {}
+    except Exception:
+        return c
+    years = [y for y in f.get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM"]
+    if not years:
+        return c
+    from .net import num
+    from .. import stock_pages
+    out, year = c, f"Year to {years[-1].get('year')}"
+    stale = stock_pages.figures_stale(f)
+
+    def put(label: str, value, note: str, group: str, unit: str = "x", keep: bool = False):
+        nonlocal out
+        if value is not None and not stale:
+            out = _put_metric(out, label, value, note, group, unit)
+        elif not keep:
+            out = _drop_metric(out, label)
+    if not f.get("no_interest"):               # (with none in its latest annual report the page says so: with_filed_results)
+        cover = num(f.get("interest_cover"))
+        put("Interest coverage", round(cover, 1) if cover else None, f"{year}: profit before tax and interest over the interest, {YEARLY}", "Financial health")
+    put("ROE", stock_pages.shown_roe(f), f"{year}: net profit over the average of the two year-ends' equity, {YEARLY}", "Profitability", "%")
+    g = f.get("growth") or {}
+    lender = bool(f.get("bank") or c.get("bank"))
+    what = "revenue net of interest paid" if lender else "revenue"
+    for label, k, n in (("Revenue 3Y", "sales_cagr_3y", 3), ("Revenue 5Y", "sales_cagr_5y", 5)):
+        v = num(g.get(k))
+        put(label, round(v, 1) if v is not None else None, f"A year over {n} years to {years[-1].get('year')}: {what}, {YEARLY}", "Growth", "%±", keep=not lender)
+    qs = [num(q.get("sales")) for q in f.get("quarters") or [] if isinstance(q, dict)]
+    names = [str(q.get("quarter") or "") for q in f.get("quarters") or [] if isinstance(q, dict)]
+    whole = len(qs) >= 4 and all(v is not None for v in qs[-4:]) and _a_year(names[-4:])
+    now = sum(qs[-4:]) if whole else None
+    before = sum(qs[-8:-4]) if whole and len(qs) >= 8 and all(v is not None for v in qs[-8:-4]) and _a_year(names[-8:]) else None
+    cap = num(out.get("market_cap"))
+    dollars = str(f.get("unit") or "") == "$ million"
+    put("P/S", round(cap / 1e6 / now, 1) if now and now > 0 and cap and dollars else None, f"The market value over the last four quarters' {what}, {YEARLY}",
+        "Valuation", keep=not lender)
+    put("Revenue YoY", round((now / before - 1) * 100, 1) if now is not None and before and before > 0 else None,
+        f"The last four quarters' {what} against the four before, {YEARLY}", "Growth", "%±", keep=not lender)
+    p0, live, pb = num(f.get("price")), num((c.get("quote") or {}).get("price")), num(f.get("pb"))
+    pb = pb if f.get("book_as_of") else None          # a page stored before its book value was the latest quarter's keeps the market data's
+    put("P/B", round(pb * live / p0, 2) if pb and p0 and live else None, "The price over the book value a share of the latest quarter filed, as in its full analysis",
+        "Valuation", keep=pb is None)
+    return out
+
+
+def _a_year(names: list[str]) -> bool:
+    """Whether quarters ("Dec 2025", ...) follow one another with none missing."""
+    from datetime import datetime
+    try:
+        ms = [(d.year * 12 + d.month) for d in (datetime.strptime(x, "%b %Y") for x in names)]
+    except ValueError:
+        return False
+    return all(b - a == 3 for a, b in zip(ms, ms[1:]))
 
 
 def with_public_pe_in(region: str, c: dict) -> dict:

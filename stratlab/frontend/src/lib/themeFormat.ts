@@ -109,7 +109,7 @@ export function countsLine(total: number, p: { base?: number; named?: number; ad
   const twice = (p?.same_company ?? []).filter((x) => x && typeof x === "object").length;
   const rest = total - base - named - added + twice;
   const parts = [`${n(base)} from the official industry list`, ...(named > 0 ? [`${n(named)} named in the theme's list`] : []),
-    `${n(added)} added${added > 0 ? ` (${p?.confirmed ?? 0} description-verified)` : ""}`,
+    `${n(added)} added${added > 0 ? ` (${p?.confirmed ?? 0} checked in their own words)` : ""}`,
     ...(rest > 0 ? [`${n(rest)} more, neither on the official list nor added by the AI`] : []),
     ...(twice > 0 ? [`less ${n(twice)} listed twice under another symbol, counted once`] : [])];
   return `${n(total)} compan${total === 1 ? "y" : "ies"}: ${parts.join(", ")}.`;

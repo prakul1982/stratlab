@@ -10,10 +10,6 @@ from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved 
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
-def _plain(rows):
-    return [r for r in rows if not isinstance(r, dict)]
-
-
 # ---------- LIVE10A-034: one layer's two halves by market value keep one name ----------
 def _halves():
     big = [{"ticker": f"B{i}", "name": f"Big Cement {i} Ltd", "industry": "Cement & Cement Products", "cap": 90000 - i * 5000} for i in range(4)]
@@ -60,16 +56,6 @@ def test_2_a_kept_weekly_median_of_another_membership_is_no_point_of_the_theme_s
     keep, apart = D.same_population(pts, 20)
     assert [p["n"] for p in apart] == [41, 41] and len(keep) == 3
     old = [{"d": "2026-10-24", "pe": 9.1, "n": 41}, {"d": "2026-10-31", "pe": 9.0, "n": 41}, {"d": "2026-11-07", "pe": 9.2, "n": 41}]
-
-
-def _walk(x):
-    yield x
-    if isinstance(x, dict):
-        for y in x.values():
-            yield from _walk(y)
-    elif isinstance(x, list):
-        for y in x:
-            yield from _walk(y)
 
 
 # ---------- the owner's review (R60, still on R62): Huntington's revenue basis said where its stored page keeps no lines yet ----------

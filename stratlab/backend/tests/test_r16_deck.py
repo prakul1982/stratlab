@@ -14,7 +14,6 @@ from tests.gl50_read import blocks as read_blocks
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 NOW = datetime(2026, 11, 7, 6, 0, tzinfo=timezone.utc)
-ADVICE = ("buy", "sell", "avoid", "attractive", "expensive", "cheap", "undervalued", "overvalued", "recommend", "target price")
 
 
 def build(checked=None, facts_=None, **kw):
@@ -56,12 +55,6 @@ def test_a_demerger_or_a_new_listing_breaks_the_series_and_its_growth_is_not_wor
     assert lead["SPLIT"]["sales_1y"] is None and lead["NEWCO"]["sales_1y"] is None and lead["MINEA"]["sales_1y"] is not None
     assert {x["symbol"] for x in out["checks"]["series"]} == {"SPLIT", "NEWCO"}
     assert out["sections"]["growth"]["aggregate"]["revenue_1y"]["n"] == 4           # the two broken series are out of the totals
-
-
-BIZ = {"metric": "Total sales", "unit": "units", "span": "month", "period": "2026-10", "value": 75426, "prev": 70000, "year_ago": 60000,
-       "change_prev": 7.8, "change_year": 25.7, "filed": "2026-11-01", "url": "https://example.com/f", "exchange": "NSE", "points": []}
-
-
 
 
 def test_one_quarter_per_median_and_newer_results_filed_but_not_read_are_marked():
@@ -187,4 +180,3 @@ def test_what_a_company_does_is_a_business_sentence_never_a_heading_a_glued_word
     assert B.one_line("Incorporated in 1983, RACL Geartech Ltd manufactures automotive gears Business Overview: RACL makes gears.") == "RACL Geartech Ltd manufactures automotive gears"
     long = B.one_line("It makes " + "fuel injection systems, power tools, " * 12)
     assert long.endswith("…") and not long[:-1].endswith(("sys", "too"))                     # cut at a word, with an ellipsis
-

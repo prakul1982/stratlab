@@ -175,7 +175,7 @@ export function LibrarySection() {
     } },
     { key: "d", header: "Dropped before it shipped", wrap: true, cell: (d) => (!d.gate || !d.gate.dropped_n ? "Nothing" : (
       // every dropped item, scrolling in the cell past three (SCROLL, owner 21 Nov; it was three and "and N more")
-      <><ScrollList label="Dropped before it shipped" rows={3}><span className="k-stack k-tight">
+      <><ScrollList label="Dropped before it shipped"><span className="k-stack k-tight">
         {d.gate.dropped.map((x, k) => <span key={k} className="k-note">{itemLabel(d.gate as Gate, x.rule)}{x.slide ? ` (${x.slide})` : ""}: {x.text}</span>)}
       </span></ScrollList>{d.gate.dropped_n > d.gate.dropped.length && <span className="k-note">{d.gate.dropped_n} in all; the first {d.gate.dropped.length} are kept with the run</span>}</>)) },
     // admin90: a deck nobody gets any more (an earlier day's, older code) can be removed here; the current ones are what people download

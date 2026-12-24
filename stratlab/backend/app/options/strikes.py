@@ -17,7 +17,6 @@ A user-set selection rule and model estimates only: nothing here says a strike i
 from . import greeks as G
 
 WINDOW = 25            # strikes either side of the money a rule looks through
-RULES = ("delta", "delta_range", "premium", "straddle_pct")
 
 
 def uses_rules(legs) -> bool:

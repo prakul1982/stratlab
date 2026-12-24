@@ -12,6 +12,7 @@ import { MoreMenu } from "../../components/MoreMenu";
 import { XYChart } from "../../components/Charts";
 import { Download, Plus, Trash } from "../../components/Icons";
 import { track } from "../../lib/analytics";
+import { rupees } from "../../lib/rupees";
 import { scrollBehavior } from "../../lib/motion";
 import { Card, CardHead, ChartFrame, ConfirmDialog, DateField, DataTable, Delta, EmptyState, ErrorState, FactTable, Field, FormActions, FormGrid, Notice, Notes, PageHeader, PlanNote, Select, ShareTable, Skeleton, TilePicker, useRange, type Column, type TileGroup } from "../../components/kit";
 import { download as saveFile } from "../../lib/share";
@@ -146,11 +147,14 @@ function fresh(kind: Kind): Record<string, string> {
   return out;
 }
 
+/** A money box's text as plain digits, "25 lakh" included (lib/rupees, Release 225); anything else as typed. */
+const plainMoney = (f: F, v: string) => { const n = f.type === "money" ? rupees(v) : null; return n == null || Number.isNaN(n) ? v : String(n); };
+
 /** The form as the server takes it: numbers as numbers, empty fields left out. */
 function body(kind: Kind, form: Record<string, string>) {
   const out: Record<string, string | number> = { kind };
   for (const f of FORM[kind].fields) {
-    const v = (form[f.k] ?? "").trim();
+    const v = plainMoney(f, (form[f.k] ?? "").trim());
     if (!v || (f.floating && !isFloating(form))) continue;
     const whole = f.k === "purity" || f.k === "reset_months";
     if (f.type === "money" || f.type === "rate" || f.type === "num" || f.type === "int" || (f.type === "select" && whole)) {
@@ -184,7 +188,7 @@ function formProblems(kind: Kind, form: Record<string, string>): Record<string, 
   const out: Record<string, string> = {};
   for (const f of FORM[kind].fields) {
     if (f.floating && !isFloating(form)) continue;
-    const v = form[f.k] ?? "";
+    const v = plainMoney(f, form[f.k] ?? "");
     const lim = limitsFor(f);
     const p = lim ? numberProblem(v, lim) : !f.optional && f.type !== "select" && !v.trim() ? "Fill this in." : null;
     if (p) out[f.k] = p;
@@ -215,7 +219,7 @@ function EntryForm({ kind, start, busy, onSave, onCancel, onRemove, saveLabel, s
     const f = spec.fields.find((x) => x.k === k);
     const lim = f && limitsFor(f);
     // a number is checked as it's typed (an empty box only on Add, so the form doesn't start out red)
-    setErrs((e) => { const n = { ...e }; const p = lim && v.trim() ? numberProblem(v, lim) : null; if (p) n[k] = p; else delete n[k]; return n; });
+    setErrs((e) => { const n = { ...e }; const p = lim && v.trim() ? numberProblem(plainMoney(f!, v), lim) : null; if (p) n[k] = p; else delete n[k]; return n; });
   };
   return (
     <FormGrid label={spec.title} onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -272,7 +276,7 @@ function PrepayBox({ loan, onClose }: { loan: Row; onClose: () => void }) {
   const [got, setGot] = useState<Prepay | null>(null);
   const [busy, setBusy] = useState(false);
   const work = async () => {
-    const n = Number(amount.replace(/,/g, ""));
+    const n = rupees(amount) ?? 0;
     if (!(n > 0)) return;
     setBusy(true);
     try { setGot(await api<Prepay>("/money/net-worth/prepay", { method: "POST", body: { id: loan.id, amount: n } })); }

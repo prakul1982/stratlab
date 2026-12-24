@@ -175,8 +175,8 @@ def test_a_figure_left_out_of_the_medians_is_words_and_one_kept_is_a_number_with
     assert nm and all(marked.cells[(r, 6)].value == "–" for r in nm)
     # each company's place in the theme by what it rests on (l55), and the theme's mix of them on the method sheet
     seen = {co.cells[(row_of[s], col_of["Its place in the theme rests on"])].value for _x, s in b.syms}
-    assert {"Description-verified", "Industry-supported (official industry only)"} <= seen
-    assert any(isinstance(c.value, str) and c.value.startswith("Description-verified: ") for c in book.get("Sources and method").cells.values())
+    assert {"Checked in its own words", "Official industry only"} <= seen
+    assert any(isinstance(c.value, str) and c.value.startswith("Checked in its own words: ") for c in book.get("Sources and method").cells.values())
 
 
 def test_leaving_a_company_out_moves_the_totals_and_the_medians():

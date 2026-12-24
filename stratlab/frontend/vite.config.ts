@@ -38,7 +38,8 @@ export default defineConfig({
             // the consent banner and its settings too (ADS-1): every page draws it, so it rides in this file rather than adding its own
             // (conv101: not the app's icons: the public pages' three are components/IconsLite, here, so the landing page doesn't download the rest,
             // and /library none of its own files more)
-            { name: "common", test: /src[\\/](lib[\\/](brand|format|marketHours|rotating|lazyRetry|ads|adsConfig|track)|components[\\/](IconsLite|Logo|ui|Tracking|FeedbackOpen))\.tsx?$/ },
+            // (Release 225: the tab titles and the 64-byte key of Market Watch's launcher too, which had become files of their own)
+            { name: "common", test: /src[\\/](lib[\\/](brand|titleLite|watchKey|format|marketHours|rotating|lazyRetry|ads|adsConfig|track)|components[\\/](IconsLite|Logo|ui|Tracking|FeedbackOpen))\.tsx?$/ },
             // the plans' prices and feature lists (14 kB) are the landing page's and the app's, not a policy page's: apart from this file they stay out of its download (R5V-020)
             // the plan cards' part (names, prices, limits, the cards' lines) is all the landing page downloads; the comparison table's rows
             // (plans.ts) are loaded by the app, the Plans page and the landing page's comparison fold (Release 43: the landing budget)
@@ -61,7 +62,10 @@ export default defineConfig({
             // knows them by this name and never reloads or says "Couldn't load StratLab" when one of them doesn't download
             { name: "monitor", includeDependenciesRecursively: false, test: /src[\\/]lib[\\/]sentry(Filter)?\.ts$/ },
             { name: "monitor-sdk", test: /node_modules[\\/]@sentry(-internal)?[\\/]/ },
-            { name: "account", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](api|app)|components[\\/]CompanySearch)\.tsx?$/ },
+            // S3 (Release 225): small pieces of the app's own frame that a page or two use as well: since a page's file is asked for beside the app's
+            // (lib/pageFiles), each became a file of its own, a dozen requests more on a first load
+            { name: "frame", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](lockText|tourMenu|menuSpace|calendarShow|exitSurvey|clock)|components[\\/](ViewAs|AccountWait|Onboarding))\.tsx?$/ },
+            { name: "account", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](api|app|reach)|components[\\/]CompanySearch)\.tsx?$/ },
           ],
         },
       },

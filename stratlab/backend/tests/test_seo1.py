@@ -191,7 +191,6 @@ def test_the_directory_sitemap_lists_every_letter_page_and_index_and_is_in_the_i
 LONG = "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800"
 
 
-
 def edge_kept(cc: str, regions=("IN", "US")) -> bool:
     """LIVE3-002: kept by the edge as LONG says, but never past the next settle point of the page's market(s) (a day at most)."""
     want = int(re.search(r"s-maxage=(\d+)", stock_pages.edge_cache(list(regions))).group(1))
@@ -320,11 +319,6 @@ def test_an_unknown_ticker_stays_a_404_with_noindex_and_a_company_is_never_redir
 # ---------- 4. a company's own sentences and the questions its page answers ----------
 
 
-def rupees(v: float) -> str:
-    """₹ crore as the page words it, written out here independently of the page's code (Indian grouping for under a lakh crore)."""
-    return f"₹{v / 1e5:,.2f} lakh crore" if round(v) >= 1e5 else f"₹{round(v):,} crore"
-
-
 def dollars(v: float) -> str:
     """$ million as "$416.2B"."""
     return f"${v / 1e6:,.2f}T" if round(v / 1e3, 1) >= 1e3 else f"${v / 1e3:,.1f}B" if v >= 1e3 else f"${round(v):,}M"
@@ -389,7 +383,9 @@ def test_the_questions_are_only_those_the_page_can_answer_and_the_json_ld_matche
                                                    "Who are Reliance Industries Ltd's largest named shareholders?"]
     assert "next results are listed for 6 Nov 2026, after the close" in flat and "(the exchange's notice: Financial Results)" in flat
     assert ("the quarter ended 30 Sep 2026, the largest named holders above 1% were: Promoter Group Trust (promoter group) 50.31%; "
-            "Insurance Corporation (public) 6.2%; Index Fund One (public) 3.15%. Percentages are of all shares.") in flat
+            "Insurance Corporation (public) 6.2%; Index Fund One (public) 3.15%. "
+            # Release 225: the pattern's percent leaves out shares behind depositary receipts, so the page says so
+            "Percentages are as filed: of all shares except any held behind depositary receipts.") in flat
     assert "Small Fund" not in flat and "Index Fund Two" not in flat                         # the three largest only
     ld = [x for x in json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', t, re.S).group(1)) if x["@type"] == "FAQPage"]
     assert len(ld) == 1

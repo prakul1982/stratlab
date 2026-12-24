@@ -20,36 +20,6 @@ from tests.test_guide168 import FAKE_PRIMER
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 A = lambda n, r="": {"name": n, "role": r}      # noqa: E731
-FLOWS = {
-    "pharma": ([A("Pharma companies", "Make and offer medicines."), A("Chemists and stockists", "Stock and hand out medicines."),
-                A("Export buyers", "Purchase generic medicines abroad."), A("Innovator companies", "Hire makers for development."),
-                A("Patients", "Pay for medicines."), A("Input suppliers", "Supply chemicals and ingredients."), A("Government", "Taxes and tenders.")],
-               [("Chemists and stockists", "Pharma companies", "Medicine stock"), ("Export buyers", "Pharma companies", "Generic medicines"),
-                ("Innovator companies", "Pharma companies", "Development and manufacturing"), ("Pharma companies", "Input suppliers", "Raw materials"),
-                ("Pharma companies", "Government", "Taxes and fees"), ("Government", "Pharma companies", "Public tenders"),
-                ("Patients", "Chemists and stockists", "Branded medicines")], "Patients"),
-    "auto": ([A("Automotive companies", "Design, make and offer vehicles."), A("Dealers", "Offer vehicles to buyers."), A("Vehicle buyers", "Pay for vehicles."),
-              A("Vehicle financiers", "Lend to buyers."), A("Component makers", "Make parts."), A("Raw material suppliers", "Provide steel and rubber.")],
-             [("Dealers", "Automotive companies", "Vehicles bought for resale"), ("Automotive companies", "Component makers", "Parts and systems"),
-              ("Automotive companies", "Raw material suppliers", "Steel, rubber, metals"), ("Vehicle buyers", "Dealers", "Vehicle purchase price"),
-              ("Vehicle financiers", "Dealers", "Loan-funded vehicle payment"), ("Vehicle buyers", "Vehicle financiers", "Loan instalments and interest")],
-             "Vehicle buyers"),
-    "fmcg": ([A("FMCG companies", "Make and offer daily goods."), A("Distributors", "Carry goods to shops."), A("Retailers", "Offer goods to shoppers."),
-              A("Consumers", "Purchase daily goods."), A("Raw material suppliers", "Supply oils and packaging."), A("Media and advertisers", "Carry ads.")],
-             [("Distributors", "FMCG companies", "Goods for resale"), ("Retailers", "Distributors", "Goods for shelves"), ("Consumers", "Retailers", "Product purchases"),
-              ("FMCG companies", "Raw material suppliers", "Raw materials and packs"), ("FMCG companies", "Media and advertisers", "Advertising"),
-              ("Retailers", "FMCG companies", "Direct supplies to chains")], "Consumers"),
-    "hospital": ([A("Hospital chains", "Run hospitals."), A("Patients", "Pay for care."), A("Health insurers", "Pay claims."), A("Government schemes", "Pay for care."),
-                  A("Doctors", "Treat patients."), A("Medical suppliers", "Supply drugs and devices.")],
-                 [("Patients", "Hospital chains", "Bills paid directly"), ("Health insurers", "Hospital chains", "Cashless claims"), ("Patients", "Health insurers", "Premiums"),
-                  ("Government schemes", "Hospital chains", "Package rates"), ("Hospital chains", "Doctors", "Fees and salaries"),
-                  ("Hospital chains", "Medical suppliers", "Drugs and devices")], "Patients"),
-    "bank": ([A("Private banks", "Take deposits and lend."), A("Borrowers", "Take loans."), A("Depositors", "Keep money with banks."), A("RBI", "Regulates banks."),
-              A("Employees and vendors", "Run the network.")],
-             [("Borrowers", "Private banks", "Interest on loans"), ("Private banks", "Depositors", "Interest on deposits"), ("Borrowers", "Private banks", "Fees and card charges"),
-              ("Private banks", "Employees and vendors", "Salaries and services"), ("Private banks", "RBI", "Cash reserve kept"), ("Depositors", "Private banks", "Deposits")],
-             "Borrowers"),
-}
 
 
 # ---------- 5. plural theme names ----------

@@ -21,7 +21,7 @@ test("the page's words: the headline and the opening line are the brief's; only 
   const brand = [...py.match(/BRAND = \[([\s\S]*?)\]\n/)[1].matchAll(/\("[a-z]+", "([^"]+)"\)/g)].map((m) => m[1]);
   assert.deepEqual([...W.TAX_BROKERS].sort(), [...brand].sort());
   for (const b of ["Zerodha", "Groww", "Upstox", "Angel One"]) assert.ok(W.TAX_LEDE.includes(b));
-  assert.deepEqual(W.TAX_TRUST, ["Your file is read in memory and not kept unless you sign in and save it.", "Estimates from the rules in the Income-tax Act as of FY 2026-27; check with your CA."]);
+  assert.deepEqual(W.TAX_TRUST, ["Your file is read in memory and not kept unless you sign in and save it.", "Estimates from the rules in the Income-tax Act, 2025, which applies from FY 2026-27; check with your CA."]);          // (changed on purpose, Release 225: the Income-tax Act, 2025's numbers from FY 2026-27, the old one beside)
 });
 
 test("facts and arithmetic only: no investment words, no tips, no company names, in the page, its words or the ad kit's rules", () => {

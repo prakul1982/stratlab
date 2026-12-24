@@ -140,8 +140,6 @@ def test_2_guard_layers_whose_names_state_no_operating_model_rank_as_before():
 
 
 # ---------- 4. P2: no sparse continuation page ----------
-FOOT = "StratLab · Medical devices · Theme deep dive · 16 Nov 2026                Not investment advice · 27 / 69"
-LIVE = pathlib.Path(__file__).parent / "fixtures" / "themes_live" / "r60b"
 _DECKS: dict = {}
 
 

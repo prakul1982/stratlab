@@ -95,11 +95,4 @@ def test_figures_basis_per_row_and_date():
     assert us["rows"][0]["basis"] == "10-K annual report"
 
 
-
-
 # ---- 014
-def _reit(n=4, ffo=True):
-    cos = [{"symbol": f"R{i}", "name": f"R{i}", "revenue": 100.0, "profit": 10.0, "status": "core",
-            **({"ffo_share": 40.0 + i, "p_ffo": 15.0 + i, "div_yield": 4.0 + i} if ffo else {})} for i in range(n)]
-    return {"sector": "Retail REITs", "region": "US", "layers": [{"layer": "L", "companies": cos}]}
-

@@ -361,7 +361,6 @@ DETAILS_PER_RUN = 6                  # circular files read on each run
 DETAIL_TRIES = 3                     # a file that can't be read is tried this many runs, then left
 MAX_FILE = 6_000_000                 # bytes: a circular's PDF or zip, and each file inside a zip
 MONTH_WORD = r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
-_DAY = rf"({MONTH_WORD}\s+\d{{1,2}},?\s+\d{{4}})"
 SYM = r"([A-Z0-9][A-Z0-9&\-]{1,19})"
 ROW_SYMBOL_NAME = re.compile(rf"^\s*\d{{1,3}}\.?\s+{SYM}\s+([A-Z][A-Za-z].*)$")            # "1 COROMANDEL Coromandel International Limited"
 ROW_NAME_SYMBOL_LOT = re.compile(rf"^\s*\d{{1,3}}\.?\s+(.+?)\s+{SYM}\s+(\d[\d,]*)\s*$")     # "1 Anand Rathi Wealth Limited ANANDRATHI 250"

@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 // FIX-2 (29 Oct 2026): the findings of the live review LIVE-2 and the owner's items, in the browser, on desktop and phone.
 // The fake world stores its newest Market Brief of each market (tests/visual_server.py), built from its own closes.
-const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 const SHOTS = process.env.E2E_SHOTS;
 
 function sessionFor(n: number) {

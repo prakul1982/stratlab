@@ -338,7 +338,7 @@ def results_page(symbol: str, co: dict, f: dict, have: list[str]) -> str:
 def peers_page(symbol: str, co: dict, f: dict, have: list[str]) -> str:
     name = _name(f, co, symbol)
     sec, rows = peer_rows(symbol, f)
-    own = {"symbol": symbol, "name": name, "market_cap": sp.shown_cap(f), "pe": sp.shown_pe(f), "roe": f.get("roe"), "net_margin": f.get("net_margin"),
+    own = {"symbol": symbol, "name": name, "market_cap": sp.shown_cap(f), "pe": sp.shown_pe(f), "roe": sp.shown_roe(f), "net_margin": f.get("net_margin"),
            "div_yield": sp.shown_yield(f), "sales_cagr_3y": (f.get("growth") or {}).get("sales_cagr_3y")}
 
     def cells(r, me=False):

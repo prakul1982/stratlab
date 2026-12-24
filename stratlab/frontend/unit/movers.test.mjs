@@ -30,7 +30,7 @@ test("a cut list says so", () => {
 
 test("the page is a lazy route in Market today beside the Heatmap, with a deep link, search words, a feature card and its plan gate", async () => {
   const main = read("src/main.tsx");
-  assert.match(main, /const MoversPage = page\(\(\) => import\("\.\/pages\/MoversPage"\), "MoversPage"\);/);
+  assert.match(main, /const MoversPage = page\(FILES\.moversPage, "MoversPage"\);/);
   assert.match(main, /<Route path="\/invest\/movers" element=\{<MoversPage \/>\} \/>/);
   assert.ok(!/^import .*MoversPage/m.test(main), "the page is loaded when opened, not with the first download");
   const { NAV, locate } = await import("../src/lib/nav.ts");

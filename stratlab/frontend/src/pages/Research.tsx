@@ -193,7 +193,7 @@ export function ResearchHome() {
         <CardHead title={`${REGION_NAME[region]} today`} info={HELP.researchPulse} actions={<Link to={`/research/pulse?region=${region}`} className="btn quiet sm">Market mood in full →</Link>} />
         <PulseLevels p={p} />
       </Card>
-      {pulse && pulse.headlines.length > 0 && <Card><CardHead title="Market headlines" /><NewsList items={pulse.headlines} limit={6} /></Card>}
+      {pulse && pulse.headlines.length > 0 && <Card><CardHead title="Market headlines" /><NewsList items={pulse.headlines} /></Card>}
     </div>
   );
 }
@@ -271,6 +271,8 @@ const COMPANY_VIEWS = ["overview", "analysis", "filings", "dcf"] as const;
 /** rel219: the view a link into one part of the page opens ("…/TCS#filings" from Market Watch, "#co-peers" from the public page). */
 const PART_VIEW: Record<string, (typeof COMPANY_VIEWS)[number]> = { "co-peers": "analysis", "co-statements": "analysis", "co-holding-history": "analysis", filings: "filings",
   "business-updates": "filings", "named-holders": "filings", "fund-moves": "filings", deals: "filings", "corporate-actions": "filings", "us-owners": "filings" };
+/** Its own table, or a section of the full analysis by its id ("#te-peers": components/theme/usePieces goes there). */
+const partView = (part: string) => PART_VIEW[part] ?? (part.startsWith("te-") ? "analysis" as const : undefined);
 
 function CompanyView() {
   const { region: r = "IN", symbol = "" } = useParams();
@@ -289,13 +291,19 @@ function CompanyView() {
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const part = useLocation().hash.slice(1);
-  const view = COMPANY_VIEWS.find((v) => v === params.get("view")) ?? PART_VIEW[part] ?? "overview";
+  const view = COMPANY_VIEWS.find((v) => v === params.get("view")) ?? partView(part) ?? "overview";
   const [web, setWeb] = useState<WebState | "wait">("wait");
   // a view's own reads start when it is first opened (opening the full analysis is what the plan counts), and it stays as it was left
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   useEffect(() => { setOpened({}); }, [sym, region]);
   useEffect(() => { setOpened((o) => (o[view] ? o : { ...o, [view]: true })); }, [view, sym, region]);
   useEffect(() => { if (part && PART_VIEW[part]) return seekTo(part); }, [part, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
+  // F6: the analysis is drawn in pieces (components/theme/usePieces); the figures under it come once its last section is in, so nothing the reader
+  // sees is pushed down. A link to one of them, or an analysis that is still being made or isn't there, has them drawn at once; drawn, they stay
+  const [whole, setWhole] = useState(false);
+  const [below, setBelow] = useState(false);
+  useEffect(() => { setBelow(false); setWhole(false); }, [sym, region]);
+  useEffect(() => { if (opened.analysis && ((web !== "page" && web !== "wait") || whole || PART_VIEW[part] === "analysis")) setBelow(true); }, [opened.analysis, web, whole, part, sym, region]);
   const setView = (v: string) => setParams((p) => { const q = new URLSearchParams(p); if (v === "overview") q.delete("view"); else q.set("view", v); return q; }, { replace: true, preventScrollReset: true });
   /** To a view from the foot of the overview: its tabs come back into sight with it. */
   const goView = (v: string) => { setView(v); window.requestAnimationFrame(() => document.querySelector(".inv-actions")?.scrollIntoView({ block: "start" })); };
@@ -442,7 +450,7 @@ function CompanyView() {
             {/* follow211: what it files, by email, after a sheet that says what is sent and how often */}
             {!c.delisted && <FollowButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
             {/* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on) */}
-            {!c.delisted && web === "page" && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} onJump={() => setView("analysis")} />}
+            {!c.delisted && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
             <MoreMenu items={[
               { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
               ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
@@ -465,10 +473,11 @@ function CompanyView() {
       {!c.delisted && (
         <div className="k-view" hidden={view !== "analysis"} data-testid="view-analysis">
           <div className="co-full" data-below={web === "locked" || web === "none" ? "" : undefined}>
-            <div className="co-full-deck"><CompanyWebPage region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} onState={setWeb} /></div>
-            {opened.analysis && <Suspense fallback={<Card><Skeleton label="Reading the reported numbers" lines={4} /></Card>}>
+            <div className="co-full-deck"><CompanyWebPage region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} onState={setWeb}
+              show={!!opened.analysis} onWhole={setWhole} /></div>
+            {below && <Suspense fallback={<Card><Skeleton label="Reading the reported numbers" lines={4} /></Card>}>
               <DeepPart region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} figures={web === "locked" || web === "none" || web === "ask"} /></Suspense>}
-            {opened.analysis && <CompanyTables region={region} symbol={c.symbol} />}
+            {below && <CompanyTables region={region} symbol={c.symbol} />}
           </div>
         </div>
       )}

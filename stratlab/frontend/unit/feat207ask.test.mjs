@@ -67,7 +67,7 @@ test("Admin shows costs in dollars with their rupees, the daily numbers and what
 test("the box sits on the company's full analysis and on a theme's engine page, and Admin → Decks and engines has the panel", () => {
   // (changed on purpose, rel219, the owner 24 Dec: "make it a button in panel only for now": a button among the page's own at the top, once the
   // full analysis is open to the reader; on a theme it stands in the line with Download and Heatmap)
-  assert.match(read("src/pages/Research.tsx"), /\{!c\.delisted && web === "page" && <AskDeck kind="company"[^>]*subject=\{c\.symbol\}/);
+  assert.match(read("src/pages/Research.tsx"), /\{!c\.delisted && <AskDeck kind="company"[^>]*subject=\{c\.symbol\}[^>]*ready=\{web === "page" \? true : /);
   assert.match(read("src/components/company/CompanyWebPage.tsx"), /onState\?\.\(stands\)/);
   const th = read("src/pages/ThemesPage.tsx");
   assert.match(th, /\{v2Dive && <AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/>\}\n\s+<\/div>/);

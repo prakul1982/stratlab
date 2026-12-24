@@ -33,7 +33,6 @@ STALE = ("out_why", "on_industry", "refit", "own_goods", "by_words", "unfit")
 ALUMINIUM = ["BMAL", "HINDALUMI", "JIVIAL", "KANISHK", "MAANALU", "MAITRI", "MMP", "MSAFE", "PALCO", "PGFOILQ", "SACHEMT", "SUDAI",
              "MANAKALUCO"]          # the 13 of "Aluminium" on the live R54 Metals deck, removed by the R55 re-check (its log's rows)
 CATALOG = ["CAHO", "DDL", "LVLU", "LUXE", "NXH", "QVCG"]      # the 6 of "Catalog and mail-order houses" on the live R54 Consumer retail deck
-REST = {"metals": "Other metals and mining companies", "retail": "Other consumer retail companies"}
 LOST = {"metals": "Aluminium", "retail": "Catalog and mail-order houses"}
 _CACHE: dict = {}
 
@@ -202,9 +201,6 @@ def test_a_fall_of_five_points_sends_back_the_companies_whose_own_words_say_thei
     assert row["stayed"] == {"a rule moved it to “Other”, with its reason": 1, "its own words don't say what its layer sells": 1}
     prev2 = dict(prev, A="Other metals companies", B="Other metals companies", C="Other metals companies")      # 3 of 8 before: no fall
     assert B.share_guard(json.loads(json.dumps(vc)), prev2, lambda s: words.get(s, ""), "Metals") == (vc, None)
-
-
-FIXTURES = sorted(p for p in (LIVE.parent).glob("inputs_r*/*.json") if p.name not in ("moved.json", "recovered.json"))
 
 
 def test_every_removal_of_an_established_category_is_said_with_where_its_companies_went_and_a_fall_with_why():

@@ -75,6 +75,16 @@ def kind_of(family: str, facts: dict | None = None) -> str:
     return "lender" if (facts or {}).get("bank") or family in LENDER_FAMILIES else "company"
 
 
+def _year_debt(figs: dict[str, FigureValue], facts: dict) -> None:
+    """rel225: a peer's debt to equity at its financial year's end, as the company's own beside it is (the stored page's is on the latest half-year's
+    balance sheet), where the page keeps the year's borrowings and equity."""
+    from ... import stock_pages as sp
+    last = next((y for y in reversed(facts.get("years") or []) if isinstance(y, dict) and str(y.get("year") or "").upper() != "TTM"), {})
+    d, w, fv = sp._num(last.get("debt")), sp._num(last.get("worth")), figs.get("debt_equity")
+    if fv is not None and fv.usable() and d is not None and w and w > 0:
+        figs["debt_equity"] = fv.model_copy(update={"value": round(d / w, 4), "flags": [*fv.flags, "worked out: borrowings over net worth at the year's end"]})
+
+
 def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
     """One peer with its figures (the theme engine's, of its stored page) and its own family; a US peer named as every US company is
     (R211: stock_pages.proper_name)."""
@@ -95,6 +105,7 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
         print("company peers: figures not read:", sym, type(e).__name__, str(e)[:100])
         return PeerMember(symbol=sym, name=name, family=family)
     figs = {own_key(k): cf.figures[k].model_copy(update={"key": own_key(k)}) for k in METRICS if k in cf.figures}
+    _year_debt(figs, facts)
     return PeerMember(symbol=sym, name=name, family=family, figures=figs,
                       source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
 

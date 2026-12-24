@@ -56,7 +56,7 @@ def ownership(ctx: Ctx):
             blocks += [S.visual("share_bars", "officer_bars", "Shares held by directors and officers", {"items": top, "top_n": len(top)},
                                 "A bar a person: the shares the latest proxy statement says they hold.", min_h=2.4), t]
     if held:
-        rows = [S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(h.kind or "–"), "pct": cell(ctx, f"named:{i}:pct"),
+        rows = [S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text((h.kind or "–") + ("; an older filing" if h.stale else "")), "pct": cell(ctx, f"named:{i}:pct"),
                                      "chg": cell(ctx, f"named:{i}:change_pts") if usable(ctx, f"named:{i}:change_pts") else text("–"),
                                      "n": cell(ctx, f"named:{i}:shares") if usable(ctx, f"named:{i}:shares") else text("–"),
                                      "on": cell(ctx, f"named:{i}:filed") if usable(ctx, f"named:{i}:filed") else text("–"), "link": _link(h.url)})
@@ -67,9 +67,11 @@ def ownership(ctx: Ctx):
         cols += [S.col("n", "Shares", True), S.col("on", "Filed"), S.col("link", "Source")]
         blocks.append(S.table("named_holders", "The holders of five per cent or more, as filed", cols, rows,
                               "Whoever comes to hold more than five per cent files with the SEC: a long form for a stake that may seek a say (active), "
-                              "a short one for a passive stake. A holder files again when its stake moves, so an older filing still stands; the change is on its filing before.", priority=2))
+                              "a short one for a passive stake. A holder files again when its stake moves, so an older filing still stands; the change is on its filing before."
+                              + (" One marked an older filing was made over fifteen months ago." if any(h.stale for _i, h in held) else "")
+                              + (" Shares stated before a split are restated for it." if any(h.split for _i, h in held) else ""), priority=2))
     if held:
-        i0, h0 = max(held, key=lambda x: raw(ctx, f"named:{x[0]}:pct") or 0)
+        i0, h0 = max([x for x in held if not x[1].stale] or held, key=lambda x: raw(ctx, f"named:{x[0]}:pct") or 0)
         head = H.first(m, [H.Quote(h0.holder), " held ", H.Ref(f"named:{i0}:pct"), " of the company at its latest filing, the largest stake filed"])
     else:
         head = H.first(m, ["Its directors and officers together held ", H.Ref("officer:group:shares"), " shares at the latest proxy statement"])

@@ -10,6 +10,8 @@ measures are in the appendix's table of measures on the deck and the page, each 
 `extended_figure`), and in the guide's measure cards."""
 from __future__ import annotations
 
+import re
+
 from ...contracts import Block, DocSection
 from ...lens import library as LIB
 from ...gates.design import SCOPE_MIN
@@ -176,8 +178,8 @@ def _seg_name(ctx: Ctx, tid: str) -> str:
 
 TREEMAP_HOW = {"reported": "Each area is a segment's share of the revenue the companies with a split report, mapped onto the family's "
                            "segments.",
-               "layers": "Each area is a segment's share of the family's revenue, from the parts whose name maps onto it (no company's own "
-                         "split is stored)."}
+               "layers": "Each area is the revenue of the part or parts named on it, as a share of the revenue of the companies counted (no "
+                         "company's own split by segment is stored)."}
 MIX_MIN_COMPANIES = 3      # design round 3: a segment mix needs at least this many companies with a split
 MIX_MIN_REVENUE = 0.5      # ... and at least this share of the theme's revenue
 MATRIX_MIN_ROWS = 3        # who sells what: at least this many companies (round 4: with their own segment split stored)
@@ -202,6 +204,14 @@ def coverage(ctx: Ctx) -> dict:
     return {"ok": ok, "n": a.n, "of": a.of, "share": share, "spans": spans}
 
 
+def parts_named(ctx: Ctx, x: dict) -> str:
+    """rel225 (the live Paper page drew JK Paper's and West Coast's office papers as "Packaging board and kraft, 56.1%"): an area worked out from the
+    parts is called by its parts' own names, one or two of them; by the kind of business they map onto when there are more."""
+    mine = set(x.get("members") or [])
+    names = list(dict.fromkeys(re.sub(r" \((?:larger|smaller)\)$", "", y.def_.name) for y in ctx.model.layers if mine & set(y.members)))
+    return " and ".join(n if not i else (n[:1].lower() + n[1:] if n[1:2].islower() else n) for i, n in enumerate(names)) if 0 < len(names) <= 2 else x["name"]
+
+
 def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
     """The segment mix and who sells what, each a visual; either one the model cannot show says "not disclosed" and why."""
     m = ctx.model
@@ -223,15 +233,16 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
                                                              "is no mix to draw."}], priority=3, span=6))
         mix = []
     elif seg.get("basis") in ("reported", "layers") and mix:
-        items = [{"key": x["id"], "name": x["name"], "value": raw(ctx, x["share_ref"]), "cell": S.ref_cell(m, x["share_ref"]),
+        items = [{"key": x["id"], "name": x["name"] if seg["basis"] == "reported" else parts_named(ctx, x), "value": raw(ctx, x["share_ref"]), "cell": S.ref_cell(m, x["share_ref"]),
                   "amount": S.ref_cell(m, x["ref"])} for x in mix]
         how = ("Each bar is a segment's share of the revenue the companies report by segment, their segment names mapped onto the "
                "family's segments." if seg["basis"] == "reported" else
-               "No company's own segment split is stored: each bar is the revenue of the parts whose name maps onto a segment of the "
-               "family, the companies counted, as a share of the family's revenue.")
+               "Each bar is the revenue of the part or parts named beside it, as a share of the revenue of the companies counted (no company's "
+               "own split by segment is stored).")
         # design round 2: many segments read better as areas (a treemap) than as a long list of thin bars
         kind = "treemap" if len(items) >= TREEMAP_FROM else "segment_mix"
-        out.append(S.visual(kind, f"{prefix}segment_mix", f"Segment mix: {family_name(m.lens.family)}",
+        out.append(S.visual(kind, f"{prefix}segment_mix",
+                            ("Segment mix: " if seg["basis"] == "reported" else "The parts by kind of business: ") + family_name(m.lens.family),
                             {"items": items, "basis": seg["basis"], "family": m.lens.family, "coverage": cov["spans"]},
                             TREEMAP_HOW[seg["basis"]] if kind == "treemap" else how, priority=3, span=6))
     elif not out:
@@ -304,11 +315,14 @@ def _mix_headline(ctx: Ctx, mix_block: Block | None) -> list[dict]:
     best = max(named_, key=lambda i: i.get("value") or 0, default=None)
     if best and best.get("cell", {}).get("ref"):
         scope = (mix_block.meta.get("coverage") or []) if mix_block is not None else []
+        # rel225 (the live Paper page: "Packaging board and kraft is the largest segment of paper and packaging, with 56.1% of its revenue", every
+        # integrated mill, JK Paper's office papers among them, only because the part is called "paper and board mills"): a share worked out from the
+        # parts is said of the part, by its own name, never of a segment no company reports
+        if mix_block.meta.get("basis") != "reported":
+            return [{"text": f"{best['name']}: "}, best["cell"], {"text": " of the revenue of "}] + (scope or [{"text": "the companies counted"}])
         if scope:            # design round 3: the title says whose split it is, never the whole family's from a subset
-            whose = (" with a segment split" if mix_block.meta.get("basis") == "reported" else
-                     " whose part maps onto a segment (no company's own split is stored)")
             return ([{"text": f"{best['name']} is the largest segment of the "}] + scope +
-                    [{"text": f"{whose}, at "}, best["cell"], {"text": " of their revenue"}])
+                    [{"text": " with a segment split, at "}, best["cell"], {"text": " of their revenue"}])
         return [{"text": f"{best['name']} is the largest segment of {family_name(m.lens.family).lower() or 'the business'}, with "},
                 best["cell"], {"text": " of its revenue"}]
     return H.for_section("sector_lens", m)
@@ -327,7 +341,7 @@ def _lens_headline(ctx: Ctx) -> list[dict]:
     fam_n = fam_n if fam_n and T.plural(fam_n) else f"{fam_n} companies".strip()
     spans: list[dict] = []
     for i, k in enumerate(pop):
-        name = k["name"] if not i or k["name"][1:2].isupper() else k["name"][:1].lower() + k["name"][1:]
+        name = k["name"] if not i or not k["name"][1:2].islower() else k["name"][:1].lower() + k["name"][1:]
         spans += ([{"text": " and "}] if i else []) + [{"text": ("Median " if not i else "") + name + " "}, S.ref_cell(m, k["ref"])]
         n, of = _kpi_n(m, k["ref"])
         if of and n < of * SCOPE_MIN:
