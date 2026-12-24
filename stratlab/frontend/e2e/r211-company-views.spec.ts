@@ -77,8 +77,27 @@ test("the full calculator opens on today's price too, follows its own inputs, an
   await sane(page, errors);
 });
 
-test("a bank's calculator says why it has none", async ({ page }) => {
-  await page.route("**/research/deep/HDFCBANK/dcf*", (r) => r.fulfill({ json: { ok: false, why: "A bank, lender or insurer isn't valued on free cash flow: its cash flow moves with its loans and deposits." } }));
-  await open(page, "/research/IN/HDFCBANK?view=dcf", "isn't valued on free cash flow");
+// (Release 226: a bank has a calculator of its own, on its book value; only one with no book value stored says why it has none)
+test("a bank is valued on its book value and return on equity", async ({ page }, info) => {
+  const years = [2022, 2023, 2024, 2025, 2026].map((y, i) => ({ year: `Mar ${y}`, worth: 250000 + 60000 * i, roe: 15 + (i % 3) }));
+  await page.route("**/research/deep/HDFCBANK/dcf*", (r) => r.fulfill({ json: { ok: true, basis: "book", symbol: "HDFCBANK", region: "IN", name: "HDFC Bank Ltd", currency: "INR", unit: "₹ crore",
+    years, price: 1700, price_at: "2026-12-24", market_cap: 1300000, shares: 764.7 } }));
+  const errors = await open(page, "/research/IN/HDFCBANK?view=dcf", "Return on equity");
+  const card = page.getByTestId("dcf"), share = page.getByTestId("dcf-share");
+  await expect(share).toHaveText("₹1,700");
+  await card.getByRole("textbox", { name: "Return on equity, %" }).fill("20");
+  await card.getByRole("textbox", { name: "Return on equity, %" }).press("Enter");
+  await expect(share).not.toHaveText("₹1,700");
+  await expect(card).toContainText("Your value against it");
+  await expect(card).not.toContainText(/undervalued|overvalued|fair value|cheap/i);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/dcf-bank-${info.project.name}.png`, fullPage: true });
+  await card.getByRole("button", { name: "Reset" }).click();
+  await expect(share).toHaveText("₹1,700");
+  await sane(page, errors);
+});
+
+test("a bank with no book value stored says why it has no calculator", async ({ page }) => {
+  await page.route("**/research/deep/HDFCBANK/dcf*", (r) => r.fulfill({ json: { ok: false, why: "A bank, lender or insurer is set against its book value, not its cash flow, and its yearly book value isn't stored." } }));
+  await open(page, "/research/IN/HDFCBANK?view=dcf", "book value isn't stored");
   await expect(page.getByTestId("dcf-none")).toBeVisible();
 });

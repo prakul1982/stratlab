@@ -8,8 +8,8 @@ from __future__ import annotations
 from .latest_figures import balance_now, cash_in_hand, twelve_months
 
 YEARS_KEPT = 5
-LENDER = ("A bank, lender or insurer isn't valued on free cash flow: its cash flow moves with its loans and deposits. The inputs under \"What the "
-          "price assumes\" in its full analysis start from its book value instead.")
+NO_BOOK = ("A bank, lender or insurer is set against its book value, not its cash flow (which moves with its loans and deposits), and its yearly "
+           "book value isn't stored, so there is nothing to start from.")
 CURRENCY = "It files its accounts in {filed} and its share trades in {price}, so the two can't be set against each other here."
 NO_SALES = "Its yearly sales aren't stored, so there is nothing to start from."
 NO_PRICE = "Its price or market value isn't stored just now, so there is nothing to set a value against."
@@ -45,6 +45,12 @@ def _year(y: dict, days: dict[str, float]) -> dict:
             **{k: _num(y.get(k)) for k in ("dep", "tax_pct", "capex", "interest", "debt")}, "wc_days": days.get(str(y.get("year") or "").strip())}
 
 
+def book_years(years: list) -> list[dict]:
+    """Release 226 (the investor review: the tab was a dead end on every bank): a lender's filed years as its own sum needs them, the book value
+    (net worth) and the return on equity the pages show (screener.roe_by_year)."""
+    return [{"year": y.get("year"), "worth": _num(y.get("worth")), "roe": _num(y.get("roe"))} for y in years or [] if isinstance(y, dict)][-YEARS_KEPT:]
+
+
 def inputs(p: dict, view: dict) -> dict:
     """{"ok": True, the figures} or {"ok": False, "why"} for one company: `p` its read, `view` main.deep_view's answer (same figures, same price)."""
     n, snap = view.get("numbers") or {}, view.get("snapshot") or {}
@@ -53,10 +59,17 @@ def inputs(p: dict, view: dict) -> dict:
 
     def no(why: str) -> dict:
         return {**base, "ok": False, "why": why}
-    if n.get("bank"):
-        return no(LENDER)
     if (view.get("reporting_currency") or base["currency"]) != base["currency"]:
         return no(CURRENCY.format(filed=view["reporting_currency"], price=base["currency"]))
+    price, cap = _num(snap.get("price")), _num(snap.get("market_cap_cr"))
+    if n.get("bank"):
+        # the Excel model's rule (company_engine/docs/workbook_dcf.py basic_book): book value, and what it earns above the cost of equity
+        own = book_years(n.get("years"))
+        if not own or not (own[-1]["worth"] or 0) > 0:
+            return no(NO_BOOK)
+        if not price or not cap or price <= 0 or cap <= 0:
+            return no(snap.get("cap_note") or NO_PRICE)
+        return {**base, "ok": True, "basis": "book", "years": own, "price": price, "price_at": view.get("price_at"), "market_cap": cap, "shares": cap / price}
     days = wc_days(p)
     # rel225 (the page said Microsoft's tax rate "isn't stored" where the Excel model used its 18.4%): a US company's tax rate and interest are kept
     # beside its table (sec.more_lines), and both start from them
@@ -70,7 +83,6 @@ def inputs(p: dict, view: dict) -> dict:
     # rel217: a company with sales and no free cash flow stored starts from a round share of sales, said so on the page (lib/dcf.ts)
     if not years or not (years[-1]["sales"] or 0) > 0:
         return no(NO_SALES)
-    price, cap = _num(snap.get("price")), _num(snap.get("market_cap_cr"))
     if not price or not cap or price <= 0 or cap <= 0:
         return no(snap.get("cap_note") or NO_PRICE)
     last = (n.get("years") or [])[-1]
