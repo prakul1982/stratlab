@@ -5284,8 +5284,9 @@ WORKBOOK_LOCK = ("A company's Excel model is on {plan}, as its slide deck is: it
 def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_profile)):
     """feat207xls: the company's model as an Excel workbook (company_engine/docs/workbook.py): its statements a year, the quarters, every
     ratio as a live formula over the statement cells, the industry's own measures, valuation (and, for the deck's page-13 audience, the
-    arithmetic of what the price assumes on inputs the reader can change) and the source of every figure. Built from the version the deck
-    serves; a company whose ten-year statements are not kept yet has them read first (R217), no other read is started. The plan rules are a company deck's (plans.DECK_RULES: Basic and Pro), and it
+    deck's grid of what the price assumes), a basic and a full DCF filled in for every reader (rel217) and the source of every figure. Built from
+    the version the deck serves; a company whose ten-year statements are not kept yet has them read first (R217), no other read is started. The
+    plan rules are a company deck's (plans.DECK_RULES: Basic and Pro), and it
     counts as the company's deck of the month, so its PDF, PowerPoint and workbook are one deck; counted only once a file is sent."""
     region = deep_region(region)
     sym = deep_symbol(symbol, region)
