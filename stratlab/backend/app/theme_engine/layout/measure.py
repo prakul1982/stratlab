@@ -145,6 +145,15 @@ def breaks_words(text, size: float, w: float, bold: bool = False, head: bool = F
     return any(width(word, size, bold, head) > w for word in words(text))
 
 
+_ADDRESS = re.compile(r"/|www\.|\.(?:com|in|org|gov|net)\b|@")
+
+
+def cut_words(text, size: float, w: float, bold: bool = False, head: bool = False) -> list[str]:
+    """R217: the words of `text` wrap breaks in two at `w` ("electricity" in a card one word wide), but for a link's address, which has no
+    whole words to keep."""
+    return [x for x in words(text) if width(x, size, bold, head) > w and not _ADDRESS.search(x)]
+
+
 def text_height(paras: list[str], size: float, w: float, bold: bool = False, head: bool = False, gap: float = 0.35) -> float:
     """Height in inches of the paragraphs wrapped to `w` (paragraph gap `gap` x the size)."""
     paras = [p for p in paras if str(p).strip()]

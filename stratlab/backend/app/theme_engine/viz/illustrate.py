@@ -55,32 +55,43 @@ def icon_cards(items: list[dict], *, w: float, h: float, cols: int = 0, title: s
     elif not cols:
         cols = n if n <= 3 else 2 if n == 4 else 3 if n <= 9 else 4 if n <= 12 else 5
     cols = max(1, min(cols, n))
-    rows = -(-n // cols)
     gx = gy = tk.S3
-    cw = (box.w - gx * (cols - 1)) / cols
 
     def pad_of(size):          # a card set small (12 pt or under) keeps less air round its words
         return tk.S3 if size > 12 else tk.S2
 
-    def card_h(it, size, d):
+    def layout(cols, size, d):
+        """(the rows' heights, whether every word keeps whole) of the cards in `cols` columns."""
         pad = pad_of(size)
-        return max(d, _words_h(it, size, cw - 2 * pad - d - tk.S3)) + 2 * pad
+        tw = (box.w - gx * (cols - 1)) / cols - 2 * pad - d - tk.S3
+        if tw < 0.5:
+            return None, False
+        hs = [max(d, _words_h(it, size, tw)) + 2 * pad for it in shown]
+        whole = not any(ms.cut_words(s, z, tw, b) for it in shown for _, s, z, b in _words(it, size, tw))
+        return [max(hs[k:k + cols]) for k in range(0, n, cols)], whole
 
+    # R217 (the owner, 24 Dec: "Chemic als", "electrici ty" in six cards across a page): the columns asked for only where every word keeps
+    # whole in them, else fewer (six cards as two rows of three); the largest size that fits the height, words whole before all
+    widest = next((c for c in range(cols, 0, -1) if layout(c, CARD_GROW[-1], ICON_D[-1])[1]), 1)
+    if widest < cols and n % widest and widest > 2 and n % (widest - 1) == 0:
+        widest -= 1                                   # an even block of cards rather than a row left short
+    cols = widest
     plan = None
     for size in CARD_GROW:
         for d in ICON_D:
-            if d > cw * 0.3 and d != ICON_D[-1]:
+            if d > (box.w - gx * (cols - 1)) / cols * 0.3 and d != ICON_D[-1]:
                 continue
-            rh = [max(card_h(it, size, d) for it in shown[r * cols:(r + 1) * cols]) for r in range(rows)]
-            if sum(rh) + gy * (rows - 1) <= box.h + 1e-6:
+            rh, whole = layout(cols, size, d)
+            if whole and sum(rh) + gy * (len(rh) - 1) <= box.h + 1e-6:
                 plan = (size, d, rh)
                 break
         if plan:
             break
     if plan is None:
-        size, d = CARD_GROW[-1], ICON_D[-1]
-        plan = (size, d, [max(card_h(it, size, d) for it in shown[r * cols:(r + 1) * cols]) for r in range(rows)])
+        plan = (CARD_GROW[-1], ICON_D[-1], layout(cols, CARD_GROW[-1], ICON_D[-1])[0])
     size, d, rh = plan
+    rows = len(rh)
+    cw = (box.w - gx * (cols - 1)) / cols
     pad = pad_of(size)
     _fits(sc, vid, sum(rh) + gy * (rows - 1), box)
     spare = box.h - sum(rh) - gy * (rows - 1)

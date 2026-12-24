@@ -154,6 +154,7 @@ class Scene:
     overflow: list[str] = field(default_factory=list)       # text that did not fit its box (L1)
     meta: dict[str, Any] = field(default_factory=dict)
     bg: str | None = None
+    cut: list[str] = field(default_factory=list)            # R217: words drawn in two pieces ("electrici" / "ty"), for the gate (L3)
 
     # ---- building ----
     def add(self, item):
@@ -178,6 +179,8 @@ class Scene:
         What does not fit (more lines than `max_lines`, taller than `h`, a broken word, under the 11 pt floor) is recorded in
         `overflow`, drawn whole, and never cut."""
         paras = paras if paras is not None else [str(text)]
+        while size > tk.FLOOR and any(ms.cut_words(p, size, w, bold, head) for p in paras):
+            size = max(float(tk.FLOOR), size - 0.5)            # R217: a word wider than its place is set smaller, never drawn in two pieces
         lines: list[str] = []
         for p in paras:
             lines.extend(ms.wrap(p, size, w, bold, head))
@@ -192,6 +195,7 @@ class Scene:
             why.append(f"needs {need:.2f} in, has {hh:.2f}")
         if role in ("number", "name") and any(ms.breaks_words(p, size, w, bold, head) for p in paras):
             why.append("a word is wider than its box")
+        self.cut.extend(f"{self.id or self.kind}: '{x}'" for p in paras for x in ms.cut_words(p, size, w, bold, head))
         if why:
             self.overflow.append(f"{self.id or self.kind}: '{' '.join(paras)[:60]}' ({'; '.join(why)})")
         return self.add(Text(x, y, w, max(hh, need) if why else hh, lines, size, color, bold, head, align, role, group))

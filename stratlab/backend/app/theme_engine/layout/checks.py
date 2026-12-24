@@ -3,7 +3,7 @@ calls `check` and folds the findings into its GateReport.
 
 L1 (P0) nothing is cut off: every primitive inside its page, every text inside its box, no ellipsis, nothing the paginator could not fit.
 L2 (P0) nothing below 11 pt.
-L3 (P0) numbers never wrap; names take at most 2 lines.
+L3 (P0) numbers never wrap; names take at most 2 lines. R217 (P1): no word is ever drawn in two pieces.
 L4 (P1) pages are at least 45% full (the appendix included).
 L5 (P0) no label collisions (text over text, and collisions a visual reported); round 4: no label over a dot, no leader line through
         another label and no two leader lines crossing.
@@ -63,6 +63,8 @@ def check_scene(sc: Scene, subject: str = "") -> list[Finding]:
     for child in sc.scenes():
         for msg in child.overflow:
             out.append(_f("L1", subject, msg))
+        for msg in child.cut:                           # R217: "electrici" / "ty"
+            out.append(Finding(code="L3", severity="P1", subject=subject, message=f"a word drawn in two pieces: {msg}"))
         for msg in child.collisions:
             out.append(_f("L5", subject, f"{child.id or child.kind}: {msg}"))
         for msg in mark_overlaps(child):                # round 4: a label over a dot, a leader through a label, leaders crossing

@@ -623,7 +623,11 @@ def features(c: Cand, ctx: Ctx) -> dict:
 
 
 _FOR_OTHERS = re.compile(r"\b(?:containers?|packaging|packs?|bottles?|cans|closures|caps|labels?|cartons?|boxes|films?|machinery|machines|"
-                         r"equipment|parts|components?|ingredients?|chemicals?|materials?)\b[^.;:]{0,30}\bfor\b(?:[^.;:]{0,80})$", re.I)
+                         r"equipment|parts|components?|ingredients?|chemicals?|materials?)\b[^.;:]{0,30}\bfor\b(?:[^.;:]{0,80}|"
+                         # R217: a long list of whom the goods are for, while no verb opens a clause of its own work (Jash Engineering's "equipment
+                         # for Water Intake Systems, Water and Waste Water Pumping Stations ..., Power, Steel, Cement, Paper & Pulp": its water
+                         # gates counted as a paper mill, the largest of its part, in the live Paper theme)
+                         r"(?:(?!\b(?:makes?|manufactur\w+|produc\w+|operates?|sells?|is|are|has|have|also|owns?|offers?|provides?)\b)[^.;:]){80,600})$", re.I)
 _LEGAL = re.compile(r"^(?:ltd|limited|inc|corp|corporation|co|company|plc|llc|pvt|private|the)\.?$", re.I)
 
 
