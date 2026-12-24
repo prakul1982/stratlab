@@ -3,7 +3,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { liveTag, liveTitle, sectorColumnLabel } from "../src/lib/breadthLive.ts";
-import { price } from "../src/lib/format.ts";
 import { journalSavedNote } from "../src/lib/journalTax.ts";
 
 test("after the close the live card says final at the newest point's time", () => {

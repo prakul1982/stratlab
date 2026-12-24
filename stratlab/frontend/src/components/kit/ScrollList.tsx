@@ -80,7 +80,7 @@ export function ScrollNote({ cut }: { cut: Scrolled | null }) {
  * (ScrollList's wrapper). `onEnd`: called when the reader nears the end of the rows drawn (a list whose server sends more). Returns whether
  * it scrolls now. `off`: leave the box as it is. */
 export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, items = listRows, off = false, onEnd }:
-  { rows?: number; box?: RefObject<HTMLElement | null>; items?: (el: HTMLElement) => HTMLElement[]; off?: boolean; onEnd?: () => void } = {}): Scrolled | null {
+  { box?: RefObject<HTMLElement | null>; items?: (el: HTMLElement) => HTMLElement[]; off?: boolean; onEnd?: () => void } = {}): Scrolled | null {
   const [over, setOver] = useState<Scrolled | null>(null);
   const end = useRef(onEnd);
   end.current = onEnd;
@@ -133,7 +133,7 @@ export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, it
 /** A list that shows every item and, when it is taller than the screen gives it, scrolls inside its card: whole rows at rest, a fade while
  * more is below, a thin scrollbar, reachable by keyboard (named by `label`), the page not dragged along at its ends. Put the list itself
  * inside (a <ul> whose <li> are the rows, or the rows directly). */
-export function ScrollList({ label, children, className, testId, onEnd }: { label: string; /** no longer used: the screen sets the height */ rows?: number; children: ReactNode; className?: string; testId?: string; onEnd?: () => void }) {
+export function ScrollList({ label, children, className, testId, onEnd }: { label: string; children: ReactNode; className?: string; testId?: string; onEnd?: () => void }) {
   const box = useRef<HTMLDivElement>(null), sc = useRef<HTMLDivElement>(null);
   const cut = useScrollRows(sc, { box, onEnd }), over = !!cut;
   return (

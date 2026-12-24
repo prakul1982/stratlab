@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
-const { ALL_GROUPS, ALL_PAGES, CALENDAR, NAV, locate, locateGroup, startOf } = await import("../src/lib/nav.ts");
+const { ALL_GROUPS, CALENDAR, NAV, locate, locateGroup, startOf } = await import("../src/lib/nav.ts");
 const { match } = await import("../src/lib/features.ts");
 const { PAGE_GATES } = await import("../src/lib/gates.ts");
 const { isAppPath } = await import("../src/lib/deepLinks.ts");

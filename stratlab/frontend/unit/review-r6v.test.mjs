@@ -14,7 +14,6 @@ const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8")
 const seo = await import("../src/content/seo.ts");
 const { libraryFiles } = await import("../scripts/seoPages.mjs");
 const { testedRange, whereShown, CHECK_RESULT } = await import("../src/lib/libraryText.ts");
-const links = await import("../src/lib/deepLinks.ts");
 const { describePath } = await import("../src/lib/describePath.ts");   // (changed on purpose, rel106: describePath moved to lib/describePath.ts so the landing page does not carry lib/nav.ts)
 const { signedOutTitle } = await import("../src/lib/title.ts");
 

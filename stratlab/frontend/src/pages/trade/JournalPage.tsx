@@ -211,7 +211,7 @@ export function JournalPage() {
               <p className="k-small"><b>{result.added.toLocaleString("en-IN")} trade line{result.added === 1 ? "" : "s"} added</b>{result.duplicates > 0 && `, ${result.duplicates.toLocaleString("en-IN")} already in the journal (skipped)`}{result.broker !== "CSV" ? ` from a ${result.broker} file` : ""}.</p>
               {result.problem_count > 0 && (
                 <Disclosure summary={`${result.problem_count} line${result.problem_count === 1 ? "" : "s"} couldn't be read`}>
-                  <ScrollList label="Lines that couldn't be read" rows={8}><ul className="k-list">{result.problems.map((p, i) => <li key={i}>Line {p.line} · {p.text}: {p.reason}</li>)}</ul></ScrollList>
+                  <ScrollList label="Lines that couldn't be read"><ul className="k-list">{result.problems.map((p, i) => <li key={i}>Line {p.line} · {p.text}: {p.reason}</li>)}</ul></ScrollList>
                 </Disclosure>
               )}
               {result.skipped.length > 0 && (

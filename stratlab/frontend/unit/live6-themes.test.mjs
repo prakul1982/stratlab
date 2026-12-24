@@ -75,9 +75,8 @@ test("LIVE6-017: section links at the top, long tables folded, tables titled, al
   // the links come before the companies' card, not after it
   assert.ok(page.indexOf("<PageNav items={nav} />") < page.indexOf("<MembersCard"), "nav before the members");
   const src = read("src/components/ThemeDive.tsx");
-  assert.match(src, /function Fold<T>/);
   for (const what of ["Every company in the theme with its figures", "Latest dated headlines and filings for the theme", "The theme's median P/E over time"])
-    assert.ok(new RegExp(`<Fold[^\\n]*\\n?[^\\n]*label="${what.replace(/[()]/g, "\\$&")}"`).test(src) || src.includes(`<DataTable label="${what}" columns={cols} rows={shown}`) || src.includes(`(shown) => <DataTable label="${what}"`), what);
+    assert.ok(src.includes(`<DataTable label="${what}"`), what);       // (changed on purpose, clean225: the pass-through Fold is gone, each table is drawn itself)
   assert.match(src, /<h3 className="k-sub">The theme's median P\/E, week by week<\/h3>/);
   assert.match(src, /Margins by year, the same \{hist\.n\} companies added together/);
   assert.match(src, /rows=\{said\(rows\)\}/);

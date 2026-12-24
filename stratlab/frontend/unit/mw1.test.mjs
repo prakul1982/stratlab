@@ -19,7 +19,6 @@ const { toBars, dayOf } = await import("../src/charts/price/transforms.ts");
 const { cleanDrawings } = await import("../src/charts/price/drawGeo.ts");
 const { cleanLayout } = await import("../src/charts/price/drawChoose.ts");
 
-const IST = 5.5 * 3600_000;
 const at = (iso) => Date.parse(iso);
 /** One India 1-minute candle, from an ISO time with the offset. */
 const bar = (iso, o, h, l, c, v = 0) => { const [x] = toBars([{ t: iso, o, h, l, c, v }]); return x; };

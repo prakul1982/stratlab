@@ -4657,13 +4657,15 @@ def _quarters(f: dict) -> str:
         return ""
     digits = small_digits(*[q.get(k) for q in qs for k in ("sales", "profit")])
     rows = [("Revenue", "sales", lambda v: _amount(f, v, digits)), ("Net profit", "profit", lambda v: _amount(f, v, digits)),
-            ("Revenue, on a year before", "sales_yoy", lambda v: "–" if _num(v) is None else _pct(v))]
+            ("Revenue vs a year before", "sales_yoy", lambda v: "–" if _num(v) is None else _pct(v))]
     head = "".join(f"<th>{e(str(q.get('quarter') or ''))}</th>" for q in qs)
     body = "".join(f"<tr><td>{label}</td>" + "".join(f"<td>{fmt(q.get(k))}</td>" for q in qs) + "</tr>"
                    for label, k, fmt in rows if any(_num(q.get(k)) is not None for q in qs))
+    # the row's name is short so a phone shows a quarter beside it; the note says it in full
+    yoy = " Last row: Revenue against the same quarter a year before." if any(_num(q.get("sales_yoy")) is not None for q in qs) else ""
     return (f'<h2>Last quarters</h2><div class="card" data-quarters><div class="tbl qtr" tabindex="0" role="region" aria-label="Revenue and profit by quarter">'
             f'<table><tr><th scope="col">Quarter</th>{head}</tr>{body}</table></div>'
-            f'<p class="small muted">{e(f.get("unit") or "")}, as the company reported each quarter. Newest on the right.</p></div>')
+            f'<p class="small muted">{e(f.get("unit") or "")}, as the company reported each quarter. Newest on the right.{yoy}</p></div>')
 
 
 def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:

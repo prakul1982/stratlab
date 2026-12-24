@@ -431,8 +431,6 @@ export function lights(ov: Overview | null, jobs: JobRow[] | null): { services: 
   return { services: services(ov, jobs).map(({ fix: _fix, ...l }) => l), feeds };
 }
 
-export { jobDetail };
-
 /** The server errors as groups (DJ-035: 22 of 24 rows the same "RemoteProtocolError … contextlib.py:158 in __exit__"): one row
  * per kind of error and place, newest first, with how many and the newest's ref; a known upstream fault said in plain words. */
 /** `build`: the build the newest of the group happened on, when it was kept with it (ops49: the list outlives a deploy, so an error a

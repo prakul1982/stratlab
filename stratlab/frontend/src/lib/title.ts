@@ -7,7 +7,7 @@ import { BRAND, withBrand } from "../content/seo";
 /** The browser tab's title. Every page gets one from the one map of pages (lib/nav.ts): "Holdings · StratLab", the page's
  * own name in the menu and the brand, one pattern everywhere (owner, 18 Nov; content/seo.ts withBrand). A page that knows something
  * more specific (a company's name, a notebook's name) sets it with `useDocTitle`. */
-export { BRAND, withBrand };
+export { withBrand };
 export const DEFAULT_TITLE = BRAND;
 
 /** Pages that are not in a space's menu, by address. */

@@ -3,19 +3,7 @@ import { api, dataUrl } from "../lib/api";
 import { useApp } from "../lib/app";
 import { download, shareLink, siteUrl } from "../lib/share";
 import { renderCompanyCard, type CompanyCard } from "./companyCard";
-import { Share } from "./Icons";
 import { track } from "../lib/analytics";
-
-/** Share a company: draws its fact card, makes a public link that previews as the card (and opens the company's
- *  public page), then the phone's share sheet or, on a computer, the link copied with the image a click away. */
-export function ShareCompanyButton({ region, symbol }: { region: "IN" | "US"; symbol: string }) {
-  const { run, busy } = useShareCompany(region, symbol);
-  return (
-    <button className="btn quiet sm" onClick={run} disabled={busy} title="A card with this company's facts, and a link that previews as it">
-      <Share size={16} /> {busy ? "Making the card…" : "Share"}
-    </button>
-  );
-}
 
 /** Make the company's fact card and share its link: a button runs it, or a page's own menu (a company page's More). */
 export function useShareCompany(region: "IN" | "US", symbol: string) {

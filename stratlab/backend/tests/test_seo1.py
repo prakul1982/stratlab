@@ -389,7 +389,9 @@ def test_the_questions_are_only_those_the_page_can_answer_and_the_json_ld_matche
                                                    "Who are Reliance Industries Ltd's largest named shareholders?"]
     assert "next results are listed for 6 Nov 2026, after the close" in flat and "(the exchange's notice: Financial Results)" in flat
     assert ("the quarter ended 30 Sep 2026, the largest named holders above 1% were: Promoter Group Trust (promoter group) 50.31%; "
-            "Insurance Corporation (public) 6.2%; Index Fund One (public) 3.15%. Percentages are of all shares.") in flat
+            "Insurance Corporation (public) 6.2%; Index Fund One (public) 3.15%. "
+            # Release 225: the pattern's percent leaves out shares behind depositary receipts, so the page says so
+            "Percentages are as filed: of all shares except any held behind depositary receipts.") in flat
     assert "Small Fund" not in flat and "Index Fund Two" not in flat                         # the three largest only
     ld = [x for x in json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', t, re.S).group(1)) if x["@type"] == "FAQPage"]
     assert len(ld) == 1

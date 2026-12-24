@@ -1,8 +1,6 @@
 /* Trade pages: layout pieces the kit does not cover (grids of cards, a few widths). Every class starts k- like the kit's;
  * colours, spacing and type come from the tokens at the top of styles.css. */
-.k-narrow { max-width: 920px; }
 .k-grow { flex: 1 1 240px; min-width: 0; }
-.k-end { margin-left: auto; }
 .k-mono { font-family: var(--mono); }
 .k-tight { gap: var(--s1); }
 .k-textarea { width: 100%; min-height: 130px; padding: 12px 14px; border-radius: var(--r-ctl); border: 1px solid var(--field-line); background: var(--paper); font-size: var(--t-label); line-height: 1.5; resize: vertical; }
@@ -16,13 +14,6 @@
 .k-search:focus-within { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue), 0 0 0 4px var(--blue-soft); }
 .k-search input { flex: 1; border: 0; background: transparent; font-size: var(--t-body); outline: none; min-width: 0; height: 100%; }
 .k-search svg { flex: none; color: var(--muted); }
-.k-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--s4); align-items: start; }
-.k-cards > .k-card { height: 100%; }
-.k-mini-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: var(--s3) var(--s2); }
-.k-mini-stats .k-stat-v { font-size: 20px; white-space: nowrap; }
-.k-mini-stats > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.k-mini-stats b { font-weight: 600; }
-.k-push { margin-top: auto; }
 .k-starters { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--s3); }
 .k-starter { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s4); text-align: left; font: inherit; color: var(--ink); cursor: pointer;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); min-width: 0; }
@@ -42,7 +33,6 @@
 .k-choice-btn .k-note { font-weight: 400; }
 .k-amount { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .more-pop.right { left: auto; right: 0; }
-.k-ink { color: var(--ink); }
 .k-verdict-hero { display: flex; gap: var(--s6); align-items: flex-end; flex-wrap: wrap; padding-bottom: var(--s5); border-bottom: 1px solid var(--line-2); }
 .k-verdict-hero > .k-stack { flex: 1 1 520px; }
 .k-verdict-hero > .k-card { flex: none; width: 290px; }   /* VR1-063: 250px wrapped "Strength of evidence" onto two lines with its (i) floating between them */
@@ -63,7 +53,6 @@
 .k-pad { padding: 14px; }
 .pub-head { font-size: clamp(40px, 7vw, 76px); font-weight: 400; letter-spacing: -.03em; line-height: 1; }
 .k-idea { font-family: var(--serif); font-size: 20px; min-height: 130px; line-height: 1.5; padding: 16px 18px; }
-.k-gap-sm { gap: var(--s2); }
 
 .lib-reason { margin: 0; }
 /* the notebook list is one table (TABLES EVERYWHERE, owner 4 Nov); the question under each name in two lines at most */
