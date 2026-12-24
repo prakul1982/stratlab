@@ -443,6 +443,19 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: company decks filings not read:", type(e).__name__, str(e)[:120])
+            # Release 227: one member of an opened theme, its filed lines (the SEC's facts, the exchange's results filings) for the theme's own
+            # measures, within the day's cap (theme_engine/figures/members_filed); no AI
+            try:
+                from ..theme_engine.figures import members_filed
+                if members_filed.due():
+                    with _turn("theme members' filed lines"):
+                        got = members_filed.tick()
+                    if got:
+                        print(f"theme re-check: theme members' filed lines: {got}")
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: theme members' filed lines not read:", type(e).__name__, str(e)[:120])
             # cdeck3b (company plan 5.2): the families' baselines for the checks of the filings, weekly, one family of one market a turn
             # (company_engine/model/baselines); nothing when every family is fresh
             try:
