@@ -89,7 +89,7 @@ sticky bar (`kit/PageNav.tsx`, `lib/themeNav.ts`). A draft request runs every ch
 - **Release 214 live 24 Dec 01:21 UTC (main 4259b9f4, PR 571).** **Release 215 live 03:08 UTC (main 6215eac1, PR 572), checked on Bajaj Holdings and Grasim: F20 done** by a page, "What it owns in listed companies"
   (company_engine/figures/stakes.py, docs/sections/stakes.py), for any Indian company whose listed stakes are worth a tenth or more of its own market value,
   read from the stored shareholding patterns that name it (db.settings_like; the patterns live in the market database). US companies: none, no such filing.
-- **Left:** deck review leftovers (F26, F31; F20 is in Release 215; F33, F35 and F36 are in Release 211), rows of kind "engine:figures" in the shared store
+- **Left:** (F26 and F31 closed 24 Dec; F20 is in Release 215; F33, F35 and F36 are in Release 211), rows of kind "engine:figures" in the shared store
   (the storage cleaner removes them). SBI's, Nippon's and Kotak's robots.txt keep their fund files from readers
   like ours, HDFC's site refuses, ICICI Prudential's shows no plain file.
 - **Check on 24 Dec:** a fund page's direct NAV, and a company's shareholding page (404 until its stored page is rebuilt).
@@ -103,6 +103,10 @@ sticky bar (`kit/PageNav.tsx`, `lib/themeNav.ts`). A draft request runs every ch
 `gc.freeze`, a whole pass (`deep_collect`) runs from the janitor every 6 hours while nobody is on the site; GET /admin/memory `collections` has the
 seconds. An alert mail is remembered for 12 hours after its issue closes (`autofix.REOPEN`), and "Market data is offline" before the morning's
 login is no alert (`main.before_login`). Stalls are the log lines "Timeout (0:00:04)" and "the process stood still".
+
+**Release 221** (branch rel221): small page fixes from looking at the live pages: "Price now" over a live price, the follow button drawn while it
+loads, the US Filings tab's contents in the page's order, SEC filers' names in one style (`themeFormat.filerName`), Refresh beside the other
+buttons on a phone. Deck notes F26 and F31 are closed: the grader flags neither page on any of the 35 built themes (24 Dec).
 
 ## 0b. State at 20 Dec 2026 17:00 UTC (read after 0c)
 

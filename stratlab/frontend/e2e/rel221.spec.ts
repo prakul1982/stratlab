@@ -1,0 +1,58 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+// rel221 (the live pages of 24 Dec, looked at while the US market was open): the live price has a label, so it stands on the market value's
+// line; the buttons leave no gap while the follow list loads; the US Filings tab's contents run in the page's order; and on a phone the theme's
+// Refresh stands with the other buttons.
+const OPEN = "2026-10-09T04:09:00Z";                 // 09:39 IST
+const session = { token_type: "bearer", expires_in: 86400, expires_at: 4102444800, refresh_token: "r", access_token: "admin-token",
+  user: { id: "u-admin", aud: "authenticated", email: "owner@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } };
+
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
+
+async function open(page: Page, path: string, now?: string) {
+  if (now) await page.clock.setFixedTime(new Date(now));
+  await page.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" })));
+  await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); localStorage.setItem("stratlab.onboarding.v1", "done"); }, session);
+  await page.goto(path);
+}
+
+test("a live price is labelled and level with the market value, and no button leaves a gap while it loads", async ({ page }, info) => {
+  await page.route(/\/research\/company\/IN\/RELIANCE(\?lean=1)?$/, async (r: Route) => {
+    if (!["fetch", "xhr"].includes(r.request().resourceType())) return r.fallback();
+    const res = await r.fetch(), j = await res.json();
+    return r.fulfill({ response: res, json: { ...j, market_open: true, phase: null, quote_day: "2026-10-09" } });
+  });
+  let let_go: () => void = () => {}; const held = new Promise<void>((ok) => { let_go = ok; });
+  await page.route(/\/follows(\?|$)/, async (r) => { await held; return r.fallback(); });
+  await open(page, "/research/IN/RELIANCE", OPEN);
+  const price = page.getByTestId("company-price");
+  await expect(price).toContainText("Price now", { timeout: 30_000 });
+  await expect(page.locator(".inv-actions .follow-hold")).toBeVisible();       // drawn, not an empty place
+  let_go();
+  await expect(page.getByTestId("follow-company")).toBeVisible();
+  if (info.project.name !== "phone") {
+    const tops = await page.locator(".inv-quote .k-stat-v, .inv-head-cap .k-stat-v").evaluateAll((els) => els.slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(Math.abs(tops[0] - tops[1]), "the two figures on one line").toBeLessThanOrEqual(2);
+  }
+});
+
+test("the US Filings tab lists its parts in the page's order", async ({ page }, info) => {
+  await open(page, "/research/US/AAPL?view=filings");
+  const view = page.getByTestId("view-filings");
+  await expect(view.locator("#us-owners")).toBeVisible({ timeout: 60_000 });
+  const nav = view.getByRole("navigation", { name: "On this page" });
+  if (info.project.name === "phone") await expect(nav.getByRole("button").first()).toContainText("Holders above 5%");       // one button there, naming the first part
+  else expect((await nav.locator("a, button").allInnerTexts()).slice(0, 2)).toEqual(["Holders above 5%", "Filings"]);
+  const order = await view.locator("#us-owners, #filings").evaluateAll((els) => els.map((e) => e.id));
+  expect(order).toEqual(["us-owners", "filings"]);
+});
+
+test("on a phone the theme's Refresh is on the line of the other buttons", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "the phone's layout");
+  test.setTimeout(180_000);
+  await open(page, "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining"));
+  const box = async (name: RegExp) => (await page.getByTestId("theme-actions").locator("xpath=ancestor::*[contains(@class,'k-card')][1]").getByRole("button", { name }).first().boundingBox())!;
+  await expect(page.getByTestId("theme-actions")).toBeVisible({ timeout: 120_000 });
+  const [a, b] = [await box(/^Refresh/), await box(/^Save theme|^Saved/)];
+  expect(Math.abs(a.y - b.y), "one line").toBeLessThanOrEqual(2);
+});

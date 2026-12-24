@@ -180,6 +180,16 @@ export function fundName(name: string | null | undefined): string {
   return n.split(/(\s+)/).map((w) => FUND_WORDS[w] ?? (/^[A-Z]{4,}$/.test(w) && w !== "SPDR" && w !== "BEES" ? w[0] + w.slice(1).toLowerCase() : w)).join("");
 }
 
+const FILER_KEEP = /^(?:LLC|LP|LLP|PLC|NV|SA|AG|USA|US|II|III|IV|VI|VII|VIII|IX|XI|XII)$/;
+/** rel221: a person's or a firm's name as an SEC filing's index gives it, in one style: the filers type some in capitals ("BURKE STEPHEN B" beside
+ * "Petno Douglas B"). A name with lower case in it is kept as it is. */
+export function filerName(name: string | null | undefined): string {
+  const n = String(name ?? "").trim();
+  if (!n || /[a-z]/.test(n)) return n;
+  return n.replace(/[A-Z][A-Z']*/g, (w) => (FILER_KEEP.test(w) ? w : /^MC[A-Z]{3,}$/.test(w) ? `Mc${w[2]}${w.slice(3).toLowerCase()}`
+    : /^[OD]'[A-Z]{2,}$/.test(w) ? `${w.slice(0, 3)}${w.slice(3).toLowerCase()}` : w[0] + w.slice(1).toLowerCase()));
+}
+
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** LIVE9A-026: a filing quarter as "Sep 2026", never "2026-09-30"; anything else as it is. */
 export function quarterText(q: string | null | undefined): string {

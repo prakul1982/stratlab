@@ -87,6 +87,8 @@ export function Change({ q, currency, closed: shut = false, preOpen = false, set
       {closed && <span className="k-stat-k">Last close</span>}
       {/* while the market trades: an earlier session's price says so, and one with no time says that (review 5c) */}
       {!closed && !preOpen && !settling && label && <span className="k-stat-k" data-testid="price-when">{label}</span>}
+      {/* rel221: a live price has a label too, so it stands on the market value's line (it sat higher while the market was open) */}
+      {!closed && !preOpen && !settling && !label && <span className="k-stat-k">Price now</span>}
       <span className="k-stat-v">{price(q.price, currency)}</span>
       {q.change_pct != null && (
         <span className="k-stat-d">
