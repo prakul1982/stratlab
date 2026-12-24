@@ -56,6 +56,19 @@ export function peerHeight(card: Element): number | null {
   return peers.length ? Math.max(...peers.map(peerNatural)) : null;
 }
 
+/** Whether a card stands in a row that can hold another beside it (a grid of two columns or more, a flex row), so another block's height can
+ * change its own. A page's stack of sections can't: each section added there made every table already drawn measure itself again (Release 225: a
+ * theme's page has 17 of them, one after another). */
+export function besideOthers(card: Element): boolean {
+  let el: Element | null = card.parentElement;
+  for (let i = 0; el && el !== document.body && i < 3; i += 1, el = el.parentElement) {
+    const s = getComputedStyle(el);
+    if (s.display.includes("grid") && s.gridTemplateColumns.trim().split(/\s+/).length > 1) return true;
+    if (s.display.includes("flex") && !s.flexDirection.startsWith("column") && el.childElementCount > 1) return true;
+  }
+  return false;
+}
+
 /** How far down the sticky app header reaches (the phone's top bar), so a block's room starts under it. */
 function stickyTop(): number {
   const bar = document.querySelector(".topbar");
@@ -120,8 +133,11 @@ export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, it
     };
     run();
     const content = el.firstElementChild;
-    const row = (wrap ?? el).closest(".k-card")?.parentElement ?? null;
-    const stops = [watchSize(el, run), ...(content ? [watchSize(content, run)] : []), ...(row ? [watchSize(row, run)] : []), ...(row?.parentElement ? [watchSize(row.parentElement, run)] : [])];
+    // its own card (a note that opens under the list), and the row it stands in only while something can stand beside it
+    const card = (wrap ?? el).closest(".k-card"), row = card?.parentElement ?? null;
+    const inRow = () => { if (card && besideOthers(card)) run(); };
+    const stops = [watchSize(el, run), ...(content ? [watchSize(content, run)] : []), ...(card ? [watchSize(card, run)] : []),
+      ...(row ? [watchSize(row, inRow)] : []), ...(row?.parentElement ? [watchSize(row.parentElement, inRow)] : [])];
     el.addEventListener("scroll", more, { passive: true });
     window.addEventListener("resize", run);
     window.addEventListener("scroll", near, { passive: true });
