@@ -9385,6 +9385,22 @@ def source_fault(detail) -> bool:
     return bool(SOURCE_FAULT.search(str(detail or "")))
 
 
+BROKER_DAY_ENDS = 5                        # IST: the broker's login of the day before runs out in the early morning
+
+
+def before_login(out: dict | None, detail) -> bool:
+    """Whether a check failed only because India's market data waits for the morning's own login (rel220: a new build checked at 7:01 IST on
+    24 Dec mailed "Market data is offline"; the login came at 8:00 as every day). A login that fails has its own alert, and the day's check
+    runs in the afternoon."""
+    if "Market data is offline" not in str(detail or ""):
+        return False
+    try:
+        at = datetime.fromisoformat(str((out or {}).get("at") or "")).astimezone(IST)
+    except ValueError:
+        return False
+    return BROKER_DAY_ENDS <= at.hour and at < auto_login_time(at) + timedelta(minutes=30)
+
+
 def platform_issue(out: dict | None, before: list[str] | None = None) -> "autofix.Check":
     """The feature check's failures as one self-healing issue: it has retried each failing check already, so what still fails goes to
     the owner at once, and only once while it stays the same (it mailed the same EUR/USD candle two days running, 3-4 Nov). A check that
@@ -9397,7 +9413,7 @@ def platform_issue(out: dict | None, before: list[str] | None = None) -> "autofi
     keep = set(autofix.lasting([r["name"] for r in failing], counts, len(rows)))
     # a check failing because its outside source turned the server away or didn't answer is the source's side: System lists it as Fail and
     # Overview's Data sources card says since when, but it is not the owner's to fix, so it is neither mailed nor listed as a Fix (admin100)
-    bad = [r for r in failing if r["name"] in keep and not source_fault(r.get("detail"))]
+    bad = [r for r in failing if r["name"] in keep and not source_fault(r.get("detail")) and not before_login(out, r.get("detail"))]
     problem = (f"{len(bad)} check{'s' if len(bad) > 1 else ''} failing after a retry: "
                + "; ".join(f"{r['name']} ({str(r.get('detail') or '')[:140]})" for r in bad[:6])) if bad else None
     return autofix.Check(id="platform", name="Feature check", problem=problem, owner_only=True, to="/admin/system",

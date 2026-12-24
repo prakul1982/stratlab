@@ -43,6 +43,10 @@ ON = os.environ.get("AUTOFIX", "1").strip().lower() not in ("0", "false", "no", 
 HISTORY_MAX = 40
 HISTORY_DAYS = 7
 TEXT_MAX = 300
+# rel220 (24 Dec: "IPOs: 1 filing with the regulators…" mailed four times in two days as "the only mail about this issue"): a restart clears a
+# job's status, so its problem reads as gone until the job's next run and then came back as a new issue with a new mail. The same problem of a
+# job back within REOPEN is the same issue: tried again, listed in Admin, not mailed again. A check only the owner can fix is always mailed.
+REOPEN = 12 * 3600
 
 
 @dataclass
@@ -90,7 +94,7 @@ def _clean(text: str | None) -> str:
 
 
 def _empty() -> dict:
-    return {"open": {}, "history": [], "mail": {"day": None, "sent": 0}}
+    return {"open": {}, "history": [], "mail": {"day": None, "sent": 0}, "mailed": {}}
 
 
 def load() -> dict:
@@ -114,6 +118,14 @@ def save(st: dict) -> None:
 
 def _at(now: datetime) -> str:
     return now.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def _closed(st: dict, now: datetime, issue: dict) -> None:
+    """An issue goes: when it was mailed is remembered for REOPEN, by its fingerprint."""
+    cut = _at(now - timedelta(seconds=REOPEN))
+    st["mailed"] = {fp: m for fp, m in (st.get("mailed") or {}).items() if m["closed"] >= cut}
+    if issue.get("mailed"):
+        st["mailed"][issue["fp"]] = {"mailed": issue["mailed"], "closed": _at(now)}
 
 
 def _clock(iso: str | None) -> str:
@@ -202,12 +214,18 @@ def sweep(checks: list[Check], now: datetime | None = None, st: dict | None = No
         if not c.problem:
             if issue:                       # it went away: by the remedy, or by itself
                 _note(st, now, issue, "fixed", fixed_text(c.fix_text, issue.get("tried") or []))
+                _closed(st, now, issue)
                 del st["open"][c.id]
             continue
         fp = fingerprint(c.id, c.problem)
         if not issue or issue.get("fp") != fp:
+            if issue:
+                _closed(st, now, issue)
+            before = (st.get("mailed") or {}).get(fp) if c.fix and not c.owner_only else None
             issue = {"id": c.id, "name": c.name, "to": c.to, "fp": fp, "problem": _clean(c.problem), "since": _at(now), "tried": [],
                      "tries": c.tries, "next": _at(now + timedelta(seconds=c.backoff[0])) if c.fix else None}
+            if before and before["closed"] >= _at(now - timedelta(seconds=REOPEN)):
+                issue["mailed"] = before["mailed"]
             st["open"][c.id] = issue
         issue.update(name=c.name, problem=_clean(c.problem), action=_clean(c.action), to=c.to)
         tried = issue["tried"]
@@ -226,6 +244,7 @@ def sweep(checks: list[Check], now: datetime | None = None, st: dict | None = No
         escalate(st, now, c, issue, send)
     for gone in [k for k in st["open"] if k not in seen and not partial]:
         # a check no source lists any more (the job was removed, the provider's key taken out): closed without a word
+        _closed(st, now, st["open"][gone])
         del st["open"][gone]
     return st
 

@@ -1,0 +1,125 @@
+"""rel220, from the scheduled checks of 24 Dec 2026: the clean-up that stopped the site for seconds, the alert mailed again after every
+restart, and the "market data is offline" mail an hour before the morning's login."""
+import gc
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from app import autofix, main, memguard
+
+T0 = datetime(2026, 12, 24, 2, 0, tzinfo=timezone.utc)
+IPO = "1 filing with the regulators has no exchange listing yet; looked for again each day."
+
+
+@pytest.fixture
+def fresh(monkeypatch):
+    monkeypatch.setattr(memguard, "_gc_state", {"frozen": False, "deep_at": 0.0, "full_s": 0.0, "slowest_s": 0.0, "deep_s": None})
+    yield memguard._gc_state
+    gc.unfreeze()
+
+
+def test_a_slow_collection_sets_what_outlives_it_aside_and_the_next_walks_only_the_new(fresh, monkeypatch):
+    monkeypatch.setattr(memguard, "SLOW_COLLECT_S", 0.0)
+    kept = [{"row": i, "cells": [i, str(i)]} for i in range(400_000)]
+    first = memguard.collect()
+    assert fresh["frozen"] and gc.get_freeze_count() > 400_000
+    again = min(memguard.collect() for _ in range(3))
+    assert again < first / 5, f"{first:.3f}s, then {again:.3f}s"
+    assert len(kept) == 400_000
+
+
+def test_a_quick_collection_sets_nothing_aside(fresh, monkeypatch):
+    monkeypatch.setattr(memguard, "SLOW_COLLECT_S", 60.0)
+    before = gc.get_freeze_count()
+    memguard.collect()
+    assert not fresh["frozen"] and gc.get_freeze_count() == before
+
+
+def test_a_cycle_set_aside_is_freed_by_the_whole_pass_when_nobody_is_on_the_site(fresh, monkeypatch):
+    import weakref
+
+    class Node:
+        pass
+    monkeypatch.setattr(memguard, "SLOW_COLLECT_S", 0.0)
+    a, b = Node(), Node()
+    a.other, b.other = b, a
+    gone = weakref.ref(a)
+    memguard.collect()
+    del a, b
+    memguard.collect()
+    assert gone() is not None                                              # set aside: a cycle waits for the whole pass
+    due = memguard.DEEP_EVERY + 1
+    monkeypatch.setattr(memguard, "_last_person", [due - 10])
+    assert memguard.deep_collect(due) is None                              # someone is on the site
+    monkeypatch.setattr(memguard, "_last_person", [due - memguard.PEOPLE_FOR - 1])
+    assert memguard.deep_collect(due - 10) is None                         # not due yet
+    assert memguard.deep_collect(due) is not None and gone() is None
+    assert memguard.deep_collect(due + 60) is None                         # and not again until the next is due
+
+
+def test_the_whole_pass_runs_within_a_day_however_busy_the_site(fresh, monkeypatch):
+    fresh["frozen"] = True
+    now = memguard.DEEP_LATEST + 1
+    monkeypatch.setattr(memguard, "_last_person", [now])
+    assert memguard.deep_collect(now) is not None
+
+
+def test_the_census_lists_what_was_set_aside_too(fresh, monkeypatch):
+    class Held:
+        pass
+    monkeypatch.setattr(memguard, "SLOW_COLLECT_S", 0.0)
+    held = [Held() for _ in range(5000)]
+    memguard.collect()
+    assert memguard.census(top=10_000)["objects"] >= len(held)
+    assert not fresh["frozen"]
+    assert set(memguard.status()["collections"]) == {"full_s", "slowest_s", "deep_s", "frozen"}
+
+
+def _sweeps():
+    sent = []
+    fix = lambda: None                                          # noqa: E731
+    check = lambda problem, **kw: autofix.Check(id="job:ipo", name="IPOs", problem=problem, fix=None if kw.get("owner_only") else fix, **kw)      # noqa: E731
+    return sent, check, (lambda s, t: sent.append(s) or True), (lambda c: (True, ""))
+
+
+def _until_mailed(check, st, t, send, run, **kw):
+    for _ in range(40):
+        t += timedelta(minutes=10)
+        st = autofix.sweep([check(IPO, **kw)], t, st, send, run)
+    return st, t
+
+
+def test_a_problem_that_a_restart_hid_for_a_while_is_mailed_once():
+    sent, check, send, run = _sweeps()
+    st, t = _until_mailed(check, autofix._empty(), T0, send, run)
+    assert len(sent) == 1
+    st = autofix.sweep([check(None)], t + timedelta(minutes=10), st, send, run)          # the server restarted: the job has no status yet
+    assert not st["open"]
+    st, t = _until_mailed(check, st, t + timedelta(hours=1), send, run)
+    assert len(sent) == 1 and st["open"]["job:ipo"]["escalated"]                         # listed in Admin again, not mailed again
+    st = autofix.sweep([check(None)], t + timedelta(minutes=10), st, send, run)
+    st, t = _until_mailed(check, st, t + timedelta(hours=14), send, run)
+    assert len(sent) == 2                                                                # gone for longer: it is a new problem
+
+
+def test_a_check_only_the_owner_can_fix_is_mailed_each_time_it_comes_back():
+    sent, check, send, run = _sweeps()
+    st = autofix.sweep([check(IPO, owner_only=True)], T0, autofix._empty(), send, run)
+    st = autofix.sweep([check(None, owner_only=True)], T0 + timedelta(hours=1), st, send, run)
+    autofix.sweep([check(IPO, owner_only=True)], T0 + timedelta(hours=2), st, send, run)
+    assert len(sent) == 2
+
+
+def test_a_state_kept_before_this_release_still_loads():
+    old = {"open": {}, "history": [], "mail": {"day": None, "sent": 0}}
+    sent, check, send, run = _sweeps()
+    st = autofix.sweep([check(IPO)], T0, old, send, run)
+    assert not autofix.sweep([check(None)], T0 + timedelta(hours=1), st, send, run)["open"]
+
+
+@pytest.mark.parametrize("at, mails", [("2026-12-24T01:31:00+00:00", False), ("2026-12-24T03:30:00+00:00", True), ("2026-12-24T11:20:00+00:00", True)])
+def test_market_data_waiting_for_the_mornings_login_is_not_an_alert(at, mails):
+    """7:01 IST is before the day's login (8:00 IST); at 9:00 and 16:50 the same line is a real fault."""
+    line = "Error (KiteNotReady): Market data is offline. The admin needs to complete today's data login."
+    out = {"at": at, "checks": [{"name": "Sector rotation: IN", "state": "fail", "detail": line}, {"name": "Fine", "state": "pass", "detail": "ok"}]}
+    assert bool(main.platform_issue(out, ["Sector rotation: IN"]).problem) is mails
