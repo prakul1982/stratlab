@@ -28,6 +28,7 @@ import re
 import zipfile
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
+from functools import lru_cache
 from statistics import median as _median
 from xml.sax.saxutils import escape
 
@@ -613,6 +614,7 @@ class _Parser:
         raise FormulaError(f"unexpected {v!r}")
 
 
+@lru_cache(maxsize=8192)                   # rel217: a workbook is worked out several times while it is written; a tree never changes
 def parse(formula: str):
     p = _Parser(tokens(formula))
     tree = p.expr()

@@ -22,8 +22,6 @@ else the change in fixed assets plus depreciation (the Cash flow sheet); free ca
 sales. Only a company with no sales at all (or a lender with no book value) waits for a figure typed in the yellow cell."""
 from __future__ import annotations
 
-from datetime import date
-
 from ... import xlsx_book as X
 from ...branding import public_text
 from ...xlsx_styles import (FACTOR, INK, MONEY, MUTED, NUM2, PCT, PCT2, PRICE, S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_NOTE, S_OUT, S_SAY,
@@ -35,7 +33,7 @@ N = 10                                 # the years projected (frontend lib/dcf.t
 GROWTH = (-0.2, 0.6)                   # the growth searched over: lib/dcf.ts GROWTH
 ROUND_GROWTH, ROUND_MARGIN = 0.10, 0.05      # lib/dcf.ts's round starts: where no growth gives the price; where free cash flow was below nil
 DISCOUNT_START = 0.12                  # the page's round rate
-TERMINAL = {"IN": (0.04, "4%, the inflation the Reserve Bank of India aims for"), "US": (0.02, "2%, the inflation the Federal Reserve aims for")}
+TERMINAL = {"IN": (0.04, "4%: the RBI's inflation aim"), "US": (0.02, "2%: the Fed's inflation aim")}
 # the full model's round starts, a market each: risk-free rate, beta, equity risk premium, cost of debt, tax, and the range a filed cost of debt is
 # taken in (outside it the year's interest and borrowings do not belong together)
 RATES = {"IN": {"rf": 0.065, "beta": 1.0, "erp": 0.055, "debt": 0.09, "tax": 0.25, "debt_in": (0.04, 0.14)},
@@ -94,6 +92,7 @@ class Sheets:
         self.market = b.market
         self.basic: dict[str, str] = {}                      # the cells of each sheet, by name (tests and Workings read them)
         self.full: dict[str, str] = {}
+        self.say_cells: list[tuple] = []                     # each sheet's first sentence, written once the searches are done
         self.said: list[str] = []                            # the round numbers a sheet starts from, in words
 
     # ---------- small helpers ----------
@@ -138,7 +137,7 @@ class Sheets:
         for c in range(c1, c2 + 1):
             sh.set(row, c, public_text(text) if c == c1 and text else None, style, formula=formula if c == c1 else None)
         sh.merges.append(f"{X.col_name(c1)}{row}:{X.col_name(c2)}{row}")
-        wide = sum(sh.widths.get(c, 9) for c in range(c1, c2 + 1)) * (1.05 if (style.size or 11) >= 11 else 1.15)
+        wide = sum(sh.widths.get(c, 9) for c in range(c1, c2 + 1)) * (1.12 if (style.size or 11) >= 11 else 1.25)
         lines = -(-len(text or longest) // max(10, int(wide)))
         sh.heights[row] = max(18 if style is S_SAY else 14, (15 if style is S_SAY else 13.5) * lines + (5 if style is S_SAY else 1))
         return row + 1
@@ -169,9 +168,8 @@ class Sheets:
         while span >= 1:
             a, z = self.a(key, line, self.i_last - span), self.a(key, line)
             if (self.val(a) or 0) > 0 and (self.val(z) or 0) > 0:
-                return (f'IF(AND({num(a, z)},{a}>0,{z}>0),({z}/{a})^(1/{span})-1,"")' if False else
-                        f'IF({num(a, z)},IF(AND({a}>0,{z}>0),({z}/{a})^(1/{span})-1,"n.m."),"")'), \
-                    f"{self.b.years[self.i_last - span]} to {self.b.years[self.i_last]}", span
+                return (f'IF({num(a, z)},IF(AND({a}>0,{z}>0),({z}/{a})^(1/{span})-1,"n.m."),"")',
+                        f"{self.b.years[self.i_last - span]} to {self.b.years[self.i_last]}", span)
             span -= 1
         return None, "", 0
 
@@ -207,7 +205,7 @@ class Sheets:
         """An input: its label, its yellow cell, and where it starts from in a few words beside it."""
         at = self.pair(sh, row, 1, 2, label, value, formula, S_YOURS.but(fmt=fmt))
         for c in range(3, note_to + 1):
-            sh.set(row, c, public_text(note) if c == 3 else None, S_NOTE.but(size=10, wrap=False, valign="center"))
+            sh.set(row, c, public_text(note) if c == 3 else None, S_NOTE.but(size=10, wrap=False, valign="center", indent=1))
         sh.merges.append(f"C{row}:{X.col_name(note_to)}{row}")
         self.b.input_rows.append((sh.name, row))
         return at
@@ -229,7 +227,7 @@ class Sheets:
         self.sec(sh, row, "What it comes to", 7, last)
         cap, close, day = self.market_pairs()
         tg, tg_words = TERMINAL[self.region]
-        rec = 41                                             # the filed record's first row (its header)
+        rec = 35                                             # the filed record's first row (its header)
         col = {i: 2 + k for k, i in enumerate(fc)}
         if used:
             ss, ff = (",".join(X.ref(rec + d, col[i], True) for i in used) for d in (1, 2))
@@ -259,14 +257,14 @@ class Sheets:
         self.market_inputs(sh, 13, cap, close, day)
         s0, mg, g1, g2, r, tgc, ndc, capc, pr = (B[k] for k in ("s0", "m", "g1", "g2", "r", "tg", "nd", "cap", "close"))
         # the ten years, across
-        head = 17
+        head = 18
         self.sec(sh, head - 1, "The next ten years", 1, last)
         sh.set(head, 1, "Year to", S_HEAD_L)
         for t, y in enumerate(next_years(yl), 1):
-            sh.set(head, 1 + t, y, S_HEAD)
+            sh.set(head, 1 + t, y, S_HEAD.but(align="right"))
         rows = {k: head + 1 + i for i, k in enumerate(("g", "s", "f", "d", "pv"))}
         for k, lab, st in (("g", "Sales growth", S_LABEL), ("s", "Sales", S_LABEL), ("f", "Free cash flow", S_LABEL_B),
-                           ("d", "What 1 then is worth today", S_LABEL), ("pv", "Free cash flow, worth today", S_LABEL_B.but(**_total()))):
+                           ("d", "Discount factor", S_LABEL), ("pv", "Free cash flow, worth today", S_LABEL_B.but(**_total()))):
             sh.set(rows[k], 1, lab, st)
         for t in range(1, N + 1):
             c = 1 + t
@@ -283,14 +281,14 @@ class Sheets:
         B["pv"] = P(0, "Ten years of free cash flow, worth today", formula=when(num(s0), f"SUM({ends('pv')})"), style=X.Style(fmt=MONEY))
         B["tv"] = P(1, "The years after them, worth today", formula=when(num(f10), f'IF({r}>{tgc},{f10}*(1+{tgc})/({r}-{tgc})*{d10},"n.m.")'), style=X.Style(fmt=MONEY))
         B["ev"] = P(2, "The whole business", formula=when(num(B["pv"], B["tv"]), f"{B['pv']}+{B['tv']}"), style=S_SUBTOTAL.but(fmt=MONEY), bold=True, border="top")
-        P(3, "Less borrowings less cash", formula=when(num(ndc), ndc, "0"), style=X.Style(fmt=MONEY))
+        P(3, "Take off borrowings less cash", formula=when(num(ndc), ndc, "0"), style=X.Style(fmt=MONEY))
         B["eq"] = P(4, "All its shares together", formula=when(num(B["ev"]), f"{B['ev']}-{ndc}"), style=S_SUBTOTAL.but(fmt=MONEY), bold=True, border="top")
         self.share_pairs(P, 5, B, "the business", "tv", "ev")
 
         def equity(rr: str, tt: str) -> str:
             pvs = f"SUMPRODUCT({X.ref(rows['f'], 2, True)}:{X.ref(rows['f'], last, True)}/(1+{rr})^{self.there(WORK, '$C$5:$L$5')})"
             return f"{pvs}+{X.ref(rows['f'], last, True)}*(1+{tt})/({rr}-{tt})/(1+{rr})^{N}-{ndc}"
-        self.lower(sh, 24, last, "sales", "Sales growth", equity, "Discount rate", rec, years, i0,
+        self.lower(sh, 25, last, "sales", "Sales growth", equity, "Discount rate", rec, years, i0,
                    (("Sales", sl, MONEY, S_LABEL), ("Free cash flow", fc, MONEY, S_LABEL_B)), "Free cash flow, share of sales")
         est = b.capex_estimated
         self.basic_notes(sh, rec + 5, last, [
@@ -325,7 +323,7 @@ class Sheets:
         self.sec(sh, row, f"{what} a year: asked and delivered", 8, last)
         sh.set(row + 1, 1, f"{rate_word} down, growth for good across", S_HEAD_L)
         for j, d in enumerate(FOREVER_STEPS):
-            sh.set(row + 1, 2 + j, None, S_HEAD.but(fmt="0.0%"), formula=signed(tgc, d))
+            sh.set(row + 1, 2 + j, None, S_HEAD.but(fmt="0.0%", align="right"), formula=signed(tgc, d))
         for i, d in enumerate(RATE_STEPS):
             q = row + 2 + i
             sh.set(q, 1, None, X.Style(fmt="0.0%", bold=True, align="right"), formula=signed(r, d))
@@ -353,7 +351,7 @@ class Sheets:
         self.sec(sh, rec - 1, "What it filed", 1, last)
         sh.set(rec, 1, "Year to", S_HEAD_L)
         for c in range(2, last + 1):
-            sh.set(rec, c, years[c - 2] if c - 2 < len(years) else None, S_HEAD)
+            sh.set(rec, c, years[c - 2] if c - 2 < len(years) else None, S_HEAD.but(align="right"))
         if not years:
             self.words(sh, rec + 1, 1, last, "No yearly figures are stored for the company yet.", style=S_FOOT)
             return
@@ -377,10 +375,6 @@ class Sheets:
         """The sheet's first sentence: that it opens on today's price, or the round numbers it starts from and why."""
         B = self.basic
         head = f"It opens at the {what} growth that makes the sum equal today's price. Change any yellow cell to your own view and the answer follows."
-        if not B.get("start_there"):
-            pass
-        self.said_basic = list(self.said)
-        self.say_cells = getattr(self, "say_cells", [])
         self.say_cells.append((BASIC, last, head, list(self.said), what))
         self.said = []
 
@@ -414,7 +408,7 @@ class Sheets:
         self.sec(sh, 5, "What it comes to", 7, last)
         cap, close, day = self.market_pairs()
         tg, tg_words = TERMINAL[self.region]
-        rec = 41
+        rec = 35
         formula, words = self.book_today()
         B["s0"] = self.put_input(sh, 6, f"Book value, {yl}" if yl else "Book value, latest year", MONEY, words, formula=formula)
         mean = sum(self.val(ro[i]) for i in used) / len(used) if used else 0
@@ -432,11 +426,11 @@ class Sheets:
         B["tg"] = self.put_input(sh, 11, "Growth for good after year ten", PCT, tg_words, tg)
         self.market_inputs(sh, 12, cap, close, day)
         s0, roe, g1, g2, r, tgc = (B[k] for k in ("s0", "m", "g1", "g2", "r", "tg"))
-        head = 17
+        head = 18
         self.sec(sh, head - 1, "The next ten years", 1, last)
         sh.set(head, 1, "Year to", S_HEAD_L)
         for t, y in enumerate(next_years(yl), 1):
-            sh.set(head, 1 + t, y, S_HEAD)
+            sh.set(head, 1 + t, y, S_HEAD.but(align="right"))
         rows = {k: head + 1 + i for i, k in enumerate(("g", "s", "p", "f", "pv"))}
         for k, lab, st in (("g", "Book value growth", S_LABEL), ("s", "Book value at the year's start", S_LABEL), ("p", "Profit: ROE on it", S_LABEL),
                            ("f", "Profit above the cost of equity", S_LABEL_B), ("pv", "That, worth today", S_LABEL_B.but(**_total()))):
@@ -461,7 +455,7 @@ class Sheets:
         def equity(rr: str, tt: str) -> str:
             starts = f"{X.ref(rows['s'], 2, True)}:{X.ref(rows['s'], last, True)}"
             return (f"{s0}+({roe}-{rr})*(SUMPRODUCT({starts}/(1+{rr})^{self.there(WORK, '$C$5:$L$5')})+{s10}/({rr}-{tt})/(1+{rr})^{N})")
-        self.lower(sh, 24, last, "book", "Book value growth", equity, "Cost of equity", rec, years, i0,
+        self.lower(sh, 25, last, "book", "Book value growth", equity, "Cost of equity", rec, years, i0,
                    (("Book value (net worth)", nw, MONEY, S_LABEL), ("Return on equity (ROE)", ro, PCT, S_LABEL_B)), "")
         self.basic_notes(sh, rec + 4, last, [
             "A bank, a lender or an insurer isn't valued on free cash flow: its cash moves with its loans, deposits and policies. This sum starts from its book value and adds what "
@@ -470,13 +464,17 @@ class Sheets:
         self.basic_say(sh, last, "book value")
 
     def book_today(self) -> tuple[str | None, str]:
-        """The latest book value: as filed, else today's market value over the stated P/B, else the reader's to type."""
+        """The latest book value: as filed, else today's market value over the stated P/B, else the profit at a round return, else the reader's to type."""
         nw = self.a("bs", "net_worth")
         if self.val(nw):
             return link(nw), "As filed"
         cap, pb = self.market.get("cap"), self.market.get("pb")
         if self.val(cap) and (self.val(pb) or 0) > 0:
             return f'IF({num(cap, pb)},{cap}/{pb},"")', "Market value over the stated P/B"
+        profit = self.a("pl", "profit")
+        if (self.val(profit) or 0) > 0:
+            self.said.append("Its book value isn't in the stored filings: it starts at the profit a 14% return would give, a round starting number.")
+            return f"{profit}/{ROUND['roe']}", "Its profit at a round 14% return"
         return None, "Type its book value here"
 
     # ---------- the full sheet ----------
@@ -527,10 +525,10 @@ class Sheets:
         sh.set(row, 1, a, S_HEAD_L)
         sh.set(row, 2, bword, S_HEAD)
         for k, y in enumerate(years):
-            sh.set(row, H0 + k, y, S_HEAD.but(color=MUTED))
+            sh.set(row, H0 + k, y, S_HEAD.but(color=MUTED, align="right"))
         for k, y in enumerate(next_years(years[-1] if years else "")):
-            sh.set(row, P0 + k, y, S_HEAD)
-        sh.set(row, T, "For good", S_HEAD)
+            sh.set(row, P0 + k, y, S_HEAD.but(align="right"))
+        sh.set(row, T, "For good", S_HEAD.but(align="right"))
 
     def choice(self, sh: X.Sheet, row: int, label: str, value=None, formula=None, fmt: str | None = None, pick: tuple | None = None) -> str:
         at = self.pair(sh, row, 1, 2, label, value, formula, CENTER if pick else S_YOURS.but(fmt=fmt))
@@ -560,9 +558,7 @@ class Sheets:
         F["inv"] = inv if self.val(inv) else None
         F["cap"] = self.choice(sh, r, "Today's market value", formula=link(cap), fmt=MONEY); r += 1
         F["close"] = self.choice(sh, r, f"Today's price ({self.px})" + (f", {day}" if close and day else ""), formula=link(close), fmt=PRICE); r += 1
-        word = "Sales" if cash else "Book value"
-        F["need_row"] = r
-        F["need_here"] = self.pair(sh, r, 1, 2, f"{word} growth a year today's price needs", None, None, S_OUT.but(fmt=PCT, align="right"), bold=True); r += 1
+        F["need_here"] = self.pair(sh, r, 1, 2, "Growth a year today's price needs", None, None, S_OUT.but(fmt=PCT, align="right"), bold=True); r += 1
         got, words, _n = self.own_growth()
         F["own"] = self.pair(sh, r, 1, 2, f"It delivered, {words}" if got else "It delivered: too few years filed", None if got else "n.a.", got, X.Style(fmt=PCT, align="right"))
         F["own_words"] = words
@@ -642,7 +638,7 @@ class Sheets:
         F, R, b = self.full, self.rates, self.b
         g, mine, m, d, tx, cx, wc = range(row, row + 7)
         F.update(m_row=m, d_row=d, tx_row=tx, cx_row=cx, wc_row=wc)
-        build = wc + 3                                       # the build-up's first row (sales), below its band and header
+        build = wc + 4                                       # the build-up's first row (sales), below its band and header
         S, E, D, CX = build, build + 1, build + 2, build + 7
         F.update(S=S)
         self.growth_rows(sh, g, P0, T, "Sales growth")
@@ -714,9 +710,9 @@ class Sheets:
         F["at"] = at
         labels = {"s": "Sales", "e": "EBITDA", "d": "Less depreciation", "ebit": "Operating profit (EBIT)", "tax": "Less tax on it", "nopat": "Operating profit after tax (NOPAT)",
                   "dep": "Add back depreciation", "capex": "Less capital spending", "wc": "Less working capital", "fcf": "Free cash flow", "share": "Free cash flow, share of sales",
-                  "df": "What 1 then is worth today", "pv": "Free cash flow, worth today"}
+                  "df": "Discount factor", "pv": "Free cash flow, worth today"}
         looks = {"s": S_LABEL_B, "ebit": S_SUBTOTAL, "nopat": S_SUBTOTAL, "fcf": S_TOTAL, "pv": S_TOTAL, "share": S_SHARE}
-        starts = {"wc": "Filed years: all else too"}
+        starts = {"wc": "Filed: all else too"}
         for k in keys:
             self.row_label(sh, at[k], labels[k], starts.get(k, ""), looks.get(k, S_LABEL))
         fm = {"share": PCT, "df": FACTOR}
@@ -736,7 +732,10 @@ class Sheets:
             put("tax", (r_("ebit"),), f"MAX(0,{r_('ebit')})*{tax}")
             put("nopat", (r_("ebit"),), f"{r_('ebit')}-{r_('tax')}")
             put("dep", (r_("d"),), r_("d"))
-            put("share", (r_("fcf"), r_("s")), f'IF({r_("s")}>0,{r_("fcf")}/{r_("s")},"n.m.")')
+
+        def share(c: int) -> None:
+            f, s = X.ref(at["fcf"], c), X.ref(at["s"], c)
+            sh.set(at["share"], c, None, st("share"), formula=when(num(f, s), f'IF({s}>0,{f}/{s},"n.m.")'))
         for k, i in enumerate(self.hist):
             c = H0 + k
             r_ = lambda k, c=c: X.ref(at[k], c)  # noqa: E731
@@ -751,8 +750,8 @@ class Sheets:
                 common(c, X.ref(F["tx_row"], c))
                 if self.filed("fcf", i) is not None and self.filed("capex", i) is not None:
                     sh.set(at["wc"], c, None, st("wc"), formula=when(num(r_("nopat"), r_("capex"), r_("fcf")), f"{r_('nopat')}+{r_('dep')}-{r_('capex')}-{r_('fcf')}"))
-            elif self.filed("fcf", i) is not None:
-                sh.set(at["share"], c, None, st("share"), formula=when(num(r_("fcf"), r_("s")), f'IF({r_("s")}>0,{r_("fcf")}/{r_("s")},"n.m.")'))
+            if self.filed("fcf", i) is not None:
+                share(c)
         W = lambda k: self.there(WORK, self.W[k])  # noqa: E731
         for t in range(1, N + 2):
             c = P0 + t - 1
@@ -766,6 +765,7 @@ class Sheets:
             put("wc", f"({r_('s')}-{before})*{dr('wc_row', c)}")
             common(c, dr("tx_row", c))
             sh.set(at["fcf"], c, None, st("fcf"), formula=when(num(r_("nopat")), f"{r_('nopat')}+{r_('dep')}-{r_('capex')}-{r_('wc')}"))
+            share(c)
             if t <= N:
                 sh.set(at["df"], c, None, st("df"), formula=f"1/(1+{F['r']})^({t}-{W('half')})")
                 sh.set(at["pv"], c, None, st("pv"), formula=when(num(r_("fcf")), f"{r_('fcf')}*{r_('df')}"))
@@ -800,11 +800,11 @@ class Sheets:
         at = {k: row + 2 + i for i, k in enumerate(keys)}
         F["at"] = at
         labels = {"s": "Book value at the year's start", "p": "Profit: ROE on it", "keep": "Kept in the business (book value growth)", "paid": "Paid out (below nil: new money raised)",
-                  "payout": "Paid out, share of profit", "charge": "Cost of equity on the book", "fcf": "Profit above the cost of equity", "df": "What 1 then is worth today",
+                  "payout": "Paid out, share of profit", "charge": "Cost of equity on the book", "fcf": "Profit above the cost of equity", "df": "Discount factor",
                   "pv": "That, worth today"}
         looks = {"s": S_LABEL_B, "fcf": S_TOTAL, "pv": S_TOTAL, "payout": S_SHARE}
         for k in keys:
-            self.row_label(sh, at[k], labels[k], "Filed years: as filed" if k == "p" else "", looks.get(k, S_LABEL))
+            self.row_label(sh, at[k], labels[k], "Filed: as filed" if k == "p" else "", looks.get(k, S_LABEL))
         fm = {"payout": PCT, "df": FACTOR}
         st = lambda k: (looks[k] if k in looks else X.Style(color=INK)).but(fmt=fm.get(k, MONEY), align="right" if k == "payout" else None)  # noqa: E731
         for k in ("fcf", "pv"):
@@ -828,7 +828,6 @@ class Sheets:
                 sh.set(at["keep"], c, None, st("keep"), formula=when(num(now, prev), f"{now}-{prev}"))
                 if self.filed("profit", i) is not None:
                     common(c)
-        s0 = self.book_today()[0]
         F["b0"] = self.there(BASIC, self.basic["s0"])
         for t in range(1, N + 2):
             c = P0 + t - 1
@@ -842,7 +841,6 @@ class Sheets:
             if t <= N:
                 sh.set(at["df"], c, None, st("df"), formula=f"1/(1+{F['r']})^{t}")
                 sh.set(at["pv"], c, None, st("pv"), formula=when(num(r_("fcf")), f"{r_('fcf')}*{r_('df')}"))
-        assert s0 or True
         return at["pv"] + 1
 
     def value_block(self, sh: X.Sheet, cash: bool, P0: int, T: int) -> None:
@@ -916,10 +914,10 @@ class Sheets:
         cap, pr, r, tg = F["cap"], F["close"], F["r"], F["tg"]
         self.sec(sh, row, f"A share ({self.px}) around your inputs", 1, last)
         q = row + 1
-        head = S_HEAD.but(fmt="0.0%")
+        head = S_HEAD.but(fmt="0.0%", align="right")
         rate_word = "Discount rate" if cash else "Cost of equity"
         by = "EBITDA margin" if cash else "ROE"
-        sh.set(q, 1, f"{rate_word} down, growth for good across", S_HEAD_L)
+        sh.set(q, 1, "How to read them", S_HEAD_L)
         for i, t in enumerate((f"Left table: {rate_word.lower()} by growth for good.", f"Right table: {'sales' if cash else 'book value'} growth a year over the",
                                f"ten years (down) by {by} (across).", "The shaded cell is your inputs' own answer.", "")):
             sh.set(q + 1 + i, 1, t or None, S_NOTE.but(size=10, wrap=False, valign="center"))
@@ -975,7 +973,7 @@ class Sheets:
         B, F, R = self.basic, self.full, self.R
         cash = self.basis == "cash"
         sh = self.open_sheet(WORK, "A5A5A5", "workings", "How the two DCF sheets find the growth today's price needs, and the figures behind their tables. Nothing here is yours to change.", 14)
-        sh.width(1, 44)
+        sh.width(1, 58)
         sh.width(2, 13)
         for c in range(3, 15):
             sh.width(c, 11.5)
@@ -995,7 +993,7 @@ class Sheets:
             P0, T, at = F["P0"], F["T"], F["at"]
             V = {k: self.there(FULL, F[k]) for k in ("case", "after_by", "tg", "mult", "cap", "close", "own", "r")}
             years_f = lambda r_, name, fmt, f, tail=True: (sh.set(r_, 1, name, S_LABEL), [sh.set(r_, 3 + k, None, look(fmt), formula=f(P0 + k)) for k in range(N + (1 if tail else 0))])  # noqa: E731
-            years_f(R["df"], "What 1 then is worth today", FACTOR, lambda c: fr(at["df"], c), False)
+            years_f(R["df"], "Discount factor", FACTOR, lambda c: fr(at["df"], c), False)
             one = lambda r_, name, fmt, f: (sh.set(r_, 1, name, S_LABEL), sh.set(r_, 2, None, look(fmt), formula=f))  # noqa: E731
             sh.set(7, 1, "Single figures", S_SECTION)
             for c in range(2, 15):
@@ -1005,8 +1003,7 @@ class Sheets:
             one(9, f"Growth used by \"{CASES[0]}\": found below, else a round 10%", PCT2, f"IF(ISNUMBER({res}),{res},{ROUND_GROWTH})")
             one(10, f"Growth \"{CASES[1]}\" starts from: held to -10% to 30%", PCT2, f"IF(ISNUMBER({V['own']}),MAX({OWN_IN[0]},MIN({OWN_IN[1]},{V['own']})),{ROUND_GROWTH})")
             one(12, "What 1 at year ten's end is worth today", FACTOR, f'IF({V["after_by"]}="{AFTER[1]}",1/(1+{V["r"]})^{N},1/(1+{V["r"]})^({N}-B8))')
-            one(13, "Borrowings less what is counted as cash", MONEY, ("+".join(p[1:] if p[0] == "+" else "" for p in F["parts"][:1]) and
-                                                                         "".join(p[0] + self.there(FULL, p[1:]) for p in F["parts"]).lstrip("+")) if cash else "0")
+            one(13, "Borrowings less what is counted as cash", MONEY, "".join(p[0] + self.there(FULL, p[1:]) for p in F["parts"]).lstrip("+") if cash else "0")
             m, d, tx, cx, wc = (F.get(k) for k in ("m_row", "d_row", "tx_row", "cx_row", "wc_row"))
 
             def kept(c: int, step: float = 0) -> str:
@@ -1156,7 +1153,8 @@ class Sheets:
             row += 1
         yes = lambda cond: f'IF({cond},"{OK}","{CHECK}")'  # noqa: E731
         case1 = f'{F["case"]}="{CASES[0]}"'
-        add("Opens on today's price", when(num(F["share"], F["close"]), f'IF({case1},{yes(f"ABS({F['share']}/{F['close']}-1)<0.005")},"Your case")', f'"{CHECK}"'),
+        near = yes(f"ABS({F['share']}/{F['close']}-1)<0.005")
+        add("Opens on today's price", when(num(F["share"], F["close"]), f'IF({case1},{near},"Your case")', f'"{CHECK}"'),
             "In the case \"" + CASES[0] + "\", a share comes to the last close. Check: no growth from -20% to 60% a year gives the price.")
         add(f"{'Discount rate' if cash else 'Cost of equity'} above the growth for good", yes(f"{F['r']}>{F['tg']}+0.02"),
             "By two points or more. Closer than that, the years after year ten swamp the sum.")
@@ -1192,12 +1190,12 @@ class Sheets:
         c1 = H0 + k
         line = "fcf" if cash else "p"
         sh.charts.append(X.Chart("column", f"{'Free cash flow' if cash else 'Profit'} by year, {self.unit}: filed, then at your inputs", [
-            ("Free cash flow" if cash else "Profit", rng(F["head"], c1, F["head"], P1), rng(at[line], c1, at[line], P1), "2F5597", None)], (row + 1, 1), (820, 290), "#,##0;-#,##0;"))
+            ("Free cash flow" if cash else "Profit", rng(F["head"], c1, F["head"], P1), rng(at[line], c1, at[line], P1), "2F5597", None)], (row + 2, 1), (820, 290), "#,##0;-#,##0;"))
         sh.charts.append(X.Chart("bar", f"Where the answer comes from, {self.unit}", [
-            ("Worth today", rng(6, 10, 6 + (2 if cash else 3), 10), rng(6, 14, 6 + (2 if cash else 3), 14), "548235", None)], (row + 1, 9), (430, 290), "#,##0;-#,##0;"))
-        for r_ in range(row + 1, row + 17):
+            ("Worth today", rng(6, 10, 6 + (2 if cash else 3), 10), rng(6, 14, 6 + (2 if cash else 3), 14), "548235", None)], (row + 2, 9), (430, 290), "#,##0;-#,##0;"))
+        for r_ in range(row + 1, row + 19):
             sh.heights[r_] = 15
-        return row + 17
+        return row + 18
 
     def full_notes(self, sh: X.Sheet, row: int, last: int, cash: bool) -> None:
         R, F, b = self.rates, self.full, self.b
@@ -1206,8 +1204,10 @@ class Sheets:
         items = [f"Round starting numbers, yours to change: risk-free rate {R['rf']:.1%}, beta {R['beta']:g}, extra return asked of shares {R['erp']:.1%}, growth for good {tgw}. "
                  "The basic sheet uses one round 12% in place of these."]
         if cash:
+            cost = (f"interest over the average borrowings of {yr} and the year before" if self.debt_filed else
+                    f"a round {R['debt']:.1%}, as its filed interest and borrowings do not give one")
             items += [
-                f"Cost of borrowing: {'interest over the average borrowings of ' + yr + ' and the year before' if self.debt_filed else f'a round {R['debt']:.1%}, as its filed interest and borrowings do not give one'}. "
+                f"Cost of borrowing: {cost}. "
                 f"Shares and borrowings are weighed at today's market value and the borrowings filed at {yr}.",
                 "\"Filed\" beside a row means its last three years together, or as many as are filed. The tax rate is kept between 10% and 40%, capital spending under 60% of sales.",
                 f"Capital spending moves in a straight line from its record to {SETTLED:g} times depreciation, enough to replace what wears out and grow a little. "
@@ -1231,6 +1231,3 @@ class Sheets:
 def _total() -> dict:
     return {"fill": S_TOTAL.fill, "border": S_TOTAL.border}
 
-
-def today() -> date:                     # kept for callers that date a sheet
-    return date.today()
