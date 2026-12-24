@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Choice } from "./Seg";
-import { DateInput } from "./DateInput";
 import { dateSpan, datesProblem, readSpan } from "../../lib/intervals";
-import { showDay } from "../../lib/dateInput";
+import { fmtDate } from "../../lib/format";
+import { importWithRetry } from "../../lib/lazyRetry";
+
+// the date picker is the signed-in kit's: loaded when someone picks "between two dates", so the public pages with chips stay light (R8V-013)
+const DateInput = lazy(() => importWithRetry(() => import("./DateInput")).then((m) => ({ default: m.DateInput })));
 
 export type CustomUnit = { value: string; label: string; plural?: string };
 /** What a custom entry becomes: the choice to use, or why it cannot be used (shown under the row, in words). */
@@ -82,7 +85,7 @@ export function ChipBar({ label, options, value, onChange, custom, wrap }: {
     if (byDates) {
       const bad = datesProblem(from, to, custom.dates!.minDays);
       if (bad) { setProblem(bad); return; }
-      opt = { value: dateSpan(from, to), label: `${showDay(from)} to ${showDay(to)}` };
+      opt = { value: dateSpan(from, to), label: `${fmtDate(from)} to ${fmtDate(to)}` };
     } else {
       if (!typed) return;
       if ("error" in typed) { setProblem(typed.error); return; }
@@ -123,10 +126,10 @@ export function ChipBar({ label, options, value, onChange, custom, wrap }: {
       </div>
       {custom && open && (
         <div className="k-custom" role="group" aria-label="Custom choice">
-          {byDates ? <>
+          {byDates ? <Suspense fallback={<><input className="k-input" disabled aria-label="From" placeholder="From" /><input className="k-input" disabled aria-label="To" placeholder="To" /></>}>
             <DateInput ariaLabel="From" value={from} min={custom.dates!.min} max={custom.dates!.max} placeholder="From" onChange={(d) => { setFrom(d); setProblem(null); }} onProblem={setProblem} />
             <DateInput ariaLabel="To" value={to} min={custom.dates!.min} max={custom.dates!.max} placeholder="To" onChange={(d) => { setTo(d); setProblem(null); }} onProblem={setProblem} />
-          </> : <input ref={num} className="k-input" inputMode="text" autoComplete="off" placeholder="35" value={n} aria-label="How many" aria-invalid={!!wrong}
+          </Suspense> : <input ref={num} className="k-input" inputMode="text" autoComplete="off" placeholder="35" value={n} aria-label="How many" aria-invalid={!!wrong}
             onChange={(e) => { setN(e.target.value.replace(/[^\d.\-a-zA-Z ]/g, "").slice(0, 12)); setProblem(null); }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } else if (e.key === "Escape") { e.preventDefault(); setOpen(false); opener.current?.focus(); } }} />}
           <select className="k-input" aria-label="Unit" value={unit} onChange={(e) => { setUnit(e.target.value); setProblem(null); }}>
