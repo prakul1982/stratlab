@@ -336,7 +336,7 @@ function RulesTested({ nb, e }: { nb: Notebook; e: Experiment }) {
       <CardHead title="Rules tested" actions={current
         ? <Link className="btn quiet sm" to={`/n/${nb.id}`}><Pencil size={16} />Change these rules</Link>
         : <button type="button" className="btn quiet sm" onClick={() => nav(`/n/${nb.id}`, { state: { use: e.v } })}>Use these rules again</button>} />
-      <FactTable label="Rules tested" itemHead="Rule" figureHead="As tested" rows={rulesTested(e)} />
+      <FactTable label="Rules tested" itemHead="Rule" figureHead="As tested" inOrder rows={rulesTested(e)} />
       {current && <p className="k-note">The notebook still holds these rules.</p>}
     </Card>
   );

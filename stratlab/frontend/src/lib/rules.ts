@@ -161,7 +161,9 @@ export function readAs(s: Strategy, g: { mentioned: string[]; usedAI: boolean; i
   if (!hasInstrument && !g.answered?.inst) lines.push({ text: g.instName ? `Which stock or index: your words name "${g.instName}", and none is picked yet` : "Which stock or index: your words name none", mark: "asked" });
   // rules built by hand from words nothing could turn into a rule: that is said, not that the words hold none (Release 226, trader 9)
   const words = (s.text ?? "").trim();
-  if (!s.entry.length && !(s.shortEntry ?? []).length && words) lines.push({ text: "When to buy or sell: we couldn't turn your words into a rule. Add it under The rules", mark: "asked" });
+  // (words the simple converter does read, with the rules still chosen to be written by hand, are not called unreadable)
+  if (!s.entry.length && !(s.shortEntry ?? []).length && words) lines.push({ text: parseStrategyText(words).entry.length ? "When to buy or sell: yours to write under The rules"
+    : "When to buy or sell: we couldn't turn your words into a rule. Add it under The rules" });
   if (s.entry.length) lines.push({ text: `${short ? "Sell short" : "Buy"} when ${s.entry.map(say).join(join)}`, mark: sure("entry") });
   if (s.side === "both" && (s.shortEntry ?? []).length) lines.push({ text: `Sell short when ${(s.shortEntry ?? []).map(say).join(join)}`, mark: sure("entry") });
   const out = short ? "Buy back" : "Sell";

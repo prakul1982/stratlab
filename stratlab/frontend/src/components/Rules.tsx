@@ -43,15 +43,18 @@ const HTF_ONE: Record<HigherTf, string> = { "15m": "15-minute", "1h": "1-hour", 
 /** A number box for the small editors: the kit's Field with its hint behind an (i). What is typed stays in the box while
  * it is typed (an empty box, "0.", a number out of range on its way to one in range); each number is handed to `onValid`,
  * which keeps it only if it's in range; one out of range is said under the box with the range, and leaving the box puts back the value the rules
- * hold. `whole`: only whole numbers; `above`: more than `min`, not `min` itself. */
-function NumField({ label, value, min, max, step, hint, onValid, whole, above }: { label: string; value: number | string; min?: number; max?: number; step?: number | string; hint?: ReactNode; onValid: (v: number) => void; whole?: boolean; above?: boolean }) {
+ * hold. `whole`: only whole numbers. */
+function NumField({ label, value, min, max, step, hint, onValid, whole }: { label: string; value: number | string; min?: number; max?: number; step?: number | string; hint?: ReactNode; onValid: (v: number) => void; whole?: boolean }) {
   const [txt, setTxt] = useState(String(value));
-  // the rules changed elsewhere: show their value, unless the box already says that number ("1.50" for 1.5)
-  useEffect(() => { setTxt((t) => (t !== "" && parseFloat(t) === Number(value) ? t : String(value))); }, [value]);
+  const was = useRef(value), sent = useRef<number | null>(null);
+  // the rules changed elsewhere: show their value, unless the box already says that number ("1.50" for 1.5) or this box just sent it
+  useEffect(() => { if (sent.current === Number(value)) return; setTxt((t) => (t !== "" && parseFloat(t) === Number(value) ? t : String(value))); }, [value]);
   return (
-    <Field label={label} info={hint} type="number" min={min} max={max} step={step} value={txt} error={rangeProblem(txt, { min, max, whole, above }, String(value))}
-      onChange={(e) => { setTxt(e.target.value); const v = parseFloat(e.target.value); if (Number.isFinite(v)) onValid(v); }}
-      onBlur={() => setTxt(String(value))} />
+    <Field label={label} info={hint} type="number" min={min} max={max} step={step} value={txt} error={rangeProblem(txt, { min, max, whole }, String(was.current))}
+      onFocus={() => { was.current = value; }}
+      // out of range, the rules go back to what they held before this edit: typing 500 must not leave the 50 it passed through
+      onChange={(e) => { setTxt(e.target.value); const v = rangeProblem(e.target.value, { min, max, whole }) ? (was.current === "" ? NaN : Number(was.current)) : parseFloat(e.target.value); if (Number.isFinite(v)) { sent.current = v; onValid(v); } }}
+      onBlur={() => { sent.current = null; setTxt(String(value)); }} />
   );
 }
 
@@ -145,29 +148,32 @@ function NumTok({ value, suffix = "", prefix = "", title, min = 0, max, step = 0
   value: number; suffix?: string; prefix?: string; title: string; min?: number; max?: number; step?: number;
   missing?: string; render?: (v: number) => string; onChange: (v: number) => void; hint?: string;
 }) {
-  const label = missing && value === 0 ? missing : render ? render(value) : `${prefix}${value}${suffix}`;
+  const say = (v: number) => (missing && v === 0 ? missing : render ? render(v) : `${prefix}${v}${suffix}`);
+  const label = say(value);
   return (
     <Pop title={title} label={label} cls={missing && value === 0 ? "missing" : "risk"}>
-      {(close) => <NumEdit title={title} value={value} min={min} max={max} step={step} hint={hint} keeps={label} onChange={onChange} close={close} />}
+      {(close) => <NumEdit title={title} value={value} min={min} max={max} step={step} hint={hint} say={say} onChange={onChange} close={close} />}
     </Pop>
   );
 }
 
 /** The box a number in a sentence opens: its value picked out, so typing replaces it. A number in range is used as it is typed; one out of range
- * stays in the box with the allowed range under it, and Enter closes the box only on a number that was taken (Release 226: risk 500, stop 150 and
+ * stays in the box with the allowed range under it, the rules going back to what they held when the box opened (typing 500 must not leave the
+ * 50 it passed through), and Enter closes the box only on a number that was taken (Release 226: risk 500, stop 150 and
  * capital 0 went back to the old value with no word). */
-function NumEdit({ title, value, min, max, step, hint, keeps, onChange, close }: {
-  title: string; value: number; min: number; max?: number; step: number; hint?: string; keeps: string; onChange: (v: number) => void; close: () => void;
+function NumEdit({ title, value, min, max, step, hint, say, onChange, close }: {
+  title: string; value: number; min: number; max?: number; step: number; hint?: string; say: (v: number) => string; onChange: (v: number) => void; close: () => void;
 }) {
   const [txt, setTxt] = useState(String(value));
-  const problem = rangeProblem(txt, { min, max, whole: step === 1 }, keeps);
+  const was = useRef(value);
+  const problem = rangeProblem(txt, { min, max, whole: step === 1 }, say(was.current));
   return (
     <Field label={title} info={hint} type="number" value={txt} min={min} max={max} step={step} error={problem}
       onFocus={(e) => e.target.select()}
       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!problem) close(); } }}
       onChange={(e) => {
         setTxt(e.target.value);
-        if (!rangeProblem(e.target.value, { min, max, whole: step === 1 })) onChange(parseFloat(e.target.value));
+        onChange(rangeProblem(e.target.value, { min, max, whole: step === 1 }) ? was.current : parseFloat(e.target.value));
       }} />
   );
 }

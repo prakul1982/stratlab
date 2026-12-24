@@ -91,6 +91,8 @@ test("9: rules built by hand keep the stock and the exit the words name; the con
   const s = { ...R.blankStrategy("New idea"), text: "Buy INFY when the moon is full, sell when it wanes" };
   const lines = (hasInst, g = {}) => R.readAs(s, { mentioned: [], usedAI: false, ...g }, hasInst).lines.map((l) => l.text);
   assert.ok(lines(true).includes("When to buy or sell: we couldn't turn your words into a rule. Add it under The rules"));
+  const readable = R.readAs({ ...s, text: "Buy INFY when supertrend turns up" }, { mentioned: [], usedAI: false }, true).lines.map((l) => l.text);
+  assert.ok(readable.includes("When to buy or sell: yours to write under The rules"));
   assert.ok(!lines(true).some((x) => /give no rule|name none/.test(x)));
   assert.ok(lines(false, { instName: "INFY" }).includes('Which stock or index: your words name "INFY", and none is picked yet'));
   const half = R.readAs({ ...s, entry: [rsi(30)] }, { mentioned: [], usedAI: false }, true).lines.map((l) => l.text);
