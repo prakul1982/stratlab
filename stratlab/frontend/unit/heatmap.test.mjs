@@ -179,7 +179,7 @@ test("the palette: every step's text reads on it at 4.5:1 in light and dark, eac
 
 test("the page is a lazy route with a menu entry, a deep link and a feature card, and a theme links to its own heatmap", async () => {
   const main = read("src/main.tsx");
-  assert.match(main, /const HeatmapPage = page\(\(\) => import\("\.\/pages\/HeatmapPage"\), "HeatmapPage"\);/);
+  assert.match(main, /const HeatmapPage = page\(FILES\.heatmapPage, "HeatmapPage"\);/);
   assert.match(main, /<Route path="\/invest\/heatmap" element=\{<HeatmapPage \/>\} \/>/);
   assert.ok(!/^import .*HeatmapPage/m.test(main), "the page is loaded when opened, not with the first download");
   const { locate } = await import("../src/lib/nav.ts");

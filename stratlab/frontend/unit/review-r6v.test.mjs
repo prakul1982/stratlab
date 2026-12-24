@@ -92,7 +92,8 @@ test("email links that the API answers go through the site's own domain (R6V-016
 });
 
 test("a visitor's page downloads the error reporter only when something breaks (R6V-018)", () => {
-  assert.match(read("src/entry.tsx"), /startErrorReports\(\{ lazy: !account \}\)/);
+  // (changed on purpose, S5, Release 225: every page's, the signed-in app's too)
+  assert.match(read("src/entry.tsx"), /startErrorReports\(\{ before: errors \}\)/);
   const s = read("src/lib/sentry.ts");
   assert.match(s, /addEventListener\("error", onError\)/);
   assert.match(s, /addEventListener\("unhandledrejection", onRejection\)/);

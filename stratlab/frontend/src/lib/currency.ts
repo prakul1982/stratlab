@@ -30,6 +30,18 @@ export type Pricing = { currencies: Record<string, CurrencyRow>; countries: Reco
 const KEY = "stratlab.currency";
 try { localStorage.removeItem(KEY); } catch { /* storage off */ }
 
+let shared: { at: number; got: Promise<Pricing> } | null = null;
+/** One read of /pricing for every part of the page that shows a price (S6, Release 225: a company page asked it three times, a Free account's five or
+ *  six), kept five minutes, as its rate and the offer's end move slowly; a failed read is asked again by whoever asks next. */
+const PRICING_KEPT_MS = 5 * 60_000;
+export function pricingRead(now = Date.now()): Promise<Pricing> {
+  if (shared && now - shared.at < PRICING_KEPT_MS) return shared.got;
+  const mine = { at: now, got: publicGet<Pricing>("/pricing") };
+  shared = mine;
+  mine.got.catch(() => { if (shared === mine) shared = null; });
+  return mine.got;
+}
+
 /** Prices, from /pricing: always shown in rupees, the currency every card is charged in, with "about $" beside each (item 34,
  * owner 29 Oct: no browser locale or saved choice shows dollars alone, LIVE1B-067/078). `rate` is the USD/INR rate the dollar
  * figures use (lib/usdAbout.ts). */
@@ -41,7 +53,7 @@ export function usePricing() {
     // asked again twice before "couldn't be loaded" (R65-002: one failed read during a deploy left the landing page saying
     // today's offer couldn't be loaded)
     let timer = 0;
-    const read = (left: number) => publicGet<Pricing>("/pricing").then((r) => { if (live) { setP(r); setStatus("ready"); } })
+    const read = (left: number) => pricingRead().then((r) => { if (live) { setP(r); setStatus("ready"); } })
       .catch(() => { if (!live) return; if (left > 0) timer = window.setTimeout(() => read(left - 1), left === 2 ? 1500 : 4000); else { setP(null); setStatus("failed"); } });
     void read(2);
     return () => { live = false; window.clearTimeout(timer); };
@@ -63,7 +75,6 @@ export function usePriceCur() {
   return { ...s, choose };
 }
 
-let shared: Promise<Pricing> | null = null;
 
 /** A paid plan's price in the visitor's currency, for a lock's note: "Basic is ₹699 a month or ₹6,999 a year." (the
  * amounts the Plans page shows, from one shared read of /pricing). Null until read, or when it can't be. */
@@ -72,8 +83,7 @@ export function usePlanPrice(plan: "basic" | "pro" | null | undefined): string |
   useEffect(() => {
     if (!plan) return;
     let live = true;
-    shared ??= publicGet<Pricing>("/pricing").catch((e) => { shared = null; throw e; });
-    shared.then((r) => { if (live) setP(r); }).catch(() => {});
+    pricingRead().then((r) => { if (live) setP(r); }).catch(() => {});
     return () => { live = false; };
   }, [plan]);
   if (!plan || !p) return null;
@@ -85,8 +95,7 @@ const shownCur = (): PriceCur => pickPriceCur(savedPriceCur(local()), homeRegion
 
 /** The same line outside a component (a 402's toast, DP2-022): from the one shared read of /pricing, null when it can't be read. */
 export function planPriceFor(plan: "basic" | "pro"): Promise<string | null> {
-  shared ??= publicGet<Pricing>("/pricing").catch((e) => { shared = null; throw e; });
-  return shared.then((r) => planPriceLine(plan, r, shownCur(), usdCheckoutOn())).catch(() => null);
+  return pricingRead().then((r) => planPriceLine(plan, r, shownCur(), usdCheckoutOn())).catch(() => null);
 }
 
 export { money, planPriceLine } from "./planPrice";

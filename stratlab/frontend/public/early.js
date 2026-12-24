@@ -30,6 +30,15 @@
       if (/^\/(?:mine|all|home|trade|invest|money|notebooks|new|n|import|options|paper|tour|account|settings|assistant|app|news|holdings|tax-report|alerts|research|scans|watchlist|calendar)(?:\/|$)/.test(path))
         want.push("/notebooks", "/markets");
       if (path === "/trade") want.push("/trade/vix?brief=true", "/trade/positioning?brief=true&pcr=false");
+      // S2 (Release 225): a company's page and its chart, a theme's map and its figures: each needs only the address, and went out once some 90 files
+      // were in (2.8 s on a desktop, 7.5 s on a phone, live). The addresses are lib/research.ts's, charts/price/lazy.tsx's and lib/theme.ts's own;
+      // unit/rel225-speed.test.mjs holds them to those. A symbol the app would write another way (BRK.B, TCS.NS) is left to it
+      var co = /^\/research\/(IN|US)\/([^\/]+)$/.exec(path), sym = co && decodeURIComponent(co[2]);
+      if (sym && /^[A-Z0-9&-]+$/.test(sym) && !/-EQ$/.test(sym))
+        want.push("/research/company/" + co[1] + "/" + encodeURIComponent(sym) + "?lean=1", "/research/chart/" + co[1] + "/" + encodeURIComponent(sym) + "?tf=1d&range=1y");
+      var asked = path === "/research/themes" ? new URLSearchParams(location.search || "") : null, of = asked && asked.get("region"), theme = asked && asked.get("q");
+      if (theme && (of === "IN" || of === "US"))
+        want.push("/research/sector?region=" + of + "&q=" + encodeURIComponent(theme), "/research/theme-dive?region=" + of + "&q=" + encodeURIComponent(theme) + "&kept=true");
       var reads = w.__stratlabEarlyReads = w.__stratlabEarlyReads || {};
       for (var i = 0; i < want.length; i++) {
         if (reads[want[i]]) continue;

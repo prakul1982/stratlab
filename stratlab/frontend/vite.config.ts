@@ -61,7 +61,7 @@ export default defineConfig({
             // knows them by this name and never reloads or says "Couldn't load StratLab" when one of them doesn't download
             { name: "monitor", includeDependenciesRecursively: false, test: /src[\\/]lib[\\/]sentry(Filter)?\.ts$/ },
             { name: "monitor-sdk", test: /node_modules[\\/]@sentry(-internal)?[\\/]/ },
-            { name: "account", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](api|app)|components[\\/]CompanySearch)\.tsx?$/ },
+            { name: "account", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](api|app|reach)|components[\\/]CompanySearch)\.tsx?$/ },
           ],
         },
       },
