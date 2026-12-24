@@ -75,8 +75,8 @@ test("the sweep: lists that cut items off now scroll inside their cards", () => 
   assert.match(read("src/pages/SpaceHomes.tsx"), /<WatchTable region=\{region\} symbols=\{mine\.map\(\(w\) => w\.symbol\)\}/);      // (changed on purpose, site87: no row count)
   assert.match(read("src/pages/SpaceHomes.tsx"), /<ScrollList label="Red flags filed lately">/);
   assert.match(read("src/pages/trade/EventsPage.tsx"), /<ScrollList label="Index notices not read into stocks"><ul className="k-list plain">\n\s+\{unread\.map/);
-  assert.match(read("src/components/Research.tsx"), /<ScrollList label="Headlines" rows=\{limit\}><div className="inv-news">\n\s+\{sorted\.map/);
-  assert.match(read("src/pages/trade/JournalPage.tsx"), /<ScrollList label="Lines that couldn't be read" rows=\{8\}>/);
+  assert.match(read("src/components/Research.tsx"), /<ScrollList label="Headlines"><div className="inv-news">\n\s+\{sorted\.map/);
+  assert.match(read("src/pages/trade/JournalPage.tsx"), /<ScrollList label="Lines that couldn't be read">/);       // (changed on purpose, clean225: `rows` did nothing since site87)
   assert.doesNotMatch(read("src/pages/admin/LibrarySection.tsx"), /and \{d\.gate\.dropped_n - 3\} more/);
 });
 

@@ -365,7 +365,7 @@ function useHistory<T extends { day: string }>(kind: string, name = "NIFTY") {
 }
 
 /** A chart with its title; with too few days to draw it is the title and one line saying why, not an empty box. */
-function ChartBox({ title, children, empty, emptyText }: { title: string; children: ReactNode; empty: boolean; emptyText?: string; height?: number }) {
+function ChartBox({ title, children, empty, emptyText }: { title: string; children: ReactNode; empty: boolean; emptyText?: string }) {
   return (
     <div className="k-stack pos-chart">
       <h3 className="k-sub">{title}</h3>
@@ -411,7 +411,7 @@ function History({ names, coverage }: { names: string[]; coverage?: Coverage }) 
             <div className="k-two">
               <div className="k-stack">
                 <Field label="Measure">{(id) => <Select id={id} value={measure} onChange={setMeasure} options={MEASURES.map(([value, label]) => ({ value, label }))} />}</Field>
-                <ChartBox title={`${whoName}: ${mlabel.toLowerCase()} (contracts)`} empty={parts.length < 2} height={220}>
+                <ChartBox title={`${whoName}: ${mlabel.toLowerCase()} (contracts)`} empty={parts.length < 2}>
                   <LineChart lines={[{ values: parts.map((p) => p[who as "fii"]?.[measure] ?? null), color: "var(--pos-call)", width: 2, label: mlabel }]}
                     labels={label(parts)} times={days(parts)} sync="pos-history" ranges={false} format={signed} signedTip axisFormat={contractsShort} baseline={0} height={220}
                     ariaLabel={`${whoName} ${mlabel} by day`} />
@@ -419,7 +419,7 @@ function History({ names, coverage }: { names: string[]; coverage?: Coverage }) 
               </div>
               <div className="k-stack">
                 <FieldGroup label="Long share of"><Seg label="Long share of" value={share} onChange={setShare} options={SHARES.map(([value, label]) => ({ value, label }))} /></FieldGroup>
-                <ChartBox title={`${whoName}: ${slabel.toLowerCase()}, long share (% of long + short)`} empty={parts.length < 2} height={220}>
+                <ChartBox title={`${whoName}: ${slabel.toLowerCase()}, long share (% of long + short)`} empty={parts.length < 2}>
                   <LineChart lines={[{ values: parts.map((p) => p[who as "fii"]?.[share] ?? null), color: "var(--pos-call)", width: 2, label: "Long share" }]}
                     labels={label(parts)} times={days(parts)} sync="pos-history" ranges={false} format={(v) => `${v.toFixed(1)}% long · ${(100 - v).toFixed(1)}% short`}
                     axisFormat={(v) => `${v.toFixed(0)}%`} height={220} ariaLabel={`${whoName} ${slabel} long share by day`} />

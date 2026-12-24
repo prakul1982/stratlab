@@ -190,7 +190,7 @@ function Body() {
             { key: "f", header: "Funded", numeric: true, cell: (r) => inrCompact(r.f * CRORE) },
             { key: "c", header: "Change", info: "Since the day before.", numeric: true, cell: (r) => signedInrCompact(r.c * CRORE) },
             { key: "p", header: "Of shares issued", numeric: true, cell: (r) => pctPlain(r.p, 2) }]} />
-          <DataTable label="Long table, header stays in view" sticky rows={Array.from({ length: 24 }, (_, i) => ({ s: `STOCK${i + 1}`, f: 100 + i * 17 }))} rowKey={(r) => r.s}
+          <DataTable label="Long table, header stays in view" rows={Array.from({ length: 24 }, (_, i) => ({ s: `STOCK${i + 1}`, f: 100 + i * 17 }))} rowKey={(r) => r.s}
             columns={[{ key: "s", header: "Stock", rowHeader: true, sortable: true, cell: (r) => <b>{r.s}</b> }, { key: "f", header: "Funded", numeric: true, sortable: true, cell: (r) => inrCompact(r.f * CRORE) }]}
             sort={{ key: "f", desc: true, onSort: () => undefined }} />
           <DataTable label="Empty table"rows={[] as typeof STOCKS} rowKey={(r) => r.s} empty="No stocks yet." columns={[{ key: "s", header: "Stock", cell: (r) => r.s }, { key: "f", header: "Funded", numeric: true, cell: (r) => r.f }]} />
