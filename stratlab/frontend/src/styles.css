@@ -2982,29 +2982,59 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 /* the plans' currency switch (components/CurrencySwitch.tsx) */
 .cur-switch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 
-/* PageNav: the jump links at the top of a long page */
-.k-pagenav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.k-pagenav-k { font-size: var(--t-eyebrow); font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-right: var(--s1); }
+/* PageNav (R217): a long page's section bar, one line that stays under the site's header while the page scrolls. --top-h is the header held at the
+   top (the phone's; a laptop has none), --bar-h the bar. Held, it has the page's colour behind it to the page's edges; nothing changes size. */
+:root { --top-h: 0px; --bar-h: 46px; }
+@media (max-width: 900px) { :root { --top-h: 65px; } }
+.k-pagebar { position: sticky; top: var(--top-h); z-index: 15; height: var(--bar-h); min-width: 0; }
+.k-pagebar[data-open] { z-index: 28; }                            /* its menu over anything that floats on a card, under the phone's header */
+.k-pagebar::before { content: ""; position: absolute; z-index: -1; inset: 0; border-bottom: 1px solid var(--line); background: var(--paper); }
+.k-pagebar[data-stuck]::before { inset-inline: var(--bar-l, 0) var(--bar-r, 0); border-bottom-color: var(--line-2); }
+.k-pagebar-tabs { display: flex; height: 100%; margin: 0 calc(-1 * var(--s3)); padding: 0; list-style: none; }
+.k-pagebar-tabs > li { flex: none; }
+.k-pagebar-t { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 var(--s3); border: 0; background: none; color: var(--muted);
+  font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.k-pagebar-t::after { content: ""; position: absolute; inset: auto var(--s3) 0; height: 2px; border-radius: 2px 2px 0 0; background: transparent; }
+.k-pagebar-t:hover, .k-pagebar-t[aria-expanded="true"], .k-pagebar-t[aria-current] { color: var(--ink); }
+.k-pagebar-t[aria-current]::after { background: var(--blue); }
+.k-pagebar-t:focus-visible { outline-offset: -4px; border-radius: 8px; }
+.k-pagebar .more-caret { flex: none; opacity: .7; transition: transform .15s; }
+.k-pagebar-t[aria-expanded="true"] .more-caret { transform: translateY(2px) rotate(-135deg); }
+.k-pagebar-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 220px; max-width: min(360px, 100%); padding: 6px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .18); }
+.k-navlist, .k-navlist ul { list-style: none; margin: 0; padding: 0; }
+.k-navlist-group + .k-navlist-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.k-navlist-k { padding: 6px 10px 4px; color: var(--muted); font-family: var(--mono); font-size: var(--t-eyebrow); letter-spacing: .06em; text-transform: uppercase; }
+.k-navlist-a { display: flex; align-items: center; min-height: 36px; padding: 7px 10px; border-radius: 8px; color: var(--ink-2); font-size: 14px; line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
+.k-navlist-a:hover, .k-navlist-a:focus-visible { background: var(--chip); color: var(--ink); }
+.k-navlist-a:focus-visible { outline-offset: -2px; }
+.k-navlist-a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--blue); border-radius: 0 8px 8px 0; }
+/* a phone: one button with the section's name; the list is a sheet from the bottom of the screen, its title held while it scrolls */
+.k-pagebar-now { display: flex; align-items: center; gap: var(--s2); width: 100%; height: 100%; padding: 0 2px; border: 0; background: none; color: var(--ink); font-size: var(--t-body); text-align: left; cursor: pointer; }
+.k-pagebar-k { flex: none; color: var(--muted); font-size: var(--t-note); }
+.k-pagebar-now b { flex: 1 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-pagebar-now .more-caret { margin-right: 6px; }
+.k-navlist.sheet .k-navlist-group + .k-navlist-group { margin-top: var(--s3); padding-top: var(--s3); }
+.k-navlist.sheet .k-navlist-a { min-height: 44px; font-size: var(--t-body); scroll-margin-block: 72px 24px; }
+.modal.sheet:has(> .k-navlist) { padding-top: 0; }
+.modal.sheet:has(> .k-navlist) > .modal-head { position: sticky; top: 0; z-index: 1; margin: 0 -16px var(--s2); padding: 14px 16px 10px; background: var(--paper); border-bottom: 1px solid var(--line); }
+@media (max-width: 640px) {
+  .k-pagebar::before { border-top: 1px solid var(--line); }
+  .k-pagebar[data-stuck]::before { border-top-color: transparent; }
+}
+/* a section gone to, or a control reached with Tab, stands clear of the bar and the header above it. (Not scroll-padding on the page: the bar
+   itself would stand in it, and a focus on one of its tabs scrolled the page half a screen.) */
+.k-page:has(.k-pagebar) [id] { scroll-margin-top: calc(var(--top-h) + var(--bar-h) + var(--s4)); }
+.k-page:has(.k-pagebar) :is(a, button, input, select, textarea, summary) { scroll-margin-top: calc(var(--top-h) + var(--bar-h) + var(--s2)); }
+.k-page .k-pagebar :is(a, button) { scroll-margin-top: 0; }
+@media print { .k-pagebar { display: none; } }
+/* a policy page's links to the others (pages/LegalPage.tsx, scripts/seoPages.mjs): pills */
 .k-pagenav-a { display: inline-flex; align-items: center; min-height: var(--ctl-sm); padding: 0 var(--s3); border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-size: var(--t-note); text-decoration: none; }
 .k-pagenav-a:hover { border-color: var(--line-2); background: var(--paper-2); }
 .k-pagenav-a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 /* R211: a page's view behind a switch: its blocks stand in the page's own column, and a closed view keeps what it has read */
 .k-view { display: contents; }
 .k-view[hidden] { display: none; }
-/* R211: the contents list of a page with many sections: a heading and its links a column, plain text in place of pills */
-/* its columns are set by how many groups there are, so no group stands alone on a last line: all across, three where they don't fit */
-.k-toc { display: grid; grid-template-columns: repeat(var(--toc-n, 5), minmax(0, 1fr)); gap: var(--s4) var(--s5); }
-.k-toc[data-n="4"] { --toc-n: 4; }
-.k-toc[data-n="3"] { --toc-n: 3; }
-.k-toc[data-n="2"] { --toc-n: 2; }
-@media (max-width: 1100px) { .k-toc { grid-template-columns: repeat(3, minmax(0, 1fr)); } .k-toc[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.k-toc-nav { padding: var(--s4) 0; border-block: 1px solid var(--line); }
-.k-toc-group { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
-.k-toc-group ul { list-style: none; margin: 0; padding: 0; }
-.k-toc-a { display: inline-flex; align-items: center; min-height: 28px; color: var(--ink-2); font-size: var(--t-small); line-height: 1.35; text-decoration: none; }
-.k-toc-a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.k-toc-a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 3px; }
-@media (max-width: 640px) { .k-toc, .k-toc[data-n="4"] { grid-template-columns: 1fr; } .k-toc-a { min-height: 44px; } .k-toc-nav { padding: var(--s2) 0; } .k-toc-nav .k-disclosure > summary { min-height: 44px; } }
 .k-card[id] { scroll-margin-top: 72px; }
 .k-card[tabindex="-1"]:focus { outline: none; }
 

@@ -44,10 +44,11 @@ test("R211: a theme's page is one bar until its map, figures, news, listings and
   assert.doesNotMatch(page, /<Skeleton/);
 });
 
-test("R211: a theme's 26 section links are a contents list in groups, each name once", () => {
-  const dive = read("src/components/ThemeDive.tsx"), nav = read("src/components/kit/PageNav.tsx");
-  assert.match(dive, /all\.findIndex\(\(x\) => x\.title === s\.title\) === i/);
-  assert.match(dive, /"Parts and companies"/);
-  assert.match(nav, /groups\.length > 1/);
-  assert.match(nav, /phone \? <Disclosure summary=\{label\}>/);
+// (changed on purpose, R217, the owner, 24 Dec: the contents list of five columns was "still trash ui": it is a bar one line tall now, held at the
+// top of the screen; unit/r217-section-bar.test.mjs has its rules. A name is still never listed twice)
+test("R217: a theme's sections are a bar of groups, each name once, never a block of links", async () => {
+  const { themeNav } = await import("../src/lib/themeNav.ts");
+  assert.deepEqual(themeNav([{ id: "sector_lens", title: "Sector lens: Automobiles" }, { id: "lens_season", title: "Sector lens: Automobiles" }]).map((x) => x.id), ["te-sector_lens"]);
+  assert.match(read("src/components/ThemeDive.tsx"), /\.\.\.themeNav\(dive\.docspec_web\.sections\)/);
+  assert.doesNotMatch(read("src/components/kit/PageNav.tsx") + read("src/styles.css"), /k-toc/);
 });

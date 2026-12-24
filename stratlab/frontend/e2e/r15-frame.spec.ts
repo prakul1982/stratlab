@@ -55,7 +55,7 @@ test("a section closes to its header row with one click and stays closed after a
 });
 
 // ---------- 2: sections move up and down, and keep their place ----------
-test("Move up puts a section above its neighbour, kept after a reload; On this page follows; Reset order puts it back", async ({ page }) => {
+test("Move up puts a section above its neighbour, kept after a reload; On this page follows; Reset order puts it back", async ({ page }, info) => {
   // (changed on purpose, rel105 tax106: "Taxes paid" now sits between "Total tax" and "Gains", so Gains' neighbour above is Taxes paid; `total` below is that neighbour)
   const errors = await open(page, "/tax-report");
   const total = section(page, "tax-paid"), gains = section(page, "tax-gains");
@@ -69,8 +69,15 @@ test("Move up puts a section above its neighbour, kept after a reload; On this p
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect.poll(async () => (await top(gains)) < (await top(total))).toBe(true);
   // "On this page" lists them where they now are
+  // (changed on purpose, R217: a phone's bar is one button, and its list a sheet; what doesn't fit a laptop's line is behind More)
   const nav = page.getByRole("navigation", { name: "On this page" });
-  await expect(nav.getByRole("link").nth(1)).toHaveText("Gains");
+  if (info.project.name === "phone") {
+    await nav.getByRole("button").click();
+    const sheet = page.getByRole("dialog", { name: "On this page" });
+    await expect(sheet.getByRole("link").nth(1)).toHaveText("Gains");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  } else await expect(nav.getByRole("link").nth(1)).toHaveText("Gains");
   await page.reload();
   await expect(section(page, "tax-gains")).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => (await top(section(page, "tax-gains"))) < (await top(section(page, "tax-paid")))).toBe(true);

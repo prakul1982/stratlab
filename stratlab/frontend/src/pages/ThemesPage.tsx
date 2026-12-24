@@ -283,16 +283,6 @@ export function ThemesPage() {
           {dive && (
             <>
               {dive.updating && <p className="k-note" data-testid="theme-dive-updating">{DIVE_UPDATING}</p>}
-              {/* on every theme with figures (owner, 7 Nov: "did you remove the blog button for me too?": it showed only when the figures were notable) */}
-              {me?.is_admin && dive.members > 0 && (
-                <div className="k-row" data-testid="theme-blog">
-                  <Badge tone="plain">Only you see this</Badge>
-                  <span className="k-small k-muted">{draft ?? (dive.notable.length > 0
-                    ? "The figures show something notable. A draft post can be made from them; it stays hidden until you publish it."
-                    : "A draft post can be made from this theme's figures; it stays hidden until you publish it.")}</span>
-                  <button type="button" className="btn quiet sm" onClick={draftIt} disabled={draft === "Drafting…"}>Draft a blog post</button>
-                </div>
-              )}
               {/* r2c: the theme engine's v2 page, when the server sent one, in place of the v1 cards from here to the sub-themes */}
               {/* feat207ask: questions about the theme's analysis, answered from its own figures (shown only while the owner has it on) */}
               {v2Dive && <AskDeck kind="theme" region={region} subject={q} name={q} />}
@@ -323,6 +313,17 @@ export function ThemesPage() {
             </>
           )}
           <CardNote summary="About this page"><p>The text on this page that describes how a layer or sub-theme works is written by AI from general knowledge, with no figures. Every company of the theme's official industries is listed, whatever the AI says; a company the AI added from another industry is kept only while its own description doesn't show otherwise, with its words shown where they confirm the work. Every figure is from the companies' reported numbers or stored pages, with its year and basis.</p></CardNote>
+          {/* on every theme with figures (owner, 7 Nov: "did you remove the blog button for me too?": it showed only when the figures were notable); the
+              page's very last row (R217, the owner, 24 Dec), under everything a reader sees */}
+          {me?.is_admin && dive && dive.members > 0 && (
+            <div className="k-row" data-testid="theme-blog">
+              <Badge tone="plain">Only you see this</Badge>
+              <span className="k-small k-muted">{draft ?? (dive.notable.length > 0
+                ? "The figures show something notable. A draft post can be made from them; it stays hidden until you publish it."
+                : "A draft post can be made from this theme's figures; it stays hidden until you publish it.")}</span>
+              <button type="button" className="btn quiet sm" onClick={draftIt} disabled={draft === "Drafting…"}>Draft a blog post</button>
+            </div>
+          )}
         </>
       )}
     </div>

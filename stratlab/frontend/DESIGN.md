@@ -54,7 +54,7 @@ The dark values are written twice in `styles.css` (explicit dark and "follow the
 | A stock / company box | `StockPicker` (`value`, `onPick(symbol, region)`) | a bare text input |
 | A choice among types | `TilePicker` | long `<select>`s |
 | A table | `DataTable`. A long table scrolls with the page (never in a box of its own); `stack` turns each row into a card on a phone (give it to a table whose figures all matter, like Positions); `pinHead` keeps the header of a table that fits its card in view | a raw `<table>`, a table in a `max-height` box |
-| A long page | `PageNav` (jump links to the main cards, which carry an `id`) and the detail behind `Disclosure` | a page of ten cards with no way round it |
+| A long page | `PageNav` (a bar one line tall, held at the top, that marks the section being read; its links go to the main cards, which carry an `id`; many sections get a `group` each) and the detail behind `Disclosure` | a page of ten cards with no way round it |
 | A chart | `ChartFrame` (title, range, Table switch in the header row) around `LineChart`/`XYChart` with `ranges={false} table={false}` | a chart in a bare card |
 | Nothing / failed / loading | `EmptyState`, `ErrorState`, `Skeleton` (each can carry one action button) | `Empty`, `Loading` spinner, a bare `.banner` |
 | Anything that floats over the page | `Dialog` (or `ConfirmDialog`) for a modal; `useDialogFocus` on your own modal box (the palette, the phone menu); `usePopover` for a menu or an editor that opens from a button | a hand-made focus trap or Esc handler |
