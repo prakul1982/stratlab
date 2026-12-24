@@ -215,9 +215,10 @@ def _click_build(r: str, sym: str, store, builder) -> None:
     try:
         with memguard.heavy(f"company engine: deck build {r} {sym}", force_release=True):
             with _build_sem:
+                began = time.time()
                 b = (builder or build)(r, sym, store)
         keep(b, store, r, sym)
-        _clicks[k] = {"state": "done", "at": time.time(), "built": b}
+        _clicks[k] = {"state": "done", "at": time.time(), "began": began, "built": b}
     except Exception as e:
         print(f"company engine: {r} {sym}: deck not built: {type(e).__name__}: {str(e)[:160]}")
         _clicks[k] = {"state": "failed", "at": time.time(), "built": None}
@@ -226,11 +227,13 @@ def _click_build(r: str, sym: str, store, builder) -> None:
 def _built_for_click(r: str, sym: str, store, builder, wait: float) -> Built | str | None:
     """The click's build: a Built when it is ready, "running" while it is under way (the route answers 202), None when it failed."""
     from . import measure_reads, reads
+    from .figures import keep as keep_long
     k = (r, sym)
     landed = max(reads.landed_at(r, sym), measure_reads.landed_at(r, sym))
     with _lock:
         j = _clicks.get(k)
-        fresh = j is not None and j["state"] == "done" and time.time() - j["at"] < SHADOW_AGAIN and j["at"] >= landed
+        fresh = (j is not None and j["state"] == "done" and time.time() - j["at"] < SHADOW_AGAIN and j["at"] >= landed
+                 and j.get("began", j["at"]) >= keep_long.landed_at(r, sym))       # R218: statements stored since this build began
         if j is None or (j["state"] != "running" and not fresh and not (j["state"] == "failed" and time.time() - j["at"] < 60)):
             j = {"state": "running", "at": time.time(), "built": None}
             _clicks[k] = j

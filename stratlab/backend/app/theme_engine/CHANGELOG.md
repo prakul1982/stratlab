@@ -3,6 +3,12 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel218
+
+- 2026-12-24: docspec 17. The guide's rules under the revenue chart stand in even rows (five were four and one).
+- No stage changes: a model is written, hashed and read back in pieces (hashing.dump_model, _pieces; contracts.model_from_json), the same
+  bytes and the same keys: on the live server a large theme's build held every other request for 4 seconds and more, again and again.
+
 ## rel217
 
 - 2026-12-24: membership 12. A company that says it is a drug maker, or whose one segment is medicines (Amgen: "one operating segment: human therapeutics"), is no

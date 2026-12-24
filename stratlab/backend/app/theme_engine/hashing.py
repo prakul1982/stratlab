@@ -11,16 +11,44 @@ import hashlib
 import json
 import math
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Iterator
 
 from pydantic import BaseModel
 
 PREFIX = "sha256:"
 
+# R218 (the live stall watch, 23 and 24 Dec: every thread stood still 4 s and more, again and again, in _dumped and to_json): writing a large
+# theme's model (10 MB and more) as one json.dumps or one model_dump holds the interpreter for the whole of it, so no page is answered
+# meanwhile. A large container is written in pieces instead, the other threads running between two of them; the bytes are the same.
+PIECE_ITEMS = 24                # a dict or list with more items than this is written item by item
+PIECE_DEPTH = 3                 # as far down as this from the top: a model, its companies, one company
+
+
+def dump_model(x: BaseModel) -> dict:
+    """x.model_dump(mode="json", by_alias=True), a large list or dict of contracts among its fields one contract at a time."""
+    big = {}
+    for name in type(x).model_fields:
+        v = getattr(x, name, None)
+        if isinstance(v, (dict, list)) and len(v) > PIECE_ITEMS and all(isinstance(e, BaseModel) for e in (v.values() if isinstance(v, dict) else v)) \
+                and (not isinstance(v, dict) or all(type(k) is str for k in v)):
+            big[name] = v
+    if not big:
+        return x.model_dump(mode="json", by_alias=True)
+    rest = x.model_dump(mode="json", by_alias=True, exclude=set(big))
+    out = {}
+    for name, f in type(x).model_fields.items():
+        key = f.serialization_alias or f.alias or name
+        if name in big:
+            v = big[name]
+            out[key] = {k: dump_model(e) for k, e in v.items()} if isinstance(v, dict) else [dump_model(e) for e in v]
+        elif key in rest:
+            out[key] = rest.pop(key)
+    return {**out, **rest}
+
 
 def _plain(x: Any) -> Any:
     if isinstance(x, BaseModel):
-        return _plain(x.model_dump(mode="json", by_alias=True))
+        return _plain(dump_model(x))
     if isinstance(x, dict):
         return {str(k): _plain(v) for k, v in x.items()}
     if isinstance(x, (list, tuple)):
@@ -43,8 +71,28 @@ def canonical(x: Any) -> bytes:
     return _dumped(_plain(x))
 
 
+def _text(plain: Any) -> str:
+    return json.dumps(plain, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def _pieces(plain: Any, depth: int = PIECE_DEPTH) -> Iterator[str]:
+    """_text(plain) in pieces: the containers down to `depth` opened, the rest each one json.dumps."""
+    if depth <= 0 or not plain or not isinstance(plain, (dict, list)):
+        yield _text(plain)
+    elif isinstance(plain, dict):
+        for i, k in enumerate(sorted(plain)):
+            yield ("," if i else "{") + _text(k) + ":"
+            yield from _pieces(plain[k], depth - 1)
+        yield "}"
+    else:
+        for i, v in enumerate(plain):
+            yield "," if i else "["
+            yield from _pieces(v, depth - 1)
+        yield "]"
+
+
 def _dumped(plain: Any) -> bytes:
-    return json.dumps(plain, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+    return "".join(_pieces(plain)).encode("utf-8")
 
 
 def content_hash(x: Any) -> str:

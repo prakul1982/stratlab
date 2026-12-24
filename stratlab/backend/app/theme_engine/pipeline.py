@@ -132,7 +132,7 @@ def run(region: str, theme: str, m: dict, v1_dive: dict | None, src, page_facts,
     lap("model")
     report = run_gates(mem, model, figures, pieces)
     lap("checks")
-    mk = Store.key("model", [hashing.model_hash(model)])
+    mk = Store.key("model", [report.input_hash])          # R218: the model's hash, worked out once a build (run_gates)
     return Built(membership=mem, companies=comps, figures=figures, model=model, report=report, model_key=mk, pieces=pieces, took=took)
 
 

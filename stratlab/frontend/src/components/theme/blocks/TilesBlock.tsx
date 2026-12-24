@@ -21,12 +21,22 @@ function Spark({ values, label }: { values: number[]; label: string }) {
 export const SHORT_FIGURE = 7;
 export const thirdsFit = (values: string[]): boolean => values.every((v) => !/\d/.test(v) || v.length <= SHORT_FIGURE);
 
+/** rel218 (the steel theme at 768: "₹12.61 lakh cr" over the "17%" beside it): the width in px the longest printed figure of a row needs at the
+ *  figures' 22 px (IBM Plex Sans semibold); a tile is never narrower (docspec.css --tile, in steps), so the row takes fewer columns instead. */
+const TILE_W = [120, 135, 155, 175, 200, 230];
+export const tileMin = (values: string[]): number => {
+  const w = (v: string) => [...v].reduce((n, c) => n + (/[.,:' ijl]/.test(c) ? 6.5 : /[rtf]/.test(c) ? 8.6 : /[%Mmw]/.test(c) ? 20 : /[\d₹$A-Z]/.test(c) ? 13.2 : 12.2), 2);
+  const need = Math.max(0, ...values.filter((v) => /\d/.test(v)).map(w));
+  return TILE_W.find((x) => x >= need) ?? TILE_W[TILE_W.length - 1];
+};
+
 /** KPI tiles: a label, the server's display value (with its model id) and a line under it. */
 export function TilesBlock({ block }: { block: Block }) {
   const ts = tiles(block);
   if (ts.length === 0) return null;
+  const values = ts.map((t) => String(t.value ?? ""));
   return (
-    <ul className="te-tiles" data-n={ts.length} data-thirds={thirdsFit(ts.map((t) => String(t.value ?? ""))) ? "1" : undefined} aria-label={block.title || "Key figures"}>
+    <ul className="te-tiles" data-n={ts.length} data-thirds={thirdsFit(values) ? "1" : undefined} data-w={tileMin(values)} aria-label={block.title || "Key figures"}>
       {ts.map((t, i) => (
         <li key={`${t.label}-${i}`} className="te-tile" style={t.ci != null ? { borderTopColor: `var(--wc-cat-${(t.ci % 8) + 1})` } : undefined}>
           <span className="te-tile-label">{t.label}</span>

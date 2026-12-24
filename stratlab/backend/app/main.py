@@ -3492,10 +3492,12 @@ def _keep_long(sym: str, source_sym: str, p: dict) -> None:
 
 
 def _long_held(region: str, sym: str) -> bool:
-    """Whether the company's ten-year statements are kept (company_engine/figures/keep). Never raises."""
+    """Whether the company's ten-year statements are kept as today's readers read them (company_engine/figures/keep.current: R218, a piece
+    kept before a reader was corrected is read again). Never raises."""
     try:
         from .company_engine import inputs as company_inputs
-        return bool(company_inputs.long_piece(region, sym))
+        from .company_engine.figures import keep as company_keep
+        return company_keep.current(company_inputs.long_piece(region, sym))
     except Exception:
         return False
 

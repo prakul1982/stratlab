@@ -138,7 +138,7 @@ def keep(built, store, r: str, tid: str) -> None:
     store.put_model(built.model_key, to_json(built.model), label=tid, region=r)
     store.put("gates", [built.model_key], to_json(built.report), label=tid, region=r)
     if built.report.passed:
-        store.publish(r, tid, built.model_key, hashing.model_hash(built.model), built.report.grade)
+        store.publish(r, tid, built.model_key, built.report.input_hash or hashing.model_hash(built.model), built.report.grade)
 
 
 # ops20 (live 12 Dec 22:41 UTC: IN hospitals, private-banks and it-services put in shadow, nothing recorded for hours): a shadow build was

@@ -604,6 +604,9 @@ function Steps({ block }: { block: Block }) {
   );
 }
 
+/** A sentence that wraps keeps each amount on one line: "₹58,534 cr" never ends a line at its number. */
+const wholeAmounts = (t: string) => t.replace(/(\d) (lakh cr|lakh|cr|bn|mn|tn|billion|million)\b/g, (_, d: string, u: string) => `${d}\u00a0${u.replace(" ", "\u00a0")}`);
+
 function Money({ block }: { block: Block }) {
   const { parties, flows } = moneyOf(block);
   return (
@@ -612,7 +615,7 @@ function Money({ block }: { block: Block }) {
         {flows.map((f, i) => (
           <li key={i} className="wc-flow">
             <span className="wc-party">{f.from}</span>
-            <span className="wc-arrow" aria-hidden="true"><span className="te-num" data-ref={f.ref}>{f.text}</span></span>
+            <span className="wc-arrow" aria-hidden="true"><span className="te-num" data-ref={f.ref}>{wholeAmounts(f.text)}</span></span>
             <span className="sr-only"> pays {f.text} to </span>
             <span className="wc-party">{f.to}</span>
           </li>

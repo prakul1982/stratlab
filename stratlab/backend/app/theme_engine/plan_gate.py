@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .contracts import CompanyFigures, FigureValue, Membership, Segment, ThemeModel
+from .contracts import CompanyFigures, FigureValue, Membership, Segment, ThemeModel, model_from_json
 
 GATED = ("business_update", "document_read")
 FEATURE = "biz_updates"
@@ -93,4 +93,4 @@ def for_viewer(model: ThemeModel, ok: bool, store=None) -> ThemeModel:
     from .contracts import to_json
     got: Any = store.get_or_build("model", ["plan-gated", hashing.model_hash(model)], lambda: to_json(without(model, store)),
                                   label=model.header.theme_id, region=model.header.region)
-    return ThemeModel.model_validate(got)
+    return model_from_json(got)

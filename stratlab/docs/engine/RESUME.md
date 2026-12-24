@@ -21,7 +21,13 @@ so a kind that only says which part it is of goes in `theme_base.PART_KINDS`), a
 re-check is looked at on its next view (`theme_routes.look_again`). After a rules change all ~60 stored themes are re-checked one by one (1 to 2 hours);
 polling their pages meanwhile makes the re-check give way, so look rarely.
 
-**Release 217** (branch rel217, PR 574): a theme part's industry is settled by its own companies, never by a word of its description
+**Release 218** (branch rel218): a theme's model is written, hashed and read back in pieces (`theme_engine/hashing.dump_model`, `_pieces`,
+`contracts.model_from_json`): the live stall watch (`memguard.stall_watch`, "Timeout (0:00:04)!" in the logs) showed the server standing still
+4 s and more in one json.dumps of a 10 MB model; the bytes and keys are the same, so nothing is rebuilt for it. A company's kept statements carry
+their reader (`company_engine/figures/keep.READER`): raise it when a reader learns to read more, and the next click reads the company again.
+The website's own charts: `e2e/web203-charts.spec.ts` now fails on words past their box or over other words, at five widths.
+
+**Release 217** (live, PR 574, main 519b4001, 10:17 UTC 24 Dec): a theme part's industry is settled by its own companies, never by a word of its description
 (`theme_engine/lens/placing.py`; `LayerDef.family_by`; the lens files' `part_names` and `part_vetoes` read a part's name, `names` still read a company's own words;
 `industries.json` has `map`, `no_lens` and `parts`, the last read only for a theme's part). A paper and packaging lens. No word drawn in two pieces (`Scene.cut`, gate L3 P1).
 The Excel model's two DCF sheets (`company_engine/docs/workbook_dcf.py`), opened at today's price for every reader, as the page's calculator is

@@ -150,7 +150,7 @@ def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None,
     """(the last good build as a candidate, its model) or (None, None). Before any good build is kept, the publish pointer's model, graded
     the same way (its model's kept gate report and its documents). `words`: the documents' words, or a function of the model giving them
     (read only when that model must be graded)."""
-    from .contracts import GateReport
+    from .contracts import GateReport, from_json
     try:
         Model = _model_cls(subject)
         sid = _sid(tid, subject)
@@ -158,13 +158,13 @@ def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None,
         if ptr and ptr.get("model_key") and ptr["model_key"] != new_key:
             got = store.get_model(ptr["model_key"])
             if got is not None:
-                return {**(ptr.get("graded") or {}), "id": "good", "model_key": ptr["model_key"]}, Model.model_validate(got)
+                return {**(ptr.get("graded") or {}), "id": "good", "model_key": ptr["model_key"]}, from_json(Model, got)
         pub = store.published(r, sid)
         if not ptr and pub and pub.get("model_key") and pub["model_key"] != new_key:
             got = store.get_model(pub["model_key"])
             rep = store.get(STAGE, [pub["model_key"]])
             if got is not None and rep is not None:
-                model = Model.model_validate(got)
+                model = from_json(Model, got)
                 b = SimpleNamespace(model=model, report=GateReport.model_validate(rep), model_key=pub["model_key"])
                 summ = graded(store, r, tid, pub["model_key"], subject)
                 if summ is None:
