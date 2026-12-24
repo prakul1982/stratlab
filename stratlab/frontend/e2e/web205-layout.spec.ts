@@ -30,6 +30,8 @@ async function open(page: Page, url: string, ready: string, scheme: "light" | "d
   const welcome = page.getByRole("dialog", { name: "What brings you here?" });
   if (await welcome.waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) { await welcome.getByRole("button", { name: /^All of it/ }).click(); await page.goto(url); }
   await expect(page.getByTestId(ready)).toBeVisible({ timeout: 90_000 });
+  // (changed on purpose, F5/F6, Release 225: the page is drawn in pieces; these measure the whole of it)
+  await expect(page.getByTestId("pieces-left")).toHaveCount(0, { timeout: 60_000 });
   await page.waitForTimeout(300);
 }
 

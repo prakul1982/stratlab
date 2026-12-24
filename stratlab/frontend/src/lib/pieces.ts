@@ -24,7 +24,7 @@ export function pieceCount(last: number, tookMs: number): number {
 }
 
 /** The line beside the bar while parts are still to come. */
-export const piecesLine = (left: number) => left === 0 ? "Drawing the rest of the page: its last tables" : `Drawing the rest of the page: ${left} more section${left === 1 ? "" : "s"}`;
+export const piecesLine = (left: number) => left === 0 ? "Loading the rest of the page: its last tables" : `Loading the rest of the page: ${left} more section${left === 1 ? "" : "s"}`;
 
 /** The order the parts are shown in: the page's own, or the reader's kept one (lib/sections `orders`: the place of each part). */
 export function shownOrder(ids: string[], places: number[] | null): string[] {

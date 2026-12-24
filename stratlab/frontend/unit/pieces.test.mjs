@@ -33,7 +33,7 @@ test("the reader's own order of sections is the order they are drawn in", () => 
   const few = ids.slice(0, 4);
   assert.deepEqual(shownOrder(few, orders(few, undefined)), few);
   assert.deepEqual(shownOrder(few, orders(few, ["te-3", "te-1", "te-0", "te-2"])), ["te-3", "te-1", "te-0", "te-2"]);
-  assert.equal(piecesLine(1), "Drawing the rest of the page: 1 more section");
+  assert.equal(piecesLine(1), "Loading the rest of the page: 1 more section");
 });
 
 test("the page ends in the one bar until every section is in, and nothing stands under it before", () => {
