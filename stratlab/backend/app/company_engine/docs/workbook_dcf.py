@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from ... import xlsx_book as X
 from ...branding import public_text
-from ...xlsx_styles import (FACTOR, INK, MONEY, MUTED, NUM2, PCT, PCT2, PRICE, S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_NOTE, S_OUT, S_SAY,
+from ...xlsx_styles import (FACTOR, INK, INPUT_FILL, MONEY, MUTED, NUM2, PCT, PCT2, PRICE, S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_NOTE, S_OUT, S_SAY,
                             S_SECTION, S_SHARE, S_SUBTOTAL, S_TOTAL, S_YOURS, TIMES)
 from ..model import ratios as RT
 
@@ -91,9 +91,10 @@ class Sheets:
         self.hist = self.run[-5:]
         self.market = b.market
         filed = str(self.m.header.currency or "")            # the page's own rule (dcf_inputs.CURRENCY)
+        self.priced = bool(self.val(self.market.get("cap")) and self.val(self.market.get("close")))
         self.mixed = bool(filed) and filed != ("USD" if b.region == "US" else "INR")
         if self.mixed:
-            self.market = {}
+            self.market, self.priced = {}, False
         self.basic: dict[str, str] = {}                      # the cells of each sheet, by name (tests and Workings read them)
         self.full: dict[str, str] = {}
         self.say_cells: list[tuple] = []                     # each sheet's first sentence, written once the searches are done
@@ -126,7 +127,12 @@ class Sheets:
 
     def pair(self, sh: X.Sheet, row: int, c1: int, c2: int, label: str, value=None, formula: str | None = None, style: X.Style = X.PLAIN,
              bold: bool = False, border: str | None = None, fill: str | None = None) -> str:
-        """A label (merged from column c1 to the one before c2) and its figure in column c2; the figure's fixed cell."""
+        """A label (merged from column c1 to the one before c2) and its figure in column c2; the figure's fixed cell. An answer still waiting for a figure
+        the reader has to type shows a dash, never nothing."""
+        if style.fill != INPUT_FILL:
+            style = style.but(align=style.align or "right")
+            if formula and formula.endswith(',"")'):
+                formula = formula[:-3] + '"–")'
         lab = (S_LABEL_B if bold else S_LABEL).but(border=border, fill=fill)
         for c in range(c1, c2):
             sh.set(row, c, public_text(label) if c == c1 else None, lab)
@@ -145,6 +151,15 @@ class Sheets:
         lines = -(-len(text or longest) // max(10, int(wide)))
         sh.heights[row] = max(18 if style is S_SAY else 14, (15 if style is S_SAY else 13.5) * lines + (5 if style is S_SAY else 1))
         return row + 1
+
+    def at_share(self, equity: str, cap: str, price: str) -> str:
+        """A table's cell: a share's figure from the whole's, or the whole's until a market value and a price are there (none stored: the reader's to type)."""
+        return f"({equity})/{cap}*{price}" if self.priced else f"IF({num(cap, price)},({equity})/{cap}*{price},{equity})"
+
+    def table_title(self, sh: X.Sheet, row: int, cap: str, price: str, words: str) -> None:
+        if not self.priced:
+            sh.cells[(row, 1)].value = None
+            sh.cells[(row, 1)].formula = f'IF({num(cap, price)},"A share ({self.px}) {words}","All its shares together ({self.unit}) {words}")'
 
     def notes(self, sh: X.Sheet, row: int, last: int, items: list[str]) -> int:
         row = self.sec(sh, row, "Notes", 1, last)
@@ -340,7 +355,8 @@ class Sheets:
             for j, e in enumerate(FOREVER_STEPS):
                 rr, tt = f"$A{q}", f"{X.col_name(2 + j)}${row + 1}"
                 sh.set(q, 2 + j, None, X.Style(fmt=PRICE, align="right", bold=not d and not e, fill=S_OUT.fill if not d and not e else None),
-                       formula=when(num(cap, pr, B["eq"]), f'IF({rr}>{tt},({equity(rr, tt)})/{cap}*{pr},"n.m.")'))
+                       formula=when(num(cap, pr, B["eq"]) if self.priced else num(B["eq"]), f'IF({rr}>{tt},{self.at_share(equity(rr, tt), cap, pr)},"n.m.")'))
+        self.table_title(sh, row, cap, pr, "at rates around yours")
         B["mid"] = X.ref(row + 4, 4, True)
         q = row + 1
         B["need_here"] = self.pair(sh, q, 8, last, "Today's price needs, at these inputs", formula=None, style=S_OUT.but(fmt=PCT, align="right"), bold=True)
@@ -397,8 +413,9 @@ class Sheets:
             text = (f"It files its accounts in {self.m.header.currency} and its share trades in {'dollars' if self.region == 'US' else 'rupees'}, so the two are not set against each other here. "
                     f"Type its market value and its price in {self.m.header.currency} in the yellow cells; until then the {what} growth is a round 10% a year.")
         elif not priced:
-            text = (f"Today's market value or price isn't stored just now, so the {what} growth starts at a round 10% a year. Type both in the yellow cells to see a "
-                    "share's figure against the price.")
+            gone = [w for w, k in (("market value", "cap"), ("price", "close")) if not self.val(self.market.get(k))]
+            text = (f"Today's {' and '.join(gone)} {'is' if len(gone) == 1 else 'are'}n't stored just now, so the {what} growth starts at a round 10% a year. Type "
+                    f"{'it in its yellow cell' if len(gone) == 1 else 'both in their yellow cells'} to see a share's figure against the price.")
         elif found:
             text = head
         else:
@@ -961,7 +978,7 @@ class Sheets:
                     eq = f"{F['b0_v']}+SUMPRODUCT({fx('s', P0, P1)}*({roes}-{rr})/(1+{rr})^{n_})+{tail}"
                 mid = not d and not e
                 sh.set(p, 3 + j, None, X.Style(fmt=PRICE, align="right", bold=mid, fill=S_OUT.fill if mid else None),
-                       formula=when(num(cap, pr, F["eq"]), f'IF({rr}>{tt},({eq})/{cap}*{pr},"n.m.")'))
+                       formula=when(num(cap, pr, F["eq"]) if self.priced else num(F["eq"]), f'IF({rr}>{tt},{self.at_share(eq, cap, pr)},"n.m.")'))
             for j, e in enumerate(POINT_STEPS):
                 s_row, a_row = self.R["paths"] + i, self.R["marg"] + j
                 wr = lambda r_, a, z: f"{X.quoted(WORK)}!{X.ref(r_, a, True)}:{X.ref(r_, z, True)}"  # noqa: E731
@@ -974,7 +991,8 @@ class Sheets:
                     eq = (f"{F['b0_v']}+SUMPRODUCT({df},{wr(s_row, 3, 12)},{wr(a_row, 3, 12)})+{self.there(WORK, X.ref(s_row, 13, True))}*{tvk}*{W('dft')}")
                 mid = not d and not e
                 sh.set(p, 10 + j, None, X.Style(fmt=PRICE, align="right", bold=mid, fill=S_OUT.fill if mid else None),
-                       formula=when(num(cap, pr, F["eq"], tvk), f"({eq})/{cap}*{pr}"))
+                       formula=when(num(cap, pr, F["eq"], tvk) if self.priced else num(F["eq"], tvk), self.at_share(eq, cap, pr)))
+        self.table_title(sh, row, cap, pr, "around your inputs")
         F["mid1"], F["mid2"] = X.ref(q + 3, 5, True), X.ref(q + 3, 12, True)
         F["tables"] = q
         return q + 6
@@ -1135,7 +1153,7 @@ class Sheets:
             F["need"] = self.there(WORK, found["full"])
             self._fill(self.book.get(FULL), F["need_here"], self.words_or(F["need"]))
             have[FULL] = self.val(F["need"]) is not None
-        priced = self.priced = bool(self.val(self.there(BASIC, B["cap"])) and self.val(self.there(BASIC, B["close"])))
+        priced = self.priced
         based = bool(self.val(self.there(BASIC, B["s0"])))
         for name, last, head, said, what in self.say_cells:
             self.write_say(name, last, head, said, what, have[name], priced, based)
@@ -1143,7 +1161,7 @@ class Sheets:
 
     @staticmethod
     def words_or(src: str) -> str:
-        return f'IF(ISNUMBER({src}),{src},IF({src}="n.m.","none does",""))'
+        return f'IF(ISNUMBER({src}),{src},IF({src}="n.m.","none does","–"))'
 
     @staticmethod
     def _fill(sh: X.Sheet, cell: str, formula: str) -> None:

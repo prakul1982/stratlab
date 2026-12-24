@@ -312,7 +312,7 @@ def test_a_company_with_no_yearly_figures_still_opens(models):
     # accounts in one currency and a share in another are never set against each other
     b, book = made(m.model_copy(update={"header": m.header.model_copy(update={"currency": "EUR"})}))
     assert "It files its accounts in EUR" in book.get(D.FULL).cells[(3, 1)].value
-    assert book.get(D.FULL).cells[where(b.dcf.full["share"])].value == "" and isinstance(book.get(D.FULL).cells[where(b.dcf.full["ev"])].value, float)
+    assert book.get(D.FULL).cells[where(b.dcf.full["share"])].value == "–" and isinstance(book.get(D.FULL).cells[where(b.dcf.full["ev"])].value, float)
 
 
 # ---------- the page's calculator gives the same answers ----------
