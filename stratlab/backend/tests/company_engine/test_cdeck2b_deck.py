@@ -172,7 +172,8 @@ def test_what_the_price_assumes_is_drawn_only_for_its_audience(monkeypatch):
     grid = sec.blocks[0]
     assert grid.kind == "scorecard" and len(grid.meta["rows"]) == 3 and len(grid.meta["cols"]) == 3
     assert {c["ref"].split("@")[0] for r in grid.meta["rows"] for c in r["cells"].values()} == {"assume:growth"}
-    assert "".join(x["text"] for x in sec.headline_spans).startswith("At a 12.0% discount rate and an exit multiple of 22.0x, today's price")
+    # rel225 (the analyst's F29): the headline stands on the lower exit multiple (it was the higher, 22.0x)
+    assert "".join(x["text"] for x in sec.headline_spans).startswith("At a 12.0% discount rate and an exit multiple of 15.0x, today's price")
     words = printed_text(spec)
     assert "not a forecast" in words
     r = run.docs(m, spec)
