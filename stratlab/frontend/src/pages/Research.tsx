@@ -57,6 +57,7 @@ import { FoBadges } from "../components/FoBadges";
 import { IndexBadges } from "../components/IndexBadges";
 import { FilingsPanel } from "../components/Filings";
 import { UsFilingsCards } from "../components/UsFilings";
+import { filerName } from "../lib/themeFormat";
 import { CompanyActions } from "../components/CorpActions";
 import { CompanyTables } from "../components/CompanyTables";
 import { RouteSeg, WATCH_VIEWS } from "../components/RouteSeg";
@@ -459,8 +460,8 @@ function CompanyView() {
       {!c.delisted && view === "dcf" && <DcfCard region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
       {(c.delisted || opened.filings) && (
         <div className="k-view" hidden={!c.delisted && view !== "filings"} data-testid="view-filings">
-          {!c.delisted && <PageNav items={[{ id: "filings", label: "Filings" }, ...(region === "US" ? [{ id: "us-owners", label: "Holders above 5%" }]
-            : [{ id: "business-updates", label: "Business updates" }, { id: "named-holders", label: "Named holders" }, { id: "fund-moves", label: "Mutual funds" }, { id: "deals", label: "Deals" }]),
+          {!c.delisted && <PageNav items={[...(region === "US" ? [{ id: "us-owners", label: "Holders above 5%" }, { id: "filings", label: "Filings" }]      // in the page's own order
+            : [{ id: "filings", label: "Filings" }, { id: "business-updates", label: "Business updates" }, { id: "named-holders", label: "Named holders" }, { id: "fund-moves", label: "Mutual funds" }, { id: "deals", label: "Deals" }]),
             { id: "corporate-actions", label: "Corporate actions" }]} />}
           {region === "US" && !c.delisted && <UsFilingsCards symbol={c.symbol} />}
 
@@ -486,7 +487,7 @@ function CompanyView() {
               {/* the net is the sum of exactly the rows below, grouped as the company's market writes numbers */}
               <p className="k-small k-muted">Net <Signed value={c.insider.net} fmt={(v) => signed(Math.round(v), 0, region)} /> shares over the {c.insider.rows.length} filing{c.insider.rows.length === 1 ? "" : "s"} below</p>
               <DataTable label="Insider trades" rows={c.insider.rows} rowKey={(t) => `${t.name}-${t.date}-${t.change}`}
-                columns={[{ key: "n", header: "Name", rowHeader: true, wrap: true, cell: (t) => t.name },
+                columns={[{ key: "n", header: "Name", rowHeader: true, wrap: true, cell: (t) => filerName(t.name) },
                   { key: "c", header: "Shares", numeric: true, cell: (t) => <Signed value={t.change} fmt={(v) => signed(v, 0, region)} /> },
                   { key: "d", header: "Date", numeric: true, cell: (t) => (t.date ? fmtDate(t.date) : "–") }]} />
             </Card>
