@@ -116,7 +116,7 @@ export function MembersCard({ r, region, dive }: { r: SectorAI; region: Region; 
   const allRows = groups.flatMap((g) => g.rows);
   const sameBy = allRows.length > 1 && new Set(allRows.map(byOf)).size === 1;
   const byWords = (c: Co) => (c.base ? `${c.basis === "list" ? "Named in the theme's list" : "Official industry"}${ev ? ` · ${EVIDENCE_ONE[ev(c.ticker)]}` : ""}`
-    : c.verified ? "Added · Description-verified" : "Added · Not yet description-verified");
+    : c.verified ? "Added · Checked in its own words" : "Added · Not checked yet");
   const byOnce = sameBy && allRows[0] ? byWords(allRows[0]) : null;
   const checkedOf = (c: Co) => (c.base ? ev?.(c.ticker) === "description_verified" : !!c.verified);
   const unquoted = allRows.filter((c) => !ownWords(c.what, c.name));
@@ -133,7 +133,7 @@ export function MembersCard({ r, region, dive }: { r: SectorAI; region: Region; 
     // a 1,004 px card)
     ...(sameBy ? [] : [{ key: "f", header: "In the theme by", wrap: true, cell: (c: Co) => (c.base ? <>{c.basis === "list" ? "Named in the theme's list" : "Official industry"}
       {ev && <span className="k-sub-line k-muted" data-testid="member-evidence">{EVIDENCE_ONE[ev(c.ticker)]}</span>}</>
-      : <><Badge tone="plain" dot={false}>Added</Badge><span className="k-sub-line">{c.verified ? "Description-verified" : "Not yet description-verified"}</span></>) } as Column<Co>]),
+      : <><Badge tone="plain" dot={false}>Added</Badge><span className="k-sub-line">{c.verified ? "Checked in its own words" : "Not checked yet"}</span></>) } as Column<Co>]),
   ];
   // e54 (R54): what each company's place rests on, the same states and counts as the deck; l55 (R55): by the deck's names, the membership
   // check's count apart from the count with figures, and each layer's companies by state

@@ -18,10 +18,10 @@ test("e54: each company's evidence state, from the figures' window then the memb
   assert.equal(of("C"), "industry_code_supported");
   assert.equal(of("D"), "membership_unverified");
   // l55 (R55, updated on purpose): the deck's state names, the three always named
-  assert.equal(T.evidenceLine(dive, ["A", "B", "C", "D", "D"]), "1 description-verified · 2 industry-supported · 1 not checked");
+  assert.equal(T.evidenceLine(dive, ["A", "B", "C", "D", "D"]), "1 checked in their own words · 2 on their official industry only · 1 not checked yet");
   assert.equal(T.evidenceOf({}), undefined);          // a dive kept before the states were: nothing claimed
   assert.equal(T.evidenceLine({}, ["A"]), "");
-  assert.equal(T.EVIDENCE_ONE.industry_code_supported, "Industry-supported (official industry only)");          // l55 (updated on purpose)
+  assert.equal(T.EVIDENCE_ONE.industry_code_supported, "Official industry only");          // l55 (updated on purpose)
 });
 
 test("e54: the members card says each base company's evidence and the counts line", () => {
@@ -36,8 +36,8 @@ test("l55: the members card says the membership check's count by state and each 
   const T = await import("../src/lib/theme.ts");
   const dive = { evidence: { A: "description_verified", B: "industry_code_supported" }, membership_check: { outside: { C: "industry_code_supported" }, checked: 3, total: 4, history: [] } };
   // r69e (LIVE13A-002, updated on purpose): the states after the colon add up to the companies checked
-  assert.equal(T.membershipLine(dive, ["A", "B", "C", "D"]), "Membership checked 3 of 4: 1 description-verified · 2 industry-supported; 1 not checked");
-  assert.equal(T.evidenceLine(dive, ["A"]), "1 description-verified · 0 industry-supported · 0 not checked");
+  assert.equal(T.membershipLine(dive, ["A", "B", "C", "D"]), "Membership checked 3 of 4: 1 checked in their own words · 2 on their official industry only; 1 not checked yet");
+  assert.equal(T.evidenceLine(dive, ["A"]), "1 checked in their own words · 0 on their official industry only · 0 not checked yet");
   assert.equal(T.membershipLine({}, ["A"]), "");
   for (const v of Object.values(T.EVIDENCE_ONE)) assert.doesNotMatch(v, /confirmed/i);
   const src = read("src/components/ThemeDive.tsx");

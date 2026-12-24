@@ -39,7 +39,7 @@ test("LIVE13A-002: 'Membership checked N of M' is followed by states that add up
   const T = await import("../src/lib/theme.ts");
   const dive = { evidence: { A: "description_verified", B: "description_verified", C: "industry_code_supported" }, membership_check: { outside: {} } };
   const line = T.membershipLine(dive, ["A", "B", "C", "D", "E"]);
-  assert.equal(line, "Membership checked 3 of 5: 2 description-verified · 1 industry-supported; 2 not checked");
+  assert.equal(line, "Membership checked 3 of 5: 2 checked in their own words · 1 on their official industry only; 2 not checked yet");
   const [, n, rest] = line.match(/checked (\d+) of \d+: (.*);/);
   assert.equal(rest.match(/\d+/g).map(Number).reduce((a, b) => a + b, 0), Number(n));
 });
@@ -57,5 +57,5 @@ test("LIVE13A-002: the app's membership line says the dive's one tally, the deck
   const T = await import("../src/lib/theme.ts");
   const dive = { evidence: { A: "description_verified" }, membership_check: { outside: {} },
     tally: { total: 103, checked: 101, description_verified: 93, industry_code_supported: 8, list_supported: 0, not_confirmed: 0, membership_unverified: 2 } };
-  assert.equal(T.membershipLine(dive, ["A", "B"]), "Membership checked 101 of 103: 93 description-verified · 8 industry-supported; 2 not checked");
+  assert.equal(T.membershipLine(dive, ["A", "B"]), "Membership checked 101 of 103: 93 checked in their own words · 8 on their official industry only; 2 not checked yet");
 });

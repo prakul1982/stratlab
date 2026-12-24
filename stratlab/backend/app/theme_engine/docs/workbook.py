@@ -40,7 +40,7 @@ from .sections import appendix as APP
 from .sections import depth, lens
 from .sections.base import Ctx, by_revenue, counted_layers, is_lender_layer, theme_margin_key
 
-VERSION = 1                        # bump when what the file prints changes without the model moving (its key in theme_routes)
+VERSION = 2                        # bump when what the file prints changes without the model moving (its key in theme_routes)
 YES, SEGMENT, NO = "Yes", "Segment only", "No"
 MIN_N = R.MEDIAN_MIN_N
 CHART_PARTS = 5                    # the largest parts drawn as lines, beside the whole theme (more lines cannot be told apart)
@@ -78,9 +78,9 @@ ONE_WHY = {"suppliers": "a supplier to the theme", "customers": "a customer of t
            "their theme segment is not attributed": "a conglomerate with no filed figure for its segment of the theme"}
 
 # what a company's place in the theme rests on, the strongest first (l55, the owner: named, never one undifferentiated "confirmed")
-EVIDENCE = (("description_quote", "Description-verified"), ("filing", "Description-verified"), ("segment", "Reported segment"),
-            ("owner", "Placed by StratLab"), ("index_list", "List-supported (the theme's own list only)"),
-            ("industry_code", "Industry-supported (official industry only)"))
+EVIDENCE = (("description_quote", "Checked in its own words"), ("filing", "Checked in its own words"), ("segment", "Reported segment"),
+            ("owner", "Placed by StratLab"), ("index_list", "The theme's own list only"),
+            ("industry_code", "Official industry only"))
 
 PCT = "0.0%;[Red]-0.0%"
 CHG = "+0.0%;[Red]-0.0%;0.0%"
@@ -906,7 +906,7 @@ class _Builder:
         block("How the figures are built", [
             ("Who is counted", "Companies whose own filings and description place them in the theme with high or medium confidence. A conglomerate is counted by its "
                                "segment of the theme only: in the totals, never in a median (Counted says Segment only)."),
-            ("What that rests on", "; ".join(f"{w}: {fmt.count(n)}" for w, n in sorted(mix.items(), key=lambda t: -t[1])) + ". Description-verified: "
+            ("What that rests on", "; ".join(f"{w}: {fmt.count(n)}" for w, n in sorted(mix.items(), key=lambda t: -t[1])) + ". Checked in its own words: "
              "the company's own description shows the theme's work." if mix else ""),
             ("A median", "The middle company of those counted in the part that have the figure, rounded to two places. Left out: a figure in words (n.m., n.a.) and one "
                          "marked ‡, † or §. Fewer than three companies with the figure: few, no median."),
