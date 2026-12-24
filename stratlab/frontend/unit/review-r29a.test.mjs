@@ -26,7 +26,7 @@ test("R29A-005: Privacy quotes the Account buttons as they read, with one update
   }
   assert.doesNotMatch(legal, /"Download everything"/);
   assert.match(legal, /"\/privacy": "24 December 2026"/);          // (Release 225: email sign-in is named beside Google) (changed on purpose, follow211: companies followed and one company's deck; remind145/pass146: reminders without an account; tax165: the pixel's Lead)
-  assert.match(read("../backend/app/site_pages.py"), /\("\/privacy", "2026-12-23"\)/);          // (changed on purpose, follow211: companies followed and one company's deck; remind145/pass146; tax165: the pixel's Lead)
+  assert.match(read("../backend/app/site_pages.py"), /\("\/privacy", "2026-12-24"\)/);          // (changed on purpose, follow211: companies followed and one company's deck; remind145/pass146; tax165: the pixel's Lead)
 });
 
 test("R29A-008: the description's options are paper trading's", () => {

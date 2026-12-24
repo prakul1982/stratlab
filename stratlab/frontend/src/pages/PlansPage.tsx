@@ -17,7 +17,7 @@ import { PlanCompare } from "../components/PlanCompare";
 import { SampleDeckLink, SampleDeckPageLink } from "../components/SampleDeck";
 import { PlanInterestButton } from "../components/PlanInterest";
 import { StudentApply } from "../components/StudentApply";
-import { OneTimePrices, TaxPassCard } from "../components/TaxPass";
+import { TaxPassCard } from "../components/TaxPass";
 import { foundingOf, foundingPrice } from "../lib/founding";
 import { SeparateTools } from "../components/SeparateTools";
 import { track } from "../lib/analytics";
@@ -257,7 +257,6 @@ export function PlansPage() {
       {billing && <StudentApply />}
       {/* pass146: the tax tools for one payment, for someone who doesn't want a plan */}
       {billing && <TaxPassCard source="plans" />}
-      {billing && <OneTimePrices />}
       {me && paid !== "free" && me.billing.renews_or_ends && (
         <p className="k-small k-muted">{me.billing.cancel_at_period_end ? "Ends" : "Renews"} on {dateOnly(me.billing.renews_or_ends)}.</p>
       )}

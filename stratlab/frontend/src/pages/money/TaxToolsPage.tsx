@@ -375,12 +375,13 @@ function AdvanceTab() {
                 note: <>From the <Link className="link" to={fyLink("/tax-report", v.fy)}>tax report</Link>{v.income_saved ? "" : ", no other income entered"}{v.dividends_in_estimate ? ` · ${inr(v.dividends_in_estimate)} of dividends in it` : ""}</> },
               { key: "tds", label: "Less TDS", value: inr(s.tds > 0 ? -s.tds : 0), note: v.tds_ask ? <a className="link" href="#tax-paid-tools">None entered: was tax cut on your salary?</a> : s.tds > 0 ? "As you entered it" : "None entered" },          // TABLE-SWEEP: taken off, so signed as in the payable table
               ...(s.tcs ? [{ key: "tcs", label: "Less TCS", value: inr(-s.tcs), note: "As you entered it" }] : []),
-              { key: "net", label: "Advance tax for the year", value: <span aria-label="Advance tax for the year">{s.due ? inr(s.net) : "None due"}</span>, note: s.due ? `${inr(s.paid)} paid so far` : `Below ${inr(s.threshold)}` },
+              { key: "net", label: "Advance tax for the year", value: <span aria-label="Advance tax for the year">{s.due ? inr(s.net) : "None due"}</span>, note: v.tds_ask ? "Before the TDS on your salary" : s.due ? `${inr(s.paid)} paid so far` : `Below ${inr(s.threshold)}` },
               ...(s.due ? [{ key: "234c", label: "Interest so far (234C)", value: v.tds_ask ? "–" : inr(s.interest_234c), tone: s.interest_234c > 0 ? "down" : undefined, note: v.tds_ask ? "Worked out once the TDS on your salary is entered" : "On instalments already due" }] : []),
               ...(s.b234.applies ? [{ key: "234b", label: "Interest (234B)", value: inr(s.b234.interest), tone: "down", note: b234Note(s.b234, inr) }] : []),
             ]} />
-            {s.due && <DataTable label="Instalments" columns={cols} rows={s.instalments} rowKey={(r) => String(r.n)} />}
-            <Notes label="How the advance tax is worked out" items={s.steps} />
+            {/* Release 225 (P1-8): no instalments on the salary's whole tax while its TDS isn't entered */}
+            {s.due && !v.tds_ask && <DataTable label="Instalments" columns={cols} rows={s.instalments} rowKey={(r) => String(r.n)} />}
+            <Notes label="How the advance tax is worked out" items={v.tds_ask ? s.steps.slice(0, 1) : s.steps} />
           </Card>
           {/* tax106: TDS and TCS lines, advance and self-assessment tax by date, the AIS or Form 26AS read, and still to pay */}
           <Card label="Taxes paid" id="tax-paid-tools">

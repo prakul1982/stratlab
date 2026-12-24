@@ -41,6 +41,7 @@ const PublicAdLazy = lazy(() => import("../components/AdUnit").then((m) => ({ de
 const PublicAd = () => (ADS_HERE ? <Suspense fallback={null}><PublicAdLazy /></Suspense> : null);
 // conv101 (P1): try one idea without signing in; its code loads only when a visitor opens it (the landing's 450 KB budget, review-r5)
 const GuestTry = lazy(() => importWithRetry(() => import("../components/GuestTry")).then((m) => ({ default: m.GuestTry })));
+const OneTimePrices = lazy(() => importWithRetry(() => import("../components/OneTimePrices")).then((m) => ({ default: m.OneTimePrices })));      // Release 225: on /plans only
 const PlanCompare = lazy(() => importWithRetry(() => import("../components/PlanCompare")).then((m) => ({ default: m.PlanCompare })));
 const MakerBlock = lazy(() => import("../components/MakerBlock"));        // LIVE20B-010: who makes StratLab, hidden until the owner names himself
 /** rel105: the maker block's code and its read come only as a visitor nears the foot of the page, so the landing's first download stays under
@@ -752,6 +753,7 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
         {/* price102 (GTM P2): Free makes one theme deck a month, a PDF marked "Made with StratLab"; on a phone on the landing page it sits in the prices' fold (live5) */}
         {(top || !phone) && deckLine}
         {!loading && top && intro.title !== "Plans" && <p className="small muted k-measure m80">{intro.lede}</p>}
+        {top && !loading && (pricing?.tax_pass || pricing?.deck_pass) && <Suspense fallback={null}><OneTimePrices pricing={pricing} /></Suspense>}
         {loading ? <span className="lp-skel lp-skel-fine" /> : <PhoneFold label="Prices, invoices and renewals"><p className="small muted k-measure m80" data-testid="usd-note">{[...small, cur === "USD" && usd ? usdPricesNote(usd, period, usdOn) : usdNote(rate, pricing?.usd_inr?.fallback, usd)].join(" ")}</p>
           {/* on the landing page on a phone the sample deck goes with the prices' small print, one fold away (live5) */}
           {!top && phone && deckLine}

@@ -59,9 +59,11 @@ test("the tax report: still to pay is read again when the estimate changes; what
   assert.match(read("src/pages/money/ItrExportPage.tsx"), /t\.count > 0 && t\.key !== "tti"/);
 });
 
-test("Plans shows a visitor the one-time purchases at the server's prices", () => {
-  assert.match(read("src/pages/PlansPage.tsx"), /\{billing && <OneTimePrices \/>\}/);
-  const s = read("src/components/TaxPass.tsx");
-  assert.match(s, /tax\.price\.toLocaleString/); assert.match(s, /deck\.price\.toLocaleString/);
-  assert.doesNotMatch(s.replace(/\/\*[\s\S]*?\*\//g, ""), /₹\d/, "no price written in the page");
+test("a visitor's Plans page shows the one-time purchases at the server's prices, loaded only there", () => {
+  const l = read("src/pages/Login.tsx");
+  assert.match(l, /\{top && !loading && \(pricing\?\.tax_pass \|\| pricing\?\.deck_pass\) && /);
+  assert.match(l, /lazy\(\(\) => importWithRetry\(\(\) => import\("\.\.\/components\/OneTimePrices"\)\)/);
+  const s = read("src/components/OneTimePrices.tsx").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(s, /inr\(tax\.price\)/); assert.match(s, /inr\(deck\.price\)/);
+  assert.doesNotMatch(s, /₹\d/, "no price written in the page");
 });

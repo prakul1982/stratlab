@@ -114,7 +114,8 @@ function Result({ r, busy, onSalary: withSalary }: { r: TryOut; busy: boolean; o
           : <>Advance tax by {head.label}: <b className="txl-big">{rs(head.required)}</b></>}
       </h2>
       <p className="txl-res-sub">
-        {!a.due ? (onSalary ? <>These gains add {rs(net)} to your tax for {r.label} once the TDS on your salary is counted, under the {rs(a.threshold)} at which advance tax starts (section 404; 208 before).</>
+        {!a.due && missed > 0 ? <>What could be counted comes to {rs(net)} of tax{onSalary ? " on top of the TDS on your salary" : ""}. The purchase may be in an earlier year's tradebook: upload a file that has both.</>
+          : !a.due ? (onSalary ? <>These gains add {rs(net)} to your tax for {r.label} once the TDS on your salary is counted, under the {rs(a.threshold)} at which advance tax starts (section 404; 208 before).</>
             : <>The estimated tax for {r.label} is {rs(a.tax)}, under the {rs(a.threshold)} at which advance tax starts (section 404; 208 before).</>)
           : <>That is {Math.round(head.pct * 100)}% of the {rs(net)} {onSalary ? "these gains add to your tax" : r.tds ? "estimated after TDS" : "estimated"} for {r.label}, cumulative. The rest, up to {rs(a.by_mar?.required)}, is due by {a.by_mar?.label}.</>}
       </p>
@@ -343,7 +344,7 @@ export function TaxLanding() {
     // tax165: the salary and other income box goes with either (its own box in each)
     const v = more ? { stcg: n("stcg"), ltcg: n("ltcg"), business: n("business"), tds: n("tds"), other: n("other") }
       : { stcg: 0, ltcg: 0, business: 0, tds: 0, other: n("other"), [qkind]: n("quick") };
-    if (Object.values(v).some((x) => !Number.isFinite(x))) { setPhase({ s: "error", message: `${RUPEES_HELP} Use a minus sign for a loss.` }); (v.other !== v.other ? otherRef.current : quickRef.current)?.focus(); return; }
+    if (Object.values(v).some((x) => !Number.isFinite(x))) { setPhase({ s: "error", message: Number.isNaN(v.other) ? "The salary box has no amount we can read." : `${RUPEES_HELP} Use a minus sign for a loss.` }); (Number.isNaN(v.other) ? otherRef.current : quickRef.current)?.focus(); return; }
     if (v.tds < 0) { setPhase({ s: "error", message: "TDS already paid can't be below zero." }); return; }
     if (v.other < 0) { setPhase({ s: "error", message: "Salary and other income can't be below zero." }); return; }
     if (example && !more) { setPhase({ s: "error", message: TAX_EXAMPLE_ASK }); selectExample(); quickRef.current?.focus(); return; }
@@ -357,7 +358,7 @@ export function TaxLanding() {
     if (f.size > MAX_BYTES) { setPhase({ s: "error", message: `That file is larger than ${MAX_BYTES / (1024 * 1024)} MB. Split the tradebook by year, or sign in to upload a larger one.` }); return; }
     // Release 225 (P0-2): the salary and TDS on the page count with the file, as they do with typed gains (the file alone said "no tax is due")
     const paid = calcRef.current ? rupees(String(new FormData(calcRef.current).get("tds") ?? "")) ?? 0 : 0;
-    if (otherBad || !(paid >= 0)) { setPhase({ s: "error", message: RUPEES_HELP }); return; }
+    if (otherBad || !(paid >= 0)) { setPhase({ s: "error", message: otherBad ? "The salary box has no amount we can read." : "The TDS box has no amount we can read." }); return; }
     setFile(f);
     void run("file", () => tryFile(f, { other: example ? 0 : otherAmount, tds: paid }), f.name);
   };

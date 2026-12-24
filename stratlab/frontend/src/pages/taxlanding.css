@@ -131,3 +131,5 @@
 .txl-resal { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 12px 0; }
 .txl-resal .txl-fld { flex: 1 1 260px; }
 .txl-resal .btn { min-height: 44px; }
+/* the instalments' three columns stay inside the card at 390 px ("15 Jun 2026 (passed)" may wrap) */
+@media (max-width: 480px) { .txl-result .txl-table th, .txl-result .txl-table td { padding-left: 6px; padding-right: 6px; white-space: normal; } }

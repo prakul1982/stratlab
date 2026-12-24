@@ -209,15 +209,17 @@ def schedule(fy: int, tax: float, tax_upto: list[float], tds: float, payments: l
             "self_assessment": b234["self_assessment"],
             "interest_234c": round(sum(r["interest_234c"] for r in rows), 2), "b234": b234,
             "interest_held": hold_interest,
-            "steps": ([HELD_STEP] if hold_interest else []) + steps(fy, net, due, rows, b234, tcs > 0, [p for p in payments if p.get("kind") == "advance" and not is_advance(fy, p)])}
+            "steps": ([held_step(fy)] if hold_interest else []) + steps(fy, net, due, rows, b234, tcs > 0, [p for p in payments if p.get("kind") == "advance" and not is_advance(fy, p)])}
 
 
 # Release 225 (P1-8: a ₹24 lakh salary with no TDS typed was billed as ₹3.04 lakh of unpaid advance tax with 234C interest, while /tax takes the
 # salary's tax as already cut). An employer has to deduct tax on salary (section 192(1); section 392 of the 2025 Act), and advance tax and both
 # interests are worked out on the tax less what is deducted (sections 209(1)(d), 234B(1) and 234C(1)), so the figure waits for that answer.
 # https://www.incometaxindia.gov.in/w/section-404-6 and https://www.incometaxindia.gov.in/w/section-425-6
-HELD_STEP = ("You entered a salary and no TDS. An employer deducts tax on salary (section 192), and that comes off first, so the figures below still "
-             "have all of the salary's tax in them and no interest is worked out until the TDS is entered.")
+def held_step(fy: int) -> str:
+    sec = "section 392 of the Income-tax Act, 2025; 192 before" if fy >= 2026 else "section 192"
+    return (f"You entered a salary and no TDS. An employer deducts tax on salary ({sec}), and that comes off first, so these figures still have all "
+            "of the salary's tax in them and no interest is worked out until the TDS is entered.")
 
 
 def tds_question(fy: int, total: dict, tds: float, saved: dict) -> dict | None:
@@ -328,7 +330,7 @@ def standing(fy: int, s: dict, tax: float, payments: list[dict], today: date, p:
            + (f" and {money(sa_t)} of self-assessment tax ({len(later)} payment{'' if len(later) == 1 else 's'})" if later else "")
            + f", {money(paid)} in all."]
     if s.get("interest_held"):
-        out.append(HELD_STEP)
+        out.append(held_step(fy))
     out.append(f"Tax less what is paid: {money(left)}" + (" (more has been paid than the tax)." if left < -0.005 else "."))
     if interest or fee:
         parts = []
