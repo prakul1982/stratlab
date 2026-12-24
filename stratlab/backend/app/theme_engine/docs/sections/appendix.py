@@ -64,6 +64,11 @@ def listed_why(m, x, s: str) -> str:
         return "their theme segment is not attributed"
     if d.role == "adjacent" and any(str(r).startswith(FLOOR_SAYS) for r in d.reasons):
         return FLOOR_WHY          # vet round 2: one compact line, after the others
+    if d.role == "adjacent":      # rel225: the reason in a reader's words
+        from .overview import ABROAD, PART, left_out_kind
+        said = {ABROAD: "listed in the US but based abroad", PART: "only one of their segments is the theme's business"}.get(left_out_kind(d))
+        if said:
+            return said
     return WHY.get(d.role, d.role)
 
 

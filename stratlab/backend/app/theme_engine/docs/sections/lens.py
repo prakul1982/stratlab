@@ -231,7 +231,8 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
                "family, the companies counted, as a share of the family's revenue.")
         # design round 2: many segments read better as areas (a treemap) than as a long list of thin bars
         kind = "treemap" if len(items) >= TREEMAP_FROM else "segment_mix"
-        out.append(S.visual(kind, f"{prefix}segment_mix", f"Segment mix: {family_name(m.lens.family)}",
+        out.append(S.visual(kind, f"{prefix}segment_mix",
+                            ("Segment mix: " if seg["basis"] == "reported" else "The parts by kind of business: ") + family_name(m.lens.family),
                             {"items": items, "basis": seg["basis"], "family": m.lens.family, "coverage": cov["spans"]},
                             TREEMAP_HOW[seg["basis"]] if kind == "treemap" else how, priority=3, span=6))
     elif not out:
@@ -304,11 +305,14 @@ def _mix_headline(ctx: Ctx, mix_block: Block | None) -> list[dict]:
     best = max(named_, key=lambda i: i.get("value") or 0, default=None)
     if best and best.get("cell", {}).get("ref"):
         scope = (mix_block.meta.get("coverage") or []) if mix_block is not None else []
+        # rel225 (the live Paper page: "Packaging board and kraft is the largest segment of paper and packaging, with 56.1% of its revenue", every
+        # integrated mill, JK Paper's office papers among them, only because the part is called "paper and board mills"): a share worked out from
+        # the parts' names is no company's segment, so no sentence calls it one; the parts themselves are what the page can compare
+        if mix_block.meta.get("basis") != "reported":
+            return H.for_section("sector_lens", m)
         if scope:            # design round 3: the title says whose split it is, never the whole family's from a subset
-            whose = (" with a segment split" if mix_block.meta.get("basis") == "reported" else
-                     " whose part maps onto a segment (no company's own split is stored)")
             return ([{"text": f"{best['name']} is the largest segment of the "}] + scope +
-                    [{"text": f"{whose}, at "}, best["cell"], {"text": " of their revenue"}])
+                    [{"text": " with a segment split, at "}, best["cell"], {"text": " of their revenue"}])
         return [{"text": f"{best['name']} is the largest segment of {family_name(m.lens.family).lower() or 'the business'}, with "},
                 best["cell"], {"text": " of its revenue"}]
     return H.for_section("sector_lens", m)

@@ -4,6 +4,7 @@ from __future__ import annotations
 from ...contracts import DocSection
 from ...narrative import headlines as H
 from ...narrative import text as T
+from .. import refs
 from .. import spec as S
 from .base import Ctx, count_spans, shown_layers, theme_margin_key, usable
 
@@ -16,20 +17,30 @@ def _tile(ctx: Ctx, ref: str, lab: str, sub: list[dict] | None = None, series_id
             "series": [p.value for p in (s.points if s else []) if p.value is not None]}
 
 
+def of_spans(ctx: Ctx, ref: str, whole: str) -> list[dict]:
+    """rel225 (the live Biotech page: "Median EBITDA margin 9.5%", of 141 of its 526 companies, the loss-makers left out with nothing said): under a
+    median, how many companies it is of, "141 of 526 companies", whenever it is not of every company counted."""
+    n, of = refs.value(ctx.model, f"{ref}#n"), refs.value(ctx.model, whole) if whole in ctx.model.aggregates else None
+    if not isinstance(n, (int, float)) or not isinstance(of, (int, float)) or n >= of:
+        return []
+    return [S.ref_cell(ctx.model, f"{ref}#n"), {"text": " of "}, S.ref_cell(ctx.model, whole), {"text": " companies"}]
+
+
 def kpi_tiles(ctx: Ctx, scope: str = "theme") -> list[dict]:
     m = "theme" if scope == "theme" else scope
     lender = f"{m}:nii_assets:median" in ctx.model.aggregates and not usable(ctx, f"{m}:ebitda:median")
     if scope == "theme":           # round 4: the cover's margin is the one the parts are charted on (private banks' cover printed the
         lender = theme_margin_key(ctx) == "roa"      # EBITDA margin of the one bank that files one, 34.5%, as the theme's median)
+    of = lambda k: of_spans(ctx, f"{m}:{k}:median", f"{m}:members:count") if usable(ctx, f"{m}:{k}:median") else None      # noqa: E731
     tiles = [
         _tile(ctx, f"{m}:members:count", "Companies counted"),
         _tile(ctx, f"{m}:revenue:sum", "Revenue, latest year", count_spans(ctx, f"{m}:revenue:sum#n", "company", "companies")
               if usable(ctx, f"{m}:revenue:sum") else None),
         _tile(ctx, f"{m}:cap:sum", "Market value", count_spans(ctx, f"{m}:cap:sum#n", "company", "companies")
               if usable(ctx, f"{m}:cap:sum") else None),
-        (_tile(ctx, f"{m}:roa:median", "Median return on assets") if lender else
-         _tile(ctx, f"{m}:ebitda:median", "Median EBITDA margin", None, f"{m}:ebitda:series")),
-        _tile(ctx, f"{m}:pe:median", "Median P/E"),
+        (_tile(ctx, f"{m}:roa:median", "Median return on assets", of("roa")) if lender else
+         _tile(ctx, f"{m}:ebitda:median", "Median EBITDA margin", of("ebitda"), f"{m}:ebitda:series")),
+        _tile(ctx, f"{m}:pe:median", "Median P/E", of("pe")),
     ]
     return [t for t in tiles if t]
 
@@ -61,11 +72,52 @@ def tiles_caption(ctx: Ctx, tiles: list[dict]) -> str:
 def findings_caption(ctx: Ctx) -> str:
     """The findings' caption; polish171: when some parts named with the theme have no company counted, it says where they are (the cover's
     headline counts only the parts with companies, so the others are said here, never in the headline)."""
-    from .. import refs
     words = "Each finding compares like with like: companies within one part, or parts of one line of business."
     if refs.value(ctx.model, "model:layers") != refs.value(ctx.model, "model:layers:counted"):
         words += " Parts with no company counted are on the value chain's page."
     return words
+
+
+NOT_COUNTED_NAMES = 5           # the largest companies of each reason named on the first screen; the rest by number, all by name in the appendix
+ABROAD, PART = "listed in the US but based abroad", "part of the theme by one of its"
+
+
+def left_out_kind(d) -> str:
+    """Why an adjacent company is listed and not counted, as one of the kinds a reader is told of: ABROAD, PART or ""."""
+    return next((k for r in d.reasons for k in (ABROAD, PART) if str(r).startswith(k)), "")
+
+
+def not_counted(ctx: Ctx) -> list[dict]:
+    """rel225 (the first screen of the live Semiconductors page never said that TSMC, ASML and Arm are in no total; the Paper page never named ITC,
+    whose paperboards are one of its four segments): the largest companies named with the theme and not counted, with the reason, largest first by
+    market value: those based abroad, then those with a part of their business in it. [] when there are none."""
+    from .base import by_cap
+    m = ctx.model
+    kinds: dict[str, list[str]] = {}
+    for x in m.layers:
+        for s in x.adjacent:
+            k = left_out_kind(m.companies[s].decision)
+            if k and s not in kinds.get(k, []):
+                kinds.setdefault(k, []).append(s)
+    spans: list[dict] = []
+    for k in (ABROAD, PART):
+        syms = by_cap(ctx, kinds.get(k) or [])
+        if not syms:
+            continue
+        shown = syms[:NOT_COUNTED_NAMES]
+        if spans:
+            spans.append({"text": " "})
+        for i, s in enumerate(shown):
+            spans += ([{"text": " and " if i == len(shown) - 1 and len(syms) == len(shown) else ", "}] if i else []) + [S.name_cell(m, s)]
+            if k == PART:
+                seg = next(str(r).split("“", 1)[1].split("”", 1)[0] for r in m.companies[s].decision.reasons if str(r).startswith(PART))
+                spans.append({"text": f" (its segment “{seg}”)"})
+        more = " and others" if len(syms) > len(shown) else ""
+        one = len(syms) == 1
+        spans.append({"text": more + ((" is" if one else " are") + " listed in the US but based abroad, so" if k == ABROAD else
+                                      (" has" if one else " have") + " only a part of the business in this theme, so")
+                      + (" it is" if one else " they are") + " in no total, median or chart here."})
+    return spans
 
 
 def cover(ctx: Ctx) -> DocSection | None:
@@ -81,6 +133,8 @@ def cover(ctx: Ctx) -> DocSection | None:
     if facts:
         blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2, "fallback": True},
                                findings_caption(ctx), priority=2, min_h=2.0))
+    if ctx.kind == "web" and (left := not_counted(ctx)):
+        blocks.append(S.words("not_counted", left, title="Named with the theme, not counted", priority=2))
     # the dates are said at the foot of every page, in the source line (gates/layout.source_line), from the document header's cells
     return S.section("cover", "cover", m.header.name, H.for_section("cover", m), blocks)
 

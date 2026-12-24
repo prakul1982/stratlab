@@ -20,10 +20,10 @@ companies:
   name: Micron Technology Inc
   match: Micron Technology Inc
   role: core
-  layer: Analog and power integrated device makers
-  confidence: low
+  layer: Memory chip makers
+  confidence: high
   source: top30
-  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Makers of their own products -> Analog and power integrated device makers)"
+  why: "rel225 (24 Dec 2026, a customer review of the live page): changed on purpose from the v1 placement nobody had reviewed; its own words: \"a global leader in semiconductor memory and storage ... DRAM, NAND, and NOR\""
   v1_layer: Analog and power integrated device makers
   decided_by: r3m
   was: "core / Makers of their own products (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
@@ -214,10 +214,10 @@ companies:
   name: Qnity Electronics, Inc.
   match: Qnity Electronics, Inc.
   role: core
-  layer: Analog and power integrated device makers
-  confidence: low
+  layer: Parts, component and ingredient makers
+  confidence: high
   source: top30
-  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Parts, component and ingredient makers -> Analog and power integrated device makers)"
+  why: "rel225 (24 Dec 2026, a customer review of the live page): changed on purpose from the v1 placement nobody had reviewed; its own words: \"a major provider of materials for the semiconductor manufacturing\""
   v1_layer: Analog and power integrated device makers
   decided_by: r3m
   was: "core / Parts, component and ingredient makers (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
@@ -286,10 +286,10 @@ companies:
   name: Cirrus Logic, Inc.
   match: Cirrus Logic, Inc.
   role: core
-  layer: Analog and power integrated device makers
-  confidence: low
+  layer: Fabless chip design
+  confidence: high
   source: top30
-  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Fabless chip design -> Analog and power integrated device makers)"
+  why: "rel225 (24 Dec 2026, a customer review of the live page): changed on purpose from the v1 placement nobody had reviewed; its own words: \"an American fabless semiconductor supplier\""
   v1_layer: Analog and power integrated device makers
   decided_by: r3m
   was: "core / Fabless chip design (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"

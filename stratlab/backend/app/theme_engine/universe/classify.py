@@ -384,14 +384,34 @@ def best_layer(c: Cand, ctx: Ctx, quote: str = "") -> str | None:
 
 
 def own_money(c: Cand, region: str) -> tuple[float, float | None]:
-    """rel216: (its latest filed year's revenue in the theme's currency, its operating margin that year): (0, None) with no revenue stored or no
+    """rel216: (its latest filed year's revenue in the theme's currency, its operating margin that year, else its net margin): (0, None) with no revenue stored or no
     rate for the currency it reports in."""
     from ...intel import theme_data as D
     f = c.facts or {}
     years = [y for y in f.get("years") or [] if isinstance(y, dict) and D.num(y.get("sales")) is not None]
     rev = c.revenue or 0.0
     _cur, rate, _at = D.report_fx(f, region)
-    return (rev * rate if rate else 0.0), (D.num(years[-1].get("opm")) if years else None)
+    margin = D.num(years[-1].get("opm")) if years else None
+    if margin is None and years and D.num(years[-1].get("profit")) is not None and D.num(years[-1]["sales"]):
+        margin = D.num(years[-1]["profit"]) / D.num(years[-1]["sales"]) * 100         # rel225: no operating profit filed: its net margin
+    return (rev * rate if rate else 0.0), margin
+
+
+def kind_row(c: Cand) -> dict:
+    """rel225: a company as the map's rows hold it, for intel/theme_kinds."""
+    return {"ticker": c.symbol, "name": c.name, "what": c.map_what, "industry": (c.industry or [""])[-1], "cap": c.cap}
+
+
+def kind_part(c: Cand, ctx: Ctx, lid: str | None) -> tuple[str | None, str] | None:
+    """rel225: (the part it belongs in, why) for a company in a part its licence or its own business can't be of (intel/theme_kinds.home: a lender
+    in a banks' part, a memory maker among analog makers), (None, why) when the theme has no part for it, None when it stands."""
+    from ...intel import theme_kinds as K
+    x = ctx.layer(lid)
+    if x is None:
+        return None
+    names = {y.name: y.id for y in ctx.layers}
+    got = K.home(x.name, kind_row(c), c.about, ctx.theme, list(names), lambda _c: own_money(c, ctx.region))
+    return None if got is None or got[0] == x.name else (names.get(got[0]) if got[0] else None, got[1])
 
 
 def settled_part(c: Cand, ctx: Ctx, lid: str | None, mapped: bool = False) -> tuple[str, str] | None:
@@ -838,6 +858,11 @@ CONTRACTOR_SAYS = re.compile(r"\bEPC\b|\bengineering,? procurement,? (?:and )?co
                              re.I)
 
 
+# rel225 (Nippon Telegraph & Telephone, "the largest provider of fixed and mobile voice related services", listed with the makers of chip
+# equipment for the "telecommunications equipment" among what it sells): who runs a telephone network supplies no maker's plant
+_RUNS_NETWORK = re.compile(r"\b(?:provider of|provides?|operat(?:es?|or of))\b[^.;]{0,80}\b(?:voice|telephone|mobile|wireless|broadband)\b[^.;]{0,20}\b(?:services|networks?)\b", re.I)
+
+
 def value_chain_supplier(c: Cand, ctx: Ctx, layer_id) -> str | None:
     """int198: why a company of another lens family stays in the theme as an adjacent participant (the note above), else None: the layer
     that places it supplies the theme's businesses by its name (equipment, suppliers, shipbuilding, components, machinery), or
@@ -846,6 +871,8 @@ def value_chain_supplier(c: Cand, ctx: Ctx, layer_id) -> str | None:
     if x is None:
         return None
     m = SUPPLIER_LAYER.search(x.name or "")
+    if m and _RUNS_NETWORK.search(T.own_words(c.about or "")[:T.DESCRIBED_HEAD]):
+        return None
     if m:
         return f"the theme's value chain places it in “{x.name}”, a layer that supplies the theme's businesses"
     own = T.opening(T.own_words(c.about or ""), c.name) if c.about else ""

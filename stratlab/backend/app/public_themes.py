@@ -43,21 +43,24 @@ SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 METHOD = ("How companies are chosen: a theme's companies come from its official industries (the exchange's own classification) and "
           "from a map of the theme's layers. A company the map adds from another industry is shown here only once its own filings or "
           "description confirm the work its layer names; a company of the theme's official industries is shown on that classification, "
-          "and each one says what its place rests on: description-verified (its own description was checked and shows the work), "
-          "industry-supported (kept on its official industry only) or not checked (its membership is not checked yet). Market value is at "
+          "and each one says what its place rests on: checked in its own words (its own description or filings were read and show the work), "
+          "official industry only (the exchange files it there; its own words are not read or say too little) or not checked yet. A company of "
+          "another kind than a part names (a lender with no bank licence in a part for banks) is not listed. Market value is at "
           "the last close; revenue is the latest full year as the company reported it, in its own reporting currency. StratLab works out "
           "no figure on this page.")
 # l55 (R55, the owner's review of the live R54 decks): the evidence states by the same names as the deck, never one "confirmed" total
-EVIDENCE_PUBLIC = {"description_verified": "description-verified", "industry_code_supported": "industry-supported (official industry only)",
-                   "list_supported": "list-supported (the theme's own list only)", "membership_unverified": "not checked",
+# rel225 (a beginner's review of the live pages: "description-verified" and "industry-supported" mean nothing to a reader): the same states in
+# plain words on the public pages
+EVIDENCE_PUBLIC = {"description_verified": "checked in its own words", "industry_code_supported": "official industry only",
+                   "list_supported": "the theme's own list only", "membership_unverified": "not checked yet",
                    # e80 (LIVE16A-008: Fertilizers "284 companies" beside "266 description-verified, 12 industry-supported, 0 not checked"): a
                    # member whose own words describe other work is said, in its row and in every tally, so the parts add up to the whole
                    "not_confirmed": "own words describe other work"}
 # fix20 (LIVE14A-004: Fertilizers "284 companies ...: 266 description-verified, 12 industry-supported, 0 not checked", 278 of 284): the members
 # whose own words describe other work said too, as the app and the deck say them, so the parts add up to the whole
-EVIDENCE_PUBLIC_MANY = (("description_verified", "description-verified"), ("industry_code_supported", "industry-supported"),
-                        ("list_supported", "list-supported"), ("not_confirmed", "own words describe other work"),
-                        ("membership_unverified", "not checked"))
+EVIDENCE_PUBLIC_MANY = (("description_verified", "checked in their own words"), ("industry_code_supported", "on their official industry only"),
+                        ("list_supported", "on the theme's own list only"), ("not_confirmed", "whose own words describe other work"),
+                        ("membership_unverified", "not checked yet"))
 EVIDENCE_PUBLIC_ALWAYS = ("description_verified", "industry_code_supported", "membership_unverified")
 
 
@@ -66,7 +69,7 @@ RECHECKING_LINE = "It is being checked again now, and this page shows the new ch
 
 
 def evidence_said(tally: dict) -> str:
-    """l55: "97 description-verified, 63 industry-supported, 51 not checked": the three states by name (the theme's own list where it has
+    """l55: "97 checked in their own words, 63 on their official industry only, 51 not checked yet": the three states by name (the theme's own list where it has
     any), each with its count."""
     return ", ".join(f"{tally.get(k) or 0} {w}" for k, w in EVIDENCE_PUBLIC_MANY if tally.get(k) or k in EVIDENCE_PUBLIC_ALWAYS)
 
@@ -222,11 +225,44 @@ def find(region: str, s: str) -> tuple[dict | None, str | None]:
     return (None, hit["slug"]) if hit and hit["slug"] != s else (None, None)
 
 
+def _index_industries(region: str) -> dict:
+    """{symbol: its official industry} from the screens' index."""
+    try:
+        from . import screens
+        return {r["symbol"]: r.get("industry") for r in screens.load_index(region).get("rows") or [] if r.get("symbol") and r.get("industry")}
+    except Exception:
+        return {}
+
+
+_SETTLED: dict = {}              # (the entry, when it was stored) -> its map with every company where its kind allows it
+
+
+def settled(region: str, name: str, p: dict, key=None) -> dict:
+    """rel225 (the live Indian banks page: Bajaj Finance under "Small finance banks", Union Bank of India under "Private banks"): the stored map
+    as the rules read it today (intel/theme_kinds.settle, the last step of the map's own placement and of the deck engine), from its own lines and
+    the exchange's industries, so a map stored before a rule never shows what the rule forbids. "kinds_out": the companies left out by it."""
+    if key is not None and key in _SETTLED:
+        return _SETTLED[key]
+    try:
+        from .intel import theme_kinds
+        theme = str(p.get("sector") or name)
+        vc, rows = theme_kinds.settle(p.get("value_chain") or [], None, theme, theme_base.other_label(theme), None, _index_industries(region).get)
+        out = {**p, "value_chain": vc, "kinds_out": sorted(c["ticker"] for v in vc for c in v["companies"] if c.get("kind_out") and checked(c))} if rows else p
+    except Exception as ex:                         # a map of a shape the rules never saw: shown as it was stored
+        print("public themes: kinds not read:", region, name, type(ex).__name__, str(ex)[:120])
+        return p
+    if key is not None:
+        if len(_SETTLED) > 200:
+            _SETTLED.clear()
+        _SETTLED[key] = out
+    return out
+
+
 def payload(entry: dict) -> dict | None:
     # the entry found, of whichever rules (an older one stands until the theme is read again under today's: entries)
     got = computed.get_hk(theme_library.KIND, entry["hk"]) if entry.get("hk") else computed.get(theme_library.KIND, theme_library.key_of(entry["region"], entry["name"]), count=False)
     p = ((got or {}).get("value") or {}).get("payload")
-    return p if isinstance(p, dict) else None
+    return settled(entry["region"], entry["name"], p, (entry["hk"], str(entry.get("at") or "")) if entry.get("hk") else None) if isinstance(p, dict) else None
 
 
 def _index_caps(region: str) -> dict:
@@ -380,7 +416,8 @@ def _evidence(dive: dict):
 # industry or confirmed by their own words, the map's check or the dive's evidence: SHOWN_STATES), one listed under two symbols counted once,
 # in how many layers, of how many in the theme, and why each one not listed is not (UNLISTED_SAID)
 SHOWN_STATES = ("description_verified", "industry_code_supported", "list_supported")
-UNLISTED_SAID = (("membership_unverified", "not checked yet"), ("not_confirmed", "whose own words describe other work"),
+UNLISTED_SAID = (("kind", "of another kind of business than the theme's"), ("membership_unverified", "not checked yet"),
+                 ("not_confirmed", "whose own words describe other work"),
                  ("", "not confirmed by their own words or official industry yet"))
 
 
@@ -396,7 +433,7 @@ def public_layers(p: dict, dive: dict | None = None) -> list[dict]:
             continue
         cos, seen = [], set()
         for c in v.get("companies") or []:
-            if not isinstance(c, dict) or not c.get("ticker") or c["ticker"] in seen or c["ticker"] in twice:
+            if not isinstance(c, dict) or not c.get("ticker") or c["ticker"] in seen or c["ticker"] in twice or c.get("kind_out"):
                 continue
             if checked(c) or (ev is not None and ev(c["ticker"]) in SHOWN_STATES):
                 seen.add(c["ticker"])
@@ -431,7 +468,12 @@ def counts(p: dict, dive: dict | None = None) -> dict:
     total = max(total, len(listed))
     ev = _evidence(dive)
     rest = Counter()
+    kinds = {c.get("ticker") for v in (p or {}).get("value_chain") or [] if isinstance(v, dict) for c in v.get("companies") or []
+             if isinstance(c, dict) and c.get("kind_out")}
     for s_ in sorted(every - listed):
+        if s_ in kinds:
+            rest["kind"] += 1
+            continue
         st = ev(s_) if ev is not None else ""
         rest[st if st in ("membership_unverified", "not_confirmed") else ""] += 1
     unlisted = [[said, rest[k]] for k, said in UNLISTED_SAID if rest[k]]
@@ -450,7 +492,7 @@ def counts(p: dict, dive: dict | None = None) -> dict:
             unlisted.append([OUTSIDE_SAID, left - dup])
     elif left < 0:
         unlisted = [[UNLISTED_SAID[-1][1], total - len(listed)]] if total > len(listed) else []
-    return {"listed": len(listed), "layers": len(layers), "all": total, "unlisted": unlisted}
+    return {"listed": len(listed), "layers": len(layers), "all": total, "unlisted": unlisted, **({"kinds": len(kinds)} if kinds else {})}
 
 
 TWICE_SAID = "the same company under a second symbol, listed once"
@@ -845,8 +887,8 @@ def render(v: dict) -> str:
         body += ('<p class="note" data-older>' + e(OLDER_LINE + (" " + RECHECKING_LINE if v.get("rechecking") else "")) + "</p>")
     if v.get("evidence"):          # e54: the companies by what their place rests on, adding up to those shown
         # r69e (LIVE13A-002): of the theme's members, from the read the app and the deck say, named by its day
-        body += ('<p class="muted small" data-evidence>Membership' + (f" of the theme's {v['all']} companies, as checked on {e(day_text(v['tally_at']))}"
-                                                                     if v.get("tally_at") else "") + ": " + e(evidence_said(v["evidence"])) + ".</p>")
+        body += ('<p class="muted small" data-evidence>How' + (f" the theme's {v['all']} companies were checked, on {e(day_text(v['tally_at']))}"
+                                                                     if v.get("tally_at") else " its companies were checked") + ": " + e(evidence_said(v["evidence"])) + ".</p>")
     # LIVE9A-011 (owner, 29 Oct: "wherever you can, just make a table"): each layer is a table, largest company first; the theme's
     # description comes after the companies, so a phone's first screen holds companies, not a paragraph
     # LIVE10A-007: no company on the page with a revenue: no Revenue column (it was "–" on every row of 29 pages); on a phone each row is a
@@ -875,14 +917,14 @@ def render(v: dict) -> str:
             ev = ""
             if state:                  # e54: never said confirmed by its own words when it isn't
                 said = EVIDENCE_PUBLIC.get(c.get("evidence") or "", "") if c.get("evidence") else ""
-                ev = f'<td class="l" data-label="Membership">{e(said) if said else "–"}</td>'
+                ev = f'<td class="l" data-label="How checked">{e(said) if said else "–"}</td>'
             rows += (f'<tr><td>{name}</td><td class="l" data-label="Ticker">{e(c["symbol"])}</td><td data-label="Market value">{e(c["cap"]) if c["cap"] else "–"}</td>'
                      + (f'<td data-label="Revenue">{rev}</td>' if has_rev else "")
                      # e83 (LIVE19A-010: every phone card of a company with no FFO ended on a lone unlabelled "–", R78's fix undone): labelled
                      + ((f'<td data-label="FFO">{e(c["ffo"])}</td>' if c.get("ffo") else '<td data-label="FFO">–</td>') if has_ffo else "") + f"{ev}</tr>")
         thead = ('<tr><th scope="col">Company</th><th scope="col" class="l">Ticker</th><th scope="col">Market value</th>'
                 + ('<th scope="col">Revenue</th>' if has_rev else "") + ('<th scope="col">FFO</th>' if has_ffo else "")
-                + ('<th scope="col" class="l">Membership</th>' if state else "") + "</tr>")
+                + ('<th scope="col" class="l">How checked</th>' if state else "") + "</tr>")
         # the layer's own mix of states only where it isn't every company description-verified (the page's line above says the whole)
         lev = (f'<p class="muted small" data-layer-evidence>{e(evidence_said(x["evidence"]))}</p>'
                if x.get("evidence") and any(c.get("evidence") and c["evidence"] != "description_verified" for c in x["companies"]) else "")
@@ -942,6 +984,8 @@ def card_line(x: dict) -> str:
         p = payload(x)
         # e81 (LIVE17A-005): its page's own count, as kept with its dive (stored_counts), never a count of its own
         got = stored_counts(x["region"], x["name"], p) if p and x.get("name") else None
+        if got and p.get("kinds_out") and not got.get("kinds"):          # rel225: a count kept before the map was read by kind
+            got = {**got, "listed": got["listed"] - len(p["kinds_out"])}
         n = got["listed"] if got else (counts(p)["listed"] if p else 0)
     except Exception:
         n = 0
