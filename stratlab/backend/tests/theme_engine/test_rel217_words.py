@@ -38,3 +38,10 @@ def test_a_themes_name_in_a_sentence_keeps_no_stray_capital():
     assert theme_in_sentence("Paper and Paperboard") == "paper and paperboard"
     assert theme_in_sentence("IT services") == "IT services" and theme_in_sentence("Indian pharma") == "Indian pharma"
     assert theme_in_sentence("Nuclear and SMRs") == "nuclear and SMRs"
+
+
+def test_a_money_axis_says_its_unit_whatever_the_smallest_amount_prints_as():
+    # Coca-Cola's account read "0 20,000 40,000 60,000" beside "$47.9 bn": its depreciation of $1,050 m prints as "$1.1 bn"
+    from app.theme_engine.viz.base import USD_M, money_unit
+    assert money_unit([{"value": 47941.0, "display": "$47.9 bn"}, {"value": 1050.0, "display": "$1.1 bn"}]) == USD_M
+    assert money_unit([{"value": 1950.0, "display": "$1.1 bn"}]) == ""

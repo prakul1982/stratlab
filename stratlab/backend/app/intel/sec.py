@@ -143,6 +143,9 @@ CAPEX = ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProduct
          "PaymentsToAcquireOtherProductiveAssets", "PaymentsToDevelopSoftware", "PaymentsForSoftware",
          "PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
          "PurchaseOfInvestmentProperty")
+# R217: what a full set of statements adds (more_lines): the balance sheet's total and the financing cash flow
+ASSETS = ("Assets",)
+CFF = ("NetCashProvidedByUsedInFinancingActivities", "NetCashProvidedByUsedInFinancingActivitiesContinuingOperations", "CashFlowsFromUsedInFinancingActivities")
 DIVIDENDS = ("PaymentsOfDividends", "PaymentsOfDividendsCommonStock", "PaymentsOfOrdinaryDividends", "DividendsPaidClassifiedAsFinancingActivities",
              "DividendsPaid")
 # debt: long-term debt including the part due within a year, or its two halves, plus short-term borrowings
@@ -331,6 +334,38 @@ def split_years(rows: list[dict]) -> dict[str, tuple[str, float]]:
                 if 1 <= gap <= 2 and 340 <= span <= 380 and b["end"] not in out:
                     out[b["end"]] = (b.get("filed") or "", float(a["val"]) + float(b["val"]))
     return out
+
+
+def more_lines(facts: dict, ends: list[str], cur: str, rows: dict, lender: bool) -> dict:
+    """R217 (the owner, 24 Dec, on the Excel model's empty rows): the lines of a US company's statements its page does not print, by year, out of the
+    same filed figures (no read of its own), for its kept ten-year statements (company_engine/figures/us_long): {"pl", "balance", "cashflow"} of rows
+    as an Indian company's tables name them. `rows`: the year dicts build has read (op: operating profit before depreciation, dep, ni, div, equity,
+    debt, ppe). A line is None in a year any part of it is not filed; a lender's interest is its business, so it has none of the three interest lines."""
+    def at(d: dict, e: str):
+        return d[e] if e in d else next((v for k, v in d.items() if abs(_days(k, e)) <= 7), None)
+
+    def less(a, *bs):
+        return None if a is None or any(b is None for b in bs) else a - sum(bs)
+    assets, cff = instants(facts, ASSETS, cur), flows(facts, CFF, "annual", cur)
+    out: dict = {"pl": {}, "balance": {
+        "Other Liabilities": [_mn(less(at(assets, e), rows["equity"].get(e), rows["debt"].get(e))) for e in ends],       # all but equity and borrowings
+        "Other Assets": [_mn(less(at(assets, e), rows["ppe"].get(e) or 0.0)) for e in ends]},      # all but plant where it is filed (cash is in it)
+        "cashflow": {"Cash from Financing Activity": [_mn(at(cff, e)) for e in ends]}}
+    out["balance"] = {k: [v if v is None or v >= 0 else None for v in vs] for k, vs in out["balance"].items()}
+    if not lender:
+        pretax, tax, interest = (flows(facts, t, "annual", cur) for t in (PRETAX, TAX, INTEREST))
+        pbt = {e: at(pretax, e) if at(pretax, e) is not None else (rows["ni"][e] + at(tax, e) if rows["ni"].get(e) is not None and at(tax, e) is not None
+                                                                   else None) for e in ends}
+        cost = {e: at(interest, e) for e in ends}
+        out["pl"] = {"Interest": [_mn(abs(cost[e]) if cost[e] is not None else None) for e in ends], "Profit before tax": [_mn(pbt[e]) for e in ends],
+                     # what the operating profit, depreciation and interest leave unexplained of the profit before tax
+                     "Other Income": [_mn(pbt[e] - rows["op"][e] + rows["dep"][e] + abs(cost[e])) if pbt[e] is not None and cost[e] is not None
+                                      and rows["op"].get(e) is not None and rows["dep"].get(e) is not None else None for e in ends],
+                     "Tax %": [round(at(tax, e) / pbt[e] * 100, 1) if pbt[e] and pbt[e] > 0 and at(tax, e) is not None and 0 <= at(tax, e) <= pbt[e] else None
+                               for e in ends]}
+    out["pl"]["Dividend Payout %"] = [round(abs(rows["div"][e]) / rows["ni"][e] * 100, 1) if rows["div"].get(e) is not None and (rows["ni"].get(e) or 0) > 0
+                                      else None for e in ends]
+    return {t: {k: v for k, v in rs.items() if any(x is not None for x in v)} for t, rs in out.items()}
 
 
 def instants(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, float]:
@@ -1326,6 +1361,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     eps_by = quarterly(facts, EPS, f"{cur}/shares")
     out = {"name": subs.get("name") or facts_json.get("entityName") or "", "ratios": {}, "growth": {}, "pros": [], "cons": [],
            "pl": {"cols": pl_cols, "rows": pl_rows}, "balance": bal, "cashflow": cf, "quarters": quarters,
+           "more": more_lines(facts, ends, cur, {"op": eb_a, "dep": dep_a, "ni": ni_a, "div": div_a, "equity": equity, "debt": debt, "ppe": ppe}, lender),
            "basis": "consolidated", "unit": "$ million" if cur == "USD" else f"{cur} million", "currency": cur, "region": "US",
            "cik": facts_json.get("cik"), "sic": sic, "shares": shares[1] if shares else None, "shares_at": shares[0] if shares else None,
            "fiscal_year_end": subs.get("fiscalYearEnd"),

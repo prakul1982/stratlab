@@ -10,6 +10,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   company listed in it.
 - 2026-12-24: figures 18. A company whose group accounts skip years, while it alone makes nearly all the group's sales, is read by its standalone accounts
   (ABB India: ten whole years for four), and its ten-year statements are read before its first deck or Excel model.
+- 2026-12-24: figures 18. A US company's ten-year statements hold its interest, profit before tax, tax rate, dividend payout, other assets and liabilities and
+  financing cash flow too, from the same filed figures (sec.more_lines): its balance sheet adds up on the page and in the Excel model.
 - 2026-12-24: model 16. A growth rate over three, five or ten years is over calendar years: none where the years between are not stored.
 - 2026-12-24: layout 10. No word is drawn in two pieces (the theme engine's layout 15).
 
