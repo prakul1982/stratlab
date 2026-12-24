@@ -113,6 +113,12 @@ everyone (24 Dec 17:11 UTC: every request 6-30 s). The stall watch starts with t
 collections are timed (GET /admin/memory `collections.all`, "whole collections since the start" in the log) and their survivors set aside. After
 its deploy, read the stacks of the first two minutes: they name what is left, if anything.
 
+**Release 224** (branch rel224): the slow minute after a deploy. Its cause was not the collections (2.6 s in all, R223's log): the day's instrument list was
+read on the first page's request, once per page asking at the same time, and the old container was killed at once (no draining time), so the new
+one led 55-60 s late. Now: one read at a time (`KiteService._inst_lock`); /health answers 503 "starting" on the host until `main.warm_first` is done
+(45 s at most), so people are sent over only then; railway.json has `drainingSeconds` 30 and uvicorn 10 s for its last requests, and the shell execs
+the server so the stop signal reaches it. Look for "startup: ready for people in", "Application shutdown complete" and "leads" within seconds of the stop.
+
 ## 0b. State at 20 Dec 2026 17:00 UTC (read after 0c)
 
 - Live: Release 201 (main df0ca4d); Release 202 (PR 560: bank catch-up log line + Vite 8.3.7) in CI, merges itself on green.

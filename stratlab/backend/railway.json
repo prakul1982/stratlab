@@ -5,8 +5,10 @@
     "dockerfilePath": "Dockerfile"
   },
   "deploy": {
-    "startCommand": "PYTHONMALLOC=${PYTHONMALLOC:-malloc} uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --timeout-keep-alive 75",
+    "startCommand": "exec env PYTHONMALLOC=${PYTHONMALLOC:-malloc} uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --timeout-keep-alive 75 --timeout-graceful-shutdown 10",
     "healthcheckPath": "/health",
+    "healthcheckTimeout": 300,
+    "drainingSeconds": 30,
     "restartPolicyType": "ON_FAILURE",
     "numReplicas": 1
   }

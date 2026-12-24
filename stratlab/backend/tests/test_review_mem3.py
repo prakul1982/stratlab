@@ -30,7 +30,8 @@ def test_the_start_command_keeps_pythons_small_objects_in_malloc_and_one_worker(
         # a variable of the same name overrides it (rolling back is a variable, not a deploy of code)
         assert "PYTHONMALLOC=${PYTHONMALLOC:-malloc} uvicorn app.main:app" in cmd, name
         assert "--workers 1" in cmd and "--timeout-keep-alive" in cmd, name
-    assert json.loads((ROOT / "railway.json").read_text(encoding="utf-8"))["deploy"]["startCommand"].startswith("PYTHONMALLOC=")
+    # (changed on purpose, rel224: the shell hands over to the server, so the host's stop signal reaches it)
+    assert json.loads((ROOT / "railway.json").read_text(encoding="utf-8"))["deploy"]["startCommand"].startswith("exec env PYTHONMALLOC=")
 
 
 def test_the_allocators_in_use_are_reported(monkeypatch):

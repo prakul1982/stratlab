@@ -367,6 +367,33 @@ holders_job = shareholders.Job(lambda: filings_feed, notify=lambda p, subject, t
                                can_alert=lambda p: allows(access_plan(p), "holders") and bool(alerts.jobs_for(p, "", "")))
 
 
+# rel224: what the first page after a start would wait for (the day's list of instruments, the company names) is read before the host sends anyone
+# here: its health check is told "starting" until then, or for READY_WITHIN seconds at most, and the old container serves meanwhile. Requests
+# that do come are served. Only on the host: elsewhere nothing waits on the check.
+READY_WITHIN = 45.0
+_started_at: list = [None]
+_first_warm = threading.Event()
+
+
+def warm_first() -> None:
+    began, said = time.monotonic(), []
+    for name, fn in (("instruments", lambda: kite.ready() and kite.search("RELIANCE", False, 1)), ("company names", lambda: isin_list())):
+        t = time.monotonic()
+        try:
+            fn()
+            said.append(f"{name} {time.monotonic() - t:.1f}s")
+        except Exception as e:
+            said.append(f"{name} not read: {str(e)[:80]}")
+    _first_warm.set()
+    print(f"startup: ready for people in {time.monotonic() - began:.1f}s ({', '.join(said)})")
+
+
+def starting() -> bool:
+    """Whether this container should not be sent people yet."""
+    at = _started_at[0]
+    return at is not None and not _first_warm.is_set() and time.monotonic() - at < READY_WITHIN
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # rel223: what freezes the process is watched from its first second, in every container (it began once the container led the others, after the
@@ -380,6 +407,9 @@ async def lifespan(app: FastAPI):
         kite.load_saved_token()
     except Exception as e:
         print("startup: Kite not ready:", e)
+    if os.getenv("RAILWAY_DEPLOYMENT_ID"):
+        _started_at[0] = time.monotonic()
+        threading.Thread(target=warm_first, daemon=True, name="warm-first").start()
     threading.Thread(target=trading_calendar.warm, daemon=True).start()   # ~2 s, kept off the first request
     threading.Thread(target=warm_when_alone, daemon=True, name="warm-caches").start()
     # every container serves requests; only the lease's holder runs the jobs and live sessions (a deploy overlaps two)
@@ -1078,7 +1108,10 @@ def health():
     `data_online`: the Indian market data login is valid, so Indian prices (quotes, charts, company pages) are read live.
     `feed`: the streaming tick connection that only live paper-trading sessions on Indian instruments use. It opens with
     the first such session and stays shut while there is none ("idle"), which says nothing about prices elsewhere;
-    "disconnected" means it was opened and has dropped. `feed_connected` is kept for monitors that read it."""
+    "disconnected" means it was opened and has dropped. `feed_connected` is kept for monitors that read it.
+    503 while a new container reads what its first page needs (`starting`): the host sends people to it once this answers 200."""
+    if starting():
+        return JSONResponse({"ok": False, "starting": True, "version": build_info.info()["short"]}, status_code=503)
     return {"ok": True, "data_online": kite.ready(), "feed_connected": hub.connected,
             "feed": "connected" if hub.connected else "disconnected" if hub.started else "idle",
             "ai_configured": any(p["in_use"] for p in ai_health()), "version": build_info.info()["short"]}
