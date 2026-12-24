@@ -26,6 +26,8 @@ test("a company's page: three views, and the calculator opens on today's price a
   await expect(card).toContainText("It opens at the growth that makes the sum equal today's price");
   await expect(page.getByTestId("dcf-out")).toContainText("the same");
   await expect(card.getByRole("table", { name: /Value a share by discount rate/ }).getByRole("row")).toHaveCount(6);
+  // rel217: the whole table on a phone, no column behind a sideways swipe
+  expect(await card.getByRole("table", { name: /Value a share by discount rate/ }).evaluate((x) => { const w = x.parentElement!; return w.scrollWidth - w.clientWidth; })).toBeLessThanOrEqual(1);
   // a number typed, then a slider moved: the value follows, and is only set against the price in figures
   const rate = card.getByRole("textbox", { name: "Discount rate, %" });
   await rate.fill("14"); await rate.press("Enter");

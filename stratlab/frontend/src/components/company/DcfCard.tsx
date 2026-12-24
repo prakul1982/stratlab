@@ -76,9 +76,10 @@ function Around({ f, near, label }: { f: DcfFacts; near: ReturnType<typeof aroun
   const px = prices(f);
   return <>
     <h3 className="k-sub">Your value a share at rates around yours: discount rate down, growth forever across</h3>
-    <DataTable label={label} stack={false} rows={near.rates.map((r, i) => ({ r, cells: near.cells[i] }))} rowKey={(r) => String(r.r)}
+    {/* rel217: the four columns whole on a phone, never the last one behind a sideways swipe */}
+    <div className="dd-fit"><DataTable label={label} stack={false} rows={near.rates.map((r, i) => ({ r, cells: near.cells[i] }))} rowKey={(r) => String(r.r)}
       columns={[{ key: "r", header: "Rate", rowHeader: true, cell: (r) => pct(r.r) },
-        ...near.forever.map((g, j) => ({ key: `g${j}`, header: pct(g), numeric: true, cell: (r: { r: number; cells: (number | null)[] }) => (r.cells[j] == null ? "–" : px(r.cells[j] as number)) }))]} />
+        ...near.forever.map((g, j) => ({ key: `g${j}`, header: pct(g), numeric: true, cell: (r: { r: number; cells: (number | null)[] }) => (r.cells[j] == null ? "–" : px(r.cells[j] as number)) }))]} /></div>
   </>;
 }
 
