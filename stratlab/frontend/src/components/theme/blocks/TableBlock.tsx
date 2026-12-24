@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useReducer, useRef, useState } from "react";
 import { DataTable, usePhone, type Column } from "../../kit";
 import { periodWindow } from "../../../lib/companyTables";
 import { cellName, cellRef, cellText, rowCells, rowKey, tableColumns, type Block, type Row } from "../docspec";
@@ -26,26 +26,30 @@ function PeriodTable({ label, cols, rows }: { label: string; cols: Column<Row>[]
   const [per, setPer] = useState<number | null>(null);          // null: all of them, measured first
   const [back, setBack] = useState(0);
   const n = cols.length - 1;
+  // a new width of the card starts over; a table that got wider by itself (its font arrived late) is measured again as it stands
+  const [, again] = useReducer((x: number) => x + 1, 0);
   useLayoutEffect(() => {
-    const el = box.current;
-    if (!el || phone) { setPer(null); return; }
+    const el = box.current, table = el?.querySelector("table");
+    if (!el || !table || phone) { setPer(null); return; }
     let w = 0;
     const fit = () => {
       const now = el.clientWidth;
-      if (now === w || !now) return;
-      w = now; setPer(null); setBack(0);
+      if (now && now !== w) { w = now; setPer(null); setBack(0); }
+      again();
     };
     fit();
     const ro = new ResizeObserver(fit);
-    ro.observe(el);
+    ro.observe(el); ro.observe(table);
     return () => ro.disconnect();
   }, [phone, n]);
   useLayoutEffect(() => {
     const wrap = box.current?.querySelector<HTMLElement>(".k-tbl-wrap");
-    if (!wrap || phone || per !== null || wrap.scrollWidth <= wrap.clientWidth + 1) return;
+    if (!wrap || phone || !wrap.clientWidth || wrap.scrollWidth <= wrap.clientWidth + 1) return;
     const heads = Array.from(wrap.querySelectorAll<HTMLElement>("thead th")).map((h) => h.getBoundingClientRect().width);
     const each = Math.max(...heads.slice(1));
-    setPer(Math.max(3, Math.min(n - 1, Math.floor((wrap.clientWidth - heads[0]) / each))));
+    const fits = Math.max(3, Math.min(n - 1, Math.floor((wrap.clientWidth - heads[0]) / each)));
+    // (one fewer when the count it already has is still too wide; three is the least)
+    setPer((p) => (p === null ? fits : Math.max(3, Math.min(p - 1, fits))));
   });
   const win = periodWindow(n, per ?? n, back);
   const seen = [cols[0], ...cols.slice(1 + win.from, 1 + win.to)];

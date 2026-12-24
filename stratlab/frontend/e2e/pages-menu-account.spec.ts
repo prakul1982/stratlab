@@ -44,7 +44,8 @@ test("plans: short cards, the full comparison, and backtests (not experiments)",
   const row = (label: string) => table.locator("tr", { has: page.getByText(label, { exact: true }) }).locator("td");
   // (updated on purpose, FREE-TIER: Free's 5 backtests, 1 deep dive, no decks but the sample deck, and 1 new theme a month)
   await expect(row("Backtests a month, each with a verdict")).toHaveText(["Backtests a month, each with a verdict", "5", "100", "Unlimited"]);
-  await expect(row("Company analyses a month")).toHaveText(["Company analyses a month", "1", "15", "Unlimited"]);
+  // (changed on purpose, rel219: the deep dive is the full analysis now, its row named so)
+  await expect(row("Full company analyses a month")).toHaveText(["Full company analyses a month", "1", "15", "Unlimited"]);
   await expect(row("New themes mapped a month")).toHaveText(["New themes mapped a month", "1", "10", "Unlimited"]);
   await expect(row("Tax report downloads: CSV and PDF")).toHaveText(["Tax report downloads: CSV and PDF", "–", "✓", "✓"]);
   await expect(row("Trades the journal keeps")).toHaveText(["Trades the journal keeps", "50", "Unlimited", "Unlimited"]);
