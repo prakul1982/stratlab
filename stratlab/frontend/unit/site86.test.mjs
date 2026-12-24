@@ -31,7 +31,6 @@ test("the fade is there while more is below and gone at the end", () => {
   assert.equal(S.moreBelow(0, 300, 900), true);
   assert.equal(S.moreBelow(599, 300, 900), false);
   assert.equal(S.moreBelow(597, 300, 900), true);
-  assert.equal(S.PHONE_Q, "(max-width: 640px)");
 });
 
 test("ScrollList: one shared component, sized with watchSize, named and focusable only while it scrolls", () => {

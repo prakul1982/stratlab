@@ -7,7 +7,7 @@ import {
 } from "./drawGeo";
 
 export type { ColorKey, DashStyle, Drawing, DrawingKind, Pt as DrawPoint } from "./drawGeo";
-export { COLOR_KEYS, CLICKS, DASH_KEYS, FIB_LEVELS } from "./drawGeo";
+export { COLOR_KEYS, CLICKS, DASH_KEYS } from "./drawGeo";
 
 export interface ToolDef { kind: DrawingKind; name: string; /** Shortcut key (a capital letter means Shift). */ key: string; icon: string }
 

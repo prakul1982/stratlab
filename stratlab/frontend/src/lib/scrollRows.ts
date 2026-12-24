@@ -15,7 +15,6 @@ export const HEAD_SHARE = 0.25;
 export const FOOT_SHARE = 0.1;
 /** Room kept under a block so its bottom edge (and the card's padding) is on screen too. */
 export const SCREEN_GAP = 12;
-export const PHONE_Q = "(max-width: 640px)";
 
 export interface Cut {
   /** hides MIN_HIDDEN rows or more in `avail`: the block scrolls */
