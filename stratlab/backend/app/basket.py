@@ -84,7 +84,7 @@ def run(registry, strategy, market: str, exclude: str | None, days: int, dates: 
     if prov is None or not prov.ready():
         raise ResearchError(503, "data_offline", "Market data for this market is offline right now. Try again soon.")
     ids = _ids(registry, market, exclude)
-    rows = list(_pool.map(lambda i: _one(registry, strategy, i, days, dates), ids))
+    rows = list(_pool.map(lambda i: _one(registry, strategy, i, days, **({"dates": dates} if dates else {})), ids))
     # like for like: an instrument whose prices start well into the period is listed, not counted (DA-030)
     shorter = [r for r in rows if "error" not in r and r.get("short")]
     tested = [r for r in rows if "error" not in r and r["n"] > 0 and not r.get("short")]
