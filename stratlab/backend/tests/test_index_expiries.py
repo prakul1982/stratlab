@@ -103,7 +103,11 @@ def w(monkeypatch):
 def test_put_call_ratio_table_reads_each_index_on_its_own_cycle(w):
 
     table = {r["name"]: r for r in P.pcr_table(main.options_data)}
-    assert table["NIFTY"]["cycle"] == "weekly" and table["SENSEX"]["cycle"] == "weekly"
+    # Release 225: a weekly index's date that is its month's last expiry is that month's expiry, and is called so (it read "weekly" beside
+    # BANKNIFTY's "monthly" for the same day)
+    for name, exchange in (("NIFTY", "NFO"), ("SENSEX", "BFO")):
+        d = date.fromisoformat(table[name]["expiry"])
+        assert table[name]["cycle"] == ("monthly" if d == E.monthly_expiry(exchange, d.year, d.month) else "weekly"), table[name]
     for name in ("BANKNIFTY", "FINNIFTY", "MIDCPNIFTY"):
         r = table[name]
         assert r["cycle"] == "monthly" and E.fits("NFO", name, r["expiry"]), r

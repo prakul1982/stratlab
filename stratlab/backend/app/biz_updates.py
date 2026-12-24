@@ -262,6 +262,10 @@ _HEADING = re.compile(rf"(?P<todate>{_TO_DATE.pattern})|{_LABEL.pattern}", re.I)
 TO_DATE = "to date"
 
 
+_WORD = re.compile(r"[A-Za-z]{2,}")
+HEAD_WORDS = 12              # words a table's heading line holds beside its months; a longer line is a sentence
+
+
 def column_periods(page: str, period: str) -> list[str]:
     """The columns of the first line on the page that heads columns for `period` and at least one other month, in their order
     ("Oct-26 Sep-26" → ["2026-10", "2026-09"]; "Sep-25 Sep-26 Sep-25 Sep-26" → ["2025-09", "2026-09", "2025-09", "2026-09"]); [] when
@@ -278,7 +282,10 @@ def column_periods(page: str, period: str) -> list[str]:
             y = y + 2000 if y < 100 else y
             got.append(f"{y:04d}-{_MON[m.group(2)[:3].lower()]:02d}")
         months = {g for g in got if g != TO_DATE}
-        if len(got) >= 2 and period in months and len(months) >= 2:
+        # Release 225: a sentence isn't a table's head ("Mumbai, 1 December 2026: Tata Motors Limited sales in the domestic & international
+        # markets for November 2026" headed "Total CV 42,028 35,539", and November's trucks were last year's), nor is a line naming a
+        # month after the figures' own (the filing's date)
+        if len(got) >= 2 and period in months and len(months) >= 2 and max(months) <= period and len(_WORD.findall(_HEADING.sub(" ", line))) <= HEAD_WORDS:
             return got
     return []
 
@@ -361,6 +368,47 @@ def own_column(value: float, prior: float | None, quote: str, page: str, period:
             if k == i + 1 or (k == i - 1 and not re.search(r"[A-Za-z]", quote[found[k][2]:found[i][1]])):
                 return value, prior
     return value, (prior if not vs or not ps else None)
+
+
+# Release 225: which of a line's two figures is the period's and which the one it is set against, from the line's own words. Escorts'
+# "sold 13,695 tractors registering a growth of 19.1% as against 11,498 tractors sold in June 2025" was kept as 11,498, and so were months of
+# TVS Motor's and Tata Motors' trucks: this year's figure read "0.0% on the year" against itself
+_AGAINST = re.compile(r"\b(?:against|compared\s+(?:to|with)|versus|vs\.?|(?:up|down)\s+from)\b", re.I)
+_FROM = re.compile(r"\bfrom\s+(?:rs\.?\s*|₹\s*)?$", re.I)
+_TO = re.compile(r"\bto\s+(?:rs\.?\s*|₹\s*)?$", re.I)
+_PCT = re.compile(r"(-?\d+(?:\.\d+)?)\s*(?:%|per\s*cent\b|percent\b)", re.I)
+
+
+def now_and_before(quote: str) -> tuple[float, float] | None:
+    """(the period's figure, the one it is compared with) of a line that holds exactly two plain numbers and says which is which: "A as
+    against B", "from B to A", or a percentage that is the change from one to the other. None when it doesn't say."""
+    q = quote or ""
+    found = _plain_numbers(q)
+    if len(found) != 2 or found[0][0] == found[1][0]:
+        return None
+    (a, a0, a1), (b, b0, _) = found
+    between = q[a1:b0]
+    if _FROM.search(q[:a0]) and _TO.search(between):
+        return b, a
+    if _AGAINST.search(between):
+        return a, b
+    if a <= 0 or b <= 0:
+        return None
+    said = [abs(float(x)) for x in _PCT.findall(q)]
+    first, second = (any(abs(abs(x / y - 1) * 100 - p) <= 0.55 for p in said) for x, y in ((a, b), (b, a)))
+    return (a, b) if first and not second else (b, a) if second and not first else None
+
+
+def pair_read(f: dict, period: str) -> dict:
+    """A figure whose value is the one its own line sets the period's against, put right from that line: the period's value, and the other
+    as the year-ago figure when the line names that month."""
+    pair = now_and_before(str(f.get("quote") or ""))
+    v = f.get("value")
+    if not pair or not isinstance(v, (int, float)) or abs(v - pair[1]) > 1e-9:
+        return f
+    named = {f"{(int(m.group(2)) + 2000 if len(m.group(2)) == 2 else int(m.group(2))):04d}-{_MON[m.group(1)[:3].lower()]:02d}"
+             for m in _LABEL.finditer(str(f.get("quote") or ""))}
+    return {**f, "value": pair[0], "prior": pair[1] if shift(period, -12) in named else None}
 
 
 # a filing about a subsidiary's or joint venture's own volumes, as its cover letter says (DF-011: "sales volume of VE
@@ -478,6 +526,8 @@ def clean_figures(d: dict, pages: list[str], filed: str, own: bool = True, produ
             prior = None
         if period:
             value, prior = own_column(value, prior, quote, pages[page - 1], period)
+            put = pair_read({"value": value, "prior": prior, "quote": quote}, period)
+            value, prior = put["value"], put["prior"]
         if production and not PRODUCTION.search(name):
             name = f"Production: {name}"[:80]
         unit = unit_word(" ".join(str(f.get("unit") or "").split())[:30])
@@ -773,7 +823,7 @@ def series(reads: dict) -> list[dict]:
         for f in r.get("figures") or []:
             if ONE_OFF.search(str(f.get("metric") or "")):
                 continue
-            f = tidy_figure(as_read_now(r, day_read(f)))
+            f = tidy_figure(as_read_now(r, pair_read(day_read(f), fy_period(f, p))))
             if f.get("value") is None:
                 continue
             k = metric_key(f["metric"], f.get("segment"), f["unit"], f["basis"])

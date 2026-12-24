@@ -114,8 +114,6 @@ def test_the_rules_version_moved_so_kept_checks_and_dives_are_worked_out_again_a
 
 
 from app.intel import theme_data as D                                            # noqa: E402
-from tests.synth_structures_r27class import structures as class_structures      # noqa: E402
-from tests.synth_structures_r29 import structures as broad_structures            # noqa: E402
 
 
 def _row(sym, **kw):
@@ -154,9 +152,6 @@ def test_a_company_with_a_figure_but_no_revenue_stays_in_and_one_with_none_is_ou
     # a row of a dive kept before the record is read the same way
     assert not D.in_calc({"revenue": 5, "model_out": "unknown"}) and D.in_calc({"revenue": 5})
     assert D.in_calc({"revenue": None, "calc": {"in": True, "why": ""}})                         # the kept record is the one read
-
-
-STRUCTURES = list(class_structures()) + list(broad_structures())
 
 
 def test_the_versions_moved_with_the_records():

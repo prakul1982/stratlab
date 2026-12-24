@@ -74,11 +74,6 @@ function Spk({ row }: { row: BizRow }) {
   return <Spark values={row.points.map((p) => p.value)} label={`${row.name}, ${row.metric}, by month`} tone="neutral" height={24} />;
 }
 
-/** Every row of a long table (site87, owner: no "Show all N" on any list): the table is a block sized to the screen and scrolls inside
- *  itself past that (kit DataTable), so the page isn't 16,000 px tall (LIVE6-017) and nothing is a press away. */
-function Fold<T>({ rows, children }: { rows: T[]; n?: number; what?: string; children: (shown: T[]) => ReactNode }) {
-  return <>{children(rows)}</>;
-}
 /** r69e (LIVE13A-013: the phone Cement page 52,041 px, every layer's table, margins by year and business updates open one after another): on a
  *  phone a layer's tables are a press away under its description and count; a desktop shows them as before. */
 function PhoneFold({ children }: { label: string; children: ReactNode }) {
@@ -121,7 +116,7 @@ export function MembersCard({ r, region, dive }: { r: SectorAI; region: Region; 
   const allRows = groups.flatMap((g) => g.rows);
   const sameBy = allRows.length > 1 && new Set(allRows.map(byOf)).size === 1;
   const byWords = (c: Co) => (c.base ? `${c.basis === "list" ? "Named in the theme's list" : "Official industry"}${ev ? ` · ${EVIDENCE_ONE[ev(c.ticker)]}` : ""}`
-    : c.verified ? "Added · Description-verified" : "Added · Not yet description-verified");
+    : c.verified ? "Added · Checked in its own words" : "Added · Not checked yet");
   const byOnce = sameBy && allRows[0] ? byWords(allRows[0]) : null;
   const checkedOf = (c: Co) => (c.base ? ev?.(c.ticker) === "description_verified" : !!c.verified);
   const unquoted = allRows.filter((c) => !ownWords(c.what, c.name));
@@ -138,7 +133,7 @@ export function MembersCard({ r, region, dive }: { r: SectorAI; region: Region; 
     // a 1,004 px card)
     ...(sameBy ? [] : [{ key: "f", header: "In the theme by", wrap: true, cell: (c: Co) => (c.base ? <>{c.basis === "list" ? "Named in the theme's list" : "Official industry"}
       {ev && <span className="k-sub-line k-muted" data-testid="member-evidence">{EVIDENCE_ONE[ev(c.ticker)]}</span>}</>
-      : <><Badge tone="plain" dot={false}>Added</Badge><span className="k-sub-line">{c.verified ? "Description-verified" : "Not yet description-verified"}</span></>) } as Column<Co>]),
+      : <><Badge tone="plain" dot={false}>Added</Badge><span className="k-sub-line">{c.verified ? "Checked in its own words" : "Not checked yet"}</span></>) } as Column<Co>]),
   ];
   // e54 (R54): what each company's place rests on, the same states and counts as the deck; l55 (R55): by the deck's names, the membership
   // check's count apart from the count with figures, and each layer's companies by state
@@ -342,9 +337,7 @@ export function LayerCard({ layer, i, region, business }: { layer: Layer; i: num
         : <>
           <p className="k-small k-muted" data-testid="layer-count">{listed} compan{listed === 1 ? "y" : "ies"} listed, {inCalc} in the layer's calculations{inCalc < MIN_BASE ? `: a median needs ${MIN_BASE}, so each company's own figures are shown` : ""}.</p>
           <PhoneFold label={`Show its ${listed} compan${listed === 1 ? "y" : "ies"} and figures`}>
-          <Fold rows={lines.filter((x) => x.kind === "company")} n={10} what="companies">{(shown) => (
-            <DataTable label={`${layer.layer}: companies, revenue and margins`} columns={layerColumns(region, wide, layer.left_out > 0, !!layer.ebitda_whole)} rows={[...shown, ...lines.filter((x) => x.kind !== "company")]} rowKey={(x) => x.key} rowAttrs={(x) => ({ "data-kind": x.kind })} />
-          )}</Fold>
+          <DataTable label={`${layer.layer}: companies, revenue and margins`} columns={layerColumns(region, wide, layer.left_out > 0, !!layer.ebitda_whole)} rows={[...lines.filter((x) => x.kind === "company"), ...lines.filter((x) => x.kind !== "company")]} rowKey={(x) => x.key} rowAttrs={(x) => ({ "data-kind": x.kind })} />
           </PhoneFold>
           {layer.line && <p className="k-small">{layer.line}</p>}
           {wide.size > 0 && <p className="k-note">"Whole-company figures": the company runs other businesses too, so its figures are the whole company's, not this layer's own.</p>}
@@ -392,7 +385,7 @@ export function SubThemesCard({ dive, business }: { dive: Dive; business?: Busin
         <section key={s.name} className="k-stack">
           <h3 className="k-sub">{s.name}</h3>
           <p className="k-small k-muted">{s.detail}</p>
-          {<Fold rows={s.companies} n={10} what="companies">{(shown) => <DataTable label={`${s.name}: listed companies`} columns={cols} rows={shown} rowKey={(x) => x.symbol} />}</Fold>}
+          <DataTable label={`${s.name}: listed companies`} columns={cols} rows={s.companies} rowKey={(x) => x.symbol} />
           {(business?.subs.find((x) => x.name === s.name)?.rows.length ?? 0) > 0 && <BusinessTable rows={business!.subs.find((x) => x.name === s.name)!.rows} label={`${s.name}: operating figures from business updates`} />}
         </section>
       ))}
@@ -436,7 +429,7 @@ export function NewsCard({ items, loading }: { items: NewsRow[] | null; loading:
     <Card id="theme-news" label="Latest on this theme">
       <CardHead title="Latest on this theme" info="The most recent dated headlines and exchange filings for the theme's companies, as published. No view is added." />
       {items == null ? (loading ? <p className="k-note">Loading the latest headlines…</p> : <p className="k-note">The latest headlines couldn't be loaded.</p>)
-        : <Fold rows={items.filter((x) => x.headline && x.source)} n={10} what="headlines">{(shown) => <DataTable label="Latest dated headlines and filings for the theme" columns={cols} rows={shown} rowKey={(x) => `${x.at}${x.headline}`} empty="No recent headlines or filings were found for this theme's companies." />}</Fold>}
+        : <DataTable label="Latest dated headlines and filings for the theme" columns={cols} rows={items.filter((x) => x.headline && x.source)} rowKey={(x) => `${x.at}${x.headline}`} empty="No recent headlines or filings were found for this theme's companies." />}
     </Card>
   );
 }
@@ -524,19 +517,19 @@ export function NumbersCards({ dive, prices, pricesBusy }: { dive: Dive; prices:
         {medianPe != null && marketPe != null && <p className="k-small">The theme's median P/E is {times(medianPe)} against {times(marketPe)} for all {val.market_n.toLocaleString("en-IN")} listed companies with one.</p>}
         {val.ev_missing > 0 && <p className="k-note">EV/EBITDA is n/a for {val.ev_missing} compan{val.ev_missing === 1 ? "y" : "ies"} where debt, cash or EBITDA isn't stored. The all-listed comparison is not worked out for it.</p>}
         {val.history.length >= 2
-          ? <><h3 className="k-sub">The theme's median P/E, week by week</h3><Fold rows={val.history.slice(-26).reverse()} n={8} what="weeks">{(shown) => <DataTable label="The theme's median P/E over time" columns={[
+          ? <><h3 className="k-sub">The theme's median P/E, week by week</h3><DataTable label="The theme's median P/E over time" columns={[
             { key: "d", header: "Week of", rowHeader: true, cell: (h: (typeof val.history)[number]) => fmtDate(h.d) }, { key: "p", header: "Median P/E", numeric: true, cell: (h) => times(h.pe) }, { key: "n", header: "Companies", numeric: true, cell: (h) => h.n },
-          ]} rows={shown} rowKey={(h) => h.d} />}</Fold></>
+          ]} rows={val.history.slice(-26).reverse()} rowKey={(h) => h.d} /></>
           : <p className="k-note">The theme's own P/E history builds forward from this page: it keeps the median once a week from now.</p>}
       </Card>
 
       <Card id="numbers-quarter" label="The latest quarter">
         <CardHead title="The latest quarter against a year earlier" info="Each company's latest reported quarter against the same quarter a year before, as its company page gives it. It compares a company with its own past, not with anyone's estimate." />
-        <Fold rows={s.quarter.companies} n={12} what="companies">{(shownQ) => <DataTable label="Latest reported quarter against the same quarter a year before" columns={[
+        <DataTable label="Latest reported quarter against the same quarter a year before" columns={[
           { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (x: (typeof s.quarter.companies)[number]) => <Name r={r} sym={x.symbol} name={x.name} /> },
           { key: "q", header: "Quarter", cell: (x) => x.of }, { key: "s", header: "Revenue", numeric: true, cell: (x) => chg(x.sales) }, { key: "p", header: "Net profit", numeric: true, cell: (x) => chg(x.profit) },
-        ]} rows={shownQ} rowKey={(x) => x.symbol} empty="No company in the theme has a latest quarter stored against a year before."
-          foot={s.quarter.companies.length ? { c: `${s.quarter.sales_up} up, ${s.quarter.sales_down} down on revenue; ${s.quarter.profit_up} up, ${s.quarter.profit_down} down on profit`, q: "Median", s: chg(s.quarter.sales?.median), p: chg(s.quarter.profit?.median) } : undefined} />}</Fold>
+        ]} rows={s.quarter.companies} rowKey={(x) => x.symbol} empty="No company in the theme has a latest quarter stored against a year before."
+          foot={s.quarter.companies.length ? { c: `${s.quarter.sales_up} up, ${s.quarter.sales_down} down on revenue; ${s.quarter.profit_up} up, ${s.quarter.profit_down} down on profit`, q: "Median", s: chg(s.quarter.sales?.median), p: chg(s.quarter.profit?.median) } : undefined} />
       </Card>
 
       <Card id="numbers-balance" label="Balance sheet and cash">
@@ -556,12 +549,12 @@ export function NumbersCards({ dive, prices, pricesBusy }: { dive: Dive; prices:
         {/* promoters are an Indian filing's group: a US theme has no promoter column (LIVE6-017) */}
         {r === "IN" && <>
         <h3 className="k-sub">Promoter and named institutional holdings</h3>
-        <Fold rows={own.holdings} n={12} what="companies">{(shownH) => <DataTable label="Promoter and named institutional holdings" columns={[
+        <DataTable label="Promoter and named institutional holdings" columns={[
           { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (x: (typeof own.holdings)[number]) => <Name r={r} sym={x.symbol} name={x.name} /> },
           { key: "p", header: "Promoters", numeric: true, cell: (x) => pc(x.promoter) }, { key: "pc", header: "Change", numeric: true, cell: (x) => <Signed value={x.promoter_change}>{points(x.promoter_change)}</Signed> },
           { key: "i", header: "Named institutions", numeric: true, cell: (x) => pc(x.institutions) }, { key: "ic", header: "Change", numeric: true, cell: (x) => <Signed value={x.institutions_change}>{points(x.institutions_change)}</Signed> },
           { key: "q", header: "Quarter", cell: (x) => quarterText(x.quarter) },
-        ]} rows={shownH} rowKey={(x) => x.symbol} empty="No shareholding filings are stored for these companies yet." />}</Fold>
+        ]} rows={own.holdings} rowKey={(x) => x.symbol} empty="No shareholding filings are stored for these companies yet." />
         </>}
         <h3 className="k-sub">{r === "IN" ? "Promoter and insider purchases and pledges, last 90 days" : "Insider purchases, last 90 days"}</h3>
         <DataTable label="Promoter and insider purchases, last 90 days, and pledges" columns={[
@@ -602,11 +595,11 @@ export function NumbersCards({ dive, prices, pricesBusy }: { dive: Dive; prices:
 
       <Card id="numbers-management" label="Management">
         <CardHead title="Management report cards" info="What management said it would deliver on earnings calls, set against the reported years. Only annual targets are settled here; each company's own page has the rest." />
-        <Fold rows={mg.companies} n={12} what="companies">{(shownM) => <DataTable label="Management targets met and missed" columns={[
+        <DataTable label="Management targets met and missed" columns={[
           { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (x: (typeof mg.companies)[number]) => <Name r={r} sym={x.symbol} name={x.name} /> },
           { key: "m", header: "Targets met", numeric: true, cell: (x) => x.met }, { key: "x", header: "Missed", numeric: true, cell: (x) => x.missed },
-        ]} rows={shownM} rowKey={(x) => x.symbol} foot={{ c: `${mg.with_card} compan${mg.with_card === 1 ? "y" : "ies"} with a stored report card`, m: mg.met, x: mg.missed }}
-          empty="No stored management report cards for these companies yet." />}</Fold>
+        ]} rows={mg.companies} rowKey={(x) => x.symbol} foot={{ c: `${mg.with_card} compan${mg.with_card === 1 ? "y" : "ies"} with a stored report card`, m: mg.met, x: mg.missed }}
+          empty="No stored management report cards for these companies yet." />
       </Card>
 
       <LeadersCard dive={dive} prices={prices} />
@@ -714,7 +707,7 @@ function LeadersCard({ dive, prices }: { dive: Dive; prices: Prices | null }) {
       <CardHead title="Every company, sortable" info="Click a column to sort. Sorted by the figure you pick, not ranked: nothing here says which to own."
         actions={phone ? <><Select label="Sort by" small value={sort.key} onChange={(v) => setSort({ key: v, desc: v !== "name" })} options={cols.filter((c) => c.sortable).map((c) => ({ value: c.key, label: c.cardLabel ?? (typeof c.header === "string" ? c.header : c.key) }))} />
           <button type="button" className="btn quiet sm" onClick={() => setSort((x) => ({ ...x, desc: !x.desc }))}>{sort.desc ? "High to low" : "Low to high"}</button></> : undefined} />
-      <div className="leaders-tbl"><Fold rows={sorted} n={20} what="companies">{(shown) => <DataTable label="Every company in the theme with its figures" columns={cols} rows={shown} rowKey={(x) => x.symbol} sort={{ ...sort, onSort }} />}</Fold></div>
+      <div className="leaders-tbl"><DataTable label="Every company in the theme with its figures" columns={cols} rows={sorted} rowKey={(x) => x.symbol} sort={{ ...sort, onSort }} /></div>
     </Card>
   );
 }
@@ -725,10 +718,10 @@ function LeadersCard({ dive, prices }: { dive: Dive; prices: Prices | null }) {
  * (prices, news, new listings) stay live and are labelled so (V2LiveCards). */
 export const isV2 = (dive: Dive | null | undefined): dive is Dive & { docspec_web: NonNullable<Dive["docspec_web"]> } => hasV2Page(dive);
 
-export function ThemeV2({ dive }: { dive: Dive }) {
+export function ThemeV2({ dive, later, onWhole }: { dive: Dive; later?: string[]; onWhole?: (whole: boolean) => void }) {
   if (!isV2(dive)) return null;
   const note = planNote(dive);
-  return <>{note && <p className="k-note" data-testid="theme-v2-plan">{note}</p>}<DocSpecView spec={dive.docspec_web} scenes={dive.scenes} region={dive.region} /></>;
+  return <>{note && <p className="k-note" data-testid="theme-v2-plan">{note}</p>}<DocSpecView spec={dive.docspec_web} scenes={dive.scenes} region={dive.region} later={later} onWhole={onWhole} /></>;
 }
 
 /** serve170: the known-issues notice at the top of a theme page served by the engine with P0 findings: one calm line, and the list behind
@@ -761,6 +754,9 @@ export function V2LiveCards({ dive, prices, pricesBusy }: { dive: Dive; prices: 
 }
 
 /** Under v2: the page's sections in groups, for the bar at its top (lib/themeNav.ts), then the page's own live cards under them. */
+/** What the page draws under the engine's own sections, once those are all in. */
+export const V2_LATER = ["theme-news", "numbers-listings"];
+
 export function v2Nav(dive: Dive): { id: string; label: string; group: string }[] {
   if (!isV2(dive)) return [];
   return [...themeNav(dive.docspec_web.sections), { id: "theme-news", label: "Latest", group: "News and notes" }, { id: "numbers-listings", label: "New listings", group: "News and notes" }];

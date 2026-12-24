@@ -20,7 +20,8 @@ test("the salary box: its words, right under the main box, a decimal field the l
   assert.match(page, /Math\.abs\(v\) < 1000\) \{ setInstant\(\{ s: "idle" \}\); return; \}/);
   assert.match(page, /\}, 600\);/);
   // (changed on purpose, calc179: the example's state is one more thing the live answer follows)
-  assert.match(page, /\[quick, otherAmount, qkind, more, example\]/);
+  // (changed on purpose, Release 225: and whether the salary box's text could be read)
+  assert.match(page, /\[quick, otherAmount, otherBad, qkind, more, example\]/);
   // the button: in quick mode and in "Add my other figures" (its own box in the grid), a negative salary refused in plain words
   assert.match(page, /tds: 0, other: n\("other"\), \[qkind\]: n\("quick"\)/);
   assert.match(page, /tds: n\("tds"\), other: n\("other"\) \}/);

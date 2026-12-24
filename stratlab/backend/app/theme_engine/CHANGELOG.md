@@ -3,6 +3,20 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel225 (the customer reviews of 24 Dec)
+
+- 2026-12-24: membership 13. What kind of company a part can hold, by its official industry and its own words together (intel/theme_kinds, one set of
+  rules for the map's placement, this engine and the public page; a map stored before them is read by them): a part for banks holds banks, private and
+  public sector apart (Bajaj Finance in "Small finance banks", Union Bank of India in "Private banks"); memory makers have a part of their own (Micron
+  and Sandisk were 68% of the analog makers' revenue); a fabless company is not among makers with plants of their own, a maker of photomasks or
+  materials is no foundry; a seller of cannabis, supplements, vapor products or food safety tests filed under a drug maker's code is not counted in a drug
+  theme; a drug maker whose words say it has an approved product, and which has its sales, is in no clinical-stage part. A company of another industry
+  that reports a segment of the theme's own business (ITC's paperboards) is listed with the part, with that reason. A company based abroad of another
+  family's industry and words (Nippon Telegraph & Telephone among chip equipment makers) is left out.
+- 2026-12-24: docspec 18. A median on the opening page says how many companies it is of ("141 of 526 companies") when it isn't of all. The web page's
+  first screen names the largest companies named with the theme and not counted, and why. A share worked out from the parts is named by
+  the parts, never called a segment ("Packaging board and kraft is the largest segment" was every integrated paper mill).
+
 ## rel218
 
 - 2026-12-24: docspec 17. The guide's rules under the revenue chart stand in even rows (five were four and one). Who pays

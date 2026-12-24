@@ -89,12 +89,13 @@ export interface Dive extends V2Page {
 export type EvidenceState = "description_verified" | "industry_code_supported" | "list_supported" | "not_confirmed" | "membership_unverified";
 /** l55 (R55, the owner's review of the live R54 decks): the states by the deck's names, never one "confirmed" total */
 export const EVIDENCE_ONE: Record<EvidenceState, string> = {
-  description_verified: "Description-verified", industry_code_supported: "Industry-supported (official industry only)",
-  list_supported: "List-supported (the theme's own list only)", not_confirmed: "Own words describe other work", membership_unverified: "Not checked",
+  // (Release 225: in the public page's plain words; "description-verified" and "industry-supported" meant nothing to a reader)
+  description_verified: "Checked in its own words", industry_code_supported: "Official industry only",
+  list_supported: "The theme's own list only", not_confirmed: "Own words describe other work", membership_unverified: "Not checked yet",
 };
-const EVIDENCE_MANY: [EvidenceState, string][] = [["description_verified", "description-verified"],
-  ["industry_code_supported", "industry-supported"], ["list_supported", "list-supported"],
-  ["not_confirmed", "own words describe other work"], ["membership_unverified", "not checked"]];
+const EVIDENCE_MANY: [EvidenceState, string][] = [["description_verified", "checked in their own words"],
+  ["industry_code_supported", "on their official industry only"], ["list_supported", "on the theme's own list only"],
+  ["not_confirmed", "own words describe other work"], ["membership_unverified", "not checked yet"]];
 /** said even at 0: the three states every count names */
 const EVIDENCE_ALWAYS: EvidenceState[] = ["description_verified", "industry_code_supported", "membership_unverified"];
 
@@ -135,7 +136,7 @@ export function membershipLine(dive: Dive | null | undefined, symbols: string[])
   // the states after the colon add up to the companies checked; the ones not checked are said after them
   const states = EVIDENCE_MANY.filter(([k]) => k !== "membership_unverified" && (n.get(k) || EVIDENCE_ALWAYS.includes(k)))
     .map(([k, w]) => `${(n.get(k) ?? 0).toLocaleString("en-IN")} ${w}`).join(" · ");
-  return `Membership checked ${checked.toLocaleString("en-IN")} of ${all.toLocaleString("en-IN")}: ${states}; ${none.toLocaleString("en-IN")} not checked`;
+  return `Membership checked ${checked.toLocaleString("en-IN")} of ${all.toLocaleString("en-IN")}: ${states}; ${none.toLocaleString("en-IN")} not checked yet`;
 }
 
 export interface PriceRow { symbol: string; name: string; ret: Record<"1M" | "3M" | "1Y" | "3Y", number | null>; date: string; above200: boolean | null; near_high: boolean | null; near_low: boolean | null }
@@ -162,6 +163,8 @@ export const partWait = (x: Dive | PartWait): x is PartWait => (x as PartWait).p
 export const themeApi = {
   /** us211: a theme read for the first time answers 202 {"preparing", "retry_after"} while its page is made; the page asks again */
   dive: (r: Region, theme: string, refresh = false) => api<Dive | PartWait>(`/research/theme-dive?${q(r, theme)}${refresh ? "&refresh=true" : ""}`),
+  /** S4 (Release 225): the same, asked beside the theme's map instead of after it; a theme that isn't mapped yet is only "preparing" here */
+  diveKept: (r: Region, theme: string) => api<Dive | PartWait>(`/research/theme-dive?${q(r, theme)}&kept=true`),
   prices: (r: Region, theme: string) => api<Prices>(`/research/theme-dive/prices?${q(r, theme)}`),
   news: (r: Region, theme: string) => api<{ items: NewsRow[]; as_of: string }>(`/research/theme-dive/news?${q(r, theme)}`),
   listings: (r: Region, theme: string) => api<{ items: Listing[]; checked: boolean; pending?: boolean }>(`/research/theme-dive/listings?${q(r, theme)}`),

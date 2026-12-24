@@ -183,13 +183,6 @@ def _clip(x, n: int, length: int = 400) -> list:
     return [str(i)[:length] for i in (x or []) if str(i).strip()][:n] if isinstance(x, list) else []
 
 
-def _share(v) -> int | None:
-    try:
-        return max(0, min(100, int(round(float(v)))))
-    except (TypeError, ValueError):
-        return None
-
-
 def company_facts(c: dict) -> dict:
     """The compact, factual view of a profile the model is allowed to reason from."""
     # no live price or day move: the read is kept up to 12 hours (shared by everyone), and a figure for "today" would sit

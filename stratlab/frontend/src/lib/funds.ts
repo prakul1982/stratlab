@@ -104,6 +104,12 @@ export function byRuleLine(n: number | undefined): string {
   return n ? `${n} index ${n === 1 ? "or arbitrage fund holds" : "and arbitrage funds hold"} it too; ${n === 1 ? "its" : "their"} shares move with the money in the fund, not with a view of the company.` : "";
 }
 
+/** The fold's name: "Index and arbitrage funds (48 hold it, 2 sold all of it)". */
+export function ruleSummary(all: number, held: number | undefined): string {
+  const out = held == null ? 0 : Math.max(0, all - held);
+  return `Index and arbitrage funds (${out ? `${all - out} hold it, ${out} sold all of it` : all})`;
+}
+
 /** Which fund houses the counts are of, said beside them (a few houses are read, so a count is never the whole market's): "StratLab reads
  *  DSP, PPFAS and Tata funds so far, so other funds that hold it aren't counted." */
 export function housesLine(houses: { name: string; month?: string | null }[] | undefined): string {

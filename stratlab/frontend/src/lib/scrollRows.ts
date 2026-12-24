@@ -15,7 +15,6 @@ export const HEAD_SHARE = 0.25;
 export const FOOT_SHARE = 0.1;
 /** Room kept under a block so its bottom edge (and the card's padding) is on screen too. */
 export const SCREEN_GAP = 12;
-export const PHONE_Q = "(max-width: 640px)";
 
 export interface Cut {
   /** hides MIN_HIDDEN rows or more in `avail`: the block scrolls */
@@ -46,6 +45,9 @@ export function scrollCut(bottoms: number[], avail: number): Cut {
 export function screenRoom(viewport: number, stickyTop: number, head: number, below: number): number {
   return Math.max(0, Math.floor(viewport - stickyTop - Math.min(Math.max(0, head), HEAD_SHARE * viewport) - Math.min(Math.max(0, below), FOOT_SHARE * viewport) - SCREEN_GAP));
 }
+
+/** The line a phone shows under a block that scrolls: "3 of 47 in view. Scroll inside the list for the rest." */
+export const scrollNote = (shown: number, of: number): string => `${shown.toLocaleString("en-IN")} of ${of.toLocaleString("en-IN")} in view. Scroll inside the list for the rest.`;
 
 /** The fade under a list is there while more is below, and gone at the end. */
 export function moreBelow(scrollTop: number, clientHeight: number, scrollHeight: number): boolean {

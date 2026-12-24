@@ -1,3 +1,4 @@
+import { rememberMarket } from "./homeMarket";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/auth-js";
 import { api, ApiError, bootPublic, setApiHandlers, supabase } from "./api";
@@ -83,7 +84,7 @@ interface AppState {
 }
 
 type Prefs = { level?: Level; focus?: Focus; space?: SpaceView; /** My space's layout, on the account (DI-006) */ mine?: { order: string[]; hidden: string[] }; /** "Pick your broker" (lib/brokerGuide.ts) */ broker?: string;
-  /** Which companies the calendars and Invest home open on (lib/companyScope) */ companies?: "all" | "mine" };
+  /** Which companies the calendars and Invest home open on (lib/companyScope) */ companies?: "all" | "mine"; /** the market pages open on (lib/homeMarket) */ market?: "IN" | "US" };
 
 const Ctx = createContext<AppState | null>(null);
 export const useApp = () => useContext(Ctx)!;
@@ -155,6 +156,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
         return api<Me>("/me");
       });
       setMe(m);
+      rememberMarket(m.prefs?.market);
       keepMe(uidRef.current, m);
       setMeError(null);
       meIn.current = true;
@@ -297,6 +299,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   const prefsQueue = useRef<Promise<unknown>>(Promise.resolve());
   const savePrefs = useCallback(async (p: Prefs, quiet = false) => {
     if (p.space) { setSpaceHere(p.space); saveView(p.space); }
+    if (p.market) { rememberMarket(p.market); try { localStorage.removeItem("stratlab.research.region"); } catch { /* storage off */ } }
     setMe((m) => (m ? { ...m, prefs: { level: m.prefs?.level ?? null, ...(m.prefs ?? {}), ...p, space: p.space ? viewToServer(p.space) : m.prefs?.space } } : m));
     const body = p.space ? { ...p, space: viewToServer(p.space) } : p;
     const sent = prefsQueue.current.then(() => api("/me/prefs", { method: "PUT", body }));

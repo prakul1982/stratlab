@@ -15,7 +15,7 @@ from ...theme_engine.contracts import DocSpec
 from ...theme_engine.docs import spec as S
 from ..contracts import CompanyModel
 from . import refs as R
-from .sections import assumes, closing, flags, lenders, lens, management, market, opening, positives, risks, segments, stakes, statements, trades, us_pages, valuation
+from .sections import assumes, closing, flags, lenders, lens, management, market, one_offs, opening, positives, risks, segments, stakes, statements, trades, us_pages, valuation
 from .sections.base import Ctx
 
 # cdeck2b (company plan section 4, phase 2): segments (3), the industry's measures (4), a lender's or insurer's own pages in place of 7-9,
@@ -87,14 +87,15 @@ def build(model: CompanyModel, ctx: Ctx | None = None, audience: str = "", unrea
         got = fn(ctx)
         for sec in (got if isinstance(got, list) else [got]):
             if sec is not None:
-                built.append(sec)
+                built.append(one_offs.with_note(ctx, sec))            # rel225: a quarter or a year lifted by a one-off gain, said where it is printed
     built = _joined(ctx, built)
     meth = closing.method(ctx)
     body = [s for s in built if s.kind != "appendix"]
     app = [s for s in built if s.kind == "appendix"]
     sections = varied(body) + ([meth] if meth is not None else []) + app
     h = model.header
-    header = {"name": h.name, "symbol": h.symbol, "region": h.region, "family": h.family, "basis": h.basis, "engine_version": h.engine_version}
+    header = {"name": h.name, "symbol": h.symbol, "region": h.region, "family": h.family, "basis": h.basis, "engine_version": h.engine_version,
+              "unit": R.amount_unit(model)}         # rel225: what its money is counted in, for the web charts' axes
     for k in ("prices_as_of", "figures_as_of", "latest_filing_at", "built_at"):
         if R.usable(model, f"header:{k}"):
             header[k] = S.ref_cell(model, f"header:{k}", R)

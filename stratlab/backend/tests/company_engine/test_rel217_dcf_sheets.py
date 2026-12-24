@@ -118,6 +118,14 @@ def filed(m, line, i):
     return xs[i].value if len(xs) >= -i and xs[i].usable() else None
 
 
+def start(m):
+    """rel225: (sales, borrowings, cash) the cash sheets start from: the last four quarters' and the newest balance sheet's where filed after the year."""
+    n = m.newest
+    owed = n.at and n.debt is not None and n.cash is not None
+    return (n.sales if n.to and n.sales else filed(m, "sales", -1), n.debt if owed else filed(m, "borrowings", -1) or 0.0,
+            n.cash + (n.short_term_investments or 0.0) if owed else filed(m, "cash", -1) or 0.0)
+
+
 def unlevered(p, growth, g_ever, after="growth", multiple=0.0, early=0.0):
     """Ten years of free cash flow to the business and after, with plain loops: p the drivers, `growth` a list of ten."""
     r, sales, total = p["wacc"], p["sales"], 0.0
@@ -151,13 +159,14 @@ def drivers(m):
     tax = 0.21 if us else round(max(0.1, min(0.4, sum(filed(m, "tax_pct", i) for i in (-3, -2, -1)) / 300)) + 1e-12, 3)
     days = [filed(m, "wc_days", i) for i in (-3, -2, -1)]
     wc = 0.05 if None in days else max(-0.1, min(0.4, sum(days) / 3 / 365))
-    cap, debt, cash = m.valuation.cap.value, filed(m, "borrowings", -1) or 0.0, filed(m, "cash", -1) or 0.0
+    cap, year_debt = m.valuation.cap.value, filed(m, "borrowings", -1) or 0.0
+    now, debt, cash = start(m)
     rf, erp, kd, lo, hi = (0.045, 0.05, 0.055, 0.02, 0.10) if us else (0.065, 0.055, 0.09, 0.04, 0.14)
     if filed(m, "interest", -1) is not None:
-        rate = filed(m, "interest", -1) / ((debt + filed(m, "borrowings", -2)) / 2)
+        rate = filed(m, "interest", -1) / ((year_debt + filed(m, "borrowings", -2)) / 2)
         kd = round(rate + 1e-12, 3) if lo <= rate <= hi else kd
     w = cap / (cap + debt)
-    return {"sales": s[-1], "margin": share("ebitda"), "dep": dep, "tax": tax, "capex": round(sum(capex) / sum(s) + 1e-12, 3), "capex_end": round(1.2 * dep + 1e-12, 3),
+    return {"sales": now, "margin": share("ebitda"), "dep": dep, "tax": tax, "capex": round(sum(capex) / sum(s) + 1e-12, 3), "capex_end": round(1.2 * dep + 1e-12, 3),
             "wc": round(abs(wc) + 1e-12, 3) * (1 if wc >= 0 else -1), "debt": debt, "cash": cash, "wacc": w * (rf + erp) + (1 - w) * kd * (1 - tax), "cap": cap}
 
 
@@ -231,12 +240,13 @@ def test_the_basic_sheet_is_the_pages_calculator_and_a_changed_input_moves_it(mo
     B, sh = b.dcf.basic, book.get(D.BASIC)
     got = lambda k: sh.cells[where(B[k])].value  # noqa: E731
     f, s = (sum(filed(m, k, i) for i in (-3, -2, -1)) for k in ("fcf", "sales"))
-    nd = filed(m, "borrowings", -1) - filed(m, "cash", -1)
+    first, owed, held = start(m)
+    nd = owed - held
     assert (got("m"), got("r"), got("tg"), got("nd")) == (round(f / s, 3), 0.12, 0.04, nd) and got("g1") == got("g2") == b.dcf.val(B["need"])
     assert all(sh.cells[where(B[k])].style.fill == W.INPUT_FILL for k in ("s0", "m", "g1", "g2", "r", "tg", "nd", "cap", "close"))
     for k, v in (("g1", 0.15), ("g2", 0.08), ("r", 0.14)):
         sh.cells[where(B[k])].value = v
-    sales, total = filed(m, "sales", -1), 0.0
+    sales, total = first, 0.0
     for n in range(1, 11):
         sales *= 1.15 if n <= 5 else 1.08
         total += sales * got("m") / 1.14 ** n
@@ -325,7 +335,9 @@ def facts(m, b) -> dict:
               "wc_days": look("rt", "wc_days", i)} for i in range(max(0, n - 5), n)]
     cap, price = m.valuation.cap.value, m.valuation.close.price
     return {"ok": True, "symbol": m.header.symbol, "region": m.header.region, "name": m.header.name, "currency": m.header.currency, "unit": b.unit, "years": years, "price": price,
-            "price_at": m.valuation.close.date, "market_cap": cap, "shares": cap / price, "debt": years[-1]["debt"], "cash": look("bs", "cash", n - 1), "capex_estimated": b.capex_estimated}
+            "price_at": m.valuation.close.date, "market_cap": cap, "shares": cap / price, "debt": years[-1]["debt"], "cash": look("bs", "cash", n - 1), "capex_estimated": b.capex_estimated,
+            **({"now": {"sales": m.newest.sales, "ebitda": m.newest.ebitda, "to": m.newest.to}} if m.newest.to else {}),
+            **({"balance_at": m.newest.at, "debt": start(m)[1], "cash": start(m)[2]} if m.newest.at and m.newest.debt is not None else {})}
 
 
 def answers(m) -> dict:

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { inr, safeHref, fmtDate } from "../lib/format";
 import { Badge, CardNote, DataTable, EmptyState, ErrorState, Seg, Skeleton } from "./kit";
-import { afterText, pairDeals } from "../lib/dealRows";
+import { afterText, fromLine, pairDeals } from "../lib/dealRows";
 
 export type DealKind = "insider" | "sast" | "bulk" | "block";
 export interface Deal {
@@ -81,7 +81,7 @@ export function DealsPanel({ symbol }: { symbol: string }) {
         <div className="deals-table">
           <DataTable label={`${symbol} deals and insider trades`} rows={list} rowKey={(d: DealRow) => d.id} stack
             columns={[
-              { key: "who", header: "Who", rowHeader: true, wrap: true, cell: (d) => <><span className="deal-who">{d.who}</span>{d.from ? <span className="k-sub-line">from {d.from}</span>
+              { key: "who", header: "Who", rowHeader: true, wrap: true, cell: (d) => <><span className="deal-who">{d.who}</span>{d.from ? <span className="k-sub-line">{fromLine(d.who, d.from)}</span>
                 : d.trust ? <span className="k-sub-line" data-testid="deal-trust">Employee stock option trust: buys for staff options</span>
                 : d.relation && d.relation !== "other" && <span className="k-sub-line">{RELATION[d.relation]}</span>}</> },
               { key: "side", header: "Bought or sold", cell: (d) => <Badge tone="plain" dot={false}>{SIDE[d.side] ?? d.side}</Badge> },

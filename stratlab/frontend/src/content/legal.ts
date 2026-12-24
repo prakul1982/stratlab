@@ -15,7 +15,7 @@ export const DEFAULT_BUSINESS: Business = { name: "StratLab", email: "support@st
   privacy: "privacy@stratlab.studio", address: "", gstin: "" };
 
 /** The day each page's words last changed (the sitemap's dates, backend/app/site_pages.py, say the same). */
-export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "23 December 2026", "/privacy": "23 December 2026", "/refunds": "23 December 2026", "/contact": "26 September 2026" };
+export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "24 December 2026", "/privacy": "24 December 2026", "/refunds": "23 December 2026", "/contact": "26 September 2026" };
 
 export type Tok = { t: "text" | "b" | "code"; s: string } | { t: "link"; s: string; to: string } | { t: "mail"; s: string; to: string };
 
@@ -48,7 +48,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
     { p: "StratLab is a research and education tool. You describe trading ideas, test them on past market data, and paper trade them with simulated money. **No real orders are ever placed.** Nothing on StratLab is investment advice or a recommendation to buy or sell anything, and {name} is not a SEBI-registered investment adviser or research analyst. Past results, including backtests and paper trading, don't predict future returns. Decisions you make with real money are yours." },
     { h: "Your account" },
     { ul: [
-      "You sign in with a Google account and must be at least 18.",
+      "You sign in with a Google account or your email address, and must be at least 18.",
       "Keep your account to yourself. One person, one account: making extra accounts to get around plan limits isn't allowed.",
       "You're responsible for what happens under your account.",
     ] },
@@ -78,7 +78,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
     { p: "This policy explains what {name} collects when you use StratLab, why, and your choices. It is written to meet India's Digital Personal Data Protection Act, 2023." },
     { h: "What we collect" },
     { ul: [
-      "**Your Google account's email and ID**, to sign you in.",
+      "**Your email address**, and with Google sign-in your Google account's ID, to sign you in.",
       "**What you create:** notebooks, strategies, experiments, paper trading sessions, watchlists and settings.",
       "**Usage counts**, such as experiments and AI builds this month, to apply plan limits.",
       "**Alert contacts you choose to add:** an email address, each device's notification address if you turn on phone notifications, and a Telegram chat ID if Telegram is offered in Settings and you connect it.",

@@ -28,7 +28,7 @@ test("the page: the brief's headline and line, the way to try a file on the firs
   await expect(page.getByTestId("tax-upload")).toHaveText("Upload Zerodha, Groww, Upstox or Angel One P&L");   // (changed on purpose, calc136: the broker-file button is its own row under the calculator)
   await expect(page.getByRole("button", { name: "See how this is worked out" })).toBeInViewport();
   await expect(page.getByTestId("tax-trust")).toHaveText("Your file is read in memory and not kept unless you sign in and save it.");
-  await expect(page.getByText("Estimates from the rules in the Income-tax Act as of FY 2026-27; check with your CA.")).toBeVisible();
+  await expect(page.getByText("Estimates from the rules in the Income-tax Act, 2025, which applies from FY 2026-27; check with your CA.")).toBeVisible();
   await expect(page.locator(".txl-q")).toHaveCount(5);
   await expect(page).toHaveTitle("Advance tax on share sales: what you owe by 15 Dec · StratLab");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://stratlab.studio/tax/advance-tax");
@@ -197,7 +197,7 @@ test("tax195: on 18 Dec the page names the next due date, 15 March: headline, ti
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /the advance tax due by 15 March\.$/);
   await expect(page.getByTestId("tax-typed").getByRole("heading", { name: "Your 15 Mar amount, from one number" })).toBeVisible();
   await expect(page.getByTestId("tax-first-cta")).toHaveText("Show my 15 Mar amount");
-  await expect(page.getByTestId("tax-miss")).toHaveText("Miss 15 Mar and section 234C adds 1% a month on the shortfall: ₹169 on the sample below.");
+  await expect(page.getByTestId("tax-miss")).toHaveText("Miss 15 Mar and section 425 (234C before) adds 1% a month on the shortfall: ₹169 on the sample below.");
   await expect(page.getByTestId("tax-sample-next")).toHaveText("Next due 15 Mar: ₹16,900");
   await expect(page.locator('.txl-ladder tr[data-next="1"] th')).toHaveText("15 Mar");
   await expect(page.getByTestId("tax-sample-ladder")).toContainText("FY 2026-27");

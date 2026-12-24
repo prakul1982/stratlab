@@ -17,7 +17,7 @@ from ..kite_service import KiteService
 from .finnhub import Finnhub
 from .net import NotFound, SourceError, num, rate_wait, with_rate_wait
 from .news import GoogleNews, Wikipedia, company_headline, mentions, plain_headline
-from .screener import Screener, clean_profile, own_site, summary as scr_summary
+from .screener import Screener, clean_profile, minority_part, own_site, summary as scr_summary
 from .yahoo import Yahoo
 from ..kite_service import ist_date
 
@@ -50,6 +50,8 @@ def kept_summary(kept: dict | None) -> dict:
         return {}
     pick = {"market_cap_cr": "market_cap", "pe": "pe", "roe": "roe", "roce": "roce", "div_yield": "div_yield", "net_margin": "net_margin",
             "opm": "opm", "debt_cr": "debt", "debt_equity": "debt_equity", "low52": "low52", "high52": "high52"}
+    from ..stock_pages import shown_roe
+    kept = {**kept, "roe": shown_roe(kept)}
     return {k: kept.get(v) for k, v in pick.items() if kept.get(v) is not None}
 
 
@@ -81,6 +83,24 @@ def market_today(region: str, now: datetime | None = None) -> str:
     from ..data.markets import BY_ID
     tz = (BY_ID.get(region) or {}).get("tz") or "UTC"
     return (now or datetime.now(timezone.utc)).astimezone(ZoneInfo(tz)).date().isoformat()
+
+
+def session_on(region: str, day: str) -> bool:
+    """Whether the market has a session on that day (its holidays and special sessions counted)."""
+    from ..data.calendar import had_session
+    try:
+        return had_session(region, date.fromisoformat(day))
+    except Exception:
+        return True
+
+
+def session_between(region: str, after: str, upto: str) -> bool:
+    """Whether the market had a session after one day, up to and with another."""
+    try:
+        a, b = date.fromisoformat(after), date.fromisoformat(upto)
+    except ValueError:
+        return True
+    return (b - a).days > 14 or any(session_on(region, (a + timedelta(days=n)).isoformat()) for n in range(1, (b - a).days + 1))
 
 
 def session_day(at, region: str) -> str | None:
@@ -291,8 +311,10 @@ def _groups(*groups) -> list[dict]:
 def same_rounding(items: list[dict]) -> list[dict]:
     """One rounding for one kind of figure in a row: the compounded growth rates (3Y, 5Y, 10Y CAGR, the price's 1Y to 10Y) of a group
     are all whole numbers when the source gave any of them in whole numbers (LIVE4-013 partial: "3Y CAGR +7.1% · 5Y +7.8% · 10Y CAGR
-    +7%"), never a precise-looking "+7.0%" beside them. The latest year-on-year figure is another kind and keeps its decimal."""
-    rates = [i for i in items if i.get("unit") == "%±" and i.get("label") != "Latest YoY" and i.get("value") is not None]
+    +7%"), never a precise-looking "+7.0%" beside them. The latest year-on-year figure is another kind and keeps its decimal, and so
+    is the price's last year, worked out here from the daily closes (Release 225: the source's "+8%" was drawn "+8.0%" beside it, a decimal nobody
+    worked out)."""
+    rates = [i for i in items if i.get("unit") == "%±" and i.get("label") not in ("Latest YoY", "1Y") and i.get("value") is not None]
     if any(i.get("dp") == 0 for i in rates):
         ids = {id(i) for i in rates}
         items = [{**i, "dp": 0} if id(i) in ids else i for i in items]
@@ -528,7 +550,7 @@ def at_live_price(s: dict, live: float | None, symbol: str | None = None, since=
     k = live / old
     out = dict(s, price=live)
     if s.get("pe") is not None:
-        out["pe"] = s["pe"] * k
+        out["pe"] = live / s["pe_eps"] if s.get("pe_eps") else s["pe"] * k          # (rel225: never a rounded P/E scaled on)
     if s.get("book_value") and s["book_value"] > 0:
         out["pb"] = live / s["book_value"]
     if s.get("div_yield") is not None:
@@ -674,7 +696,7 @@ def _set_metric(c: dict, label: str, value: float | None, note: str | None) -> d
 
 
 def reported_growth(scr: dict | None, bars: list[dict] | None) -> dict:
-    """Sales and profit compounded over the last 3 and 5 reported years (the deep dive's and the AI read facts' own
+    """Sales and profit compounded over the last 3, 5 and 10 reported years (the deep dive's and the AI read facts' own
     sums), and the price's change over a year of daily candles. Empty for what can't be worked out."""
     out: dict = {}
     if scr:
@@ -832,14 +854,27 @@ def without_old_stake(about, holding: dict | None):
     return clean(about)
 
 
-def class_move_note(rows: list[dict]) -> str | None:
+JUMP_SHARE = 0.6              # a class move is one quarter's filing: that quarter holds this much of both groups' change over the year
+
+
+def _one_jump(a: list | None, b: list | None) -> bool:
+    """Whether two groups' stakes changed places in a single quarter of the last year, not little by little."""
+    if not a or not b or len(a) != len(b) or any(v is None for v in (*a, *b)):
+        return True                                    # no quarters to look at: the year's change speaks alone, as before
+    da, db_ = a[-1] - a[0], b[-1] - b[0]
+    return any(da and db_ and (x1 - x0) / da >= JUMP_SHARE and (y1 - y0) / db_ >= JUMP_SHARE for x0, x1, y0, y1 in zip(a, a[1:], b, b[1:]))
+
+
+def class_move_note(rows: list[dict], quarters: dict | None = None) -> str | None:
     """A note when two holder classes moved by about the same amount in opposite directions over the year (ICICIBANK,
     Jun 2026: FIIs -13.0 and Public +14.6 points while a depositary bank, 16.03%, appeared among the named holders):
-    that is how a holder reclassified from one class to another shows, not buying or selling of that size (R7O-012)."""
+    that is how a holder reclassified from one class to another shows, not buying or selling of that size (R7O-012).
+    `quarters`: each group's stake at the last five quarter ends. Release 225: HDFC Bank's foreign holders fell every quarter (48.4, 47.7, 44.1,
+    41.8, 39.4) while funds bought, and the note called it a move between classes: that happens in one quarter's filing or not at all."""
     moved = [r for r in rows or [] if isinstance(r.get("change"), (int, float)) and abs(r["change"]) >= 5]
     for i, a in enumerate(moved):
         for b in moved[i + 1:]:
-            if (a["change"] > 0) != (b["change"] > 0) and abs(a["change"] + b["change"]) <= max(2.5, 0.2 * abs(a["change"])):
+            if (a["change"] > 0) != (b["change"] > 0) and _one_jump((quarters or {}).get(a["label"]), (quarters or {}).get(b["label"])) and abs(a["change"] + b["change"]) <= max(2.5, 0.2 * abs(a["change"])):
                 down, up = (a, b) if a["change"] < 0 else (b, a)
                 return (f"{down['label']} {down['change']:+.1f} and {up['label']} {up['change']:+.1f} points almost offset each other. "
                         "That is how a holder moved from one class to the other in the company's filings shows (for example a "
@@ -862,11 +897,24 @@ def us_pe(price, eps_ttm, source_pe):
 def insider_view(ins: list[dict], n: int = 8) -> dict | None:
     """The latest insider trades and their net: the net is the sum of exactly the rows shown, so the header and the
     table agree (AAPL, 8 Oct 2026: "Net +2,08,772 shares" over 40 filings above 8 rows that all sold, -1,39,005)."""
-    rows = [{"name": t.get("name"), "change": num(t.get("change")), "date": t.get("filingDate") or t.get("transactionDate")}
+    # Release 225: each row says what it was (the filing's own code), its price and the day it was done, and the net is of open-market
+    # purchases and sales only: share units turning into shares, tax withheld in shares and gifts are no one's trade (AAPL read "Net -18,853"
+    # when 2,512 shares were sold in the market)
+    rows = [{"name": t.get("name"), "change": num(t.get("change")), "date": t.get("transactionDate") or t.get("filingDate"), "filed": t.get("filingDate"),
+             "what": INSIDER_CODES.get(str(t.get("transactionCode") or "").strip().upper()[:1]), "code": (str(t.get("transactionCode") or "").strip().upper() or None),
+             "price": num(t.get("transactionPrice")) or None}
             for t in ins if num(t.get("change"))][:n]
     if not rows:
         return None
-    return {"net": sum(r["change"] for r in rows), "count": len(rows), "rows": rows}
+    coded = any(r["code"] for r in rows)
+    trades = [r for r in rows if r["code"] in ("P", "S")] if coded else rows
+    return {"net": sum(r["change"] for r in trades), "count": len(rows), "trades": len(trades) if coded else None, "rows": rows}
+
+
+# the SEC's Form 4 transaction codes, in plain words
+INSIDER_CODES = {"P": "Bought in the market", "S": "Sold in the market", "M": "Options or share units turned into shares", "X": "Options exercised",
+                 "C": "Converted into shares", "F": "Shares kept back for tax", "A": "Granted by the company", "G": "Gift", "D": "Returned to the company",
+                 "J": "Other change", "I": "Trade by a plan", "W": "Inherited or willed"}
 
 
 def _public(row: dict) -> dict:
@@ -1292,7 +1340,13 @@ class Research:
                 from ..data import KITE_MAX_DAYS
                 days, more = window(tf, rng, until, KITE_MAX_DAYS.get(tf))
                 try:
-                    bars = older(self.kite.history(inst["token"], tf, days, ttl=60 if forming else None), until)
+                    bars = self.kite.history(inst["token"], tf, days, ttl=60 if forming else None)
+                    if symbol not in KITE_INDEX:
+                        # Release 225: as they traded, as the public page's chart is: the broker scales every candle before a dividend above 2%
+                        # of the price (ITC's 23 Dec 2025 close drew 388.40 against 407.35), and the chart says it isn't adjusted for dividends
+                        from ..stock_pages import broker_as_traded
+                        bars = broker_as_traded(bars, symbol)
+                    bars = older(bars, until)
                     return {"currency": "INR", "source": "Kite", "tf": tf, "more": more,
                             "candles": self._day_candles(region, symbol, bars, forming, tf, until)}
                 except Exception:
@@ -1406,8 +1460,16 @@ class Research:
     def _with_today(self, region: str, symbol: str, bars: list[dict], level: bool = False) -> list[dict]:
         """Daily candles with today's, from the quote, when the source's last one is a previous session's while the market
         trades (R7T-003: SENSEX's chart had no 9 Oct candle at 09:39 IST). `level`: a market index's, whose today candle also
-        closes on the index's level now, the session still trading or closed (LIVE6-004)."""
+        closes on the index's level now, the session still trading or closed (LIVE6-004).
+        Release 225: that holds past midnight, at the weekend and on a holiday too: the candle of the level's own session ends on the level,
+        whatever today is (at 00:06 IST on 25 Dec My space gave NIFTY's 24 Dec close as 25,264, the last trade; Mood had the 25,280.40 close)."""
         today = market_today(region)
+        if level and bars and str(bars[-1].get("t", ""))[:10] < today:
+            q = self._index_level(region, symbol)
+            day, last = session_day((q or {}).get("at"), region), str(bars[-1].get("t", ""))[:10]
+            if num((q or {}).get("price")) and day and (day != today or not session_on(region, today)):
+                # a reading taken on a shut day carries that day's stamp: it is still the last session's level
+                return self._on_level(bars, num(q["price"])) if last == day or (day > last and not session_between(region, last, day)) else bars
         has_today = bool(bars) and str(bars[-1].get("t", ""))[:10] >= today
         if has_today and not level:
             return bars
@@ -1416,17 +1478,22 @@ class Research:
         if not px or session_day((q or {}).get("at"), region) != today:
             return bars
         if has_today:
-            b = bars[-1]
-            if str(b.get("t", ""))[:10] != today or num(b.get("c")) == px:
-                return bars
-            hi, lo = num(b.get("h")), num(b.get("l"))
-            return [*bars[:-1], {**b, "c": px, "h": max(hi, px) if hi else px, "l": min(lo, px) if lo else px}]
+            return self._on_level(bars, px) if str(bars[-1].get("t", ""))[:10] == today else bars
         from zoneinfo import ZoneInfo
         from ..data.markets import BY_ID
         t = datetime.fromisoformat(today).replace(tzinfo=ZoneInfo(BY_ID[region]["tz"])).isoformat()
         o = num(q.get("open")) or px
         hi, lo = max(x for x in (num(q.get("high")), o, px) if x), min(x for x in (num(q.get("low")), o, px) if x)
         return [*bars, {"t": t, "o": o, "h": hi, "l": lo, "c": px, "v": num(q.get("volume")) or 0.0}]
+
+    @staticmethod
+    def _on_level(bars: list[dict], px: float) -> list[dict]:
+        """The candles with the last one ending on the level `px`."""
+        b = bars[-1]
+        if num(b.get("c")) == px:
+            return bars
+        hi, lo = num(b.get("h")), num(b.get("l"))
+        return [*bars[:-1], {**b, "c": px, "h": max(hi, px) if hi else px, "l": min(lo, px) if lo else px}]
 
     # ---------- market pulse ----------
     LEVELS_WITHIN = 8.0       # seconds the index levels' reads may take together (R24-001: 20 s each, one after the other)
@@ -1889,13 +1956,14 @@ class Research:
             # with the time of its last trade: a price from an earlier session is said as that session's, never "now"
             quote = {k: y.get(k) for k in ("price", "change", "change_pct", "high", "low", "prev_close", "volume", "at")}
             lo52, hi52 = y.get("low52") or lo52, y.get("high52") or hi52
+        traded = r.get("k1y")
         if r.get("k1y"):
             # the year's range as the public page works it out: the candles of exactly the last 365 days (R12-003: the
             # last 252 candles reached 368 days back, to TITAN's ₹3,401.00), as the exchange printed them, the broker's
             # scaling for an extraordinary dividend undone (R12-001: INFY ₹1,691.40 against 1,728.00)
             from .. import stock_pages
-            bars = stock_pages.as_traded(r["k1y"], _stored_dividends_in(sym),
-                                         reference=lambda: self.yahoo.chart(_yahoo_in(code or sym), "1d", 400)["candles"])
+            traded = bars = stock_pages.as_traded(r["k1y"], _stored_dividends_in(sym),
+                                                  reference=lambda: self.yahoo.chart(_yahoo_in(code or sym), "1d", 400)["candles"])
             lo, hi = stock_pages.year_low_high(bars)
             if lo is not None and hi is not None:
                 lo52, hi52 = lo, hi
@@ -1914,10 +1982,11 @@ class Research:
         g = (scr or {}).get("growth", {})
         gs, gp, gpr = g.get("sales", {}), g.get("profit", {}), g.get("price", {})
         # one value per figure on the page: growth compounded over the reported years (as the AI read's facts and the
-        # deep dive work it out), and the price's year from the same daily candles as the chart
-        mine = reported_growth(scr, r.get("k1y"))
-        gs = {**gs, **{k: v for k, v in (("3 Years", mine.get("sales_cagr_3y")), ("5 Years", mine.get("sales_cagr_5y"))) if v is not None}}
-        gp = {**gp, **{k: v for k, v in (("3 Years", mine.get("profit_cagr_3y")), ("5 Years", mine.get("profit_cagr_5y"))) if v is not None}}
+        # deep dive work it out), and the price's year from the same daily candles as the chart, as they traded (Release 225: ITC's year read
+        # -23.5% here and -27.2% on its public page: the broker's candles are scaled down before each dividend above 2% of the price)
+        mine = reported_growth(scr, traded)
+        gs = {**gs, **{k: v for k, v in (("3 Years", mine.get("sales_cagr_3y")), ("5 Years", mine.get("sales_cagr_5y")), ("10 Years", mine.get("sales_cagr_10y"))) if v is not None}}
+        gp = {**gp, **{k: v for k, v in (("3 Years", mine.get("profit_cagr_3y")), ("5 Years", mine.get("profit_cagr_5y")), ("10 Years", mine.get("profit_cagr_10y"))) if v is not None}}
         if mine.get("price_1y") is not None:
             gpr = {**gpr, "1 Year": mine["price_1y"]}
         pl = (scr or {}).get("pl")
@@ -1927,7 +1996,9 @@ class Research:
             sales = next((v for k, v in pl["rows"].items() if k.lower().startswith(("sales", "revenue"))), [])
             profit = next((v for k, v in pl["rows"].items() if k.lower().startswith("net profit")), [])
             trend = {"unit": "₹ Cr", "revenue": _series(cols, sales), "profit": _series(cols, profit),
-                     "revenue_label": "Revenue" if is_lender(scr) else "Sales", "profit_label": "Net profit"}
+                     "revenue_label": "Revenue" if is_lender(scr) else "Sales",
+                     # rel225: the source's group profit holds the other owners' part of the subsidiaries, which the P/E beside it leaves out
+                     "profit_label": "Net profit incl. minority interests" if minority_part(scr) else "Net profit"}
         qt = (scr or {}).get("quarters")
         quarters = None
         if qt:
@@ -1940,14 +2011,15 @@ class Research:
         sh = (scr or {}).get("shareholding")
         holding = None
         if sh and sh["cols"]:
-            holding = {"as_of": sh["cols"][-1], "rows": []}
+            holding, ends = {"as_of": sh["cols"][-1], "rows": []}, {}
             for k in ("Promoters", "FIIs", "DIIs", "Government", "Public"):
                 vals = next((v for lab, v in sh["rows"].items() if lab.lower().startswith(k.lower())), None)
                 if vals and vals[-1] is not None:
                     prev = vals[-5] if len(vals) >= 5 else vals[0]
+                    ends[k] = list(vals[-5:])
                     holding["rows"].append({"label": k, "value": vals[-1],
                                             "change": (vals[-1] - prev) if prev is not None else None})
-            holding["note"] = class_move_note(holding["rows"])
+            holding["note"] = class_move_note(holding["rows"], ends)
         lender = is_lender(scr)
         # the periods each ratio is of (DD-015), a merger's year inside a growth rate's (DD-013), quarters moved by one-off
         # items (DD-016) and rates off a tiny base (DD-018)
@@ -2002,7 +2074,7 @@ class Research:
                 ("Returns and quality", [_of(_item("ROCE", None if lender else s.get("roce"), "%"), yr), _of(_item("ROE", s.get("roe"), "%"), yr),
                                          _gain(_of(_item("Net margin", s.get("net_margin"), "%"), yr), s.get("gain_why")),
                                          _of(_item("EBITDA margin", None if lender else s.get("opm"), "%"), yr),
-                                         _item("Debt", s.get("debt_cr"), "cr", f"as of {s['debt_as_of']}" if s.get("debt_as_of") else None), _item("Total debt / equity", None if lender else s.get("debt_equity"))]),
+                                         _item("Debt", s.get("debt_cr"), "cr", f"as of {s['debt_as_of']}" if s.get("debt_as_of") else None), _item("Total debt / equity", None if lender else s.get("debt_equity"), "x", f"as of {s['debt_as_of']}" if s.get("debt_as_of") else None)]),
                 ("Banking", bank_metrics(scr, filed_npa(sym)) if lender else []),
                 # a bank's top line is the interest it earns, not sales (DD-013)
                 ("Revenue growth" if lender else "Sales growth", [_latest_yoy(s, "sales"), grown("3Y CAGR", gs.get("3 Years"), "sales_cagr_3y", 3),

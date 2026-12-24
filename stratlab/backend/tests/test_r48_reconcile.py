@@ -152,16 +152,3 @@ def test_the_established_defects_stay_invalid():
 
 
 # ---------- 3. the deck: the Chemicals p.4 acceptance on the live lines ----------
-def chem_map():
-    cos = [{"name": "Swan Corp Ltd", "ticker": "SWANCORP", "what": "makes petrochemicals"}] + \
-          [{"name": f"Chem {i} Ltd", "ticker": f"CHM{i}", "what": "makes petrochemicals"} for i in range(5)]
-    return {"sector": "Chemicals", "value_chain": [{"layer": "Petrochemicals", "description": "Makes petrochemicals.", "companies": cos}],
-            "sub_themes": [], "placements": {"checked": True, "pending": 0, "left_out": 0, "placed": len(cos)}}
-
-
-def chem_facts():
-    f = {"SWANCORP": swan()}
-    for i in range(5):
-        f[f"CHM{i}"] = co(f"CHM{i}", f"Chem {i} Ltd", 1000.0 + 100 * i, 12.0 + i, 60.0 + 5 * i)
-    return f
-

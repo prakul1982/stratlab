@@ -17,7 +17,6 @@ from typing import Any
 from .contracts import CompanyFigures, FigureValue, Membership, Segment, ThemeModel, model_from_json
 
 GATED = ("business_update", "document_read")
-FEATURE = "biz_updates"
 
 
 def allowed(profile: dict | None) -> bool:

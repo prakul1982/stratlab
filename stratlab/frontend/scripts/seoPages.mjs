@@ -135,7 +135,9 @@ export function heroFrame(template, { heading, summary, after = "", fonts = [] }
     // the eyebrow's place), the try-out first, then the sign-in pair in one quieter row, then the verdict link)
     + `<p class="lp-teaser small boot-js"><span class="muted">Sample result:</span> <b class="serif">Held up on unseen years.</b></p>\n`
     + `<div class="row wrap g12 boot-js"><a class="btn lp-cta lp-try-main" href="#try">Try it free, no sign-up</a><div class="lp-hero-signin"><span class="small muted">Have an account?</span><a class="btn outline lp-cta-2" href="/login">${GOOGLE_SVG}Continue with Google</a><a class="btn outline email-way lp-cta-2" href="/login#email">${MAIL_SVG}Sign in with email</a></div>`
-    + `<a class="btn quiet lp-cta-2" href="/library">${text(HERO_PROOF)}</a></div>\n<p class="small muted boot-js">${text(HERO_SMALL)}</p>\n`
+    + `<a class="btn quiet lp-cta-2" href="/library">${text(HERO_PROOF)}</a></div>\n`
+    // Release 225: the way in for a person new to shares, as the app draws it (without it the small print moved down a line)
+    + `<p class="small muted lp-new boot-js">New to shares? <a class="link" href="/help#words">Learn the words</a> or <a class="link" href="/stocks">see a company</a>.</p>\n<p class="small muted boot-js">${text(HERO_SMALL)}</p>\n`
 
     + `${words}${after.replace(/<ul class="boot-links">/, '<ul class="boot-links boot-text">')}\n${b[1].replace('class="boot-foot"', 'class="boot-foot boot-text"')}\n`
     + `</div><div class="boot-demo" aria-hidden="true"></div></div>\n</div>`;

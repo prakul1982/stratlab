@@ -25,10 +25,6 @@ class Box:
     def area(self) -> float:
         return max(0.0, self.w) * max(0.0, self.h)
 
-    def inset(self, dx: float, dy: float | None = None) -> Box:
-        dy = dx if dy is None else dy
-        return Box(self.x + dx, self.y + dy, self.w - 2 * dx, self.h - 2 * dy)
-
     def top(self, h: float) -> Box:
         return Box(self.x, self.y, self.w, h)
 

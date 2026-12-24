@@ -213,6 +213,8 @@ def test_search_puts_the_exact_symbol_then_the_larger_names_first(w):
     got = [s for s, _ in stock_pages.search("IN", "reli")]
     assert got[:3] == ["RELIANCE", "RELIGARE", "RELIABLE"] and got[3] == "RELICTEC" and "RELAXO" not in got      # larger first, then the rest
     assert [s for s, _ in stock_pages.search("IN", "RELAXO")][0] == "RELAXO"                # the exact symbol, whatever its size
+    # Release 225: a slip of the keyboard still finds the company, the largest first; nothing like it finds none
+    assert stock_pages.search("IN", "relaince")[0][0] == "RELIANCE" and stock_pages.search("IN", "zzqqxx") == []
     assert stock_pages.search("IN", "511712")[0][0] == "RELICTEC" and len(stock_pages.search("IN", "relic technologies")) == 1
     first = stock_pages.search("IN", "footwears")                                            # a word inside the name
     assert [s for s, _ in first] == ["RELAXO"]

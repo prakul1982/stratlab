@@ -627,9 +627,6 @@ class Checker:
                 print("stock alerts: one user failed:", type(e).__name__, str(e)[:120])
         self.status.update(last_run=now.isoformat(), checked=checked, fired=n_fired, sent=n_sent)
 
-    def _apply(self, uid: str, changes: dict, now: datetime) -> list[str]:
-        return apply(uid, changes, now)
-
 
 RETRY_AFTER = timedelta(hours=1)    # a message nobody could be reached with waits this long before the next try
 

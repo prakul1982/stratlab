@@ -83,7 +83,7 @@ test("R20-015: Results and Corporate actions say what is empty: this window, not
 test("R20-018: the after-tax rate says what it leaves out", () => {
   const r = read("src/pages/money/RatesPage.tsx");
   assert.match(r, /slab with 4% cess and no surcharge, because no income is saved in your/);
-  assert.match(r, /not profits from imported trade files/);
+  assert.match(r, /this rate is worked out from that report/);          // (changed on purpose, Release 225: the trade files count now, through the whole tax report)
 });
 
 test("R20-019: the launch offer's end in Admin Users is in IST like the rest of the site", async () => {

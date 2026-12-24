@@ -88,7 +88,7 @@
    ]
   },
   "Computer hardware": {
-   "is": "tech_hardware",
+   "is": "tech_hardware", "most_said": true,
    "or": [
     "software",
     "it_services"
@@ -454,6 +454,7 @@
   }
  },
  "words": {
+  "tech_hardware": "\\b(?:smartphones?|personal computers?|laptops?|notebooks?|tablets?|servers?|wearables?|iPhones?|Macs?|iPads?|printers?|storage (?:systems|devices|arrays)|(?:hard|solid[- ]state) (?:disk )?drives?|peripherals|networking equipment)\\b",
   "mortgage_reits": "mortgage (?:REIT|real estate investment trust)|(?:agency|residential|commercial) (?:MBS\\b|mortgage[- ]backed)|(?:originat\\w+|invest\\w*).{0,80}\\b(?:mortgage loans|mortgage[- ]related|real estate debt|commercial real estate loans)",
   "tower_reits": "\\b(?:cell|wireless|communications?) (?:towers?|sites?|infrastructure)|\\btowers?(?: and|,) |\\btower (?:owners?|compan)",
   "managed_care": "health (?:plans?|insurance) (?:marketplace|members)|health benefits compan",

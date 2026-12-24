@@ -24,7 +24,6 @@ _client_lock = threading.Lock()
 # when the server closes it (an idle timeout, a restart) every request in flight fails with "Server disconnected",
 # and two threads using one HTTP/2 stream table at once fail with a bare KeyError (the stream number). HTTP/1.1 keeps a
 # pool of connections instead (one request each, safe across threads), and a dropped connection is simply left out.
-READ_METHODS = http_retry.READ_METHODS
 RETRY_PAUSE = http_retry.RETRY_PAUSE   # seconds before the one retry, so a server that is restarting has a moment
 
 

@@ -196,7 +196,7 @@ export interface Me {
   free_change?: FreeChange | null;
   prefs?: { level: Level | null; focus?: Focus | null; space?: "trade" | "invest" | "money" | "all" | null; mine?: { order: string[]; hidden: string[] } | null; broker?: string | null;
     /** Which companies the calendars and Invest home open on: every company (the default) or only the person's own stocks (owner, 5 Nov). */
-    companies?: "all" | "mine" | null };
+    companies?: "all" | "mine" | null; /** the market picked in Settings: pages open on it */ market?: "IN" | "US" | null };
   /** What anyone can buy and use today: the same answer /pricing gives the landing page (lib/offer.ts words it). */
   offer?: Offer;
   /** price102: the person's student request (null: none sent) */

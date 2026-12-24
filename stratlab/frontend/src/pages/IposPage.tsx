@@ -1,3 +1,4 @@
+import { homeRegion } from "../lib/homeMarket";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError } from "../lib/api";
@@ -105,7 +106,7 @@ export const bidsMissing = (r: Pick<IpoRow, "page" | "page_at" | "exchanges">): 
 function columns(m: Market, tab: Stage, newest: string | null = null): Column<IpoRow>[] {
   const name: Column<IpoRow> = { key: "name", header: "Company", rowHeader: true, wrap: true, cell: (r) => <Company r={r} /> };
   const band: Column<IpoRow> = { key: "band", header: "Price band", numeric: true, cell: (r) => bandText(r) };
-  const lot: Column<IpoRow> = { key: "lot", header: "Lot and minimum", numeric: true, info: "The lot is the fewest shares one bid can be for. The minimum is the lot at the top of the price band.",
+  const lot: Column<IpoRow> = { key: "lot", header: "Lot and minimum", numeric: true, info: "Bids are made in whole lots. The amount is the smallest bid at the top of the price band: one lot on the main board; on the SME board at least two lots and more than ₹2 lakh.",
     cell: (r) => (r.lot ? <>{sharesText(r.lot)} shares<span className="k-sub-line">{minText(r)}</span></> : <span className="k-muted" data-testid="ipo-lot-none" title={missingWhy(r)}>{lotMissing(tab, r)}</span>) };
   // the size says whether it is all new shares or new shares plus a sale by existing holders, when the exchange gives the two parts (LIVE1A-030)
   const size: Column<IpoRow> = { key: "size", header: "Issue size", numeric: true,
@@ -173,9 +174,9 @@ function AlertsCard({ p, onSave, sme }: { p: AlertPrefs; onSave: (n: Partial<Ale
       {p.allowed && p.on && !p.channels.length && <p className="k-callout k-small" role="status" data-testid="ipo-no-channel">Alerts are on, but there is nowhere to send them yet: add a phone, Telegram or a confirmed email in <Link className="link" to="/settings#notifications">Settings</Link>.</p>}
       {/* the events and the markets are one row of chips (VR2-019: two rows made this card as tall as the list above it) */}
       <div className="ipo-alert-sets">
-        <ChipSet label="Which events" options={EVENT_ORDER.map((e) => ({ value: e, label: names[e] ?? e }))} on={p.events}
+        <ChipSet disabled={!p.allowed} label="Which events" options={EVENT_ORDER.map((e) => ({ value: e, label: names[e] ?? e }))} on={p.events}
           onToggle={(e) => p.allowed && onSave({ events: p.events.includes(e as EventKind) ? p.events.filter((x) => x !== e) : [...p.events, e as EventKind] })} />
-        <ChipSet label="Which markets" options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} on={p.markets}
+        <ChipSet disabled={!p.allowed} label="Which markets" options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} on={p.markets}
           onToggle={(m) => p.allowed && onSave({ markets: p.markets.includes(m as Market) ? p.markets.filter((x) => x !== m) : [...p.markets, m as Market] })} />
       </div>
       <CheckField checked={p.sme} disabled={!p.allowed} onChange={(sme) => onSave({ sme })} label="Include SME issues (India)" />
@@ -188,7 +189,7 @@ function AlertsCard({ p, onSave, sme }: { p: AlertPrefs; onSave: (n: Partial<Ale
 export function IposPage() {
   const { fail } = useApp();
   const [params, setParams] = useSearchParams();
-  const market: Market = params.get("m") === "US" ? "US" : "IN";
+  const market: Market = ((m) => (m === "US" || m === "IN" ? m : homeRegion()))(params.get("m"));
   const [d, setD] = useState<IpoList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const tabs = tabsFor(market);

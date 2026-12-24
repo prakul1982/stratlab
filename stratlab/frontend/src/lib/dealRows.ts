@@ -22,6 +22,13 @@ export function pairDeals<T extends DealLike>(items: T[]): (T & { from?: string 
   return out;
 }
 
+/** What stands under the buyer of a paired deal: "from" the seller, or, when both sides are one name (a trust bank holding for two of its
+ * clients), that it moved between that holder's accounts (Release 225: "The Master Trust Bank of Japan … from The Master Trust Bank of Japan"). */
+export function fromLine(who: string, from: string): string {
+  const key = (n: string) => n.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return key(who) === key(from) ? "between accounts of the same holder" : `from ${from}`;
+}
+
 /** "0.42% after", "under 0.01% after", or nothing when the filing gives no stake after (a 0 is a blank, not a holding:
  * DD-021's "0.00% after" on every insider row). */
 export function afterText(pct: number | null | undefined): string | null {

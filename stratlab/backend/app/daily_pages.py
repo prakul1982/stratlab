@@ -399,7 +399,7 @@ def hub() -> str:
     t = today()
     body = [crumbs, "<h1>Indian market data today</h1>", f'<p class="lede">The day\'s lists for India\'s stock market in one place, each from the exchange\'s '
             f"own files, as of {e(K.day_long(t.isoformat()))}.</p>",
-            K.table("Indian market data today", [("Page", "l"), ("Today", "l"), ("As of", "")], rows, sort=False, stack=False),
+            K.table("Indian market data today", [("Page", "l"), ("Today", "l"), ("As of", "")], rows, sort=False),
             K.source("the exchanges' published lists and files, as StratLab's jobs store them", K.day(t.isoformat()))]
     return K.page("Indian market data today: F&O ban, FII DII, India VIX and more", "The day's F&O ban list, FII and DII flows, India VIX, 52-week highs, "
                   "results calendar, ex-dividend dates and bulk deals for India's stock market, each with its date.", site + path("market-data"), "".join(body),

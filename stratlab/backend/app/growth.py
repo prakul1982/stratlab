@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import json
 import re
-import threading
 from datetime import datetime, timedelta, timezone
 
 from . import db
@@ -47,7 +46,6 @@ GUEST = "guestsave:"
 ROBOT = re.compile(r"bot|crawl|spider|slurp|facebookexternalhit|facebookcatalog|whatsapp|telegram|skype|discord|slack|linkedin|embedly|"
                    r"preview|headless|python|curl|wget|httpx|okhttp|go-http|java/", re.I)
 
-_lock = threading.Lock()
 _no_bonus: set[str] = set()          # accounts already looked at for the invite bonus (none due, or given): never read again here
 
 

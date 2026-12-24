@@ -44,7 +44,7 @@ from . import family
 from fastapi.responses import Response
 
 from . import instrument_kinds, money_advance_tax as adv, money_dividends as divs, money_routes, money_us_routes
-from . import money_us_tax as us, tax_due, tax_lots, tax_total, xlsx_write
+from . import money_us_tax as us, return_duty, tax_due, tax_lots, tax_total, xlsx_write
 from .plans import FEATURE_PLAN, PLANS
 from .tax_lots import GF_DATE, RATE_CHANGE, fy_label, money
 from .email_kit import fmt_date as _day
@@ -72,9 +72,11 @@ SECTIONS = {
     "lt_uniti": ("Long-term, section 112, ETFs and gold bonds sold before 23 Jul 2024, with indexation", "20%"),
     "lt_unit10": ("Long-term, section 112 proviso, gold bonds sold before 23 Jul 2024, without indexation", "10%"),
 }
-F_GROUPS = [("111A at 20%", {"st_new"}), ("111A at 15%", {"st_old"}), ("112A at 12.5%", {"lt_new"}), ("112A at 10%", {"lt_old"}),
-            ("112 at 12.5%", {"lt_112", "lt_us", "lt_unit"}), ("112 at 20%", {"lt_112i", "lt_usi", "lt_uniti"}),
-            ("112 at 10%", {"lt_unit10"}), ("At slab rates", {"st_slab", "st_us", "st_unit"})]
+# Schedule CG Table F has one line a rate (its lines 1 to 7), so section 112A's gains and section 112's at the same rate share one: the line has
+# to equal one item of Schedule BFLA (ITR-3 rule 452). The label names the sections that have gains in the year (f_label).
+F_GROUPS = [("20%", [("111A", {"st_new"})]), ("15%", [("111A", {"st_old"})]), ("12.5%", [("112A", {"lt_new"}), ("112", {"lt_112", "lt_us", "lt_unit"})]),
+            ("20%", [("112", {"lt_112i", "lt_usi", "lt_uniti"})]), ("10%", [("112A", {"lt_old"}), ("112", {"lt_unit10"})]),
+            ("slab rates", [("", {"st_slab", "st_us", "st_unit"})])]
 
 
 def _m():
@@ -329,19 +331,36 @@ def spread(raw: list[float], total: float) -> list[float]:
     return out + [max(0.0, total - run)]
 
 
+def after_bfla(y: dict) -> dict[str, float]:
+    """Each capital gains bucket as Schedule BFLA leaves it: after the year's own capital losses, those brought forward and the business loss set
+    off against it, before the ₹1.25 lakh exemption. Release 225 (P0-3): Table F had the gain before the business loss (₹45,000 for ₹4,130) and
+    after the exemption (₹85,000 for ₹2,10,000), and the portal refuses a return whose Table F differs from Schedule BFLA: ITR-3 validation rules
+    AY 2026-27, 451 (line 1 is BFLA item 5vi, short-term at 20%), 452 (line 5 is 5x, long-term at 12.5%) and 425 to 428, with 582, 583, 612 and
+    613 carrying Table E's figure through CYLA to BFLA with no exemption taken off
+    (https://caalley.com/itr2026/CBDT_e-filing_ITR-3_ValidationRules_V1.0_AY26-27.pdf); ITR-2's are 577 and 578
+    (https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-05/CBDT__e-Filing_ITR%202_Validation%20Rules_AY%202026-27_V1.0.pdf)."""
+    t = y.get("total") or {}
+    got = {b["key"]: max(0.0, b.get("after_setoff") or 0.0) for b in y["buckets"]}
+    return {**got, **t["cg_after"]} if t.get("available") and "cg_after" in t else got
+
+
 def t_cg_periods(g: dict) -> dict:
     sums = bucket_sums(g["rows"] + g.get("unit_rows", []))
-    after = {b["key"]: b for b in g["y"]["buckets"]}
+    after = after_bfla(g["y"])
     rows = []
-    for label, keys in F_GROUPS:
+    for rate, parts in F_GROUPS:
+        keys = {k for _, ks in parts for k in ks}
+        named = [s for s, ks in parts if s and any(k in sums for k in ks)]
+        label = f"{' and '.join(named)} at {rate}" if named else f"At {rate}"
         raw = [sum(sums[k]["periods"][i] for k in keys if k in sums) for i in range(5)]
-        total = sum(max(0.0, (after.get(k) or {}).get("after_setoff") or 0.0) - ((after.get(k) or {}).get("exempt") or 0.0) for k in keys)
+        total = sum(after.get(k, 0.0) for k in keys)
         if any(abs(x) > 0.005 for x in raw):
             p = spread(raw, max(0.0, total))
             rows.append([label] + [r2(x) for x in p] + [r2(sum(p))])
     return table("cg_periods", "Schedule CG Table F (gains by when they arose)", ["Rate"] + PERIODS + ["Total"], rows,
-                 ["Each row is the gain after set-off (and, for section 112A, after the exemption), spread over the periods by "
-                  "sale date: a negative period is carried into the next one, no cell is below zero, and the last period makes "
+                 ["Each row is the gain left after this year's losses and the losses brought forward (Schedules CYLA and BFLA), before section "
+                  "112A's exemption, which the return applies in Schedule SI: the portal checks each row against Schedule BFLA. It is spread over the "
+                  "periods by sale date: a negative period is carried into the next one, no cell is below zero, and the last period makes "
                   "the row add up to that total. These periods drive interest under section 234C."])
 
 
@@ -673,9 +692,11 @@ def summary(g: dict) -> list[tuple[str, str]]:
     if p:                             # DH-003: the year's tax, what's paid and the interest, as one figure
         out.append(("Interest under sections 234A, 234B and 234C", money(p["interest_234a"] + p["interest_234b"] + p["interest_234c"])))
         out.append(("Payable now, with the interest" + (" and late fee" if p["fee_234f"] else ""), money(p["total"])))
-        if not p.get("return_needed", True):       # RC2B-003: a year within the basic exemption needs no return, so no late fee
+        # Release 225 (P0-1): never a flat "No": income within the limit is one of the law's tests (return_duty.py has them with their sources)
+        duty = p.get("return") or {}
+        if duty.get("text") and duty.get("answer"):
             left = (f"; dividends of {money(g['div_left_out'])} are not counted in it (include them in Tax tools)" if g.get("div_left_out") else "")
-            out.append(("Return needed", f"No: total income {money(p['income'])} is within the {money(p['exempt'])} basic exemption limit (section 139(1)){left}"))
+            out.append(("Return needed", return_duty.text(duty, left)))
     if g.get("audit"):
         out.append(("Tax audit (section 44AB)", "Applies: report " + tax_due.deadline(g["fy"], "audit_report")
                     + ", return " + tax_due.deadline(g["fy"], "audit")))

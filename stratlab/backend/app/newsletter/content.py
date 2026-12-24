@@ -17,7 +17,6 @@ REGIONS = ("IN", "US")
 MAX_STOCKS = 25
 HEADLINES = 6
 MOVE = {False: 3.0, True: 5.0}       # a price move this big (%, daily or weekly) counts as news on its own
-EQUITY = {None, "", "EQ", "ETF"}
 CLOSE = {"IN": ("Asia/Kolkata", time(15, 30)), "US": ("America/New_York", time(16, 0))}
 # the US day's prints are final this long after the bell, the public pages' settle step (stock_pages.SETTLE, R13-003)
 SETTLE_MIN = {"US": 45}
@@ -86,6 +85,7 @@ def index_close(sym: str, day: date, since: str | None = None, prev: str | None 
     # LIVE15A-001: never a level an edge copy kept from mid-session as the day's close (closing_chart: None when no real close came)
     candles = (_safe(lambda: _main().research_hub.yahoo.closing_chart(sym, back), {}) or {}).get("candles") or []
     candles = with_special_sessions(sym, candles, day)
+    candles = _official_last(sym, candles, day)
     upto = [c for c in candles if c["t"][:10] <= day.isoformat()]
     if not upto or (not since and upto[-1]["t"][:10] != day.isoformat()):
         return None                                    # no candle for that day (yet); the week ends at its last close
@@ -104,6 +104,19 @@ def index_close(sym: str, day: date, since: str | None = None, prev: str | None 
             out["high52"] = round(hi, 2)
             out["from_high_pct"] = round(min(0.0, (upto[-1]["c"] / hi - 1) * 100), 1)
     return out
+
+
+def _official_last(sym: str, candles: list[dict], day: date) -> list[dict]:
+    """Release 225: an Indian index's candle of `day` ending on the index's official close, the one Mood, My space and the charts show (the
+    24 Dec brief gave SENSEX's as 82,141.19, the other source's; it closed at 82,179.20), when that day is the last session. As given else."""
+    from ..intel.company import KITE_INDEX
+    if sym not in KITE_INDEX or not candles or candles[-1]["t"][:10] != day.isoformat():
+        return candles
+    from zoneinfo import ZoneInfo
+    now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    if now.date() == day and (now.hour, now.minute) < (15, 45):
+        return candles                                 # the day isn't over: its candle isn't a close yet
+    return _safe(lambda: _main().research_hub._with_today("IN", sym, candles, level=True), None) or candles
 
 
 def with_special_sessions(sym: str, candles: list[dict], day: date) -> list[dict]:

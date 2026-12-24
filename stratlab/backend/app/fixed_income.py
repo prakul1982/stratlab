@@ -7,12 +7,14 @@ tax at the user's marginal rate.
 The marginal rate is a slab picked on the page (everyone), or worked out from the user's own tax estimate inputs for
 this financial year (Basic): the extra tax on the next ₹10,000 of interest, with the rebate, surcharge and cess.
 Rates and arithmetic with their dates: no ranking, no "best" deposit and no corporate bonds or bank rate tables."""
+import hashlib
+import time
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
 
-from . import money_networth as nw, rbi_rates, tax_lots, tax_total
+from . import db, money_networth as nw, rbi_rates, tax_lots, tax_total
 from .last_session import on_or_before
 from .auth import current_profile
 from .plans import FEATURE_PLAN, PLANS, allows
@@ -123,6 +125,37 @@ def files_business(uid: str, fy: int) -> tuple[int, float] | None:
     return None
 
 
+_rates: dict[str, tuple[float, str, dict | None]] = {}      # uid: (when, the stored figures' fingerprint, report_rate's answer)
+RATE_KEEPS = 900                   # seconds: the report behind it reads prices and company actions, so the Rates and Net worth pages don't ask each time
+RATE_USERS = 500
+
+
+def report_rate(profile: dict, fy: int) -> dict | None:
+    """The marginal rate from the whole tax report (money_routes.marginal_rate: Release 225, P0-5), kept a few minutes while the person's stored
+    tax figures stay the same. None with nothing in their files, or when the report can't be worked out just now (the typed-in income alone
+    then stands, as before)."""
+    from . import money_dividends, money_mf, money_routes, money_us_tax, tax_filed
+    uid = profile["id"]
+    try:
+        raw = [str(db.get_setting(m._key(uid)) or "") for m in (tax_lots, tax_total, money_us_tax, money_dividends, tax_filed, money_mf)]
+        mark = hashlib.sha256("\x00".join([*raw, str(fy), str(profile.get("_plan"))]).encode()).hexdigest()
+        kept = _rates.get(uid)
+        if kept and kept[1] == mark and time.monotonic() - kept[0] < RATE_KEEPS:
+            return kept[2]
+
+        def income_for(year: int) -> dict | None:
+            got = saved_inputs(uid, year)
+            return got[1] if got else None
+        out = money_routes.marginal_rate(profile, fy, income_for)
+        if len(_rates) >= RATE_USERS:
+            _rates.clear()
+        _rates[uid] = (time.monotonic(), mark, out)
+        return out
+    except Exception as e:
+        print("rates: the tax report's marginal rate:", type(e).__name__)
+        return None
+
+
 def after(rate: float | None, tax: str, t: float) -> float | None:
     if rate is None or tax == "reference":
         return None
@@ -171,8 +204,11 @@ def tax_basis(profile: dict, slab: float | None, own: bool) -> tuple[float, str,
     mine = None
     if allows(profile["_plan"], "rates_slab") and own:
         found = saved_inputs(profile["id"], fy)
+        mine = report_rate(profile, fy)
+        if mine:
+            mine = {**mine, "rules_fy": mine["fy"], "from_report": True}
         # the business income in the person's files counts with the income they typed in, at the year it belongs to (LIVE1C-054)
-        biz = files_business(profile["id"], fy)
+        biz = None if mine else files_business(profile["id"], fy)
         if biz:
             by, net = biz
             inputs = (saved_inputs(profile["id"], by) or (by, tax_total.default_inputs()))[1]

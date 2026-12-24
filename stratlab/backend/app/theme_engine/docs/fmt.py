@@ -118,8 +118,16 @@ def chg(v) -> str:
 
 
 def times(v, dp: int = 1) -> str:
+    """A multiple to one decimal. rel225 (ITC's debt to equity of 0.03 printed "0.0x"): one below a tenth to two, and one too small for that says so
+    ("<0.01x"), never a nil it isn't."""
     if v is None:
         return DASH
+    if dp == 1 and 0 < abs(v) < 0.1:
+        small = _half_up(abs(v), 2)
+        if small == 0:
+            return ("\u2212" if v < 0 else "") + "<0.01x"
+        if float(small) < 0.1:                 # one that rounds up to a tenth is a tenth: "0.1x", as those beside it, not "0.10x"
+            dp = 2
     return _signed(_group(_half_up(abs(v), dp), dp), v < 0, False) + "x"
 
 
@@ -134,6 +142,16 @@ def count(v) -> str:
     if v is None:
         return DASH
     return _group(_half_up(abs(v), 0), 0) if v >= 0 else MINUS + _group(_half_up(abs(v), 0), 0)
+
+
+def count_in(v) -> str:
+    """rel225 (ITC's shareholders read 3,648,989 in the deck and 36,48,989 in the table under it): a count of an Indian company's, a lakh or more, in the
+    Indian grouping its readers count in. (An amount in crore is still never grouped so.)"""
+    n = str(int(_half_up(abs(v), 0)))
+    head, tail = n[:-3], n[-3:]
+    while len(head) > 2:
+        head, tail = head[:-2], f"{head[-2:]},{tail}"
+    return (MINUS if v < 0 else "") + (f"{head},{tail}" if head else tail)
 
 
 def inr_cr(v) -> str:
@@ -206,6 +224,3 @@ def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = Fals
             "count": lambda: count(v), "whole": lambda: count(v), "pts": lambda: pts(v), "num2": lambda: _signed(_group(_half_up(abs(v), 2), 2), v < 0, False),
             "price": lambda: _signed(f"{unit or ''}{_group(_half_up(abs(v), 2), 2)}", v < 0, False)}.get(kind, lambda: _signed(_group(_half_up(abs(v), 1), 1), v < 0, False))()
     return text + mark
-
-
-YEAR = re.compile(r"\b(?:19|20)\d{2}\b")

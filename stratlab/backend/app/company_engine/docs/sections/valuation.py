@@ -52,7 +52,7 @@ def points(ctx: Ctx, k: str) -> list[dict]:
 
 
 def valuation(ctx: Ctx):
-    m, sym = ctx.model, ctx.sym
+    sym = ctx.sym
     k = metric(ctx)
     if k is None:
         ctx.omit("valuation", why_not(ctx))

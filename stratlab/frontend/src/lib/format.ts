@@ -1,5 +1,25 @@
 import type { Instrument } from "./types";
 
+const dates = new Map<string, Intl.DateTimeFormat>();
+/** S10 (Release 225): one date or time formatter per language and style, kept. Making one costs about a hundred times what using it does, and a theme's
+ *  page wrote thousands of dates, each with its own. `toLocaleDateString(l, o)` is `dateFormat(l, o).format(d)` for any style that names its parts.
+ *  (Without a zone it is the device's own, kept by its clock's offset, so a laptop that has travelled reads its new time.) */
+export function dateFormat(lang: string, o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${lang}|${o.timeZone ?? new Date().getTimezoneOffset()}|${JSON.stringify(o)}`;
+  let f = dates.get(key);
+  if (!f) { f = new Intl.DateTimeFormat(lang, o); dates.set(key, f); }
+  return f;
+}
+
+const numbers = new Map<string, Intl.NumberFormat>();
+/** The same for a figure's grouping and decimals. */
+export function numberFormat(lang: string, lo: number, hi: number): Intl.NumberFormat {
+  const key = `${lang}|${lo}|${hi}`;
+  let f = numbers.get(key);
+  if (!f) { f = new Intl.NumberFormat(lang, { minimumFractionDigits: lo, maximumFractionDigits: hi }); numbers.set(key, f); }
+  return f;
+}
+
 const SYMBOLS: Record<string, string> = { INR: "₹", USD: "$", USDT: "$", USDC: "$", EUR: "€", GBP: "£", JPY: "¥" };
 
 export const currencySymbol = (c?: string | null) => (c ? SYMBOLS[c] ?? c + " " : "");
@@ -8,7 +28,7 @@ const locale = (c?: string | null) => (c === "INR" ? "en-IN" : "en-US");
 /** Money in the instrument's currency: ₹5,00,000 or $12,400. */
 export function money(v: number | null | undefined, currency?: string | null, dp = 0): string {
   if (v == null || !Number.isFinite(v)) return "–";
-  const s = Math.abs(v).toLocaleString(locale(currency), { maximumFractionDigits: dp, minimumFractionDigits: dp });
+  const s = numberFormat(locale(currency), dp, dp).format(Math.abs(v));
   return (v < 0 && /[1-9]/.test(s) ? "−" : "") + currencySymbol(currency) + s;
 }
 
@@ -64,7 +84,7 @@ export function bigMoney(v: number | null | undefined, currency: string): string
   if (currency === "INR") {
     // a lakh crore and more always with two decimals, as the company's public page writes it (RC6-008: "₹18.9 lakh cr" here, "₹18.95 lakh crore"
     // there, for the same market value)
-    if (Math.round(Math.abs(v) / CRORE) >= LAKH) return `${v < 0 ? "−" : ""}₹${(Math.abs(v) / LAKH_CRORE).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lakh cr`;
+    if (Math.round(Math.abs(v) / CRORE) >= LAKH) return `${v < 0 ? "−" : ""}₹${numberFormat("en-IN", 2, 2).format(Math.abs(v) / LAKH_CRORE)} lakh cr`;
     return inrCompact(v);
   }
   const a = Math.abs(v);
@@ -78,7 +98,7 @@ export function pct(v: number | null | undefined, dp = 1): string {
   if (v == null || !Number.isFinite(v)) return "–";
   const shown = Math.abs(v).toFixed(dp);
   // thousands are grouped like every other figure (LIVE1B-019: "+13605.8%")
-  const text = Math.abs(v) >= 1000 ? Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: dp, maximumFractionDigits: dp }) : shown;
+  const text = Math.abs(v) >= 1000 ? numberFormat("en-IN", dp, dp).format(Math.abs(v)) : shown;
   return (+shown === 0 ? "" : v > 0 ? "+" : "−") + text + "%";           // a change that rounds to nothing has no sign: "0.0%", not "−0.0%"
 }
 
@@ -98,7 +118,7 @@ export function qty(v: number, step?: number, market?: string | null): string {
   const signOf = (s: string) => `${v < 0 && /[1-9]/.test(s) ? "−" : ""}${/[1-9]/.test(s) ? s : "0"}`;
   if (step && step < 1) {
     const dp = Math.min(8, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)));
-    const s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    const s = numberFormat("en-US", dp, dp).format(Math.abs(v));
     return signOf(s);
   }
   if (Number.isInteger(v)) return grouped(v, 0, market);
@@ -140,7 +160,7 @@ export function tzLabel(tz?: string | null, at: Date = new Date()): string {
   const z = tz || localTz();
   if (ZONE_NAMES[z]) return ZONE_NAMES[z];
   try {
-    const part = new Intl.DateTimeFormat("en-GB", { timeZone: z, timeZoneName: "short" }).formatToParts(at).find((x) => x.type === "timeZoneName");
+    const part = dateFormat("en-GB", { timeZone: z, timeZoneName: "short" }).formatToParts(at).find((x) => x.type === "timeZoneName");
     return part?.value || z;
   } catch {
     return z;
@@ -168,8 +188,8 @@ export function fmtDate(v: DateInput, o: DateOpts = {}): string {
   const d = toDate(v);
   if (!d) return "–";
   const calendar = typeof v === "string" && CALENDAR_DAY.test(v);
-  return d.toLocaleDateString("en-GB", { ...(!calendar && o.tz ? { timeZone: o.tz } : {}), ...(o.weekday ? { weekday: "short" } : {}),
-    day: "numeric", month: "short", ...(o.year === false ? {} : { year: "numeric" }) }).replace(/\bSept\b/, "Sep");
+  return dateFormat("en-GB", { ...(!calendar && o.tz ? { timeZone: o.tz } : {}), ...(o.weekday ? { weekday: "short" } : {}),
+    day: "numeric", month: "short", ...(o.year === false ? {} : { year: "numeric" }) }).format(d).replace(/\bSept\b/, "Sep");
 }
 
 /** The day after the close whose numbers aren't stored yet, as the server says it ({day, due}). */
@@ -195,7 +215,7 @@ export function eventWhen(e: { date: string; weekend?: string }, year = false): 
 export function fmtTime(v: DateInput, o: { tz?: string; zone?: boolean; seconds?: boolean } = {}): string {
   const d = toDate(v);
   if (!d) return "–";
-  const t = d.toLocaleTimeString("en-GB", { ...(o.tz ? { timeZone: o.tz } : {}), hour: "2-digit", minute: "2-digit", ...(o.seconds ? { second: "2-digit" } : {}), hourCycle: "h23" });
+  const t = dateFormat("en-GB", { ...(o.tz ? { timeZone: o.tz } : {}), hour: "2-digit", minute: "2-digit", ...(o.seconds ? { second: "2-digit" } : {}), hourCycle: "h23" }).format(d);
   return o.zone ? `${t} ${tzLabel(o.tz, d)}` : t;
 }
 
@@ -254,7 +274,7 @@ export function parseClock(s: string): string | null {
 /** The calendar day ("2026-10-07") a moment falls on in a zone (India's by default); null when it isn't a moment. */
 export function dayIn(v: DateInput, tz: string = IST): string | null {
   const d = toDate(v);
-  return d ? d.toLocaleDateString("en-CA", { timeZone: tz }) : null;
+  return d ? dateFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d) : null;
 }
 
 /** Today by India's calendar: what "coming up" is measured from, so a date already past there is not listed (R18-006). */
@@ -342,13 +362,13 @@ export function writtenAt(seconds: number | null | undefined, tz?: string): stri
 export const CRORE = 1e7;
 const LAKH = 1e5;
 const LAKH_CRORE = 1e12;
-const nf = (v: number, dp: number) => v.toLocaleString("en-IN", { maximumFractionDigits: dp, minimumFractionDigits: 0 });
+const nf = (v: number, dp: number) => numberFormat("en-IN", 0, dp).format(v);
 const ok = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 
 /** Full rupees in Indian grouping: ₹1,00,000. Whole rupees unless you ask for paise: inr(1849.3, 2) is ₹1,849.30. */
 export function inr(v: number | null | undefined, dp = 0): string {
   if (!ok(v)) return "–";
-  const s = Math.abs(v).toLocaleString("en-IN", { maximumFractionDigits: dp, minimumFractionDigits: dp });
+  const s = numberFormat("en-IN", dp, dp).format(Math.abs(v));
   return `${v < 0 && /[1-9]/.test(s) ? "−" : ""}₹${s}`;
 }
 
@@ -442,7 +462,7 @@ export function ratio(v: number | null | undefined, dp = 2): string {
 
 export function num(v: number | null | undefined, dp = 2): string {
   if (!ok(v)) return "–";
-  const s = Math.abs(v).toLocaleString("en-IN", { maximumFractionDigits: dp, minimumFractionDigits: dp });
+  const s = numberFormat("en-IN", dp, dp).format(Math.abs(v));
   return `${v < 0 && /[1-9]/.test(s) ? "−" : ""}${s}`;
 }
 
@@ -512,7 +532,7 @@ export function signed(v: number | null | undefined, dp = 0, market?: string | n
  * next to "+0.70" (R86-015). */
 export function signedMove(v: number | null | undefined, dp = 2, market?: string | null): string {
   if (!ok(v)) return "–";
-  const s = Math.abs(v).toLocaleString(market && market !== "IN" ? "en-US" : "en-IN", { maximumFractionDigits: dp, minimumFractionDigits: dp });
+  const s = numberFormat(market && market !== "IN" ? "en-US" : "en-IN", dp, dp).format(Math.abs(v));
   return `${/[1-9]/.test(s) ? (v > 0 ? "+" : "−") : ""}${s}`;
 }
 
@@ -520,7 +540,7 @@ export function signedMove(v: number | null | undefined, dp = 2, market?: string
  * US. With no market, India's. */
 export function grouped(v: number | null | undefined, dp = 0, market?: string | null): string {
   if (!ok(v)) return "–";
-  const s = Math.abs(v).toLocaleString(market && market !== "IN" ? "en-US" : "en-IN", { maximumFractionDigits: dp, minimumFractionDigits: 0 });
+  const s = numberFormat(market && market !== "IN" ? "en-US" : "en-IN", 0, dp).format(Math.abs(v));
   return `${v < 0 && /[1-9]/.test(s) ? "−" : ""}${s}`;
 }
 

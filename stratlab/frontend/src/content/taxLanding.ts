@@ -13,6 +13,9 @@ export const TAX_PATH = "/tax/advance-tax";
  * it on load). Each dated line is a function of that due date (taxTitle, taxHeadline, taxMissLine...), never a constant. */
 /** [month, day, cumulative share %] in the financial year's order, as money_advance_tax.INSTALMENTS. */
 export const ADVANCE_TAX_INSTALMENTS: readonly (readonly [number, number, number])[] = [[6, 15, 15], [9, 15, 45], [12, 15, 75], [3, 15, 100]];
+/** Release 225 (P1-10): from 1 April 2026 the Income-tax Act, 2025 applies, so this page names its sections, with the 1961 Act's number beside each:
+ * 404 (208 before) who pays, 424 (234B) and 425 (234C) the interest, 156 (87A) the rebate. The rates and dates are the same.
+ * https://www.incometaxindia.gov.in/w/section-404-6, /w/section-424-6 and /w/section-425-6. */
 /** Section 234C's months of interest on each instalment's shortfall (money_advance_tax.MONTHS_234C). */
 export const MONTHS_234C = [3, 3, 3, 1] as const;
 const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -56,7 +59,7 @@ export const TAX_LEDE = "Upload your broker's tax P&L or tradebook (Zerodha, Gro
 export const TAX_BROKERS = ["Zerodha", "Groww", "Upstox", "Angel One", "ICICI Direct", "HDFC Securities"];
 export const TAX_FILES_LINE = `Reads files from ${TAX_BROKERS.slice(0, -1).join(", ")} and ${TAX_BROKERS[TAX_BROKERS.length - 1]}: the tax P&L or the tradebook, as .csv, .xlsx or .zip. F&O, commodity and currency results are read from Zerodha's tax P&L for now.`;
 export const TAX_TRUST = ["Your file is read in memory and not kept unless you sign in and save it.",
-  "Estimates from the rules in the Income-tax Act as of FY 2026-27; check with your CA."];
+  "Estimates from the rules in the Income-tax Act, 2025, which applies from FY 2026-27; check with your CA."];
 export const TAX_ASSUME = "Worked out from this file alone: new tax regime, no salary or other income, and no TDS or advance tax paid yet. Your own figures change the amount.";
 
 /** The sign-up step under the result. A free account keeps the report and its dates; reminders and the ITR-ready schedules are on the plans
@@ -66,7 +69,7 @@ export const TAX_ASSUME = "Worked out from this file alone: new tax regime, no s
 export const TAX_SIGNUP_TITLE = "Get your ITR-ready schedules, free for 7 days";
 export const TAX_SIGNUP_LINES = [
   "Every new account gets Pro free for 7 days, no card: this report kept with its dates, Tax tools' full-year advance tax view with the long-term exemption, and the ITR-ready schedules for your CA, made from this same file.",
-  "The reminder emails before each due date are free on every plan, so after 7 days the account keeps the report and the reminders. To keep the tax tools until the ITR due date (31 Jul), the tax pass is ₹499 once. Nothing renews.",
+  "The reminder emails before each due date are free on every plan, so after 7 days the account keeps the report and the reminders. To keep the tax tools until 31 July, the tax pass is ₹499 once. Nothing renews.",
 ];
 /** conv158: the trial in the first screen, under the try-out (a visitor learns it before reaching the result). tax165: under the calculator's
  * button, so one short line on a phone (the sign-up card says the rest: every tax tool, the ITR-ready schedules, staying free). */
@@ -84,7 +87,7 @@ export const TAX_LEAVE_EVENT = "tax_landing_leave";
 export const TAX_CAL_BTN = "Add 15 Mar to my calendar";
 export const TAX_CAL_NOTE = "A small calendar file made in your browser: nothing is sent or stored.";
 // pass146: the tax pass on the sign-up card (its price and end are backend/app/tax_pass.py's TAX_PASS_INR and until_for: changed together)
-export const TAX_PASS_LINE = "No plan needed: the tax pass is ₹499 once and opens every tax tool, ITR schedules included, until the ITR due date (31 Jul). Nothing renews.";
+export const TAX_PASS_LINE = "No plan needed: the tax pass is ₹499 once and opens every tax tool, ITR schedules included, until 31 July. A return with F&O or intraday income is due 31 August (31 October with a tax audit), after the pass ends. Nothing renews.";
 export const TAX_REMIND_LABEL = "Email me before each advance-tax date (free)";
 // remind145 (owner, 6 Dec): a visitor not ready to sign up leaves an address; one confirmation email, reminders only once it is pressed
 export const TAX_REMIND_ME_TITLE = "Not ready? Get an email before each due date";
@@ -94,7 +97,7 @@ export const TAX_REMIND_ME_CONSENT = "Email me advance tax reminders. I can unsu
 
 export const TAX_FAQ: { q: string; a: string }[] = [
   { q: "Who has to pay advance tax on share sales?",
-    a: "Advance tax is due when your tax for the year, less TDS, is ₹10,000 or more (section 207 of the Income-tax Act). It counts tax on short-term and long-term gains on shares, on intraday and F&O income, and on your other income. A resident aged 60 or more with no business income does not pay advance tax." },
+    a: "Advance tax is due when your tax for the year, less TDS, is ₹10,000 or more (section 404 of the Income-tax Act, 2025; section 208 of the 1961 Act before). It counts tax on short-term and long-term gains on shares, on intraday and F&O income, and on your other income. A resident aged 60 or more with no business income does not pay advance tax." },
   { q: "What are the advance tax dates, and how much is due by each?",
     a: "The tax is paid in cumulative shares: 15% by 15 June, 45% by 15 September, 75% by 15 December and all of it by 15 March. Gains that arise after a due date cannot be foreseen, so the tax on them goes into the instalments still to come, and there is no interest for it when the tax on gains made after 15 March is paid by 31 March." },
   { q: "What are the tax rates and the exemption on share gains?",
@@ -102,7 +105,7 @@ export const TAX_FAQ: { q: string; a: string }[] = [
   { q: "How are F&O and intraday trades taxed?",
     a: "Intraday share trades are speculative business income and F&O is non-speculative business income. Both are taxed at your slab rate, not at the capital gains rates, and both count in the advance tax estimate. A speculative loss can be carried forward 4 years and an F&O loss 8 years, if the return is filed in time." },
   { q: "What if I miss an instalment?",
-    a: "Section 234C adds interest of 1% a month on the shortfall: 3 months for each of the first three instalments and 1 month for the last. Section 234B adds 1% a month from 1 April when less than 90% of the tax was paid as advance tax by 31 March. The interest runs until the tax is paid." },
+    a: "Section 425 of the Income-tax Act, 2025 (234C before) adds interest of 1% a month on the shortfall: 3 months for each of the first three instalments and 1 month for the last. Section 424 (234B before) adds 1% a month from 1 April when less than 90% of the tax was paid as advance tax by 31 March. The interest runs until the tax is paid." },
 ];
 
 /** The page as the build writes it: its heading and opening words in the plain block, its FAQ as structured data (scripts/seoPages.mjs).
@@ -129,13 +132,13 @@ export const TAX_SAMPLE_LADDER: { date: string; pct: number; due: number }[] = [
 export const taxSampleNext = (due: AdvanceDue) => due.short;
 export const TAX_SAMPLE_LABEL = "Sample · made-up numbers";
 export const TAX_SAMPLE_NOTE = "A sample, not yours: ₹16,900 of tax for the year, paid in four cumulative instalments. Yours will differ.";
-/** conv133 (LIVE23C-001/002): "do I need to pay" and the cost of missing the next date, said in the first screen. Section 207 (₹10,000 after TDS)
- * and 234C (1% a month, 3 months for the first three instalments, 1 for the last): the same rules as the FAQ. The sample's own interest is worked
+/** conv133 (LIVE23C-001/002): "do I need to pay" and the cost of missing the next date, said in the first screen. Section 208 of the 1961 Act, 404 of the 2025 Act
+ * (₹10,000 after TDS), and 234C, 425 of the 2025 Act (1% a month, 3 months for the first three instalments, 1 for the last): the same rules as the FAQ. The sample's own interest is worked
  * out from the ladder above, on the next due date's row (tax195: it was always 15 Dec's). */
 export const TAX_WHO_LINE = "Do I need to pay? Yes if your tax after TDS is ₹10,000 or more; share or F&O income often is.";
 export const taxSample234C = (due: AdvanceDue) => Math.round((TAX_SAMPLE_LADDER[due.n]?.due ?? 0) * 0.01 * MONTHS_234C[due.n]);
 export const taxMissLine = (due: AdvanceDue) =>
-  `Miss ${due.short} and section 234C adds 1% a month on the shortfall: ₹${taxSample234C(due).toLocaleString("en-IN")} on the sample below.`;
+  `Miss ${due.short} and section 425 (234C before) adds 1% a month on the shortfall: ₹${taxSample234C(due).toLocaleString("en-IN")} on the sample below.`;
 export const TAX_BTN_SAMPLE = "See how this is worked out";
 /** calc134: the calculator first: the visitor's own figures, typed, before the sample. */
 export const taxCalcTitle = (due: AdvanceDue) => `Your ${due.short} amount, from one number`;
@@ -152,6 +155,8 @@ export const TAX_OTHER_LABEL = "Salary and other income this year (optional)";
 /** The one-line button that opens that box in quick mode (the four-figure grid always shows it). */
 export const TAX_OTHER_ADD = "+ Add salary and other income (optional)";
 export const TAX_SALARY_HINT = "Have a salary too? Add it above: the tax on these gains can change.";
+/** Release 225 (P0-2): beside a file's result with no salary typed: the same file, worked out on top of it. */
+export const TAX_RESULT_SALARY = "Have a salary or other income this year? It changes the tax on these trades";
 /** tax165: under a live answer, before the full result (the full result has its own sign-up card). */
 export const TAX_INSTANT_SIGNUP_LINE = "Free account: the full-year schedule, reminders and ITR-ready sheets. 7 days of Pro free, no card.";
 export const TAX_FOCUS_EVENT = "tax_input_focus";

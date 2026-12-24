@@ -10,8 +10,8 @@ PAGES = [
     ("/plans", "2026-10-24"),
     ("/faq", "2026-10-08"),
     ("/library", "2026-10-24"),
-    ("/terms", "2026-12-23"),          # follow211: one company's deck
-    ("/privacy", "2026-12-23"),          # follow211: companies followed by email
+    ("/terms", "2026-12-24"),          # rel225: email sign-in named; follow211: one company's deck
+    ("/privacy", "2026-12-24"),          # rel225: email sign-in named; follow211: companies followed by email
     ("/refunds", "2026-12-23"),
     ("/contact", "2026-09-26"),
     ("/about", "2026-11-13"),

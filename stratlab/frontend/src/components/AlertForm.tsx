@@ -215,10 +215,14 @@ export function AlertButton({ region, symbol, choices, label = "Set alert", cond
 export function AlertDialog({ region, symbol, choices, condition, onClose }: {
   region: Region; symbol?: string; choices?: { region: Region; symbol: string }[]; condition?: string; onClose: () => void;
 }) {
+  // Release 225: a person with no phone, Telegram or confirmed email read "Alert set" and heard nothing when it fired; the Alerts page said
+  // so, this pop-up didn't
+  const [nowhere, setNowhere] = useState(false);
+  useEffect(() => { let live = true; alertsApi.list().then((r) => { if (live) setNowhere(!r.channels?.length); }).catch(() => undefined); return () => { live = false; }; }, []);
   return (
     <Modal title={symbol ? `Alert on ${symbol}` : "Set an alert"} onClose={onClose}>
       <div className="k-stack">
-        <AlertForm region={region} symbol={symbol} choices={choices} condition={condition} onSaved={onClose} />
+        <AlertForm nowhere={nowhere} region={region} symbol={symbol} choices={choices} condition={condition} onSaved={onClose} />
         <p className="k-note">See and change all your alerts on the <Link className="link" to="/alerts">Alerts page</Link>.</p>
       </div>
     </Modal>

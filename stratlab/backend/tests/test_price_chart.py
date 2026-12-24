@@ -15,7 +15,6 @@ from tests import world
 
 FIXTURE = Path(__file__).resolve().parents[2] / "frontend" / "unit" / "fixtures" / "indicators.json"
 PRO = world.headers("pro-token")
-FREE = world.headers("free-token")
 
 
 # ---------- the indicator fixture ----------

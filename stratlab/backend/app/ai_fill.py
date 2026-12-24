@@ -367,7 +367,7 @@ def _one(part: str, item, spent_now, streak: list):
         return
 
 
-def _sync_money(part: str, meter: dict, before_usd: float):
+def _sync_money(part: str, meter: dict):
     with _lock:
         p = _state["parts"][part]
         p.update(usd=round(meter.get("micros", 0) / 1e6, 4), input=meter.get("input", 0), output=meter.get("output", 0),
@@ -398,7 +398,7 @@ def _run():
             def spent_now(meter=meter, before=before) -> float:
                 return before + meter.get("micros", 0) / 1e6
 
-            def worker(meter=meter, it=it, take=take, spent_now=spent_now, part=part, before=before):
+            def worker(meter=meter, it=it, take=take, spent_now=spent_now, part=part):
                 # Claude alone, each key RESERVE_USD short of its credit, every reply's cost added to this part's meter
                 with ai_providers.only("anthropic"), ai_spend.holding_back(RESERVE_USD), ai_spend.metered(meter):
                     while not _stop.is_set():
@@ -407,7 +407,7 @@ def _run():
                         if item is None:
                             return
                         _one(part, item, spent_now, streak)
-                        _sync_money(part, meter, before)
+                        _sync_money(part, meter)
 
             threads = [threading.Thread(target=contextvars.copy_context().run, args=(worker,), daemon=True, name=f"ai-fill-{part}-{i}")
                        for i in range(WORKERS)]
@@ -415,7 +415,7 @@ def _run():
                 t.start()
             for t in threads:
                 t.join()
-            _sync_money(part, meter, before)
+            _sync_money(part, meter)
             del queue
     except Exception as e:  # noqa: BLE001
         _stop_with("error", f"Stopped on an error: {type(e).__name__}: {str(e)[:200]}")

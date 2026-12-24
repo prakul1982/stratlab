@@ -2,17 +2,18 @@ import { DocSearchLink } from "../components/DocSearchLink";
 import { openMarkets } from "../components/watch/Launcher";
 import { getLists } from "../lib/watchApi";
 import { labelOf, type WatchList } from "../lib/watch";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, type ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
+import { addRecent, readRecent } from "../lib/recent";
 import { asOf, dayIn, fmtDate, fmtTime, marketTz, pct, price, quoteAt, safeHref, signed } from "../lib/format";
 import { HELP } from "../lib/help";
 import { marketState } from "../lib/marketHours";
 import { eyebrowOf } from "../lib/eyebrow";
 import {
   REGION_NAME, SETTLING, atPrice, holderRowName, STARTER_TICKERS, bigMoney, canonTicker, linkLabel, settlingNow, indexWhen, metricText, monthsOld, priceLabel, pulseClosedDay, pulseDelayedAt, pulseLede, researchApi, resultsFiled, scaleFor, staleQuarter, trendValue, useRegion, useWatchlist, watchNote, withMore,
-  type Company, type CompareAI, type Idea, type IndexLevel, type PulseAI, type PulseData, type Quote, type Region, type WatchItem,
+  type Company, type CompareAI, type Idea, type IndexLevel, type PulseAI, type PulseData, type Quote, type Region, type WatchItem, type InsiderRow,
 } from "../lib/research";
 import { askAgain, PULSE_PENDING_EVERY_MS, PULSE_SLOW_MS, pulseLoad } from "../lib/pulseLoad";
 import { bseTwinMoved, delistedLine, regionOf } from "../lib/researchFormat";
@@ -169,6 +170,8 @@ export function ResearchHome() {
   const q = (params.get("q") ?? "").slice(0, 40);
   const p = usePulse(region);
   const pulse = p.data;
+  const { me } = useApp();
+  const recent = useMemo(() => readRecent(me?.id), [me?.id]);
   return (
     <div className="k-page">
       <PageHeader eyebrow={eyebrowOf("/research")} title="Look up a company"
@@ -181,12 +184,16 @@ export function ResearchHome() {
           <span className="k-small k-muted">Try</span>
           {STARTER_TICKERS[region].map((s) => <Link key={s} to={`/research/${region}/${s}`} className="btn quiet sm">{s}</Link>)}
         </div>
+        {recent.length > 0 && <div className="k-row" data-testid="recent-companies">
+          <span className="k-small k-muted">Opened lately</span>
+          {recent.map((x) => <Link key={`${x.region}-${x.symbol}`} to={`/research/${x.region}/${encodeURIComponent(x.symbol)}`} className="btn quiet sm" title={x.name}>{x.symbol}</Link>)}
+        </div>}
       </Card>
       <Card>
         <CardHead title={`${REGION_NAME[region]} today`} info={HELP.researchPulse} actions={<Link to={`/research/pulse?region=${region}`} className="btn quiet sm">Market mood in full →</Link>} />
         <PulseLevels p={p} />
       </Card>
-      {pulse && pulse.headlines.length > 0 && <Card><CardHead title="Market headlines" /><NewsList items={pulse.headlines} limit={6} /></Card>}
+      {pulse && pulse.headlines.length > 0 && <Card><CardHead title="Market headlines" /><NewsList items={pulse.headlines} /></Card>}
     </div>
   );
 }
@@ -264,6 +271,8 @@ const COMPANY_VIEWS = ["overview", "analysis", "filings", "dcf"] as const;
 /** rel219: the view a link into one part of the page opens ("…/TCS#filings" from Market Watch, "#co-peers" from the public page). */
 const PART_VIEW: Record<string, (typeof COMPANY_VIEWS)[number]> = { "co-peers": "analysis", "co-statements": "analysis", "co-holding-history": "analysis", filings: "filings",
   "business-updates": "filings", "named-holders": "filings", "fund-moves": "filings", deals: "filings", "corporate-actions": "filings", "us-owners": "filings" };
+/** Its own table, or a section of the full analysis by its id ("#te-peers": components/theme/usePieces goes there). */
+const partView = (part: string) => PART_VIEW[part] ?? (part.startsWith("te-") ? "analysis" as const : undefined);
 
 function CompanyView() {
   const { region: r = "IN", symbol = "" } = useParams();
@@ -271,7 +280,9 @@ function CompanyView() {
   // BRK.B is BRK-B's page, at BRK-B's address (R13-001): the server answers either, the address says one
   const sym = canonTicker(region, symbol);
   const moved = sym !== symbol.toUpperCase();
-  const { fail, focus } = useApp();
+  const { fail, focus, me } = useApp();
+  const meId = useRef(me?.id);
+  meId.current = me?.id;
   const test = useTestOnStratLab();
   const [c, setC] = useState<Company | null>(null);
   const [error, setError] = useState<{ message: string; missing: boolean } | null>(null);
@@ -280,13 +291,19 @@ function CompanyView() {
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const part = useLocation().hash.slice(1);
-  const view = COMPANY_VIEWS.find((v) => v === params.get("view")) ?? PART_VIEW[part] ?? "overview";
+  const view = COMPANY_VIEWS.find((v) => v === params.get("view")) ?? partView(part) ?? "overview";
   const [web, setWeb] = useState<WebState | "wait">("wait");
   // a view's own reads start when it is first opened (opening the full analysis is what the plan counts), and it stays as it was left
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   useEffect(() => { setOpened({}); }, [sym, region]);
   useEffect(() => { setOpened((o) => (o[view] ? o : { ...o, [view]: true })); }, [view, sym, region]);
   useEffect(() => { if (part && PART_VIEW[part]) return seekTo(part); }, [part, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
+  // F6: the analysis is drawn in pieces (components/theme/usePieces); the figures under it come once its last section is in, so nothing the reader
+  // sees is pushed down. A link to one of them, or an analysis that is still being made or isn't there, has them drawn at once; drawn, they stay
+  const [whole, setWhole] = useState(false);
+  const [below, setBelow] = useState(false);
+  useEffect(() => { setBelow(false); setWhole(false); }, [sym, region]);
+  useEffect(() => { if (opened.analysis && ((web !== "page" && web !== "wait") || whole || PART_VIEW[part] === "analysis")) setBelow(true); }, [opened.analysis, web, whole, part, sym, region]);
   const setView = (v: string) => setParams((p) => { const q = new URLSearchParams(p); if (v === "overview") q.delete("view"); else q.set("view", v); return q; }, { replace: true, preventScrollReset: true });
   /** To a view from the foot of the overview: its tabs come back into sight with it. */
   const goView = (v: string) => { setView(v); window.requestAnimationFrame(() => document.querySelector(".inv-actions")?.scrollIntoView({ block: "start" })); };
@@ -318,6 +335,7 @@ function CompanyView() {
       // a BSE code of a company NSE lists too opens its one page, at the NSE symbol's address (DD-003: 500325 is RELIANCE)
       if (bseTwinMoved(sym, x)) { nav(`/research/${region}/${encodeURIComponent(x.symbol)}${window.location.search}`, { replace: true }); return; }
       setC(x);
+      addRecent(meId.current, { region, symbol: x.symbol || sym, name: x.name });
       // the results calendar under the page's own symbol (ZOMATO's page is ETERNAL's), not the one in the address
       api<{ next: ResultRow | null; last: ResultRow | null }>(`/research/results/${region}/${encodeURIComponent(x.symbol || sym)}`)
         .then((r) => live && setResults(r)).catch(() => undefined);      // the calendar is a nice-to-have here
@@ -329,6 +347,8 @@ function CompanyView() {
     if (region === "IN") { void loadSurveillance(); void loadEtfGaps(); void loadFoChanges(); }
     return () => { live = false; };
   }, [region, sym, fail, tries]);
+  const lim = me?.plan === "free" ? me.usage?.deepdive_limit : null;
+  const freeLeft = lim != null ? Math.max(0, lim - (me?.usage.deepdive_used ?? 0)) : null;
   const nextDay = results?.next?.date ?? c?.next_earnings?.date ?? null;
   const latestQuarter = c?.quarters?.cols.length ? c.quarters.cols[c.quarters.cols.length - 1] : null;
   // a results day whose quarter is already in the table has brought its results: not "Results on" any more (R6O-016)
@@ -376,7 +396,7 @@ function CompanyView() {
   })() : null;
   return (
     <div className="k-page">
-      <PageHeader eyebrow={eyebrow} title={c.name} lede={`${c.exchange || REGION_NAME[region]} · ${c.symbol}${c.industry ? ` · ${c.industry}` : ""}`}
+      <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.exchange || REGION_NAME[region]} · ${c.symbol}${c.industry ? ` · ${c.industry}` : ""}`}{c.what && <span className="co-what" data-testid="co-what">{c.what}{c.what.endsWith("…") ? "" : "."}</span>}</>}
         asOf={c.as_of} asOfLabel={c.phase === "settling" ? "Provisional prices as of" : "Prices as of"} asOfTz={marketTz(region)} actions={c.quarters?.cols.length ? <Badge>Latest results: quarter to {c.quarters.cols[c.quarters.cols.length - 1]}{resultsAge(c.quarters.cols[c.quarters.cols.length - 1])}</Badge> : c.numbers_at ? <Badge>Reported numbers as of {asOf(c.numbers_at, { tz: marketTz(region) })}</Badge> : undefined} />
       <Card>
         {/* UI-CO item 4: one balanced block, three equal-weight columns on a wide page (the price and its move, with the close it moves from; the market value; the
@@ -430,7 +450,7 @@ function CompanyView() {
             {/* follow211: what it files, by email, after a sheet that says what is sent and how often */}
             {!c.delisted && <FollowButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
             {/* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on) */}
-            {!c.delisted && web === "page" && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} onJump={() => setView("analysis")} />}
+            {!c.delisted && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
             <MoreMenu items={[
               { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
               ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
@@ -438,6 +458,9 @@ function CompanyView() {
               ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
             ]} />
           </div>
+          {/* Release 225: the button took a Free account's only full analysis of the month without a word */}
+          {!c.delisted && freeLeft != null && <p className="k-note inv-free-note" data-testid="free-analysis-note">{freeLeft > 0
+            ? `A full analysis of a new company uses one of your ${me!.usage.deepdive_limit} this month (${freeLeft} left).` : "Your plan's full analyses for this month are used. Ones you already opened stay open."}</p>}
         </div>
       </Card>
       <SourcesNote sources={c.sources} />
@@ -450,10 +473,11 @@ function CompanyView() {
       {!c.delisted && (
         <div className="k-view" hidden={view !== "analysis"} data-testid="view-analysis">
           <div className="co-full" data-below={web === "locked" || web === "none" ? "" : undefined}>
-            <div className="co-full-deck"><CompanyWebPage region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} onState={setWeb} /></div>
-            {opened.analysis && <Suspense fallback={<Card><Skeleton label="Reading the reported numbers" lines={4} /></Card>}>
+            <div className="co-full-deck"><CompanyWebPage region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} onState={setWeb}
+              show={!!opened.analysis} onWhole={setWhole} /></div>
+            {below && <Suspense fallback={<Card><Skeleton label="Reading the reported numbers" lines={4} /></Card>}>
               <DeepPart region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} figures={web === "locked" || web === "none" || web === "ask"} /></Suspense>}
-            {opened.analysis && <CompanyTables region={region} symbol={c.symbol} />}
+            {below && <CompanyTables region={region} symbol={c.symbol} />}
           </div>
         </div>
       )}
@@ -485,10 +509,15 @@ function CompanyView() {
             <Card>
               <CardHead title="Insider trades" info="Shares bought or sold by the company's own directors and officers, from filings." />
               {/* the net is the sum of exactly the rows below, grouped as the company's market writes numbers */}
-              <p className="k-small k-muted">Net <Signed value={c.insider.net} fmt={(v) => signed(Math.round(v), 0, region)} /> shares over the {c.insider.rows.length} filing{c.insider.rows.length === 1 ? "" : "s"} below</p>
+              {/* Release 225: only market purchases and sales count in it */}
+              <p className="k-small k-muted">{c.insider.trades === 0 ? "None of the changes below was a purchase or sale in the market."
+                : <>Net <Signed value={c.insider.net} fmt={(v) => signed(Math.round(v), 0, region)} /> shares {c.insider.trades == null ? `over the ${c.insider.rows.length} filing${c.insider.rows.length === 1 ? "" : "s"} below`
+                  : `from the ${c.insider.trades} market purchase${c.insider.trades === 1 ? "" : "s"} or sale${c.insider.trades === 1 ? "" : "s"} among the ${c.insider.rows.length} changes below`}</>}</p>
               <DataTable label="Insider trades" rows={c.insider.rows} rowKey={(t) => `${t.name}-${t.date}-${t.change}`}
                 columns={[{ key: "n", header: "Name", rowHeader: true, wrap: true, cell: (t) => filerName(t.name) },
+                  ...(c.insider.rows.some((t) => t.what) ? [{ key: "w", header: "What", wrap: true, cell: (t: InsiderRow) => t.what ?? "–" }] : []),
                   { key: "c", header: "Shares", numeric: true, cell: (t) => <Signed value={t.change} fmt={(v) => signed(v, 0, region)} /> },
+                  ...(c.insider.rows.some((t) => t.price) ? [{ key: "p", header: "Price", numeric: true, cell: (t: InsiderRow) => (t.price ? price(t.price, ccy) : "–") }] : []),
                   { key: "d", header: "Date", numeric: true, cell: (t) => (t.date ? fmtDate(t.date) : "–") }]} />
             </Card>
           )}

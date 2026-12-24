@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
-from .base import Ctx, cell, group, raw, section, series, text, top_line, usable, year_table, years_with
+from .base import Ctx, cell, group, raw, section, series, text, top_line, us_line, usable, year_table, years_with
 
 DEFERRED_WHY = "not a page of a lender's or an insurer's deck: its own pages (asset quality, funding and capital; or solvency and persistency) take its place"
 
@@ -83,6 +83,8 @@ def margins(ctx: Ctx):
     want = ([("Return on equity", "rs:roe"), ("Net margin", "rs:net_margin"), ("Return on assets", "rs:roa")] if ctx.lender or ctx.insurer else
             [("EBITDA margin", "rs:ebitda_margin"), ("Net margin", "rs:net_margin"), ("Return on capital employed", "rs:roce"),
              ("Return on equity", "rs:roe")])
+    if not (ctx.lender or ctx.insurer) and any(usable(ctx, f"rs:operating_margin@{y}") for y in lab):
+        want.insert(1, ("Operating margin", "rs:operating_margin"))          # rel225: a US company's own, after depreciation, beside its EBITDA margin
     groups = [g for g in (group(ctx, n, p, lab) for n, p in want) if g]
     if not groups:
         ctx.omit("margins", "no margin or return is stored for two years or more")
@@ -173,7 +175,7 @@ USES = [("Fixed assets", "fixed_assets"), ("Capital work in progress", "cwip"), 
 
 def _mix(ctx: Ctx, bid: str, title: str, how: str, kind: str, parts) -> object | None:
     Y = ctx.Y
-    items = [{"key": k, "name": n, "value": raw(ctx, f"{kind}:{Y}@{k}"), "cell": cell(ctx, f"{kind}:{Y}@{k}")} for n, k in parts
+    items = [{"key": k, "name": us_line(ctx, n), "value": raw(ctx, f"{kind}:{Y}@{k}"), "cell": cell(ctx, f"{kind}:{Y}@{k}")} for n, k in parts
              if usable(ctx, f"{kind}:{Y}@{k}") and (raw(ctx, f"{kind}:{Y}@{k}") or 0) >= 0]
     if len(items) < 2:
         return None

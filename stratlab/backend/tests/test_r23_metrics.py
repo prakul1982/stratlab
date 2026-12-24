@@ -174,16 +174,6 @@ def test_us_company_facts_give_sbc_share_rpo_cover_and_growth_deferred_revenue_g
 # ---------- 4. the deck: the right families only ----------
 
 
-def reader_of(pieces, asked=None):
-    def get(sym, fam):
-        if asked is not None:
-            asked.append((sym, fam))
-        return pieces.get(sym)
-    return get
-
-
-
-
 def test_the_reader_serves_a_kept_piece_reads_within_its_budget_and_queues_the_rest(monkeypatch):
     kept = {"KEPT": {"family": "bank", "metrics": {"cet1": {"v": 15.0, "period": "Sep 2026", "source": "x"}}}}
     read, queued = [], []

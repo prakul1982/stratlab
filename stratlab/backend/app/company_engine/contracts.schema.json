@@ -3456,6 +3456,18 @@
       "title": "Label",
       "type": "string"
      },
+     "operating_margin": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Operating Margin"
+     },
      "opm": {
       "anyOf": [
        {
@@ -4842,6 +4854,16 @@
       "default": null,
       "title": "Shares"
      },
+     "split": {
+      "default": "",
+      "title": "Split",
+      "type": "string"
+     },
+     "stale": {
+      "default": false,
+      "title": "Stale",
+      "type": "boolean"
+     },
      "url": {
       "default": "",
       "title": "Url",
@@ -4852,6 +4874,96 @@
      "holder"
     ],
     "title": "NamedHolder",
+    "type": "object"
+   },
+   "Newest": {
+    "additionalProperties": false,
+    "description": "rel225: the company's newest filed figures, in the statements' unit (app/latest_figures.py): the last four quarters' sales and EBITDA to `to`\n(\"Sep 2026\"), and one balance sheet's borrowings, cash, short-term investments and equity at `at`. None where not filed later than the year.",
+    "properties": {
+     "at": {
+      "default": "",
+      "title": "At",
+      "type": "string"
+     },
+     "cash": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Cash"
+     },
+     "debt": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Debt"
+     },
+     "ebitda": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ebitda"
+     },
+     "equity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Equity"
+     },
+     "sales": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sales"
+     },
+     "short_term_investments": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Short Term Investments"
+     },
+     "to": {
+      "default": "",
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "title": "Newest",
     "type": "object"
    },
    "NextResults": {
@@ -6112,6 +6224,16 @@
       "default": null,
       "title": "Index Move Pct"
      },
+     "measured_from": {
+      "default": "",
+      "title": "Measured From",
+      "type": "string"
+     },
+     "measured_to": {
+      "default": "",
+      "title": "Measured To",
+      "type": "string"
+     },
      "move_pct": {
       "anyOf": [
        {
@@ -6126,6 +6248,11 @@
      },
      "results_date": {
       "title": "Results Date",
+      "type": "string"
+     },
+     "when": {
+      "default": "",
+      "title": "When",
       "type": "string"
      }
     },
@@ -7826,6 +7953,19 @@
      "promises": []
     }
    },
+   "newest": {
+    "$ref": "#/$defs/Newest",
+    "default": {
+     "at": "",
+     "cash": null,
+     "debt": null,
+     "ebitda": null,
+     "equity": null,
+     "sales": null,
+     "short_term_investments": null,
+     "to": ""
+    }
+   },
    "next_results": {
     "anyOf": [
      {
@@ -8099,6 +8239,18 @@
    "label": {
     "title": "Label",
     "type": "string"
+   },
+   "operating_margin": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Operating Margin"
    },
    "opm": {
     "anyOf": [
@@ -10995,6 +11147,16 @@
     "default": null,
     "title": "Shares"
    },
+   "split": {
+    "default": "",
+    "title": "Split",
+    "type": "string"
+   },
+   "stale": {
+    "default": false,
+    "title": "Stale",
+    "type": "boolean"
+   },
    "url": {
     "default": "",
     "title": "Url",
@@ -11005,6 +11167,96 @@
    "holder"
   ],
   "title": "NamedHolder",
+  "type": "object"
+ },
+ "Newest": {
+  "additionalProperties": false,
+  "description": "rel225: the company's newest filed figures, in the statements' unit (app/latest_figures.py): the last four quarters' sales and EBITDA to `to`\n(\"Sep 2026\"), and one balance sheet's borrowings, cash, short-term investments and equity at `at`. None where not filed later than the year.",
+  "properties": {
+   "at": {
+    "default": "",
+    "title": "At",
+    "type": "string"
+   },
+   "cash": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Cash"
+   },
+   "debt": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Debt"
+   },
+   "ebitda": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Ebitda"
+   },
+   "equity": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Equity"
+   },
+   "sales": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Sales"
+   },
+   "short_term_investments": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Short Term Investments"
+   },
+   "to": {
+    "default": "",
+    "title": "To",
+    "type": "string"
+   }
+  },
+  "title": "Newest",
   "type": "object"
  },
  "NextResults": {
@@ -11116,6 +11368,16 @@
       ],
       "default": null,
       "title": "Shares"
+     },
+     "split": {
+      "default": "",
+      "title": "Split",
+      "type": "string"
+     },
+     "stale": {
+      "default": false,
+      "title": "Stale",
+      "type": "boolean"
      },
      "url": {
       "default": "",
@@ -12950,6 +13212,16 @@
       "default": null,
       "title": "Index Move Pct"
      },
+     "measured_from": {
+      "default": "",
+      "title": "Measured From",
+      "type": "string"
+     },
+     "measured_to": {
+      "default": "",
+      "title": "Measured To",
+      "type": "string"
+     },
      "move_pct": {
       "anyOf": [
        {
@@ -12964,6 +13236,11 @@
      },
      "results_date": {
       "title": "Results Date",
+      "type": "string"
+     },
+     "when": {
+      "default": "",
+      "title": "When",
       "type": "string"
      }
     },
@@ -13166,6 +13443,18 @@
      "label": {
       "title": "Label",
       "type": "string"
+     },
+     "operating_margin": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Operating Margin"
      },
      "opm": {
       "anyOf": [
@@ -14999,6 +15288,16 @@
     "default": null,
     "title": "Index Move Pct"
    },
+   "measured_from": {
+    "default": "",
+    "title": "Measured From",
+    "type": "string"
+   },
+   "measured_to": {
+    "default": "",
+    "title": "Measured To",
+    "type": "string"
+   },
    "move_pct": {
     "anyOf": [
      {
@@ -15013,6 +15312,11 @@
    },
    "results_date": {
     "title": "Results Date",
+    "type": "string"
+   },
+   "when": {
+    "default": "",
+    "title": "When",
     "type": "string"
    }
   },

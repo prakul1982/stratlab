@@ -25,6 +25,7 @@ import { AccountRetry, AccountWait } from "./components/AccountWait";
 import { SPACE_HOMES } from "./lib/spaces";
 import { endsAt, endsAtShort } from "./lib/offer";
 import { importWithRetry } from "./lib/lazyRetry";
+import { FILES } from "./lib/pageFiles";
 import { closedLine, nextOpenAt, reconnectAt } from "./lib/dataBack";
 import type { Market } from "./lib/types";
 
@@ -55,134 +56,91 @@ function HoldAsk() {
 function Opening(p: { label?: string }) {
   return <><OpeningSpinner {...p} /><HoldAsk /></>;
 }
-const home = () => import("./pages/Home");
-const spaceHomes = () => import("./pages/SpaceHomes");
-const SpaceHome = page(spaceHomes, "SpaceHome");
-const TradeHome = page(spaceHomes, "TradeHome");
-const mineHome = () => import("./pages/MineHome");
-const MineHome = page(mineHome, "MineHome");
-const navPages = () => import("./pages/NavPages");
-const GroupPage = page(navPages, "GroupPage");
-const FeaturesPage = page(navPages, "FeaturesPage");
-const InvestHome = page(spaceHomes, "InvestHome");
-const MoneyHome = page(spaceHomes, "MoneyHome");
-const NotebooksHome = page(home, "NotebooksHome");
-const NewNotebook = page(home, "NewNotebook");
+const SpaceHome = page(FILES.spaceHomes, "SpaceHome");
+const TradeHome = page(FILES.spaceHomes, "TradeHome");
+const MineHome = page(FILES.mineHome, "MineHome");
+const GroupPage = page(FILES.navPages, "GroupPage");
+const FeaturesPage = page(FILES.navPages, "FeaturesPage");
+const InvestHome = page(FILES.spaceHomes, "InvestHome");
+const MoneyHome = page(FILES.spaceHomes, "MoneyHome");
+const NotebooksHome = page(FILES.home, "NotebooksHome");
+const NewNotebook = page(FILES.home, "NewNotebook");
 // signed in but not allowed (Admin for someone else) and Help; the pages for a visitor are in visitor/VisitorApp.tsx
-const gates = () => import("./pages/AppGates");
-const NoAccess = lazy(() => importWithRetry(gates).then((m) => ({ default: m.NoAccess })));
-const HelpPage = page(gates, "HelpPage");
+const NoAccess = lazy(() => importWithRetry(FILES.appGates).then((m) => ({ default: m.NoAccess })));
+const HelpPage = page(FILES.appGates, "HelpPage");
 const NotFound = lazy(() => importWithRetry(() => import("./pages/Gate")).then((m) => ({ default: m.NotFound })));
-const notebook = () => import("./pages/NotebookPage");
-const NotebookPage = page(notebook, "NotebookPage");
-const experiment = () => import("./pages/ExperimentPage");
-const ExperimentPage = page(experiment, "ExperimentPage");
-const MarketPage = page(() => import("./pages/MarketPage"), "MarketPage");
-const OptionsPage = page(() => import("./pages/OptionsPage"), "OptionsPage");
-const PositioningPage = page(() => import("./pages/PositioningPage"), "PositioningPage");
-const ImportPage = page(() => import("./pages/ImportPage"), "ImportPage");
-const OptionsBacktest = page(() => import("./pages/OptionsBacktest"), "OptionsBacktest");
-const OptionsSession = page(() => import("./pages/OptionsSession"), "OptionsSession");
-const PaperPage = page(() => import("./pages/PaperPage"), "PaperPage");
-const ReplayPage = page(() => import("./pages/trade/ReplayPage"), "ReplayPage");
-const SignalsPage = page(() => import("./pages/trade/SignalsPage"), "SignalsPage");
-const PlansPage = page(() => import("./pages/PlansPage"), "PlansPage");
-const AccountPage = page(() => import("./pages/AccountPage"), "AccountPage");
+const NotebookPage = page(FILES.notebookPage, "NotebookPage");
+const ExperimentPage = page(FILES.experimentPage, "ExperimentPage");
+const MarketPage = page(FILES.marketPage, "MarketPage");
+const OptionsPage = page(FILES.optionsPage, "OptionsPage");
+const PositioningPage = page(FILES.positioningPage, "PositioningPage");
+const ImportPage = page(FILES.importPage, "ImportPage");
+const OptionsBacktest = page(FILES.optionsBacktest, "OptionsBacktest");
+const OptionsSession = page(FILES.optionsSession, "OptionsSession");
+const PaperPage = page(FILES.paperPage, "PaperPage");
+const ReplayPage = page(FILES.replayPage, "ReplayPage");
+const SignalsPage = page(FILES.signalsPage, "SignalsPage");
+const PlansPage = page(FILES.plansPage, "PlansPage");
+const AccountPage = page(FILES.accountPage, "AccountPage");
 // Account and Settings step 3a: the pages that used to be sections of Account
-const SettingsPage = page(() => import("./pages/SettingsPage"), "SettingsPage");
-const AssistantPage = page(() => import("./pages/AssistantPage"), "AssistantPage");
-const AppPage = page(() => import("./pages/AppPage"), "AppPage");
-const InvitePage = page(() => import("./pages/InvitePage"), "InvitePage");
-const adminPage = () => import("./pages/AdminPage");
-const AdminPage = page(adminPage, "AdminPage");
-const LibraryPage = page(() => import("./pages/LibraryPage"), "LibraryPage");
-const CompareExperiments = page(() => import("./pages/CompareExperiments"), "CompareExperiments");
-const research = () => import("./pages/Research");
-const ResearchHome = page(research, "ResearchHome");
-const ThemesPage = page(research, "ThemesPage");
-const PulsePage = page(research, "PulsePage");
-const ComparePage = page(research, "ComparePage");
-const CompareDeckPage = page(() => import("./pages/CompareDeck"), "CompareDeckPage");
-const WatchlistPage = page(research, "WatchlistPage");
-const ScanPage = page(research, "ScanPage");
-const deep = () => import("./pages/DeepDive");
-const DeepDivePage = page(deep, "DeepDivePage");
-const investor = () => import("./pages/InvestorHome");
-const InvestorHomePage = page(investor, "InvestorHomePage");
-const holdingsPage = () => import("./pages/HoldingsPage");
-const HoldingsPage = page(holdingsPage, "HoldingsPage");
-const taxPage = () => import("./pages/TaxReportPage");
-const mfPage = () => import("./pages/money/MutualFundsPage");
-const MutualFundsPage = page(mfPage, "MutualFundsPage");
-const TaxReportPage = page(taxPage, "TaxReportPage");
-const TaxToolsPage = page(() => import("./pages/money/TaxToolsPage"), "TaxToolsPage");
-const UsTaxPage = page(() => import("./pages/money/UsTaxPage"), "UsTaxPage");
-const ItrExportPage = page(() => import("./pages/money/ItrExportPage"), "ItrExportPage");
-const SipTestPage = page(() => import("./pages/money/SipTestPage"), "SipTestPage");
-const RatesPage = page(() => import("./pages/money/RatesPage"), "RatesPage");
-const news = () => import("./pages/NewsPage");
-const NewsPage = page(news, "NewsPage");
-const RotationPage = page(research, "RotationPage");
-const FilingsPage = page(research, "FilingsPage");
-const ResultsPage = page(research, "ResultsPage");
-const CorpActionsPage = page(() => import("./pages/CorpActionsPage"), "CorpActionsPage");
-const CompanyPage = page(research, "CompanyPage");
-const AlertsPage = page(() => import("./pages/AlertsPage"), "AlertsPage");
-const screensPage = () => import("./pages/Screens");
-const ScreensPage = page(screensPage, "ScreensPage");
-const breadthPage = () => import("./pages/BreadthPage");
-const BreadthPage = page(breadthPage, "BreadthPage");
-const HeatmapPage = page(() => import("./pages/HeatmapPage"), "HeatmapPage");
-const MoversPage = page(() => import("./pages/MoversPage"), "MoversPage");
-const EtfGapsPage = page(() => import("./pages/EtfGapsPage"), "EtfGapsPage");
-const FundsPage = page(() => import("./pages/FundsPage"), "FundsPage");       // feat207mf: mutual funds, one fund at a time
-const FundPage = page(() => import("./pages/FundPage"), "FundPage");
-const HoldersPage = page(() => import("./pages/HoldersPage"), "HoldersPage");
-const EarningsCallsPage = page(() => import("./pages/EarningsCallsPage"), "EarningsCallsPage");
-const BusinessGroupsPage = page(() => import("./pages/BusinessGroupsPage"), "BusinessGroupsPage");
-const BusinessGroupPage = page(() => import("./pages/BusinessGroupsPage"), "BusinessGroupPage");
-const DocSearchPage = page(() => import("./pages/DocSearchPage"), "DocSearchPage");   // search inside filings (lane b1)
-const BizUpdatesPage = page(() => import("./pages/BizUpdatesPage"), "BizUpdatesPage");
-const netWorth = () => import("./pages/money/NetWorthPage");
-const NetWorthPage = page(netWorth, "NetWorthPage");
-const journalPage = () => import("./pages/trade/JournalPage");
-const JournalPage = page(journalPage, "JournalPage");
-const FoChangesPage = page(() => import("./pages/trade/FoChangesPage"), "FoChangesPage");
-const ClosingAuctionPage = page(() => import("./pages/trade/ClosingAuctionPage"), "ClosingAuctionPage");
-const StockFuturesPage = page(() => import("./pages/trade/StockFuturesPage"), "StockFuturesPage");
-const StockLendingPage = page(() => import("./pages/StockLendingPage"), "StockLendingPage");
-const MarginFundingPage = page(() => import("./pages/MarginFundingPage"), "MarginFundingPage");
-const IposPage = page(() => import("./pages/IposPage"), "IposPage");
-const IpoPage = page(() => import("./pages/IpoPage"), "IpoPage");
-const ChartPage = page(() => import("./pages/ChartPage"), "ChartPage");
+const SettingsPage = page(FILES.settingsPage, "SettingsPage");
+const AssistantPage = page(FILES.assistantPage, "AssistantPage");
+const AppPage = page(FILES.appPage, "AppPage");
+const InvitePage = page(FILES.invitePage, "InvitePage");
+const AdminPage = page(FILES.adminPage, "AdminPage");
+const LibraryPage = page(FILES.libraryPage, "LibraryPage");
+const CompareExperiments = page(FILES.compareExperiments, "CompareExperiments");
+const ResearchHome = page(FILES.research, "ResearchHome");
+const ThemesPage = page(FILES.research, "ThemesPage");
+const PulsePage = page(FILES.research, "PulsePage");
+const ComparePage = page(FILES.research, "ComparePage");
+const CompareDeckPage = page(FILES.compareDeck, "CompareDeckPage");
+const WatchlistPage = page(FILES.research, "WatchlistPage");
+const ScanPage = page(FILES.research, "ScanPage");
+const DeepDivePage = page(FILES.deepDive, "DeepDivePage");
+const InvestorHomePage = page(FILES.investorHome, "InvestorHomePage");
+const HoldingsPage = page(FILES.holdingsPage, "HoldingsPage");
+const MutualFundsPage = page(FILES.mutualFundsPage, "MutualFundsPage");
+const TaxReportPage = page(FILES.taxReportPage, "TaxReportPage");
+const TaxToolsPage = page(FILES.taxToolsPage, "TaxToolsPage");
+const UsTaxPage = page(FILES.usTaxPage, "UsTaxPage");
+const ItrExportPage = page(FILES.itrExportPage, "ItrExportPage");
+const SipTestPage = page(FILES.sipTestPage, "SipTestPage");
+const RatesPage = page(FILES.ratesPage, "RatesPage");
+const NewsPage = page(FILES.newsPage, "NewsPage");
+const RotationPage = page(FILES.research, "RotationPage");
+const FilingsPage = page(FILES.research, "FilingsPage");
+const ResultsPage = page(FILES.research, "ResultsPage");
+const CorpActionsPage = page(FILES.corpActionsPage, "CorpActionsPage");
+const CompanyPage = page(FILES.research, "CompanyPage");
+const AlertsPage = page(FILES.alertsPage, "AlertsPage");
+const ScreensPage = page(FILES.screens, "ScreensPage");
+const BreadthPage = page(FILES.breadthPage, "BreadthPage");
+const HeatmapPage = page(FILES.heatmapPage, "HeatmapPage");
+const MoversPage = page(FILES.moversPage, "MoversPage");
+const EtfGapsPage = page(FILES.etfGapsPage, "EtfGapsPage");
+const FundsPage = page(FILES.fundsPage, "FundsPage");       // feat207mf: mutual funds, one fund at a time
+const FundPage = page(FILES.fundPage, "FundPage");
+const HoldersPage = page(FILES.holdersPage, "HoldersPage");
+const EarningsCallsPage = page(FILES.earningsCallsPage, "EarningsCallsPage");
+const BusinessGroupsPage = page(FILES.businessGroupsPage, "BusinessGroupsPage");
+const BusinessGroupPage = page(FILES.businessGroupsPage, "BusinessGroupPage");
+const DocSearchPage = page(FILES.docSearchPage, "DocSearchPage");   // search inside filings (lane b1)
+const BizUpdatesPage = page(FILES.bizUpdatesPage, "BizUpdatesPage");
+const NetWorthPage = page(FILES.netWorthPage, "NetWorthPage");
+const JournalPage = page(FILES.journalPage, "JournalPage");
+const FoChangesPage = page(FILES.foChangesPage, "FoChangesPage");
+const ClosingAuctionPage = page(FILES.closingAuctionPage, "ClosingAuctionPage");
+const StockFuturesPage = page(FILES.stockFuturesPage, "StockFuturesPage");
+const StockLendingPage = page(FILES.stockLendingPage, "StockLendingPage");
+const MarginFundingPage = page(FILES.marginFundingPage, "MarginFundingPage");
+const IposPage = page(FILES.iposPage, "IposPage");
+const IpoPage = page(FILES.ipoPage, "IpoPage");
+const ChartPage = page(FILES.chartPage, "ChartPage");
 // IA-1: the one Calendar's "All dates" and Market today's Flows
-const calendarPage = () => import("./pages/CalendarPage");
-const CalendarPage = page(calendarPage, "CalendarPage");
-const FlowsPage = page(() => import("./pages/FlowsPage"), "FlowsPage");
-const DevKit = page(() => import("./pages/DevKit"), "DevKit");   // /dev/kit: the design kit on one page (dev builds and admins only)
-
-/** Start downloading the first page's code now, alongside the sign-in check, instead of after it. */
-function warmFirstPage(path: string) {
-  const load = /^\/(trade|invest|money)?$/.test(path) ? spaceHomes
-    : path === "/mine" ? mineHome
-    : /^\/(notebooks|new)$/.test(path) ? home
-    : /^\/n\/[^/]+$/.test(path) ? notebook
-    : /^\/n\/[^/]+\/e\//.test(path) ? experiment
-    : /^\/research\/(IN|US)\/[^/]+\/deep$/.test(path) ? deep
-    : path === "/research/investor" ? investor
-    : path === "/news" ? news
-    : path === "/holdings" ? holdingsPage
-    : path === "/tax-report" ? taxPage
-    : path === "/money/net-worth" ? netWorth
-    : path === "/money/mutual-funds" ? mfPage
-    : path === "/money/calendar" || path === "/trade/events" || path === "/calendar" ? calendarPage       // cal94: the one Calendar
-    : path === "/trade/journal" ? journalPage
-    : path === "/research/screens" ? screensPage
-    : path.startsWith("/research") ? research
-    : null;
-  load?.().catch(() => undefined);    // only a head start: the page itself reports a failed download
-}
-warmFirstPage(location.pathname);
+const CalendarPage = page(FILES.calendarPage, "CalendarPage");
+const FlowsPage = page(FILES.flowsPage, "FlowsPage");
+const DevKit = page(FILES.devKit, "DevKit");   // /dev/kit: the design kit on one page (dev builds and admins only)
 
 /** Indian data is offline: say why in plain words, on one short line. On a weekend or holiday that's expected, not a
  * fault: the line says when the market opens again, not when the data login runs (DD-006, DC-002, DP2-036). */
@@ -338,6 +296,7 @@ function Routed() {
         <Route path="/plans" element={<PlansPage />} />
         {/* the landing page's addresses, signed in: Plans is the pricing page inside the app, Help has its own page */}
         <Route path="/pricing" element={<Redirect to="/plans" />} />
+        {["/mutual-funds", "/funds"].map((p) => <Route key={p} path={p} element={<Redirect to="/invest/funds" />} />)}
         <Route path="/upgrade" element={<Redirect to="/plans" />} />
         <Route path="/help" element={<HelpPage />} />
         <Route path="/tour" element={<TourRoute />} />
@@ -435,23 +394,11 @@ function App() {
 }
 
 /** Draw the signed-in app (or the first moment of it, before the sign-in check is back). The entry point (entry.tsx) calls this. */
-/** The first page's code, asked for while the sign-in is read, not after it (R8O-007: /mine 5.2 s and /admin 7 s cold, one
- * request after another). Only a head start: the page itself reports a failed download. */
-export function firstPage(path: string): (() => Promise<unknown>) | null {
-  const p = path.replace(/(.)\/$/, "$1");
-  if (p === "/mine") return mineHome;
-  if (p === "/" || p === "/trade" || p === "/invest" || p === "/money") return spaceHomes;
-  if (p === "/admin" || p.startsWith("/admin/")) return adminPage;
-  if (p === "/research" || p.startsWith("/research/")) return /^\/research\/(IN|US)\/[^/]+\/deep$/i.test(p) ? deep : research;
-  if (p === "/holdings") return holdingsPage;
-  return null;
-}
-
 export function startApp(root: HTMLElement) {
   // without the config the app can't tell who is signed in: never draw it as signed out
   if (!window.STRATLAB_CONFIG?.SUPABASE_URL) { window.__stratlabShowLoadError?.(); return; }
   // (the account itself was asked for at the start, beside the app's code: entry.tsx, lib/accountEarly.ts, LIVE13B-004)
-  void firstPage(location.pathname)?.().catch(() => undefined);
+  // (and the first page's own file, by its address: entry.tsx, lib/pageFiles.ts)
   createRoot(root).render(
     <StrictMode>
       <LoadGuard>

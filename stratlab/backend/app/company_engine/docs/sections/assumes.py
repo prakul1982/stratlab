@@ -136,7 +136,9 @@ def _headline(ctx: Ctx, rows, rates, mults, at, grow: str) -> list[dict] | None:
     tries = []
     ends = {str(r.exit_basis).rpartition("_")[2] for r in ctx.model.valuation.assumes.grid} & {"low", "high"}
     first = [mults[len(mults) // 2]] if ends and len(mults) == 3 else []  # us211: a median with its low and high beside it: the median leads
-    for mu in first + [x for x in reversed(mults) if x not in first]:
+    # rel225 (NVIDIA's headline stood on an exit at 58.4x, its own ten-year median, with its peers' at 35.5x; Microsoft's on its peers'): one rule, the
+    # lower of the medians leads
+    for mu in first + [x for x in mults if x not in first]:
         i = at.get((mid_rate, mu))
         if i is None:
             continue

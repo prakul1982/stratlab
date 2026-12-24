@@ -107,7 +107,7 @@ def test_a_sale_whose_cost_cannot_be_indexed_stays_not_worked_out_with_the_reaso
 def test_the_old_rule_heads_reach_the_exports_and_the_return():
     keys = {k for k, _, _ in T.BUCKETS}
     assert keys <= set(money_itr.SECTIONS)                                  # a row for every bucket in Schedule CG
-    assert keys - {"st_new", "st_old", "lt_new", "lt_old"} <= set().union(*(s for _, s in money_itr.F_GROUPS))
+    assert keys - {"st_new", "st_old", "lt_new", "lt_old"} <= set().union(*(s for _, parts in money_itr.F_GROUPS for _, s in parts))      # (Release 225: a rate's rows are listed by section)
     y = year(lots("SGBMAY29I", "", "2020-06-01", "2021-12-01", qty=10, bp=5000, sp=6000), 2021)
     names = {"SGBMAY29I": {"symbol": "SGBMAY29I", "name": "SGB"}}
     csv = tax_export.to_csv(y, [], names)

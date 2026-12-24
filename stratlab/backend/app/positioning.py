@@ -920,6 +920,19 @@ def live_chain(options_data, exchange: str, name: str, choice: str) -> dict | No
     return live_chains(options_data, (name,), choice).get(name)
 
 
+def cycle_of(exchange: str, name: str, expiry) -> str:
+    """"monthly" for a date that is its month's last expiry, a weekly index's too (Release 225: "NIFTY 29 Dec · weekly" beside "BANKNIFTY 29 Dec ·
+    monthly", the same day), else the underlying's own cycle."""
+    from .data.expiries import monthly_expiry
+    try:
+        d = date.fromisoformat(str(expiry)[:10])
+        if d == monthly_expiry(exchange, d.year, d.month):
+            return "monthly"
+    except (ValueError, KeyError):
+        pass
+    return expiry_cycle(exchange, name)
+
+
 def recorded_chain(name: str, choice: str, today: date, now: datetime | None = None) -> dict | None:
     """The newest recorded chain for the expiry asked for, when the live feed is offline. With `now`, today's own expiry
     counts as past once its options stopped trading (the derivatives close, 15:40 since 3 Aug 2026): the next one is "current"."""
@@ -1167,7 +1180,7 @@ def pcr_table(options_data, now: datetime | None = None, names: tuple = tuple(NA
         win = near(got["chain"], got.get("spot"))
         p, w = pcr(got["chain"]), pcr(win)
         counted = window_read(win)
-        out.append({"name": name, "exchange": ex, "expiry": got["expiry"], "cycle": expiry_cycle(ex, name), "pcr_oi": w["oi"], "pcr_vol": w["vol"],
+        out.append({"name": name, "exchange": ex, "expiry": got["expiry"], "cycle": cycle_of(ex, name, got["expiry"]), "pcr_oi": w["oi"], "pcr_vol": w["vol"],
                     "pcr_near": w["oi"], "pcr_all": p["oi"], "strikes_read": len(got["chain"]), "near_strikes": NEAR, "spot": got.get("spot"),
                     # R24-004: every row's PCR is over the same window, and says how many of its strikes had open interest read
                     # (the live chain reads 81 strikes, a recording 31: "Strikes read" showed 81 or 31 beside the same 31-strike PCR)

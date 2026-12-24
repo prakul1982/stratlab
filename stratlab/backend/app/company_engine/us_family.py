@@ -71,9 +71,13 @@ def place(path, words: str = "") -> tuple[str, str] | None:
     line, desc = hit
     if isinstance(line, str):
         return (line, f"the SEC files it under {desc!r}") if line else None
+    # rel225 (Apple read as "a company of the software family" because its description of iPhones, Macs and iPads says "software" once): on a line
+    # marked "most_said", another family takes the company only when the description speaks of that one more often than of the line's own
+    own = data()["words"].get(line.get("is") or "") if line.get("most_said") else None
+    stays = len(own.findall(words or "")) if own else 0
     for f in line.get("or") or []:
         m = data()["words"][f].search(words or "")
-        if m:
+        if m and (not stays or len(data()["words"][f].findall(words or "")) > stays):
             return f, f"the SEC files it under {desc!r}, and its own description says {' '.join(m.group(0).split())[:80]!r}"
     return (line["is"], f"the SEC files it under {desc!r}") if line.get("is") else None
 

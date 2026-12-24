@@ -34,6 +34,7 @@ ENTRY_MAX = 600 * 1024              # bytes: a result bigger than this isn't kep
 # already zlib-compressed by its store (theme_engine/store.py), outgrew ENTRY_MAX, so the nightly build was thrown away and every engine
 # build read every stored description again; its built models are of the same order. Both kept up to the dive's bound
 KIND_MAX = {"theme:dive": 4 * 1024 * 1024, "engine:universe": 4 * 1024 * 1024, "engine:model": 4 * 1024 * 1024,
+            "engine:company_page": 1024 * 1024,           # S8 (Release 225): Reliance's page is 110 KB compressed
             "engine:served": 4 * 1024 * 1024}          # us211: a theme's page as served, compressed (US software, the largest: 0.5 MB)
 last_unkept: dict = {}              # kind -> the size of the last result not kept as too big (the re-check says why)
 
@@ -72,6 +73,7 @@ ENGINE_LABELS = {"engine:model": "Themes and companies: built models (what a pag
                  "engine:universe": "Themes: the index of company descriptions a build searches",
                  "engine:lens": "Themes: names of measures matched to an industry's own",
                  "engine:docspec": "Themes: the page last served",
+                 "engine:company_page": "Companies: each full analysis page as last served",
                  "engine:served": "Themes: what a page and its decks are served from, one a theme"}
 # kinds nothing writes or reads any more, with why: Admin -> Library says so and offers "Remove all" (remove_batch), pressed by the owner;
 # (R210) the nightly cleaner removes it too (storage_clean). engine:figures: perf211 (theme_engine/store.NOT_KEPT) works each company's figures out in the build instead
@@ -455,11 +457,6 @@ def plan_word(profile: dict | None) -> str:
         return profile.get("_paid_plan") or effective_plan(profile)
     except Exception:
         return profile.get("plan") or "free"
-
-
-def day_start() -> str:
-    from .kite_service import IST
-    return datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
 
 
 def refresh_gate(profile: dict | None, kind: str, at: float | None, guard: float | None = None, capped: bool = True,

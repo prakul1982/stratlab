@@ -5,6 +5,7 @@ import { useApp } from "../../lib/app";
 import { inr, fmtDate, safeHref } from "../../lib/format";
 import { Copy, Trash } from "../../components/Icons";
 import { track } from "../../lib/analytics";
+import { rupees } from "../../lib/rupees";
 import { Earlier } from "../../components/Earlier";
 import { Card, CardHead, CheckField, ChipSet, ConfirmDialog, DateField, EmptyState, ErrorState, Field, FormActions, FormGrid, PageHeader, PlanNote, ScrollList, Seg, Select, Skeleton } from "../../components/kit";
 import { MemberScope, useActiveMember } from "../../components/MemberScope";
@@ -166,9 +167,9 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
   const step = (n: number) => { setPicked(null); setCursor(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; }); };
 
   const saveEvent = async () => {
-    const typed = form.amount.replace(/[,\s₹]/g, "");
     // DH-041: only plain rupees ("1e3" was taken as ₹1,000); a minus sign, the typographic one too, is said as below 0
-    const amount = typed ? (/^\d+(\.\d{1,2})?$/.test(typed) ? Number(typed) : /^[-−]/.test(typed) ? -1 : NaN) : null;
+    // Release 225: "2.5 lakh" is read too (lib/rupees)
+    const amount = rupees(form.amount);
     // DP2-016, DH-041: each problem said as itself, the amount's first when that's the one wrong
     if (amount != null && amount < 0) { notify("The amount can't be below 0. Leave it empty if there's none."); return; }
     if (amount != null && Number.isNaN(amount)) { notify("Enter the amount in rupees, as a number like 250000."); return; }

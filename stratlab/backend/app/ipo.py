@@ -328,6 +328,20 @@ def sizes(row: dict) -> dict:
     return {"amount": None, "basis": None}
 
 
+# An individual's smallest bid. Main board: one lot. SME board: SEBI's issue rules (ICDR regulations as amended in 2025, for issues opening
+# from 1 July 2025) ask for at least two lots and an application above Rs 2 lakh, so one lot's cost is not what a bid takes (Release 225)
+SME_MIN_FROM = "2025-07-01"
+SME_MIN_LOTS = 2
+SME_MIN_ABOVE = 200_000
+
+
+def min_lots(row: dict, one: float) -> int:
+    """How many lots the smallest bid is for, `one` being what one lot costs."""
+    if row.get("segment") != "sme" or not one or (row.get("open") or "9999") < SME_MIN_FROM:
+        return 1
+    return max(SME_MIN_LOTS, int(SME_MIN_ABOVE // one) + 1)
+
+
 def public(row: dict, now: datetime | None = None) -> dict:
     """A row as the pages get it: its stage and the arithmetic worked out (minimum investment, size, timeline)."""
     now = now or _now()
@@ -355,8 +369,11 @@ def public(row: dict, now: datetime | None = None) -> dict:
     if sz.get("parts"):
         out["size_parts"] = {k: v for k, v in sz["parts"].items() if v}
     if row["market"] == "IN" and row.get("lot") and (row.get("high") or row.get("price")):
-        out["min_amount"] = round(row["lot"] * (row.get("price") or row["high"]), 2)
-        out["min_basis"] = "lot at the issue price" if row.get("price") else "lot at the top of the price band"
+        one = row["lot"] * (row.get("price") or row["high"])
+        n = min_lots(row, one)
+        out["lot_amount"], out["min_lots"], out["min_amount"] = round(one, 2), n, round(one * n, 2)
+        at = "at the issue price" if row.get("price") else "at the top of the price band"
+        out["min_basis"] = f"lot {at}" if n == 1 else f"{n} lots {at}"
     if out["stage"] == "listed" and row["market"] == "IN":
         out["listing_expected"] = False
     return out
@@ -2042,7 +2059,7 @@ def list_row(row: dict, now: datetime) -> dict:
         # (kept 10 minutes for every visitor) once it has opened
         perf = official_perf(row, perf_for(row) or perf, now)
     keys = ("id", "market", "segment", "name", "symbol", "stage", "open", "close", "close_time", "allotment", "allotment_expected", "listing", "listing_expected",
-            "low", "high", "price", "lot", "min_amount", "min_basis", "size", "size_basis", "size_base", "size_parts", "issue_status", "exchanges", "exchange",
+            "low", "high", "price", "lot", "lot_amount", "min_lots", "min_amount", "min_basis", "size", "size_basis", "size_base", "size_parts", "issue_status", "exchanges", "exchange",
             "expected", "priced", "filed", "shares", "currency", "size_was")
     out = {k: pub.get(k) for k in keys if pub.get(k) is not None}
     out["docs"] = sorted({d["kind"] for d in doc_links(row) if d["kind"]})
@@ -2236,7 +2253,7 @@ def ipo_detail(rid: str, profile=Depends(current_profile)):
         perf = perf_for(row) or row.get("perf")
     perf = official_perf(row, perf, now)
     keys = ("id", "market", "segment", "name", "symbol", "stage", "isin", "industry", "exchanges", "exchange", "open", "close", "close_time", "hours", "allotment", "allotment_expected",
-            "listing", "listing_expected", "low", "high", "price", "lot", "retail_max", "face_value", "min_amount", "min_basis", "size", "size_basis", "size_base", "size_parts", "issue_status",
+            "listing", "listing_expected", "low", "high", "price", "lot", "retail_max", "face_value", "lot_amount", "min_lots", "min_amount", "min_basis", "size", "size_basis", "size_base", "size_parts", "issue_status",
             "fresh", "ofs", "fresh_cr", "ofs_cr", "size_shares", "issue_type", "issue_text", "lead_managers", "registrar", "expected", "priced", "filed",
             "shares", "amount", "currency", "industry", "credit", "credit_expected", "size_in_bids", "anchor_shares", "size_was")
     ipo = {k: pub.get(k) for k in keys if pub.get(k) is not None}

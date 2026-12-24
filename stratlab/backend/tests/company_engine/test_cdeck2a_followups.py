@@ -26,19 +26,20 @@ def test_the_kept_closes_fill_the_price():
     assert p.index_name == "NIFTY 50" and len(p.index_rebased) >= P.MONTHS_FROM               # the month ends: both hold 10 years
     first = p.closes_month_end[[c.date for c in p.closes_month_end].index(p.index_rebased[0].date)]
     assert p.index_rebased[0].price == first.price                                            # rebased to the share's close
-    assert [(m.results_date, m.move_pct, m.index_move_pct) for m in p.results_moves] == [("2026-08-12", -1.98, 0.0),
-                                                                                           ("2026-11-04", 5.03, 0.0)]
+    assert [(m.results_date, m.move_pct, m.index_move_pct) for m in p.results_moves] == [("2026-08-12", -1.95, 0.0),     # rel225: out at a time not known: over the day and the next
+                                                                                           ("2026-11-04", 5.05, 0.0)]
     assert not any(g.section == "risks" for g in gaps)
 
 
 def test_a_move_needs_closes_on_both_sides_of_the_day():
     cs = [Close(price=100.0, date="2026-01-02"), Close(price=110.0, date="2026-01-05"), Close(price=99.0, date="2026-03-02")]
-    assert P._move(cs, "2026-01-03") == 10.0                    # a Saturday: the next session against the one before
+    assert P._move(cs, "2026-01-03")["pct"] == 10.0                    # a Saturday: the next session against the one before
     assert P._move(cs, "2026-02-20") is None                     # the closes do not reach the day
     assert P._move(cs, "2026-01-02") is None                     # no session before it
     stored = [P.ResultsMove(results_date="2026-01-03", move_pct=7.0)]
     got = P.moves_from(["2026-01-03", "2026-02-20"], cs, [], stored)
-    assert [(m.results_date, m.move_pct, m.index_move_pct) for m in got] == [("2026-01-03", 7.0, None)]     # results.py's own move first
+    # rel225: the closes held first, by the app's one rule, with the sessions named (a stored move stood here without them)
+    assert [(m.results_date, m.move_pct, m.index_move_pct, m.measured_from, m.measured_to) for m in got] == [("2026-01-03", 10.0, None, "2026-01-02", "2026-01-05")]
 
 
 def test_with_no_index_kept_the_line_is_the_shares_alone_and_said():

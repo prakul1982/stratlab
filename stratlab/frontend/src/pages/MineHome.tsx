@@ -80,7 +80,7 @@ export function MineHome() {
   // painted, so the net worth, holdings and prices at the top get the connections first (R9R-010)
   const later = useAfterPaint();
   // SCROLL (owner, 21 Nov): every dated row, scrolling inside the card (kit ScrollList), not the first six and a count of the rest
-  const coming = useComingUpAll(later);
+  const [coming, comingAgain] = useComingUpAll(later);
   const first = firstName(session?.user?.user_metadata as Record<string, unknown> | undefined);
   let shown = layout.order.filter((id) => !layout.hidden.includes(id));
 
@@ -101,7 +101,7 @@ export function MineHome() {
 
   const change = (next: Layout) => { setRaw(next); sendLayout(next); };
   const cardFor = (id: CardId) => ({
-    networth: <NetWorthCard />, pnl: <PnlCard />, paper: <PaperCard />, markets: <MarketsCard later={later} />, coming: <ComingCard rows={coming} />, watch: <WatchCard />,
+    networth: <NetWorthCard />, pnl: <PnlCard />, paper: <PaperCard />, markets: <MarketsCard later={later} />, coming: <ComingCard rows={coming} retry={comingAgain} />, watch: <WatchCard />,
     saved: <SavedList id="mine-saved" title="Saved searches and reads" />,
   })[id];
   // each card's width from its place in the chosen order, so the grid keeps that order with no gaps (DI-005)
@@ -174,6 +174,29 @@ function CustomisePanel({ layout, onChange, onDone }: { layout: Layout; onChange
   );
 }
 
+/** Release 225: a card whose read failed says so and offers it again. It said "Nothing added yet", "No holdings yet" or "None running" to people
+ * who had them, for the seconds a release or a busy source answered with an error. */
+function CardFailed({ testId, title, what, retry }: { testId: string; title: string; what: string; retry: () => void }) {
+  return (
+    <Card testId={testId}>
+      <CardHead title={title} />
+      <ErrorState title={`${what} couldn't be opened`} action={{ label: "Try again", onClick: retry }}>Nothing was changed.</ErrorState>
+    </Card>
+  );
+}
+
+/** One read for a card: null while it is on its way, "failed" when it didn't come back, with a way to ask again. */
+function useCardRead<T>(path: string): [T | null | "failed", (f: (cur: T | null | "failed") => T | null | "failed") => void, () => void] {
+  const [v, setV] = useState<T | null | "failed">(null);
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    let live = true;
+    api<T>(path).then((x) => { if (live) setV(x as never); }).catch(() => { if (live) setV("failed"); });
+    return () => { live = false; };
+  }, [path, tries]);
+  return [v, setV as never, () => { setV(null); setTries((n) => n + 1); }];
+}
+
 /* ---------- net worth ---------- */
 type NwView = {
   as_of: string; totals: { assets: number; liabilities: number; net: number; partial?: string[] | null }; assets: unknown[]; liabilities: unknown[];
@@ -181,16 +204,16 @@ type NwView = {
 };
 
 function NetWorthCard() {
-  const [v, setV] = useState<NwView | null | "none">(null);
-  useEffect(() => { api<NwView>("/money/net-worth").then(setV).catch(() => setV("none")); }, []);
+  const [v, setV, again] = useCardRead<NwView>("/money/net-worth");
   // the values again each minute while a market trades: only what moves with prices (the server leaves out the history and the
   // deposits' tax), merged into the page as it is; a read that fails changes nothing (LIVE-1)
-  const live = useMarketsLive(v !== null && v !== "none" ? pricedMarkets(v.assets as { kind: string; basis?: string }[]) : []);
+  const live = useMarketsLive(v !== null && v !== "failed" ? pricedMarkets(v.assets as { kind: string; basis?: string }[]) : []);
   useLiveRefresh(live, () => {
-    api<Partial<NwView>>("/money/net-worth?live=true").then((x) => setV((cur) => (cur && cur !== "none" ? mergeLiveNetWorth(cur, x) : cur))).catch(() => undefined);
+    api<Partial<NwView>>("/money/net-worth?live=true").then((x) => setV((cur) => (cur && cur !== "failed" ? mergeLiveNetWorth(cur, x) : cur))).catch(() => undefined);
   });
   if (v === null) return <Card testId="mine-networth"><Skeleton label="Adding up what you own" lines={5} /></Card>;
-  if (v === "none" || v.assets.length + v.liabilities.length === 0) {
+  if (v === "failed") return <CardFailed testId="mine-networth" title="Net worth" what="Your net worth" retry={again} />;
+  if (v.assets.length + v.liabilities.length === 0) {
     return (
       <Card testId="mine-networth">
         {/* LIVE20B-020: the same shape as the Paper sessions card beside it: a title, one figure with its line, one button */}
@@ -234,13 +257,13 @@ type Holdings = { rows: unknown[]; totals: { value: number; day: number | null; 
 
 function PnlCard() {
   const { markets } = useApp();
-  const [h, setH] = useState<Holdings | null | "none">(null);
-  useEffect(() => { api<Holdings>("/holdings").then(setH).catch(() => setH("none")); }, []);
+  const [h, setH, again] = useCardRead<Holdings>("/holdings");
   // the day's change and the prices' time again each minute while the stocks' markets trade; a read that fails keeps the last (LIVE-1)
   const live = useMarketsLive(["IN", "US"]);
-  useLiveRefresh(live && h !== null && h !== "none" && h.rows.length > 0, () => { api<Holdings>("/holdings").then(setH).catch(() => undefined); });
+  useLiveRefresh(live && h !== null && h !== "failed" && h.rows.length > 0, () => { api<Holdings>("/holdings").then((x) => setH(() => x)).catch(() => undefined); });
   if (h === null) return <Card testId="mine-pnl"><Skeleton label="Reading your holdings" lines={5} /></Card>;
-  if (h === "none" || !h.rows.length) {
+  if (h === "failed") return <CardFailed testId="mine-pnl" title="Your P&L" what="Your holdings" retry={again} />;
+  if (!h.rows.length) {
     return (
       <Card testId="mine-pnl">
         <CardHead title="Your P&L" />
@@ -271,9 +294,9 @@ function PnlCard() {
 
 /* ---------- paper sessions ---------- */
 function PaperCard() {
-  const [rows, setRows] = useState<LiveRow[] | null>(null);
-  useEffect(() => { api<LiveRow[]>("/live/sessions").then(setRows).catch(() => setRows([])); }, []);
+  const [rows, , again] = useCardRead<LiveRow[]>("/live/sessions");
   if (rows === null) return <Card testId="mine-paper"><Skeleton label="Opening your paper sessions" lines={5} /></Card>;
+  if (rows === "failed") return <CardFailed testId="mine-paper" title="Paper sessions" what="Your paper sessions" retry={again} />;
   if (!rows.length) {
     return (
       // VR6-017: the same shape as its neighbours (a title, one figure and a line), not a centred icon and three lines: beside Net worth and Your P&L
@@ -365,7 +388,8 @@ function MarketsCard({ later }: { later: boolean }) {
 }
 
 /* ---------- coming up ---------- */
-function ComingCard({ rows }: { rows: Up[] | null }) {
+function ComingCard({ rows, retry }: { rows: Up[] | null | "failed"; retry: () => void }) {
+  if (rows === "failed") return <CardFailed testId="mine-coming" title="Coming up" what="Your calendars" retry={retry} />;
   return (
     <Card testId="mine-coming">
       {/* cal94: "See calendar" opens the one Calendar on My space's own filter (your stocks' dates, else every date) */}

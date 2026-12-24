@@ -38,7 +38,6 @@ from .engine import Contracts
 
 EOD_NOTE = "End-of-day prices: entries and exits fill at the day's close. Not intraday."
 DELTA_NOTE = "Delta is a model estimate: Black's formula on the forward, with the IV backed out of each day's close."
-WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
 SHIFTS = (-2, -1, 0, 1, 2)            # the nearby check's steps: strikes out of the money, and entry days
 MIN_PRICE = 0.05                      # a premium below one tick is no price
 

@@ -99,7 +99,7 @@ export function FilingsPanel({ symbol }: { symbol: string }) {
         <span className="k-note">Last {Math.round(rep.lookback_days / 30)} months · {rep.items.length} filings</span>
       </div>
       {list.length === 0 ? <EmptyState title="Nothing to look at">No red flags or items to look closer at in the last year.</EmptyState>
-        : <ScrollList label="Filings" rows={8}><div className="inv-rows">{list.map((i) => <FilingRow key={i.id} i={i} />)}</div></ScrollList>}
+        : <ScrollList label="Filings"><div className="inv-rows">{list.map((i) => <FilingRow key={i.id} i={i} />)}</div></ScrollList>}
       <CardNote><p>From the company's filings with the exchange. Labels come from fixed keyword rules on each filing's subject; open the filing to read it. Not advice.</p></CardNote>
     </div>
   );

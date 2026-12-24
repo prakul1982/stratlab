@@ -132,9 +132,11 @@ def test_ports_show_margin_leverage_and_asset_turns_each_over_its_years():
 
 
 def test_logistics_exchanges_asset_managers_retail_and_cinemas_each_show_several_real_figures():
+    # (changed on purpose, rel225: return on equity is worked out one way everywhere, the profit over the two year-ends' average equity: BSE's 2,487 over
+    # the average of 4,424 and 6,673 is 44.8%, not the source's own 46.0%)
     for slug, fam, want in (("delhivery", "logistics", {"ebitda": 6.1, "receivable_days": 48.0, "sales_1y": 17.6}),
                             ("concor", "logistics", {}),
-                            ("bse", "capital_markets", {"ebitda": 67.9, "net_margin": 48.5, "roe": 46.0, "sales_1y": 59.5}),
+                            ("bse", "capital_markets", {"ebitda": 67.9, "net_margin": 48.5, "roe": 44.8, "sales_1y": 59.5}),
                             ("hdfcamc", "asset_managers", {"ebitda": 82.1, "net_margin": 61.9, "roe": 32.9, "sales_1y": 13.9}),
                             ("dmart", "retail", {"inventory_days": 37.0, "ebitda": 7.5, "sales_1y": 15.9}),
                             ("nykaa", "retail", {"inventory_days": 109.0}),

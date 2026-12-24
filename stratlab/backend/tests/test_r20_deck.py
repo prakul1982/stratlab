@@ -121,10 +121,6 @@ def long_theme(n=60):
     return "IN", m, f
 
 
-def _count(n):
-    return f"{n} compan{'y' if n == 1 else 'ies'}"
-
-
 # ---------- 1. plain names for industries shown as layers ----------
 def test_industries_shown_as_layers_have_plain_names_in_both_markets():
     for raw, plain_ in (("Computer Peripheral Equipment, Nec", "Computer hardware"), ("Services-Prepackaged Software", "Software"),

@@ -33,7 +33,6 @@ PageStatus = Literal["ok", "404", "missing"]
 Severity = Literal["P0", "P1", "P2"]
 Grade = Literal["A", "B", "C", "F", "incomplete"]        # r1m: "incomplete": no P0, but a check that needs figures, revenue or a list had none
 AggMethod = Literal["count", "sum", "median", "mean", "weighted", "share", "min", "max", "p10", "p90", "growth", "series"]
-Engine = Literal["v1", "v2data", "shadow"]
 
 COUNTED_ROLES = ("core",)
 COUNTED_CONFIDENCE = ("high", "medium")

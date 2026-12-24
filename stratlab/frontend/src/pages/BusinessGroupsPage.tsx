@@ -139,7 +139,7 @@ export function BusinessGroupPage() {
             <p className="k-note k-muted" data-testid="group-confidence">
               Confidence: <b>{CONFIDENCE[v.confidence]}</b>. {v.anchor ? `${v.anchor_count} of ${v.companies.length} companies name ${v.anchor} among their promoters` : "The companies are tied by shared promoters"}
               {v.anchor_count < v.companies.length ? "; the others share at least one promoter company, trust or firm, or two promoter individuals, with a member." : "."}
-              {v.named_by === "company names" ? " The group is named after the word most of its companies' names share." : " The group is named after that promoter."}
+              {v.named_by === "company names" ? " The group is named after the word most of its companies' names share." : " It is shown under its largest companies' names."}
             </p>
             <Rule rule={v.rule} note={v.note} />
           </Card>

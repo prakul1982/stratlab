@@ -30,6 +30,8 @@ async function open(page: Page, n: number, scheme: "light" | "dark" = "light", u
   if (answered) await page.goto(url);
   // (changed on purpose, e2e198: rm199 serves the engine's page: its ready line "Figures from the theme's model" (theme-v2-asof), not v1's "The whole chain in one table" heading)
   if (url === THEME_URL) await expect(page.getByTestId("theme-v2-asof")).toBeVisible({ timeout: 90_000 });
+  // (changed on purpose, F5/F6, Release 225: the page is drawn in pieces; these measure the whole of it)
+  await expect(page.getByTestId("pieces-left")).toHaveCount(0, { timeout: 60_000 });
   return errors;
 }
 

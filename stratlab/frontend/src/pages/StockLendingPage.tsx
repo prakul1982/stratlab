@@ -44,7 +44,7 @@ function OneStock({ symbol, onClose }: { symbol: string; onClose: () => void }) 
   const shown = hist.slice(rng.from);
   const cut = d?.as_of ? new Date(new Date(d.as_of).getTime() - 30 * 864e5).toISOString().slice(0, 10) : "";
   const recent = (d?.trades ?? []).filter((t) => t.day > cut), older = (d?.trades ?? []).filter((t) => t.day <= cut);
-  const table = (rows: Trade[], label: string) => <DataTable label={label} rows={rows} rowKey={(t) => `${t.day}-${t.series}-${t.expiry}-${t.fee}`} sticky={rows.length > 14} columns={tradeColumns} />;
+  const table = (rows: Trade[], label: string) => <DataTable label={label} rows={rows} rowKey={(t) => `${t.day}-${t.series}-${t.expiry}-${t.fee}`} columns={tradeColumns} />;
   return (
     <Card id="slb-one">
       <CardHead title={`${symbol}: lending fees that traded`} actions={<button className="btn quiet sm" onClick={onClose}>Close</button>} />
@@ -128,7 +128,7 @@ export function StockLendingPage() {
           {!t.rows.length ? (
             <EmptyState title="No Indian stocks to show yet" action={{ label: "Open My Holdings", to: "/holdings" }} also={{ label: "Open your watchlist", to: "/research/watchlist" }}>Add Indian stocks to My Holdings or your watchlist, or look one up above.</EmptyState>
           ) : (
-            <DataTable label="Lending fees for your stocks" rows={t.rows} rowKey={(r) => r.symbol} sticky={t.rows.length > 14} rowAttrs={(r) => ({ "data-stock": r.symbol })}
+            <DataTable label="Lending fees for your stocks" rows={t.rows} rowKey={(r) => r.symbol} rowAttrs={(r) => ({ "data-stock": r.symbol })}
               columns={[
                 { key: "s", header: "Stock", rowHeader: true, cell: (r) => (
                   <><a className="link" href={`?s=${r.symbol}`} onClick={(e) => { e.preventDefault(); open(r.symbol); window.scrollTo({ top: 0 }); }}><b>{r.symbol}</b></a>

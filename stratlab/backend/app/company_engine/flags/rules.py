@@ -591,7 +591,7 @@ def _c_exits(rule, model, since: str, today: str, **_):
         return None
     src_all = FlagSource(kind="filings", ref=f"announcements:{model.header.region}:{model.header.symbol}",
                          title="The company's stored announcements and red-flag filings", filed_at=today)
-    more = [_fact("management_exits.unnamed", {"date": e.date, "title": e.text or e.label}, event_source(e)) for e in unnamed[:4]]
+    more = [_fact("management_exits.changed" if model.header.region == "US" else "management_exits.unnamed", {"date": e.date, "title": e.text or e.label}, event_source(e)) for e in unnamed[:4]]
     if not exits:
         cov = getattr(model, "changes_coverage", None)
         start = max(since, cov.since) if cov is not None and _day(cov.since) else window_since(model, since, today)

@@ -1,3 +1,4 @@
+import { homeRegion } from "../lib/homeMarket";
 import { download as save } from "../lib/share";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -33,7 +34,7 @@ export function NewsPage() {
   const [params, setParams] = useSearchParams();
   const saved = (() => { try { return localStorage.getItem(TAB_KEY); } catch { return null; } })();
   const fromUrl = params.get("tab");
-  const tab: Tab = isTab(fromUrl) ? fromUrl : isTab(saved) ? saved : "IN";
+  const tab: Tab = isTab(fromUrl) ? fromUrl : isTab(saved) ? saved : homeRegion();
   const picked = params.get("issue");
 
   // the list with the tab it is of: a list still on screen from the tab before is never taken for this tab's (R13-004)

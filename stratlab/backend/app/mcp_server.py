@@ -477,7 +477,7 @@ def profile_for(uid: str) -> dict:
     p = db.cached_profile(uid)
     p["_paid_plan"] = effective_plan(p)
     p["_plan"] = access_plan(p)
-    p["_email_verified"] = False
+    p["_email_verified"] = p["_email_proven"] = False
     return p
 
 

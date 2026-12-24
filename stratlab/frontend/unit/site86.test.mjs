@@ -31,7 +31,6 @@ test("the fade is there while more is below and gone at the end", () => {
   assert.equal(S.moreBelow(0, 300, 900), true);
   assert.equal(S.moreBelow(599, 300, 900), false);
   assert.equal(S.moreBelow(597, 300, 900), true);
-  assert.equal(S.PHONE_Q, "(max-width: 640px)");
 });
 
 test("ScrollList: one shared component, sized with watchSize, named and focusable only while it scrolls", () => {
@@ -63,7 +62,7 @@ test("the scroll's look: whole rows, a thin themed scrollbar, the fade, the focu
 
 test("/mine: every watchlist stock and every date, each list scrolling in its card; the cards level (replaces R85's row-count rule)", () => {
   const mine = read("src/pages/MineHome.tsx");
-  assert.match(mine, /const coming = useComingUpAll\(later\);/);
+  assert.match(mine, /const \[coming, comingAgain\] = useComingUpAll\(later\);/);     // (changed on purpose, Release 225: a failed read can be tried again)
   assert.match(mine, /<ScrollList label="Your watchlist, every stock" testId="mine-watch-list">/);
   assert.match(mine, /<ScrollList label="Coming up, every date" testId="mine-coming-list">/);
   assert.match(mine, /const q = await researchApi\.quotesAll\(r, mine\.map\(\(w\) => w\.symbol\)\);/);
@@ -76,8 +75,8 @@ test("the sweep: lists that cut items off now scroll inside their cards", () => 
   assert.match(read("src/pages/SpaceHomes.tsx"), /<WatchTable region=\{region\} symbols=\{mine\.map\(\(w\) => w\.symbol\)\}/);      // (changed on purpose, site87: no row count)
   assert.match(read("src/pages/SpaceHomes.tsx"), /<ScrollList label="Red flags filed lately">/);
   assert.match(read("src/pages/trade/EventsPage.tsx"), /<ScrollList label="Index notices not read into stocks"><ul className="k-list plain">\n\s+\{unread\.map/);
-  assert.match(read("src/components/Research.tsx"), /<ScrollList label="Headlines" rows=\{limit\}><div className="inv-news">\n\s+\{sorted\.map/);
-  assert.match(read("src/pages/trade/JournalPage.tsx"), /<ScrollList label="Lines that couldn't be read" rows=\{8\}>/);
+  assert.match(read("src/components/Research.tsx"), /<ScrollList label="Headlines"><div className="inv-news">\n\s+\{sorted\.map/);
+  assert.match(read("src/pages/trade/JournalPage.tsx"), /<ScrollList label="Lines that couldn't be read">/);       // (changed on purpose, clean225: `rows` did nothing since site87)
   assert.doesNotMatch(read("src/pages/admin/LibrarySection.tsx"), /and \{d\.gate\.dropped_n - 3\} more/);
 });
 

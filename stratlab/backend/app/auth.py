@@ -70,16 +70,31 @@ def _verify(token: str, now: float) -> tuple[str, str | None, bool, str | None]:
     return uid, email, verified, method
 
 
-def _expires(token: str) -> float:
-    """The token's own expiry (its "exp" claim), 0 when it can't be read. Read only for a token the sign-in service has accepted."""
+def _claims(token: str) -> dict:
+    """What a token says about itself, {} when it can't be read. Only for a token the sign-in service has accepted."""
     import base64
     import json
     try:
         part = token.split(".")[1]
         claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
-        return float(claims.get("exp") or 0)
+        return claims if isinstance(claims, dict) else {}
     except Exception:
+        return {}
+
+
+def _expires(token: str) -> float:
+    """The token's own expiry (its "exp" claim), 0 when it can't be read."""
+    try:
+        return float(_claims(token).get("exp") or 0)
+    except (TypeError, ValueError):
         return 0.0
+
+
+def _by_code(token: str) -> bool:
+    """This session was opened with the code or link sent to its email address, so the person reads that inbox (Release 225: they were
+    asked to confirm it once more, and until then their alerts went nowhere). The sign-in service writes how ("amr") into the token."""
+    how = _claims(token).get("amr")
+    return any(isinstance(x, dict) and x.get("method") in ("otp", "magiclink") for x in (how if isinstance(how, list) else []))
 
 
 def _recheck(token: str) -> None:
@@ -210,7 +225,8 @@ def current_profile(authorization: str | None = Header(None), x_view_as: str | N
     profile["_paid_plan"] = effective_plan(profile)     # what they pay for: billing reads this, never the "View as" plan
     # the profile keeps the address from sign-up; trust it only while it's still the one Google just proved
     same = (profile.get("email") or "").strip().lower() == (email or "").strip().lower()
-    profile["_email_verified"] = verified and same
+    profile["_email_verified"] = verified and same                  # Google only: what admin access rests on
+    profile["_email_proven"] = same and (verified or _by_code(token))     # their own inbox: where letters and alerts may go
     profile["_signed_in_with"] = method if isinstance(method, str) else None
     # the site owner uses every feature (what they pay for is unchanged); only a Google-proved admin address counts
     from . import admin

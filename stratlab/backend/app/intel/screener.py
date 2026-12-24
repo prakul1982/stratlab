@@ -215,6 +215,8 @@ def fix_lender_margins(p: dict) -> dict:
                 # above accepts (R12-002: ICICI Bank -18% to -29% a quarter, HDFC Bank, SBI and Kotak too, beside net
                 # margins near 30%). No figure is a lender's financing margin there: left out, not shown wrong
                 good = None
+                if name == "pl" and i < len(t.get("cols") or []):
+                    p.setdefault("financing_left_out", []).append(str(t["cols"][i]).strip())      # rel225: the page says why (company_tables.financing_note)
             new_fp.append(round(good) if good is not None else None)
             new_fm.append(round(good / s * 100) if good is not None else None)
         rows[fm] = new_fm
@@ -261,6 +263,20 @@ def _pe(p: dict, price: float | None) -> float | None:
         own = num(r.get("Stock P/E"))
         return own if own is not None and own >= MIN_PE else None
     return pe
+
+
+def pe_eps(p: dict, pe: float | None, price: float | None) -> float | None:
+    """rel225 (ITC's P/E 19.6 on its overview and 19.7 in its full analysis, both 296.50 over 15.08): the earnings per share the page's P/E stands on,
+    so a new price divides by them again instead of scaling a figure already rounded to a decimal. None when the P/E is the source's own."""
+    pl = p.get("pl") or {}
+    eps = next((v for k, v in (pl.get("rows") or {}).items() if str(k).upper().startswith("EPS")), None)
+    if pe is None or not price or not eps or p.get("region") == "US":
+        return None
+    pairs = [(str(c).strip().upper(), num(v)) for c, v in zip(pl.get("cols") or [], eps)]
+    ttm = next((v for c, v in pairs if c == "TTM"), None)
+    years = [v for c, v in pairs if c != "TTM" and v is not None]
+    latest = ttm if ttm is not None else (years[-1] if years else None)
+    return latest if latest and latest > 0 and abs(price / latest - pe) <= 0.051 else None
 
 
 PE_AGREE = 0.25               # a P/E and market value ÷ last-12-months profit this far apart (as a share of the P/E) are different bases
@@ -339,10 +355,15 @@ def gain_driven_profit(p: dict, latest: int | None) -> str | None:
     crore of other income, while the last four quarters lost money): a net margin and a profit growth rate on a year whose profit is mostly other
     income (over half the profit before tax), or when the latest four reported quarters together are a loss, are not measures of the business.
     The reason is returned (the page shows "n/m (gain-driven)" with it); None when they stand. Indian pages only: a US filer's other income
-    isn't stored the same way."""
+    isn't stored the same way, and never a lender's."""
     if p.get("region") == "US" or latest is None:
         return None
     pl = p.get("pl")
+    # Release 225 (HDFC Bank's net margin and profit growth read "n/m (gain-driven)"): a bank's, lender's or insurer's other income is its fees and
+    # treasury income, part of its business, as the P/E's own rule already holds (stock_pages.pe_problem, deck177)
+    from .company import is_lender
+    if is_lender(p):
+        return None
     oi, pbt = _row(pl, "Other Income"), _row(pl, "Profit before tax")
     o, b = (oi[latest] if latest < len(oi) else None), (pbt[latest] if latest < len(pbt) else None)
     if isinstance(o, (int, float)) and isinstance(b, (int, float)) and o > 0 and b > 0 and o > GAIN_SHARE * b:
@@ -351,6 +372,94 @@ def gain_driven_profit(p: dict, latest: int | None) -> str | None:
     if len(q4) == 4 and sum(q4) < 0:
         return "the last four reported quarters together are a loss"
     return None
+
+
+# rel225 (HDFC Bank's ROE read 14.3% and 13.6% on one page): one return on equity for every page, year and market. It is the profit that belongs
+# to the company's own shareholders over the average of their equity at the year's end and the year before's (the year's own in the first year).
+# The source's consolidated "Net Profit" holds the part of the subsidiaries' other owners, while its equity doesn't, so the two can't be divided.
+OWNERS_ROW = "Profit to shareholders"
+OWNERS_SLACK = 0.02           # a share count known less closely than this (a tiny profit or earnings per share, each rounded) gives no owners' profit
+
+
+def owners_profit_row(con: dict | None, std: dict | None) -> list | None:
+    """The shareholders' part of a consolidated page's net profit at each of its results columns: its earnings per share times the shares those
+    were worked out on, which the standalone page tells (its own net profit over its own earnings per share: a company alone has no minority owners;
+    both pages restate their EPS for the same bonuses and splits). None in a column where either page lacks a figure or the count is too rough;
+    None altogether when no column's differs from the group's own profit by more than the figures' rounding. HDFC Bank, Mar 2026: 49.39 a share x 1,539 crore shares = 76,011 crore of the group's 79,219."""
+    a, b = (con or {}).get("pl"), (std or {}).get("pl")
+    if not a or not b:
+        return None
+    at = {str(c).strip(): i for i, c in enumerate(b.get("cols") or [])}
+    eps, s_eps, s_np, net = _row(a, "EPS"), _row(b, "EPS"), _row(b, "Net Profit"), _row(a, "Net Profit")
+    if a is b or not eps or not s_eps:
+        return None
+    crore = lambda v: (0.005 if abs(v) < 10 else 0.5) / abs(v)         # noqa: E731  (how far a stated profit can be from the real one: its rounding)
+    out, apart = [], False
+    for i, c in enumerate(a.get("cols") or []):
+        j = at.get(str(c).strip())
+        e = eps[i] if i < len(eps) else None
+        se, sn = (s_eps[j] if j is not None and j < len(s_eps) else None), (s_np[j] if j is not None and j < len(s_np) else None)
+        slack = 0.005 / abs(se) + crore(sn) if isinstance(e, (int, float)) and se and sn and sn / se > 0 else None
+        if slack is None or slack > OWNERS_SLACK:
+            out.append(None)
+            continue
+        own, whole = e * sn / se, net[i] if i < len(net) else None
+        if whole and e and abs(own / whole - 1) <= slack + 0.005 / abs(e) + crore(whole):
+            own = whole                 # no further apart than the roundings: the group has no other owners to speak of
+        apart = apart or (whole is not None and own != whole)
+        out.append(round(own, 1))
+    return out if apart else None
+
+
+def with_owners_profit(con: dict, std: dict | None) -> dict:
+    """The consolidated page with its shareholders' profit as a row of its results table (OWNERS_ROW), when it can be worked out."""
+    row = owners_profit_row(con, std)
+    if row is None or _row(con.get("pl"), OWNERS_ROW):
+        return con
+    return {**con, "pl": {**con["pl"], "rows": {**(con["pl"].get("rows") or {}), OWNERS_ROW: row}}}
+
+
+def minority_part(p: dict | None) -> float | None:
+    """The share of the newest results column's net profit that belongs to the subsidiaries' other owners (0.04 = 4%), when it is 1% or more
+    either way; None below that, or when it isn't known."""
+    pl = (p or {}).get("pl")
+    net, own = _row(pl, "Net Profit"), _row(pl, OWNERS_ROW)
+    pairs = [(n, o) for n, o in zip(net, own) if n and o is not None]
+    part = 1 - pairs[-1][1] / pairs[-1][0] if pairs else 0
+    return part if abs(part) >= 0.01 else None
+
+
+def return_on_equity(profit: float | None, worth: float | None, worth_before: float | None) -> float | None:
+    """The one return on equity (%): `profit` (the shareholders') over the average of the two year-ends' equity, or the year's own when the year
+    before's isn't held. None on nil or negative equity at either end."""
+    base = [w for w in (worth, worth_before) if w is not None]
+    if profit is None or worth is None or any(w <= 0 for w in base):
+        return None
+    return profit / (sum(base) / len(base)) * 100
+
+
+def roe_by_year(p: dict | None) -> dict[str, float | None]:
+    """{results year ("Mar 2026"): return on equity in %} of a page's own tables (return_on_equity), full years only; {} without the tables."""
+    pl, bal = (p or {}).get("pl") or {}, (p or {}).get("balance") or {}
+    cols = [str(c).strip() for c in pl.get("cols") or []]
+    net, own = _row(pl, "Net Profit"), _row(pl, OWNERS_ROW)
+    bcols = [str(c).strip() for c in bal.get("cols") or []]
+    cap, res = _row(bal, "Equity Capital"), _row(bal, "Reserves")
+    if cap and res:
+        worth = {c: (cap[i] + res[i] if i < len(cap) and i < len(res) and cap[i] is not None and res[i] is not None else None) for i, c in enumerate(bcols)}
+    else:                                       # a US filer's one line, the parent's equity
+        eq = _row(bal, "Equity")
+        worth = {c: (eq[i] if i < len(eq) else None) for i, c in enumerate(bcols)}
+    out = {}
+    for i, c in enumerate(cols):
+        m = re.fullmatch(r"([A-Za-z]{3})[a-z]*\s+(\d{4})(\s+\d+m)?", c)
+        if not m:
+            continue
+        key = f"{m.group(1)} {m.group(2)}"
+        profit = next((v[i] for v in (own, net) if i < len(v) and v[i] is not None), None)
+        ago = worth.get(f"{m.group(1)} {int(m.group(2)) - 1}")
+        out[c] = None if m.group(3) else return_on_equity(profit, worth.get(key), ago)
+    return out
 
 
 MIN_PE = 1.0                   # a P/E under one means the EPS row and the price aren't in the same units (Coromandel Agro: 0.1)
@@ -374,6 +483,26 @@ def drop_impossible_margins(p: dict) -> dict:
                     p["margin_left_out"] = years
                     p.setdefault("margin_note", f"Operating margin isn't shown for {', '.join(years[-4:])}: operating profit came out above "
                                                 "sales, or sales were nil or negative, so it isn't a margin.")
+    return p
+
+
+def real_margins(p: dict) -> dict:
+    """rel225 (ABB's margin 15.0% in one table and 15.5% in the one above it, 2,045 of 13,203): the source gives an operating margin in whole percents,
+    cut down; where the table holds the operating profit and the sales it is of, it is worked out from them to one decimal, so every page prints one
+    figure. A row already in decimals, a column missing either figure, and a margin the two don't bear out (over a point apart) stay as given.
+    Changes `p` and returns it."""
+    for name in ("quarters", "pl"):
+        rows = (p.get(name) or {}).get("rows") or {}
+        key, sales, op = _find(rows, "opm"), _find(rows, "sales", "revenue"), _find(rows, "operating profit")
+        if not key or not sales or not op or any(isinstance(v, float) and not v.is_integer() for v in rows[key]):
+            continue
+        at = lambda k, i: rows[k][i] if i < len(rows[k]) and isinstance(rows[k][i], (int, float)) else None          # noqa: E731
+        out = []
+        for i, m in enumerate(rows[key]):
+            s, o = at(sales, i), at(op, i)
+            w = round(o / s * 100, 1) if isinstance(m, (int, float)) and s and s > 0 and o is not None else None
+            out.append(w if w is not None and abs(w - m) <= 1.05 else m)
+        rows[key] = out
     return p
 
 
@@ -538,6 +667,7 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
         # such company: BSE:524548's 23.4 beside 35.4 cr, which is 29.7 times its profit)
         pe, pe_why = None, (f"The shares in issue aren't settled: the share capital gives {equity[-1] / face * 100:,.1f} lakh, the exchange's "
                             f"value counts {src_cap / price * 100:,.1f} lakh, and no earnings per share are filed to tell which is right")
+    roe = roe_by_year(p).get(year_name(latest) or "")
     return {
         "latest_yoy": latest_yoy,
         # the periods the ratios are of, so each says it (DD-015: P/E on the last 12 months beside margins of the last year)
@@ -545,8 +675,8 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
         "book_as_of": (str(bal["cols"][-1]).strip() or None) if (bal or {}).get("cols") else None,
         "market_cap_cr": cap, "price": price,
         "high52": hi_lo[0], "low52": hi_lo[1] if len(hi_lo) > 1 else None,
-        "pe": pe, "pe_why": pe_why, "book_value": book, "pb": (price / book) if price and book and book > 0 else None,
-        "div_yield": num(r.get("Dividend Yield")), "roce": num(r.get("ROCE")), "roe": num(r.get("ROE")),
+        "pe": pe, "pe_eps": pe_eps(p, pe, price), "pe_why": pe_why, "book_value": book, "pb": (price / book) if price and book and book > 0 else None,
+        "div_yield": num(r.get("Dividend Yield")), "roce": num(r.get("ROCE")), "roe": round(roe, 1) if roe is not None else None if net_worth is not None and net_worth <= 0 else num(r.get("ROE")),
         "face_value": num(r.get("Face Value")),
         "net_margin": net_margin, "gain_why": gain_why, "opm": cell(opm_all, latest),
         "sales_yoy": ((s_now / s_prev - 1) * 100) if s_now is not None and s_prev is not None and s_prev > 0 else None,
@@ -621,6 +751,7 @@ def _pick(pages: dict) -> dict:
         if std_end and eps_shares(std):
             # the standalone accounts' share count (their profit has no minority's share in it), to check the share capital by
             con = {**con, "std_eps_count": list(eps_shares(std))}
+        con = with_owners_profit(con, std)
         # the company's own figures are the group's, however few years its consolidated accounts cover: a short consolidated history
         # once put the standalone part in its place (lane dat57: Insolation Energy showed ₹98 cr of revenue against ₹2,146 cr
         # consolidated, Leela Palaces ₹437 cr against ₹1,527 cr), while every figure is defined "consolidated where filed"
@@ -664,7 +795,7 @@ class Screener(Source):
             self.cache.set(("parsed", path), (html, p), 6 * 3600)
         if not p["ratios"]:
             return None
-        return {**drop_impossible_margins(fix_lender_margins(copy.deepcopy(p))), "url": f"https://www.screener.in{path}"}
+        return {**drop_impossible_margins(real_margins(fix_lender_margins(copy.deepcopy(p)))), "url": f"https://www.screener.in{path}"}
 
     def _schedule(self, p: dict, parent: str, section: str, line: str) -> dict | None:
         """One line of the site's breakdown of a statement line ({column: value}), as its page shows when the line is

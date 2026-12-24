@@ -9,7 +9,7 @@ import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredS
 import { RegionSwitch } from "../components/Research";
 import { ShareResearchButton } from "../components/ShareResearch";
 import { ThemeLinksCard } from "../components/ThemeLinks";
-import { ChainCard, ClaimsCard, isV2, KnownIssuesNote, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads, ThemeV2, V2LiveCards, v2Nav } from "../components/ThemeDive";
+import { ChainCard, ClaimsCard, isV2, KnownIssuesNote, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads, ThemeV2, V2_LATER, V2LiveCards, v2Nav } from "../components/ThemeDive";
 import { AskDeck } from "../components/AskDeck";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { themeReady, themeSnap } from "../lib/savedSnap";
@@ -62,7 +62,9 @@ export function ThemesPage() {
   const [draft, setDraft] = useState<string | null>(null);
   const [come, setCome] = useState<Record<string, boolean>>({});      // which of EXTRAS have answered (or failed) for this theme
   const came = (k: string) => setCome((c) => (c[k] ? c : { ...c, [k]: true }));
+  const [whole, setWhole] = useState(false);                       // the engine's page has all its sections on the screen (F5)
   const [shownFor, setShownFor] = useState("");                     // the theme whose page is on the screen: it stays while it is read again
+  const ahead = useRef<{ id: string; got: Promise<Dive | null> } | null>(null);      // the figures asked for beside the map (S4)
   const seq = useRef(0);   // a late answer for an earlier theme or market is ignored, and doesn't clear "Mapping…" for the newer one
   const rf = useStoredRefresh();
   const refreshed = useRef(false);  // after a Refresh, the figures are worked out again too (the company figures other themes share)
@@ -76,7 +78,7 @@ export function ThemesPage() {
     const mine = ++seq.current;
     if (o.refresh) { tries.current = 0; setStopped(false); }   // Refresh asks again from the start
     if (!o.keep) setBusy(true);           // a quiet re-ask while the AI fills in doesn't turn the buttons to "Mapping…" every 5 s
-    setError(null); if (!o.refresh && !o.keep) { setR(null); setDive(null); setPrices(null); setNews(null); setBiz(null); setIpos(null); setCome({}); setShownFor(""); }
+    setError(null); if (!o.refresh && !o.keep) { setR(null); setDive(null); setPrices(null); setNews(null); setBiz(null); setIpos(null); setCome({}); setShownFor(""); setWhole(false); }
     try { const out = await researchApi.sector(region, theme, !!o.refresh); if (mine === seq.current) setR(out); }
     catch (e) { if (mine === seq.current) setError((e as Error).message); }
     finally { if (mine === seq.current) setBusy(false); }
@@ -85,7 +87,12 @@ export function ThemesPage() {
     setText(q);
     // site87: an old link to one market's country-named theme under the other market is never mapped there (the API refuses it too)
     if (q && foreignTheme(q, region)) { seq.current++; setR(null); setBusy(false); setDive(null); setError(`“${q}” is a theme of ${region === "US" ? "India" : "the US"}, so it isn't mapped in ${region === "US" ? "the US" : "India"}. Pick a theme of this market.`); return; }
-    if (q) run(q);
+    if (q) {
+      run(q);
+      // S4 (Release 225): its figures are asked for beside its map, not once that is in (0.4 s on a desktop, 1.4 s on a phone before they were
+      // even asked for); a theme that isn't mapped yet is asked again when it is, as before
+      ahead.current = { id: `${region}|${q}`, got: themeApi.diveKept(region, q).then((d) => (partWait(d) ? null : d)).catch(() => null) };
+    }
     else { seq.current++; setR(null); setError(null); setBusy(false); setDive(null); }
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [q, region]);
@@ -126,7 +133,9 @@ export function ThemesPage() {
     // LIVE10A-008: a kept dive behind a newer close comes at once marked "updating" while the server reads the new one; the page asks
     // again a few times, quietly, and takes the new one when it is in
     let diveTimer: ReturnType<typeof setTimeout> | undefined, diveTries = 0, firstTries = 0;
-    const getDive = (fresh: boolean) => themeApi.dive(region, q, fresh).then((d) => {
+    const first = !again && ahead.current?.id === `${region}|${q}` ? ahead.current.got : null;
+    ahead.current = null;
+    const getDive = (fresh: boolean, asked: Promise<Dive | null> | null = null): Promise<void> => (asked ?? Promise.resolve(null)).then((got) => got ?? themeApi.dive(region, q, fresh)).then((d) => {
       if (!live) return;
       if (partWait(d)) {
         if (++firstTries > FIRST_TRIES) { setDiveError("This theme's figures are still being worked out. Try again in a few minutes."); return; }
@@ -136,7 +145,7 @@ export function ThemesPage() {
       setDive(d);
       if (d.updating && ++diveTries <= DIVE_TRIES) diveTimer = setTimeout(() => getDive(false), DIVE_EVERY_MS);
     }).catch((e) => { if (live && !diveTries) setDiveError((e as Error).message); });
-    getDive(again);
+    getDive(again, first);
     setNewsBusy(true); themeApi.news(region, q).then((n) => live && setNews(n.items)).catch(() => live && setNews(null)).finally(() => { if (live) { setNewsBusy(false); came("news"); } });
     themeApi.business(region, q).then((b) => live && setBiz(b)).catch(() => live && setBiz(null));
     // LIVE7A-007: the server matches new listings beside the request and answers "pending" meanwhile; the page asks again a few times
@@ -218,6 +227,9 @@ export function ThemesPage() {
     return () => clearTimeout(t);
   }, [hasDive, id]);
   const show = !!r && (ready || shownFor === id);
+  // F5: the engine's page is drawn in pieces (components/theme/usePieces); what stands under it (news, today's prices, new listings) comes when
+  // its last section is in, so nothing on the page is pushed down and the one loading bar is the page's end until then
+  const below = !v2Dive || whole;
   // LIVE6-017: the section links sit at the top, under the theme's head, not halfway down the page after the companies
   // r2c: a theme the engine serves as a v2 page links to the page's own sections
   const nav = r && v2Dive ? v2Nav(v2Dive) : r ? [
@@ -284,7 +296,7 @@ export function ThemesPage() {
             <>
               {dive.updating && <p className="k-note" data-testid="theme-dive-updating">{DIVE_UPDATING}</p>}
               {/* r2c: the theme engine's v2 page, when the server sent one, in place of the v1 cards from here to the sub-themes */}
-              {v2Dive ? <ThemeV2 dive={v2Dive} /> : <>
+              {v2Dive ? <ThemeV2 dive={v2Dive} later={V2_LATER} onWhole={setWhole} /> : <>
               {dive.members === 0 ? (working ? null :          /* e2e198: while the map is written, the Working bar says so; this line is for after */
                 <Card><p className="k-small">No company in this theme has stored figures yet: none is in an official industry of the theme, and none the map named has a description that shows it does the work. Try a more specific theme.</p></Card>
               ) : <ChainCard dive={dive} />}
@@ -295,13 +307,13 @@ export function ThemesPage() {
               {emptyLayerLines(dive.layers).map((t) => <p key={t} className="k-note" data-testid="layers-empty">{t}</p>)}
               <SubThemesCard dive={dive} business={biz} />
               </>}
-              <ThemeLinksCard region={dive.region} theme={q} />
+              {below && <ThemeLinksCard region={dive.region} theme={q} />}
             </>
           )}
           {!v2Dive && <ClaimsCard tailwinds={r.tailwinds} risks={r.risks} />}
-          {dive && <NewsCard items={news} loading={newsBusy} />}
-          {v2Dive && <V2LiveCards dive={v2Dive} prices={prices} pricesBusy={pricesBusy} />}
-          {dive && v2Dive && <ListingsCard items={ipos && ipos.checked ? ipos.items : null} checked={(ipos?.checked || ipos?.pending) ?? true} region={dive.region} />}
+          {dive && below && <NewsCard items={news} loading={newsBusy} />}
+          {v2Dive && below && <V2LiveCards dive={v2Dive} prices={prices} pricesBusy={pricesBusy} />}
+          {dive && v2Dive && below && <ListingsCard items={ipos && ipos.checked ? ipos.items : null} checked={(ipos?.checked || ipos?.pending) ?? true} region={dive.region} />}
           {dive && !v2Dive && dive.members > 0 && (
             <>
               <h2 className="k-section-title" id="theme-numbers">The theme in numbers</h2>
@@ -310,10 +322,10 @@ export function ThemesPage() {
               <ListingsCard items={ipos && ipos.checked ? ipos.items : null} checked={(ipos?.checked || ipos?.pending) ?? true} region={dive.region} />
             </>
           )}
-          <CardNote summary="About this page"><p>The text on this page that describes how a layer or sub-theme works is written by AI from general knowledge, with no figures. Every company of the theme's official industries is listed, whatever the AI says; a company the AI added from another industry is kept only while its own description doesn't show otherwise, with its words shown where they confirm the work. Every figure is from the companies' reported numbers or stored pages, with its year and basis.</p></CardNote>
+          {below && <CardNote summary="About this page"><p>The text on this page that describes how a layer or sub-theme works is written by AI from general knowledge, with no figures. Every company of the theme's official industries is listed, whatever the AI says; a company the AI added from another industry is kept only while its own description doesn't show otherwise, with its words shown where they confirm the work. Every figure is from the companies' reported numbers or stored pages, with its year and basis.</p></CardNote>}
           {/* on every theme with figures (owner, 7 Nov: "did you remove the blog button for me too?": it showed only when the figures were notable); the
               page's very last row (R217, the owner, 24 Dec), under everything a reader sees */}
-          {me?.is_admin && dive && dive.members > 0 && (
+          {me?.is_admin && dive && below && dive.members > 0 && (
             <div className="k-row" data-testid="theme-blog">
               <Badge tone="plain">Only you see this</Badge>
               <span className="k-small k-muted">{draft ?? (dive.notable.length > 0

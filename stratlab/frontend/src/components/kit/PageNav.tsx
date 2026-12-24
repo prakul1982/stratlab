@@ -212,7 +212,7 @@ function useReading(bar: React.RefObject<HTMLElement | null>, ids: string[], sig
         if (pinned(pin.current)) { setCurrent(pin.current.id); return; }
         pin.current = null;
       }
-      setCurrent(sectionAt(list.current.map((id) => ({ id, top: topOf(id) })), r.bottom + Math.min(140, window.innerHeight * 0.2),
+      setCurrent(sectionAt(list.current.map((id) => ({ id, top: document.getElementById(id)?.hasAttribute("data-pending") ? null : topOf(id) })), r.bottom + Math.min(140, window.innerHeight * 0.2),
         window.scrollY > 0 && window.innerHeight + window.scrollY >= pageH() - 2));
     };
     const soon = () => { if (!raf) raf = window.requestAnimationFrame(read); };

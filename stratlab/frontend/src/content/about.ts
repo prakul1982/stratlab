@@ -14,7 +14,7 @@ export const ABOUT_BLOCKS: Block[] = [
       "[Blog](/blog): a market brief for India and for the US after each trading day, worked out from the day's closing figures, and research posts on StratLab's own data, each with its method and its limits.",
       "[Data status](/status): every dataset the site shows, when it was last updated and when it is next due.",
     ] },
-    { p: "Testing your own ideas, paper trading, the full research screens and the Money space need a free account, which signs in with Google. A link from a public page into the app says that it needs sign-in." },
+    { p: "Testing your own ideas, paper trading, the full research screens and the Money space need a free account: sign in with Google or your email. A link from a public page into the app says that it needs sign-in." },
     { h: "Where the figures come from" },
     { p: "Every figure comes from a company's reported results, its exchange filings (NSE and BSE in India, the SEC in the US), its own documents such as annual reports and presentations, daily market prices, or, in Money, the files a person uploads. Each company page says the date of the price it shows and lists its recent filings, and its section **How these figures are worked out** gives the formula behind each figure. A page with no recent price or no reported numbers says so and is kept out of search results." },
     { h: "How they are checked" },

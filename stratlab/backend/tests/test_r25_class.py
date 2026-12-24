@@ -181,9 +181,6 @@ def test_the_prompts_ask_for_one_way_of_earning_a_layer_and_old_maps_are_written
     assert all(len(x) == 3 and x[0] for x in C.MODELS.values()) and set(C.FAMILIES) <= {x[0] for x in C.MODELS.values()}
 
 
-ODD = {"lending": "manufacturing", "underwriting": "manufacturing"}             # an outlier's model: hardware resale unless the layer resells
-
-
 def synthetic():
     yield "packaging (IN)", theme_a(), {}
     yield "payments (US, one layer)", theme_b(), {}

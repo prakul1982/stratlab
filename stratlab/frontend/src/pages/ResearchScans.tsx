@@ -336,7 +336,7 @@ export function ScanPage() {
             const said = scanNotes(preset.rows.map((r) => r.detail));
             const rows = preset.rows.map((r, i) => ({ ...r, detail: said.details[i] ?? r.detail }));
             return <>
-          <DataTable csv={`scan ${preset.name}`} stack label={`${preset.name}: ${preset.scan_name}`} rows={rows} rowKey={(r) => r.symbol} sticky={preset.rows.length > 12} empty="No stock matches this rule right now."
+          <DataTable csv={`scan ${preset.name}`} stack label={`${preset.name}: ${preset.scan_name}`} rows={rows} rowKey={(r) => r.symbol} empty="No stock matches this rule right now."
             columns={[
               { key: "s", header: "Stock", rowHeader: true, wrap: true, cell: (r) => (
                 <><Link className="link" to={link(r.symbol)}><b>{r.symbol}</b></Link>
@@ -378,7 +378,7 @@ export function ScanPage() {
             <Stat label="Stocks checked" value={(st2.checked ?? (st2.rows.length + st2.problems.length + st2.missing.length)).toLocaleString("en-IN")}
               note={st2.stored ? "read after the close; matches only are kept" : st2.problems.length + st2.missing.length ? `${st2.problems.length + st2.missing.length} skipped, named below` : "read just now"} />
           </StatRow>
-          <DataTable csv={`scan ${st2.name}`} stack label={`${st2.name}: stage and Supertrend`} rows={rows} rowKey={(r) => r.id} sticky={rows.length > 12} empty="Nothing matches right now."
+          <DataTable csv={`scan ${st2.name}`} stack label={`${st2.name}: stage and Supertrend`} rows={rows} rowKey={(r) => r.id} empty="Nothing matches right now."
             columns={[
               { key: "s", header: "Stock", rowHeader: true, wrap: true, cell: (r) => (
                 <><Link className="link" to={link(r.symbol)}><b>{r.symbol}</b></Link>
@@ -596,7 +596,7 @@ export function RotationPage() {
             options={[{ value: "all", label: `All ${all.length}` }, ...QUADRANTS.map((x) => ({ value: x.id, label: `${x.name} ${counts[x.id]}` }))]} />
           <DataTable csv="sector rotation" stack label="Where each one stands" rows={rowsShown}
             selectAll={{ on: shownOn === 0 ? false : shownOn === listed.length ? true : "mixed", set: tickShown,
-              label: `Show all ${listed.length}${quadName} on the chart` }} rowKey={(r) => r.id} sticky={all.length > 14} rowAttrs={(r) => ({ className: focus === r.id ? "rot-row on" : "rot-row" })}
+              label: `Show all ${listed.length}${quadName} on the chart` }} rowKey={(r) => r.id} rowAttrs={(r) => ({ className: focus === r.id ? "rot-row on" : "rot-row" })}
             sort={{ key: sort?.key ?? "", desc: sort?.desc ?? false, onSort }} empty="None in this quadrant."
             columns={[
               { key: "n", header: isIndex ? "Index" : "Stock", rowHeader: true, wrap: true, sortable: true, cell: (r) => (isIndex

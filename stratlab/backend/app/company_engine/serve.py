@@ -506,7 +506,7 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
     reads or the build run, or {"engine_mode": "v2", "engine_web_fallback": why} when the page is not served (today's company page shows
     as it is; rm199: "not_stored" or "deck_not_ready" with the reader's words when there is nothing to serve). The page is served only
     when its gates have no P0 and it agrees with the deck (parity P1). The results-day note (changes.py) rides with it. Kept in memory with
-    the files (FILES_TTL). Never raises."""
+    the files (FILES_TTL), and in the shared store, so a release doesn't work it out again (webkept.py). Never raises."""
     import json
     try:
         if store is None:
@@ -519,15 +519,18 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
             return {"engine_mode": "v2", "engine_web_fallback": got.code, "message": got.message}
         from ..theme_engine import known_issues
         from . import changes as CH
-        from . import reads
+        from . import reads, webkept
         from .docs.sections import assumes
         from .docs.sections import flags as flags_page
         model = got.model
         wide = ("assumes" if assumes.allowed(audience) else "") + ("+flags" if flags_page.allowed(audience) else "")
         fk = ("web", r, sym, got.chosen.get("model_key") or got.built.model_key, known_issues.digest(got.note), wide)
         body = _file_get(fk)
+        unread = reads.not_read(r, sym)
+        if body is None and not unread and (body := webkept.get(r, sym, wide, fk, store)) is not None:      # S8: kept through a release
+            _file_put(fk, body)
         if body is None:
-            page = web_page(model, audience, reads.not_read(r, sym), got.note)
+            page = web_page(model, audience, unread, got.note)
             rep, par = page.pop("report"), page.pop("parity")
             if rep.counts.get("P0") or any(f.severity == "P0" for f in par):
                 print(f"company engine: {r} {sym}: web page not served: {rep.counts.get('P0')} P0, {len(par)} parity findings")
@@ -535,6 +538,8 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
             page.update({"engine_mode": "v2", "web_grade": rep.grade, "parity": "ok" if not par else f"{len(par)} P1"})
             body = json.dumps(page, ensure_ascii=False, default=str).encode("utf-8")
             _file_put(fk, body)
+            if not unread:                       # a page that says a read is still running is not the finished one
+                webkept.put(r, sym, wide, fk, body, store)
         page = json.loads(body)
         note = CH.latest_note(r, sym, audience, store, served_only=False)
         if note:

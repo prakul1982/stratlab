@@ -151,7 +151,9 @@ def documents(region: str, sym: str) -> list[dict] | None:
 
 def results_days(region: str, sym: str) -> dict:
     from .. import results
-    return {"calendar": results.lookup(region, sym), "past": (results.load_past(region).get("rows") or {}).get(sym),
+    past = results.load_past(region)
+    return {"calendar": results.lookup(region, sym), "past": (past.get("rows") or {}).get(sym),
+            **({"when": w} if (w := (past.get("when") or {}).get(sym)) else {}),
             "moves": (results.load_moves(region).get("rows") or {}).get(sym)}
 
 

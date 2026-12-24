@@ -197,7 +197,6 @@ a.link { margin-inline: -2px; }
 }
 .field textarea, textarea.input { height: auto; min-height: 100px; padding: 12px; line-height: 1.55; resize: vertical; }
 .field input:focus, .field select:focus, .field textarea:focus, .input:focus { outline: none; border-color: var(--ink); }
-.hint { font-size: 12.5px; font-weight: 400; color: var(--muted); }
 
 /* ---------- news ---------- */
 .news-grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 28px; align-items: start; }
@@ -428,12 +427,6 @@ a.link { margin-inline: -2px; }
 /* ---------- notebook ---------- */
 .nb-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 36px; align-items: start; }
 @media (max-width: 1500px) { .nb-grid { grid-template-columns: minmax(0, 1fr); } }
-.question {
-  font-family: var(--serif); font-size: clamp(28px, 3vw, 40px); line-height: 1.15; font-weight: 400; letter-spacing: -.02em;
-  width: 100%; border: 1px solid transparent; border-radius: 10px; background: transparent; padding: 4px 8px; margin-left: -8px; resize: none; overflow: hidden;
-}
-.question:hover { border-color: var(--line-2); }
-.question:focus { outline: none; border-color: var(--ink); background: var(--card); }
 .sentence { font-size: 19px; line-height: 1.8; }
 @media (max-width: 640px) { .sentence { font-size: 17px; } }
 
@@ -512,7 +505,6 @@ td.num, .num { font-family: var(--sans); }
 
 /* Plans → Compare: the feature wraps, each plan's column is centred */
 
-.pos { color: var(--blue-ink); }
 .neg { color: var(--orange-ink); }
 
 /* ---------- overlays ---------- */
@@ -653,17 +645,13 @@ td.num, .num { font-family: var(--sans); }
 .market-btn-cta { grid-area: cta; font-weight: 600; color: var(--blue); white-space: nowrap; }
 .market-btn.empty { border-style: dashed; border-color: var(--blue); }
 @media (max-width: 640px) { .market-btn { grid-template-areas: "label" "main" "cta"; grid-template-columns: minmax(0, 1fr); } .market-btn-main { white-space: normal; } }
-.toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
-.toolbar .btn.danger { color: var(--orange-ink); }
 /* rule words look editable */
 .token::after { content: "▾"; font-size: .7em; margin-left: 5px; opacity: .6; }
 
 /* ---------- feature tour ---------- */
-.tour { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 20px; align-items: start; min-height: 230px; }
 .tour-dots { display: flex; gap: 6px; justify-content: center; margin-top: 18px; }
 .tour-dots button { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 1.5px solid var(--muted); background: transparent; cursor: pointer; }
 .tour-dots button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); width: 22px; border-radius: 6px; }
-@media (max-width: 560px) { .tour { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- research ---------- */
 
@@ -824,7 +812,7 @@ td.num, .num { font-family: var(--sans); }
 .lp-foot { padding: 28px 0 40px; border-top: 1px solid var(--line); }
 /* LIVE5 (site85): the landing on a phone measured 9,022 px against its 9,000 budget (the same with Release 84's code on this machine's fonts):
    the closing call and the footer a little tighter there, 56 px in all, nothing taken out */
-@media (max-width: 640px) { .lp-final { padding: 48px 0; } .lp-foot { padding: 20px 0 24px; } }
+@media (max-width: 640px) { .lp-sec { padding-block: 44px; } .lp-final { padding: 44px 0; } .lp-foot { padding: 20px 0 24px; } }
 .lp-h3 { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.1; font-weight: 400; letter-spacing: -.02em; }
 .lp-anchor { scroll-margin-top: 80px; }
 .lp-split-top { align-items: start; }
@@ -922,8 +910,6 @@ kbd { font-family: var(--mono); font-size: 11.5px; padding: 1px 6px; border-radi
 /* the remove "×": a 40px box to tap (its margins give the space back), the mark itself stays small */
 .chip-x { display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; margin: -12px -15px -12px -10px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
 .chip-x:hover { color: var(--orange-ink); }
-table.legs select, table.legs input { height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 8px; font: inherit; }
-table.legs td { vertical-align: middle; }
 .opt-charge-lines > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--muted); }
 .opt-charge-lines table { width: 100%; max-width: none; margin: 4px 0 8px; }   /* fills its box: it was 360px in a 460px one (LIVE1A-017) */
 .opt-charge-lines td { padding: 3px 0; }
@@ -931,8 +917,6 @@ table.legs td { vertical-align: middle; }
 
 ul.orders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 ul.orders li { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; }
-table.legs th, table.legs td { padding-left: 6px; padding-right: 6px; }
-table.legs input[type=number] { width: 72px !important; }
 .chip { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2);
   background: var(--card); color: var(--ink); font: 500 14px var(--sans); white-space: nowrap; cursor: pointer; }
 /* UI-FIX-1 (R10): a chip never wider than its row: a long name (a fund's full name) is cut with an ellipsis, its count stays */
@@ -950,7 +934,7 @@ table.legs input[type=number] { width: 72px !important; }
 .legs-box .table-wrap { max-width: 100%; }
 
 /* one look for every dropdown, in every browser (Safari otherwise draws its own box) */
-.field select, select.input, table.legs select {
+.field select, select.input {
   -webkit-appearance: none; appearance: none; padding-right: 34px; cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-position: calc(100% - 17px) 52%, calc(100% - 12px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
@@ -1068,7 +1052,6 @@ body:has(.k-coach) .consent { visibility: hidden; }
 .palette-sub { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .palette-foot { display: flex; justify-content: space-between; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--line); }
 @media (max-width: 640px) { .palette-back { padding: 8px; place-items: start stretch; } .palette { max-height: calc(100vh - 16px); } .palette-foot { display: none; } }
-.explore-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }   /* auto-fit: a short list fills the row */
 /* VR1-140: the three figures of Money home's two summary cards in one row, not 2 + 1 with the lower left empty */
 /* up to four figures in one row (the tax card with intraday income had "Long-term gains" alone on a second row and stood 120px
    taller than My Holdings beside it); the year is in the card's heading, so the total's label doesn't repeat it */
@@ -1089,7 +1072,6 @@ body:has(.k-coach) .consent { visibility: hidden; }
 .explore-card { display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; padding: 16px 18px; }
 .explore-card:hover { border-color: var(--ink-2); }
 @media (max-width: 560px) {
-  .explore-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
   .explore-card { padding: 12px; gap: 4px; }
   .explore-card b { font-size: 14px; line-height: 1.25; }
   .explore-card .small { font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1121,13 +1103,6 @@ body:has(.k-coach) .consent { visibility: hidden; }
 .rot-row { cursor: pointer; }
 .rot-row.on td { background: var(--chip); }
 
-/* exchange filings */
-.filings { display: flex; flex-direction: column; }
-.filing { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
-.filing:first-child { border-top: 0; }
-
-@media (max-width: 560px) { .filing { grid-template-columns: minmax(0, 1fr) auto; } .filing > :first-child { grid-column: 1 / -1; } }
-
 /* company deep dive */
 
 @media (max-width: 640px) { .ca-table .k-table { font-size: 13px; } .ca-table .k-table th, .ca-table .k-table td { padding: 9px 6px; white-space: normal; min-width: 0; vertical-align: middle; } .ca-table .k-badge { white-space: normal; } .ca-table .k-table :is(th, td):first-child { min-width: 0 !important; max-width: none !important; } }
@@ -1157,8 +1132,6 @@ body:has(.k-coach) .consent { visibility: hidden; }
   .k-facts .k-tbl-wrap:not(.stack):not(.pinhead) .k-table :is(thead th, tbody th, tbody td:not(.k-empty-row), tfoot th):first-child { min-width: min(7rem, 35vw); }
 }
 @media (max-width: 640px) { .rc-said { align-items: flex-start; } }
-.promises { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-.promise { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .checklist { display: flex; flex-direction: column; gap: var(--s5); }
 @media (min-width: 641px) { .check-group .k-table { table-layout: fixed; } }
 .check-group .k-table :is(th, td) { white-space: normal; max-width: none; min-width: 0; overflow-wrap: anywhere; vertical-align: middle; }
@@ -1642,7 +1615,6 @@ table:has(td.num:nth-child(2)) th:nth-child(2) { text-align: right; }
 /* Options strike rules (the legs editor and the order log) */
 ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 
-ul.leg-picks { margin: 0; padding-left: 18px; }
 
 /* R15 #19: the forward test's URL card holds the steps under a rule, and the form's card beside it ends level */
 .sg-two > .k-card { height: 100%; }
@@ -1704,7 +1676,6 @@ ul.leg-picks { margin: 0; padding-left: 18px; }
 .sf-day { display: inline-flex; flex-direction: column; align-items: center; font-size: 0.72rem; color: var(--muted); padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; min-width: 44px; }
 .sf-day b { color: var(--ink); font-size: 0.8rem; }
 
-.pos-tabs { align-self: flex-start; flex-wrap: wrap; }
 
 /* =====================================================================================================================
  * kit: the shared building blocks (src/components/kit/). Every class is prefixed k- so it never meets the older
@@ -2095,6 +2066,9 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .k-tbl-wrap[data-more], .k-tbl-wrap.pinhead[data-more] { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); }
 .k-scroll:focus-visible { outline-offset: -2px; border-radius: 8px; -webkit-mask-image: none; mask-image: none; }
 .k-tbl-wrap[data-over]:focus-visible { -webkit-mask-image: none; mask-image: none; }
+/* Release 225: a phone has no scrollbar to see, so a block that scrolls says how many rows it holds; a wider screen shows its bar */
+.k-scroll-note { display: none; }
+@media (max-width: 640px) { .k-scroll-note { display: block; margin: var(--s2) 0 0; font-size: 13px; color: var(--muted); } }
 /* a phone's table drawn as cards that scrolls (a card's short list: DataTable scrollRows) keeps its box: the cards' rule lets them spill */
 @media (max-width: 640px) { .k-tbl-wrap.stack[data-over] { overflow-x: hidden; overflow-y: auto; } }   /* site87: a phone's cards only; a wider screen's table keeps its sideways scroll */
 .k-tbl-wrap.stack[data-more] { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); }
@@ -2442,12 +2416,10 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 }   /* VR1-151: "Government bond, 6.20% GS 2029" over three lines beside a Tax column with room to spare */
 .k-table td.k-act, .k-table th.k-act { text-align: right; width: 1%; padding-left: var(--s1); }
 .k-table td.k-act .k-row { justify-content: flex-end; flex-wrap: nowrap; }
-.k-table td.k-act .k-row.k-col { flex-direction: column; align-items: flex-end; gap: var(--s1); }   /* two actions stacked, so the column stays narrow */
 .k-inline-badge { margin-left: 6px; }
 .k-big { font-size: clamp(30px, 4vw, 40px); font-weight: 600; letter-spacing: -.02em; line-height: 1.1; }
 .k-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); align-items: stretch; }   /* two cards side by side end level, not one short with dead space under it (MO-4b); a pair that differs a lot belongs in one column instead */
 @media (max-width: 900px) { .k-two { grid-template-columns: minmax(0, 1fr); } }
-.k-two.k-two-start { align-items: start; }   /* the pickers beside a short list of changes: each its own height (VR1-065) */
 .k-label-row .k-lbl { font-size: var(--t-label); font-weight: 500; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .k-sub-line { display: block; font-size: var(--t-note); color: var(--muted); font-weight: 400; }
 .k-picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
@@ -2462,7 +2434,6 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 /* facts that are sentences: the term as the heading, the sentence in plain weight, two to a row at most (DF-022) */
 /* MO-3c: a few facts that are words, not figures (the year, the return, the audit): up to three across, each in an equal column */
 /* the facts of a half-width card two across, not one under another: "What they do" was 150px taller than "Where a sale goes" beside it (UI-FIX-1, R1) */
-.k-dl.pairs { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 /* a few facts spread over the card's width (the account's profile), not packed in its left half (UI-FIX-1, R2) */
 .k-dl.spread { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .k-dl.facts { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
@@ -2853,7 +2824,6 @@ a.k-health-i:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px
   .breadth-bar .k-chiprow.wrap > .k-chipbar > .k-chip, .breadth-bar .k-chiprow.wrap > .k-chip.add { width: 100%; padding-inline: 6px; }
   .breadth-bar .k-chiprow.wrap > .k-chipbar > .k-chip-mine { grid-column: span 2; }
 }
-.k-alert-row { margin-top: 4px; }
 .k-keep { white-space: nowrap; }   /* a label's last word and its (i) never part (LIVE9A-016) */
 /* the rotation table: "was → now" on one line with its mark under it, and a name with its "Stocks →" beside it, so a row is not three lines tall (MOOD-1) */
 /* LIVE4-011: the quadrant now, where it was a trail ago under it, and the "Entered Leading" badge, in one cell */
@@ -3657,8 +3627,6 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 /* Owner (18 Nov, "center align everything properly"): each total, its heading and its change centred in its column */
 .h-sum.wide .k-table th, .h-sum.wide .k-table td { text-align: center; }
 .h-sum.wide .k-table td .k-sub-line { display: flex; justify-content: center; margin-top: 4px; }
-.k-phone-fold > summary { list-style: none; display: inline-flex; margin: 8px 0; cursor: pointer; }   /* r69e: a layer's tables a press away on a phone */
-.k-phone-fold > summary::-webkit-details-marker { display: none; }
 
 /* LIVE20B-007: on a desktop the expiry's notes sit beside its choices, in the room of three lines held from the first frame: the same-day note
    ("This week's expiry, 23 Nov, is also the month's last…") came with the dates under the choices and pushed the Strategy grid down 32px */
@@ -3820,6 +3788,7 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
   padding: 10px 12px 10px 16px; background: var(--ink); color: var(--paper); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.25); font-size: var(--t-label); }
 .update-banner .btn { background: var(--paper); color: var(--ink); }
 
+.ask-place { visibility: hidden; pointer-events: none; }      /* F8: the Ask button's place, held until the server says whether it shows */
 /* feat207ask: "Ask this analysis" (components/AskDeck.tsx): the box and its button in one row, the starter questions as chips, the answer
    under a rule on its left with its section numbers raised, and the sections it comes from listed under it */
 .ask-form .k-form.k-form-inline > .k-field { flex: 1 1 260px; }      /* the question takes the row; the button sits level at its end */
@@ -3833,3 +3802,20 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 .ask-cites { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: var(--s1); font-size: var(--t-note); }
 /* follow211: the Follow button's place while the list of followed companies is read */
 .follow-hold { pointer-events: none; }        /* rel221: drawn as it will be; hidden, it left a gap before "More" */
+
+/* Release 225: the words list on Help; the search shortcut said as keys on a computer and as the button on a phone or tablet */
+.words-list { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--s3) var(--s5); }
+.words-list dt { font-weight: 600; }
+.words-list dd { margin: 2px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.help-tap { display: none; }
+@media (hover: none) { .help-tap { display: inline; } .help-keys { display: none; } }
+/* Release 225: a fixed column's second line wraps in it ("7.08% a year compounded" ran into the next column); a choice the plan doesn't offer is drawn off */
+.rates-page .k-table .k-sub-line { white-space: normal; }
+.k-chip:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Release 225: a word that opens its own meaning where it stands (kit/Term.tsx) */
+.k-term { all: unset; cursor: pointer; text-decoration: underline dotted var(--line-2); text-underline-offset: 3px; }
+.k-term:hover { text-decoration-color: currentColor; }
+.k-term:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+.k-term-means { display: block; margin-top: 4px; max-width: 46ch; font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--ink-2); white-space: normal; }
+@media (max-width: 640px) { .k-table th .k-term { min-height: 32px; display: inline-flex; align-items: center; } }

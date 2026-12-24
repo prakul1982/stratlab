@@ -106,7 +106,6 @@
 .inv-krail, .inv-rail { display: block; width: 100%; height: 10px; overflow: visible; }
 .inv-rail { height: 12px; }
 .inv-krail .track, .inv-rail .track { fill: var(--chip); }
-.inv-krail .tick { fill: var(--dash); }
 .inv-krail .band { fill: var(--muted); opacity: .45; }
 .inv-krail .mark { fill: var(--ink-2); }
 /* Key numbers' usual range (owner, 5 Nov): the bar, and the usual span's two figures under it */
@@ -138,7 +137,6 @@
 .tbar-num.up { color: var(--up); }
 .tbar-num.neg { color: var(--down); }
 .tbar-plot { display: block; width: 100%; height: 112px; }
-.eq .tbar-plot { height: 100px; }
 .tbar-zero { stroke: var(--line-2); stroke-width: 1; }
 .tbar-bar { fill: var(--dash); }
 .tbar-bar.last.ink { fill: var(--ink); }
@@ -148,6 +146,9 @@
 .tbar-year { font-size: var(--t-note); color: var(--muted); }
 .tbar-short { display: none; }
 .tbar-year { white-space: nowrap; }
+/* rel225 (HDFC Bank at 1280: "FY2017FY2018..." printed over each other, ten bars in half a page): eight bars or more name a year "FY17" at every width */
+.tbars.dense .tbar-year.long .tbar-full { display: none; }
+.tbars.dense .tbar-year.long .tbar-short { display: inline; }
 /* a bar a few pixels wide shows the figure in at most five characters, not cut with an ellipsis (R20-017) */
 @media (max-width: 560px) { .tbar-num { font-size: 11px; } .tbar-num:has(.tbar-short) .tbar-full { display: none; } .tbar-num:has(.tbar-short) .tbar-short { display: inline; }
   /* ten bars in 300px: the years go to two digits and the figures to the compact form, every other bar names itself (R25-001), and
@@ -272,3 +273,7 @@
   .res-days .res-q .k-note { white-space: normal; }
   .res-days .res-co { min-width: 0; max-width: none; }
 }
+
+/* Release 225: what the company does, on a line of its own under where it is listed; the Free plan's note under the actions */
+.co-what { display: block; margin-top: 2px; color: var(--ink-2); }
+.inv-free-note { grid-column: 1 / -1; margin: 0; }

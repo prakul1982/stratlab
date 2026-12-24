@@ -42,7 +42,9 @@ export function useScrollMemory() {
     const tick = () => {
       if (stopped) return;
       if (document.documentElement.scrollHeight - window.innerHeight >= y - 2) { window.scrollTo(0, y); return; }
-      if (Date.now() - started < 4000) window.setTimeout(tick, 100);
+      // F5 (Release 225): a long page drawn in pieces says so (components/theme/usePieces): its place is waited for while they come
+      const waited = Date.now() - started;
+      if (waited < 4000 || (waited < 30_000 && document.querySelector("[data-pieces-left]"))) window.setTimeout(tick, 100);
     };
     tick();
     return () => { stopped = true; for (const ev of ["wheel", "touchstart", "keydown"]) window.removeEventListener(ev, stop, { capture: true }); };

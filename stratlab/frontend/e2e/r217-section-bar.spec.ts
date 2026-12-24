@@ -191,6 +191,8 @@ test("a company's page has the same bar, a link a section, and none in its other
 test("the admin's row to draft a post is the theme page's very last, and no one else has it", async ({ page }, info) => {
   await open(page, info.project.name === "phone", THEME_URL, "light", true);
   const row = page.getByTestId("theme-blog");
+  // (changed on purpose, F5, Release 225: the page is drawn in pieces, and this row comes under the last of them)
+  await expect(page.getByTestId("pieces-left")).toHaveCount(0, { timeout: 60_000 });
   await expect(row).toContainText("Only you see this");
   expect(await row.evaluate((e) => e.parentElement!.classList.contains("k-page") && !e.nextElementSibling), "nothing is under it").toBe(true);
   await row.scrollIntoViewIfNeeded();

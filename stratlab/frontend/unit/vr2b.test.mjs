@@ -35,7 +35,7 @@ test("VR2-018 (UI-CO item 4): the company header has no tall price column beside
 });
 
 test("VR2-019: the IPO alert events and markets share one row of chips", () => {
-  assert.match(read("src/pages/IposPage.tsx"), /<div className="ipo-alert-sets">\s*<ChipSet label="Which events"[\s\S]*<ChipSet label="Which markets"[\s\S]*<\/div>\s*<CheckField checked=\{p\.sme\}/);
+  assert.match(read("src/pages/IposPage.tsx"), /<div className="ipo-alert-sets">\s*<ChipSet disabled=\{!p\.allowed\} label="Which events"[\s\S]*<ChipSet disabled=\{!p\.allowed\} label="Which markets"[\s\S]*<\/div>\s*<CheckField checked=\{p\.sme\}/);
   assert.match(read("src/pages/ipo.css"), /\.ipo-alert-sets \{ display: flex; flex-wrap: wrap;/);
 });
 

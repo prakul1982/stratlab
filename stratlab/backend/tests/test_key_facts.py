@@ -33,7 +33,7 @@ def test_rows_from_reported_numbers_and_prices():
     assert got["debt"]["Total debt / equity"] == "0.40" and got["debt"]["Interest cover"] == "5.0x"
     assert got["debt"]["Cash from operations"] == "106% of net profit over 5 years"
     assert got["margins"]["EBITDA margin, 5 years"] == "18% → 19% → 21% → 20% → 22% (Mar 2021 to Mar 2025)"
-    assert got["margins"]["ROCE"] == "19.5%" and got["margins"]["ROE"] == "16.2%"
+    assert got["margins"]["ROCE"] == "19.5%" and got["margins"]["ROE"] == "17.1%"      # rel225: 24 over the average of 130 and 150 (the source's own 16.2% was another basis)
 
 
 def test_missing_sources_leave_lines_out_and_nothing_is_a_score():

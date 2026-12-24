@@ -219,8 +219,9 @@ const CAT_TAG: Record<string, string> = { tax: "Tax", holdings: "Your stocks", m
 /** The dates ahead from every calendar the app has: the money calendar (tax, your stocks' results and dividends, your own
  * dates), the market events (RBI, data releases, the Fed, index changes) and results for your watchlist, in date order.
  * `limit` is how many the card lists; `total` how many there are, so the card can say "+N more" (DI-009). null while loading. */
-export function useComingUpAll(enabled = true): Up[] | null {
-  const [rows, setRows] = useState<Up[] | null>(null);
+export function useComingUpAll(enabled = true): [Up[] | null | "failed", () => void] {
+  const [rows, setRows] = useState<Up[] | null | "failed">(null);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!enabled) return;
     let live = true;
@@ -231,6 +232,8 @@ export function useComingUpAll(enabled = true): Up[] | null {
       ...(["IN", "US"] as Region[]).map((r) => api<ResultsView>(`/research/results?region=${r}&scope=mine`).catch(() => null)),
     ]).then(([money, ev, inRes, usRes]) => {
       if (!live) return;
+      // Release 225: no calendar could be read: said so, never "Nothing dated yet"
+      if (!money && !ev && !inRes && !usRes) { setRows("failed"); return; }
       const out: Up[] = [];
       for (const e of money?.events ?? []) {
         if (e.date < today) continue;
@@ -258,6 +261,6 @@ export function useComingUpAll(enabled = true): Up[] | null {
       setRows(out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)).filter((u) => (seen.has(u.key) ? false : (seen.add(u.key), true))));
     });
     return () => { live = false; };
-  }, [enabled]);
-  return rows;
+  }, [enabled, tries]);
+  return [rows, () => { setRows(null); setTries((n) => n + 1); }];
 }

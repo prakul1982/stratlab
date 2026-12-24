@@ -53,10 +53,10 @@ export function fyLink(path: string, fy: number): string {
   return `${path}${path.includes("?") ? "&" : "?"}fy=${fy}`;
 }
 
-/** A year with anything in the tax report: sales, intraday, F&O business lines or units (the Money home's card and
+/** A year with anything in the tax report: sales (one with no purchase in the files too, Release 225: the page opened on the empty year before it), intraday, F&O business lines or units (the Money home's card and
  * the tax report must call the same years empty). */
-export function yearHasTrades(y: { count: number; intraday?: { count: number }; business?: { segments: unknown[] }; units?: unknown }): boolean {
-  return y.count > 0 || (y.intraday?.count ?? 0) > 0 || (y.business?.segments.length ?? 0) > 0 || !!y.units;
+export function yearHasTrades(y: { count: number; not_counted?: { sales: number } | null; intraday?: { count: number }; business?: { segments: unknown[] }; units?: unknown }): boolean {
+  return y.count > 0 || (y.intraday?.count ?? 0) > 0 || (y.business?.segments.length ?? 0) > 0 || !!y.units || (y.not_counted?.sales ?? 0) > 0;
 }
 
 /** Whether the tax report has anything to work from: sales in tradebooks, F&O lines, mutual fund sales or US stock trades

@@ -22,8 +22,6 @@ FIN = {"data": [{"year": y, "report": {"ic": [{"label": "Revenue", "concept": "u
                                    (2022, 26914e6, 9752e6))]}
 EARN = [{"period": p, "actual": a, "estimate": e, "surprisePercent": s} for p, a, e, s in
         (("2025-07-31", 1.05, 1.01, 3.9), ("2025-04-30", 0.96, 0.93, 3.2), ("2025-01-31", 0.89, 0.85, 4.7), ("2024-10-31", 0.81, 0.75, 8.0))]
-NEWS = [{"headline": "Nvidia unveils new data centre chips", "url": "https://example.com/1", "source": "Reuters", "datetime": 1790000000},
-        {"headline": "Chip stocks rally on AI demand", "url": "https://example.com/2", "source": "CNBC", "datetime": 1789990000}]
 COMPANY_NEWS = {"reliance": ("Reliance shares rise after strong Jio numbers", "Economic Times", "https://economictimes.com"),
                 "tata consultancy services": ("TCS shares steady ahead of its quarterly results", "Mint", "https://livemint.com"),
                 "infosys": ("Infosys sets a date for its board meeting on results", "Business Standard", "https://business-standard.com")}

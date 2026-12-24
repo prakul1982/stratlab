@@ -236,7 +236,7 @@ function IndiaHolders({ toolbar }: { toolbar: React.ReactNode }) {
                       {!!hold.renamed && <> · filed under another name in {hold.renamed}</>}</span>
                     {hold.dropped > 0 && <Seg label="Which companies" value={show} onChange={setShow} options={SHOW} />}
                   </div>
-                  <DataTable csv="companies where the holder is named" stack label="Companies where the holder is named" rows={rows} rowKey={(r) => r.symbol} sticky={rows.length > 14} rowAttrs={(r) => ({ "data-company": r.symbol })}
+                  <DataTable csv="companies where the holder is named" stack label="Companies where the holder is named" rows={rows} rowKey={(r) => r.symbol} rowAttrs={(r) => ({ "data-company": r.symbol })}
                     columns={[
                       { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (r) => (
                         <><Link className="link" to={`/research/IN/${encodeURIComponent(r.symbol)}`}><b>{r.symbol}</b></Link>

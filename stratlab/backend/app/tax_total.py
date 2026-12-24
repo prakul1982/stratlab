@@ -487,6 +487,13 @@ def estimate(fy: int, inputs: dict, buckets: list[dict], intraday: float, busine
     cg_tax = (special_after + sc_special - rel_special) * (1 + CESS)
     slab_total = max(0.0, final - cg_tax)
     slab_left = min(slab_cg, rest)        # what's left of the slab-rate fund gains after any business loss set-off
+    # Release 225: each capital gains bucket after this year's business loss and before the section 112A exemption, as Schedules CYLA and BFLA
+    # carry it (money_itr.t_cg_periods: Schedule CG Table F has to add up to these)
+    left_share = slab_left / slab_cg if slab_cg > 0 else 0.0
+    cg_after = {k: round(taxable[k] + lt_exempt.get(k, 0.0), 2) for k in taxable}
+    for x in given[0]:
+        if x.get("slab"):
+            cg_after[x["key"]] = round(cg_after.get(x["key"], 0.0) + max(0.0, x.get("taxable") or 0.0) * left_share, 2)
     shares = {"other": max(0.0, salary - std + rest - slab_left), "intraday": spec, "fno": biz, "slab_gains": slab_left}
     whole = sum(shares.values())
     parts = {"capital_gains": round(cg_tax, 2)}
@@ -547,7 +554,7 @@ def estimate(fy: int, inputs: dict, buckets: list[dict], intraday: float, busine
                        "dividends": round(div, 2),
                        # the F&O and intraday lines the Money home shows beside the total (R6O-014)
                        "business": round(business, 2), "intraday": round(intraday, 2)},
-            "carry_forward": {"speculative": round(spec_cf, 2), "business": round(biz_cf, 2)}, "brought_forward": bf, "set_off": cyla,
+            "carry_forward": {"speculative": round(spec_cf, 2), "business": round(biz_cf, 2)}, "brought_forward": bf, "set_off": cyla, "cg_after": cg_after,
             "steps": steps, "lines": lines, "notes": notes, "confirmed": r["confirmed"], "source": r["source"],
             # the 2025 Act's numbers for the sections it renumbers, so the page names each section one way from FY 2026-27 (LIVE9B-018)
             "sections": dict(NEW_SECTIONS) if fy >= 2026 else None}

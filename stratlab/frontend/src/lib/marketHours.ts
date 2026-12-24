@@ -1,4 +1,4 @@
-import { fmtTime } from "./format";
+import { dateFormat, fmtTime } from "./format";
 import type { Market } from "./types";
 
 /** When each market is open, and how long until it opens or closes, skipping weekends and the exchange
@@ -9,7 +9,7 @@ const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** The wall clock in a time zone: weekday (0 = Sunday), minutes past midnight, and the zone's offset from UTC in minutes. */
 export function wall(now: Date, tz: string) {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
+  const parts = dateFormat("en-GB", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
     hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "0";
   const y = +get("year"), mo = +get("month"), d = +get("day"), h = +get("hour") % 24, mi = +get("minute");
@@ -56,7 +56,7 @@ export function marketState(m: Market, now = new Date()): MarketState {
   }
   if (m.id === "CRYPTO") return { ...base, open: true, always: true, short: "24/7", change: null };
   const at = (mins: number) => new Date(now.getTime() + mins * 60000);
-  const yours = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const yours = (d: Date) => dateFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
   if (m.id === "FX" || !m.hours?.open || !m.hours?.close) {
     // forex trades from Sunday 17:00 to Friday 17:00 New York time; global commodity futures (CME) from Sunday 18:00
     const w = wall(now, "America/New_York");
@@ -92,7 +92,7 @@ export function marketState(m: Market, now = new Date()): MarketState {
   const minuteStart = now.getTime() - (now.getTime() % 60000);
   const change = open ? new Date(minuteStart + until * 60000) : at(until);
   const todayOpen = new Date(minuteStart + (o - w.min) * 60000), todayClose = new Date(minuteStart + (c - w.min) * 60000);
-  const short = open ? "open" : closedFor ?? (until < DAY ? `opens ${inWords(until)}` : `opens ${change.toLocaleDateString("en-GB", { weekday: "short" })}`);
+  const short = open ? "open" : closedFor ?? (until < DAY ? `opens ${inWords(until)}` : `opens ${dateFormat("en-GB", { weekday: "short" }).format(change)}`);
   return { ...base, open, closedFor, short, change, hoursLocal: `${m.hours.open}–${m.hours.close} local, ${m.hours.days}`,
     hoursYours: `${yours(todayOpen)}–${yours(todayClose)} your time` };
 }
@@ -129,7 +129,7 @@ export function optionsMarket(markets: Market[], exchange: string | undefined): 
 
 /** "Thu 8 Oct, 09:15 IST": a moment in an exchange's own zone, with the zone's short name. */
 export function exchangeTime(d: Date, tz: string): string {
-  const day = d.toLocaleDateString("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).replace(/,/g, "").replace(/\bSept\b/, "Sep");
+  const day = dateFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(d).replace(/,/g, "").replace(/\bSept\b/, "Sep");
   // the time and the zone's name the one way every market time is written (lib/format: "09:15 IST", "09:30 ET")
   return `${day}, ${fmtTime(d, { tz, zone: true })}`;
 }

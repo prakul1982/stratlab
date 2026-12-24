@@ -44,6 +44,9 @@ def unit_form(text: str) -> str:
                 form += "<10"
         except ValueError:
             pass
+    # rel225: a multiple under a tenth is printed to two decimals (fmt.times: a debt to equity of 0.03x, never "0.0x"), beside larger ones to one
+    if m and t[m.end():m.end() + 1] == "x" and 0 < abs(float(m.group(0).replace(",", "").replace("\u2212", "-"))) < 0.1:
+        form = form.replace("<", "") + "<0.1"
     return form
 
 
@@ -142,8 +145,3 @@ def check(pages: list[Scene], pagination=None, required: list[str] | tuple = ())
             keys.add(k)
             uniq.append(f)
     return uniq
-
-
-def counts(findings: list[Finding]) -> dict[str, int]:
-    return {c: n for c, n in ((c, sum(1 for f in findings if f.code == c)) for c in SEVERITY) if n}
-

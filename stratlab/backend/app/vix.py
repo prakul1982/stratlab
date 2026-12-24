@@ -347,6 +347,15 @@ def settled(q: dict | None, now: datetime, hist: list[tuple[str, list]]) -> dict
     return out
 
 
+def _session(at) -> date | None:
+    """India's date of a reading's time stamp; None when it carries none."""
+    try:
+        t = datetime.fromisoformat(str(at)) if isinstance(at, str) else datetime.fromtimestamp(float(at), IST) if isinstance(at, (int, float)) else at
+        return (t.astimezone(IST) if t.tzinfo else t).date()
+    except (TypeError, ValueError, AttributeError, OverflowError):
+        return None
+
+
 def feed_quote(options_data, today: date) -> dict | None:
     """India VIX from the live feed, with the change worked out from the stored previous close: the stand-in when the
     exchange's index list can't be read."""
@@ -360,7 +369,10 @@ def feed_quote(options_data, today: date) -> dict | None:
     v = _num(q.get("ltp"))
     if v is None:
         return None
-    prev = next((c[3] for d, c in reversed(daily((today - timedelta(days=15)).isoformat(), today)) if d < today.isoformat()), None)
+    # Release 225: the close before the reading's own session, not before today: after midnight the last stored close is that session's own, and
+    # the tile said 0.00% on a day the index fell 3.14%
+    day = _session(q.get("ts")) or today
+    prev = next((c[3] for d, c in reversed(daily((day - timedelta(days=15)).isoformat(), today)) if d < day.isoformat()), None)
     return {"value": v, "prev_close": prev, "change": round(v - prev, 2) if prev else None,
             "change_pct": round((v / prev - 1) * 100, 2) if prev else None, "open": None, "high": None, "low": None,
             "year_high": None, "year_low": None, "as_of": q.get("ts"), "source": "feed"}

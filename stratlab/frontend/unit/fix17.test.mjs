@@ -43,6 +43,9 @@ test("LIVE13B-001: the home page's start-up frame is the landing's header and he
   assert.match(home, new RegExp(`<span class="eyebrow lp-eyebrow-hero boot-js">${HERO_EYEBROW}</span>\\n<h1 class="serif lp-h1">Is your trading idea <em>skill</em> or luck\\?</h1>\\n<p class="serif lp-lede boot-js">`));
   assert.match(home, /<div class="row wrap g12 boot-js"><a class="btn lp-cta lp-try-main" href="#try">Try it free, no sign-up<\/a><div class="lp-hero-signin"><span class="small muted">Have an account\?<\/span><a class="btn outline lp-cta-2" href="\/login"><svg[^]*?<\/svg>Continue with Google<\/a><a class="btn outline email-way lp-cta-2" href="\/login#email"><svg[^]*?<\/svg>Sign in with email<\/a><\/div><a class="btn quiet lp-cta-2" href="\/library">See real verdicts, no sign-in<\/a><\/div>/);   // (changed on purpose, rel109 merging lane-ux128: the sign-in pair in one row after the try-out, as the app draws it; conv101 P4: the proof that held up; Release 107: the main button is the no-sign-in try-out; fix125: the frame links to the library, so it says "real verdicts")
   assert.match(home, /<p class="small muted boot-js">Free to try · No sign-up needed · No card · No coding<\/p>/);
+  // Release 225: the line for a person new to shares is in the frame and in the app, so the small print under it keeps its place
+  assert.match(home, /<p class="small muted lp-new boot-js">New to shares\? <a class="link" href="\/help#words">Learn the words<\/a> or <a class="link" href="\/stocks">see a company<\/a>\.<\/p>/);
+  assert.match(login, /lp-new" data-testid="hero-new">New to shares\? <Link className="link" to="\/help#words">Learn the words<\/Link> or <a className="link" href="\/stocks">see a company<\/a>\.<\/p>/);
   // the example card's place on a wide screen, so the heading sits where the card centres it
   assert.match(home, /<\/div><div class="boot-demo" aria-hidden="true"><\/div><\/div>\n<\/div>/);
   assert.match(home, /@media \(min-width: 1001px\) \{ \.boot-demo \{ display: block; min-height: 739px; \} \}/); // (changed on purpose, rel108 merging lane-ux124: the sample card is 50px taller, 689 to 739)
@@ -141,7 +144,7 @@ test("LIVE13B-004: a signed-in start asks for the account beside the app's code;
   } finally { globalThis.fetch = saved.fetch; globalThis.localStorage = saved.ls; globalThis.window = saved.win; }
   // the app's request code reads the same window field (no import of the early file)
   const api = read("src/lib/api.ts");
-  assert.match(api, /const early = takeEarlyMe\(path, method, token\);\n\s*r = early \? await early : await fetch\(/);
+  assert.match(api, /await reach\(\(s, n\) => \(n === 0 \? takeEarlyMe\(path, method, token\) : null\) \?\? request\(s\)/);     // (changed on purpose, F7, Release 225: only the first try)
   assert.doesNotMatch(api, /from "\.\/accountEarly"/);
   // the homes' file no longer pulls the Research page in for one date line
   assert.doesNotMatch(read("src/pages/SpaceHomes.tsx"), /from "\.\/Research"/);

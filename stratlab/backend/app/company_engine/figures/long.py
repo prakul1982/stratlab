@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from ...intel.screener import OWNERS_ROW, with_owners_profit
 from ...theme_engine import hashing
 from ...theme_engine.contracts import FigureValue, Period, SourceRef
 from ...theme_engine.figures.rows import period_end
@@ -37,9 +38,11 @@ TABLE_LINES = {
     "other_income": ("pl", ("Other Income",)),
     "interest": ("pl", ("Interest",)),
     "dep": ("pl", ("Depreciation",)),
+    "operating_income": ("pl", ("Operating Income",)),     # rel225: a US company's, as filed: after depreciation (sec.OPERATING_INCOME)
     "pbt": ("pl", ("Profit before tax",)),
     "tax_pct": ("pl", ("Tax %", "Tax")),
     "profit": ("pl", ("Net Profit",)),
+    "profit_owners": ("pl", (OWNERS_ROW,)),       # rel225: the shareholders' part of a group's net profit (screener.owners_profit_row)
     "eps": ("pl", ("EPS",)),
     "dividend_payout": ("pl", ("Dividend Payout",)),
     "equity_capital": ("balance", ("Equity Capital",)),
@@ -69,7 +72,7 @@ LENDER_NA_LINES = ("ebitda", "opm", "receivable_days", "inventory_days", "payabl
 # the page facts' `years` keys -> statement lines (stock_pages.YEAR_KEYS)
 PAGE_YEAR_KEYS = (("sales", "sales"), ("profit", "profit"), ("opm", "opm"), ("op", "ebitda"), ("other_income", "other_income"),
                   ("interest", "interest"), ("dep", "dep"), ("pbt", "pbt"), ("tax_pct", "tax_pct"), ("cfo", "cfo"), ("debt", "borrowings"),
-                  ("worth", "net_worth"), ("roe", "roe"))
+                  ("worth", "net_worth"), ("roe", "roe"), ("owners", "profit_owners"))
 PAGE_WC_KEYS = ("receivable_days", "inventory_days", "payable_days", "ccc", "wc_days", "fixed_assets")
 NO_CAPEX_ON_PAGE = ("the stored page keeps capex only as a share of sales rounded to 0.1%: the amount is not stored, and none is "
                     "worked back from the share")
@@ -240,10 +243,24 @@ def _mark_restated(lines: dict[str, list[FigureValue]], restated: list[Restated]
     return lines
 
 
+def with_owners(piece: dict, tables: dict, region: str) -> dict:
+    """The tables with the shareholders' part of the group's net profit (screener.OWNERS_ROW), worked out from the kept standalone page when the
+    piece was kept before its source page carried it (rel225)."""
+    if region == "US" or piece.get("basis") == "standalone":
+        return tables
+    for std in (piece.get("other"), piece.get("standalone")):
+        if isinstance(std, dict) and std.get("basis") == "standalone" and isinstance(std.get("tables"), dict):
+            got = with_owners_profit(tables, std["tables"])
+            if got is not tables:
+                return got
+    return tables
+
+
 def from_tables(piece: dict, region: str, symbol: str, lender: bool, breaks: list[tuple[str, str]], origin: str) -> Statements:
     """Statements from the Screener tables of a long piece (or the in-memory page, read the same way). `origin`: the source kind
     ("company:long" or "screener:kept")."""
     tables = piece.get("tables") if isinstance(piece.get("tables"), dict) else piece
+    tables = with_owners(piece, tables, region)
     basis = "standalone" if piece.get("basis") == "standalone" else "consolidated"
     money = str(piece.get("unit") or ("$ million" if region == "US" else "₹ crore"))
     currency = "USD" if region == "US" else "INR"
@@ -395,6 +412,19 @@ def pick(inputs: dict) -> tuple[str, dict | None]:
     return "page", None
 
 
+def with_page_roce(st: Statements, pf: dict | None) -> Statements:
+    """rel225 (ITC's ROCE 38.9% on its overview and 39.0% in its full analysis): the source's yearly table gives ROCE in whole percents and its top
+    ratios give the latest year's to a decimal: that year takes the finer figure when the two are one (within a rounding)."""
+    xs = st.lines.get("roce") or []
+    v = _n((pf or {}).get("roce"))
+    if not xs or v is None or not xs[-1].usable() or not float(xs[-1].value).is_integer() or abs(xs[-1].value - v) > 0.5001:
+        return st
+    years = [y for y in (pf or {}).get("years") or [] if isinstance(y, dict)]
+    if not years or col_key(years[-1].get("year")) != col_key(st.years[-1].label):
+        return st
+    return st.model_copy(update={"lines": {**st.lines, "roce": [*xs[:-1], xs[-1].model_copy(update={"value": v})]}})
+
+
 def statements(inputs: dict, lender: bool, breaks: list[tuple[str, str]] | None = None) -> tuple[Statements, list[DataGap]]:
     """The company's statements from its inputs (the order in the module's note) and the data gaps they leave."""
     region, sym = str(inputs.get("region") or "IN"), str(inputs.get("symbol") or "")
@@ -403,7 +433,7 @@ def statements(inputs: dict, lender: bool, breaks: list[tuple[str, str]] | None 
     gaps: list[DataGap] = []
     pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else None
     if piece is not None:
-        st = from_tables(piece, region, sym, lender, breaks, origin)
+        st = with_page_roce(from_tables(piece, region, sym, lender, breaks, origin), pf)
     elif pf:
         st = from_page(pf, region, sym, lender, breaks)
         left = page_rows(pf)[2]

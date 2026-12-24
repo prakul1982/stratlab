@@ -131,9 +131,6 @@ class Group:
         return Box(self.x, self.y, self.scene.w, self.scene.h)
 
 
-Item = Rect | Line | Poly | Circle | Text | Group
-
-
 @dataclass
 class Dropped:
     member: str

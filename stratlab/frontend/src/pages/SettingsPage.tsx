@@ -1,3 +1,4 @@
+import { homeRegion } from "../lib/homeMarket";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api, CFG, supabase } from "../lib/api";
@@ -112,6 +113,11 @@ function ExperienceCards() {
         <FieldGroup label="Companies in calendars and Invest home">
           <Seg label="Companies in calendars and Invest home" options={SCOPE_OPTIONS} value={companies} onChange={(v) => void savePrefs({ companies: v as CompanyScope })} />
           <p className="k-small k-muted k-hint-line">{COMPANIES_HINT[companies]}</p>
+        </FieldGroup>
+        {/* Release 225: a US reader picked the US on page after page and each new page opened on India */}
+        <FieldGroup label="Your market">
+          <Seg label="Your market" options={[{ value: "IN", label: "India" }, { value: "US", label: "United States" }]} value={me?.prefs?.market ?? homeRegion()} onChange={(v) => void savePrefs({ market: v as "IN" | "US" })} />
+          <p className="k-small k-muted k-hint-line">Pages with both markets open on this one. You can still switch on any page.</p>
         </FieldGroup>
         <FieldGroup label="Theme">
           <span id="theme" className="sr-only" />

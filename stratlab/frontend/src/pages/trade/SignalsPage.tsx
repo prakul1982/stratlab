@@ -159,7 +159,8 @@ function HowTo({ format }: { format: Record<string, unknown> }) {
         <li>Make your URL above and copy it. Start a session for the instrument the alert is on.</li>
         <li>In TradingView, create an alert on that chart. Under Notifications, tick Webhook URL and paste your URL.</li>
         <li>In the alert's Message box, put the message below with your session's id, and <code>buy</code>, <code>sell</code> or <code>exit</code> as the action.</li>
-        <li>When the alert fires, the signal shows in the session's log with its fill. Chartink alerts work the same way, with the URL as their webhook.</li>
+        <li>When the alert fires, the signal shows in the session's log with its fill. </li>
+        <li>For a Chartink alert, use the URL with <code>?session=your session's id&amp;action=buy&amp;qty=1</code> at its end as the alert's webhook. Chartink sends its own message, so there is none to write; the signal counts when the scan names the session's stock.</li>
       </ol>
       {/* the message of step 3, right under the steps (what each field means is in "The alert's message" below) */}
       <pre className="sg-code" aria-label="The alert's message"><code>{JSON.stringify(format, null, 2)}</code></pre>

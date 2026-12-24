@@ -41,6 +41,8 @@ const PublicAdLazy = lazy(() => import("../components/AdUnit").then((m) => ({ de
 const PublicAd = () => (ADS_HERE ? <Suspense fallback={null}><PublicAdLazy /></Suspense> : null);
 // conv101 (P1): try one idea without signing in; its code loads only when a visitor opens it (the landing's 450 KB budget, review-r5)
 const GuestTry = lazy(() => importWithRetry(() => import("../components/GuestTry")).then((m) => ({ default: m.GuestTry })));
+const Words = lazy(() => importWithRetry(() => import("../components/Words")).then((m) => ({ default: m.Words })));
+const OneTimePrices = lazy(() => importWithRetry(() => import("../components/OneTimePrices")).then((m) => ({ default: m.OneTimePrices })));      // Release 225: on /plans only
 const PlanCompare = lazy(() => importWithRetry(() => import("../components/PlanCompare")).then((m) => ({ default: m.PlanCompare })));
 const MakerBlock = lazy(() => import("../components/MakerBlock"));        // LIVE20B-010: who makes StratLab, hidden until the owner names himself
 /** rel105: the maker block's code and its read come only as a visitor nears the foot of the page, so the landing's first download stays under
@@ -114,7 +116,7 @@ const DEMOS: {
 ];
 
 const CHECKS: { title: string; body: string; art: JSX.Element }[] = [
-  { title: "Unseen data", body: "Does it still make money on the 30% of years it was never tuned on?", art: <ArtUnseen /> },
+  { title: "Unseen data", body: "Does it still beat buying and holding on the 30% of years it was never tuned on?", art: <ArtUnseen /> },
   { title: "Nearby settings", body: "Do small changes to its settings still work, or only your exact numbers?", art: <ArtNearby /> },
   { title: "Bad-luck drawdown", body: "How deep could the losses get with worse luck, over 1,000 reshuffles?", art: <ArtDrawdown /> },
   { title: "Enough trades", body: "Under 15 trades, luck dominates; 30 or more is a fair sample.", art: <ArtTrades /> },
@@ -183,7 +185,7 @@ const TOOLS: [string, string][] = [
   ["Paper trading", "Run it live on real prices with fake money, with a report after each close."],
   ["Positioning", "Who holds index futures and options, FII and DII flows, PCR and max pain."],
   ["Stock futures", "Open interest, buildup, rollover and basis for each F&O stock; margin-funded positions."],
-  ["Closing auction", "The 15:15 to 15:35 auction's reference and indicative prices, live."],
+  ["Closing auction", "The day-end auction's reference and indicative prices, live."],
   ["Market events", "RBI policy, data releases, the Fed, index changes, expiries and holidays in one calendar."],
   ["Chart replay", "Practise on past candles one bar at a time; each trade goes to your journal."],
   ["Forward test", "Your TradingView or Chartink alerts move a paper session, judged by the same checks."],
@@ -228,7 +230,7 @@ const MARKETS: [ReactNode, string][] = [
 const REAL_COMPANIES: [string, string][] = [["/stocks/in/RELIANCE", "Reliance Industries"], ["/stocks/us/AAPL", "Apple"]];
 
 /** /help's short list: where each kind of question goes (DK-011). */
-const HELP_LINKS: [string, string][] = [["/contact", "Contact us"], ["/plans", "Plans and prices"], ["/refunds", "Cancel a plan and refunds"],
+const HELP_LINKS: [string, string][] = [["/help#words", "New to shares? The words, explained"], ["/contact", "Contact us"], ["/plans", "Plans and prices"], ["/refunds", "Cancel a plan and refunds"],
   ["/library", "How a strategy's checks come out, in the library"], ["/privacy", "What we keep, and who sees it"]];
 
 /** The header's links: the site's public pages, the same list on the landing page as on every other public page and the pages the
@@ -424,6 +426,8 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
               {/* NAV3: a real result anyone can open without signing in; conv101 (P4): one that held up, explained on its own page, not the list */}
               {full && <HeroProof />}
             </div>
+            {/* Release 225: a person new to shares found nothing on the first screen meant for them */}
+            {full && <p className="small muted lp-new" data-testid="hero-new">New to shares? <Link className="link" to="/help#words">Learn the words</Link> or <a className="link" href="/stocks">see a company</a>.</p>}
             {/* its place held from the first frame (LIVE12B-008: the form arrived after it and pushed the small print 208 px down on a phone) */}
             {login && emailSignInOn() && (EmailNow ? <EmailNow signup={signup} /> : <Suspense fallback={<i className="email-slot" />}><EmailSignIn signup={signup} /></Suspense>)}
             {error && <p className="banner" role="alert">{error}</p>}
@@ -567,7 +571,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
             {heading === "Help" ? (
               <>
                 <Head eyebrow="Questions and contact" title="Help" h1>
-                  The questions people ask first are beside this. The links below go to the rest, and the Contact page reaches a person.
+                  The questions people ask first are on this page. The links below go to the rest, and the Contact page reaches a person.
                 </Head>
                 <ul className="lp-help-links" aria-label="Where to find help">
                   {HELP_LINKS.map(([to, label]) => <li key={to}><Link className="link" to={to}>{label}</Link></li>)}
@@ -589,6 +593,10 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
           </div>
         </div>
       </section>}
+
+      {heading === "Help" && <section id="words" className="lp-sec"><div className="lp-wrap stack g18">
+        <Head eyebrow="New to shares?" title="The words, explained.">One or two plain sentences each. Facts, not advice.</Head>
+        <Suspense fallback={null}><Words /></Suspense></div></section>}
 
       {!login && <section className="lp-final ruled">
         <div className="lp-wrap stack g20 lp-center">
@@ -752,6 +760,7 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
         {/* price102 (GTM P2): Free makes one theme deck a month, a PDF marked "Made with StratLab"; on a phone on the landing page it sits in the prices' fold (live5) */}
         {(top || !phone) && deckLine}
         {!loading && top && intro.title !== "Plans" && <p className="small muted k-measure m80">{intro.lede}</p>}
+        {top && !loading && (pricing?.tax_pass || pricing?.deck_pass) && <Suspense fallback={null}><OneTimePrices pricing={pricing} /></Suspense>}
         {loading ? <span className="lp-skel lp-skel-fine" /> : <PhoneFold label="Prices, invoices and renewals"><p className="small muted k-measure m80" data-testid="usd-note">{[...small, cur === "USD" && usd ? usdPricesNote(usd, period, usdOn) : usdNote(rate, pricing?.usd_inr?.fallback, usd)].join(" ")}</p>
           {/* on the landing page on a phone the sample deck goes with the prices' small print, one fold away (live5) */}
           {!top && phone && deckLine}

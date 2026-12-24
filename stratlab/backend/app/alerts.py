@@ -405,7 +405,7 @@ def newsletter_email(profile: dict) -> str | None:
 
 def email_confirmed(profile: dict) -> bool:
     """The newsletter address was confirmed from a link sent to it. An admin's own sign-in address counts as
-    confirmed, since the owner put it in ADMIN_EMAILS; so does the address Google proved at sign-in."""
+    confirmed, since the owner put it in ADMIN_EMAILS; so does the address Google, or a code sent to it, proved at sign-in."""
     from . import db
     from .admin import admin_emails
     to = (newsletter_email(profile) or "").strip().lower()
@@ -422,7 +422,7 @@ def email_confirmed(profile: dict) -> bool:
             return True
         # LIVE20B-016: the sign-in address Google just proved is confirmed already (a signed-in request says so; a profile read from the
         # database doesn't, so the proof is kept once, and the letters and alerts sent without a request find it too)
-        if to == own and profile.get("_email_verified") is True:
+        if to == own and (profile.get("_email_verified") is True or profile.get("_email_proven") is True):
             db.set_setting(CONFIRMED + profile["id"], to)
             return True
         return False

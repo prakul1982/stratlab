@@ -6,8 +6,6 @@ Facts only: no figure or name is tuned to a real company."""
 from app.intel import sector_metrics as S
 from tests.test_theme1 import facts
 
-CR = 10_000_000
-
 
 def co(sym, name, what="", industry=""):
     return {"ticker": sym, "name": name, "what": what, "industry": industry, "base": True, "basis": "industry", "verified": True}
@@ -146,63 +144,6 @@ def retail_us():
                   lambda i, s, n, ind: _us(i, s, n, ind, margins=(12, 12, 13, 13)))
     pieces = {s: us_piece(companyfacts(capex=30e6 + i * 2e6, inv=120e6 + i * 10e6, cost=700e6, sbc=10e6)) for i, s in enumerate(sorted(f))}
     return "US", m, f, {"metrics": reader_of(pieces)}
-
-
-def semis_us(ip_rpo=True):
-    """US semiconductors: chip makers (some file RPO, as the live R26 deck showed) and design licensors (royalties: RPO applies)."""
-    m, f = _theme("US semiconductors", "US", [("Chip makers", "CH", "Semiconductors & Related Devices", 6, "making"),
-                                              ("Equipment makers", "EQ", "Special Industry Machinery, Nec", 3, "making"),
-                                              ("Chip design licensors", "IP", "Services-Prepackaged Software", 3, "royalties")], _us)
-    pieces = {}
-    for i, s in enumerate(sorted(f)):
-        maker = not s.startswith("IP")
-        cf = companyfacts(capex=(150e6 if maker else 10e6) + i * 4e6, inv=200e6 + i * 5e6 if maker else None, cost=500e6 if maker else 100e6,
-                          rd=150e6 + i * 5e6, rpo=((500e6, 470e6) if maker and i % 2 == 0 else (800e6, 900e6 + i * 10e6) if not maker and ip_rpo else None),
-                          deferred=(100e6, 300e6 + i) if maker and i == 0 else (200e6, 230e6) if not maker else None)
-        pieces[s] = us_piece(cf)
-    return "US", m, f, {"metrics": reader_of(pieces)}
-
-
-# ---------- India: insurers of every type ----------
-def xbrl(end, q_start, ytd_start, q=None, ytd=None, at=None, meta=None):
-    from tests.test_r23_metrics import xbrl as x
-    return x(end, q_start, ytd_start, q=q, ytd=ytd, at=at, meta=meta, kind="ins")
-
-
-# ---------- India: banks whose filings give NII / assets ----------
-def bank_doc(end, q_start, ytd_start, ie, ix, adv, dep, assets, profit=200, prov=40):
-    from tests.test_r23_metrics import xbrl as x
-    return x(end, q_start, ytd_start, meta={"Symbol": "B", "NatureOfReportStandaloneConsolidated": "Standalone"},
-             q={"InterestEarned": ie * CR, "InterestExpended": ix * CR, "PercentageOfGrossNpa": 0.012, "PercentageOfNpa": 0.004, "CET1Ratio": 0.16},
-             ytd={"InterestEarned": ie * 2 * CR, "InterestExpended": ix * 2 * CR, "ProfitLossForThePeriod": profit * CR,
-                  "ProvisionsOtherThanTaxAndContingencies": prov * CR},
-             at={"Advances": adv * CR, "Deposits": dep * CR, "Assets": assets * CR})
-
-
-def banks_in(unfiled=(4,)):
-    """Eight banks in two layers; each has its results filings read (NII / assets from them) but those in `unfiled` (the largest regional
-    bank), which have only their pages' annual figure."""
-    cos = [co(f"BK{i}", f"Bank {i} Ltd", "takes deposits and lends", "Private Sector Bank") for i in range(8)]
-    line = "They earn mainly from interest on loans they make."
-    m = {"sector": "Banks", "summary": "Banks.", "sub_themes": [], "tailwinds": [], "risks": [], "generated_at": 1.0, "placements": placements(8),
-         "value_chain": [{"layer": "Large deposit-led banks", "description": "Large banks.", "companies": cos[:4], "model": model("lending", 4, line)},
-                         {"layer": "Regional banks", "description": "Regional banks.", "companies": cos[4:], "model": model("lending", 4, line)}]}
-    f, pieces = {}, {}
-    for i, c in enumerate(cos):
-        f[c["ticker"]] = {**facts(c["ticker"], c["name"], [9000, 10000, 11000, 12000 + i * 500], [None] * 4, [1500, 1700, 1900, 2000 + i * 40],
-                                  cap=200000 - i * 15000, pe=12.0, roce=None, de=None, industry=("Financial Services", "Banks")),
-                          "bank": True, "roe": 15.0 + i, "pb": 2.0, "lender": {"gnpa": 1.5, "nnpa": 0.4, "nii_assets": 2.9 + i * 0.1, "roa": 1.5, "year": "Mar 2026"}}
-        if i not in unfiled:
-            cur = S.parse_results(bank_doc("2026-09-30", "2026-07-01", "2026-04-01", 3000 + i * 60, 1800, 110000 + i * 1000, 115000, 160000 + i * 2000,
-                                           profit=1000))
-            ago = S.parse_results(bank_doc("2025-09-30", "2025-07-01", "2025-04-01", 2700, 1620, 100000, 100000, 140000, profit=900))
-            pieces[c["ticker"]] = {"family": "bank", "kind": "BANKING", "end": "2026-09-30", "metrics": S.bank_figures(cur, ago, filed="2026-10-17")}
-        else:
-            pieces[c["ticker"]] = {"family": "bank", "end": None, "metrics": {}, "none": "no bank results filing in XBRL on the exchange"}
-    return "IN", m, f, {"metrics": reader_of(pieces)}
-
-
-# ---------- India: defence with an order book stated in a business update ----------
 
 
 STRUCTURES = {"chemicals (IN)": chemicals_in, "real estate (IN)": real_estate_in, "telecom (IN)": telecom_in, "telecom (US)": telecom_us,

@@ -269,6 +269,12 @@ class SignalSession:
         """Act on one checked signal. Returns its log entry ({"status": "filled" | "late" | "rejected" | "duplicate" |
         "ignored", ...}); a fill is recorded and announced through the paper manager."""
         arrived = arrived or datetime.now(timezone.utc)
+        if sig.get("stocks") and sig.get("prices"):          # the price a Chartink scan gave this session's stock
+            hit = next((p for n, p in zip(sig["stocks"], sig["prices"]) if n == str(self.inst.get("symbol") or "").upper()), None)
+            try:
+                sig = {**sig, "price": float(hit)} if hit and float(hit) > 0 else sig
+            except ValueError:
+                pass
         entry = {"at": arrived.isoformat(timespec="seconds"), "action": sig["action"], "qty": sig.get("qty"),
                  "alert_px": sig.get("price"), "alert_t": sig.get("time"), "id": sig.get("id"), "note": sig.get("note")}
         delay = SG.lateness(sig, arrived)
@@ -294,7 +300,10 @@ class SignalSession:
         if sig.get("id") and sig["id"] in self.seen:
             return "duplicate"
         sym = sig.get("symbol")
+        found = sig.get("stocks")                  # a Chartink scan's stocks (signals._from_chartink)
         mine = {str(self.inst.get(k) or "").upper() for k in ("symbol", "name")} - {""}
+        if found and not mine & set(found):
+            return f"The scan didn't name {self.inst.get('symbol')} this time."
         if sym and sym not in mine:
             return f"The signal names {sym}, but this session trades {self.inst.get('symbol')}."
         if delay is not None and delay > SG.STALE_SECONDS:
