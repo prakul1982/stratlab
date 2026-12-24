@@ -3,6 +3,7 @@
  "precedence": 8,
  "name": "Semiconductors",
  "names": "semiconductor|chips?\\b|fabless|foundr|wafer|integrated device|analog|\\bOSAT\\b|packaging and test|lithograph|\\bEDA\\b|design software|\\bIP licensing|royalt",
+ "part_names": "semiconductor|chips?\\b|fabless|foundr|wafer|integrated device|analog|\\bOSAT\\b|packaging and test|lithograph|\\bEDA\\b|design software|\\bIP licensing",
  "theme": "semiconductor|chips?\\b",
  "vetoes": [],
  "kpis": [

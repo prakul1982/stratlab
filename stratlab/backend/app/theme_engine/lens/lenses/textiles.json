@@ -3,6 +3,7 @@
  "precedence": 14,
  "name": "Textiles",
  "names": "textile|apparel|yarn|garment|spinning|fabric|fib(?:re|er) and yarn|weav|knit|home textile|viscose|polyester|cotton",
+ "part_names": "textile|apparel|yarn|garment|spinning|\\bfabrics?\\b|fib(?:re|er) and yarn|weav|knit|home textile|viscose|polyester|cotton",
  "theme": "textile|apparel|garment",
  "vetoes": [],
  "kpis": [

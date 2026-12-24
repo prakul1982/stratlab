@@ -3,6 +3,7 @@
  "precedence": 10,
  "name": "Auto components",
  "names": "auto ?component|auto parts|components? (?:and systems )?(?:makers|suppliers)|component and systems|\\btyres?\\b|\\btires?\\b|forging|casting|brak|drivetrain|transmission parts|wiring harness|piston|batter",
+ "part_names": "auto ?component|auto parts|\\btyres?\\b|\\btires?\\b|forging|(?<!broad)casting|\\bbrak|drivetrain|transmission parts|wiring harness|piston|batter",
  "theme": "auto ?component|auto parts",
  "vetoes": [
   {

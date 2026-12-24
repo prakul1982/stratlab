@@ -3,6 +3,9 @@
  "precedence": 11,
  "name": "Consumer durables",
  "names": "air condition|\\bACs?\\b|HVAC|appliance|durable|white goods|electronics manufactur|\\bEMS\\b|consumer electronics|cooling|refrigerat|compressor|\\bfans?\\b|lighting",
+ "part_vetoes": [
+  {"says": "security|network", "why": "R217: a network or security appliance is no household appliance"}
+ ],
  "theme": "air condition|\\bACs?\\b|HVAC|appliance|durable|white goods|consumer electronics|cooling",
  "vetoes": [],
  "kpis": [

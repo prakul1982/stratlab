@@ -3,6 +3,10 @@
  "precedence": 24,
  "name": "Oil and gas",
  "names": "\\boil\\b|crude|refiner(?:y|ies)|refining|upstream|exploration and production|\\bE&P\\b|petroleum|fuel retail|oilfield|\\bLNG (?:import|terminals?|regasif\\w*|liquefaction|export)|liquefaction|natural gas|gas transmission|gas marketing|regasif|oil majors?|midstream",
+ "part_names": "\\boil\\b|crude|refiner(?:y|ies)|refining|upstream|exploration and production|\\bE&P\\b|petroleum|fuel retail|oilfield|\\bLNG (?:import|terminals?|regasif\\w*|liquefaction|export)|liquefaction|natural gas|city gas|gas distribution|\\bCGD\\b|gas transmission|gas marketing|regasif|oil majors?|midstream",
+ "part_vetoes": [
+  {"says": "utilit(?:y|ies)", "why": "R217: a gas utility is a regulated utility, read through the power lens"}
+ ],
  "theme": "\\boil\\b|petroleum|refin|natural gas",
  "vetoes": [
   {

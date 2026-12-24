@@ -54,7 +54,7 @@ OUTSIDE_MIN = 30.0                  # cdeck2a: more than this % of stated segmen
 REVENUE_MAJORITY = 50.0             # cdeck2a: % of stated segment revenue in one unrelated family that makes it the company's family
 SPLIT_WHOLE = 80.0                  # cdeck2a: the stated shares must cover this much of revenue before they decide anything
 RELATED = (frozenset({"banks", "nbfc", "insurance", "payments"}), frozenset({"software", "it_services"}),
-           frozenset({"autos", "auto_components"}), frozenset({"real_estate", "reits"}), frozenset({"hospitals", "pharma"}),
+           frozenset({"autos", "auto_components"}), frozenset({"real_estate", "reits"}), frozenset({"hospitals", "pharma", "medtech"}),
            # lens200: a port's own rail and trucking arm is one business with it; so are an exchange's or broker's fund business and its
            # margin lending (a broker's or a depository's official industry is often filed as a non-bank lender's: "Other Financial Services")
            frozenset({"ports", "logistics"}), frozenset({"capital_markets", "asset_managers", "nbfc"}))
@@ -83,9 +83,17 @@ def problems() -> list[str]:
     """What is wrong with industries.json: a family that is not a lens family, a name that is not lower-case and collapsed."""
     fams = set(lens.load())
     d = json.loads(INDUSTRIES.read_text(encoding="utf-8"))
-    out = [f"{k}: {v} is not a lens family" for k, v in (d.get("map") or {}).items() if v not in fams]
-    out += [f"{k}: not written as it is read (lower case, single spaces)" for k in (d.get("map") or {}) if k != norm(k)]
+    both = {**(d.get("map") or {}), **(d.get("parts") or {})}
+    out = [f"{k}: {v} is not a lens family" for k, v in both.items() if v not in fams]
+    out += [f"{k}: not written as it is read (lower case, single spaces)" for k in [*both, *(d.get("no_lens") or [])] if k != norm(k)]
+    out += [f"{k}: listed twice" for k in both if k in (d.get("no_lens") or []) or k in (d.get("map") or {}) and k in (d.get("parts") or {})]
     return out
+
+
+@lru_cache(maxsize=1)
+def part_industries() -> dict[str, str]:
+    """R217: industries.json's `parts`: names read only to settle a theme part's industry by its companies (theme_engine/lens/placing)."""
+    return {norm(k): str(v) for k, v in (json.loads(INDUSTRIES.read_text(encoding="utf-8")).get("parts") or {}).items()}
 
 
 def by_industry(path, region: str | None = "", words: str = "") -> tuple[str, str] | None:

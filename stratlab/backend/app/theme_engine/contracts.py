@@ -105,6 +105,8 @@ class LayerDef(Contract):
     excludes: list[str] = []
     order: int = 0
     min_members: int = 3
+    family_by: str = ""                 # R217: what settled `family` (lens/placing: companies | name | theme | none); "" not settled
+    family_why: str = ""                # and the evidence, in words
 
 
 class MembershipDecision(Contract):

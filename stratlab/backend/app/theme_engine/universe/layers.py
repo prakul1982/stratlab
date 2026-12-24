@@ -49,8 +49,10 @@ def layer_id(name: str) -> str:
 
 
 def family_of(name: str, definition: str = "", theme: str = "") -> str:
-    """A layer's lens family by rules.json "families" (its name, then its definition, then the theme's name); "" when none fits."""
-    for t in (name, definition, theme):
+    """A layer's lens family by rules.json "families" (its name, then the theme's name); "" when none fits. R217: never a word of its description
+    (`definition`, kept in the signature): a mill whose margins "rest on owning fibre supply" is no telecom operator (lens/placing, which
+    settles the family by the layer's companies once they are known)."""
+    for t in (name, theme):
         for fam, rx in RULES["families"]:
             if said(rx, t):
                 return fam

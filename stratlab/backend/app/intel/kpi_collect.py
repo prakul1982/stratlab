@@ -263,6 +263,17 @@ ASKS: dict[str, tuple] = {
         ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
          "net (?:debt|cash|borrowings?)"),
     ),
+    "paper": (
+        ("realisation_t", "net sales realisation per tonne of paper, board or packaging sold in the period, in rupees", "reali[sz]ation|selling price"),
+        ("ebitda_t", "EBITDA per tonne sold in the period, in rupees", r"EBITDA\s*(?:/|per)\s*(?:t\b|mt\b|ton)"),
+        ("sales_volume", "tonnes of paper, board or packaging sold in the period, in million tonnes", "volume|despatch|dispatch|sold"),
+        ("capacity_util", "capacity utilisation of the period, in %", "utili[sz]ation"),
+        ("volume_growth", "sales volume growth on the same period a year earlier, in %", "volume"),
+        ("gross_margin", "gross margin of the period, in %", "gross (?:profit )?margin"),
+        ("production", "tonnes of paper, board or packaging made in the period, in million tonnes", "production|produced"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+    ),
     "chemicals": (
         ("volume_growth", "volume growth on the same period a year earlier, in %", r"volume"),
         ("gross_margin", "gross margin of the period, in %", "gross (?:profit )?margin"),

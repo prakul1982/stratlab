@@ -3,6 +3,7 @@
  "precedence": 31,
  "name": "Medical devices",
  "names": "medical devices?|medical equipment|medical technolog|med-?tech|\\bdevices?\\b|implant|orthop(?:a)?edic|surgical|stents?\\b|catheter|electrotherap|procedural|wearable|monitoring|disposables|consumables|medical suppl|imaging (?:equipment|systems)|diagnostic (?:equipment|instruments|kits)|in-?vitro",
+ "part_names": "medical devices?|medical equipment|medical technolog|med-?tech|\\bdevices?\\b|implant|orthop(?:a)?edic|surgical|stents?\\b|catheter|electrotherap|procedural|wearable|patient monitoring|(?:medical|surgical|hospital|high-volume) (?:disposables|consumables)|disposables and supplies|medical suppl|imaging (?:equipment|systems)|diagnostic (?:equipment|instruments|kits)|in-?vitro",
  "theme": "medical devices?|medical equipment|med-?tech|medical technolog",
  "vetoes": [
   {

@@ -3,6 +3,10 @@
  "precedence": 23,
  "name": "Capital goods",
  "names": "\\bEPC\\b|contractor|capital goods|defen[cs]e|engineering and construction|construction|heavy engineering|industrial machinery|switchgear|railway|shipbuild|infrastructure services",
+ "part_names": "\\bEPC\\b|contractor|capital goods|defen[cs]e|engineering and construction|construction|heavy engineering|industrial machinery|switchgear|(?:power|electrical|grid) (?:and \\w+ )?equipment|transformers?\\b|cables? and wires?|wires?(?:,| and) cables?|(?:solar|wind) (?:module|cell|panel|turbine)s?|wagons?\\b|railway|shipbuild|infrastructure services",
+ "part_vetoes": [
+  {"says": "cyber", "why": "R217: a security firm that contracts for governments is read as software or IT services"}
+ ],
  "theme": "capital goods|defen[cs]e|engineering|infrastructure|construction",
  "vetoes": [
   {
