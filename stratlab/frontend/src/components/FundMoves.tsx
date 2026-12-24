@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { inrCompact } from "../lib/format";
 import { aboutUsdBig, byRuleLine, ruleSummary, changeSign, changeWords, fromLakh, monthName, housesLine, movesLine, type FundMove, type FundMoves } from "../lib/funds";
+import { homeRegion } from "../lib/homeMarket";
 import { CardNote, DataTable, Disclosure, ErrorState, PlanNote, Signed, Skeleton, type Column } from "./kit";
 
 /* A company page's "Mutual funds that added or cut it" (feat207mf): the funds StratLab reads the monthly portfolios of that held
@@ -25,7 +26,8 @@ export function FundMovesPanel({ symbol, wrap }: { symbol: string; wrap: (body: 
   if (v && !v.available) return null;          // not on the exchange's list, or no fund read holds it: the section is left out
   if (error) return wrap(<ErrorState title="The fund portfolios couldn't be read">{error}</ErrorState>);
   if (!v) return wrap(<Skeleton label="Reading the funds' portfolios" lines={3} />);
-  const rate = v.usd_inr?.rate ?? null;
+  // Release 227 (the investor review): dollars under every rupee figure doubled each row for a reader in India; a US reader keeps them
+  const rate = homeRegion() === "US" ? v.usd_inr?.rate ?? null : null;
   const month = v.rows[0]?.month ?? v.coverage.houses.find((h) => h.month)?.month ?? null;
   const prev = v.rows.find((r) => r.prev_month)?.prev_month ?? null;
   const cols: Column<FundMove>[] = [

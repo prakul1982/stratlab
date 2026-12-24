@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { eyebrowOf } from "../lib/eyebrow";
 import { bigMoney, fmtDate, pct } from "../lib/format";
+import { homeRegion } from "../lib/homeMarket";
 import { aboutUsdBig, fromCrore, type FundList, type FundRow } from "../lib/funds";
 import { Card, CardHead, CardNote, DataTable, ErrorState, Field, FormGrid, PageHeader, Select, Signed, Skeleton, type Column } from "../components/kit";
 
@@ -38,7 +39,7 @@ export function FundsPage() {
     return () => { live = false; };
   }, [q, sub, tries]);
 
-  const rate = data?.usd_inr?.rate ?? null;
+  const rate = homeRegion() === "US" ? data?.usd_inr?.rate ?? null : null;       // Release 227: dollars under each size for a US reader only
   const pick = (v: string) => { const p = new URLSearchParams(params); p.set("sub", v || "all"); setParams(p, { replace: true }); };
   const options = useMemo(() => [{ value: ALL, label: "All categories" },
     ...(data?.subs ?? []).map((s) => ({ value: s.name, label: `${s.category}: ${s.name} (${s.funds})` }))], [data]);
@@ -81,7 +82,7 @@ export function FundsPage() {
                 empty={q ? "No fund matches those words." : "No fund in this category yet."} rowAttrs={(r) => ({ "data-fund": r.id })} columns={columns} />
             )}
             <CardNote><p>{data.shown < data.total ? `The largest ${data.shown} of ${data.total} funds. ` : `${data.total} fund${data.total === 1 ? "" : "s"}. `}
-              {data.nav_read ? `NAVs read ${fmtDate(data.nav_read)}. ` : ""}Fund sizes are each fund's assets on the table's day, in rupees with the dollar figure at today's rate.</p></CardNote>
+              {data.nav_read ? `NAVs read ${fmtDate(data.nav_read)}. ` : ""}Fund sizes are each fund's assets on the table's day, in rupees{rate ? " with the dollar figure at today's rate" : ""}.</p></CardNote>
           </Card>
         )}
     </div>

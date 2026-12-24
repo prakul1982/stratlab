@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { bigMoney, fmtDate, inrCompact, pct, price, safeHref } from "../lib/format";
+import { homeRegion } from "../lib/homeMarket";
 import { aboutUsdBig, changeSign, changeWords, fromCrore, fromLakh, leadPlan, monthName, periodName, type FundPage as Fund, type FundPlan,
   type Holding, type ReturnRow } from "../lib/funds";
 import { Card, CardHead, CardNote, DataTable, ErrorState, FactTable, PageHeader, PlanNote, Seg, Signed, Skeleton, Stat, StatRow,
@@ -67,7 +68,8 @@ export function FundPage() {
         <Card><CardHead title="Returns" /><p className="k-small k-muted">This fund isn't in AMFI's fund performance table{v.reading ? " yet (it is being read for the first time)" : ""}, so its returns aren't shown.</p></Card>
       )}
 
-      <HoldingsCard v={v} rate={rate} />
+      {/* Release 227: the size says dollars once; a row for each holding does so only for a US reader */}
+      <HoldingsCard v={v} rate={homeRegion() === "US" ? rate : null} />
 
       <Card id="fund-plans">
         <CardHead title="Plans and options" info="Each plan and option of the fund as AMFI's daily NAV file lists it, with its scheme code and launch date from AMFI's scheme list." />
