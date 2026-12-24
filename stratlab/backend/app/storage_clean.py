@@ -30,12 +30,12 @@ KEEP_MODELS = 2
 KEEP_DIVES = 2
 KEEP_READS = 2
 UNREAD_DAYS = 45
-UNREAD_KINDS = ("theme:facts", "theme:news", "engine:served")      # us211: a theme's page as served, written over at most twice a day while it is viewed
+UNREAD_KINDS = ("theme:facts", "theme:news", "engine:served", "engine:company_page")      # us211: a theme's page as served, written over at most twice a day while it is viewed
 MAX_ROWS = 5000
 MODEL = "engine:model"
 WORDS = {MODEL: "older builds", "engine:figures": "unused daily figures", "deck:theme": "old theme decks", "theme:dive": "older theme figures",
          "theme": "older theme reads", "theme:facts": "company figures nobody opened", "theme:news": "headlines nobody opened",
-         "engine:served": "theme pages nobody opened"}
+         "engine:served": "theme pages nobody opened", "engine:company_page": "company analysis pages nobody opened"}
 
 
 def _entries(kind: str) -> dict:
