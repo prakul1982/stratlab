@@ -202,8 +202,8 @@ the server so the stop signal reaches it. Look for "startup: ready for people in
 
   Facts only, never advice, no target prices. Wait for the owner's lawyer before charging for picks 1 and 5 if he raises it.
 - **Kite Connect app** (paid, expires 19 Dec): the owner says it renews automatically.
-- **Dhinesh's Pro year.** When dhinesh.nkt@gmail.com signs up, give him Pro for 365 days (owner OK). Run `scratchpad/grant_pro.sh` at each
-  health check, then confirm to him in the same email thread.
+- **A creator's promised Pro year.** Who it is, and the address, are in the private hand-off notes, not here. When they sign up, give Pro for 365 days (owner OK). Run `scratchpad/grant_pro.sh` at each
+  health check, then confirm to them in the same email thread.
 - **Done 16 Dec:**
   - Releases 170, 171 and 172 are live (6804f1d).
   - Hospital and private-bank were **switched to v2** at 11:43 UTC (A 97, streaks 6 and 3). Downloads are now the engine's files.
