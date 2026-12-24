@@ -452,7 +452,7 @@ def with_filed_ratios(region: str, c: dict) -> dict:
     p0, live, pb = num(f.get("price")), num((c.get("quote") or {}).get("price")), num(f.get("pb"))
     pb = pb if f.get("book_as_of") else None          # a page stored before its book value was the latest quarter's keeps the market data's
     put("P/B", round(pb * live / p0, 2) if pb and p0 and live else None, "The price over the book value a share of the latest quarter filed, as in its full analysis",
-        "Valuation", keep=pb is None)
+        "Valuation", keep=pb is None and not (num(f.get("book_value")) or 0) < 0)      # below zero: the market data's 358.7 for AbbVie is no price to book
     return out
 
 
@@ -636,6 +636,11 @@ def with_filed_results(region: str, c: dict) -> dict:
         fye = months.index(m.group(1)) + 1 if m and m.group(1) in months else f.get("fye")
         rows, basis = filed_results(out["earnings"], f["eps_q"], fye)
         out = {**out, "earnings": rows, **({"earnings_basis": basis} if basis else {})}
+        # Release 227 (NVIDIA's table stopped at Jul 2026 a month after it filed Oct 2026): the newest quarter filed after the last one the estimates
+        # source has, its GAAP EPS alone; never put among the rows, which are results against estimates
+        end, seen = max(f["eps_q"]), max((str(r.get("period") or "")[:10] for r in rows if r.get("gaap") is not None), default="")
+        if seen and end > seen and f["eps_q"][end] is not None:
+            out["earnings_filed"] = {"period": end, "gaap": f["eps_q"][end], **({"fiscal": fq} if fye and (fq := fiscal_quarter(end, fye)) else {})}
     return out
 
 

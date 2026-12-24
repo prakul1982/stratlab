@@ -585,7 +585,7 @@ function CompanyView() {
 
       {/* the results against the estimates are a compact table of their own across the page (owner, 5 Nov: a bar chart beside the insider trades
           left a hole under it); who owns it and the insider trades side by side under it, or one across the page when there is one */}
-      {c.earnings.length > 1 && <Card><CardHead title="Results versus expectations" info={HELP.researchEarnings} /><EarningsBars rows={c.earnings} basis={c.earnings_basis} /></Card>}
+      {c.earnings.length > 1 && <Card><CardHead title="Results versus expectations" info={HELP.researchEarnings} /><EarningsBars rows={c.earnings} basis={c.earnings_basis} filed={c.earnings_filed} /></Card>}
       {c.shareholding && c.shareholding.rows.length > 0 && <Card id="co-owners"><CardHead title="Who owns it" info={HELP.researchHolding} /><Shareholding s={c.shareholding} /></Card>}
 
       {c.quarters && c.quarters.cols.length > 0 && <Card id="co-quarters"><CardHead title="Last quarters" /><QuarterTable q={c.quarters} bank={!!c.bank} /></Card>}

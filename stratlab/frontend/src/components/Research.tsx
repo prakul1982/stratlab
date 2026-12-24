@@ -325,7 +325,7 @@ export function TrendBars({ points, label, unit, tone = "ink", baseSales }: { po
   );
 }
 
-export function EarningsBars({ rows: raw, basis }: { rows: Company["earnings"]; basis?: Company["earnings_basis"] }) {
+export function EarningsBars({ rows: raw, basis, filed }: { rows: Company["earnings"]; basis?: Company["earnings_basis"]; filed?: Company["earnings_filed"] }) {
   if (raw.length < 2) return null;
   // the percentage comes from the figures as printed, so they agree with it (R31-014)
   const rows = raw.map((r) => ({ ...r, surprise_pct: r.surprise_pct == null ? null : surpriseShown(r.actual, r.estimate) }));
@@ -358,6 +358,7 @@ export function EarningsBars({ rows: raw, basis }: { rows: Company["earnings"]; 
         {/* what the EPS counts, so an adjusted figure is never read as the filed one (DD-031) */}
         {basis === "adjusted" ? "EPS as the estimates count it: adjusted (non-GAAP); the GAAP diluted EPS from the company's filings is in its own column."
           : basis === "gaap" ? "EPS is the GAAP diluted figure from the company's filings, quarters dated by their filing." : ""}</p>
+      {filed && <p className="k-note" data-testid="filed-quarter">The quarter to {fmtDate(filed.period)}{filed.fiscal ? ` (${filed.fiscal})` : ""} is filed too: GAAP diluted EPS {num(filed.gaap, 2)}. We don't have the estimate for it yet.</p>}
     </div>
   );
 }

@@ -68,3 +68,27 @@ def test_a_missing_pe_says_why_on_the_app_page(monkeypatch):
         monkeypatch.setattr(routes, "public_facts", lambda r, s, f=f: f)
         item = next(i for g in routes.with_public_eps("US", c)["metrics"] for i in g["items"] if i["label"] == "P/E")
         assert item["value"] is None and item["text"] == "n/a" and said in item["note"]
+
+
+def test_a_book_value_below_zero_gives_no_roe_and_no_price_to_book(monkeypatch):
+    """AbbVie, live on 24 Dec 2026: ROE 127.1% and P/B 358.7 with equity of -$3.3 bn at the year's end and -$4.6 bn at the last quarter's."""
+    from app.intel import routes
+    f = _page(roe=127.1)
+    assert stock_pages.shown_roe(f) is None and stock_pages.shown_roe({**f, "book_value": 21.0}) == 127.1
+    c = {"region": "US", "symbol": "ABBV", "quote": {"price": 292.62}, "market_cap": 517.24e9,
+         "metrics": [{"title": "Valuation", "items": [{"label": "P/B", "value": 358.7}]}, {"title": "Profitability", "items": [{"label": "ROE", "value": 127.1}]}]}
+    monkeypatch.setattr(routes, "public_facts", lambda r, s: f)
+    assert not {"P/B", "ROE"} & {i["label"] for g in routes.with_filed_ratios("US", c)["metrics"] for i in g["items"]}
+
+
+def test_the_newest_filed_quarter_is_named_when_the_estimates_source_is_behind(monkeypatch):
+    """NVIDIA on 24 Dec 2026: its table ended at the July quarter, with the October quarter ($2.70) filed a month before."""
+    from app.intel import routes
+    q = {"2026-01-25": 1.76, "2026-04-26": 2.39, "2026-07-26": 2.46, "2026-10-25": 2.70}
+    monkeypatch.setattr(routes, "public_facts", lambda r, s: {"v": stock_pages.FACTS_VERSION, "eps_q": q, "years": [{"year": "Jan 2026"}]})
+    rows = [{"period": p, "actual": a, "estimate": e, "surprise_pct": 1.0} for p, a, e in (("2026-03-31", 1.62, 1.56), ("2026-06-30", 1.87, 1.79), ("2026-09-30", 2.22, 2.14))]
+    c = {"region": "US", "symbol": "NVDA", "metrics": [], "earnings": rows}
+    got = routes.with_filed_results("US", c)
+    assert got["earnings_filed"] == {"period": "2026-10-25", "gaap": 2.70, "fiscal": "Q3 FY27"} and len(got["earnings"]) == 3
+    now = routes.with_filed_results("US", {**c, "earnings": rows + [{"period": "2026-12-31", "actual": 2.5, "estimate": 2.4, "surprise_pct": 4.2}]})
+    assert "earnings_filed" not in now

@@ -41,6 +41,7 @@ export interface Company {
   /** each quarter dated by its filing, with its fiscal quarter ("Q2 FY27") and the filed GAAP diluted EPS (DD-030, DD-031) */
   earnings: { period: string; actual: number; estimate: number; surprise_pct: number | null; fiscal?: string; gaap?: number | null; from_filing?: boolean }[];
   /** what the estimates' EPS counts: "gaap", or "adjusted" (non-GAAP) for this company (DD-031) */ earnings_basis?: "gaap" | "adjusted" | null;
+  /** the newest quarter filed after the last one with an estimate: its GAAP EPS alone (Release 227) */ earnings_filed?: { period: string; gaap: number; fiscal?: string } | null;
   next_earnings: { date: string; eps_estimate: number | null } | null;
   insider: { net: number; count?: number; /** market purchases and sales among the rows (Release 225); absent on an older page */ trades?: number | null; rows: InsiderRow[] } | null;
   peers: string[]; news: NewsItem[];
