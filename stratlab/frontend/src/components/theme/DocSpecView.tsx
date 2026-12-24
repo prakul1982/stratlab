@@ -6,7 +6,7 @@ import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
 import { TilesBlock } from "./blocks/TilesBlock";
 import { VisualBlock } from "./blocks/VisualBlock";
-import { foldedTables, nativeKind, scorecardOf } from "../chart/web/model";
+import { foldedTables, MARKET_MONEY, nativeKind, scorecardOf } from "../chart/web/model";
 import { PiecesCtx, usePieces } from "./usePieces";
 import "./docspec.css";
 
@@ -111,7 +111,8 @@ export function DocSpecView({ spec: given, scenes, region, subject = "theme", af
   // feat207cmp: a comparison of companies is drawn as a company's deck is; its test ids and words name it
   const cmp = subject === "compare";
   const tid = cmp ? "compare-v2" : co ? "company-v2" : "theme-v2";
-  const money = typeof spec.header?.unit === "string" && spec.header.unit ? spec.header.unit : undefined;
+  // (rel225: a page whose header names no unit counts in its own market's money, never rupees on a US page)
+  const money = typeof spec.header?.unit === "string" && spec.header.unit ? spec.header.unit : MARKET_MONEY[region ?? ""];
   return (
     <div className="te-page" data-testid={tid} data-theme-id={spec.theme_id}>
       {asOf != null && <p className="k-note" data-testid={`${tid}-asof`}>{cmp ? "Figures from each company's filings" : co ? "Figures from the company's filings" : "Figures from the theme's model"}, prices to the {cellText(asOf)} close.</p>}

@@ -190,9 +190,11 @@ def working_capital(model, sym: str, Y: str, Y0: str) -> list[dict] | None:
 
 
 def balance(model, sym: str, Y: str) -> list[dict] | None:
+    us = model.header.region == "US"
     return first(model,
-                 ["Borrowings were ", Ref(f"st:borrowings@{Y}"), " against net worth of ", Ref(f"st:net_worth@{Y}"), " in ", Y],
-                 ["Net worth was ", Ref(f"st:net_worth@{Y}"), " in the year to ", Y])
+                 ["Debt was " if us else "Borrowings were ", Ref(f"st:borrowings@{Y}"), " against shareholders' equity of " if us else " against net worth of ",
+                  Ref(f"st:net_worth@{Y}"), " in ", Y],
+                 ["Shareholders' equity was " if us else "Net worth was ", Ref(f"st:net_worth@{Y}"), " in the year to ", Y])
 
 
 def quarters(model, sym: str, Q: str) -> list[dict] | None:

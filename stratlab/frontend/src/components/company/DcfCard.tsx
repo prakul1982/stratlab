@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { fmtDate, money } from "../../lib/format";
-import { around, dcf, full, fullAround, fullOpening, GROWTH, opening, type DcfAnswer, type DcfFacts, type DcfInputs, type FullInputs, type FullRow } from "../../lib/dcf";
+import { around, dcf, full, fullAround, fullOpening, GROWTH, opening, startSales, type DcfAnswer, type DcfFacts, type DcfInputs, type FullInputs, type FullRow } from "../../lib/dcf";
 import { Card, CardHead, DataTable, Disclosure, ErrorState, Seg, Working } from "../kit";
 import { CompanyWorkbookButton } from "../CompanyWorkbookButton";
 import { InputRow } from "./InputRow";
@@ -65,6 +65,7 @@ function Answer({ f, share, tailPct, waiting, bad, more = [] }: { f: DcfFacts; s
           <div><dt>Price{f.price_at ? `, ${fmtDate(f.price_at)}` : ""}</dt><dd className="te-num">{px(f.price)}</dd></div>
           <div><dt>Your value against it</dt><dd className="te-num">{Math.abs(gap) < 0.05 ? "the same" : `${Math.abs(gap).toFixed(1)}% ${gap > 0 ? "above" : "below"}`}</dd></div>
           <div><dt>Of it, from after year ten</dt><dd className="te-num">{tailPct.toFixed(0)}%</dd></div>
+          <div><dt>Shares ({f.region === "US" ? "million" : "crore"}): market value over price</dt><dd className="te-num">{f.shares.toLocaleString(f.region === "US" ? "en-US" : "en-IN", { maximumFractionDigits: 1 })}</dd></div>
           {more.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="te-num">{v}</dd></div>)}
         </dl>
       </> : <span className="cw-pick-k">{bad}</span>}
@@ -82,6 +83,9 @@ function Around({ f, near, label }: { f: DcfFacts; near: ReturnType<typeof aroun
         ...near.forever.map((g, j) => ({ key: `g${j}`, header: pct(g), numeric: true, cell: (r: { r: number; cells: (number | null)[] }) => (r.cells[j] == null ? "–" : px(r.cells[j] as number)) }))]} /></div>
   </>;
 }
+
+/** rel225: which balance sheet the borrowings and cash are of, and that short-term investments are counted as cash. */
+const cashWords = (f: DcfFacts) => (f.balance_at ? `Balance sheet of ${f.balance_at}${f.investments ? `; ${amounts(f)(f.investments)} of short-term investments counted as cash` : ""}` : undefined);
 
 const opensAt = (priced: boolean, g: number, own: string) => (priced
   ? <>It opens at the growth that makes the sum equal today's price: {pct(g)} a year for ten years. Change anything to your own view.</>
@@ -101,9 +105,9 @@ function Basic({ f, open, x, setX, changed }: { f: DcfFacts; open: ReturnType<ty
         <InputRow name="Discount rate" unit="%" value={x.rate} min={4} max={25} step={0.1} onChange={set("rate")} hint="The return you want a year" />
         <InputRow name="Growth forever after" unit="%" value={x.forever} min={0} max={10} step={0.1} onChange={set("forever")} hint="Below the discount rate" />
         <Disclosure summary="Change the filed figures too">
-          <InputRow name={`Sales, year to ${f.years[f.years.length - 1].year}`} unit={f.unit} value={x.sales} min={x.sales > 0 ? open.inputs.sales * 0.5 : 0} max={open.inputs.sales * 2} step={1} free onChange={set("sales")} />
+          <InputRow name={`Sales, ${startSales(f).of}`} unit={f.unit} value={x.sales} min={x.sales > 0 ? open.inputs.sales * 0.5 : 0} max={open.inputs.sales * 2} step={1} free onChange={set("sales")} />
           <InputRow name="Borrowings less cash" unit={f.unit} value={x.netDebt} min={-Math.abs(open.inputs.sales)} max={Math.abs(open.inputs.sales)} step={1} free onChange={set("netDebt")}
-            hint={f.cash == null ? "Its cash isn't stored: borrowings alone" : f.debt == null ? "Its borrowings aren't stored: cash alone" : undefined} />
+            hint={f.cash == null ? "Its cash isn't stored: borrowings alone" : f.debt == null ? "Its borrowings aren't stored: cash alone" : cashWords(f)} />
         </Disclosure>
       </div>
       <Answer f={f} share={out?.share ?? null} tailPct={out?.tailPct ?? 0} waiting={!show} bad="The discount rate must be above the growth forever." />
@@ -124,7 +128,7 @@ function Full({ f, open, x, setX, changed }: { f: DcfFacts; open: ReturnType<typ
   const set = (k: Num) => (v: number) => setX((o) => ({ ...o, [k]: v }));
   const out = full(x), amount = amounts(f), show = open.priced || changed, from = open.from;
   const row = (k: Num, name: string, min: number, max: number, hint?: string) => <InputRow name={name} unit="%" value={x[k]} min={min} max={max} step={0.1} onChange={set(k)} hint={hint} />;
-  const last = f.years[f.years.length - 1].year, s0 = open.inputs.sales;
+  const s0 = open.inputs.sales;
   const col = (key: keyof FullRow, header: string) => ({ key, header, numeric: true, cell: (r: FullRow) => amount(r[key]) });
   return <>
     <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and margin")}</p>
@@ -151,9 +155,9 @@ function Full({ f, open, x, setX, changed }: { f: DcfFacts; open: ReturnType<typ
         {x.after === "growth" ? row("forever", "Growth forever after", 0, 10, "Below the discount rate")
           : <InputRow name="EV/EBITDA at year ten" unit="x" value={x.multiple} min={0} max={Math.max(60, open.inputs.multiple)} step={0.1} onChange={set("multiple")} hint="Starts at today's, on its filed figures" />}
         <Disclosure summary="Change the filed figures and the timing too">
-          <InputRow name={`Sales, year to ${last}`} unit={f.unit} value={x.sales} min={s0 * 0.5} max={s0 * 2} step={1} free onChange={set("sales")} />
+          <InputRow name={`Sales, ${startSales(f).of}`} unit={f.unit} value={x.sales} min={s0 * 0.5} max={s0 * 2} step={1} free onChange={set("sales")} />
           <InputRow name="Borrowings" unit={f.unit} value={x.debt} min={0} max={Math.max(open.inputs.debt * 2, s0)} step={1} free onChange={set("debt")} hint={f.debt == null ? "Not stored: nil" : undefined} />
-          <InputRow name="Cash" unit={f.unit} value={x.cash} min={0} max={Math.max(open.inputs.cash * 2, s0)} step={1} free onChange={set("cash")} hint={f.cash == null ? "Not stored: nil" : undefined} />
+          <InputRow name="Cash" unit={f.unit} value={x.cash} min={0} max={Math.max(open.inputs.cash * 2, s0)} step={1} free onChange={set("cash")} hint={f.cash == null ? "Not stored: nil" : cashWords(f)} />
           <Seg label="Each year's cash counted at" value={x.timing} onChange={(v) => setX((o) => ({ ...o, timing: v as FullInputs["timing"] }))} options={[{ value: "end", label: "Year end" }, { value: "mid", label: "Mid-year" }]} />
         </Disclosure>
       </div>

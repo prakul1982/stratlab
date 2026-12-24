@@ -134,6 +134,8 @@ _t("management_exits.few", "{k} exit of an officer or independent director was f
 _t("management_exits.none", "No exit naming the chief financial officer, the company secretary, the chief executive or an independent "
    "director was filed between {since} and {until}.", {"since": "date", "until": "date"})
 _t("management_exits.unnamed", "A resignation that names no role was filed on {date}: {title}.", {"date": "date", "title": "quoted"})
+_t("management_exits.changed", "A change of a director or an officer (a departure, an election or an appointment) was filed on {date}: {title}.",
+   {"date": "date", "title": "quoted"})
 _t("management_exits.change", "{role} {move} on {date}.", {"role": "role", "move": "move", "date": "date"})
 _t("management_exits.change_filed", "{role} {move} on {date}: {title}.", {"role": "role", "move": "move", "date": "date", "title": "quoted"})
 _t("management_exits.filed", "Filed on {date}: {title}.", {"date": "date", "title": "quoted"})

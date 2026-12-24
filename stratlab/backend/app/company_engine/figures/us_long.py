@@ -105,7 +105,10 @@ def page_of(p: dict, splits: list[dict] | None = None, fetched_at: str = "") -> 
     rows.update({k: [*v, *([None] * (len(pl["cols"]) - len(v)))] for k, v in (more.get("pl") or {}).items() if k not in rows})
     roce = roce_by_year(p)
     days = sorted({str(d.get("at") or "")[:10] for d in p.get("documents") or [] if isinstance(d, dict) and d.get("kind") == "earnings_release" and d.get("at")})
-    return {"results_days": days, "basis": "consolidated", "name": p.get("name") or "", "industry_path": p.get("industry_path") or [], "about": p.get("about") or "",
+    from ...results_react import session_on
+    whens = {str(d["at"])[:10]: c for d in reversed(p.get("documents") or []) if isinstance(d, dict) and d.get("kind") == "earnings_release" and d.get("accepted")
+             and (c := session_on("US", d["accepted"], str(d["at"])[:10]))}
+    return {"results_days": days, **({"balance_now": p["balance_now"]} if p.get("balance_now") else {}), **({"results_when": whens} if whens else {}), "basis": "consolidated", "name": p.get("name") or "", "industry_path": p.get("industry_path") or [], "about": p.get("about") or "",
             "bank": bool(p.get("bank")), "unit": p.get("unit") or "$ million", "url": p.get("url") or "", "fetched_at": fetched_at,
             "pl": {"cols": pl["cols"], "rows": rows},
             "balance": {"cols": bal.get("cols") or [], "rows": {("Cash Equivalents" if k == "Cash" else k): v for k, v in {**(bal.get("rows") or {}), **(more.get("balance") or {})}.items()}},

@@ -26,21 +26,22 @@ from ..contracts import CompanyQuarter, Ratios, Seasonality, Statements
 ROUND = 4
 CAGR_YEARS = (3, 5, 10)
 CUMULATIVE_YEARS = (5, 10)
-LENDER_NA = ("ebitda_margin", "debt_equity", "debt_ebitda", "interest_cover", "cfo_to_profit", "cfo_to_profit_5y", "cfo_to_profit_10y",
+LENDER_NA = ("ebitda_margin", "operating_margin", "debt_equity", "debt_ebitda", "interest_cover", "cfo_to_profit", "cfo_to_profit_5y", "cfo_to_profit_10y",
              "capex_to_dep", "fcf_margin", "roce", "cwip_share")
 NOT_LENDER = ("roa",)                   # a lender's return on assets; for any other company its ROCE says it
 TINY_BASE = 20                          # deepdive.TINY_BASE
 TINY_MARGIN = 0.03                      # deepdive.TINY_MARGIN
 
 UNITS = {"sales_cagr_3y": "%", "sales_cagr_5y": "%", "sales_cagr_10y": "%", "profit_cagr_3y": "%", "profit_cagr_5y": "%",
-         "profit_cagr_10y": "%", "ebitda_margin": "%", "net_margin": "%", "roe": "%", "roce": "%", "roa": "%", "cfo_to_profit": "%",
+         "profit_cagr_10y": "%", "ebitda_margin": "%", "operating_margin": "%", "net_margin": "%", "roe": "%", "roce": "%", "roa": "%", "cfo_to_profit": "%",
          "cfo_to_profit_5y": "%", "cfo_to_profit_10y": "%", "capex_to_dep": "x", "fcf_margin": "%", "debt_equity": "x", "debt_ebitda": "x",
          "interest_cover": "x", "cwip_share": "%", "other_income_share_of_pbt": "%", "effective_tax": "%", "share_count_growth_5y": "%",
          "dividend_payout": "%"}
 HOW = {
     "ebitda_margin": "worked out: EBITDA over sales",
+    "operating_margin": "worked out: the filed operating income (after depreciation) over sales",
     "net_margin": "worked out: net profit over sales",
-    "roe": "worked out: net profit over the average of the year's and the year before's net worth (the year's own in the first year)",
+    "roe": "worked out: the shareholders' profit over the average of the year's and the year before's net worth (the year's own in the first year)",
     "roce": "as the source's Ratios table states it",
     "roa": "as the stored page states it (a lender's return on assets)",
     "cfo_to_profit": "worked out: cash from operations over net profit",
@@ -223,16 +224,26 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
     values["share_count_growth_5y"] = growth(st, "shares", 5, "share_count_growth_5y", breaks)
 
     S = {k: _vals(st, k) for k in ("sales", "ebitda", "profit", "net_worth", "borrowings", "interest", "pbt", "cfo", "capex", "dep", "fcf",
-                                   "cwip", "fixed_assets", "other_income", "tax_pct", "dividend_payout", "roce")}
+                                   "cwip", "fixed_assets", "other_income", "tax_pct", "dividend_payout", "roce", "profit_owners", "operating_income")}
+    ends = _ends(st)
+
+    def a_year_before(i):
+        """Whether the column before is the year before (a table can skip years)."""
+        if i <= 0 or not ends[i] or not ends[i - 1]:
+            return i > 0
+        return 300 <= (date.fromisoformat(ends[i][:10]) - date.fromisoformat(ends[i - 1][:10])).days <= 430
+
     def roe(i):
         if st.years[i].months not in (None, 12):
             return "not_comparable", None, f"{st.years[i].label} is a {st.years[i].months}-month year: no return on equity for it"
-        base = [w for w in (S["net_worth"][i], S["net_worth"][i - 1] if i > 0 else None) if w is not None]
-        if S["profit"][i] is None or not base:
+        # rel225: the one return on equity (screener.return_on_equity): the profit that belongs to the shareholders whose equity it is divided by
+        profit = S["profit_owners"][i] if S["profit_owners"][i] is not None else S["profit"][i]
+        base = [w for w in (S["net_worth"][i], S["net_worth"][i - 1] if a_year_before(i) else None) if w is not None]
+        if profit is None or S["net_worth"][i] is None:
             return "unavailable", None, "an input is not stated for the year"
         if any(w <= 0 for w in base):
             return "not_meaningful", None, "n.m.: net worth is nil or negative"
-        return "ok", ratio(S["profit"][i], sum(base) / len(base)), ""
+        return "ok", ratio(profit, sum(base) / len(base)), ""
 
     def stated_line(k):
         return lambda i: ("ok", S[k][i], "") if S[k][i] is not None else ("unavailable", None, "not stated for the year")
@@ -275,6 +286,8 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
         "effective_tax": stated_line("tax_pct"),
         "dividend_payout": stated_line("dividend_payout"),
     }
+    if any(v is not None for v in S["operating_income"]):          # rel225: only a company that files the line (a US one) has the ratio
+        makers["operating_margin"] = lambda i: _div(S["operating_income"][i], S["sales"][i], b_name="sales")
     for rid, fn in makers.items():
         series[rid] = _per_year(st, rid, fn, lender)
 

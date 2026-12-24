@@ -4,7 +4,11 @@
 export type DcfYear = { year: string; sales: number | null; fcf: number | null; op?: number | null; dep?: number | null; tax_pct?: number | null; capex?: number | null;
   interest?: number | null; debt?: number | null; wc_days?: number | null };
 export type DcfFacts = { ok: true; symbol: string; region: "IN" | "US"; name: string; currency: string; unit: string; years: DcfYear[]; price: number;
-  price_at: string | null; market_cap: number; shares: number; debt: number | null; cash: number | null; capex_estimated: boolean };
+  price_at: string | null; market_cap: number; shares: number; debt: number | null; cash: number | null; capex_estimated: boolean;
+  /** rel225: the last four quarters' sales and EBITDA to `to` ("Sep 2026"), where they are filed after the year; the sum starts from them */
+  now?: { sales: number; ebitda: number | null; to: string };
+  /** rel225: the date of the balance sheet the borrowings and cash are of, and the short-term investments counted in the cash */
+  balance_at?: string; investments?: number };
 export type DcfAnswer = DcfFacts | { ok: false; why: string };
 
 /** Rates and margins in %, money in the filing's unit. */
@@ -48,13 +52,17 @@ export function growthFor(price: number, x: Omit<DcfInputs, "g1" | "g2">): numbe
   return (lo + hi) / 2;
 }
 
+/** rel225 (the analyst's F10: the growth today's price needs was measured from sales eleven months old): the sales the sum starts from, and of what. */
+export const startSales = (f: DcfFacts): { sales: number; of: string } => (f.now ? { sales: f.now.sales, of: `12 months to ${f.now.to}` }
+  : { sales: f.years[f.years.length - 1].sales as number, of: `year to ${f.years[f.years.length - 1].year}` });
+
 /** Where the calculator opens: the filed sales, the free cash flow margin of the last three years together, the filed net debt, round rates for the
  *  market (the reader's to change), and the growth today's price needs at them (null: none does, so the reader sets it). */
 export function opening(f: DcfFacts): { inputs: DcfInputs; priced: boolean; marginFrom: string } {
   const last = f.years.filter((y) => (y.sales ?? 0) > 0 && y.fcf != null).slice(-3);
   const s = last.reduce((t, y) => t + (y.sales as number), 0), c = last.reduce((t, y) => t + (y.fcf as number), 0);
   const margin = s > 0 && c > 0 ? Math.round((c / s) * 1000) / 10 : 5;
-  const base = { sales: f.years[f.years.length - 1].sales as number, margin, rate: START_RATE, forever: f.region === "US" ? 2 : 4,
+  const base = { sales: startSales(f).sales, margin, rate: START_RATE, forever: f.region === "US" ? 2 : 4,
     netDebt: (f.debt ?? 0) - (f.cash ?? 0), shares: f.shares };
   const g = growthFor(f.price, base);
   return { inputs: { ...base, g1: g ?? 10, g2: g ?? 10 }, priced: g != null,
@@ -158,7 +166,7 @@ export function fullOpening(f: DcfFacts): { inputs: FullInputs; priced: boolean;
   const debts = [last?.debt, before?.debt].filter((v): v is number => v != null), avg = debts.length ? debts.reduce((a, b) => a + b, 0) / debts.length : 0;
   const cost = last?.interest != null && last?.debt != null && avg > 0 ? (last.interest / avg) * 100 : NaN;
   const paid = cost >= R.kdIn[0] && cost <= R.kdIn[1];
-  const debt = f.debt ?? 0, cash = f.cash ?? 0, sales = last.sales as number, ebitda = last.op ?? 0;
+  const debt = f.debt ?? 0, cash = f.cash ?? 0, sales = startSales(f).sales, ebitda = (f.now?.ebitda ?? last.op) ?? 0;
   const base = { sales, margin, dep, tax, capex, capexEnd, wc, forever: R.forever, rf: R.rf, beta: R.beta, erp: R.erp, kd: paid ? tenth(cost) : R.kd, debt, cash,
     cap: f.market_cap, shares: f.shares, after: "growth" as const, multiple: ebitda > 0 ? tenth((f.market_cap + debt - cash) / ebitda) : ROUND.multiple, timing: "end" as const };
   const g = fullGrowthFor(f.price, base);

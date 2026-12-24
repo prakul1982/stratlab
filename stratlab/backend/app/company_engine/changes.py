@@ -54,7 +54,7 @@ RATING_SLACK_DAYS = 7           # a rating filed up to this long before the olde
 CATEGORIES = ("promoter", "fii", "dii", "govt", "public")
 CAT_WORDS = {"promoter": "Promoter group", "fii": "Foreign institutions", "dii": "Domestic institutions", "govt": "Government",
              "public": "Public"}
-RESULT_LINES = (("sales", "Sales", "amt"), ("profit", "Net profit", "amt"), ("opm", "Operating margin", "pct"), ("eps", "EPS", "price"))
+RESULT_LINES = (("sales", "Sales", "amt"), ("profit", "Net profit", "amt"), ("opm", "EBITDA margin", "pct"), ("eps", "EPS", "price"))
 SETTLED = ("met", "missed")
 OPEN = ("pending", "unchecked")
 # results day

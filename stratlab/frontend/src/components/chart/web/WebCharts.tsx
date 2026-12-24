@@ -9,7 +9,7 @@ import { Spans } from "../../theme/blocks/Spans";
 import { TilesBlock } from "../../theme/blocks/TilesBlock";
 import {
   CHART_PX, cardsOf, columnsOf, linesOf, type Lines, dotsOf, eventsOf, heightOf, layerBarsOf, matrixOf, moneyOf, multiplesOf, priceOf, scatterOf, scorecardOf,
-  axisTicks, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
+  axisTicks, moneyUnit, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
 } from "./model";
 import "./charts.css";
 
@@ -199,9 +199,9 @@ function ScatterChart({ block, scene }: { block: Block; scene?: SceneJSON | null
 }
 
 // ---------- waterfall (bars across, each from where the last ended) ----------
-function Waterfall({ block }: { block: Block }) {
+function Waterfall({ block, money }: { block: Block; money?: string }) {
   const phone = usePhone();
-  return phone ? <WaterfallAcross block={block} /> : <WaterfallColumns block={block} />;
+  return phone ? <WaterfallAcross block={block} money={money} /> : <WaterfallColumns block={block} money={money} />;
 }
 
 const fallClass = (s: { kind: string; value: number }) => (s.kind === "total" ? "total" : s.value >= 0 ? "up" : "down");
@@ -220,8 +220,8 @@ function wrap(t: string, w: number, size: number): string[] {
   return out;
 }
 
-function WaterfallColumns({ block }: { block: Block }) {
-  const { steps, unit } = waterfallOf(block);
+function WaterfallColumns({ block, money }: { block: Block; money?: string }) {
+  const { steps, unit } = waterfallOf(block, money);
   const [ref, W] = useWidth<HTMLDivElement>(900, 300);
   const { on, el } = useTip();
   const n = steps.length, band = W / Math.max(1, n), bw = Math.min(64, band * 0.6);
@@ -255,8 +255,8 @@ function WaterfallColumns({ block }: { block: Block }) {
   );
 }
 
-function WaterfallAcross({ block }: { block: Block }) {
-  const { steps, unit } = waterfallOf(block);
+function WaterfallAcross({ block, money }: { block: Block; money?: string }) {
+  const { steps, unit } = waterfallOf(block, money);
   const { on, el } = useTip();
   const vals = steps.flatMap((s) => [s.from, s.to]);
   const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1;
@@ -284,8 +284,8 @@ function WaterfallAcross({ block }: { block: Block }) {
 }
 
 // ---------- stacked bars (who owns the shares; revenue by segment) ----------
-function Stacks({ block }: { block: Block }) {
-  const { rows, keys, unit } = stacksOf(block);
+function Stacks({ block, money }: { block: Block; money?: string }) {
+  const { rows, keys, unit } = stacksOf(block, money);
   const { on, el } = useTip();
   const color = (k: string) => CAT(keys.indexOf(k));
   const single = rows.length === 1;
@@ -408,8 +408,8 @@ function DotRows({ block }: { block: Block }) {
 }
 
 // ---------- each part's median with its range ----------
-function LayerBars({ block }: { block: Block }) {
-  const { rows, min, max, unit } = layerBarsOf(block);
+function LayerBars({ block, money }: { block: Block; money?: string }) {
+  const { rows, min, max, unit } = layerBarsOf(block, money);
   const { on, el } = useTip();
   const span = max - min || 1, pc = (v: number) => ((v - min) / span) * 100;
   return (
@@ -438,7 +438,8 @@ function LayerBars({ block }: { block: Block }) {
 }
 
 // ---------- a check a row against the family ----------
-function Strip({ block }: { block: Block }) {
+function Strip({ block, money: page }: { block: Block; money?: string }) {
+  const money = moneyUnit(block, page);
   const rows = stripOf(block);
   const [ref, W] = useWidth<HTMLDivElement>(640, 240);
   const { on, el } = useTip();
@@ -463,7 +464,7 @@ function Strip({ block }: { block: Block }) {
                 {r.ticks.map((t) => (
                   <g key={t}>
                     <line x1={X(t)} x2={X(t)} y1={cy - 7} y2={cy + 7} className={t === 0 ? "wc-zero" : "wc-grid"} />
-                    <text x={X(t)} y={cy + 21} textAnchor={X(t) - PL < 14 ? "start" : W - PR - X(t) < 14 ? "end" : "middle"} className="wc-tick">{tickText(t, r.kind)}</text>
+                    <text x={X(t)} y={cy + 21} textAnchor={X(t) - PL < 14 ? "start" : W - PR - X(t) < 14 ? "end" : "middle"} className="wc-tick">{tickText(t, r.kind, money)}</text>
                   </g>
                 ))}
                 {r.p10.value != null && r.p90.value != null && <rect x={X(r.p10.value)} y={cy - 5} width={Math.max(2, X(r.p90.value) - X(r.p10.value))} height={10} rx={3} className="wc-band" />}
@@ -679,7 +680,7 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   const vlo = Math.min(...vals), vhi = Math.max(...vals), air = cols ? 0 : (vhi - vlo) * 0.08;
   const d = axisTicks(vlo - air, vhi, cols);
   const ticks = d.ticks;
-  const tw = Math.max(...ticks.map((t) => textWidth(tickText(t, g.kind), CHART_PX.tick)), 16);
+  const tw = Math.max(...ticks.map((t) => textWidth(tickText(t, g.kind, g.money), CHART_PX.tick)), 16);
   const PL = tw + 6, PR = 4, PT = 20, PB = 26;
   const y = linear(d.min, d.max, height - PB, PT);
   const n = g.pts.length, band = (W - PL - PR) / Math.max(1, n);
@@ -751,7 +752,7 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PL} x2={W - PR} y1={y(t)} y2={y(t)} className="wc-grid" />
-            <text x={PL - 6} y={y(t) + 4} textAnchor="end" className="wc-tick">{tickText(t, g.kind)}</text>
+            <text x={PL - 6} y={y(t) + 4} textAnchor="end" className="wc-tick">{tickText(t, g.kind, g.money)}</text>
           </g>
         ))}
         {zero != null && <line x1={PL} x2={W - PR} y1={zero} y2={zero} className="wc-zero" />}
@@ -782,8 +783,8 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   );
 }
 
-function Multiples({ block }: { block: Block }) {
-  const { groups, unit, median, shared } = multiplesOf(block);
+function Multiples({ block, money }: { block: Block; money?: string }) {
+  const { groups, unit, median, shared } = multiplesOf(block, money);
   const phone = usePhone();
   const [ref, W] = useWidth<HTMLDivElement>(960, 200);
   const labels = [...new Set(groups.flatMap((g) => g.pts.map((p) => p.label)))];
@@ -818,14 +819,14 @@ function Multiples({ block }: { block: Block }) {
 function Lines({ block, l }: { block: Block; l: Lines }) {
   const phone = usePhone();
   const series = l.series.map((x, i) => {
-    const text = (v: number) => x.pts.find((p) => p?.value === v)?.text ?? tickText(v, l.kind);
+    const text = (v: number) => x.pts.find((p) => p?.value === v)?.text ?? tickText(v, l.kind, l.money);
     return { label: x.name, values: x.pts.map((p) => p?.value ?? null), color: CAT(x.ci ?? i), format: text };
   });
   const table: TableT = { head: ["", ...l.labels], rows: l.series.map((x) => [x.name, ...x.pts.map((p, j) => (p ? <Num key={j} p={p} /> : "–"))]) };
   return (
     <Frame title={block.title} kind="lines" unit={l.unit || undefined} label={block.title || "Lines"} table={table}>
       <div className="wc-plot">
-        <XYChart series={series} axisLabels={l.labels} labels={l.labels} format={(v) => tickText(v, l.kind)} axisFormat={(v) => tickText(v, l.kind)}
+        <XYChart series={series} axisLabels={l.labels} labels={l.labels} format={(v) => tickText(v, l.kind, l.money)} axisFormat={(v) => tickText(v, l.kind, l.money)}
           height={heightOf("line", l.labels.length, phone)} ariaLabel={block.title || "Lines"} ranges={false} zoom={false} table={false} legend />
       </div>
     </Frame>
@@ -835,10 +836,10 @@ function Lines({ block, l }: { block: Block; l: Lines }) {
 function Line({ block, money }: { block: Block; money?: string }) {
   const many = linesOf(block, money);
   if (many) return <Lines block={block} l={many} />;
-  const { pts } = columnsOf(block);
+  const { pts, unit } = columnsOf(block, money);
   const phone = usePhone();
   const kind = pts.find((p) => p.kind)?.kind ?? "";
-  const g: Multiple = { name: block.title || "Value", pts, med: pts.map(() => null), kind, mode: "line", unit: unitWords(kind) };
+  const g: Multiple = { name: block.title || "Value", pts, med: pts.map(() => null), kind, mode: "line", unit, money: moneyUnit(block, money) };
   return (
     <Frame title={block.title} kind="line" unit={g.unit || undefined} label={block.title || "Line"} table={ptTable(pts, "Period", "Figure")}>
       <Panel g={g} full height={heightOf("columns", 0, phone)} label={block.title || "Line"} />
@@ -846,8 +847,9 @@ function Line({ block, money }: { block: Block; money?: string }) {
   );
 }
 
-function Price({ block, money }: { block: Block; money?: string }) {
+function Price({ block, money: page }: { block: Block; money?: string }) {
   const p = priceOf(block);
+  const money = moneyUnit(block, page);
   const phone = usePhone();
   const marks = [...new Map(p.markers.map((m) => [m.name, m])).values()];
   const hasIndex = p.index.some((v) => v != null);
@@ -859,7 +861,7 @@ function Price({ block, money }: { block: Block; money?: string }) {
     { label: p.name, values: p.values, color: "var(--series-1)" },
     ...(hasIndex ? [{ label: p.indexName || "Index", values: p.index, color: "var(--muted)", width: 1.5 }] : []),
   ];
-  const fmt = (v: number) => { const i = p.values.indexOf(v); return i >= 0 && p.texts[i] ? p.texts[i] : tickText(v, p.kind === "price" ? "" : p.kind); };
+  const fmt = (v: number) => { const i = p.values.indexOf(v); return i >= 0 && p.texts[i] ? p.texts[i] : tickText(v, p.kind === "price" && !money.startsWith("$") ? "" : p.kind, money); };
   // deep206web (web205's leftover: the line's "Table" switch sat alone on a row of its own over the chart): the title and the Table switch
   // share the frame's head row, as every other chart's do; the table lists the drawn points
   const when = (t: string) => (/^\d{4}-\d{2}-\d{2}/.test(t) ? new Date(`${t.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : t);
@@ -870,7 +872,7 @@ function Price({ block, money }: { block: Block; money?: string }) {
       <div className="wc-head"><span className="wc-unit">{p.kind === "price" ? unitWords("price", money) : unitWords(p.kind, money)}</span>
         {marks.length > 0 && <span className="wc-muted wc-small">{marks.map((m) => `${m.key}: ${m.name}`).join(" · ")}</span>}
         {p.band && <span className="wc-muted wc-small">Shaded: <span className="te-num" data-ref={p.band.lo.ref}>{p.band.lo.text}</span> to <span className="te-num" data-ref={p.band.hi.ref}>{p.band.hi.text}</span>{p.band.median ? <>; dashed: median <span className="te-num" data-ref={p.band.median.ref}>{p.band.median.text}</span></> : null}</span>}</div>
-      <XYChart series={series} times={p.times} format={fmt} axisFormat={p.kind === "price" ? undefined : (v) => tickText(v, p.kind)} height={heightOf("line", n, phone)} ariaLabel={block.title || "Price"} ranges={false} zoom={false}
+      <XYChart series={series} times={p.times} format={fmt} axisFormat={p.kind === "price" && money.startsWith("₹") ? undefined : (v) => tickText(v, p.kind, money)} height={heightOf("line", n, phone)} ariaLabel={block.title || "Price"} ranges={false} zoom={false}
         legend={hasIndex} include={p.band ? [p.band.lo.value, p.band.hi.value] : undefined}
         refs={p.band?.median?.value != null ? [{ v: p.band.median.value, dash: true, color: "var(--muted)" }] : []}
         xMarkers={p.markers.map((m) => ({ x: m.i, label: m.key, dash: true }))} table={false} />
@@ -890,18 +892,18 @@ export function WebChart({ kind, block, scene, region, money }: { kind: NativeKi
     case "value_chain": case "nodes": case "lanes": return <Steps block={block} />;
     case "money_flow": return <Money block={block} />;
     case "scatter": return <ScatterChart block={block} scene={scene} />;
-    case "small_multiples": return <Multiples block={block} />;
+    case "small_multiples": return <Multiples block={block} money={money} />;
     case "time_line": return <Line block={block} money={money} />;
     case "price_events": return <Price block={block} money={money} />;
-    case "waterfall": return <Waterfall block={block} />;
-    case "segment_mix": case "ownership_bars": return <Stacks block={block} />;
+    case "waterfall": return <Waterfall block={block} money={money} />;
+    case "segment_mix": case "ownership_bars": return <Stacks block={block} money={money} />;
     case "treemap": return <Treemap block={block} />;
     case "valuation_dots": return <DotRows block={block} />;
-    case "layer_bars": return <LayerBars block={block} />;
+    case "layer_bars": return <LayerBars block={block} money={money} />;
     case "event_line": return <Events block={block} />;
     case "scorecard": return <Scorecard block={block} />;
     case "matrix": return <Matrix block={block} />;
-    case "flag_strip": return <Strip block={block} />;
+    case "flag_strip": return <Strip block={block} money={money} />;
     case "share_bars": case "seasonality": {
       const c = columnsOf(block, money);
       // a bar a period, oldest at the top as the server's words say, the latest highlighted; a ranking, bars across as given

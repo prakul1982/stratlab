@@ -445,7 +445,7 @@ def sample(kind: str, now: datetime | None = None) -> dict:
         note = {"schema": "company-results-note/1", "date": filed, "state": "ok", "filing": card["filing"], "card": card,
                 "lines": ["Sales: ₹65,799 cr in Sep 2026 (+3.7% on Jun 2026; +2.4% on Sep 2025)",
                           "Net profit: ₹12,075 cr in Sep 2026 (+5.1% on Jun 2026; +1.4% on Sep 2025)",
-                          "Operating margin: 26.5% in Sep 2026 (+0.6 pts on Jun 2026; +0.5 pts on Sep 2025)",
+                          "EBITDA margin: 26.5% in Sep 2026 (+0.6 pts on Jun 2026; +0.5 pts on Sep 2025)",
                           "Promise met: Margin band of 26-28% (said on 10 Jul 2026)",
                           "Foreign institutions holding: 12.0% in Jun 2026 to 11.4% in Sep 2026 (−0.6 pts)"]}
         return {"notes": [{"key": note_key("IN", "TCS", filed), "region": "IN", "symbol": "TCS", "name": card["name"], "note": note}]}

@@ -202,6 +202,10 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     from ..figures import stakes as SK
     cap = valuation.cap
     held = SK.stakes(inputs, cap.value if cap is not None else None, cap.unit if cap is not None else "", fp.family in F.INSURER_FAMILIES)
+    from ... import latest_figures
+    from ..contracts import Newest
+    ttm, now = latest_figures.twelve_months(piece) or {}, latest_figures.balance_now(piece) or {}
+    newest = Newest(**ttm, **{k: v for k, v in now.items() if k in Newest.model_fields})
     from ..figures import us_returns
     cash_back = us_returns.returns(inputs)
     related, g_rp = RPT.related_party(inputs)
@@ -217,5 +221,5 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     return CompanyModel(header=header, statements=st, quarterly=qs, ratios=ratios, lens=lens, segments=segments, peers=peers, valuation=valuation,
                         themes=identity.theme_links(inputs), ownership=own, management=mgmt, events=events, next_results=nxt,
                         business=biz, price=price, events_coverage=ev_cov, sector_inputs=S.sector_inputs(fp.family, lender, lens, inputs),
-                        ratings=ratings, ratings_coverage=r_cov, changes_coverage=ch_cov, results_filed=filed, related_party=related, stakes=held, returns=cash_back,
+                        ratings=ratings, ratings_coverage=r_cov, changes_coverage=ch_cov, results_filed=filed, related_party=related, stakes=held, newest=newest, returns=cash_back,
                         data_gaps=_gaps(g_st, g_q, g_h, g_lens, g_v, g_vh, g_p, g_o, g_t, g_e, g_b, g_m, g_pr, g_seg, g_r, g_f, g_rp))

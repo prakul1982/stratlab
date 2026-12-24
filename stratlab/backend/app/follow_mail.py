@@ -344,7 +344,7 @@ def _filed_rows(region: str, symbol: str) -> list[dict]:
     return _cal[region].get(symbol, [])
 
 
-RESULT_LINES = ("Sales:", "Net profit:", "Operating margin:", "EPS:")
+RESULT_LINES = ("Sales:", "Net profit:", "EBITDA margin:", "Operating margin:", "EPS:")          # rel225: the EBITDA margin was named the operating margin before
 
 
 def _results(region: str, symbol: str, today: date) -> list[dict]:

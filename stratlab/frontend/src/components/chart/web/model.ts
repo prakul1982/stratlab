@@ -50,14 +50,28 @@ export function pointsOf(items: unknown): Pt[] {
   }).filter((p) => p.label || p.text);
 }
 
-/** The words that name a unit on an axis, from the cells' kind and the page's money unit (the header's "₹ crore"). */
+/** rel225 (every US full analysis and theme said "₹ crore" over "$331.8 bn"): the money unit a block's figures are counted in, by the currency
+ *  their own printed text carries, else the page's (the DocSpec header's unit, or its market's: DocSpecView). A block never says another
+ *  currency than its figures do. */
+export function moneyUnit(b: Block, money?: string): string {
+  const said = JSON.stringify(meta(b));
+  const [usd, inr] = [said.includes("$"), said.includes("₹")];
+  if (usd && !inr) return money?.startsWith("$") ? money : "$ million";
+  if (inr && !usd) return money?.startsWith("₹") ? money : "₹ crore";
+  return money ?? "₹ crore";
+}
+/** The money a market's pages count in. */
+export const MARKET_MONEY: Record<string, string | undefined> = { US: "$ million", IN: "₹ crore" };
+const isUsd = (money: string) => money.startsWith("$");
+
+/** The words that name a unit on an axis, from the cells' kind and the money the figures are in. */
 export function unitWords(kind: string | undefined, money = "₹ crore"): string {
   switch (kind) {
     case "pct": return "%";
     case "chg": return "% change";
     case "x": return "times (x)";
-    case "amt": return money;
-    case "price": return money.startsWith("$") ? "$ a share" : "₹ a share";
+    case "amt": return isUsd(money) ? "US dollars" : money;
+    case "price": return isUsd(money) ? "$ a share" : money.startsWith("₹") ? "₹ a share" : `${money.split(" ")[0]} a share`;
     case "count": return "number";
     default: return "";
   }
@@ -100,13 +114,13 @@ export type Columns = { pts: Pt[]; highlightLast: boolean; unit: string };
 export function columnsOf(b: Block, money?: string): Columns {
   const m = meta(b);
   const pts = pointsOf(b.kind === "seasonality" ? m.quarters : b.kind === "time_line" ? m.points : m.items);
-  return { pts, highlightLast: b.kind !== "seasonality" && pts.length > 1, unit: unitWords(pts.find((p) => p.kind)?.kind, money) };
+  return { pts, highlightLast: b.kind !== "seasonality" && pts.length > 1, unit: unitWords(pts.find((p) => p.kind)?.kind, moneyUnit(b, money)) };
 }
 
 /** feat207cmp: a line a series over the same periods (a comparison's companies, one measure): the periods in the order the server gave
  *  (meta.labels), each series' point in each period or null where it has none (a gap in its line, said in the block's note). Null when the
  *  block is a single line (meta.points). */
-export type Lines = { labels: string[]; series: { name: string; pts: (Pt | null)[]; ci?: number }[]; kind: string; unit: string };
+export type Lines = { money: string; labels: string[]; series: { name: string; pts: (Pt | null)[]; ci?: number }[]; kind: string; unit: string };
 export function linesOf(b: Block, money?: string): Lines | null {
   const m = meta(b);
   const ss = list(m.series);
@@ -118,7 +132,7 @@ export function linesOf(b: Block, money?: string): Lines | null {
     return { name: txt(x.name) || txt(x.key), pts: labels.map((l) => pts.find((p) => p.label === l) ?? null), ...(typeof x.ci === "number" ? { ci: x.ci } : {}) };
   }).filter((x) => x.pts.some((p) => p?.value != null));
   const kind = series.flatMap((x) => x.pts).find((p) => p?.kind)?.kind ?? "";
-  return { labels, series, kind, unit: unitWords(kind, money) };
+  return { labels, series, kind, money: moneyUnit(b, money), unit: unitWords(kind, moneyUnit(b, money)) };
 }
 
 /** share_bars: a bar a period in time's order (keep_order) draws as columns; a ranking draws as bars across. */
@@ -127,9 +141,11 @@ export const shareAsColumns = (b: Block) => meta(b).keep_order === true;
 /** A panel of small multiples: its points, the family median in each of its periods where the server sent one (the dashed line; a period
  *  with none is a gap), and how it is drawn: a ratio or a multiple (a level) as a line with its points, an amount or a change as columns
  *  from zero (web205: a change below zero is a column below the zero line). */
-export type Multiple = { name: string; pts: Pt[]; med: (Pt | null)[]; kind: string; mode: "line" | "columns"; unit: string };
+export type Multiple = { name: string; pts: Pt[]; med: (Pt | null)[]; kind: string; mode: "line" | "columns"; unit: string;
+  /** rel225: the money the panel counts in ("$ million", "₹ crore"), for its ticks */
+  money?: string };
 const atOf = (r?: string) => (r && r.includes("@") ? r.slice(r.lastIndexOf("@") + 1) : "");
-export function multiplesOf(b: Block): { groups: Multiple[]; shared: boolean; unit: string; median: boolean } {
+export function multiplesOf(b: Block, money?: string): { groups: Multiple[]; shared: boolean; unit: string; median: boolean } {
   const m = meta(b);
   const groups = list(m.groups).map((g) => {
     const pts = pointsOf(g.points);
@@ -144,7 +160,7 @@ export function multiplesOf(b: Block): { groups: Multiple[]; shared: boolean; un
     if (!med.some(Boolean) && line.length === pts.length) med = line.map((c) => one(c, "Family median"));
     if (!med.some(Boolean) && g.median != null && num(g.median) != null) med = pts.map(() => one(g.median, "Family median"));
     const mode: Multiple["mode"] = kind === "pct" || kind === "x" ? "line" : "columns";
-    return { name: txt(g.name) || txt(g.key), pts, med, kind, mode, unit: unitWords(kind) };
+    return { name: txt(g.name) || txt(g.key), pts, med, kind, mode, unit: unitWords(kind, moneyUnit(b, money)), money: moneyUnit(b, money) };
   }).filter((g) => g.pts.length > 0);
   // one unit over the panels only when every panel counts in it (revenue in ₹ crore beside its growth in % is said panel by panel)
   const units = new Set(groups.map((g) => g.unit));
@@ -196,10 +212,16 @@ export function axisTicks(lo: number, hi: number, zero: boolean): { min: number;
   return { min, max, ticks: best.map((v) => (Math.abs(v) < 1e-9 ? 0 : v)) };
 }
 
-/** web205: an axis tick in the unit the panel counts (12%, +4%, 1.9x, 95,000): three at most. */
-export function tickText(v: number, kind: string): string {
+/** web205: an axis tick in the unit the panel counts (12%, +4%, 1.9x, 95,000): three at most. rel225: a dollar axis is written as the page's
+ *  dollar figures are ("$100 bn", from $ million), and a thousand is grouped as the currency's readers group it. */
+export function tickText(v: number, kind: string, money = "₹ crore"): string {
   const r = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
-  const plain = Math.abs(r) >= 1000 ? Math.abs(r).toLocaleString("en-IN") : String(Math.abs(r));
+  const plain = Math.abs(r) >= 1000 ? Math.abs(r).toLocaleString(money.startsWith("₹") ? "en-IN" : "en-US") : String(Math.abs(r));
+  if (isUsd(money) && (kind === "amt" || kind === "price")) {
+    const a = Math.abs(v), short = (x: number) => String(Math.round(x * 10) / 10);
+    const amount = kind === "price" || a === 0 ? plain : a >= 1e6 ? `${short(a / 1e6)} tn` : a >= 1000 ? `${short(a / 1000)} bn` : `${plain} m`;
+    return `${v < 0 ? "\u2212" : ""}$${amount}`;
+  }
   const sign = r < 0 ? "\u2212" : kind === "chg" && r > 0 ? "+" : "";
   return `${sign}${plain}${kind === "pct" || kind === "chg" ? "%" : kind === "x" ? "x" : ""}`;
 }
@@ -228,7 +250,7 @@ export function scatterOf(b: Block, scene?: SceneJSON | null): Scatter {
 
 export type Step = { name: string; kind: "total" | "delta"; value: number; text: string; ref?: string; from: number; to: number };
 /** A waterfall's steps with where each bar starts and ends: a total stands on zero, a step moves the running total by its value. */
-export function waterfallOf(b: Block): { steps: Step[]; unit: string } {
+export function waterfallOf(b: Block, money?: string): { steps: Step[]; unit: string } {
   let run = 0;
   const raw = list(meta(b).steps);
   const steps = raw.map((s) => {
@@ -240,12 +262,12 @@ export function waterfallOf(b: Block): { steps: Step[]; unit: string } {
     return { name: txt(s.name), kind, value: v, text: txt(s.cell), ref: ref(s.cell), from, to } as Step;
   });
   const k = raw.map((s) => kindOf(s.cell)).find(Boolean);
-  return { steps, unit: typeof meta(b).unit === "string" && meta(b).unit ? String(meta(b).unit) === "%" ? "% of revenue" : String(meta(b).unit) : unitWords(k) };
+  return { steps, unit: typeof meta(b).unit === "string" && meta(b).unit ? String(meta(b).unit) === "%" ? "% of revenue" : String(meta(b).unit) : unitWords(k, moneyUnit(b, money)) };
 }
 
 export type StackRow = { name: string; parts: Pt[]; total: number };
 /** Bars split into parts (who owns the shares a quarter; revenue by segment a period): each part's width is its share of the bar's parts. */
-export function stacksOf(b: Block): { rows: StackRow[]; keys: string[]; unit: string } {
+export function stacksOf(b: Block, money?: string): { rows: StackRow[]; keys: string[]; unit: string } {
   const m = meta(b);
   const src = b.kind === "ownership_bars" ? list(m.bars).map((r) => ({ name: txt(r.name), parts: pointsOf(r.parts) }))
     : list(m.groups).length ? list(m.groups).map((g) => ({ name: txt(g.name), parts: pointsOf(g.items) }))
@@ -259,7 +281,7 @@ export function stacksOf(b: Block): { rows: StackRow[]; keys: string[]; unit: st
   }).filter((r) => r.parts.length);
   const keys: string[] = [];
   for (const r of rows) for (const p of r.parts) if (!keys.includes(p.label)) keys.push(p.label);
-  return { rows, keys, unit: unitWords(rows.flatMap((r) => r.parts).find((p) => p.kind)?.kind) };
+  return { rows, keys, unit: unitWords(rows.flatMap((r) => r.parts).find((p) => p.kind)?.kind, moneyUnit(b, money)) };
 }
 
 export type DotRow = { group: string; dots: Pt[]; median: Pt | null };
@@ -278,14 +300,14 @@ export function dotsOf(b: Block): { rows: DotRow[]; max: number; metric: string 
 }
 
 export type LayerBar = { name: string; median: Pt; lo: number | null; hi: number | null; loT: string; hiT: string; n: string };
-export function layerBarsOf(b: Block): { rows: LayerBar[]; min: number; max: number; unit: string } {
+export function layerBarsOf(b: Block, money?: string): { rows: LayerBar[]; min: number; max: number; unit: string } {
   const rows = list(meta(b).layers).map((l) => {
     const c = isObj(l.cells) ? l.cells : {};
     return { name: txt(l.name), median: { label: "Median", value: num(c.median) ?? num(l.median), text: txt(c.median), ref: ref(c.median), kind: kindOf(c.median) },
       lo: num(c.lo) ?? num(l.lo), hi: num(c.hi) ?? num(l.hi), loT: txt(c.lo), hiT: txt(c.hi), n: txt(c.n) };
   });
   const vals = rows.flatMap((r) => [r.median.value, r.lo, r.hi]).filter((v): v is number => v != null);
-  return { rows, min: Math.min(0, ...vals), max: Math.max(0, ...vals), unit: unitWords(rows.find((r) => r.median.kind)?.median.kind) };
+  return { rows, min: Math.min(0, ...vals), max: Math.max(0, ...vals), unit: unitWords(rows.find((r) => r.median.kind)?.median.kind, moneyUnit(b, money)) };
 }
 
 export type Score = { cols: { id: string; label: string; better: string }[]; rows: { name: string; cells: Pt[]; best: boolean[] }[];

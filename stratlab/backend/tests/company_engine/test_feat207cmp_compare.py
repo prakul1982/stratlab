@@ -341,7 +341,8 @@ def test_titles_state_a_finding_each_once_and_never_on_a_measure_only_some_have(
         assert len(heads) == len(set(heads)), heads                               # no two pages share a title
     _cs, both, _p = built["four"]
     h = {s.id: s.headline for s in both[doc.KIND].sections}
-    assert h["returns"] == "Hindustan Unilever earned the most on its equity in the year to Mar 2026, 30.7%; Voltas the least, 5.7%"
+    # rel225: on the shareholders' profit, without the subsidiaries' other owners' part (it was 30.7% and 5.7% on the group's)
+    assert h["returns"] == "Hindustan Unilever earned the most on its equity in the year to Mar 2026, 30.6%; Voltas the least, 5.8%"
     assert h["size"] == "Maruti Suzuki India's sales grew fastest over five years, +21.1% a year; Hindustan Unilever's slowest, +6.5%"
     assert h["valuation"].startswith("Voltas' P/E")                             # a name ending in s takes the apostrophe alone
     _cs, mixed, _p = built["mixed"]

@@ -101,6 +101,24 @@ class Sheets:
         self.said: list[str] = []                            # the round numbers a sheet starts from, in words
 
     # ---------- small helpers ----------
+    def start(self) -> tuple[str | None, str]:
+        """rel225: (the sales the cash sheets start from, the period in words): the last four quarters' where they are filed after the year, else the year's."""
+        ttm = self.market.get("ttm_sales") or (self.b.market.get("ttm_sales") if self.mixed else None)
+        if self.i_last >= 0 and self.val(ttm):
+            return ttm, f"12 months to {self.m.newest.to}"
+        return self.a("pl", "sales"), f"year to {self.b.years[-1]}" if self.b.years else ""
+
+    def owed(self) -> tuple[str | None, str | None, str]:
+        """rel225: (borrowings, cash with its short-term investments, the balance sheet's date): the newest filed, all of one date, else the year's."""
+        d, c, s = (self.b.market.get(k) for k in ("debt_now", "cash_now", "sti_now"))
+        if self.i_last >= 0 and self.val(d) is not None and self.val(c) is not None:
+            return d, f"({c}+{s})" if s and self.val(s) else c, self.m.newest.at
+        return self.a("bs", "borrowings"), self.a("bs", "cash"), ""
+
+    def holds(self, ref: str | None) -> bool:
+        """Whether every cell a reference (or a sum of two) names holds a number."""
+        return bool(ref) and all(self.val(x) is not None for x in ref.strip("()").split("+"))
+
     def a(self, key: str, line: str, i: int | None = None) -> str | None:
         """The statement cell of a line in year position `i` (the latest when None), as another sheet names it; None when the line is not printed."""
         if self.i_last < 0:
@@ -258,8 +276,8 @@ class Sheets:
             ss, ff = (",".join(X.ref(rec + d, col[i], True) for i in used) for d in (1, 2))
             margin = f"IF(SUM({ff})>0,ROUND(SUM({ff})/SUM({ss}),3),{ROUND_MARGIN})"
         span = "" if not used else b.years[used[0]] if len(used) == 1 else f"{b.years[used[0]]} to {b.years[used[-1]]} together"
-        sales0 = self.a("pl", "sales")
-        B["s0"] = self.put_input(sh, 6, f"Sales, year to {yl}" if yl else "Sales, latest year", MONEY, "As filed" if self.val(sales0) else "Type its yearly sales here",
+        sales0, since = self.start()
+        B["s0"] = self.put_input(sh, 6, f"Sales, {since}" if since else "Sales, latest year", MONEY, "As filed" if self.val(sales0) else "Type its yearly sales here",
                                  formula=link(sales0) if self.val(sales0) else None)
         if used and f_sum > 0:
             words = f"As filed, {span}"
@@ -274,10 +292,10 @@ class Sheets:
         B["g2"] = self.put_input(sh, 9, "Sales growth a year, years 6 to 10", PCT, "Opens at the same")
         B["r"] = self.put_input(sh, 10, "Discount rate", PCT, "A round number: the return you want", DISCOUNT_START)
         B["tg"] = self.put_input(sh, 11, "Growth for good after year ten", PCT, tg_words, tg)
-        debt, cash = self.a("bs", "borrowings"), self.a("bs", "cash")
-        hd, hc = self.val(debt) is not None, self.val(cash) is not None
+        debt, cash, held = self.owed()
+        hd, hc = self.val(debt) is not None, self.holds(cash)
         nd = f"{debt}-{cash}" if hd and hc else debt if hd else f"-{cash}" if hc else None
-        B["nd"] = self.put_input(sh, 12, "Borrowings less cash", MONEY, "As filed" if hd and hc else "Borrowings alone: cash isn't filed here" if hd else
+        B["nd"] = self.put_input(sh, 12, "Borrowings less cash", MONEY, (f"As filed, {held}" + (", short-term investments counted as cash" if cash.startswith("(") else "") if held else "As filed") if hd and hc else "Borrowings alone: cash isn't filed here" if hd else
                                  "Cash alone: borrowings aren't filed here" if hc else "Neither is filed here: nil", None if nd else 0, nd)
         self.market_inputs(sh, 13, cap, close, day)
         s0, mg, g1, g2, r, tgc, ndc, capc, pr = (B[k] for k in ("s0", "m", "g1", "g2", "r", "tg", "nd", "cap", "close"))
@@ -624,8 +642,9 @@ class Sheets:
         F["kd"] = P(4, "Cost of borrowing, before tax", None if got else R["debt"], got, Y(PCT))
         F["kt"] = P(5, "Tax rate on it", None, None, X.Style(fmt=PCT))
         F["kn"] = P(6, "Cost of borrowing, after tax", formula=f"{F['kd']}*(1-{F['kt']})", style=S_SUBTOTAL.but(fmt=PCT), bold=True, border="top")
-        F["debt"] = debt if self.has_debt else None
-        d = debt if self.has_debt else "0"
+        owed = self.owed()[0]                                # what it owes now, beside today's market value; its cost above is the filed year's
+        F["debt"] = owed if self.val(owed) is not None else None
+        d = F["debt"] or "0"
         F["we"] = P(7, "Shares' part of its money, at market value", formula=when(num(F["cap"]), f"IF({F['cap']}+{d}>0,{F['cap']}/({F['cap']}+{d}),1)", "1"), style=X.Style(fmt=PCT))
         F["wd"] = P(8, "Borrowings' part", formula=f"1-{F['we']}", style=X.Style(fmt=PCT))
         F["r"] = P(9, "Discount rate (WACC)", formula=f"{F['we']}*{F['coe']}+{F['wd']}*{F['kn']}", style=S_OUT.but(fmt=PCT, align="right"), bold=True, border="top", fill=S_OUT.fill)
@@ -738,6 +757,10 @@ class Sheets:
         at = {k: row + 2 + i for i, k in enumerate(keys)}
         assert at["s"] == F["S"], "the drivers read the build-up's rows"
         F["at"] = at
+        s0, since = self.start()
+        F["s0"] = s0 if self.market.get("ttm_sales") and s0 == self.market["ttm_sales"] else X.ref(at["s"], P0 - 1, True)
+        if self.i_last >= 0 and not since.startswith("year"):
+            self.said.append(f"The first year grows from the {since} on the Valuation sheet, not from the filed year beside it.")
         labels = {"s": "Sales", "e": "EBITDA", "d": "Less depreciation", "ebit": "Operating profit (EBIT)", "tax": "Less tax on it", "nopat": "Operating profit after tax (NOPAT)",
                   "dep": "Add back depreciation", "capex": "Less capital spending", "wc": "Less working capital", "fcf": "Free cash flow", "share": "Free cash flow, share of sales",
                   "df": "Discount factor", "pv": "Free cash flow, worth today"}
@@ -786,7 +809,7 @@ class Sheets:
         for t in range(1, N + 2):
             c = P0 + t - 1
             r_ = lambda k, c=c: X.ref(at[k], c)  # noqa: E731
-            before = X.ref(at["s"], c - 1)
+            before = F["s0"] if t == 1 else X.ref(at["s"], c - 1)
             sh.set(at["s"], c, None, st("s"), formula=when(num(before), f"{before}*(1+{dr('g_row', c)})"))
             put = lambda k, f, c=c: sh.set(at[k], c, None, st(k), formula=when(num(X.ref(at["s"], c)), f))  # noqa: E731
             put("e", f"{r_('s')}*{dr('m_row', c)}")
@@ -891,12 +914,12 @@ class Sheets:
             F["ev"] = P(2, "The whole business (EV)", formula=when(num(F["pv"], F["tv"]), f"{F['pv']}+{F['tv']}"), **sub)
             i = 3
             parts = []
-            cash_ = self.a("bs", "cash")
-            for k, lab, ref, on in (("debt_v", "Less borrowings", F["debt"], None), ("cash_v", "Plus cash", cash_ if self.val(cash_) is not None else None, None),
+            cash_ = self.owed()[1]
+            for k, lab, ref, on in (("debt_v", "Less borrowings", F["debt"], None), ("cash_v", "Plus cash", cash_ if self.holds(cash_) else None, None),
                                     ("inv_v", "Plus investments (your choice)", F["inv"], F["inv_on"])):
                 if ref is None and k == "inv_v":
                     continue
-                f = None if ref is None else f'IF({on}="Yes",{ref},0)' if on else link(ref)
+                f = None if ref is None else f'IF({on}="Yes",{ref},0)' if on else ref if ref.startswith("(") else link(ref)
                 F[k] = P(i, lab + ("" if ref else ": not filed here, nil"), None if ref else 0, f, money)
                 parts.append(("+" if k == "debt_v" else "-") + F[k])
                 i += 1
@@ -918,7 +941,7 @@ class Sheets:
         r_m = F["mult_row"]
         own = self.market.get("ev_ebitda_median" if cash else "pb_median")
         cap = F["cap"]
-        h_last = X.ref(at["e"], P0 - 1, True) if cash else None
+        h_last = (self.market.get("ttm_ebitda") if F.get("s0") == self.market.get("ttm_sales") and self.val(self.market.get("ttm_ebitda")) else X.ref(at["e"], P0 - 1, True)) if cash else None
         if cash:
             have = (self.filed("ebitda", self.i_last) or 0) > 0 and self.val(self.market.get("cap"))
             ev_now = f"{cap}" + "".join(p for p in F["parts"][:2])
@@ -1064,7 +1087,7 @@ class Sheets:
             for k in range(N + 1):
                 sh.set(R["paths"] - 1, 3 + k, "Today" if not k else f"Year {k}", S_HEAD)
             sh.set(R["paths"] - 1, 14, None, S_HEAD)
-            s0 = fr(at["s"], P0 - 1) if cash else fr(at["s"], P0)
+            s0 = (F["s0"] if "!" in F["s0"] else fr(at["s"], P0 - 1)) if cash else fr(at["s"], P0)
             for i, e in enumerate(POINT_STEPS):
                 r_ = R["paths"] + i
                 sh.set(r_, 1, "As the sheet has it" if not e else f"{abs(e) * 100:.0f} point{'s' if abs(e) > 0.01 else ''} {'more' if e > 0 else 'less'} a year", S_LABEL)
@@ -1101,7 +1124,7 @@ class Sheets:
 
         def gap_full(g: str) -> str:
             n_, df, a, w = (f"$C${R[k]}:$L${R[k]}" for k in ("n", "df", "a", "w"))
-            s0 = fr(at["s"], P0 - 1) if cash else fr(at["s"], P0)
+            s0 = (F["s0"] if "!" in F["s0"] else fr(at["s"], P0 - 1)) if cash else fr(at["s"], P0)
             if cash:
                 body = f"{s0}*(SUMPRODUCT({df}*(1+{g})^{n_}*({a}-{w}*{g}/(1+{g})))+(1+{g})^{N}*$B$11*$B$12)-$B$13"
             else:

@@ -50,7 +50,7 @@ from .sections import assumes as A_SEC
 from .sections import lens as L_SEC
 from .sections.base import DISCLAIMER, Ctx
 
-VERSION = 2                        # part of the kept file's key (serve.v2_workbook): raised when what a workbook holds or looks like changes
+VERSION = 3                        # part of the kept file's key (serve.v2_workbook): raised when what a workbook holds or looks like changes
 YEARS_MAX = 11                     # ten years of change and the year before the first (the model keeps eleven: figures/long.YEARS_KEPT)
 QUARTERS_MAX = 13
 GAPS_MOST = 8                      # the data gaps the cover lists
@@ -110,10 +110,11 @@ def _day(iso: str | None) -> str:
 # (line, label, a lender's label (None: does not apply to it), kind, look: "" plain, "b" bold, "sub" ruled above, "total" ruled twice, "share"
 # a share under its amount)
 PL = (("sales", "Sales", "Revenue", "amt", "b"), ("expenses", "Expenses", "Expenses", "amt", ""),
-      ("ebitda", "Operating profit (EBITDA)", None, "amt", "sub"), ("opm", "Operating margin, as stated", None, "pct", "share"),
+      ("ebitda", "Operating profit (EBITDA)", None, "amt", "sub"), ("opm", "EBITDA margin, as stated", None, "pct", "share"),
       ("other_income", "Other income", "Other income", "amt", ""), ("interest", "Interest", "Interest", "amt", ""),
-      ("dep", "Depreciation", "Depreciation", "amt", ""), ("pbt", "Profit before tax", "Profit before tax", "amt", "sub"),
+      ("dep", "Depreciation", "Depreciation", "amt", ""), ("operating_income", "Operating income, after depreciation", None, "amt", ""), ("pbt", "Profit before tax", "Profit before tax", "amt", "sub"),
       ("tax_pct", "Tax rate, as stated", "Tax rate, as stated", "pct", "share"), ("profit", "Net profit", "Net profit", "amt", "total"),
+      ("profit_owners", "Net profit to shareholders", "Net profit to shareholders", "amt", ""),
       ("eps", "Earnings a share (EPS)", "Earnings a share (EPS)", "price", ""),
       ("dividend_payout", "Dividend payout, as stated", "Dividend payout, as stated", "pct", "share"))
 BS_LIAB = (("equity_capital", "Equity capital", ""), ("reserves", "Reserves", ""), ("net_worth", "Net worth", "sub"),
@@ -124,9 +125,12 @@ CF = (("cfo", "Cash from operations", "b"), ("cfi", "Cash from investing", ""), 
 STATED = (("roce", "Return on capital employed (ROCE)", "pct"), ("receivable_days", "Receivable days", "whole"),
           ("inventory_days", "Inventory days", "whole"), ("payable_days", "Payable days", "whole"),
           ("ccc", "Cash conversion cycle, days", "whole"), ("wc_days", "Working capital days", "whole"))
-QUARTER_ROWS = (("sales", "Sales", "Revenue", "amt", "b"), ("opm", "Operating margin, as stated", None, "pct", "share"),
+QUARTER_ROWS = (("sales", "Sales", "Revenue", "amt", "b"), ("opm", "EBITDA margin, as stated", None, "pct", "share"),
+                ("operating_margin", "Operating margin, after depreciation", None, "pct", "share"),
                 ("other_income", "Other income", "Other income", "amt", ""), ("exceptional", "Exceptional items", "Exceptional items", "amt", ""),
                 ("profit", "Net profit", "Net profit", "amt", "total"), ("eps", "Earnings a share (EPS)", "Earnings a share (EPS)", "price", ""))
+# rel225: lines only some companies have (a US filer's operating income, a group with other owners), never named as missing where there are none
+ONLY_WHERE_FILED = ("operating_income", "profit_owners", "operating_margin")
 LOOKS = {"": X.PLAIN, "b": S_LABEL_B, "sub": S_SUBTOTAL, "total": S_TOTAL, "share": S_SHARE}
 
 FIRST = 5                          # the first data row of a table sheet (title, subtitle, a blank row, the header row)
@@ -301,7 +305,8 @@ class _Builder:
             if vals and all(v is not None and v.state == "n.a." for v in vals):
                 continue                                   # a line that does not apply to the company (a lender's EBITDA): left out
             if not any(v is not None and v.usable() for v in vals):
-                self.absent.setdefault(sh.name, []).append(label.removesuffix(", as stated"))
+                if line not in ONLY_WHERE_FILED:
+                    self.absent.setdefault(sh.name, []).append(label.removesuffix(", as stated"))
                 continue
             unit = {"price": f", {self.px}", "num": f", {'crore' if self.region == 'IN' else 'million'}"}.get(kind, "")
             lk = LOOKS[look]
@@ -369,7 +374,7 @@ class _Builder:
         lines = [(line, lend if self.lender and lend else label, kind, look) for line, label, lend, kind, look in PL if not (self.lender and lend is None)]
         row = self.lines_block(sh, "pl", FIRST, lines)
         if self.lender:
-            self.feet.setdefault(sh.name, []).append("EBITDA and the operating margin do not apply to a lender or an insurer, so they are left out.")
+            self.feet.setdefault(sh.name, []).append("EBITDA and its margin do not apply to a lender or an insurer, so they are left out.")
         self.finish(sh, row + 1, self.notes_col)
 
     def bs_sheet(self) -> None:
@@ -498,7 +503,8 @@ class _Builder:
                 continue
             label = lend if self.lender and lend else label
             if all(v is None or (field in ("sales", "profit") and q.state != "ok") for q, v in zip(qs, vals)):
-                self.absent.setdefault(sh.name, []).append(label.removesuffix(", as stated"))
+                if field not in ONLY_WHERE_FILED:
+                    self.absent.setdefault(sh.name, []).append(label.removesuffix(", as stated"))
                 continue
             lk = LOOKS[look]
             sh.set(row, LABEL, label + (f", {self.px}" if kind == "price" else ""), lk.but(color=lk.color or "1B1F24", align="left", indent=1 if look == "share" else 0))
@@ -580,8 +586,8 @@ class _Builder:
             if P("profit", C0) and P("sales", C0):
                 row = W(row, "net_margin", "Net margin", PCT, lambda c: _div_f(P("profit", c), P("sales", c)), "Net profit over sales.")
             if P("profit", C0) and B("net_worth", C0):
-                row = W(row, "roe", "Return on equity (ROE)", PCT, lambda c: _roe_f(P("profit", c), B("net_worth", c), self._worth_before(c)),
-                        "Net profit over the average of the year's and the year before's net worth (the year's own where the year before is not stored)."
+                row = W(row, "roe", "Return on equity (ROE)", PCT, lambda c: _roe_f(_own_f(P("profit_owners", c), P("profit", c)), B("net_worth", c), self._worth_before(c)),
+                        ("The shareholders' profit" if P("profit_owners", C0) else "Net profit") + " over the average of the year's and the year before's net worth (the year's own where the year before is not stored)."
                         + (f" {self.years[0]} takes {self.all_years[self.off - 1]}'s, a year before the first column." if self.off and self.years else ""))
             if not self.lender:
                 if C("cfo", C0) and P("profit", C0):
@@ -867,6 +873,17 @@ class _Builder:
             at[name] = line(label, None, _link_f(src), fmt, unit, self.years[-1])
         if "borrowings" in at and "cash" in at:
             at["net_debt"] = line("Net debt: borrowings less cash", None, _sum_if_all([at["borrowings"], f"-{at['cash']}"]), MONEY, self.unit, self.years[-1])
+        # rel225: the newest figures filed after the year, for the DCF sheets to start from (app/latest_figures.py)
+        n = self.m.newest
+        newest = {}
+        if not self.lender:
+            for name, label, val, when in (("ttm_sales", "Sales, last four quarters", n.sales, n.to), ("ttm_ebitda", "EBITDA, last four quarters", n.ebitda, n.to),
+                                           ("debt_now", "Borrowings, newest balance sheet", n.debt, n.at), ("cash_now", "Cash, newest balance sheet", n.cash, n.at),
+                                           ("sti_now", "Short-term investments, newest balance sheet", n.short_term_investments, n.at)):
+                if val is None or not when or (name.endswith("_now") and (n.debt is None or n.cash is None)):
+                    continue
+                newest[name] = line(label, val, None, MONEY, self.unit, when)
+                self.sources.append([sh.name, label, when, val, self.unit, source_words(self.m.statements.source.kind if self.m.statements.source else ""), "", when, ""])
         row += 1
         metrics = [(k, getattr(v, k), v.history.get(k)) for k in ("pe", "pb", "ev_ebitda", "div_yield")]
         rows = [(k, now if now is not None and now.usable() else None, b) for k, now, b in metrics
@@ -918,6 +935,7 @@ class _Builder:
             row = self.assumes_block(sh, row + 1, mult_at)
         here = X.quoted(sh.name)
         self.market = {k: f"{here}!{x}" for k, x in at.items() if k in ("close", "cap", "net_debt")}
+        self.market.update({k: f"{here}!{x}" for k, x in newest.items()})
         for k, (now, med) in mult_at.items():
             if now:
                 self.market[k] = f"{here}!{now}"
@@ -1246,6 +1264,11 @@ def _yoy_f(now: str | None, before: str | None) -> str | None:
     if now is None or before is None:
         return None
     return f'IF(OR(NOT(ISNUMBER({now})),NOT(ISNUMBER({before}))),"",IF({before}<=0,"n.m.",{now}/{before}-1))'
+
+
+def _own_f(owners: str | None, profit: str | None) -> str | None:
+    """rel225: the shareholders' part of a group's net profit where the year has it, else the net profit (model/ratios.compute's roe)."""
+    return f"IF(ISNUMBER({owners}),{owners},{profit})" if owners and profit else profit
 
 
 def _roe_f(profit: str | None, nw: str | None, nw_before: str | None) -> str | None:

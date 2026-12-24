@@ -60,7 +60,7 @@ FILED_LINES = ("revenue", "other_income", "total_income", "expenses", "finance_c
 # the statement lines (plan 3.3), each a FigureValue a year; capex_reported is a flag a year of its own (Statements.capex_reported)
 STATEMENT_LINES = (
     # P&L
-    "sales", "expenses", "ebitda", "opm", "other_income", "interest", "dep", "pbt", "tax_pct", "profit", "eps", "dividend_payout",
+    "sales", "expenses", "ebitda", "opm", "other_income", "interest", "dep", "operating_income", "pbt", "tax_pct", "profit", "profit_owners", "eps", "dividend_payout",
     # balance sheet
     "equity_capital", "reserves", "net_worth", "borrowings", "other_liabilities", "fixed_assets", "cwip", "investments", "other_assets", "cash",
     # cash flow
@@ -76,7 +76,7 @@ STANDALONE_LINES = ("sales", "profit", "net_worth", "borrowings")
 # the ratios worked out once (model/ratios.py, the only writer), plan 3.3
 RATIO_IDS = (
     "sales_cagr_3y", "sales_cagr_5y", "sales_cagr_10y", "profit_cagr_3y", "profit_cagr_5y", "profit_cagr_10y",
-    "ebitda_margin", "net_margin", "roe", "roce", "roa",
+    "ebitda_margin", "operating_margin", "net_margin", "roe", "roce", "roa",
     "cfo_to_profit", "cfo_to_profit_5y", "cfo_to_profit_10y", "capex_to_dep", "fcf_margin",
     "debt_equity", "debt_ebitda", "interest_cover",
     "cwip_share", "other_income_share_of_pbt", "effective_tax", "share_count_growth_5y", "dividend_payout",
@@ -189,6 +189,7 @@ class CompanyQuarter(Quarter):
     other_income: float | None = None
     exceptional: float | None = None
     eps: float | None = None
+    operating_margin: float | None = None              # rel225: a US company's operating income over its revenue (`opm` is its EBITDA margin)
     profit_yoy: float | None = None
 
 
@@ -422,6 +423,8 @@ class NamedHolder(Contract):
     shares: float | None = None
     filed: str | None = None
     url: str = ""
+    split: str = ""                      # rel225: the split since the filing its shares are restated for ("10 for one")
+    stale: bool = False                  # rel225: filed over fifteen months ago
 
 
 class Trade(Contract):
@@ -550,6 +553,19 @@ class ReturnYear(Contract):
     profit: float | None = None
     of_profit: float | None = None       # the total over net profit, % (a lender's or an insurer's)
     shares: float | None = None
+
+
+class Newest(Contract):
+    """rel225: the company's newest filed figures, in the statements' unit (app/latest_figures.py): the last four quarters' sales and EBITDA to `to`
+    ("Sep 2026"), and one balance sheet's borrowings, cash, short-term investments and equity at `at`. None where not filed later than the year."""
+    to: str = ""
+    sales: float | None = None
+    ebitda: float | None = None
+    at: str = ""
+    debt: float | None = None
+    cash: float | None = None
+    short_term_investments: float | None = None
+    equity: float | None = None
 
 
 class Returns(Contract):
@@ -759,6 +775,9 @@ class ResultsMove(Contract):
     results_date: str
     move_pct: float | None = None
     index_move_pct: float | None = None
+    when: str = ""                       # rel225: "bmo", "dmh" or "amc" (app/results_react.WHEN), "" where the time isn't known
+    measured_from: str = ""              # the session the move is measured from, and the one it is measured to
+    measured_to: str = ""
 
 
 class Price(Contract):
@@ -1023,6 +1042,7 @@ class CompanyModel(Contract):
     related_party: RelatedParty | None = None
     annual_report: AnnualReport | None = None        # phase 5 (additive, builder B)
     stakes: ListedStakes = ListedStakes()             # rel215 (additive): what an Indian company holds in other listed companies
+    newest: Newest = Newest()                         # rel225 (additive)
     returns: Returns = Returns()                      # us211 (additive): cash returned to shareholders, by fiscal year (a US company's)
 
     @model_validator(mode="after")
@@ -1041,7 +1061,7 @@ ALL = (FamilyEvidence, CompanyHeader, ThemeLink, YearCol, Restated, NotComparabl
        Assumes, Valuation, OwnershipQuarter, NamedHolder, Trade, TradeQuarter, TradeCoverage, TradeSummary, Ownership, Promise,
        ManagementChange, Management, ChangesCoverage, CompanyEvent, EventsCoverage, SectorInputs, NextResults, Rating, AiText, Quoted, CapexPlan,
        Business, Range52w, ResultsMove, Price, RatingFiling, RatingsCoverage, PledgeQuarter, FiledPeriod, AuditOpinion, ResultsFiled,
-       RptRow, RptPeriod, RelatedParty, ConsolidationYear, ConsolidationGap, AnnualFact, AnnualSection, AnnualReport, FlagSource, FlagFact, IndustryStanding, FlagRule, Readings, CompanySaid, Flag, DataGap,
+       RptRow, RptPeriod, RelatedParty, ConsolidationYear, ConsolidationGap, AnnualFact, AnnualSection, AnnualReport, Newest, FlagSource, FlagFact, IndustryStanding, FlagRule, Readings, CompanySaid, Flag, DataGap,
        CompanyModel)
 
 

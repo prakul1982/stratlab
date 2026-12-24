@@ -127,6 +127,10 @@ EQUITY_TOTAL = ("StockholdersEquityIncludingPortionAttributableToNoncontrollingI
 MINORITY = ("MinorityInterest", "NoncontrollingInterests")
 CASH = ("CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", "Cash",
         "CashAndCashEquivalents")
+# rel225: what a company holds in investments it can sell within a year, beside its cash (Microsoft's, Apple's, NVIDIA's are most of it); a filer that
+# tags only the sum of the two has the sum less its cash
+SHORT_INVESTMENTS = ("ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent")
+CASH_AND_INVESTMENTS = ("CashCashEquivalentsAndShortTermInvestments",)
 CFO = ("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
        "CashFlowsFromUsedInOperatingActivities")
 CFI = ("NetCashProvidedByUsedInInvestingActivities", "NetCashProvidedByUsedInInvestingActivitiesContinuingOperations",
@@ -852,6 +856,21 @@ def _mn(v: float | None) -> float | None:
     return round(v / M, 2) if v is not None else None
 
 
+def newest_balance(facts: dict, unit: str, debt: dict, cash: dict, equity: dict, year_end: str | None = None) -> dict | None:
+    """rel225: {"at", "debt", "cash", "short_term_investments", "equity"} at the newest balance sheet date that states equity and cash, in millions
+    (latest_figures.balance_now). The borrowings are that date's, else the newest stated within a year before it, dated `debt_at`. None when no
+    date from the latest year's end (`year_end`) on states both: Brookfield last stated its owners' equity in 2017."""
+    ends = [d for d in sorted(set(equity) & set(cash)) if not year_end or d >= year_end]
+    if not ends:
+        return None
+    e = ends[-1]
+    owed = [d for d in debt if d <= e and _days(d, e) <= 370]
+    short, both = instants(facts, SHORT_INVESTMENTS, unit), instants(facts, CASH_AND_INVESTMENTS, unit)
+    held = short.get(e) if e in short else max(0.0, both[e] - cash[e]) if e in both else None
+    out = {"at": _label(e), "debt": _mn(debt[max(owed)]) if owed else None, "cash": _mn(cash[e]), "short_term_investments": _mn(held), "equity": _mn(equity[e])}
+    return {**out, **({"debt_at": _label(max(owed))} if owed and max(owed) != e else {})}
+
+
 def _ttm(quarter: dict[str, float]) -> float | None:
     q = sorted(quarter)[-4:]
     if len(q) < 4 or _days(q[0], q[-1]) > 300:
@@ -868,6 +887,7 @@ ALL_REVENUE = TOP_LINE + REVENUE_ELSE + BANK_INTEREST + BANK_OTHER + GROSS_PROFI
 BDC_FORMS = {"N-2", "N-2/A", "N-2ASR", "N-2MEF", "N-2 POSASR", "POS 8C", "497", "N-54A", "N-54C", "N-6F", "N-23C3A",
              "N-23C-2"}
 KIND_PATHS = {"bdc": ["Finance", "Business Development Company"], "reit": ["Finance", "Real Estate Investment Trusts"]}
+OPERATING_INCOME = "Operating Income"        # rel225: the row of the filed operating income (after depreciation); "Operating Profit" is before it (EBITDA)
 NO_MARGIN = {"reit": "Operating margin isn't shown for a real estate investment trust: depreciation of its property and "
                      "gains on property sales swing its operating profit, so the margin doesn't measure the business.",
              "bdc": "Operating margin isn't shown for a business development company: its income is interest and "
@@ -1140,6 +1160,9 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
                 ni[e] = v
     figure_errors = reconcile_financial(facts, subs, cur, rev_a, ni_a, rev_q, ni_q)
     op_a, op_q = flows(facts, OPERATING, "annual", cur), quarterly(facts, OPERATING, cur)
+    # rel225 (MSFT FY26 "Operating Profit 189,537 / OPM 57.1%", its EBITDA, beside a filed operating income of 155,237, 46.8%): the operating income
+    # as filed, after depreciation, is a line of its own; a year with none filed has none (the profit worked out below is for the EBITDA only)
+    filed_op_a, filed_op_q = dict(op_a), dict(op_q)
     # many companies show no operating profit line (Alcoa, HCA): then profit before tax with the interest it paid added
     # back (EBIT, as EBITDA is usually defined), else revenue less total costs
     read_a = lambda cs: flows(facts, cs, "annual", cur)     # noqa: E731
@@ -1169,7 +1192,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     capex_a, div_a = flows(facts, CAPEX, "annual", cur), flows(facts, DIVIDENDS, "annual", cur)
     ppe, debt, equity, cash = instants(facts, PPE, cur), _debt(facts, cur), _equity(facts, cur), instants(facts, CASH, cur)
 
-    _merge_year_ends(rev_a, [ni_a, op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a], [ppe, debt, equity, cash])
+    _merge_year_ends(rev_a, [ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a], [ppe, debt, equity, cash])
 
     op_costs_a = flows(facts, OPERATING_COSTS, "annual", cur)
 
@@ -1249,13 +1272,14 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
                "Operating Profit": [_mn(eb_a.get(e)) for e in ends],
                "OPM %": [margin(eb_a.get(e), rev_a.get(e), e) for e in ends],
                "Depreciation": [_mn(dep_a.get(e)) for e in ends],
+               **({OPERATING_INCOME: [_mn(filed_op_a.get(e)) for e in ends]} if not no_margin and any(e in filed_op_a for e in ends) else {}),
                "Net Profit": [_mn(ni_a.get(e)) for e in ends],
                eps_label: [eps_a.get(e) for e in ends]}
     pl_cols = list(cols)
     if has_ttm:
         pl_cols.append("TTM")
         extra = {"Sales": _mn(ttm_rev), "Operating Profit": _mn(ttm_op), "OPM %": margin(ttm_op, ttm_rev),
-                 "Depreciation": _mn(ttm_dep), "Net Profit": _mn(ttm_ni), eps_label: None}
+                 "Depreciation": _mn(ttm_dep), "Net Profit": _mn(ttm_ni), eps_label: None, OPERATING_INCOME: _mn(_ttm(filed_op_q))}
         for k in pl_rows:
             pl_rows[k].append(extra[k])
     # balance sheet at each year end (an instant on the fiscal year's last day)
@@ -1269,7 +1293,8 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     fye_month = date.fromisoformat(fiscal_month_end(ends[-1])).month
     quarters = {"cols": [_label(e, fye_month) for e in qends],
                 "rows": {"Sales": [_mn(rev_q.get(e)) for e in qends], "Net Profit": [_mn(ni_q.get(e)) for e in qends],
-                         "OPM %": [margin(eb_q.get(e), rev_q.get(e)) for e in qends]}}
+                         "OPM %": [margin(eb_q.get(e), rev_q.get(e)) for e in qends],
+                         **({OPERATING_INCOME: [_mn(filed_op_q.get(e)) for e in qends]} if not no_margin and any(e in filed_op_q for e in qends) else {})}}
     # the latest count on a report's cover page, else the balance sheet's or the year's average. A count from before the
     # latest annual report's year isn't today's: a company with two classes of shares stops giving a single count
     # (Berkshire's cover page last did in 2011), and an old count would put the market value far out. None then.
@@ -1362,6 +1387,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     out = {"name": subs.get("name") or facts_json.get("entityName") or "", "ratios": {}, "growth": {}, "pros": [], "cons": [],
            "pl": {"cols": pl_cols, "rows": pl_rows}, "balance": bal, "cashflow": cf, "quarters": quarters,
            "more": more_lines(facts, ends, cur, {"op": eb_a, "dep": dep_a, "ni": ni_a, "div": div_a, "equity": equity, "debt": debt, "ppe": ppe}, lender),
+           "balance_now": newest_balance(facts, cur, debt, cash, equity, ends[-1] if ends else None),
            "basis": "consolidated", "unit": "$ million" if cur == "USD" else f"{cur} million", "currency": cur, "region": "US",
            "cik": facts_json.get("cik"), "sic": sic, "shares": shares[1] if shares else None, "shares_at": shares[0] if shares else None,
            "fiscal_year_end": subs.get("fiscalYearEnd"),
@@ -1423,10 +1449,11 @@ def documents(subs: dict, days: int = 730) -> list[dict]:
     rec = ((subs or {}).get("filings") or {}).get("recent") or {}
     forms, dates, accs, docs = (rec.get(k) or [] for k in ("form", "filingDate", "accessionNumber", "primaryDocument"))
     items = rec.get("items") or [""] * len(forms)
+    accepted = [*(rec.get("acceptanceDateTime") or []), *[""] * len(forms)]          # rel225: when it came out (UTC), before the open or after the close
     cik = int(subs.get("cik") or 0)
     cut = date.fromordinal(date.today().toordinal() - days).isoformat()
     out = []
-    for form, at, acc, doc, it in zip(forms, dates, accs, docs, items):
+    for form, at, acc, doc, it, took in zip(forms, dates, accs, docs, items, accepted):
         if at < cut:
             break
         kind = ("annual_report" if form in ("10-K", "10-KT", "20-F", "40-F") else "quarterly_report" if form == "10-Q"
@@ -1436,7 +1463,8 @@ def documents(subs: dict, days: int = 730) -> list[dict]:
         folder = f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace('-', '')}"
         out.append({"kind": kind, "title": {"annual_report": f"Annual report ({form})", "quarterly_report": "Quarterly report (10-Q)",
                                             "earnings_release": "Earnings release (8-K)"}[kind],
-                    "at": at, "url": f"{folder}/{doc}", "folder": folder + "/", "form": form})
+                    "at": at, "url": f"{folder}/{doc}", "folder": folder + "/", "form": form,
+                    **({"accepted": took} if took and kind == "earnings_release" else {})})
     return sorted(out, key=lambda d: d["at"], reverse=True)
 
 
@@ -2367,12 +2395,17 @@ def ratios(p: dict, price: float | None, high: float | None = None, low: float |
     ebitda = _latest(p.get("pl"), "Operating Profit", skip_ttm=True, last_only=True)
     dep = _latest(p.get("pl"), "Depreciation", skip_ttm=True, last_only=True)
     divs = usd(_latest(p.get("cashflow"), "Dividends paid", last_only=True))
-    book = usd(equity)
+    # rel225 (NVDA's P/B 12.1 on the overview and 21.5 in the full analysis): the book value is the newest filed quarter's, on every page
+    now = (p.get("balance_now") or {}).get("equity")
+    book = usd(now if now is not None else equity)
+    # rel225 (AAPL's ROE read 142.3%, 127.6% and 117.9% on three pages): the one return on equity, over the average of the two year-ends' equity
+    from .screener import roe_by_year
+    roe = next(reversed(list(roe_by_year(p).values()) or [None]))
     pe, _ = pe_and_basis(p, price, mcap)
     out = {"Current Price": price, "Market Cap": round(mcap, 1) if mcap else None,
            "Stock P/E": round(pe, 1) if pe else None,
            "Book Value": round(book * M / shares, 2) if book and shares else None,
-           "ROE": round(fy_profit / equity * 100, 1) if fy_profit is not None and equity and equity > 0 else None,
+           "ROE": round(roe, 1) if roe is not None else None,
            "ROCE": (round((ebitda - dep) / (equity + debt) * 100, 1)
                     if None not in (ebitda, dep, debt) and equity and equity + debt > 0 else None),
            "Dividend Yield": round(abs(divs) / mcap * 100, 2) if divs and mcap else 0.0 if mcap and fx else None}

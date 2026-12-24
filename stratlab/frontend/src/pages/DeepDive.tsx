@@ -31,7 +31,7 @@ type Target = { metric: string; low: number | null; high: number | null; period:
 export type CheckState = "pass" | "watch" | "fail" | "na";
 type Checklist = { checks: { group: string; label: string; state: CheckState; value: string; rule: string }[];
   counts: Record<CheckState, number>; scored: number; industry?: { group: string; label: string; path: string[]; note: string } };
-type Measure = { name: string; value: string; period: string | null; change: string | null; quote: string; source: Source };
+type Measure = { name: string; value: string; period: string | null; change: string | null; quote: string; source: Source; /** rel225: the filed figure, where the quoted one is far from it */ filed_note?: string };
 type Card = { rows: Target[]; met: number; missed: number; pending: number; unchecked: number; no_figure?: number; note?: string | null; score: number | null;
   read: { kind: string; at: string; title: string }[]; problems: string[]; at: string; years?: number };
 export interface DeepView {
@@ -50,7 +50,7 @@ export interface DeepView {
   reads: null | {
     at: string; problems: string[]; read: { kind: string; at: string; title: string }[];
     business: null | { summary: string; customers: string; drivers: string[]; strengths: string[]; risks: string[]; measures?: Measure[]; industry?: string | null;
-      segments: { name: string; share_pct: number | null; share_of?: string; what: string }[]; sources: Source[];
+      segments: { name: string; share_pct: number | null; share_of?: string; what: string }[]; /** rel225: what the shares are of, in words */ share_head?: string; sources: Source[];
       revenue_basis?: "gross" | "net" | null; revenue_basis_note?: string | null };
     plans: null | { capex: { what: string; amount: string | null; size?: string | null; timeline: string | null; status: string; quote: string; source: Source }[];
       outlook: { statement: string; quote: string; source: Source }[]; sources: Source[] };
@@ -382,7 +382,7 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
                 <div className="dd-fit"><DataTable label="What the business earns from" rows={b.segments} rowKey={(x) => x.name} stack={false}
                   columns={[{ key: "n", header: "Business", rowHeader: true, cell: (x) => <b className="k-small">{x.name}</b> },
                     // a share column with no share in any row is not shown (ai117, 022)
-                    ...(b.segments.some((x) => x.share_pct != null) ? [{ key: "s", header: b.segments.some((x) => x.share_of) ? "Share of listed segments" : "Share of revenue", numeric: true, cell: (x: { share_pct: number | null }) => (x.share_pct != null ? <span className="dd-share"><span>{x.share_pct.toFixed(0)}%</span><Meter pct={x.share_pct} /></span> : "") }] : []),
+                    ...(b.segments.some((x) => x.share_pct != null) ? [{ key: "s", header: b.share_head ?? (b.segments.some((x) => x.share_of) ? "Share of listed segments" : "Share of revenue"), numeric: true, cell: (x: { share_pct: number | null }) => (x.share_pct != null ? <span className="dd-share"><span>{x.share_pct.toFixed(0)}%</span><Meter pct={x.share_pct} /></span> : "") }] : []),
                     { key: "w", header: "What it is", cell: (x) => <span className="k-small">{x.what}</span> }]} />
                   {b.revenue_basis_note && <p className="k-note" data-testid="revenue-basis">{b.revenue_basis_note}</p>}</div>
               )}
@@ -406,11 +406,11 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
           )}
 
           {b && (b.measures?.length || v.industry_measures?.label) ? (
-            <Panel title={`${b.industry ?? v.industry_measures?.label ?? "Operating"} measures, from the company`}
+            <Panel title={`${v.industry_measures?.label ?? b.industry ?? "Operating"} measures, from the company`}
               info="The numbers this industry is judged on (for a hospital, revenue per occupied bed and occupancy), as the company states them in its presentation. They aren't in the financial tables.">
               {b.measures?.length ? (
                 <DataTable label="Operating measures, from the company" rows={b.measures} rowKey={(m, i) => `${m.name}-${i}`} stack
-                  columns={[{ key: "n", header: "Measure", rowHeader: true, wrap: true, cell: (m) => <span className="rc-target"><b className="k-small">{m.name}</b>{m.quote && <span className="k-note rc-quote">"{m.quote}"</span>}</span> },
+                  columns={[{ key: "n", header: "Measure", rowHeader: true, wrap: true, cell: (m) => <span className="rc-target"><b className="k-small">{m.name}</b>{m.quote && <span className="k-note rc-quote">"{m.quote}"</span>}{m.filed_note && <span className="k-note" data-testid="filed-note">{m.filed_note}.</span>}</span> },
                     { key: "v", header: "Value", numeric: true, cell: (m) => <b className="num">{m.value}</b> },
                     { key: "p", header: "Period", cell: (m) => m.period ?? "–" },
                     { key: "c", header: "Change", cell: (m) => m.change ?? "–" },

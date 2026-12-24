@@ -5,5 +5,5 @@ import { resultDay } from "./resultDay";
 /** site89b: a usual move's basis in words, for its hover: the average size of the moves over which earlier results days, measured how. */
 export function usualTitle(m: { n: number; dates: string[]; basis?: string }): string {
   const days = m.dates.length ? ` (${m.dates.map((d) => resultDay(d)).join(", ")})` : "";
-  return `Average size of the move over ${m.n} earlier results day${m.n === 1 ? "" : "s"}${days}: ${m.basis ?? "close before the results day to the close of the session after it"}`;
+  return `Average size of the move over ${m.n} earlier results day${m.n === 1 ? "" : "s"}${days}: ${m.basis ?? "the session that answered the results against the one before it"}`;
 }

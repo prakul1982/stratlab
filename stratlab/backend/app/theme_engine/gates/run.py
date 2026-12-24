@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import Counter
 
 from .. import hashing
-from ..contracts import CompanyFigures, Finding, GateReport, Membership, ThemeModel
+from ..contracts import CompanyFigures, Finding, GateReport, Membership, ThemeModel, to_json
 from . import figures as F
 from . import membership as M
 
@@ -85,6 +85,10 @@ def run_docs(model: ThemeModel, docs: dict, scenes: dict | None = None, pages: l
     if _has_docs(docs):                                  # design round 1: D5-D7 (titles that state a finding, company lines, empty sections)
         from . import design
         findings += design.doc_checks(model, {k: v for k, v in docs.items() if v is not None and not isinstance(v, str)})
+        from . import money                              # rel225: no rupee sign, crore or lakh in a US theme's documents
+        for k, v in docs.items():
+            if v is not None and not isinstance(v, str):
+                findings += money.check(v if isinstance(v, dict) else to_json(v), model.header.region, k)
     findings += L.check(pages, pagination, required, scenes, {k: docs.get(k) for k in paged if docs.get(k) is not None})
     notes = C.incomplete_notes(resolver or C.Resolver())
     if scenes or pages is not None or paged:

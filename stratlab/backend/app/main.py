@@ -3449,7 +3449,11 @@ def deep_base_us(sym: str, years: int = 2) -> dict:
     trend, why = price_status(sym, "US")
     _keep_long_us(sym, p)                 # before the click's reads and its deck: the first deck has its ten years
     _deep_pool.submit(_keep_closes_us, sym)
-    return {"p": p, "docs": docs, "doc_note": None, "filings": None, "trend": trend, "trend_why": why, "in_session": in_session,
+    # rel225 (24 Dec 2026, 13:33 in New York: "Price, 23 Dec 2026 $466.63", the 24th's price): the ratios' price carries its own day, not the day of
+    # the last settled candle, which the day's own close joins only once it settles
+    from .intel.company import session_day
+    price_day = None if in_session or not m.get("price") else session_day(m.get("at"), "US")
+    return {"p": p, "docs": docs, "doc_note": None, "filings": None, "trend": trend, "trend_why": why, "in_session": in_session, "price_day": price_day,
             "quote": {k: m.get(k) for k in ("price", "prev_close", "high", "low", "at")} if m.get("price") else None}
 
 
@@ -3762,6 +3766,10 @@ def deep_view(sym: str, base: dict) -> dict:
     if reads and reads.get("problems"):          # stored before R96 could still carry web addresses and raw errors
         reads = {**reads, "problems": deepdive.customer_problems(reads["problems"])}
     nums = deepdive.numbers(p)
+    if isinstance((reads or {}).get("business"), dict) and (head := deepdive.share_head(reads["business"], bool(nums.get("bank")))):
+        reads = {**reads, "business": {**reads["business"], "share_head": head}}
+    if isinstance((reads or {}).get("business"), dict) and reads["business"].get("measures"):
+        reads = {**reads, "business": {**reads["business"], "measures": deepdive.against_filed(reads["business"]["measures"], nums)}}
     card_view = report_card.view(card, nums)
     listed_on = None
     if not us:
@@ -3799,7 +3807,7 @@ def deep_view(sym: str, base: dict) -> dict:
             "card": card_view, "card_stale": not deepdive.current(card, base["docs"]), "trend": base["trend"], "filings": base["filings"],
             "checklist": checklist.evaluate(p, nums, base["filings"], base["trend"], card_view, None if us else sym, base.get("trades")),
             "ai": True, "report_card": True, "as_of": datetime.now(timezone.utc).isoformat(timespec="minutes"),
-            "numbers_at": p.get("fetched_at"), "price_at": close_day(base["trend"]),
+            "numbers_at": p.get("fetched_at"), "price_at": base.get("price_day") or close_day(base["trend"]),
             # a session still trading: its price, labelled live with the time it was read; the figures above stay on the close
             "live": deep_live_price(base),
             # the latest read couldn't be had (the source busy): these are the company's last whole read, from numbers_at
@@ -7157,8 +7165,19 @@ def results_filed(symbol: str) -> list[str]:
             if d["kind"] == "earnings_release"]
 
 
+def results_times(region: str, symbol: str) -> dict[str, str]:
+    """rel225: {results day: before the open, during or after the session}: a US company's earnings releases by the time the SEC took them (its
+    filing list, cached six hours), an Indian one's results filings by the exchange's time, from what is kept (never a read of the exchange)."""
+    from . import results_react
+    if region == "US":
+        return {d["at"]: c for d in reversed(sec.documents(sec_feed.submissions(sec_feed.cik(symbol)), days=results_calendar.PAST_BACK_DAYS))
+                if d.get("accepted") and (c := results_react.session_on("US", d["accepted"], d["at"]))}
+    from .company_engine.figures import kept
+    return results_react.times_of(region, (kept.stored(kept.FILINGS_KIND, region, symbol) or {}).get("rows"))
+
+
 results_calendar.setup(history=lambda r, s, d: breadth_load(r, s, d, max_wait=3.0), options=results_options, options_many=results_options_many,
-                       filed=results_filed)
+                       filed=results_filed, times=results_times)
 # a theme's companies outside the stored heatmap rows are read on demand, with the same short wait for a broker turn (LIVE6-005)
 heatmap.setup(history=lambda r, s, d: breadth_load(r, s, d, max_wait=3.0))
 

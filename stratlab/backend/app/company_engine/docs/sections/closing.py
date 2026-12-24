@@ -205,20 +205,21 @@ def _peer_words(basis: str) -> str:
     return "Companies of the same industry, the company itself left out of every median; three peers with a figure make a median."
 
 
-PL = [("Sales", "st:sales"), ("Operating costs", "st:expenses"), ("EBITDA", "st:ebitda"), ("Operating margin", "st:opm"),
-      ("Other income", "st:other_income"), ("Interest", "st:interest"), ("Depreciation", "st:dep"), ("Profit before tax", "st:pbt"),
-      ("Tax rate", "st:tax_pct"), ("Net profit", "st:profit"), ("Net margin", "rs:net_margin"), ("Earnings a share", "st:eps"),
+PL = [("Sales", "st:sales"), ("Operating costs", "st:expenses"), ("EBITDA", "st:ebitda"), ("EBITDA margin", "rs:ebitda_margin"),
+      ("Other income", "st:other_income"), ("Interest", "st:interest"), ("Depreciation", "st:dep"), ("Operating income", "st:operating_income"),
+      ("Operating margin", "rs:operating_margin"), ("Profit before tax", "st:pbt"),
+      ("Tax rate", "st:tax_pct"), ("Net profit", "st:profit"), ("Net profit to shareholders", "st:profit_owners"), ("Net margin", "rs:net_margin"), ("Earnings a share", "st:eps"),
       ("Dividend payout", "st:dividend_payout")]
 BS = [("Equity capital", "st:equity_capital"), ("Reserves", "st:reserves"), ("Net worth", "st:net_worth"), ("Borrowings", "st:borrowings"),
       ("Other liabilities", "st:other_liabilities"), ("Fixed assets", "st:fixed_assets"), ("Capital work in progress", "st:cwip"),
       ("Investments", "st:investments"), ("Other assets", "st:other_assets"), ("Cash", "st:cash")]
 CF = [("Cash from operations", "st:cfo"), ("Cash from investing", "st:cfi"), ("Cash from financing", "st:cff"), ("Capex", "st:capex"),
       ("Free cash flow", "st:fcf"), ("Receivable days", "st:receivable_days"), ("Inventory days", "st:inventory_days"),
-      ("Payable days", "st:payable_days"), ("Cash conversion cycle", "st:ccc"), ("ROCE", "st:roce"), ("ROE", "st:roe"),
+      ("Payable days", "st:payable_days"), ("Cash conversion cycle", "st:ccc"), ("ROCE", "st:roce"), ("ROE", "rs:roe"),
       # cdeck2b: the ratios worked out once (model/ratios.py), year by year beside the lines they come from
       ("Cash from operations to net profit", "rs:cfo_to_profit"), ("Debt to equity", "rs:debt_equity"), ("Interest cover", "rs:interest_cover"),
       ("Effective tax rate", "rs:effective_tax"), ("Other income, share of profit before tax", "rs:other_income_share_of_pbt")]
-LENDER_OUT = {"st:ebitda", "st:opm", "st:receivable_days", "st:inventory_days", "st:payable_days", "st:ccc", "st:roce", "rs:debt_equity",
+LENDER_OUT = {"st:ebitda", "rs:ebitda_margin", "st:operating_income", "rs:operating_margin", "st:receivable_days", "st:inventory_days", "st:payable_days", "st:ccc", "st:roce", "rs:debt_equity",
               "rs:interest_cover", "rs:cfo_to_profit", "rs:other_income_share_of_pbt"}
 CHUNK = 5
 QUARTER_COLS = 12
@@ -277,7 +278,7 @@ def appendix(ctx: Ctx):
         # cdeck2b: a row a line, a column a quarter (seven rows: the table sits beside another on an appendix page, never alone)
         what = "Revenue" if ctx.lender or ctx.insurer else "Sales"
         qs = qs[-QUARTER_COLS:]
-        lines = [(what, "sales"), ("Net profit", "profit"), ("Operating margin", "opm"), ("Other income", "other_income"),
+        lines = [(what, "sales"), ("Net profit", "profit"), ("EBITDA margin", "opm"), ("Operating margin", "operating_margin"), ("Other income", "other_income"),
                  ("Earnings a share", "eps"), (f"{what} on a year before", "sales_yoy"), ("Profit on a year before", "profit_yoy")]
         rows = [S.row(f, {"line": text(lab), **{f"q{i}": safe(ctx, f"q:{f}@{q}") if usable(ctx, f"q:{f}@{q}") else {"text": "–"}
                                                 for i, q in enumerate(qs)}})
