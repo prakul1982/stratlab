@@ -88,8 +88,12 @@ test("a signed-out app page is drawn in /login's frame and names both ways in wi
   await page.goto("/login");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   // R73: the start-up frame shows a heading before the app draws, so wait for /login's own header before measuring it
-  await expect(page.locator("header.lp-nav")).toBeVisible({ timeout: 30_000 });
-  const login = (await page.locator("header.lp-nav").boundingBox())!;
+  // (rel214: the start-up frame wears an lp-nav header too since LIVE13B-001, marked data-boot-head, and it went away between the wait and the
+  // measuring in CI: the app's own is the one without the mark)
+  const own = page.locator("header.lp-nav:not([data-boot-head])");
+  await expect(own).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("header.lp-nav")).toHaveCount(1);
+  const login = (await own.boundingBox())!;
   expect(Math.abs(gate.height - login.height)).toBeLessThan(2);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll).toBeLessThanOrEqual(width + 1);

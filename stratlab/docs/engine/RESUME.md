@@ -5,16 +5,21 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0c. State at 23 Dec 2026 22:30 UTC (latest; read first)
+## 0c. State at 23 Dec 2026 23:15 UTC (latest; read first)
 
-**Release 211 is live** (PR 568, main 51bc430b, 20:50 UTC 23 Dec) and checked on the real site. **Release 212** (branch rel212): a promise is settled only
+**Release 211 is live** (PR 568, main 51bc430b, 20:50 UTC 23 Dec) and checked on the real site. **Release 212** (live, PR 569, 21:50 UTC): a promise is settled only
 by a figure that can show it (`app/report_card.py`: `out_of_reach`, `part_of`, `per_share`, `past_result`, `beaten`), a US company's in dollars; a US
-deck's chart note without "rupee". **Release 213** (branch rel213, rules 88): what a company's customers do with its products, and a word of the
+deck's chart note without "rupee". **Release 213** (live, PR 570, main 01d841ff, 23:12 UTC; rules 88): what a company's customers do with its products, and a word of the
 theme's own name, name no layer (`theme_base._THEIR_USE`, `kind_score(plain)`, `sells_layer`): Applied Materials out of the contract foundries. Also in it: a lens for
 medical devices (`lens/lenses/medtech.json`) and biotechs read as pharma; the industry measures ranked among the six largest; US market values kept
-for a small book borne out by revenue (`stock_pages.sales_backed`) or counts filed in thousands (`sec.shares_agree`). Any
-placement change is replayed on `tests/golden/*/inputs.json.gz` "placement" first (`tests/test_place213.py` shows how to put moved companies back).
+for a small book borne out by revenue (`stock_pages.sales_backed`) or counts filed in thousands (`sec.shares_agree`). A new lens family is wired in
+four places: the lens file, `figures/kpi_catalog.py`, `intel/kpi_collect.py` ASKS and `company_engine/figures/worked.py`. Any placement change is replayed on `tests/golden/*/inputs.json.gz` "placement" first (`tests/test_place213.py` shows how to put moved companies back).
 
+**Release 214** (branch rel214, rules 89): the placement's last step reads the filed accounts (`theme_base.grown_moves`: no company with large sales in an
+early-stage layer), a drug maker is no tools supplier and a company with its own plants is not fabless (`kind_bar`; the deck engine's `universe/verify.vetoes_of` reads kind_bar as a reason to leave a company out,
+so a kind that only says which part it is of goes in `theme_base.PART_KINDS`), and a theme made again by the
+re-check is looked at on its next view (`theme_routes.look_again`). After a rules change all ~60 stored themes are re-checked one by one (1 to 2 hours);
+polling their pages meanwhile makes the re-check give way, so look rarely.
 
 - **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other

@@ -78,8 +78,8 @@ def vetoes_of(c: Cand, ctx: Ctx, layer_id) -> list[str]:
     if x is not None:
         try:
             from ...intel import theme_base as B
-            why, _k = B.kind_bar(lname, {"name": c.name, "what": c.map_what}, c.about or c.map_what or "", ctx.theme)
-            if why:
+            why, kind = B.kind_bar(lname, {"name": c.name, "what": c.map_what}, c.about or c.map_what or "", ctx.theme)
+            if why and kind not in B.PART_KINDS:      # R214: Intel in a fabless part is misplaced, not out of Semiconductors
                 out.append(why)
             lw = B.lend_kind_bar(lname, {"name": c.name, "what": c.map_what}, c.about or "")
             if lw:
