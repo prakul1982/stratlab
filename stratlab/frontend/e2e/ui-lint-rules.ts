@@ -797,6 +797,9 @@ export function lintPage(opts: LintOpts): LintResult {
       const take = (r: { bottom: number; top: number }) => { if (r.top <= fr.top + 1) above = Math.max(above, Math.min(r.bottom, fr.top)); };
       textLines(mainEl, (lr, pe) => { if (!first.contains(pe) && inFlow(pe)) take(lr); });
       for (const e of Array.from(mainEl.querySelectorAll(CONTROL + ", svg, canvas, img"))) if (shown(e) && !first.contains(e) && !e.contains(first) && inFlow(e)) take(R(e));
+      // (R217) a sticky nav (the section bar, kit/PageNav.tsx) takes its own place in the page: it is what stands there, not nothing. The space
+      // between it and the card is still measured
+      for (const e of Array.from(mainEl.querySelectorAll("nav"))) if (shown(e) && S(e).position === "sticky") take(R(e));
       const gap = fr.top - above;
       if (above > -Infinity && gap > 56) add("R21", first, `${Math.round(gap)}px of nothing between the page header's last line and the first card`);
     }

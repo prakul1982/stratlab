@@ -216,7 +216,12 @@ function useReading(bar: React.RefObject<HTMLElement | null>, ids: string[], sig
         window.scrollY > 0 && window.innerHeight + window.scrollY >= pageH() - 2));
     };
     const soon = () => { if (!raf) raf = window.requestAnimationFrame(read); };
-    const own = (e: Event) => { if (!(e instanceof KeyboardEvent) || (SCROLL_KEYS.has(e.key) && !bar.current?.contains(e.target as Node))) pin.current = null; };    // the reader takes over
+    // the reader takes over: a scroll of their own, or a press on the page (a fold they open must not move under them)
+    const own = (e: Event) => {
+      if (e instanceof KeyboardEvent && !SCROLL_KEYS.has(e.key)) return;
+      if ((e.type === "keydown" || e.type === "pointerdown") && bar.current?.contains(e.target as Node)) return;
+      pin.current = null;
+    };
     again.current = soon;
     read();
     window.addEventListener("scroll", soon, { passive: true });
@@ -224,6 +229,7 @@ function useReading(bar: React.RefObject<HTMLElement | null>, ids: string[], sig
     window.addEventListener("wheel", own, { passive: true });
     window.addEventListener("touchmove", own, { passive: true });
     window.addEventListener("keydown", own);
+    window.addEventListener("pointerdown", own);
     const ro = new ResizeObserver(soon);               // a card that fills in later moves the ones under it
     ro.observe(document.body);
     return () => {
@@ -235,6 +241,7 @@ function useReading(bar: React.RefObject<HTMLElement | null>, ids: string[], sig
       window.removeEventListener("wheel", own);
       window.removeEventListener("touchmove", own);
       window.removeEventListener("keydown", own);
+      window.removeEventListener("pointerdown", own);
     };
   }, [bar, sig]);
   const jump = useCallback((id: string) => {
