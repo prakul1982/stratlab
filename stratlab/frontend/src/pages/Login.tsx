@@ -115,7 +115,7 @@ const DEMOS: {
 ];
 
 const CHECKS: { title: string; body: string; art: JSX.Element }[] = [
-  { title: "Unseen data", body: "Does it still make money on the 30% of years it was never tuned on?", art: <ArtUnseen /> },
+  { title: "Unseen data", body: "Does it still beat buying and holding on the 30% of years it was never tuned on?", art: <ArtUnseen /> },
   { title: "Nearby settings", body: "Do small changes to its settings still work, or only your exact numbers?", art: <ArtNearby /> },
   { title: "Bad-luck drawdown", body: "How deep could the losses get with worse luck, over 1,000 reshuffles?", art: <ArtDrawdown /> },
   { title: "Enough trades", body: "Under 15 trades, luck dominates; 30 or more is a fair sample.", art: <ArtTrades /> },
@@ -184,7 +184,7 @@ const TOOLS: [string, string][] = [
   ["Paper trading", "Run it live on real prices with fake money, with a report after each close."],
   ["Positioning", "Who holds index futures and options, FII and DII flows, PCR and max pain."],
   ["Stock futures", "Open interest, buildup, rollover and basis for each F&O stock; margin-funded positions."],
-  ["Closing auction", "The 15:15 to 15:35 auction's reference and indicative prices, live."],
+  ["Closing auction", "The day-end auction's reference and indicative prices, live."],
   ["Market events", "RBI policy, data releases, the Fed, index changes, expiries and holidays in one calendar."],
   ["Chart replay", "Practise on past candles one bar at a time; each trade goes to your journal."],
   ["Forward test", "Your TradingView or Chartink alerts move a paper session, judged by the same checks."],

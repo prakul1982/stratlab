@@ -18,7 +18,7 @@ export type Timetable = { since: string; open: string; cas_stocks_continuous_end
 export type CasView = {
   phase: Phase; today: string; trading_day: boolean; timetable: Timetable; day: string | null; fresh: boolean; read: string | null;
   as_of: string | null; from_stored?: boolean; next: { day: string; today: boolean; from: string; to: string } | null; status: string | null; message: string | null; eligible: number; stocks: CasStock[]; indices: CasIndex[];
-  expiry: { series: string[]; settlement: string; proposal: string; positions: CasPosition[] };
+  expiry: { series: string[]; settlement: string; /** a rule change proposed and not yet in force, when there is one */ proposal: string | null; positions: CasPosition[] };
   history: { allowed: boolean; plan: string; days: number }; sources: Record<string, string>; note: string;
 };
 export type CasDay = { day: string; stocks: number; compared?: number; avg_abs_gap: number | null; up: number; down: number;
@@ -43,13 +43,18 @@ export function steps(t: Timetable, phase: Phase): { id: Phase; label: string; f
 export const PHASE_TEXT: Record<Phase, string> = {
   none: "No closing auction on this day's timetable.",
   holiday: "The market is closed: not a trading day, so no auction today.",
-  preopen: "The market is closed until it opens at 09:15. The auction runs from 15:15.",
-  before: "Orders match continuously now; the auction starts at 15:15.",   // (VR3-015: the badge beside it already says "Continuous trading")
-  transition: "Continuous trading has ended for F&O stocks. The exchange is setting reference prices; orders open at 15:20.",
+  preopen: "The market is closed until it opens at 09:15. The auction runs from {start}.",
+  before: "Orders match continuously now; the auction starts at {start}.",   // (VR3-015: the badge beside it already says "Continuous trading")
+  transition: "Continuous trading has ended for F&O stocks. The exchange is setting reference prices; orders open at {entry}.",
   entry: "Order entry is open. Indicative prices change until the auction ends.",
   matching: "Order entry has closed. Orders are being matched at each stock's equilibrium price.",
   closed: "Final prices are the official closes.",      // LIVE20B-005: the badge beside it says "Auction over for today" (it said "over" twice)
 };
+
+/** The phase's line with the times of the day's own timetable, which the exchange has changed (Release 225: "15:15" stood here three weeks after
+ * the auction moved to 15:30). */
+export const phaseText = (phase: Phase, t?: { auction?: string[] | null; order_entry?: string[] | null } | null): string =>
+  PHASE_TEXT[phase].replace("{start}", t?.auction?.[0] ?? "the close").replace("{entry}", t?.order_entry?.[0] ?? "the start of the auction");
 
 /** "+0.42%" / "−1.10%" / "0.00%", or "–" for none. */
 export function gapText(g: number | null | undefined): string {

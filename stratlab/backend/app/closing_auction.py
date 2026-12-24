@@ -7,8 +7,8 @@ the reference price (VWAP of 15:00-15:15), the +/-3% band, the indicative equili
 best bid and ask, and the unmatched quantity; after it, the final price (the official close) and quantity. For indices
 it publishes the index value on the constituents' last continuous prices and an indicative close on their IEPs.
 
-The exchange's CAS page data is read every 30 seconds from 15:14 to 15:40 on trading days, kept in one app_settings
-row, and after 15:40 the day is stored (each stock's reference and final price and quantity, each index's value as
+The exchange's CAS page data is read every 30 seconds from a minute before the auction to its end on trading days (the
+day's own timetable: 15:14 to 15:35 until 4 Dec 2026, 15:29 to 15:45 since 7 Dec), kept in one app_settings row, and after it the day is stored (each stock's reference and final price and quantity, each index's value as
 the auction began and its close) for the 60-day history (Basic).
 
 Facts and arithmetic only: "final price 0.42% above the reference price". The IEP is labelled indicative: it changes
@@ -33,10 +33,21 @@ LIVE_KEY = "closeauc:live"         # {"read", "phase", "as_of", "status", "stock
 DAY_KEY = "closeauc:day:"          # closeauc:day:<YYYY-MM-DD> = {"stocks": {sym: [ref, final, qty]}, "indices": {name: [start, close]}}
 KEEP_DAYS = 60
 EVERY = 30                         # seconds between reads through the auction
-READ_FROM, READ_TO = "15:14", "15:40"     # India time: the reads, around the 15:15-15:35 auction
 SYMBOL = re.compile(r"^[A-Z0-9&\-]{1,20}$")
 INDEX = re.compile(r"^[A-Z0-9 &\-]{2,40}$")
 MAX_GAP = 25.0                     # a bigger gap is a broken number, not an auction (the band is +/-3%)
+
+
+def read_hours(day: date) -> tuple[str, str] | None:
+    """Release 225: when the day's auction is read (India time): a minute before it starts to five minutes past its last print, from that
+    day's own timetable (it was typed as 15:14 to 15:40, so since 7 Dec 2026 the reads stopped before the 15:45 end)."""
+    tt = S.timetable(day)
+    if not tt.auction:
+        return None
+    move = lambda hm, n: (datetime.strptime(hm, "%H:%M") + timedelta(minutes=n)).strftime("%H:%M")          # noqa: E731
+    return move(tt.auction[0], -1), move(tt.auction[1], 5)
+
+
 def note_for(day=None) -> str:
     """mkt147: the page's note in the timetable of the day (the reference window and the auction's end moved on 7 Dec 2026)."""
     from datetime import date as _date
@@ -281,6 +292,14 @@ def expiry_today(today: date) -> list[str]:
 SETTLEMENT = ("On expiry, index options settle at the index's close, worked out from its constituents' closing prices "
               "(auction prices for stocks with derivatives); stock options at the volume-weighted average of the NSE and "
               "BSE auction closes (NSE Clearing NCL/CMPT/73370). In force since 3 Aug 2026.")
+def settlement_for(day: date) -> str:
+    """How expiring contracts settle on a day, in that day's own rule (Release 225: the page gave the August rule after December's began)."""
+    if S.timetable(day).since >= "2026-12-07":
+        return ("On expiry, stock and index options settle at the volume-weighted average price of 15:00 to 15:30 (stocks across the exchanges, an index "
+                "from its constituents' averages), no longer at the auction's close. In force since 7 Dec 2026.")
+    return SETTLEMENT
+
+
 PROPOSAL = ("SEBI's consultation paper of 12 Sep 2026 proposes settling at a blend of the last 30 minutes of continuous "
             "trading and the auction, or at the last 30 minutes' VWAP alone, and moving the auction to 15:31-15:40 or "
             "15:15-15:25. Proposals only; comments closed on 3 Oct 2026.")
@@ -401,7 +420,7 @@ def view(profile: dict, now: datetime | None = None) -> dict:
             "from_stored": from_stored, "next": nxt,
             "status": live.get("status"), "message": live.get("message"), "eligible": len(live.get("eligible") or []),
             "stocks": stocks, "indices": indices,
-            "expiry": {"series": expiring, "settlement": SETTLEMENT, "proposal": PROPOSAL,
+            "expiry": {"series": expiring, "settlement": settlement_for(today), "proposal": PROPOSAL if today.isoformat() < "2026-12-07" else None,
                        "positions": positions_at_settlement(profile, live["indices"], live["stocks"], today)
                        if expiring or fresh else []},
             "history": {"allowed": allows(profile["_plan"], "cas_history"), "plan": PLANS[FEATURE_PLAN["cas_history"]]["name"],
@@ -436,8 +455,8 @@ def history(symbol: str | None = None) -> dict:
 
 # ---------- the job ----------
 class Job:
-    """Through the auction on trading days (15:14-15:40 India time), read the exchange's CAS data every 30 seconds;
-    after 15:40, store the day once (run marker closeauc:recorded)."""
+    """Through the auction on trading days (read_hours), read the exchange's CAS data every 30 seconds;
+    after it, store the day once (run marker closeauc:recorded)."""
 
     def __init__(self, feed_fn):
         self.feed_fn = feed_fn
@@ -461,10 +480,12 @@ class Job:
         """One check: "read", "recorded" or None."""
         local = now.astimezone(IST)
         day = local.date()
-        if not is_trading_day("IN", day) or not S.timetable(day).auction:
+        hours = read_hours(day) if is_trading_day("IN", day) else None
+        if not hours:
             return None
+        read_from, read_to = hours
         hm = local.strftime("%H:%M")
-        if READ_FROM <= hm < READ_TO:
+        if read_from <= hm < read_to:
             if time.time() < self._next:
                 return None
             self._next = time.time() + EVERY
@@ -475,7 +496,7 @@ class Job:
                 return None
             self.status.update(read=now.isoformat(timespec="seconds"), last_error=None)
             return "read"
-        if hm >= READ_TO and db.get_setting("closeauc:recorded") != day.isoformat():
+        if hm >= read_to and db.get_setting("closeauc:recorded") != day.isoformat():
             live = load_live()
             if live.get("day") != day.isoformat() or not any(pos(r["final"]) for r in live["stocks"].values()):
                 if hm >= "16:30":          # nothing came: give up for the day

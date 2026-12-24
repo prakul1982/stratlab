@@ -29,8 +29,8 @@ from .signal_session import KIND, SignalSession, defaults, stopped_snapshot
 router = APIRouter(prefix="/trade/signals", tags=["signals"])
 hook_router = APIRouter(tags=["signals"])
 VERDICT_AFTER = 30
-FORMAT = {"session": "<session id>", "action": "buy", "qty": 1, "symbol": "<optional>", "id": "<optional alert id>",
-          "price": "<optional: the alert's price, for comparison>", "time": "<optional: {{timenow}}>", "note": "<optional>"}
+# Release 225: the message as it can be pasted (TradingView fills {{timenow}}): it held "<optional alert id>" in the id's place, which the checks refuse
+FORMAT = {"session": "<session id>", "action": "buy", "qty": 1, "time": "{{timenow}}"}
 
 
 def _m():
@@ -258,10 +258,10 @@ async def hook(token: str, request: Request):
     body = await _body(request)
     if body is None:
         return _answer(413, "too_large", f"A signal is at most {SG.MAX_BODY} bytes.")
-    return await run_in_threadpool(_hook, token, body, addr)
+    return await run_in_threadpool(_hook, token, body, addr, dict(list(request.query_params.items())[:8]))
 
 
-def _hook(token: str, body: bytes, addr: str) -> JSONResponse:
+def _hook(token: str, body: bytes, addr: str, query: dict | None = None) -> JSONResponse:
     uid = SG.owner(token)
     if uid is None:
         SG.limits.miss(addr)
@@ -275,7 +275,7 @@ def _hook(token: str, body: bytes, addr: str) -> JSONResponse:
         SG.log_miss(uid, {"at": now, "status": "rejected", "reason": f"Forward-testing signals is on the {_plan_name()} plan."})
         return _answer(403, "plan", f"Forward-testing signals is on the {_plan_name()} plan.")
     try:
-        sig = SG.parse(body)
+        sig = SG.parse(body, query)
     except SG.SignalError as e:
         SG.log_miss(uid, {"at": now, "status": "rejected", "reason": e.message})
         return _answer(e.status, e.code, e.message)

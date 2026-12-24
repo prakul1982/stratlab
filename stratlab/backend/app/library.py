@@ -228,7 +228,9 @@ def label(e: dict) -> str:
     if v == "luck":
         by = {c["id"]: c["status"] for c in checks_of(e)}
         if by.get("unseen") == "fail":
-            return f"Lost money on the unseen {unseen_word(e)}"
+            # Release 225: the check is against buy and hold; 13 strategies up on those years (+18.3%, +10.1%) were said to have lost money there
+            made = (e.get("stats") or {}).get("unseen")
+            return f"{'Trailed buy and hold' if isinstance(made, (int, float)) and made > 0 else 'Lost money'} on the unseen {unseen_word(e)}"
         if by.get("nearby") == "fail":
             return "Failed the nearby-settings check"
     return {"mixed": "Mixed check results", "luck": "Failed a robustness check", "not_enough": "Too few trades",

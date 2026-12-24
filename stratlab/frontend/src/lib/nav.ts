@@ -140,7 +140,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
         page("/trade/positioning", "Positioning", "layers", "positioning fii dii pro client participant open interest oi pcr put call ratio max pain iv implied volatility flows cash fno f&o derivatives vix stock futures buildup rollover basis mwpl",
           { also: /^\/trade\/positioning\/stocks$/ }),
         page("/trade/fo-changes", "F&O changes", "calendar", "f&o changes lot size lot revisions entering leaving fno list ban expiry day contract exchange circular"),
-        page("/trade/closing-auction", "Closing auction", "pulse", "closing auction 15:15 15:35 reference price indicative price settlement expiry day"),
+        page("/trade/closing-auction", "Closing auction", "pulse", "closing auction reference price indicative price settlement expiry day"),
       ] },
     ],
   },

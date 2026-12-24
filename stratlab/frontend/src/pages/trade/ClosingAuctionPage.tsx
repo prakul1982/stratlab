@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
-import { asOf, safeHref, fmtTime, IST, money, price } from "../../lib/format";
+import { fmtDate, asOf, safeHref, fmtTime, IST, money, price } from "../../lib/format";
 import { upDown } from "../../lib/tradeUi";
-import { aboveBelow, anyValue, gapText, LIVE_PHASES, PHASE_TEXT, qtyExact, qtyText, steps, type CasDay, type CasHistory, type CasPosition, type CasStock, type CasView } from "../../lib/closingAuction";
+import { aboveBelow, anyValue, gapText, LIVE_PHASES, phaseText, qtyExact, qtyText, steps, type CasDay, type CasHistory, type CasPosition, type CasStock, type CasView } from "../../lib/closingAuction";
 import { Earlier } from "../../components/Earlier";
 import { Search } from "../../components/Icons";
 import { Badge, Card, CardHead, DataTable, EmptyState, ErrorState, PageHeader, Signed, Skeleton, type Column } from "../../components/kit";
@@ -32,7 +32,7 @@ function Status({ v }: { v: CasView }) {
     <Card label="Status">
       <div className="k-row">
         <Badge tone={auction ? "live" : v.phase === "closed" ? "ok" : "plain"}>{auction ? "Auction session" : v.phase === "closed" ? "Auction over for today" : v.phase === "preopen" ? "Before the open" : v.phase === "holiday" ? "Not a trading day" : v.phase === "before" ? "Continuous trading" : "No auction today"}</Badge>
-        <span className="k-small" data-testid="cas-phase">{PHASE_TEXT[v.phase]}</span>
+        <span className="k-small" data-testid="cas-phase">{phaseText(v.phase, v.timetable)}</span>
       </div>
       {/* LIVE18B-014: "closed" once, in the line beside the badge (badge, line and the next window each said it before) */}
       {n && <p className="k-small" data-testid="cas-next">Next auction window: <b>{n.today ? "today" : weekday(n.day)}, {n.from}–{n.to}</b> IST.</p>}
@@ -68,7 +68,7 @@ function Coming({ v }: { v: CasView }) {
       <CardHead title="Rule changes coming" info="From SEBI's consultation paper and the exchange's circulars on the closing auction. Facts as published: no date is set for any change, and nothing here changes until a circular sets one." infoLabel="About rule changes" />
       <p className="k-small">{v.expiry.proposal}</p>
       <ul className="k-list muted">
-        <li>No change to the 15:15–15:35 timetable or to how expiring contracts settle has a date yet. What is in force: {v.expiry.settlement}</li>
+        <li>No change to the timetable or to how expiring contracts settle has a date yet. What is in force: {v.expiry.settlement}</li>
         {v.sources.consultation && <li><a className="link" href={safeHref(v.sources.consultation)} target="_blank" rel="noopener noreferrer">SEBI's consultation paper of 12 Sep 2026</a></li>}
       </ul>
     </Card>
@@ -197,7 +197,7 @@ function History({ v }: { v: CasView }) {
       {!v.history.allowed ? (
         <p className="k-small">Up to 60 days of auction closes (every day StratLab has saved) against the reference price, and each index's close against its value at 15:15, are on the {v.history.plan} plan. <Link className="link" to="/plans">See the {v.history.plan} plan</Link></p>
       ) : error ? <ErrorState title="The history couldn't be read">{error}</ErrorState> : !h ? <Skeleton label="Reading past auctions" /> : !h.days.length ? (
-        <EmptyState title="No auctions recorded yet">Each trading day's auction is saved after 15:40.</EmptyState>
+        <EmptyState title="No auctions recorded yet">Each trading day's auction is saved once it is over.</EmptyState>
       ) : (
         <>
           <p className="k-note">Each day: the final prices against the reference prices (VWAP of 15:00–15:15).
@@ -241,7 +241,7 @@ export function ClosingAuctionPage() {
   return (
     <div className="k-page cas-page">
       <PageHeader eyebrow="Trade · F&O desk" title="Closing auction" asOf={v && (v.phase === "closed" || v.from_stored || !v.fresh) && v.day ? v.day : v?.as_of ?? v?.day}
-        lede="Since 3 Aug 2026, stocks with futures and options close through an auction from 15:15 to 15:35. Each stock's reference price, its indicative price through the auction and its final price, which is the official close. Facts, not advice." />
+        lede={`Stocks with futures and options close through an auction${v?.timetable.auction ? `, from ${v.timetable.auction[0]} to ${v.timetable.auction[1]}` : ""}. Each stock's reference price, its indicative price through the auction and its final price, which is the official close. Facts, not advice.`} />
       {error ? <ErrorState title="The closing auction couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
         : !v ? <Card><Skeleton label="Reading the closing auction" /></Card> : (
         <>
@@ -255,9 +255,9 @@ export function ClosingAuctionPage() {
           <Indices v={v} />
           <History v={v} />
           {!LIVE_PHASES.includes(v.phase) && <Timeline v={v} />}
-          <Coming v={v} />
-          <p className="k-note">Rules: SEBI circular of 16 Jan 2026 and the exchange's circulars of 29 May 2026 on the closing auction. The same timetable
-            runs StratLab's paper trading: F&amp;O stocks stop continuous fills at 15:15, and a square-off after that fills at the auction's closing price.</p>
+          {v.expiry.proposal && <Coming v={v} />}
+          <p className="k-note">Rules: SEBI's circular of 16 Jan 2026 and the exchange's circulars on the closing auction, the timetable in force since {fmtDate(v.timetable.since)}. The same timetable
+            runs StratLab's paper trading: F&amp;O stocks stop continuous fills when the auction starts, and a square-off after that fills at the auction's closing price.</p>
         </>
       )}
     </div>

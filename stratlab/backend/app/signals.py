@@ -33,7 +33,7 @@ HOOK = "signal_hook:"            # signal_hook:<sha256 of the token> -> {"uid", 
 USER = "signal_hooks:"           # signal_hooks:<uid> -> {"hash", "created", "hint", "last_used"}
 LOG = "signal_log:"              # signal_log:<uid> -> the latest deliveries that never reached a session
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{43}$")
-MAX_BODY = 2048
+MAX_BODY = 4096
 PER_MINUTE = 30
 PER_DAY = 1000
 MISSES_PER_MINUTE = 20
@@ -180,8 +180,35 @@ def _text(v, n: int) -> str:
     return re.sub(r"[\x00-\x1f\x7f]", "", v).strip()[:n]
 
 
-def parse(body: bytes) -> dict:
-    """The signal in a request body, checked strictly. Raises SignalError (400) with the reason."""
+# Release 225: what a Chartink alert posts. Its message can't be written by the person, so the session, the action and the quantity come at the
+# end of the URL it is given (?session=...&action=buy&qty=1), and the stocks its scan found are matched against the session's own
+CHARTINK = {"stocks", "trigger_prices", "triggered_at", "scan_name", "scan_url", "alert_name", "webhook_url"}
+
+
+def _from_chartink(data: dict, query: dict | None) -> dict:
+    q = {k: str(v) for k, v in (query or {}).items()}
+    if not q.get("session") or not q.get("action"):
+        raise SignalError(400, "chartink_url", "For a Chartink alert, end the webhook URL with ?session=<your session's id>&action=buy&qty=1.")
+    out: dict = {"session": q["session"], "action": q["action"]}
+    if q.get("qty"):
+        try:
+            out["qty"] = float(q["qty"])
+        except ValueError:
+            raise SignalError(400, "bad_qty", f"qty must be a number above 0 and at most {MAX_QTY:,}.") from None
+    names = [_text(x, 40).upper() for x in str(data.get("stocks") or "").split(",") if x.strip()][:200]
+    if not names:
+        raise SignalError(400, "no_stocks", "The Chartink alert named no stock.")
+    prices = [x.strip() for x in str(data.get("trigger_prices") or "").split(",")]
+    out["_stocks"] = names
+    out["_prices"] = prices if len(prices) == len(names) else []
+    if isinstance(data.get("alert_name"), str):
+        out["note"] = _text(data["alert_name"], 120)
+    return out
+
+
+def parse(body: bytes, query: dict | None = None) -> dict:
+    """The signal in a request body, checked strictly. Raises SignalError (400) with the reason. `query`: the URL's own fields, read only for an
+    alert whose message can't be written by hand (_from_chartink)."""
     if len(body) > MAX_BODY:
         raise SignalError(413, "too_large", f"A signal is at most {MAX_BODY} bytes.")
     if not body.strip():
@@ -193,6 +220,12 @@ def parse(body: bytes) -> dict:
         raise SignalError(400, "not_json", "The signal isn't valid JSON. Send an object such as {\"session\": \"…\", \"action\": \"buy\", \"qty\": 1}.") from None
     if not isinstance(data, dict):
         raise SignalError(400, "not_object", "The signal must be a JSON object.")
+    stocks, prices = [], []
+    if "stocks" in data and set(data) <= CHARTINK and not any(isinstance(v, (dict, list)) for v in data.values()):
+        data = _from_chartink(data, query)
+        stocks, prices = data.pop("_stocks"), data.pop("_prices")
+    # Release 225: a field still holding the old template's own words ("<optional alert id>") was never filled in: left out
+    data = {k: v for k, v in data.items() if not (k in KEYS and isinstance(v, str) and v.strip().startswith("<optional"))}
     extra = sorted(set(data) - KEYS)
     if extra:
         raise SignalError(400, "unknown_key", f"Unknown field{'s' if len(extra) > 1 else ''}: {', '.join(k[:20] for k in extra[:3])}.")
@@ -207,6 +240,10 @@ def parse(body: bytes) -> dict:
         raise SignalError(400, "bad_action", "action must be buy, sell or exit.")
     action = action.strip().lower()
     out: dict = {"session": sid.lower(), "action": action}
+    if stocks:
+        out["stocks"] = stocks
+        if prices:
+            out["prices"] = prices
     qty = data.get("qty")
     if action == "exit":
         if qty is not None:

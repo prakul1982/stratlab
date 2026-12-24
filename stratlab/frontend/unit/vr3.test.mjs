@@ -88,7 +88,10 @@ test("VR3-013: the landing page's six extra Money tools are two rows of three (V
 test("VR3-015: the closing-auction status does not say 'Continuous trading' beside a badge that says it", async () => {
   const { PHASE_TEXT } = await import("../src/lib/closingAuction.ts");
   assert.doesNotMatch(PHASE_TEXT.before, /^Continuous trading/);
-  assert.match(PHASE_TEXT.before, /the auction starts at 15:15/);
+  // (changed on purpose, Release 225: the time comes from the day's own timetable; "15:15" stood three weeks after the auction moved to 15:30)
+  const { phaseText } = await import("../src/lib/closingAuction.ts");
+  assert.match(phaseText("before", { auction: ["15:30", "15:45"] }), /the auction starts at 15:30/);
+  assert.match(phaseText("transition", { auction: ["15:30", "15:45"], order_entry: ["15:31", "15:40"] }), /orders open at 15:31/);
 });
 
 test("VR3-016: the plan tables do not repeat their heading as the first column's header", () => {

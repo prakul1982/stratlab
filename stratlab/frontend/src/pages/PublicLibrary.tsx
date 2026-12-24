@@ -36,7 +36,7 @@ const PublicAd = () => (ADS_HERE ? <Suspense fallback={null}><PublicAdLazy /></S
 const CHECK_NAME: Record<string, string> = { unseen: "Unseen part", nearby: "Nearby settings", shuffle: "Bad-luck drawdown", sample: "Enough trades" };
 /** What each check asks, so "Not run" and "Passed" mean something to a visitor. */
 const CHECK_SAYS: Record<string, string> = {
-  unseen: "Did it make money on the last part of the period, which the rules weren't tuned on?",
+  unseen: "Did it beat buying and holding on the last part of the period, which the rules weren't tuned on?",
   nearby: "Do settings near the chosen ones make money too? Not run on a group of stocks.",
   shuffle: "With the same trades in a worse order, how much deeper could the worst fall have been?",
   sample: "Were there enough trades to tell skill from luck (30 or more)?",

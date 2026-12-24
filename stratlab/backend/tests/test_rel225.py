@@ -97,3 +97,40 @@ def test_the_insider_net_is_of_market_trades_only():
     assert got["net"] == -2512 and got["trades"] == 2 and got["count"] == 5
     assert got["rows"][3]["what"] == "Sold in the market" and got["rows"][3]["date"] == "2026-12-14" and got["rows"][2]["what"] == "Shares kept back for tax"
     assert C.insider_view([{"name": "A", "change": -5}])["net"] == -5          # a source with no codes: the rows' sum, as before
+
+
+def test_a_strategy_up_on_the_unseen_years_is_never_said_to_have_lost_money_there():
+    from app import library
+    e = {"verdict": {"verdict": "luck", "checks": [{"id": "unseen", "status": "fail"}]}, "checks": [{"id": "unseen", "status": "fail"}],
+         "stats": {"unseen": 10.1, "unseen_hold": 31.0, "trades": 60}}
+    assert library.label(e) == "Trailed buy and hold on the unseen years"
+    assert library.label({**e, "stats": {**e["stats"], "unseen": -4.0}}) == "Lost money on the unseen years"
+
+
+def test_the_auction_is_read_through_its_own_days_timetable():
+    from app import closing_auction as CA
+    assert CA.read_hours(date(2026, 10, 5)) == ("15:14", "15:40")
+    assert CA.read_hours(date(2026, 12, 8)) == ("15:29", "15:50")
+    assert CA.read_hours(date(2026, 7, 1)) is None
+    assert "15:00 to 15:30" in CA.settlement_for(date(2026, 12, 8)) and "15:00 to 15:30" not in CA.settlement_for(date(2026, 10, 5))
+
+
+def test_the_alert_message_the_page_gives_works_as_it_is_and_a_chartink_alert_too():
+    import json as J
+    from app import signals as SG
+    from app.signals_routes import FORMAT
+    sid = "0f8fad5b-d9cb-469f-a165-70867728950e"
+    got = SG.parse(J.dumps({**FORMAT, "session": sid, "time": "2026-12-24T09:30:00Z"}).encode())
+    assert got["action"] == "buy" and got["qty"] == 1.0
+    old = {"session": sid, "action": "buy", "qty": 1, "symbol": "<optional>", "id": "<optional alert id>", "price": "<optional: the alert's price>", "note": "<optional>"}
+    assert SG.parse(J.dumps(old).encode()) == {"session": sid, "action": "buy", "qty": 1.0}          # a template pasted before today
+    ck = {"stocks": "SEPOWER,ASTEC,EDUCOMP", "trigger_prices": "3.75,541.8,2.1", "triggered_at": "2:34 pm", "scan_name": "Short term breakouts",
+          "scan_url": "short-term-breakouts", "alert_name": "Alert for breakouts", "webhook_url": "https://x"}
+    got = SG.parse(J.dumps(ck).encode(), {"session": sid, "action": "buy", "qty": "5"})
+    assert got["stocks"] == ["SEPOWER", "ASTEC", "EDUCOMP"] and got["qty"] == 5.0 and got["note"] == "Alert for breakouts"
+    for query in (None, {"session": sid}):
+        try:
+            SG.parse(J.dumps(ck).encode(), query)
+            assert False
+        except SG.SignalError as e:
+            assert "?session=" in e.message
