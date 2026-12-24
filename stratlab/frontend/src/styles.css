@@ -812,7 +812,7 @@ td.num, .num { font-family: var(--sans); }
 .lp-foot { padding: 28px 0 40px; border-top: 1px solid var(--line); }
 /* LIVE5 (site85): the landing on a phone measured 9,022 px against its 9,000 budget (the same with Release 84's code on this machine's fonts):
    the closing call and the footer a little tighter there, 56 px in all, nothing taken out */
-@media (max-width: 640px) { .lp-final { padding: 48px 0; } .lp-foot { padding: 20px 0 24px; } }
+@media (max-width: 640px) { .lp-sec { padding-block: 44px; } .lp-final { padding: 44px 0; } .lp-foot { padding: 20px 0 24px; } }
 .lp-h3 { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.1; font-weight: 400; letter-spacing: -.02em; }
 .lp-anchor { scroll-margin-top: 80px; }
 .lp-split-top { align-items: start; }

@@ -427,7 +427,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
               {full && <HeroProof />}
             </div>
             {/* Release 225: a person new to shares found nothing on the first screen meant for them */}
-            {full && <p className="small muted lp-new" data-testid="hero-new">New to shares? <Link className="link" to="/help#words">The words, explained</Link>, or <a className="link" href="/stocks">look at a company</a>.</p>}
+            {full && <p className="small muted lp-new" data-testid="hero-new">New to shares? <Link className="link" to="/help#words">Learn the words</Link> or <a className="link" href="/stocks">see a company</a>.</p>}
             {/* its place held from the first frame (LIVE12B-008: the form arrived after it and pushed the small print 208 px down on a phone) */}
             {login && emailSignInOn() && (EmailNow ? <EmailNow signup={signup} /> : <Suspense fallback={<i className="email-slot" />}><EmailSignIn signup={signup} /></Suspense>)}
             {error && <p className="banner" role="alert">{error}</p>}
