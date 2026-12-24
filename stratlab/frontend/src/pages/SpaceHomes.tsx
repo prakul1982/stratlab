@@ -12,12 +12,12 @@ import { homeOf, startView } from "../lib/spaces";
 import { homeRegion } from "../lib/homeMarket";
 import { usTodayNote } from "../lib/marketHours";
 import { pnlLabel, priceNote, type Closes } from "../lib/holdingsEdit";
-import { comingMarketEvents, evWhen, istHm, useEvents } from "../lib/marketEvents";
+import { comingMarketEvents, evWhen, istHm, useEventsRead } from "../lib/marketEvents";
 import { useWatchlist, REGION_NAME, type Region } from "../lib/research";
 import type { LiveRow } from "../lib/types";
 import { unreadLine, unreadSymbols } from "../lib/filingsText";
 import { AsOf, Loading, PanelSkel, VerdictBadge } from "../components/ui";
-import { Card, CardHead, DataTable, Disclosure, EmptyState, FigureTable, PageHeader, Seg, Signed, ScrollList } from "../components/kit";
+import { ErrorState, Card, CardHead, DataTable, Disclosure, EmptyState, FigureTable, PageHeader, Seg, Signed, ScrollList } from "../components/kit";
 import { addDaysIso } from "../lib/mine";
 import { TYPE_NAME, myStockRows, type ActionIn, type CalRow, type ResultIn } from "../lib/calendarRows";
 import { calHref } from "../lib/calendarShow";
@@ -165,7 +165,7 @@ function MarketStrip() {
   // the tile keeping its last value when a read fails (LIVE-1)
   const vixIn = vix !== null && vix !== "none" && vix !== "slow" && vix !== "reading";
   useMarketRefresh(["IN"], () => { api<VixBrief>("/trade/vix?brief=true").then(setVix).catch(() => undefined); }, vixIn);
-  const ev = useEvents();
+  const { ev, failed: evFailed } = useEventsRead();
   const today = istToday();
   const expiry = nextExpiry(ev?.events, today, istHm());
   const fii = b && b !== "none" ? b.cash?.fii?.net ?? null : null;
@@ -183,8 +183,8 @@ function MarketStrip() {
         : vix === "reading" ? "reading…" : vixNote ?? "" },
     { id: "fii", to: "/trade/positioning#pos-cash", k: "FII/FPI cash, net", v: b === null ? null : fii == null ? "–" : <span className={signCls(fii)}>{crore(fii)}</span>,
       note: b && b !== "none" && b.cash?.as_of ? fmtDate(b.cash.as_of, { year: false }) : b === "none" ? "couldn't be read" : "" },
-    { id: "expiry", to: "/trade/events", k: "Next F&O expiry", v: ev === null ? null : expiry ? fmtDate(expiry.date, { weekday: true, year: false }) : "–",
-      note: expiry ? expiry.title : "" },
+    { id: "expiry", to: "/trade/events", k: "Next F&O expiry", v: ev === null && !evFailed ? null : expiry ? fmtDate(expiry.date, { weekday: true, year: false }) : "–",
+      note: expiry ? expiry.title : evFailed ? "couldn't be read" : "" },
     { id: "ban", to: "/trade/positioning/stocks", k: "In the F&O ban", v: ban === null ? (b === "none" ? "–" : null) : String(ban.length),
       note: ban && ban.length ? ban.slice(0, 3).join(", ") + (ban.length > 3 ? ` and ${ban.length - 3} more` : "") : ban ? "no stock" : "" },
   ];
@@ -307,7 +307,7 @@ export function InvestHome() {
  * India's holidays count (R72-005), each index's next weekly expiry (DF-023), and nothing is in one "Coming up" and missing from the
  * other (LIVE3-015: this one kept a single expiry and dropped a holiday). */
 function NextEvents({ limit = 5, testId = "invest-events", region, calendar = "/calendar" }: { limit?: number; testId?: string; region?: Region; calendar?: string }) {
-  const v = useEvents();
+  const { ev: v, failed, retry } = useEventsRead();
   const next = v ? comingMarketEvents(v.events, { today: v.today, nowHm: istHm(), end: addDaysIso(v.today, 30), weekEnd: addDaysIso(v.today, 7), region }).slice(0, limit) : null;
   if (next && !next.length) return null;
   return (
@@ -315,7 +315,8 @@ function NextEvents({ limit = 5, testId = "invest-events", region, calendar = "/
       {/* cal94: "See calendar" opens the one Calendar on this home's own dates (Invest: your stocks', else every date; Trade: the market's) */}
       <CardHead title="Coming up" actions={<SeeCalendar to={calendar} />} />
       {/* cal94: the wait holds the five-row table's height, so the card doesn't grow under what's above it moving (LIVE12B-012's CLS check) */}
-      {next === null ? <div className={limit === 5 ? "coming-skel" : undefined}><PanelSkel label="Reading the market events" lines={1} /></div> : (
+      {failed ? <ErrorState title="The market events couldn't be read" action={{ label: "Try again", onClick: retry }}>Nothing was changed.</ErrorState>
+        : next === null ? <div className={limit === 5 ? "coming-skel" : undefined}><PanelSkel label="Reading the market events" lines={1} /></div> : (
         <DataTable label="Coming up" rows={next} rowKey={(e) => e.id} stack={false}
           columns={[{ key: "d", header: "Date", cell: (e) => evWhen(e) }, { key: "e", header: "Event", rowHeader: true, wrap: true, cell: (e) => e.title }]} />
       )}
@@ -348,7 +349,7 @@ function InvestComing({ region }: { region: Region }) {
   }, [region]);
   const got = v?.region === region ? v : null;
   const mine = got && "rows" in got && got.rows.length ? got.rows.slice(0, 5) : null;
-  const ev = useEvents(!!got && !mine);
+  const { ev, failed, retry } = useEventsRead(!!got && !mine);
   const market = ev ? comingMarketEvents(ev.events, { today: ev.today, nowHm: istHm(), end: addDaysIso(ev.today, 30), weekEnd: addDaysIso(ev.today, 7), region }).slice(0, 4) : null;
   const add = <Link to={`/research?region=${region}`} className="link">add stocks</Link>;
   const why = !got ? null : "error" in got ? <>Your stocks&apos; dates couldn&apos;t be read just now. Market events:</>
@@ -367,7 +368,8 @@ function InvestComing({ region }: { region: Region }) {
             // date wrapped each row to three lines and the table ran 69px past its box, ui-lint R27/R29); the full name is the link's title
             { key: "c", header: "Company", rowHeader: true, cell: (r) => <Link className="link" to={r.to} title={r.name}>{r.symbol ?? r.name}</Link> },
             { key: "w", header: "What", wrap: true, cell: (r) => r.detail || TYPE_NAME[r.type] }]} /></div>
-      ) : !got || !market ? <div className="coming-skel"><PanelSkel label="Reading your stocks' dates" lines={1} /></div> : (
+      ) : failed ? <ErrorState title="These dates couldn't be read" action={{ label: "Try again", onClick: retry }}>Nothing was changed.</ErrorState>
+      : !got || !market ? <div className="coming-skel"><PanelSkel label="Reading your stocks' dates" lines={1} /></div> : (
         <>
           <p className="small muted" data-testid="invest-coming-why">{why}</p>
           {market.length ? (

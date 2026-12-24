@@ -1525,8 +1525,8 @@ def next_auto_login() -> str | None:
     return (auto_login.next_login(now) or auto_login_time(now + timedelta(days=1))).isoformat(timespec="minutes")
 
 
-PREF_KEYS = ("level", "focus", "space", "mine", "broker", "companies")
-SAVED_ONLY = ("mine", "broker", "companies")       # in the answer only once one was saved
+PREF_KEYS = ("level", "focus", "space", "mine", "broker", "companies", "market")
+SAVED_ONLY = ("mine", "broker", "companies", "market")       # in the answer only once one was saved
 
 
 def prefs_out(prefs: dict) -> dict:
@@ -1602,7 +1602,8 @@ def set_prefs(req: PrefsReq, profile=Depends(current_profile)):
     """Experience level, what the user came for (trading, investing, their money or all of it) and the space last picked
     in the menu: they only change defaults (what's expanded, what's suggested first, which menu shows), never what's
     allowed. `mine`: My space's cards in the person's order, kept on the account rather than one browser (DI-006). `companies`:
-    which companies the calendars and Invest home open on, every company ("all", the default) or only the person's stocks ("mine")."""
+    which companies the calendars and Invest home open on, every company ("all", the default) or only the person's stocks ("mine"). `market`:
+    the market pages with both open on (Release 225)."""
     given = {k: getattr(req, k) for k in PREF_KEYS}
     if req.mine is not None:
         given["mine"] = req.mine.model_dump()

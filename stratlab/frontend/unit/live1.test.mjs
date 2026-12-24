@@ -73,10 +73,11 @@ test("LIVE-1: My space's tiles, P&L, watchlist and net worth read again on the m
   assert.match(mine, /const live = useMarketsLive\(STRIP_MARKETS\);\s+const series = useMarketStrip\(later, live\);/);
   assert.match(mine, /useLiveRefresh\(later && live, \(\) => \{ api<IndiaGold>\("\/money\/gold"\)/);          // gold in rupees too
   assert.match(mine, /data-testid="mine-mkt-at">Levels read at \{fmtTime\(readAt, \{ tz: IST, zone: true \}\)\}, and again each minute while a market is open\./);
+  // (changed on purpose, Release 225: a failed read is "failed" and says so, no longer "none")
   // the P&L card: holdings again while India or the US trades; the net worth card: the priced part only
-  assert.match(mine, /const live = useMarketsLive\(\["IN", "US"\]\);\s+useLiveRefresh\(live && h !== null && h !== "none" && h\.rows\.length > 0, \(\) => \{ api<Holdings>\("\/holdings"\)/);
+  assert.match(mine, /const live = useMarketsLive\(\["IN", "US"\]\);\s+useLiveRefresh\(live && h !== null && h !== "failed" && h\.rows\.length > 0, \(\) => \{ api<Holdings>\("\/holdings"\)/);
   assert.match(mine, /api<Partial<NwView>>\("\/money\/net-worth\?live=true"\)/);
-  assert.match(mine, /useMarketsLive\(v !== null && v !== "none" \? pricedMarkets\(v\.assets/);
+  assert.match(mine, /useMarketsLive\(v !== null && v !== "failed" \? pricedMarkets\(v\.assets/);
   // the watchlist movers: the quotes again, keeping the rows when a read finds none
   assert.match(mine, /const trading = useMarketsLive\(\["IN", "US"\]\);\s+useLiveRefresh\(trading && !!items\?\.length && movers !== null/);
   const lib = read("src/lib/mine.ts");

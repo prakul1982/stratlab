@@ -1,3 +1,4 @@
+import { homeRegion } from "../lib/homeMarket";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError } from "../lib/api";
@@ -188,7 +189,7 @@ function AlertsCard({ p, onSave, sme }: { p: AlertPrefs; onSave: (n: Partial<Ale
 export function IposPage() {
   const { fail } = useApp();
   const [params, setParams] = useSearchParams();
-  const market: Market = params.get("m") === "US" ? "US" : "IN";
+  const market: Market = ((m) => (m === "US" || m === "IN" ? m : homeRegion()))(params.get("m"));
   const [d, setD] = useState<IpoList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const tabs = tabsFor(market);

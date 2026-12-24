@@ -11,7 +11,9 @@ const { metricText } = await import("../src/lib/researchFormat.ts");
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("one formatter per unit: a percentage always has one decimal, money two (LIVE20-032)", () => {
-  assert.equal(metricText({ label: "Revenue 5Y", value: 4, unit: "%±", dp: 0 }, "USD"), "+4.0%");
+  assert.equal(metricText({ label: "Revenue 5Y", value: 4, unit: "%±" }, "USD"), "+4.0%");
+  // (changed on purpose, Release 225: a growth rate the source gives only in whole numbers is shown whole)
+  assert.equal(metricText({ label: "Revenue 5Y", value: 4, unit: "%±", dp: 0 }, "USD"), "+4%");
   assert.equal(metricText({ label: "Net margin", value: 12.14, unit: "%" }, "USD"), "12.1%");
   assert.equal(metricText({ label: "Net margin", value: 12, unit: "%", dp: 0 }, "USD"), "12.0%");
   assert.equal(metricText({ label: "EPS TTM", value: 15.3, unit: "money" }, "USD"), "$15.30");

@@ -61,6 +61,19 @@ export function useEvents(on = true): EventsView | null {
   return v;
 }
 
+/** The calendar with a failed read told apart from one on its way (Release 225: the Trade home's cards waited for ever on a read that had failed). */
+export function useEventsRead(on = true): { ev: EventsView | null; failed: boolean; retry: () => void } {
+  const [r, setR] = useState<{ ev: EventsView | null; failed: boolean }>({ ev: null, failed: false });
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    loadEvents().then((x) => live && setR({ ev: x, failed: !x }));
+    return () => { live = false; };
+  }, [on, tries]);
+  return { ...r, retry: () => { setR({ ev: null, failed: false }); setTries((n) => n + 1); } };
+}
+
 /** "Wed 7 Oct" for an ISO day. */
 export function evDay(iso: string, year = false): string {
   return fmtDate(iso, { weekday: true, year });

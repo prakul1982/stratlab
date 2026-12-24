@@ -852,14 +852,27 @@ def without_old_stake(about, holding: dict | None):
     return clean(about)
 
 
-def class_move_note(rows: list[dict]) -> str | None:
+JUMP_SHARE = 0.6              # a class move is one quarter's filing: that quarter holds this much of both groups' change over the year
+
+
+def _one_jump(a: list | None, b: list | None) -> bool:
+    """Whether two groups' stakes changed places in a single quarter of the last year, not little by little."""
+    if not a or not b or len(a) != len(b) or any(v is None for v in (*a, *b)):
+        return True                                    # no quarters to look at: the year's change speaks alone, as before
+    da, db_ = a[-1] - a[0], b[-1] - b[0]
+    return any(da and db_ and (x1 - x0) / da >= JUMP_SHARE and (y1 - y0) / db_ >= JUMP_SHARE for x0, x1, y0, y1 in zip(a, a[1:], b, b[1:]))
+
+
+def class_move_note(rows: list[dict], quarters: dict | None = None) -> str | None:
     """A note when two holder classes moved by about the same amount in opposite directions over the year (ICICIBANK,
     Jun 2026: FIIs -13.0 and Public +14.6 points while a depositary bank, 16.03%, appeared among the named holders):
-    that is how a holder reclassified from one class to another shows, not buying or selling of that size (R7O-012)."""
+    that is how a holder reclassified from one class to another shows, not buying or selling of that size (R7O-012).
+    `quarters`: each group's stake at the last five quarter ends. Release 225: HDFC Bank's foreign holders fell every quarter (48.4, 47.7, 44.1,
+    41.8, 39.4) while funds bought, and the note called it a move between classes: that happens in one quarter's filing or not at all."""
     moved = [r for r in rows or [] if isinstance(r.get("change"), (int, float)) and abs(r["change"]) >= 5]
     for i, a in enumerate(moved):
         for b in moved[i + 1:]:
-            if (a["change"] > 0) != (b["change"] > 0) and abs(a["change"] + b["change"]) <= max(2.5, 0.2 * abs(a["change"])):
+            if (a["change"] > 0) != (b["change"] > 0) and _one_jump((quarters or {}).get(a["label"]), (quarters or {}).get(b["label"])) and abs(a["change"] + b["change"]) <= max(2.5, 0.2 * abs(a["change"])):
                 down, up = (a, b) if a["change"] < 0 else (b, a)
                 return (f"{down['label']} {down['change']:+.1f} and {up['label']} {up['change']:+.1f} points almost offset each other. "
                         "That is how a holder moved from one class to the other in the company's filings shows (for example a "
@@ -882,11 +895,24 @@ def us_pe(price, eps_ttm, source_pe):
 def insider_view(ins: list[dict], n: int = 8) -> dict | None:
     """The latest insider trades and their net: the net is the sum of exactly the rows shown, so the header and the
     table agree (AAPL, 8 Oct 2026: "Net +2,08,772 shares" over 40 filings above 8 rows that all sold, -1,39,005)."""
-    rows = [{"name": t.get("name"), "change": num(t.get("change")), "date": t.get("filingDate") or t.get("transactionDate")}
+    # Release 225: each row says what it was (the filing's own code), its price and the day it was done, and the net is of open-market
+    # purchases and sales only: share units turning into shares, tax withheld in shares and gifts are no one's trade (AAPL read "Net -18,853"
+    # when 2,512 shares were sold in the market)
+    rows = [{"name": t.get("name"), "change": num(t.get("change")), "date": t.get("transactionDate") or t.get("filingDate"), "filed": t.get("filingDate"),
+             "what": INSIDER_CODES.get(str(t.get("transactionCode") or "").strip().upper()[:1]), "code": (str(t.get("transactionCode") or "").strip().upper() or None),
+             "price": num(t.get("transactionPrice")) or None}
             for t in ins if num(t.get("change"))][:n]
     if not rows:
         return None
-    return {"net": sum(r["change"] for r in rows), "count": len(rows), "rows": rows}
+    coded = any(r["code"] for r in rows)
+    trades = [r for r in rows if r["code"] in ("P", "S")] if coded else rows
+    return {"net": sum(r["change"] for r in trades), "count": len(rows), "trades": len(trades) if coded else None, "rows": rows}
+
+
+# the SEC's Form 4 transaction codes, in plain words
+INSIDER_CODES = {"P": "Bought in the market", "S": "Sold in the market", "M": "Options or share units turned into shares", "X": "Options exercised",
+                 "C": "Converted into shares", "F": "Shares kept back for tax", "A": "Granted by the company", "G": "Gift", "D": "Returned to the company",
+                 "J": "Other change", "I": "Trade by a plan", "W": "Inherited or willed"}
 
 
 def _public(row: dict) -> dict:
@@ -1981,14 +2007,15 @@ class Research:
         sh = (scr or {}).get("shareholding")
         holding = None
         if sh and sh["cols"]:
-            holding = {"as_of": sh["cols"][-1], "rows": []}
+            holding, ends = {"as_of": sh["cols"][-1], "rows": []}, {}
             for k in ("Promoters", "FIIs", "DIIs", "Government", "Public"):
                 vals = next((v for lab, v in sh["rows"].items() if lab.lower().startswith(k.lower())), None)
                 if vals and vals[-1] is not None:
                     prev = vals[-5] if len(vals) >= 5 else vals[0]
+                    ends[k] = list(vals[-5:])
                     holding["rows"].append({"label": k, "value": vals[-1],
                                             "change": (vals[-1] - prev) if prev is not None else None})
-            holding["note"] = class_move_note(holding["rows"])
+            holding["note"] = class_move_note(holding["rows"], ends)
         lender = is_lender(scr)
         # the periods each ratio is of (DD-015), a merger's year inside a growth rate's (DD-013), quarters moved by one-off
         # items (DD-016) and rates off a tiny base (DD-018)

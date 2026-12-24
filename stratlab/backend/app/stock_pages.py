@@ -3284,6 +3284,8 @@ details.how[open] summary::after{content:"Hide"}
 details.how summary:hover{color:var(--blue-ink)}details.how summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:8px}
 .tbl{overflow-x:auto;direction:rtl;scroll-snap-type:x proximity;scroll-padding-left:124px}.tbl table{direction:ltr}
 .tbl th:not(:first-child),.tbl td:not(:first-child){scroll-snap-align:end}
+/* Release 225: a long row label wraps on a phone, so the pinned column never covers the figures (it took 302 of 324px beside the quarters) */
+@media (max-width:640px){.tbl th:first-child,.tbl td:first-child{white-space:normal;max-width:42vw;overflow-wrap:break-word}}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-weight:600;color:var(--ink-2)}
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);box-sizing:border-box;min-width:124px}
@@ -3851,7 +3853,9 @@ def faq_items(f: dict, region: str, symbol: str, name: str, extras: dict | None 
         names = "; ".join(f"{tidy(h['name'])} ({'promoter group' if h['group'] == 'promoter' else 'public'}) {h['pct']:g}%" for h in hold["holders"])
         out.append((f"Who are {name}'s largest named shareholders?",
                     f"In the shareholding pattern for the quarter ended {_date(hold['quarter'])}, the largest named holders above 1% were: {names}. "
-                    "Percentages are of all shares."))
+                    # Release 225: SEBI's shareholding pattern gives each holder's percent of A+B+C2, so of every share but those behind
+                    # depositary receipts (HDFC Bank: an ETF's 7.68% of the pattern is 6.7% of all its shares)
+                    "Percentages are as filed: of all shares except any held behind depositary receipts."))
     return out
 
 
@@ -4635,7 +4639,7 @@ def _quarters(f: dict) -> str:
         return ""
     digits = small_digits(*[q.get(k) for q in qs for k in ("sales", "profit")])
     rows = [("Revenue", "sales", lambda v: _amount(f, v, digits)), ("Net profit", "profit", lambda v: _amount(f, v, digits)),
-            ("Revenue against the same quarter a year before", "sales_yoy", lambda v: "–" if _num(v) is None else _pct(v))]
+            ("Revenue, on a year before", "sales_yoy", lambda v: "–" if _num(v) is None else _pct(v))]
     head = "".join(f"<th>{e(str(q.get('quarter') or ''))}</th>" for q in qs)
     body = "".join(f"<tr><td>{label}</td>" + "".join(f"<td>{fmt(q.get(k))}</td>" for q in qs) + "</tr>"
                    for label, k, fmt in rows if any(_num(q.get(k)) is not None for q in qs))

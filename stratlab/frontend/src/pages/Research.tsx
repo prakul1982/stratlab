@@ -12,7 +12,7 @@ import { marketState } from "../lib/marketHours";
 import { eyebrowOf } from "../lib/eyebrow";
 import {
   REGION_NAME, SETTLING, atPrice, holderRowName, STARTER_TICKERS, bigMoney, canonTicker, linkLabel, settlingNow, indexWhen, metricText, monthsOld, priceLabel, pulseClosedDay, pulseDelayedAt, pulseLede, researchApi, resultsFiled, scaleFor, staleQuarter, trendValue, useRegion, useWatchlist, watchNote, withMore,
-  type Company, type CompareAI, type Idea, type IndexLevel, type PulseAI, type PulseData, type Quote, type Region, type WatchItem,
+  type Company, type CompareAI, type Idea, type IndexLevel, type PulseAI, type PulseData, type Quote, type Region, type WatchItem, type InsiderRow,
 } from "../lib/research";
 import { askAgain, PULSE_PENDING_EVERY_MS, PULSE_SLOW_MS, pulseLoad } from "../lib/pulseLoad";
 import { bseTwinMoved, delistedLine, regionOf } from "../lib/researchFormat";
@@ -485,10 +485,15 @@ function CompanyView() {
             <Card>
               <CardHead title="Insider trades" info="Shares bought or sold by the company's own directors and officers, from filings." />
               {/* the net is the sum of exactly the rows below, grouped as the company's market writes numbers */}
-              <p className="k-small k-muted">Net <Signed value={c.insider.net} fmt={(v) => signed(Math.round(v), 0, region)} /> shares over the {c.insider.rows.length} filing{c.insider.rows.length === 1 ? "" : "s"} below</p>
+              {/* Release 225: only market purchases and sales count in it */}
+              <p className="k-small k-muted">{c.insider.trades === 0 ? "None of the changes below was a purchase or sale in the market."
+                : <>Net <Signed value={c.insider.net} fmt={(v) => signed(Math.round(v), 0, region)} /> shares {c.insider.trades == null ? `over the ${c.insider.rows.length} filing${c.insider.rows.length === 1 ? "" : "s"} below`
+                  : `from the ${c.insider.trades} market purchase${c.insider.trades === 1 ? "" : "s"} or sale${c.insider.trades === 1 ? "" : "s"} among the ${c.insider.rows.length} changes below`}</>}</p>
               <DataTable label="Insider trades" rows={c.insider.rows} rowKey={(t) => `${t.name}-${t.date}-${t.change}`}
                 columns={[{ key: "n", header: "Name", rowHeader: true, wrap: true, cell: (t) => filerName(t.name) },
+                  ...(c.insider.rows.some((t) => t.what) ? [{ key: "w", header: "What", wrap: true, cell: (t: InsiderRow) => t.what ?? "–" }] : []),
                   { key: "c", header: "Shares", numeric: true, cell: (t) => <Signed value={t.change} fmt={(v) => signed(v, 0, region)} /> },
+                  ...(c.insider.rows.some((t) => t.price) ? [{ key: "p", header: "Price", numeric: true, cell: (t: InsiderRow) => (t.price ? price(t.price, ccy) : "–") }] : []),
                   { key: "d", header: "Date", numeric: true, cell: (t) => (t.date ? fmtDate(t.date) : "–") }]} />
             </Card>
           )}

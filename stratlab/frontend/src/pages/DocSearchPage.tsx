@@ -1,3 +1,4 @@
+import { homeRegion } from "../lib/homeMarket";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
@@ -53,7 +54,7 @@ const themeNames = (region: DocRegion) => async (q: string): Promise<SuggestItem
 export function DocSearchPage() {
   const { me, notify, fail } = useApp();
   const [params, setParams] = useSearchParams();
-  const query = useMemo(() => readQuery(params), [params]);
+  const query = useMemo(() => readQuery(params, homeRegion()), [params]);
   const [draft, setDraft] = useState<DocQuery>(query);
   const [status, setStatus] = useState<DocStatus | null>(null);
   const [ans, setAns] = useState<DocAnswer | null>(null);
@@ -100,7 +101,7 @@ export function DocSearchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, tries, filters, !!me]);
 
-  const go = (d: DocQuery) => setParams(writeQuery(d));
+  const go = (d: DocQuery) => setParams(writeQuery(d, homeRegion()));
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (draft.q.trim()) go({ ...draft, page: 1 }); };
   const set = <K extends keyof DocQuery>(k: K, v: DocQuery[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const toggle = (k: "sectors" | "kinds", v: string) => setDraft((d) => ({ ...d, [k]: d[k].includes(v) ? d[k].filter((x) => x !== v) : [...d[k], v] }));

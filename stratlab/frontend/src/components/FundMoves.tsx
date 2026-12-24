@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { inrCompact } from "../lib/format";
-import { aboutUsdBig, byRuleLine, changeSign, changeWords, fromLakh, monthName, housesLine, movesLine, type FundMove, type FundMoves } from "../lib/funds";
+import { aboutUsdBig, byRuleLine, ruleSummary, changeSign, changeWords, fromLakh, monthName, housesLine, movesLine, type FundMove, type FundMoves } from "../lib/funds";
 import { CardNote, DataTable, Disclosure, ErrorState, PlanNote, Signed, Skeleton, type Column } from "./kit";
 
 /* A company page's "Mutual funds that added or cut it" (feat207mf): the funds StratLab reads the monthly portfolios of that held
@@ -49,7 +49,8 @@ export function FundMovesPanel({ symbol, wrap }: { symbol: string; wrap: (body: 
       {table(v.rows.filter((r) => !r.by_rule), `${symbol} in mutual funds`)}
       {!v.full && (v.total_rows ?? 0) > v.rows.length && <PlanNote plan="basic">The {v.rows.length} largest stakes are shown. Every fund of these houses that holds it, added to it, cut it or left it is on the {v.plan_name} plan.</PlanNote>}
       {!!v.by_rule_held && <p className="k-small">{byRuleLine(v.by_rule_held)}</p>}
-      {byRule.length > 0 && <Disclosure summary={`Index and arbitrage funds (${byRule.length})`}>{table(byRule, `${symbol} in index and arbitrage funds`)}</Disclosure>}
+      {/* Release 225: "48 hold it too" over "(50)": the two that sold out are in the list and said so */}
+      {byRule.length > 0 && <Disclosure summary={ruleSummary(byRule.length, v.by_rule_held)}>{table(byRule, `${symbol} in index and arbitrage funds`)}</Disclosure>}
       <CardNote><p>A change is in shares, not in %, since a % moves with the price. {v.coverage.note}</p></CardNote>
     </div>, right);
 }

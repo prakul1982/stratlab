@@ -28,19 +28,19 @@ export const EMPTY: DocQuery = { q: "", region: "IN", symbols: [], sectors: [], 
 
 const list = (v: string | null) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
-/** The search the page's address holds (?q=…&region=US&symbols=A,B&sector=…&kind=…&theme=…&from=…&to=…&page=2). */
-export function readQuery(p: URLSearchParams): DocQuery {
+/** `home`: the reader's own market, what an address without one opens on (lib/homeMarket). The search the page's address holds (?q=…&region=US&symbols=A,B&sector=…&kind=…&theme=…&from=…&to=…&page=2). */
+export function readQuery(p: URLSearchParams, home: DocRegion = "IN"): DocQuery {
   const page = Math.max(1, Math.floor(Number(p.get("page")) || 1));
-  return { q: (p.get("q") ?? "").slice(0, 200), region: p.get("region")?.toUpperCase() === "US" ? "US" : "IN",
+  return { q: (p.get("q") ?? "").slice(0, 200), region: ((r) => (r === "US" || r === "IN" ? r : home))(p.get("region")?.toUpperCase()),
     symbols: list(p.get("symbols")).map((s) => s.toUpperCase()).slice(0, 20), sectors: list(p.get("sector")).slice(0, 12),
     kinds: list(p.get("kind")).slice(0, 4), theme: (p.get("theme") ?? "").slice(0, 80), from: p.get("from") ?? "", to: p.get("to") ?? "", page };
 }
 
 /** The page's address for a search (empty parts left out, the first page unnamed). */
-export function writeQuery(d: DocQuery): URLSearchParams {
+export function writeQuery(d: DocQuery, home: DocRegion = "IN"): URLSearchParams {
   const p = new URLSearchParams();
   if (d.q.trim()) p.set("q", d.q.trim());
-  if (d.region !== "IN") p.set("region", d.region);
+  if (d.region !== "IN" || home !== "IN") p.set("region", d.region);
   if (d.symbols.length) p.set("symbols", d.symbols.join(","));
   if (d.sectors.length) p.set("sector", d.sectors.join(","));
   if (d.kinds.length) p.set("kind", d.kinds.join(","));
@@ -107,4 +107,4 @@ export function totalLine(total: number, more: boolean): string {
 
 /** The address of the search inside one company's documents (the company page's link). */
 export const companySearch = (region: DocRegion, symbol: string, q = "") =>
-  `/research/search?${writeQuery({ ...EMPTY, region, symbols: [symbol], q })}`;
+  `/research/search?${writeQuery({ ...EMPTY, region, symbols: [symbol], q }, "US")}`;

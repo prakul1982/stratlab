@@ -47,7 +47,8 @@ test("AAPL's page: no unsourced segment split, an insider net that matches its r
   assert.equal(grouped(4753636), "47,53,636");
   const research = read("src/pages/Research.tsx");
   assert.match(research, /signed\(Math\.round\(v\), 0, region\)/);
-  assert.match(research, /shares over the \{c\.insider\.rows\.length\} filing/);
+  // (changed on purpose, Release 225: the net is of the market purchases and sales among the rows, and says how many they are)
+  assert.match(research, /market purchase\$\{c\.insider\.trades === 1 \? "" : "s"\} or sale/);
   assert.doesNotMatch(research + read("src/components/Research.tsx"), /Revenue by segment|<Donut/);
 });
 
@@ -71,9 +72,10 @@ test("the screener starts with the largest companies (R5O-012)", () => {
 
 test("whole-number growth rates stay whole, and the compare page names each section (R5O-021)", async () => {
   const { metricText } = await import("../src/lib/researchFormat.ts");
-  // (changed on purpose, acc113 LIVE20-032: one formatter per unit: a percentage always shows one decimal, whatever the source's `dp`)
-  assert.equal(metricText({ label: "5Y", value: -12, unit: "%±", dp: 0 }, "INR"), "−12.0%");
-  assert.equal(metricText({ label: "10Y", value: 6, unit: "%±", dp: 0 }, "INR"), "+6.0%");
+  // (changed on purpose, Release 225: a growth rate the source gives only whole is shown whole again, its whole row alike; "-12.0%" was a decimal nobody
+  // worked out, and ten of them disagreed with the full analysis)
+  assert.equal(metricText({ label: "5Y", value: -12, unit: "%±", dp: 0 }, "INR"), "−12%");
+  assert.equal(metricText({ label: "10Y", value: 6, unit: "%±", dp: 0 }, "INR"), "+6%");
   assert.equal(metricText({ label: "1Y", value: -31.42, unit: "%±" }, "INR"), "−31.4%");
   const research = read("src/pages/Research.tsx");
   assert.match(research, /label=\{`\$\{sec\.title\} for both companies`\}/);

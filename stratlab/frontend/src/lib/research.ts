@@ -1,3 +1,4 @@
+import { homeRegion } from "./homeMarket";
 import type { RefreshState } from "./usage";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -6,6 +7,7 @@ import { SETTLING, focusParam } from "./researchFormat";
 
 export type Region = "IN" | "US";
 export const REGION_NAME: Record<Region, string> = { IN: "India", US: "United States" };
+export interface InsiderRow { name: string; change: number; date: string; filed?: string | null; what?: string | null; code?: string | null; price?: number | null }
 export interface MetricItem { label: string; value: number | null; unit: "x" | "%" | "%±" | "money" | "cr"; note?: string; dp?: number;
   /** shown instead of a figure: "n/m" for a growth rate off a tiny base (DD-018) */ text?: string;
   /** the quarter a figure last reported in, when that is older than two reported quarters: shown with a red "stale" mark and its date (LIVE20-008) */ stale?: string }
@@ -39,7 +41,7 @@ export interface Company {
   earnings: { period: string; actual: number; estimate: number; surprise_pct: number | null; fiscal?: string; gaap?: number | null; from_filing?: boolean }[];
   /** what the estimates' EPS counts: "gaap", or "adjusted" (non-GAAP) for this company (DD-031) */ earnings_basis?: "gaap" | "adjusted" | null;
   next_earnings: { date: string; eps_estimate: number | null } | null;
-  insider: { net: number; count?: number; rows: { name: string; change: number; date: string }[] } | null;
+  insider: { net: number; count?: number; /** market purchases and sales among the rows (Release 225); absent on an older page */ trades?: number | null; rows: InsiderRow[] } | null;
   peers: string[]; news: NewsItem[];
   about: { wiki: { title: string; description?: string; extract: string; url: string } | null; profile: string | null };
   sources: SourceStatus[]; links: { label: string; url: string; kind?: string }[];
@@ -326,8 +328,9 @@ export const researchApi = {
 };
 
 /* ---------- region preference ---------- */
+/** The market last picked on a research page, else the reader's own (Release 225: a first visit from the US opened on India). */
 export function savedRegion(): Region {
-  try { return (localStorage.getItem("stratlab.research.region") as Region) === "US" ? "US" : "IN"; } catch { return "IN"; }
+  try { const v = localStorage.getItem("stratlab.research.region"); return v === "US" || v === "IN" ? v : homeRegion(); } catch { return homeRegion(); }
 }
 export function saveRegion(r: Region) {
   try { localStorage.setItem("stratlab.research.region", r); } catch { /* private window */ }

@@ -450,6 +450,7 @@ class PrefsReq(BaseModel):
     broker: str | None = Field(None, pattern=r"^[a-z0-9]{2,20}$")
     # which companies the calendars and Invest home open on: every company (the default) or only the person's own stocks (owner, 5 Nov)
     companies: Literal["all", "mine"] | None = None
+    market: Literal["IN", "US"] | None = None              # Release 225: the market pages with both open on
 
 
 class PlanInterestReq(BaseModel):
