@@ -926,7 +926,7 @@ class Sheets:
         else:
             have = self.val(F["b0"]) and self.val(self.market.get("cap"))
             now = f"IF({num(cap, F['b0'])},IF({F['b0']}>0,ROUND({cap}/{F['b0']},1),{ROUND['pb']:g}),{ROUND['pb']:g})" if have else None
-            sh.cells[(11, 8)].formula = when(num(cap, F["b0"]), f'IF({F["b0"]}>0,{cap}/{F["b0"]},"n.m.")')
+            sh.cells[(11, 8)].formula = when(num(cap, F["b0"]), f'IF({F["b0"]}>0,{cap}/{F["b0"]},"n.m.")', '"–"')
         cell = sh.cells[(r_m, 2)]
         if self.val(own):
             cell.formula, self.mult_from = link(own), "its own median over its stored month ends"
