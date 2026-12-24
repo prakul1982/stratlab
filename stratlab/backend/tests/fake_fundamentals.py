@@ -89,10 +89,6 @@ def a_year_on(p: dict) -> dict:
     return p
 
 
-def _fmt(v: float) -> str:
-    return f"{v:,.2f}"
-
-
 def _set_ratios(p: dict, sym: str, profit_ttm: float, net_worth: float, div_yield: float, face: float, roe: float):
     """The page's headline ratios at the price table's last close: market value = shares x price, and the rest from
     the page's own numbers."""

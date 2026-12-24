@@ -199,9 +199,6 @@ def test_the_worst_themes_come_first_in_admin(kept):
 
 
 # ---------- the decks ----------
-ISSUES = {"count": 2, "p0": 2, "line": "x", "intro": known_issues.INTRO, "more": 0, "source": "v2",
-          "items": [{"what": known_issues.PLAIN["C1"], "where": "The analysis deck", "find": [], "pages": []},
-                    {"what": known_issues.PLAIN["M8"], "where": "Mine A", "find": ["Mine A"], "pages": []}]}
 
 
 @pytest.mark.parametrize("code", sorted(known_issues.PLAIN))

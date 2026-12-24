@@ -31,7 +31,6 @@ STALE = ("out_why", "on_industry", "refit", "own_goods", "by_words", "unfit", "s
 _CACHE: dict = {}
 
 
-
 def inputs(key: str) -> dict:
     if key not in _CACHE:
         d = json.loads((R56 / f"{key}.json").read_text())
@@ -332,10 +331,6 @@ def test_a_removal_reason_never_says_its_words_don_t_show_a_work_they_name():
     x = {"ticker": "COF", "groups": ["Card issuers and lenders"], "said": "no", "words_name": ["Card issuers and lenders"]}
     why = C.dropped_why(x)
     assert "don't show" not in why and "though its words use that group's terms" in why
-
-
-def _page(text: str) -> str:
-    return text
 
 
 @pytest.mark.parametrize("key", ["payments", "biotech", "software", "metals", "retail"])

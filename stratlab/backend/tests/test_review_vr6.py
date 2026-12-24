@@ -2,20 +2,10 @@
 fact about a page that looked wrong by eye."""
 import re
 
-import pytest
 
 from app import blog, blog_pages, blog_research, stock_pages
-from tests import world
 from tests.test_blog import issue_for
 from tests.test_pub1 import _facts
-
-
-@pytest.fixture
-def w(monkeypatch):
-    built = world.build(monkeypatch)
-    stock_pages._thin.clear()
-    yield built
-    built["close"]()
 
 
 def _page(**kw) -> str:

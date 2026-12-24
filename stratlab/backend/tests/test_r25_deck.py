@@ -8,8 +8,6 @@ from app.intel import theme_data as D
 from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
-ADVICE = ("buy", "sell", "avoid", "attractive", "cheap", "expensive", "undervalued", "overvalued", "recommend", "healthy", "strong", "weak", "good", "bad")
-
 
 # gl50 (R50, updated on purpose): a chain whose layers have no way of earning read is never ranked, so the fixture's layers carry one
 READ = {"id": "manufacturing", "family": "making"}

@@ -48,11 +48,6 @@ def test_a_companys_other_share_class_is_not_its_peer_and_no_size_gives_none():
 
 
 # ---------- one rule for a peer and for a median ----------
-def _facts(name, pe=20.0, **kw):
-    y = ["Dec 2023", "Dec 2024", "Dec 2025"]
-    return {"name": name, "currency": "USD", "industry": ["Machinery"], "price": {"market_cap": 1000.0, "pe": pe}, "years": y, **kw}
-
-
 @pytest.fixture(scope="module")
 def msft():
     return json.loads(gzip.open(GOLDEN / "msft" / "inputs.json.gz").read())

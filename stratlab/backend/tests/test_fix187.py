@@ -114,16 +114,3 @@ def test_the_air_conditioners_dive_lists_polycab_and_subros_in_no_figure():
 
 
 # ---------- 4. the company deck's price page ----------
-def _bars(n, start="2025-12-11", c0=100.0):
-    import datetime as dt
-    d0 = dt.date.fromisoformat(start)
-    out, d = [], d0
-    while len(out) < n:
-        if d.weekday() < 5:
-            c = c0 + len(out) * 0.5
-            out.append({"t": d.isoformat(), "c": c, "h": c + 1, "l": c - 1})
-        d += dt.timedelta(days=1)
-    return out
-
-
-

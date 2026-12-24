@@ -125,7 +125,6 @@ DROPPED = {**{f"semis:{s_}": "solar products and no chips, filed as semiconducto
 # lane d1 (R43, the outside review of the live Release 41 decks, approved on purpose): the moves its rules make on this older fixture,
 # each with why; kept apart from APPROVED_LAYER so the earlier lanes' checks of their own moves stand
 _D1_NARROW = 'R43 (lane d1, approved on purpose): the largest layer of its family took it by its industry alone, but that layer\'s own name states a kind of business its own words don\'t say, nor any word of its description, and it is no catch-all of its family (by_model.home_of `narrow`): the layer of its family it fits, else "Other"'
-_D1_GROUP = 'R43 (lane d1, approved on purpose): the largest\'s name doesn\'t describe it (by_model.home_of `narrow`); with the like of it of its official industry in "Other" it makes a layer of that industry (INDUSTRY_GROUP_MIN)'
 D1 = {
     'auto:ASAHIINDIA': ('Other', _D1_NARROW),
     'auto:STUDDS': ('Two-wheeler makers', _D1_NARROW),
@@ -156,7 +155,6 @@ CV47 = {
                             "Analyst or investor meeting...\"), whose \"own\" alone said the name \"Network tariff earners with own "
                             "generation\"; with no words of its own the split's move into that layer has no evidence, so \"Other\""),
 }
-
 
 
 def replay_theme(t) -> dict:

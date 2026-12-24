@@ -7,7 +7,6 @@ it the "v1" and "shadow" modes and the shadow builds graded beside it. Now:
 - rollback flips a company, or every company, to its last passing build only ("last_good"; tested on the route: the mode flips what is
   served);
 - today's deck and its grading (v1_grade.py) are gone."""
-import contextlib
 import time
 
 import pytest
@@ -41,11 +40,6 @@ def settings(monkeypatch):
     switch.forget()
     serve._clicks.clear()
     serve._files.clear()
-
-
-@contextlib.contextmanager
-def free_turn(_name=""):
-    yield True
 
 
 def built(model=None, p0: bool = False) -> serve.Built:

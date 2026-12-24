@@ -7,10 +7,8 @@ level; every option priced by Black's formula at 13% volatility with a small smi
 On an expiry day the expiring options' settlement column is the underlying's settlement price, as the exchange writes it."""
 from __future__ import annotations
 
-import io
 import math
 import random
-import zipfile
 from datetime import date, datetime, time, timedelta
 
 from app.options import greeks as G
@@ -108,13 +106,6 @@ def day_csv(d: date) -> str:
             rows.append(f"{d},{d},FO,NSE,IDF,2,,NIFTY,,{ei},{ei},,,NIFTY{e:%y%b}FUT,{f:.2f},{f:.2f},{f:.2f},{f:.2f},{f:.2f},"
                         f"{f:.2f},{s},{f:.2f},1500000,0,100,0.00,0,F1,{LOT},,,,,")
     return "\n".join(rows) + "\n"
-
-
-def zipped(d: date) -> bytes:
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr(f"BhavCopy_NSE_FO_0_0_0_{d:%Y%m%d}_F_0000.csv", day_csv(d))
-    return buf.getvalue()
 
 
 class Files:

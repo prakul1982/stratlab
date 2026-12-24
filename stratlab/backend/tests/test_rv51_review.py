@@ -28,8 +28,6 @@ from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: move
 
 LIVE = pathlib.Path(__file__).parent / "fixtures" / "themes_live" / "inputs_r49"
 ONLINE, STORES = "Online stock-holding retailers", "Store retailers of home, auto and beauty goods"
-# the live layers' median EBITDA margins on the R49 deck (p.3), each company's figure about its layer's
-OPM = {"Off-price": 12.6, "Warehouse": 6.1, "Online": 1.3, "Store": 14.8, "Platforms": -2.8, "Apparel": 9.0}
 
 
 def inputs(key: str) -> dict:

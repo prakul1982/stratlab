@@ -17,7 +17,6 @@ from tests.test_research_api import api  # noqa: F401  (the research API on the 
 from tests.test_theme1 import facts
 from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
-YEARS = ["Mar 2022", "Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026"]
 PARTS = ["Airlines", "Airports", "Online travel agents", "Hotels and resorts"]
 
 # the AI's answer as it might come back: mostly good, with sentences the checks must leave out

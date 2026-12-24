@@ -9,7 +9,6 @@
 3. P1 valuation with no comparable peers: descriptive (the theme's own medians and spread, by layer and over time), never relative.
 4. P1 business models inside broad themes: regulated networks, generators and traders; miners and processors; stores and marketplaces.
 Generic: synthetic themes only."""
-import copy
 
 
 from app.intel import metric_registry as Reg
@@ -21,10 +20,6 @@ from app.intel import theme_routes as T
 from tests.test_r18_deck import bank_theme
 from tests.test_theme1 import TODAY
 from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
-
-
-def card_lines(slides):
-    return [ln for s in slides for b in s.blocks if b["kind"] == "cards" for it in b["items"] for ln in it.get("lines") or []]
 
 
 # ---------- 1. the operating-data sample ----------
@@ -92,12 +87,6 @@ def members(n_with, n_without, cap_with=100.0, cap_without=10.0):
 
 
 # ---------- 4. business models inside broad themes ----------
-def split(theme: dict) -> tuple:
-    t = copy.deepcopy(theme)
-    vc = B.by_model(t["map"]["value_chain"], t["models"], t["map"]["sector"], tags=t["tags"], confidence=t["confidence"])
-    return t, vc
-
-
 def test_each_broad_model_is_made_exact_by_its_evidence_and_needs_words_of_its_kind():
     ev = C.model_evidence
     assert C.refine_model("utility", ev("Power - Transmission", "runs transmission lines")) == "regulated_utility"

@@ -4,17 +4,6 @@ from app.intel import ai as A
 from app.intel.key_facts import price_trend
 
 
-def _co(sym, rev, e, **kw):
-    return {"symbol": sym, "name": sym, "revenue": rev, "ebitda": e, "calc": {"in": True}, **kw}
-
-
-def _dive(margins=None):
-    small = [_co(f"S{i}", 100, 5.0) for i in range(6)]
-    big = [_co("BIG", 50000, 60.0), _co("WIDE", 90000, 10.0), _co("ODD", 1000, 30.0, dust=True)]
-    return {"company_wide": ["WIDE"], "layers": [{"layer": "A", "companies": small + big}],
-            "sections": {"margins": margins, "medians": {"ebitda": {"median": 5.0, "n": 7}}}}
-
-
 def _bars(traded):
     out = []
     for i in range(250):
@@ -52,4 +41,3 @@ def test_ready_made_scans_say_when_they_cant_be_backtested():
     assert got["P/E under 12"] == []                     # (changed on purpose, val154: P/E as of each day is kept now)
     assert got["Sales growth 3Y above 20%"] == [] and got["RSI under 30"] == []
     assert all(isinstance(v, list) for v in got.values())
-

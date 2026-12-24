@@ -131,12 +131,6 @@ def test_a_layer_of_members_past_the_figures_renamed_is_no_move():
 
 
 # ---------- P1 / P2: sector figures, coverage said apart, reporting basis, empty columns, shorter explanations ----------
-def _reits(ffo_for=()):
-    cos = [{"symbol": s, "name": s, "revenue": 1000.0, "profit": 100.0, **({"ffo_share": 55.0, "p_ffo": 14.2} if s in ffo_for else {})}
-           for s in ("BXP", "SLG", "VNO")]
-    return {"region": "US", "layers": [{"layer": "Office landlords", "model": {"family": "property"}, "companies": cos}]}
-
-
 def test_a_column_empty_for_every_row_or_of_another_sector_is_dropped():
     """Fails before: the P&C tables carried REIT FFO / P-FFO columns, "–" or "– (1 of 15)" in every row, and an insurer's P/FFO."""
     head, rows, widths, _ = deckkit_figures.drop_empty(["Layer", "Net margin", "P/FFO"], [["A", "8.4%", "– (1 of 15)"], ["B", "10.0%", "–"]], [2, 1, 1])
