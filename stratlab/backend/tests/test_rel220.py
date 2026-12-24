@@ -72,7 +72,7 @@ def test_the_census_lists_what_was_set_aside_too(fresh, monkeypatch):
     memguard.collect()
     assert memguard.census(top=10_000)["objects"] >= len(held)
     assert not fresh["frozen"]
-    assert set(memguard.status()["collections"]) == {"full_s", "slowest_s", "deep_s", "frozen"}
+    assert set(memguard.status()["collections"]) == {"full_s", "slowest_s", "deep_s", "frozen", "all"}
 
 
 def _sweeps():
