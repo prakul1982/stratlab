@@ -72,6 +72,12 @@ class Ctx:
         return self.family in LENDERS
 
     @property
+    def holding(self) -> bool:
+        """rel215: a company the exchange files as a holding company, read as a financial company is (on its book value and the return on it):
+        it makes no loans of its own, so its pages never call it a lender or ask a lender's measures of it."""
+        return self.lender and self.model.stakes.holding_company
+
+    @property
     def insurer(self) -> bool:
         return self.family in INSURERS
 

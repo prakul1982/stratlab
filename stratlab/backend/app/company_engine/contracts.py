@@ -560,6 +560,27 @@ class Returns(Contract):
     shares_to: str = ""
 
 
+class ListedStake(Contract):
+    """rel215: the company's holding in another listed company, as that company's shareholding pattern names it (figures/stakes.py)."""
+    symbol: str
+    name: str
+    pct: float
+    change_pts: float | None = None      # on the quarter before, in points
+    value: float | None = None           # the stake's share of that company's market value
+    quarter: str = ""                    # the pattern's quarter end, ISO day
+    filed: str | None = None
+    url: str = ""
+
+
+class ListedStakes(Contract):
+    rows: list[ListedStake] = []         # the largest first
+    total: float | None = None
+    of_cap: float | None = None          # the total over the company's own market value, %
+    unit: str = ""
+    holding_company: bool = False        # the exchange files it as a holding company
+    read: bool = False                   # the stored patterns were looked through for its name
+
+
 class Ownership(Contract):
     quarters: list[OwnershipQuarter] = []
     named: list[NamedHolder] = []
@@ -1001,6 +1022,7 @@ class CompanyModel(Contract):
     results_filed: ResultsFiled | None = None
     related_party: RelatedParty | None = None
     annual_report: AnnualReport | None = None        # phase 5 (additive, builder B)
+    stakes: ListedStakes = ListedStakes()             # rel215 (additive): what an Indian company holds in other listed companies
     returns: Returns = Returns()                      # us211 (additive): cash returned to shareholders, by fiscal year (a US company's)
 
     @model_validator(mode="after")

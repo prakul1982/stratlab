@@ -199,6 +199,9 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     mgmt, ch_cov, g_m = B.management_and_coverage(inputs, tables, lender, fye)
     ratings, r_cov, g_r = RT.ratings(inputs)
     filed, g_f = RX.results(inputs)
+    from ..figures import stakes as SK
+    cap = valuation.cap
+    held = SK.stakes(inputs, cap.value if cap is not None else None, cap.unit if cap is not None else "", fp.family in F.INSURER_FAMILIES)
     from ..figures import us_returns
     cash_back = us_returns.returns(inputs)
     related, g_rp = RPT.related_party(inputs)
@@ -214,5 +217,5 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     return CompanyModel(header=header, statements=st, quarterly=qs, ratios=ratios, lens=lens, segments=segments, peers=peers, valuation=valuation,
                         themes=identity.theme_links(inputs), ownership=own, management=mgmt, events=events, next_results=nxt,
                         business=biz, price=price, events_coverage=ev_cov, sector_inputs=S.sector_inputs(fp.family, lender, lens, inputs),
-                        ratings=ratings, ratings_coverage=r_cov, changes_coverage=ch_cov, results_filed=filed, related_party=related, returns=cash_back,
+                        ratings=ratings, ratings_coverage=r_cov, changes_coverage=ch_cov, results_filed=filed, related_party=related, stakes=held, returns=cash_back,
                         data_gaps=_gaps(g_st, g_q, g_h, g_lens, g_v, g_vh, g_p, g_o, g_t, g_e, g_b, g_m, g_pr, g_seg, g_r, g_f, g_rp))

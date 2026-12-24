@@ -108,6 +108,8 @@ def _about_table(ctx: Ctx, about: str):
     # has 2.66; the whole table, the disclaimer and the AI line with it, went to the appendix and left the cover half empty.
     fam = family_word(ctx.family, ctx.model.header.region) if ctx.family else ""
     read_as = [{"text": f"A company of the {fam} family: its pages and measures are that family's."}] if fam else []
+    if ctx.holding:
+        read_as = [{"text": "A holding company: read on its book value and the return on it, and on what it owns."}]
     if tl := _theme_line(ctx):
         read_as += [{"text": " "}, tl[0]] if read_as else [tl[0]]
     if read_as:

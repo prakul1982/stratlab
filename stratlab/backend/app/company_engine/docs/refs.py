@@ -381,7 +381,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
     if ref.startswith("model:"):
         k = ref.split(":", 1)[1]
         got = {"years": len(model.statements.years), "quarters": len(model.quarterly.quarters), "peers": len(model.peers.members),
-               "events": len(model.events), "holding_quarters": len(model.ownership.quarters),
+               "events": len(model.events), "stakes": len(model.stakes.rows), "holding_quarters": len(model.ownership.quarters),
                "risks": len(model.business.risks_named), "results_moves": len(model.price.results_moves)}
         if k not in got:
             raise UnknownRef(ref)
@@ -590,6 +590,24 @@ def _returned(model: CompanyModel, ref: str) -> Resolved:
     return Resolved(v, kind, "ok" if v is not None else "unavailable", (model.returns.unit or amount_unit(model)) if kind == "amt" else "")
 
 
+def _stake(model: CompanyModel, ref: str) -> Resolved:
+    """rel215: "stake:<value|pct|change_pts|filed>@<i>": the company's i-th holding in another listed company (model.stakes.rows);
+    "stake:total" (their worth together) and "stake:of_cap" (that over its own market value, %)."""
+    field, _, i = ref[6:].partition("@")
+    s = model.stakes
+    if not i:
+        if field not in ("total", "of_cap"):
+            raise UnknownRef(ref)
+        v = getattr(s, field)
+        return Resolved(v, "amt" if field == "total" else "pct", "ok" if v is not None else "unavailable",
+                        (s.unit or amount_unit(model)) if field == "total" else "")
+    kinds = {"value": "amt", "pct": "pct", "change_pts": "pts", "filed": "date"}
+    if field not in kinds:
+        raise UnknownRef(ref)
+    v = getattr(s.rows[_index(ref, i, len(s.rows))], field)
+    return Resolved(v, kinds[field], "ok" if v is not None else "unavailable", (s.unit or amount_unit(model)) if field == "value" else "")
+
+
 def _trade_quarter(model: CompanyModel, ref: str) -> Resolved:
     """"tradeq:<promoter_net_value|insider_net_value>@<i>": one quarter's net value of the trades (trade_summary.by_quarter)."""
     field, _, key = ref[7:].partition("@")
@@ -737,7 +755,8 @@ A_FORMS = ("kpimed:", "band:", "amount:", "events:")
 
 
 PHASE2 = (("seg:", _segment), ("val:", _band), ("assume:", _assume), ("mgmt:", _management), ("trades:", _trade), ("tradeq:", _trade_quarter),
-          ("trade:", _trade), ("move:", _move), ("rating:", _rating), ("officer:", _officer), ("ret:", _returned))
+          ("trade:", _trade), ("move:", _move), ("rating:", _rating), ("officer:", _officer), ("ret:", _returned),
+          ("stake:", _stake))
 
 
 # ---------- cdeck3b (company plan section 5, phase 3): "What most investors miss" ----------

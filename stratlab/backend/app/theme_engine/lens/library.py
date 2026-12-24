@@ -147,7 +147,7 @@ class LensSpec:
 # ---------- loading and validating the files ----------
 # cdeck0: the "company" block (company plan 3.6)
 VALUATION_BASES = ("pe", "pb", "ev_ebitda", "p_ev")
-COMPANY_SECTIONS = ("cover", "findings", "business", "segments", "lens", "financials", "margins", "cash", "working_capital", "balance",
+COMPANY_SECTIONS = ("cover", "findings", "business", "segments", "stakes", "lens", "financials", "margins", "cash", "working_capital", "balance",
                     "lenders", "lenders_quality", "lenders_funding", "lenders_capital", "insurers", "quarters", "peers", "valuation",
                     "assumes", "management", "ownership", "trades", "risks", "events", "flags", "positives", "changes", "method", "appendix",
                     "capex")             # "capex": the capex parts of the cash and balance pages (the plan's lender example skips them)

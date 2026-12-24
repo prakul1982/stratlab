@@ -3,6 +3,16 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel215 (the deck review's F20: Bajaj Holdings, a holding company, had nothing of what it owns)
+
+- 2026-12-24: figures 17. What an Indian company holds in other listed companies (model.stakes, figures/stakes.py): the stored shareholding
+  patterns that name it, asked of the database by its name, each stake at that company's market value from the stored index, with the change on the
+  quarter. An insurer has none: its stakes back its policies.
+- 2026-12-24: docspec 25. The page "What it owns in listed companies", after the segments, for a company whose stakes are worth a tenth or more of its
+  own market value (Bajaj Holdings, Bajaj Finserv, Tata Investment, and Grasim, Vedanta, M&M, ONGC, NTPC), the note under it saying what the
+  sum leaves out. A company the exchange files as a holding company is no longer called a non-bank lender on the cover and the method page,
+  nor asked a lender's measures.
+
 ## rel212 (the live UNH deck of 23 Dec)
 
 - 2026-12-23: figures 16. A US company's promises are settled and printed in dollars with ten years of statements kept too ("$450.0 bn to $455.0 bn",
