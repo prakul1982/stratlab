@@ -54,6 +54,9 @@ polling their pages meanwhile makes the re-check give way, so look rarely.
   and names the closest section; the company page has three views (?view=analysis, ?view=dcf); a DCF calculator (GET /research/deep/{sym}/dcf,
   app/dcf_inputs.py, frontend lib/dcf.ts) that opens on today's price, StratLab putting no value on a share; a DCF sheet in every copy of the company
   Excel, its assumptions blank outside the page-13 audience; the theme Excel made from the deck's model (theme_engine/docs/workbook.py, wb211).
+- **Release 216 live 24 Dec 03:40 UTC (main 3dbae31a, PR 573), checked:** Biotech's Lilly, AbbVie, Novo, Takeda, Jazz and Bausch out of the clinical-stage part.
+  **Release 217 (branch rel217, membership 12):** Amgen, placed by the map with the tools suppliers: what a company says it is (`theme_base.IS_DRUG_MAKER`) counts before a
+  word of supplies elsewhere in its description. No rules bump: the engine applies it on the next view, the map at its next re-check.
 - **Release 216 also (membership 11):** Release 214's rules ran on the map only; the deck engine then places the companies of the map's "Other" group itself
   (`universe/classify.best_layer`: the part most of its official industry's companies are in), so Eli Lilly, AbbVie, Novo and Takeda went straight back to Biotech's
   clinical-stage part. `classify.settled_part` applies both rules there, and `industry_says` drops what an industry's name says it is not ("(No Diagnostic

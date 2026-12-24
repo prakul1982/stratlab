@@ -394,14 +394,15 @@ def own_money(c: Cand, region: str) -> tuple[float, float | None]:
     return (rev * rate if rate else 0.0), (D.num(years[-1].get("opm")) if years else None)
 
 
-def settled_part(c: Cand, ctx: Ctx, lid: str | None) -> tuple[str, str] | None:
+def settled_part(c: Cand, ctx: Ctx, lid: str | None, mapped: bool = False) -> tuple[str, str] | None:
     """rel216: (the layer it belongs in instead, why) for a company the map placed in no layer of its own, whose layer here (most often the one
     most of its official industry's companies are in) is one it can't be of, by the two rules the map's own placement ends on (R214); None else:
     - a layer named by a development stage, for a company with a commercial business's sales (theme_base.grown_sales): the commercial-stage layer
       its words say the most of, the one of the largest companies on a tie. (The live Biotech deck of 24 Dec: the map had Eli Lilly, AbbVie, Novo
       Nordisk and Takeda in its "Other" group, and "Pharmaceutical Preparations" sent all four to "Clinical-stage platform developers".)
     - a layer of another part of the business (theme_base.PART_KINDS: Amgen among the suppliers of laboratory tools): the layer its words say the
-      most of that bars it from nothing."""
+      most of that bars it from nothing.
+    rel217: a company the map did place (`mapped`) is moved by the second rule alone: the map's own reading of its stage stands."""
     from ...intel import theme_base as B
     x = ctx.layer(lid)
     if x is None or x.role != "core":
@@ -409,14 +410,21 @@ def settled_part(c: Cand, ctx: Ctx, lid: str | None) -> tuple[str, str] | None:
     as_map = lambda y: {"layer": y.name, "description": y.definition, "companies": []}      # noqa: E731
     who = {"name": c.name, "what": c.map_what, "industry": (c.industry or [""])[-1]}
     about = c.about or c.map_what or ""
-    barred = lambda y: (lambda got: got[0] if got[1] in B.PART_KINDS else "")(B.kind_bar(y.name, who, about, ctx.theme))      # noqa: E731
+    kinds = {"drugs"} if mapped else B.PART_KINDS                 # (a chip maker the map placed: theme_base.kind_bars has its own homes for it)
+
+    def bar(y):
+        got = B.kind_bar(y.name, who, about, ctx.theme)
+        return got if got[1] in kinds else ("", "")
+    barred = lambda y: bar(y)[0]      # noqa: E731
     rev, margin = own_money(c, ctx.region)
     young = lambda y: B.layer_stage(as_map(y)) == "development"      # noqa: E731
     grown = B.grown_sales(rev, margin)
-    why = barred(x)
-    if not why and not (young(x) and grown):
+    why, kind = bar(x)
+    if not why and (mapped or not (young(x) and grown)):
         return None
     homes = [y for y in ctx.layers if y.role == "core" and y.id != x.id and not barred(y) and not (grown and young(y))]
+    if kind == "maker":                    # as theme_base.kind_bars: the makers of their own products, else the integrated device makers
+        homes = next((h for rx in (r"\bown products\b", r"\bintegrated device\b|\bIDMs?\b") if (h := [y for y in homes if re.search(rx, y.name, re.I)])), [])
     big = [y for y in homes if B.layer_stage(as_map(y)) == "commercial"]
     homes = big if grown and big else [] if not why else homes
     if not homes:

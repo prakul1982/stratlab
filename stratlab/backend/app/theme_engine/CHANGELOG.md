@@ -3,6 +3,11 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel217
+
+- 2026-12-24: membership 12. A company that says it is a drug maker, or whose one segment is medicines (Amgen: "one operating segment: human therapeutics"), is no
+  supplier of laboratory tools whatever else its long description mentions, and one the map placed there is moved by the same rule (settled_part `mapped`).
+
 ## rel216
 
 - 2026-12-24: membership 11. A company the map placed in no part of its own goes to the part of its official industry's companies unless it can't be of

@@ -228,9 +228,9 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
             verdicts[s] = VE.verify(v, cands[s], feats[s], ctx, cands[s].sources)
     # rel216: a company the map placed in no layer of its own is never left in a part it can't be of (its official industry's part)
     for s, v in verdicts.items():
-        if v.role in RO.LAYERED and CL.mapped_layer(cands[s], ctx) is None:
+        if v.role in RO.LAYERED:
             v.layer = v.layer if ctx.layer(v.layer) else CL.best_layer(cands[s], ctx, v.quote)
-            if to := CL.settled_part(cands[s], ctx, v.layer):
+            if to := CL.settled_part(cands[s], ctx, v.layer, mapped=CL.mapped_layer(cands[s], ctx) is not None):
                 v.layer = to[0]
                 v.reasons = list(v.reasons) + [to[1]]
     # 6. decisions
