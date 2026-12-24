@@ -38,7 +38,7 @@ test("tax106: only ticked, unexpired losses with an amount are kept from what wa
 
 test("tax106: both pages carry taxes paid and the filed return; the total card points to Taxes paid", () => {
   const report = read("src/pages/TaxReportPage.tsx");
-  assert.match(report, /<TaxesPaidCard key=\{y\.fy\} fy=\{y\.fy\} onChanged=\{load\} \/>/);
+  assert.match(report, /<TaxesPaidCard key=\{y\.fy\} fy=\{y\.fy\} stamp=\{taxStamp\(y\)\} onChanged=\{load\} \/>/);          // (changed on purpose, Release 225: read again when the estimate changes)
   assert.match(report, /<FiledReturnCard filed=\{rep\.filed\}/);
   assert.match(report, /\{ id: "tax-paid", label: "Taxes paid" \}/);
   const tools = read("src/pages/money/TaxToolsPage.tsx");

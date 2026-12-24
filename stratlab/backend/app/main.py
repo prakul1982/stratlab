@@ -6375,14 +6375,15 @@ def tax_tryout_sample(request: Request):
 
 
 @app.post("/public/tax-tryout", openapi_extra={"requestBody": {"content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
-async def tax_tryout_run(request: Request, filename: str = Query("", max_length=200)):
+async def tax_tryout_run(request: Request, filename: str = Query("", max_length=200), other: float = Query(0.0), tds: float = Query(0.0)):
     """tax122: a visitor's broker tax P&L or tradebook (the file as the body, 5 MB at most; the name in the query) read in memory with the
-    tax report's own code, answered with the summary and the advance tax due by each date. Nothing is stored; a few files an hour per address
+    tax report's own code, answered with the summary and the advance tax due by each date. `other` and `tds`: the salary and other income and the
+    TDS typed on the page (Release 225), so the file is worked out on top of them as typed gains are. Nothing is stored; a few files an hour per address
     (tax_tryout)."""
     body = await request.body()                    # the guard has already held the body to its size
     if len(body) > tax_tryout.TRY_MAX_BYTES:
         err(413, "file_too_big", "That file is larger than 5 MB. Sign in to upload a larger one, or split the tradebook by year.")
-    return ok(await run_in_threadpool(tax_tryout.run, body, filename, caller_address(request.scope), tax_match, tryout_actions))
+    return ok(await run_in_threadpool(tax_tryout.run, body, filename, caller_address(request.scope), tax_match, tryout_actions, other, tds))
 
 
 class TaxTypedReq(BaseModel):

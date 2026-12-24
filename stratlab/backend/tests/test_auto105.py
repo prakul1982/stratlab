@@ -454,7 +454,8 @@ def test_the_founding_words_say_the_saving_the_places_left_and_the_regular_price
     from app import offers
     # (changed on purpose, price210: the owner, 23 Dec, "Keep Basic at 4,999"): the offer is Pro's alone, Basic has one price
     words = offers.founding_words({"basic": 4999, "pro": 19999}, 97, {"basic": 699, "pro": 1999})
-    assert words["badge"] == "Pro: save 37% · founding price ends 31 Dec"          # 1 - 14,999 / (1,999 x 12) = 37.5%
+    # (changed on purpose, Release 225: the year and the 100 places are said in the badge, as it stands over the monthly prices too)
+    assert words["badge"] == "Pro yearly: save 37% · founding price for the first 100 members, ends 31 Dec"          # 1 - 14,999 / (1,999 x 12) = 37.5%
     assert words["places"] == "97 of 100 places left"
     assert words["card"] == {"basic": "", "pro": "Founding price until 31 Dec, kept on renewal"}
     assert words["regular"] == "Pro is ₹19,999 a year after 31 Dec 2026. Basic is ₹4,999 a year, before and after."

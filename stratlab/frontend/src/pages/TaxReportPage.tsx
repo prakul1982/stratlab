@@ -7,6 +7,7 @@ import { aFile, ago, dateOnly, inr, price, qty as qtyText, signTone } from "../l
 import { Info } from "../components/ui";
 import { Download, Trash } from "../components/Icons";
 import { track } from "../lib/analytics";
+import { rupees } from "../lib/rupees";
 import { UnitsCard, type Units } from "../components/TaxUnits";
 import { UsTaxCard, type UsYear } from "../components/UsTaxCard";
 import { useMoreColumns } from "../components/MoreColumns";
@@ -48,7 +49,9 @@ type Total = {
 };
 /** The year being filed as one figure with the interest (Pro: it needs Tax tools' payments), DH-003. */
 type Payable = { fy: number; locked: boolean; plan?: string; total?: number; due?: string; past_due?: boolean; balance?: number;
-  interest_234a?: number; interest_234b?: number; interest_234c?: number; fee_234f?: number; return_needed?: boolean; income?: number; exempt?: number };
+  interest_234a?: number; interest_234b?: number; interest_234c?: number; fee_234f?: number; return_needed?: boolean; income?: number; exempt?: number;
+  /** whether a return is needed by the law's tests these figures can answer (backend return_duty): never a flat "No" */
+  return?: { answer: "yes" | "loss" | "income_only" | null; text: string | null } | null; interest_held?: boolean };
 type Year = {
   fy: number; label: string; stcg: Side; ltcg: Side; foreign?: { st: Side; lt: Side; count: number } | null; exempt_old: number | null; exemption: { limit: number; used: number; left: number };
   buckets: Bucket[]; steps: string[]; tax: number; tax_with_cess: number; carry_forward: { st: number; lt: number };
@@ -62,6 +65,8 @@ type Year = {
   dividends_left_out?: number;
   units?: Units | null;
   us?: UsYear;
+  /** sales of the year with no purchase in the files: their gain isn't in the tax (Release 225) */
+  not_counted?: { sales: number; keys: string[] } | null;
 };
 /** Mutual fund sales from the Money space, already in the rows and buckets above; this is their summary. */
 type MfYear = { count: number; gain: number; equity: number; slab: number; other_lt: number; dividends: number };
@@ -77,7 +82,7 @@ type Report = {
   /** Companies whose bonuses and splits couldn't be read yet (RC3M-006): their lots may be counted in the wrong shares. */
   corp_left?: number;
   mf?: { allowed: boolean; count: number; plan: string };
-  us_trades?: number;
+  us_trades?: number; not_counted?: number;
   payable?: Payable | null;
   /** tax106: the filed returns confirmed, with their losses carried forward */
   filed?: FiledView;
@@ -327,6 +332,7 @@ function TaxReportPageInner() {
               {result.business.lines > 0 && (result.business.overlap && !result.business.added && !result.business.replaced && !result.business.same
                 ? ` ${result.business.lines.toLocaleString("en-IN")} F&O, commodity and currency line${result.business.lines === 1 ? "" : "s"} read but not added: the dates overlap an earlier file's (below).`
                 : ` ${result.business.lines.toLocaleString("en-IN")} F&O, commodity and currency line${result.business.lines === 1 ? "" : "s"} added up as business income${result.business.same && !result.business.added && !result.business.replaced ? " (already uploaded, unchanged)" : result.business.replaced ? " (in place of the figures from an earlier file for the same dates)" : ""}.`)}
+              {(result.report.not_counted ?? 0) > 0 && <> <b data-testid="tax-upload-not-counted">{notCounted(result.report.not_counted ?? 0)}</b></>}
               {result.problem_count > 0 && ` ${result.problem_count} line${result.problem_count === 1 ? "" : "s"} left out (below).`}
               {result.over_limit > 0 && ` Only the first ${rep?.max_trades.toLocaleString("en-IN")} trades are kept.`}
             </p>
@@ -361,7 +367,7 @@ function TaxReportPageInner() {
         )}
         {has && rep && rep.files.length > 0 && (
           <p className="k-note">
-            {rep.trades.toLocaleString("en-IN")} trades{rep.business_lines > 0 && ` and ${rep.business_lines.toLocaleString("en-IN")} F&O lines`} from {rep.files.length} file{rep.files.length === 1 ? "" : "s"}: {rep.files.map((f) => `${f.name} (${f.broker})`).join(", ")}{rep.updated_at ? ` · files updated ${ago(rep.updated_at)}` : ""}
+            {rep.trades.toLocaleString("en-IN")} trade{rep.trades === 1 ? "" : "s"}{rep.business_lines > 0 && ` and ${rep.business_lines.toLocaleString("en-IN")} F&O lines`} from {rep.files.length} file{rep.files.length === 1 ? "" : "s"}: {rep.files.map((f) => `${f.name} (${f.broker})`).join(", ")}{rep.updated_at ? ` · files updated ${ago(rep.updated_at)}` : ""}
             {/* LIVE10B-034: the fund sales in the report come from the CAS on Mutual funds, not from these files: said here, with the files */}
             {fundSalesLine(rep.mf)}
           </p>
@@ -396,7 +402,8 @@ function TaxReportPageInner() {
             { id: "tax-below", label: "Lots below cost" }, { id: "tax-how", label: "How it works" }]} />
 
           <TotalCard y={y} onSave={saveInputs} filing={y.filing.length > 0} />
-          <TaxesPaidCard key={y.fy} fy={y.fy} onChanged={load} />
+          {/* Release 225 (P0-4): read again whenever the year's estimate changes: after an income was saved it kept "Estimated tax ₹0, nothing left to pay" */}
+          <TaxesPaidCard key={y.fy} fy={y.fy} stamp={taxStamp(y)} onChanged={load} />
 
           <Card id="tax-gains">
             <CardHead title={`Gains in ${y.label}`} />
@@ -468,7 +475,7 @@ function TaxReportPageInner() {
           </Card>
 
           {(rep.holdings_check.length > 0 || rep.unmatched_sales.length > 0) && (
-            <Card>
+            <Card id="tax-check">
               <CardHead title="Worth checking" />
               {rep.unmatched_sales.map((u) => (
                 <p key={u.key} className="k-small"><b>{name(u.key)}</b>: {qtyText(u.qty)} shares sold (first on {dateOnly(u.first)}) with no matching purchase in your files. They may have been bought before your earliest file, moved in from another account, or come from a bonus or split older than our data. Their gain isn't counted; upload the older tradebook to include it.</p>
@@ -523,6 +530,19 @@ const AGE_TEXT: Record<Age, string> = { below60: "below 60", "60to79": "60 to 79
 const ITR3_URL = "https://www.incometax.gov.in/iec/foportal/help/individual-business-profession";
 // DH-006: fewer lines open at first, so a phone's page isn't 12,800px of cards; the rest are one button away
 
+/** Release 225 (P1-9): sales with no purchase in the files, in one sentence: beside the upload and beside the year's tax. */
+export const notCounted = (n: number) => `${n.toLocaleString("en-IN")} sale${n === 1 ? "" : "s"} not counted: we don't have ${n === 1 ? "its" : "their"} purchase.`;
+/** What the year's tax still has to be worked out on (P0-4): when any of it changes, "Still to pay" is read again. */
+const taxStamp = (y: Year) => JSON.stringify([y.total.total, y.total.rounded, y.inputs, y.stcg, y.ltcg, y.intraday.pnl, y.business.net, y.carry_forward]);
+
+/** What the headline tax leaves out, beside it (P1-9, P2-13): a sale with no purchase, and a salary not entered. */
+function Missing({ y }: { y: Year }) {
+  const n = y.not_counted?.sales ?? 0;
+  if (!n && y.inputs.saved) return null;
+  return <span data-testid="tax-head-missing">{n > 0 && <><b>{notCounted(n)}</b> <a className="link" href="#tax-check">Which</a>. </>}
+    {!y.inputs.saved && <>Without your salary or other income: <a className="link" href="#tax-inputs">add it</a>. </>}</span>;
+}
+
 /** DH-006: the year's total, and what is payable with the interest, at the top of the page, not under the upload. */
 function Headline({ y, payable }: { y: Year; payable: Payable | null }) {
   const t = y.total;
@@ -540,7 +560,7 @@ function Headline({ y, payable }: { y: Year; payable: Payable | null }) {
       <div className="tax-head-one" data-testid="tax-head-one">
         <span className="k-small k-muted">Estimated tax for <span className="nowrap">{y.label}</span></span>
         <span className="tax-head-fig" aria-label="Total tax estimate">{inr(t.total)}</span>{/* a span, as on the table: the page names its total one way */}
-        <span className="k-small">{rounds && t.rounded ? `${inr(t.rounded.tax)} as the return rounds it (sections 288A and 288B${t.sections ? " of the 1961 Act" : ""}). ` : ""}<a className="link" href="#tax-total">How it is worked out</a></span>
+        <span className="k-small"><Missing y={y} />{rounds && t.rounded ? `${inr(t.rounded.tax)} as the return rounds it (sections 288A and 288B${t.sections ? " of the 1961 Act" : ""}). ` : ""}<a className="link" href="#tax-total">How it is worked out</a></span>
       </div>
       {payable?.locked && <p className="k-small k-muted" data-testid="tax-payable-locked">What is still payable, with your TDS and payments taken off and the interest under sections 234A, 234B and 234C added, is in <Link className="link" to={fyLink("/money/tax-tools", y.fy) + "&tab=advance"}>Tax tools</Link> on the {payable.plan ?? "Pro"} plan.</p>}
     </Card>
@@ -551,10 +571,12 @@ function Headline({ y, payable }: { y: Year; payable: Payable | null }) {
           full-width card */}
       <FactTable label="The year's tax" itemHead="Figure" figureHead="Amount" noteHead="What it is" numeric rows={[
         { id: "est", k: `Estimated tax for ${y.label}`, v: <span aria-label="Total tax estimate">{inr(t.total)}</span>,
-          n: <>{rounds && t.rounded ? `${inr(t.rounded.tax)} as the return rounds it (sections 288A and 288B${t.sections ? " of the 1961 Act" : ""}). ` : ""}<a className="link" href="#tax-total">How it is worked out</a></> },
-        ...(payable && !payable.locked && payable.total != null ? [{ id: "pay", k: "Payable now, with interest", v: <span aria-label="Payable now">{inr(payable.total)}</span>,
-          n: payable.return_needed === false
-            ? <>No return is needed for {y.label}: total income {inr(payable.income ?? 0)} is within the {inr(payable.exempt ?? 0)} basic exemption limit, so there is no late fee. {toolsLink}</>
+          n: <><Missing y={y} />{rounds && t.rounded ? `${inr(t.rounded.tax)} as the return rounds it (sections 288A and 288B${t.sections ? " of the 1961 Act" : ""}). ` : ""}<a className="link" href="#tax-total">How it is worked out</a></> },
+        ...(payable && !payable.locked && payable.total != null ? [{ id: "pay", k: payable.interest_held ? "Payable now, before the TDS on your salary" : "Payable now, with interest", v: <span aria-label="Payable now">{inr(payable.total)}</span>,
+          n: payable.interest_held ? <>all of your salary's tax is still in it: enter the TDS your employer cut in {toolsLink}</>
+            // Release 225: income within the exemption limit is one of the law's tests, so it is said as that, never "no return is needed"
+            : payable.return_needed === false && payable.return?.text
+            ? <>{payable.return.text}. {toolsLink}</>
             // RC2B-003: the late fee is named beside the interest when the figure holds one
             : <>less TDS and tax paid, plus 234A, 234B and 234C{payable.fee_234f ? " and the 234F late fee" : ""}{payable.due ? `, as if paid by ${payable.past_due ? "today" : dateOnly(payable.due)}` : ""}. {toolsLink}</> }] : []),
       ]} />
@@ -628,7 +650,7 @@ function TotalCard({ y, onSave, filing }: { y: Year; onSave: (fy: number, v: Omi
   );
 }
 
-const amount = (s: string) => { const n = Number(s.replace(/[,\s₹]/g, "")); return s.trim() === "" ? null : Number.isFinite(n) && n >= 0 ? n : NaN; };
+const amount = (s: string) => { const n = rupees(s); return n == null || n >= 0 ? n : NaN; };
 /** A saved amount as the page writes rupees everywhere, 20,00,000, not 2000000 (RC2B-018). */
 const grouped = (n: number | null | undefined) => (n ? n.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "");
 /** The box's text in that grouping once it is left, when it is a number; anything else is left to be fixed. */
@@ -651,7 +673,7 @@ function InputsPanel({ y, onSave }: { y: Year; onSave: (fy: number, v: Omit<Inpu
     try { await onSave(y.fy, { regime, other: o ?? 0, salary: s, deductions: regime === "old" ? d ?? 0 : 0, age, resident }); } finally { setSaving(false); }
   };
   return (
-    <div className="k-inset">
+    <div className="k-inset" id="tax-inputs">
       <h3 className="k-sub">Your inputs for {y.label}</h3>
       {/* MO-3a: three columns: the three switches in the first row, the boxes (other income and its salary part, then the
           deductions under the old regime) in the second, the button under them at the left edge */}
@@ -675,7 +697,7 @@ function InputsPanel({ y, onSave }: { y: Year; onSave: (fy: number, v: Omit<Inpu
         )}
         <FormActions>
           <button type="submit" className="btn" disabled={bad || saving}>{saving ? "Saving…" : "Save and update"}</button>
-          {bad && <span className="k-small k-down">Enter amounts in rupees, 0 or more; the salary part can't be more than the other income.</span>}
+          {bad && <span className="k-small k-down">Enter amounts in rupees, 0 or more, like 2500000 or 25 lakh; the salary part can't be more than the other income.</span>}
         </FormActions>
       </FormGrid>
     </div>

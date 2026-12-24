@@ -24,7 +24,7 @@ import time
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import alerts, db, leader, run_marks, tax_due
+from . import alerts, db, leader, return_duty, run_marks, tax_due, tax_total
 from .config import settings
 from .tax_lots import fy_label, money
 from .tax_total import round10
@@ -149,8 +149,9 @@ def interest_234b(fy: int, short: float, later: list[dict], today: date, return_
 
 
 def schedule(fy: int, tax: float, tax_upto: list[float], tds: float, payments: list[dict], today: date,
-             business: bool = False, audit: bool = False, tcs: float = 0.0) -> dict:
-    """The year's instalments. `tax` is the year's total tax; `tax_upto[i]` the same with only the share gains and
+             business: bool = False, audit: bool = False, tcs: float = 0.0, hold_interest: bool = False) -> dict:
+    """The year's instalments. `hold_interest` (Release 225): a salary is entered and its TDS isn't, so what is short isn't known yet and no
+    interest is worked out until the person says (tds_question). `tax` is the year's total tax; `tax_upto[i]` the same with only the share gains and
     dividends that had arisen by due date i (the last is to 15 March). `tds` is the TDS for the year and `payments`
     the tax paid ({d, amount}): by 31 March advance tax, after it self-assessment tax. `business` is whether the year
     has business income, which moves the return's due date (and so 234B's months) to 31 August. `tcs` is the tax
@@ -182,7 +183,7 @@ def schedule(fy: int, tax: float, tax_upto: list[float], tds: float, payments: l
         tol = TOLERANCE.get(i)
         tolerated = due and short > 0 and tol is not None and paid >= tol * base
         interest = 0.0
-        if due and short > 0 and not tolerated:
+        if due and short > 0 and not tolerated and not hold_interest:
             interest = round(floor100(short) * RATE * MONTHS_234C[i], 2)
         status = "passed" if passed else "next" if nxt is None else "later"
         if not passed and nxt is None:
@@ -194,7 +195,7 @@ def schedule(fy: int, tax: float, tax_upto: list[float], tds: float, payments: l
                      "paid_by_31_march": paid_march_end if i == 3 else None})
     paid_year = paid_march_end
     b_short = round(max(0.0, net - paid_year), 2)
-    b_applies = due and paid_year < 0.9 * net
+    b_applies = due and paid_year < 0.9 * net and not hold_interest
     rb = return_due(fy, business, audit)
     b = interest_234b(fy, b_short, later, today, rb) if b_applies else None
     b234 = {"applies": b_applies, "paid": paid_year, "ninety_pct": round(0.9 * net, 2), "short": b_short,
@@ -207,7 +208,31 @@ def schedule(fy: int, tax: float, tax_upto: list[float], tds: float, payments: l
             "threshold": THRESHOLD, "instalments": rows, "next": nxt, "paid": paid_year,
             "self_assessment": b234["self_assessment"],
             "interest_234c": round(sum(r["interest_234c"] for r in rows), 2), "b234": b234,
-            "steps": steps(fy, net, due, rows, b234, tcs > 0, [p for p in payments if p.get("kind") == "advance" and not is_advance(fy, p)])}
+            "interest_held": hold_interest,
+            "steps": ([held_step(fy)] if hold_interest else []) + steps(fy, net, due, rows, b234, tcs > 0, [p for p in payments if p.get("kind") == "advance" and not is_advance(fy, p)])}
+
+
+# Release 225 (P1-8: a ₹24 lakh salary with no TDS typed was billed as ₹3.04 lakh of unpaid advance tax with 234C interest, while /tax takes the
+# salary's tax as already cut). An employer has to deduct tax on salary (section 192(1); section 392 of the 2025 Act), and advance tax and both
+# interests are worked out on the tax less what is deducted (sections 209(1)(d), 234B(1) and 234C(1)), so the figure waits for that answer.
+# https://www.incometaxindia.gov.in/w/section-404-6 and https://www.incometaxindia.gov.in/w/section-425-6
+def held_step(fy: int) -> str:
+    sec = "section 392 of the Income-tax Act, 2025; 192 before" if fy >= 2026 else "section 192"
+    return (f"You entered a salary and no TDS. An employer deducts tax on salary ({sec}), and that comes off first, so these figures still have all "
+            "of the salary's tax in them and no interest is worked out until the TDS is entered.")
+
+
+def tds_question(fy: int, total: dict, tds: float, saved: dict) -> dict | None:
+    """{"salary", "tax"}: the salary entered and the tax on it alone, when no TDS is entered and the person hasn't said none was cut; None when
+    there is nothing to ask (no salary, no tax on it, TDS entered or the answer given)."""
+    if tds > 0 or saved.get("tds_none") or not total.get("available"):
+        return None
+    salary = (total.get("income") or {}).get("salary") or 0.0
+    if salary <= 0:
+        return None
+    alone = tax_total.estimate(fy, {**(total.get("inputs") or {}), "other": salary, "salary": salary}, [], 0.0, 0.0)
+    tax = ((alone.get("rounded") or {}).get("tax") or 0.0) if alone.get("available") else 0.0
+    return {"salary": round(salary, 2), "tax": tax} if tax > 0 else None
 
 
 def interest_234a(fy: int, owed: float, later: list[dict], due_day: date, on: date) -> dict:
@@ -233,13 +258,15 @@ def interest_234a(fy: int, owed: float, later: list[dict], due_day: date, on: da
 
 
 def payable(fy: int, s: dict, tax: float, income: float, payments: list[dict], today: date,
-            business: bool = False, audit: bool = False, exempt: float | None = None) -> dict | None:
+            business: bool = False, audit: bool = False, exempt: float | None = None, duty: dict | None = None) -> dict | None:
     """DH-003: what a past year still needs, as one figure: the tax as the return rounds it (section 288B), less TDS,
     advance tax and self-assessment tax paid, plus the interest under sections 234A, 234B and 234C and, once the due
     date has passed, the section 234F fee; the whole rounded to ₹10 again. Worked out as if paid, and the return filed,
     by the due date (or today, once that has passed). None for the year still running. `exempt` is the regime's basic
     exemption limit: a year whose total income is within it needs no return (section 139(1)), so it has no section 234F
-    fee however late the date is (RC2B-003: ₹1,000 "payable now" on an income of ₹1,20,780)."""
+    fee however late the date is (RC2B-003: ₹1,000 "payable now" on an income of ₹1,20,780). `duty` (Release 225, return_duty.duty): the
+    law's other tests (US shares, TDS, turnover), which need a return whatever the income, so the late fee stands then (section 234F: a person
+    "required to furnish a return"); a loss to carry forward is a reason to file, not a duty, so it brings no fee."""
     if today <= date(fy + 1, 3, 31):
         return None
     rb = return_due(fy, business, audit)
@@ -250,8 +277,12 @@ def payable(fy: int, s: dict, tax: float, income: float, payments: list[dict], t
     left = tax - s["tds"] - tcs - adv_t - sa_t
     sa_by_due = sum(p["amount"] for p in later if p["d"] <= rb.isoformat())
     a = interest_234a(fy, max(0.0, tax - s["tds"] - tcs - adv_t - sa_by_due), later, rb, on)
+    if s.get("interest_held"):                    # a salary with its TDS not entered: what is unpaid isn't known yet
+        a = {**a, "interest": 0.0, "months": 0}
     i234b = s["b234"]["interest"] if s["b234"]["applies"] else 0.0
-    needed = exempt is None or income > exempt
+    if duty is None and exempt is not None:
+        duty = return_duty.duty(fy, income, exempt)
+    needed = duty is None or duty["answer"] == "yes"
     fee = (FEE_234F if income > 500000 else FEE_234F_SMALL) if a["late"] and needed else 0.0
     total = max(0.0, left) + a["interest"] + i234b + s["interest_234c"] + fee
     lines = [("Tax on total income, rounded to ₹10 (section 288B)", tax), ("Less TDS", -s["tds"])]
@@ -269,7 +300,7 @@ def payable(fy: int, s: dict, tax: float, income: float, payments: list[dict], t
             "self_assessment": round(sa_t, 2), "balance": round(max(0.0, left), 2), "refund": round(max(0.0, -left), 2),
             "interest_234a": a["interest"], "months_234a": a["months"], "interest_234b": round(i234b, 2),
             "months_234b": s["b234"]["months"] if s["b234"]["applies"] else 0, "interest_234c": s["interest_234c"],
-            "fee_234f": fee, "return_needed": needed, "income": round(income, 2), "exempt": exempt, "total": round10(total), "due": rb.isoformat(), "on": on.isoformat(), "past_due": today > rb,
+            "fee_234f": fee, "return_needed": needed, "return": duty, "interest_held": bool(s.get("interest_held")), "income": round(income, 2), "exempt": exempt, "total": round10(total), "due": rb.isoformat(), "on": on.isoformat(), "past_due": today > rb,
             "lines": [{"label": k, "amount": round(v, 2)} for k, v in lines]}
 
 
@@ -298,6 +329,8 @@ def standing(fy: int, s: dict, tax: float, payments: list[dict], today: date, p:
            f"Taken off: {n_tds}, {money(adv_t)} of advance tax ({len(advance)} payment{'' if len(advance) == 1 else 's'})"
            + (f" and {money(sa_t)} of self-assessment tax ({len(later)} payment{'' if len(later) == 1 else 's'})" if later else "")
            + f", {money(paid)} in all."]
+    if s.get("interest_held"):
+        out.append(held_step(fy))
     out.append(f"Tax less what is paid: {money(left)}" + (" (more has been paid than the tax)." if left < -0.005 else "."))
     if interest or fee:
         parts = []
@@ -453,7 +486,10 @@ def clean_year(v) -> dict:
                     row["src"] = p["src"]
                 paid.append(row)
     lines = [ln for ln in (clean_line(x) for x in (v.get("lines") or [])[:MAX_LINES * 2] if isinstance(v.get("lines"), list)) if ln]
-    return {"tds": _amount(v.get("tds")), "lines": lines[:MAX_LINES], "paid": sorted(paid, key=lambda p: p["d"])[:MAX_PAYMENTS]}
+    out = {"tds": _amount(v.get("tds")), "lines": lines[:MAX_LINES], "paid": sorted(paid, key=lambda p: p["d"])[:MAX_PAYMENTS]}
+    if v.get("tds_none") is True and not out["tds"] and not any(ln["kind"] == "TDS" for ln in lines):
+        out["tds_none"] = True             # the person's own answer: no TDS was cut on the salary (tds_question)
+    return out
 
 
 def credits(v: dict) -> tuple[float, float]:

@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { dateOnly, inr } from "../lib/format";
 import { track } from "../lib/analytics";
+import { rupees } from "../lib/rupees";
 import { fyText, lossesToKeep, mergeRead, total, type PaidRow, type PaidYear, type ReadLoss, type TdsLine } from "../lib/advanceTax";
 import { Card, CardHead, CheckField, ConfirmDialog, DataTable, DateField, FactTable, Field, FormActions, FormGrid, Notes, Notice, Select, UploadButton, UploadProblem, useUploadProblem, type Column } from "./kit";
 
@@ -74,8 +75,8 @@ export function FiledReturnCard({ filed, years, onChanged }: { filed?: FiledView
     catch (e) { if (!refused(e)) fail(e); } finally { setBusy(false); }
   };
   const fy = read?.fy ?? manual?.fy ?? null;
-  const keep = lossesToKeep(rows);
-  const bad = rows.some((r) => r.use && !r.expired && !(Number(String(r.amount).replace(/[,\s₹]/g, "")) >= 0));
+  const keep = lossesToKeep(rows.map((r) => ({ ...r, amount: String(rupees(String(r.amount)) ?? "") })));
+  const bad = rows.some((r) => r.use && !r.expired && !((rupees(String(r.amount)) ?? 0) >= 0));
   const confirm = async () => {
     if (fy == null) return;
     setSaving(true);

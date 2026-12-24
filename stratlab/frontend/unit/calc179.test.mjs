@@ -51,7 +51,7 @@ test("the example's answer is worded from the server's answer, whatever its figu
   assert.match(page, /<b>\{TAX_EXAMPLE_CHANGE\}<\/b>/);
   assert.match(page, /TAX_EXAMPLE\.other > 0 \? `\$\{TAX_EXAMPLE_SALARY_NOTE\} ` : ""\}Estimate, not tax advice\./);
   // the server takes the salary's own tax as TDS (what the note says)
-  assert.match(read("../backend/app/tax_tryout.py"), /salary_tax = work_out\(\[\], \[\], \{\}, today, 0\.0, inputs\)\["advance"\]\["tax"\] if oth else 0\.0\n\s+out = work_out\(trades, business_rows, \{\}, today, tds \+ salary_tax, inputs\)/);
+  assert.match(read("../backend/app/tax_tryout.py"), /alone = work_out\(\[\], \[\], \{\}, today, 0\.0, inputs\) if other else None\n\s+salary_tax = alone\["advance"\]\["tax"\] if alone else 0\.0\n\s+out = work_out\(trades, business, acts, today, tds \+ salary_tax, inputs\)/);          // (changed on purpose, Release 225: one function for typed figures and a file)
 });
 
 test("the example state: on at first, the box filled and tagged, ended once by any change, which empties what the visitor didn't type", () => {

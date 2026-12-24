@@ -200,6 +200,9 @@ def test_tax_report_tax_tools_and_calendar_say_what_is_still_payable(w):
     _upload(c, PRO)
     assert c.put("/tax/inputs", headers=PRO, json={"fy": 2025, "regime": "new", "other": 20 * L, "salary": None, "deductions": 0,
                                                    "age": "below60", "resident": True}).status_code == 200
+    # (set up on purpose, Release 225: a salary entered with no TDS is asked about before any interest is worked out, as an employer deducts tax on
+    # it, section 192, and 234A to 234C run on the tax less TDS, section 209(1)(d); here the person has said none was cut, so every figure below stands)
+    assert c.put("/money/advance-tax", headers=PRO, json={"fy": 2025, "tds": 0, "paid": [], "tds_none": True}).status_code == 200
     rep = c.get("/tax", headers=PRO).json()
     p = rep["payable"]
     assert p and not p["locked"] and p["fy"] == 2025 and p["total"] > p["tax"] and p["interest_234b"] > 0

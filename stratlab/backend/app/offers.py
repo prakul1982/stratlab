@@ -203,7 +203,9 @@ def founding_words(was: dict, left: int | None = None, month: dict | None = None
              "card": {"basic": "", **{k: f"Founding price until {short}, kept on renewal" for k in p}},
              # (changed on purpose, ux128 C21-3) a count is shown only when it is a real one and some places are taken: "100 of 100 left" read as made-up scarcity
              "places": f"{left} of {seats} places left" if left is not None and left < seats else "",
-             "badge": (f"Pro: save {save}% · founding price ends {short}" if save > 0 else f"Pro: founding price ends {short}"),
+             # Release 225 (P2-14): the price is for a year of Pro and for the first members only, said in the badge itself (it stands over the monthly prices too)
+             "badge": (f"Pro yearly: save {save}% · founding price for the first {seats} members, ends {short}" if save > 0
+                       else f"Pro yearly: founding price for the first {seats} members, ends {short}"),
              "regular": f"Pro is {_rupees(was['pro'])} a year after {FOUNDING_UNTIL.day} {FOUNDING_UNTIL:%b %Y}. {basic}, before and after.",
              "inr_only": "The founding-member price is in rupees only; US dollar prices don't change."}
     return {"deadline": day, **extra,

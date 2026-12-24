@@ -113,8 +113,10 @@ def test_schedule_cg_by_section_and_by_period():
     assert any("set off" in n for n in cg["notes"]) and any("carry forward" in n for n in cg["notes"])
     f = I.t_cg_periods(g)
     by = {r[0]: r for r in f["rows"]}
-    # after set-off and the exemption, no cell below zero: the 200 loss comes off the 500, the 112A gain is all exempt
-    assert by["111A at 20%"][1:7] == [300, 0, 0, 0, 0, 300] and by["112A at 12.5%"][1:7] == [0, 0, 0, 0, 0, 0]
+    # after set-off, no cell below zero: the 200 loss comes off the 500. (changed on purpose, Release 225: the 112A gain is there whole, 3000 and not
+    # 0: Table F has to equal Schedule BFLA, which has no exemption in it. ITR-3 validation rules AY 2026-27, 452 with 583 and 613:
+    # https://caalley.com/itr2026/CBDT_e-filing_ITR-3_ValidationRules_V1.0_AY26-27.pdf)
+    assert by["111A at 20%"][1:7] == [300, 0, 0, 0, 0, 300] and by["112A at 12.5%"][1:7] == [0, 0, 0, 3000, 0, 3000]
 
 
 def test_table_f_carries_a_negative_period_into_the_next_and_adds_up_to_the_bucket():
