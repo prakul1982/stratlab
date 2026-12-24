@@ -140,7 +140,7 @@ class Query:
     def lt(self, c, v): return self._f(lambda r: r.get(c) is not None and (lambda p: p[0] < p[1])(_instants(r.get(c), v)))
     def in_(self, c, vs): return self._f(lambda r, vs=set(vs): r.get(c) in vs)
     def like(self, c, p): return self._f(lambda r: fnmatch.fnmatchcase(str(r.get(c) or ""), p.replace("%", "*")))
-    def ilike(self, c, p): return self._f(lambda r: fnmatch.fnmatch(str(r.get(c) or "").lower(), p.lower().replace("%", "*")))
+    def ilike(self, c, p): return self._f(lambda r: fnmatch.fnmatch(str(r.get(c) or "").lower(), p.lower().replace("%", "*").replace("_", "?")))       # "_" is any one character
 
     def order(self, c, desc=False):
         self._order = (c, desc)

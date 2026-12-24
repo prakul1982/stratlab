@@ -4543,6 +4543,131 @@
     "title": "LensKpi",
     "type": "object"
    },
+   "ListedStake": {
+    "additionalProperties": false,
+    "description": "rel215: the company's holding in another listed company, as that company's shareholding pattern names it (figures/stakes.py).",
+    "properties": {
+     "change_pts": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Change Pts"
+     },
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pct": {
+      "title": "Pct",
+      "type": "number"
+     },
+     "quarter": {
+      "default": "",
+      "title": "Quarter",
+      "type": "string"
+     },
+     "symbol": {
+      "title": "Symbol",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "symbol",
+     "name",
+     "pct"
+    ],
+    "title": "ListedStake",
+    "type": "object"
+   },
+   "ListedStakes": {
+    "additionalProperties": false,
+    "properties": {
+     "holding_company": {
+      "default": false,
+      "title": "Holding Company",
+      "type": "boolean"
+     },
+     "of_cap": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Of Cap"
+     },
+     "read": {
+      "default": false,
+      "title": "Read",
+      "type": "boolean"
+     },
+     "rows": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/ListedStake"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Total"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "title": "ListedStakes",
+    "type": "object"
+   },
    "Management": {
     "additionalProperties": false,
     "description": "The promises and their results (counts are shown; the report card's score never is, and has no field), and the changes of officers.",
@@ -7868,6 +7993,17 @@
      "periods": [],
      "state": "not_read_yet",
      "taxonomy": ""
+    }
+   },
+   "stakes": {
+    "$ref": "#/$defs/ListedStakes",
+    "default": {
+     "holding_company": false,
+     "of_cap": null,
+     "read": false,
+     "rows": [],
+     "total": null,
+     "unit": ""
     }
    },
    "statements": {

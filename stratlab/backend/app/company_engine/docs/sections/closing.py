@@ -12,7 +12,7 @@ GAP_WORDS = {"not_disclosed": "not disclosed by the company", "not_read_yet": "n
 SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "business": "The business and how it earns",
                  "financials": "Sales and profit over the years", "margins": "Margins and returns", "cash": "Profit into cash",
                  "working_capital": "Working capital", "balance": "Balance sheet", "quarters": "The quarters", "peers": "Peers and valuation",
-                 "ownership": "Who owns it", "events": "Filings and events", "segments": "Segments", "lens": "The industry's own measures",
+                 "ownership": "Who owns it", "events": "Filings and events", "segments": "Segments", "stakes": "What it owns in listed companies", "lens": "The industry's own measures",
                  "valuation": "Valuation over time", "management": "Management: said and done", "trades": "Who is buying and selling",
                  "risks": "What moves the stock", "flags": "What most investors miss", "assumes": "What the price assumes",
                  "lenders_quality": "Asset quality", "lenders_funding": "Funding and growth", "lenders_capital": "Capital and returns",
@@ -42,7 +42,10 @@ def method(ctx: Ctx):
     rows.append(S.row("basis", {"what": text("Basis"), "text": text(f"{h.basis.capitalize()} statements" + (f": {h.basis_note}" if h.basis_note
                                                                                                          and not _digits(h.basis_note) else "")
                                                                    + ", in " + R.amount_unit(m) + ".")}))
-    if ctx.family:
+    if ctx.holding:
+        rows.append(S.row("family", {"what": text("Family"), "text": text("The exchange files it as a holding company: it is read on its book value and the "
+                                                                          "return on it, as a financial company is, and on what it owns.")}))
+    elif ctx.family:
         ev = next((e for e in h.family_evidence if e.text and not _digits(e.text)), None)
         from .lens import family_word
         rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {family_word(ctx.family, h.region)} family"

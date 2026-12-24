@@ -57,14 +57,17 @@ polling their pages meanwhile makes the re-check give way, so look rarely.
 - **Known, not fixed:** theme_routes' segments reader looks a US company up without "US:", so US themes never see a segment split; mending it would
   change US themes' membership through rules written for Indian segment names, so test it on every US theme first.
 
-- **Left:** deck review leftovers (F20 a holding-company lens, F26, F31; F33, F35 and F36 are in Release 211), rows of kind "engine:figures" in the shared store
+- **Release 214 live 24 Dec 01:21 UTC (main 4259b9f4, PR 571).** **Release 215 (branch rel215): F20 done** by a page, "What it owns in listed companies"
+  (company_engine/figures/stakes.py, docs/sections/stakes.py), for any Indian company whose listed stakes are worth a tenth or more of its own market value,
+  read from the stored shareholding patterns that name it (db.settings_like; the patterns live in the market database). US companies: none, no such filing.
+- **Left:** deck review leftovers (F26, F31; F20 is in Release 215; F33, F35 and F36 are in Release 211), rows of kind "engine:figures" in the shared store
   (the storage cleaner removes them). SBI's, Nippon's and Kotak's robots.txt keep their fund files from readers
   like ours, HDFC's site refuses, ICICI Prudential's shows no plain file.
 - **Check on 24 Dec:** a fund page's direct NAV, and a company's shareholding page (404 until its stored page is rebuilt).
 - **How to ship them:** merge a finished lane into claude/repo-setup-tdvo6x, look at its screenshots, run its related tests (CI runs the full
   suite in about 40 minutes; never run it here beside other lanes), `git fetch origin main && git merge origin/main`, push, open the release
   PR, let the merge job merge it, then check it live. Never 02:00-03:00 UTC. New tables need their migration applied before the code is live.
-- **Left by the deck review** (lanes20/deep206deck-findings.md): a holding-company lens (F20); 19 of 25 theme guides have no beginner's explainer until opened; US software takes about 13 minutes to build and
+- **Left by the deck review** (lanes20/deep206deck-findings.md): 19 of 25 theme guides have no beginner's explainer until opened; US software takes about 13 minutes to build and
   holds the heavy-work lock meanwhile.
 
 ## 0b. State at 20 Dec 2026 17:00 UTC (read after 0c)

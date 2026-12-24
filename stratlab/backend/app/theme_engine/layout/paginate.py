@@ -1180,7 +1180,7 @@ KICKER_ICONS = {
     "quarter": "calendar", "scorecard": "bars", "sector_lens": "meter", "claims": "bulb",
     "business": "factory", "events": "calendar", "financials": "bars", "findings": "bulb", "lenders_capital": "shield",
     "lenders_funding": "bank", "lenders_quality": "shield", "lens": "meter", "management": "people", "margins": "percent", "ownership": "pie",
-    "quarters": "calendar", "risks": "question", "segments": "box", "valuation": "tag",
+    "quarters": "calendar", "risks": "question", "segments": "box", "stakes": "coins", "valuation": "tag",
     "makes": "box", "making": "gear", "types": "box", "costs": "coins", "why": "bulb", "earns": "rupee", "glossary": "book",
     "questions": "question", "lanes": "factory", "numbers": "meter", "numbers_means": "meter", "numbers_words": "meter",
     "industry_figures": "bars", "drivers": "chart", "rules": "gavel"}

@@ -151,6 +151,12 @@ class Store:
         return [(k, v) for k, v in self._run("select key, value from app_settings where key like %s escape '\\' order by key",
                                               (_like(prefix),), fetch=True)]
 
+    def matching(self, prefix: str, patterns: list[str], limit: int) -> list[tuple[str, str]]:
+        """rel215: the settings under a prefix whose stored text matches one of these SQL patterns, any case: looked through here in one pass,
+        only the matches sent."""
+        return [(k, v) for k, v in self._run("select key, value from app_settings where key like %s escape '\\' and value ilike any(%s) order by key limit %s",
+                                              (_like(prefix), list(patterns), limit), fetch=True)]
+
     def prefix_stats(self, prefix: str) -> dict:
         """How many settings a prefix holds, their total size in bytes and the oldest and newest change (Admin → Library)."""
         rows = self._run("select count(*), coalesce(sum(octet_length(value)), 0), min(updated_at), max(updated_at) from app_settings "

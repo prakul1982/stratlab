@@ -799,6 +799,20 @@ def all_settings_with_prefix(prefix: str, page: int = 1000) -> list[tuple[str, s
     return _all_from_db(prefix, page)
 
 
+def settings_like(prefix: str, patterns: list[str], limit: int = 200) -> list[tuple[str, str]]:
+    """rel215: (key, value) of the settings under a prefix whose stored text matches any of these SQL patterns (any case): the database looks
+    through them, so only the rows that match are sent (the named holders' whole index is 20 MB)."""
+    ms = market_store.store()
+    two = ms is not None and market_store.touches_prefix(prefix)
+    out: dict[str, str] = {}
+    for p in patterns:
+        r = sb().table("app_settings").select("key,value").like("key", prefix + "%").ilike("value", p).order("key").limit(limit).execute()
+        out.update((x["key"], x["value"]) for x in r.data or [])
+    if two and patterns:
+        out.update(ms.matching(prefix, patterns, limit))      # the second database's copy is the newer one
+    return sorted(out.items())[:limit]
+
+
 def _same(reuse: dict | None, k: str, v):
     """The value already held for `k` when it is the same text (ops104), else `v`: see _all_from_db."""
     if reuse:

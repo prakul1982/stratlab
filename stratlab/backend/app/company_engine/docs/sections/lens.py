@@ -338,7 +338,7 @@ def lens(ctx: Ctx):
     if not shown:
         # R211 (the owner: a page of boxes that each say "not found" tells a reader nothing): with no figure the page is not drawn, in either
         # market; the method page names the measures looked for
-        ctx.omit("lens", none_words(hidden))
+        ctx.omit("lens", "a holding company makes no loans of its own, so a lender's measures say nothing of it" if ctx.holding else none_words(hidden))
         return None
     multi = sum(1 for m in shown if len(m["labels"]) >= LINE_MIN) >= 2
     groups = []

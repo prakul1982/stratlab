@@ -28,6 +28,8 @@ already holds, and a part that is not stored is null (a data gap, never a zero, 
 - filed (phase 3, additive): the company's results filings with the exchange in XBRL as figures/results_xbrl.py keeps them (kind
   "company:filed": the quarters on both bases, segments, the auditor's opinion and the half-years' related-party lines), null until the
   idle turn has read them. The named holders' quarters (shareholding.named) now carry the promoter pledge ("pl", "pv");
+- stakes (rel215, additive, India): the listed companies whose stored shareholding patterns name this company, its stake in each and each
+  one's market value from the stored index (figures/stakes.py);
 - rating_reads (phase 3 follow-up, additive): the quote-checked reads of the company's rating letters ({url: read}), null when none.
 
 The answer is bounded (MAX_BYTES of JSON): long lists are cut to their newest LIST_MAX items, and the largest optional parts are dropped in
@@ -210,6 +212,12 @@ def rating_reads(region: str, sym: str) -> dict | None:
     return ratings.stored_reads(region, sym)
 
 
+def listed_stakes(region: str, sym: str, name: str | None, today: date) -> dict | None:
+    """rel215: the listed companies whose stored shareholding patterns name this one, with its stake in each (figures/stakes.py)."""
+    from .figures import stakes
+    return stakes.stored(region, sym, name, today)
+
+
 def themes(region: str, sym: str) -> list[dict]:
     from .. import public_themes
     return [{"url": h, "theme": t, "layer": layer} for h, t, layer in (public_themes.themes_of(region).get(sym) or [])]
@@ -246,6 +254,8 @@ def collect(region: str, sym: str, today: date | None = None) -> dict:
         "filed": _quiet(filed_piece, region, sym),
         "rating_reads": _quiet(rating_reads, region, sym),
     }
+    if region == "IN":
+        data["stakes"] = _quiet(listed_stakes, region, sym, (facts or {}).get("name"), today)
     if region == "US":                          # us211: its owners and its insiders' transactions (figures/us_owners)
         data["us_owners"] = _quiet(us_owners, sym)
     if not (facts or {}).get("name"):
