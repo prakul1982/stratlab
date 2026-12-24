@@ -379,11 +379,11 @@ class _Builder:
         row = self.lines_block(sh, "bs", row, [(k, lab, "amt", look) for k, lab, look in BS_LIAB])
         cols = lambda c: [self.a("bs", k, c) for k in ("equity_capital", "reserves", "borrowings", "other_liabilities")]  # noqa: E731
         if not self.lender and all(self.at.get(("bs", k)) for k in ("equity_capital", "reserves", "borrowings", "other_liabilities")):
-            row = self.worked_row(sh, "bs", row, "total_liab", "Total liabilities", MONEY, lambda c: _sum_if_all(cols(c)),
+            row = self.worked_row(sh, "bs", row, "total_liab", "Total equity and liabilities", MONEY, lambda c: _sum_if_all(cols(c)),
                                   "Added up here: equity capital, reserves, borrowings and other liabilities.", "total")
         elif self.region == "US" and all(self.at.get(("bs", k)) for k in ("net_worth", "borrowings", "other_liabilities")):
             # R217: a US filing gives equity as one line; what is owed but not borrowed is its total assets less equity and borrowings
-            row = self.worked_row(sh, "bs", row, "total_liab", "Total liabilities", MONEY,
+            row = self.worked_row(sh, "bs", row, "total_liab", "Total equity and liabilities", MONEY,
                                   lambda c: _sum_if_all([self.a("bs", k, c) for k in ("net_worth", "borrowings", "other_liabilities")]),
                                   "Added up here: net worth, borrowings and other liabilities (all else it owes"
                                   + (", a lender's deposits among them)." if self.lender else ")."), "total")
