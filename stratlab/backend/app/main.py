@@ -31,6 +31,7 @@ from . import refunds  # noqa: E402  (Release 229: what is still refunded on a c
 from . import deck_pass  # noqa: E402  (follow211: one company's deck for one payment)
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
+from . import rule_alerts  # noqa: E402  (Release 240: an alert on a notebook's own rules)
 from . import dividends  # noqa: E402  (invest236: the regular dividends' yield, a special one apart)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
@@ -152,7 +153,7 @@ from . import mtf, slb, stock_desks, stock_futures     # the per-stock market de
 from .models import (ReferralReq, ShareReq, GroupLiveReq, OptionStartReq, OptGreeksReq, OptRollReq, HoldingsImportReq, HoldingsReq)
 from .models import BreadthAlertReq, DeleteMyDataReq
 from .models import CorpActionReq, TaxFmvReq, TaxImportReq, TaxInputsReq
-from .models import (AdminPlanReq, AIReq, EmailPrefsReq, FirstStepsReq, NewsletterReq, OnboardingReq, AuditReq, MarketAuditReq, PricesReq, SellerReq, BillingDetailsReq, HolidaysReq, ModerateReq, PromoReq, ReportReq, ScanAlertReq, ScanReq, CustomScanReq, ScreenRunReq, ScreenSaveReq, StockAlertReq, IdeasReq, LibraryReq, PlanInterestReq, PrefsReq, PushReq, ImportReq, AlertsReq, TelegramCodeReq, ExperimentReq, LiveStartReq, NotebookReq, SaveStrategyReq,
+from .models import (AdminPlanReq, AIReq, EmailPrefsReq, FirstStepsReq, NewsletterReq, OnboardingReq, AuditReq, MarketAuditReq, PricesReq, SellerReq, BillingDetailsReq, HolidaysReq, ModerateReq, PromoReq, ReportReq, ScanAlertReq, ScanReq, CustomScanReq, ScreenRunReq, ScreenSaveReq, StockAlertReq, RuleAlertReq, IdeasReq, LibraryReq, PlanInterestReq, PrefsReq, PushReq, ImportReq, AlertsReq, TelegramCodeReq, ExperimentReq, LiveStartReq, NotebookReq, SaveStrategyReq,
                      Strategy, SubscribeReq, VerifyReq, ViewAsReq)
 from .models import OfferPlansReq, StudentDecisionReq, StudentReq
 from .models import FormulaDescribeReq, FormulaRunReq, FormulaSaveReq, ScreenBacktestReq
@@ -257,8 +258,19 @@ def _alert_kind_ok(profile: dict, kind: str) -> bool:
 
 stock_checker = stock_alerts.Checker(lambda r, s: alert_quotes(r, s), lambda r, s: alert_bars(r, s), _alert_limit,
                                      gaps=lambda s, p: etf_nav.gap_now(s, p), kind_ok=_alert_kind_ok)
+def rule_bars(strategy: Strategy, iid: str) -> list[dict]:
+    """The daily candles an alert on a person's own rules reads: a backtest's own (research.load), so the two agree."""
+    return research.load(markets, strategy, basket._Req(iid, rule_alerts.DAYS))["bars"]
+
+
+def _rules_ok(profile: dict, strategy: Strategy) -> bool:
+    from .plans import plan_of
+    return has_indicators(plan_of(profile)) or not needs_indicators(strategy)
+
+
+rule_alerts_job = rule_alerts.Job(lambda s, iid: rule_bars(s, iid), _alert_limit, allowed=_rules_ok)
 scan_alerts_job = scan.Alerts(markets, notify=lambda p, subject, text, url: alerts.notify(p, subject, text, url=url),
-                              can_alert=_scan_alert_ok, checks=[lambda now: stock_checker.tick(now)])
+                              can_alert=_scan_alert_ok, checks=[lambda now: stock_checker.tick(now), lambda now: rule_alerts_job.tick(now)])
 
 
 def _filing_alert_ok(profile: dict) -> bool:
@@ -3048,7 +3060,8 @@ ALERT_ID = re.compile(r"^[0-9a-f]{6,24}$")
 
 
 def alert_view(a: dict) -> dict:
-    return {**{k: v for k, v in a.items() if k not in ("state", "rev")}, "text": stock_alerts.describe(a)}
+    return {**{k: v for k, v in a.items() if k not in ("state", "rev", "rule")}, "text": stock_alerts.describe(a),
+            **({"rule": rule_alerts.view(a)} if a.get("kind") == stock_alerts.RULE else {})}
 
 
 def alerts_page(profile) -> dict:
@@ -3120,12 +3133,16 @@ def save_alert(profile, req: StockAlertReq, aid: str | None = None) -> dict:
     except stock_alerts.AlertError as e:             # e.g. the same alert twice
         err(400, "bad_alert", str(e))
     except stock_alerts.LimitReached as e:
-        # the one lock wording (DP2-022): the plan and its count, then what the next plan gives (the page adds the price)
-        upgrade(plan_limit_message(profile["_plan"], "stock_alerts", f"Your {PLANS[profile['_plan']]['name']} plan has {e.limit} "
-                                   f"alert{'s' if e.limit != 1 else ''} on at a time. Delete one to add another", "alerts"), "alert_limit")
+        alert_limit_reached(profile, e.limit)
     if a is None:
         err(404, "not_found", "That alert is gone. Reload the page.")
     return {"alert": alert_view(a), "note": alert_note(a, q), **alerts_page(profile)}
+
+
+def alert_limit_reached(profile, n: int):
+    # the one lock wording (DP2-022): the plan and its count, then what the next plan gives (the page adds the price)
+    upgrade(plan_limit_message(profile["_plan"], "stock_alerts", f"Your {PLANS[profile['_plan']]['name']} plan has {n} "
+                               f"alert{'s' if n != 1 else ''} on at a time. Delete one to add another", "alerts"), "alert_limit")
 
 
 @app.get("/alerts")
@@ -3139,6 +3156,41 @@ def stock_alert_fits(region: str = "IN", symbol: str = "", profile=Depends(curre
     if not re.match(r"^[A-Za-z0-9&._-]{1,20}$", symbol or ""):
         err(400, "bad_symbol", "That doesn't look like a ticker.")
     return ok(stock_alerts.fits(region, symbol))
+
+
+@app.get("/alerts/rule")
+def notebook_alert(notebook: str, profile=Depends(current_profile)):
+    """The alert a notebook has on its own rules, and whether the notebook's rules have changed since it was set."""
+    nb = get_notebook(profile, notebook)
+    a = rule_alerts.for_notebook(profile["id"], nb)
+    return ok({"alert": alert_view(a) if a else None, "changed": bool(a) and rule_alerts.changed(a, nb)})
+
+
+@app.post("/alerts/rule")
+def set_notebook_alert(req: RuleAlertReq, profile=Depends(current_profile)):
+    """Alert me when this notebook's rules are met at a day's close (Release 240, the owner's pick). The alert keeps the
+    rules as they are now; setting it again takes the notebook's newer ones."""
+    throttle(profile, "stock_alert", 60, 3600, "That's a lot of alerts in an hour. Try again later.")
+    nb = get_notebook(profile, req.notebook)
+    try:
+        a = rule_alerts.build(nb, req.on, req.repeat)
+    except stock_alerts.AlertError as e:
+        err(400, "bad_alert", str(e))
+    strategy = rule_alerts.rules_of(a)
+    check_features(profile, strategy, nb.get("instrument"))
+    note = None
+    try:                                             # how the rules stand now; a source that is down never blocks the alert
+        note = rule_alerts.now_line(a, rule_bars(strategy, a["rule"]["instrument"]))
+    except research.ResearchError as e:
+        if e.status != 503:
+            err(e.status, e.code, e.message)
+    except Exception as e:
+        print("rule alert: the last close couldn't be read:", type(e).__name__, str(e)[:120])
+    try:
+        saved = rule_alerts.save(profile["id"], a, stock_alert_limit(profile), last_session.latest_day(a["region"]))
+    except stock_alerts.LimitReached as e:
+        alert_limit_reached(profile, e.limit)
+    return ok({"alert": alert_view(saved), "note": note, "next": rule_alerts.next_check(a["region"]), "channels": stock_alerts.channels(profile)})
 
 
 @app.post("/alerts")

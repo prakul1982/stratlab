@@ -18,7 +18,7 @@ import {
 import { askAgain, PULSE_PENDING_EVERY_MS, PULSE_SLOW_MS, pulseLoad } from "../lib/pulseLoad";
 import { bseTwinMoved, delistedLine, regionOf } from "../lib/researchFormat";
 import {
-  AIRead, aiLimited, aiReason, Change, EarningsBars, MarginCascade, MetricsGrid, NewsList, PriceChart, QuarterTable, QuoteTable, Rail52, RegionSwitch,
+  AIRead, aiLimited, aiReason, EarningsBars, MarginCascade, MetricsGrid, NewsList, PriceChart, QuarterTable, QuoteTable, RegionSwitch,
   Shareholding, SourcesNote, StarButton, TrendBars,
 } from "../components/Research";
 import { prefetchCompanyChart, preloadPriceChart } from "../charts/price/lazy";
@@ -29,6 +29,7 @@ import { AlertButton } from "../components/AlertForm";
 import { FollowButton } from "../components/FollowCompany";
 import { CompanyDownloads } from "../components/CompanyDownloads";
 import { comparePage } from "../lib/compareDeck";
+import { CompanyCard } from "../components/company/CompanyCard";
 import { CompanyWebPage } from "../components/company/CompanyWebPage";
 import { DcfCard } from "../components/company/DcfCard";
 import { alertsApi } from "../lib/alerts";
@@ -63,7 +64,7 @@ import { CompanyActions } from "../components/CorpActions";
 import { CompanyTables } from "../components/CompanyTables";
 import { RouteSeg, WATCH_VIEWS } from "../components/RouteSeg";
 import {
-  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, PlanNote, Seg, Signed, Skeleton, Stat, StockPicker,
+  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, PlanNote, Seg, Signed, Skeleton, StockPicker,
 } from "../components/kit";
 import { ReportScope } from "../components/kit/ReportFigure";
 import { importWithRetry } from "../lib/lazyRetry";
@@ -366,14 +367,17 @@ function CompanyView() {
       </Card>
     </div>
   );
-  // the wait holds the header's final shape: the name this device last saw (or the symbol), a line where "NSE · TCS" goes and the
-  // two date chips' places, unseen; the page no longer drops 70 px when they arrive (LIVE9B-001: CLS 0.3 desktop, 0.65 phone)
+  // the wait holds the page's final shape: the name this device last saw (or the symbol), the line where "TCS on NSE" goes, the row of buttons, the date
+  // chips' places and the first card, each at its own height; nothing drops when they arrive (LIVE9B-001: CLS 0.3 desktop, 0.65 phone)
   if (!c) return (
     <div className="k-page co-wait" data-name-known={knownName(region, sym) ? "1" : "0"}>
-      <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<span className="k-meta-wait">{sym}</span>}
-        actions={<><span className="k-meta-wait" aria-hidden="true"><Badge>Prices as of 16 Nov 2026, 15:30 IST</Badge></span>
-          <span className="k-meta-wait" aria-hidden="true"><Badge>Latest results: quarter to Sep 2026</Badge></span></>} />
-      <Card><Skeleton label={`Pulling live data for ${sym}`} lines={5} onRetry={() => setTries((n) => n + 1)} page /></Card>
+      <div className="viz-title co-title">
+        <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<span className="k-meta-wait">{sym}</span>} />
+        <div className="inv-actions-wait" aria-hidden="true" />
+        <div className="viz-title-foot" aria-hidden="true"><span className="k-meta-wait"><Badge>Prices as of 16 Nov 2026, 15:30 IST</Badge></span>
+          <span className="k-meta-wait"><Badge>Latest results: quarter to Sep 2026</Badge></span></div>
+      </div>
+      <CompanyCard c={null} region={region} symbol={sym} onRetry={() => setTries((n) => n + 1)} />
     </div>
   );
 
@@ -382,7 +386,7 @@ function CompanyView() {
   const shownFacts = c.facts.filter((f) => !/market cap/i.test(f.label) && !(/^listed$/i.test(f.label) && f.value.includes(c.symbol)));
   const deepTo = `/research/${region}/${encodeURIComponent(c.symbol)}?view=analysis`;
   const lead = focus === "invest" || !c.testable ? "deep" : "test";
-  const deep = (cls: string) => <Link className={`btn ${cls} sm`} to={deepTo} title="Ten years in charts, its industry's measures, peers, valuation, checks and what management promised">Full analysis →</Link>;
+  const deep = (cls: string) => <Link className={`btn ${cls} sm`} to={deepTo} title="Ten years in charts, its industry's measures, peers, valuation, checks and what management promised">Full analysis</Link>;
   const wrap = (title: string, id: string, info: string) => (body: React.ReactNode, right?: React.ReactNode) => (
     <Card id={id}><CardHead title={title} info={info} actions={right} />{body}</Card>
   );
@@ -396,75 +400,61 @@ function CompanyView() {
   })() : null;
   return (
     <div className="k-page">
-      <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.exchange || REGION_NAME[region]} · ${c.symbol}${c.industry ? ` · ${c.industry}` : ""}`}{c.what && <span className="co-what" data-testid="co-what">{c.what}{c.what.endsWith("…") ? "" : "."}</span>}</>}
-        asOf={c.as_of} asOfLabel={c.phase === "settling" ? "Provisional prices as of" : "Prices as of"} asOfTz={marketTz(region)} actions={c.quarters?.cols.length ? <Badge>Latest results: quarter to {c.quarters.cols[c.quarters.cols.length - 1]}{resultsAge(c.quarters.cols[c.quarters.cols.length - 1])}</Badge> : c.numbers_at ? <Badge>Reported numbers as of {asOf(c.numbers_at, { tz: marketTz(region) })}</Badge> : undefined} />
-      <Card>
-        {/* UI-CO item 4: one balanced block, three equal-weight columns on a wide page (the price and its move, with the close it moves from; the market value; the
-            52-week bar and the results day), then the badges, then the actions row; one column on a phone in the same order */}
-        <div className="inv-head">
-          <div className="k-stack inv-head-quote">
-            <Change q={c.quote} currency={ccy} closed={c.market_open === false} preOpen={c.phase === "pre_open"} settling={c.phase === "settling"}
-              quoteDay={c.quote_day} today={dayIn(new Date(), marketTz(region)) ?? undefined} />
-          </div>
-          <div className="k-stack inv-head-cap">
-            {c.market_cap != null && <Stat label="Market value" value={bigMoney(c.market_cap, ccy)} />}
-            {c.market_cap == null && c.cap_note && <p className="k-small k-muted" data-cap-check>{c.cap_note}</p>}
-            {c.figures_kept && <p className="k-small k-muted" data-figures-kept>{typeof c.figures_kept === "string" ? `Figures as of ${fmtDate(c.figures_kept.slice(0, 10))}` : "Last stored figures"}; the latest couldn't be read just now.</p>}
-          </div>
-          <div className="k-stack inv-head-price">
-            <Rail52 q={c.quote} low={c.range52.low} high={c.range52.high} since={c.range52.since} tradedFrom={c.range52.traded_from} currency={ccy} compact />
-            {/* the next results day is a fact about the company: a line with a link, not another button */}
-            {/* a US results day comes from a calendar that carries projected days too, so it says "expected"; an Indian one is the board
-                meeting the company told the exchange of (LIVE8B-023: "Results on Wed 27 Jan" before Apple had announced a date) */}
-            {nextResults && <Link className="link k-small" to={`/research/results?region=${region}`}>{region === "US" ? "Results expected" : "Results on"} {resultDay(nextResults)}</Link>}
+      {/* Release 241 (the owner's pick, 26 Dec): the name and what it does with the page's buttons beside them, its dates and badges in one line, then one card:
+          the price and its returns, its year, six figures and its files */}
+      <div className="viz-title co-title">
+        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what && <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}</span>}</>} />
+        {/* the page's two main paths first (the one this person came for solid), then questions, the watchlist, an alert, comparing, following by email; the rest under More */}
+        <div className="k-row inv-actions">
+          {!c.delisted && (lead === "deep" ? deep("") : <button className="btn sm" onClick={() => test(c)}>Test a strategy on {c.symbol}</button>)}
+          {!c.delisted && (lead === "deep" ? (c.testable && <button className="btn quiet sm" onClick={() => test(c)}>Test a strategy</button>) : deep("quiet"))}
+          {/* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on); its place is held (AskDeck) */}
+          {!c.delisted && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
+          {!c.delisted && <StarButton region={region} symbol={c.symbol} name={c.name} />}
+          {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}
+          {/* feat207cmp: Compare opens the comparison with this company chosen (the two-company page with its AI read is one link from it) */}
+          {!c.delisted && <Link className="btn quiet sm" to={comparePage(region, [c.symbol])}>Compare</Link>}
+          {/* follow211: what it files, by email, after a sheet that says what is sent and how often */}
+          {!c.delisted && <FollowButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
+          <MoreMenu items={[
+              { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
+              ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
+              ...c.links.map((l) => ({ label: `${linkLabel(l)} ↗`, run: () => openOut(l.url) })),
+              ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
+            ]} />
+        </div>
+        <div className="viz-title-foot">
+          {c.as_of && <Badge>{c.phase === "settling" ? "Provisional prices as of" : "Prices as of"} {asOf(c.as_of, { tz: marketTz(region) })}</Badge>}
+          {c.quarters?.cols.length ? <Badge>Latest results: quarter to {c.quarters.cols[c.quarters.cols.length - 1]}{resultsAge(c.quarters.cols[c.quarters.cols.length - 1])}</Badge> : c.numbers_at ? <Badge>Reported numbers as of {asOf(c.numbers_at, { tz: marketTz(region) })}</Badge> : null}
+          <SurvBadges region={region} symbol={c.symbol} />
+              {region === "IN" && <EtfGapBadge symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} />}
+              <FoBadges region={region} symbol={c.symbol} />
+              <IndexBadges region={region} symbol={c.symbol} />
+          {/* Release 225: the button took a Free account's only full analysis of the month without a word */}
+          {!c.delisted && freeLeft != null && <p className="k-note inv-free-note" data-testid="free-analysis-note">{freeLeft > 0
+            ? `A full analysis of a new company uses one of your ${me!.usage.deepdive_limit} this month (${freeLeft} left).` : "Your plan's full analyses for this month are used. Ones you already opened stay open."}</p>}
+        </div>
+        {/* a company that no longer trades says so first, and offers nothing that needs a live share (DD-012) */}
+        {c.delisted && <p className="k-small viz-title-foot" role="status" data-testid="delisted">{delistedLine(c.name, c.delisted, (d) => fmtDate(d))}
+              {c.delisted.into_symbol && <> <Link className="link" to={`/research/${region}/${encodeURIComponent(c.delisted.into_symbol)}`}>{c.delisted.into ?? c.delisted.into_symbol} →</Link></>}</p>}
+      </div>
+      <CompanyCard c={c} region={region} symbol={c.symbol}
+        dates={<>
+          {/* the next results day is a fact about the company: a line with a link, not another button. A US day comes from a calendar that carries projected
+              days too, so it says "expected"; an Indian one is the board meeting the company told the exchange of (LIVE8B-023) */}
+          {nextResults && <Link className="link k-small" to={`/research/results?region=${region}`}>{region === "US" ? "Results expected" : "Results on"} {resultDay(nextResults)}</Link>}
             {filedNow && (results?.next?.out?.url
               ? <a className="link k-small" href={safeHref(results.next.out.url)} target="_blank" rel="noopener noreferrer">Results filed {resultDay(results.next.out.at)} ↗</a>
               : <Link className="link k-small" to={`/research/results?region=${region}`}>Results filed {resultDay(nextDay!)}{latestQuarter ? ` · quarter to ${latestQuarter}` : ""}</Link>)}
             {!nextResults && !filedNow && results?.last?.out && (results.last.out.url
               ? <a className="link k-small" href={safeHref(results.last.out.url)} target="_blank" rel="noopener noreferrer">Results filed {resultDay(results.last.out.at)} ↗</a>
               : <Link className="link k-small" to={`/research/results?region=${region}`}>Results filed {resultDay(results.last.out.at)}</Link>)}
-          </div>
-          <div className="k-stack inv-head-more">
-            <div className="inv-badges">
-              <SurvBadges region={region} symbol={c.symbol} />
-              {region === "IN" && <EtfGapBadge symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} />}
-              <FoBadges region={region} symbol={c.symbol} />
-              <IndexBadges region={region} symbol={c.symbol} />
-            </div>
-            {/* a company that no longer trades says so first, and offers nothing that needs a live share (DD-012) */}
-            {c.delisted && <p className="k-small" role="status" data-testid="delisted">{delistedLine(c.name, c.delisted, (d) => fmtDate(d))}
-              {c.delisted.into_symbol && <> <Link className="link" to={`/research/${region}/${encodeURIComponent(c.delisted.into_symbol)}`}>{c.delisted.into ?? c.delisted.into_symbol} →</Link></>}</p>}
-          </div>
-          {/* one main action (what this person came for), Watch and an alert; the rest under More. Inside the head, under the
-              market value, so the left side has no empty block while the price column runs on (DD-019) */}
-          <div className="k-row inv-actions">
-            {/* the page's two main paths are both buttons: the one this person came for first and solid, the other beside it */}
-            {!c.delisted && (lead === "deep" ? deep("") : <button className="btn sm" onClick={() => test(c)}>Test a strategy on {c.symbol} →</button>)}
-            {!c.delisted && (lead === "deep" ? (c.testable && <button className="btn quiet sm" onClick={() => test(c)}>Test a strategy</button>) : deep("quiet"))}
-            {/* feat207cmp: Compare opens the comparison with this company chosen (the two-company page with its AI read is one link from it) */}
-            {!c.delisted && <Link className="btn quiet sm" to={comparePage(region, [c.symbol])}>Compare</Link>}
-            {!c.delisted && <StarButton region={region} symbol={c.symbol} name={c.name} />}
-            {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}
-            {/* follow211: what it files, by email, after a sheet that says what is sent and how often */}
-            {!c.delisted && <FollowButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
-            <MoreMenu items={[
-              { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
-              ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
-              ...c.links.map((l) => ({ label: `${linkLabel(l)} ↗`, run: () => openOut(l.url) })),
-              ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
-            ]} />
-            {/* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on); last in the row (Release 226), so
-                nothing moves when the server's answer takes it away */}
-            {!c.delisted && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
-          </div>
-          {/* Release 225: the button took a Free account's only full analysis of the month without a word */}
-          {!c.delisted && freeLeft != null && <p className="k-note inv-free-note" data-testid="free-analysis-note">{freeLeft > 0
-            ? `A full analysis of a new company uses one of your ${me!.usage.deepdive_limit} this month (${freeLeft} left).` : "Your plan's full analyses for this month are used. Ones you already opened stay open."}</p>}
-          {/* cdeck2b (company plan 6.1): the whole deck for the company, one click away (the reads it needs start with the click); Release 231: its files
-              named on the page, not behind a Download button */}
-          {!c.delisted && <CompanyDownloads region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
-        </div>
-      </Card>
+        </>}
+        notes={(c.market_cap == null && c.cap_note) || c.figures_kept ? <div className="viz-hero-note">
+          {c.market_cap == null && c.cap_note && <p className="k-small k-muted" data-cap-check>{c.cap_note}</p>}
+          {c.figures_kept && <p className="k-small k-muted" data-figures-kept>{typeof c.figures_kept === "string" ? `Figures as of ${fmtDate(c.figures_kept.slice(0, 10))}` : "Last stored figures"}; the latest couldn't be read just now.</p>}
+        </div> : undefined}
+        files={!c.delisted && <CompanyDownloads region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />} />
       <SourcesNote sources={c.sources} />
       {/* R211 (the owner, 24 Dec: the deck's part loaded late and pushed every block under it down): each view in its own place. The full
           analysis is asked for as the page opens and waits behind its tab, so it is ready when opened and never moves the overview.

@@ -58,30 +58,23 @@ test("company page: corporate actions, key numbers and the AI read are tables wi
   await sane(page, errors);
 });
 
-test("company page: the price header is one balanced block, the buttons under it", async ({ page }, info) => {
+// changed on purpose (Release 241, the owner's pick, 26 Dec): the buttons beside the name, then one card, the price and returns beside the year's picture
+test("company page: the name with its buttons, then one card: the price beside its year, six figures, the files", async ({ page }, info) => {
   const errors = await open(page, "/research/IN/RELIANCE", "Market value");
-  const q = await page.getByTestId("company-price").boundingBox();
-  const cap = await page.locator(".inv-head-cap").boundingBox();
-  const rail = await page.locator(".inv-head-price").boundingBox();
-  const acts = await page.locator(".inv-actions").boundingBox();
-  expect(q && cap && rail && acts).toBeTruthy();
-  expect(acts!.y, "the buttons are under the figures").toBeGreaterThan(Math.max(q!.y + q!.height, cap!.y + cap!.height, rail!.y + rail!.height) - 1);
-  // rel219 (the owner, 24 Dec: "make the market cap bigger too"): the two figures one size, each on one line, at every width
+  const card = page.getByTestId("company-card"), at = async (l: ReturnType<Page["locator"]>) => (await l.first().boundingBox())!;
+  await expect(card.locator(".viz-year svg")).toBeVisible({ timeout: 30_000 });
   for (const width of info.project.name === "phone" ? [390] : [1440, 1280, 1024, 768]) {
     await page.setViewportSize({ width, height: 900 });
-    const [a, b] = await page.locator(".inv-quote .k-stat-v, .inv-head-cap .k-stat-v").evaluateAll((els) => els.slice(0, 2).map((e) => { const r = document.createRange(); r.selectNodeContents(e);
-      return { size: getComputedStyle(e).fontSize, lines: r.getClientRects().length, spill: Math.round(r.getBoundingClientRect().right - e.parentElement!.parentElement!.getBoundingClientRect().right) }; }));
-    expect(a.size, `at ${width}`).toBe(b.size);
-    expect(b.lines).toBe(1); expect(b.spill, `at ${width}: past its column`).toBeLessThanOrEqual(1);
+    const acts = await at(page.locator(".inv-actions")), px = await at(page.getByTestId("company-price")), year = await at(card.locator(".viz-hero-main")), figs = await at(page.locator(".viz-figures"));
+    expect(acts.y + acts.height, `at ${width}: the buttons are over the card`).toBeLessThanOrEqual(px.y);
+    if (info.project.name !== "phone" && width >= 1024) expect(year.x, `at ${width}: the year beside the price`).toBeGreaterThan(px.x + 100);
+    else if (info.project.name === "phone") expect(year.y, "stacked: the price, then its year").toBeGreaterThan(px.y + px.height - 1);
+    expect(figs.y, `at ${width}: the figures under the picture`).toBeGreaterThanOrEqual(year.y + year.height - 2);
+    const spill = await page.locator(".viz-figures > *").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    expect(spill, `at ${width}: a figure past its box`).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `at ${width}: sideways`).toBeLessThanOrEqual(1);
   }
   await page.setViewportSize(info.project.name === "phone" ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
-  if (info.project.name !== "phone") {
-    expect(Math.abs(q!.y - cap!.y), "price and market value start together").toBeLessThan(40);
-    expect(cap!.x - (q!.x + q!.width), "no wide empty middle between the price and the market value").toBeLessThan(260);
-  } else {
-    expect(cap!.y, "stacked: the price, then the market value").toBeGreaterThan(q!.y + q!.height - 1);
-  }
   await sane(page, errors);
 });
 

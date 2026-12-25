@@ -69,7 +69,7 @@ def rows() -> list[tuple[str, str, str]]:
         ("Scan for shares", "Partly", "Screen Indian and US shares by reported figures and daily indicators. "
          f"Your own chart rules need {plans.PLANS[plans.FEATURE_PLAN['scans']]['name']}, and run on {_own_rules_groups()}. Scans read daily candles, not 5-minute ones."),
         ("Get an alert", "Partly", f"When a share crosses a price, its {_listed(stock_alerts.MA_PERIODS)}-day average or an RSI ({stock_alerts.RSI_PERIOD}) level. "
-         f"It doesn't watch other indicators, such as MACD. On {plans.PLANS[plans.FEATURE_PLAN['formula_alerts']]['name']}, a saved screen can also message you after the "
+         f"Or when the buy or sell rules of your own notebook are met at a day's close, on daily candles; it doesn't watch them during the day. On {plans.PLANS[plans.FEATURE_PLAN['formula_alerts']]['name']}, a saved screen can also message you after the "
          f"close when a new company matches; it can use {_listed(_screen_indicators())}. Free: {free['stock_alerts']} at a time."),
         ("Place the order", "No", "StratLab never places a real order. You place it yourself with your broker."),
         ("Work inside Kite", "No", "StratLab is its own website and isn't part of Zerodha."),

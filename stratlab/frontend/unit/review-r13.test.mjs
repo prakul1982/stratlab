@@ -88,7 +88,7 @@ test("R13-005: a US price between the close and its settle point says it is stil
   assert.equal(settlingNow({ ...US, id: "IN", tz: "Asia/Kolkata", hours: { close: "15:30" } }, at(10, 5)), false);
   assert.equal(closeLabel("2026-10-09", { settling: true, dayText }), "Latest, closing prints still settling · 9 Oct");
   assert.match(read("src/components/Research.tsx"), /\{settling && <span className="k-stat-k">\{SETTLING\}<\/span>\}/);
-  assert.match(read("src/pages/Research.tsx"), /settling=\{c\.phase === "settling"\}/);
+  assert.match(read("src/components/company/CompanyCard.tsx"), /settling=\{c\.phase === "settling"\}/);
   assert.match(read("src/pages/Research.tsx"), /data-testid="watch-settling">\{SETTLING\}/);
 });
 

@@ -336,6 +336,13 @@ class StockAlertReq(BaseModel):
     note: Optional[str] = Field(None, max_length=120)
 
 
+class RuleAlertReq(BaseModel):
+    """An alert on a notebook's own rules (rule_alerts.py): the server reads the rules and the instrument from the notebook."""
+    notebook: str = Field(..., min_length=1, max_length=60)
+    on: Literal["entry", "exit", "either"] = "either"
+    repeat: bool = True
+
+
 class ScreenRunReq(BaseModel):
     """A stock screen to run; screens.clean checks the filters themselves."""
     region: Literal["IN", "US"] = "IN"

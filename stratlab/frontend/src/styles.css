@@ -953,7 +953,6 @@ ul.orders li { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseli
 /* the files of a theme or a company (Release 231; the owner, 25 Dec: "put them in a box like before, just don't keep very big font or very bold"): a
    small box a file, in light small type, its formats small outlined buttons */
 .dl-shelf { display: grid; gap: 8px; container: dl / inline-size; }
-.inv-head > .dl-shelf { grid-column: 1 / -1; }
 .dl-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); gap: 10px; }
 .dl-card { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; text-align: center; }
 .dl-pic { width: 18px; height: 18px; color: var(--muted); }
@@ -2086,8 +2085,7 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
      on Market events were still under 32px */
   .k-th-sort { min-height: 32px; display: inline-flex; align-items: center; }
   .pc-btn { min-width: 32px; }
-  .k-card-head a, .k-card-head .btn.sm, .inv-head-price a { min-height: 32px; }
-  .inv-head-price a { display: inline-flex; align-items: center; }
+  .k-card-head a, .k-card-head .btn.sm { min-height: 32px; }
   .k-check input[type="checkbox"], .k-check input[type="radio"] { width: 24px; height: 24px; }   /* the label around it is the 32px target */
   /* R8O: My space's "Coming up" links (23px) and the Trade home's Positioning link (30px) */
   .mine-tl-i .body a, .tap-link { min-height: 32px; display: inline-flex; align-items: center; }
@@ -3259,7 +3257,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .k-chip { min-width: 44px; }      /* a one-word chip like "US" was 43px wide (A11Y-2) */
   .k-chip { height: 44px; }
   .chip { height: 44px; }
-  .btn.sm, .k-card-head .btn.sm, .k-card-head a, .inv-head-price a { min-height: 44px; }
+  .btn.sm, .k-card-head .btn.sm, .k-card-head a { min-height: 44px; }
   .side-toggle { width: 44px; height: 44px; }
   .side-title, .side-list a, .side-note, .space-switch button, .acct-btn, .cond-x, .fs-go { height: auto; min-height: 44px; }   /* the markets line stays 36 px: the drawer footer keeps to 100 px */
   .acct-pop [role="menuitem"], .acct-pop [role="menuitemradio"] { height: auto; min-height: 44px; }

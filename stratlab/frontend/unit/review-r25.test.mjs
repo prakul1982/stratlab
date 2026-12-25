@@ -68,7 +68,7 @@ test("R25-005: a slow load says so after 8 s and offers Retry, on the three page
   assert.equal(SLOW_LOAD_NOTE, "Still loading… this can take a little longer the first time today");
   assert.match(read("src/components/kit/States.tsx"), /Retry/);
   assert.match(read("src/pages/Home.tsx"), /Opening your notebooks" onRetry/);
-  assert.match(read("src/pages/Research.tsx"), /Pulling live data for \$\{sym\}`\} lines=\{5\} onRetry/);
+  assert.match(read("src/components/company/CompanyCard.tsx"), /Pulling live data for \$\{symbol\}`\} lines=\{3\} onRetry/);
   assert.match(read("src/pages/admin/SystemSection.tsx"), /Loading the server errors" lines=\{2\} onRetry/);
 });
 
