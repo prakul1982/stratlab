@@ -6,6 +6,7 @@ import { perShare } from "../lib/perShare";
 import type { Region } from "../lib/research";
 import { Badge, DataTable, ErrorState, Skeleton } from "./kit";
 
+
 /* Corporate actions: dividends, bonus issues, splits, buybacks, rights issues and demergers, by ex-date. */
 
 export type ActionKind = "dividend" | "bonus" | "split" | "buyback" | "rights" | "demerger";
@@ -31,7 +32,7 @@ export function ActionFigure({ a, cur }: { a: CorpAction; cur: string }) {
   if (a.kind === "dividend") return a.amount ? <>{perShare(a.amount, cur)}<span className="k-note k-muted"> a {/unit/i.test(a.text) ? "unit" : "share"}</span></> : <span className="k-muted">Not stated</span>;
   if ((a.kind === "bonus" || a.kind === "rights") && a.ratio) return <>{a.ratio[0]}:{a.ratio[1]}</>;
   if (a.kind === "split" && a.factor) return a.factor >= 1 ? <>{+a.factor.toFixed(2)} for 1</> : <>1 for {+(1 / a.factor).toFixed(2)}</>;
-  if (a.kind === "buyback" && a.amount) return <>{price(a.amount, cur)}<span className="k-note k-muted"> a share</span></>;
+  if (a.kind === "buyback" && a.amount) return <>{perShare(a.amount, cur)}<span className="k-note k-muted"> a share</span></>;
   return <span className="k-muted">Not stated</span>;
 }
 
@@ -109,7 +110,7 @@ export function CompanyActions({ region, symbol }: { region: Region; symbol: str
   return (
     <div className="k-stack">
       {data.dividends_12m && (
-        <span className="k-small">Dividends with an ex-date in the last 12 months: <b>{price(data.dividends_12m.amount, ccy)}</b> a share{data.dividends_12m.adjusted ? " in today's shares" : ""} ({data.dividends_12m.count} payment{data.dividends_12m.count === 1 ? "" : "s"})</span>
+        <span className="k-small">Dividends with an ex-date in the last 12 months: <b>{perShare(data.dividends_12m.amount, ccy)}</b> a share{data.dividends_12m.adjusted ? " in today's shares" : ""} ({data.dividends_12m.count} payment{data.dividends_12m.count === 1 ? "" : "s"})</span>
       )}
       <div className="ca-table"><DataTable label="Corporate actions: ahead, and the past three years, newest first" rows={rows} rowKey={(r) => r.id} stack={false}
         rowNote={(r) => ("gap" in r ? <span className="k-small k-muted">{r.gap}</span> : undefined)}

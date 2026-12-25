@@ -5,14 +5,18 @@ export function shortYear(y: string): string {
   return y.replace(/(^|\D)(?:19|20)(\d{2})(?!\d)/, "$1$2");
 }
 
-/** A bar's value for a chart of many narrow bars, in the units' own style: 1,46,882 cr → "1.47L", 28,046 → "28k",
+/** ₹ crore in lakh crore, as an Indian reader says it: 1,46,882 → "1.47L", 28,046 → "0.28L", 10,56,000 → "10.6L" (Release 227: the yearly chart had
+ * "10.56L" over "95.8k", two units side by side, and nobody counts crore in thousands). */
+export function crInLakh(v: number): string {
+  const a = Math.abs(v) / 100000;
+  return `${v < 0 ? "−" : ""}${a.toFixed(a >= 9.995 ? 1 : 2)}L`;
+}
+
+/** A bar's value for a chart of many narrow bars, in the units' own style: 1,46,882 cr → "1.47L", 28,046 → "0.28L",
  * 2,812 stays "2,812". Null when `trendValue` already says it as briefly. */
 export function compactValue(v: number, unit: string): string | null {
-  if (/billion|lakh/i.test(unit) || !/cr/i.test(unit)) return null;
-  const a = Math.abs(v), sign = v < 0 ? "−" : "";
-  if (a >= 100000) return `${sign}${(a / 100000).toFixed(2)}L`;
-  if (a >= 10000) { const k = a / 1000; return `${sign}${k >= 100 ? Math.round(k) : Math.round(k * 10) / 10}k`; }
-  return null;
+  if (/billion|lakh/i.test(unit) || !/cr/i.test(unit) || Math.abs(v) < 10000) return null;
+  return crInLakh(v);
 }
 
 /** Whether bar `i` of `n` carries its labels when the bars are too narrow for all of them: every other one, counting

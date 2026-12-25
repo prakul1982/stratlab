@@ -98,6 +98,13 @@ test("one rule for both 'Coming up' cards: holidays, India's data, the US's own 
   const ids = comingMarketEvents(events, o).map((e) => e.id);
   assert.deepEqual(ids, ["a", "b", "c", "d", "e", "g"], "both weeklies (NIFTY's too), the holiday and the US's data; no second SENSEX weekly, no monthly");
   assert.deepEqual(comingMarketEvents(events, { ...o, region: "US" }).map((e) => e.id), ["b", "g"]);
+  // Release 227: the US view has its exchanges' holidays, and New York's day and time (a Fed decision of 27 Jan is not the 28th there)
+  const us = [{ ...ev("fed", "us", "2027-01-28", "US Fed decision (FOMC)"), time: "00:30", us_date: "2027-01-27", us_time: "14:00" }, { ...ev("mlk", "holiday", "2027-01-18", "US exchanges closed"), market: "US" },
+    ev("rep", "holiday", "2027-01-26", "Exchange holiday")];
+  const w = { today: "2027-01-10", nowHm: "10:00", end: "2027-02-09", weekEnd: "2027-01-17" };
+  assert.deepEqual(comingMarketEvents(us, { ...w, region: "US" }).map((e) => [e.id, e.date, e.time]), [["mlk", "2027-01-18", null], ["fed", "2027-01-27", "14:00"]]);
+  const { inMarket } = await import("../src/lib/eventTime.ts");
+  assert.deepEqual(us.filter((e) => inMarket(e, "IN")).map((e) => e.id), ["rep"]);
   assert.match(read("src/lib/mine.ts"), /comingMarketEvents\(ev\.events, \{ today, nowHm: istHm\(\), end, weekEnd: addDaysIso\(today, 7\) \}\)/);
 });
 

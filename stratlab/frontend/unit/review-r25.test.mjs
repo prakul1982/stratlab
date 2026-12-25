@@ -13,7 +13,8 @@ test("R25-001: ten yearly bars get short years, compact values, and every other 
   assert.equal(shortYear("TTM"), "TTM");
   assert.equal(compactValue(146882, "₹ cr"), "1.47L");
   assert.equal(compactValue(-146882, "₹ cr"), "−1.47L");
-  assert.equal(compactValue(28046, "₹ cr"), "28k");
+  assert.equal(compactValue(28046, "₹ cr"), "0.28L");      // (changed on purpose, Release 227: "95.8k" stood beside "10.56L")
+  assert.equal(compactValue(1056000, "₹ cr"), "10.6L"); assert.equal(compactValue(95754, "₹ cr"), "0.96L");
   assert.equal(compactValue(106000, "₹ cr"), "1.06L");
   assert.equal(compactValue(2812, "₹ cr"), null);
   assert.equal(compactValue(5, "USD million"), null);

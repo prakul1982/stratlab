@@ -387,6 +387,10 @@ def covered_until(market: str) -> date | None:
     return max(ends) if ends else None
 
 
+# Release 227: the rules' own spellings, as the New York Stock Exchange's list writes them
+HOLIDAY_SAID = {"President's Day": "Presidents' Day", "Presidents Day": "Presidents' Day", "July 4th": "Independence Day"}
+
+
 def holiday_name(market: str, day: date) -> str | None:
     """The holiday's name when the calendar has one: the exchange's own name from its list, else the built-in rules'."""
     if market in LISTED:
@@ -402,7 +406,8 @@ def holiday_name(market: str, day: date) -> str | None:
     try:
         import pandas as pd
         names = cal.regular_holidays.holidays(pd.Timestamp(day), pd.Timestamp(day), return_name=True)
-        return re.sub(r"\s*\([^)]*\)$", "", str(names.iloc[0])) if len(names) else None   # "(2022 onwards)"
+        name = re.sub(r"\s*\([^)]*\)$", "", str(names.iloc[0])) if len(names) else None   # "(2022 onwards)"
+        return HOLIDAY_SAID.get(name, name)
     except Exception:
         return None
 

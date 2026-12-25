@@ -3564,16 +3564,18 @@ def _keep_reads(sym: str, items, insider, days: int) -> None:
         print("company kept: not kept:", sym, type(e).__name__, str(e)[:100])
 
 
-def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True) -> dict:
+def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True, page_candles: bool = True) -> dict:
     """Numbers and the list of readable documents for one company (no AI), documents from the last `years` years.
-    `trades`: also read its insider-trading disclosures, for the checklist (the market audit leaves them out)."""
+    `trades`: also read its insider-trading disclosures, for the checklist (the market audit leaves them out).
+    `page_candles`: with the broker's login ended, the company page's candles give the trend and the last close (price_status_page; the audit, which
+    reads every company, waits for the login)."""
     if region == "US":
         return deep_base_us(sym, years)
     code = bse_code(sym)                                  # listed only on BSE: its numbers are under the BSE code
     # the filings, insider trades and prices don't wait for the numbers: they are read alongside them (R5O-025: the
     # sources were read one after another)
     ahead = {"items": _deep_pool.submit(filings_feed.announcements, sym, max(deepdive.DOC_DAYS, 366 * years)),
-             "trend": _deep_pool.submit(price_status, sym)}
+             "trend": _deep_pool.submit(price_status_page if page_candles else price_status, sym)}
     if trades:
         ahead["insider"] = _deep_pool.submit(lambda: _quiet(lambda: filings_feed.insider_trades(sym)))
     # a person's deep dive waits its turn at the fundamentals source a little longer than a page does (DEEP_WAIT), ahead of the
@@ -3675,6 +3677,23 @@ def price_status(sym: str, market: str = "IN") -> tuple[dict | None, str | None]
         return None, "new" if (datetime.now(IST).date() - first).days <= 60 else "sparse"
     except (TypeError, ValueError):
         return None, "new"
+
+
+def price_status_page(sym: str) -> tuple[dict | None, str | None]:
+    """price_status of an Indian company; when its candles can't be read (the broker's login ends each morning before the next one), from the
+    candles its own page draws. Release 227 (25 Dec 2026, 5 am IST: HDFC Bank's full analysis, value calculator and decks at \u20b9860.00, the
+    fundamentals source's whole-rupee price, with no trend, beside \u20b9859.80 at the top of the same page)."""
+    trend, why = price_status(sym)
+    if trend is not None or why != "error":
+        return trend, why
+    try:
+        bars = research_hub.chart("IN", sym, "1y").get("candles") or []
+        got = scan.analyse(bars) if len(bars) >= 30 else None
+        if got and (datetime.now(IST).date() - date.fromisoformat(str(got["t"])[:10])).days <= 31:
+            return with_session(got, bars, "IN"), None
+    except Exception as e:
+        print("deep dive: the page's candles not read:", sym, type(e).__name__, str(e)[:100])
+    return trend, why
 
 
 def with_session(trend: dict, bars: list[dict], market: str, now: datetime | None = None) -> dict:
@@ -8935,7 +8954,7 @@ def live_price(sym: str):
 def audit_one(sym: str, docs: bool, exchange=None, region: str = "IN", new: bool | str = False) -> dict:
     us = region == "US"
     read = (lambda cands, probs, p: deepdive.readable(deep_docs, cands, 1, probs, company_hosts(p))) if docs and not us else None
-    row = audit.audit_company(sym, lambda s: deep_base(s, region, trades=False), deep_view, None if us else exchange, read,
+    row = audit.audit_company(sym, lambda s: deep_base(s, region, trades=False, **({} if us else {"page_candles": False})), deep_view, None if us else exchange, read,
                               lambda s: research_hub.company(region, s), new)
     for i in row["issues"]:
         i["detail"] = public_text(i["detail"])

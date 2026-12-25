@@ -96,7 +96,7 @@ class Cmp:
         return self.syms.index(s)
 
     def omit(self, sid: str, why: str) -> None:
-        self.omitted.append({"kind": sid, "id": sid, "why": why})
+        self.omitted.append({"kind": sid, "id": sid, "why": why, "title": SECTION_WORDS.get(sid, sid.replace("_", " ").capitalize())})
 
     def top_word(self) -> str:
         """"Revenue" when any of the companies is a lender or an insurer (as their own decks name it), else "Sales"."""

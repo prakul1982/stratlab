@@ -977,7 +977,7 @@ def test_a_fresh_recording_answers_while_the_live_chain_is_read(monkeypatch):
 def test_the_deep_dive_reads_its_sources_side_by_side():
     from app import main
     src = open(main.__file__).read()
-    assert '_deep_pool.submit(filings_feed.announcements, sym' in src and '_deep_pool.submit(price_status, sym)' in src
+    assert '_deep_pool.submit(filings_feed.announcements, sym' in src and '_deep_pool.submit(price_status_page if page_candles else price_status, sym)' in src
 
 
 # ---------- R5O-016: a job's last run survives a restart ----------

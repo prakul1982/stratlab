@@ -320,6 +320,69 @@ def split_adjusted(rows: list[dict], best: dict[str, tuple[str, float]]) -> dict
     return out
 
 
+SHARES_BEHIND = ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic")
+BASIS_NEAR = 0.35               # how near (in logs) a filing's share count must be to a basis to be read as on it: buybacks move it, a split of 1.4 more
+
+
+def share_splits(facts: dict, per_share: list[dict]) -> list[tuple[str, str, float]]:
+    """[(last filing on the old count, first on the new, new shares for one old)] of each split the filings themselves show: a later report restates
+    a period's average share count by a split's ratio, and a per-share figure by the inverse. Oldest first."""
+    def restated(rows: list[dict]) -> list[tuple[str, str, float]]:
+        seen: dict[tuple, set] = {}
+        for f in rows:
+            if f.get("start") and f.get("val"):
+                seen.setdefault((f["start"], f["end"]), set()).add((f.get("filed") or "", float(f["val"])))
+        return [(a[0], b[0], b[1] / a[1]) for vals in seen.values() for a, b in zip(sorted(vals), sorted(vals)[1:]) if a[0] < b[0] and (a[1] > 0) == (b[1] > 0)]
+    eps = [r for *_, r in restated(per_share)]
+    out: list[list] = []
+    for c in SHARES_BEHIND:
+        for old, new, r in sorted(restated(_facts(facts, c, "shares"))):
+            if not _split_like(r) or not any(abs(x * r - 1) <= 0.1 for x in eps):
+                continue
+            same = next((g for g in out if abs(g[2] / r - 1) <= 0.05 and max(g[0], old) < min(g[1], new)), None)
+            if same:                                # the same split, restated for another period by another report
+                same[0], same[1] = max(same[0], old), min(same[1], new)
+            else:
+                out.append([old, new, r])
+    return [tuple(g) for g in sorted(out)]
+
+
+def one_share_basis(facts: dict, rows: list[dict], latest: dict[tuple[str, str], tuple[str, float]]) -> dict[tuple[str, str], tuple[str, float]]:
+    """Per-share figures of each period on the newest share count, before any is set against another (Release 227: KLA's 10-for-1 split of 2026 made
+    its June quarter 3.65 less 26.27, -$22.62 a share, and left the company with no P/E). A report filed between the last on the old count and
+    the first on the new is on whichever its own share count says; with none to say, the period is left out."""
+    splits = share_splits(facts, rows)
+    if not splits:
+        return latest
+    behind: dict[tuple, float] = {}
+    for c in SHARES_BEHIND:
+        for f in _facts(facts, c, "shares"):
+            if f.get("start") and (f.get("val") or 0) > 0:
+                behind.setdefault((f["start"], f["end"], f.get("filed") or ""), float(f["val"]))
+    if not behind:
+        return latest
+    now = behind[max(behind, key=lambda k: (k[1], k[2], k[0]))]
+    out: dict[tuple[str, str], tuple[str, float]] = {}
+    for k, (filed, v) in latest.items():
+        due = [s_ for s_ in splits if filed < s_[1]]                      # splits this report may not count yet, oldest first
+        if not due:
+            out[k] = (filed, v)
+            continue
+        sure = math.prod(r for old, _, r in due if filed <= old)          # those it can't have counted
+        open_ = [r for old, _, r in due if filed > old]
+        bases = [sure * math.prod(open_[i:]) for i in range(len(open_) + 1)]
+        if len(bases) == 1:
+            out[k] = (filed, v / bases[0])
+            continue
+        n = behind.get((*k, filed))
+        if n is None:
+            continue
+        near = min(bases, key=lambda b: abs(math.log(now / n / b)))
+        if abs(math.log(now / n / near)) <= BASIS_NEAR:
+            out[k] = (filed, v / near)
+    return out
+
+
 def split_years(rows: list[dict]) -> dict[str, tuple[str, float]]:
     """{year end: (filed, value)} for a year an annual report gives only in two parts, at a change of control: the
     predecessor's period and the successor's, back to back, together a year (R12-006: Bally's 2025 10-K gives revenue for
@@ -407,6 +470,8 @@ def quarterly(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, floa
             k = (f["start"], f["end"])
             if k not in latest or (f.get("filed") or "") > latest[k][0]:
                 latest[k] = (f.get("filed") or "", float(f["val"]))
+        if unit.endswith("/shares"):
+            latest = one_share_basis(facts, _facts(facts, concept, unit), latest)
         mine: dict[str, float] = {}
         by_start: dict[str, list[tuple[str, float]]] = {}
         most = LONG_QUARTER if any(TWELVE_WEEKS[0] <= _days(*k) <= TWELVE_WEEKS[1] for k in latest) else 100

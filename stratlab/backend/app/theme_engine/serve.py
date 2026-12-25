@@ -86,6 +86,11 @@ def note_opened(r: str, theme: str, built) -> None:
         kpi_collect.note_theme(r, theme, built)
     except Exception as e:
         print("theme engine: companies not noted for their sector figures:", type(e).__name__, str(e)[:120])
+    try:                                        # Release 227: and every counted member for its filed lines, both markets (figures/members_filed)
+        from .figures import members_filed
+        members_filed.note_theme(r, built)
+    except Exception as e:
+        print("theme engine: companies not noted for their filed lines:", type(e).__name__, str(e)[:120])
 
 
 LENS_BUDGET = 3        # live calls a lens mapping may make in one build (about one per family; the theme's AI calls are budgeted the same way)

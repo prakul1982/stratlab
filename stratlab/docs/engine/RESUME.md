@@ -28,6 +28,14 @@ engine's build (`universe.kinds_settled`) and on every public or shared page (`p
 a rule of this sort there, once, and bump only `membership`.** A rules bump would ask the AI's fit and audit questions again for every theme
 (`theme_base.misfit_moves`, `audit_moves` keep their answer by RULES). Replay: 21 golden themes and live captures of the three US and Indian themes, before and after.
 
+**Release 227** (branch rel227, 25 Dec IST; what the reviews of 24 Dec left): a US company's quarterly earnings a share put on one share count across a split
+(`intel/sec.py` `share_splits`, `one_share_basis`: KLA's P/E); `stock_pages.pe_missing_why` says why a P/E is missing, on the public page and in the app; a book
+value below zero gives no ROE and no P/B; `earnings_filed` names the newest filed quarter the estimates source hasn't reached. **`theme_engine/figures/members_filed.py`**:
+an opened theme's counted members have their filed lines read in the idle turn (60 a day, each once in 30 days, no AI), so gross margin rests on all of them, not
+only the companies whose own deck somebody opened. `main.price_status_page`: while the broker's login is off (each morning until about 8:00 IST) the full analysis stands on
+the page's own candles, not the fundamentals source's whole-rupee price. US calendar: next year's CPI and jobs dates (`market_events.read_bls_year`), New York days
+and times. Crore in lakh on the yearly charts.
+
 **Release 219** (branch rel219, the owner's page requests of 24 Dec): the company page has four views (`Research.tsx` COMPANY_VIEWS: overview,
 analysis, filings, dcf); the deep dive is the lower part of Full analysis (`pages/DeepDive.tsx` DeepPart; `/deep` redirects there; its growth
 and cash tables show only where the deck's own sections are not open to the reader: `CompanyWebPage onState`). A link to one part

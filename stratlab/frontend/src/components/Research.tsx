@@ -8,7 +8,7 @@ import { aiLimited, aiReason } from "../lib/aiReason";
 import { stageMeaning } from "../lib/stageNote";
 import { fmtDate, marketTz, monthLong, num, pct, price, safeHref, signCls, signedMove } from "../lib/format";
 import {
-  SETTLING, bandPosition, metricText, holderRowName, missingLine, monthsOld, newsWhen, ordinal, plausibleRange, priceLabel, researchApi, staleQuarter, trendShort, trendValue, useWatchlist, watchNote,
+  SETTLING, bandPosition, metricText, holderRowName, missingLine, monthsOld, newsWhen, ordinal, plausibleRange, priceLabel, researchApi, staleQuarter, trendValue, useWatchlist, watchNote,
   type Company, type CompanyAI, type Idea, type MetricGroup, type MetricItem, type NewsItem, type Quote, type Region, type SeriesPoint,
   metricFoots,
 } from "../lib/research";
@@ -294,7 +294,7 @@ export function TrendBars({ points, label, unit, tone = "ink", baseSales }: { po
   // chart ("10.56L"), never cut with an ellipsis ("10,55,7…"); the whole figure is in the bar's tooltip and the table
   // (DD-020, DD-054)
   const tight = points.some((p) => trendValue(p.v, unit).length > (points.length >= DENSE_BARS ? 5 : 7));
-  const shown = (v: number) => (tight ? compactValue(v, unit) ?? trendShort(v, unit) : null) ?? trendValue(v, unit);
+  const shown = (v: number) => (tight ? compactValue(v, unit) : null) ?? trendValue(v, unit);
   return (
     <div className="k-stack">
       <div className="k-spread">
@@ -305,13 +305,13 @@ export function TrendBars({ points, label, unit, tone = "ink", baseSales }: { po
       </div>
       <div className={`tbars${points.length >= DENSE_BARS ? " dense" : ""}`}>
         {points.map((p, i) => {
-          const compact = points.length >= DENSE_BARS ? compactValue(p.v, unit) : null;
+          const compact = compactValue(p.v, unit);      // drawn where the whole figure doesn't fit (.tbar-short)
           const h = Math.max(2, (Math.abs(p.v) / span) * PLOT);
           const neg = p.v < 0;
           const cls = `tbar-bar${neg ? " neg" : i === points.length - 1 ? ` last ${tone}` : ""}`;
           return (
             <div key={p.y} className={`tbar${labelledBar(i, points.length) ? "" : " alt"}`} title={`${p.y}: ${p.v.toLocaleString(/cr/i.test(unit) ? "en-IN" : "en-US", { maximumFractionDigits: 2 })} ${unit}`}>
-              <span className={`tbar-num${neg ? " neg" : ""}`}><span className="tbar-full">{shown(p.v)}</span>{(compact ?? trendShort(p.v, unit)) && <span className="tbar-short">{compact ?? trendShort(p.v, unit)}</span>}</span>
+              <span className={`tbar-num${neg ? " neg" : ""}`}><span className="tbar-full">{shown(p.v)}</span>{compact && <span className="tbar-short">{compact}</span>}</span>
               <svg className="tbar-plot" viewBox={`0 0 10 ${PLOT}`} preserveAspectRatio="none" aria-hidden="true">
                 {down > 0 && <line className="tbar-zero" x1="0" x2="10" y1={zero} y2={zero} vectorEffect="non-scaling-stroke" />}
                 <rect className={cls} data-v={p.v} x="1.5" width="7" y={neg ? zero : zero - h} height={h} />
@@ -325,7 +325,7 @@ export function TrendBars({ points, label, unit, tone = "ink", baseSales }: { po
   );
 }
 
-export function EarningsBars({ rows: raw, basis }: { rows: Company["earnings"]; basis?: Company["earnings_basis"] }) {
+export function EarningsBars({ rows: raw, basis, filed }: { rows: Company["earnings"]; basis?: Company["earnings_basis"]; filed?: Company["earnings_filed"] }) {
   if (raw.length < 2) return null;
   // the percentage comes from the figures as printed, so they agree with it (R31-014)
   const rows = raw.map((r) => ({ ...r, surprise_pct: r.surprise_pct == null ? null : surpriseShown(r.actual, r.estimate) }));
@@ -358,6 +358,7 @@ export function EarningsBars({ rows: raw, basis }: { rows: Company["earnings"]; 
         {/* what the EPS counts, so an adjusted figure is never read as the filed one (DD-031) */}
         {basis === "adjusted" ? "EPS as the estimates count it: adjusted (non-GAAP); the GAAP diluted EPS from the company's filings is in its own column."
           : basis === "gaap" ? "EPS is the GAAP diluted figure from the company's filings, quarters dated by their filing." : ""}</p>
+      {filed && <p className="k-note" data-testid="filed-quarter">The quarter to {fmtDate(filed.period)}{filed.fiscal ? ` (${filed.fiscal})` : ""} is filed too: GAAP diluted EPS {num(filed.gaap, 2)}. We don't have the estimate for it yet.</p>}
     </div>
   );
 }

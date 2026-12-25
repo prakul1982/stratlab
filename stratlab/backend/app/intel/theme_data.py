@@ -405,7 +405,7 @@ def company_row(region: str, symbol: str, f: dict | None) -> dict | None:
         "roce": None if lender or old else r1(num(f.get("roce"))),
         "cap": cap, "pe": base.get("pe"), "pb": None if old else r1(num(f.get("pb"))),
         "div_yield": None if old else num(f.get("div_yield")),          # deck119 (LIVE20A-014): a REIT's lead measure
-        "roe": None if old else r1(stock_pages.shown_roe(f)),
+        "roe": None if old else r1(stock_pages.kept_roe(f)),
         **{k: (None if old else num((f.get("lender") or {}).get(k))) for k in ("nii_assets", "roa", "gnpa", "nnpa", "nii_growth", "deposit_growth")},
         "interest_cover": None if lender or old else r1(num(f.get("interest_cover"))), "ev_ebitda": r1(ev),
         "quarter": {"of": yoy.get("of"), "sales": r1(num(yoy.get("sales"))), "profit": r1(num(yoy.get("profit"))),

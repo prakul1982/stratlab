@@ -100,7 +100,7 @@ def build(model: CompanyModel, ctx: Ctx | None = None, audience: str = "", unrea
         if R.usable(model, f"header:{k}"):
             header[k] = S.ref_cell(model, f"header:{k}", R)
     return DocSpec(kind="company", theme_id=f"{h.region}:{h.symbol}", sections=sections, header=header, counts=S.counts(model, R),
-                   omitted=list(ctx.omitted))
+                   omitted=[{**o, "title": closing.page_name(ctx, o["id"])} for o in ctx.omitted])          # Release 227: never "working_capital"
 
 
 def _joined(ctx: Ctx, built: list) -> list:

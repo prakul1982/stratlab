@@ -15,6 +15,15 @@ export function happened(e: { date: string; time: string | null; status?: string
 /** The kinds of market event every "Coming up" lists; expiries come as the nearest of each kind (an index's weekly, the monthly). */
 export const COMING_KINDS: EvKind[] = ["holiday", "rbi", "india", "us", "budget", "index"];
 
+/** Whether an event is on a market's own calendar: the US has its releases, the Fed and its exchanges' holidays; India everything else. */
+export function inMarket(e: Pick<MarketEvent, "kind" | "market">, region: "IN" | "US"): boolean {
+  return (e.kind === "us" || e.market === "US") === (region === "US");
+}
+/** A US event on New York's clock: its own day and time there. Others as they are. */
+export function usClock<T extends Pick<MarketEvent, "date" | "time" | "us_date" | "us_time">>(e: T): T {
+  return e.us_date ? { ...e, date: e.us_date, time: e.us_time ?? e.time } : e;
+}
+
 /** The market events ahead, as every "Coming up" lists them (LIVE3-015: the Invest home kept one expiry and left out a holiday
  * that My space listed): those not yet happened up to `end`, of COMING_KINDS, and the nearest expiry of each name within a week
  * (R52-013, R64-008: Monday's NIFTY and Thursday's SENSEX weeklies; LIVE13B-003: the monthly F&O expiry, which takes the place of
@@ -25,6 +34,7 @@ export function comingMarketEvents(events: MarketEvent[], o: { today: string; no
   const weekly = new Set<MarketEvent>();
   for (const e of sorted)
     if (e.kind === "expiry" && !happened(e, o.today, o.nowHm) && e.date <= o.weekEnd && !named.has(e.title)) { named.add(e.title); weekly.add(e); }
-  return sorted.filter((e) => !happened(e, o.today, o.nowHm) && e.date <= o.end && (COMING_KINDS.includes(e.kind) || weekly.has(e))
-    && (o.region !== "US" || e.kind === "us"));
+  const ahead = sorted.filter((e) => !happened(e, o.today, o.nowHm) && e.date <= o.end && (COMING_KINDS.includes(e.kind) || weekly.has(e))
+    && (o.region !== "US" || inMarket(e, "US")));
+  return o.region === "US" ? ahead.map(usClock) : ahead;
 }
