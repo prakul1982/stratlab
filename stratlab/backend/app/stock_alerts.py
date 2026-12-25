@@ -26,6 +26,7 @@ from .engine.indicators import rsi, stage
 KEY = "stockalerts:"                 # app_settings: stockalerts:<uid> = {"uid", "items": [...], "sent": [...], "pending": [...]}
 REGIONS = ("IN", "US")
 KINDS = ("price", "move", "ma", "rsi", "stage", "high52", "low52", "insider", "deal", "surveillance", "etfgap", "bizupdate", "mwpl", "mtf")
+RULE = "rule"                        # an alert on a person's own rules, set from a notebook and checked after the close (rule_alerts.py)
 NEEDS_BARS = {"ma", "rsi", "stage", "high52", "low52"}
 EVENTS = {"insider": ("insider", "sast"), "deal": ("bulk", "block"),   # alerts on exchange disclosures, not on the price
           "surveillance": ("surveillance",),                   # and on the exchange's surveillance lists
@@ -86,6 +87,9 @@ def _num(v: float) -> str:
 def describe(a: dict) -> str:
     """The condition in words, for the Alerts page and the email: "Price crosses above ₹3,000"."""
     k, op, v, region = a["kind"], a.get("op"), a.get("value"), a["region"]
+    if k == RULE:
+        from .rule_alerts import describe as say
+        return say(a)
     if k == "price":
         return f"Price crosses {op} {money(v, region)}"
     if k == "move":
@@ -256,6 +260,10 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def new_id() -> str:
+    return secrets.token_hex(6)
+
+
 def create(uid: str, req: dict, limit: int, seed: dict | None = None) -> dict:
     """Add an alert. `seed` is the stock's quote now, so a price alert knows which side of its level it starts on."""
     a = clean(req)
@@ -263,7 +271,7 @@ def create(uid: str, req: dict, limit: int, seed: dict | None = None) -> dict:
         if sum(1 for x in row["items"] if x.get("status") == "active") >= limit:
             raise LimitReached(limit)
         _no_twin(row, a)
-        a.update(id=secrets.token_hex(6), status="active", created_at=_now(), triggered_at=None, fired=0,
+        a.update(id=new_id(), status="active", created_at=_now(), triggered_at=None, fired=0,
                  last_text=None, rev=1, state=_seed(a, seed))
         row["items"].append(a)
         return True, a
@@ -287,6 +295,8 @@ def update(uid: str, aid: str, req: dict, limit: int, seed: dict | None = None) 
         old = next((x for x in row["items"] if x["id"] == aid), None)
         if not old:
             return False, None
+        if old.get("kind") == RULE:
+            raise AlertError("This alert watches a notebook's rules. Change it in the notebook.")
         others = sum(1 for x in row["items"] if x.get("status") == "active" and x["id"] != aid)
         if others >= limit:
             raise LimitReached(limit)
@@ -529,6 +539,11 @@ def channels(profile: dict) -> list[str]:
 
 
 # ---------- the checker ----------
+def _on_price(a: dict) -> bool:
+    """Checked against the price through the day, not in the evening (exchange disclosures) or after the close (own rules)."""
+    return a.get("kind") not in EVENTS and a.get("kind") != RULE
+
+
 class Checker:
     """Checks every active alert for the markets open now. Plugged into the scan-alert job's loop.
 
@@ -573,13 +588,13 @@ class Checker:
         todo: dict[str, list[dict]] = {}
         profiles: dict[str, dict] = {}
         for uid, mine in users.items():
-            if uid not in waiting and not any(a.get("region") in days and a.get("kind") not in EVENTS for a in mine):
+            if uid not in waiting and not any(a.get("region") in days and _on_price(a) for a in mine):
                 continue                    # nothing to check now and nothing to send: no profile read
             try:
                 profiles[uid] = self.profile(uid)
             except Exception:
                 continue
-            todo[uid] = [a for a in mine[:self.limit(profiles[uid])] if a.get("region") in days and a.get("kind") not in EVENTS
+            todo[uid] = [a for a in mine[:self.limit(profiles[uid])] if a.get("region") in days and _on_price(a)
                          and self.kind_ok(profiles[uid], a.get("kind"))]
         fired: dict[str, dict[str, tuple]] = {}      # uid -> alert id -> (text, new state, rev, _seen)
         checked = 0
