@@ -157,7 +157,11 @@ export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, it
     // its own card (a note that opens under the list), and the row it stands in only while something can stand beside it
     const card = (wrap ?? el).closest(".k-card"), row = card?.parentElement ?? null;
     const inRow = () => { if (card && besideOthers(card)) run(); };
+    // a phone: what comes after the list often arrives after it, so whether it is the page's last is asked again as the page grows
+    const page = (wrap ?? el).closest(".modal, dialog, main");
+    const grown = () => { if (last !== null && lastOnPage(wrap ?? el) !== last) run(); };
     const stops = [watchSize(el, run), ...(content ? [watchSize(content, run)] : []), ...(card ? [watchSize(card, run)] : []),
+      ...(page ? [watchSize(page, grown)] : []),
       ...(row ? [watchSize(row, inRow)] : []), ...(row?.parentElement ? [watchSize(row.parentElement, inRow)] : [])];
     el.addEventListener("scroll", more, { passive: true });
     window.addEventListener("resize", run);
