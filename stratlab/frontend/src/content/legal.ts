@@ -15,7 +15,7 @@ export const DEFAULT_BUSINESS: Business = { name: "StratLab", email: "support@st
   privacy: "privacy@stratlab.studio", address: "", gstin: "" };
 
 /** The day each page's words last changed (the sitemap's dates, backend/app/site_pages.py, say the same). */
-export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "25 December 2026", "/privacy": "24 December 2026", "/refunds": "23 December 2026", "/contact": "26 September 2026" };
+export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "25 December 2026", "/privacy": "24 December 2026", "/refunds": "25 December 2026", "/contact": "26 September 2026" };
 
 export type Tok = { t: "text" | "b" | "code"; s: string } | { t: "link"; s: string; to: string } | { t: "mail"; s: string; to: string };
 
@@ -139,10 +139,10 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
     ] },
     { h: "Refunds" },
     { ul: [
-      "Changed your mind? Ask within 7 days of any payment, monthly or yearly, and we refund it in full. The plan then ends and your account moves to the Free plan.",
+      "Changed your mind? Ask within 7 days of any plan payment, monthly or yearly, and we refund it in full. The plan then ends and your account moves to the Free plan.",
       "After those 7 days, the period you've paid for isn't refunded; you can still cancel any time so it doesn't renew.",
       "The tax pass: ask within 7 days of paying and we refund it in full, and the pass ends. After that it isn't refunded; it never renews, so there is nothing to cancel.",
-      "A company deck bought on its own: ask within 7 days of paying and we refund it in full, and the deck closes. After that it isn't refunded; it never renews.",
+      "A company deck bought on its own: once you download any of its files (PDF, PowerPoint or Excel), it isn't refunded. Before that, ask within 7 days of paying and we refund it in full, and the deck closes. If a file is broken or doesn't open and we can't fix it, we refund it in full, downloaded or not. It never renews. A deck bought before 26 December 2026 keeps the earlier terms: a full refund within 7 days.",
       "Whenever it happens, we refund in full if you were charged twice, charged after cancelling, or charged but your plan didn't activate and we can't fix it.",
       "To ask for a refund, email [{billing}](mail:billing) from your account's email with the payment date. We reply within 2 working days. Approved refunds go back to the original payment method within 5–7 working days (your bank may take longer to show it).",
     ] },

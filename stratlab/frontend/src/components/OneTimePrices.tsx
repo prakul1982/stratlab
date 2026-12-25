@@ -14,7 +14,7 @@ export function OneTimePrices({ pricing }: { pricing: Pick<Pricing, "tax_pass" |
       <h2 className="h3">One-time purchases, without a plan</h2>
       {tax && <p><b>Tax pass: {inr(tax.price)} once, until {day(tax.until)}.</b> Advance tax amounts, the tax report's CSV and PDF, the ITR-ready schedules and US shares in Indian tax. It covers
         the return whichever date yours is due, 31 October with a tax audit included.</p>}
-      {deck && <p><b>One company's deck: {inr(deck.price)} once, for {deck.days} days.</b> Its full analysis, PDF, PowerPoint and Excel model.</p>}
+      {deck && <p><b>One company's deck: {inr(deck.price)} once, for {deck.days} days.</b> Its full analysis, PDF, PowerPoint and Excel model. Not refunded once downloaded.</p>}
       <p>Nothing renews. Sign in to buy: the tax pass on Plans or in Tax tools, a deck on the company's own page.</p>
     </div>
   );

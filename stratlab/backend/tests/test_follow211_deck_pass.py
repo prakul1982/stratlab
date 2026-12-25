@@ -367,6 +367,8 @@ def test_it_opens_that_company_and_counts_against_nothing(w, monkeypatch):
     for u in urls:
         assert c.get(u.format("TCS"), headers=FREE).status_code == 200, u
         assert c.get(u.format("RELIANCE"), headers=FREE).status_code == 402, u        # that one company only
+    pay = P._row("u-free")["items"]["IN:TCS"]["payments"][0]
+    assert pay["downloaded"]["file"] == "pdf"                              # the first file sent is noted: it is no longer refunded on a change of mind
     assert "docspec_web" in c.get("/research/deep/TCS/web", headers=FREE).json()
     assert c.get("/research/deep/TCS", headers=FREE).status_code == 200
     assert (db.count_usage("u-free", "deck", lifecycle.EVER), db.count_usage("u-free", "deepdive", lifecycle.EVER)) == before
@@ -408,3 +410,31 @@ def test_the_receipt_says_what_was_bought():
     assert subject == "Receipt: StratLab company deck, TCS" and "yours until 22 Jan 2027" in text and "nothing renews" in text
     assert "/research/IN/TCS" in text and "₹99.00" in text
     assert P.period_words("x") == ("", "x")
+
+
+# ---------- refunds (owner, 25 Dec 2026: "someone can just download and refund so put a cap") ----------
+def test_the_first_download_ends_the_refund_and_admin_says_so(w, monkeypatch):
+    monkeypatch.setattr(P, "TERMS_FROM", "2020-01-01")
+    oid = order(w).json()["order_id"]
+    w["rz"].pay(oid)
+    assert page(w, oid).status_code == 200
+    seen = lambda: w["client"].get("/admin/deck-passes", headers=headers("admin-token")).json()["rows"][0]     # noqa: E731
+    assert seen()["refundable"] is True and seen()["downloaded_at"] is None
+    assert P.downloaded("u-free", "IN", "TCS", "pdf") is True and P.downloaded("u-free", "IN", "TCS", "pptx") is False       # the first one is kept
+    assert P.downloaded("u-free", "IN", "INFY", "pdf") is False and P.downloaded("u-basic", "IN", "TCS", "pdf") is False       # nothing bought
+    assert seen()["refundable"] is False and seen()["downloaded_at"]
+    assert held(w)["symbol"] == "TCS"                         # the deck itself stays theirs
+
+
+def test_what_is_still_refunded():
+    paid = datetime(2026, 12, 28, 6, 0, tzinfo=timezone.utc)
+    row = {"at": paid.isoformat()}
+    assert P.refundable(row, date(2027, 1, 4)) and not P.refundable(row, date(2027, 1, 5))
+    assert not P.refundable({**row, "downloaded": {"at": "x"}}, date(2026, 12, 28)) and not P.refundable({**row, "ended": "refunded"}, date(2026, 12, 28))
+    # bought on the earlier terms: downloaded or not
+    assert P.refundable({"at": "2026-12-24T06:00:00+00:00", "downloaded": {"at": "x"}}, date(2026, 12, 26))
+
+
+def test_a_download_is_never_lost_to_the_note(monkeypatch):
+    monkeypatch.setattr(db, "get_setting", lambda k: 1 / 0)
+    assert P.downloaded("u-free", "IN", "TCS", "pdf") is False

@@ -9,6 +9,10 @@ signature on it holds (verify); and a look at the person's own recent orders (re
 payment again from Razorpay: whole, not refunded, on an order this server made for that person and company. A payment is recorded once,
 atomically, so granting twice is harmless. A full refund or a lost dispute ends that payment's days.
 
+Refunds (owner, 25 Dec: "someone can just download and refund so put a cap"): in full within REFUND_DAYS days while none of its files has been
+downloaded; the first download (downloaded(), noted on the payment) ends that. A payment charged twice, or a deck that doesn't open, is always
+refunded. The owner refunds in Razorpay; Admin's table says which payments still can be.
+
 Never sold when it can't be delivered: before the order is made, check() draws the four files from a build that passes the deck's own rule
 (company_engine/serve.py). A company with no stored figures, or no build that passes, is said to be not on sale. The check reads what is
 stored and starts no AI read."""
@@ -23,6 +27,8 @@ from .plans import IST
 DECK_PASS_INR = 99                          # the one place its price is set (GST included)
 AMOUNT = DECK_PASS_INR * 100                # paise
 DAYS = 30
+REFUND_DAYS = 7
+TERMS_FROM = "2026-12-26"                  # a deck bought before this day keeps the terms it was sold on: downloaded or not, refunded within REFUND_DAYS
 KIND = "deck_pass"
 KEY = "deckpass:u:"                         # deckpass:u:<uid> = {"uid", "items": {"IN:TCS": {"name", "payments": [{"id", "order", "at", "from", "until", "ended"?}]}},
                                             #   "orders": [{"id", "co", "at"}]}  (made and not settled yet, newest last, ORDERS_KEPT at most)
@@ -257,6 +263,41 @@ def grant(profile: dict, region: str, symbol: str, name: str, payment: dict) -> 
     return bool(won)
 
 
+def downloaded(uid: str, region: str, symbol: str, kind: str, now: datetime | None = None) -> bool:
+    """Note the first download of a bought deck's file ("pdf", "pptx", "xlsx") on the payment that covers today: it is no longer refunded because of
+    a change of mind. True when noted now. Never raises: a download is never lost to it."""
+    co, now = _co(region, symbol), now or datetime.now(timezone.utc)
+    today, won = _today(now.astimezone(IST).date()).isoformat(), []
+    try:
+        if co not in (_row(uid).get("items") or {}):
+            return False
+
+        def go(raw):
+            won.clear()
+            row = db.json_value(raw, {})
+            pays = [p for p in ((row.get("items") or {}).get(co) or {}).get("payments") or [] if isinstance(p, dict) and not p.get("ended")]
+            p = next((p for p in pays if str(p.get("from")) <= today <= str(p.get("until"))), None)
+            if p is None or p.get("downloaded"):
+                return None
+            p["downloaded"] = {"at": now.isoformat(timespec="seconds"), "file": kind}
+            won.append(1)
+            return json.dumps(row, ensure_ascii=False)
+        db.update_setting(KEY + uid, go)
+    except Exception as e:
+        print("deck pass: download not noted:", type(e).__name__, str(e)[:100])
+    return bool(won)
+
+
+def refundable(p: dict, today: date | None = None) -> bool:
+    """Whether a payment is still refunded on a change of mind: within REFUND_DAYS of paying, nothing downloaded, not refunded already."""
+    try:
+        paid = datetime.fromisoformat(str(p.get("at"))).astimezone(IST).date()
+    except ValueError:
+        return False
+    kept = p.get("downloaded") and paid.isoformat() >= TERMS_FROM
+    return not p.get("ended") and not kept and (_today(today) - paid).days <= REFUND_DAYS
+
+
 def reversed_payment(payment_id: str) -> bool:
     """A full refund or a lost dispute ends that payment's days. True when the payment was for a company's deck."""
     was = db.json_value(db.get_setting(PAYMENT + str(payment_id or "")), {})
@@ -296,7 +337,8 @@ def admin_view(today: date | None = None) -> dict:
             for p in item.get("payments") or []:
                 state = "refunded" if p.get("ended") else "running" if str(p.get("until")) >= _today(today).isoformat() else "ended"
                 rows.append({"user_id": row.get("uid"), "region": r, "symbol": s, "name": item.get("name") or s, "payment_id": p.get("id"),
-                             "amount": (p.get("amount") or 0) / 100, "paid_at": p.get("at"), "until": p.get("until"), "state": state})
+                             "amount": (p.get("amount") or 0) / 100, "paid_at": p.get("at"), "until": p.get("until"), "state": state,
+                             "downloaded_at": (p.get("downloaded") or {}).get("at"), "refundable": refundable(p, today)})
     rows.sort(key=lambda x: str(x["paid_at"]), reverse=True)
     count = {k: sum(1 for x in rows if x["state"] == k) for k in ("running", "ended", "refunded")}
     for x in rows[:ADMIN_ROWS]:

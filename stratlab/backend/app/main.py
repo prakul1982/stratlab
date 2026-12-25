@@ -5340,6 +5340,7 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
         return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
     if isinstance(got, bytes):
         count()
+        deck_pass.downloaded(profile["id"], region, sym, fmt_)
         return Response(got, media_type=company_serve.MIME[fmt_],
                         headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.{fmt_}"'})
     got = got if isinstance(got, company_serve.Final) else company_serve.not_ready(name, sym)
@@ -5393,6 +5394,7 @@ def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_
             if mark:
                 db.add_usage(profile["id"], k)
                 db.add_usage(profile["id"], mark)
+        deck_pass.downloaded(profile["id"], region, sym, "xlsx")
         return Response(got, media_type=company_serve.XLSX_MIME,
                         headers={"Content-Disposition": f'attachment; filename="{sym}-model.xlsx"', "Cache-Control": "private, no-store"})
     got = got if isinstance(got, company_serve.Final) else company_serve.workbook_not_ready(name, sym)

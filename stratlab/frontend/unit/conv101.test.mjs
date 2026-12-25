@@ -192,7 +192,7 @@ test("P6, P7: the trust line is the Terms' own words; plan buttons name the plan
   assert.match(TRUST_LINE, /not a SEBI-registered investment adviser or research analyst/);
   const legal = read("src/content/legal.ts");
   assert.match(legal, /Cancel any time from/);
-  assert.match(legal, /Ask within 7 days of any payment, monthly or yearly, and we refund it in full/);
+  assert.match(legal, /Ask within 7 days of any plan payment, monthly or yearly, and we refund it in full/);
   assert.equal(CANCEL_NOTE, "Cancel any time · full refund if you ask within 7 days");
   const offer = await import("../src/lib/offer.ts");
   assert.deepEqual(offer.landingAction(null, "basic"), { label: "Continue with Google to get Basic", buy: true });
