@@ -17,6 +17,10 @@ import { scrollBehavior } from "../../lib/motion";
 import { Card, CardHead, ChartFrame, ConfirmDialog, DateField, DataTable, Delta, EmptyState, ErrorState, FactTable, Field, FormActions, FormGrid, Notice, Notes, PageHeader, PlanNote, Select, ShareTable, Skeleton, TilePicker, useRange, type Column, type TileGroup } from "../../components/kit";
 import { download as saveFile } from "../../lib/share";
 import { MemberScope } from "../../components/MemberScope";
+import { NetWorthPicture } from "../../components/NetWorthPicture";
+import { FilterBar, Pick, ViewControls } from "../../components/viz";
+import { NW_SHOW, NW_VALUED, NW_VIEW, assetFits } from "../../lib/netWorthPicture";
+import { useViewState } from "../../lib/viewState";
 
 /* /money/net-worth: what you own minus what you owe: stocks from My Holdings, plus the deposits, provident funds, gold,
  * property and loans added here, each with how it is worked out and its date. Built from the kit (components/kit). */
@@ -48,6 +52,8 @@ type Prepay = {
 };
 type Ask = { title: string; body: string; label: string; run: () => Promise<void> };
 
+const opts = (o: [string, string][]) => o.map(([value, label]) => ({ value, label }));
+const NW_ALLOWED = { show: NW_SHOW.map(([v]) => v), valued: NW_VALUED.map(([v]) => v), blocks: ["kinds", "entries"], order: ["size", "page"] };
 const day = (iso: string | null | undefined) => asOf(iso) ?? "–";
 const today = () => istToday();      // India's day, not UTC's: between 00:00 and 05:30 IST UTC is still yesterday
 
@@ -308,6 +314,7 @@ function NetWorthPageInner() {
   const { fail, notify, me } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { view: look, set: setLook, reset, changed } = useViewState("networth", NW_VIEW, NW_ALLOWED);
   const [kind, setKind] = useState<Kind>("cash");
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<{ id: string; kind: Kind; form: Record<string, string> } | null>(null);
@@ -512,6 +519,7 @@ function NetWorthPageInner() {
   );
   // "Prices as of" only over market prices: with none on the page the server dates it today, and "Prices as of 19 Oct" stood
   // before that day's open (R60-008)
+  const drawn = (view?.assets ?? []).filter((r) => assetFits(r, look));
   const priced = !!view?.assets.some((r) => r.basis === "market price" && r.value);
   return (
     <div className="k-page">
@@ -536,6 +544,18 @@ function NetWorthPageInner() {
         : <Card><Skeleton label="Adding up your net worth" /></Card>)}
       {view && t && (
         <>
+          {/* the picture (Release 241): own and owe to one scale, its filters also the table of assets'; an empty page has nothing to draw */}
+          {(view.assets.some((x) => x.value) || view.liabilities.some((x) => x.value)) && <>
+            <FilterBar label="Which of what you own" changed={changed} onReset={reset} count={`${drawn.length === view.assets.length ? "" : `${drawn.length} of `}${view.assets.length} asset${view.assets.length === 1 ? "" : "s"}`}>
+              <Pick label="Show" value={look.show} fallback="all" onChange={(v) => setLook({ show: v })} options={opts(NW_SHOW)} />
+              <Pick label="Valued" value={look.valued} fallback="any" onChange={(v) => setLook({ valued: v })} options={opts(NW_VALUED)} />
+            </FilterBar>
+            <NetWorthPicture assets={view.assets} loans={view.liabilities} totals={t} view={look} controls={<ViewControls>
+              <Pick label="A block is" value={look.blocks} fallback="kinds" onChange={(v) => setLook({ blocks: v })} options={[{ value: "kinds", label: "A kind" }, { value: "entries", label: "Each entry" }]} />
+              <Pick label="Order" value={look.order} fallback="size" onChange={(v) => setLook({ order: v })} options={[{ value: "size", label: "Largest first" }, { value: "page", label: "As in the table" }]} />
+            </ViewControls>} />
+          </>}
+
           <Card label="Totals">
             <CardHead title="Where you stand" info={t.oldest_as_of ? `The oldest value you entered is as of ${day(t.oldest_as_of)}.` : undefined}
               actions={view.history_allowed && hist.length > 0 ? (
@@ -600,7 +620,7 @@ function NetWorthPageInner() {
           {view.assets.length > 0 && (
             <Card>
               <CardHead title="Assets" actions={oneDay ? <span className="k-note">All as of {day(view.assets[0].as_of)}</span> : undefined} />
-              <DataTable label="Assets" columns={assetCols} rows={view.assets} rowKey={(r) => r.id} stack />
+              <DataTable label="Assets" columns={assetCols} rows={drawn} rowKey={(r) => r.id} rowAttrs={(r) => ({ "data-nw": r.id })} empty="No asset matches the filters at the top." stack />
               {view.gold_price && <p className="k-note">Gold at {inr(view.gold_price.per_g)} a gram (24 carat), from the front-month gold future on the commodity exchange, as of {day(view.gold_price.as_of)}.</p>}
             </Card>
           )}
@@ -608,7 +628,7 @@ function NetWorthPageInner() {
           {view.liabilities.length > 0 && (
             <Card>
               <CardHead title="Loans" info={`Balances owed as of ${day(view.as_of)}, worked out from the amount, rate, tenure and start date you entered (reducing balance, monthly EMIs). Your lender's statement is the final word.`} />
-              <DataTable label="Loans" columns={loanCols} rows={view.liabilities} rowKey={(r) => r.id} stack />
+              <DataTable label="Loans" columns={loanCols} rows={view.liabilities} rowKey={(r) => r.id} rowAttrs={(r) => ({ "data-nw": r.id })} stack />
             </Card>
           )}
 
