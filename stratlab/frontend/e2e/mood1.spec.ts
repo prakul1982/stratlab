@@ -177,7 +177,7 @@ for (const region of ["IN", "US"] as const) {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (r) => { const host = new URL(r.request().url()).hostname; return host === "127.0.0.1" || host === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" }); });
     await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
-    await page.goto(`/research/rotation?region=${region}`);
+    await page.goto(`/research/rotation?region=${region}&view=map`);          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
     const table = page.getByRole("table", { name: "Where each one stands" });
     await expect(table).toBeVisible({ timeout: 90_000 });
     const total = await table.locator("tbody tr").count();
@@ -235,7 +235,7 @@ test("rotation: select all ticks every row the quadrant filter shows, and a new 
     return r.fallback();
   });
   await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
-  await page.goto("/research/rotation?region=IN");
+  await page.goto("/research/rotation?region=IN&view=map");          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
   const table = page.getByRole("table", { name: "Where each one stands" });
   await expect(table).toBeVisible({ timeout: 90_000 });
   const total = await table.locator("tbody tr").count();

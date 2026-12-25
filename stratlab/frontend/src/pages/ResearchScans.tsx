@@ -1,6 +1,6 @@
 import { stageDaysText } from "../lib/stageDays";
 import { SCAN_LIST } from "../lib/scanList";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { SCOPE_OPTIONS } from "../lib/companyScope";
 import { useCompanyScope } from "../lib/useCompanyScope";
@@ -11,6 +11,8 @@ import { eyebrowOf } from "../lib/eyebrow";
 import { REGION_NAME, closeLabel, sessionClosed, useRegion, type Region } from "../lib/research";
 import { marketState, usSettling } from "../lib/marketHours";
 import { useMinute } from "../lib/clock";
+import { usePersisted } from "../lib/persist";
+import { SectorRows } from "./SectorRows";
 import { RegionSwitch } from "../components/Research";
 import { rotationFromQuery, rotationQuery, withParams } from "../lib/investUi";
 import { homeRegion } from "../lib/homeMarket";
@@ -427,8 +429,37 @@ export const ROTATION_UNITS = "Not a percentage. 100 is the ratio's own average 
 
 const ARROW = (deg: number | null) => deg == null ? "–" : ["→", "↗", "↑", "↖", "←", "↙", "↓", "↘"][Math.round(((deg + 360) % 360) / 45) % 8];
 
+/** Sector rotation: two whole views under one switch (Release 241, owner): every company of each sector in rows, and the rotation map with its trails, its
+ * table and its ticks. The rows open first; an address that names a set, a candle size or a trail is the map's. */
 export function RotationPage() {
   const [region, setRegion] = useRegion();
+  const [params, setParams] = useSearchParams();
+  const [kept, setKept] = usePersisted<string | null>("stratlab.view.sectors.which", null);
+  const asked = params.get("view");
+  const map = asked === "map" || (asked !== "rows" && (["set", "iv", "trail", "from"].some((k) => params.has(k)) || kept === "map"));
+  const show = (v: string) => {
+    setKept(v);
+    setParams((p) => { const n = new URLSearchParams(p); n.set("view", v); if (v === "rows") for (const k of ["set", "iv", "trail", "from"]) n.delete(k); return n; }, { replace: true, preventScrollReset: true });
+  };
+  // the map's own address may be plain (every setting at its default): it says which view it is, so a change of setting never leaves it
+  useEffect(() => { if (map && asked !== "map") setParams((p) => { const n = new URLSearchParams(p); n.set("view", "map"); return n; }, { replace: true, preventScrollReset: true }); }, [map, asked, setParams]);
+  const [day, setDay] = useState<string | null>(null);
+  const top = (
+    <div className="k-toolbar" data-testid="rot-top">
+      <Seg label="View" value={map ? "map" : "rows"} onChange={show} options={[{ value: "rows", label: "Every company" }, { value: "map", label: "Rotation map" }]} />
+    </div>);
+  if (map) return <RotationMap region={region} setRegion={setRegion} top={top} />;
+  return (
+    <div className="k-page">
+      <PageHeader eyebrow={eyebrowOf("/research/rotation")} title="Sector rotation" asOf={day} asOfPending={!day} asOfLabel="Closes up to" asOfTz={marketTz(region)}
+        lede="How each sector's companies moved, one circle a company, and the sector's middle company over six periods. The rotation map shows where each sector stands against the market and which way it is going." />
+      <div className="sr-top">{top}<RegionSwitch region={region} setRegion={(r) => setRegion(r, (q) => { for (const k of ["u", "min", "sec", "q"]) q.delete(k); })} /></div>
+      <SectorRows key={region} region={region} onDay={setDay} />
+    </div>
+  );
+}
+
+function RotationMap({ region, setRegion, top }: { region: Region; setRegion: ReturnType<typeof useRegion>[1]; top: ReactNode }) {
   const { fail, markets } = useApp();
   const now = useMinute();
   // the group (or the sector drilled into), the candle size and the trail are kept in the address (replaced, not
@@ -544,7 +575,7 @@ export function RotationPage() {
       <PageHeader eyebrow={eyebrowOf("/research/rotation")} title="Sector rotation" asOf={out?.as_of} asOfPending={!out && !failed}
         asOfLabel={provisional ? "Provisional closes (prints still settling) up to" : "Closes up to"} asOfTz={marketTz(region)}
         lede="Where each sector (or stock) stands against the market, and which way it's moving. Right of centre = stronger than the benchmark; above centre = gaining pace. Most move clockwise through the four corners." />
-      <div className="k-toolbar"><RegionSwitch region={region} setRegion={(r) => { setRegion(r); setSetId("sectors"); setBackTo(null); }} /></div>
+      <div className="sr-top">{top}<RegionSwitch region={region} setRegion={(r) => { setRegion(r); setSetId("sectors"); setBackTo(null); }} /></div>
       <Card>
         <FormGrid label="What to show" inline>   {/* (VR1-113: "Animate" ends the controls row, not alone under it) */}
           <Field label="What to compare">

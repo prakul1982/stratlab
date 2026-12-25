@@ -83,7 +83,7 @@ test("LIVE4-007/010: Mood's index levels and the Invest breadth card are short r
 
 test("LIVE4-011: every column of sector rotation's table is in view at 1440, with no 'No stocks list' under each name", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "the desktop width");
-  const errors = await open(page, "/research/rotation", "rotation", pro);
+  const errors = await open(page, "/research/rotation?view=map", "rotation", pro);          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
   const wrap = page.getByTestId("rot-table").locator(".k-tbl-wrap");
   await expect(wrap).toBeVisible({ timeout: 60_000 });
   const [sw, cw] = await wrap.evaluate((w) => [w.scrollWidth, w.clientWidth]);

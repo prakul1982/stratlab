@@ -151,7 +151,7 @@ test("tap targets are 40px or more: (i), Remove leg, calendar days, rotation tog
   await expect(page.locator(".k-cal-cell").first()).toBeVisible({ timeout: 30_000 });
   expect(await small(".k-cal-cell:not(.empty)")).toEqual([]);
 
-  await page.goto("/research/rotation");
+  await page.goto("/research/rotation?view=map");          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
   const toggles = page.locator(".k-tap");
   await expect(toggles.first()).toBeVisible({ timeout: 30_000 });
   expect(await small(".k-tap")).toEqual([]);
