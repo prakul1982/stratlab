@@ -1,6 +1,6 @@
 import { NoBreak } from "../components/NoBreak";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { vixChange, type VixQuote } from "../lib/vix";
 import { useApp } from "../lib/app";
@@ -17,7 +17,7 @@ import { useWatchlist, REGION_NAME, type Region } from "../lib/research";
 import type { LiveRow } from "../lib/types";
 import { unreadLine, unreadSymbols } from "../lib/filingsText";
 import { AsOf, Loading, PanelSkel, VerdictBadge } from "../components/ui";
-import { ErrorState, Card, CardHead, DataTable, Disclosure, EmptyState, FigureTable, PageHeader, Seg, Signed, ScrollList } from "../components/kit";
+import { ErrorState, Card, CardHead, DataTable, Disclosure, EmptyState, FigureTable, PageHeader, Signed, ScrollList } from "../components/kit";
 import { addDaysIso } from "../lib/mine";
 import { TYPE_NAME, myStockRows, type ActionIn, type CalRow, type ResultIn } from "../lib/calendarRows";
 import { calHref } from "../lib/calendarShow";
@@ -25,6 +25,7 @@ import { Panel, WatchTable } from "../components/Research";
 import { SummaryLine, type FilingSummary } from "../components/Filings";
 import { FirstSteps } from "../components/FirstSteps";
 import { BreadthCard } from "../components/BreadthCard";
+import { InvestCompanies, InvestPicture, useInvestPicture } from "./InvestPicture";
 import { PromoCountdown } from "../components/PromoCountdown";
 import { Book, Calendar, Compass, Layers, Library, Pulse, Search } from "../components/Icons";
 // (from the small rows module, not the Research page: LIVE13B-004, the homes' file downloaded every Research page for this one line)
@@ -259,7 +260,12 @@ const INVEST_STRIP: Record<string, Omit<Tool, "to">> = {
 };
 
 export function InvestHome() {
-  const [region, setRegion] = useState<Region>(homeRegion);
+  // Release 241: a link can name the market (?region=), as the other Invest pages' do; changing it drops the other market's own filters
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("region")?.toUpperCase();
+  const [region, setMarket] = useState<Region>(() => (asked === "IN" || asked === "US" ? asked : homeRegion()));
+  const setRegion = (r: Region) => { setMarket(r); setParams((p) => { const n = new URLSearchParams(p); for (const k of ["u", "sec", "min", "q", "mv"]) n.delete(k); n.set("region", r); return n; }, { replace: true, preventScrollReset: true }); };
+  const st = useInvestPicture(region);
   // every card and link opens its page on the market picked here (review 5c)
   const tools: Tool[] = investStrip(region).map((t) => ({ ...INVEST_STRIP[t.key], to: t.to }));
   const { items: watching } = useWatchlist();
@@ -278,9 +284,8 @@ export function InvestHome() {
         <Link to={`/research?region=${region}`} className="link">Look up a company</Link> you know and press Watch.
       </Head>
       <Top compact />
-      <div className="k-toolbar" aria-label="Market">
-        <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
-      </div>
+      {/* Release 241 (owner): the market in a picture first, its market switch among its filters; the shortcut boxes and everything else stay under it */}
+      <InvestPicture region={region} setRegion={setRegion} st={st} />
       <ToolStrip label="Invest tools" tools={tools} />
       {/* the watchlist beside the two short dated cards stacked (their heights add up to about its), then the red flags across the page,
           each flag on one line, then breadth: two short cards side by side left one with 40% of it empty, and the red flags beside the
@@ -298,6 +303,7 @@ export function InvestHome() {
       </div>
       <RedFlags region={region} />
       <BreadthCard region={region} />
+      <InvestCompanies region={region} st={st} />
     </div>
   );
 }

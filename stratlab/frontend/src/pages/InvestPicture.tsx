@@ -1,0 +1,164 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../lib/api";
+import { bigMoney, dayIn, fmtDate, marketTz, pct, price } from "../lib/format";
+import { dayLine, PERIOD_LABEL, PERIODS, type HeatView, type Period } from "../lib/heatmap";
+import { homeDays, homeLead, type DayLine, type DaySources } from "../lib/homeDays";
+import { indexFigures } from "../lib/moodDays";
+import { crore, signedPoints } from "../lib/pulseMood";
+import { comingMarketEvents, istHm, useEventsRead } from "../lib/marketEvents";
+import { addDaysIso } from "../lib/mine";
+import { calHref } from "../lib/calendarShow";
+import { withRegion } from "../lib/investUi";
+import { researchApi, type IndexLevel, type Region } from "../lib/research";
+import { useLiveRefresh } from "../lib/liveRefresh";
+import { sectorsOf, tileSector, useTiles } from "../lib/tiles";
+import { evenScale, swarmSpots } from "../lib/vizMarks";
+import { useViewState } from "../lib/viewState";
+import type { Figure } from "../lib/viz";
+import { Card, FoldCard, Seg, usePhone } from "../components/kit";
+import { AxisBars, circleName, CompaniesTable, Facts, FigureStrip, FilterBar, FindBox, Lead, Pick, PickMany, Plot, ViewControls, type Drawn, type Mark } from "../components/viz";
+import { moodOldTime, usePulseMood } from "./PulseMood";
+import "./home.css";
+
+/* The Invest home's picture (Release 241): every company of the market's index a circle at its own move, the day's figures, what moved the index, and the days
+ * ahead. Its figures are the Heatmap's, Market mood's and the calendars' own reads. The table of the same companies stands at the page's end. */
+
+const VIEW = { u: "", p: "1d", sec: "", min: "", q: "", r: "cap", mv: "", cols: "" };
+const FILTERS = ["u", "p", "sec", "min", "q"] as const;
+const SIZES = [{ value: "cap", label: "Market value" }, { value: "tv", label: "Value traded" }, { value: "same", label: "All the same" }];
+const ALLOWED = { p: PERIODS, r: SIZES.map((x) => x.value) };
+const MINS: Record<Region, { value: string; label: string }[]> = {
+  IN: [{ value: "", label: "Any size" }, { value: "5000", label: "₹5,000 cr and up" }, { value: "20000", label: "₹20,000 cr and up" }, { value: "100000", label: "₹1 lakh cr and up" }],
+  US: [{ value: "", label: "Any size" }, { value: "10000", label: "$10B and up" }, { value: "50000", label: "$50B and up" }, { value: "200000", label: "$200B and up" }],
+};
+const day = (iso: string | null | undefined) => (iso ? fmtDate(iso, { year: false }) : "");
+
+
+/** The home's picture's state: one for the picture at the top and the table at the foot. */
+export function useInvestPicture(region: Region) {
+  const { view, set, reset } = useViewState(`home.${region}`, VIEW, ALLOWED);
+  const got = useTiles(region, view.u), heat = got === "error" ? null : got;
+  const sectors = useMemo(() => sectorsOf(heat?.tiles ?? []), [heat]), picked = useMemo(() => view.sec.split("|").filter((s) => sectors.includes(s)), [view.sec, sectors]);
+  const min = MINS[region].some((m) => m.value === view.min) ? Number(view.min) || 0 : 0;
+  const kept = useMemo(() => { const q = view.q.trim().toLowerCase(); return (heat?.tiles ?? []).filter((t) => (!picked.length || picked.includes(tileSector(t))) && (!min || (t.cap ?? 0) >= min) && (!q || t.s.toLowerCase().startsWith(q) || t.n.toLowerCase().includes(q))); }, [heat, picked, min, view.q]);
+  return { view, set, reset, heat, failed: got === "error", sectors, picked, min, kept, p: PERIODS.indexOf(view.p as Period) };
+}
+export type InvestState = ReturnType<typeof useInvestPicture>;
+
+/** The market's index levels, again each minute while they are live. */
+function useLevels(region: Region): IndexLevel[] | null {
+  const [got, setGot] = useState<{ region: Region; v: IndexLevel[] } | null>(null);
+  const read = useCallback(() => researchApi.pulse(region).then((d) => { if (d.indices.length) setGot({ region, v: d.indices }); return !!d.pending; }).catch(() => false), [region]);
+  useEffect(() => {
+    let live = true, n = 0, t = 0;
+    const ask = () => void read().then((pending) => { if (live && pending && n++ < 6) t = window.setTimeout(ask, 3000); });
+    ask();
+    return () => { live = false; window.clearTimeout(t); };
+  }, [read]);
+  const v = got?.region === region ? got.v : null;
+  useLiveRefresh(!!v?.some((i) => i.live || i.delayed), () => void read());
+  return v;
+}
+
+/** The days ahead from the calendars' own answers, each left out when it can't be read. */
+function useDays(region: Region): DayLine[] | null {
+  const [got, setGot] = useState<{ region: Region; s: DaySources } | null>(null);
+  const { ev, failed } = useEventsRead();
+  useEffect(() => {
+    let live = true;
+    const get = <T,>(path: string) => api<T>(path).catch(() => null);
+    Promise.all([
+      get<{ weeks: { rows: { date: string; symbol: string }[] }[] }>(`/research/results?region=${region}&scope=all`), get<{ rows: { date: string; symbol: string }[] }>(`/research/earnings-calls?region=${region}&scope=all&when=upcoming&kind=`),
+      get<{ tabs: Record<string, NonNullable<DaySources["ipos"]>> }>(`/invest/ipos?market=${region}`), get<{ ahead: NonNullable<DaySources["actions"]> }>(`/research/corp-actions?region=${region}&scope=all`),
+    ]).then(([res, calls, ipos, corp]) => { if (live) setGot({ region, s: { results: res?.weeks.flatMap((w) => w.rows), calls: calls?.rows, ipos: Object.values(ipos?.tabs ?? {}).flat(), actions: corp?.ahead } }); });
+    return () => { live = false; };
+  }, [region]);
+  return useMemo(() => {
+    if (got?.region !== region || (!ev && !failed)) return null;
+    const today = ev?.today ?? dayIn(new Date(), marketTz(region)) ?? "";
+    const events = ev ? comingMarketEvents(ev.events, { today, nowHm: istHm(), end: addDaysIso(today, 30), weekEnd: addDaysIso(today, 7), region }) : [];
+    return homeDays({ ...got.s, events }, { today, most: 6, region });
+  }, [got, ev, failed, region]);
+}
+
+export function InvestPicture({ region, setRegion, st }: { region: Region; setRegion: (r: Region) => void; st: InvestState }) {
+  const { view, set, reset, heat, kept, p, picked, sectors, min } = st;
+  const { mood } = usePulseMood(region), levels = useLevels(region), days = useDays(region);
+  const ccy = region === "IN" ? "INR" : "USD", unit = region === "IN" ? 1e7 : 1e6;
+  const drawn = useMemo(() => kept.filter((t) => t.r[p] != null), [kept, p]);
+  const rose = drawn.filter((t) => t.r[p]! > 0).length, fell = drawn.filter((t) => t.r[p]! < 0).length;
+  const over = PERIOD_LABEL[PERIODS[p]].toLowerCase(), on = heat ? (p === 0 ? `on ${day(heat.live?.day ?? heat.as_of)}` : over === "year to date" ? "this year so far" : `over ${over}`) : "";
+  const draw = useCallback((w: number, h: number): Drawn => {
+    const foot = 26, H = h - foot, scale = evenScale(drawn.map((t) => t.r[p]), 0.06), pad = w < 600 ? 14 : 30, X = (v: number) => pad + (Math.max(-scale.end, Math.min(scale.end, v)) + scale.end) / (2 * scale.end) * (w - 2 * pad);
+    const spots = swarmSpots(drawn.map((t) => ({ x: X(t.r[p]!), size: view.r === "same" ? 1 : Math.max(1e-6, (view.r === "tv" ? t.tv : t.cap) ?? 0) })), w, H, { big: view.r === "same" ? 7 : w < 600 ? 22 : 30, small: 2.2, pad: 1 });
+    const marks = spots.map((s): Mark => { const t = drawn[s.i], v = t.r[p]!; return { id: t.s, x: s.x, y: s.y, r: s.r, tone: v > 0 ? "up" : v < 0 ? "down" : "flat", o: s.r > 9 ? 0.86 : 0.62, href: `/research/${region}/${encodeURIComponent(t.s)}`, text: circleName(t.s, t.n, s.r) }; });
+    const ticks = scale.ticks.filter((v) => w >= 600 || !v || Math.abs(v) === scale.end);
+    return { marks, under: <><line className="viz-grid zero" x1={X(0)} x2={X(0)} y1="0" y2={H + 4} />{ticks.map((v) => <text key={v} x={v === scale.end ? w - 2 : v === -scale.end ? 2 : X(v)} y={h - 5} textAnchor={v === scale.end ? "end" : v === -scale.end ? "start" : "middle"}>{v ? `${pct(v, Number.isInteger(v) ? 0 : 1)}${(v === scale.end && scale.over) || (v === -scale.end && scale.under) ? " or more" : ""}` : "No change"}</text>)}</> };
+  }, [drawn, p, view.r, region]);
+  const tip = useCallback((id: string) => {
+    const t = drawn.find((x) => x.s === id);
+    return t ? <Facts name={<>{t.s} <span className="k-muted">{t.n}</span></>} rows={[["Sector", tileSector(t)], ["Price", t.px == null ? "–" : price(t.px, ccy)], ...PERIODS.map((k, i): [string, string] => [PERIOD_LABEL[k], pct(t.r[i], i ? 1 : 2)]), ["Volume against its average", t.vx == null ? "–" : `${t.vx.toFixed(1)}×`], ["Market value", t.cap == null ? "–" : bigMoney(t.cap * unit, ccy)]]} /> : null;
+  }, [drawn, ccy, unit]);
+
+  const oldAt = moodOldTime(mood, region), all = heat?.tiles.filter((t) => t.r[0] != null) ?? [];
+  const lead = mood && heat ? homeLead({ when: oldAt ? `At ${oldAt}` : mood.session ? `${mood.is_open ? "So far on" : "On"} ${day(mood.session)}` : "At the last close", index: mood.compare?.index ?? null, usual: mood.compare?.avg_abs ?? null,
+    move: mood.moves?.find((m) => m.name === mood.compare?.index)?.change_pct ?? null, of: all.length, rose: all.filter((t) => t.r[0]! > 0).length, fell: all.filter((t) => t.r[0]! < 0).length, group: groupName(heat) }) : null;
+  const flow = mood?.flows?.rows.find((r) => r.day === mood.flows?.as_of) ?? mood?.flows?.rows[mood.flows.rows.length - 1], b = mood?.breadth;
+  const net = (label: string, v: number): Figure => ({ label, value: crore(v), note: `net ${v < 0 ? "sold" : "bought"} on ${day(flow!.day)}`, tone: v > 0 ? "up" : v < 0 ? "down" : undefined });
+  const figures: Figure[] = [...indexFigures(levels, region),
+    ...(b?.adv != null && b.dec != null ? [{ label: "Rose, fell", value: `${b.adv.toLocaleString("en-IN")}, ${b.dec.toLocaleString("en-IN")}`, note: `of ${b.stocks?.toLocaleString("en-IN")} in the ${b.group}` }] : []),
+    ...(flow ? [net("Foreign funds", flow.fii), net("Indian funds", flow.dii)] : [...(b?.pct50 != null ? [{ label: "Above 50-day average", value: `${b.pct50.toFixed(1)}%`, note: `of the ${b.group}` }] : []),
+      ...(mood?.compare ? [{ label: `${mood.compare.index}'s usual day`, value: `${mood.compare.avg_abs.toFixed(2)}%`, note: `up or down, over ${mood.compare.days} sessions` }] : [])])];
+  const lists = mood?.movers ?? [], mv = lists.find((m) => m.index === view.mv) ?? lists[0];
+  const pts = mv ? [...[...mv.taking].sort((x, y) => (x.points ?? 0) - (y.points ?? 0)), ...[...mv.adding].sort((x, y) => (x.points ?? 0) - (y.points ?? 0))] : [];
+  const line = heat ? dayLine(heat, false, "map", (d) => fmtDate(d), region === "IN" ? "IST" : "ET") : null;
+  const changed = FILTERS.filter((k) => (k === "sec" ? picked.length > 0 : k === "min" ? min > 0 : view[k] !== VIEW[k])).length;
+  return (
+    <>
+      <Lead testId="home-lead">{lead}</Lead>
+      <FilterBar label="What to show" changed={changed} onReset={() => reset([...FILTERS])} count={heat ? <span data-testid="home-count"><b>{drawn.length.toLocaleString("en-IN")}</b> of {heat.tiles.length.toLocaleString("en-IN")} companies</span> : <span>{st.failed ? "" : "Reading the market's closes"}</span>}>
+        <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
+        <Pick label="Period" value={view.p} fallback="1d" options={PERIODS.map((k) => ({ value: k, label: PERIOD_LABEL[k] }))} onChange={(x) => set({ p: x })} testId="home-period" />
+        <Pick label="Companies" value={heat?.universe ?? view.u} fallback={region === "IN" ? "nifty500" : "sp500"} disabled={!heat} options={heat?.universes.length ? heat.universes.map((u) => ({ value: u.id, label: u.name })) : [{ value: view.u, label: region === "IN" ? "NIFTY 500" : "S&P 500" }]} onChange={(u) => set({ u })} testId="home-universe" />
+        <PickMany label="Sectors" options={sectors.map((s) => ({ value: s, label: s }))} on={picked} disabled={!sectors.length} onChange={(s) => set({ sec: s.join("|") })} testId="home-sectors" />
+        <Pick label="Smallest market value" value={min ? view.min : ""} fallback="" options={MINS[region]} onChange={(m) => set({ min: m })} testId="home-min" />
+        <FindBox value={view.q} onChange={(q) => set({ q })} testId="home-find" />
+      </FilterBar>
+      <Card label="The market in a picture" testId="home-picture" className="viz-card">
+        <div className="viz-part">
+          <div className="viz-headline"><h2>{heat ? `Every ${groupName(heat)} company, by its move ${on}` : "Every company, by its move"}</h2><span className="k-note">{view.r === "same" ? "" : `A bigger circle ${view.r === "tv" ? "traded more" : "is worth more"}. `}{line && <>{line.lead}{line.day}{line.tail}</>}</span>
+            <ViewControls><Pick label="Size by" value={view.r} fallback="cap" options={SIZES} onChange={(r) => set({ r })} testId="home-size" /></ViewControls></div>
+          {st.failed ? <p className="k-note home-swarm">The companies couldn't be read just now. The rest of the page doesn't depend on them.</p>
+            : heat && !drawn.length ? <p className="k-note home-swarm">No company matches these filters.</p>
+            : <Plot testId="home-swarm" className="home-swarm" draw={heat ? draw : null} tip={tip} label={`${heat ? groupName(heat) : "The market"}: ${drawn.length} companies by their move ${on}. ${fell} fell and ${rose} rose.`} />}
+        </div>
+        {figures.length ? <FigureStrip figures={figures} label="The day's figures" /> : <div className="viz-figures home-strip" aria-hidden="true" />}
+        <div className="viz-sides even home-two">
+          <div className="viz-part">
+            <div className="viz-headline"><h2>What moved the {mv?.index ?? (region === "IN" ? "NIFTY 50" : "S&P 500")}</h2><span className="k-note">{mv ? `Points${mv.actual != null ? `, out of ${signedPoints(mv.actual)}` : ""}` : ""}</span>
+              {lists.length > 1 && <ViewControls><Pick label="Index" value={mv!.index} fallback={lists[0].index} options={lists.map((m) => ({ value: m.index, label: m.index }))} onChange={(x) => set({ mv: x === lists[0].index ? "" : x })} testId="home-mv" /></ViewControls>}</div>
+            {!mv ? <p className="k-note home-wait">{mood ? "Which companies moved the index comes with the day's own read." : ""}</p> : <AxisBars testId="home-movers" label={`Points each company added to or took from the ${mv.index}`} rows={pts.map((m) => ({ id: m.symbol, name: m.name ?? m.symbol, value: m.points ?? null, text: signedPoints(m.points) }))}
+              tip={(id) => { const m = pts.find((x) => x.symbol === id)!; return <Facts name={m.name ?? m.symbol} rows={[["Points", signedPoints(m.points)], ["Its own move", pct(m.change_pct, 2)], ["Symbol", m.symbol]]} />; }} />}
+          </div>
+          <div className="viz-part">
+            <div className="viz-headline"><h2>The days ahead</h2><Link className="link" to={withRegion(calHref("all"), region)}>Calendar</Link></div>
+            {!days ? <p className="k-note home-wait" /> : !days.length ? <p className="k-note">Nothing dated in the days ahead.</p> : <ul className="home-days" data-testid="home-days">{days.map((d) => (
+              <li key={d.date}><b>{fmtDate(d.date, { weekday: true, year: false })}</b><span>{d.events.map((e, i) => <span key={e.text}>{i > 0 && ", "}<span title={e.title}>{e.text}</span></span>)}{d.parts.map((x, i) => <span key={x.text}>{(i > 0 || d.events.length > 0) && ", "}<Link to={x.to} title={x.names}>{x.text}</Link></span>)}</span></li>))}</ul>}
+          </div>
+        </div>
+      </Card>
+    </>
+  );
+}
+const groupName = (h: HeatView) => h.universes.find((u) => u.id === h.universe)?.name ?? h.index.name;
+
+/** Every company the picture draws, at the foot of the page: folded on a phone, as the long tables of these pages are. */
+export function InvestCompanies({ region, st }: { region: Region; st: InvestState }) {
+  const phone = usePhone(), { heat, kept, view, set, p } = st;
+  if (!heat || !heat.tiles.length) return null;
+  const table = <CompaniesTable title={`Every company of ${groupName(heat)}`} name={`${groupName(heat)} companies`} tiles={kept} market={region} unit={heat.cap_unit} index={heat.index.r} first={`d${p}`} cols={view.cols} onCols={(c) => set({ cols: c })} />;
+  return phone ? <FoldCard title="Every company" meta={`${kept.length} companies`} testId="home-companies">{table}</FoldCard> : <Card testId="home-companies">{table}</Card>;
+}
+
+
