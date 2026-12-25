@@ -258,3 +258,22 @@ export function vixIvNote(strikeAt: number | null | undefined, chain: string, fm
   if (rolled) return `${base}. The IV of the next expiry's options, as today's expire today. India VIX measures the next 30 days, so the two differ.`;
   return `${base}. The IV of the nearest expiry's options. India VIX measures the next 30 days, so the two differ, most of all near expiry.`;
 }
+
+/* ---------- the picture (Release 241) ---------- */
+export type PosOf = "fut" | "call" | "put";
+/** A participant's stored figure for one kind of contract: the share of what it holds that is bought, or its net contracts. */
+export const posKey = (seg: "idx" | "stk", of: PosOf, show: "share" | "net") => `${of === "fut" ? `fut_${seg}` : `opt_${seg}_${of}`}_${show === "share" ? "long_pct" : "net"}`;
+export const OF_WORD: Record<PosOf, string> = { fut: "futures", call: "calls", put: "puts" };
+
+/** The day in one line, from the foreign funds' own share: "Foreign funds: 3.3 sold for every 1 bought", and the ordinary clients beside it. Null without the figure. */
+export function posHeadline(rows: PRow[], seg: "idx" | "stk", of: PosOf): { title: string; sub: string } | null {
+  const share = (id: PRow["id"]) => { const v = rows.find((r) => r.id === id)?.[posKey(seg, of, "share")]; return typeof v === "number" ? v : null; };
+  const f = share("fii"), c = share("client");
+  if (f == null) return null;
+  const what = `${seg === "idx" ? "index" : "stock"} ${OF_WORD[of]}`;
+  const lean = (v: number) => (v === 50 ? "as many bought as sold" : v === 0 ? "every contract sold" : v === 100 ? "every contract bought"
+    : v < 50 ? `${((100 - v) / v).toFixed(1)} sold for every 1 bought` : `${(v / (100 - v)).toFixed(1)} bought for every 1 sold`);
+  const most = (v: number) => (v < 50 ? `${(100 - v).toFixed(1)}% are sold` : `${v.toFixed(1)}% are bought`);
+  const other = c == null ? "" : (f < 50) !== (c < 50) ? ` Ordinary clients are the other way round: ${most(c).replace(" are", "")}.` : ` Of the ordinary clients', ${most(c)}.`;
+  return { title: `Foreign funds: ${lean(f)}`, sub: `Of the ${what} foreign funds have open, ${most(f)}.${other}` };
+}

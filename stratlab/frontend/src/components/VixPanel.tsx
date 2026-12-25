@@ -19,9 +19,10 @@ const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const vixTime = (iso: string | null | undefined): string | null => asOf(iso, { tz: IST, year: false });
 const short = (d: string) => fmtDate(d);
 
-export function VixPanel() {
+export function VixPanel({ onRead }: { /** given each read, for a page that shows a figure of it elsewhere */ onRead?: (v: Vix) => void } = {}) {
   const [v, setV] = useState<Vix | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (v) onRead?.(v); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     api<Vix>("/trade/vix").then(setV).catch((e) => setError(e instanceof ApiError ? e.message : "India VIX couldn't be read just now."));
   }, []);

@@ -1,0 +1,21 @@
+/* Positioning's picture (Release 241) */
+.pos-pad { display: grid; gap: var(--s3); padding: 22px 24px 16px; min-width: 0; }
+.pos-pad.pos-top { border-top: 1px solid var(--line); }
+.pos-head { display: grid; gap: 4px; margin-bottom: 4px; }
+.pos-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 1.25; }
+.pos-head p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 75ch; }
+.pos-strikes { position: relative; height: 290px; min-width: 0; touch-action: pan-y; }
+.pos-strikes > svg { display: block; position: absolute; inset: 0; overflow: visible; }
+.pos-strikes text { fill: var(--muted); font: 400 12.5px var(--sans); pointer-events: none; }
+.pos-strikes text.viz-strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
+.pos-strikes .viz-tip strong { font-weight: 600; color: var(--ink); }
+.pos-hit { fill: transparent; } .pos-hit.on { fill: var(--chip); }
+.pos-c { fill: var(--down); fill-opacity: .8; } .pos-p { fill: var(--up); fill-opacity: .8; }
+.pos-c.cut { fill: none; stroke: var(--down); } .pos-p.cut { fill: none; stroke: var(--up); }
+.pos-day { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.pos-day li { display: grid; grid-template-columns: 160px minmax(0, 1fr) 260px; align-items: center; gap: 14px; }
+.pos-day svg { display: block; width: 100%; height: 14px; border-radius: 3px; }
+@media (max-width: 640px) {
+  .pos-pad { padding: 16px; } .pos-head h2 { font-size: 22px; } .pos-strikes { height: 260px; }
+  .pos-day li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
