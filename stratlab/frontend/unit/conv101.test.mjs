@@ -193,7 +193,7 @@ test("P6, P7: the trust line is the Terms' own words; plan buttons name the plan
   const legal = read("src/content/legal.ts");
   assert.match(legal, /Cancel any time from/);
   assert.match(legal, /Ask within 7 days of any plan payment, monthly or yearly, and we refund it in full/);
-  assert.equal(CANCEL_NOTE, "Cancel any time · full refund if you ask within 7 days");
+  assert.equal(CANCEL_NOTE, "Cancel any time · full refund within 7 days if no deck is downloaded");
   const offer = await import("../src/lib/offer.ts");
   assert.deepEqual(offer.landingAction(null, "basic"), { label: "Continue with Google to get Basic", buy: true });
   assert.deepEqual(offer.landingAction(null, "pro"), { label: "Continue with Google to get Pro", buy: true });

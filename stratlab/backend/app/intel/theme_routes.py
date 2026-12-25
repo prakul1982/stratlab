@@ -2988,6 +2988,8 @@ def theme_dive_deck(q: str, region: str = "IN", format: str = "pptx", profile=De
     if mark:                                   # counted once the file is made: a deck that failed to build uses nothing
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
+    from .. import refunds
+    refunds.downloaded(profile, refunds.PLAN_FILE)
     from fastapi.responses import Response
     return Response(body, media_type="application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, format, market_day(r))}"'})
@@ -3069,6 +3071,8 @@ def theme_dive_guide(q: str, region: str = "IN", format: str = "pdf", profile=De
     if mark:                                   # counted once the file is made, under the analysis deck's mark (one deck a theme a month)
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
+    from .. import refunds
+    refunds.downloaded(profile, refunds.PLAN_FILE)
     from fastapi.responses import Response
     return Response(body, media_type="application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     headers={"Content-Disposition": f'attachment; filename="{guide_file_name(theme, r, format, market_day(r))}"'})
@@ -3185,6 +3189,8 @@ def theme_dive_workbook(q: str, region: str = "IN", profile=Depends(current_prof
     if mark:
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
+    from .. import refunds
+    refunds.downloaded(profile, refunds.PLAN_FILE)
     from fastapi.responses import Response
     return Response(body, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, "xlsx", market_day(r))}"'})

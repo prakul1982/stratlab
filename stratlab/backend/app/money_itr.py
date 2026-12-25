@@ -971,6 +971,8 @@ def itr_export(fy: int = Query(..., ge=2018, le=2100), format: str = Query("xlsx
     M.throttle(profile, "tax_export", 60, 3600, "That's a lot of downloads in an hour. Try again a little later.")
     g = gather(profile, fy)
     name = f"stratlab-ITR-{fy_label(fy).replace(' ', '-')}"
+    from . import refunds
+    refunds.downloaded(profile, refunds.TAX_FILE)
     if format == "pdf":
         return Response(to_pdf(g), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{name}-CA-pack.pdf"'})
     if format == "zip":

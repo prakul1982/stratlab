@@ -179,7 +179,7 @@ test("R92-001: a lock says what the plan costs, in the visitor's currency, while
 });
 
 test("Refunds (owner, 25 Oct): one 7-day window for every payment, monthly or yearly", () => {
-  assert.match(read("src/content/legal.ts"), /Ask within 7 days of any plan payment, monthly or yearly, and we refund it in full\./);
+  assert.match(read("src/content/legal.ts"), /Ask within 7 days of any plan payment, monthly or yearly, and we refund it in full, as long as you haven't downloaded a deck or an Excel model since you paid\./);
   assert.match(read("src/content/faq.ts"), /refunded in full if you ask within 7 days of it/);
 });
 

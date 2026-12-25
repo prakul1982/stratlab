@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from . import follow_mail  # noqa: E402  (follow211: a company followed by email)
+from . import refunds  # noqa: E402  (Release 229: what is still refunded on a change of mind)
 from . import deck_pass  # noqa: E402  (follow211: one company's deck for one payment)
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
@@ -5240,6 +5241,7 @@ def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query(
             paid = money_routes._advance_year(profile, fy, i).get("standing")
         except Exception as e:
             print("tax export taxes paid:", type(e).__name__)
+    refunds.downloaded(profile, refunds.TAX_FILE)
     if format == "pdf":
         below = tax_lots.below_cost(c["open"], i["quotes"], i["today"]) if fy == tax_lots.fy_of(i["today"]) else None
         return Response(tax_export.to_pdf(y, c["names"], below, paid), media_type="application/pdf",
@@ -5341,6 +5343,7 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     if isinstance(got, bytes):
         count()
         deck_pass.downloaded(profile["id"], region, sym, fmt_)
+        refunds.downloaded(profile, refunds.PLAN_FILE)
         return Response(got, media_type=company_serve.MIME[fmt_],
                         headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.{fmt_}"'})
     got = got if isinstance(got, company_serve.Final) else company_serve.not_ready(name, sym)
@@ -5395,6 +5398,7 @@ def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_
                 db.add_usage(profile["id"], k)
                 db.add_usage(profile["id"], mark)
         deck_pass.downloaded(profile["id"], region, sym, "xlsx")
+        refunds.downloaded(profile, refunds.PLAN_FILE)
         return Response(got, media_type=company_serve.XLSX_MIME,
                         headers={"Content-Disposition": f'attachment; filename="{sym}-model.xlsx"', "Cache-Control": "private, no-store"})
     got = got if isinstance(got, company_serve.Final) else company_serve.workbook_not_ready(name, sym)
@@ -5475,6 +5479,7 @@ def compare_deck(symbols: str, region: str = "IN", format: str = "pdf", profile=
         if mark:
             db.add_usage(profile["id"], "deck")
             db.add_usage(profile["id"], mark)
+        refunds.downloaded(profile, refunds.PLAN_FILE)
         return Response(got, media_type=company_serve.MIME[fmt_],
                         headers={"Content-Disposition": f'attachment; filename="{"-vs-".join(syms)}-comparison.{fmt_}"'})
     got = got if isinstance(got, company_serve.Final) else company_serve.Final(503, "compare_not_ready", "The comparison couldn't be made just now.")
@@ -8260,6 +8265,14 @@ def admin_decks(_=Depends(admin.admin_profile)):
         r = db.sb().table("usage_events").select("id", count="exact").like("kind", prefix + "%").gte("created_at", since).limit(1).execute()
         return r.count or 0
     return {"since": since, "theme": n("deck:theme:"), "company": n("deck:IN:") + n("deck:US:"), "compare": n("deck:compare:")}
+
+
+@app.get("/admin/refund-check")
+def admin_refund_check(email: str, _=Depends(admin.admin_profile)):
+    """One person's payments and whether each is still refunded if they ask today (refunds.py). Read only: a refund is made in Razorpay."""
+    if not 3 <= len(email.strip()) <= 200:
+        err(400, "bad_email", "Type the person's email address.")
+    return ok(refunds.admin_view(email))
 
 
 @app.get("/admin/deck-passes")

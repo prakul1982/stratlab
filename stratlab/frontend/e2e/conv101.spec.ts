@@ -223,7 +223,7 @@ test.describe("P4, P6, P7, P10: the landing page and the plans", () => {
       await r.fulfill({ response: res, json: { ...body, offer: { ...body.offer, mode: "paid", payments: true, yearly: true } } });
     });
     await page.goto("/plans");
-    await expect(page.getByTestId("cancel-note-basic")).toHaveText("Cancel any time · full refund if you ask within 7 days", { timeout: 30_000 });
+    await expect(page.getByTestId("cancel-note-basic")).toHaveText("Cancel any time · full refund within 7 days if no deck is downloaded", { timeout: 30_000 });
     await expect(page.getByTestId("cancel-note-pro")).toBeVisible();
     await expect(page.getByTestId("plans-trust")).toContainText("SEBI-registered");
     await expect(page.locator('.lp-price[data-plan="basic"] button')).not.toHaveText(/see plans/);

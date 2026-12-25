@@ -217,6 +217,15 @@ def find_profile(user_id: str) -> dict | None:
     return rows[0] if rows else None
 
 
+def profile_by_email(email: str) -> dict | None:
+    """The account with this address, whatever its case, or None."""
+    want = email.strip().lower()
+    if not want:
+        return None
+    rows = sb().table("profiles").select("*").ilike("email", want).limit(20).execute().data or []      # "_" matches any letter there
+    return next((r for r in rows if str(r.get("email") or "").lower() == want), None)
+
+
 # Signed-in requests read the profile on every call (a paper page polls every 3 s), so keep it for a few
 # seconds. Every change goes through update_profile, which drops the copy, and the server runs one process.
 PROFILE_TTL = 10.0

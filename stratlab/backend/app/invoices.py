@@ -167,8 +167,8 @@ def _body(payment: dict, user: dict, plan: str, period: str) -> dict:
     total = round((payment.get("amount") or 0) / 100, 2)
     lines, supply, note = tax_lines(total, s, buyer)
     tax = round(sum(x["amount"] for x in lines), 2)
-    return {"fy": fy(at), "date": at.astimezone(IST).date().isoformat(), "payment_id": pid,
-            "user_id": user["id"], "seller": s, "buyer": buyer, "supply": supply, "note": note, "currency": currency,
+    return {"fy": fy(at), "date": at.astimezone(IST).date().isoformat(), "paid_at": at.isoformat(timespec="seconds"), "payment_id": pid,
+            "user_id": user["id"], "kind": plan if plan in ("tax_pass", "deck_pass") else "plan", "seller": s, "buyer": buyer, "supply": supply, "note": note, "currency": currency,
             "item": {"description": (f"StratLab tax pass, tax tools until {_day_words(period)}, one-time" if plan == "tax_pass" else
                                      _deck_words(period) if plan == "deck_pass" else
                                      f"StratLab {plan.title()} plan, {'yearly' if period == 'year' else 'monthly'} subscription"),

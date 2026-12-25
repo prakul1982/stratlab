@@ -298,6 +298,11 @@ def refundable(p: dict, today: date | None = None) -> bool:
     return not p.get("ended") and not kept and (_today(today) - paid).days <= REFUND_DAYS
 
 
+def payment_refundable(uid: str, payment_id: str, today: date | None = None) -> bool:
+    """refundable() for one of a person's payments (refunds.answer)."""
+    return any(p.get("id") == payment_id and refundable(p, today) for item in (_row(uid).get("items") or {}).values() for p in item.get("payments") or [])
+
+
 def reversed_payment(payment_id: str) -> bool:
     """A full refund or a lost dispute ends that payment's days. True when the payment was for a company's deck."""
     was = db.json_value(db.get_setting(PAYMENT + str(payment_id or "")), {})
