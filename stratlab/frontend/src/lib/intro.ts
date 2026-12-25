@@ -71,8 +71,8 @@ export const TOURS: Record<TourId, IntroTour> = {
     steps: [
       { id: "idea", title: "Describe an idea, get a test", go: "/new", at: ["main #idea"], or: "main h1",   // R71: like every other step, the heading if the box is slow to draw (a tour never stalls)
         body: "Write a trading idea in plain words, like “the 20-day average crossing above the 50-day on NIFTY 50”. StratLab turns it into rules you can read and edit, then tests them on years of real prices after costs." },
-      { id: "verdict", title: "A verdict, with four checks for luck", go: "/library", at: ["main tbody tr .badge", "main tbody tr"], or: "main h1",
-        body: "Every test ends in a verdict with four checks: data the rules never saw, nearby settings, a bad-luck drawdown and enough trades. The library shows published rules with the verdict each earned, good or bad; Copy re-tests one in a notebook of your own." },
+      { id: "verdict", title: "A verdict, with checks for luck", go: "/library", at: ["main tbody tr .badge", "main tbody tr"], or: "main h1",
+        body: "Every test ends in a verdict: data the rules never saw, a bad-luck drawdown, enough trades and, on a single stock, nearby settings. The library shows published rules with the verdict each earned, good or bad; Copy re-tests one in a notebook of your own." },
       { id: "paper", title: "Paper trade with fake money", go: "/paper", at: ["main .k-card", "main .btn"], or: "main h1",
         body: "Run a notebook's rules live on real prices with fake money until you stop them. Each session keeps its orders, its open position and its running result. StratLab never places a real order." },
       { id: "options", title: "Options, priced before you start", go: "/options", at: ["main [data-testid=opt-words]"], or: "main h1", flag: "options",

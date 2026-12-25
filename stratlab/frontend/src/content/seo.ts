@@ -62,7 +62,7 @@ export const PAGES: PageMeta[] = [
   // two agree). LIVE3-023 / LIVE2-011 (owner, 4 Nov): no "What StratLab is" sentence first any more: the page cut it as a restatement of the hero
   { path: "/", title: HOME_TITLE, description: HOME_DESCRIPTION, index: true, updated: "2026-11-04", heading: TAGLINE,
     summary: [
-      "Trade, the strategy lab: test a trading idea on years of real prices, then paper trade it. Notebooks turn an idea written in plain words into a backtest after brokerage, taxes and slippage, with four checks for luck: the unseen years it wasn't tuned on, nearby settings, a bad-luck shuffle of its trades, and enough trades to tell skill from chance. The strategy library holds StratLab's own strategies with their checks, and paper trading, options and the F&O desk run on live prices with fake money.",
+      "Trade, the strategy lab: test a trading idea on years of real prices, then paper trade it. Notebooks turn an idea written in plain words into a backtest after brokerage, taxes and slippage, with up to four checks for luck: the unseen years it wasn't tuned on, nearby settings, a bad-luck shuffle of its trades, and enough trades to tell skill from chance. The strategy library holds StratLab's own strategies with their checks, and paper trading, options and the F&O desk run on live prices with fake money.",
       "Invest, research: read any Indian or US company from its own numbers and filings. Company pages show prices, key numbers, results and owners; screens and IPOs filter companies and follow an issue from its dates to its listing; red flags link fund raises, pledges, resignations and defaults to the filing.",
       "Money, what you own: upload your broker's file or fund statement for value, gains and XIRR; a capital gains tax report, US stocks in Indian tax and an ITR-ready export; net worth and a Money calendar of tax dates, results and EMIs.",
       "How it works: describe an idea in plain words, see what it would have done over years of history and whether the result was luck, then trade it on paper with fake money. For Money, upload your files and see your value, gains and tax worked out.",
@@ -84,7 +84,7 @@ export const PAGES: PageMeta[] = [
   { path: "/library", title: withBrand("Strategy library"),
     description: "StratLab's own trading strategies, each with the rules that were tested, the results after costs and the four checks, shown as they came out on past prices.", index: true, updated: "2026-10-24",
     heading: "StratLab's own strategies",
-    summary: ["Well-known rule sets that StratLab ran through its own backtest and four checks, each shown with the verdict it earned, the ones that failed as plainly as the ones that held up.",
+    summary: ["Well-known rule sets that StratLab ran through its own backtest and up to four checks, each shown with the verdict it earned, the ones that failed as plainly as the ones that held up.",
       "Each strategy's page has the rules that were tested, the return after costs beside buy and hold, and the result of each check. A verdict describes the past, not what comes next, and nothing here is investment advice."] },
   { path: "/terms", title: withBrand("Terms"),
     description: "The terms for using StratLab: what it is, accounts, plans and payment, fair use, what you publish, market data and AI, and liability.", index: true, updated: "2026-12-25",
@@ -306,7 +306,7 @@ const testedOn = (e: LibraryEntryWords) =>
  * "117.1 points behind buy and hold after costs"). */
 export const libraryMeta = (id: string, name: string, e?: LibraryEntryWords | null): PageMeta => {
   const rules = LIBRARY_RULES[librarySlug(id)] ? [`The rules: ${LIBRARY_RULES[librarySlug(id)]}`] : [];
-  const about = "StratLab ran these rules through its own backtest on every stock in the group, after costs, and through four checks: unseen years, nearby settings, a bad-luck drawdown and enough trades. The page shows the return beside buy and hold and the result of each check. A verdict describes the past, not what comes next, and nothing here is investment advice.";
+  const about = "StratLab ran these rules through its own backtest on every stock in the group, after costs, and through the checks for luck: unseen years, a bad-luck drawdown, enough trades and, on a single stock, nearby settings. The page shows the return beside buy and hold and the result of each check. A verdict describes the past, not what comes next, and nothing here is investment advice.";
   const v = e?.verdict;
   const head = v ? (v.fact_headline ?? v.headline ?? "").trim() : "";
   if (e && v && head) {
