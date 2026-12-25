@@ -237,6 +237,8 @@ def simulate(legs: list[dict], plan: dict, start: str, end: str, keep: bool = Tr
     out = {"start": first, "end": days[-1], "instalments": len(flows), "invested": round(invested, 2), "value": round(value, 2),
            "gain": round(value - invested, 2), "gain_pct": round((value - invested) / invested * 100, 2), "xirr": x,
            "deepest_fall_pct": round(drawdown(index) * 100, 2), "underwater_days": uw, "underwater_from": uw_a, "underwater_to": uw_b,
+           # every trading day of the run, and those that closed with the pot below the money put in so far (Release 241)
+           "days": len(days), "days_below": sum(v < i - 1e-6 for v, i in zip(values, put_in)),
            "charges": round(charges, 2), "stamp": round(stamp, 2), "cash_waiting": round(sum(pots), 2)}
     if keep:
         out["legs"] = [{"symbol": leg["symbol"], "weight": round(leg["weight"] * 100, 2), "units": units[j], "buys": buys[j],

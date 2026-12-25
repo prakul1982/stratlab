@@ -85,7 +85,9 @@ test("test a SIP: from a company page, a split, the spread over start months and
   await expect(res.getByText(/instalments into 70% INFY, 30% TCS/)).toBeVisible();
   await expect(res.getByRole("table", { name: "Side by side" }).getByText(/All of it on/)).toBeVisible();
   await expect(res.getByRole("table", { name: "Each stock or ETF" }).getByText("TCS", { exact: true })).toBeVisible();
-  await expect(res.getByRole("img", { name: "The SIP's value and the money put in, over time" })).toBeVisible();
+  // Release 241 (the owner's new design): the drawing of value against money put in leads the page, above the settings; its figures by date are a table here
+  await expect(page.getByTestId("sip-picture").getByRole("img", { name: "The SIP's value and the money put in, over time" })).toBeVisible();
+  await expect(res.getByRole("table", { name: "The SIP's value and the money put in, by date" })).toBeVisible();
   const spread = res.getByRole("region", { name: "Every start month" });
   await expect(spread.getByText("Lowest XIRR")).toBeVisible();
   await expect(spread.getByText(/runs of 3 years each/)).toBeVisible();

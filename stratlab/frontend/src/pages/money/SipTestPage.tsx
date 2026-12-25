@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
@@ -9,6 +9,10 @@ import { LineChart } from "../../components/Charts";
 import { Info } from "../../components/ui";
 import { sipParams } from "../../lib/sip";
 import { numberProblem, type Limits } from "../../lib/validate";
+import { SIP_VIEW, type SipAsk } from "../../lib/sipPicture";
+import { useViewState } from "../../lib/viewState";
+import { SipPicture } from "../../components/SipPicture";
+import { FilterBar, Pick as Choice, ViewControls } from "../../components/viz";
 import { Card, CardHead, ChartFrame, DataTable, DateField, Disclosure, Field, FieldGroup, FormActions, FormGrid, PageHeader, PlanNote, Select, Seg, Signed, type Column, Notes, FigureTable } from "../../components/kit";
 
 /* /money/sip-test: test a stock or ETF SIP before setting one up: a fixed amount (or number of shares) every day, week or
@@ -20,7 +24,7 @@ type Leg = { symbol: string; weight: number; units: number; buys: number; spent:
 type Run = {
   start: string; end: string; instalments: number; invested: number; value: number; gain: number; gain_pct: number; xirr: number | null;
   deepest_fall_pct: number; underwater_days: number; underwater_from: string | null; underwater_to: string | null; charges: number; stamp: number;
-  cash_waiting: number; legs?: Leg[]; series?: { d: string; invested: number; value: number }[];
+  days?: number; days_below?: number; cash_waiting: number; legs?: Leg[]; series?: { d: string; invested: number; value: number }[];
 };
 type Lump = { invested: number; value: number; gain: number; xirr: number | null; deepest_fall_pct: number; charges: number; series: { d: string; value: number }[] };
 type SpreadRun = { start: string; xirr: number; deepest_fall_pct: number; plain_xirr?: number | null };
@@ -52,6 +56,11 @@ const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const span = (days: number) => (days >= 365 ? `${(days / 365).toFixed(1)} years` : days >= 60 ? `${Math.round(days / 30)} months` : `${days} days`);
 const FREQ = [{ value: "monthly", label: "Every month" }, { value: "weekly", label: "Every week" }, { value: "daily", label: "Every trading day" }];
 const LOOKBACK = ["20", "60", "125", "252"].map((v) => ({ value: v, label: `${v} trading days` }));
+/** The page opens on a worked example (Release 241, the approved picture): this ETF until something is picked, and the first pick takes its place. */
+const EXAMPLE = "NIFTYBEES";
+const AMOUNTS = [1000, 2000, 5000, 10000, 15000, 25000, 50000, 100000], SHARES = [1, 2, 5, 10, 25, 50], STEPS = [0, 5, 10, 15, 20];
+const SIP_ALLOWED = { step: ["0", "5", "10", "15", "20"], also: ["none", "lump"], unit: ["money", "gain"], freq: ["daily", "weekly", "monthly"], years: Array.from({ length: 10 }, (_, i) => String(i + 1)) };
+const withNow = (all: number[], now: string) => [...new Set([...all, ...(Number(now) > 0 ? [Number(now)] : [])])].sort((a, b) => a - b);
 const YEARS = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
 
 export function SipTestPage() {
@@ -59,13 +68,15 @@ export function SipTestPage() {
   const [params] = useSearchParams();
   const [picks, setPicks] = useState<Pick[]>([]);
   const [mode, setMode] = useState<"amount" | "qty">("amount");
-  const [amount, setAmount] = useState(() => sipParams(params).amount ?? "10000");
+  // what the test was last run with is kept for the next visit and in the address (Release 241); a link's own settings come first
+  const { view, set: keep, reset: forget, changed } = useViewState("sip", SIP_VIEW, SIP_ALLOWED);
+  const [amount, setAmount] = useState(() => sipParams(new URLSearchParams({ amount: params.get("amount") ?? view.amount })).amount ?? "10000");
   const [qty, setQty] = useState("1");
-  const [freq, setFreq] = useState<"daily" | "weekly" | "monthly">(() => sipParams(params).freq ?? "monthly");
+  const [freq, setFreq] = useState<"daily" | "weekly" | "monthly">(view.freq as "daily");
   const [dom, setDom] = useState("1");
   const [weekday, setWeekday] = useState("0");
-  const [stepUp, setStepUp] = useState("0");
-  const [years, setYears] = useState(() => sipParams(params).years ?? "5");
+  const [stepUp, setStepUp] = useState(view.step);
+  const [years, setYears] = useState(view.years);
   const [start, setStart] = useState("");             // DG-034: the window's first day, or the latest years when empty
   const [brokerage, setBrokerage] = useState("0");
   const [rule, setRule] = useState<Rule>("plain");
@@ -75,22 +86,32 @@ export function SipTestPage() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [res, setRes] = useState<Reply | null>(null);
+  const [asked, setAsked] = useState<SipAsk | null>(null);      // the settings the result is of, not the form's
+  const example = useRef(false);
+  const [again, setAgain] = useState(0);                        // one more: run the test with the form as it now stands
   const [copied, setCopied] = useState(false);
   const canDip = me?.plan_info?.features?.sip_luck ?? true;
 
-  // opened from a company or ETF page: that one, ready to test
-  const wanted = (params.get("symbol") ?? "").toUpperCase();
+  // opened from a company or ETF page: that one, worked out; else the one last tested, else the example
+  const [wanted] = useState(() => view.symbol.toUpperCase() || EXAMPLE);
   useEffect(() => {
-    if (!wanted) return;
+    example.current = !view.symbol;
     api<Instrument[]>(`/instruments/search?q=${encodeURIComponent(wanted)}&market=IN`).then((r) => {
       const hit = r.find((i) => i.symbol === wanted && (i.type === "EQ" || i.type === "ETF")) ?? null;
-      if (hit) setPicks((p) => (p.length ? p : [{ id: hit.id, symbol: hit.symbol, name: hit.name ?? "", weight: 100 }]));
-    }).catch(() => undefined);
-  }, [wanted]);
+      if (hit) { setPicks((p) => (p.length ? p : [{ id: hit.id, symbol: hit.symbol, name: hit.name ?? "", weight: 100 }])); setAgain((n) => n + 1); }
+      else setProblem(`${wanted} isn't a stock or ETF StratLab has. Pick one below.`);
+    }).catch(() => setProblem("The search couldn't be read just now. Pick a stock or ETF below."));
+  }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = (i: Instrument) => {
     if (i.type !== "EQ" && i.type !== "ETF") { setProblem(`${i.symbol} isn't a stock or ETF. A SIP test takes shares and ETFs only.`); return; }
     setProblem(null);
+    if (example.current) {                        // the worked example makes way for the first stock picked, and that one is worked out
+      example.current = false;
+      setPicks([{ id: i.id, symbol: i.symbol, name: i.name ?? "", weight: 100 }]);
+      setAgain((n) => n + 1);
+      return;
+    }
     setPicks((p) => {
       if (p.some((x) => x.id === i.id) || p.length >= 10) return p;
       const next = [...p, { id: i.id, symbol: i.symbol, name: i.name ?? "", weight: 0 }];
@@ -100,7 +121,9 @@ export function SipTestPage() {
   };
   const total = picks.reduce((s, p) => s + (Number(p.weight) || 0), 0);
 
+  const seq = useRef(0);
   const run = async () => {
+    const turn = ++seq.current;
     setBusy(true); setProblem(null); setCopied(false);
     try {
       const body = {
@@ -108,18 +131,20 @@ export function SipTestPage() {
         dom: Number(dom), weekday: Number(weekday), step_up: Number(stepUp) || 0, years: Number(years), brokerage: Number(brokerage) || 0,
         rule, dip: Number(dip), lookback: Number(lookback), extra: Number(extra), ...(start ? { start } : {}),
       };
-      setRes(await api<Reply>("/invest/sip-test", { method: "POST", body }));
+      const got = await api<Reply>("/invest/sip-test", { method: "POST", body });
+      if (turn !== seq.current) return;                       // a later setting's answer is on its way
+      setRes(got);
+      setAsked({ mode, amount: body.amount, qty: body.qty, freq, dom: body.dom, weekday: body.weekday, step: body.step_up });
+      keep({ symbol: picks.length === 1 && !example.current ? picks[0].symbol : "", amount: String(body.amount), freq, years, step: SIP_ALLOWED.step.includes(String(body.step_up)) ? String(body.step_up) : "0" });
     } catch (e) {
       const msg = (e as { message?: string })?.message;
+      if (turn !== seq.current) return;
       if (msg) setProblem(msg); else fail(e);
-    } finally { setBusy(false); }
+    } finally { if (turn === seq.current) setBusy(false); }
   };
 
   const r = res?.result;
-  const chart = useMemo(() => {
-    if (!r?.series) return null;
-    return { labels: r.series.map((p) => dateOnly(p.d)), times: r.series.map((p) => p.d), invested: r.series.map((p) => p.invested), value: r.series.map((p) => p.value), rows: r.series.map((p, i) => ({ ...p, i })) };
-  }, [r]);
+  const byDate = useMemo(() => (r?.series ?? []).map((p, i) => ({ ...p, i })).reverse(), [r]);
   const ready = picks.length > 0 && (picks.length === 1 || Math.abs(total - 100) < 0.5) && (mode === "amount" ? Number(amount) > 0 : Number(qty) >= 1)
     && (freq !== "monthly" || !numberProblem(dom, DOM));
   // a greyed-out button says what it is waiting for
@@ -128,6 +153,12 @@ export function SipTestPage() {
     : picks.length > 1 && Math.abs(total - 100) >= 0.5 ? `The shares of the money add up to ${Math.round(total * 10) / 10}%, not 100%.`
     : mode === "amount" ? (Number(amount) > 0 ? "Fix the day of the month." : "Enter the amount of each instalment.")
     : Number(qty) >= 1 ? "Fix the day of the month." : "Enter at least 1 share for each instalment.";
+
+  // the picture's settings run the test themselves; the form below runs it with its button
+  useEffect(() => { if (again && ready) void run(); }, [again]); // eslint-disable-line react-hooks/exhaustive-deps
+  const now = (f: () => void) => { f(); setAgain((n) => n + 1); };
+  const startOver = () => { forget(); now(() => { setMode("amount"); setAmount(SIP_VIEW.amount); setFreq("monthly"); setYears(SIP_VIEW.years); setStepUp(SIP_VIEW.step); setDom("1"); setStart(""); setBrokerage("0"); setRule("plain"); }); };
+  const moved = [mode !== "amount" || amount !== SIP_VIEW.amount, freq !== "monthly", years !== SIP_VIEW.years, Number(stepUp) !== 0, rule !== "plain", view.also !== "none", view.unit !== "money", dom !== "1", !!start, Number(brokerage) > 0].filter(Boolean).length;
 
   const sideBySide: Compare[] = [];
   if (res && r) {
@@ -158,7 +189,25 @@ export function SipTestPage() {
         lede="What a stock or ETF SIP of your own would have done on past prices, with the charges on every purchase, beside the same money put in on day one. Mutual fund SIPs, priced at each day's NAV, aren't tested here yet."
         info="History of the rule you set, not a forecast or a suggestion." infoLabel="About the SIP test" />
 
-      <Card label="Your SIP">
+      <FilterBar label="The SIP in the picture" changed={Math.max(changed, moved)} onReset={startOver} count={busy ? "Working it out" : undefined}>
+        <button type="button" className="viz-pick sip-into" onClick={() => { const box = document.querySelector<HTMLInputElement>("#sip-form input"); box?.scrollIntoView({ block: "center" }); box?.focus({ preventScroll: true }); }}>
+          <span className="viz-pick-k">Into</span><b>{picks.length ? picks.map((p) => p.symbol).join(", ") : "Pick a stock"}</b></button>
+        {mode === "amount"
+          ? <Choice label="Each time" value={String(Number(amount))} fallback={SIP_VIEW.amount} onChange={(v) => now(() => setAmount(v))} options={withNow(AMOUNTS, amount).map((v) => ({ value: String(v), label: inr(v) }))} />
+          : <Choice label="Each time" value={String(Number(qty))} onChange={(v) => now(() => setQty(v))} options={withNow(SHARES, qty).map((v) => ({ value: String(v), label: `${v} share${v === 1 ? "" : "s"}` }))} />}
+        <Choice label="Repeats" value={freq} fallback="monthly" onChange={(v) => now(() => setFreq(v as typeof freq))} options={FREQ} />
+        <Choice label="For" value={years} fallback="5" onChange={(v) => now(() => setYears(v))} options={YEARS.map((y) => ({ value: String(y.value), label: `${y.label} year${y.value === 1 ? "" : "s"}` }))} />
+        <Choice label="Raised a year" value={String(Number(stepUp))} fallback="0" onChange={(v) => now(() => setStepUp(v))} options={withNow(STEPS, stepUp).map((v) => ({ value: String(v), label: v ? `${v}%` : "Not raised" }))} />
+        {canDip && mode === "amount" && <Choice label="On dips" value={rule} fallback="plain" onChange={(v) => now(() => setRule(v as Rule))} options={[{ value: "plain", label: "No rule" }, { value: "only_dips", label: "Only on dips" }, { value: "extra_on_dips", label: "Extra on dips" }]} />}
+      </FilterBar>
+      <SipPicture drawn={res && asked ? { ask: asked, legs: res.legs, result: res.result, lump: res.lump_sum } : null} also={view.also} unit={view.unit}
+        note={problem && !res ? <p className="k-note">{problem}</p> : undefined}
+        controls={<ViewControls>
+          <Choice label="Also draw" value={view.also} fallback="none" onChange={(v) => keep({ also: v })} options={[{ value: "none", label: "Nothing else" }, { value: "lump", label: "All of it on day one" }]} />
+          <Choice label="In" value={view.unit} fallback="money" onChange={(v) => keep({ unit: v })} options={[{ value: "money", label: "Rupees" }, { value: "gain", label: "Percent gained" }]} />
+        </ViewControls>} />
+
+      <Card label="Your SIP" id="sip-form">
         <CardHead title="Your SIP" />
         <FieldGroup label="Stocks or ETFs" info="Up to 10. With more than one, the shares split evenly at first and must add up to 100%." wide><InstrumentSearch market={INDIA} compact onPick={add} kinds={SIP_KINDS} placeholder="Search a stock or ETF: RELIANCE, NIFTYBEES" label="Search a stock or ETF" /></FieldGroup>
         {picks.length > 0 && (
@@ -236,13 +285,14 @@ export function SipTestPage() {
             {r.cash_waiting > 1 && <p className="k-small">{inr(r.cash_waiting)} was still waiting as cash at the end{res.plain ? ", for a dip that hadn't come" : ", short of a whole share"}; it is counted in the value.</p>}
           </Card>
 
-          {chart && (
-            <ChartFrame title="The value and the money put in"
-              table={{ label: "The SIP's value and the money put in, by date", rows: [...chart.rows].reverse(), rowKey: (x) => String(x.i),
-                columns: [{ key: "d", header: "Day", rowHeader: true, cell: (x) => dateOnly(x.d) }, { key: "in", header: "Put in", numeric: true, cell: (x) => inr(x.invested) }, { key: "v", header: "Value", numeric: true, cell: (x) => inr(x.value) }] }}>
-              <LineChart lines={[{ values: chart.value, color: "var(--series-1)", width: 2, label: "Value" }, { values: chart.invested, color: "var(--series-2)", width: 2, dash: "4 3", label: "Put in" }]}
-                labels={chart.labels} times={chart.times} format={(v) => inr(v)} height={220} legend ranges={false} table={false} ariaLabel="The SIP's value and the money put in, over time" />
-            </ChartFrame>
+          {/* the picture at the top is this chart (Release 241); its days are a table on show, not behind a button */}
+          {byDate.length > 0 && (
+            <Card>
+              <CardHead title="The value and the money put in, by date" />
+              <DataTable label="The SIP's value and the money put in, by date" rows={byDate} rowKey={(x) => String(x.i)} csv="sip-by-date"
+                columns={[{ key: "d", header: "Day", rowHeader: true, sortValue: (x) => x.d, cell: (x) => dateOnly(x.d) }, { key: "in", header: "Put in", numeric: true, sortValue: (x) => x.invested, cell: (x) => inr(x.invested) }, { key: "v", header: "Value", numeric: true, sortValue: (x) => x.value, cell: (x) => inr(x.value) },
+                  { key: "g", header: "Gain", numeric: true, sortValue: (x) => x.value - x.invested, cell: (x) => <Signed value={x.value - x.invested}>{inr(x.value - x.invested)}</Signed> }]} />
+            </Card>
           )}
 
           <Card>
