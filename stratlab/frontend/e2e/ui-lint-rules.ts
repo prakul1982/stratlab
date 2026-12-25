@@ -293,7 +293,18 @@ export function lintPage(opts: LintOpts): LintResult {
   }
 
   // ---- R30 (site87) SCROLL BY SCREEN: a block is never taller than the screen; it scrolls only past it, never for fewer than 3 rows ------
+  // On a phone (Release 240) a list moves with the page: one of up to 2.5 screens never scrolls inside itself, and a longer one only when more
+  // of the page follows it (lib/scrollRows.ts PHONE_SCREENS, LAST_SHARE)
   {
+    const phone = window.innerWidth <= 640;
+    const FLOWS = 2.5 * document.documentElement.clientHeight;
+    const lastOne = (e: Element): boolean => {
+      const end = R(e).bottom;
+      let far = end;
+      for (let at: Element | null = e; at && !at.matches("main, .modal, dialog"); at = at.parentElement)
+        for (let n = at.nextElementSibling; n; n = n.nextElementSibling) if (R(n).height > 0) far = Math.max(far, R(n).bottom);
+      return far - end <= 0.6 * document.documentElement.clientHeight;
+    };
     const vh = window.innerHeight;
     const bar = document.querySelector(".topbar");
     const top = bar && S(bar).display !== "none" && (S(bar).position === "sticky" || S(bar).position === "fixed") ? R(bar).height : 0;
@@ -317,6 +328,8 @@ export function lintPage(opts: LintOpts): LintResult {
       const inner = b.top + box.clientTop + box.clientHeight;          // the rows' area ends inside the box's bottom edge (its border)
       const hidden = rows.filter((r) => R(r).top >= inner - 1).length;
       if (hidden < 3) add("R30", box, `(b) a scroll box that hides ${hidden} row${hidden === 1 ? "" : "s"}: fewer than three hidden rows show in full`);
+      if (phone && box.matches(".k-scroll, .k-tbl-wrap") && box.scrollHeight <= FLOWS - 4 && !/more load/.test(box.parentElement?.querySelector(":scope > .k-loaded")?.textContent ?? ""))
+        add("R30", box, `(e) a list of ${(box.scrollHeight / vh).toFixed(1)} screens scrolls inside itself on a phone: it should move with the page`);
       if (b.height > room + 2) add("R30", box, `(c) a scroll box ${Math.round(b.height)}px tall on a ${Math.round(room)}px screen: a block is never taller than the screen`);
     }
     // (a) a list or table block taller than the screen that doesn't scroll inside itself (3+ rows past the screen)
@@ -334,6 +347,7 @@ export function lintPage(opts: LintOpts): LintResult {
       if (rowsL.length < 4) continue;
       const lr = R(l);
       if (lr.height <= room) continue;
+      if (phone && (lr.height <= FLOWS || lastOne(l))) continue;           // it moves with the page
       const start = R(rowsL[0]).top;
       const past = rowsL.filter((c) => R(c).bottom > start + room).length;
       if (past >= 3) add("R30", l.closest(".k-tbl-wrap, .k-card, table") ?? l, `(a) a ${l.matches("tbody") ? "table" : "list"} ${Math.round(lr.height)}px tall on a ${Math.round(room)}px screen that doesn't scroll inside its block (${past} of ${rowsL.length} rows past the screen)`);

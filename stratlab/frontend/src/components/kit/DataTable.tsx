@@ -296,11 +296,11 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
       </select>
     </label>);
   // SCROLL BY SCREEN (owner, site87): a table taller than the screen gives it scrolls inside its block, its header row kept at the top, whole
-  // rows at rest and the fade while more is below (the owner's reference: Movers); one that fits is drawn whole. A phone's cards the same.
+  // rows at rest and the fade while more is below (the owner's reference: Movers); one that fits is drawn whole. A phone's cards move with the page (lib/scrollRows.ts phoneFlows).
   // AUTO-LOAD: nearing the end of the rows drawn asks the server for the next ones (no button)
   const loaded = more?.loaded ?? allRows.length;
   const loadMore = more && !more.busy && loaded < more.total ? more.load : undefined;
-  const cut = useScrollRows(box, { items: bodyRows, onEnd: loadMore });
+  const cut = useScrollRows(box, { items: bodyRows, onEnd: loadMore, pending: !!more && loaded < more.total });
   // EXPORT in the card's "⋯" menu (csvInMenu): one entry there, kept up to date with the rows
   const frame = useSection();
   const setExtra = frame?.setExtra;
