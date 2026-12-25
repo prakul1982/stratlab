@@ -121,3 +121,20 @@ test("the corporate actions line: every action drawn once on its ex-date, none o
   assert.equal(means("dividend", "1.12%"), "1.12% of the price now");
   assert.equal(means("dividend", null), "No price to hold it against");
 });
+
+const funds = await import("../src/lib/fundsView.ts");
+test("the funds picture: points ahead of its own index, a scale that holds all but the furthest, and a fund's short name", () => {
+  const r = { r1y: 1.0427, r1y_bm: 0.8099, r3y: 11.4157, r3y_bm: 8.8089, r5y: 12.4611, r5y_bm: null };
+  assert.equal(funds.aheadBy(r, "3").toFixed(4), "2.6068");
+  assert.equal(funds.aheadBy(r, "5"), null);                                      // no index figure: no place on the line, never a zero
+  assert.equal(funds.reach([-3, 1, 7.6]), 9);
+  assert.equal(funds.reach([]), 1);
+  const wide = [...Array.from({ length: 99 }, (_, i) => i / 20), 60];
+  assert.ok(funds.reach(wide) <= 6);                                              // one fund far out doesn't squeeze the rest
+  assert.deepEqual(funds.gapTicks(9, "5").map((t) => t.text), ["9 points a year behind", "−4.5", "Same as its index", "+4.5", "9 points a year ahead"]);
+  assert.deepEqual(funds.gapTicks(1, "1").map((t) => t.text), ["1 point behind", "−0.5", "Same as its index", "+0.5", "1 point ahead"]);
+  assert.equal(funds.fundShort("HDFC Flexi Cap Fund", "Flexi Cap"), "HDFC");
+  assert.equal(funds.fundShort("Parag Parikh Flexi Cap Fund", "Flexi Cap"), "Parag Parikh");
+  assert.equal(funds.fundShort("Aditya Birla Sun Life Flexi Cap Fund", "Flexi Cap"), "ABSL");
+  assert.deepEqual(funds.barScale([{ r1y: -2, r1y_bm: 3 }, { r1y: 5, r1y_bm: null }], "1"), { lo: -2, hi: 5 });
+});

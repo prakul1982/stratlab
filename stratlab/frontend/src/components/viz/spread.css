@@ -60,3 +60,13 @@
 .viz-scroll { min-width: 0; overflow-y: auto; scrollbar-width: thin; }
 .viz-scroll[data-cut] { mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); }
 .viz-filters > .k-field .lens { top: 50%; margin-top: -9px; }
+
+/* a bar with a mark for what it is held against (VsBar.tsx) */
+.viz-vsbar { position: relative; display: block; width: 100%; min-width: 74px; height: 8px; margin: 3px 0 4px; border-radius: 3px; background: var(--chip); }
+.viz-vsbar[data-tone="up"] { --c: var(--up); } .viz-vsbar[data-tone="down"] { --c: var(--down); } .viz-vsbar[data-tone="flat"] { --c: var(--dash); }
+.viz-vsbar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--c); }
+.viz-vsbar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1px var(--card); }
+
+/* a table's own choices on its title's line: what sorts it, its columns */
+.viz-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.viz-table-tools .viz-cols-list { left: 0; right: auto; }

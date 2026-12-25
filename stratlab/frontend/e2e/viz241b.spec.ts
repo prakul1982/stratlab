@@ -195,3 +195,48 @@ test("23 Dividends and splits: every action on its ex-date with its exact terms,
   await expect(pick(page, "F&O")).toHaveCount(0);
   await sane(page, errors);
 });
+
+test("8 Mutual funds: each fund against its own index, every filter on the picture and the table, sorted over the whole list, columns and file", async ({ page, request }, info) => {
+  test.setTimeout(120_000);
+  const phone = info.project.name === "phone", who = basic(phone);
+  const errors = await open(page, "/invest/funds", who);
+  const pic = page.getByTestId("funds-picture"), table = page.getByRole("table", { name: "Mutual funds" }), rows = table.locator("[data-fund]");
+  await expect(pic).toBeVisible({ timeout: 30_000 });
+  const read = async (qs: string) => (await request.get(`${API}/invest/funds?${qs}`, { headers: { Authorization: `Bearer load-${who}` } })).json();
+  const flexi = await read("sub=Flexi Cap");
+  const heading = async (d: { against: Record<string, { ahead: number; of: number }> }, y: string) => expect(pic.getByRole("heading").first()).toContainText(d.against[y].of ? `${d.against[y].ahead} of ${d.against[y].of} ` : "No ");
+  await heading(flexi, "5");
+  await expect(rows).toHaveCount(flexi.total);
+  await expect.poll(() => circles(pic.getByTestId("spread"))).toBe(flexi.against["5"].of);
+  await pick(page, "Over").selectOption("1");
+  await expect(page).toHaveURL(/years=1/);
+  await heading(flexi, "1");
+  await expect.poll(() => circles(pic.getByTestId("spread"))).toBe(flexi.against["1"].of);
+  // what the page had: the category and the search, the figures with the index beside them, the riskometer, the file, the notes
+  await expect(rows.first()).toContainText(/index [+−]/);
+  await expect(table).toContainText("Very High");
+  if (!phone) await expect(page.getByRole("button", { name: /Download CSV: Mutual funds/ })).toBeVisible();
+  await expect(page.getByText(/Returns are the direct plan's; a regular plan returns less/)).toBeVisible();
+  // the filters
+  await pick(page, "Against its index").selectOption("ahead");
+  const ahead = await read("sub=Flexi Cap&against=ahead&years=1");
+  await expect(rows).toHaveCount(ahead.total);
+  await expect(bar(page)).toContainText(`${ahead.total} fund`);
+  await expect.poll(() => circles(pic.getByTestId("spread"))).toBe(ahead.total);
+  await bar(page).getByRole("button", { name: "Reset" }).click();
+  await expect(rows).toHaveCount(flexi.total);
+  await pick(page, "Fund house").selectOption(flexi.rows[1].amc);
+  await expect(rows).toHaveCount(flexi.rows.filter((r: { amc: string }) => r.amc === flexi.rows[1].amc).length);
+  await bar(page).getByRole("button", { name: "Reset" }).click();
+  // sorted over the whole list, by name
+  await pick(page, "Sort by").selectOption("name");
+  await expect(rows.first()).toHaveAttribute("data-fund", (await read("sub=Flexi Cap&sort=name")).rows[0].id);
+  await page.getByTestId("column-pick").click();
+  await page.getByRole("checkbox", { name: "Its index", exact: true }).check();
+  await page.getByRole("checkbox", { name: "Riskometer" }).uncheck();
+  await page.keyboard.press("Escape");
+  await expect(rows.first()).toContainText("TRI");
+  await expect(table).not.toContainText("Very High");
+  await bar(page).getByRole("button", { name: "Reset" }).click();
+  await sane(page, errors);
+});

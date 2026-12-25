@@ -13,3 +13,4 @@ export { Find, Key } from "./Find";
 export { ColumnPick, shownColumns } from "./ColumnPick";
 export { Scroller } from "./Scroller";
 export { PictureWait } from "./PictureWait";
+export { VsBar } from "./VsBar";

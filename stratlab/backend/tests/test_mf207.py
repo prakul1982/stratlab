@@ -182,6 +182,34 @@ def test_search_by_category_and_words(sources):
     assert M.search(q="zzz")["rows"] == []
 
 
+def test_the_funds_list_is_narrowed_sorted_and_paged_over_every_fund(sources):
+    """Release 241: a house, a riskometer, a size and ahead or behind the benchmark; sorted by any figure, the funds without it last; a page at a time."""
+    M.refresh()
+    every = M.search()["rows"]
+    assert len(every) == M.search()["total"] > 5
+    house = every[0]["amc"]
+    got = M.search(house=house)
+    assert {r["amc"] for r in got["rows"]} == {house} and got["total"] == sum(r["amc"] == house for r in every)
+    assert {h["name"]: h["funds"] for h in got["houses"]} == {r["amc"]: sum(x["amc"] == r["amc"] for x in every) for r in every if r["amc"]}   # every house stays on offer
+    assert all(r["risk"] == "Very High" for r in M.search(risk="Very High")["rows"])
+    sizes = [M.search(size=k)["total"] for k in M.SIZES]
+    assert sum(sizes) == sum(r["aum_cr"] is not None for r in every)                                  # each fund with a size is in one band
+    for y, (a, b) in M.YEARS.items():
+        both = [r for r in every if r[a] is not None and r[b] is not None]
+        ahead = M.search(against="ahead", years=y)
+        assert {r["id"] for r in ahead["rows"]} == {r["id"] for r in both if r[a] > r[b]}
+        assert M.search()["against"][y] == {"ahead": ahead["total"], "of": len(both)}
+        vals = [M.ahead_by(r, y) for r in M.search(sort=f"d{y}")["rows"]]
+        have = [v for v in vals if v is not None]
+        assert have == sorted(have, reverse=True) and vals[:len(have)] == have                        # those without the figure come last
+        assert [v for v in (M.ahead_by(r, y) for r in M.search(sort=f"d{y}", desc=False)["rows"]) if v is not None] == have[::-1]
+    names = [r["name"] for r in M.search(sort="name")["rows"]]
+    assert names == sorted(names, key=str.lower)
+    paged = [r["id"] for o in range(0, len(every), 3) for r in M.search(limit=3, offset=o)["rows"]]
+    assert paged == [r["id"] for r in every]
+    assert M.search(sort="junk", size="junk", years="9", against="junk")["total"] == len(every)
+
+
 # ---------- monthly portfolios ----------
 def test_links_on_each_houses_page():
     for src in FIRST:
