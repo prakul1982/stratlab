@@ -3,6 +3,17 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel241 (the owner, 25 Dec: the approved pictures of the decks, "just check every data point is present there")
+
+- 2026-12-25: docspec 21. The analysis deck and the industry guide lead with large pictures drawn from their own figures (docs/sections/pictures.py):
+  where the market value sits, what each part sells, each part's largest company beside its companies' figures, the profit pool, the past year of
+  every company and a company's price over its profit (both only from prices the server already keeps, theme_engine/market.py), the guide's note of
+  100 and its dial of the year. The figures they add are ids of their own (docs/derived.py, "pic:" and "mkt:"). Every figure the pages printed before is still
+  printed, beside the picture or in the tables at the back; a picture whose figures are missing leaves the page as it was. The web's document is
+  unchanged.
+- 2026-12-25: layout 16. Eight new visuals (viz/bold.py) with their shades in tokens.json's "picture", and a cover per kind of deck (files.COVERS): a
+  city with a building a company for the analysis and the guide.
+
 ## rel236 (the customer review of 25 Dec)
 
 - 2026-12-25: membership 14. A company's main business must be the theme's (intel/theme_kinds.outside, one rule for the map, this engine and the

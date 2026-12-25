@@ -31,6 +31,8 @@ APPENDIX_STYLES = ((tk.SMALL, 0.09), (tk.SMALL, 0.07))     # an appendix table k
 TILES_GROW = 0.6           # the most a row of tiles with lines grows by (their figures and lines larger)
 TILES_GROW_PLAIN = 0.25    # and a row of tiles with figures only (a larger figure, no empty card)
 DENSE_PAD = 0.02           # ui197 round 2: an appendix table's row padding when that keeps it on one page
+AIR = 0.1                  # deck241: the room a page with a large picture keeps over the foot's rule
+PICTURES = frozenset({"value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial"})      # viz/bold.py
 SHORT = 0.5                # ui197 round 2: a page whose blocks need under half the content height is short (merge_short)
 TIGHT_GAP = tk.S3          # rows on a page that has to hold one more block (compress): 12 pt apart instead of 16
 
@@ -198,6 +200,8 @@ class _Paginator:
         for p in self.pages:            # ui197 round 2: an appendix page's tables take the room left (more air in each row, size kept)
             if p.kind == "appendix":
                 self.breathe(p, appendix=True)
+            else:
+                self.lift(p)
         return Pagination(self.pages, self.moves, self.blocks, self.problems)
 
     # ---------- tel183: no two pages in a row lead with the same kind of picture; no thin appendix page ----------
@@ -755,6 +759,13 @@ class _Paginator:
             self.moves.append({"action": "merge_short", "pages": [i, i + 1], "why": "two short pages share one"})
             del self.pages[i + 1]
             self.grow(a)
+
+    def lift(self, page: PagePlan):
+        """deck241: a large picture a little shorter where its page is full to the foot's rule, so nothing stands on it."""
+        less = AIR - (CONTENT.bottom - page.bottom())
+        pl = next((p for p in page.placements if self.blocks[p.block].vkind in PICTURES), None)
+        if pl is not None and less > 0.01 and self.blocks[pl.block].draws(pl.box.w, pl.box.h - less):
+            self._resize(page, pl, pl.box.h - less, apply=True)
 
     def breathe(self, page: PagePlan, appendix: bool = False):
         """ui197 round 2 ("the space is not properly used and filled"): a body page with room left under its blocks sets its tables

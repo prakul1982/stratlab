@@ -18,8 +18,8 @@ STAGE_VERSION = {
     "compat": 1,          # the v1 view built from a model (release 1 bridge)
     "lens": 10,           # D: the lens library (release 3)
     "narrative": 7,       # E (release 2)
-    "docspec": 20,        # F (release 2)
-    "layout": 15,         # G (release 2)
+    "docspec": 21,        # F (release 2)
+    "layout": 16,         # G (release 2)
 }
 
 

@@ -16,7 +16,6 @@ given (the model's), never formatted here. Sizes: the approved pictures are 1120
 from __future__ import annotations
 
 import math
-import re
 from typing import Any
 
 from ..layout import measure as ms
@@ -412,19 +411,17 @@ def year_bubbles(items: list[dict], *, w: float, h: float, title: str = "", how:
         sc.circle(q["x"], q["y"], q["r"], fill, role="dot", tip=f"{q['name']} {q['display']}")
         q["named"] = False
         side = q["r"] * 1.72
-        for nm in (q["name"], short_of(q["name"])):
-            got = fits(nm, side, q["r"] * 1.35, (12.0, SMALL), lines=3)
-            if got is None:
-                continue
-            z, ls = got
-            withv = (len(ls) + 1) * ms.lh(z) <= q["r"] * 1.45
-            hh = (len(ls) + (1 if withv else 0)) * ms.lh(z)
-            sc.text(q["x"] - side / 2, q["y"] - hh / 2, side, nm, z, bold=True, color=text_on(fill), align="center", role="inside")
-            if withv:
-                sc.text(q["x"] - side / 2, q["y"] - hh / 2 + len(ls) * ms.lh(z), side, q["display"], SMALL, color=text_on(fill), align="center",
-                        role="inside")
-            q["named"] = True
-            break
+        got = fits(q["name"], side, q["r"] * 1.35, (12.0, SMALL), lines=3)          # its whole name, or none
+        if got is None:
+            continue
+        z, ls = got
+        withv = (len(ls) + 1) * ms.lh(z) <= q["r"] * 1.45
+        hh = (len(ls) + (1 if withv else 0)) * ms.lh(z)
+        sc.text(q["x"] - side / 2, q["y"] - hh / 2, side, q["name"], z, bold=True, color=text_on(fill), align="center", role="inside")
+        if withv:
+            sc.text(q["x"] - side / 2, q["y"] - hh / 2 + len(ls) * ms.lh(z), side, q["display"], SMALL, color=text_on(fill), align="center",
+                    role="inside")
+        q["named"] = True
     # the best and the worst, called out under the circles when their own circle is too small for a name
     ends = [max(placed, key=lambda q: q["v"]), min(placed, key=lambda q: q["v"])] if placed else []
     spans: list[tuple[float, float]] = []
@@ -447,12 +444,6 @@ def year_bubbles(items: list[dict], *, w: float, h: float, title: str = "", how:
 
 def tk_minus(v: float) -> str:
     return "−" if v < 0 else ""
-
-
-def short_of(name: str) -> str:
-    """A name inside a circle: without what the approved picture leaves out (a bracketed country, "Industries India", "Shipbuilders")."""
-    s = re.sub(r"\s*\((?:India|I)\)$| Industries India$| Shipbuilders$| India$| Industries$| Technologies$| Corporation$| Holdings$", "", name)
-    return s or name
 
 
 # ---------- 30: one part ----------
@@ -891,6 +882,12 @@ def year_dial(quarters: list[dict], *, w: float, h: float, title: str = "", how:
 
     def at(a, r):
         return cx + r * math.cos(a), cy + r * math.sin(a)
+    lv = val(level)
+    if lv:                                            # drawn first, so the ring shows only past the quarters shorter than it
+        rr, n = sc_(lv), 180
+        for k in range(0, n, 2):
+            (ax, ay), (bx, by) = at(2 * math.pi * k / n, rr), at(2 * math.pi * (k + 1) / n, rr)
+            sc.line(ax, ay, bx, by, tk.C["muted"], 0.9, role="level")
     for i, q in enumerate(qs):
         a0 = -math.pi / 2 + i * math.pi / 2 + 0.02
         a1 = a0 + math.pi / 2 - 0.04
@@ -903,12 +900,6 @@ def year_dial(quarters: list[dict], *, w: float, h: float, title: str = "", how:
             mx, my = at((a0 + a1) / 2, (r + s0) / 2 + 0.04)
             z = 21.0 if r - s0 > 0.95 else 15.0
             put(sc, mx, my - ms.lh(z) / 2, q["display"], z, head=True, color=text_on(fill), align="center", role="amount")
-    lv = val(level)
-    if lv:
-        rr, n = sc_(lv), 96
-        for k in range(0, n, 2):
-            (ax, ay), (bx, by) = at(2 * math.pi * k / n, rr), at(2 * math.pi * (k + 1) / n, rr)
-            sc.line(ax, ay, bx, by, tk.C["muted"], 0.9, role="level")
     put(sc, cx, cy - ms.lh(12) / 2, "A year", 12.0, bold=True, align="center", role="part")
     x, x1 = box.x + 592 * U, box.right
     step = min(66 * U, (box.h - (ms.text_height([foot], SMALL, x1 - x) + 0.2 if foot else 0)) / 4)
@@ -945,7 +936,7 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
         sc.circle(((i * 197) % 1120) * U, max(((i * 83) % 300) * U, 0.03), (((i * 7) % 3) * 0.35 + 0.5) * U, PIC["star"], role="star")
     brand.mark(sc, M, COVER_MARK_Y, 0.62)
     sc.text(M + brand.mark_width(0.62) + 0.12, COVER_MARK_Y + 0.1, 3.0, "StratLab", 19, head=True, color=C["on_dark"], role="brand")
-    y = 1.16
+    y = 1.22
     if facts["kicker"]:
         sc.text(M, y, W, facts["kicker"], 12, max_lines=1, bold=True, color=C["brand"], role="kicker")
         y += ms.lh(12) + 0.02
@@ -1030,16 +1021,13 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
             if it is its[0] and big:
                 cx = x + bw / 2
                 top = base - bh
-                nm = it["name"]
-                for nm in (it["name"], short_of(it["name"])):
-                    nw = max(ms.width(nm, SMALL, True), ms.width(it["display"], SMALL)) + 0.04
-                    nx0 = min(max(cx - nw / 2, M), tk.PAGE_W - M - nw)
-                    box = Box(nx0, top - 2 * lab - 0.06, nw, 2 * lab)
-                    if not any(box.overlaps(o) for o in names) and not _behind(sc, box):
-                        names.append(box)
-                        sc.text(box.x, box.y, nw, nm, SMALL, bold=True, color=C["on_dark"], align="center", role="named")
-                        sc.text(box.x, box.y + lab, nw, it["display"], SMALL, color=C["dark_muted"], align="center", role="value")
-                        break
+                nw = max(ms.width(it["name"], SMALL, True), ms.width(it["display"], SMALL)) + 0.04
+                nx0 = min(max(cx - nw / 2, M), tk.PAGE_W - M - nw)
+                box = Box(nx0, top - 2 * lab - 0.06, nw, 2 * lab)
+                if not any(box.overlaps(o) for o in names) and not _behind(sc, box):
+                    names.append(box)
+                    sc.text(box.x, box.y, nw, it["name"], SMALL, bold=True, color=C["on_dark"], align="center", role="named")
+                    sc.text(box.x, box.y + lab, nw, it["display"], SMALL, color=C["dark_muted"], align="center", role="value")
             x += bw + (gc if i < len(row) - 1 else 0)
         st["x1"] = x
         x += gp
@@ -1047,14 +1035,15 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
     under: list[Box] = []
     for st in sorted(order, key=lambda s: -s["v"]):   # the streets' names under them, the largest first, a little wider than the street if need be
         mid, own = (st["x0"] + st["x1"]) / 2, st["x1"] - st["x0"] + gp - 0.06
-        for w in (own, *(0.7 + 0.1 * k for k in range(14))):
+        for w, aside in [(w, a) for a in (0.0, 0.12, -0.12, 0.25, -0.25) for w in (own, *(0.7 + 0.1 * k for k in range(14)))]:
             got = fits(st["name"], w, 2 * lab, (SMALL,), bold=False, lines=2)
-            if got:
-                w = max(ms.width(x, SMALL) for x in got[1]) + 0.04
-                b = Box(min(max(mid - w / 2, 0.15), tk.PAGE_W - 0.15 - w), base + 0.07, w, 2 * lab)
-                if not any(Box(b.x - 0.08, b.y, b.w + 0.16, b.h).overlaps(o) for o in under):
-                    under.append(b)
-                    sc.text(b.x, b.y, b.w, st["name"], SMALL, color=C["dark_muted"], align="center", role="part")
+            if not got:
+                continue
+            w = max(ms.width(x, SMALL) for x in got[1]) + 0.04
+            b = Box(min(max(mid + aside - w / 2, 0.15), tk.PAGE_W - 0.15 - w), base + 0.07, w, 2 * lab)
+            if not any(Box(b.x - 0.08, b.y, b.w + 0.16, b.h).overlaps(o) for o in under):
+                under.append(b)
+                sc.text(b.x, b.y, b.w, st["name"], SMALL, color=C["dark_muted"], align="center", role="part")
                 break
     sc.line(M, fy, tk.PAGE_W - M, fy, C["dark_line"], 0.75, role="rule")
     sc.text(M, fy + 0.06, W, facts["foot"], SMALL, max_lines=1, color=C["dark_muted"], role="footer")

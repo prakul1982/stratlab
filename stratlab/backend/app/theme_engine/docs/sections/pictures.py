@@ -203,10 +203,10 @@ def year(ctx: Ctx) -> DocSection | None:
     gone = [s for s in counted if s not in ret]
     to = [t(" to "), S.ref_cell(m, "mkt:day")] if refs.usable(m, "mkt:day") else []
     lead = [t("Of those with a year of prices"), *to, t(", the middle one returned "), S.ref_cell(m, "mkt:median"), t("; the "), S.ref_cell(m, "mkt:bench:name"), t(" returned "),
-            S.ref_cell(m, "mkt:bench:ret"), t(". A bigger circle is worth more; blue did better than the index.")]
+            S.ref_cell(m, "mkt:bench:ret"), t(". A bigger circle is worth more; blue did better than the index. Each company's figure is in the table at the back.")]
     if gone:
         lead.append(t(" Without a year of prices: " + ", ".join(S.name_cell(m, s)["text"] for s in gone[:6])
-                      + (" and others, in the table at the back." if len(gone) > 6 else ".")))
+                      + (" and others." if len(gone) > 6 else ".")))
     b = S.visual("year_bubbles", "year_bubbles", "The past year, company by company",
                  {"dots": items, "bench": S.ref_cell(m, "mkt:bench:ret"), "bench_name": S.ref_cell(m, "mkt:bench:name"), "lead": lead},
                  "Each circle is a company: further right its share price rose more over the past year; the dashed line is the index.", min_h=3.6)
@@ -253,8 +253,8 @@ def part(ctx: Ctx, x) -> DocSection | None:
                      **({"share": S.ref_cell(m, own)} if refs.usable(m, own := f"co:{s}:share:{lid}") else {}),
                      "cells": {k: S.ref_cell(m, f"co:{s}:{k}") for k in keys}, **({"does": S.blurb_cell(m, s, line)} if line else {})})
     med = f"layer:{lid}:{keys[0]}:median"
-    verb = "take in" if lender else "sell"                   # a lender has income, not sales
-    lead = [t("Its "), *count_spans(ctx, f"layer:{lid}:members:count", f"company {'takes in' if lender else 'sells'}", f"companies {verb}"), t(" "),
+    does = ("has an income of", "have an income of") if lender else ("sells", "sell")                 # a lender has income, not sales
+    lead = [t("Its "), *count_spans(ctx, f"layer:{lid}:members:count", f"company {does[0]}", f"companies {does[1]}"), t(" "),
             S.ref_cell(m, f"layer:{lid}:revenue:sum"), t(" in a year")]
     if usable(ctx, med):
         lead += [t(f"; the median {label(keys[0])} is " if keys[0] == "ebitda" else "; the median return on assets is "), S.ref_cell(m, med)]
@@ -402,11 +402,13 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
     for s in stages:
         ref = f"layer:{s['key']}:revenue:sum"
         n = count_spans(ctx, f"layer:{s['key']}:members:count", "company", "companies")
-        text = [*n, t(". " + (s["text"].get("text") or "") + "." if (s["text"].get("text") or "") else "")]
+        top = (s["text"].get("text") or "").removeprefix("Largest: ")
+        one = raw(ctx, f"layer:{s['key']}:members:count") == 1
+        text = [t("Its " if one else "Largest of " if top else "With "), *n, t(f": {top}." if top else ".")]
         parts.append({"key": s["key"], "name": s["name"], "words": text, "cell": S.ref_cell(m, ref) if usable(ctx, ref) else t("No revenue figure")})
     lender = theme_margin_key(ctx) == "roa"
-    lead = [t(f"Together the companies {'take in' if lender else 'sell'} "), S.ref_cell(m, "theme:revenue:sum"),
-            t(f" in a year. The thicker the band, the more that part {'takes in' if lender else 'sells'}.")]
+    lead = [t(f"Together the companies {'have an income of' if lender else 'sell'} "), S.ref_cell(m, "theme:revenue:sum"),
+            t(f" in a year. The thicker the band, the more that part {'earns from its customers' if lender else 'sells'}.")]
     b = S.visual("parts_flow", "chain", "What each part sells", {"parts": parts, "total": S.ref_cell(m, "theme:revenue:sum"),
                                                                 "count": count_spans(ctx, "theme:members:count", "company", "companies"), "lead": lead, "noun": noun(lender)},
                  "Each band is a part of the theme, as thick as its companies' sales in the latest year; beside it, its largest companies.", min_h=3.8)
@@ -431,8 +433,8 @@ def note(ctx: Ctx, unit: str) -> tuple[list[dict], object] | None:
         return None
     names = ("Materials, wages and other running costs", "Wear of plant, interest and tax", "Profit kept")
     cuts = [{"key": k, "name": n, "cell": S.ref_cell(m, f"pic:of100:{k}")} for k, n in zip(steps, names)]
-    lead = [t("The "), S.ref_cell(m, "theme:bridge_net:weighted#n"), t(" companies that file every figure, together, in the latest year: out of "), S.ref_cell(m, "theme:bridge_revenue:weighted"),
-            t(" of their revenue, "), S.ref_cell(m, "theme:bridge_costs:weighted"), t(" goes on running costs and "), S.ref_cell(m, "theme:bridge_below:weighted"),
+    lead = [t("The "), S.ref_cell(m, "theme:bridge_net:weighted#n"), t(" companies that file every figure, together, in the latest year: with revenue as "), S.ref_cell(m, "theme:bridge_revenue:weighted"),
+            t(", "), S.ref_cell(m, "theme:bridge_costs:weighted"), t(" goes on running costs and "), S.ref_cell(m, "theme:bridge_below:weighted"),
             t(" on the wear of plant (depreciation), interest and tax; "), S.ref_cell(m, "theme:bridge_net:weighted"), t(" is kept as net profit.")]
     left = [t("So before wear, interest and tax, "), S.ref_cell(m, "pic:of100:bridge_ebitda"), t(" is left. That is the EBITDA margin, "),
             S.ref_cell(m, "theme:bridge_ebitda:weighted"), t(".")]
