@@ -7,6 +7,7 @@ import pytest
 
 from app import main  # noqa: F401, I001  (first: the app loads its jobs before the modules built on it)
 from app import db, pro_pass, pro_trial
+from app.config import settings
 from tests import world
 from tests.fake_db import headers
 
@@ -15,11 +16,15 @@ CODE = "acme-0123456789abcdef"
 
 def link(code=CODE, **kw):
     ends = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-    db.set_setting(pro_pass.KEY + code, json.dumps({"label": "Acme team", "days": 90, "seats": 2, "ends": ends, "used": [], **kw}))
+    used = kw.pop("used", None)
+    if used is not None:
+        db.set_setting(pro_pass.KEY + code, json.dumps({"used": used}))
+    settings.PRO_LINKS = json.dumps({**json.loads(settings.PRO_LINKS or "{}"), code: {"label": "Acme team", "days": 90, "seats": 2, "ends": ends, **kw}})
 
 
 @pytest.fixture
 def w(monkeypatch):
+    monkeypatch.setattr(settings, "PRO_LINKS", "")
     built = world.build(monkeypatch)
     pro_trial.forget()
     yield built
@@ -73,5 +78,15 @@ def test_a_wrong_an_ended_and_a_full_link_give_nothing(w):
 def test_a_paying_pro_account_uses_no_seat_and_signed_out_is_refused(w):
     link()
     assert use(w, "pro-token")["status"] == "paying"
-    assert json.loads(db.get_setting(pro_pass.KEY + CODE))["used"] == []
+    assert db.get_setting(pro_pass.KEY + CODE) is None
     assert w["client"].post("/me/pass", json={"code": CODE}).status_code == 401
+
+
+def test_only_links_that_can_work_are_ready_and_the_log_never_says_a_code(w):
+    assert pro_pass.startup_line() == "pro links: 0 ready"
+    link()
+    assert pro_pass.startup_line() == "pro links: 1 ready"
+    for bad in ("not json", "[]", json.dumps({CODE: {"days": 90}}), json.dumps({CODE: "x"}), json.dumps({"short": {"days": 1, "seats": 1, "ends": "2030-01-01"}})):
+        settings.PRO_LINKS = bad
+        assert pro_pass.links() == {} and "holds no link that works" in pro_pass.startup_line()
+        assert use(w)["status"] == "bad_code"
