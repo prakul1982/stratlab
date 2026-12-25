@@ -255,9 +255,10 @@ def stock_lines(r: dict, since: str, day: str | None = None) -> list[dict]:
 
 def result_item(r: dict) -> dict:
     """One results date, or once filed, the filing and the numbers it states."""
+    from .. import results
     o = r.get("out")
     if o:
-        lines = [{"text": f"{n['label']}: {n['value']} (as stated in the filing)", "url": None} for n in o.get("numbers") or []]
+        lines = [{"text": f"{n['label']}: {n['value']} ({results.said_by(r['region'])})", "url": None} for n in o.get("numbers") or []]
         return _item(f"{r['symbol']}: results filed {_day(str(o.get('at') or r['date']))}. {o.get('title') or ''}".strip(),
                      o.get("url") or stock_url(r["region"], r["symbol"]), lines)
     when = f", {r['when']}" if r.get("when") else ""

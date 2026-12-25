@@ -13,7 +13,7 @@ import {
   metricFoots,
 } from "../lib/research";
 import { companyLoader, PriceChart as PriceChartView } from "../charts/price/lazy";
-import { surpriseShown } from "../lib/surprise";
+import { beatsSaid, isBeat, isCompared, surpriseShown } from "../lib/surprise";
 import { tinyBase } from "../lib/researchFormat";
 import { Star } from "./Icons";
 import { Info } from "./ui";
@@ -328,11 +328,10 @@ export function TrendBars({ points, label, unit, tone = "ink", baseSales }: { po
 export function EarningsBars({ rows: raw, basis, filed }: { rows: Company["earnings"]; basis?: Company["earnings_basis"]; filed?: Company["earnings_filed"] }) {
   if (raw.length < 2) return null;
   // the percentage comes from the figures as printed, so they agree with it (R31-014)
-  const rows = raw.map((r) => ({ ...r, surprise_pct: r.surprise_pct == null ? null : surpriseShown(r.actual, r.estimate) }));
+  const rows = raw.map((r) => ({ ...r, surprise_pct: r.surprise_pct == null || !isCompared(r) ? null : surpriseShown(r.actual, r.estimate) }));
+  const notCompared = rows.filter((r) => !isCompared(r));
   // against an estimate of 0 there is no surprise percentage: no bar, and a beat is the actual at or above it
   const max = Math.max(4, ...rows.map((r) => Math.abs(r.surprise_pct ?? 0)));
-  const beat = (r: Company["earnings"][number]) => (r.surprise_pct != null ? r.surprise_pct >= 0 : r.actual >= r.estimate);
-  const beats = rows.filter(beat).length;
   const gaap = basis === "adjusted" && rows.some((r) => r.gaap != null);
   type Row = (typeof rows)[number];
   // owner, 5 Nov ("what is this UI"): a compact table, a row a quarter, with a small bar in the surprise cell (green right of the zero line for
@@ -342,7 +341,8 @@ export function EarningsBars({ rows: raw, basis, filed }: { rows: Company["earni
     { key: "a", header: "EPS", numeric: true, cell: (r) => num(r.actual, 2) },
     { key: "e", header: "Estimate", numeric: true, cell: (r) => num(r.estimate, 2) },
     { key: "s", header: "Against the estimate", numeric: true, cell: (r) => {
-      const up = beat(r), w = r.surprise_pct == null ? 0 : Math.max(3, (Math.abs(r.surprise_pct) / max) * 50);
+      if (!isCompared(r)) return <span className="k-muted" data-testid="not-compared">Not compared</span>;
+      const up = isBeat(r), w = r.surprise_pct == null ? 0 : Math.max(3, (Math.abs(r.surprise_pct) / max) * 50);
       return (
         <span className="eps-surp">
           <span className="eps-track" aria-hidden="true"><span className="eps-zero" />{r.surprise_pct != null && <span className={`eps-bar ${up ? "beat" : "neg"}`} data-v={r.surprise_pct} style={up ? { left: "50%", width: `${w}%` } : { right: "50%", width: `${w}%` }} />}</span>
@@ -354,10 +354,14 @@ export function EarningsBars({ rows: raw, basis, filed }: { rows: Company["earni
   return (
     <div className="k-stack">
       <DataTable label="Results versus expectations" rows={rows} rowKey={(r) => r.period} columns={columns} />
-      <p className="k-note">{beats} of {rows.length} quarters beat analysts' earnings-per-share estimate.{" "}
+      <p className="k-note">{beatsSaid(rows)}{" "}
         {/* what the EPS counts, so an adjusted figure is never read as the filed one (DD-031) */}
         {basis === "adjusted" ? "EPS as the estimates count it: adjusted (non-GAAP); the GAAP diluted EPS from the company's filings is in its own column."
-          : basis === "gaap" ? "EPS is the GAAP diluted figure from the company's filings, quarters dated by their filing." : ""}</p>
+          : basis === "gaap" ? "EPS is the GAAP diluted figure from the company's filings, quarters dated by their filing." : "EPS is the figure the estimates' source gives."}
+        {" "}The estimate is one source's average of analysts; another source's can differ.</p>
+      {/* a quarter the source counts on another basis than the filing: what each figure is, and no beat or miss (invest236: Costco's 6.60, 6.66 and 6.75) */}
+      {notCompared.filter((r) => basis || r.why).slice(0, basis ? undefined : 1).map((r) => (
+        <p key={r.period} className="k-note" data-testid="not-compared-why">{basis ? `${monthLong(r.period)}: ` : ""}{r.why}</p>))}
       {filed && <p className="k-note" data-testid="filed-quarter">The quarter to {fmtDate(filed.period)}{filed.fiscal ? ` (${filed.fiscal})` : ""} is filed too: GAAP diluted EPS {num(filed.gaap, 2)}. We don't have the estimate for it yet.</p>}
     </div>
   );

@@ -120,7 +120,7 @@ def test_us_rows_carry_reported_numbers_but_never_estimates():
     rows = {r["symbol"]: r for r in R.us_rows(us_calendar(TODAY))}
     assert set(rows) == {"AAPL", "NVDA", "MSFT"}
     assert rows["AAPL"]["when"] == "after the close" and rows["AAPL"]["purpose"] == "Quarterly results (fiscal Q4 2026)"   # (updated on purpose, fix11 LIVE10A-020: the fiscal quarter said as one)
-    assert rows["MSFT"]["reported"] == [{"label": "EPS", "value": "$3.21"}, {"label": "Revenue", "value": "$69.40 billion"}]
+    assert rows["MSFT"]["reported"] == [{"label": R.EPS_LABEL, "value": "$3.21"}, {"label": "Revenue", "value": "$69.40 billion"}]
     assert "estimate" not in json.dumps(rows).lower()
 
 
@@ -277,7 +277,7 @@ def test_us_results_out_from_the_8k_and_the_reported_numbers(w):
     assert len(found) == 1
     o = found[0]["out"]
     assert o["title"] == "Earnings release (8-K)" and o["url"].startswith("https://www.sec.gov/Archives/") and o["at"] == "2026-10-03"
-    assert o["numbers"][0] == {"label": "EPS", "value": "$3.21"}
+    assert o["numbers"][0] == {"label": R.EPS_LABEL, "value": "$3.21"}
     text = R.out_text(found[0])
     assert "MSFT results are out" in text and "$69.40 billion" in text and "Finnhub" not in text and not write.banned(text)
     assert R.check_out("US", {"us": us, "sec": sec}, {"MSFT"}, TODAY) == []          # found once
@@ -295,7 +295,7 @@ def test_my_stocks_newsletter_has_a_results_this_week_section(w):
          "stocks": [], "unchanged": [], "results": due, "paper": []}
     secs = {s["title"]: s for s in write.sections(f)}
     items = secs["Results this week"]["items"]
-    assert items[0]["text"].startswith("MSFT: results filed Sat 3 Oct") and items[0]["lines"][0]["text"] == "EPS: $3.21 (as stated in the filing)"
+    assert items[0]["text"].startswith("MSFT: results filed Sat 3 Oct") and items[0]["lines"][0]["text"] == f"{R.EPS_LABEL}: $3.21 (as the results feed gives it)"
     assert items[1]["text"] == "RELIANCE: Financial Results on Tue 6 Oct"
     assert write.subject(f) == "My Stocks, Mon 5 Oct: results this week for 2 of your stocks"
     assert "results date this week" in write.template(f) and not write.banned(write.template(f))
@@ -480,7 +480,7 @@ def test_a_row_filed_before_the_told_flag_is_not_told_again(w):
 
 def test_a_reported_loss_per_share_reads_minus_dollar_not_dollar_minus():
     got = R.reported({"epsActual": -0.35, "revenueActual": 2_500_000})
-    assert got[0] == {"label": "EPS", "value": "-$0.35"}
+    assert got[0] == {"label": R.EPS_LABEL, "value": "-$0.35"}
     assert R.reported({"epsActual": -0.001})[0]["value"] == "$0.00"
 
 

@@ -150,7 +150,7 @@ def test_live16a_001_stored_closes_that_differ_from_the_settled_ones_run_the_mar
 def test_live16a_005_reported_figures_of_a_foreign_filer_are_in_its_own_currency_with_dollars():
     from app import results as R
     nums = R.reported({"epsActual": 8.07, "revenueActual": 270e9})
-    assert nums == [{"label": "EPS", "value": "$8.07"}, {"label": "Revenue", "value": "$270.00 billion"}]
+    assert nums == [{"label": R.EPS_LABEL, "value": "$8.07"}, {"label": "Revenue", "value": "$270.00 billion"}]
     got = R.in_currency(nums, "CNY", 0.14)
     assert got[0]["value"] == "CNY 8.07 (about $1.13)" and got[0]["currency"] == "CNY"
     assert got[1]["value"] == "CNY 270.00 billion (about $37.80 billion)"

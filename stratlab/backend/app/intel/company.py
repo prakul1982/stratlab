@@ -338,13 +338,7 @@ def _pe_item(item: dict, why: str | None) -> dict:
     return {**item, "note": f"Not shown: {why[:1].lower() + why[1:]}."} if why and item.get("value") is None else item
 
 
-def surprise_shown(actual, estimate) -> float | None:
-    """The earnings surprise in percent from the two figures to two decimals as printed (1.62 against 1.56 is +3.8%); None against an estimate of 0."""
-    a, e = num(actual), num(estimate)
-    if a is None or e is None:
-        return None
-    a, e = round(a, 2), round(e, 2)
-    return round((a - e) / abs(e) * 100, 1) if e else None
+from .estimates import surprise_shown      # noqa: E402  (the surprise from the two printed figures)
 
 
 def _gain(item: dict, why: str | None) -> dict:

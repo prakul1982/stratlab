@@ -369,7 +369,8 @@ def _results(region: str, symbol: str, today: date) -> list[dict]:
         if not lines:
             wait = (today - date.fromisoformat(day)).days < HOLD_DAYS       # the year-before figures may be stored by tomorrow
             said = [f"{n.get('label')}: {n.get('value')}" for n in o.get("numbers") or [] if isinstance(n, dict) and n.get("value")][:3]
-            lines = said + (["As the filing says it; the same quarter a year before isn't stored yet."] if said else [])
+            from .results import said_by
+            lines = said + ([f"{said_by(region).capitalize()}; the same quarter a year before isn't stored yet."] if said else [])
         out.append(_event(f"res:{day}", "results", day, "Results filed", lines=lines, url=o.get("url"), link="Read the results filing",
                           note_key=engine_mail.note_key(region, symbol, day), wait=wait))
     return out

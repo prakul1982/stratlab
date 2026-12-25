@@ -248,12 +248,21 @@ def weekdays(frm: date, to: date) -> list[date]:
     return [frm + timedelta(days=i) for i in range((to - frm).days + 1) if (frm + timedelta(days=i)).weekday() < 5]
 
 
+# invest236 (Costco's $6.60 beside the $6.75 it filed): the feed's EPS is the one analysts' estimates count, which can leave one-offs out
+EPS_LABEL = "EPS as analysts count it"
+
+
+def said_by(region: str) -> str:
+    """Whose words a filed result's numbers are: India's are read from the filing itself, a US company's come from the results feed."""
+    return "as stated in the filing" if region == "IN" else "as the results feed gives it"
+
+
 def reported(r: dict) -> list[dict]:
-    """The numbers a US company reported, as the results feed carries them: EPS and revenue (never the estimates)."""
+    """The numbers a US company reported, as the results feed carries them: EPS (named for what it is, EPS_LABEL) and revenue (never the estimates)."""
     out = []
     if isinstance(r.get("epsActual"), (int, float)):
         eps = round(r["epsActual"], 2) + 0.0         # -0.001 is $0.00, never -$0.00
-        out.append({"label": "EPS", "value": f"-${-eps:.2f}" if eps < 0 else f"${eps:.2f}"})
+        out.append({"label": EPS_LABEL, "value": f"-${-eps:.2f}" if eps < 0 else f"${eps:.2f}"})
     rev = r.get("revenueActual")
     if isinstance(rev, (int, float)) and rev > 0:
         out.append({"label": "Revenue", "value": f"${rev / 1e9:,.2f} billion" if rev >= 1e9 else f"${rev / 1e6:,.1f} million"})
@@ -1246,7 +1255,7 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", today: date | 
                **({"mv_days": len([d for d in one_per_results(past.get(r["symbol"])) if not _near(d, (r["date"],))])} if past is not None else {})}
         if region == "US" and (r.get("out") or {}).get("numbers"):
             # LIVE16A-005: a foreign filer's stored figures (stored as dollars before) in the currency it reports in, the dollars beside them
-            out["out"] = {**r["out"], "numbers": in_currency(r["out"]["numbers"], *_report_currency(r["symbol"], ctx.snaps))}
+            out["out"] = {**r["out"], "numbers": in_currency([{**n, "label": EPS_LABEL} if n.get("label") == "EPS" else n for n in r["out"]["numbers"]], *_report_currency(r["symbol"], ctx.snaps))}
         if out.get("q") and too_old(out["q"].get("of"), r["date"]):
             out["q"] = {"sales": None, "profit": None, "of": out["q"].get("of"), "unreported": True}
         if not r.get("name") and (ctx.snaps.get(r["symbol"]) or {}).get("name"):

@@ -9,7 +9,7 @@ import re
 import time
 
 from ..ai_providers import AIError, complete, extract_json
-from . import grounding
+from . import estimates, grounding
 from .net import TTLCache
 from ..kite_service import ist_date
 
@@ -203,7 +203,8 @@ def company_facts(c: dict) -> dict:
     facts = {"name": c["name"], "symbol": c["symbol"], "market": "India (NSE)" if c["region"] == "IN" else "United States",
              "currency": c.get("currency"), "industry": c.get("industry"), "range_52w": c.get("range52"), "market_cap": market_cap_words(c) or ("Market cap unavailable" if c.get("cap_note") else None),
              "metrics": metrics, "margins": c.get("margins"),
-             "annual_trend": c.get("trend"), "earnings_surprises": c.get("earnings"),
+             "annual_trend": c.get("trend"), "earnings_surprises": estimates.compared(c.get("earnings")),
+             **({"earnings_not_compared": no} if (no := estimates.left_out(c.get("earnings"))) else {}),
              "shareholding": c.get("shareholding"),
              "about": ((c.get("about") or {}).get("wiki") or {}).get("extract") or (c.get("about") or {}).get("profile"),
              "recent_headlines": [n["headline"] for n in (c.get("news") or [])[:6]], "today": exchange_date(c.get("region")).isoformat()}

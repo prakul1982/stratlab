@@ -193,6 +193,9 @@ def _us_page(api, monkeypatch, **patch):  # noqa: F811
 def test_us_eps_surprise_on_a_zero_estimate_has_no_percentage(api, monkeypatch):  # noqa: F811
     earn = [dict(e) for e in fake_intel.EARN]
     earn[0].update(estimate=0.0, surprisePercent=0.0)
+    # (invest236: a percentage needs a filed quarter to check the result against, so the page is given the filed figures)
+    page = {"v": 99, "years": [], "eps_q": {e["period"]: e["actual"] for e in earn}}
+    monkeypatch.setattr(routes, "public_facts", lambda r, s: page)
     r = _us_page(api, monkeypatch, EARN=earn)
     by = {e["period"]: e["surprise_pct"] for e in r["earnings"]}
     assert by["2025-07-31"] is None and by["2025-04-30"] == 3.2

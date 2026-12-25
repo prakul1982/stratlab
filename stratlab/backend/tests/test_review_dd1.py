@@ -251,7 +251,8 @@ def test_a_results_row_that_disagrees_with_the_filing_takes_the_filed_gaap_figur
     rows = [{"period": p, "actual": a, "estimate": e, "surprise_pct": 0} for p, a, e in
             (("2025-09-30", 1.84, 1.77), ("2025-12-31", 2.84, 2.67), ("2026-03-31", 2.01, 1.95), ("2026-06-30", 1.91, 1.93))]
     got, basis = routes.filed_results(rows, {"2025-09-27": 1.84, "2025-12-27": 2.84, "2026-03-28": 2.01, "2026-06-27": 2.02}, 9)
-    assert basis == "gaap" and got[-1]["actual"] == 2.02 and got[-1]["surprise_pct"] > 0 and got[-1]["fiscal"] == "Q3 FY26"
+    # (changed on purpose, invest236: the source's 1.91 and its 1.93 estimate leave out what the filed 2.02 counts, so no beat is made of the two)
+    assert basis == "gaap" and got[-1]["actual"] == 2.02 and got[-1]["surprise_pct"] is None and got[-1]["compared"] is False and got[-1]["fiscal"] == "Q3 FY26"
     assert sum(r["actual"] for r in got) == pytest.approx(8.71)
 
 

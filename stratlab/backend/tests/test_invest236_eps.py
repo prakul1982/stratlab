@@ -1,5 +1,6 @@
 """A company that files quarters has its P/E and EPS on its last four quarters: 12- and 16-week quarters, a 53-week year, a fourth quarter given
 only inside the year; a stored page from before that reading is built again once; and no page says a quarterly filer "reports yearly"."""
+import json
 import time
 from datetime import date, timedelta
 
@@ -69,6 +70,7 @@ def test_the_screens_sweep_builds_it_first(monkeypatch):
     now = time.time()
     rows = [("stocks:page:US:AAA", {"ts": now - 90000, "facts": {**OLD, "symbol": "AAA", "name": "A"}}),
             ("stocks:page:US:BBB", {"ts": now - 90000, "facts": {**OLD, "symbol": "BBB", "name": "B", "eps_rule": sec.EPS_RULE}})]
+    rows = [(k, json.dumps(v)) for k, v in rows]
     monkeypatch.setattr(screens.db, "all_settings_with_prefix", lambda p: rows if p == "stocks:page:US:" else [])
     old = screens.build_index("US", store=False)["_old"]
     assert old.get("AAA", 0) >= screens.BEHIND_FIRST and "BBB" not in old

@@ -564,65 +564,7 @@ def with_public_eps(region: str, c: dict) -> dict:
                                                           + f" ({stock_pages.year_basis_why(f)})") if year else "The price over EPS TTM")
 
 
-QUARTER_OF = {3: 1, 6: 2, 9: 3, 0: 4}       # months after the fiscal year's end -> the quarter it closes
-
-
-def fiscal_quarter(end: str, fye_month: int) -> str | None:
-    """"Q2 FY27" for a quarter ending on `end` (ISO) in a fiscal year ending in month `fye_month`, named by the calendar year
-    it ends in (NVIDIA's quarter to 26 Jul 2026 is Q2 FY27; Apple's to 27 Jun 2026, Q3 FY26). A 52/53-week quarter
-    ending a few days into a month counts as the month before."""
-    from datetime import date, timedelta
-    try:
-        d = date.fromisoformat(end[:10]) - timedelta(days=15)
-    except ValueError:
-        return None
-    for m in (fye_month, (fye_month - 2) % 12 + 1):            # a fiscal year "ending" a few days into the next month
-        k = (d.month - m) % 12
-        if k % 3 == 0:
-            fy = d.year + (1 if d.month > m else 0)
-            return f"Q{QUARTER_OF[k]} FY{fy % 100:02d}"
-    return None
-
-
-def filed_results(rows: list[dict], eps_q: dict[str, float], fye_month: int | None) -> tuple[list[dict], str | None]:
-    """The results-versus-estimates rows dated and checked by the company's filings (DD-030, DD-031): each row is matched to
-    the filed quarter it is of (the estimates source dates a quarter by the calendar quarter it falls in: NVIDIA's quarter
-    to 26 Jul 2026 came as "Sep 2026"), dated by that quarter's end, named by its fiscal quarter, with the filings' GAAP
-    diluted EPS beside it. When most rows' EPS is the filed GAAP figure, the source counts GAAP EPS for this company, and a
-    row that disagrees with the filing takes the filed figure (AAPL's quarter to 27 Jun 2026: 1.91 against a filed 2.02,
-    shown as a miss); otherwise the source's figures are adjusted (non-GAAP, as the estimates are), kept, and said so.
-    Returns (rows, "gaap" | "adjusted" | None)."""
-    from datetime import date
-    ends = sorted(e for e, v in (eps_q or {}).items() if v is not None)
-    used, out = set(), []
-    for r in rows:
-        p = str(r.get("period") or "")[:10]
-        try:
-            pd_ = date.fromisoformat(p)
-        except ValueError:
-            out.append(dict(r))
-            continue
-        cand = [e for e in ends if -7 <= (pd_ - date.fromisoformat(e)).days <= 100 and e not in used]
-        e = cand[-1] if cand else None
-        if e is None:
-            out.append(dict(r))
-            continue
-        used.add(e)
-        out.append({**r, "period": e, "gaap": eps_q[e], **({"fiscal": fq} if fye_month and (fq := fiscal_quarter(e, fye_month)) else {})})
-    matched = [r for r in out if r.get("gaap") is not None]
-    if not matched:
-        return out, None
-    same = lambda r: abs(r["actual"] - r["gaap"]) <= max(0.02, 0.01 * abs(r["gaap"]))       # noqa: E731
-    if sum(1 for r in matched if same(r)) * 2 > len(matched):
-        fixed = []
-        for r in out:
-            if r.get("gaap") is not None and not same(r):
-                from .company import surprise_shown
-                a, est = r["gaap"], r.get("estimate")
-                r = {**r, "actual": a, "surprise_pct": surprise_shown(a, est), "from_filing": True}
-            fixed.append(r)
-        return fixed, "gaap"
-    return out, "adjusted"
+from .estimates import against_filings as filed_results, fiscal_quarter      # noqa: E402  (results against estimates: one rule)
 
 
 def with_filed_results(region: str, c: dict) -> dict:
@@ -652,6 +594,8 @@ def with_filed_results(region: str, c: dict) -> dict:
         groups = [{**g, "items": [{**i, "value": None, "text": "n/m", "note": "No interest expense in the latest annual report"}
                                   if i["label"] == "Interest coverage" else i for i in g["items"]]} for g in out.get("metrics") or []]
         out = {**out, "metrics": groups}
+    if out.get("earnings") and not f.get("eps_q"):
+        out = {**out, "earnings": filed_results(out["earnings"], None)[0]}       # nothing filed to check against: no beat or miss is said
     if f.get("eps_q") and out.get("earnings"):
         import re as _re
         last = ((f.get("years") or [{}])[-1] or {}).get("year") or ""
