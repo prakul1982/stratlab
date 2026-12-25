@@ -39,6 +39,7 @@ NY = ZoneInfo("America/New_York")
 ROWS_KEY = "ipo:rows:"                # ipo:rows:<IN|US> = {"as_of", "rows": [row], "checked": {...}}
 STATE_KEY = "ipo:state"               # the job's last reads and problems
 USER_KEY = "ipo:user:"                # ipo:user:<uid> = {"on", "events", "markets", "sme", "sent"}
+LIST_MAX = 400                        # the most issues a tab is given with: every one it counts (Release 241: "Recently listed 171" over a table of 120)
 KEEP_LISTED_DAYS = 120                # a listed issue stays on the list this long
 KEEP_FILED_DAYS = 150                 # a filing with no dates yet stays this long after it was filed
 PAST_DAYS = 130                       # how far back NSE's past issues are read
@@ -2140,7 +2141,7 @@ def ipos_list(market: str = "IN", profile=Depends(current_profile)):
     out = {}
     for k, rows in tabs.items():
         key, rev = ORDER[k]
-        out[k] = [list_row(r, now) for r in sorted(rows, key=key, reverse=rev)][:120]
+        out[k] = [list_row(r, now) for r in sorted(rows, key=key, reverse=rev)][:LIST_MAX]
     # the bids of the open issues are read through the day, the lists twice: when the newest bids were read, and when the lists' problems were noted
     reads = [r.get("sub_read") for r in tabs.get("open", []) if r.get("sub_read")]
     return ok({"market": market, "as_of": got["as_of"], "bids_read": max(reads) if reads else None, "tabs": out, "counts": {k: len(v) for k, v in tabs.items()}, "note": NOTE[market],

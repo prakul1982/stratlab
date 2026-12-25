@@ -2,6 +2,7 @@ import { homeRegion } from "../lib/homeMarket";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError } from "../lib/api";
+import { Bell } from "../components/Icons";
 import { useApp } from "../lib/app";
 import { eyebrowOf } from "../lib/eyebrow";
 import { IST, asOf, fmtDate, fmtDateTime, marketTz, pct, price } from "../lib/format";
@@ -9,13 +10,19 @@ import { useLiveRefresh } from "../lib/liveRefresh";
 import { ipoApi, type AlertPrefs, type EventKind, type IpoList, type IpoRow, type Market, type Stage } from "../lib/ipo";
 import { TAB_LINE, badgeOf, bandText, clockText, expectedText, minText, partsText, problemNote, segmentWord, sharesText, sizeText, sizeWasText, spanText, tabsFor, timesText, unpricedRows } from "../lib/ipoText";
 import { Badge, Card, CardHead, CheckField, ChipSet, DataTable, Disclosure, EmptyState, ErrorState, PageHeader, PlanNote, Seg, Signed, Skeleton, type Column } from "../components/kit";
+import { FilterBar, Find, Pick } from "../components/viz";
+import { IpoPicture } from "../components/invest/IpoPicture";
+import { IPO_VIEW, SIZE_BANDS, keepIpo } from "../lib/ipoView";
+import { useViewState } from "../lib/viewState";
 import "./ipo.css";
 
 /* /invest/ipos: India's and the US's public offerings in their stages. India: upcoming, open for bidding, closed and awaiting
  * listing, recently listed; the issues' offer documents filed with SEBI that have no dates yet sit under Upcoming. US: expected to
  * price, priced and not yet trading, recently listed; the filings with no date under Upcoming. Each row opens the issue's own
  * page (IpoPage). Free for everyone; alerts (open, close, allotment, listing) are on Basic. Dates, prices and sizes from the
- * exchanges' and regulators' own pages; an allotment or listing date SEBI's timetable gives is marked expected. */
+ * exchanges' and regulators' own pages; an allotment or listing date SEBI's timetable gives is marked expected.
+ * Release 241: the picture (what is open, next and waiting to list on one run of days, and how the newest listings trade) leads the page; the filter row over
+ * it acts on the picture, the tabs and their tables together, and everything the page had stays under it. */
 
 const EVENT_ORDER: EventKind[] = ["open", "close", "allotment", "listing"];
 const US_EVENT: Partial<Record<EventKind, string>> = { listing: "Pricing and first trading day" };
@@ -164,7 +171,7 @@ function Filed({ rows, m }: { rows: IpoRow[]; m: Market }) {
 function AlertsCard({ p, onSave, sme }: { p: AlertPrefs; onSave: (n: Partial<AlertPrefs>) => void; sme: number }) {
   const names = p.event_names;
   return (
-    <Card label="IPO alerts" testId="ipo-alerts">
+    <Card id="ipo-alerts" label="IPO alerts" testId="ipo-alerts">
       <CardHead level={2} title="IPO alerts" info="One message on the morning an event falls (about 08:00 IST for India; for the US, the New York morning), by phone notification, Telegram or email, whichever you set up in Settings. Dates are the exchanges' own; an allotment or listing date marked expected is SEBI's timetable." infoLabel="About IPO alerts" />
       {p.allowed ? (
         <CheckField checked={p.on} onChange={(on) => onSave({ on })} label="Message me when an IPO I picked below does something" />
@@ -209,8 +216,22 @@ export function IposPage() {
     if (asked && tabs.some((t) => t.value === asked)) return asked;
     return (["open", "upcoming", "closed", "listed"] as Stage[]).find((s) => tabs.some((t) => t.value === s) && d.counts[s] > 0) ?? "upcoming";
   }, [d, asked, tabs]);
+  const { view: chosen, set, reset, changed } = useViewState("ipos", IPO_VIEW, { board: ["all", "mainboard", "sme"], size: ["all", "s1", "s2", "s3", "s4"], bids: ["all", "1", "10", "50"], since: ["all", "above", "below"],
+    listed: ["all", "14", "30", "60"], order: ["size", "opens", "lists", "bids"], place: ["now", "first"], circle: ["size", "same"] }, ["q"]);
+  const exchanges = useMemo(() => [...new Set(d ? Object.values(d.tabs).flat().flatMap((r) => r.exchanges ?? (r.exchange ? [r.exchange] : [])) : [])].sort(), [d]);
+  // a choice kept from the other market that this one doesn't have (a board, its exchange) stands aside, never an empty page
+  const view = useMemo(() => ({ ...chosen, ...(market === "US" ? { board: "all", bids: "all" } : {}), ...(exchanges.includes(chosen.ex) ? {} : { ex: "all" }) }), [chosen, market, exchanges]);
+  const filters = (Object.keys(IPO_VIEW) as (keyof typeof IPO_VIEW)[]).filter((k) => !["order", "place", "circle"].includes(k) && view[k] !== IPO_VIEW[k]).length;
+  // the filters act on every stage at once: the picture, the tabs' counts and the tables all read these
+  const kept = useMemo(() => {
+    const pass = (rs: IpoRow[] | undefined, terms = true) => (d && filters ? (rs ?? []).filter((r) => keepIpo(r, view, d.today, terms)) : rs ?? []);
+    const t = d?.tabs;
+    return { open: pass(t?.open), upcoming: pass(t?.upcoming), closed: pass(t?.closed), listed: pass(t?.listed), filed: pass(t?.filed, false), withdrawn: pass(t?.withdrawn, false), social: pass(t?.social, false) } as Record<Stage, IpoRow[]>;
+  }, [d, view, filters]);
+  const countOf = (s: Stage) => (filters ? kept[s].length : d?.counts[s] ?? 0);
+  const inTabs = (from: Record<Stage, IpoRow[]> | undefined) => tabs.reduce((n, t) => n + (from?.[t.value]?.length ?? 0), 0);
   const now: Stage = tab && tabs.some((t) => t.value === tab) ? tab : first;
-  const all = d?.tabs[now] ?? [];
+  const all = kept[now];
   // a listed issue whose prices could not be read (small-board names mostly) is a row of dashes: those wait in a fold of their own,
   // so the list is the issues with figures (LIVE1A-031)
   // an issue listed in the last few days stays in the table on its listing day, its prices to come (LIVE6-010)
@@ -231,26 +252,40 @@ export function IposPage() {
 
   return (
     <div className="k-page ipo-page">
+      <div className="viz-title">
       <PageHeader eyebrow={eyebrowOf("/invest/ipos")} title="IPOs"
         lede="India's and the US's public offerings in their stages, from the exchanges' and regulators' own pages. Facts, not advice."
         asOf={liveBids ? d?.bids_read : d?.as_of} asOfPending={!d && !error} asOfTz={marketTz(market)} asOfLabel={liveBids ? "Bids read" : "Read"} info={<>When bidding opens and closes, the price band, the lot and the minimum, the bids received by category while an issue is open, and how a new listing has traded against its issue price.{d ? <> {d.note}</> : null}</>} infoLabel="Where this comes from" />
       <div className="k-toolbar">
         <Seg label="Market" value={market} onChange={(v) => pick(v as Market)} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />
+        <a className="btn quiet sm" href="#ipo-alerts" data-testid="ipo-alert-link"><Bell size={16} />{d?.prefs.on ? "IPO alerts are on" : "Set an IPO alert"}</a>
+      </div>
       </div>
       {error ? <ErrorState title="The IPO lists couldn't be read" action={{ label: "Try again", onClick: () => load() }}>{error}</ErrorState>
-        : !d ? <Card><Skeleton label="Reading the IPO lists" lines={5} /></Card> : (
+        : !d ? <Card className="viz-card-wait"><Skeleton label="Reading the IPO lists" lines={9} /></Card> : (
         <>
           {d.problems.length > 0 && <p className="k-callout k-small" role="status" data-testid="ipo-problems">{problemNote(d.problems, d.problems_at ? asOf(d.problems_at, { tz: marketTz(market), year: false }) : null, d.next_read ? asOf(d.next_read, { tz: marketTz(market), year: false }) : null)}</p>}
+          <FilterBar label="IPO filters" changed={changed} onReset={reset} count={`${inTabs(kept)} of ${inTabs(d.tabs)} IPOs`}>
+            <Find label="Find a company" value={view.q} onChange={(q) => set({ q })} testId="ipo-find" />
+            {market === "IN" && <Pick label="Board" value={view.board} fallback="all" onChange={(board) => set({ board })} options={[{ value: "all", label: "Both" }, { value: "mainboard", label: "Main board" }, { value: "sme", label: "SME" }]} />}
+            <Pick label="Issue size" value={view.size} fallback="all" onChange={(size) => set({ size })} options={[{ value: "all", label: "Any" }, ...SIZE_BANDS[market].map(({ value, label }) => ({ value, label }))]} />
+            {exchanges.length > 1 && <Pick label="Exchange" value={view.ex} fallback="all" onChange={(ex) => set({ ex })} options={[{ value: "all", label: "Any" }, ...exchanges.map((e) => ({ value: e, label: e }))]} />}
+            {market === "IN" && <Pick label="Bid for" value={view.bids} fallback="all" onChange={(bids) => set({ bids })} options={[{ value: "all", label: "Any" }, { value: "1", label: "1 time or more" }, { value: "10", label: "10 times or more" }, { value: "50", label: "50 times or more" }]} />}
+            <Pick label="Since listing" value={view.since} fallback="all" onChange={(since) => set({ since })} options={[{ value: "all", label: "Any" }, { value: "above", label: "Above the issue price" }, { value: "below", label: "Below the issue price" }]} />
+            <Pick label="Listed" value={view.listed} fallback="all" onChange={(listed) => set({ listed })} options={[{ value: "all", label: "Any time" }, { value: "14", label: "Last 2 weeks" }, { value: "30", label: "Last 30 days" }, { value: "60", label: "Last 60 days" }]} />
+          </FilterBar>
+          <IpoPicture tabs={kept} market={market} today={d.today} view={view} set={set} />
           <Card label="IPOs" testId="ipo-list">
             <div className="k-row">
               <Seg label="Stage" value={now} onChange={(v) => { setTab(v as Stage); const p = new URLSearchParams(params); p.set("t", v); setParams(p, { replace: true }); }}
-                options={tabs.map((t) => ({ value: t.value, label: `${t.label} ${d.counts[t.value] ?? 0}`, short: t.label === "Recently listed" ? `Listed ${d.counts[t.value] ?? 0}` : undefined }))} />
+                options={tabs.map((t) => ({ value: t.value, label: `${t.label} ${countOf(t.value)}`, short: t.label === "Recently listed" ? `Listed ${countOf(t.value)}` : undefined }))} />
               {now === "open" && d.counts.open > 0 && <Badge tone="live">Live</Badge>}
             </div>
             <p className="k-small k-muted" data-testid="ipo-tab-line">{TAB_LINE[market][now]}</p>
+            <p className="k-note" data-testid="ipo-note">{d.note}</p>
             {rows.length === 0 ? (
               <EmptyState title={`No ${tabs.find((t) => t.value === now)?.label.toLowerCase()} issues right now`}>
-                {now === "open" ? "Nothing is open for bidding today. Upcoming issues are on the Upcoming tab." : now === "upcoming" ? "No dates have been announced yet." : "Nothing in the last few months."}
+                {filters && d.tabs[now].length ? "No issue here passes the filters over the picture. Reset them to see all of this tab." : now === "open" ? "Nothing is open for bidding today. Upcoming issues are on the Upcoming tab." : now === "upcoming" ? "No dates have been announced yet." : "Nothing in the last few months."}
               </EmptyState>
             ) : (
               <DataTable csv={`IPOs ${now} ${market}`} stack label={`${tabs.find((t) => t.value === now)?.label} IPOs, ${market === "IN" ? "India" : "US"}`} rows={rows} rowKey={(r) => r.id}
@@ -268,12 +303,11 @@ export function IposPage() {
             {market === "US" && <p className="k-note" data-testid="ipo-us-note">A US offering has no public bidding window, so there is no Open tab: the price is set the evening before trading starts.</p>}
           </Card>
           <AlertsCard p={d.prefs} onSave={save} sme={[...d.tabs.open, ...d.tabs.upcoming].filter((r) => r.segment === "sme").length} />
-          {now === "upcoming" && <Filed rows={d.tabs.filed} m={market} />}
-          <Aside rows={d.tabs.withdrawn ?? []} label="Withdrawn, postponed or cancelled" testId="ipo-withdrawn"
+          {now === "upcoming" && <Filed rows={kept.filed} m={market} />}
+          <Aside rows={kept.withdrawn} label="Withdrawn, postponed or cancelled" testId="ipo-withdrawn"
             note="The exchange names these issues withdrawn, postponed or cancelled in its list. They are not open, closed or listed, and no allotment or listing date applies." />
-          <Aside rows={d.tabs.social ?? []} label="Social Stock Exchange fund raises, not IPOs" testId="ipo-social"
+          <Aside rows={kept.social} label="Social Stock Exchange fund raises, not IPOs" testId="ipo-social"
             note="The Social Stock Exchange lists fund raises by social enterprises beside the IPOs. They are not offers of shares to the public in the sense the stages above describe." />
-          <p className="k-note">{d.note}</p>
         </>
       )}
     </div>

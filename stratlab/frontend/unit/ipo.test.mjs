@@ -104,8 +104,10 @@ test("an issue that did not go ahead says which way, and has no stage of its own
   assert.equal(ipo.badgeOf({ stage: "social" }).word, "Fund raise");   // VR1-121: a short badge; "not an IPO" is in the section title and the issue note
   assert.equal(ipo.badgeOf({ stage: "closed" }).word, "Closed, not listed yet");
   const page = read("src/pages/IposPage.tsx");
-  assert.match(page, /d\.tabs\.withdrawn/);
-  assert.match(page, /d\.tabs\.social/);
+  // (changed on purpose, Release 241: every stage is read through the page's one filter row, `kept`; the two folds are still drawn from their own lists)
+  assert.match(page, /withdrawn: pass\(t\?\.withdrawn, false\), social: pass\(t\?\.social, false\)/);
+  assert.match(page, /rows=\{kept\.withdrawn\}/);
+  assert.match(page, /rows=\{kept\.social\}/);
   assert.match(read("src/pages/IpoPage.tsx"), /badgeOf\(r\)/);
 });
 

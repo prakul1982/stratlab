@@ -1,0 +1,44 @@
+/* a list's own spread (Spread.tsx) and the legend and search box that go with a picture */
+.viz-spread { position: relative; min-width: 0; touch-action: pan-y; }
+.viz-spread > svg { display: block; overflow: visible; }
+.viz-spread text { fill: var(--muted); font: 400 12.5px var(--sans); }
+.viz-spread text.viz-strong { fill: var(--ink); font-weight: 600; }
+.viz-spread text.call { pointer-events: none; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+.viz-spread-mark { stroke: var(--dash); stroke-width: 1.5; }
+.viz-spread-rule { stroke: var(--line); }
+.viz-spread g[data-tone] { cursor: pointer; }
+.viz-spread g[data-tone] circle { fill: var(--c); fill-opacity: .8; }
+.viz-spread g[data-tone] circle.viz-spread-touch { fill: transparent; }
+.viz-spread g[data-tone].on circle:first-child { fill-opacity: 1; stroke: var(--ink); stroke-width: 2; }
+.viz-spread g[data-tone] text.in { fill: var(--on-ink); font-weight: 600; pointer-events: none; }
+.viz-spread .viz-tip { min-width: 150px; max-width: min(260px, 72%); }
+.viz-spread [data-tone="up"], .viz-key [data-tone="up"] { --c: var(--up); } .viz-spread [data-tone="down"], .viz-key [data-tone="down"] { --c: var(--down); }
+[data-tone="flat"] { --c: var(--dash); } [data-tone="blue"] { --c: var(--blue); } [data-tone="orange"] { --c: var(--orange); }
+[data-tone="gold"] { --c: var(--q-weakening); } [data-tone="pink"] { --c: var(--q-lagging); } [data-tone="sand"] { --c: var(--muted); } [data-tone="ink"] { --c: var(--ink); }
+
+/* what the colours mean, in words, in one line */
+.viz-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.viz-key li { display: inline-flex; align-items: center; gap: 7px; }
+.viz-key i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.viz-key i[data-shape="bar"] { width: 16px; height: 8px; border-radius: 3px; } .viz-key i[data-shape="mark"] { transform: rotate(45deg); border-radius: 1px; width: 9px; height: 9px; } .viz-key i[data-shape="ring"] { background: none; border: 2px solid var(--c); }
+
+/* a search box in the filter row, the same height as the drop-downs beside it */
+.viz-find { position: relative; display: inline-flex; align-items: center; min-width: 0; flex: 1 1 200px; max-width: 320px; }
+.viz-find svg { position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
+.viz-find input { width: 100%; min-height: 36px; padding: 0 10px 0 32px; border: 1px solid var(--field-line); border-radius: 9px; background: var(--card); font-size: 13.5px; color: var(--ink); }
+.viz-find input::placeholder { color: var(--muted); opacity: 1; }
+.viz-find input:hover { border-color: var(--ink); }
+
+/* a card that is a picture: the headline and its controls, the picture, then its parts with a rule between them */
+.k-card.viz-card { padding: 0; gap: 0; }
+.viz-part { display: grid; gap: var(--s4); min-width: 0; padding: 20px 24px; }
+.viz-part + .viz-part, .viz-card > .viz-figures { border-top: 1px solid var(--line); }
+.viz-part > .viz-headline h2 { margin: 0; font: 600 21px/1.25 var(--serif); text-wrap: balance; }
+.viz-part > .viz-headline .k-note { max-width: none; }
+.viz-card-wait { min-height: var(--wait, 420px); }
+
+@media (max-width: 640px) {
+  .viz-part { padding: 16px; }
+  .viz-find { flex: 1 1 100%; } .viz-find input { min-height: 44px; font-size: 16px; }
+}
+@media (pointer: coarse) { .viz-find input { min-height: 44px; } }

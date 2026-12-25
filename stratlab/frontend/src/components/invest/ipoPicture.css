@@ -1,0 +1,37 @@
+/* The IPOs page's timeline (IpoPicture.tsx): a row an issue; the days are percentages of the row, so it draws at any width. */
+.ipo-now { display: grid; gap: var(--s3); min-width: 0; }
+.ipo-axis, .ipo-rows > li { display: grid; grid-template-columns: 210px minmax(0, 1fr) 190px; column-gap: 20px; align-items: center; }
+.ipo-axis { font-size: 12.5px; color: var(--muted); height: 20px; }
+.ipo-days { position: relative; height: 18px; }
+.ipo-days > * { position: absolute; top: 0; font-style: normal; white-space: nowrap; } .ipo-days > b { transform: translateX(-50%); font-weight: 600; color: var(--ink); }
+.ipo-rows { margin: 0; padding: 0; list-style: none; }
+.ipo-rows > li { position: relative; min-height: 42px; }
+.ipo-rows > li:hover { background: var(--paper-2); }
+.ipo-who { display: grid; min-width: 0; line-height: 1.25; }
+.ipo-who a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none; }
+.ipo-who a:hover { color: var(--blue-ink); text-decoration: underline; }
+.ipo-who small, .ipo-size small { font-size: 12.5px; color: var(--muted); }
+.ipo-run { position: relative; align-self: stretch; overflow: hidden; }
+.ipo-back > i { position: absolute; top: 0; bottom: 0; background: var(--chip); opacity: .7; }
+.ipo-back > u { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--ink); }
+.ipo-run > em { position: absolute; top: 50%; height: 18px; margin-top: -9px; border-radius: 5px; background: var(--dash); }
+li[data-stage="upcoming"] .ipo-run > em { background: var(--blue); } li[data-stage="open"] .ipo-run > em { background: var(--ink); }
+.ipo-run > s { position: absolute; top: 50%; border-top: 2px solid var(--line-2); text-decoration: none; }
+.ipo-run > .mark { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; transform: rotate(45deg); border-radius: 1px; background: var(--up); }
+.ipo-run > .mark.soft { background: color-mix(in oklab, var(--up) 62%, var(--card)); }
+.ipo-run > .ring { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border: 2px solid var(--muted); border-radius: 50%; background: var(--card); }
+.ipo-size { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 13.5px; }
+.ipo-size b { font-weight: 600; white-space: nowrap; }
+.ipo-bid { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; }
+.ipo-bid > i { flex: 0 1 auto; height: 9px; border-radius: 2px; background: var(--blue); width: calc((100% - 42px) * var(--b)); }
+.ipo-tip { top: calc(100% - 4px); left: 230px; z-index: 3; max-width: 320px; }
+.ipo-rows > li:nth-last-child(-n + 4):not(:nth-child(-n + 4)) .ipo-tip { top: auto; bottom: calc(100% - 4px); }
+@media (max-width: 1100px) { .ipo-axis, .ipo-rows > li { grid-template-columns: 160px minmax(0, 1fr) 170px; column-gap: 14px; } }
+@media (max-width: 760px) {
+  .ipo-axis { grid-template-columns: minmax(0, 1fr); } .ipo-axis > :first-child, .ipo-axis > :last-child { display: none; }
+  .ipo-rows > li { grid-template: auto 26px / minmax(0, 1fr) auto; row-gap: 5px; padding: 9px 0 0; border-top: 1px solid var(--line); }
+  .ipo-run { grid-area: 2 / 1 / 3 / 3; } .ipo-size { grid-template-columns: auto 74px; }
+  .ipo-days > .near { display: none; }
+  .ipo-who a { padding: 2px 0; }
+  .ipo-tip { left: 0; right: 0; max-width: none; }
+}

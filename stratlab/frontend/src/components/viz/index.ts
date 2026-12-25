@@ -8,3 +8,5 @@ export { Returns, ReturnsBeside } from "./Returns";
 export { Swarm } from "./Swarm";
 export { YearLine } from "./YearLine";
 export { useSize } from "./useSize";
+export { Spread, type SpreadItem, type SpreadRow, type SpreadTone } from "./Spread";
+export { Find, Key } from "./Find";
