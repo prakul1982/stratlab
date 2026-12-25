@@ -325,7 +325,8 @@ closing_auction_job = closing_auction.Job(lambda: filings_feed)
 vix.setup(lambda: filings_feed)                  # India VIX: the exchange's index list, its chart and history
 vix.use_options(lambda: options_data)
 vix_job = vix.Job(lambda: filings_feed)
-rules_watch_job = rules_watch.Job(lambda: filings_feed, lambda subject, text: tell_admins(subject, text))   # official rate sources, daily
+rules_watch_job = rules_watch.Job(lambda: filings_feed, lambda subject, text: tell_admins(subject, text),
+                                  news=lambda: research_hub.news)   # official rate sources, daily
 # monthly and quarterly business updates read into numbers, and named holders above 1% (the exchange's filings)
 biz_updates.setup(lambda: filings_feed, lambda: deep_docs, lambda: (_gemini, _anthropic))
 # data lane: the sector figures the engine's lens pages read, from the companies' latest presentations (the re-check's idle turn; the AI is
@@ -411,6 +412,11 @@ async def lifespan(app: FastAPI):
         kite.load_saved_token()
     except Exception as e:
         print("startup: Kite not ready:", e)
+    try:                         # the official rates the owner took up from Admin, in every container (Release 242)
+        from . import owner_rates
+        owner_rates.apply_stored()
+    except Exception as e:
+        print("startup: the owner's rates weren't read:", str(e)[:120])
     if os.getenv("RAILWAY_DEPLOYMENT_ID"):
         _started_at[0] = time.monotonic()
         threading.Thread(target=warm_first, daemon=True, name="warm-first").start()
@@ -9289,6 +9295,27 @@ def admin_rules(_=Depends(admin.admin_profile)):
 def admin_rules_watch_run(_=Depends(admin.leader_admin)):
     """Read the official sources now (changes are emailed as on the daily run)."""
     rules_watch_job.run_now()
+    return admin_rules()
+
+
+@app.post("/admin/rules/watch/{source_id}/use")
+def admin_rules_watch_use(source_id: str, p=Depends(admin.admin_profile)):
+    """Take up the value waiting at an official source: the small savings rates, the EPF rate or the SEC's fee."""
+    try:
+        rules_watch.use(source_id[:40], by=str(p.get("id") or ""))
+    except LookupError:
+        err(404, "not_found", "Nothing waiting for that source that can be used from here.")
+    except ValueError as e:
+        err(400, "not_usable", str(e))
+    return admin_rules()
+
+
+@app.post("/admin/rules/watch/{source_id}/back")
+def admin_rules_watch_back(source_id: str, _=Depends(admin.admin_profile)):
+    """Go back to the value typed in the code."""
+    from . import owner_rates
+    if not owner_rates.go_back(source_id[:40]):
+        err(404, "not_found", "That rate is already the one in the code.")
     return admin_rules()
 
 

@@ -1,13 +1,18 @@
 """The daily rules watch: the official sources that publish a rate or rule in a form a program can read, fetched once
 a day and compared with what StratLab uses (rules.py lists them all). A change is emailed to the admins and shown in
-Admin → Quality → Rates and rules until an admin marks it seen. Nothing is ever applied by itself: a changed rate is changed in the
-code, with a test, by a person.
+Admin → Quality → Rates and rules until an admin marks it seen. Nothing that would change a tax or money figure is ever applied by itself:
+the small savings rates, the EPF rate and the SEC's fee can be taken up with "Use this" (owner_rates.py); any other changed rule is changed
+in the code, with a test. Only a new quarter with every small savings rate unchanged moves its dates on alone.
 
 Sources:
 - NSE's F&O lot sizes (fo_mktlots.csv): the index lots, against the last copy read (the app reads lots from the
   broker each day, so this is for the record).
 - The SEC's fee rate advisories: the latest Section 31 advisory (linked from the list page) against engine/costs.py US_SEC_FEE.
 - The PPF rate table on the National Savings Institute's site against money_networth.py PPF_RATE.
+- All twelve small savings rates on the National Savings Institute's quarterly table (and with them the RBI floating bond).
+- The EPF rate, from the news: the provident fund's own site refuses servers, and the rate is one press release a year.
+- FINRA's trading activity fee schedule against engine/costs.py US_FINRA.
+- The Income Tax Department's news for anything about due dates; SEBI's circulars and BSE's notices about the rules StratLab types.
 - NSE's circulars: any new one about transaction charges, freeze limits, lot sizes, STT, expiry days or trading hours.
   Freeze limits come only this way: NSE stopped publishing its qtyfreeze file in March 2024 (NSE/FAOP/61157), and
   the old address now opens that circular.
@@ -26,7 +31,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from . import alerts, db, job_status, leader
+from . import alerts, db, job_status, leader, owner_rates
 from .http_retry import real_transport
 
 KEY = "ruleswatch:state"
@@ -38,7 +43,12 @@ MAX_SEEN = 400                       # circulars remembered
 INDICES = ("NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50", "NIFTYFPI")
 CIRCULAR_DAYS = 14
 CIRCULAR_WORDS = re.compile(r"transaction charge|quantity freeze|freeze limit|lot size|securities transaction tax|\bSTT\b|"
-                            r"expiry day|weekly expiry|trading hours|market timing|contract specification|\bIPFT\b", re.I)
+                            r"expiry day|weekly expiry|trading hours|market timing|contract specification|\bIPFT\b|"
+                            r"closing auction|(?:trading|session|market) timings?|turnover fee", re.I)
+# a due date moved: the words the Income Tax Department uses for it
+DUE_WORDS = re.compile(r"due date|extend(?:s|ed|ing)?\b.{0,80}\b(?:date|return|audit|filing|payment)|extension of", re.I)
+MOCK = re.compile(r"\bmock\b", re.I)            # a practice session changes nothing
+LIST_MAX = 60                        # entries of one page looked at
 SEC_UA = "StratLab research (contact@stratlab.studio)"
 
 
@@ -144,10 +154,83 @@ def read_circulars(data, words: re.Pattern | None = None) -> list[dict]:
     return out
 
 
+def _entry(day: str, subject: str, url: str = "") -> dict:
+    subject = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", subject)).split())[:300]
+    return {"id": hashlib.sha1(f"{day}|{subject}".encode()).hexdigest()[:16], "date": day, "subject": subject, "url": url[:300], "no": "", "dept": ""}
+
+
+def _kept(entries: list[dict], words: re.Pattern) -> list[dict]:
+    if not entries:
+        raise ValueError("The page has no entries: it may have changed.")
+    return [e for e in entries[:LIST_MAX] if words.search(e["subject"]) and not MOCK.search(e["subject"])]
+
+
+def read_tax_news(page: str) -> list[dict]:
+    """The Income Tax Department's latest news about due dates: [{id, date, subject, url}]."""
+    out = []
+    for part in re.split(r'<div class="up-date">', page or "")[1:]:
+        day = re.match(r"\s*(\d{1,2}-[A-Za-z]{3}-\d{4})", part)
+        words = re.search(r"</div>(.*)", part, re.S)
+        if not day or not words:
+            continue
+        link = re.search(r'href="(https?://[^"#]+)', part)
+        out.append(_entry(day.group(1), re.sub(r"\bClick here\b.*", "", words.group(1), flags=re.S | re.I), link.group(1) if link else ""))
+    return _kept(out, DUE_WORDS)
+
+
+def read_sebi(page: str) -> list[dict]:
+    """SEBI's newest circulars about the rules StratLab types."""
+    rows = re.findall(r"<td>\s*([A-Z][a-z]{2} \d{2}, \d{4})\s*</td>\s*<td>\s*<a\s+href=\"([^\"]+)\"[^>]*>(.*?)</a>", page or "", re.S)
+    return _kept([_entry(d, t, u) for d, u, t in rows], CIRCULAR_WORDS)
+
+
+def read_bse(text: str) -> list[dict]:
+    """BSE's notices (its own feed) about the rules StratLab types: its freeze limits, charges, lots and hours."""
+    out = []
+    for item in re.findall(r"<item>(.*?)</item>", text or "", re.S):
+        title, link, day = (re.search(rf"<{t}>(.*?)</{t}>", item, re.S) for t in ("title", "link", "pubDate"))
+        d = re.search(r"\d{1,2} [A-Z][a-z]{2} \d{4}", day.group(1)) if day else None
+        if title and d:
+            out.append(_entry(d.group(0), title.group(1), link.group(1).strip() if link else ""))
+    return _kept(out, CIRCULAR_WORDS)
+
+
+def read_small(page: str) -> dict:
+    return owner_rates.next_small(owner_rates.read_small_savings(_text(page)))
+
+
 # ---------- the sources ----------
 def _expected_sec(today: date):
     from .engine.costs import US_SEC_FEE
     return round(US_SEC_FEE * 1e6, 2)
+
+
+def _expected_small(today: date):
+    return owner_rates.ITEMS["small_savings"]["now"]()
+
+
+def _small_differs(value: dict, now: dict) -> bool:
+    """Whether the page has rates StratLab doesn't: of a later quarter, or other rates for the same one. An older quarter is a page not
+    updated yet."""
+    a, b = (value["year"], value["quarter"]), (now["year"], now["quarter"])
+    return a > b or (a == b and (value["rates"] != now["rates"] or value["frb_nsc"] != now["frb_nsc"]))
+
+
+def _epf_differs(value: dict, now: dict) -> bool:
+    return bool(value) and (value["fy"] > now["fy"] or (value["fy"] == now["fy"] and value["rate"] != now["rate"]))
+
+
+def _expected_epf(today: date):
+    return owner_rates.ITEMS["epf"]["now"]()
+
+
+def _expected_finra(today: date):
+    from .engine.costs import US_FINRA, us_finra
+    return {str(y): list(us_finra(date(y, 6, 30))) for y in range(today.year, max(US_FINRA) + 1)}
+
+
+def _show_finra(v: dict) -> str:
+    return ", ".join(f"{y} ${a:.6f} to ${b:.2f}" for y, (a, b) in v.items())
 
 
 def _expected_ppf(today: date):
@@ -175,7 +258,30 @@ SOURCES = [
     {"id": "nse_circulars", "name": "NSE circulars on charges and contract rules", "area": "market_rules", "how": "nse_circulars",
      "url": "https://www.nseindia.com/resources/exchange-communication-circulars", "read": read_circulars, "expected": None,
      "where": "engine/costs.py, options/data.py",
-     "used": "Indian trading costs and options contract rules", "unit": "", "note": None},
+     "used": "Indian trading costs and options contract rules", "unit": "", "note": None, "list": "NSE circular"},
+    {"id": "small_savings", "name": "Small savings rates", "area": "interest_rates", "how": "web",
+     "url": "http://www.nsiindia.gov.in/InternalPage.aspx?Id_Pk=132", "read": read_small, "expected": _expected_small, "differs": _small_differs,
+     "show": lambda v: owner_rates.ITEMS["small_savings"]["show"](v), "where": "fixed_income.py SMALL_SAVINGS",
+     "used": "Fixed-income rates, PPF growth and the RBI floating bond", "unit": "",
+     "note": "A new quarter with every rate unchanged moves its dates on by itself; changed rates wait for you."},
+    {"id": "epf", "name": "EPF rate", "area": "interest_rates", "how": "news", "query": "EPF interest rate declared CBT when:30d",
+     "url": "https://www.epfindia.gov.in", "read": owner_rates.read_epf, "expected": _expected_epf, "differs": _epf_differs,
+     "show": lambda v: owner_rates.ITEMS["epf"]["show"](v) if v else "none declared in the last month's news", "where": "money_networth.py EPF_RATE",
+     "used": "EPF growth in Net worth", "unit": "",
+     "note": "Read from news headlines (three outlets naming the same rate): check the labour ministry's release before using it."},
+    {"id": "finra_taf", "name": "FINRA trading activity fee", "area": "trading_costs", "how": "web",
+     "url": "https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule",
+     "read": lambda page: owner_rates.read_finra(_text(page)), "expected": _expected_finra, "show": _show_finra, "where": "engine/costs.py US_FINRA",
+     "used": "US trading costs in backtests and paper trading", "unit": "", "note": None},
+    {"id": "tax_news", "name": "Income Tax Department's news on due dates", "area": "tax", "how": "web",
+     "url": "https://www.incometax.gov.in/iec/foportal/latest-news", "read": read_tax_news, "expected": None, "where": "tax_due.py",
+     "used": "Return and payment due dates in the tax pages and reminders", "unit": "", "note": None, "list": "Income Tax Department"},
+    {"id": "sebi_circulars", "name": "SEBI circulars on charges and contract rules", "area": "market_rules", "how": "web",
+     "url": "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=7&smid=0", "read": read_sebi, "expected": None,
+     "where": "engine/costs.py, options/data.py, data/sessions.py", "used": "Indian trading costs, contract rules and market hours", "unit": "", "note": None, "list": "SEBI circular"},
+    {"id": "bse_notices", "name": "BSE notices on charges and contract rules", "area": "market_rules", "how": "web",
+     "url": "https://www.bseindia.com/data/xml/notices.xml", "read": read_bse, "expected": None, "where": "engine/costs.py, options/data.py FREEZE",
+     "used": "SENSEX and BANKEX costs, freeze limits and lots", "unit": "", "note": None, "list": "BSE notice"},
 ]
 
 
@@ -221,6 +327,7 @@ def state() -> dict:
     got = db.json_value(db.get_setting(KEY), {})
     got = got if isinstance(got, dict) else {}
     have = {s.get("id"): s for s in got.get("sources") or [] if isinstance(s, dict)}
+    used = owner_rates.in_use()
     out = []
     for src in SOURCES:
         s = have.get(src["id"]) or {}
@@ -228,7 +335,7 @@ def state() -> dict:
                     "used": src.get("used"), "unit": src.get("unit") or "", "note": src.get("note"),
                     "checked": s.get("checked"), "value": s.get("value"), "shown": s.get("shown"),
                     "expected": s.get("expected"), "error": _plain_error(s.get("error")), "fails": int(s.get("fails") or 0),
-                    "pending": _added_only(_once(s.get("pending"))), "alerted": s.get("alerted"), "seen": s.get("seen") or []})
+                    "pending": _added_only(_once(s.get("pending"))), "in_use": used.get(src["id"]), "alerted": s.get("alerted"), "seen": s.get("seen") or []})
     return {"sources": out, "last_run": got.get("last_run")}
 
 
@@ -299,13 +406,38 @@ def mark_seen(source_id: str) -> bool:
     return True
 
 
+def use(source_id: str, by: str = "") -> dict:
+    """Take up the value waiting at a source (Admin's "Use this"). LookupError when nothing waits, ValueError when it can't be used."""
+    st = state()
+    hit = next((s for s in st["sources"] if s["id"] == source_id), None)
+    value = ((hit or {}).get("pending") or {}).get("use")
+    if not value:
+        raise LookupError(source_id)
+    out = owner_rates.use(source_id, value, by=by)
+    hit["pending"] = None
+    _save(st)
+    return out
+
+
+def _usable(source_id: str, value):
+    """The waiting value as "Use this" would take it, or None when this source's rule is only changed in the code."""
+    if source_id not in owner_rates.ITEMS:
+        return None
+    v = value if isinstance(value, dict) else {"rate": value}
+    try:
+        return v if owner_rates.ITEMS[source_id]["ok"](v) else None
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 # ---------- one run ----------
 class Fetcher:
     """How each kind of source is read: NSE's files and API through the exchange feed (it holds the cookies NSE asks
     for), anything else with a plain request."""
 
-    def __init__(self, feed=None, http: httpx.Client | None = None):
+    def __init__(self, feed=None, http: httpx.Client | None = None, news=None):
         self.feed = feed
+        self.news = news                 # () -> the news source, for a rate that comes only as a press release
         self.http = http
 
     def _client(self) -> httpx.Client:
@@ -320,6 +452,8 @@ class Fetcher:
             frm = (today - timedelta(days=CIRCULAR_DAYS)).strftime("%d-%m-%Y")
             return self.feed().nse._get("/api/circulars", {"fromDate": frm, "toDate": today.strftime("%d-%m-%Y")},
                                         referer=src["url"], circuit="rules")
+        if src["how"] == "news":
+            return self.news().search(src["query"], "IN", limit=60)
         r = self._client().get(src["url"])
         r.raise_for_status()
         if src["how"] == "sec" and (link := sec_advisory_link(r.text)):
@@ -345,7 +479,8 @@ def run(fetch: Fetcher, today: date, now: datetime | None = None) -> list[str]:
             s["fails"] += 1
             continue
         s["error"], s["fails"] = None, 0
-        if src["id"] == "nse_circulars":
+        if src.get("list"):
+            value = value or []
             first = not s["seen"]            # the first run only learns what is there
             # once each: the exchange's list can carry one circular twice (R52-009: "5 changes", 3 circulars)
             # by id and by day and subject: copies of one circular can carry ids made from different date fields, and
@@ -360,31 +495,41 @@ def run(fetch: Fetcher, today: date, now: datetime | None = None) -> list[str]:
                 s["pending"] = _once({"at": now.isoformat(timespec="minutes"), "why": "new circular",
                                       "items": (((s["pending"] or {}).get("items") or []) + new)[-20:]})
                 # the address after a dash, not in brackets: the email turns it into a link, which left a stray "(" (R52-009)
-                lines += [f"- NSE circular {c['date']}: {_whole(c['subject'])}" + (f" — {c['url']}" if c["url"] else "") for c in new[:10]]
+                lines += [f"- {src['list']} {c['date']}: {_whole(c['subject'])}" + (f" — {c['url']}" if c["url"] else "") for c in new[:10]]
             s["seen"] = (s["seen"] + [c["id"] for c in new])[-MAX_SEEN:] or ["-"]
             # each circular once: the exchange's list repeats some, and "5 matching" sat over a list of 2 (R57-014)
             n = len({(c.get("date"), " ".join(str(c.get("subject")).lower().split())) for c in value})
-            s["value"], s["shown"] = n, f"{n} matching circular{'' if n == 1 else 's'} in the last {CIRCULAR_DAYS} days"
+            s["value"], s["shown"] = n, (f"{n} matching circular{'' if n == 1 else 's'} in the last {CIRCULAR_DAYS} days" if src["how"] == "nse_circulars"
+                                         else f"{n} matching on the page now")
             continue
         expected = src["expected"](today) if src["expected"] else None
         fp = hashlib.sha1(json.dumps(value, sort_keys=True).encode()).hexdigest()[:16]
         was = s["value"]
         changed = was is not None and _moved(was, value)
-        differs = expected is not None and not _same(value, expected)
+        show = src.get("show") or _show
+        if src["id"] == "small_savings" and owner_rates.same_rates(value) and _usable(src["id"], value):
+            owner_rates.use(src["id"], value, by=owner_rates.AUTO)       # the next quarter, no rate changed: only its dates move on
+            expected, s["pending"] = src["expected"](today), None
+        if src.get("differs"):                 # a table with a period of its own: the source rereads it each day, so only a difference counts
+            changed, differs = False, src["differs"](value, expected)
+        else:
+            differs = expected is not None and not _same(value, expected)
         if (changed or differs) and fp != s["alerted"]:
             why = "differs from what StratLab uses" if differs else "changed at the source"
             # a table names only what moved: "now NIFTY 65, BANKNIFTY 30, … was NIFTY 65, BANKNIFTY 30, …" read as no change (R85-003)
             keys = _diff_keys(was, value) if changed and not differs else None
-            s["pending"] = {"at": now.isoformat(timespec="minutes"), "why": why, "was": _show(_only(was, keys)) if was is not None else None,
-                            "now": _show(_only(value, keys)), "uses": _show(expected) if expected is not None else None}
+            can = _usable(src["id"], value) if differs else None
+            s["pending"] = {"at": now.isoformat(timespec="minutes"), "why": why, "was": show(_only(was, keys)) if was is not None else None,
+                            "now": show(_only(value, keys)), "uses": show(expected) if expected is not None else None, "use": can}
             s["alerted"] = fp
-            lines.append(f"- {src['name']}: {why}. Source now says {_show(_only(value, keys))}"
-                         + (f"; StratLab uses {_show(expected)} ({src['where']})" if expected is not None else
-                            f"; it said {_show(_only(was, keys))} before" if was is not None else "") + f". {src['url']}")
+            lines.append(f"- {src['name']}: {why}. Source now says {show(_only(value, keys))}"
+                         + (f"; StratLab uses {show(expected)} ({src['where']})" if expected is not None else
+                            f"; it said {show(_only(was, keys))} before" if was is not None else "")
+                         + (". To take it up, press Use this in Admin → Quality → Rates and rules" if can else "") + f". {src['url']}")
         elif expected is not None and not differs and s["pending"] and s["pending"].get("why") == "differs from what StratLab uses":
             s["pending"] = None        # the code was updated to match
-        s["value"], s["shown"] = value, _show(value)
-        s["expected"] = _show(expected) if expected is not None else None
+        s["value"], s["shown"] = value, show(value)
+        s["expected"] = show(expected) if expected is not None else None
     st["last_run"] = now.isoformat(timespec="minutes")
     _save(st)
     return lines
@@ -403,14 +548,15 @@ def alert_text(lines: list[str]) -> tuple[str, str]:
     n = len(lines)
     return (f"StratLab: {n} rate or rule change{'s' if n > 1 else ''} at the source",
             "Today's rules watch found:\n" + "\n".join(lines) + "\n\nNothing in StratLab changes by itself. Check the source, "
-            "update the value in the code (with a test) if it applies, and mark it seen in Admin → Quality → Rates and rules.")
+            "then in Admin → Quality → Rates and rules press Use this where it is offered; any other change is made in the code (with a test). "
+            "Mark it seen when it needs nothing.")
 
 
 class Job:
     """Once a day at RUN_AT (India time); the day is marked before it runs, so it runs and alerts once."""
 
-    def __init__(self, feed=None, tell=None, fetcher: Fetcher | None = None):
-        self.fetcher = fetcher or Fetcher(feed)
+    def __init__(self, feed=None, tell=None, fetcher: Fetcher | None = None, news=None):
+        self.fetcher = fetcher or Fetcher(feed, news=news)
         self.tell = tell or alerts.tell_admins
         self.status = {"last_run": None, "alerted": 0, "last_error": None}
 
@@ -433,6 +579,7 @@ class Job:
 
     def run_now(self, now: datetime | None = None) -> int:
         now = now or datetime.now(timezone.utc)
+        owner_rates.apply_stored(now.astimezone(IST).date())
         lines = run(self.fetcher, now.astimezone(IST).date(), now)
         if lines:
             self.tell(*alert_text(lines))

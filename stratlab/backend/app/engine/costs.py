@@ -6,7 +6,8 @@ here only, so updating them is a one-file change, and rules.py lists each with i
 Brokerage is the user's own setting (a flat amount per order, in the market's currency); everything else is statutory
 or a typical exchange fee."""
 import math
-from datetime import datetime
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 # India, per side, as a fraction of the traded value. "exchange" is the exchange's transaction charge with its investor
 # protection fund (IPFT) contribution: NSE from 1 Mar 2026, ₹306.99 + ₹0.01 a crore in cash, ₹182.99 + ₹0.01 in
@@ -46,7 +47,18 @@ DP_KINDS = ("in_eq", "in_etf")       # shares and fund units held in a demat acc
 IN_STCG, IN_LTCG, IN_LTCG_EXEMPT = 0.20, 0.125, 125000
 
 US_SEC_FEE = 0.0000206           # on sells: $20.60 a million from 4 Apr 2026 (SEC fee rate advisory, fiscal 2026)
-US_FINRA_TAF, US_FINRA_CAP = 0.000195, 9.79   # per share sold, capped per trade (FINRA, from 1 Jan 2026)
+# FINRA's trading activity fee on shares: [per share sold, most a trade] from 1 January of each year named, as FINRA's own schedule sets it to
+# 2031 (rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule, read 25 Dec 2026: 2026, 2027 and 2028 are the same). The
+# daily rules watch compares the page with this
+US_FINRA = {2026: (0.000195, 9.79), 2029: (0.000232, 11.61), 2030: (0.000240, 12.05), 2031: (0.000249, 12.50)}
+
+
+def us_finra(day: date | None = None) -> tuple[float, float]:
+    """(a share, most a trade) on a day, today in New York when none is given."""
+    y = (day or datetime.now(ZoneInfo("America/New_York")).date()).year
+    return US_FINRA[max((k for k in US_FINRA if k <= y), default=min(US_FINRA))]
+
+
 CRYPTO_FEE = 0.001               # typical taker fee, each side
 UK_STAMP = 0.005                 # stamp duty (SDRT) on share purchases
 FX_SPREAD = 0.0001               # about one pip on a major pair, each side
@@ -126,7 +138,8 @@ def order_costs(kind: str, side: str, qty: float, price: float, brokerage: float
         c["gst"] = GST * (brokerage + exch)
     elif kind == "us" and side == "sell":
         c["sec"] = value * US_SEC_FEE
-        c["finra"] = min(qty * US_FINRA_TAF, US_FINRA_CAP)
+        a_share, most = us_finra()
+        c["finra"] = min(qty * a_share, most)
     elif kind == "crypto":
         c["fee"] = value * CRYPTO_FEE
     elif kind == "uk" and side == "buy":

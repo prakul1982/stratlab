@@ -64,6 +64,8 @@ def registry() -> list[dict]:
     from .intel import filings as F
     from .options import data as O, greeks as G
 
+    today = date.today()
+    later = next((f"${a:.6f} and ${b:.2f} from 1 January {y}" for y, (a, b) in sorted(C.US_FINRA.items()) if y > today.year), "no later year published yet")
     nse_tx = "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf (NSE, 27 Feb 2026)"
     budget26 = "https://www.indiabudget.gov.in/doc/memo.pdf (Finance Act 2026)"
     out: list[dict] = []
@@ -104,8 +106,8 @@ def registry() -> list[dict]:
     add("gst", "trading_costs", "GST on brokerage and exchange charges", _pct(C.GST), "engine/costs.py GST", "CBIC GST rates (financial services, 18%)")
     add("sec_fee", "trading_costs", "US SEC fee (Section 31)", f"${C.US_SEC_FEE * 1e6:.2f} a million on sells", "engine/costs.py US_SEC_FEE",
         "https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2", "2026-04-04")
-    add("finra_taf", "trading_costs", "US FINRA trading activity fee", f"${C.US_FINRA_TAF} a share sold, at most ${C.US_FINRA_CAP:.2f} a trade",
-        "engine/costs.py US_FINRA_TAF", "https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule", "2026-01-01")
+    add("finra_taf", "trading_costs", "US FINRA trading activity fee", f"${C.us_finra(today)[0]:.6f} a share sold, at most ${C.us_finra(today)[1]:.2f} a trade; {later}",
+        "engine/costs.py US_FINRA", "https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule", "2026-01-01")
     add("uk_stamp", "trading_costs", "UK stamp duty (SDRT) on share buys", _pct(C.UK_STAMP), "engine/costs.py UK_STAMP",
         "https://www.gov.uk/guidance/stamp-duty-reserve-tax-rates")
 
@@ -238,6 +240,18 @@ def next_known(area: str, today: date) -> dict | None:
     return {"date": days[0][0].isoformat(), "what": days[0][1]} if days else None
 
 
+def settled(area: str, day: str, what: str) -> bool:
+    """A known change day the values here have already dealt with, so nobody needs to look (Release 242): FINRA's fee for a year its own
+    schedule sets (engine/costs.py US_FINRA, checked against the page every day), and a quarter whose small-savings rates are in place."""
+    from . import fixed_income as FI
+    from .engine import costs as C
+    if "FINRA" in what:
+        return min(C.US_FINRA) <= int(day[:4]) <= max(C.US_FINRA)
+    if what.startswith("small-savings"):
+        return "EPF" not in what and FI.SMALL_SAVINGS["from"] >= day
+    return False
+
+
 def review_status(today: date, reviewed: dict | None = None) -> list[dict]:
     """Each area: when it was last reviewed, how many days ago, the known change days passed since and the next one,
     and whether a review is due."""
@@ -246,7 +260,7 @@ def review_status(today: date, reviewed: dict | None = None) -> list[dict]:
     for area, label in AREAS.items():
         at = _d(reviewed.get(area) or "2000-01-01")
         age = (today - at).days
-        passed = known_since(area, at, today)
+        passed = [k for k in known_since(area, at, today) if not settled(area, k["date"], k["what"])]
         out.append({"area": area, "label": label, "reviewed": at.isoformat(), "days": age, "passed": passed,
                     "next": next_known(area, today), "due": age > STALE_DAYS or bool(passed)})
     return out

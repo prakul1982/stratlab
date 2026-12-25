@@ -6,11 +6,14 @@ import { Card, CardHead, DataTable, ErrorState, Light, Skeleton, type Column } f
 
 type Rule = { id: string; area: string; name: string; value: string; where: string; source: string; since: string | null };
 type Area = { area: string; label: string; reviewed: string; days: number; due: boolean; passed: { date: string; what: string }[]; next: { date: string; what: string } | null };
-type Pending = { at: string; why: string; was?: string | null; now?: string; uses?: string | null; items?: { date: string; subject: string; url: string }[] };
+type Pending = { at: string; why: string; was?: string | null; now?: string; uses?: string | null; items?: { date: string; subject: string; url: string }[];
+  /** the value as "Use this" would take it up; absent when the rule can only be changed in the code */ use?: unknown };
+/** A rate taken up from Admin in place of the one typed in the code; `auto`: only the quarter's dates moved, no rate changed. */
+type InUse = { shown: string; was: string | null; at: string; auto: boolean; from: string | null };
 /** `used`: what reads the value, in plain words; `unit`: its unit ("dollars a million on sells"); `note`: a line of
  * explanation (DJ-029: "SEC fee rate 20.6" with no unit, code paths in the owner's page) */
 type Source = { id: string; name: string; area: string; url: string; where: string; used?: string | null; unit?: string; note?: string | null; checked: string | null; shown: string | null;
-  expected: string | null; error: string | null; fails: number; pending: Pending | null };
+  expected: string | null; error: string | null; fails: number; pending: Pending | null; in_use?: InUse | null };
 type Rules = { rules: Rule[]; areas: Area[]; stale_days: number; watch: { sources: Source[]; last_run: string | null };
   check: { state: "pass" | "warn"; detail: string } };
 
@@ -48,7 +51,7 @@ export function RulesPanel() {
   return (
     <Card testId="rules-panel" label="Rates and rules">
       <CardHead title="Rates and rules"
-        info={`Tax slabs, STT, exchange fees, interest rates and contract rules StratLab uses, with the day each area was last checked against its official source. An area needs a review after ${r.stale_days} days, or when a day it is known to change has passed (1 April, each quarter's small-savings rates, the SEC's fiscal year). The official sources that can be read by a program are read every morning; a change is emailed to you and shown here. Nothing is applied by itself.`}
+        info={`Tax slabs, STT, exchange fees, interest rates and contract rules StratLab uses, with the day each area was last checked against its official source. An area needs a review after ${r.stale_days} days, or when a day it is known to change has passed (1 April, each quarter's small-savings rates, the SEC's fiscal year). The official sources that can be read by a program are read every morning; a change is emailed to you and shown here. Nothing that changes a figure is applied by itself: where a rate offers Use this, pressing it takes the new value up at once, and Go back returns to the one before.`}
         actions={<button type="button" className="btn sm" disabled={busy === "run"} onClick={() => go("run", "/admin/rules/watch/run", "Sources read.")}>{busy === "run" ? "Reading the sources…" : "Read the sources now"}</button>} />
       <p className="k-small"><Light state={r.check.state === "pass" ? "ok" : "warn"} word={r.check.state === "pass" ? "OK" : "Review"} /> {r.check.detail}</p>
       <DataTable label="Rule areas" rows={r.areas} rowKey={(a) => a.area} columns={areas} />
@@ -64,10 +67,17 @@ export function RulesPanel() {
               <a className="link" href={safeHref(s.url)} target="_blank" rel="noreferrer">Source</a>
             </p>
             {(s.used || s.note) && <p className="k-note k-muted">{[s.used && `Used for: ${s.used}.`, s.note].filter(Boolean).join(" ")}</p>}
+            {s.in_use && (
+              <div className="k-row k-small">
+                <span>{s.in_use.auto ? "New quarter, every rate unchanged: the dates moved on by themselves" : `Taken up by you, in place of ${s.in_use.was ?? "the value in the code"}`} <span className="k-muted">({ago(s.in_use.at)})</span></span>
+                <button type="button" className="btn quiet sm" disabled={busy === s.id} onClick={() => go(s.id, `/admin/rules/watch/${s.id}/back`, "Back to the value in the code.")}>Go back</button>
+              </div>
+            )}
             {s.pending && (
               <div className="k-row k-small">
                 <span>{s.pending.items ? s.pending.items.map((c) => `${fmtDate(c.date)}: ${c.subject}`).join(" · ")
                   : `${s.pending.why}: now ${s.pending.now}${s.pending.uses ? `, StratLab uses ${s.pending.uses}` : s.pending.was ? `, was ${s.pending.was}` : ""}`} <span className="k-muted">({s.used ?? "for the record"}, {ago(s.pending.at)})</span></span>
+                {!!s.pending.use && <button type="button" className="btn sm" disabled={busy === s.id} onClick={() => go(s.id, `/admin/rules/watch/${s.id}/use`, "In use now.")}>Use this</button>}
                 <button type="button" className="btn quiet sm" disabled={busy === s.id} onClick={() => go(s.id, `/admin/rules/watch/${s.id}/seen`, "Marked seen.")}>Mark seen</button>
               </div>
             )}
