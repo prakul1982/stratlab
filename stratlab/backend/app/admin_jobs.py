@@ -432,7 +432,7 @@ def rows() -> list[dict]:
 
     def ter():
         s = m.money_mf_ter.status()
-        return _row("ter", "Fund costs (TER)", "Every 12 hours when someone opens the page", _iso(s.get("last_ok")), s.get("error"),
+        return _row("ter", "Fund costs (TER)", "Every day, and every 12 hours when someone opens the page", _iso(s.get("last_ok")), s.get("error"),
                     [f"{s.get('schemes', 0)} schemes for {s.get('month')}" if s.get("last_ok") else "",
                      f"{s.get('stored', 0)} schemes stored over {s.get('months', 0)} months"],
                     [{"label": "Read now", "path": "/admin/ter/read"}], running=bool(s.get("running")))
@@ -449,10 +449,17 @@ def rows() -> list[dict]:
         log += [f"{h['name']}: " + (", ".join(f"{m} ({h['schemes'].get(m, 0)} funds, {len(h['skipped'].get(m) or [])} sheets not used)"
                                              for m in h.get("months") or []) or "no month stored") for h in houses.values()]
         err = s.get("perf_error") or (bad[0] if bad else None)
-        return _row("funds", "Mutual fund schemes and portfolios", "Every 20 hours (AMFI) and 12 hours (fund houses) when someone opens a fund page",
+        return _row("funds", "Mutual fund schemes and portfolios", "Every day; AMFI again after 20 hours and the fund houses after 12 when someone opens a fund page",
                     _iso(s.get("perf_at")), err, log + bad, [{"label": "Read now", "path": "/admin/funds/read"}],
                     running=bool(s.get("running") or p.get("running")))
     add("Mutual fund schemes and portfolios", funds)
+
+    def dollar():
+        d = m.daily_reads.dollar_rate()
+        return _row("dollar-rate", "Dollar rate for tax", "Every day", d["at"], d["error"],
+                    [f"₹{d['rate']:.2f} a dollar on {m.daily_reads._day(d['newest'])} (State Bank of India)" if d["rate"] else "",
+                     f"{d['days']} days stored" if d["days"] else ""], [{"label": "Read now", "path": "/admin/dollar-rate/refresh"}])
+    add("Dollar rate for tax", dollar)
 
     def holidays():
         cal = m.calendar_status()

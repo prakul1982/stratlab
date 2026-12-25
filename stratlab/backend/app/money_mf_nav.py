@@ -269,12 +269,14 @@ def daily() -> dict:
         return _daily["data"] or _empty()
 
 
-def keep_fresh(every: float = 900.0) -> None:
+def keep_fresh(every: float = 900.0, also=None) -> None:
     """For a thread started with the server: the saved copy in memory right away, and the file read again whenever it is
-    older than MAX_AGE, so no visitor is the one to trigger it."""
+    older than MAX_AGE, so no visitor is the one to trigger it. `also` (now): the day's other light reads (daily_reads), after it."""
     while True:
         if leader.leading():          # another container leads: it runs this pass
             job_status.one_pass("fund-nav", daily, None, "NAV keep-fresh", private=True)
+            if also:
+                job_status.one_pass("tick:daily_reads", lambda: also(datetime.now(timezone.utc)), None, "daily reads", private=True)
         time.sleep(every)
 
 

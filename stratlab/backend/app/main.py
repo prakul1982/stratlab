@@ -44,7 +44,7 @@ from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
 from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
-from . import autofix, job_status, job_watch, source_health
+from . import autofix, daily_reads, job_status, job_watch, source_health
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
 from . import guest_try  # noqa: E402  (conv101: try one idea without signing in)
@@ -512,7 +512,7 @@ def start_jobs():
     _start("scan_alerts_job", scan_alerts_job.start)
     _start("filing_alerts_job", filing_alerts_job.start)
     _start("deals_job", deals_job.start)
-    _start("mf-nav", lambda: threading.Thread(target=money_mf_nav.keep_fresh, daemon=True, name="mf-nav").start())   # the mutual fund NAV file, read ahead of the pages (R9P-008)
+    _start("mf-nav", lambda: threading.Thread(target=money_mf_nav.keep_fresh, kwargs={"also": lambda now: daily_reads.tick(now)}, daemon=True, name="mf-nav").start())   # the mutual fund NAV file, read ahead of the pages (R9P-008)
     _start("holidays", lambda: threading.Thread(target=holiday_job, daemon=True, name="holidays").start())
     _start("fx-rates", lambda: threading.Thread(target=rates_job, daemon=True, name="fx-rates").start())
     _start("platform-check", lambda: threading.Thread(target=platform_job, daemon=True, name="platform-check").start())
@@ -8597,6 +8597,15 @@ def admin_etf_gaps_refresh(_=Depends(admin.admin_profile)):
         err(502, "etf_list_unavailable", f"The exchange's ETF list couldn't be read: {public_text(str(e)[:160])}")
     etf_job.status.update(read=datetime.now(timezone.utc).isoformat(timespec="minutes"), last_error=None)
     return {"etfs": len(parsed["rows"]), "as_of": parsed["as_of"], "job": etf_job.status}
+
+
+@app.post("/admin/dollar-rate/refresh")
+def admin_dollar_rate_refresh(_=Depends(admin.admin_profile)):
+    """Read the rupee-dollar rates for tax again now."""
+    from . import money_fx
+    if not money_fx.refresh("USD"):
+        err(502, "rates_unavailable", "Neither the State Bank's nor the Reserve Bank's rates could be read just now.")
+    return daily_reads.dollar_rate()
 
 
 @app.post("/admin/holidays/refresh")
