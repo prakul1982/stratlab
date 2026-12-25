@@ -3454,7 +3454,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 @media (max-width: 640px) {
   .k-page a.link, a.link.k-small, a.link.k-any, .k-spread > a.link, .h-filing a.link { padding-block: 12px; margin-block: -4px; }
   .k-stat-d a.link { padding-block: 14px; margin-block: -8px; }
-  a.tap-link, .mine-tl-i .body a { min-height: 44px; margin-block: -6px; }
+  a.tap-link, .mine-tl-i .body a { min-height: 44px; margin-block: -6px; padding-block: 6px; }   /* the padding gives back what the margin takes: words on two lines touched the line under them (Release 236) */
   body .k-search input { min-height: 44px; }
   .nw-snaps .btn.quiet.sm { min-width: 44px; }
 }

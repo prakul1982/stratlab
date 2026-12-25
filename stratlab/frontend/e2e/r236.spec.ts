@@ -98,3 +98,24 @@ test("signed-in Plans with the founding price fits the screen, its badge whole",
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
+
+test("My space: a failed USD/INR read is asked again and shown; an event's words never touch the line under them", async ({ page }) => {
+  let asked = 0;
+  await page.route(/\/chart\/candles\/FX/, async (r) => {
+    if (++asked === 1) return r.fulfill({ status: 502, json: { detail: { code: "source_error", message: "no answer" } } });
+    return r.fulfill({ json: { candles: [{ t: "2026-12-23T00:00:00Z", c: 92.5 }, { t: "2026-12-24T00:00:00Z", c: 92.93 }] } });
+  });
+  await open(page, "/mine", "Coming up", sessionAs("load-233", "u-load-233", "load233@example.com"));
+  await expect(page.getByText("92.93")).toBeVisible({ timeout: 40_000 });
+  expect(asked).toBeGreaterThan(1);
+  const rows = page.getByTestId("mine-coming-list").locator(".mine-tl-i .body");
+  await expect(rows.first()).toBeVisible({ timeout: 40_000 });
+  const gaps = await rows.evaluateAll((els) => els.map((el) => {
+    const t = el.querySelector("b"), d = el.querySelector(".k-stat-d");
+    if (!t || !d) return 0;
+    const range = document.createRange(); range.selectNodeContents(t);
+    return d.getBoundingClientRect().top - range.getBoundingClientRect().bottom;
+  }));
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(-1);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});

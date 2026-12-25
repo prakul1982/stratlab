@@ -75,3 +75,17 @@ test("the theme page reads nothing of a company's row that the server keeps back
   const row = read("src/lib/theme.ts").match(/export interface DiveRow \{([\s\S]*?)\n\}/)[1].replace(/\/\*[\s\S]*?\*\//g, "");
   for (const n of names) assert.doesNotMatch(row, new RegExp(`\\b${n}\\??:`), `DiveRow has no ${n}`);
 });
+
+test("every place that sells a one-time purchase says when it is refunded, in the refund page's terms", () => {
+  const legal = read("src/content/legal.ts");
+  assert.match(legal, /tax pass: ask within 7 days of paying and we refund it in full, as long as you haven't downloaded a tax file/);
+  for (const [file, word] of [["OneTimePrices", "TAX_PASS_REFUND"], ["TaxPass", "TAX_PASS_REFUND"], ["OneTimePrices", "DECK_REFUND"], ["DeckPass", "DECK_REFUND"]])
+    assert.match(read(`src/components/${file}.tsx`), new RegExp(`\\{${word}\\}`), `${file} says ${word}`);
+});
+
+test("on the home page the Tab key goes down the screen: the proof before the sign-in pair, in the app and in the start-up frame", () => {
+  const app = read("src/pages/Login.tsx"), frame = read("scripts/seoPages.mjs");
+  const at = (s, x) => { const i = s.indexOf(x); assert.ok(i > 0, x); return i; };
+  assert.ok(at(app, "{full && <HeroProof />}") < at(app, '"lp-hero-signin" :'));
+  assert.ok(at(frame, "${text(HERO_PROOF)}</a>") < at(frame, '<div class="lp-hero-signin">'));
+});

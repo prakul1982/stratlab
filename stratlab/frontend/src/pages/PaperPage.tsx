@@ -340,7 +340,7 @@ export function PaperPage() {
         : failed ? <ErrorState title="Your sessions couldn't be read" action={{ label: "Try again", onClick: () => { void load(); } }}>Nothing was changed.</ErrorState>
         : rows.length === 0 ? (
           <EmptyState title="No paper trades yet" action={{ label: "Go to your notebooks", to: "/notebooks" }} also={{ label: "Build an options strategy", to: "/options" }}>
-            Open a notebook and choose Paper trade, or build an options strategy and paper trade it (same-day only). A session runs its rules on live prices with fake money.
+            A notebook is one trading idea written as rules: when to buy, when to sell. Open one and choose Paper trade, and its rules run on live prices with fake money. An options strategy can be paper traded too (same-day only).
           </EmptyState>
         ) : (
           <Card label="Your sessions">

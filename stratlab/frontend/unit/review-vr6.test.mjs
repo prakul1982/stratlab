@@ -90,7 +90,7 @@ test("VR6-020: link rows and small buttons are 44px to the thumb on a phone with
   const css = read("src/styles.css");
   const block = css.slice(css.indexOf("/* VR6-020"));
   assert.match(block, /\.k-page a\.link, a\.link\.k-small, a\.link\.k-any, \.k-spread > a\.link, \.h-filing a\.link \{ padding-block: 12px; margin-block: -4px; \}/);
-  assert.match(block, /a\.tap-link, \.mine-tl-i \.body a \{ min-height: 44px; margin-block: -6px; \}/);
+  assert.match(block, /a\.tap-link, \.mine-tl-i \.body a \{ min-height: 44px; margin-block: -6px; padding-block: 6px; \}/);   // (changed on purpose, Release 236: the padding keeps a two-line name off the line under it)
   assert.match(block, /  body \.k-search input \{ min-height: 44px; \}/);         // (changed on purpose, clean209: the rupee link's class and
   assert.match(css, /\.ch-bar \.ch-btn \{ min-height: 44px; \}/);                    // the chart's segmented buttons are used by no page)
 });

@@ -8,6 +8,7 @@ import { track } from "../lib/analytics";
 import { fmtDate } from "../lib/format";
 import { openCheckout, type OneTimeOrder } from "../lib/checkout";
 import { deckPassLines, deckPassPrice, heldDeck, type DeckPassOffer, type HeldDeck } from "../lib/deckPass";
+import { DECK_REFUND } from "../lib/refundWords";
 import { inAndroidApp } from "../lib/androidApp";
 import { Card, Dialog, Working } from "./kit";
 
@@ -92,8 +93,7 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
       <h3 className="k-sub">Or only this company, for one payment</h3>
       <p className="deck-pass-price" data-testid="deck-pass-price">{deckPassPrice(offer, aboutUsd(offer.price, usdRate(pricing)), !!pricing?.invoice?.gst)}</p>
       <ul className="k-list">{deckPassLines(name, offer.days).map((x) => <li key={x}>{x}</li>)}</ul>
-      <p className="k-small k-muted">One payment; nothing renews. Once you download a file it isn't refunded; before that, in full if you ask within 7 days
-        (<Link className="link" to="/refunds">refunds</Link>). We make the files first, so you only pay for a deck that is ready.</p>
+      <p className="k-small k-muted">One payment; nothing renews. {DECK_REFUND} See <Link className="link" to="/refunds">refunds</Link>. We make the files first, so you only pay for a deck that is ready.</p>
       {step === "waiting" ? <Working small label="Razorpay has your payment. Turning the deck on" />
         : step === "late" ? <>
           <p className="k-small" role="status">Your payment went through and the deck opens as soon as Razorpay confirms it, here or the next time you open this page. Its receipt comes by email.</p>

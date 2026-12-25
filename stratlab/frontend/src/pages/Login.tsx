@@ -415,6 +415,9 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
             <div className="row wrap g12">
               {/* Release 107: on the landing the main button is the no-sign-in try-out (#try, opened by GuestTrySection); Google is the second */}
               {full && <a className="btn lp-cta lp-try-main" href="#try" data-testid="hero-try">Try it free, no sign-up</a>}
+              {/* NAV3: a real result anyone can open without signing in; conv101 (P4): one that held up, explained on its own page, not the list.
+                  Release 236: before the sign-in pair here as on the screen, so the Tab key goes down the page */}
+              {full && <HeroProof />}
               {/* ux128 (B-006): on the landing the two sign-in buttons are one quieter row after the try-out and the verdict link (order in
                   the stylesheet), so the first block has one main button and one second */}
               <div className={full ? "lp-hero-signin" : "row wrap g12 lp-signin-wrap"}>
@@ -423,8 +426,6 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
               {/* R61/R64: beside Continue with Google, the email way in as a button of its own, while email sign-in is on (the sign-in page has the form itself) */}
               {!login && <EmailWay className="lp-cta-2" />}
               </div>
-              {/* NAV3: a real result anyone can open without signing in; conv101 (P4): one that held up, explained on its own page, not the list */}
-              {full && <HeroProof />}
             </div>
             {/* Release 225: a person new to shares found nothing on the first screen meant for them */}
             {full && <p className="small muted lp-new" data-testid="hero-new">New to shares? <Link className="link" to="/help#words">Learn the words</Link> or <a className="link" href="/stocks">see a company</a>.</p>}
