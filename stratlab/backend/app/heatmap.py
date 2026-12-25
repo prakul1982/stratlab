@@ -19,6 +19,7 @@ the bell (LIVE13A-012/-029: at 16:05 IST the map still showed the day before's c
 Facts only: a change is a change, a tile's size is the company's market value. Nothing here ranks or rates a stock."""
 import json
 import math
+import threading
 import time
 from bisect import bisect_right
 from concurrent.futures import ThreadPoolExecutor, wait
@@ -312,6 +313,27 @@ def read_missing(region: str, symbols: list[str], through: str | None) -> dict[s
     return got
 
 
+_filling: dict[str, threading.Thread] = {}         # region -> the one background read of a group's missing companies
+_filling_lock = threading.Lock()
+
+
+def group_missing(region: str, symbols: list[str], through: str | None) -> dict[str, list]:
+    """A group's companies the daily run hasn't stored (Release 238: a company that has just joined an index was a hole in its map until the run after
+    the next session): the rows already read, at once; the others are read behind the answer, one read a market at a time, and are there on the next
+    look. Nobody waits for them. More than ON_DEMAND missing is a run that failed, not new members: that is the run's own work."""
+    if not symbols or len(symbols) > ON_DEMAND:
+        return {}
+    kept = {s: _read.get((region, through, s)) for s in symbols}
+    if _history is not None and any(row is None for row in kept.values()):
+        with _filling_lock:
+            at_work = _filling.get(region)
+            if at_work is None or not at_work.is_alive():
+                t = threading.Thread(target=read_missing, args=(region, symbols, through), name="heatmap-fill", daemon=True)
+                _filling[region] = t
+                t.start()
+    return {s: row for s, row in kept.items() if row}
+
+
 # ---------- what the page shows ----------
 def universes(region: str) -> list[dict]:
     from . import breadth
@@ -355,7 +377,7 @@ def tile(symbol: str, row: list, f: dict | None, sector: str | None, region: str
 def view(region: str, universe: str | None = None, min_cap: float | None = None, symbols: list[str] | None = None) -> dict:
     """A group's tiles (or, with `symbols`, those companies'), the largest by market value first, at most MAX_TILES of them, with the
     group's index over the same periods. `pending` is true until the daily run has stored the market's rows once. With `symbols`, a
-    company without a stored row is read on demand (read_missing), else drawn at its stored last price with no change (`price_only`
+    company without a stored row is read on demand (read_missing; a group's own, behind the answer: group_missing), else drawn at its stored last price with no change (`price_only`
     counts those); `members - with_prices - price_only` have neither and are left out."""
     from . import breadth
     group = universe if universe in UNIVERSES[region] else DEFAULT[region]
@@ -376,11 +398,12 @@ def view(region: str, universe: str | None = None, min_cap: float | None = None,
         want = [s for s in breadth.members(group) if not str(s).upper().startswith("DUMMY")]
     rows, sectors = _facts(region)
     tiles = [tile(s, stocks[s], rows.get(s), sectors.get(s), region) for s in want if s in stocks]
+
+    def at_live(extra: dict[str, list]) -> dict[str, list]:      # a company read on demand is brought to the same live prices
+        return {s: (live_row(r, live["quoted"][s]) if s in live["quoted"] else r) for s, r in extra.items()} if live else extra
     if symbols is not None:
         missing = sorted((s for s in want if s not in stocks), key=lambda s: -(_num((rows.get(s) or {}).get("market_cap")) or 0))
-        extra = read_missing(region, missing, doc.get("day")) if missing else {}
-        if live:                                     # a company read on demand is brought to the same live prices
-            extra = {s: (live_row(r, live["quoted"][s]) if s in live["quoted"] else r) for s, r in extra.items()}
+        extra = at_live(read_missing(region, missing, doc.get("day")) if missing else {})
         tiles += [tile(s, extra[s], rows.get(s), sectors.get(s), region) for s in missing if s in extra]
         out["with_prices"] = len(tiles)
         blank = [None] * len(PERIODS)
@@ -388,6 +411,8 @@ def view(region: str, universe: str | None = None, min_cap: float | None = None,
         tiles += [tile(s, [px, *blank, None, None], rows.get(s), sectors.get(s), region) for s, px in last if px and px > 0]
         out["price_only"] = len(tiles) - out["with_prices"]
     else:
+        extra = at_live(group_missing(region, [s for s in want if s not in stocks], doc.get("day")))
+        tiles += [tile(s, r, rows.get(s), sectors.get(s), region) for s, r in extra.items()]
         out["with_prices"] = len(tiles)
     out["members"] = len(want)
     if min_cap:
