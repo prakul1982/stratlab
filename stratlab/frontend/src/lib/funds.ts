@@ -37,13 +37,27 @@ export interface FundHoldings {
   rows: Holding[]; exited: { isin: string; name: string; industry: string; prev_qty: number; prev_pct: number; symbol: string | null }[];
   equity_pct: number; counts: Record<string, number> | null; total_rows: number;
 }
+/** Everything else the fund house's monthly file gives (backend/app/mf_book.py): each group's share, its lines, what is printed under it. */
+export interface BookLine {
+  group: string; name: string; isin: string; note: string; qty: number | null; pct: number; value_lakh: number | null; ytm: number | null; ytc: number | null;
+  maturity: string | null; prev_qty: number | null; prev_pct: number | null; is_new: boolean;
+}
+export type BookFact = [id: string, label: string, kind: "n" | "pct" | "time" | "lakh" | "nil", value: number | null, unit: string];
+export interface FundBook {
+  source: string; house: string; month: string; prev_month: string | null; title: string; as_of: string; url: string | null; whole: boolean; deriv_in: boolean; na_lakh: number | null;
+  groups: { key: string; label: string; pct: number; value_lakh: number | null; lines: number; prev_pct: number | null }[];
+  off: { key: string; label: string; why: string }[]; lines: BookLine[]; unlisted: string[]; facts: BookFact[];
+  navs: [plan: string, start: number | null, end: number | null, paid: number | null][];
+  positions: [kind: string, name: string, series: string, side: string, opened: number, now: number, margin: number | null][];
+  total_lines: number; total_positions: number;
+}
 export interface FundPage {
   id: string; name: string; amc: string; category: string; sub: { category: string; name: string; funds: number } | null;
   benchmark: string | null; risk: string | null; risk_benchmark: string | null; aum_cr: number | null; perf_date: string | null;
   plans: FundPlan[]; returns: ReturnRow[];
   ter: { regular: number | null; direct: number | null; date: string; matched: string; history: { date: string; regular: number | null; direct: number | null }[] } | null;
   report: string | null; nav_read: string | null; in_table: boolean; reading: boolean; source: string; method: string; disclaimer: string;
-  holdings: FundHoldings | null; coverage: Coverage; full: boolean; plan_name: string; free_rows: number;
+  holdings: FundHoldings | null; book?: FundBook | null; months?: string[]; coverage: Coverage; full: boolean; plan_name: string; free_rows: number;
   usd_inr?: { rate: number; fallback: boolean } | null;
 }
 export interface FundMove {

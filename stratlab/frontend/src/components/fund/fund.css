@@ -1,0 +1,42 @@
+/* one fund's page (Release 241, picture 53): what it holds as tiles, returns and industries as bars */
+.hold-map { position: relative; min-width: 0; touch-action: pan-y; }
+.hold-tile { position: absolute; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 4px; overflow: hidden; font-size: 13px; line-height: 1.35; color: var(--ink); background: var(--tile); text-decoration: none; white-space: nowrap; }
+a.hold-tile:hover { color: var(--ink); } .hold-tile:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.hold-tile b { font-weight: 600; } .hold-tile b[data-short] { font-size: 12.5px; font-weight: 500; } .hold-tile:has(> b[data-short]) { padding: 4px 5px; }
+.hold-tile[data-tone="up"], .hold-key [data-k="up"] { --tile: color-mix(in oklab, var(--up) 52%, var(--card)); } .hold-tile[data-tone="down"], .hold-key [data-k="down"] { --tile: color-mix(in oklab, var(--down) 52%, var(--card)); }
+.hold-tile[data-tone="flat"], .hold-key [data-k="flat"] { --tile: var(--line-2); } .hold-tile[data-tone="none"], .hold-key [data-k="none"] { --tile: var(--chip); }
+.hold-tile[data-tone^="k"], .hold-key [data-k^="k"] { --tile: color-mix(in oklab, var(--blue) var(--k), var(--card)); }
+[data-tone="k0"], [data-k="k0"] { --k: 62%; } [data-tone="k1"], [data-k="k1"] { --k: 50%; } [data-tone="k2"], [data-k="k2"] { --k: 42%; } [data-tone="k3"], [data-k="k3"] { --k: 34%; }
+[data-tone="k4"], [data-k="k4"] { --k: 28%; } [data-tone="k5"], [data-k="k5"] { --k: 22%; } [data-tone="k6"], [data-k="k6"] { --k: 17%; } [data-tone="k7"], [data-k="k7"] { --k: 12%; }
+.hold-head { position: absolute; height: 20px; font-size: 13px; line-height: 19px; font-weight: 600; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hold-tip { max-width: none; }
+.hold-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.hold-key [data-k]::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 3px; background: var(--tile); vertical-align: -1px; }
+.hold-key [data-k="fund"], .ret-row[data-k="fund"] { --tile: var(--blue); } .hold-key [data-k="bench"], .ret-row[data-k="bench"] { --tile: var(--dash); } .hold-key [data-k="cat"], .ret-row[data-k="cat"] { --tile: color-mix(in oklab, var(--blue) 34%, var(--card)); }
+
+.fund-part { display: grid; gap: 12px; min-width: 0; padding: 18px 24px 18px; border-top: 1px solid var(--line); }
+.fund-part > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 36px; }
+.fund-part h2 { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
+.fund-part p { margin: 0; }
+.fund-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; }
+.fund-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.fund-two > .fund-part { border-top: 0; align-content: start; } .fund-two > .fund-part + .fund-part { border-left: 1px solid var(--line); }
+.fund-two > .fund-part:only-child { grid-column: 1 / -1; }
+.k-card.fund-card { padding: 0; gap: 0; overflow: visible; }
+.fund-card > .viz-figures:first-child { border-top: 0; }
+
+.ret-bars, .hold-bars { display: grid; margin: 0; padding: 0; list-style: none; }
+.ret-bars > li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.ret-bars > li > span { color: var(--muted); }
+.ret-bars > li > div { display: grid; gap: 3px; padding-right: 118px; }
+.ret-row { position: relative; display: flex; align-items: center; height: 14px; }
+.ret-row i { flex: none; height: 12px; min-width: 2px; border-radius: 2px; background: var(--tile); }
+.ret-row b { margin-left: 7px; font-weight: 400; line-height: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; } .ret-row[data-k="fund"] b { font-weight: 600; color: var(--ink); }
+.ret-row em { font-style: normal; color: var(--muted); }
+.hold-bars[data-tall] { max-height: 372px; overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; }
+.hold-bars > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 32%) 52px; gap: 10px; align-items: center; min-height: 34px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.35; }
+.hold-bars small { margin-left: 8px; font-size: 13px; color: var(--muted); }
+.hold-bars i { height: 9px; min-width: 2px; border-radius: 2px; background: var(--blue); } .hold-bars b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .fund-two { grid-template-columns: minmax(0, 1fr); } .fund-two > .fund-part + .fund-part { border-left: 0; border-top: 1px solid var(--line); } .hold-bars[data-tall] { max-height: 320px; } }
+@media (max-width: 640px) { .fund-part { padding: 16px; } .ret-bars > li { grid-template-columns: 76px minmax(0, 1fr); gap: 8px; } .hold-bars > li { grid-template-columns: minmax(0, 1fr) 26% 50px; } }
+.fund-how { display: grid; gap: 8px; max-width: 100ch; } .fund-how p { margin: 0; }
