@@ -8,7 +8,7 @@ import { deckFileName } from "../src/lib/deckName.ts";
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 // (changed on purpose, rel219, the owner 24 Dec: the deep dive is the company page's Full analysis)
-test("a company's Download menu carries Excel model after its slides; on a plan without company decks it says where it is", () => {
+test("a company's files carry Excel model after its slides; on a plan without company decks it says where it is", () => {
   const s = read("src/components/CompanyDownloads.tsx");
   const pdf = s.indexOf('format="pdf"'), ppt = s.indexOf('format="pptx"'), xls = s.indexOf("<CompanyWorkbookButton region={region} symbol={symbol} name={name} />");
   assert.ok(pdf > 0 && ppt > pdf && xls > ppt, "after the slides");

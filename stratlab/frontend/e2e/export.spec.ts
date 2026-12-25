@@ -77,7 +77,6 @@ test("R21: a theme's first deck shows the loading bar while the AI map is writte
     }
   });
   const box = page.getByTestId("theme-downloads");
-  await box.getByRole("button", { name: "Download" }).click();       // (changed on purpose, rel219: the theme's files are in one menu)
   const done = page.waitForEvent("download", { timeout: 60_000 });
   await box.getByRole("button", { name: "Slides (PDF)" }).click();
   await expect(box.getByRole("status").filter({ hasText: "Preparing the deck: the AI map is being written" }).first()).toBeAttached({ timeout: 5_000 });
@@ -95,11 +94,13 @@ test("themes: Slides (PDF), Slides (PowerPoint) and the companies' CSV each save
   const errors = await open(page, THEME, "Figures from the theme's model", as(0, phone));
   const box = page.getByTestId("theme-downloads");
   await expect(box).toBeVisible();
-  await box.getByRole("button", { name: "Download" }).click();       // (changed on purpose, rel219: the theme's files are in one menu)
-  // Release 230 (the owner, 25 Dec): a card a file, saying what is in it, whole on the screen
+  // Release 231 (the owner, 25 Dec: "how would I know there is a theme guide unless I click on download?"): a card a file on the page itself,
+  // the industry guide first, each saying what is in it; nothing to press first
   await expect(box.getByRole("region")).toHaveCount(4);
-  await expect(box.getByRole("region", { name: "Industry guide" })).toContainText("How the industry works, in pictures");
-  const at = (await box.getByRole("group", { name: "Download this theme" }).boundingBox())!, size = page.viewportSize()!;
+  await expect(box.getByRole("region").first()).toContainText("Industry guide");
+  await expect(box.getByRole("region").first()).toContainText("Start here: how the industry works");
+  for (const f of ["Industry guide (PDF)", "Slides (PDF)", "Workbook (Excel)"]) await expect(box.getByRole("button", { name: f })).toBeVisible();
+  const at = (await page.getByRole("group", { name: "Download this theme" }).boundingBox())!, size = page.viewportSize()!;
   expect(at.x).toBeGreaterThanOrEqual(0); expect(at.x + at.width).toBeLessThanOrEqual(size.width);
   const [pdf] = await Promise.all([page.waitForEvent("download"), box.getByRole("button", { name: "Slides (PDF)" }).click()]);
   // a name people can read in their Downloads (owner, 5 Nov): StratLab - <theme> theme (<market>) - <day>
@@ -129,13 +130,14 @@ test("a Free account's theme deck is a PDF, and its PowerPoint button is locked 
   // (changed on purpose, e2e198: rm199 serves the engine's page, whose ready line is "Figures from the theme's model", not v1's "The whole chain in one table")
   const errors = await open(page, THEME, "Figures from the theme's model", who);
   const box = page.getByTestId("theme-downloads");
-  await box.getByRole("button", { name: "Download" }).click();       // (changed on purpose, rel219: the theme's files are in one menu)
   const lock = box.getByTestId("pptx-locked");
   await expect(lock).toHaveText("🔒 PowerPoint: on Basic", { timeout: 30_000 });
   await expect(lock).toHaveAttribute("href", "/plans");
   await expect(lock).toHaveAttribute("title", /^PowerPoint decks are on Basic: 5 a month\. Free makes 1 theme deck a month as a PDF, each page marked "Made with StratLab · stratlab\.studio"/);
   await expect(box.getByTestId("deck-locked")).toHaveCount(0);
   await expect(box.getByTestId("decks-left")).toContainText("Decks this month: 0 of 1");
+  // (Release 231) the button is as short as its neighbour, so where PowerPoint is stands in the line under the boxes, to read
+  await expect(box.getByTestId("decks-left")).toContainText("PowerPoint is on Basic");
   const [pdf] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), box.getByRole("button", { name: "Slides (PDF)" }).click()]);
   expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
   // (updated on purpose, Release 43: the companies' CSV is a download, so Basic and up; the server answers 402 for Free) the button says so

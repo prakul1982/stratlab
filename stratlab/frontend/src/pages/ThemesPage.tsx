@@ -267,14 +267,15 @@ export function ThemesPage() {
             {(r.intro || r.summary) && <p className="k-lede" data-testid={r.intro ? "theme-intro" : undefined}>{r.intro || r.summary}</p>}
             {/* LIVE13A-020 (LIVE12A-021): after a colon the phrase keeps its own capital ("converges on Leading-edge…" read as a typo) */}
             {r.core && <p className="k-small">The point everything converges on: <b>{r.core}</b>.</p>}
-            {/* rel219 (the owner, 24 Dec: "streamline it, there is a lot of empty space", "this button is just floating alone"): one line: the files
-                in a menu, the theme as a heatmap (L4), and questions about its analysis (feat207ask, only while the owner has it on) */}
+            {/* rel219 (the owner, 24 Dec: "streamline it, there is a lot of empty space", "this button is just floating alone"): one line: the
+                theme as a heatmap (L4), and questions about its analysis (feat207ask, only while the owner has it on) */}
             <div className="k-row" data-testid="theme-actions">
-              <ThemeDownloads r={r} dive={dive} region={region} theme={q} />
               {r.value_chain.some((v) => v.companies.length > 0) && <span data-testid="theme-heatmap"><Link className="btn quiet sm"
                 aria-label="Heatmap of this theme" to={`/invest/heatmap?theme=${encodeURIComponent(q)}&region=${region}`}>Heatmap</Link></span>}
               {v2Dive && <AskDeck kind="theme" region={region} subject={q} name={q} />}
             </div>
+            {/* Release 231 (the owner, 25 Dec): the files as cards on the page, each saying what it is, not behind a Download button */}
+            <ThemeDownloads r={r} dive={dive} region={region} theme={q} />
             {themeFunds(r.etfs).funds.length > 0 && (
               <DataTable label="Funds that track the theme" columns={[
                 { key: "t", header: "Fund", rowHeader: true, cell: (e: (typeof r.etfs)[number]) => <Link className="link" to={`/research/${region}/${encodeURIComponent(e.ticker)}`}><b>{e.ticker}</b></Link> },

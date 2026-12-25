@@ -33,7 +33,6 @@ test("Instinct #3: one Slides (PDF) click makes one file, once (and PowerPoint o
   page.on("request", (r) => { if (/\/research\/deep\/TCS\/deck/.test(r.url())) decks.push(new URL(r.url()).searchParams.get("format") ?? ""); });
   const errors = await signIn(page, u, "/research/IN/TCS", "Key numbers");
   // (changed on purpose, rel219, the owner 24 Dec: the deep dive is the company page's Full analysis; its own address opens that)
-  await page.getByTestId("company-downloads").getByRole("button", { name: "Download" }).click();
   const blobs = () => page.evaluate(() => (window as unknown as { __blobs: { size: number; type: string }[] }).__blobs);
   const before = (await blobs()).length;
 

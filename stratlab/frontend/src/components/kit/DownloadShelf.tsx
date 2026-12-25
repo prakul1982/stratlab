@@ -1,0 +1,26 @@
+import type { ReactNode } from "react";
+
+const PIC = {
+  slides: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M12 16v4M8 20h8M8 12V9M12 12V7.5M16 12v-2" /></>,
+  guide: <><path d="M12 6.5C10 5 7 4.5 3.5 4.7V18c3.5-.2 6.5.3 8.5 1.8 2-1.5 5-2 8.5-1.8V4.7C17 4.5 14 5 12 6.5z" /><path d="M12 6.5v13.3" /></>,
+  sheet: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9.5h16M4 14.5h16M10 4v16" /></>,
+  list: <><path d="M9 6.5h11M9 12h11M9 17.5h11" /><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" /></>,
+};
+
+/** The files of a theme or a company, on the page itself (Release 231, the owner, 25 Dec: "how would I know there is a theme guide unless I click on
+ * download?"; then "in a box like before, just don't keep very big font or very bold"): a small box a file, a line on what it holds, and its
+ * formats as buttons of one size. What a file says for all of them (the month's count, a file being made) stands under the row (`dl-row`). */
+export function DownloadShelf({ label, testId, children }: { label: string; testId: string; children: ReactNode }) {
+  return <div className="dl-shelf" role="group" aria-label={label} data-testid={testId}>{children}</div>;
+}
+
+/** One file's box. What it says while it is made, or why it is not on the plan, stands under its own formats. */
+export function DownloadCard({ icon, title, about, children }: { icon: keyof typeof PIC; title: string; about: string; children: ReactNode }) {
+  return (
+    <section className="dl-card" aria-label={title}>
+      <svg className="dl-pic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PIC[icon]}</svg>
+      <div className="dl-words"><p className="dl-name">{title}</p><p className="dl-about">{about}</p></div>
+      <div className="dl-formats">{children}</div>
+    </section>
+  );
+}

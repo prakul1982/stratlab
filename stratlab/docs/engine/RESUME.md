@@ -28,6 +28,9 @@ engine's build (`universe.kinds_settled`) and on every public or shared page (`p
 a rule of this sort there, once, and bump only `membership`.** A rules bump would ask the AI's fit and audit questions again for every theme
 (`theme_base.misfit_moves`, `audit_moves` keep their answer by RULES). Replay: 21 golden themes and live captures of the three US and Indian themes, before and after.
 
+- Release 231 (25 Dec, the owner: "how would I know there is a theme guide unless I click on download?"): a theme's and a company's files are named on the page
+  itself, a small box each, its formats as buttons of one size (`kit/DownloadShelf.tsx`, the industry guide first), no Download button. The owner sees a picture of it before it ships. Open for task 42: the US medical devices theme's build of 23 Dec was held at C (D24: a
+  figure for 3 of the 15 medtech measures), a B is served.
 **Release 230 (25 Dec, the owner's notes).** No symbol is printed beside a figure anywhere (§ ◊ ‡ †): `figures/marks.py` holds names in words, both engines'
 docspec versions bumped (theme 19, company 28), gate F4 finds one that comes back; a flagged figure is in "Figures to read with care" with why. The
 Download menu is a card a file (`kit/DownloadMenu.tsx` DownloadCard): what it is, then PDF / PowerPoint / Excel; a sheet on a phone. Large companies with
