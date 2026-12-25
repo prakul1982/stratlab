@@ -50,10 +50,13 @@ export interface ResultRow {
 }
 /** One day of a week: how many companies it has and how many of them came in this answer (DE-026). */
 export interface ResultDay { date: string; count: number; shown: number }
+type LaterRow = Pick<ResultRow, "symbol" | "name" | "date" | "when" | "purpose" | "url" | "mine">;
 interface Filters extends CalFilters { purpose: string }
 interface ResultsView {
   region: Region; scope: "mine" | "all"; today: string; updated_at: string | null; more: number; mine_count: number; alerts: boolean; note: string;
   day_rows?: number; weeks: { label: string; from: string; to: string; rows: ResultRow[]; days?: ResultDay[] }[];
+  /** dates already announced past next week, nearest first (invest236): `total` may be more than the rows sent */
+  later?: { total: number; rows: LaterRow[] };
   total: number; matching: number; unknown_size: number; filters: Filters; facets: Facets;
 }
 interface Since { date: string; pct: number }
@@ -353,7 +356,7 @@ export function ResultsPage() {
             action={n ? { label: "Clear filters", onClick: () => set(NO_FILTERS) } : scope === "mine" ? { label: "See all companies", onClick: () => setScope("all") } : undefined}>
             {n ? `${data.total.toLocaleString("en-IN")} ${data.total === 1 ? "company has" : "companies have"} a results date in these two weeks; none meets every filter.`
               : scope === "mine"
-              ? (data.mine_count ? `A later date, if a company has set one, shows on its own page.` : `You have no ${REGION_NAME[region]} stocks yet: they come from your watchlist, notebooks and paper sessions.`)
+              ? (data.mine_count ? `${data.later?.rows.length ? "Later dates already announced are listed below." : "None has announced a later date either."}` : `You have no ${REGION_NAME[region]} stocks yet: they come from your watchlist, notebooks and paper sessions.`)
               : q ? "No company by that name has a results date in these two weeks." : "No results dates announced for these two weeks yet."}
           </EmptyState>
         </Card>
@@ -393,6 +396,17 @@ export function ResultsPage() {
           </Card>
         );
       })}
+      {data?.later && data.later.rows.length > 0 && (
+        <Card>
+          <CardHead title="Announced for later" actions={<span className="k-note">after {resultDay(data.weeks[data.weeks.length - 1]?.to ?? data.today)}</span>} />
+          <DataTable label="Results dates announced for later" csv="results-later" rows={data.later.rows} rowKey={(r) => `${r.symbol}-${r.date}`} columns={[
+            { key: "d", header: "Date", cell: (r) => resultDay(r.date), csv: (r) => r.date },
+            { key: "co", header: "Company", rowHeader: true, cell: (r) => <Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}>{r.name ?? r.symbol}</Link>, csv: (r) => r.name ?? r.symbol },
+            { key: "for", header: "For", cell: (r) => r.purpose, csv: (r) => r.purpose },
+          ] as Column<LaterRow>[]} />
+          {data.later.total > data.later.rows.length && <p className="k-note">The nearest {data.later.rows.length} of {data.later.total.toLocaleString("en-IN")}. Find a company by name to see its date.</p>}
+        </Card>
+      )}
       {data && !empty && (
         <p className="k-note" data-testid="results-prices">
           {pricesLine}

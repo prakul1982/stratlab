@@ -29,7 +29,11 @@ KEY = "results:cal:"                 # results:cal:<region> = {"at": ISO time, "
 # list from the market calendar and the SEC's earnings releases
 CAL_VERSION = 2
 ALERT_KEY = "resultsalert:"          # resultsalert:<uid> = "off" when someone turned the messages off
-AHEAD_DAYS = 21                      # how far ahead each refresh asks for
+# How far ahead each refresh asks for. India's exchange gives every board meeting of any stretch of dates in one answer, so a longer look costs
+# no more reads (invest236: with 21 days, a meeting of 16 January announced on 21 December stayed unseen until the 26th); the US calendar
+# is read a day at a time, so it stays at three weeks.
+AHEAD_DAYS = {"IN": 75, "US": 21}
+LATER_ROWS = 60                      # companies listed under "Announced for later" on the results page
 BEHIND_DAYS = 3                      # ...and how far back (so a refresh also sees what was just reported)
 KEEP_DAYS = 7                        # past results stay listed this long
 MAX_ROWS = 3000
@@ -561,10 +565,10 @@ def set_alerts(uid: str, on: bool):
 
 # ---------- refreshing ----------
 def refresh(region: str, sources: dict, tracked: set[str] | None = None, today: date | None = None) -> dict:
-    """Ask the feeds for the next three weeks (and the last few days) and store the merged calendar.
+    """Ask the feeds for the days ahead (AHEAD_DAYS, and the last few days) and store the merged calendar.
     {"rows": n, "problems": [...]}; the stored calendar is left alone when every source failed."""
     today = today or local_today(region)
-    frm, to = today - timedelta(days=BEHIND_DAYS), today + timedelta(days=AHEAD_DAYS)
+    frm, to = today - timedelta(days=BEHIND_DAYS), today + timedelta(days=AHEAD_DAYS[region])
     tracked, rows, problems, whole, unread = set(tracked or ()), [], [], False, set()
     if region == "IN":
         feed = sources.get("in")
@@ -1300,8 +1304,13 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", today: date | 
             days.append({"date": d, "count": len(on_day), "shown": min(cap, len(on_day)), "session": _session_day(region, d)})
             more += max(0, len(on_day) - cap)
         weeks.append({"label": label, "from": start.isoformat(), "to": end.isoformat(), "days": days, "rows": shown})
+    # what is announced past next week: the nearest days first, the largest companies first in each (every filter applies)
+    after = [r for r in (rich(r) for r in cal["rows"] if r["date"] > last.isoformat() and (scope == "all" or r["symbol"] in mine)
+                         and (not q or q in r["symbol"] or q in str(r.get("name") or "").upper())) if keep(r)]
+    after.sort(key=lambda r: (r["date"], -(r["cap"] or 0), r["symbol"]))
+    later = {"total": len(after), "rows": [{k: r.get(k) for k in ("symbol", "name", "date", "when", "purpose", "url", "mine")} for r in after[:LATER_ROWS]]}
     unknown = sum(1 for r in window if r["band"] is None)       # said whatever the filters (CX2: sizes adding to 9 under "10 companies")
-    return {"region": region, "scope": scope, "today": today.isoformat(), "updated_at": cal["at"], "weeks": weeks,
+    return {"region": region, "scope": scope, "today": today.isoformat(), "updated_at": cal["at"], "weeks": weeks, "later": later,
             "more": more, "day_rows": limit, "mine_count": len(mine), "alerts": alerts_on(uid), "note": NOTE,
             "total": len(window), "matching": len(narrowed), "unknown_size": unknown,
             "filters": {"size": size, "sector": sector, "index": index, "fo": bool(fo), "purpose": purpose if purpose in ("results", "more") else "", "on": on if only else "", "sort": sort},
