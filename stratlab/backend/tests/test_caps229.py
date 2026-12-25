@@ -151,3 +151,18 @@ def test_the_index_list_is_whole_and_its_names_are_clean():
     rows = d["rows"]
     assert len(rows) == 503 and len({r[0] for r in rows}) == 503 and d["as_of"] >= "2026-12-25"
     assert all(r[1] == r[1].strip(" |") and "|" not in r[1] and "." not in r[0] and isinstance(r[3], int) for r in rows)
+
+
+def test_rel239_the_sector_lists_name_only_companies_that_still_trade():
+    """Release 239: the drill-in lists kept symbols of companies bought since (Marathon Oil, Comerica, Electronic Arts, Gujarat Gas), and
+    "GOLD", once Barrick's, had become Gold.com's, shown among the gold miners. A sector fund holds S&P 500 companies of its own sector, so
+    its list is held to the kept S&P 500 list; an industry list is held to the symbols known to be gone or another company's."""
+    from app import breadth, rotation, sector_members, universes
+    sector = {r[0]: breadth.GICS_NAMES.get(r[2], r[2]) for r in universes.sp500_doc()["rows"]}
+    for fund in rotation.SECTORS["US"]["members"]:
+        wrong = [s for s in sector_members.US[fund] if sector.get(s) != rotation.US_NAMES[fund]]
+        assert not wrong, (fund, wrong)
+    gone = {"AVB", "BLD", "CMA", "CTRA", "EA", "EQR", "EXAS", "GOLD", "GPS", "MRO", "SNV", "TMHC", "WBS", "GUJGASLTD"}
+    for market in (sector_members.US, sector_members.IN):
+        for name, members in market.items():
+            assert not gone & set(members) and len(members) == len(set(members)), name

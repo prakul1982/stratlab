@@ -442,6 +442,75 @@ def test_a_cover_page_per_class_counts_every_class():
     assert sec.build(_shares_facts(1, 1, 1, 1, 1) | {"facts": {"us-gaap": _shares_facts(1, 1, 1, 1, 1)["facts"]["us-gaap"]}})["no_cover_count"]
 
 
+def _per_class_company(monkeypatch, cover: dict | None, tickers=("SKYD", "SKYD-WT"), at="2025-11-05", filed="2026-11-09"):
+    """A company whose facts' last single cover count is `at`'s, and whose newest report (`filed`) gives {class: shares} on its cover."""
+    facts = _shares_facts(1_071_666_977, 1_071_666_977, 1_070_000_000, 500_000_000, 0.47)
+    facts["facts"]["dei"]["EntityCommonStockSharesOutstanding"]["units"]["shares"][0]["end"] = at
+    subs = {"cik": 1, "name": "Skydance Corp", "tickers": list(tickers), "filings": {"recent": {
+        "form": ["10-Q", "10-K"], "accessionNumber": ["0001-26-000002", "0001-26-000001"], "filingDate": [filed, "2026-03-26"],
+        "primaryDocument": ["q.htm", "k.htm"], "items": ["", ""]}, "files": []}}
+    ax = "us-gaap:StatementClassOfStockAxis"
+    body = "".join(f'<dei:EntityCommonStockSharesOutstanding contextRef="{c}" unitRef="sh">{n}</dei:EntityCommonStockSharesOutstanding>' for c, n in (cover or {}).items())
+    data = {"cover_shares": sec.cover_shares(sec.instance(instance(body, [ctx(c, None, "2026-11-05", (ax, f"us-gaap:{c}Member")) for c in cover], cur="USD")))} if cover else None
+    s, read = sec.SEC(), []
+    monkeypatch.setattr(s, "filing_data", lambda cik, filing: read.append(filing["accn"]) or data)
+    return s.newest_cover(1, subs, sec.build(facts, subs, symbol=tickers[0])), read
+
+
+def test_rel239_a_count_far_older_than_the_newest_report_is_read_from_that_reports_cover(monkeypatch):
+    # Skydance: one count of November 2025 in the facts, and since then one per class on each cover, after it issued shares for Warner Bros.
+    p, read = _per_class_company(monkeypatch, {"CommonClassA": 40_000_000, "CommonClassB": 2_000_000_000})
+    assert (p["shares"], p["shares_at"], p["shares_from"]) == (2_040_000_000, "2026-11-05", "cover") and read == ["0001-26-000002"]
+    # a count within weeks of the newest report is that report's own: nothing more is read
+    p, read = _per_class_company(monkeypatch, {"CommonClassA": 1, "CommonClassB": 2}, at="2026-11-01")
+    assert p["shares"] == 1_071_666_977 and not read
+
+
+def test_rel239_a_cover_that_cant_be_read_or_counts_one_small_class_changes_nothing(monkeypatch):
+    for cover in (None, {"CommonClassA": 40_000_000}, {"CommonClassA": 20_000_000_000, "CommonClassB": 1}):
+        p, read = _per_class_company(monkeypatch, cover)
+        assert p["shares"] == 1_071_666_977 and p["shares_at"] < "2026" and read
+    # two listed classes, which may not be worth the same: weighed by class_shares, never added up here (Berkshire)
+    p, _ = _per_class_company(monkeypatch, {"CommonClassA": 500_000_000, "CommonClassB": 1_500_000_000}, tickers=("BF-A", "BF-B"))
+    assert p["shares"] == 1_071_666_977
+
+
+def _first_year(monkeypatch, cover: dict, avg: float | None, tickers=("HONA",)):
+    """Honeywell Aerospace as main builds its public page: one 10-Q and no annual report yet."""
+    ax = "us-gaap:StatementClassOfStockAxis"
+    body = "".join(f'<dei:EntityCommonStockSharesOutstanding contextRef="{c}" unitRef="sh">{n}</dei:EntityCommonStockSharesOutstanding>' for c, n in cover.items())
+    cs = sec.cover_shares(sec.instance(instance(body, [ctx(c, None, "2026-10-30", (ax, f"us-gaap:{c}Member")) for c in cover], cur="USD")))
+    facts = {"us-gaap": {"WeightedAverageNumberOfSharesOutstandingBasic": {"units": {"shares": [
+        {"start": "2026-07-01", "end": "2026-09-30", "val": avg, "form": "10-Q", "filed": "2026-11-05"}]}}}} if avg else {}
+    subs = {"cik": 2, "name": "Honeywell Aerospace Inc", "tickers": list(tickers), "filings": {"recent": {"form": ["10-Q"], "accessionNumber": ["0002-26-000001"],
+            "filingDate": ["2026-11-05"], "primaryDocument": ["q.htm"], "items": [""]}, "files": []}}
+    monkeypatch.setattr(main.sec_feed, "cik", lambda s: 2)
+    monkeypatch.setattr(main.sec_feed, "submissions", lambda c, fresh=False: subs)
+    monkeypatch.setattr(main.sec_feed, "filing_data", lambda c, f: {"cover_shares": cs, "facts": facts})
+    monkeypatch.setattr(main.sec_feed, "listing", lambda s: {"name": "Honeywell Aerospace Inc"})
+    monkeypatch.setattr(main.research_hub.yahoo, "meta", lambda s: {"price": 174.03, "type": "EQUITY"})
+    p = main.price_only_company("HONA", {"name": "x"}, sec.NO_RESULTS["quarters"])
+    p["ratios"] = sec.ratios(p, 174.03, 201.0, 160.0)
+    snap = {"market_cap": p["ratios"].get("Market Cap")}
+    return stock_pages.facts("US", "HONA", p, {}, {**snap, "market_cap_cr": snap["market_cap"]}, None,
+                             {"price": 174.03, "price_at": "2026-12-24", "price_basis": "close"}, [], "Listed in the US", None,
+                             {"no_numbers": p["no_numbers"], **main.us_cap_checks(p, "HONA")})
+
+
+def test_rel239_a_company_in_its_first_year_has_a_market_value_from_its_own_report(monkeypatch):
+    f = _first_year(monkeypatch, {"CommonStock": 315_683_000}, 316_000_000)
+    assert stock_pages.shown_cap(f) == pytest.approx(54_938, rel=1e-3) and screens.row("US", "HONA", f)["market_cap"] == pytest.approx(54_938, rel=1e-3)
+    page = stock_pages.render(f, "US", "HONA", None)
+    assert stat(page, "Market cap") and "$54.9" in stat(page, "Market cap") and "data-no-numbers" in page and "data-cap-missing" not in page
+    assert "first annual report" in page and "Market cap and reported figures" not in page
+
+
+def test_rel239_a_first_year_count_its_own_average_doesnt_bear_out_gives_no_market_value(monkeypatch):
+    for cover, avg, tickers in (({"CommonStock": 315_683}, 316_000_000, ("HONA",)), ({"CommonClassA": 1_000, "CommonClassB": 2_000}, None, ("HON-A", "HON-B"))):
+        f = _first_year(monkeypatch, cover, avg, tickers)
+        assert stock_pages.shown_cap(f) is None and "data-cap-missing" in stock_pages.render(f, "US", "HONA", None)
+
+
 def test_the_key_figures_beside_the_last_twelve_months_name_their_year():
     # KPLT: "Net profit, last 12 months $16M" and "P/E 1.4" are the twelve months'; the net margin was its year to Dec 2025's
     f = facts_page("Dec 2025", profit_ttm=16.19, years=[{"year": "Dec 2025", "sales": 270.0, "profit": 1.36, "opm": 5.0, "debt": 1.0}],

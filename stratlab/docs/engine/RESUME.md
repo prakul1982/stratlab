@@ -22,7 +22,11 @@ Read this file first, then act. Do not re-derive state from the long handoff log
   days (Arch Capital had no market value; CAP_CHECKS 3 puts such pages first); a quarter with no depreciation no longer breaks a US page's build
   (`sec._da_quarters`: Concrete Leveling, Boty); a busy home-listing read is asked again in 10 minutes, not 12 hours. The S&P 500 list (`app/data/sp500.json`) is of
   25 Dec 2026: 8 members in, 8 out since October. It is a committed file, so refresh it every quarter; a member that was bought leaves a hole in the US map. A new member's tile no longer waits
-  for the next daily run (Release 238, `heatmap.group_missing`: read behind the answer, up to 24 a group, both markets). The start's early answers (`/me`, `/notebooks`…, `lib/api.ts`
+  for the next daily run (Release 238, `heatmap.group_missing`: read behind the answer, up to 24 a group, both markets).
+- **US share counts (Release 239).** The SEC's company facts leave out a cover page that counts shares per class, so a count can stop
+  (Skydance: November 2025's after its Warner Bros. purchase). One more than 150 days older than the newest 10-K/10-Q is read from that
+  report's cover (`sec.newest_cover`). A company in its first year (`sec.FIRST_YEAR`: no annual results yet) has a market value from its
+  newest report's cover (`sec.first_shares`), on its page, the map and the screener; the page says why the figures are missing. The start's early answers (`/me`, `/notebooks`…, `lib/api.ts`
   `takeEarlyMe`) are used only by the app's first read of that path and never after a write: a late one was given to the refresh after a payment or a price
   change (found by a browser test that failed once).
 - Release 236, the scoring round's fixes: `docs/audits/2026-12-25-scoring-round.md` (repository root) lists every finding and its rule. Theme page answers:

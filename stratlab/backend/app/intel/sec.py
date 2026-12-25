@@ -1241,6 +1241,7 @@ NO_RESULTS = {
                 "so its results can't be shown here.",
     "none": "Doesn't file annual results with the SEC (no 10-K, 20-F or 40-F), so they can't be shown here.",
 }
+FIRST_YEAR = (NO_RESULTS["quarters"], NO_RESULTS["part_year"])        # a company that reports to the SEC, in its first year
 UNREAD = "The company's annual reports are filed as data, but no revenue or profit could be read from them."
 
 
@@ -2264,6 +2265,44 @@ class SEC(Source):
                 facts = merge_facts(facts, {"facts": gq["facts"]})
         return {"cik": cik, "entityName": subs.get("name") or "", "facts": facts["facts"]}, got["filed_with"]
 
+    COVER_STALE_DAYS = 150          # a cover page counts the shares within weeks of its filing (a 20-F at its year end, filed up to four months on)
+
+    def newest_cover(self, cik: int, subs: dict, p: dict) -> dict:
+        """`p` with the share count its newest report's cover page gives, when the one it has is far older than that report. The company
+        facts stop at the last cover page that gave a single count, so a company that began to give one per class kept the old one (Release
+        239, Skydance: 1,071,666,977 shares of November 2025, its Warner Bros. purchase of October 2026 paid in new ones). As it is when the
+        report can't be read, gives a count less than half or more than ten times the one it has (one class of several, or a unit slip), or
+        gives several classes of a company with more than one listed (class_shares weighs those)."""
+        rep, at = latest_filing(subs, ANNUAL_FORMS + ("10-Q",)), str(p.get("shares_at") or "")
+        if not rep or not at or str(rep.get("filed") or "")[:10] <= (date.fromisoformat(at) + timedelta(days=self.COVER_STALE_DAYS)).isoformat():
+            return p
+        cs = (self.filing_data(cik, rep) or {}).get("cover_shares")
+        if not cs or cs.get("treasury") or cs.get("end", "") <= at or not 0.5 <= cs["value"] / p["shares"] <= 10:
+            return p
+        if cs.get("classes", 0) > 1 and len([t for t in subs.get("tickers") or [] if not non_common(t)]) > 1:
+            return p
+        return {**p, "shares": cs["value"], "shares_from": "cover", "shares_at": cs["end"]}
+
+    def first_shares(self, symbol: str) -> dict | None:
+        """{"shares", "shares_from", "shares_at"} of a company whose annual results can't be shown yet (listed or spun off within the year:
+        NO_RESULTS' FIRST_YEAR), from the cover page of its newest 10-Q or 10-K, so its market value is on its page as every other company's
+        is (Release 239: Honeywell Aerospace and Vylor, $55 and $45 billion on their page in the app, none on the public page and the market
+        map). None when the report can't be read or gives none, when its own average share count for the period is more than three times
+        apart (a unit slip), or when it has several listed classes (which may not be worth the same)."""
+        cik = self.cik(symbol)
+        if not cik:
+            return None
+        subs = self.submissions(cik)
+        rep = latest_filing(subs, ("10-K", "10-Q"))
+        got = (self.filing_data(cik, rep) if rep else None) or {}
+        cs = got.get("cover_shares")
+        if not cs or cs.get("classes", 0) > 1 and len([t for t in subs.get("tickers") or [] if not non_common(t)]) > 1:
+            return None
+        avg = [f for f in _facts(got.get("facts") or {}, "WeightedAverageNumberOfSharesOutstandingBasic", "shares") if f.get("val")]
+        if avg and not 1 / 3 <= cs["value"] / float(max(avg, key=lambda f: f["end"])["val"]) <= 3:
+            return None
+        return {"shares": cs["value"], "shares_from": "cover", "shares_at": cs["end"]}
+
     def classes(self, cik: int, subs: dict) -> dict[str, float]:
         """{ticker: shares counted in that ticker's class} for a company with several classes of common stock, from
         its latest report's cover page (see class_shares); {} for one class or when it can't be read now."""
@@ -2365,6 +2404,8 @@ class SEC(Source):
                 if (cs and cs.get("classes", 0) > 1 and cs["value"] > (p.get("shares") or 0)
                         and cs.get("end", "") >= (date.fromisoformat(p["year_end"]) - timedelta(days=400)).isoformat()):
                     p["shares"], p["shares_from"], p["shares_at"] = cs["value"], "cover", cs.get("end") or p.get("shares_at")
+            elif p.get("shares") and not filed_with and not p.get("no_cover_count"):
+                p = self.newest_cover(cik, subs, p)
         except SourceError as e:
             if not e.busy:
                 with self._build_lock:

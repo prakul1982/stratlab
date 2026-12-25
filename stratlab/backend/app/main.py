@@ -5972,9 +5972,15 @@ def price_only_company(sym: str, co: dict, why: str) -> dict | None:
         name = sec_feed.listing(sym).get("name")
     except SourceError:
         name = None
+    counted = None
+    if why in sec.FIRST_YEAR:             # Release 239: its newest report's own share count, so it has a market value from its first year
+        try:
+            counted = sec_feed.first_shares(sym)
+        except SourceError:
+            pass
     return {"name": name or co.get("name") or sym, "ratios": {}, "pl": None, "balance": None, "cashflow": None, "quarters": None,
-            "industry_path": [], "region": "US", "unit": "$ million", "currency": "USD", "documents": [], "foreign": True,
-            "no_numbers": why}
+            "industry_path": [], "region": "US", "unit": "$ million", "currency": "USD", "documents": [], "foreign": not counted,
+            "no_numbers": why, **(counted or {})}
 
 
 def official_page_close(co: dict) -> dict | None:
@@ -6062,7 +6068,7 @@ def us_cap_checks(p: dict, sym: str) -> dict:
     gives n/a, not 0%)."""
     out: dict = {}
     rate = sec.usd_rate(p)
-    if rate:
+    if rate and not p.get("no_numbers"):          # (no annual results to show isn't a company with no revenue)
         sales = sec._latest(p.get("pl"), "Sales")
         out["sales_usd"] = round(float(sales or 0) * rate, 2)
     if not sec.non_common(sym) and (p.get("ads_unread") or not p.get("ads_ratio") and "depositary" in str(p.get("share_note") or "")):

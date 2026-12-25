@@ -171,9 +171,18 @@ def test_a_companys_own_facts_cost_no_extra_read_and_the_parent_is_as_before():
     # changed on purpose, R211: its latest quarterly report is in its facts too (this fixture had left it out, and a quarterly report the
     # facts lack is now read, sec.with_latest_quarters); what is guarded, no read for facts that are whole, is unchanged
     own["facts"]["us-gaap"]["Revenues"]["units"]["USD"].append({**row("2026-09-30", 3600 * M, "2026-07-01", QUARTER[0]), "form": "10-Q", "filed": QUARTER[1]})
+    # Release 239: without that report's cover count, nine months newer than the one it has, the report is read for it: the parent's own
+    # count, never its subsidiaries' added to it
     calls = []
     p = sec.SEC(transport=transport({ES: own, CLP: None, NST: None}, SUBS, calls)).company("ES")
-    assert p["shares"] == 375_496_611 and not p.get("filed_with") and not p.get("cap_why")
+    assert (p["shares"], p["shares_at"]) == (377_027_555, "2026-10-31") and not p.get("filed_with") and not p.get("cap_why")
+    assert len([c for c in calls if c.endswith("_htm.xml")]) == 1
+    # changed on purpose, Release 239: its quarterly report's cover count is in its facts too, as R211's quarter above: nothing is read
+    own["facts"]["dei"]["EntityCommonStockSharesOutstanding"]["units"]["shares"].append(
+        {**row("2026-10-31", 377_027_555, accn=QUARTER[0]), "form": "10-Q", "filed": QUARTER[1]})
+    calls = []
+    p = sec.SEC(transport=transport({ES: own, CLP: None, NST: None}, SUBS, calls)).company("ES")
+    assert p["shares"] == 377_027_555 and not p.get("filed_with") and not p.get("cap_why")
     assert not [c for c in calls if c.endswith("_htm.xml")]
     assert sec.own_name({"entityName": "NSTAR ELECTRIC CO /MA/"}, SUBS[NST]) and not sec.own_name({"entityName": "EVERSOURCE ENERGY"}, SUBS[NST])
 
