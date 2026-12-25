@@ -415,6 +415,7 @@ async def lifespan(app: FastAPI):
     threading.Thread(target=warm_when_alone, daemon=True, name="warm-caches").start()
     # every container serves requests; only the lease's holder runs the jobs and live sessions (a deploy overlaps two)
     leader.current.start(on_gain=lead, on_lose=follow)
+    print(pro_pass.startup_line())
     pro_trial.mark_start()       # auto105: accounts made from the first start with this code on get the 7-day Pro trial (once, kept)
     yield
     if leader.current.leading():
