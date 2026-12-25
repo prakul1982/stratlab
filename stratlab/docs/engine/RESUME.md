@@ -353,7 +353,17 @@ Local branch `viz241`, on top of `rel240`.
 **Release 240 (26 Dec, about 3:20 am IST):** draft PR 597, on its own branch (`cat /tmp/b240`, `claude/release-240-...`), because the shared branch holds the 241 work.
 Phone lists, no default stop, and "Alert me" on a notebook's own rules (`backend/app/rule_alerts.py`, `components/RuleAlertButton.tsx`). Pictures of
 the alert box were sent to the owner; it stays a draft until his yes, then mark it ready (it merges itself when green) and check it live. `rel240` is merged
-into `viz241`. Side-by-side pictures 42 to 78 were sent too; his answers by number are awaited, and none of those pages is built yet.
+into `viz241`. Side-by-side pictures 42 to 78 were sent too.
+
+**The owner's answers on 42 to 78 (26 Dec, after 3:30 am IST): ALL APPROVED, "if everything is there"** (same rule: picture on top, every data point kept). Notes by page:
+- 42 company overview: is the price chart there? It must be. 43: the deck downloads stay as they are; the page only summarises.
+- 53 one fund: pull everything the fund house publishes each month (every holding with shares, value, weight and the rest) and link the document.
+- 55 today's brief: the emailed brief should look the same as the page.
+- 69 closing auction: is it still relevant after the rule change? Check it; remove it only if it isn't.
+- 71 one IPO: everything the DRHP and RHP give.
+- 73 backtest of a screen: everything; the Run again and Reset buttons are placed oddly, fix them.
+- 75 X-ray of holdings: on the phone too. 76 to 78: phones matter less than laptops, but nothing may be cut off and spacing must be right.
+- 240's alert box: he didn't follow what it was; explained, his yes is still awaited.
 
 **The owner's answers on pages 1 to 25 (26 Dec, about 2:30 am IST).** The rule for every page: **the new picture on top, and everything the page
 already has stays on the page below it.** No data point, filter, download, tab, formula or option is removed or hidden behind a Table button; only how
