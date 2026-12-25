@@ -125,6 +125,7 @@ test("S7: two parts that ask for the same thing at once share one call, each wit
   const first = shared("a", ask).then((x) => { x.rows.sort(); return x; }), second = shared("a", ask);
   assert.deepEqual((await first).rows, [1, 2, 3]); assert.deepEqual((await second).rows, [3, 1, 2]); assert.equal(asks, 1);
   await shared("a", ask); assert.equal(asks, 2, "asked again once the first is in");
-  assert.match(src, /if \(method !== "GET"\) \{ sharing\.clear\(\); return go\(\)\.finally\(\(\) => sharing\.clear\(\)\); \}/);
+  // (updated on purpose, Release 237: the same clearing before and after a write, which now also ends the early answers: unit/rel237)
+  assert.match(src, /if \(method !== "GET"\) \{\n    const wrote = \(\) => \{ sharing\.clear\(\); wroteAt = Date\.now\(\); \};\n    wrote\(\);\n    return go\(\)\.finally\(wrote\);\n  \}/);
   assert.match(src, /return raw \|\| signal \? go\(\) : shared\(`\$\{path\}\\n\$\{JSON\.stringify\(headers\)\}`, go\);/, "only for the same sign-in, view and family member");
 });

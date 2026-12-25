@@ -1257,11 +1257,13 @@ def home_listing_dividends(symbol: str, rows: list[dict], yahoo, today: date) ->
     if hit is not None:
         return hit
     out: list[dict] = []
+    keep = 12 * 3600
     try:
         out = _home_missing(symbol.upper(), rows, yahoo, today)
     except Exception as e:                     # a source down or an odd answer: the listed payments stand
         print("home listing dividends:", symbol, type(e).__name__, str(e)[:120])
-    _home_fill.set(key, out, 12 * 3600)
+        keep = 600                             # Release 237: asked again soon; a busy minute hid the missing payments for half a day
+    _home_fill.set(key, out, keep)
     return out
 
 

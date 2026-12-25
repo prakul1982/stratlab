@@ -15,6 +15,15 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - Release 235, in the same PR: `/streak-alternative` (backend/app/streak_page.py), for people who used Zerodha's Streak. The owner said yes on 25 Dec
   ("Do both": the page, and the approved creator email to 31 more creators from Monday 28 Dec; they are in `OUTREACH_PEOPLE`, 94 creators now).
 - Next: the scoring round (six test customers) and the US on par with India.
+- Release 237: dividends rule 2 (`app/dividends.py`). India: a payment is special only by the exchange's word, never by its size (TCS's yearly final made its
+  yield 1.41%, it is 2.67%). US: a larger final paid every year is regular (HSBC), and so are payments that vary or come as a second line (Petrobras, Itau,
+  Bradesco); Costco, CME, Buckle, Progressive and Old Republic keep their specials. Checked on 67 companies' real lists. Stored pages are worked out again when opened.
+- Release 237, also: a foreign filer's page built while the SEC was too busy to give its report (`ads_unread`) is built again within the hour, not after
+  days (Arch Capital had no market value; CAP_CHECKS 3 puts such pages first); a quarter with no depreciation no longer breaks a US page's build
+  (`sec._da_quarters`: Concrete Leveling, Boty); a busy home-listing read is asked again in 10 minutes, not 12 hours. The S&P 500 list (`app/data/sp500.json`) is of
+  25 Dec 2026: 8 members in, 8 out since October. It is a committed file, so refresh it every quarter; a member that was bought leaves a hole in the US map. The start's early answers (`/me`, `/notebooks`…, `lib/api.ts`
+  `takeEarlyMe`) are used only by the app's first read of that path and never after a write: a late one was given to the refresh after a payment or a price
+  change (found by a browser test that failed once).
 - Release 236, the scoring round's fixes: `docs/audits/2026-12-25-scoring-round.md` (repository root) lists every finding and its rule. Theme page answers:
   `theme_routes.for_page` (WEB_UNREAD: row fields no page reads; the page's type `DiveRow` must never name one) and `_READY` (the finished answer of the 16
   themes read last, used only while the kept page, its map, the engine's versions and the newest close are unchanged). `branding.public_text` drops a server
@@ -27,7 +36,7 @@ Read this file first, then act. Do not re-derive state from the long handoff log
   in `app/intel/theme_kinds.py` only (`outside`: another main line, a business left, no chip of its own, no biotechnology company; `halves_of`: a size
   word in a part's name holds for every company; `plain_part`: the name a part is shown under, the stored map keeps its own). Replayed on 21 golden themes
   and 5 live captures. Largest part and company: `docs/sections/base.py` (`sized_layers`, `largest_companies`). `/decks/india-defence.pdf` in the
-  frontend is a fixed file: it keeps the old figures until someone replaces it.
+  frontend is a fixed file: replaced in Release 237 with the deck of 25 Dec 2026, and never by itself.
 
 ## 0c. State at 23 Dec 2026 23:15 UTC (read after 0d)
 

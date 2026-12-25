@@ -923,7 +923,7 @@ def dividend_list(rows, restate: bool = False) -> list[dict]:
         if day and amt and amt > 0:
             from .corp_actions import is_special
             out.append({"date": day, "amount": amt / restated_by(later, day), **({"special": True} if is_special(d) else {}),
-                        **({"named": True} if d.get("sub") in ("interim", "final") else {})})
+                        **({"named": True} if d.get("region") == "IN" or d.get("sub") in ("interim", "final") else {})})
     return out
 
 
@@ -1678,7 +1678,7 @@ def figure_rule_due(f: dict | None) -> bool:
     return least is not None and (f.get("fig_rule") or 0) < FIGURE_RULE and (_num(f.get("market_cap")) or 0) >= least
 
 
-CAP_CHECKS = 2                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
+CAP_CHECKS = 3                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
 CAP_GAP_SALES = 250.0          # ₹ crore or $ million of revenue: a business whose page should have a market value
 CAP_GAP_RETRY = 3 * 86400      # and how often one that still has none is built again first
 
@@ -1686,7 +1686,8 @@ CAP_GAP_RETRY = 3 * 86400      # and how often one that still has none is built 
 def cap_gap_due(f: dict | None, age: float) -> bool:
     """Release 230 (McDonald's, Colgate, Clorox, SBI Cards and 15 more of the two indexes with no market value, some of them fixed releases
     ago, waiting for someone to open the page): whether a stored page of a business of CAP_GAP_SALES or more, with a price and no market value
-    shown, is built again before the others: once under each version of the checks, then every CAP_GAP_RETRY."""
+    shown, is built again before the others: once under each version of the checks, then every CAP_GAP_RETRY. Release 237 (Arch Capital): one whose
+    report couldn't be read just then, so that whether its shares are depositary shares isn't known, within the hour."""
     if not isinstance(f, dict) or f.get("no_numbers") or f.get("not_company") or f.get("filed_with") or _num(f.get("price")) is None:
         return False
     if shown_cap(f) is not None:
@@ -1696,7 +1697,7 @@ def cap_gap_due(f: dict | None, age: float) -> bool:
         sales = next((v for y in reversed(f.get("years") or []) if isinstance(y, dict) and (v := _num(y.get("sales"))) is not None), None)
     if sales is None or sales < CAP_GAP_SALES:
         return False
-    return age >= (UNREAD_FRESH if (f.get("cap_checks") or 0) < CAP_CHECKS else CAP_GAP_RETRY)
+    return age >= (UNREAD_FRESH if (f.get("cap_checks") or 0) < CAP_CHECKS or f.get("ads_unread") else CAP_GAP_RETRY)
 
 
 def basis_missing(f: dict | None) -> bool:
@@ -2099,7 +2100,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
             checks = {**checks, "registrant": str(p["registrant"])}
     return {
         "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, "fig_rule": FIGURE_RULE, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
-                                                      "foreign", "profit_usd", "annual_unread", "quarters_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
+                                                      "foreign", "profit_usd", "annual_unread", "quarters_unread", "ads_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
                                                       "shares_apart", "shares_agree", "cap_rule", "eps_rule", "demerger_on", "acts")
                                if checks.get(k) is not None},
@@ -2306,7 +2307,8 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
         return False                     # e78: a revenue below the net profit, built before the principal line was read: built again
     if eps_rule_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # a P/E on the year for a company that files quarters, built before they were read whole
-    if (stored["facts"].get("annual_unread") or stored["facts"].get("quarters_unread") or stored["facts"].get("type_unread") or annual_behind(stored["facts"])) \
+    if (stored["facts"].get("annual_unread") or stored["facts"].get("quarters_unread") or stored["facts"].get("type_unread")
+            or stored["facts"].get("ads_unread") or annual_behind(stored["facts"])) \
             and now - ts >= UNREAD_FRESH:
         return False                     # built without its latest annual report, which couldn't be read then (R8V-003, R10V-002)
     settled = last_close(region, datetime.fromtimestamp(now, timezone.utc))[1].timestamp() + settle(region)

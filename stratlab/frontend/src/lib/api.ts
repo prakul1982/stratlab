@@ -48,16 +48,22 @@ export function setApiHandlers(h: { unauthorized: () => void; offline: () => voi
 }
 
 /** The account asked for while the app's code downloaded (lib/accountEarly.ts, LIVE13B-004), taken once by the first GET of /me with the same
- * token, and only while fresh; read from the window so this file doesn't depend on that one. */
+ * token, and only while fresh; read from the window so this file doesn't depend on that one. Release 237: only by the app's first read of that
+ * path, and never one asked before a write ended (`wroteAt`). The early code can come after the app has asked for itself; its answer then waited here
+ * and was given to the refresh after a payment, a pass or a price change, which showed the account as it was before. */
+const readOnce = new Set<string>();
+let wroteAt = 0;
 function takeEarlyMe(path: string, method: string, token: string | undefined): Promise<Response> | null {
   type Early = { token: string; at: number; got: Promise<Response> };
   const w = window as unknown as { __stratlabEarlyMe?: Early | null; __stratlabEarlyReads?: Record<string, Early | undefined> };
   if (method !== "GET") return null;
+  const first = !readOnce.has(path);
+  readOnce.add(path);
   // site81: the page's first reads public/early.js asked beside /me (the app-wide lists, Trade's strip), each taken once the same way
   const e = path === "/me" ? w.__stratlabEarlyMe : w.__stratlabEarlyReads?.[path];
   if (!e) return null;
   if (path === "/me") w.__stratlabEarlyMe = null; else delete w.__stratlabEarlyReads![path];
-  return e.token === token && Date.now() - e.at < 30_000 ? e.got : null;
+  return first && e.at > wroteAt && e.token === token && Date.now() - e.at < 30_000 ? e.got : null;
 }
 
 /** site81: a public read public/early.js asked as /config.js ran (a saved sign-in's /public/data-online), taken once while fresh (30 s), as the
@@ -124,7 +130,11 @@ async function send<T = any>(path: string, { method = "GET", body, raw = false, 
     "Content-Type": file ? "application/octet-stream" : "application/json", ...(token ? { Authorization: `Bearer ${token}`, ...viewAsHeaders() } : {}),
     ...(analyticsOff() ? { "X-Analytics": "off" } : {}), ...(token && (member || (scope && PER_PERSON.test(path))) ? { "X-Member": member || scope } : {}) };
   const go = () => answer<T>(path, { method, body, raw, file, signal }, headers, token);
-  if (method !== "GET") { sharing.clear(); return go().finally(() => sharing.clear()); }
+  if (method !== "GET") {
+    const wrote = () => { sharing.clear(); wroteAt = Date.now(); };
+    wrote();
+    return go().finally(wrote);
+  }
   return raw || signal ? go() : shared(`${path}\n${JSON.stringify(headers)}`, go);
 }
 
