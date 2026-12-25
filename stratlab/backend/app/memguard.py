@@ -443,11 +443,14 @@ def census(top: int = 25) -> dict:
     caches at a steady size; two of these an hour apart show which kind of object it is). Admin only, on demand: one pass
     over the tracked objects (about a second), nothing kept."""
     counts: dict[str, list[int]] = {}
-    if _gc_state["frozen"]:        # what was set aside isn't listed: back in for the census (the next slow collection sets it aside again)
-        with _gc_lock:
+    # what was set aside isn't listed: back in for the census (the next slow collection sets it aside again). Listed under the same lock, so
+    # stall_watch can't set it aside again in between (Release 235: a run of the tests met exactly that)
+    with _gc_lock:
+        if _gc_state["frozen"]:
             gc.unfreeze()
             _gc_state["frozen"] = False
-    for o in gc.get_objects():
+        objects = gc.get_objects()
+    for o in objects:
         t = type(o).__name__
         c = counts.get(t)
         size = sys.getsizeof(o, 0)
@@ -456,6 +459,7 @@ def census(top: int = 25) -> dict:
         else:
             c[0] += 1
             c[1] += size
+    del objects        # it holds every object the process has
     types = sorted(((t, n, b) for t, (n, b) in counts.items()), key=lambda x: -x[2])[:top]
     held = []
     for name, mod in list(sys.modules.items()):
