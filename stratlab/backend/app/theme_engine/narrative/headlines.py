@@ -64,7 +64,7 @@ TEMPLATES: dict[str, list[str]] = {
                        "Size and valuation, part by part"],
     "quarter": ["Revenue of the same companies was {agg:theme:quarter_sales:series@<LAST>} in the quarter to <LAST>",
                 "The latest quarters of the same companies"],
-    "sector_lens": ["The busiest quarter is <Q>, with {agg:lens:seasonality:<Q>} of a year's revenue for the median of "
+    "sector_lens": ["The busiest quarter is <MONTHS>, with {agg:lens:seasonality:<Q>} of a year's revenue for the median of "
                     "{agg:lens:seasonality:n|company|companies}",
                     "Capital spending takes {agg:lens:capex_intensity} of revenue for the median company",
                     "The three largest companies hold {agg:theme:cap:top3} of the market value; the median ROCE is {agg:theme:roce:median}",
@@ -147,6 +147,18 @@ def last_label(model: ThemeModel, series_id: str) -> str | None:
     s = model.series.get(series_id)
     pts = [p for p in (s.points if s else []) if p.value is not None]
     return pts[-1].label if pts else None
+
+
+# rel236 (the live Paper and Paperboard page: "The busiest quarter is Q3", July to September, read as October to December by readers whose
+# year starts in April): a quarter of the calendar year is said by its months, never by a number
+QUARTER_MONTHS = {"Q1": "January to March", "Q2": "April to June", "Q3": "July to September", "Q4": "October to December"}
+QUARTER_SHORT = {"Q1": "Jan-Mar", "Q2": "Apr-Jun", "Q3": "Jul-Sep", "Q4": "Oct-Dec"}
+
+
+def season_headline(model: ThemeModel) -> list[dict]:
+    """The sector lens's headline with the busiest quarter by its months: every page that says it."""
+    q = busiest_quarter(model) or "-"
+    return headline("sector_lens", model, Q=q, MONTHS=QUARTER_MONTHS.get(q, q))
 
 
 def busiest_quarter(model: ThemeModel) -> str | None:
@@ -245,6 +257,7 @@ def for_section(kind: str, model: ThemeModel, layer_id: str | None = None) -> li
         p["LAST"] = last_label(model, "theme:quarter_sales:series") or "-"
     elif kind == "sector_lens":
         p["Q"] = busiest_quarter(model) or "-"
+        p["MONTHS"] = QUARTER_MONTHS.get(p["Q"], p["Q"])
     if kind in ("sector_lens", "numbers"):
         pop, nd = refs.value(model, "lens:kpis_populated:count"), refs.value(model, "lens:kpis_not_disclosed:count")
         if pop is not None and nd is not None:

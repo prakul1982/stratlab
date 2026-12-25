@@ -1940,6 +1940,8 @@ def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depend
         dive = page_dive(r, theme, m, profile, refresh=refresh, by=by)
     except Preparing as e:                     # us211: its first page is being made: said at once, the page asks again
         return preparing(str(e))
+    from .theme_kinds import said_plainly
+    dive = said_plainly(dive, m)               # rel236: no part named only by how its companies earn, in what changed too
     return R.ok({**dive, "refresh_state": state} if said else dive)
 
 
@@ -3283,7 +3285,8 @@ def companies_csv(m: dict, dive: dict, r: str, model=None) -> bytes:
                x.get("roce"), x.get("year"), x.get("by"), x.get("what"), yes]
         w.writerow(["" if v is None else (f"'{v}" if isinstance(v, str) and v[:1] in "=+-@" else v) for v in row])
     done = set()
-    for x in members_of(m, dive):
+    from .theme_kinds import said_plainly
+    for x in said_plainly(members_of(m, dive), m):
         own = counted.get(x["symbol"])
         done.add(x["symbol"])
         line({**x, "nm": [], **own} if own else x, None if model is None else "Yes" if own else "No")
@@ -3720,18 +3723,26 @@ def theme_dive_news(q: str, region: str = "IN", profile=Depends(current_profile)
         hit = {**hit, "items": [i for i in hit.get("items") or [] if theme_data.headline_kept(i, r)]}
         NEWS_CACHE.set((r, theme.lower(), key[2]), hit, 20 * 60)     # (the deck reads the page's latest headlines here)
         if news_old(hit):
-            later(("theme-news", r, key[1]), lambda: _news_read(r, theme, m, key, hit), wait=0)
+            # rel236 (the US Biotech theme's newest headline was 19 Nov on 25 Dec): a list of an earlier day is no news, so its first reader waits a
+            # little for today's (read once for everyone); one that is hours old is served and read again behind the page
+            was = hit
+            later(("theme-news", r, key[1]), lambda: _news_read(r, theme, m, key, was), wait=NEWS_WAIT if news_old(hit, over=NEWS_STALE) else 0)
+            now_ = computed.get("theme:news", key, count=False)
+            if now_ is not None and str(now_["value"].get("as_of") or "") > str(hit.get("as_of") or ""):
+                hit = now_["value"]
     if hit is None:
         hit = _news_read(r, theme, m, key)
     return R.ok(hit)
 
 
 NEWS_OLD = 8 * 3600.0         # a theme's kept headlines are read again, behind the page that asked, once they are this old
+NEWS_STALE = 24 * 3600.0      # ...and before it is answered once they are this old
+NEWS_WAIT = 12.0              # seconds at most a reader waits for that read; the list there was is served after it
 
 
-def news_old(hit: dict, now: float | None = None) -> bool:
+def news_old(hit: dict, now: float | None = None, over: float = NEWS_OLD) -> bool:
     try:
-        return (time.time() if now is None else now) - datetime.fromisoformat(str(hit.get("as_of"))).timestamp() > NEWS_OLD
+        return (time.time() if now is None else now) - datetime.fromisoformat(str(hit.get("as_of"))).timestamp() > over
     except ValueError:
         return True
 

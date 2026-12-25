@@ -15,6 +15,11 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - Release 235, in the same PR: `/streak-alternative` (backend/app/streak_page.py), for people who used Zerodha's Streak. The owner said yes on 25 Dec
   ("Do both": the page, and the approved creator email to 31 more creators from Monday 28 Dec; they are in `OUTREACH_PEOPLE`, 94 creators now).
 - Next: the scoring round (six test customers) and the US on par with India.
+- Release 236, theme placements (membership 14, no rules bump; the customer's report on Defence, Paper, Airlines, Semiconductors and Biotech): new rules
+  in `app/intel/theme_kinds.py` only (`outside`: another main line, a business left, no chip of its own, no biotechnology company; `halves_of`: a size
+  word in a part's name holds for every company; `plain_part`: the name a part is shown under, the stored map keeps its own). Replayed on 21 golden themes
+  and 5 live captures. Largest part and company: `docs/sections/base.py` (`sized_layers`, `largest_companies`). `/decks/india-defence.pdf` in the
+  frontend is a fixed file: it keeps the old figures until someone replaces it.
 
 ## 0c. State at 23 Dec 2026 23:15 UTC (read after 0d)
 

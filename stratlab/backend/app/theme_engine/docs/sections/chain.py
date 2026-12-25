@@ -33,13 +33,15 @@ DOES_CHARS = 150     # a card's line, at most (polish171: 130 left the largest c
 
 def does_line(ctx: Ctx, sym: str) -> str:
     """The company's line for "What the largest do": its first plain line that fits a card, else the first that fits once cut to a clause
-    (blurbs.trimmed); "" when none does (its industry restated is never printed: blurbs.fallback)."""
+    (blurbs.trimmed); "" when none does (its industry restated is never printed: blurbs.fallback). rel236: a later line is taken for being shorter
+    only when it is of the business its first line says (AMD's was its networking, not its processors)."""
     mc = ctx.model.companies.get(sym)
     name = mc.company.name if mc else sym
     cands = list(ctx.lines.get(sym) or []) or ([ctx.blurbs[sym]] if ctx.blurbs.get(sym) else [])
     cands = [c for c in cands if c and c != BL.fallback(ctx.model, sym)]
     for c in cands:
-        if (t := BL.short(c, DOES_CHARS)) and not BL.weak(t, name):
+        if (t := BL.short(c, DOES_CHARS)) and not BL.weak(t, name) and (c is cands[0] or (BL.same_business(cands[0], t, name) and " also " not in t)
+                                                                        or not BL.trimmed(cands[0], DOES_CHARS, name)):
             return t
     for c in cands:
         if (t := BL.trimmed(c, DOES_CHARS, name)):
