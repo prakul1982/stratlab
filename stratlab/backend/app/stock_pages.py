@@ -1619,6 +1619,26 @@ def revenue_part_due(f: dict | None) -> bool:
     return sales > 0 and profit > sales
 
 
+def eps_rule_due(f: dict | None) -> bool:
+    """Costco, 25 Dec 2026: P/E and EPS on the year to Aug, "the company reports yearly", because its stored page was built before its 16-week
+    quarter was read (sec.LONG_QUARTER). Whether a stored US page whose P/E is on the latest year, though the company files quarterly earnings
+    per share, was built before today's reading of them (sec.EPS_RULE): it is built again, once."""
+    if not isinstance(f, dict) or f.get("region") != "US" or f.get("no_numbers") or f.get("not_company"):
+        return False
+    from .intel.sec import EPS_RULE
+    return (f.get("eps_rule") or 0) < EPS_RULE and f.get("pe_basis") == "year" and files_quarters(f)
+
+
+def files_quarters(f: dict | None) -> bool:
+    """Whether a US company's filings give it quarterly earnings per share: it doesn't "report yearly", whatever its P/E is on."""
+    return bool((f or {}).get("eps_q"))
+
+
+def year_basis_why(f: dict | None) -> str:
+    """Why a P/E or an EPS is on the latest year and not on the last four quarters, in words that are true of the company."""
+    return ("its filings don't give four quarters in a row up to its latest one" if files_quarters(f) else "the company reports yearly")
+
+
 CAP_RULE_MIN = 5000.0          # ₹ crore: the Indian pages built again under new share-count rules first, by market value (LIVE15A-016)
 
 
@@ -2056,7 +2076,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
                                                       "foreign", "profit_usd", "annual_unread", "quarters_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
-                                                      "shares_apart", "shares_agree", "cap_rule", "demerger_on", "acts")
+                                                      "shares_apart", "shares_agree", "cap_rule", "eps_rule", "demerger_on", "acts")
                                if checks.get(k) is not None},
         **({"book_as_of": p["balance_now"]["at"]} if region == "US" and (p.get("balance_now") or {}).get("equity") is not None else {}),
         "region": region, "symbol": symbol, "name": name, "exchange": exchange,
@@ -2257,6 +2277,8 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
         return False                     # r581: a financial filer's revenue below its net profit: built again (at most hourly)
     if revenue_part_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # e78: a revenue below the net profit, built before the principal line was read: built again
+    if eps_rule_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
+        return False                     # a P/E on the year for a company that files quarters, built before they were read whole
     if (stored["facts"].get("annual_unread") or stored["facts"].get("quarters_unread") or stored["facts"].get("type_unread") or annual_behind(stored["facts"])) \
             and now - ts >= UNREAD_FRESH:
         return False                     # built without its latest annual report, which couldn't be read then (R8V-003, R10V-002)
@@ -4514,7 +4536,7 @@ def _notes(f: dict) -> list[str]:
 PE_NOTE = ("P/E: the last close divided by earnings per share over the last four reported quarters, the profit that belongs "
            "to the company's shareholders per share, as the company reports it. So P/E can differ from market cap divided "
            "by the net profit shown (a different share count, or the profit before minority interests; where they differ, the page gives both). A company that "
-           "reports only once a year has its latest year's earnings, and the P/E names that year; when that year ended "
+           "reports only once a year, or whose filings don't give four quarters in a row, has its latest year's earnings, and the P/E names that year; when that year ended "
            "more than about 15 months before the close, P/E is n/a. A loss has no P/E. Above 1,000 it is n/a.")
 YIELD_NOTE = ("Dividend yield: every dividend per share with an ex-date in the 12 months to the last close, special "
               "dividends included, as a share of that close. n/a when the company's dividends couldn't be read.")

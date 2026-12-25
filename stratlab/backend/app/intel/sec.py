@@ -453,6 +453,8 @@ def instants(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, float
 
 TWELVE_WEEKS = (80, 86)          # days between the first and last day of a 12-week quarter, and a little
 LONG_QUARTER = 125              # ...and of the 16- or 17-week one beside it
+EPS_RULE = 1                    # the version of the quarterly earnings-per-share reading a page is built with (stock_pages.eps_rule_due):
+                                # 1: a year of 12- and 16-week quarters read whole, and a missing fourth quarter is the year less its other three
 
 
 def quarterly(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, float]:
@@ -487,6 +489,14 @@ def quarterly(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, floa
             for (e0, v0), (e1, v1) in zip(runs, runs[1:]):
                 if 80 <= _days(e0, e1) <= most and e1 not in mine:
                     mine[e1] = v1 - v0
+        if unit.endswith("/shares"):
+            # a filer that gives its quarters alone and never the nine months: the fourth is the year less the three filed inside it
+            for (start, end), (_, v) in latest.items():
+                if end in mine or not 340 <= _days(start, end) <= 380:
+                    continue
+                inside = sorted(e for e in mine if start < e < end)
+                if len(inside) == 3 and all(80 <= _days(a, b) <= most for a, b in zip([start, *inside], [*inside, end])):
+                    mine[end] = v - sum(mine[e] for e in inside)
         for end, v in mine.items():
             out.setdefault(end, v)
     return out

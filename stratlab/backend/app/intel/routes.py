@@ -556,12 +556,12 @@ def with_public_eps(region: str, c: dict) -> dict:
         return out
     eps = num(f.get("eps")) or p0 / pe0
     year = f.get("pe_basis") == "year" and f.get("pe_end")
-    basis = (f"Earnings per share for the {stock_pages.pe_label(f)[5:-1]}, from the company's filings (it reports yearly), as on its public page"
+    basis = (f"Earnings per share for the {stock_pages.pe_label(f)[5:-1]}, from the company's filings ({stock_pages.year_basis_why(f)}), as on its public page"
              if year else "Earnings per share over the last four reported quarters, from the company's filings (as on its public page)")
     if _metric(out, "EPS TTM"):
         out = _put_metric(out, "EPS TTM", round(eps, 2), basis, "Per share and returns", "money")
     return _put_metric(out, "P/E", round(live / eps, 2), ("The price over earnings per share for the " + stock_pages.pe_label(f)[5:-1]
-                                                          + " (the company reports yearly)") if year else "The price over EPS TTM")
+                                                          + f" ({stock_pages.year_basis_why(f)})") if year else "The price over EPS TTM")
 
 
 QUARTER_OF = {3: 1, 6: 2, 9: 3, 0: 4}       # months after the fiscal year's end -> the quarter it closes

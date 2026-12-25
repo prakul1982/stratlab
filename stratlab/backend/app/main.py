@@ -5886,6 +5886,7 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
             # else the latest year's, said so (R7V-002, R7V-003); the earnings per share itself, for the app's page
             if p.get("eps_q"):
                 checks["eps_q"] = p["eps_q"]            # the filings' quarterly EPS, for the app's results rows (DD-030)
+            checks["eps_rule"] = sec.EPS_RULE           # the reading of them this page was built with (stock_pages.eps_rule_due)
             if p.get("interest_shown") is False:
                 checks["no_interest"] = True            # no interest expense in the latest annual report (DD-035)
             pe, basis = sec.pe_and_basis(p, close)
