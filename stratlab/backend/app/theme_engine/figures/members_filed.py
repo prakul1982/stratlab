@@ -5,17 +5,20 @@ The analyst's review of 24 Dec 2026 (F27): "Median gross margin 67.7%" of the US
 them file cost of sales every quarter. The lines a member's gross margin, days sales and net debt are worked out from ("company:filed":
 company_engine/figures/us_lines and results_xbrl) were read only when somebody opened that company's own deck. Now an engine build of a theme
 someone opened notes its counted members (`note_theme`, serve.note_opened), and the theme re-check job's idle turn (leader only, inside the memory
-guard's turn) reads one company a turn (`tick`): the SEC's company facts for a US company, the exchange's results filings in XBRL for an Indian
+guard's turn) reads a few companies a turn (`tick`): the SEC's company facts for a US company, the exchange's results filings in XBRL for an Indian
 one, the same reads their decks make. At most PER_DAY a day, each company once an EVERY_DAYS, the largest of every theme first. The theme's next
 build takes them (figures/readers.filed_reader). Two settings rows: the list, and what was looked at. Nothing raises."""
 from __future__ import annotations
 
 import json
+import time
 from datetime import datetime, timedelta, timezone
 
 WANT_KEY = "themes:filed_want"          # {"US:NVDA": [rank in its theme by revenue, day noted]}
 STATE_KEY = "themes:filed_looked"       # {"day": {day: reads}, "looked": {"US:NVDA": when}}
-PER_DAY = 60
+PER_DAY = 160
+PER_TURN = 6                            # companies one idle turn reads (Release 228: one a turn was four an hour, two days for one large theme)...
+TURN_SECONDS = 20.0                     # ...within this long: the turn is the memory guard's
 PER_THEME = 100
 EVERY_DAYS = 30
 WANT_DAYS = 60                          # a company no opened theme has noted for this long leaves the list
@@ -111,8 +114,8 @@ def due(now: datetime | None = None) -> bool:
     return any(not _looked(looked.get(k), now) for k in _load(WANT_KEY))
 
 
-def tick(now: datetime | None = None, read=None) -> dict:
-    """One idle turn's work: {"filed": "US:NVDA", "got": ...} or {}. A company whose source fails is looked at again after EVERY_DAYS like the
+def tick(now: datetime | None = None, read=None, clock=time.monotonic) -> dict:
+    """One idle turn's work: up to PER_TURN companies within TURN_SECONDS: {"US:NVDA": what was read, ...} or {}. A company whose source fails is looked at again after EVERY_DAYS like the
     rest (its own deck still reads it at once), so a filer the source keeps refusing can't hold the list."""
     now = _now(now)
     try:
@@ -120,18 +123,23 @@ def tick(now: datetime | None = None, read=None) -> dict:
         day = now.date().isoformat()
         used = int((st.get("day") or {}).get(day, 0))
         want, looked = _load(WANT_KEY), dict(st.get("looked") or {})
-        label = next((k for k, _v in sorted(want.items(), key=lambda kv: (kv[1][0], kv[0])) if not _looked(looked.get(k), now)), None)
-        if used >= PER_DAY or not label:
-            return {}
-        region, sym = label.split(":", 1)
-        try:
-            got = (read or _read)(region, sym, now)
-        except Exception as e:
-            got = f"not read: {type(e).__name__}: {str(e)[:80]}"
-        looked[label] = now.isoformat(timespec="minutes")
-        cut = (now - timedelta(days=EVERY_DAYS)).isoformat(timespec="minutes")
-        _save(STATE_KEY, {"day": {day: used + (got != "current")}, "looked": {k: v for k, v in looked.items() if v >= cut}})
-        return {"filed": label, "got": got}
+        todo = [k for k, _v in sorted(want.items(), key=lambda kv: (kv[1][0], kv[0])) if not _looked(looked.get(k), now)]
+        done, began = {}, clock()
+        for label in todo[:PER_TURN]:
+            if used >= PER_DAY or (done and clock() - began > TURN_SECONDS):
+                break
+            region, sym = label.split(":", 1)
+            try:
+                got = (read or _read)(region, sym, now)
+            except Exception as e:
+                got = f"not read: {type(e).__name__}: {str(e)[:80]}"
+            done[label] = got
+            used += got != "current"
+            looked[label] = now.isoformat(timespec="minutes")
+        if done:
+            cut = (now - timedelta(days=EVERY_DAYS)).isoformat(timespec="minutes")
+            _save(STATE_KEY, {"day": {day: used}, "looked": {k: v for k, v in looked.items() if v >= cut}})
+        return done
     except Exception as e:
         print("theme members' filed lines: not done:", type(e).__name__, str(e)[:100])
         return {}

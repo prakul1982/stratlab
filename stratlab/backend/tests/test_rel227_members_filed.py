@@ -39,7 +39,7 @@ def test_counted_members_are_noted_largest_first_and_written_once(kv):
     assert M.note_theme("IN", _built([("ITC", "core", 1.0)], "fmcg"), NOW) == 1 and M.note_theme("IN", _built([("X", "core", 1.0)], ""), NOW) == 0
 
 
-def test_one_a_turn_each_once_in_the_window_and_a_refused_one_never_holds_the_list(kv, monkeypatch):
+def test_a_few_a_turn_each_once_in_the_window_and_a_refused_one_never_holds_the_list(kv, monkeypatch):
     M.note_theme("US", _built(CHIPS, "semiconductors"), NOW)
     asked = []
 
@@ -48,8 +48,11 @@ def test_one_a_turn_each_once_in_the_window_and_a_refused_one_never_holds_the_li
         if sym == "NVDA":
             raise RuntimeError("busy")
         return {"kept": True}
-    got = [M.tick(NOW, read) for _ in range(4)]
-    assert asked == [("US", "NVDA"), ("US", "SONY"), ("US", "AMD")] and got[0]["got"].startswith("not read: RuntimeError") and got[3] == {}
+    # (Release 228: a few companies a turn, stopping at its time)
+    ticks = iter([0.0, 5.0, 25.0, 0.0])
+    got = [M.tick(NOW, read, clock=lambda: next(ticks)), M.tick(NOW, read, clock=lambda: next(ticks)), M.tick(NOW, read)]
+    assert asked == [("US", "NVDA"), ("US", "SONY"), ("US", "AMD")] and list(got[0]) == ["US:NVDA", "US:SONY"] and list(got[1]) == ["US:AMD"]
+    assert got[0]["US:NVDA"].startswith("not read: RuntimeError") and got[2] == {}
     assert not M.due(NOW) and M.due(NOW + timedelta(days=M.EVERY_DAYS + 1))
     monkeypatch.setattr(M, "PER_DAY", 3)
     M.note_theme("IN", _built([("ITC", "core", 1.0)], "fmcg"), NOW)
@@ -64,6 +67,5 @@ def test_the_reads_are_the_decks_own_and_a_fresh_one_costs_nothing(kv, monkeypat
     monkeypatch.setattr(results_xbrl, "refresh", lambda r, s, now=None: asked.append(f"{r}:{s}") or {"kept": True})
     M.note_theme("US", _built(CHIPS, "semiconductors"), NOW)
     M.note_theme("IN", _built([("ITC", "core", 1.0)], "fmcg"), NOW)
-    for _ in range(4):
-        M.tick(NOW)
+    assert len(M.tick(NOW)) == 4
     assert sorted(asked) == ["IN:ITC", "NVDA", "SONY"] and M._load(M.STATE_KEY)["day"] == {"2026-12-24": 3}
