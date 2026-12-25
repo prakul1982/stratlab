@@ -4514,6 +4514,8 @@ def _notes(f: dict) -> list[str]:
                    "them.</p>")
     elif why == "no_numbers":
         out.append(f'<p class="note" data-cap-missing>Market cap and reported figures aren\'t shown: {e(public_text(str(f.get("no_numbers"))))}</p>')
+    elif f.get("no_numbers") and shown_cap(f) is not None:
+        out.append(f'<p class="note" data-no-numbers>Reported figures aren\'t shown: {e(public_text(str(f["no_numbers"])))}</p>')
     elif why == "unknown":
         out.append('<p class="note" data-cap-missing>Market cap isn\'t shown: this page has no count of the shares in issue to '
                    "multiply the price by.</p>")
