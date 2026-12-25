@@ -35,11 +35,12 @@ test("LIVE12A-008: the Usual move column goes when no row has a usual move (a 's
 
 test("LIVE12A-005: Movers on a phone: the Stocks field is drawn while the lists load, the loading card holds the list's place, the CSV is in the card's head, and a symbol never runs into its name", () => {
   const s = read("src/pages/MoversPage.tsx");
-  assert.match(s, /\{\(!view \|\| view\.universes\.length > 0\) && \(/);
-  assert.match(s, /<Select id=\{id\} value="" disabled onChange=\{\(\) => undefined\} options=\{\[\{ value: "", label: "Reading…" \}\]\} \/>/);
+  // (updated on purpose, Release 241: every filter is drawn, off, while the first read is out, the Stocks one naming the index it opens with)
+  assert.match(s, /const off = locked \|\| !view;/);
+  assert.match(s, /<Pick label="Stocks" [^\n]* disabled=\{off\} [^\n]*label: region === "IN" \? "NIFTY 500" : "S&P 500" \}\]\} \/>/);
   assert.match(s, /<Card className="mv-wait"><Working label="Reading the market's closes" \/><\/Card>/);
   assert.match(read("src/pages/movers.css"), /\.mv-wait \{ min-height: 520px; \}/);
-  assert.match(s, /actions=\{!locked && rows\.length > 0 \? <CsvButton name=\{`movers \$\{name\} \$\{meta\.label\}`\}/);
+  assert.match(s, /\{!locked && rows\.length > 0 \? <CsvButton name=\{`movers \$\{name\} \$\{meta\.label\}`\}/);
   assert.doesNotMatch(s, /<DataTable csv=/);
   assert.match(read("src/styles.css"), /\.k-table td a, \.k-table th a, \.k-cal-ev a \{ column-gap: 0\.3em; \}/);
 });

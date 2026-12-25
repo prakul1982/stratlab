@@ -27,7 +27,8 @@ export function useViewState<T extends ViewChoices>(key: string, defaults: T, al
     setParams((p) => { const q = new URLSearchParams(p); for (const [k, v] of Object.entries(next)) if (v === defaults[k]) q.delete(k); else q.set(k, v); return q; }, { replace: true, preventScrollReset: true });
   }, [setKept, setParams]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = useCallback((patch: Partial<T>) => write({ ...view, ...patch } as T), [view, write]);
-  const reset = useCallback(() => write(defaults), [write]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** `only`: these choices back to their defaults, the rest as they stand (a page's filters, not its list or its columns) */
+  const reset = useCallback((only?: (keyof T)[]) => write(Array.isArray(only) ? { ...view, ...Object.fromEntries(only.map((k) => [k, defaults[k]])) } as T : defaults), [view, write]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = Object.keys(defaults).filter((k) => view[k] !== defaults[k]).length;
   return { view, set, reset, changed };
 }

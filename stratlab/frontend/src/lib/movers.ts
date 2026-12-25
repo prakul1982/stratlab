@@ -18,7 +18,66 @@ export type MoversView = {
   locked: boolean; plan?: string;
   /** LIVE13A-012/-029: the live round's prices of a later day than `as_of`, and whether the latest session's closes are still being added */
   live?: import("./heatmap").LiveOf | null; behind?: boolean; unsettled?: boolean;
+  /** Release 241: every company of the group for the picture, as column names and rows; absent from an older server. Free has no 52-week columns */
+  every?: { cols: string[]; rows: (string | number | null)[][] };
 };
+
+/* ---------- Release 241: every company of the group, for the picture and the whole lists ---------- */
+/** `sec` its sector; `r` its change over PERIODS (lib/heatmap), in order; `nh` / `nl` a new 52-week high or low that day. */
+export type EveryRow = MoverRow & { sec: string | null; r: (number | null)[]; nh: boolean; nl: boolean };
+const R_COLS = ["r1d", "r1w", "r1m", "r3m", "rytd", "r1y"];
+
+export function everyOf(v: Pick<MoversView, "every"> | null): EveryRow[] | null {
+  if (!v?.every) return null;
+  const at = Object.fromEntries(v.every.cols.map((c, i) => [c, i])) as Record<string, number>;
+  const num = (r: (string | number | null)[], k: string) => { const x = at[k] === undefined ? null : r[at[k]]; return typeof x === "number" ? x : null; };
+  return v.every.rows.map((r) => {
+    const vol = num(r, "vol"), avg = num(r, "avg"), ch = R_COLS.map((k) => num(r, k));
+    return { s: String(r[at.s]), n: String(r[at.n] ?? r[at.s]), sec: (r[at.sec] as string | null) ?? null, cap: num(r, "cap"), px: num(r, "px"), chg: ch[0], r: ch, vol, avg,
+      vx: vol != null && avg ? Math.round(vol / avg * 100) / 100 : null, tv: num(r, "tv"), hi: num(r, "hi"), lo: num(r, "lo"), nh: num(r, "nh") === 1, nl: num(r, "nl") === 1 };
+  });
+}
+
+/** How far the price is under its 52-week high (0 or below), and over its low, in percent. */
+export const offHigh = (r: MoverRow): number | null => (r.px != null && r.hi ? Math.min(0, (r.px / Math.max(r.hi, r.px) - 1) * 100) : null);
+export const offLow = (r: MoverRow): number | null => (r.px != null && r.lo ? Math.max(0, (r.px / Math.min(r.lo, r.px) - 1) * 100) : null);
+
+/** What each of the page's filters may stand at; "" is no filter. `mv`: the move over the period; `vol`: the day's volume against its average;
+ * `wk`: where the price is in its 52 weeks. */
+export const MOVES = [{ value: "", label: "Any" }, { value: "up", label: "Rose" }, { value: "down", label: "Fell" }, { value: "2", label: "2% or more, either way" }, { value: "5", label: "5% or more, either way" }, { value: "10", label: "10% or more, either way" }];
+export const VOLUMES = [{ value: "", label: "Any" }, { value: "1", label: "Above its average" }, { value: "2", label: "2× or more" }, { value: "5", label: "5× or more" }, { value: "10", label: "10× or more" }, { value: "under", label: "Under its average" }];
+export const WEEKS = [{ value: "", label: "Any" }, { value: "nh", label: "New high" }, { value: "nl", label: "New low" }, { value: "h5", label: "Within 5% of its high" }, { value: "h10", label: "Within 10% of its high" }, { value: "l5", label: "Within 5% of its low" }, { value: "l10", label: "Within 10% of its low" }];
+
+export interface MoverFilter { sectors: string[]; min: number; mv: string; vol: string; wk: string; q: string; /** the period, as a place in `r` */ p: number }
+export function filterMovers(rows: EveryRow[], f: MoverFilter): EveryRow[] {
+  const q = f.q.trim().toLowerCase(), secs = new Set(f.sectors), far = Number(f.mv);
+  return rows.filter((r) => {
+    const c = r.r[f.p];
+    if (secs.size && !secs.has(r.sec ?? "Other")) return false;
+    if (f.min && !((r.cap ?? 0) >= f.min)) return false;
+    if (q && !r.s.toLowerCase().startsWith(q) && !r.n.toLowerCase().includes(q)) return false;
+    if (f.mv === "up" ? !((c ?? 0) > 0) : f.mv === "down" ? !((c ?? 0) < 0) : far ? !(Math.abs(c ?? 0) >= far) : false) return false;
+    if (f.vol === "under" ? !(r.vx != null && r.vx < 1) : f.vol ? !(r.vx != null && (f.vol === "1" ? r.vx > 1 : r.vx >= Number(f.vol))) : false) return false;
+    if (f.wk === "nh") return r.nh;
+    if (f.wk === "nl") return r.nl;
+    if (f.wk) { const d = f.wk[0] === "h" ? offHigh(r) : offLow(r); return d != null && Math.abs(d) <= Number(f.wk.slice(1)); }
+    return true;
+  });
+}
+
+/** A list, whole, by the server's own rules (backend movers.lists_of), over the period at `p`. */
+export function listOf(rows: EveryRow[], list: ListId, p = 0): EveryRow[] {
+  const by = (of: EveryRow[], key: (r: EveryRow) => number | null, desc: boolean) =>
+    of.filter((r) => key(r) != null).sort((a, b) => (desc ? key(b)! - key(a)! : key(a)! - key(b)!) || (b.cap ?? 0) - (a.cap ?? 0) || (a.s < b.s ? -1 : 1));
+  const c = (r: EveryRow) => r.r[p] ?? null;
+  if (list === "gainers") return by(rows.filter((r) => (c(r) ?? 0) > 0), c, true);
+  if (list === "losers") return by(rows.filter((r) => (c(r) ?? 0) < 0), c, false);
+  if (list === "traded") return by(rows.filter((r) => r.tv), (r) => r.tv, true);
+  if (list === "spikes") return by(rows.filter((r) => (r.vol ?? 0) > 0 && (r.vx ?? 0) > 1), (r) => r.vx, true);
+  return by(rows.filter((r) => (list === "highs" ? r.nh : r.nl)), (r) => c(r) ?? 0, list === "highs");
+}
+/** A name as a sentence says it: no "Ltd" at its end. */
+export const shortName = (n: string): string => n.replace(/[ ,]+(Ltd|Limited|Inc|Incorporated|Corp|Corporation|plc|Co)\.?$/i, "");
 
 export type { DayOf, LiveOf } from "./heatmap";
 

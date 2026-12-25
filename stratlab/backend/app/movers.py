@@ -38,7 +38,11 @@ TOP = 50                              # rows each list carries on Basic and up (
 TEASER = 5                            # rows each list carries for Free and on the public page: the default index only, no filters
 MAX_CAP = 1e9                         # a smallest market value beyond this is a typo
 VIEW_FOR = 120                        # seconds one group's answer is shared by everyone (the rows change once a day)
-_views = TTLCache(max_items=60, max_bytes=8 * 1024 * 1024)
+_views = TTLCache(max_items=60, max_bytes=24 * 1024 * 1024)      # a value may be a quarter of it: every company of the widest group is about 1.5 MB
+# Release 241: every company of the group, for the page's picture (a column list and rows, so 2,000 companies are 60 KB on the wire). A plan that has
+# the top rows only gets what the heatmap already gives every plan; the 52-week figures (the last four) stay with the feature.
+EVERY = ("s", "n", "sec", "cap", "px", *(f"r{p}" for p in heatmap.PERIODS), "vol", "avg", "tv", "hi", "lo", "nh", "nl")
+MARKS_FROM = EVERY.index("hi")
 
 
 def _num(v) -> float | None:
@@ -100,6 +104,14 @@ def row_of(symbol: str, heat: list, f: dict | None, mark: list | None, region: s
             "hi": _num(mark[1]) if mark else None, "lo": _num(mark[2]) if mark else None}
 
 
+def every_row(symbol: str, heat: list, f: dict | None, mark: list | None, region: str, sector: str | None) -> list:
+    """One company as the picture and its table read it, in the order of EVERY: what row_of says, its sector, its six changes and whether that
+    day set a new 52-week high (nh) or low (nl)."""
+    t = heatmap.tile(symbol, heat, f, sector, region)
+    return [t["s"], t["n"], t["sec"], t["cap"], t["px"], *t["r"], _num(heat[-2]), _num(heat[-1]), t["tv"],
+            _num(mark[1]) if mark else None, _num(mark[2]) if mark else None, int(bool(mark and mark[3])), int(bool(mark and mark[4]))]
+
+
 def _sorted(rows: list[dict], key, desc: bool) -> list[dict]:
     """Rows with a figure, by it (ties by the larger market value, then the symbol)."""
     have = [r for r in rows if key(r) is not None]
@@ -137,7 +149,7 @@ def live_marks(marks: dict[str, list], quoted: dict[str, list], day: str, stored
     return out
 
 
-def view(region: str, universe: str | None = None, min_cap: float | None = None, top: int = TOP, with_live: bool = True) -> dict:
+def view(region: str, universe: str | None = None, min_cap: float | None = None, top: int = TOP, with_live: bool = True, every: bool = False) -> dict:
     """A group's lists, each its `top` rows with its whole count. `pending` is true until the daily run has stored the market's rows once;
     `marks` is false until a run has kept the 52-week marks of the same day (the 52-week lists are then empty, and say so). With
     `with_live` (the app's page), live prices of a later day than the stored closes are used (heatmap.live_rows; `live` says of when),
@@ -164,8 +176,8 @@ def view(region: str, universe: str | None = None, min_cap: float | None = None,
     if not stocks:
         return out
     want = breadth.members(group)
-    facts, _ = heatmap._facts(region)
-    rows = []
+    facts, sectors = heatmap._facts(region)
+    rows, whole = [], []
     for s in want:
         heat = stocks.get(s)
         if not heat:
@@ -176,19 +188,29 @@ def view(region: str, universe: str | None = None, min_cap: float | None = None,
         if live and s not in live["quoted"]:         # no trade yet on the day the live prices are of
             continue
         rows.append(row_of(s, heat, facts.get(s), mark, region))
+        if every:
+            whole.append(every_row(s, heat, facts.get(s), mark, region, sectors.get(s)))
     out["members"], out["with_prices"] = len(want), len(rows)
     if min_cap:
         rows = [r for r in rows if r["cap"] is not None and r["cap"] >= min_cap]
     out["matching"] = len(rows)
     out["lists"] = {k: {"total": len(v), "rows": v[:top]} for k, v in lists_of(rows, marks).items()}
+    if every:                                        # the whole group, whatever smallest market value was asked: the page filters it itself
+        out["every"] = {"cols": list(EVERY), "rows": whole}
     return out
 
 
-def cached(region: str, universe: str | None, min_cap: float | None, top: int = TOP, with_live: bool = True) -> dict:
-    key = (region, universe or heatmap.DEFAULT[region], min_cap or None, top, with_live)
+def teaser_every(v: dict) -> dict:
+    """An answer's `every` without the 52-week figures (Free: the feature's own), the shared answer left as it is."""
+    e = v.get("every")
+    return {**v, "every": {"cols": list(EVERY[:MARKS_FROM]), "rows": [r[:MARKS_FROM] for r in e["rows"]]}} if e else v
+
+
+def cached(region: str, universe: str | None, min_cap: float | None, top: int = TOP, with_live: bool = True, every: bool = False) -> dict:
+    key = (region, universe or heatmap.DEFAULT[region], min_cap or None, top, with_live, every)
     hit = _views.get(key)
     if hit is None:
-        hit = view(region, universe, min_cap or None, top, with_live)
+        hit = view(region, universe, min_cap or None, top, with_live, every)
         _views.set(key, hit, VIEW_FOR)
     return hit
 
@@ -198,10 +220,11 @@ router = APIRouter(tags=["movers"])
 
 
 @router.get("/invest/movers")
-def movers(market: str = "IN", universe: str | None = None, min_cap: float | None = None, profile=Depends(current_profile)):
+def movers(market: str = "IN", universe: str | None = None, min_cap: float | None = None, every: bool = False, profile=Depends(current_profile)):
     """The movers of a group of a market (India or the US) at the last close: every list, each its top rows. Basic and up get TOP rows
     and the filters (the "movers" feature); Free gets the TEASER rows of the default index with `locked` (owner, 12 Nov: the free part only
-    shows the feature is real), whatever filters were asked for, and `plan`, the plan that opens the rest."""
+    shows the feature is real), whatever filters were asked for, and `plan`, the plan that opens the rest. `every` adds every company of the
+    group for the page's picture (Release 241)."""
     from .plans import FEATURE_PLAN, PLANS, allows, plan_of
     region = (market or "").upper()
     if region not in heatmap.UNIVERSES:
@@ -211,8 +234,8 @@ def movers(market: str = "IN", universe: str | None = None, min_cap: float | Non
     if min_cap is not None and not (math.isfinite(min_cap) and 0 <= min_cap <= MAX_CAP):
         err(400, "bad_min_cap", "The smallest market value isn't a number the page offers.")
     if allows(plan_of(profile), "movers"):
-        return ok({**cached(region, universe, min_cap), "locked": False})
-    return ok({**cached(region, None, None, TEASER), "locked": True, "plan": PLANS[FEATURE_PLAN["movers"]]["name"]})
+        return ok({**cached(region, universe, min_cap, every=every), "locked": False})
+    return ok({**teaser_every(cached(region, None, None, TEASER, every=every)), "locked": True, "plan": PLANS[FEATURE_PLAN["movers"]]["name"]})
 
 
 # ---------- the public page ----------
