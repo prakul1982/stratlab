@@ -38,6 +38,7 @@ from datetime import date
 
 from ... import xlsx_book as X
 from ...branding import HIDDEN_LINKS, public_text
+from ...data_rules import OTHER_INCOME, growth_means
 from ...xlsx_styles import (DAYS, INPUT_BLUE, INPUT_FILL, MISSING_FILL, MONEY, MUTED, NAVY, NUM2, PCT, PCT2, PRICE, S_BAND, S_BAND_SUB,
                             S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_LINK, S_MARK, S_MISSING, S_NOTE, S_SECTION, S_SHARE,
                             S_STATE, S_SUBTOTAL, S_TEXT, S_TOTAL, S_UNIT, S_YOURS, TIMES)
@@ -109,7 +110,7 @@ def _day(iso: str | None) -> str:
 # a share under its amount)
 PL = (("sales", "Sales", "Revenue", "amt", "b"), ("expenses", "Expenses", "Expenses", "amt", ""),
       ("ebitda", "Operating profit (EBITDA)", None, "amt", "sub"), ("opm", "EBITDA margin, as stated", None, "pct", "share"),
-      ("other_income", "Other income", "Other income", "amt", ""), ("interest", "Interest", "Interest", "amt", ""),
+      ("other_income", OTHER_INCOME, "Other income", "amt", ""), ("interest", "Interest", "Interest", "amt", ""),
       ("dep", "Depreciation", "Depreciation", "amt", ""), ("operating_income", "Operating income, after depreciation", None, "amt", ""), ("pbt", "Profit before tax", "Profit before tax", "amt", "sub"),
       ("tax_pct", "Tax rate, as stated", "Tax rate, as stated", "pct", "share"), ("profit", "Net profit", "Net profit", "amt", "total"),
       ("profit_owners", "Net profit to shareholders", "Net profit to shareholders", "amt", ""),
@@ -125,7 +126,7 @@ STATED = (("roce", "Return on capital employed (ROCE)", "pct"), ("receivable_day
           ("ccc", "Cash conversion cycle, days", "whole"), ("wc_days", "Working capital days", "whole"))
 QUARTER_ROWS = (("sales", "Sales", "Revenue", "amt", "b"), ("opm", "EBITDA margin, as stated", None, "pct", "share"),
                 ("operating_margin", "Operating margin, after depreciation", None, "pct", "share"),
-                ("other_income", "Other income", "Other income", "amt", ""), ("exceptional", "Exceptional items", "Exceptional items", "amt", ""),
+                ("other_income", OTHER_INCOME, "Other income", "amt", ""), ("exceptional", "Exceptional items", "Exceptional items", "amt", ""),
                 ("profit", "Net profit", "Net profit", "amt", "total"), ("eps", "Earnings a share (EPS)", "Earnings a share (EPS)", "price", ""))
 # rel225: lines only some companies have (a US filer's operating income, a group with other owners), never named as missing where there are none
 ONLY_WHERE_FILED = ("operating_income", "profit_owners", "operating_margin")
@@ -944,6 +945,8 @@ class _Builder:
             return row + 1
         self.para(sh, row, 1, last, f"The {grow} a year at which today's {word}, held for the years below and discounted, ends at the exit multiple. Dividends not counted. "
                                     "Arithmetic on today's price, not a forecast. Blue on yellow is yours to change.", S_NOTE)
+        row += 1
+        self.para(sh, row, 1, last, growth_means("multiple", book=metric == "pb"), S_NOTE)
         row += 1
         sh.set(row, 1, f"Today's {word}", S_LABEL)
         sh.set(row, 2, None if now_src else start, S_YOURS.but(fmt=TIMES), formula=_link_f(now_src) if now_src else None)

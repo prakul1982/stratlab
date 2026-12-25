@@ -90,6 +90,7 @@ function Book({ f, name }: { f: BookFacts; name: string }) {
         actions={<button type="button" className="btn quiet sm" disabled={!changed} onClick={() => setX(open.inputs)}>Reset</button>} />
       <InExcel f={f} name={name} what="This sum and a fuller one are" />
       <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and return on equity")}</p>
+    {f.growth_note && <p className="k-note" data-testid="dcf-growth-note">{f.growth_note}</p>}
       <div className="cw-tool">
         <div className="cw-tool-inputs">
           <InputRow name="Return on equity" unit="%" value={x.roe} min={-10} max={60} step={0.1} onChange={set("roe")} hint={open.roeFrom} />
@@ -162,6 +163,7 @@ function Basic({ f, open, x, setX, changed }: { f: DcfFacts; open: ReturnType<ty
   const show = open.priced || changed;            // no growth gives today's price: nothing is valued until the reader sets the growth
   return <>
     <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and margin")}</p>
+    {f.growth_note && <p className="k-note" data-testid="dcf-growth-note">{f.growth_note}</p>}
     <div className="cw-tool">
       <div className="cw-tool-inputs">
         <InputRow name="Sales growth a year, years 1 to 5" unit="%" value={x.g1} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g1")} />
@@ -197,6 +199,7 @@ function Full({ f, open, x, setX, changed }: { f: DcfFacts; open: ReturnType<typ
   const col = (key: keyof FullRow, header: string) => ({ key, header, numeric: true, cell: (r: FullRow) => amount(r[key]) });
   return <>
     <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and margin")}</p>
+    {f.growth_note && <p className="k-note" data-testid="dcf-growth-note">{f.growth_note}</p>}
     <div className="cw-tool">
       <div className="cw-tool-inputs">
         <h3 className="k-sub">Sales and what is left of them</h3>

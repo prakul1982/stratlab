@@ -7,6 +7,7 @@ export type DcfFacts = { ok: true; symbol: string; region: "IN" | "US"; name: st
   price_at: string | null; market_cap: number; shares: number; debt: number | null; cash: number | null;
   /** Release 236: why the latest years have no capital spending and free cash flow, where they have none */
   capex_note?: string;
+  growth_note?: string;            // Release 236: what the growth it opens at measures, and why "What the price assumes" gives another (the server's words)
   /** rel225: the last four quarters' sales and EBITDA to `to` ("Sep 2026"), where they are filed after the year; the sum starts from them */
   now?: { sales: number; ebitda: number | null; to: string };
   /** rel225: the date of the balance sheet the borrowings and cash are of, and the short-term investments counted in the cash */
@@ -15,7 +16,7 @@ export type DcfFacts = { ok: true; symbol: string; region: "IN" | "US"; name: st
   other_investments?: number };
 /** Release 226: a bank, a lender or an insurer: its filed book value and return on equity, a year each. */
 export type BookFacts = { ok: true; basis: "book"; symbol: string; region: "IN" | "US"; name: string; currency: string; unit: string;
-  years: { year: string; worth: number | null; roe: number | null }[]; price: number; price_at: string | null; market_cap: number; shares: number };
+  years: { year: string; worth: number | null; roe: number | null }[]; price: number; price_at: string | null; market_cap: number; shares: number; growth_note?: string };
 export type DcfAnswer = DcfFacts | BookFacts | { ok: false; why: string };
 
 /** Rates and margins in %, money in the filing's unit. */

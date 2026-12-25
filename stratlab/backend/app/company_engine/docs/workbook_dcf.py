@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from ... import xlsx_book as X
 from ...branding import public_text
+from ...data_rules import growth_means
 from ...xlsx_styles import (FACTOR, INK, INPUT_FILL, MONEY, MUTED, NUM2, PCT, PCT2, PRICE, S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_NOTE, S_OUT, S_SAY,
                             S_SECTION, S_SHARE, S_SUBTOTAL, S_TOTAL, S_YOURS, TIMES)
 from ..model import ratios as RT
@@ -410,7 +411,7 @@ class Sheets:
                     sh.set(rec + 3, 2 + k, None, S_SHARE.but(fmt=PCT, align="right"), formula=when(num(a, z), f'IF({z}>0,{a}/{z},"n.m.")'))
 
     def basic_notes(self, sh: X.Sheet, row: int, last: int, items: list[str]) -> None:
-        self.notes(sh, row, last, [*items, self.issued_note(), "Your inputs, your answer: StratLab puts no value on any share. A point on either rate moves the result a lot. "
+        self.notes(sh, row, last, [*items, self.issued_note(), growth_means("cash", book=self.basis == "book"), "Your inputs, your answer: StratLab puts no value on any share. A point on either rate moves the result a lot. "
                                                                "The full sheet builds the same sum from its parts."])
 
     def basic_say(self, sh: X.Sheet, last: int, what: str) -> None:
@@ -1275,7 +1276,7 @@ class Sheets:
                       "Profit is the return on equity times the book at the year's start. What is not kept for growth is paid out; a figure below nil means new money raised to grow that fast.",
                       f"\"{CASES[1]}\" starts at the growth it delivered ({F['own_words'] or 'too few years are filed, so a round 10%'}), kept between -10% and 30%, and fades in a straight line to the growth for "
                       f"good by year ten. The exit multiple starts at {self.mult_from}; it counts only when you pick it."]
-        items += [self.issued_note(), "Your inputs, your answer: StratLab puts no value on any share. Not investment advice."]
+        items += [self.issued_note(), growth_means("cash", book=not cash), "Your inputs, your answer: StratLab puts no value on any share. Not investment advice."]
         self.notes(sh, row, last, items)
 
 

@@ -5,6 +5,7 @@ working capital days a year): every assumption (growth, margin, rate) is the rea
 and never printed as StratLab's own value of a share. Pure: the caller hands the company's read and its deep view."""
 from __future__ import annotations
 
+from . import data_rules
 from .latest_figures import balance_now, cash_in_hand, twelve_months
 
 YEARS_KEPT = 5
@@ -69,7 +70,7 @@ def inputs(p: dict, view: dict) -> dict:
             return no(NO_BOOK)
         if not price or not cap or price <= 0 or cap <= 0:
             return no(snap.get("cap_note") or NO_PRICE)
-        return {**base, "ok": True, "basis": "book", "years": own, "price": price, "price_at": view.get("price_at"), "market_cap": cap, "shares": cap / price}
+        return {**base, "ok": True, "basis": "book", "growth_note": data_rules.growth_means("cash", book=True), "years": own, "price": price, "price_at": view.get("price_at"), "market_cap": cap, "shares": cap / price}
     days = wc_days(p)
     # rel225 (the page said Microsoft's tax rate "isn't stored" where the Excel model used its 18.4%): a US company's tax rate and interest are kept
     # beside its table (sec.more_lines), and both start from them
@@ -96,5 +97,5 @@ def inputs(p: dict, view: dict) -> dict:
                  **({"other_investments": other} if (other := _num(now.get("other_investments"))) else {})}
     else:
         owed, held, dated = _num(last.get("debt")), cash_of(p), {}
-    return {**base, "ok": True, **({"now": ttm} if ttm else {}), **dated, "years": years, "price": price, "price_at": view.get("price_at"), "market_cap": cap, "shares": cap / price,
+    return {**base, "ok": True, "growth_note": data_rules.growth_means("cash"), **({"now": ttm} if ttm else {}), **dated, "years": years, "price": price, "price_at": view.get("price_at"), "market_cap": cap, "shares": cap / price,
             "debt": owed, "cash": held, **({"capex_note": n["capex_note"]} if n.get("capex_note") else {})}
