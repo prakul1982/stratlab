@@ -465,3 +465,13 @@ def test_a_month_listing_more_files_is_read_again(sources, monkeypatch):
 def test_an_unknown_sub_category_lists_no_fund(sources):
     M.refresh()
     assert M.search(sub="No Such Category")["rows"] == []
+
+
+def test_the_industry_bodys_misspelt_category_is_written_right(sources):
+    """Live on 25 Dec 2026: "Conservative Hyrbid (18)" in the funds page's list; a link with either spelling opens it."""
+    M.refresh()
+    M._mem["perf"]["subs"][1] = ["Hybrid", "Conservative Hyrbid"]
+    M._mem["funds"] = None
+    got = M.search(sub="Conservative Hyrbid")
+    assert got["total"] == 4 and all(r["sub"] == "Conservative Hybrid" for r in got["rows"]) and M.search(sub="conservative hybrid")["total"] == 4
+    assert {"name": "Conservative Hybrid", "category": "Hybrid", "funds": 4} in got["subs"]

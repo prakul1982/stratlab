@@ -639,7 +639,7 @@ JOBS_MAX = 6                # AI parts being written at once, across every theme
 # ops20 (live 12 Dec: three themes put in shadow recorded no build for hours while the nightly re-check kept AI parts running): a kind of
 # background work with a pool of its own runs at most that many at once, apart from JOBS_MAX: it neither waits behind the people's AI parts
 # nor takes one of their places
-POOL_MAX = {"engine-shadow": 1, "theme-page": 2, "theme-file": 1}      # us211: a theme's page made behind it; its deck's file drawn
+POOL_MAX = {"engine-shadow": 1, "theme-page": 2, "theme-file": 1, "theme-news": 1}      # us211: a theme's page made behind it; its deck's file drawn
 _jobs: dict = {}            # (part, market, theme, ...) -> {"state": "running" | "done" | "failed", "message", "code", "at", "done": Event}
 _jobs_lock = threading.Lock()
 
@@ -3702,17 +3702,40 @@ def theme_dive_news(q: str, region: str = "IN", profile=Depends(current_profile)
         # a list kept before today's rules is served by them too (LIVE6-018: quote pages and a row with no source were kept)
         hit = {**hit, "items": [i for i in hit.get("items") or [] if theme_data.headline_kept(i, r)]}
         NEWS_CACHE.set((r, theme.lower(), key[2]), hit, 20 * 60)     # (the deck reads the page's latest headlines here)
+        if news_old(hit):
+            later(("theme-news", r, key[1]), lambda: _news_read(r, theme, m, key, hit), wait=0)
     if hit is None:
-        names = _map_names(m)
-        members = []
-        for sym, name in sorted(names.items()):
-            f = (R.public_facts(r, sym) if callable(R.public_facts) else None) or {}
-            members.append({"symbol": sym, "name": name, "cap": f.get("market_cap"), "filings": (f.get("filings") or [])[:6]})
-        today = datetime.now(timezone.utc).date()
-        hit = {"items": theme_news(r, theme, members, _headlines(r), today), "as_of": datetime.now(timezone.utc).isoformat(timespec="minutes")}
-        NEWS_CACHE.set((r, theme.lower(), key[2]), hit, 20 * 60)
-        computed.put("theme:news", key, hit, label=m.get("sector") or theme, region=r)
+        hit = _news_read(r, theme, m, key)
     return R.ok(hit)
+
+
+NEWS_OLD = 8 * 3600.0         # a theme's kept headlines are read again, behind the page that asked, once they are this old
+
+
+def news_old(hit: dict, now: float | None = None) -> bool:
+    try:
+        return (time.time() if now is None else now) - datetime.fromisoformat(str(hit.get("as_of"))).timestamp() > NEWS_OLD
+    except ValueError:
+        return True
+
+
+def _news_read(r: str, theme: str, m: dict, key: list, was: dict | None = None) -> dict:
+    """The theme's headlines and filings read now and kept. Release 228 (24 Dec 2026: the US Semiconductors page's news ended on 12 Nov): they were
+    kept under the map's own time, so read once in a map's life; a read that finds nothing (the source down) leaves the list there was, asked
+    again after NEWS_OLD."""
+    R = _routes()
+    names = _map_names(m)
+    members = []
+    for sym, name in sorted(names.items()):
+        f = (R.public_facts(r, sym) if callable(R.public_facts) else None) or {}
+        members.append({"symbol": sym, "name": name, "cap": f.get("market_cap"), "filings": (f.get("filings") or [])[:6]})
+    today = datetime.now(timezone.utc).date()
+    hit = {"items": theme_news(r, theme, members, _headlines(r), today), "as_of": datetime.now(timezone.utc).isoformat(timespec="minutes")}
+    if was and was.get("items") and not hit["items"]:
+        hit = {**was, "as_of": hit["as_of"]}
+    NEWS_CACHE.set((r, theme.lower(), key[2]), hit, 20 * 60)
+    computed.put("theme:news", key, hit, label=m.get("sector") or theme, region=r)
+    return hit
 
 
 # ---------- the theme library's index, for the search box (R19) ----------

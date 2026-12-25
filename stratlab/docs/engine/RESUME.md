@@ -28,6 +28,11 @@ engine's build (`universe.kinds_settled`) and on every public or shared page (`p
 a rule of this sort there, once, and bump only `membership`.** A rules bump would ask the AI's fit and audit questions again for every theme
 (`theme_base.misfit_moves`, `audit_moves` keep their answer by RULES). Replay: 21 golden themes and live captures of the three US and Indian themes, before and after.
 
+**Release 228** (25 Dec): `members_filed.tick` reads up to 6 companies a turn, 160 a day; `routes.with_page_close`: a US page whose quote couldn't be read shows its
+public page's last close (NVIDIA, a minute after a restart); the US results days list companies the app has a page for, largest first (`concalls.us_rows`); "Hybrid"
+right in the funds list; a theme's kept headlines are read again behind the page once 8 hours old (`theme_routes._news_read`: they were kept for the map's whole life). **The machine was replaced on 25 Dec**: the live test sign-in is `POST auth/v1/otp` for the StratLab mailbox, its code read from that mailbox
+(owner's standing OK, 24 Dec), the session kept in the scratchpad only; production reads stay GET.
+
 **Release 227** (branch rel227, 25 Dec IST; what the reviews of 24 Dec left): a US company's quarterly earnings a share put on one share count across a split
 (`intel/sec.py` `share_splits`, `one_share_basis`: KLA's P/E); `stock_pages.pe_missing_why` says why a P/E is missing, on the public page and in the app; a book
 value below zero gives no ROE and no P/B; `earnings_filed` names the newest filed quarter the estimates source hasn't reached. **`theme_engine/figures/members_filed.py`**:

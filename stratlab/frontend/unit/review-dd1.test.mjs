@@ -76,7 +76,8 @@ test("DD-030, DD-031: results bars name the fiscal quarter and say what the EPS 
 
 test("DD-044: the chart's footer says splits and bonuses are adjusted for, regular dividends not", () => {
   const c = read("src/components/Research.tsx");
-  assert.match(c, /Prices adjusted for splits and bonus issues, not for regular dividends\./);
+  // (Release 228: "bonus issues" for India alone, a US reader's page says splits)
+  assert.match(c, /Prices adjusted for splits\$\{region === "US" \? "" : " and bonus issues"\}, not for regular dividends\./);
   assert.doesNotMatch(c, /Prices as traded, not adjusted for dividends/);
 });
 

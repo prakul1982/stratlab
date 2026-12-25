@@ -335,10 +335,34 @@ def page_figures(region: str, c: dict) -> dict:
     52-week range checked against the price and taking in today's high and low (R7T-001, R7T-007)."""
     from .company import with_today_range
     # the public EPS first: the payout ratio is the dividends over the EPS TTM the page shows, not the source's (R29B-013: $8.72 vs $8.71)
-    out = with_dividend_yield(with_filed_results(region, with_public_pe_in(region, with_filed_ratios(region, with_public_eps(region, c)))), stored_dividends(region, c["symbol"]), datetime.now(IST).date().isoformat(),
+    out = with_dividend_yield(with_filed_results(region, with_public_pe_in(region, with_filed_ratios(region, with_public_eps(region, with_page_close(region, c))))), stored_dividends(region, c["symbol"]), datetime.now(IST).date().isoformat(),
                               listed=_list_read(region, c["symbol"]))
     from .company import with_sector_panel, without_thin_ratios
     return without_thin_ratios(with_sector_panel(with_today_range(yoy_confirmed(region, per_share_checked(out)))))
+
+
+CLOSE_DAYS = 6               # a public page's close stands in for a quote that couldn't be read for at most this many days
+
+
+def with_page_close(region: str, c: dict) -> dict:
+    """Release 228 (NVIDIA, 25 Dec 2026, a minute after a restart: "there is no current price for this share", one quote read that failed): a US page
+    whose quote gave no price shows its public page's own last close, with its day. Never for a share that hardly trades (WBHC: a print is no price)."""
+    from datetime import date
+    from zoneinfo import ZoneInfo
+
+    from .net import num
+    if region != "US" or num((c.get("quote") or {}).get("price")) or not callable(public_facts):
+        return c
+    try:
+        f = public_facts("US", c["symbol"]) or {}
+        day = date.fromisoformat(str(f.get("price_at"))[:10])
+    except Exception:
+        return c
+    p = num(f.get("price"))
+    if not p or p <= 0 or f.get("price_basis") != "close" or f.get("thin_trading") or f.get("price_flat") or not 0 <= (datetime.now(IST).date() - day).days <= CLOSE_DAYS:
+        return c
+    at = datetime(day.year, day.month, day.day, 16, tzinfo=ZoneInfo("America/New_York")).astimezone(timezone.utc).isoformat()
+    return {**c, "quote": {"price": p, "prev_close": None, "change": None, "change_pct": None, "high": None, "low": None, "at": at}}
 
 
 LARGE_CAP_USD = 10e9          # acc113 (LIVE20-006): a company this large (in dollars) doesn't double its revenue in a year without an annual report saying so
