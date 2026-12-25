@@ -350,7 +350,7 @@ Order: the two cards; the decks (theme, company, comparison, guide), drawn by ou
 before each goes live. One shared set of graphics: `frontend/src/components/viz/` on the web, `backend/app/theme_engine/viz/` in the decks.
 Local branch `viz241`, on top of `rel240`.
 
-**Release 240 (26 Dec, about 3:50 am IST):** draft PR 597, on its own branch (`cat /tmp/b240`, `claude/release-240-...`), because the shared branch holds the 241 work.
+**Release 240 (26 Dec, about 3:20 am IST):** draft PR 597, on its own branch (`cat /tmp/b240`, `claude/release-240-...`), because the shared branch holds the 241 work.
 Phone lists, no default stop, and "Alert me" on a notebook's own rules (`backend/app/rule_alerts.py`, `components/RuleAlertButton.tsx`). Pictures of
 the alert box were sent to the owner; it stays a draft until his yes, then mark it ready (it merges itself when green) and check it live. `rel240` is merged
 into `viz241`. Side-by-side pictures 42 to 78 were sent too; his answers by number are awaited, and none of those pages is built yet.
