@@ -141,9 +141,10 @@ def test_each_figure_gets_its_mark_and_note_once_in_the_figures_stage():
     invalid = fv("net", -26450.0, "check", flags=["invalid", "net profit 10 times its revenue or more (a unit gap); no stored line gives it"])
     nm_gain = fv("net", 662.7, "not_meaningful", flags=["beyond ±100% of revenue", rows.GAIN_NOTE])
     got = {k: bounds.apply({"net": x})["net"] for k, x in (("gain", gain), ("unrec", unrec), ("invalid", invalid), ("nm", nm_gain))}
-    assert [marks.glyph(got[k].mark) for k in ("gain", "unrec", "invalid", "nm")] == ["‡", "†", "§", "‡"]
+    assert [got[k].mark for k in ("gain", "unrec", "invalid", "nm")] == ["gain", "unreconciled", "check", "gain"]
     assert got["invalid"].note.startswith("invalid: net profit") and "…" not in got["invalid"].note
-    assert set(marks.glyph(c) for c in marks.MARKS) == {"‡", "†", "§", "◊"}
+    # (changed on purpose, Release 230, the owner 25 Dec: a flag is said in words, never printed as a symbol)
+    assert {marks.name(c) for c in marks.MARKS} == {"Lifted by a gain", "Not reconciled", "Under check", "Unusual"}
     assert not any(ch.isdigit() for _g, m in marks.MARKS.values() for ch in m)          # legend text prints with no model id (C1)
 
 
@@ -151,7 +152,7 @@ def test_every_document_says_what_each_mark_means():
     from app.theme_engine.docs.sections import base, overview
     from app.theme_engine.figures import marks
     badges = {b for b, _t in overview.LEGEND}
-    assert {"‡", "†", "§", "◊", "n.m."} <= badges
+    assert {"Lifted by a gain", "Not reconciled", "Under check", "Unusual", "n.m."} <= badges and not any(x in "".join(badges) for x in marks.SYMBOLS)
     assert all(g in base.NOTE_STATES for g, _m in marks.MARKS.values()) and not any(ch.isdigit() for ch in base.NOTE_STATES)
 
 
@@ -181,7 +182,7 @@ def test_f4_passes_a_marked_anomaly_and_fires_on_one_without_its_mark():
     assert [(f.code, f.severity, f.subject) for f in got] == [("F4", "P1", s)] and "without its mark and note" in got[0].message
 
 
-def test_f4_reads_the_documents_for_the_mark_the_note_and_its_meaning():
+def test_f4_reads_the_documents_for_a_symbol_the_note_and_its_meaning():
     from app.theme_engine.contracts import to_json
     from app.theme_engine.docs import web
     from app.theme_engine.figures import marks
@@ -189,19 +190,20 @@ def test_f4_reads_the_documents_for_the_mark_the_note_and_its_meaning():
     model, about, s, k = _marked()
     docs = {kd: to_json(v) for kd, v in web.all_three(model, about).items()}
     assert GF.f4_docs(model, docs) == []
-    ref, g = f"co:{s}:{k}", marks.glyph("unusual")
+    ref = f"co:{s}:{k}"
+    assert not any(x in str(docs) for x in marks.SYMBOLS)                    # Release 230: on no page, slide or guide
 
     def strip(x, what):
         if isinstance(x, dict):
             if what == "mark" and x.get("ref") == ref:
-                return {**x, "text": x["text"].replace(g, "")}
+                return {**x, "text": x["text"] + marks.SYMBOLS[1]}
             if what == "note" and x.get("ref") == ref + ":note":
                 return {"text": ""}
             return {kk: strip(v, what) for kk, v in x.items()}
         if isinstance(x, list):
             return [strip(v, what) for v in x]
         return x
-    for what, says in (("mark", "without its mark"), ("note", "no note saying what its mark is")):
+    for what, says in (("mark", "with a symbol"), ("note", "no note saying why")):
         broken = {**docs, "analysis": strip(docs["analysis"], what)}
         got = GF.f4_docs(model, broken)
         assert got and all(f.code == "F4" and f.severity == "P1" for f in got) and any(says in f.message for f in got), what

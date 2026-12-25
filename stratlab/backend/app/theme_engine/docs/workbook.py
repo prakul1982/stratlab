@@ -9,12 +9,12 @@ Sheets, each left out when the model holds nothing for it:
   model/aggregates): a median over the companies whose figure is a plain one, rounded to two places, "few" under three (docs/refs), a part
   under its floor of companies with no total of its own. A test works every formula out and checks it against docs/refs, id by id.
 - Companies: every company counted, part by part, with every figure held. A figure left out of the medians is words in its cell, as the deck
-  prints it ("n.m.", "12.3%‡"), so no formula counts it; a figure kept but unusual is a number with its mark. "Counted" is the reader's to
+  prints it ("n.m.", "n.a."), so no formula counts it; a figure kept but unusual is a number, said on the sheet of figures to read with care. "Counted" is the reader's to
   change ("No" takes a company out of every sum and median); the row above the headings follows the sheet's filter.
 - Valuation, Balance sheets: the range, the count and the median of each measure, part by part, live too.
 - Five years: the same companies' revenue and margin for each year (the model's series), with charts; Company years: each company's own.
 - Industry measures: the measures of each family the parts are read by (lens/library), their medians and each company's value.
-- Marked figures: each marked figure with its value and what its mark says; Listed, not counted: the companies named with a part and why not.
+- Figures with care: each flagged figure with its value and why; Listed, not counted: the companies named with a part and why not.
 - Sources and method.
 
 Nothing here reads a store or a source or asks the AI: the model only."""
@@ -107,11 +107,6 @@ def money_fmt(region: str, v=None) -> str:
     return INDIAN_FORMAT if region == "IN" else "#,##0;[Red]-#,##0"
 
 
-def with_glyph(code: str, glyph: str) -> str:
-    """A number format that prints a mark after the number, in each of its parts."""
-    return ";".join(f'{p}"{glyph}"' for p in code.split(";")) if glyph else code
-
-
 def day(iso) -> str:
     t = fmt.day(iso)
     return "" if t == fmt.DASH else t
@@ -185,7 +180,7 @@ class _Builder:
         """A company's figure: a number when it is one the medians count, else the words the deck prints for it. True for a number."""
         if fv is not None and fv.usable():
             v = float(fv.value)
-            f = with_glyph(self.fmt_of(kind, v), marks.glyph(marks.mark_of(fv)))
+            f = self.fmt_of(kind, v)
             sh.set(row, col, v / 100 if kind in ("pct", "chg") else v, X.Style(fmt=f))
             return True
         t = R.display(self.m, ref) if fv is not None else fmt.DASH
@@ -787,9 +782,9 @@ class _Builder:
                     if fv is not None and fv.usable():
                         v = float(fv.value)
                         sh.set(row, 4 + i, v / 100 if kind in ("pct", "chg") else v,
-                               X.Style(fmt=with_glyph(self.kpi_fmt(kind, v), marks.glyph(marks.mark_of(fv)))))
+                               X.Style(fmt=self.kpi_fmt(kind, v)))
                     else:
-                        t = fmt.show(fv.value, kind, fv.state, k["unit"], False, marks.glyph(marks.mark_of(fv))) if fv is not None else fmt.DASH
+                        t = fmt.show(fv.value, kind, fv.state, k["unit"], False) if fv is not None else fmt.DASH
                         sh.set(row, 4 + i, t, DASH_STYLE if t == fmt.DASH else S_STATE)
             row += 3
         sh.freeze = (3, 1)
@@ -809,11 +804,11 @@ class _Builder:
                     rows.append((x, s, k, fv))
         if not rows:
             return
-        sh = self.sheet("Marked figures", "C00000", f"{m.header.name}: figures that carry a mark",
-                        "Each figure our checks marked, as the Companies sheet prints it, the value held and what the mark says.",
-                        "Each figure our checks marked: its value, why, and whether the medians count it.")
+        sh = self.sheet("Figures with care", "C00000", f"{m.header.name}: figures to read with care",
+                        "Each figure our checks flagged, as the Companies sheet prints it, the value held and why.",
+                        "Each figure our checks flagged: its value, why, and whether the medians count it.")
         for c, (h, w) in enumerate((("Company", 40), ("Symbol", 14), ("Part", 40), ("Figure", 28), ("As printed", 12), ("Value held", 13),
-                                    ("In the medians", 11), ("What its mark says", 80)), 1):
+                                    ("In the medians", 11), ("Why", 80)), 1):
             sh.set(4, c, h, S_HEAD if c in (5, 6, 7) else S_HEAD_L)
             sh.width(c, w)
         sh.heights[4] = 32
@@ -908,14 +903,14 @@ class _Builder:
             ("What that rests on", "; ".join(f"{w}: {fmt.count(n)}" for w, n in sorted(mix.items(), key=lambda t: -t[1])) + ". Checked in its own words: "
              "the company's own description shows the theme's work." if mix else ""),
             ("A median", "The middle company of those counted in the part that have the figure, rounded to two places. Left out: a figure in words (n.m., n.a.) and one "
-                         "marked ‡, † or §. Fewer than three companies with the figure: few, no median."),
+                         "our checks flagged (sheet Figures with care). Fewer than three companies with the figure: few, no median."),
             ("Revenue and market value", "Added up over the companies counted. Where a parent and its listed subsidiary are both counted, the subsidiary's revenue and "
                                          "the parent's stake in it are counted once."),
             ("The years", "Each line is the same companies in every year shown. A margin together is their profit over their revenue, not an average of their margins."),
             ("Changing the file", "The parts' totals, medians and counts are formulas over Companies: type over a figure, or set Counted to No, and they follow. "
                                   "The years, the industry's measures, the marks and the companies listed do not read Counted.")])
         block("What each measure is", [(a, b) for k, a, b in GLOSSARY if k in self.has])
-        block("Marks", [(t, S_(w)) for t, w in marks.STATES] + [(g, S_(w)) for g, w in marks.MARKS.values()])
+        block("Terms", [(t, S_(w)) for t, w in marks.STATES] + [(g, S_(w)) for g, w in marks.MARKS.values()])
         items = [str(i.get("what") or "") for i in self.known.get("items") or [] if isinstance(i, dict)]
         if items:
             block("Under review", [(f"Point {i + 1}", t) for i, t in enumerate(items)])

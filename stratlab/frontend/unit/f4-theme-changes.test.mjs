@@ -10,13 +10,13 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 globalThis.window ??= { STRATLAB_CONFIG: { API_BASE: "", SUPABASE_URL: "", SUPABASE_ANON_KEY: "" } };
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("f4: the theme page has no 'What changed' for anyone, and the downloads hold 'Workbook (XLSX)' beside the slides", () => {
+test("f4: the theme page has no 'What changed' for anyone, and the downloads hold the Excel workbook beside the slides", () => {
   const page = read("src/pages/ThemesPage.tsx");
   assert.doesNotMatch(page, /ChangesCard|What changed/);
   const dl = read("src/components/ThemeDive.tsx");
-  assert.ok(dl.indexOf("<WorkbookButton") > dl.indexOf('"Slides (PowerPoint)"'));
+  assert.ok(dl.indexOf("<WorkbookButton") > dl.indexOf('<DeckButton format="pptx"'));
   const comp = read("src/components/ThemeChanges.tsx");
-  assert.match(comp, /Workbook \(XLSX\)/);
+  assert.match(comp, /"Workbook \(Excel\)"/);
   assert.match(comp, /\/research\/theme-dive\/workbook\?/);
   assert.match(comp, /<PlanNote plan="basic">/);                 // the one lock wording, naming the plan
   assert.match(comp, /theme_workbook === false/);                // a plan without it is told before anything is asked of the server

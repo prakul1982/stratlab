@@ -1442,10 +1442,13 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     shares_apart = bool(shares and counts and not any(1 / 3 <= shares[1] / c <= 3 for c in counts))
     # R213 (Nutanix, Tempus: no market value on any page): the averages tagged in thousands (268,691 for 268,691,000) against a cover count in full,
     # the year's profit over its earnings per share bearing the cover count out
+    # Release 230 (McDonald's, Dec 2026: no market value on any page): or tagged in millions (713.4 for 713,400,000), read the same way
     if shares_apart and ni_a.get(last) and abs(eps_basic.get(last) or 0) >= 0.05:
         by_eps = ni_a[last] / eps_basic[last]
-        if 1 / 3 <= shares[1] / by_eps <= 3 and any(1 / 3 <= shares[1] / (c * 1000) <= 3 for c in counts):
-            shares_apart, counts = False, [*counts, *(c * 1000 for c in counts)]
+        unit = next((k for k in (1e3, 1e6) if any(1 / 3 <= shares[1] / (c * k) <= 3 for c in counts)), None)
+        if unit and 1 / 3 <= shares[1] / by_eps <= 3:
+            shares_apart, counts = False, [*counts, *(c * unit for c in counts)]
+            avg = avg * unit if avg and 1 / 3 <= shares[1] / (avg * unit) <= 3 else avg
     # R213: a count of the company's own accounts within half as much again of the one the market value is worked out on (stock_pages.sales_backed)
     shares_agree = bool(shares and not shares_apart and any(1 / 1.5 <= shares[1] / c <= 1.5 for c in counts))
     eps_by = quarterly(facts, EPS, f"{cur}/shares")
@@ -1792,6 +1795,11 @@ class SEC(Source):
                                                           key=lambda x: order.index(x[0]) if x[0] in order else 99)
                   if f in order and a and a.split("-")[0].isdigit()]
         stem = lambda n: re.sub(r"[^a-z]", "", str(n).lower())[:6]        # noqa: E731
+        # Release 230 (Sysco Holdings Corp, Dec 2026: "registered recently" on Sysco's page): the registrant the S&P 500's list names for its
+        # ticker, when that one trades under no ticker of its own now: the same company before the holding company
+        from ..universes import sp500_ciks
+        listed = {c for t in subs.get("tickers") or [] if (c := sp500_ciks().get(str(t).upper())) and c != cik}
+        filers = [*listed, *filers]
         for other in list(dict.fromkeys(f for f in filers if f != cik))[:4]:
             try:
                 old = self.submissions(other)
@@ -1799,10 +1807,22 @@ class SEC(Source):
                 if e.busy:
                     raise
                 continue
-            if (_forms(old) & {"10-K", "20-F", "40-F"} and str(old.get("sic") or "") == str(subs.get("sic") or "")
+            same = str(old.get("sic") or "") == str(subs.get("sic") or "") or other in listed and not old.get("tickers")
+            first = lambda n: re.sub(r"[^a-z]", "", (str(n).lower().split() or [""])[0])       # noqa: E731
+            if other in listed and same and _forms(old) & {"10-K", "20-F", "40-F"} and len(first(old.get("name"))) >= 4 \
+                    and first(old.get("name")) == first(subs.get("name")):
+                return other, old                 # ("Sysco Corp" and "Sysco Holdings Corp": the six letters below run into the ending)
+            if (_forms(old) & {"10-K", "20-F", "40-F"} and same
                     and stem(old.get("name")) == stem(subs.get("name")) and len(stem(subs.get("name"))) >= 4):
                 return other, old
         return None
+
+    @staticmethod
+    def index_registrant(cik: int, subs: dict) -> bool:
+        """Release 230: whether the S&P 500's list gives a ticker of this registrant to another one (a holding company put over it since)."""
+        from ..universes import sp500_ciks
+        known = sp500_ciks()
+        return any(known.get(str(t).upper()) not in (None, cik) for t in subs.get("tickers") or [])
 
     REPORTING_TTL = 7 * 86400
 
@@ -2017,7 +2037,9 @@ class SEC(Source):
             if e.busy:
                 raise
             facts = None
-        before = self.predecessor(cik, subs) if _forms(subs) & {"8-K12B", "8-K12G3"} else None
+        # (Release 230: or a registrant with no annual report yet whose ticker the S&P 500's list gives another registrant: see predecessor)
+        moved = not _forms(subs) & {"10-K", "20-F", "40-F"} and self.index_registrant(cik, subs)
+        before = self.predecessor(cik, subs) if _forms(subs) & {"8-K12B", "8-K12G3"} or moved else None
         reporting_name = ""
         if before:                            # the years before a new holding company took over: the old company's
             try:

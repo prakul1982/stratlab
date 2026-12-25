@@ -42,7 +42,7 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
                                           "means": S.text_cell(k["definition"]) if k.get("core", True) else
                                           [{"text": k["definition"].rstrip(".") + "."}] + extended_figure(ctx, k)}) for k in kpis]
     if marked:                 # each marked figure of the companies' table, with what its mark says (f4 round 2's notes)
-        rows.append(_band("band:marked", "Figures that carry a mark, and what it says", "mark"))
+        rows.append(_band("band:marked", "Figures to read with care, and why", "mark"))
         rows += [S.row(f"marked:{sym}:{k}", {"mark": {"text": f"{S.name_cell(ctx.model, sym)['text']}, {plain(S.fmt.label(k))}", "name": sym},
                                              "means": S.ref_cell(ctx.model, f"co:{sym}:{k}:note")}) for sym, k in marked]
     if listed:                 # the companies listed with a part, not counted: by name, a line for each part and why (design round 1)
@@ -52,7 +52,7 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
             for k, sy in enumerate(syms):
                 names += ([{"text": ", "}] if k else []) + [S.name_cell(ctx.model, sy)]
             rows.append(S.row(f"listed:{i}", {"mark": S.text_cell(label), "means": names}))
-    return S.table("notes", "Marks, measures and the companies listed", [S.col("mark", "Mark or measure"), S.col("means", "What it means")], rows,
+    return S.table("notes", "Terms, measures and the companies listed", [S.col("mark", "Term or measure"), S.col("means", "What it means")], rows,
                    "Every total, median and count is worked out once, from the companies counted, and printed the same way on the page, "
                    "in the deck and in the guide.", priority=3, appendix=True)
 

@@ -105,7 +105,7 @@ test("a theme's page takes a starter question and answers it with its sections",
   expect(Math.max(...tops) - Math.min(...tops), "Download, Heatmap and Ask on one line").toBeLessThanOrEqual(1);
   await row.getByRole("button", { name: "Download" }).click();
   const menu = row.getByRole("group", { name: "Download this theme" });
-  for (const f of ["Slides (PDF)", "Industry guide (PDF)", "Workbook (XLSX)"]) await expect(menu.getByRole("button", { name: f })).toBeVisible();
+  for (const f of ["Slides (PDF)", "Industry guide (PDF)", "Workbook (Excel)"]) await expect(menu.getByRole("button", { name: f })).toBeVisible();
   const box = (await menu.boundingBox())!, wide = page.viewportSize()!.width;
   expect(box.x >= 0 && box.x + box.width <= wide, "the menu fits the screen").toBe(true);
   await shot(page, `theme-menu-${wide}`);

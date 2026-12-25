@@ -31,9 +31,9 @@ def test_dates_periods_and_states_print_as_the_owner_set():
     assert [fmt.show(5.0, "pct", s) for s in ("not_meaningful", "n.a.", "not_comparable", "unavailable")] == ["n.m.", "n.a.", "n.c.", "–"]
     # f4 round 2 (the coordinator's decision: v2's marks mean what v1's do): the mark is the figure's (figures/marks), printed after its
     # value or state: ‡ a covered gain (n.m.‡ beyond ±100%), † not reconciled, § under check, ◊ unusual and kept; a held "–" keeps its mark
-    assert fmt.show(5.0, "pct", "one_off", mark="‡") == "5.0%‡" and fmt.show(5.0, "pct", "check", mark="†") == "5.0%†"
-    assert fmt.show(662.7, "pct", "not_meaningful", mark="‡") == "n.m.‡" and fmt.show(None, "amt", "check", mark="§") == "–§"
-    assert fmt.show(16.0, "pct", "ok", mark="◊") == "16.0%◊" and fmt.show(5.0, "pct", "one_off") == "5.0%"
+    # (changed on purpose, Release 230, the owner 25 Dec: no symbol is printed beside a figure)
+    assert fmt.show(5.0, "pct", "one_off") == "5.0%" and fmt.show(5.0, "pct", "check") == "5.0%"
+    assert fmt.show(662.7, "pct", "not_meaningful") == "n.m." and fmt.show(None, "amt", "check") == "–"
 
 
 def test_no_metric_label_carries_a_digit():

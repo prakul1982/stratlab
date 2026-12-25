@@ -5,7 +5,7 @@ Ids (what a cell's or span's "ref" holds):
 - an aggregate id, as model/aggregates.py writes it: "theme:ebitda:median", "layer:<id>:revenue:sum", "theme:cap:top3";
   "<aggregate id>#n" | "#of" | "#min" | "#max" | "#p10" | "#p90" | "#cover" for its counts and extra values;
 - "<series id>@<label>": one point of a series ("theme:ebitda:series@Mar 2026");
-- "co:<SYM>:<key>": one company's figure as the model holds it (its state prints: n.m., n.a., n.c.; its mark after it: figures/marks),
+- "co:<SYM>:<key>": one company's figure as the model holds it (its state prints: n.m., n.a., n.c.),
   "co:<SYM>:<key>:note": the note of a marked figure, "co:<SYM>:close", "co:<SYM>:close_date",
   "co:<SYM>:share:<layer id>" (its share of its layer's revenue, model.lens.peer_shares);
 - "header:prices_as_of" | "header:figures_as_of": the model's dates;
@@ -35,7 +35,6 @@ class Resolved:
     state: str = "ok"
     unit: str = ""
     whole: bool = False
-    mark: str = ""                       # the figure's mark glyph (figures/marks)
 
 
 class UnknownRef(KeyError):
@@ -61,8 +60,8 @@ RANGE_X = 1000.0          # a multiple beyond this is
 
 
 def out_of_range(v, kind: str, flags=()) -> bool:
-    """polish171 (live hospitals: Soni Medicare's ROE "−10,880.0%§"): whether a figure under check (§) is printed as n.m.§ rather than its
-    number: an invalid calculation, or a percentage beyond ±RANGE_PCT, or a multiple beyond RANGE_X. Its mark and its note stay."""
+    """polish171 (live hospitals: Soni Medicare's ROE "−10,880.0%"): whether a figure under check is printed as n.m. rather than its
+    number: an invalid calculation, or a percentage beyond ±RANGE_PCT, or a multiple beyond RANGE_X. Its note stays."""
     if list(flags or [])[:1] == ["invalid"]:
         return True
     if not isinstance(v, (int, float)):
@@ -166,7 +165,7 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
         kind = fmt.kind_of(key, unit=fv.unit)
         code = marks.mark_of(fv)
         state = "not_meaningful" if code == "check" and out_of_range(fv.value, kind, fv.flags) else fv.state
-        return Resolved(fv.value, kind, state, fv.unit, whole=key == "ebitda" and _whole([fv.value]), mark=marks.glyph(code))
+        return Resolved(fv.value, kind, state, fv.unit, whole=key == "ebitda" and _whole([fv.value]))
     if ref.startswith("header:"):
         v = getattr(model.header, ref.split(":", 1)[1], None)
         return Resolved(v, "date")
@@ -216,7 +215,7 @@ def _amount_unit(model: ThemeModel) -> str:
 
 def display(model: ThemeModel, ref: str) -> str:
     r = resolve(model, ref)
-    return fmt.show(r.value, r.kind, r.state, r.unit or (_amount_unit(model) if r.kind == "amt" else ""), r.whole, r.mark)
+    return fmt.show(r.value, r.kind, r.state, r.unit or (_amount_unit(model) if r.kind == "amt" else ""), r.whole)
 
 
 def value(model: ThemeModel, ref: str):

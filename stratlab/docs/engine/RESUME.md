@@ -28,6 +28,17 @@ engine's build (`universe.kinds_settled`) and on every public or shared page (`p
 a rule of this sort there, once, and bump only `membership`.** A rules bump would ask the AI's fit and audit questions again for every theme
 (`theme_base.misfit_moves`, `audit_moves` keep their answer by RULES). Replay: 21 golden themes and live captures of the three US and Indian themes, before and after.
 
+**Release 230 (25 Dec, the owner's notes).** No symbol is printed beside a figure anywhere (§ ◊ ‡ †): `figures/marks.py` holds names in words, both engines'
+docspec versions bumped (theme 19, company 28), gate F4 finds one that comes back; a flagged figure is in "Figures to read with care" with why. The
+Download menu is a card a file (`kit/DownloadMenu.tsx` DownloadCard): what it is, then PDF / PowerPoint / Excel; a sheet on a phone. Large companies with
+no market value (IndiGo in the owner's picture; read off the live heatmap on 25 Dec: 6 members of the NIFTY 500 and 9 of the S&P 500, besides trusts and
+second share classes). An Indian company with a high price to book or to sales keeps its value when its sales (₹250 cr or more) and its own equity bear
+it out (`stock_pages.sales_backed_in`: IndiGo, Nykaa, FACT, Max Financial, PTC Industries, Cupid). US averages filed in millions are read as such
+(`sec.build`: McDonald's); a new parent company with no annual report takes the reports of the registrant the S&P 500 list names (`sec.predecessor`,
+`index_registrant`: Sysco). A page of a business of that size with a price and no market value is built again right after the pages behind a report
+(`stock_pages.cap_gap_due`, CAP_CHECKS: Colgate, Clorox, Gartner, Arch, Everpure and SBI Cards were waiting for someone to open them). Honeywell Aerospace
+has no annual report yet. After the deploy read GET /invest/heatmap?market=IN&universe=nifty500 and ?market=US&universe=sp500 again.
+
 **Release 229** (25 Dec): a ₹99 deck isn't refunded once one of its files is downloaded (`deck_pass.downloaded`, `refundable`; Admin's table says so); decks bought
 before 26 Dec keep the 7-day terms. Plans (once a person) and the tax pass follow the same rule: `refunds.py` notes every deck, Excel and tax file sent
 ("file:deck", "file:tax") and answers Admin → Money's "Can this be refunded?". The sample deck: decks up to 3 MB are kept (`computed.KIND_MAX`), and

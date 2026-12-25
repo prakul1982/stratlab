@@ -43,9 +43,10 @@ export function CompanyWorkbookButton({ region, symbol, name, lead }: { region: 
   return (
     <>
       <button type="button" className={lead ? "btn" : "btn quiet sm"} disabled={making} onClick={() => { void run(); }} data-testid={lead ? "dcf-workbook" : "company-workbook"}
+        aria-label={making ? "Making the model…" : lead ? undefined : "Excel model"}
         aria-describedby={error ? `wb-note-${symbol}` : undefined}
         title={locked ? companyWorkbookLock() : "The company's model in Excel: its statements over the years, the quarters, every ratio as a live formula, the industry's own measures, valuation, a basic and a full DCF you can change and the source of every figure"}>
-        <Download size={16} />{making ? "Making the model…" : lead ? "Download the Excel model" : "Excel model"}
+        <Download size={16} />{lead ? (making ? "Making the model…" : "Download the Excel model") : making ? "Making…" : "Excel"}
       </button>
       {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_workbook" why={offer} onClose={() => setOffer(null)} />}
       {preparing && <Working small label={preparing} />}

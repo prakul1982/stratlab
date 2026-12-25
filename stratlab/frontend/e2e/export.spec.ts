@@ -96,6 +96,11 @@ test("themes: Slides (PDF), Slides (PowerPoint) and the companies' CSV each save
   const box = page.getByTestId("theme-downloads");
   await expect(box).toBeVisible();
   await box.getByRole("button", { name: "Download" }).click();       // (changed on purpose, rel219: the theme's files are in one menu)
+  // Release 230 (the owner, 25 Dec): a card a file, saying what is in it, whole on the screen
+  await expect(box.getByRole("region")).toHaveCount(4);
+  await expect(box.getByRole("region", { name: "Industry guide" })).toContainText("How the industry works, in pictures");
+  const at = (await box.getByRole("group", { name: "Download this theme" }).boundingBox())!, size = page.viewportSize()!;
+  expect(at.x).toBeGreaterThanOrEqual(0); expect(at.x + at.width).toBeLessThanOrEqual(size.width);
   const [pdf] = await Promise.all([page.waitForEvent("download"), box.getByRole("button", { name: "Slides (PDF)" }).click()]);
   // a name people can read in their Downloads (owner, 5 Nov): StratLab - <theme> theme (<market>) - <day>
   expect(pdf.suggestedFilename()).toMatch(/^StratLab - India steel and mining theme \(India\) - \d{1,2} [A-Z][a-z]{2} \d{4}\.pdf$/i);

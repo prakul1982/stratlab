@@ -1,4 +1,4 @@
-import { DownloadMenu } from "./kit";
+import { DownloadCard, DownloadMenu } from "./kit";
 import { CompanyDeckButton } from "./CompanyDeckButton";
 import { CompanyWorkbookButton } from "./CompanyWorkbookButton";
 
@@ -6,9 +6,13 @@ import { CompanyWorkbookButton } from "./CompanyWorkbookButton";
 export function CompanyDownloads({ region, symbol, name }: { region: "IN" | "US"; symbol: string; name: string }) {
   return (
     <DownloadMenu label={`Download ${name}`} testId="company-downloads">
-      <CompanyDeckButton region={region} symbol={symbol} name={name} format="pdf" />
-      <CompanyDeckButton region={region} symbol={symbol} name={name} format="pptx" />
-      <CompanyWorkbookButton region={region} symbol={symbol} name={name} />
+      <DownloadCard icon="slides" title="Company slides" about="The whole company to read or present: its business, years of figures, valuation, management and filings, with a source for each.">
+        <CompanyDeckButton region={region} symbol={symbol} name={name} format="pdf" />
+        <CompanyDeckButton region={region} symbol={symbol} name={name} format="pptx" />
+      </DownloadCard>
+      <DownloadCard icon="sheet" title="Excel model" about="The company's figures to work on yourself: statements, ratios and a basic and a full DCF, all live formulas.">
+        <CompanyWorkbookButton region={region} symbol={symbol} name={name} />
+      </DownloadCard>
     </DownloadMenu>
   );
 }

@@ -41,8 +41,9 @@ export function CompanyDeckButton({ region, symbol, name, format = "pdf" }: { re
   return (
     <>
       <button type="button" className="btn quiet sm" disabled={making} onClick={() => { void run(); }} data-testid={format === "pdf" ? "company-deck" : "company-deck-pptx"}
+        aria-label={making ? (format === "pdf" ? "Making the PDF…" : "Making the deck…") : format === "pdf" ? "Slides (PDF)" : "Slides (PowerPoint)"}
         title={locked ? companyDeckLock() : `The whole deck for this company, as ${format === "pdf" ? "a PDF" : "PowerPoint"}: its figures over the years, its industry's own measures, valuation, management and filings, with sources`}>
-        <Download size={16} />{making ? (format === "pdf" ? "Making the PDF…" : "Making the deck…") : format === "pdf" ? "Slides (PDF)" : "Slides (PowerPoint)"}
+        <Download size={16} />{making ? "Making…" : format === "pdf" ? "PDF" : "PowerPoint"}
       </button>
       {format === "pdf" && <DeckPassRecovery region={region} symbol={symbol} />}
       {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_deck" why={offer} onClose={() => setOffer(null)} />}

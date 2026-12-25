@@ -1,30 +1,32 @@
-"""B: the marks a figure prints with, one table every document reads (f4 round 2, the coordinator's decision: v2's marks mean what v1's do).
+"""B: the figures our checks flag, one table every document reads (f4 round 2). Release 230 (the owner, 25 Dec 2026, of "\u2013\u00a7": "this bs symbol
+dont put it anywhere"; and of \u2020 on 11 Dec: "what is this weird symbol"): no symbol is printed beside a figure any more, on the page, in the slides or in
+the workbook. A flagged figure is said in words: its company, the figure and why, in the "Figures to read with care" table of the section that prints it.
 
-- ‡ "gain": a net margin, or the return on equity worked out on it, lifted by a gain outside the business that the company's own filed lines
-  cover (v1 deck.GAIN); verified, out of its median and range. Beyond ±100% of revenue it prints n.m.‡, as v1 (deck181).
-- † "unreconciled": a figure the company's own filed lines do not give (v1 deck.ONE_OFF, R44: not reconciled); out of every median.
-- § "check": under another check (an invalid calculation, distress, a price or market value the company page does not agree with, an
-  operating measure outside its range, a held revenue); out of every median. v1 prints none of these with a mark of its own (it shows "–"
-  and lists them on its data-confidence page); § is used by no v1 page.
-- ◊ "unusual": F4's anomaly on a figure the theme counts (a return beyond ±100%, a net margin above the EBITDA margin, a margin that moved
-  more than MARGIN_JUMP points on the year): kept in the figures, marked, its note saying which.
-- n.m., n.a., n.c. and "–" are states printed in place of the value (docs/fmt.STATE_TEXT).
+- "gain": a net margin, or the return on equity worked out on it, lifted by a gain outside the business that the company's own filed lines
+  cover; verified, out of its median and range. Beyond \u00b1100% of revenue it prints n.m.
+- "unreconciled": a figure the company's own filed lines do not give (R44); out of every median.
+- "check": under another check (an invalid calculation, distress, a price or market value the company page does not agree with, an
+  operating measure outside its range, a held revenue); out of every median.
+- "unusual": F4's anomaly on a figure the theme counts (a return beyond \u00b1100%, a net margin above the EBITDA margin, a margin that moved
+  more than MARGIN_JUMP points on the year): kept in the figures, its note saying which.
+- n.m., n.a., n.c. and "\u2013" are states printed in place of the value (docs/fmt.STATE_TEXT).
 
-`mark_of` and `note_of` decide a figure's mark and note from its state and flags; figures/bounds.apply stores them on the figure, so
-every surface prints what was decided once. The meanings carry no digits: they print as legend text, where a number would need a model id
+`mark_of` and `note_of` decide a figure's flag and note from its state and flags; figures/bounds.apply stores them on the figure, so
+every surface says what was decided once. The meanings carry no digits: they print as legend text, where a number would need a model id
 (C1)."""
 from __future__ import annotations
 
 from ..contracts import FigureValue
 
+SYMBOLS = "\u00a7\u25ca\u2021\u2020"          # what was printed beside a figure until Release 230; the gate F4 finds one that comes back
 MARKS: dict[str, tuple[str, str]] = {
-    "gain": ("‡", "lifted by a gain outside the business that the company's own filed lines cover (other income, an exceptional gain, a "
+    "gain": ("Lifted by a gain", "raised by a gain outside the business that the company's own filed lines cover (other income, an exceptional gain, a "
                   "tax credit or a share of associates); verified, and left out of its median and range"),
-    "unreconciled": ("†", "not reconciled: the company's own filed lines do not give it; left out of every median"),
-    "check": ("§", "under check for another reason (an invalid calculation, distress, a price or market value its company page does not "
+    "unreconciled": ("Not reconciled", "the company's own filed lines do not give it; left out of every median"),
+    "check": ("Under check", "held for a check (an invalid calculation, distress, a price or market value its company page does not "
                    "agree with, a measure outside its range); left out of every median"),
-    "unusual": ("◊", "unusual for its kind and kept in the figures: a return beyond plus or minus one hundred per cent, a net margin above "
-                     "the EBITDA margin, or a margin that moved more than fifteen points on the year; its note says which"),
+    "unusual": ("Unusual", "kept in the figures: a return beyond plus or minus one hundred per cent, a net margin above "
+                     "the EBITDA margin, or a margin that moved more than fifteen points on the year; the row says which"),
 }
 STATES: list[tuple[str, str]] = [
     ("n.m.", "not meaningful: outside its business family's bounds (a margin beyond plus or minus one hundred per cent of revenue), so "
@@ -38,7 +40,8 @@ STATES: list[tuple[str, str]] = [
 NOTE_MAX = 16                 # words of a check's own reason in its note (whole words, never an ellipsis)
 
 
-def glyph(code: str) -> str:
+def name(code: str) -> str:
+    """The flag's name in words ("Not reconciled")."""
     return MARKS[code][0] if code in MARKS else ""
 
 
@@ -94,7 +97,7 @@ def note_of(fv: FigureValue | None) -> str:
 
 
 def with_mark(fv: FigureValue, unusual: list[str] | None = None) -> FigureValue:
-    """The figure with its mark and note stored (in place): ◊ and F4's notes on an "ok" figure with an anomaly, else its state's mark."""
+    """The figure with its mark and note stored (in place): "unusual" and F4's notes on an "ok" figure with an anomaly, else its state's mark."""
     if fv.state == "ok" and unusual:
         fv.mark, fv.note = "unusual", "; ".join(unusual)
         return fv
@@ -104,5 +107,5 @@ def with_mark(fv: FigureValue, unusual: list[str] | None = None) -> FigureValue:
 
 
 def legend_text(codes) -> str:
-    """The meanings of the marks `codes`, as one line ("‡ lifted by ...; ◊ unusual ...")."""
-    return "; ".join(f"{glyph(c)} {meaning(c)}" for c in MARKS if c in set(codes))
+    """The meanings of the flags `codes`, as one line ("Not reconciled: the company's ...; Unusual: ...")."""
+    return "; ".join(f"{name(c)}: {meaning(c)}" for c in MARKS if c in set(codes))
