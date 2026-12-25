@@ -18,7 +18,7 @@ import re
 import zipfile
 from datetime import date, datetime, timezone
 
-from . import corp_actions, db
+from . import corp_actions, db, tax_forms
 from . import money_fx as fx
 from . import holdings_file as hf
 from .tax_lots import fy_label, fy_of
@@ -487,7 +487,7 @@ ASSUMPTIONS = [
     "what that rule gives; Form 26AS or the AIS has what was actually cut.",
     "US dividends: 25% US tax withheld, the India-US tax treaty rate for someone who gave their broker a W-8BEN. In "
     "India the dividend is taxed at your slab rate, and the US tax can be claimed as a foreign tax credit, up to the "
-    "Indian tax on that income, by filing Form 67 before the return.",
+    "Indian tax on that income, by filing " + tax_forms.both("ftc") + " by the end of the assessment year.",
     "US dividends paid are in rupees at the State Bank of India's TT buying rate on the last day of the month before "
     "each one (Rule 115), the rate the return uses; today's dollar rate where that rate isn't known yet, and for "
     "dividends still to come.",

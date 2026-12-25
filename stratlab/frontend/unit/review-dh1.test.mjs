@@ -28,7 +28,8 @@ test("DH-005, DH-007: the gains table shows the losses and adds up; F&O lines ar
 test("DH-012, DH-020, DH-021, DH-022: Tax tools' Form 67 date, the year still owing, the lock and the phone tabs", () => {
   const src = read("src/pages/money/TaxToolsPage.tsx");
   assert.doesNotMatch(src, /Form 67 before the return/);
-  assert.match(src, /Form 67 by the end of the assessment year \(31 March \{y\.fy \+ 2\}; Rule 128\(9\)\)/);
+  // (updated on purpose, Release 236: the form's name follows the year, lib/taxForms: Form 67, Form 44 from FY 2026-27)
+  assert.match(src, /\{form\("ftc", y\.fy\)\} by the end of the assessment year \(31 March \{y\.fy \+ 2\}/);
   assert.match(src, /label="Tax still unpaid"/);
   assert.match(src, /data-testid="advance-owed-year"/);
   assert.match(src, /Taking off your TDS and payments, the amount still due by each date and the interest/);

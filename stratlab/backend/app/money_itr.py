@@ -44,7 +44,7 @@ from . import family
 from fastapi.responses import Response
 
 from . import instrument_kinds, money_advance_tax as adv, money_dividends as divs, money_routes, money_us_routes
-from . import money_us_tax as us, return_duty, tax_due, tax_lots, tax_total, xlsx_write
+from . import money_us_tax as us, return_duty, tax_due, tax_forms, tax_lots, tax_total, xlsx_write
 from .plans import FEATURE_PLAN, PLANS
 from .tax_lots import GF_DATE, RATE_CHANGE, fy_label, money
 from .email_kit import fmt_date as _day
@@ -581,7 +581,7 @@ def t_foreign(g: dict) -> dict:
              "credit is the lower of the US tax and the Indian tax on that income; the Indian tax here is at your average rate "
              f"of tax from the total estimate ({(ud or {}).get('indian_rate', 0) * 100:.2f}%)." if ud else
              "No US dividends in this year.",
-             "File Form 67 on the portal with the US tax figures before claiming the credit, by the end of the assessment year "
+             f"File {tax_forms.form('ftc', g['fy'])} on the portal with the US tax figures before claiming the credit, by the end of the assessment year "
              f"(31 March {g['fy'] + 2})."]
     return table("foreign", "Foreign income and tax relief (Schedules FSI and TR)",
                  ["Country", "Head of income", "Income from outside India", "Tax paid outside India", "Tax payable on it in India",
@@ -595,7 +595,7 @@ def t_form67(g: dict) -> dict:
         for ln in s["lines"]:
             rows.append([s["symbol"], ln["d"], ln["usd"], ln["tax_usd"], ln["rate"], ln["rate_on"], ln["inr"], r2(ln["tax_usd"] * ln["rate"]),
                          "estimated" if ln["estimated"] else "your file"])
-    return table("form67", "Form 67 workings (US dividends and tax withheld)",
+    return table("form67", f"{tax_forms.form('ftc', g['fy'])} workings (US dividends and tax withheld)",
                  ["Stock", "Date", "Dividend (USD)", "US tax withheld (USD)", "Rupees a dollar", "Rate of", "Dividend (₹)", "US tax (₹)", "From"],
                  rows, ["Each line at SBI's TT buying rate on the last day of the month before it (Rule 115 for the income, Rule "
                         "128 for the tax). Your broker's year-end tax statement (Form 1042-S) has the actual tax withheld."])
@@ -686,7 +686,7 @@ def summary(g: dict) -> list[tuple[str, str]]:
         out.append(("Losses brought forward set off this year" + (f" (from your filed return for {', '.join(fy_label(f) for f in src)})" if src else " (from your files)"),
                     money(sum(p["used"] for p in used))))
     st = g.get("standing")
-    if st and st["status"] != "settled":
+    if st and st["status"] in ("to_pay", "refund"):
         out.append(("Still to pay (estimate)" if st["status"] == "to_pay" else "Refund due (estimate)", money(st["amount"])))
     p = g.get("payable")
     if p:                             # DH-003: the year's tax, what's paid and the interest, as one figure
@@ -809,6 +809,13 @@ FILE_NAMES = {"112a": "schedule-112A.csv", "112a_portal": "schedule-112A-portal-
               "fa": "schedule-FA-A3.csv"}
 
 
+def file_name(key: str, fy: int) -> str:
+    """A schedule's file in the ZIP; the foreign tax form's by the number it has for the year (tax_forms)."""
+    if key == "form67":
+        return tax_forms.form("ftc", fy).lower().replace(" ", "-") + "-workings.csv"
+    return FILE_NAMES[key]
+
+
 def to_zip(g: dict) -> bytes:
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -816,7 +823,7 @@ def to_zip(g: dict) -> bytes:
                                               + ["", "Not covered here:"] + not_covered(g)
                                               + ["", "Where the figures come from:"] + sources(g)))
         for t in tables(g):
-            z.writestr(FILE_NAMES[t["key"]], (portal_csv(t) if t["key"] == "112a_portal" else csv_text(t)).encode("utf-8-sig"))
+            z.writestr(file_name(t["key"], g["fy"]), (portal_csv(t) if t["key"] == "112a_portal" else csv_text(t)).encode("utf-8-sig"))
     return out.getvalue()
 
 

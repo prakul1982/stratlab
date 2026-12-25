@@ -11,6 +11,7 @@ Reviewing: check each rule of an area against its source, change any value that 
 test), then move that area's date in REVIEWED. Tax-law changes are never
 applied by themselves; rules_watch.py only alerts and shows them in Admin."""
 from datetime import date
+from . import tax_forms
 from .email_kit import inr as _inr
 
 # the day each area was last checked against its official sources
@@ -151,7 +152,7 @@ def registry() -> list[dict]:
         f"from {FX.RBI_URL}", "money_fx.py", "checked 4 Oct 2026: SBI from Jan 2020, RBI from 1998, both updated daily")
     add("ftc", "tax", "Foreign tax credit (section 90, Rule 128)",
         "the lower of the foreign tax and the Indian tax on that income, at the TT buying rate on the last day of the month "
-        "before the tax was cut; Form 67 by the end of the assessment year (Form 44 from tax year 2026-27)",
+        "before the tax was cut; " + tax_forms.both("ftc") + " by the end of the assessment year",
         "money_us_tax.py ftc", "CBDT Notification 100/2022 (Rule 128(9)): https://x.com/IncomeTaxIndia/status/1560560670659059717",
         "2022-08-18")
     add("schedule_fa", "tax", "Schedule FA (foreign assets)",

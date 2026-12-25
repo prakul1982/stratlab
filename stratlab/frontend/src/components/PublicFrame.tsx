@@ -10,7 +10,7 @@ import { BROWSE_COMPANIES } from "../content/seo";
 /** The site's public pages, the same list as the pages the server draws (backend stock_pages.PUBLIC_MENU, AS1) and the landing page's
  * header (NAV3, LIVE9A-019), and the menu index.html draws before the app starts: none asks for sign-in. The logo is the way home. */
 export const PUBLIC_MENU: [string, string][] = [["/library", "Library"], ["/stocks", "Companies"], ["/themes", "Themes"], ["/blog", "Blog"],
-  ["/pricing", "Plans"], ["/about", "About"], ["/contact", "Contact"]];
+  ["/pricing", "Plans"], ["/about", "About"], ["/contact", "Contact"], ["/help", "Help"]];
 
 /** The footer's way to the public pages that show real work: the strategy library with the verdict each earned, the
  * company pages (DK-008: the library was reachable from one link far down the landing page) and the blog, the daily

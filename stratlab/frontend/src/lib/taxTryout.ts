@@ -10,13 +10,15 @@ export type TaxYear = {
   exemption: { limit: number; used: number; left: number };
   intraday: { count: number; pnl: number; turnover: number }; fno: { trades: number; net: number; turnover: number } | null;
   carry_forward: { st: number; lt: number };
+  /** the tax report's own steps from the gains to the tax (Release 236) */
+  working?: { label: string; amount: number }[];
 };
 export type TryOut = {
   sample: boolean; typed?: boolean; tds?: number; other?: number; salary_tax?: number;
   /** the section 87A rebate the salary alone had and the gains take away (Release 225) */
   rebate_ended?: { lost: number; left: number; limit: number; income: number } | null; broker: string; kind: string; read: number; fno_lines: number; fy: number; label: string; as_of: string;
   year: TaxYear; other_years: TaxYear[];
-  advance: { tax: number; net?: number; due: boolean; threshold: number; instalments: Instalment[]; by_dec: Instalment | null; by_mar: Instalment | null; business: boolean };
+  advance: { tax: number; net?: number; due: boolean; threshold: number; instalments: Instalment[]; by_dec: Instalment | null; by_mar: Instalment | null; business: boolean; interest?: number; passed?: number };
   unmatched: { companies: number; lines: number }; problem_count: number; problems: unknown[]; skipped: unknown[]; notes: string[]; disclaimer: string;
 };
 

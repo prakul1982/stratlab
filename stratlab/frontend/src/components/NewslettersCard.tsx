@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { HELP } from "../lib/help";
@@ -27,7 +27,6 @@ export function NewslettersCard() {
   const [busy, setBusy] = useState<Key | "confirm" | null>(null);
   // a Daily picked on a plan with the weekly editions only: said with its plan and price, not a dead button (DP2-030)
   const [asked, setAsked] = useState<{ key: Key; plan: string } | null>(null);
-  const loc = useLocation();
   const [tries, setTries] = useState(0);
 
   useEffect(() => {
@@ -38,11 +37,6 @@ export function NewslettersCard() {
       .catch((e: ApiError) => { if (live) setState(e.status === 404 ? "missing" : "error"); });
     return () => { live = false; };
   }, [tries]);
-
-  // the News page links here: bring the card into view once it has its final height
-  useEffect(() => {
-    if (loc.hash === "#newsletters" && state !== "loading") document.getElementById("newsletters")?.scrollIntoView({ block: "start" });
-  }, [loc.hash, state]);
 
   const set = async (key: Key, c: Cadence) => {
     if (!prefs || prefs[key] === c) return;

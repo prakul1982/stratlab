@@ -41,6 +41,13 @@ function Pct({ v }: { v?: number | null }) {
 
 const year = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }) : "");
 
+/** A rule set's name in plain words, everywhere the try-out names one (Release 236: the landing's buttons had the trader's names). */
+const plainName = (i: Idea) => i.plain ?? i.name;
+/** What the picked rule does, the name traders use for it, and the way to the words. */
+const RuleText = ({ i, id }: { i: Idea; id: string }) => (
+  <p className="small muted gt-rule" id={id}>{i.text}{i.plain && i.plain !== i.name ? ` Traders call it: ${i.name}.` : ""} <a className="link" href="/help#words">What the words mean</a></p>
+);
+
 /** `compact`: the first-visit try-out (/new and the ad landing): the rules in plain words, the stock in one list, one Run button, and the result
  * leads with after-cost return against buy and hold and the skill-or-luck verdict. Without it, the landing's fuller block. */
 export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landing", compact = false }: { symbol?: string | null; market?: string | null; where?: string; compact?: boolean } = {}) {
@@ -102,7 +109,7 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
     <div className="stack g8 small gt-earlier" data-testid="guest-earlier">
       <b>Tested before this one</b>
       {before.map((r) => (
-        <div key={`${r.idea.id}${r.instrument.id}`} className="spread g8 wrap"><span>{r.idea.name} · {r.instrument.symbol}</span>
+        <div key={`${r.idea.id}${r.instrument.id}`} className="spread g8 wrap"><span>{plainName(r.idea)} · {r.instrument.symbol}</span>
           <span>After costs <Pct v={r.stats.ret} />, buy and hold <Pct v={r.stats.buy_hold} />{r.stats.trades != null ? `, ${r.stats.trades} trade${r.stats.trades === 1 ? "" : "s"}` : ""}</span></div>
       ))}
     </div>
@@ -116,10 +123,10 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
       <div className="gt-chips" role="radiogroup" aria-label="Rule">
         {opts.ideas.map((i) => (
           <button key={i.id} type="button" role="radio" aria-checked={idea === i.id} className={`gt-chip${idea === i.id ? " on" : ""}`}
-            onClick={() => { setIdea(i.id); setRes(null); }}>{i.plain ?? i.name}</button>
+            onClick={() => { setIdea(i.id); setRes(null); }}>{plainName(i)}</button>
         ))}
       </div>
-      {chosen && <p className="small muted gt-rule" id={`${base}-rule`}>{chosen.text}</p>}
+      {chosen && <RuleText i={chosen} id={`${base}-rule`} />}
       <div className="gt-run">
         <label className="small gt-stock"><span className="sr-only">Stock</span>
           <select value={inst} onChange={(e) => { setInst(e.target.value); setRes(null); }} aria-label="Stock">
@@ -137,7 +144,7 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
       )}
       {res && (
         <div className="gt-result stack g12" data-testid="guest-result" aria-live="polite">
-          <span className="eyebrow">{res.idea.name} · {res.instrument.name} ({res.instrument.symbol}){res.range ? ` · ${year(res.range.from)} to ${year(res.range.to)}` : ""}</span>
+          <span className="eyebrow">{plainName(res.idea)} · {res.instrument.name} ({res.instrument.symbol}){res.range ? ` · ${year(res.range.from)} to ${year(res.range.to)}` : ""}</span>
           <dl className="gt-stats gt-stats-two">
             <div><dt className="small muted">Return after costs</dt><dd><Pct v={res.stats.ret} /></dd></div>
             <div><dt className="small muted">Buy and hold, same years</dt><dd><Pct v={res.stats.buy_hold} /></dd></div>
@@ -170,10 +177,10 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
         <div className="gt-chips" role="radiogroup" aria-label="Rule set">
           {opts.ideas.map((i) => (
             <button key={i.id} type="button" role="radio" aria-checked={idea === i.id} className={`gt-chip${idea === i.id ? " on" : ""}`}
-              onClick={() => { setIdea(i.id); setRes(null); }}>{i.name}</button>
+              onClick={() => { setIdea(i.id); setRes(null); }}>{plainName(i)}</button>
           ))}
         </div>
-        {chosen && <p className="small muted gt-rule" id={`${base}-rule`}>{chosen.text}</p>}
+        {chosen && <RuleText i={chosen} id={`${base}-rule`} />}
       </fieldset>
       <fieldset className="gt-pick">
         <legend className="small"><b>2. Pick what to test it on</b></legend>
@@ -198,7 +205,7 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
       {res && (
         <div className="gt-result stack g12" data-testid="guest-result" aria-live="polite">
           <div className="spread g8 wrap">
-            <span className="eyebrow">{res.idea.name} · {res.instrument.name} ({res.instrument.symbol}){res.range ? ` · ${year(res.range.from)} to ${year(res.range.to)}` : ""}</span>
+            <span className="eyebrow">{plainName(res.idea)} · {res.instrument.name} ({res.instrument.symbol}){res.range ? ` · ${year(res.range.from)} to ${year(res.range.to)}` : ""}</span>
             <span className="lp-sample">Real test, not saved</span>
           </div>
           <b className="serif gt-headline">{res.verdict.headline}</b>

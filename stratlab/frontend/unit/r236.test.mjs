@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { register } from "node:module";
+
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
+
+// Release 236: what the scoring round found (25 Dec 2026), each held as one rule for every page.
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const files = (dir) => readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true, withFileTypes: true })
+  .filter((f) => f.isFile() && /\.tsx?$/.test(f.name)).map((f) => `${(f.parentPath ?? f.path).replace(/^.*\/src/, "src")}/${f.name}`);
+
+test("an income-tax form is named by its year, the same on the pages as on the server", async () => {
+  const { form, bothForms } = await import("../src/lib/taxForms.ts");
+  const server = read("../backend/app/tax_forms.py");
+  const said = Object.fromEntries([...server.matchAll(/"(ftc|no_tds)": \("([^"]+)", "([^"]+)"\)/g)].map((m) => [m[1], [m[2], m[3]]]));
+  assert.deepEqual(Object.keys(said).sort(), ["ftc", "no_tds"]);
+  const from = Number(server.match(/^NEW_FROM = (\d+)/m)[1]);
+  for (const k of Object.keys(said)) {
+    assert.equal(form(k, from - 1), said[k][0]);
+    assert.equal(form(k, from), said[k][1]);
+    assert.equal(bothForms(k), `${said[k][1]} (${said[k][0]} for years before FY 2026-27)`);
+  }
+});
+
+test("a year with nothing entered is told apart from a year with no tax", async () => {
+  const { taxYearEmpty } = await import("../src/lib/fy.ts");
+  const y = { fy: 2026, label: "FY 2026-27", rows: [], count: 0, intraday: { count: 0 }, business: { segments: [] }, units: null, inputs: { saved: false }, total: { available: true, total: 0 } };
+  assert.equal(taxYearEmpty(y), true);
+  assert.equal(taxYearEmpty({ ...y, inputs: { saved: true } }), false, "an income saved, even one with no tax, is an answer");
+  assert.equal(taxYearEmpty({ ...y, total: { available: true, total: 10 } }), false);
+  const page = read("src/pages/TaxReportPage.tsx");
+  assert.match(page, /if \(taxYearEmpty\(y\)\) return \(\s*<Card compact label="The year's tax" className="tax-head-hold">/);
+  assert.match(page, /\{rep && !has && y && \(\s*<>[\s\S]{0,600}<TotalCard y=\{y\}/, "the income form is there with no trade file");
+});
+
+test("a link to a part of a page lands on it: one rule in the app and for a visitor, no page's own copy", () => {
+  assert.match(read("src/lib/scrollMemory.ts"), /export function seekPart/);
+  assert.match(read("src/visitor/visitorMain.tsx"), /useEffect\(\(\) => seekPart\(hash\), \[pathname, hash\]\)/);
+  for (const f of files("src")) if (!/scrollMemory|seekTo/.test(f)) assert.doesNotMatch(read(f), /hash === "#[a-z-]+"[^\n]{0,80}scrollIntoView/, f);
+});
+
+test("the try-out names a rule in plain words everywhere, with the words a newcomer needs in Help", async () => {
+  const t = read("src/components/GuestTry.tsx");
+  assert.doesNotMatch(t, /\{i\.name\}<\/button>|\{(?:res|r)\.idea\.name\}/);
+  assert.match(t, /href="\/help#words"/);
+  const { WORDS } = await import("../src/content/words.ts");
+  const all = WORDS.map((w) => w.word).join(" | ");
+  for (const w of ["Moving average", "RSI", "Supertrend", "Stop loss", "EBITDA margin", "Drawdown"]) assert.ok(all.includes(w), w);
+  assert.equal(new Set(WORDS.map((w) => w.word)).size, WORDS.length, "each word once");
+});

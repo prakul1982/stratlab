@@ -84,7 +84,7 @@ def paid_lines(paid: dict | None) -> list[tuple[str, str]]:
     if paid.get("interest") or paid.get("fee"):
         out.append(("Interest (sections 234A, 234B, 234C) and late fee", money(paid["interest"] + paid["fee"])))
     out.append({"to_pay": ("Still to pay (estimate)", money(paid["amount"])), "refund": ("Refund due (estimate)", money(paid["amount"])),
-                "settled": ("Still to pay (estimate)", money(0))}[paid["status"]])
+                "settled": ("Still to pay (estimate)", money(0)), "empty": ("Still to pay (estimate)", "Not known yet: nothing is entered for this year")}[paid["status"]])
     return out
 
 

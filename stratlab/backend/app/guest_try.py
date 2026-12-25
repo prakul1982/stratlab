@@ -85,7 +85,7 @@ def shaped(rec: dict, idea: str, inst_id: str) -> dict:
     slug, name = IDEAS[idea]
     market, symbol, label = INSTRUMENTS[inst_id]
     e = library.entry({"name": f"{name} · {symbol}"}, rec, owner="guest", author="", description=library_seed.STRATEGIES[slug]["text"], entry_id="guest")
-    return {"idea": {"id": idea, "name": name, "text": library_seed.STRATEGIES[slug]["text"]},
+    return {"idea": {"id": idea, "name": name, "plain": PLAIN[idea], "text": library_seed.STRATEGIES[slug]["text"]},
             "instrument": {"id": inst_id, "market": market, "symbol": symbol, "name": label, "currency": (rec.get("instrument") or {}).get("currency")},
             "range": rec.get("range"), "verdict": e["verdict"], "stats": e["stats"], "tf": "1d"}
 

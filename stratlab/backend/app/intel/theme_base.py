@@ -7273,6 +7273,21 @@ _PRESS = re.compile(r"\b(?:reported|announced|posted|recorded|registered|clocked
 _DOES = re.compile(r"\b(?:manufactur|make|produc|suppl|provid|engag|offer|design|develop|sell|operat|build|distribut|deal|trad|serv|run|own|"
                    r"leader|maker|player|largest|company|business)", re.I)
 
+STANDING_ONLY = re.compile(r"\bflagship\b|\bfortune\s+(?:global\s+|india\s+)?\d+|\b(?:part|member|subsidiary|arm|unit|constituent)\s+of\b|\bstakes?\b|\bpromoted\s+by\b|"
+                       r"\b(?:founded|established|incorporated|headquartered|listed)\b|\b(?:ownership|shareholding|holdings?)\b|\b(?:operations|presence|offices)\s+(?:in|across)\b|\b(?:largest|leading|oldest|biggest)\s+(?:public|private|listed)?\s*compan", re.I)
+# (small letters only: "Reliance Retail Ventures" is a name, not what it does)
+DOES_WHAT = re.compile(r"\b(?:manufactur|mak(?:es|ing|er)|produc(?:es|ing|er)|suppl|provid|engag|offers?\b|designs?\b|develops?\b|sells?\b|selling|seller|retail|distribut|"
+                   r"trad(?:es|ing|er)|services\b|solutions\b|banking|lend|insur|refin|generat|explor|mines?\b|mining|construct|consult|software|operates\b|businesses\b)")
+
+MAIN_VERB = re.compile(r"\b(?:is|are|was|were|has|have|holds?|operates?|began|started)\b", re.I)
+
+
+def only_standing(x: str) -> bool:
+    """Whether a sentence says only a company's group, rank, owners or stakes, never what it does. Its own name isn't read as what it does
+    ("Tata Consultancy Services is the flagship company …")."""
+    m = MAIN_VERB.search(x)
+    return bool(STANDING_ONLY.search(x)) and not DOES_WHAT.search(x[m.start():] if m else x)
+
 
 def _sentences(t: str) -> list[str]:
     return [x.strip() for x in re.split(_NOT_END + r"(?<=[.;])\s+(?=[A-Z“\"(])", t) if x.strip()]
@@ -7326,7 +7341,10 @@ def one_line(about: str) -> str:
         if len(x) < 15 or _PRESS.search(x):
             continue
         picks.append(x)
-    best = next((x for x in picks if _DOES.search(x)), picks[0] if picks else "")
+    # Release 236: whose group it is in, its rank or what it holds a stake in is not what it does ("the flagship company and a part of Tata group",
+    # "a Fortune 500 company"): such a sentence is quoted only when no other says what the company makes, sells or runs
+    best = next((x for x in picks if _DOES.search(x) and not only_standing(x)), None) \
+        or next((x for x in picks if _DOES.search(x)), picks[0] if picks else "")
     if not best:
         m = _FIRST.match(t)
         best = "" if _PRESS.search(t) else (m.group(1) if m else t)

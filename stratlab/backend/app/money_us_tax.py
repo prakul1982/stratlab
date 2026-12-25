@@ -74,7 +74,7 @@ GAINS_TOTALS = {"proceeds": {"proceedsusd", "proceeds", "saleproceedsusd", "sale
                 "cost": {"costbasisusd", "costbasis", "totalcostusd", "totalcost", "purchasevalueusd", "purchasevalue"}}
 # the workbooks Vested (and others) give next to the tax report: schedules already worked out, not trades
 READY_MADE = [("Schedule FA", re.compile(r"(?i)schedule[\s_-]*fa(?![a-z])")), ("Schedule FSI", re.compile(r"(?i)schedule[\s_-]*fsi(?![a-z])")),
-              ("Schedule TR", re.compile(r"(?i)schedule[\s_-]*tr(?![a-z])")), ("Form 67", re.compile(r"(?i)form[\s_-]*67(?!\d)"))]
+              ("Schedule TR", re.compile(r"(?i)schedule[\s_-]*tr(?![a-z])")), ("Form 67", re.compile(r"(?i)form[\s_-]*(?:67|44)(?!\d)"))]
 GAINS_NOTE = ("This is a realised-gains report: it has the lots you sold, not the shares you still hold. Schedule FA needs "
               "everything held in the calendar year, so the shares still held are missing from it until you add their purchases "
               "(or upload your broker's full transaction or activity statement).")
@@ -89,6 +89,8 @@ ASSUMPTIONS = [
     "Rupees under Rule 115: the sale at SBI's TT buying rate on the last day of the month before the sale, and the "
     "cost at the rate on the last day of the month before the purchase (a common reading; some convert both at the "
     "sale's rate). Where SBI's rate for a date isn't known, the RBI reference rate is used and labelled.",
+    "Shares from your employer (RSUs, ESPP): the cost is the market price on the day they came to you, which was taxed "
+    "as salary that year, so enter each vest as a purchase at that price, never at $0.",
     "Purchases and sales are matched first in, first out per stock across everything you entered; fees are added to "
     "the cost and taken off the sale. Splits are applied from the stock's history.",
     "US dividends: 25% US tax withheld unless your file says otherwise. The credit is the lower of that tax and the "

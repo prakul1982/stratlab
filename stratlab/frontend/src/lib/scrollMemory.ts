@@ -10,6 +10,14 @@ const KEY = "stratlab.scroll";
 const read = (): Record<string, number> => { try { return JSON.parse(sessionStorage.getItem(KEY) || "{}") || {}; } catch { return {}; } };
 const write = (m: Record<string, number>) => { try { sessionStorage.setItem(KEY, JSON.stringify(m)); } catch { /* storage off */ } };
 
+/** Release 236: a link to a part of a page (/help#words) lands on it, on every page and for a visitor too: the page is drawn after its address is
+ * read, so the browser's own jump found nothing and left the reader at the top. The part is looked for as it is drawn (lib/seekTo). Returns its end. */
+export function seekPart(hash: string): () => void {
+  let stop: (() => void) | null = null, over = false;
+  if (/^#[A-Za-z][\w-]*$/.test(hash)) import("./seekTo").then((m) => { if (!over) stop = m.seekTo(hash.slice(1)); }).catch(() => undefined);
+  return () => { over = true; stop?.(); };
+}
+
 export function useScrollMemory() {
   const loc = useLocation();
   const nav = useNavigationType();
@@ -32,9 +40,9 @@ export function useScrollMemory() {
     // a new page opens at its top; a tab or filter kept in the address (same page) stays where it is
     const moved = lastPath.current !== loc.pathname;
     lastPath.current = loc.pathname;
-    if (nav !== "POP") { if (moved && !loc.hash) window.scrollTo(0, 0); return; }
+    if (nav !== "POP") { if (loc.hash) return seekPart(loc.hash); if (moved) window.scrollTo(0, 0); return; }
     const y = read()[loc.key];
-    if (!y) return;
+    if (!y) return seekPart(loc.hash);
     let stopped = false;
     const stop = () => { stopped = true; };
     for (const ev of ["wheel", "touchstart", "keydown"]) window.addEventListener(ev, stop, { passive: true, capture: true });

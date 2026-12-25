@@ -59,6 +59,12 @@ export function yearHasTrades(y: { count: number; not_counted?: { sales: number 
   return y.count > 0 || (y.intraday?.count ?? 0) > 0 || (y.business?.segments.length ?? 0) > 0 || !!y.units || (y.not_counted?.sales ?? 0) > 0;
 }
 
+/** A year with nothing the tax could be worked out from: no sale, no income saved and no tax (Release 236). No page says what is due for it, only
+ * what to add (the server's rule for the advance tax is money_routes._nothing_entered). */
+export function taxYearEmpty(y: Parameters<typeof yearHasTrades>[0] & { inputs?: { saved?: boolean } | null; total?: { available?: boolean; total?: number | null } | null }): boolean {
+  return !yearHasTrades(y) && !y.inputs?.saved && !(y.total?.available && (y.total.total ?? 0) > 0);
+}
+
 /** Whether the tax report has anything to work from: sales in tradebooks, F&O lines, mutual fund sales or US stock trades
  * (the Money home's card and the tax report must agree on when to ask for tradebooks). */
 export function taxHasData(t: { trades: number; business_lines?: number; mf?: { count: number } | null; us_trades?: number }): boolean {

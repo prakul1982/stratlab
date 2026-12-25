@@ -52,9 +52,9 @@ test("the landing page has no teaser counts and one public header, the same list
   const frame = read("src/components/PublicFrame.tsx");
   const list = [...frame.matchAll(/\["(\/[a-z]*)", "([A-Za-z]+)"\]/g)].map((m) => [m[1], m[2]]).filter(([h]) => h !== "/");
   const boot = read("index.html").match(/<nav class="boot-nav" aria-label="Site">(.*?)<\/nav>/)[1];
-  assert.deepEqual([...boot.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), list.slice(0, 7));
+  assert.deepEqual([...boot.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), list.slice(0, 8));
   const server = read("../backend/app/stock_pages.py").match(/PUBLIC_MENU = \(([\s\S]*?)\)\n/)[1];
-  assert.deepEqual([...server.matchAll(/\("([^"]+)", "([^"]+)"\)/g)].map((m) => [m[1], m[2]]), list.slice(0, 7));
+  assert.deepEqual([...server.matchAll(/\("([^"]+)", "([^"]+)"\)/g)].map((m) => [m[1], m[2]]), list.slice(0, 8));
   void PUBLIC_MENU;
   // one promise in the hero, who it is for, and a real result anyone can open without signing in
   assert.match(login, /<h1 className="serif lp-h1">Is your trading idea <em>skill<\/em> or luck\?<\/h1>/);

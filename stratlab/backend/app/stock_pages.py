@@ -3562,7 +3562,7 @@ def _links(region: str, rows: list[tuple[str, str]]) -> str:
 # NAV3 (LIVE9A-019): the same list as the landing page's header and the app's public frame (PublicFrame.tsx PUBLIC_MENU) and index.html's
 # menu; the logo is the way home
 PUBLIC_MENU = (("/library", "Library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"),
-               ("/pricing", "Plans"), ("/about", "About"), ("/contact", "Contact"))
+               ("/pricing", "Plans"), ("/about", "About"), ("/contact", "Contact"), ("/help", "Help"))
 # the app's own addresses, which ask a signed-out visitor to sign in (frontend vercel.json sends them to the app): a link to one from a
 # public page says so and carries rel="nofollow", so neither a reader nor a crawler is led to a sign-in wall unawares (AS1)
 APP_PATH = re.compile(r"^(?:https?://[^/\"]+)?/(?:mine|all|trade|invest|money|notebooks|new|n|import|options|paper|upgrade|account|settings|assistant|app|"
@@ -4091,7 +4091,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
         desc = f"{name} ({symbol}), listed in {country}. Test a trading idea on it or read its numbers on StratLab."
         body = f"""<h1>{e(name)} <span class="muted">({e(symbol)})</span></h1>
 <p class="muted">Listed in {country}. Its reported numbers aren't available to show here right now.</p>"""
-        return _page(_head(title, desc, canonical, robots="noindex,follow"), app, body + _cta(symbol, test, deep), template=True, src="stock")
+        return _page(_head(title, desc, canonical, robots="noindex,follow"), app, body + _cta(symbol, test, deep, region), template=True, src="stock")
     if f.get("not_company"):
         return _not_company_page(region, symbol, str(f["not_company"]))
     desc = description({**f, "name": name})          # the tidied name, as in the title and the h1 (a filing's capitals stay out of the snippet)
@@ -4106,7 +4106,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     # PUB-2: the name, one quiet line, the price; then the chart; then the key figures; the explanations come last
     parts = [f"""{crumbs}<h1>{e(name)} <span class="muted">({e(symbol)})</span></h1>
 {_sub_line(f.get("exchange") or country, ind)}{_what_line(market, symbol)}{_price_block(f, as_of)}
-<p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p>""", _cta_top(symbol, test, deep)]
+<p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p>""", _cta_top(symbol, test, deep, region)]
     parts.append(price_chart_html(f, region, symbol))       # PUB-1: the share price, drawn in the browser from the cached closes
     figs = _figures(f)
     parts.append(figs)
@@ -4128,7 +4128,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
         from .company_subpages import company_nav_html
         parts.append(company_nav_html(symbol, name, f))
     parts.append(faq_html(questions, name))
-    parts.append(_cta(symbol, test, deep))
+    parts.append(_cta(symbol, test, deep, region))
     # LIVE2-018: no "About" section. It said again, in sentences, the last close, the year's range, the revenue and profit, the market value and the
     # P/E that the tiles, the table and the questions already give (a company's market value and P/E were on the page three times)
     for k, sec in enumerate(peer_sections(region, symbol, f.get("industry") or [], shown_cap(f))):
@@ -4149,21 +4149,29 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     return _page(_head(title, desc, canonical, ld, robots="index,follow" if ok else "noindex,follow"), app, "".join(parts), template=True, src="stock")
 
 
-def _cta_top(symbol: str, test: str, deep: str) -> str:
+def _tryable(symbol: str, region: str) -> bool:
+    """Whether a visitor can test an idea on this very company without signing in (guest_try's short list). Every button on a company page says the
+    same (Release 236): the top one offered a no-sign-in test of any company, and the lower one, to the same page, said it needs sign-in."""
+    from . import guest_try
+    return any(m == region and s == symbol for m, s, _ in guest_try.INSTRUMENTS.values())
+
+
+def _cta_top(symbol: str, test: str, deep: str, region: str = "IN") -> str:
     """conv101 (P3, funnel 27 Nov: the only way in was halfway down the page): the two ways into the app under the price, in the first screen
     on a phone too. Their words say they sign up or sign in, so no "(needs sign-in)" is added to them. grow130: the first one is the no-sign-in
     try-out (/new with the company picked: the rule and the stock, one Run button) and says so; a click on it is counted (pv.js, stock_page_cta)."""
-    return (f'<div class="ctas" data-cta-top><a class="btn" href="{e(test)}" data-stock-cta="try">Try it free, no sign-in: test an idea on {e(symbol)}</a>'
+    return (f'<div class="ctas" data-cta-top><a class="btn" href="{e(test)}" data-stock-cta="try">Try it free, no sign-in: {f"test an idea on {e(symbol)}" if _tryable(symbol, region) else "test an idea on a well-known stock"}</a>'
             f'<a class="btn ghost" href="{e(deep)}">Sign in for the full analysis</a></div>'
             # follow211: the company followed by email; its page in the app opens the sheet that says what is mailed, after a free sign-in
             f'<p class="small" data-follow><a href="{e(deep.rsplit("/deep", 1)[0])}?follow=1">Follow {e(symbol)} by email</a>: '
             f'<span class="muted">its results, dividends, and holding and rating changes, one email a morning at most. Free, after you sign in.</span></p>')
 
 
-def _cta(symbol: str, test: str, deep: str) -> str:
+def _cta(symbol: str, test: str, deep: str, region: str = "IN") -> str:
+    how = ", no sign-in" if _tryable(symbol, region) else ""       # else the page's own rule adds "(needs sign-in)" (_mark_app_links)
     return f"""<div class="card"><h2>Go further with {e(symbol)}</h2>
 <p class="muted">Free to start: test a trading idea on {e(symbol)}'s real prices after costs, or open the full analysis with ten years of numbers, red flags and management's record.</p>
-<div class="ctas"><a class="btn" href="{e(test)}">Test a strategy on {e(symbol)}</a><a class="btn ghost" href="{e(deep)}">Open the full analysis</a></div></div>"""
+<div class="ctas"><a class="btn" href="{e(test)}">Test a strategy on {e(symbol)}{how}</a><a class="btn ghost" href="{e(deep)}">Open the full analysis</a></div></div>"""
 
 
 def _whole(values) -> bool:
