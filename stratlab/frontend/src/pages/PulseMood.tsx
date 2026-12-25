@@ -108,7 +108,7 @@ export function BreadthTable({ b: given, open = true, behind = false }: { b: Non
   );
 }
 
-export function SectorsTable({ s, closedDay, oldAt }: { s: NonNullable<PulseMood["sectors"]>; closedDay?: string | null;
+export function SectorsTable({ s, rows = s.rows, closedDay, oldAt }: { s: NonNullable<PulseMood["sectors"]>; /** the ones the page's filter keeps (Release 241); the count above them is every one's */ rows?: NonNullable<PulseMood["sectors"]>["rows"]; closedDay?: string | null;
   /** LIVE15A-002: the time of a session read over 20 minutes old: the day's column is headed with it, never "Today" */
   oldAt?: string | null }) {
   type Row = (typeof s.rows)[number];
@@ -122,8 +122,8 @@ export function SectorsTable({ s, closedDay, oldAt }: { s: NonNullable<PulseMood
   return (
     <Card testId="pulse-sectors">
       <CardHead title="Sectors" info="Each sector index's move today, over the last 5 and 21 sessions (against today's level), and the two of its largest companies that moved it most in the direction it moved, from their size (free-float market value in India, market value in the US) and today's move." />
-      <p className="k-small" data-testid="pulse-sector-count">{sectorCount(s)}.</p>
-      <DataTable csv="sector indices" stack compact label="Sector indices, best first" columns={cols} rows={s.rows} rowKey={(r) => r.name} />
+      <p className="k-small" data-testid="pulse-sector-count">{sectorCount(s)}.{rows.length < s.rows.length ? ` Shown: ${rows.length}, as the filter above asks.` : ""}</p>
+      <DataTable csv="sector indices" stack compact label="Sector indices, best first" columns={cols} rows={rows} rowKey={(r) => r.name} empty="No sector index matches the filter above." />
     </Card>
   );
 }

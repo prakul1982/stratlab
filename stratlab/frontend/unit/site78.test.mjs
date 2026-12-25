@@ -25,7 +25,7 @@ test("LIVE15A-002: a session read over 20 minutes old is labelled with its time,
   assert.match(card, /old \? `At \$\{old\}: \$\{m\.headline\}`/);
   assert.match(card, /!closedDay && oldAt \? `At \$\{oldAt\}`/);
   assert.match(card, /oldAt \? `Move at \$\{oldAt\}`/);
-  assert.match(read("src/pages/Research.tsx"), /<SectorsTable s=\{mood\.sectors\} closedDay=\{moodDay\(mood, pulseClosedDay\(data\?\.indices\)\)\} oldAt=\{moodOldTime\(mood, region\)\} \/>/);
+  assert.match(read("src/pages/Research.tsx"), /<SectorsTable s=\{mood\.sectors\} rows=\{kept \?\? undefined\} closedDay=\{moodDay\(mood, pulseClosedDay\(data\?\.indices\)\)\} oldAt=\{moodOldTime\(mood, region\)\} \/>/);   // (updated on purpose, Release 241: the page's sector filter picks the rows)
 });
 
 test("LIVE15A-003 / LIVE15B-001: with no sample deck on the server, the table and Free's list promise none", async () => {

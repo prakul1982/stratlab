@@ -54,6 +54,10 @@ import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge, EtfGapDetailView } from "../components/EtfGap";
 import { typingFirst } from "../lib/typingFirst";
 import { companyRows, moodBehindNote, moodDay, PULSE_TITLE, PULSE_AI_RETRY_MS, PULSE_AI_TRIES, PULSE_UPDATING_NOTE, pulseAskAgain, pulseBeingWritten } from "../lib/pulseMood";
+import { FilterBar, Lead, Pick } from "../components/viz";
+import { useViewState } from "../lib/viewState";
+import { MOOD_INDEX, moodLead } from "../lib/moodDays";
+import { MOOD_ALLOWED, MOOD_OVER, MOOD_SEC, MOOD_VIEW, MOOD_WAYS, MOOD_WORLD, MoodPicture, sectorKept } from "./MoodPicture";
 import { BreadthTable, CalendarTable, FlowsTable, GlobalTable, HeadlinesTable, HotTable, IndexTable, MoodCard, MoodSkeleton, moodOldTime, MoversTable, Pair, RiskTable, SectorsTable, ThemesTable, TopicsTable, usePulseMood } from "./PulseMood";
 import { FoBadges } from "../components/FoBadges";
 import { IndexBadges } from "../components/IndexBadges";
@@ -656,13 +660,29 @@ export function PulsePage() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai]);
+  const { view: v, set, reset } = useViewState(`mood.${region}`, MOOD_VIEW, MOOD_ALLOWED);
+  // the picture and the sectors' table keep the same rows
+  const kept = useMemo(() => mood?.sectors?.rows.filter((r) => sectorKept(r, v)) ?? null, [mood, v]);
+  const oldAt = moodOldTime(mood, region);
+  const moodSays = mood ? moodLead(mood, oldAt ? `At ${oldAt}` : mood.session ? `${mood.is_open ? "So far on" : "On"} ${fmtDate(mood.session, { year: false })}` : "At the last close") : null;
   const aiNothing = !!ai && !ai.tone && !ai.hot.length && !ai.flows.length && !ai.themes.length;
   return (
     <div className="k-page">
       <PageHeader eyebrow={eyebrowOf("/research/pulse")} title={PULSE_TITLE}
         lede={pulseLede((() => { const d = pulseClosedDay(data?.indices); return d ? fmtDate(d, { year: false }) : null; })(), !!data?.indices.some((i) => i.settling), (() => { const t = pulseDelayedAt(data?.indices); return t ? fmtTime(t, { tz: marketTz(region), zone: true }) : null; })())}
         asOf={data?.indices.map((i) => i.at).filter(Boolean).sort().pop() ?? undefined} asOfPending={!data} asOfLabel="Prices as of" asOfTz={marketTz(region)} />
-      <div className="k-toolbar"><RegionSwitch region={region} setRegion={setRegion} /></div>
+      {/* Release 241: the day in a picture and its filters, over everything the page always had */}
+      <Lead testId="mood-lead">{moodSays}</Lead>
+      <FilterBar label="What to show" changed={(["over", "ix", "sec", "way", "wo"] as const).filter((k) => v[k] !== MOOD_VIEW[k]).length} onReset={() => reset(["over", "ix", "sec", "way", "wo"])}
+        count={mood?.sectors ? <span data-testid="mood-count"><b>{kept?.length ?? 0}</b> of {mood.sectors.rows.length} sector indices</span> : undefined}>
+        <RegionSwitch region={region} setRegion={setRegion} />
+        <Pick label="Index" value={MOOD_INDEX[region].some((i) => i.symbol === v.ix) ? v.ix : ""} fallback="" options={MOOD_INDEX[region].map((i, n) => ({ value: n ? i.symbol : "", label: i.name }))} onChange={(ix) => set({ ix })} testId="mood-ix" />
+        <Pick label="Its days over" value={v.over} fallback="12" options={MOOD_OVER} onChange={(over) => set({ over })} testId="mood-over" />
+        <Pick label="Sectors over" value={v.sec} fallback="d" options={MOOD_SEC} onChange={(sec) => set({ sec })} testId="mood-sec" />
+        <Pick label="Sectors" value={v.way} fallback="all" options={MOOD_WAYS} onChange={(way) => set({ way })} testId="mood-way" />
+        <Pick label="Around the world" value={v.wo} fallback="all" options={MOOD_WORLD} onChange={(wo) => set({ wo })} testId="mood-wo" />
+      </FilterBar>
+      <MoodPicture mood={mood} indices={data?.indices ?? null} region={region} view={v} set={set} off={!!moodErr && !mood} />
       <Card><CardHead title={`${REGION_NAME[region]} index levels`} /><PulseLevels p={levels} /></Card>
       {/* the mood and every table under it come from one read of the figures (mood.py): a line and its table cannot disagree (MOOD-1) */}
       {mood ? <MoodCard m={mood} region={region} updating={moodUpdating} behindNote={moodBehindNote(mood, pulseClosedDay(data?.indices), (d) => fmtDate(d, { year: false }))} /> : moodErr
@@ -692,7 +712,7 @@ export function PulsePage() {
       </Card>
       {/* each block is labelled with the session its figures are of, never the new day's date before Mood's read of it (LIVE7A-001) */}
       {mood?.breadth && <BreadthTable b={mood.breadth} open={mood.is_open !== false} behind={!!moodBehindNote(mood, pulseClosedDay(data?.indices), String)} />}
-      {mood?.sectors && <SectorsTable s={mood.sectors} closedDay={moodDay(mood, pulseClosedDay(data?.indices))} oldAt={moodOldTime(mood, region)} />}
+      {mood?.sectors && <SectorsTable s={mood.sectors} rows={kept ?? undefined} closedDay={moodDay(mood, pulseClosedDay(data?.indices))} oldAt={moodOldTime(mood, region)} />}
       {mood?.movers?.map((m) => <MoversTable key={m.index} m={m} closedDay={moodDay(mood, pulseClosedDay(data?.indices))} oldAt={moodOldTime(mood, region)} />)}
       {mood && <Pair nl={mood.flows?.rows.length ? mood.flows.rows.length + 1 : 0} nr={mood.risk?.rows.length ?? 0}
         left={mood.flows ? <FlowsTable f={mood.flows} source={ai?.flows_source} /> : null} right={mood.risk ? <RiskTable r={mood.risk} /> : null} />}
