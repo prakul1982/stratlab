@@ -55,7 +55,7 @@ test("R11C-004: rules that can't mean anything are left out, and a number the ru
   assert.deepEqual(R.unplacedNumbers(idea, s), [14, 55]);
   const full = { ...s, entry: [...s.entry, { l: { t: "rsi", p: 14 }, op: "gt", r: { t: "num", v: 55 } }] };
   assert.deepEqual(R.unplacedNumbers(idea, full), []);
-  assert.deepEqual(R.unplacedNumbers("Buy NIFTY 50 when RSI 14 is below 30, 2% stop", { ...R.blankStrategy("x"),
+  assert.deepEqual(R.unplacedNumbers("Buy NIFTY 50 when RSI 14 is below 30, 2% stop", { ...R.blankStrategy("x"), risk: { ...R.blankStrategy("x").risk, sl: 2 },
     entry: [{ l: { t: "rsi", p: 14 }, op: "lt", r: { t: "num", v: 30 } }], exit: [] }, ["NIFTY 50"]), []);
   const w = R.ruleWarnings(idea, s, ["Price crosses below 0"]);
   assert.equal(w[0], '"Price crosses below 0" was left out: it can\'t mean anything as a rule.');

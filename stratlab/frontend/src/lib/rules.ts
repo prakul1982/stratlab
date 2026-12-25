@@ -180,6 +180,7 @@ export function readAs(s: Strategy, g: { mentioned: string[]; usedAI: boolean; i
     lines.push({ text: `Stop loss ${s.risk.sl}${pct("stopType")}`, mark: said("sl") ? undefined : "assumed" });
     if (!said("sl")) assumed.push(`A ${s.risk.sl}${pct("stopType")} stop loss: your words set none.`);
   } else if (said("sl")) lines.push({ text: "No stop loss" });
+  else if (!((s.risk.trail ?? 0) > 0) && (s.entry.length || !words)) lines.push({ text: "Stop loss: your words set none, so there is none", mark: "asked" });
   if (s.risk.tgt > 0) lines.push({ text: `Target ${s.risk.tgt}${pct("tgtType")}` });
   if ((s.risk.trail ?? 0) > 0) lines.push({ text: `Trailing stop ${s.risk.trail}%` });
   return { lines, assumed: [...new Set(assumed)] };
@@ -187,7 +188,9 @@ export function readAs(s: Strategy, g: { mentioned: string[]; usedAI: boolean; i
 
 export const NO_SESSION = { start: "", end: "", squareoff: "", maxTradesDay: 0, cooldown: 0, dailyLossPct: 0 };
 // no target unless the person asks for one (R5O-010): "Stop loss 2%" must not come back as "2% stop or a 6% target"
-const DEFAULT_RISK: Risk = { capital: 500000, riskPct: 1, maxAlloc: 100, sl: 2, tgt: 0, brokerage: 20, slippage: 0.05 };
+// no stop either (owner, 26 Dec 2026: "Go with your picks"): a new idea had a 2% stop added that closed many of its trades; one is offered
+// instead (Gaps' question, the rules card's button), and the person chooses
+const DEFAULT_RISK: Risk = { capital: 500000, riskPct: 1, maxAlloc: 100, sl: 0, tgt: 0, brokerage: 20, slippage: 0.05 };
 
 /** The sell rule a notebook starts with when its idea says when to buy but not when to sell: the entry condition
  * turning back ("Sell when EMA 20 drops below EMA 50"), or RSI back above 55 after an RSI dip. Empty when nothing
@@ -298,7 +301,7 @@ export function parseStrategyText(raw: string): { entry: Cond[]; exit: Cond[]; r
     const at = sentence?.match(/\b(?:or )?after (\d+) (?:days?|candles?|bars?|sessions?)\b/);
     if (at) { out.risk.maxBars = +at[1]; t = t.replace(at[0], " "); }
   }
-  // "no stop loss" is a stop of 0, said, so it is never asked again or filled with the default 2% (R11C-005)
+  // "no stop loss" is a stop of 0, said, so it is never asked again (R11C-005)
   if ((m = t.match(/\b(?:no|without(?: an?| any)?|don'?t use(?: an?)?|not? use(?: an?)?)\s+(?:stop[ -]?loss(?:es)?|stops?|sl)\b/))) {
     out.risk.sl = 0;
     t = t.replace(m[0], " ");
@@ -508,12 +511,20 @@ export function stopIsDefault(s: Pick<Strategy, "risk" | "text">, gaps: StopGaps
   return !!gaps && s.risk.sl > 0 && !gaps.mentioned.includes("sl") && !gaps.answered?.sl && !statedIn(s.text).includes("sl");
 }
 
-/** What is said beside such a stop. */
+/** The stop offered to an idea that sets none, for its candles: never applied unless the person picks it. */
+export const suggestedStop = (tf: Strategy["tf"]): number => (tf === "1d" ? 2 : 1);
+
+/** Whether an idea has no stop and nobody has chosen that: its words set none, no question about it was answered, and no trailing stop stands in. */
+export function stopUnset(s: Pick<Strategy, "risk" | "text">, gaps: StopGaps | null | undefined): boolean {
+  return !!gaps && !(s.risk.sl > 0) && !((s.risk.trail ?? 0) > 0) && !gaps.mentioned.includes("sl") && !gaps.answered?.sl && !statedIn(s.text).includes("sl");
+}
+
+/** What is said beside a stop StratLab added (a notebook made before 26 Dec 2026). */
 export const addedStop = (risk: Pick<Risk, "sl" | "stopType">) => `StratLab added the ${stopWords(risk.sl, risk.stopType)}: your idea didn't set one. It can close many of the trades.`;
 
-/** The person changed or removed the stop: from then on it is theirs. The answer to keep with the notebook, or null when nothing changed. */
+/** The person set, changed or removed the stop: from then on it is theirs. The answer to keep with the notebook, or null when nothing changed. */
 export function stopChosen<G extends StopGaps>(before: Pick<Strategy, "risk" | "text">, after: Pick<Strategy, "risk" | "text">, gaps: G | null): G | null {
-  if (!gaps || !stopIsDefault(before, gaps)) return null;
+  if (!gaps || !(stopIsDefault(before, gaps) || stopUnset(before, gaps))) return null;
   const a = before.risk, b = after.risk;
   if (a.sl === b.sl && (a.stopType ?? "pct") === (b.stopType ?? "pct")) return null;
   return { ...gaps, answered: { ...gaps.answered, sl: b.sl > 0 ? stopWords(b.sl, b.stopType) : "No stop loss" } };

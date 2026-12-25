@@ -6,7 +6,7 @@ import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { fillsLine, liveLimitLine, STOP_IS_FINAL, trialStartLine } from "../lib/paperText";
 import { currencySymbol, dateOnly, money, pct, periodName, TF_NAME } from "../lib/format";
-import { followNames, isAutoNotebookName, rebuiltGaps, rebuiltRisk, riskForCurrency, stopChosen, stopIsDefault, usesPro } from "../lib/rules";
+import { followNames, isAutoNotebookName, rebuiltGaps, rebuiltRisk, riskForCurrency, stopChosen, stopIsDefault, stopUnset, usesPro } from "../lib/rules";
 import { runCopy, runTime, setupOf, setupOfRun, tradesCount, type Setup } from "../lib/notebookText";
 import { isCurrentSetup } from "../lib/compare";
 import type { Experiment, Instrument, LiveRow, Notebook, Strategy, Tf } from "../lib/types";
@@ -534,7 +534,7 @@ function NotebookView() {
         })()} Add one under The rules.</Notice>
       )}
 
-      <RulesCard s={s} currency={currency} defaultStop={stopIsDefault(s, gaps)}
+      <RulesCard s={s} currency={currency} defaultStop={stopIsDefault(s, gaps)} noStop={experiments.length > 0 && s.entry.length > 0 && stopUnset(s, gaps)}
         onChange={(n) => { setStrategy(n); const kept = stopChosen(s, n, gaps); if (kept) saveGaps(kept); }}
         onRebuilt={(g) => saveGaps(rebuiltGaps(gaps, gaps ? { ...g, instName: gaps.instName, instMarket: gaps.instMarket, usedAI: gaps.usedAI, fallback: gaps.fallback } : g))} />
 

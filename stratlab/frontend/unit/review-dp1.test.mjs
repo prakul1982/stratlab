@@ -50,7 +50,8 @@ test("DP1-004: the simple converter's rules are shown for a yes, with the classi
   // from search, converter rules open in the notebook to be checked, never tested or traded unseen
   assert.match(read("src/components/SearchPalette.tsx"), /if \(!inst \|\| r\.confirm\) \{/);
   const s = { ...R.blankStrategy(), entry: [{ l: { t: "price" }, op: "xa", r: { t: "sma", p: 100 } }], exit: [{ l: { t: "price" }, op: "xb", r: { t: "sma", p: 100 } }] };
-  assert.deepEqual(R.ruleLines(s), ["Buy when Price crosses above SMA 100", "Sell when Price crosses below SMA 100", "Stop loss 2% (a default: your words set none)"]);
+  assert.deepEqual(R.ruleLines(s), ["Buy when Price crosses above SMA 100", "Sell when Price crosses below SMA 100"]);      // (Release 240: no stop is added)
+  assert.equal(R.ruleLines({ ...s, risk: { ...s.risk, sl: 2 } })[2], "Stop loss 2% (a default: your words set none)");                  // a notebook made before it
   assert.deepEqual(R.ruleLines({ ...s, risk: { ...s.risk, sl: 3, trail: 5 } }, ["sl"]).slice(2), ["Stop loss 3%", "Trailing stop 5%"]);
   assert.equal(R.ruleLines({ ...s, entryJoin: "any", entry: [...s.entry, { l: { t: "rsi", p: 14 }, op: "lt", r: { t: "num", v: 30 } }] })[0],
     "Buy when Price crosses above SMA 100 or RSI 14 is below 30");

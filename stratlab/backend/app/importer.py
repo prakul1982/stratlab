@@ -61,6 +61,8 @@ def from_json(text: str) -> dict:
     raw = obj.get("strategy", obj) if isinstance(obj, dict) else None
     if not isinstance(raw, dict):
         raise ValueError("That JSON doesn't hold a strategy.")
+    if not isinstance(raw.get("risk"), dict) or "sl" not in raw["risk"]:
+        raw = {**raw, "risk": {**(raw.get("risk") if isinstance(raw.get("risk"), dict) else {}), "sl": 0}}     # a file with no stop is a strategy with no stop
     try:
         s = Strategy(**raw)
     except ValidationError as e:

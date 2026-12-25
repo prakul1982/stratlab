@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { money, TF_NAME } from "../lib/format";
-import { addedStop, DEFAULTS, defaultExit, INDICATOR_GROUPS, INDICATORS, MAX_RULES, meaningful, mkRef, NO_SESSION, OPS, opSay, rebuiltRisk, refName, selfMultipleNote, NO_STOP_SIZE_NOTE, sizedWithoutStop, switchStopUnit } from "../lib/rules";
+import { addedStop, DEFAULTS, defaultExit, INDICATOR_GROUPS, INDICATORS, MAX_RULES, meaningful, mkRef, NO_SESSION, OPS, opSay, rebuiltRisk, refName, selfMultipleNote, NO_STOP_SIZE_NOTE, sizedWithoutStop, suggestedStop, switchStopUnit } from "../lib/rules";
 import { HELP } from "../lib/help";
 import { rangeProblem } from "../lib/validate";
 import { CANDLE_LIMITS, CANDLE_SIZES, CANDLE_UNITS, candleCheck } from "../lib/intervals";
@@ -234,11 +234,13 @@ export function ConditionList({ conds, onChange, max }: { conds: Cond[]; onChang
   );
 }
 
-export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop }: {
+export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noStop }: {
   s: Strategy; currency: string; onChange: (s: Strategy) => void;
   /** The stop loss is the notebook's default: the idea never set one and no question about it was answered (DA-008); before the first run
    *  and after it (lib/rules.ts stopIsDefault). */
   defaultStop?: boolean;
+  /** There is no stop and nobody has chosen that (lib/rules.ts stopUnset): one is offered. Not given while the questions card asks it. */
+  noStop?: boolean;
   /** Called after "Edit in words" rebuilds the rules, with what the new words said and didn't say. */
   onRebuilt?: (gaps: Built["gaps"]) => void;
 }) {
@@ -457,6 +459,12 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop }: {
           <Notice tone="warn" label="A stop StratLab added" actions={<button type="button" className="btn quiet sm" data-testid="remove-default-stop"
             onClick={() => { setRisk({ sl: 0 }); setUnitNote(null); }}>Remove the stop</button>}>
             <span data-testid="default-stop-note">{addedStop(r)}</span>
+          </Notice>
+        )}
+        {noStop && (
+          <Notice label="No stop loss yet" actions={<button type="button" className="btn quiet sm" data-testid="add-suggested-stop"
+            onClick={() => { setRisk({ sl: suggestedStop(s.tf), stopType: "pct" }); setUnitNote(null); }}>Add a {suggestedStop(s.tf)}% stop</button>}>
+            <span data-testid="no-stop-note">Your idea sets no stop loss, so a losing trade stays open until {s.exit.length || shortExit.length || (r.maxBars ?? 0) > 0 || s.session?.squareoff ? "another rule closes it" : "the end of the test"}.</span>
           </Notice>
         )}
         {unitNote && <Notice tone="warn" role="status" className="stop-unit-note">{unitNote}</Notice>}

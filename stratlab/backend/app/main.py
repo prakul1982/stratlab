@@ -2412,7 +2412,8 @@ def risk_in_currency(nb: dict) -> dict:
 
 @app.post("/notebooks")
 def create_notebook(req: NotebookReq, profile=Depends(current_profile)):
-    strategy = req.strategy or Strategy(name=req.name or "Untitled notebook")
+    # a new notebook has no stop loss until its person picks one (owner, 26 Dec 2026); models.Risk keeps its 2 for rows saved without the field
+    strategy = req.strategy or Strategy(name=req.name or "Untitled notebook", risk={"sl": 0})
     nb = {"name": unique_name(profile, req.name or strategy.name), "question": req.question or "", "notes": req.notes or "",
           "strategy": strategy.model_dump(), "instrument": instrument_summary(req.instrument, req.currency),
           "experiments": [], "summary": research.summary([])}
