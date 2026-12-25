@@ -60,7 +60,7 @@ test("a locked deck offers this one company beside the plans, and it opens with 
   await expect(box.getByRole("link", { name: "See plans" })).toBeVisible();
   await expect(box.getByTestId("deck-pass-price")).toHaveText(/^₹99 once \(about \$\d+\), GST included$/);
   await expect(box).toContainText("for 30 days");
-  await expect(box).toContainText("Refunded in full if you ask within 7 days");
+  await expect(box).toContainText("Once you download a file it isn't refunded; before that, in full if you ask within 7 days");
   // the plans stand first, this one company after them, and nothing hurries anyone
   const [plans, buy] = await Promise.all([box.getByRole("link", { name: "See plans" }).boundingBox(), box.getByTestId("deck-pass-buy").boundingBox()]);
   expect(plans!.y).toBeLessThan(buy!.y);
