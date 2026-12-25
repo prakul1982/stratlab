@@ -55,6 +55,7 @@ class LayoutBlock:
     ok: Callable[[float, float], bool] | None = None   # visuals: whether it draws whole at (w, h) (a layout may change with height)
     two_up: bool = False                   # an appendix table laid out two parts to a page, side by side (design round 1)
     up: int = 2                            # how many parts side by side (two, or three narrower ones)
+    own_page: bool = False                 # deck241: a table that opens the page behind its section's picture when it does not fit under it
     headline: str = ""                     # a block that may open a page of its own carries that page's action title (design round 1)
     vkind: str = ""                        # a visual's kind (share_bars, scatter, ...), for the design gate (gates/design D3)
     spark: bool = False                    # ui197 round 2: tiles that draw a line under their figures (they may grow more: breathe)
@@ -496,7 +497,7 @@ class _Paginator:
             # design round 1 (no "continued" pages): a table, or a secondary block (priority 3), that does not fit what is left of a page
             # holding the section's picture goes to the appendix whole, never on to a page of its own; a line of priority 4 or more (a dates
             # line) still folds onto a page near it
-            if page.placements and all((b.kind == "table" or b.priority == 3) and b.appendix_ok for b in row) and not st.get("part"):
+            if page.placements and all((b.kind == "table" or b.priority == 3) and b.appendix_ok and not b.own_page for b in row) and not st.get("part"):
                 for b, t in zip(row, tables):
                     self.appendix.append((b, t))
                     self.moves.append({"action": "appendix", "block": b.id, "why": f"needs {max(needs):.2f} in, the page has {room:.2f}"})
@@ -1178,6 +1179,7 @@ KICKER_ICONS = {
     "layer": "factory", "profile": "building", "money_flow": "rupee", "value_chain": "truck", "economics": "percent", "bridge": "coins",
     "balance": "scale", "growth_margin": "chart", "trend_margin": "chart", "trend_revenue": "chart", "size_valuation": "pie", "price": "tag",
     "quarter": "calendar", "scorecard": "bars", "sector_lens": "meter", "claims": "bulb",
+    "peers": "pie", "face": "scale",
     "business": "factory", "events": "calendar", "financials": "bars", "findings": "bulb", "lenders_capital": "shield",
     "lenders_funding": "bank", "lenders_quality": "shield", "lens": "meter", "management": "people", "margins": "percent", "ownership": "pie",
     "quarters": "calendar", "risks": "question", "segments": "box", "stakes": "coins", "valuation": "tag",
@@ -1269,7 +1271,8 @@ def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0, subject: str =
         first = pg.blocks[page.placements[0].block] if page.placements else None
         spans = [[pg.blocks[i].span for i in r] for r in page.rows]
         sc.meta.update({"page_kind": page.kind, "section": page.section, "sections": page.sections, "headline": page.headline,
-                        "lead_visual": bool(first and first.kind in ("visual", "tiles")), "fill": round(page.fill(), 3),
+                        "lead_visual": bool(first and first.kind in ("visual", "tiles")), "own_page": bool(first and first.own_page),
+                        "fill": round(page.fill(), 3),
                         "template": page_template(spans, [[pg.blocks[i].kind for i in r] for r in page.rows], page.kind == "appendix")
                         if spans else "full"})
         out.append(sc)

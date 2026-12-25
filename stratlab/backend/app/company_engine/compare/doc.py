@@ -550,6 +550,73 @@ def cover(cmp: Cmp, warning: str):
     return section("cover", "cover", "At a glance", head, blocks)
 
 
+FACE_MOST, FACE_LEAST = 8, 3
+
+
+def face_measures(cmp: Cmp) -> list[dict]:
+    """deck241: the measures the companies face each other on: the first FACE_MOST that two or more of them have, each company in the same
+    year (at_year), at each one's latest close for a market figure."""
+    top = cmp.top_word()
+    defs = [("cap", "Market value", own("cap")), ("sales", f"{top} in a year", at_year("st:sales", cmp)), ("profit", "Net profit", at_year("st:profit", cmp)),
+            ("sales_cagr_5y", f"{top} growth, five years", own("sales_cagr_5y")),
+            ("net_margin", f"Profit kept from {top.lower()}", at_year("rs:net_margin", cmp)), ("roe", "Return on equity", at_year("rs:roe", cmp)),
+            ("pb", "Price to book value", own("pb")), ("div_yield", "Dividend yield", own("div_yield")),
+            # in place of one of those two of them do not have
+            ("pe", "Price to earnings", own("pe")), ("roce", "Return on capital", at_year("rs:roce", cmp, lambda s: not cmp.fin(s))),
+            ("roa", "Return on assets", at_year("rs:roa", cmp))]
+    out = []
+    for key, name, fn in defs:
+        got = {s: ids(fn(s)) for s in cmp.syms}
+        if sum(1 for s, i in got.items() if i and cmp.ok(s, i)) < 2:
+            continue
+        cells = {s: cmp.cell(s, i) if i and cmp.ok(s, i) else {"text": FACE_NONE.get(cell_of(cmp, s, fn(s))["text"], "–")} for s, i in got.items()}
+        out.append({"key": key, "name": name, "cells": cells})
+    return out[:FACE_MOST]
+
+
+FACE_NONE = {"n.a.": "n.a.", "n.m.": "n.m."}
+
+
+def face_leads(cmp: Cmp, measures: list[dict]) -> dict[str, int]:
+    """On how many of the measures each company alone has the largest figure (two that print the same are the same)."""
+    out = dict.fromkeys(cmp.syms, 0)
+    for m in measures:
+        got = {s: c for s, c in m["cells"].items() if isinstance(c.get("value"), (int, float))}
+        top = max(got.values(), key=lambda c: c["value"])["text"]
+        lead = [s for s, c in got.items() if c["text"] == top]
+        if len(lead) == 1:
+            out[lead[0]] += 1
+    return out
+
+
+def face(cmp: Cmp):
+    """deck241 (the owner, 25 Dec: the approved deck pictures): the companies' measures face to face, for the deck alone; every figure on it
+    is printed with its bar, and the scorecard and the pages behind it have them again with the rest."""
+    from ...theme_engine.narrative.text import number_word
+    measures = face_measures(cmp)
+    if len(measures) < FACE_LEAST:
+        return None
+    n, two = len(measures), len(cmp.syms) == 2
+    leads = face_leads(cmp, measures)
+    most = max(leads.values())
+    best = [s for s in cmp.syms if leads[s] == most]
+    word = "larger" if two else "largest"
+    if not most or len(best) == len(cmp.syms) > 2:
+        head = name_spans(cmp, cmp.syms) + [{"text": f", the same {number_word(n)} measures side by side"}]
+    elif len(best) == 1:
+        head = name_spans(cmp, best) + [{"text": f" has the {word} figure on {number_word(most)} of these {number_word(n)}"}]
+    else:
+        head = name_spans(cmp, best) + [{"text": f" each have the {word} figure on {number_word(most)} of these {number_word(n)}"}]
+    yr = year_of(cmp, "st:sales")
+    sub = ("Each pair of bars is on its own scale, and the longer bar is the larger figure." if two else
+           "Each row is on its own scale: the longest bar is the largest figure.") + " Larger is not always better." + (
+               f" {cmp.top_word()}, profit and returns: year to {yr}." if yr else "")
+    b = S.visual("face_bars", "face", "", {"measures": measures, "order": list(cmp.syms), "names": {s: cmp.name(s) for s in cmp.syms}, "sub": sub,
+                                           "deck_only": True},
+                 "A row a measure, a bar a company, each row on its own scale: the full colour marks the larger figure of the row.", min_h=2.6)
+    return S.section("face", "face", "Face to face", head, [b])
+
+
 def cagr_ends(cmp: Cmp) -> str:
     """" (HDFC Bank's to Mar 2026; X's to Dec 2025)" when the companies' growth rates run to years ending in different months, else ""."""
     ends = {}
@@ -1017,7 +1084,7 @@ def assumes(cmp: Cmp):
     return section("assumes", "assumes", "What the price assumes", head, _lead_first(blocks))
 
 
-SECTION_WORDS = {"size": "Size and growth", "margins": "Margins", "returns": "Returns",
+SECTION_WORDS = {"face": "Face to face", "size": "Size and growth", "margins": "Margins", "returns": "Returns",
                  "industry": "The industry's own measures", "balance": "Balance sheet strength", "cash": "Cash flow",
                  "valuation": "Valuation now and against its own history", "ownership": "Ownership and its changes",
                  "flags": "Flags in the filings", "assumes": "What the price assumes"}
@@ -1195,7 +1262,7 @@ def build(cs: R.CompareSet, audience: str = "") -> DocSpec:
         raise ValueError(f"a comparison is of {LEAST} to {MOST} companies")
     cmp = Cmp(cs, audience=audience)
     warning = industry_warning(cmp)
-    secs = [cover(cmp, warning)]
+    secs = [face(cmp), cover(cmp, warning)]
     if warning and (card := glance_card(cmp, alone=True)) is not None:
         secs.append(S.section("glance", "glance", "At a glance", first_finding(cmp, ("sales", at_year("st:sales", cmp), None,
                                                                                                     year_of(cmp, "st:sales")))
@@ -1214,9 +1281,9 @@ def build(cs: R.CompareSet, audience: str = "") -> DocSpec:
 
 def both(cs: R.CompareSet, audience: str = "") -> dict[str, DocSpec]:
     """{"compare": the deck, "compare_web": the page}: the page is the deck's own sections from one run of the builders, so every id it
-    prints is the string the deck prints (parity)."""
+    prints is the string the deck prints (parity); deck241: less the picture drawn for the deck alone (S.web_sections)."""
     d = build(cs, audience)
-    return {KIND: d, WEB_KIND: DocSpec(kind=WEB_KIND, theme_id=d.theme_id, sections=list(d.sections), header=dict(d.header),
+    return {KIND: d, WEB_KIND: DocSpec(kind=WEB_KIND, theme_id=d.theme_id, sections=S.web_sections(d.sections), header=dict(d.header),
                                        counts=dict(d.counts), omitted=list(d.omitted))}
 
 

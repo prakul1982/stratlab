@@ -33,6 +33,7 @@ VISUAL_KINDS = frozenset({
     "kpi_tiles", "value_chain", "share_bars", "layer_bars", "seasonality", "money_flow", "time_line", "scatter", "segment_mix", "matrix",
     "waterfall", "ownership_bars", "valuation_dots", "icons", "lanes", "nodes", "event_line", "small_multiples", "scorecard", "treemap",
     "price_events",                     # cdeck2b (company plan section 4, additive): a dated line with its index, band and markers
+    "coins", "face_bars",               # deck241 (the approved deck pictures): a hundred coins of sales; a comparison's measures face to face
     "flag_strip"})                      # cdeck3b (company plan section 4, page 19, additive): a check a row against the family's p10-p90
 NO_LEAD_VISUAL = frozenset({"appendix"})
 _PERIOD = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (?:19|20)\d{2}\b")
@@ -165,6 +166,23 @@ def visual(kind: str, bid: str, title: str, meta: dict, how_to_read: str, exclud
         raise ValueError(f"not a visual kind: {kind}")
     return Block(kind=kind, id=bid, title=title, meta=meta, data_refs=_refs_in(meta), priority=priority, span=span, min_h=min_h,
                  how_to_read=how_to_read, excluded_note=excluded_note, visual=True)
+
+
+def web_sections(sections: list) -> list:
+    """deck241: the web page's sections of a deck's: the pictures drawn for the deck alone (meta "deck_only") left out, a section left with
+    nothing with them; a page whose title the deck's own picture took (its lead's meta "web_headline") keeps the title it had."""
+    out = []
+    for s in sections:
+        head = next((b.meta["web_headline"] for b in s.blocks if b.meta.get("web_headline")), None)
+        kept = [b.model_copy(update={"meta": {k: v for k, v in b.meta.items() if k != "web_headline"}}) if b.meta.get("web_headline") else b
+                for b in s.blocks if not b.meta.get("deck_only")]
+        if not kept:
+            continue
+        if head or len(kept) != len(s.blocks):
+            from ..narrative.text import joined
+            s = s.model_copy(update={"blocks": kept, **({"headline_spans": head, "headline": joined(head)} if head else {})})
+        out.append(s)
+    return out
 
 
 def words(bid: str, spans: list[dict], title: str = "", priority: int = 3, span: int = 12) -> Block:
@@ -437,7 +455,9 @@ def claims_checks(spec: DocSpec, model: ThemeModel) -> list[Finding]:
 
 # ---------- C7 (design round 3): one chart, one measure ----------
 # visuals whose values are different measures by design: tiles, a bridge's steps, a flow's arrows, cards
-C7_EXEMPT = frozenset({"kpi_tiles", "waterfall", "money_flow", "value_chain", "icons", "lanes", "nodes", "event_line", "matrix"})
+C7_EXEMPT = frozenset({"kpi_tiles", "waterfall", "money_flow", "value_chain", "icons", "lanes", "nodes", "event_line", "matrix",
+                       # deck241: the coins are the parts of one amount; each row of the facing bars is its own scale and says so
+                       "coins", "face_bars"})
 C7_OWN_PANEL = frozenset({"groups"})       # small multiples: each panel is its own chart (a profile's revenue beside its margin)
 
 
@@ -463,7 +483,7 @@ def _slots(x, path: str, out: dict):
             out.setdefault(path, set()).add(measure_of(x["ref"]))
             return
         for k, v in x.items():
-            if k in ("coverage", "headline_spans", "headline", "n", "sub"):
+            if k in ("coverage", "headline_spans", "web_headline", "headline", "n", "sub"):
                 continue
             _slots(v, f"{path}.{k}", out)
     elif isinstance(x, list):

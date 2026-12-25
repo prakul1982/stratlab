@@ -66,8 +66,11 @@ def test_three_renderers_draw_every_visual(name):
 
 
 def test_palette_colours_only_from_tokens():
-    allowed = {c.upper() for c in tk.CATEGORICAL} | {v.upper() for v in tk.C.values()}
+    from app.theme_engine.viz.bold_company import SHADES
+    tokens = {c.upper() for c in tk.CATEGORICAL} | {v.upper() for v in tk.C.values()}
     for name, build in VISUALS.items():
+        # deck241: the owner's approved deck pictures use lighter and darker shades of the palette, named once in viz/bold_company.SHADES
+        allowed = tokens | set(SHADES.values()) if name in ("coins", "peer_circles", "face_bars") else tokens
         for cls_w in tk.WIDTH_CLASSES.values():
             sc = build(w=cls_w, h=4.2)
             for it, *_ in sc.walk():
