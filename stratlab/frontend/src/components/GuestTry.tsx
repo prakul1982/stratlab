@@ -7,6 +7,7 @@ import { EmailWay } from "./EmailWay";
 import { LIMITS } from "../lib/planCore";
 import { rememberFrom, signupFrom } from "../lib/analyticsExtras";
 import { tryChannel, wantsTryOut } from "../lib/entry";
+import { DemergerNote, type DemergerSaid } from "./DemergerNote";
 
 /** auto105 (loop 1): the page to open after sign-in, carrying the visitor's pick. The pick goes through the sign-in in the page to come back
  * to (lib/returnTo, kept in this browser); the new account's /new saves it as a notebook (POST /guest/save), nothing before that. */
@@ -24,6 +25,7 @@ type Check = { id: string; status: "pass" | "warn" | "fail" | string };
 type Result = {
   idea: Idea; instrument: Inst & { currency?: string | null }; range?: { from: string; to: string } | null; left: number; kept: boolean;
   verdict: { verdict: string; headline: string; summary?: string; passed: number; total: number; checks: Check[] };
+  demerger_note?: DemergerSaid | null;
   stats: { ret?: number | null; buy_hold?: number | null; mdd?: number | null; trades?: number | null; unseen?: number | null;
     unseen_hold?: number | null; buy_hold_matched?: number | null; exposure?: number | null; dividends?: string | null };
 };
@@ -146,6 +148,7 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
             <span className="small muted">Skill or luck?</span>
             <b className="serif gt-headline">{res.verdict.headline}</b>
             <span className="small muted">{res.verdict.passed} of {res.verdict.total} luck checks passed.</span>
+            <DemergerNote note={res.demerger_note} className="small muted" />
           </div>
           <details className="small">
             <summary>The four checks and the buy-and-hold note</summary>
@@ -203,6 +206,7 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
           </div>
           <b className="serif gt-headline">{res.verdict.headline}</b>
           {res.verdict.summary && <p className="small muted">{res.verdict.summary}</p>}
+          <DemergerNote note={res.demerger_note} className="small muted" />
           <dl className="gt-stats">
             <div><dt className="small muted">After costs</dt><dd><Pct v={res.stats.ret} /></dd></div>
             <div><dt className="small muted">Buy and hold</dt><dd><Pct v={res.stats.buy_hold} /></dd></div>

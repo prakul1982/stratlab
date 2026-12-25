@@ -23,7 +23,7 @@ import { Earlier, splitToday } from "../components/Earlier";
 import { OrderList, type PaperOrder } from "../components/OrderList";
 import { moneyCompact } from "../lib/chartFormat";
 import { fillsLine, rulesLines, STOP_DIALOG, stoppedOpenLine, trialLastDay } from "../lib/paperText";
-import { opSay, refName, stopWords } from "../lib/rules";
+import { addedStop, opSay, refName, stopWords } from "../lib/rules";
 import "./trade/trade.css";
 import "./trade/paper.css";
 
@@ -256,6 +256,7 @@ function SessionView({ sid, onStopped, onDeleted }: { sid: string; onStopped: ()
             <ul className="k-list" data-testid="sess-rules">
               {rulesLines(s, cond).map((x) => <li key={x}>{x}</li>)}
               <li>{s.risk.sl ? `A ${stopWords(s.risk.sl, s.risk.stopType)}` : "No stop"}{s.risk.tgt ? `, a ${s.risk.tgt}${s.risk.tgtType === "points" ? "-point" : s.risk.tgtType === "r" ? "R" : "%"} target` : ", no target"}; {money(s.risk.capital, cur, 0)} of fake money.</li>
+              {snap.instrument.stopDefault && s.risk.sl > 0 && <li data-testid="sess-default-stop">{addedStop(s.risk)}</li>}
             </ul>
           </Card>
         </div>
@@ -339,7 +340,7 @@ export function PaperPage() {
         : failed ? <ErrorState title="Your sessions couldn't be read" action={{ label: "Try again", onClick: () => { void load(); } }}>Nothing was changed.</ErrorState>
         : rows.length === 0 ? (
           <EmptyState title="No paper trades yet" action={{ label: "Go to your notebooks", to: "/notebooks" }} also={{ label: "Build an options strategy", to: "/options" }}>
-            Open a notebook and choose Paper trade, or build an options strategy and paper trade it. A session runs its rules on live prices with fake money.
+            Open a notebook and choose Paper trade, or build an options strategy and paper trade it (same-day only). A session runs its rules on live prices with fake money.
           </EmptyState>
         ) : (
           <Card label="Your sessions">

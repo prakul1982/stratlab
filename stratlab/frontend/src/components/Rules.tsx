@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { money, TF_NAME } from "../lib/format";
-import { DEFAULTS, defaultExit, INDICATOR_GROUPS, INDICATORS, MAX_RULES, meaningful, mkRef, NO_SESSION, OPS, opSay, rebuiltRisk, refName, selfMultipleNote, NO_STOP_SIZE_NOTE, sizedWithoutStop, stopWords, switchStopUnit } from "../lib/rules";
+import { addedStop, DEFAULTS, defaultExit, INDICATOR_GROUPS, INDICATORS, MAX_RULES, meaningful, mkRef, NO_SESSION, OPS, opSay, rebuiltRisk, refName, selfMultipleNote, NO_STOP_SIZE_NOTE, sizedWithoutStop, switchStopUnit } from "../lib/rules";
 import { HELP } from "../lib/help";
 import { rangeProblem } from "../lib/validate";
 import { CANDLE_LIMITS, CANDLE_SIZES, CANDLE_UNITS, candleCheck } from "../lib/intervals";
@@ -236,7 +236,8 @@ export function ConditionList({ conds, onChange, max }: { conds: Cond[]; onChang
 
 export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop }: {
   s: Strategy; currency: string; onChange: (s: Strategy) => void;
-  /** The stop loss is the notebook's default: the idea never set one and no question about it was answered (DA-008). */
+  /** The stop loss is the notebook's default: the idea never set one and no question about it was answered (DA-008); before the first run
+   *  and after it (lib/rules.ts stopIsDefault). */
   defaultStop?: boolean;
   /** Called after "Edit in words" rebuilds the rules, with what the new words said and didn't say. */
   onRebuilt?: (gaps: Built["gaps"]) => void;
@@ -453,7 +454,10 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop }: {
           </p>
         )}
         {defaultStop && r.sl > 0 && (
-          <p className="k-note" data-testid="default-stop-note">The {stopWords(r.sl, stopType)} is a default: your idea didn't set a stop loss. Change it above, or set it to 0 to test without one.</p>
+          <Notice tone="warn" label="A stop StratLab added" actions={<button type="button" className="btn quiet sm" data-testid="remove-default-stop"
+            onClick={() => { setRisk({ sl: 0 }); setUnitNote(null); }}>Remove the stop</button>}>
+            <span data-testid="default-stop-note">{addedStop(r)}</span>
+          </Notice>
         )}
         {unitNote && <Notice tone="warn" role="status" className="stop-unit-note">{unitNote}</Notice>}
         {/* below the block's rules, like the entry's add button */}

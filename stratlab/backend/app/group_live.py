@@ -100,6 +100,8 @@ class Member:
             self.s.last_tick_at = tick_time(ts)
             for c in self.builder.on_tick(float(px), ts, tick.get("volume_traded"), tick.get("ohlc")):
                 self.s._on_candle(self, c)
+            if self.corp.pending and self.builder.cur:
+                self.opened(self.builder.cur["start"].date().isoformat(), self.builder.cur["o"])
             if self.s.fast.get("ticks"):
                 self.enter_early()
 
@@ -130,6 +132,13 @@ class Member:
             self.s.corp_cash += cash
             if timer:
                 self.last_price /= f
+            self.s.dirty = self.s.dirty or len(self.engine.events) > n
+
+    def opened(self, day: str, first: float):
+        """The day's first price is in: a demerger gone ex today is counted from it (as LiveSession._opened)."""
+        if self.corp.pending:
+            n = len(self.engine.events)
+            self.s.corp_cash += self.corp.opened(self.bars, self.engine, day, first)[0]
             self.s.dirty = self.s.dirty or len(self.engine.events) > n
 
     def open_pnl(self) -> float:
@@ -300,6 +309,7 @@ class GroupLiveSession:
         day = str(c["t"])[:10]
         self.new_day(day)
         m.corp_day(day)
+        m.opened(day, c["o"])
         m.bars.append(c)
         if len(m.bars) > 600:
             m.bars = m.bars[-500:]

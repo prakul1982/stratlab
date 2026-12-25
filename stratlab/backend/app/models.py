@@ -129,6 +129,7 @@ class DataReq(BaseModel):
 
 class LiveStartReq(BaseModel):
     strategy: Strategy
+    stopDefault: bool = False         # the stop is StratLab's own, not the idea's: the session's page says so
     instrument: Optional[str] = Field(None, max_length=60)
     instrument_token: Optional[int] = None
 
@@ -736,6 +737,7 @@ class FastEntry(BaseModel):
 
 class GroupLiveReq(BaseModel):
     strategy: Strategy
+    stopDefault: bool = False         # as LiveStartReq's
     group: GroupReq
     fast: FastEntry = Field(default_factory=FastEntry)
 

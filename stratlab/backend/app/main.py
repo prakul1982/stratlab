@@ -129,7 +129,7 @@ from . import ask, blog_pages, company_cards, daily_report, deals, first_steps, 
 from .newsletter import job as news
 from .newsletter import write as news_write
 from . import results as results_calendar
-from . import corp_actions
+from . import corp_actions, demergers
 from . import surveillance
 from . import etf_nav
 from . import heatmap
@@ -289,6 +289,7 @@ results_job = results_calendar.Job(lambda: {"in": filings_feed, "us": research_h
 # corporate actions: the exchange's list for India, the price history's dividends and splits for the US
 money_calendar_job = money_calendar.Job()
 corp_job = corp_actions.Job(lambda: {"in": filings_feed, "us": research_hub.yahoo, "cal": us_market_calendar})
+demergers.setup(corp_job.sources)      # the one rule for a demerger in the prices of a test, a replay, a SIP test or a paper position
 # red-flag filings of every company (India: the exchange's list; US: the SEC's 8-K items) and US 13D/13G holders, read each evening
 redflags_runner = redflags.Runner(lambda: {"in": filings_feed, "sec": sec_feed})
 redflags_job = redflags.Job(redflags_runner)
@@ -2419,7 +2420,7 @@ def read_notebook(nid: str, profile=Depends(current_profile)):
     # ...and one saved before the yearly rates were said gets its "A year at a time" line (LIVE10B-031)
     nb["experiments"] = [{**e, "verdict": with_yearly(verdict_restated(e.get("verdict"), e.get("stats")), e.get("stats"),
                                                     [(e.get("range") or {}).get("from"), (e.get("range") or {}).get("to")])}
-                         for e in map(restate_empty, nb.get("experiments") or [])]
+                         for e in map(demergers.with_note, map(restate_empty, nb.get("experiments") or []))]
     nb["summary"] = research.summary(nb["experiments"])      # a summary stored before R38-001 is read afresh
     return ok(with_rule_problems(nb))
 
@@ -7455,6 +7456,8 @@ def start_live(req: LiveStartReq, profile=Depends(current_profile)):
         err(400, "no_entry_rules", "Add at least one entry rule before going live.")
     _, inst = get_instrument(req.instrument)
     check_features(profile, s, inst)
+    if req.stopDefault and s.risk.sl:
+        inst = {**inst, "stopDefault": True}          # kept with the session, so its page says it before and after a restart
     return ok(start_session(profile, s, inst).snapshot())
 
 
@@ -7514,6 +7517,7 @@ def start_live_group(req: GroupLiveReq, profile=Depends(current_profile)):
     inst = {"id": f"GROUP:{g.id}", "type": "GROUP", "symbol": f"{g.name} ({len(insts)})", "market": g.market,
             "currency": cur, "tz": insts[0].get("tz"), "maxOpen": min(g.maxOpen, len(insts)),
             "members": [i["id"] for i in insts], "names": {i["id"]: i.get("symbol") for i in insts}, "missing": missing,
+            **({"stopDefault": True} if req.stopDefault and s.risk.sl else {}),
             "fast": req.fast.model_dump() if g.market == "IN" else {**req.fast.model_dump(), "ticks": False, "maxSpreadPct": 0}}
     return ok(start_session(profile, s, inst).snapshot())
 

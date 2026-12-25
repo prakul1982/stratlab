@@ -32,6 +32,7 @@ export interface Instrument {
   market?: string; currency?: string; step?: number; lot?: number; fno?: boolean; expiry?: string | null;
   strike?: number | null; tz?: string;
   etf?: boolean;            // an Indian ETF the broker lists as "EQ" (DG-003)
+  stopDefault?: boolean;    // a paper session's: its stop is StratLab's own default, not the idea's
   stored?: boolean;         // from the stored company list while live market data is off (DP2-002)
   contract?: string; unit?: string; lot_units?: number;   // MCX: the contract traded, the price unit, price units per lot
 }
@@ -96,6 +97,8 @@ export interface Experiment {
   trades: Trade[];
   basket?: Basket;
   group?: GroupResult;
+  /** a business split off inside the test, and what was done about it (the server's words) */
+  demerger_note?: { tone: "info" | "warn"; text: string } | null;
   walkforward?: WalkForward;
   req_days?: number;         // the period asked for
   req_range?: { start: string | null; end: string | null } | null;   // ...or the two dates it was asked to run between (Release 226)
@@ -274,7 +277,9 @@ export interface OptionStrategy {
   notes: string;
   signal?: { rules: Strategy; notebook?: string | null; name: string; short: "mirror" | "none";
     /** when these rules were read from the notebook (an instant): the page says "as of" it */
-    asOf?: string } | null;
+    asOf?: string;
+    /** the rules' stop is StratLab's own default, not the idea's */
+    stopDefault?: boolean } | null;
   vix?: { min: number; max: number } | null;     // enter only while India VIX is inside this band (0 = that end open)
 }
 export interface Underlying { exchange: "NFO" | "BFO" | "MCX" | "CDS"; name: string; lot: number; expiries: string[]; lots?: Record<string, number>; venue: string; popular: boolean; freeze: number; index: boolean;

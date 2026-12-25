@@ -7,6 +7,7 @@ import { USD_INR_FALLBACK } from "../lib/currency";
 import { checksLine, checkTone } from "../lib/tradeUi";
 import type { Region } from "../lib/research";
 import { XYChart } from "../components/Charts";
+import { DemergerNote, type DemergerSaid } from "../components/DemergerNote";
 import {
   Badge, Card, CardHead, ChartFrame, DataTable, Disclosure, Field, FactTable, FieldGroup, Notice, PlanNote, Seg, Select, Stat, StatRow, type Column,
 } from "../components/kit";
@@ -37,7 +38,7 @@ interface Result {
   holdings: Holding[]; names: Record<string, string>;
   data: { universe: number; read: number; as_of: string; lag_days: number; fund_fields: string[]; indicators: string[] };
   verdict: { verdict: string; headline: string; summary: string; checks: Check[]; passed: number; total: number };
-  caveats: string[]; took: number;
+  caveats: string[]; took: number; demerger_note?: DemergerSaid | null;
 }
 interface Started { job?: string; result?: Result; cached?: boolean }
 interface Status { state: "running" | "done" | "error"; progress: { phase: string; done: number; total: number }; result: Result | null; error: string | null }
@@ -183,6 +184,7 @@ function BtResult({ r }: { r: Result }) {
           <h2 className={`verdict-head ${v.verdict}`} data-testid="screen-bt-verdict">{v.headline}</h2>
           <p className="k-small k-muted">{checksLine(v.passed, v.total)}</p>
           <p className="k-lede">{v.summary}</p>
+          <DemergerNote note={r.demerger_note} />
         </div>
       </section>
       <section className="k-checks" aria-label="The checks">

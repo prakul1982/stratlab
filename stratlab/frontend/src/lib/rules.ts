@@ -499,6 +499,34 @@ export function statedIn(text: string | undefined | null): string[] {
   return out;
 }
 
+/** What a notebook keeps about its idea, as far as its stop goes (Gaps.tsx's GapInfo). */
+type StopGaps = { mentioned: string[]; answered?: Record<string, string> };
+
+/** Whether the stop is StratLab's own default: the idea set none and the person never chose one. The one test of it, as the server's
+ * (research.py assumed_stop_note) for the verdict: every page that shows a stop as a rule asks here first. */
+export function stopIsDefault(s: Pick<Strategy, "risk" | "text">, gaps: StopGaps | null | undefined): boolean {
+  return !!gaps && s.risk.sl > 0 && !gaps.mentioned.includes("sl") && !gaps.answered?.sl && !statedIn(s.text).includes("sl");
+}
+
+/** What is said beside such a stop. */
+export const addedStop = (risk: Pick<Risk, "sl" | "stopType">) => `StratLab added the ${stopWords(risk.sl, risk.stopType)}: your idea didn't set one. It can close many of the trades.`;
+
+/** The person changed or removed the stop: from then on it is theirs. The answer to keep with the notebook, or null when nothing changed. */
+export function stopChosen<G extends StopGaps>(before: Pick<Strategy, "risk" | "text">, after: Pick<Strategy, "risk" | "text">, gaps: G | null): G | null {
+  if (!gaps || !stopIsDefault(before, gaps)) return null;
+  const a = before.risk, b = after.risk;
+  if (a.sl === b.sl && (a.stopType ?? "pct") === (b.stopType ?? "pct")) return null;
+  return { ...gaps, answered: { ...gaps.answered, sl: b.sl > 0 ? stopWords(b.sl, b.stopType) : "No stop loss" } };
+}
+
+/** What is known about the idea after its rules are rebuilt from new words. The stop always comes from the new words (rebuiltRisk), so
+ * whether it was set is the new words' answer alone: an earlier "3% stop" says nothing about the default that replaced it. */
+export function rebuiltGaps<G extends StopGaps>(old: G | null, now: G): G {
+  if (!old) return now;
+  const { sl: _, ...answered } = old.answered ?? {};
+  return { ...old, ...now, mentioned: [...new Set([...old.mentioned.filter((k) => k !== "sl"), ...now.mentioned])], answered };
+}
+
 /** The most rules one list (entry, exit, short entry, short exit) may hold: the server refuses a 13th. */
 export const MAX_RULES = 12;
 

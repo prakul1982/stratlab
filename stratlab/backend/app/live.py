@@ -351,6 +351,17 @@ class LiveSession:
             self.last_tick_at = tick_time(ts)
             for c in self.builder.on_tick(float(price), ts, tick.get("volume_traded"), tick.get("ohlc")):
                 self._on_candle(c)
+            if self.corp.pending and self.builder.cur:
+                self._opened(self.builder.cur["start"].date().isoformat(), self.builder.cur["o"])
+
+    def _opened(self, day: str, first: float):
+        """The day's first price is in: a demerger gone ex today is counted from it."""
+        if self.corp.pending:
+            n = len(self.engine.events)
+            cash = self.corp.opened(self.bars, self.engine, day, first)[0]
+            self.engine.cash += cash
+            self.corp_cash += cash
+            self.dirty = self.dirty or len(self.engine.events) > n
 
     def on_timer(self, now: datetime):
         with self.lock:
@@ -407,6 +418,7 @@ class LiveSession:
 
     def _on_candle(self, c: dict):
         self._corp_day(str(c["t"])[:10])
+        self._opened(str(c["t"])[:10], c["o"])
         self.bars.append(c)
         if len(self.bars) > 600:
             self.bars = self.bars[-500:]

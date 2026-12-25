@@ -9,6 +9,7 @@ import { badgeLabel, checksCell, holdFall, runDays, SHARPE_MIN_DAYS } from "../l
 import { compareGap, legacyNote, splitLegacy } from "../lib/legacyRun";
 import { Card, CardHead, DataTable, EmptyState, Field, FormGrid, Notice, PageHeader, Select, Signed, Skeleton, type Column } from "../components/kit";
 import { NotebookProblem, useNotebook } from "./NotebookPage";
+import { DemergerNote } from "../components/DemergerNote";
 import "./trade/trade.css";
 
 type Line = { label: string; a: string; b: string; winA: boolean; winB: boolean; va: number | null; vb: number | null };
@@ -127,6 +128,7 @@ export function CompareExperiments() {
             <div><VerdictBadge v={e.verdict.verdict} label={badgeLabel(e.verdict)} /></div>
             <CardHead level={3} title={<Link to={`/n/${nb.id}/e/${e.v}`} className="k-title-link">{e.verdict.headline}</Link>} />
             <span className="k-small k-muted">{e.verdict.summary}</span>
+            <DemergerNote note={e.demerger_note} />
           </Card>
         ))}
       </div>
