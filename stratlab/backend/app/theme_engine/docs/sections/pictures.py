@@ -13,7 +13,7 @@ from ...narrative import layer_text as LT
 from .. import derived as D
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, raw, theme_margin_key, usable
+from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, raw, size_why, theme_margin_key, usable
 
 DECKS = ("analysis", "guide")
 MAP_MIN = 3              # companies with a market value the map needs
@@ -33,14 +33,22 @@ def t(text: str) -> dict:
     return {"text": text}
 
 
+def listed(cells: list[dict]) -> list[dict]:
+    """Names with commas between them, each a cell of its own (a name may hold a digit: "3M India", "360 ONE WAM")."""
+    out: list[dict] = []
+    for c in cells:
+        out += ([t(", ")] if out else []) + [c]
+    return out
+
+
 def fits(block, w: float | None = None, h: float | None = None) -> bool:
     """Whether the picture draws whole on a page of its own (nothing cut, no text on text): the check the paginator makes, made first."""
-    from ...bridge import any_block
-    from ...contracts import to_json
-    from ...layout import blocks as LB
-    from ...layout import tokens as tk
-    from ...layout.checks import check_scene
     try:
+        from ...bridge import any_block
+        from ...contracts import to_json
+        from ...layout import blocks as LB
+        from ...layout import tokens as tk
+        from ...layout.checks import check_scene
         sc = LB.visual_builder(any_block(to_json(block)))(w=w or tk.CONTENT_W, h=h or tk.CONTENT_H - 0.02)
     except Exception as e:
         print("deck picture not drawn:", block.id, type(e).__name__, str(e)[:120])
@@ -143,8 +151,8 @@ def profit_pool(ctx: Ctx) -> tuple[list[dict], object] | None:
     lead = [t("The wider a block, the more its companies sell; the taller, the more of each sale they keep; its area is their operating profit "
               "(EBITDA)."), *([t(" Drawn from the "), S.ref_cell(m, "pic:opn"), t(" of "), S.ref_cell(m, "pic:opof"),
                                t(" companies that file both figures.")] if n != of else [])]
-    none = [x.def_.name for x in m.layers if x.members and x.def_.id not in got]
-    foot = "Not drawn, no company with both figures: " + ", ".join(none) + "." if none else ""
+    none = [S.layer_cell(m, x.def_.id) for x in m.layers if x.members and x.def_.id not in got]
+    foot = [t("Not drawn, no company with both figures: "), *listed(none), t(".")] if none else []
     b = S.visual("profit_pool", "profit_pool", "Who makes the operating profit", {"parts": parts, "lead": lead, "foot": foot},
                  "Each block is a part: its width its companies' sales, its height the share of them kept as operating profit.", min_h=3.8)
     a, z = order[0], order[1]
@@ -203,10 +211,10 @@ def year(ctx: Ctx) -> DocSection | None:
     gone = [s for s in counted if s not in ret]
     to = [t(" to "), S.ref_cell(m, "mkt:day")] if refs.usable(m, "mkt:day") else []
     lead = [t("Of those with a year of prices"), *to, t(", the middle one returned "), S.ref_cell(m, "mkt:median"), t("; the "), S.ref_cell(m, "mkt:bench:name"), t(" returned "),
-            S.ref_cell(m, "mkt:bench:ret"), t(". A bigger circle is worth more; blue did better than the index. Each company's figure is in the table at the back.")]
+            S.ref_cell(m, "mkt:bench:ret"), t(". A bigger circle is worth more; blue did better than the index. "
+                                              + ("Each company's figure is" if len(counted) <= CLOSES_MAX else "The largest companies' figures are") + " in the table at the back.")]
     if gone:
-        lead.append(t(" Without a year of prices: " + ", ".join(S.name_cell(m, s)["text"] for s in gone[:6])
-                      + (" and others." if len(gone) > 6 else ".")))
+        lead += [t(" Without a year of prices: "), *listed([S.name_cell(m, s) for s in gone[:6]]), t(" and others." if len(gone) > 6 else ".")]
     b = S.visual("year_bubbles", "year_bubbles", "The past year, company by company",
                  {"dots": items, "bench": S.ref_cell(m, "mkt:bench:ret"), "bench_name": S.ref_cell(m, "mkt:bench:name"), "lead": lead},
                  "Each circle is a company: further right its share price rose more over the past year; the dashed line is the index.", min_h=3.6)
@@ -393,6 +401,7 @@ def company_years(ctx: Ctx, syms: list[str], priority: int = 3):
 
 # ---------- 32: the parts as one flow ----------
 def flow(ctx: Ctx, stages: list[dict]) -> object | None:
+    from .chain import LARGEST
     m = ctx.model
     if not on(ctx, "analysis") or not usable(ctx, "theme:revenue:sum") or not FLOW_PARTS[0] <= len(stages) <= FLOW_PARTS[1]:
         return None
@@ -402,9 +411,9 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
     for s in stages:
         ref = f"layer:{s['key']}:revenue:sum"
         n = count_spans(ctx, f"layer:{s['key']}:members:count", "company", "companies")
-        top = (s["text"].get("text") or "").removeprefix("Largest: ")
+        top = [S.name_cell(m, c) for c in by_revenue(ctx, D.layer_of(m, s["key"]).members)[:LARGEST]]
         one = raw(ctx, f"layer:{s['key']}:members:count") == 1
-        text = [t("Its " if one else "Largest of " if top else "With "), *n, t(f": {top}." if top else ".")]
+        text = [t("Its " if one else "Largest of " if top else "With "), *n, *([t(": "), *listed(top)] if top else []), t("." if usable(ctx, ref) or not (why := size_why(ctx, s["key"])) else f". {why[0].upper()}{why[1:]}.")]
         parts.append({"key": s["key"], "name": s["name"], "words": text, "cell": S.ref_cell(m, ref) if usable(ctx, ref) else t("No revenue figure")})
     lender = theme_margin_key(ctx) == "roa"
     lead = [t(f"Together the companies {'have an income of' if lender else 'sell'} "), S.ref_cell(m, "theme:revenue:sum"),

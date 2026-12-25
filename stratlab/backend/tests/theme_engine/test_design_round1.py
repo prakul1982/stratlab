@@ -62,9 +62,9 @@ def test_d5_to_d7_fire_on_documents_made_to_break_them():
     sec["headline_spans"] = [{"text": "How the parts earn"}]
     sec["headline"] = "How the parts earn"
     lay = next(s for s in bad["sections"] if s["kind"] == "layer")
-    does = next(b for b in lay["blocks"] if b["id"].startswith("does:"))
-    item = does["meta"]["items"][0]
-    item["text"] = {**item["text"], "text": "Prathap C Reddy, renowned architect of modern healthcare in India."}
+    # (changed on purpose, deck241: a part's page is its largest company against the others, and the companies' own lines are on its rows)
+    row = next(r for b in lay["blocks"] if b["id"].startswith("part:") for r in b["meta"]["rows"] if r.get("does"))
+    row["does"] = {**row["does"], "text": "Prathap C Reddy, renowned architect of modern healthcare in India."}
     val = next(s for s in bad["sections"] if s["kind"] == "size_valuation")
     val["blocks"] = [b for b in val["blocks"] if b["kind"] == "text"]
     got = D.doc_checks(model, {"analysis": bad})

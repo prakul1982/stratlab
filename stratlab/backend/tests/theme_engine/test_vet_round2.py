@@ -65,10 +65,11 @@ def test_every_page_counts_the_parts_one_way():
     for kind in ("analysis", "web"):
         cover = next(s for s in docs[kind]["sections"] if s["id"] == "cover")
         chain = next(s for s in docs[kind]["sections"] if s["id"] == "value_chain")
-        for sec in (cover, chain):
+        # (changed on purpose, deck241: the deck's first page says who holds the value; its chain's page counts the parts)
+        for sec in ((cover, chain) if kind == "web" else (chain,)):
             assert f"{shown} parts make" in sec["headline"] and f"{counted} with companies counted" in sec["headline"], (kind, sec["headline"])
     _m, banks = _docs("private-banks")                              # every part counted: the clause is not printed
-    assert "with companies counted" not in next(s for s in banks["analysis"]["sections"] if s["id"] == "cover")["headline"]
+    assert "with companies counted" not in next(s for s in banks["web"]["sections"] if s["id"] == "cover")["headline"]
 
 
 # ---------- c. no title repeated ----------

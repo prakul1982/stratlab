@@ -89,6 +89,18 @@ BLOCKS = {
 }
 
 
+def _picture(kind: str) -> Block:
+    """deck241: a large picture's block from its library fixture: its rows, and what it reads by name in the meta."""
+    made = fx.VISUALS[kind]
+    meta = {"lead": "What the picture shows, in a line.", **made.keywords}
+    if kind == "price_profit":
+        meta["line"] = made.args[0]
+    return Block(kind=kind, id=f"big_{kind}", priority=1, how_to_read="How the picture reads.", rows=[dict(r) for r in made.args[-1]], meta=meta)
+
+
+BLOCKS |= {k: _picture(k) for k in ("value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial")}
+
+
 def test_every_visual_kind_is_mapped():
     assert {k for k in BLOCKS if k not in ("table", "text")} == set(bl.VISUALS)
 

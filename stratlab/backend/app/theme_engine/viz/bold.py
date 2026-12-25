@@ -299,7 +299,9 @@ def profit_pool(parts: list[dict], *, w: float, h: float, title: str = "", how: 
         t = Y(p["m"])
         fill = ramp(i)
         ink = text_on(fill)
-        sc.rect(x + U, t, max(pw - 2 * U, 0.01), y0 - t, fill, radius=0.035, role="block", tip=f"{p['name']} {said(p['profit'])}")
+        edge = min(U, pw / 4)
+        bw = max(pw - 2 * edge, 0.01)
+        sc.rect(min(x + edge, x1 - bw), t, bw, y0 - t, fill, radius=min(0.035, bw / 3), role="block", tip=f"{p['name']} {said(p['profit'])}")
         if id(p) not in at_small:
             z, ls = fits(p["name"], pw - 0.26, 3 * ms.lh(12), (12.0, SMALL), lines=3)
             big = pw > 180 * U
@@ -700,7 +702,7 @@ def parts_flow(parts: list[dict], *, w: float, h: float, title: str = "", how: s
         return rows_only(sc, box, [(p["name"], f"{p['display']} {p['text']}".strip()) for p in ps])
     x0, bw = box.x, 202 * U
     vw = max(ms.width(p["display"], 13, True) for p in ps) + 0.05
-    for end in (542, 500, 460, 420, 380):                      # the bands are shorter when the parts' words need the width
+    for end in (542, 500, 460, 420, 380, 340, 300, 270):                      # the bands are shorter when the parts' words need the width
         xe = box.x + end * U
         tx = xe + 22 * U
         nw = box.right - tx - vw - 0.15
@@ -799,8 +801,16 @@ def hundred_note(cuts: list[dict], *, w: float, h: float, title: str = "", how: 
     below = [t for t in (left, foot) if t]
     bh = sum(ms.text_height([t], BODY, box.w) + 0.06 for t in below)
     lw = box.w                                                  # the lines under the note keep clear of the words under its narrow cuts
+    said_at: dict[int, tuple[float, float]] = {}                # a narrow cut's words: (their left, their width), side by side under the cuts
+    edge_r = box.right
+    for i in reversed(under):
+        sw = max(ms.width(texts[i][0], 20, head=True), ms.width(said(cs[i]["name"]), SMALL)) + 0.06
+        mid = box.x + sum(wide[:i]) + wide[i] / 2
+        lx = min(max(mid - sw / 2, box.x), edge_r - sw)
+        said_at[i] = (lx, sw)
+        edge_r = lx - 0.25
     if under:
-        first = box.x + sum(wide[:min(under)]) + wide[min(under)] / 2 - 1.5
+        first = said_at[min(under)][0] - 0.15
         if first - box.x > box.w * 0.5:
             lw = first - box.x - 0.1
             l1 = ms.text_height([left], BODY, lw) + 0.08 if left else 0.0
@@ -836,13 +846,13 @@ def hundred_note(cuts: list[dict], *, w: float, h: float, title: str = "", how: 
                 put(sc, mid, ty, amount, big, head=True, color=ink, align="center", role="amount")
                 sc.text(mid - (cw - 0.35) / 2, ty + ms.lh(big) + 0.03, cw - 0.35, said(c["name"]), z, color=ink, align="center", role="part")
         else:
-            s2 = 2.9
-            tx = min(max(mid - s2 / 2, box.x), box.right - s2)
-            sc.line(mid, y + nh + 0.05, mid, y + nh + 0.24, tk.C["accent"] if i == 1 else tk.C["muted"], 1.1, role="call")
-            cx = min(max(mid, tx + ms.width(amount, 20, head=True) / 2), tx + s2)
+            lx, sw = said_at[i]
+            cx = lx + sw / 2
+            for ax, ay, bx, by in ((mid, 0.05, mid, 0.14), (mid, 0.14, cx, 0.14), (cx, 0.14, cx, 0.24)):          # its line steps aside to its words
+                if abs(ax - bx) + abs(ay - by) > 0.01:
+                    sc.line(ax, y + nh + ay, bx, y + nh + by, fills[i], 1.1, role="call")
             put(sc, cx, y + nh + 0.25, amount, 20.0, head=True, align="center", role="amount")
-            sc.text(cx - s2 / 2 if box.x <= cx - s2 / 2 and cx + s2 / 2 <= box.right else tx, y + nh + 0.25 + ms.lh(20), s2, said(c["name"]), SMALL,
-                    color=tk.C["muted"], align="center", role="part")
+            put(sc, cx, y + nh + 0.25 + ms.lh(20), said(c["name"]), SMALL, color=tk.C["muted"], align="center", role="part")
         x += cw
     ty = y + nh + (0.14 if lw < box.w else uh + 0.02)
     if left:
@@ -988,13 +998,14 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
     if k * max(root) > 2.2:                            # a few companies: wide blocks would be sheds, so the street is narrower, in the middle
         k = 2.2 / max(root)
         left += (avail - k * sum(root)) / 2
-    asp = min(4.4, sky / (k * max(root)))
+    asp = min(4.4 if n_all <= 60 else 7.0, sky / (k * max(root)))          # many companies: thin buildings, so taller ones for their width
     streets.sort(key=lambda s: -s["v"])
     s6 = streets + [None] * (6 - len(streets))
     order = [s for s in (s6[5], s6[3], s6[0], s6[1], s6[2], s6[4], *streets[6:]) if s]
     x = left
     windows = 0
-    names: list[Box] = []
+    fifth = sorted((i["v"] for s in streets for i in s["items"]), reverse=True)[:5][-1]
+    tall: list[tuple[dict, float, float]] = []         # each street's largest: its middle and its top
     for st in order:
         its = sorted(st["items"], key=lambda i: -i["v"])
         row: list[dict] = []
@@ -1018,19 +1029,21 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
                         if (a * 13 + b * 7 + seed) % 5 < 2 and windows < WINDOWS_MAX:
                             sc.rect(x + ox + a * stp, base - bh + 8 * U + b * stp * 1.25, cw, cw * 1.3, PIC["window"], role="window")
                             windows += 1
-            if it is its[0] and big:
-                cx = x + bw / 2
-                top = base - bh
-                nw = max(ms.width(it["name"], SMALL, True), ms.width(it["display"], SMALL)) + 0.04
-                nx0 = min(max(cx - nw / 2, M), tk.PAGE_W - M - nw)
-                box = Box(nx0, top - 2 * lab - 0.06, nw, 2 * lab)
-                if not any(box.overlaps(o) for o in names) and not _behind(sc, box):
-                    names.append(box)
-                    sc.text(box.x, box.y, nw, it["name"], SMALL, bold=True, color=C["on_dark"], align="center", role="named")
-                    sc.text(box.x, box.y + lab, nw, it["display"], SMALL, color=C["dark_muted"], align="center", role="value")
+            if it is its[0] and (big or it["v"] >= fifth):
+                tall.append((it, x + bw / 2, base - bh))
             x += bw + (gc if i < len(row) - 1 else 0)
         st["x1"] = x
         x += gp
+    names: list[Box] = []
+    for it, cx, top in sorted(tall, key=lambda q: q[2]):          # named once every building stands, so no name goes behind one
+        nw = max(ms.width(it["name"], SMALL, True), ms.width(it["display"], SMALL)) + 0.04
+        for aside in (0.0, -nw / 4, nw / 4, -nw / 2.2, nw / 2.2):
+            box = Box(min(max(cx + aside - nw / 2, M), tk.PAGE_W - M - nw), top - 2 * lab - 0.06, nw, 2 * lab)
+            if not any(box.overlaps(o) for o in names) and not _behind(sc, box):
+                names.append(box)
+                sc.text(box.x, box.y, nw, it["name"], SMALL, bold=True, color=C["on_dark"], align="center", role="named")
+                sc.text(box.x, box.y + lab, nw, it["display"], SMALL, color=C["dark_muted"], align="center", role="value")
+                break
     sc.line(0, base, tk.PAGE_W, base, PIC["ground"], 1.1, role="ground")
     under: list[Box] = []
     for st in sorted(order, key=lambda s: -s["v"]):   # the streets' names under them, the largest first, a little wider than the street if need be

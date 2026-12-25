@@ -760,12 +760,19 @@ class _Paginator:
             del self.pages[i + 1]
             self.grow(a)
 
+    def lower(self, page: PagePlan, by: float) -> bool:
+        """deck241: a page's large picture made `by` shorter, where it still draws whole (a dial fills its page: a line of notes from the page
+        before stands under it, as it did under the seasons' columns)."""
+        pl = next((p for p in page.placements if self.blocks[p.block].vkind in PICTURES), None)
+        if pl is None or not self.blocks[pl.block].draws(pl.box.w, pl.box.h - by):
+            return False
+        return self._resize(page, pl, pl.box.h - by, apply=True)
+
     def lift(self, page: PagePlan):
         """deck241: a large picture a little shorter where its page is full to the foot's rule, so nothing stands on it."""
         less = AIR - (CONTENT.bottom - page.bottom())
-        pl = next((p for p in page.placements if self.blocks[p.block].vkind in PICTURES), None)
-        if pl is not None and less > 0.01 and self.blocks[pl.block].draws(pl.box.w, pl.box.h - less):
-            self._resize(page, pl, pl.box.h - less, apply=True)
+        if less > 0.01:
+            self.lower(page, less)
 
     def breathe(self, page: PagePlan, appendix: bool = False):
         """ui197 round 2 ("the space is not properly used and filled"): a body page with room left under its blocks sets its tables
@@ -855,7 +862,7 @@ class _Paginator:
                     continue
                 q = self.pages[j]
                 room = CONTENT.bottom - q.bottom() - (ROW_GAP if q.placements else 0.0)
-                if h_p > room + 1e-6 and not (where == "back" and self.compress(q, h_p - room)):
+                if h_p > room + 1e-6 and not (self.compress(q, h_p - room) if where == "back" else self.lower(q, h_p - room)):
                     continue
                 y0 = q.bottom() + (ROW_GAP if q.placements else 0.0)
                 dy = y0 - min(pl.box.y for pl in p.placements)
