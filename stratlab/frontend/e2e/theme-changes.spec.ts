@@ -20,7 +20,7 @@ test("theme: Pro has no 'What changed' card and saves the theme as an Excel work
   await expect(page.getByRole("heading", { name: "What changed" })).toHaveCount(0);
   const box = page.getByTestId("theme-downloads");
   await box.getByRole("button", { name: "Download" }).click();       // (changed on purpose, rel219: the theme's files are in one menu)
-  const [file] = await Promise.all([page.waitForEvent("download"), box.getByRole("button", { name: "Workbook (XLSX)" }).click()]);
+  const [file] = await Promise.all([page.waitForEvent("download"), box.getByRole("button", { name: "Workbook (Excel)" }).click()]);
   expect(file.suggestedFilename()).toMatch(/^StratLab - India steel and mining theme \(India\) - \d{1,2} [A-Z][a-z]{2} \d{4}\.xlsx$/i);
   const bytes = await readFile((await file.path())!);
   expect(bytes.subarray(0, 2).toString()).toBe("PK");
@@ -40,7 +40,7 @@ test("theme: Free has no 'What changed' card, and the workbook's lock", async ({
   const errors = await open(page, THEME, "Figures from the theme's model", free(phone));
   await expect(page.getByRole("heading", { name: "What changed" })).toHaveCount(0);
   await page.getByTestId("theme-downloads").getByRole("button", { name: "Download" }).click();       // (changed on purpose, rel219)
-  await page.getByTestId("theme-downloads").getByRole("button", { name: "Workbook (XLSX)" }).click();
+  await page.getByTestId("theme-downloads").getByRole("button", { name: "Workbook (Excel)" }).click();
   await expect(page.getByTestId("theme-workbook-lock")).toContainText("A theme's workbook (Excel) is on the Basic plan");
   expect(asked).toBe(0);
   expect(errors).toEqual([]);

@@ -4,7 +4,7 @@ import { deckFileName } from "../lib/deckName";
 import { deckWhenReady } from "../lib/deckReady";
 import { REGION_NAME } from "../lib/research";
 import { Link } from "react-router-dom";
-import { Badge, Card, CardHead, DataTable, Select, Spark, Signed, Meter, PlanNote, usePhone, DownloadMenu, Working, type Column } from "./kit";
+import { Badge, Card, CardHead, DataTable, Select, Spark, Signed, Meter, PlanNote, usePhone, DownloadCard, DownloadMenu, Working, type Column } from "./kit";
 import { DeckButton } from "./DeckButton";
 import { ThemeCsvButton, WorkbookButton } from "./ThemeChanges";
 import { useApp } from "../lib/app";
@@ -239,16 +239,23 @@ export function ThemeDownloads({ r, dive, region, theme }: { r: SectorAI; dive: 
   };
   const busy = !!making || !!guiding;
   return (
-    <DownloadMenu label="Download this theme" testId="theme-downloads" busy={busy}>
-      {locked ? <><Link className="btn quiet sm" to="/plans" title={deckLock()} data-testid="deck-locked">🔒 Slides: on Basic</Link>
-        <SampleDeckLink className="btn quiet sm" label="Sample deck" /></> : <>
-      <DeckButton format="pdf" making={making === "pdf"} disabled={busy || !dive} onClick={() => deck("pdf")} title="The whole theme as slides in a PDF: the chain and each layer, every company with its figures, the tailwinds and risks with their sources, the news and the theme in numbers" />
-      {pptxOff ? <Link className="btn quiet sm" to="/plans" title={pptxLock()} data-testid="pptx-locked">🔒 PowerPoint: on Basic</Link>
-        : <DeckButton format="pptx" making={making === "pptx"} disabled={busy || !dive} onClick={() => deck("pptx")} title="The same slides as PowerPoint" />}
-      <DeckButton what="Industry guide" format="pdf" making={guiding === "pdf"} disabled={busy || !dive} onClick={() => guide("pdf")} title="How the industry works, in pictures: what it is, how its companies make money, its parts and largest companies, the numbers that matter and what moves it. Counted with this theme's slides as one deck" />
-      {!pptxOff && <DeckButton what="Industry guide" format="pptx" making={guiding === "pptx"} disabled={busy || !dive} onClick={() => guide("pptx")} title="The industry guide as PowerPoint" />}</>}
-      <WorkbookButton region={region} theme={theme} dive={dive} locked={lock === "workbook"} onLock={() => setLock("workbook")} />
-      {rows.length > 0 && <ThemeCsvButton region={region} theme={theme} dive={dive} locked={lock === "csv"} onLock={() => setLock("csv")} />}
+    <DownloadMenu label="Download this theme" testId="theme-downloads" busy={busy} wide>
+      <DownloadCard icon="slides" title="Theme slides" about="The companies and their figures: each part of the theme, who earns what, valuation, risks and news, with a source for each.">
+        {locked ? <><Link className="btn quiet sm" to="/plans" title={deckLock()} data-testid="deck-locked">🔒 Slides: on Basic</Link><SampleDeckLink className="btn quiet sm" label="Sample deck" /></> : <>
+          <DeckButton format="pdf" making={making === "pdf"} disabled={busy || !dive} onClick={() => deck("pdf")} title="The whole theme as slides in a PDF: the chain and each layer, every company with its figures, the tailwinds and risks with their sources, the news and the theme in numbers" />
+          {pptxOff ? <Link className="btn quiet sm" to="/plans" title={pptxLock()} data-testid="pptx-locked">🔒 PowerPoint: on Basic</Link>
+        : <DeckButton format="pptx" making={making === "pptx"} disabled={busy || !dive} onClick={() => deck("pptx")} title="The same slides as PowerPoint" />}</>}
+      </DownloadCard>
+      {!locked && <DownloadCard icon="guide" title="Industry guide" tag="New to it? Start here" about="How the industry works, in pictures: what it makes, how its companies earn, the numbers that matter and what moves them.">
+        <DeckButton what="Industry guide" format="pdf" making={guiding === "pdf"} disabled={busy || !dive} onClick={() => guide("pdf")} title="How the industry works, in pictures: what it is, how its companies make money, its parts and largest companies, the numbers that matter and what moves it. Counted with this theme's slides as one deck" />
+        {!pptxOff && <DeckButton what="Industry guide" format="pptx" making={guiding === "pptx"} disabled={busy || !dive} onClick={() => guide("pptx")} title="The industry guide as PowerPoint" />}
+      </DownloadCard>}
+      <DownloadCard icon="sheet" title="Excel workbook" about="Every company and figure to sort and change yourself: totals and medians as live formulas, five years, with charts.">
+        <WorkbookButton region={region} theme={theme} dive={dive} locked={lock === "workbook"} onLock={() => setLock("workbook")} />
+      </DownloadCard>
+      {rows.length > 0 && <DownloadCard icon="list" title="Company list" about="One plain table, a row a company, to open in any spreadsheet.">
+        <ThemeCsvButton region={region} theme={theme} dive={dive} locked={lock === "csv"} onLock={() => setLock("csv")} />
+      </DownloadCard>}
       {/* the month's count after the buttons, not between two of them (LIVE11A-014) */}
       {decksNote && <span className="k-note" data-testid="decks-left">{decksNote}{marked ? `; each page of a Free deck says "Made with StratLab · stratlab.studio" with this theme's link` : ""}</span>}
       {preparing && <Working small label={preparing} />}
@@ -298,7 +305,7 @@ function layerColumns(r: Region, wide: Set<string>, wideOut: boolean, whole = fa
   const fmt = (k: "ebitda" | "net" | "roce") => (v: number) => (k === "ebitda" ? pcw(v, whole) : pc(v));
   const f = (k: "ebitda" | "net" | "roce") => (x: LayerLine) => {
     if (x.kind === "company" && k !== "roce" && x.row!.nm?.includes(k)) return <span title="Beyond ±100% of revenue: not meaningful">n.m.</span>;
-    if (x.kind === "company") return <>{k === "ebitda" ? pcw(x.row![k], x.row!.ebitda_dp === 0) : pc(x.row![k])}{k === "net" && x.row!.one_off && x.row![k] != null ? " †" : ""}</>;
+    if (x.kind === "company") return <>{k === "ebitda" ? pcw(x.row![k], x.row!.ebitda_dp === 0) : pc(x.row![k])}</>;
     if (x.kind === "median") return <MedianCell c={medCell(x.stats?.[k], x.of ?? 0, fmt(k))} />;
     return (x.stats?.[k]?.n ?? 0) >= MIN_BASE ? span(x.stats?.[k], fmt(k)) : "";
   };
@@ -341,7 +348,7 @@ export function LayerCard({ layer, i, region, business }: { layer: Layer; i: num
           </PhoneFold>
           {layer.line && <p className="k-small">{layer.line}</p>}
           {wide.size > 0 && <p className="k-note">"Whole-company figures": the company runs other businesses too, so its figures are the whole company's, not this layer's own.</p>}
-          {layer.companies.some((c) => c.one_off && c.net != null) && <p className="k-note">†: net margin above the EBITDA margin, or unusual, that the company's own filed figures don't give; left out of the net margin's median.</p>}
+          {layer.companies.some((c) => c.one_off && c.net != null) && <p className="k-note">Left out of the net margin's median, as the company's own filed figures don't explain it: {layer.companies.filter((c) => c.one_off && c.net != null).map((c) => c.name).join(", ")}.</p>}
         </>}
       {hist && hist.years.length >= 2 && hist.n >= MIN_BASE && (
         <PhoneFold label="Show its margins by year">

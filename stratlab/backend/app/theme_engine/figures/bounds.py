@@ -72,8 +72,8 @@ def apply(figs: dict[str, FigureValue], family: str = "", history: dict | None =
     F4 flags a figure the theme counts ("ok") that is unusual but possible: a ROCE or ROE beyond ±100%, a net margin above the EBITDA margin
     beside it, a margin that moved more than MARGIN_JUMP points from the year before. f4 (lanes20, the golden switch-over verdicts: 196 "net
     above EBITDA" and 1,040 "moved N points" flags, most on figures the figures stage had already treated): a figure that is not "ok" is
-    already marked on its row and out of every median and total with its own note (n.m. beyond its bounds, ‡ a gain outside the business, †
-    not reconciled, invalid, held), as v1 marks it (deck.py: n.m., ‡, †; theme_data.in_median), so F4 does not flag it again; the EBITDA
+    already marked on its row and out of every median and total with its own note (n.m. beyond its bounds, a gain outside the business,
+    not reconciled, invalid, held), as v1 marks it (deck.py: n.m.; theme_data.in_median), so F4 does not flag it again; the EBITDA
     margin a net margin is set against is the one its row shows (SHOWN: counted, or printed n.m.; never one held as not reconciled or
     invalid), as v1's one_off compares the row's margins; and a move is measured between the
     figure's own year and the year before it, both inside their bounds (_jump), never between two earlier years the history happens to keep."""
@@ -88,8 +88,8 @@ def apply(figs: dict[str, FigureValue], family: str = "", history: dict | None =
     for k, items in found.items():
         for flag, _note in items:
             _flag(out[k], flag)
-    # f4 round 2: every figure's mark and note decided here, once (figures/marks): ◊ with F4's notes on a counted figure with an anomaly,
-    # else the mark of its state (‡ a covered gain, † not reconciled, § under check)
+    # f4 round 2: every figure's mark and note decided here, once (figures/marks): "unusual" with F4's notes on a counted figure with an anomaly,
+    # else the mark of its state (a covered gain, not reconciled, under check)
     from . import marks
     for k, fv in out.items():
         marks.with_mark(fv, [n for _f, n in found.get(k, [])])
@@ -100,7 +100,7 @@ LABEL = {"ebitda": "EBITDA margin", "net": "net margin", "roce": "ROCE", "roe": 
 
 
 def anomalies(figs: dict[str, FigureValue], family: str = "", history: dict | None = None) -> dict[str, list[tuple[str, str]]]:
-    """F4's anomalies among the figures the theme counts ("ok"), each as (its F4 flag, the short note printed with its ◊): a ROCE or ROE
+    """F4's anomalies among the figures the theme counts ("ok"), each as (its F4 flag, the short note said of it): a ROCE or ROE
     beyond ±100%, a net margin above the EBITDA margin its row shows, a margin that moved more than MARGIN_JUMP points from the year before
     (_jump). gates/figures.f4 reads the same anomalies and fires when one reaches print without its mark and note."""
     out: dict[str, list[tuple[str, str]]] = {}

@@ -283,7 +283,7 @@ class Fact:
         return " and ".join(out[:2]) if out else "the analysis' own words"
 
     def line(self) -> str:
-        return f"F{self.n} [§{self.sec} {self.section}] {self.text}"
+        return f"F{self.n} [section {self.sec}, {self.section}] {self.text}"
 
 
 def _source_of(r: str) -> str:

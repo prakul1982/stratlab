@@ -3,6 +3,12 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel230 (the owner, 25 Dec: "this bs symbol dont put it anywhere")
+
+- 2026-12-25: docspec 19. No symbol is printed beside a figure (the four of figures/marks until now), on the page, in the slides, the guide or the
+  workbook. A figure our checks flag prints as any other (or as its state: n.m., n.a., –) and is said in words, with why, in "Figures to read with
+  care"; the gate F4 finds a symbol that comes back.
+
 ## rel225 (the customer reviews of 24 Dec)
 
 - 2026-12-24: membership 13. What kind of company a part can hold, by its official industry and its own words together (intel/theme_kinds, one set of

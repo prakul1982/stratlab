@@ -396,9 +396,10 @@ def test_a_page_still_behind_after_a_build_with_its_report_out_doesnt_hold_the_s
     from app import db
     import time as _time
     now = _time.time()
+    # (BALY's value passes its checks: a page whose value fails them is built again for that, Release 230)
     # BALY: built an hour ago, its report filed 200 days ago and still not a year in its table; SIM: built long before its report
     long_ago = (date.fromtimestamp(now) - timedelta(days=200)).isoformat()
-    store = {"stocks:page:US:BALY": json.dumps({"ts": now - 3600, "facts": facts_page("Mar 2023", annual_filed=long_ago, market_cap=5_000.0)}),
+    store = {"stocks:page:US:BALY": json.dumps({"ts": now - 3600, "facts": facts_page("Mar 2023", annual_filed=long_ago, market_cap=5_000.0, profit_usd=280.0)}),
              "stocks:page:US:SIM": json.dumps({"ts": 1.0, "facts": facts_page("Mar 2025", annual_filed="2026-07-31", market_cap=10.0)}),
              "stocks:page:US:OLD": json.dumps({"ts": 1.0, "facts": facts_page("Mar 2026", v=7, market_cap=900_000.0)})}
     monkeypatch.setattr(db, "all_settings_with_prefix", lambda p, *a: [(k, v) for k, v in store.items() if k.startswith(p)])

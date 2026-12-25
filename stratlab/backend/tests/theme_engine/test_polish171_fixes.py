@@ -88,8 +88,8 @@ def test_the_price_date_is_the_latest_close_a_quorum_shares_and_d14_fires_otherw
     assert got and got[0].code == "D14" and later <= "2026-12-31"
 
 
-# ---------- 4. a figure under check out of range prints n.m.§ ----------
-def test_an_out_of_range_figure_under_check_prints_n_m_with_its_mark_and_d15_fires_on_a_raw_one(hospitals):
+# ---------- 4. a figure under check out of range prints n.m. ----------
+def test_an_out_of_range_figure_under_check_prints_n_m_and_d15_fires_on_a_raw_one(hospitals):
     from app.theme_engine.contracts import FigureValue
     assert refs.out_of_range(-10880.0, "pct") and refs.out_of_range(5.0, "pct", ["invalid"]) and not refs.out_of_range(-12.2, "pct")
     assert refs.out_of_range(2000.0, "x") and not refs.out_of_range(60.0, "x")
@@ -99,8 +99,8 @@ def test_an_out_of_range_figure_under_check_prints_n_m_with_its_mark_and_d15_fir
     figs = mc.figures.model_copy(update={"figures": {**mc.figures.figures, "roe": FigureValue(key="roe", value=-10880.0, unit="%", state="check",
                                                                                                     flags=["invalid", "negative equity"], mark="check")}})
     m2 = model.model_copy(update={"companies": {**model.companies, sym: mc.model_copy(update={"figures": figs})}})
-    assert refs.display(m2, f"co:{sym}:roe") == "n.m.§"
-    raw = {"sections": [{"id": "appendix", "blocks": [{"kind": "table", "rows": [{"key": sym, "cells": {"roe": {"text": "−10,880.0%§",
+    assert refs.display(m2, f"co:{sym}:roe") == "n.m."
+    raw = {"sections": [{"id": "appendix", "blocks": [{"kind": "table", "rows": [{"key": sym, "cells": {"roe": {"text": "−10,880.0%",
                                                                                                                 "ref": f"co:{sym}:roe"}}}]}]}]}
     got = D.raw_marked(m2, "analysis", raw)
     assert got and got[0].code == "D15"

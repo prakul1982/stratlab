@@ -132,15 +132,13 @@ def line_kind(line: str) -> str:
 
 
 def _fv(fv: FigureValue | None, kind: str, unit: str = "") -> Resolved:
-    """A figure as printed: its state (n.m., n.a., –) in place of a value that is not a plain one, its mark after it."""
-    from ...theme_engine.figures import marks
+    """A figure as printed: its state (n.m., n.a., –) in place of a value that is not a plain one."""
     if fv is None:
         return Resolved(None, kind, "unavailable", unit)
-    code = marks.mark_of(fv)
     state = fv.state if fv.state in fmt.STATE_TEXT else "ok"
     if fv.value is None and state == "ok":
         state = "unavailable"
-    return Resolved(fv.value, kind, state, unit, mark=marks.glyph(code))
+    return Resolved(fv.value, kind, state, unit)
 
 
 def year_index(model: CompanyModel, label: str) -> int:
@@ -261,7 +259,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         r = resolve(model, ref[:-len(SIZE)])
         if r.kind != "chg":
             raise UnknownRef(ref)
-        return Resolved(r.value, "size", r.state, r.unit, r.whole, r.mark)
+        return Resolved(r.value, "size", r.state, r.unit, r.whole)
     if ref.startswith("header:"):
         k = ref.split(":", 1)[1]
         if k in HEADER_DATES:
@@ -919,8 +917,8 @@ PHASE4 = (("chg:", _changes), ("chgn:", _changes_count))
 def display(model: CompanyModel, ref: str) -> str:
     r = resolve(model, ref)
     if r.kind == "count" and r.state == "ok" and model.header.region == "IN" and isinstance(r.value, (int, float)) and abs(r.value) >= 1e5:
-        return fmt.count_in(r.value) + r.mark
-    return fmt.show(r.value, r.kind, r.state, r.unit or (amount_unit(model) if r.kind == "amt" else ""), r.whole, r.mark)
+        return fmt.count_in(r.value)
+    return fmt.show(r.value, r.kind, r.state, r.unit or (amount_unit(model) if r.kind == "amt" else ""), r.whole)
 
 
 def value(model: CompanyModel, ref: str):

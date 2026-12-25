@@ -57,7 +57,7 @@ def f3(model: ThemeModel) -> list[Finding]:
 def f4(model: ThemeModel) -> list[Finding]:
     """F4 (P1), as the plan words it: "YoY jumps above 15 pp, ROCE or ROE above 100%, or net margin above EBITDA margin are flagged". The
     gate checks that such a figure is flagged where it is printed (the coordinator's decision, f4 round 2): an anomaly (figures/bounds.
-    anomalies, on a counted member's figures in state "ok") that has no ◊ mark and note would reach a median, a total and a printed surface
+    anomalies, on a counted member's figures in state "ok") that has no "unusual" flag and note would reach a median, a total and a printed surface
     unmarked, and is a finding; one carrying its mark and note is the gate passing. The documents' half (a marked figure printed without
     its mark, its note or the mark's meaning) is f4_docs."""
     from ..figures import bounds, marks
@@ -83,8 +83,8 @@ def _docspec(x):
 
 
 def f4_docs(model: ThemeModel, docs: dict) -> list[Finding]:
-    """F4's documents' half: every company figure a document prints with a mark (figures/marks) prints the mark, its note in the same
-    section (a "co:<SYM>:<key>:note" cell) and, somewhere in the document, the mark's meaning; each that does not is a P1."""
+    """F4's documents' half: every company figure a document prints with a flag (figures/marks) prints no symbol, its note in the same
+    section (a "co:<SYM>:<key>:note" cell) and, somewhere in the document, the flag's meaning; each that does not is a P1."""
     from ..docs import refs
     from ..docs import spec as S
     from ..figures import marks
@@ -108,17 +108,17 @@ def f4_docs(model: ThemeModel, docs: dict) -> list[Finding]:
                     continue
                 seen.add((r, t))
                 _, sym, key = r.split(":")
-                g = marks.glyph(marks.mark_of(refs.company_figure(model, sym, key)))
+                subject = f"{kind}:{w}"
+                if any(x in t for x in marks.SYMBOLS):            # Release 230: said in words, never with a symbol to look up
+                    out.append(Finding(code="F4", severity="P1", subject=subject, message=f"{sym} {key} printed {t!r} with a symbol", refs=[r]))
+                g = marks.name(marks.mark_of(refs.company_figure(model, sym, key)))
                 if not g:
                     continue
-                subject = f"{kind}:{w}"
-                if g not in t:
-                    out.append(Finding(code="F4", severity="P1", subject=subject, message=f"{sym} {key} printed {t!r} without its mark {g}", refs=[r]))
                 if f"{r}:note" not in notes:
-                    out.append(Finding(code="F4", severity="P1", subject=subject, message=f"{sym} {key} printed with no note saying what its mark is",
+                    out.append(Finding(code="F4", severity="P1", subject=subject, message=f"{sym} {key} flagged and printed with no note saying why",
                                        refs=[r]))
-                if f"{g} " not in plain:
-                    out.append(Finding(code="F4", severity="P1", subject=subject, message=f"the mark {g} is printed with no meaning in the document",
+                if g not in plain:
+                    out.append(Finding(code="F4", severity="P1", subject=subject, message=f"{g!r} is flagged with no meaning in the document",
                                        refs=[r]))
     uniq, keys = [], set()
     for f in out:

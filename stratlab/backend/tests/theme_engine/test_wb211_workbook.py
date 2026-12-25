@@ -147,7 +147,7 @@ def test_libreoffice_works_every_formula_out_to_the_same_answers_where_installed
     assert n > 200
 
 
-def test_a_figure_left_out_of_the_medians_is_words_and_one_kept_is_a_number_with_its_mark():
+def test_a_figure_left_out_of_the_medians_is_words_and_one_kept_is_a_number():
     model, b, book, _ = made("us-semiconductors")
     co = book.get("Companies")
     row_of = {s: W.FIRST + i for i, (_x, s) in enumerate(b.syms)}
@@ -161,12 +161,12 @@ def test_a_figure_left_out_of_the_medians_is_words_and_one_kept_is_a_number_with
                 assert isinstance(cell.value, float), (s, k)
                 if fv.mark:
                     kept += 1
-                    assert "◊" in cell.style.fmt
+                    assert not any(x in cell.style.fmt for x in "§◊‡†")          # (changed on purpose, Release 230: said on its own sheet, no symbol)
             else:
                 out += 1
                 assert cell.value == (R.display(model, f"co:{s}:{k}") if fv is not None else "–"), (s, k)
     assert out > 50 and kept > 10
-    marked = book.get("Marked figures")
+    marked = book.get("Figures with care")
     rows = {(c.value, marked.cells[(r, 4)].value): r for (r, k), c in marked.cells.items() if k == 2 and r > 4}
     r = rows[("INTC", "Net margin")]
     assert marked.cells[(r, 7)].value == "Yes" and "on the year" in marked.cells[(r, 8)].value

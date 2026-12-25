@@ -338,8 +338,11 @@ def tile(symbol: str, row: list, f: dict | None, sector: str | None, region: str
     f = f or {}
     close, vol, avg = _num(row[0]), _num(row[-2]), _num(row[-1])
     sec = str(sector or f.get("sector") or "")[:60] or None
-    name = str(f.get("name") or symbol)
-    if region:
+    name = str(f.get("name") or "")
+    if not name:           # Release 230: no page of its own (a second share class, a trust): the index list's name, else its symbol ("Goog", "Biret")
+        from .universes import sp500_names
+        name = (sp500_names().get(symbol) if region == "US" else None) or symbol
+    elif region:
         # LIVE10A-038: one name style in every list ("MICROSOFT CORP", "TYSON FOODS, INC." beside "Apple Inc."), as Results and Mood have it
         from .results import display_name
         name = display_name(region, name) or name

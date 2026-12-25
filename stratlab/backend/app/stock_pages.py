@@ -1319,6 +1319,23 @@ PB_SALES_MIN = 250.0
 PB_SALES_PS = 40.0
 
 
+# Release 230 (the owner, 25 Dec 2026: IndiGo, "very public companies", with no market value in Airlines and travel; then 6 of the NIFTY 500:
+# Nykaa, FACT, Max Financial, PTC Industries, Cupid): losses, a young business or a dear share leave an Indian company a high price to book or
+# to sales, and neither makes its share count wrong. The value stands when the business is a real size (this much ₹ crore of revenue), the equity
+# its value and price to book imply is its own latest balance sheet's (PB_WORTH_GAP) and it is under the US ceiling on revenue (PS_MAX)
+PB_SALES_MIN_IN = 250.0
+PB_WORTH_GAP = 2.0
+
+
+def sales_backed_in(f: dict, cap: float, pb: float | None) -> bool:
+    """Whether an Indian market value on a high price to book or to sales is borne out by the company's revenue and its own equity."""
+    sales = _latest_sales(f)
+    worth = next((_num(y.get("worth")) for y in reversed(f.get("years") or []) if isinstance(y, dict) and _num(y.get("worth")) is not None), None)
+    if sales is None or sales < PB_SALES_MIN_IN or not 0 < cap / sales <= PS_MAX or not worth or worth <= 0 or not pb or pb <= 0:
+        return False
+    return 1 / PB_WORTH_GAP <= cap / pb / worth <= PB_WORTH_GAP
+
+
 def sales_backed(f: dict, cap: float) -> bool:
     """R213: whether a US market value is borne out by the company's latest year of revenue, in dollars (PB_SALES_MIN, PB_SALES_PS)."""
     sales = _num(f.get("sales_usd"))
@@ -1358,7 +1375,7 @@ def cap_problem(f: dict | None) -> str | None:
         return "price has not traded"
     pb = _num(f.get("pb"))
     if pb is not None and pb > (PB_MAX_BANK if f.get("bank") else PB_MAX) and (f.get("bank") or cap < PB_MAX_FREE.get(region, float("inf"))) \
-            and not pb_backed(f, cap, pb) and not (region == "US" and sales_backed(f, cap)):
+            and not pb_backed(f, cap, pb) and not (sales_backed(f, cap) if region == "US" else sales_backed_in(f, cap, pb)):
         return "price to book out of range"
     if region == "US" and foreign_filer(f):
         if _num(f.get("v")) is not None and f["v"] < ADR_CHECKED and not str(f.get("unit") or "$").startswith("$"):
@@ -1376,7 +1393,7 @@ def cap_problem(f: dict | None) -> str | None:
             return "implied share count out of range"
         if sales is not None and sales > 0 and cap / sales > IN_PS_MAX:
             profit = _latest_profit(f)
-            if not (profit is not None and profit > 0 and cap / profit <= IN_PE_BACKED):
+            if not (profit is not None and profit > 0 and cap / profit <= IN_PE_BACKED) and not sales_backed_in(f, cap, pb):
                 return "out of line with revenue"
     if region == "US":
         profit, pe = _num(f.get("profit_usd")), _num(f.get("pe"))
@@ -1611,6 +1628,27 @@ def cap_rule_due(f: dict | None) -> bool:
         return False
     from .intel.screener import CAP_RULE
     return (f.get("cap_rule") or 0) < CAP_RULE and (_num(f.get("market_cap")) or 0) >= CAP_RULE_MIN
+
+
+CAP_CHECKS = 1                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
+CAP_GAP_SALES = 250.0          # ₹ crore or $ million of revenue: a business whose page should have a market value
+CAP_GAP_RETRY = 3 * 86400      # and how often one that still has none is built again first
+
+
+def cap_gap_due(f: dict | None, age: float) -> bool:
+    """Release 230 (McDonald's, Colgate, Clorox, SBI Cards and 15 more of the two indexes with no market value, some of them fixed releases
+    ago, waiting for someone to open the page): whether a stored page of a business of CAP_GAP_SALES or more, with a price and no market value
+    shown, is built again before the others: once under each version of the checks, then every CAP_GAP_RETRY."""
+    if not isinstance(f, dict) or f.get("no_numbers") or f.get("not_company") or f.get("filed_with") or _num(f.get("price")) is None:
+        return False
+    if shown_cap(f) is not None:
+        return False
+    sales = _num(f.get("sales_usd")) if f.get("region") == "US" else None
+    if sales is None:
+        sales = next((v for y in reversed(f.get("years") or []) if isinstance(y, dict) and (v := _num(y.get("sales"))) is not None), None)
+    if sales is None or sales < CAP_GAP_SALES:
+        return False
+    return age >= (UNREAD_FRESH if (f.get("cap_checks") or 0) < CAP_CHECKS else CAP_GAP_RETRY)
 
 
 def basis_missing(f: dict | None) -> bool:
@@ -2012,7 +2050,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
             # registrant names itself (sec.SEC.company); the listed holding company's own name kept beside it, so a theme shows this one
             checks = {**checks, "registrant": public_text(str(p["registrant"]))}
     return {
-        "v": FACTS_VERSION, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
+        "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
                                                       "foreign", "profit_usd", "annual_unread", "quarters_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
                                                       "shares_apart", "shares_agree", "cap_rule", "demerger_on", "acts")

@@ -3,6 +3,10 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel230 (the owner, 25 Dec: "this bs symbol dont put it anywhere")
+
+- 2026-12-25: docspec 28. No symbol is printed beside a figure (the four of theme_engine/figures/marks until now), in the deck, the page or the workbook.
+
 ## rel225 (the investor's and the analyst's reviews of 24 Dec: one figure, one meaning)
 
 - 2026-12-24: identity 13. A US company filed as a maker of computers stays one unless its description speaks of another family more often than of

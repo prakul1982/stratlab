@@ -109,7 +109,7 @@ def _note_states() -> str:
     """The marks a table of company figures uses, said once: the states printed for a value, then figures/marks' marks (one table for
     every document, f4 round 2)."""
     from ...figures import marks
-    return ("Marks used: " + "; ".join(f"{t} is {m}" for t, m in marks.STATES) + "; " + "; ".join(f"{g} marks a figure {m}" for g, m in
+    return ("What is printed for a figure: " + "; ".join(f"{t} is {m}" for t, m in marks.STATES) + ". Flagged by our checks: " + "; ".join(f"{g}: {m}" for g, m in
                                                                                                   marks.MARKS.values()) + ".")
 
 
@@ -194,7 +194,7 @@ def marked_cells(model: ThemeModel, sec) -> list[tuple[str, str]]:
 
 def with_mark_notes(ctx: Ctx, sec):
     """f4 round 2 (the coordinator's F4: an anomalous figure reaches print with its mark and a note saying what it is): a section that
-    prints a marked company figure gets a "Marked figures" table under its blocks, one row a marked figure: the company, the figure as
+    prints a marked company figure gets a "Figures to read with care" table under its blocks, one row a marked figure: the company, the figure as
     printed with its mark, and its note (a "co:<SYM>:<key>:note" id, so C1 reproduces it), with the meanings of the marks it uses, placed
     before the section's first table.
     (A "Note" column in the section's own tables was tried: the members tables, already carrying each company's words, then ran past
@@ -209,8 +209,8 @@ def with_mark_notes(ctx: Ctx, sec):
     rows = [S.row(f"{s}:{k}", {"name": S.name_cell(m, s), "figure": S.text_cell(fmt.label(k)), "value": S.ref_cell(m, f"co:{s}:{k}"),
                                "note": S.ref_cell(m, f"co:{s}:{k}:note")}) for s, k in got]
     used = [marks.mark_of(refs.company_figure(m, s, k)) for s, k in got]
-    cols = [S.col("name", "Company"), S.col("figure", "Figure"), S.col("value", "As printed", True), S.col("note", "What its mark says")]
-    note = S.table(f"marks:{sec.id}", "Marked figures", cols, rows, S.sentence(marks.legend_text(used)), priority=3,
+    cols = [S.col("name", "Company"), S.col("figure", "Figure"), S.col("value", "As printed", True), S.col("note", "Why")]
+    note = S.table(f"marks:{sec.id}", "Figures to read with care", cols, rows, S.sentence(marks.legend_text(used)), priority=3,
                    appendix=sec.kind == "appendix")
     # design round 1: placed last (a secondary table: under the page's blocks where there is room, else in the appendix); placed before
     # the section's first table it broke a part's page, its picture beside its table

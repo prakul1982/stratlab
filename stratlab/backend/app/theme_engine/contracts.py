@@ -174,7 +174,7 @@ class FigureValue(Contract):
     flags: list[str] = []
     basis: Basis = "consolidated"
     source: SourceRef = SourceRef(kind="page")
-    # f4 round 2: the mark every surface prints beside it (figures/marks.MARKS: "gain" ‡, "unreconciled" †, "check" §, "unusual" ◊; "" none)
+    # f4 round 2: the flag every surface says in words (figures/marks.MARKS: "gain", "unreconciled", "check", "unusual"; "" none)
     # and the short note that says what it is, decided once in the figures stage (figures/bounds.apply)
     mark: str = ""
     note: str = ""

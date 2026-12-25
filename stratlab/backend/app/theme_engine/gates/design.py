@@ -30,7 +30,7 @@ On the documents themselves (`docs`: DocSpecs or their JSON):
 polish171, the classes of problem read on the live hospital and private-bank decks:
 - D14 (P1) a price date that is not the data's: the theme's price date (header, every page's source line) other than the latest close a
   quorum of its companies share (model/build.prices_as_of), or a title naming a company "at the close of" a date that is not its own;
-- D15 (P1) a figure under check (§) printed as its out-of-range number ("−10,880.0%§") rather than n.m.§ (docs/refs.out_of_range);
+- D15 (P1) a figure under check printed as its out-of-range number ("−10,880.0%") rather than n.m. (docs/refs.out_of_range);
 - D16 (P1) a table column with no figure in it ("–" or n.a. on every row);
 - D17 (P1, on the pages) a caption that says what is not drawn: the cover tiles' "line under a margin" with no line drawn;
 - D18 (P1, on the pages) a chart with ranges (whiskers) and no labelled value axis;
@@ -382,13 +382,13 @@ def raw_marked(model, kind: str, spec: Any) -> list[Finding]:
     out, seen = [], set()
     for s_ in _sections(spec):
         for _w, ref, text in _refs_printed({"h": s_.get("headline_spans") or [], "b": s_.get("blocks") or []}):
-            if not ref.startswith("co:") or "§" not in text or not re.search(r"\d", text) or ref in seen:
+            if not ref.startswith("co:") or not re.search(r"\d", text) or ref.count(":") != 2 or ref in seen:
                 continue
             _, sym, key = ref.split(":", 2)
             fv = refs.company_figure(model, sym, key)
             if fv is not None and marks.mark_of(fv) == "check":
                 kind_ = refs.resolve(model, ref).kind
-                if refs.out_of_range(fv.value, kind_, fv.flags) and text.rstrip("§").strip() not in ("n.m.",):
+                if refs.out_of_range(fv.value, kind_, fv.flags) and text.strip() != "n.m.":
                     seen.add(ref)
                     out.append(_f("D15", f"{kind}:{s_.get('id')}", f"{ref} printed raw: {text}"))
     return out
