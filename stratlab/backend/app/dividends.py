@@ -4,11 +4,15 @@ A dividend yield is of the regular dividends with an ex-date in the 12 months to
 with its amount and its day (invest236: Costco's $30 of 24 Nov 2026 made its yield 3.40% and its payout 172%; its regular $5.71 is 0.54% of the price).
 
 Which dividend is special:
-- the exchange's own word, where a payment is named (India's "special", "interim", "final");
+- the exchange's own word, where payments are named: India's exchanges call a special dividend special, so one that they don't is never taken for
+  one by its size (Release 237: TCS's yearly final ₹31, listed as "Dividend - Rs 31 Per Share" beside ₹12 interims, made its yield 1.41%);
 - else, from the payment history alone (US price histories name none): a payment at least BIG times the regular one, that does not carry on. It
   stands beside the regular ones (off their schedule: EXTRA times is enough), or the payment after it went back to the regular size, or the company
   has paid such one-offs before. Paid in a regular one's place (CME's 7.45 of Mar 2026, its quarter's payment and its yearly extra in one), only
-  what is above the regular payment is special.
+  what is above the regular payment is special. A payment in a regular one's place that came about the same day of the year before or after too, up
+  to FINAL times the regular one, is the year's larger final dividend and counts whole (HSBC's fourth interim: $1.80, then $2.25, beside $0.50s).
+A one-off is rare and apart: OFTEN of them in one stretch of WINDOW days are a second line of regular payments (Itau's and Bradesco's quarterly ones beside
+their small monthly ones), and one that an ordinary payment comes near in size is one of a payment that varies (Petrobras).
 The history must show a regular payment to compare with: at least MIN_OTHERS others within WINDOW days, STEADY of them about one size. Without one
 (a yearly payer, an interim and a final of different sizes, a payment that varies with profit) nothing is called special and every payment counts."""
 from __future__ import annotations
@@ -16,13 +20,16 @@ from __future__ import annotations
 from datetime import date, timedelta
 from statistics import median
 
-RULE = 1                # the version a stored page's yield was worked out by (stock_pages.with_regular_yield)
+RULE = 2                # the version a stored page's yield was worked out by (stock_pages.with_regular_yield)
 WINDOW = 400            # days either side in which the regular payments are looked for
 MIN_OTHERS = 3
 STEADY = 0.75
 NEAR = (0.6, 1.6)       # a payment within these times the regular one is a regular one
 BIG = 3.0               # in a regular payment's place
 EXTRA = 2.0             # off the regular schedule
+OFTEN = 3               # this many in one stretch of WINDOW days are no one-offs
+FINAL = 6.0             # a yearly final is no larger than this many regular payments (a retailer's yearly extra, paid with one, is eight or more)
+YEARLY = 45             # days either side of a year in which the same payment of another year is looked for
 OFF = 0.6               # off the schedule: closer to a regular payment than this share of the usual gap
 
 
@@ -39,6 +46,13 @@ def _amount(d: dict) -> float | None:
     except (TypeError, ValueError):
         return None
     return v if v > 0 else None
+
+
+def _yearly(r: dict, rows: list[dict], usual: float) -> bool:
+    """Whether a payment is the larger one a company makes every year: one of about its size a year before or after it."""
+    return r["amount"] <= FINAL * usual and any(
+        abs(abs((o["date"] - r["date"]).days) - 365) <= YEARLY and NEAR[0] * r["amount"] <= o["amount"] <= NEAR[1] * r["amount"]
+        for o in rows if o is not r and not o["said"])
 
 
 def marked(payments) -> list[dict]:
@@ -64,12 +78,19 @@ def marked(payments) -> list[dict]:
         gap = median(gaps) if gaps else 0
         if min(abs((d - r["date"]).days) for d in days) < OFF * gap:
             part[i] = r["amount"]                                    # beside the regular payments
-        elif r["amount"] >= BIG * usual:
+        elif r["amount"] >= BIG * usual and not _yearly(r, rows, usual):
             after = next(((d, a) for d, a in sorted(others) if d > r["date"]), None)
             if (after and after[1] <= NEAR[1] * usual) or (after is None and earlier_one_off):
                 beside = min((x for x in regular if x[0] > r["date"]), default=None) or max(regular)
                 part[i] = r["amount"] - beside[1]                    # in a regular payment's place
         earlier_one_off = earlier_one_off or part[i] > 0
+    guessed = [i for i, r in enumerate(rows) if part[i] > 0 and not r["said"]]
+    near = lambda i, j: i != j and abs((rows[i]["date"] - rows[j]["date"]).days) <= WINDOW                      # noqa: E731
+    spans = [guessed[k:k + OFTEN] for k in range(len(guessed) - OFTEN + 1)]
+    often = {i for g in spans if near(g[0], g[-1]) for i in g}
+    usual_size = {i for i in guessed if any(near(i, j) and not part[j] and rows[j]["amount"] >= NEAR[0] * rows[i]["amount"] for j in range(len(rows)))}
+    for i in often | usual_size:
+        part[i] = 0.0
     return [{"date": r["date"].isoformat(), "amount": r["amount"], "special": round(p, 6)} for r, p in zip(rows, part)]
 
 

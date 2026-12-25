@@ -38,6 +38,8 @@ def test_a_special_paid_with_a_regular_one_is_only_the_part_above_it():
     [("2025-02-01", 0.6), ("2025-05-01", 1.9), ("2025-08-01", 0.4), ("2025-11-01", 1.2), ("2026-02-01", 2.6), ("2026-05-01", 0.9), ("2026-08-01", 3.1)],  # varies with profit
     [("2025-08-01", 0.01), ("2025-11-01", 0.01), ("2026-02-01", 0.01), ("2026-05-01", 0.01), ("2026-08-01", 0.08), ("2026-11-01", 0.08)],        # a payment raised for good
     [("2025-11-01", 0.01), ("2026-02-01", 0.01), ("2026-05-01", 0.01), ("2026-08-01", 0.01), ("2026-11-01", 0.08)],                              # ...or only just raised: not judged yet
+    [(f"2026-{m:02d}-02", 0.004) for m in range(1, 13)] + [("2026-01-03", 0.048), ("2026-04-08", 0.057), ("2026-07-07", 0.067), ("2026-10-15", 0.073)],        # monthly, and quarterly ones beside
+    [("2025-08-22", 0.261), ("2025-11-14", 0.323), ("2026-01-02", 0.247), ("2026-04-24", 0.124), ("2026-06-03", 0.143), ("2026-08-25", 0.53), ("2026-11-20", 0.408)],  # varies: 0.41 comes near 0.53
 ])
 def test_a_payment_that_may_carry_on_is_never_called_special(rows):
     y = D.year(pay(rows), "2026-12-24")
@@ -49,6 +51,35 @@ def test_the_exchanges_own_word_decides_in_india():
             (("2026-01-16", 11, "interim"), ("2026-01-16", 46, "special"), ("2026-05-25", 31, "final"), ("2026-07-15", 12, "interim"), ("2025-10-15", 11, "interim"))]
     y = D.year(stock_pages.dividend_list(rows), "2026-10-08")
     assert y["regular"] == 65 and y["specials"] == [{"date": "2026-01-16", "amount": 46}]          # and the final ₹31 beside ₹11 interims stays regular
+
+
+TCS = [("2025-01-17", "Interim Dividend - Rs 10 Per Share Special Dividend - Rs 66 Per Share"), ("2025-06-04", "Dividend - Rs 30 Per Share"),
+       ("2025-07-16", "Interim Dividend - Rs 11 Per Share"), ("2025-10-15", "Interim Dividend - Rs 11 Per Share"),
+       ("2026-01-16", "Interim Dividend Rs 11 Per Share/ Special Dividend Rs 46 Per Share"), ("2026-05-25", "Dividend - Rs 31 Per Share"),
+       ("2026-07-15", "Interim Dividend - Rs 12 Per Share"), ("2026-10-14", "Interim Dividend - Rs 12 Per Share")]
+
+
+def test_a_final_dividend_the_exchange_does_not_call_final_is_regular_in_india():
+    raw = [{"symbol": "TCS", "subject": s, "exDate": corp_actions.date.fromisoformat(d).strftime("%d-%b-%Y")} for d, s in TCS]
+    rows = corp_actions.india_rows(raw)
+    y = D.year(stock_pages.dividend_list(rows, restate=True), "2026-12-24")
+    assert y["regular"] == 66 and y["specials"] == [{"date": "2026-01-16", "amount": 46}]          # 11 + 31 + 12 + 12
+    marked = {r["ex_date"]: r for r in corp_actions.with_specials(rows) if r["ex_date"] == "2026-05-25"}
+    assert "pecial" not in marked["2026-05-25"]["text"]
+
+
+HSBC = [("2024-03-07", 1.55), ("2024-05-09", 1.55), ("2024-08-16", 0.5), ("2024-11-08", 0.5), ("2025-03-07", 1.8), ("2025-05-09", 0.5), ("2025-08-15", 0.5),
+        ("2025-11-07", 0.5), ("2026-03-13", 2.25), ("2026-05-15", 0.5), ("2026-08-14", 0.5), ("2026-11-06", 0.5)]
+BUCKLE = [("2024-04-12", 0.35), ("2024-07-12", 0.35), ("2024-10-11", 0.35), ("2025-01-15", 2.85), ("2025-04-11", 0.35), ("2025-07-15", 0.35), ("2025-10-15", 0.35),
+          ("2026-01-15", 3.35), ("2026-04-15", 0.35), ("2026-07-15", 0.35), ("2026-10-15", 0.35)]
+
+
+def test_a_larger_payment_made_every_year_is_the_final_and_a_retailers_yearly_extra_is_not():
+    y = D.year(pay(HSBC), "2026-12-24")
+    assert y["regular"] == 3.75 and not y["specials"]
+    y = D.year(pay(BUCKLE), "2026-12-24")
+    assert y["regular"] == pytest.approx(1.4) and y["specials"] == [{"date": "2026-01-15", "amount": 3.0}]
+    assert [m["date"] for m in D.marked(pay([("2024-01-11", 2.85)] + BUCKLE)) if m["special"]] == ["2024-01-11", "2025-01-15", "2026-01-15"]     # once a year, each year
 
 
 def test_the_company_page_shows_the_regular_yield_the_special_and_what_the_payout_uses():

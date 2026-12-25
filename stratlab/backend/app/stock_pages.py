@@ -923,7 +923,7 @@ def dividend_list(rows, restate: bool = False) -> list[dict]:
         if day and amt and amt > 0:
             from .corp_actions import is_special
             out.append({"date": day, "amount": amt / restated_by(later, day), **({"special": True} if is_special(d) else {}),
-                        **({"named": True} if d.get("sub") in ("interim", "final") else {})})
+                        **({"named": True} if d.get("region") == "IN" or d.get("sub") in ("interim", "final") else {})})
     return out
 
 

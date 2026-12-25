@@ -6004,7 +6004,8 @@ def india_page_dividends(sym: str, co: dict, fetch: bool = True, listed: bool | 
     if not (fetch if listed is None else listed):
         return None
     try:
-        return stock_pages.dividend_list(research_hub.yahoo.events(yahoo_in_symbol(sym, co), 800)["dividends"])
+        # a price history names no kind; in India a payment is special only by the exchange's word, never by its size
+        return stock_pages.dividend_list([{**d, "region": "IN"} for d in research_hub.yahoo.events(yahoo_in_symbol(sym, co), 800)["dividends"]])
     except Exception:
         return None
 
