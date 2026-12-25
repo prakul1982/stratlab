@@ -21,7 +21,7 @@
 .viz-filters-end .viz-many-pop, .k-card-actions .viz-many-pop { left: auto; right: 0; }
 .viz-many-pop .k-check { min-height: 32px; } @media (pointer: fine) { .viz-many-pop .k-check input[type="checkbox"] { width: 18px; height: 18px; } }
 .viz-many-pop .viz-reset { justify-self: start; }
-.viz-pick[data-off] { cursor: default; opacity: .6; } .viz-pick[data-off]:hover { border-color: var(--field-line); }
+.viz-pick[data-off]:hover { border-color: var(--field-line); }
 .viz-find { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 11px; border: 1px solid var(--field-line); border-radius: 9px; background: var(--card); color: var(--muted); }
 .viz-find:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
 .viz-find svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

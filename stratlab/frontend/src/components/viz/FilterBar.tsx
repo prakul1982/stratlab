@@ -1,22 +1,37 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { moreFiltersLabel, type FilterChip } from "./chips";
+import { customLabel, moreFiltersLabel, parseCustom, type CustomSpec, type FilterChip } from "./chips";
+import { CustomBox } from "./Custom";
 
 export interface PickOption { value: string; label: string; /** options under one heading */ group?: string }
 
-/** One filter or view choice, as a drop-down that says its own name and what it stands at ("Size: Large"), marked when it isn't at its default. */
-export function Pick({ label, value, options, onChange, fallback, testId, disabled }: { label: string; value: string; options: PickOption[]; onChange: (v: string) => void;
-  /** the default's value: anything else is marked as changed */ fallback?: string; testId?: string; /** the plan or the page doesn't offer it now */ disabled?: boolean }) {
-  const now = options.find((o) => o.value === value) ?? options[0];
+const CUSTOM = "custom";
+
+/** One filter or view choice, as a drop-down that says its own name and what it stands at ("Size: Large"), marked when it isn't at its default.
+ * `custom`: a choice with fixed steps of a number, a date or a length of time ends with "Custom…", which opens small boxes in place under it for any value the
+ * data holds; the value is then one string (chips.ts parseCustom reads it), and the drop-down says it in words. */
+export function Pick({ label, value, options, onChange, fallback, testId, disabled, custom }: { label: string; value: string; options: PickOption[]; onChange: (v: string) => void;
+  /** the default's value: anything else is marked as changed */ fallback?: string; testId?: string; /** the plan or the page doesn't offer it now */ disabled?: boolean; custom?: CustomSpec }) {
+  const [typing, setTyping] = useState(false), select = useRef<HTMLSelectElement>(null);
+  const own = custom && parseCustom(value) ? { value, label: customLabel(value, custom.unit ?? (custom.kind === "days" ? "days" : "")) } : null;
+  const now = own ?? options.find((o) => o.value === value) ?? options[0];
   const groups = [...new Set(options.map((o) => o.group ?? ""))];
   const opt = (o: PickOption) => <option key={o.value} value={o.value}>{o.label}</option>;
-  return (
+  const pick = (
     <label className="viz-pick" data-on={fallback !== undefined && value !== fallback ? "" : undefined} data-off={disabled ? "" : undefined}>
       <span className="viz-pick-k">{label}</span><span className="viz-pick-v" aria-hidden="true">{now?.label}</span>
       <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      <select aria-label={label} value={now?.value} disabled={disabled} onChange={(e) => onChange(e.target.value)} data-testid={testId}>
+      <select ref={select} aria-label={label} value={now?.value} disabled={disabled} onChange={(e) => { if (custom && e.target.value === CUSTOM) setTyping(true); else { setTyping(false); onChange(e.target.value); } }} data-testid={testId}>
         {groups.map((g) => (g ? <optgroup key={g} label={g}>{options.filter((o) => o.group === g).map(opt)}</optgroup> : options.filter((o) => !o.group).map(opt)))}
+        {own && opt(own)}
+        {custom && <option value={CUSTOM}>Custom…</option>}
       </select>
     </label>
+  );
+  if (!custom) return pick;
+  return (
+    <div className="viz-pick-box" data-typing={typing ? "" : undefined}>{pick}
+      {typing && !disabled && <CustomBox label={label} spec={custom} value={value} onApply={(v) => { setTyping(false); onChange(v); select.current?.focus(); }} onClose={(back) => { setTyping(false); if (back) select.current?.focus(); }} />}
+    </div>
   );
 }
 
@@ -35,7 +50,7 @@ export function FilterBar({ label = "Filters", children, count, changed = 0, onR
     if (!open) return;
     // first in line for Esc, so one press shuts a list that is open in the bar and the next one shuts the panel; another part's Esc is left alone
     const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || !bar.current || bar.current.querySelector("details[open]")) return;
+      if (e.key !== "Escape" || e.defaultPrevented || !bar.current || bar.current.querySelector("details[open], .viz-custom")) return;
       const at = document.activeElement;
       if (at && at !== document.body && !bar.current.contains(at)) return;
       setOpen(false); btn.current?.focus();

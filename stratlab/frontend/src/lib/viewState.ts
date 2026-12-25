@@ -1,15 +1,19 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { usePersisted } from "./persist";
+import { parseCustom } from "../components/viz/chips";
 
 export type ViewChoices = Record<string, string>;
+
+/** In a choice's list of allowed values: what is typed under its "Custom…" too (components/viz Pick `custom`). */
+export const TYPED = "c:*";
 
 /** What each choice stands at: the page's address first (a link shares a view as it was set), then what this device kept from the last visit, then the
  * page's own default. A value the page no longer offers falls back, never an empty control. */
 export function resolveView<T extends ViewChoices>(defaults: T, url: URLSearchParams, kept: Partial<ViewChoices> | null, allowed?: { [K in keyof T]?: readonly string[] }): T {
   const out = { ...defaults };
   for (const k of Object.keys(defaults) as (keyof T & string)[]) {
-    const ok = (v: unknown): v is string => typeof v === "string" && (!allowed?.[k] || allowed[k]!.includes(v));
+    const ok = (v: unknown): v is string => typeof v === "string" && (!allowed?.[k] || (v !== TYPED && allowed[k]!.includes(v)) || (allowed[k]!.includes(TYPED) && parseCustom(v) != null));
     const u = url.get(k), s = kept?.[k];
     out[k] = (ok(u) ? u : ok(s) ? s : defaults[k]) as T[typeof k];
   }
