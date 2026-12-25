@@ -80,13 +80,13 @@ def m4(mem: Membership) -> list[Finding]:
 
 
 def m5(mem: Membership, model: ThemeModel | None) -> list[Finding]:
-    """A layer below its floor is a list: no median, total or series of it."""
+    """A layer below its floor is a list: no median or series of it (its totals are sums, true of any number of companies)."""
     if model is None:
         return []
     out = []
     for ml in model.layers:
         n = len(ml.members)
-        if n < ml.def_.min_members and any(not a.endswith(":members:count") for a in ml.aggregate_ids):
+        if n < ml.def_.min_members and any(not a.endswith((":members:count", ":revenue:sum", ":cap:sum")) for a in ml.aggregate_ids):
             out.append(Finding(code="M5", severity="P0", subject=ml.def_.id, message=f"{n} members, under its floor of {ml.def_.min_members}, with figures"))
     return out
 

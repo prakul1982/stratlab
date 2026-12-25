@@ -193,7 +193,7 @@ def from_ai(answer, name: str, model: ThemeModel | None = None, limit: int = LIM
 _HONORIFIC = re.compile(r"^(?:Mr|Mrs|Ms|Dr|Shri|Smt|Sri|Late|Prof|Sir)\.?\s", re.I)
 _PERSON = re.compile(r"\b(?:renowned|visionary|founder|co-founder|founded by|chairman|chairperson|chairwoman|promoter of|born|architect of|"
                      r"pioneer of|his|her|he|she|himself|herself|son of|daughter of)\b", re.I)
-_BOILER = re.compile(r"\b(?:(?:is|are)\s+(?:primarily\s+|mainly\s+)?(?:engaged\s+)?in\s+the\s+business\s+of|engaged\s+in\s+the\s+business|"
+_BOILER = re.compile(r"\b(?:with\s+a\s+passion|create\s+a\s+better\s+world|(?:is|are)\s+(?:primarily\s+|mainly\s+)?(?:engaged\s+)?in\s+the\s+business\s+of|engaged\s+in\s+the\s+business|"
                      r"carries\s+on\s+(?:the\s+)?business|is\s+a\s+company\s+engaged\s+in|business\s+overview|company\s+overview|"
                      r"(?:is|are)\s+in\s+the\s+business)\b", re.I)
 _VERBS = re.compile(r"\b(?:is|are|was|has|have|makes?|manufactures?|provides?|offers?|operates?|runs?|owns?|develops?|designs?|sells?|"
@@ -202,7 +202,7 @@ _VERBS = re.compile(r"\b(?:is|are|was|has|have|makes?|manufactures?|provides?|of
                     r"acquires?|markets?|explores?|brews?|retails?|prints?|ships?|carries|transports?|treats?|tests?|grows?|processes|"
                     r"constructs?|executes?|installs?|maintains?|licenses?|publishes?|broadcasts?|hosts?|connects?|caters?|underwrites?)\b", re.I)
 # round 4: a line on the company's past ("was the first 'scheduled bank' in Kerala", "before acquiring its licence, operated as ...")
-_HISTORY = re.compile(r"^(?:was|were)\s+(?:the\s+first|established|incorporated|founded|set up|formed|originally|earlier|formerly)\b|"
+_HISTORY = re.compile(r"^(?:was|were)\s+(?:(?:a\s+)?pioneers?|the\s+first|established|incorporated|founded|set up|formed|originally|earlier|formerly)\b|"
                       r"\bbefore\s+(?:acquiring|becoming|converting|getting|receiving)\b|^(?:went into|was declared|has been granted)\b", re.I)
 _ENGAGED = re.compile(r"\b(?:is|are)\s+(?:primarily\s+|mainly\s+|principally\s+|also\s+|chiefly\s+)?(?:engaged|involved)\s+in\b", re.I)
 # round 2 (the coordinator: "Fortis Healthcare is a hospital." is not a line): "<name> is a(n) <kind> (company)" and nothing more
@@ -308,7 +308,8 @@ def candidates(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[
     for s, mc in sorted(model.companies.items()):
         name = mc.company.name or s
         got: list[str] = []
-        for cand in (from_words(about.get(s), name, model, limit), from_ai(ai.get(s), name, model, limit), *_each(about.get(s), name, model, limit)):
+        own = lines_of(about.get(s), name, model, limit)
+        for cand in (*own[:1], from_ai(ai.get(s), name, model, limit), *own[1:]):
             cand = named(cand, name)
             if cand and cand not in got and not weak(cand, name) and not problems(cand, model, name):
                 got.append(cand)
@@ -369,6 +370,48 @@ _CLAUSE = re.compile(r"(?:,\s+(?:including|catering|which|with|and|offering|serv
 _SERIAL = re.compile(r",\s+and\b")
 
 
+def lines_of(about, name: str = "", model: ThemeModel | None = None, limit: int = LIMIT) -> list[str]:
+    """rel236: the company's own lines, that of its main business first: a description opens on what the company mainly does, so a sentence that
+    lists what it makes or sells comes before a later one that says none of it (AMD's only line was on its low-latency networking, the second sentence of a description
+    that opens on its processors)."""
+    picked, each = from_words(about, name, model, limit), _each(about, name, model, limit)
+    first = next((x for x in each if _SAYS_WHAT.search(_without_name(x, name)[:60])), "")
+    at = lambda x: _text_pos(each, x)      # noqa: E731
+    if first and picked and first.count(",") >= 2 and at(first) < at(picked) and not same_business(first, picked, name):
+        return [first, picked, *each]
+    return [x for x in (picked, *each) if x]
+
+
+def same_business(a: str, b: str, name: str = "") -> bool:
+    """Whether two lines of a company share a word of what it does beyond its name and the words any line says."""
+    ws = lambda t: {_stem(w) for w in re.findall(r"[a-z]{4,}", _without_name(t, name).lower())} - _ANY_LINE      # noqa: E731
+    return bool(ws(a) & ws(b))
+
+
+_ANY_LINE = {"offer", "make", "manufacture", "design", "sell", "produce", "provide", "develop", "supplie", "operate", "build", "product", "solution", "service", "range", "wide",
+             "leading", "company", "global", "that", "with", "from", "which", "including", "other", "their", "business", "customer", "various", "also", "such"}
+_SAYS_WHAT = re.compile(r"^\W*(?:primarily |mainly )?(?:offers|makes|manufactures|designs|sells|produces|provides|develops|supplies|operates|builds)\b", re.I)
+
+
+def _text_pos(each: list[str], line: str) -> int:
+    """Which of the description's sentences a line opens on."""
+    return next((i for i, x in enumerate(each) if line.startswith(x) or x.startswith(line)), len(each) if line not in each else each.index(line))
+
+
+def fewer(line: str, most: int, name: str = "") -> str:
+    """rel236: a line that lists what a company makes with only the first of the list, whole items and in its order, within `most` characters
+    ("X offers AI accelerators, microprocessors and graphic processing units."); "" when it is no such list or fewer than two items fit."""
+    first = first_sentence(str(line or "").strip()).rstrip(" .")
+    items = re.split(r",\s+(?:and\s+)?|\s+and\s+(?=[^,]*$)", first)
+    if len(items) < 4 or re.search(r"\s(?:at|in|across|from|through|used|with|for|to|that|which|involving|including)\s", items[0]) or not _SAYS_WHAT.search(_without_name(items[0], name)) or any(len(x.split()) > 6 or _VERBS.search(x) for x in items[1:-1]):
+        return ""
+    for n in range(len(items) - 1, 1, -1):
+        cand = T.join_and(items[:n]) + "."
+        if len(cand) <= most and not weak(cand, name) and not T.grammar(cand):
+            return cand
+    return ""
+
+
 def trimmed(line: str, most: int, name: str = "") -> str:
     """polish171 (live hospitals and private banks: the largest companies' lines left out for their length, a smaller company's printed
     instead): the line's first sentence within `most` characters (`short`), else that sentence up to its last clause boundary that keeps
@@ -389,7 +432,7 @@ def trimmed(line: str, most: int, name: str = "") -> str:
         cand = first[:at].rstrip(" ,;") + "."
         if len(cand) <= most and not weak(cand, name) and not T.grammar(cand):
             return cand
-    return ""
+    return fewer(line, most, name)
 
 
 def problems(line: str, model: ThemeModel | None = None, name: str = "") -> list[str]:
@@ -528,6 +571,10 @@ def rewrite(sentence: str, name: str) -> str:
     t = re.sub(r"\s*\((?:also known as|popularly known as|known as|hereinafter)\b[^()]*\)", "", t, flags=re.I)   # "(also known as HDFC)"   # "(NVCL)", "(J&K Bank)", (the "Company")
     t = re.sub(r"\s+,", ",", t)
     t = re.sub(r"^(?:Incorporated|Established|Founded|Set up|Formed)\s+in\s+[^,]{2,40},\s*", "", t)   # "Incorporated in 1986, ..."
+    # rel236 (AMD: "For data centers, we offer AI accelerators, microprocessors ..." was refused, and its line was its networking): whom it is for
+    # said last
+    if (m := re.match(r"^For ([^,.;]{3,60}), (?:we|(?:the|our) company) (?=[a-z]+ )", t)):
+        t = "We " + t[m.end():].rstrip(" .") + f" for {m.group(1)}."
     head = re.match(r"^(.{2,140}?)\s(?=(?:is|are)\s)", t)
     if head:                     # "NTPC (National Thermal Power Corporation) Ltd along with its subsidiaries/ associates & JVs is ..."
         h = re.sub(r"\s*\([^()]{2,60}\)", "", head.group(1))

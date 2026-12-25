@@ -7,7 +7,7 @@ from __future__ import annotations
 from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import spec as S
-from .base import Ctx, by_cap, count_spans, raw, shown_layers, size_why, usable
+from .base import Ctx, by_cap, count_spans, raw, shown_layers, size_why, sized_layers, usable
 from .figures import economics
 from .overview import _insight_item, kpi_tiles
 
@@ -200,7 +200,7 @@ def lanes(ctx: Ctx) -> DocSection | None:
     lanes_ = []
     counted_ = [x for x in shown_layers(ctx) if x.members]
     most = OWN_MAX if len(counted_) <= OWN_MAX else OWN_MAX - 1          # the last lane names the smaller parts
-    big = {x.def_.id for x in sorted(counted_, key=lambda x: -(raw(ctx, f"layer:{x.def_.id}:revenue:sum") or 0.0))[:most]}
+    big = {x.def_.id for x in sized_layers(ctx)[:most]}
     rest = [x for x in counted_ if x.def_.id not in big]
     for x in [x for x in counted_ if x.def_.id in big]:     # design round 1: the largest parts with a company counted (the others a line)
         top = by_cap(ctx, x.members or x.adjacent)[:LARGEST]
@@ -479,10 +479,9 @@ def industry_figures(ctx: Ctx) -> DocSection | None:
     if not blocks:
         # polish171: no part has a median margin of three companies or more (us-reits: one company's): the parts' revenue leads instead,
         # so the page still opens on a picture
-        from .base import counted_layers
         m = ctx.model
         items = [{"key": x.def_.id, "name": x.def_.name, "value": raw(ctx, f"layer:{x.def_.id}:revenue:sum"),
-                  "cell": S.ref_cell(m, f"layer:{x.def_.id}:revenue:sum")} for x in counted_layers(ctx)
+                  "cell": S.ref_cell(m, f"layer:{x.def_.id}:revenue:sum")} for x in sized_layers(ctx)
                  if usable(ctx, f"layer:{x.def_.id}:revenue:sum")]
         if items:
             blocks.append(S.visual("share_bars", "industry_revenue", "Revenue, part by part", {"items": items, "top_n": len(items)},

@@ -3,6 +3,25 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel236 (the customer review of 25 Dec)
+
+- 2026-12-25: membership 14. A company's main business must be the theme's (intel/theme_kinds.outside, one rule for the map, this engine and the
+  public page, every theme and both markets): one whose own opening says it left the business, or whose main one is another line that its official
+  industry's name also covers (flexible plastic packaging among paper makers, study-abroad advice among hotels, lasers and scanners among chip
+  makers, large pharmaceutical companies and laboratory suppliers in a biotech theme) is listed with that reason and in no figure. The two size halves of a
+  part are cut by revenue, whichever way a company came to the part. A company listed in the US with no annual report at the SEC because it files at
+  home is based abroad, as one filing Form 20-F is (theme_data.abroad_why). A drug maker that sells its product is in no clinical-stage part.
+  A part named only by how its companies earn is shown by what they make (theme_kinds.plain_part: "Makers of their own products", with Intel in it, is
+  "Makers of other semiconductor products"); the stored map keeps the old name as its key.
+- 2026-12-25: model 5. A part of one or two companies has its revenue and market value totals like any other, and still no median (Defence's
+  largest part, Aircraft, holds two companies, so it had no total and a smaller part was called the largest).
+- 2026-12-25: docspec 20. What is said of the largest parts and companies looks at every part and every company counted (docs/sections/base.sized_layers,
+  counted_members, largest_companies): the price table, the profiles, the chain, the guide and the workbook. The three largest by market value
+  always have a page of their own, or are named with why they have none. A busiest quarter is said by its months, in words and on the chart (narrative/headlines.QUARTER_MONTHS: "Q3" was
+  read as October to December in India). A company's line is of the business its description opens on (narrative/blurbs.lines_of: AMD's was its
+  networking).
+- 2026-12-25: lens 10. A finding names the theme's largest company. narrative 7. A part of one or two companies says it has totals and no median.
+
 ## rel230 (the owner, 25 Dec: "this bs symbol dont put it anywhere")
 
 - 2026-12-25: docspec 19. No symbol is printed beside a figure (the four of figures/marks until now), on the page, in the slides, the guide or the

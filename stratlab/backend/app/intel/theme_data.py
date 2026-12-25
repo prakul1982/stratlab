@@ -5415,6 +5415,25 @@ def adjacent_label(a: dict) -> str:
     return "adjacent participant, another kind of business than the theme's"
 
 
+def abroad_why(symbol: str, facts: dict | None) -> str:
+    """Why a company listed in the US is one based abroad, "" when it isn't: its annual report is a foreign issuer's (Form 20-F or 40-F); or it
+    has no annual report at the SEC and files its results with its home regulator, or trades here only as a foreign company's shares. rel236 (the
+    live Semiconductors theme: SK hynix and Infineon counted, with no figures, while TSMC and ASML were left out for being based abroad): one
+    rule for the engine (universe/classify) and the dive, whichever way the company files."""
+    from . import sec
+    f = facts or {}
+    form = str(f.get("annual_form") or "")
+    if form.startswith(("20-F", "40-F")):
+        return f"its annual report is a foreign issuer's, Form {form}"
+    if form:
+        return ""
+    if f.get("no_numbers") and f["no_numbers"] == sec.NO_RESULTS["home"]:
+        return "it files its results with its home regulator, not the SEC"
+    if sec.foreign_otc(str(symbol or "")):
+        return "its shares trade here as a foreign company's, and it has no annual report at the SEC"
+    return ""
+
+
 def foreign_form(row: dict) -> str:
     """r69e: "20-F" or "40-F" when a company's stored annual report is a foreign issuer's (its figures' source record), else ""."""
     doc = str(((row or {}).get("source") or {}).get("document") or "")
@@ -5759,9 +5778,9 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
             if rows[s].get("adjacent"):
                 continue
             form = foreign_form(rows[s])
-            if form:
-                rows[s]["adjacent"] = {"kind": FOREIGN_KIND, "theme": "companies based in the US", "where": "filing",
-                                       "text": f"files its annual report with the SEC on Form {form}, a foreign issuer's report"}
+            why = f"files its annual report with the SEC on Form {form}, a foreign issuer's report" if form else abroad_why(s, facts.get(s))
+            if why:
+                rows[s]["adjacent"] = {"kind": FOREIGN_KIND, "theme": "companies based in the US", "where": "filing", "text": why}
     # d53 (R53): one company under two symbols with the same filed figures, merged before any median, total or list (same_company)
     # data100 (the deck audits: Bright Horizon Energy kept under Black Hills "by description"): members the SEC's current list names under one
     # registrant are one company, merged first and said so ("by": "registrant"), under the ticker the SEC lists first for it

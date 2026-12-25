@@ -3086,7 +3086,7 @@ def unsplit_unshown(vc: list[dict], shown: set) -> list[dict]:
         merged.update(layer=re.sub(r" \(larger\)$", "", v["layer"]), companies=cos)
         md = next((x["model"] for x in (v, sib) if (x.get("model") or {}).get("id")), None) or v.get("model")
         if md:
-            line = re.sub(r" The (?:larger|smaller) half of one group by market value; .*$", "", str(md.get("line") or ""))
+            line = re.sub(r" The (?:larger|smaller) half of one group by (?:market value|yearly revenue); .*$", "", str(md.get("line") or ""))
             md = {**md, "line": line, "of": None}
             md = shown_model(md, [{**c, "model": c.get("model", "")} for c in cos])
             if md.get("of") is None:
@@ -3152,7 +3152,7 @@ def shown_model(model: dict | None, rows: list[dict]) -> dict | None:
     if not known:
         line = (f"None of these {n} companies' descriptions shows how it earns, so no common way of earning is given for this group."
                 if n > 1 else "Its description doesn't show how it earns.")
-        half = re.search(r" The (?:larger|smaller) half of one group by market value; .*$", str(model.get("line") or ""))
+        half = re.search(r" The (?:larger|smaller) half of one group by (?:market value|yearly revenue); .*$", str(model.get("line") or ""))
         return {**model, "line": line + (half.group(0) if half else ""), "known": 0, "of": n, "out": len(rest), "sparse": True, "also": []}
     what = MODELS[mid][2] if mid in MODELS else FAMILIES.get(f, ("", ""))[1]
     sparse = len(known) * 2 < n
@@ -3173,7 +3173,7 @@ def shown_model(model: dict | None, rows: list[dict]) -> dict | None:
         if n_:
             line += (f" {n_} of them earn{'s' if n_ == 1 else ''} from {part.group(1)}, a way of earning the layer's own name states too, and "
                      f"{'is' if n_ == 1 else 'are'} in its figures by {'its' if n_ == 1 else 'their'} own words.")
-    half = re.search(r" The (?:larger|smaller) half of one group by market value; .*$", str(model.get("line") or ""))
+    half = re.search(r" The (?:larger|smaller) half of one group by (?:market value|yearly revenue); .*$", str(model.get("line") or ""))
     if half:                                   # the split's own words stay (by_model step 2)
         line += half.group(0)
     out = {**model, "line": line, "known": len(known), "of": n, "out": len(rest), "also": [{"id": also[1], "n": also[0]}] if also else []}

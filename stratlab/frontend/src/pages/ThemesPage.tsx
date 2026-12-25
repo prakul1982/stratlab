@@ -40,6 +40,7 @@ const OLDER_EVERY_MS = 30_000;
 // nothing else until the map, the figures, the news, the listings and the first prices are in, then the page at once. A slow news or price
 // source holds it for EXTRAS_MS after the figures at most
 const EXTRAS_MS = 8000;
+const NEWS_AGAIN_MS = 12_000;
 const EXTRAS = ["news", "listings", "prices"];
 
 export function ThemesPage() {
@@ -132,6 +133,7 @@ export function ThemesPage() {
     const again = refreshed.current; refreshed.current = false;
     // LIVE10A-008: a kept dive behind a newer close comes at once marked "updating" while the server reads the new one; the page asks
     // again a few times, quietly, and takes the new one when it is in
+    let newsTimer: ReturnType<typeof setTimeout> | undefined;
     let diveTimer: ReturnType<typeof setTimeout> | undefined, diveTries = 0, firstTries = 0;
     const first = !again && ahead.current?.id === `${region}|${q}` ? ahead.current.got : null;
     ahead.current = null;
@@ -146,7 +148,12 @@ export function ThemesPage() {
       if (d.updating && ++diveTries <= DIVE_TRIES) diveTimer = setTimeout(() => getDive(false), DIVE_EVERY_MS);
     }).catch((e) => { if (live && !diveTries) setDiveError((e as Error).message); });
     getDive(again, first);
-    setNewsBusy(true); themeApi.news(region, q).then((n) => live && setNews(n.items)).catch(() => live && setNews(null)).finally(() => { if (live) { setNewsBusy(false); came("news"); } });
+    setNewsBusy(true); themeApi.news(region, q).then((n) => {
+      if (!live) return;
+      setNews(n.items);
+      // Release 236: a list of an earlier day is shown at once and today's asked for a little later, quietly
+      if (n.updating) newsTimer = setTimeout(() => { themeApi.news(region, q).then((x) => { if (live) setNews(x.items); }).catch(() => undefined); }, NEWS_AGAIN_MS);
+    }).catch(() => live && setNews(null)).finally(() => { if (live) { setNewsBusy(false); came("news"); } });
     themeApi.business(region, q).then((b) => live && setBiz(b)).catch(() => live && setBiz(null));
     // LIVE7A-007: the server matches new listings beside the request and answers "pending" meanwhile; the page asks again a few times
     let ipoTimer: ReturnType<typeof setTimeout> | undefined, ipoTries = 0;
@@ -159,7 +166,7 @@ export function ThemesPage() {
       if (l.pending && ++ipoTries < LISTING_TRIES) ipoTimer = setTimeout(listings, PRICE_EVERY_MS);
     }).catch(() => { if (live) { came("listings"); setIpos({ items: [], checked: false }); } });
     listings();
-    return () => { live = false; if (ipoTimer) clearTimeout(ipoTimer); if (diveTimer) clearTimeout(diveTimer); setNewsBusy(false); };
+    return () => { live = false; if (ipoTimer) clearTimeout(ipoTimer); if (diveTimer) clearTimeout(diveTimer); if (newsTimer) clearTimeout(newsTimer); setNewsBusy(false); };
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [key]);
   // prices: read at a gentle pace on the server; asked again while some companies are still waiting

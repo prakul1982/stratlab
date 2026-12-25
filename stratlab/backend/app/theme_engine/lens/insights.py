@@ -105,17 +105,29 @@ def _family_rankings(model: ThemeModel) -> list[Insight]:
 
 
 def _largest_part(model: ThemeModel) -> list[Insight]:
-    best = None
-    for x in model.layers:
-        v = refs.value(model, f"layer:{x.def_.id}:revenue:sum")
-        if isinstance(v, (int, float)) and (best is None or v > best[0]):
-            best = (v, x.def_.id, family_of(model, x))
-    if not best or not refs.usable(model, "theme:revenue:sum"):
+    from ..narrative.headlines import largest_layer
+    lid = largest_layer(model)
+    if not lid or not refs.usable(model, "theme:revenue:sum"):
         return []
-    lid = best[1]
     return [Insight(id=f"largest_part:{lid}", kind="size", family="", data_refs=[f"layer:{lid}:revenue:sum", "theme:revenue:sum"],
                     text="{layer:" + lid + "} is the largest part by revenue, {agg:layer:" + lid + ":revenue:sum} of the theme's "
                          "{agg:theme:revenue:sum}")]
+
+
+def _largest_company(model: ThemeModel) -> list[Insight]:
+    """rel236: the theme's largest company by market value, and by revenue where that is another one, of every company counted whatever its
+    part (the Defence page named the largest of three parts, never Hindustan Aeronautics, the largest of all)."""
+    counted = [s for x in model.layers for s in x.members]
+    tops = {}
+    for key in ("cap", "revenue"):
+        vals = {s: v for s in counted if (v := _co_value(model, s, key)) is not None}
+        if len(vals) < RANK_MIN:
+            return []
+        tops[key] = max(sorted(vals), key=lambda s: vals[s])
+    a, b = tops["cap"], tops["revenue"]
+    text = "{name:" + a + "} is the largest company by market value, {agg:co:" + a + ":cap}, and "
+    text += ("by revenue, {agg:co:" + a + ":revenue}" if a == b else "{name:" + b + "} by revenue, {agg:co:" + b + ":revenue}")
+    return [Insight(id=f"largest_company:{a}", kind="size", family="", data_refs=[f"co:{a}:cap", f"co:{b}:revenue"], text=text)]
 
 
 def _questions(model: ThemeModel) -> list[Insight]:
@@ -167,7 +179,7 @@ def insights(model: ThemeModel, members: dict | None = None) -> list[Insight]:
     """cdeck4a (company plan 5.4, additive): `members` ({symbol: stored company flag set}, company_engine/flagsets.py), when given, adds
     the theme-level trends read from the members' own models (`member_trends`), which print only on a model overlaid with their figures
     (theme_engine/model/rollup.overlay). None (every build until the owner reviews them): the insights are exactly as before."""
-    out = _largest_part(model) + _family_rankings(model) + _layer_rankings(model) + _questions(model)
+    out = _largest_part(model) + _largest_company(model) + _family_rankings(model) + _layer_rankings(model) + _questions(model)
     if members:
         out += member_trends(model, members).insights
     seen, uniq = set(), []
@@ -239,13 +251,11 @@ def _agg(aid: str, metric: str, method: str, value, members: list[str], of: int,
 
 
 def counted_of(model: ThemeModel) -> dict[str, str]:
-    """{symbol: layer id} of the theme's counted members (a layer with figures of its own: members counted at or above the floor)."""
+    """{symbol: layer id} of the theme's counted members, whatever the number of companies in their part (rel236)."""
     out: dict[str, str] = {}
     for x in model.layers:
-        a = model.aggregates.get(f"layer:{x.def_.id}:members:count")
-        if x.members and a is not None and not a.extra.get("list_only"):
-            for s in x.members:
-                out.setdefault(s, x.def_.id)
+        for s in x.members:
+            out.setdefault(s, x.def_.id)
     return out
 
 

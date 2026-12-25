@@ -923,9 +923,9 @@
    "medium"
   ],
   "KUBERJI": [
-   "core",
-   "Gold loan lenders and small NBFCs",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "KUMPFIN": [
    "excluded",
@@ -1203,8 +1203,8 @@
    "medium"
   ],
   "ODYCORP": [
-   "core",
-   "Infrastructure and power-sector financiers",
+   "excluded",
+   null,
    "medium"
   ],
   "OPTIFIN": [
@@ -1821,7 +1821,7 @@
  "layers": [
   {
    "id": "infrastructure-and-power-sector-financiers",
-   "members": 13,
+   "members": 12,
    "name": "Infrastructure and power-sector financiers",
    "role": "core"
   },
@@ -1839,7 +1839,7 @@
   },
   {
    "id": "gold-loan-lenders-and-small-nbfcs",
-   "members": 13,
+   "members": 12,
    "name": "Gold loan lenders and small NBFCs",
    "role": "core"
   },

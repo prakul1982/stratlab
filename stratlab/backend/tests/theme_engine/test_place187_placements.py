@@ -158,9 +158,10 @@ def test_c_not_of_form_and_form_layer():
 def test_d_softwares_makers_layer_counts_none_of_them():
     d = _d("us-software")
     layers = {x.name: x for x in _gold("us-software").membership.layers}
-    assert layers["Makers of their own products"].role == "adjacent"
+    # rel236 (changed on purpose): the part is shown under a plain name; its companies are of different industries, so it says no one kind of goods
+    assert layers["Makers of other products"].role == "adjacent"
     for s in ("AVGO", "CSCO", "TTD", "AXON", "NRDS"):
-        assert not (d[s].role == "core" and _layer("us-software", d[s]) == "Makers of their own products"), s
+        assert not (d[s].role == "core" and _layer("us-software", d[s]) == "Makers of other products"), s
     for s in ("TTD", "AXON", "NRDS"):
         assert not d[s].counted(), s
     # truth: Broadcom's and Cisco's software is a segment of theirs, in a software layer

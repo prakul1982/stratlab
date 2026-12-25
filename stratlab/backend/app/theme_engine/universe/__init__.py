@@ -116,14 +116,32 @@ def kinds_settled(region: str, theme: str, m: dict, cands: dict[str, CA.Cand]) -
         at = {c["ticker"]: (v, c) for v in vc for c in v["companies"] if c.get("ticker")}
         for r in rows:
             c, (v, row) = cands.get(str(r["ticker"]).upper()), at.get(r["ticker"], ({}, {}))
-            if c is not None and v and not (row.get("kind_out") and not K.outside(CL.kind_row(c), c.about, theme)):
+            if c is not None and v and not (row.get("kind_out") and not K.outside(CL.kind_row(c), c.about, theme, money, str(r.get("from") or ""))):
                 # (one with no part for its kind keeps the map's placement as what the map said of it: its own words decide below whether it is
                 # an adjacent participant, Centrum Capital by its small finance bank; it is never counted there, CL.kind_part)
                 c.map_layer, c.map_official = str(v.get("layer") or ""), bool(v.get("official"))
         m = {**m, "value_chain": vc}
     for c in cands.values():
-        c.kind_out = c.kind_out or K.outside(CL.kind_row(c), c.about, theme)
+        c.kind_out = c.kind_out or K.outside(CL.kind_row(c), c.about, theme, money, "" if c.map_official else c.map_layer)
     return m
+
+
+def plain_named(theme: str, layers: list, decisions: list, cands: dict[str, CA.Cand]) -> tuple[list, list]:
+    """rel236: the parts under the names a reader understands (intel/theme_kinds.plain_part: "Makers of their own products" is how its companies
+    earn), their ids as they were, and the reasons that name one say the same name."""
+    from ...intel import theme_kinds as K
+    names, taken = {}, {x.name for x in layers}
+    for x in layers:
+        new = K.plain_part(x.name, theme, [cands[d.symbol].industry[-1] for d in decisions if d.layer_id == x.id and d.role in ("core", "conglomerate_segment", "adjacent") and d.symbol in cands
+                                           and cands[d.symbol].industry])
+        if new != x.name and new not in taken:
+            names[x.name] = new
+            taken.add(new)
+    if not names:
+        return layers, decisions
+    pairs = sorted(names.items(), key=lambda t: -len(t[0]))
+    return ([x.model_copy(update={"name": names.get(x.name, x.name)}) for x in layers],
+            [d.model_copy(update={"reasons": K._renamed(list(d.reasons), pairs)}) if any(a in r for r in d.reasons for a in names) else d for d in decisions])
 
 
 def _order(cands: dict[str, CA.Cand]) -> list[str]:
@@ -267,10 +285,12 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
             if to := CL.settled_part(cands[s], ctx, v.layer, mapped=CL.mapped_layer(cands[s], ctx) is not None):
                 v.layer = to[0]
                 v.reasons = list(v.reasons) + [to[1]]
+    # rel236: a size word in a part's name holds for each company in it: the halves cut again by the latest year's revenue
+    CL.size_halves(verdicts, cands, ctx)
     # 6. decisions
     decisions = RO.decide(cands, verdicts, ctx, overrides)
     decisions = RO.size_floor(decisions, cands, region)          # f4 round 2: v1's size and quality floor (e89)
-    kept_layers = RO.used_layers(layers, decisions)
+    kept_layers, decisions = plain_named(name, RO.used_layers(layers, decisions), decisions, cands)
     by_source = {k: sum(1 for c in cands.values() if k in c.sources) for k in SOURCES}
     by_source = {k: v for k, v in by_source.items() if v}
     mem = Membership(theme_id=tid, region=region, name=name, concept_terms=list(rc.terms), layers=kept_layers, decisions=decisions,

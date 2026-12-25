@@ -33,12 +33,18 @@ _SERVER_KEY = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_(?:KEY|TOKEN|SECRET)(
 _PROVIDER_PUBLISHER = re.compile(r"\b(yahoo|finnhub|screener|zerodha|kite|google news)\b", re.I)
 
 
-def public_text(s):
+def for_the_owner(path: str) -> bool:
+    """Whether an address answers the people who run the site and not a customer: Admin, and what the payment provider calls. Its messages name the
+    server setting that is missing, which is theirs to fix."""
+    return path.startswith("/admin/") or path in ("/admin", "/billing/webhook")
+
+
+def public_text(s, owner: bool = False):
     """One of OUR messages with provider names replaced by plain words. Non-strings pass through. Never for text someone else wrote
     (a filing's subject, a headline, a company's or an industry's name): that is shown as written."""
     if not isinstance(s, str):
         return s
-    if _SERVER_KEY.search(s):               # Release 236: how the server is set up is never a customer's to fix: said as what it means for them
+    if not owner and _SERVER_KEY.search(s):               # Release 236: how the server is set up is never a customer's to fix: said as what it means for them
         said = [x for x in re.split(r"(?<=[.!?])\s+", s) if not _SERVER_KEY.search(x)]
         s = " ".join(["This part isn't available right now."] + said)
     for rx, r in _RX:

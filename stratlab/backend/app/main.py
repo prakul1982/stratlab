@@ -24,6 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from zoneinfo import ZoneInfo
 
+from fastapi.exception_handlers import http_exception_handler
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from . import follow_mail  # noqa: E402  (follow211: a company followed by email)
 from . import refunds  # noqa: E402  (Release 229: what is still refunded on a change of mind)
@@ -90,7 +91,7 @@ from .ai_writer import AIBusy, AIError, _anthropic, _gemini, ask_json, write_str
 from . import alerts
 from .auth import current_profile, warm_keys as auth_warm_keys
 from .config import api_docs_enabled, settings
-from .branding import public_text
+from .branding import for_the_owner, public_text
 from .errors import report
 from . import errors as error_alerts           # Admin → System: is Sentry on, and its test message
 from . import feedback                          # Help & feedback: the reports and Admin's inbox
@@ -1066,7 +1067,16 @@ def _kite_not_ready(request, exc):
 
 @app.exception_handler(research.ResearchError)
 def _research_error(request, exc):
-    return JSONResponse(status_code=exc.status, content={"detail": {"code": exc.code, "message": public_text(exc.message)}})
+    return JSONResponse(status_code=exc.status, content={"detail": {"code": exc.code, "message": public_text(exc.message, owner=for_the_owner(request.url.path))}})
+
+
+@app.exception_handler(HTTPException)
+async def _http_error(request, exc):
+    """Release 236: an error raised with responses.err: a server setting it names is said to the owner alone (branding.for_the_owner)."""
+    d = exc.detail
+    if isinstance(d, dict) and isinstance(d.get("message"), str):
+        exc = HTTPException(exc.status_code, {**d, "message": public_text(d["message"], owner=for_the_owner(request.url.path))}, exc.headers)
+    return await http_exception_handler(request, exc)
 
 
 @app.exception_handler(db.DatabaseUnavailable)

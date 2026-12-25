@@ -88,8 +88,8 @@ def role_line(model: ThemeModel, layer_id: str) -> str:
         return ""
     a = model.aggregates.get(f"layer:{layer_id}:members:count")
     if a is not None and a.extra.get("list_only"):
-        return (f"Fewer than {T.number_word(d.min_members)} companies are counted here, so the part is shown as a list: its companies count in "
-                "the theme's totals, and it has no median of its own.")
+        return (f"Fewer than {T.number_word(d.min_members)} companies are counted here, so the part has totals and no median of its own: "
+                "its companies count in the theme's.")
     if d.role == "adjacent":
         return "Adjacent to the theme: its companies are listed, never counted in the theme's totals."
     return "Counted in the theme's totals: confirmed members at high or medium confidence."

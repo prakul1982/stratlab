@@ -167,3 +167,27 @@ def test_the_theme_page_is_sent_only_what_it_reads_and_the_kept_theme_is_unchang
     assert out["layers"][0]["history"] == {"years": ["FY25"]} and out["layers"][1] == {"layer": "None yet"} and out["sector"] == "Defence"
     assert set(row) >= T.WEB_UNREAD, "the decks and the workbook still have every field"
     assert T.for_page({"preparing": True}) == {"preparing": True}
+
+
+def test_a_missing_server_setting_is_named_to_the_owner_alone():
+    from app.branding import for_the_owner, public_text
+    said = "Set RESEND_API_KEY in the server's settings. Then try again."
+    assert public_text(said) == "This part isn't available right now. Then try again."
+    assert public_text(said, owner=for_the_owner("/admin/alerts/test")) == said and for_the_owner("/billing/webhook")
+    assert not any(for_the_owner(p) for p in ("/research/company/US/AAPL", "/administer", "/billing/verify", "/me"))
+
+
+def test_an_error_naming_a_setting_reaches_a_customer_without_it():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    from app.responses import err
+
+    @app.get("/_r236/{path}")
+    def boom(path: str):
+        err(503, "off", "Set EXAMPLE_API_KEY on the server first.")
+    try:
+        r = TestClient(app).get("/_r236/x")
+        assert r.status_code == 503 and r.json()["detail"] == {"code": "off", "message": "This part isn't available right now."}
+    finally:
+        app.router.routes[:] = [x for x in app.router.routes if getattr(x, "path", "") != "/_r236/{path}"]

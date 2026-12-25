@@ -195,11 +195,13 @@ def test_a_conglomerate_counts_by_its_segment_and_a_subsidiary_is_netted():
     assert not [f for f in b.report.findings if f.code in ("F5", "F6")]
 
 
-def test_a_layer_under_its_floor_is_a_list_with_no_figures():
+def test_a_layer_under_its_floor_has_its_totals_and_no_median():
+    """rel236: a part of one or two companies has its totals like any other (Defence's largest part has two), never a median."""
     mem, comps, pages = theme(layers=[LayerDef(id="cells", name="Cell makers", min_members=4), LayerDef(id="packs", name="Pack makers")])
     b = built(mem, comps, pages)
     cells = next(x for x in b.model.layers if x.def_.id == "cells")
-    assert cells.aggregate_ids == ["layer:cells:members:count"] and b.model.aggregates["layer:cells:members:count"].extra["list_only"]
+    assert cells.aggregate_ids == ["layer:cells:members:count", "layer:cells:revenue:sum", "layer:cells:cap:sum"]
+    assert b.model.aggregates["layer:cells:members:count"].extra["list_only"] and "layer:cells:ebitda:median" not in b.model.aggregates
     assert b.model.aggregates["theme:revenue:sum"].value == 8400           # still in the theme's totals
     assert not GM.m5(mem, b.model)
 

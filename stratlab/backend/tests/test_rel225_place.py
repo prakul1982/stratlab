@@ -93,7 +93,7 @@ def test_the_public_page_of_a_chip_theme_reads_the_stored_words(monkeypatch):
     monkeypatch.setattr(P.db, "get_settings", lambda ks: asked.append(len(ks)) or {f"theme:evidence:US:{s}": json.dumps({"about": w, "at": "2026-12-01"}) for s, w in CHIP_WORDS.items()})
     p = P.settled("US", "semiconductor", {"sector": "Semiconductors", "value_chain": _chips()})
     at = {c["ticker"]: v["layer"] for v in p["value_chain"] for c in v["companies"]}
-    assert at["MU"] == at["SNDK"] == K.MEMORY_PART and at["PLAB"] == "Parts, component and ingredient makers" and asked == [15]
+    assert at["MU"] == at["SNDK"] == K.MEMORY_PART and at["PLAB"] == "Suppliers of semiconductor parts and materials" and asked == [15]     # rel236: shown under a plain name
     # a store that can't be read shows the map as it was stored
     monkeypatch.setattr(P.db, "get_settings", lambda ks: (_ for _ in ()).throw(RuntimeError("busy")))
     q = {"sector": "Semiconductors", "value_chain": _chips()}
@@ -144,7 +144,8 @@ def test_memory_makers_have_a_part_and_each_chip_company_is_with_its_kind():
     assert {s for s, v in at.items() if v == K.MEMORY_PART} == {"MU", "SNDK", "SKHY"}         # $153.4 bn of the analog part's $224.2 bn
     assert at["SIMO"] == "Fabless chip design" and at["MCHP"] == "Analog and power integrated device makers"
     assert at["CRUS"] == "Fabless chip design"
-    assert at["PLAB"] == at["Q"] == "Parts, component and ingredient makers" and at["PENG"] == "Makers of their own products"
+    # rel236: a maker of servers and memory modules has no chip of its own: listed out with its reason, no longer beside Intel
+    assert at["PLAB"] == at["Q"] == "Parts, component and ingredient makers" and at["PENG"] == "Other semiconductor companies"
     assert at["TSM"] == at["GFS"] == "Contract wafer foundries"           # one that names no foundry, and nothing else either, stays
     assert at["INTC"] == "Makers of their own products" and at["ENTG"] == "Parts, component and ingredient makers"
     assert [v["layer"] for v in vc][-1] == "Other semiconductor companies"
@@ -278,8 +279,8 @@ def test_a_share_worked_out_from_the_parts_is_named_by_the_parts(chips_model):
 def test_the_engine_has_the_same_parts_as_the_map(chips_model):
     model, _ = chips_model
     at = {s: next((x.def_.name for x in model.layers if s in x.members or s in x.adjacent), "") for s in ("MU", "SNDK", "CRUS", "PLAB", "PENG", "TSM", "NTTYY")}
-    assert at == {"MU": K.MEMORY_PART, "SNDK": K.MEMORY_PART, "CRUS": "Fabless chip design", "PLAB": "Parts, component and ingredient makers",
-                  "PENG": "Makers of their own products", "TSM": "Contract wafer foundries", "NTTYY": ""}
+    assert at == {"MU": K.MEMORY_PART, "SNDK": K.MEMORY_PART, "CRUS": "Fabless chip design", "PLAB": "Suppliers of semiconductor parts and materials",
+                  "PENG": "", "TSM": "Contract wafer foundries", "NTTYY": ""}
 
 
 def test_a_company_with_one_segment_in_the_theme_is_listed_with_why():

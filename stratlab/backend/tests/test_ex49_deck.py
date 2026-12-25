@@ -183,29 +183,31 @@ def store(monkeypatch):
 
 
 def test_a_page_rebuilt_with_the_lines_is_read_and_the_dive_worked_out_again_without_a_refresh(store, monkeypatch):
-    # (changed on purpose, val154: FACTS_VERSION 11, every version here one higher)
-    old = {"v": 10, "years": [{"year": "Mar 2026", "sales": 100.0}]}
-    new = {"v": 11, "years": [{"year": "Mar 2026", "sales": 100.0, "pbt": 12.0, "tax_pct": 25.0}]}
-    pages = {"X": old, "Y": {"v": 11, "years": []}}
+    # (changed on purpose, Release 236: the versions here are counted from the one in use, so a new one needs no change)
+    from app import stock_pages
+    NOW = stock_pages.FACTS_VERSION
+    old = {"v": (NOW - 1), "years": [{"year": "Mar 2026", "sales": 100.0}]}
+    new = {"v": NOW, "years": [{"year": "Mar 2026", "sales": 100.0, "pbt": 12.0, "tax_pct": 25.0}]}
+    pages = {"X": old, "Y": {"v": NOW, "years": []}}
     monkeypatch.setattr(routes, "public_facts", lambda r, s: dict(pages[s]))
-    assert TR.facts_piece("IN", "X")[0]["v"] == 10                           # kept once
+    assert TR.facts_piece("IN", "X")[0]["v"] == (NOW - 1)                           # kept once
     pages["X"] = new
-    assert TR.facts_piece("IN", "X")[0]["v"] == 11                          # before: the piece built before the lines, until a Refresh
-    pages["X"] = {**new, "v": 12}
-    assert TR.facts_piece("IN", "X")[0]["v"] == 11                          # a current piece is served as kept
+    assert TR.facts_piece("IN", "X")[0]["v"] == NOW                          # before: the piece built before the lines, until a Refresh
+    pages["X"] = {**new, "v": NOW + 1}
+    assert TR.facts_piece("IN", "X")[0]["v"] == NOW                          # a current piece is served as kept
     # a kept dive whose checked figure waits for the lines is worked out again once its page keeps them; once only
     dive = {"checks": {"states": [{"symbol": "X", "bridge": {"unkept": ["op", "pbt", "tax_pct"]}}, {"symbol": "Y", "bridge": {"unkept": []}}]}}
     pages["X"] = old
     assert TR.pages_rebuilt("IN", dive) == []
     pages["X"] = new
     assert TR.pages_rebuilt("IN", dive) == ["X"]
-    pages["X"] = {"v": 11, "years": [{"year": "Mar 2026", "sales": 100.0}]}       # rebuilt but the lines not kept: no rebuild on every read
+    pages["X"] = {"v": NOW, "years": [{"year": "Mar 2026", "sales": 100.0}]}       # rebuilt but the lines not kept: no rebuild on every read
     assert TR.pages_rebuilt("IN", dive) == []
     built = []
 
     def build(r, theme, fm, src):
         built.append(src.facts("X")["v"])
-        return {"x": src.facts("X")["v"], "checks": {"states": [{"symbol": "X", "bridge": {"unkept": ["pbt", "tax_pct"] if src.facts("X")["v"] < 11 else []}}]}}
+        return {"x": src.facts("X")["v"], "checks": {"states": [{"symbol": "X", "bridge": {"unkept": ["pbt", "tax_pct"] if src.facts("X")["v"] < NOW else []}}]}}
     monkeypatch.setattr(TR.theme_data, "build", build)
     monkeypatch.setattr(TR, "auto_post", lambda *a, **k: None)
     monkeypatch.setattr(TR.theme_changes, "record", lambda *a, **k: None)
@@ -215,11 +217,11 @@ def test_a_page_rebuilt_with_the_lines_is_read_and_the_dive_worked_out_again_wit
     pages["X"] = old
     m = {"sector": "Chemicals", "generated_at": 1, "placements": {"checked": True, "placed": 1},
          "value_chain": [{"layer": "L", "official": True, "companies": [{"ticker": "X"}]}], "sub_themes": []}
-    assert TR.dive_of("IN", "Chemicals", m)["x"] == 10
-    assert TR.dive_of("IN", "Chemicals", m)["x"] == 10 and len(built) == 1      # kept
+    assert TR.dive_of("IN", "Chemicals", m)["x"] == (NOW - 1)
+    assert TR.dive_of("IN", "Chemicals", m)["x"] == (NOW - 1) and len(built) == 1      # kept
     pages["X"] = new
-    assert TR.dive_of("IN", "Chemicals", m)["x"] == 11 and len(built) == 2     # the page rebuilt with the lines: read, no Refresh
-    assert TR.dive_of("IN", "Chemicals", m)["x"] == 11 and len(built) == 2     # then kept again
+    assert TR.dive_of("IN", "Chemicals", m)["x"] == NOW and len(built) == 2     # the page rebuilt with the lines: read, no Refresh
+    assert TR.dive_of("IN", "Chemicals", m)["x"] == NOW and len(built) == 2     # then kept again
 
 
 def test_the_versions_moved():

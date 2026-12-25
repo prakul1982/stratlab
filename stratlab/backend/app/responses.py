@@ -18,7 +18,7 @@ def err(status: int, code: str, message: str, fields: dict[str, str] | None = No
         # `plan`: the plan the words send the reader to, so the page adds its price in their currency (DP2-022, DP1-018)
         raise HTTPException(status, {"code": code, "message": public_text(upgrade_note(message)), "payments": payments_live(),
                                      "plan": named_plan(message)})
-    raise HTTPException(status, {"code": code, "message": public_text(message),
+    raise HTTPException(status, {"code": code, "message": public_text(message, owner=True),     # a server setting's name is dropped as the answer leaves, for everyone but the owner (main)
                                  **({"fields": {k: public_text(v) for k, v in fields.items()}} if fields else {})})
 
 

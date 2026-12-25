@@ -167,7 +167,7 @@ export const themeApi = {
   /** S4 (Release 225): the same, asked beside the theme's map instead of after it; a theme that isn't mapped yet is only "preparing" here */
   diveKept: (r: Region, theme: string) => api<Dive | PartWait>(`/research/theme-dive?${q(r, theme)}&kept=true`),
   prices: (r: Region, theme: string) => api<Prices>(`/research/theme-dive/prices?${q(r, theme)}`),
-  news: (r: Region, theme: string) => api<{ items: NewsRow[]; as_of: string }>(`/research/theme-dive/news?${q(r, theme)}`),
+  news: (r: Region, theme: string) => api<{ items: NewsRow[]; as_of: string; updating?: boolean }>(`/research/theme-dive/news?${q(r, theme)}`),
   listings: (r: Region, theme: string) => api<{ items: Listing[]; checked: boolean; pending?: boolean }>(`/research/theme-dive/listings?${q(r, theme)}`),
   business: (r: Region, theme: string) => api<Business>(`/research/theme-dive/business?${q(r, theme)}`),
   /** EXPORT: the theme's deck, PowerPoint or PDF (counted against the plan's monthly decks, as a company's deck is) */

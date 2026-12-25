@@ -7,7 +7,7 @@ from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, counted_layers, is_lender_layer, label, layer_name, raw, theme_margin_key, usable
+from .base import Ctx, by_cap, counted_layers, counted_members, is_lender_layer, label, layer_name, raw, theme_margin_key, usable
 
 
 def no_median(ctx: Ctx, ref: str, what: str) -> str:
@@ -221,7 +221,7 @@ def price(ctx: Ctx) -> DocSection | None:
     """Closes only: the model holds each company's latest close, not a price history, so the section is a valuation scatter of the parts'
     leaders at that close, or omitted."""
     m = ctx.model
-    counted = sorted({s for x in counted_layers(ctx) for s in x.members})
+    counted = sorted(set(counted_members(ctx)))
     rows = [S.row(s, {"name": S.name_cell(m, s), "close": S.ref_cell(m, f"co:{s}:close"), "on": S.ref_cell(m, f"co:{s}:close_date"),
                       "pe": S.ref_cell(m, f"co:{s}:pe")}) for s in by_cap(ctx, counted)[:12] if refs.usable(m, f"co:{s}:close")]
     if len(rows) < 3 or not usable(ctx, "header:prices_as_of"):
@@ -242,7 +242,7 @@ def price(ctx: Ctx) -> DocSection | None:
 
 def ownership(ctx: Ctx) -> DocSection | None:
     m = ctx.model
-    counted = sorted({s for x in counted_layers(ctx) for s in x.members})
+    counted = sorted(set(counted_members(ctx)))
     have = [s for s in by_cap(ctx, counted) if refs.usable(m, f"co:{s}:holding:promoter")][:12]
     if len(have) < 3:
         ctx.omit("ownership", "the model holds no shareholding for its companies")

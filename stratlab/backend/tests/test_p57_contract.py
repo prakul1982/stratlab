@@ -283,8 +283,12 @@ def test_the_second_wave_on_the_live_inputs_with_the_vocabulary_stand_in(monkeyp
     way): Eli Lilly moves to "Large pharma and biotech portfolios", 3M leaves Medical devices with its reason, Fortinet joins Palo Alto's
     security layer, Qorvo leaves "Makers of their own products"; Mahindra and the other vehicle makers stay; Aluminium keeps its 13."""
     from app.intel import theme_check as C
-    bio = where(place("biotech", monkeypatch, ask=C.vocabulary_fake))
-    assert bio["LLY"][0] == "Large pharma and biotech portfolios" and "the placement contract" in bio["LLY"][1]["refit"]["why"]
+    placed = place("biotech", monkeypatch, ask=C.vocabulary_fake)
+    bio = where(placed)
+    # rel236 (changed on purpose, the customer's report on the live Biotech theme: Pfizer, J&J and Merck counted as biotechnology): a large
+    # pharmaceutical company is no member of a theme of biotechnology alone. The contract still places it; the kind rule then lists it apart
+    assert bio["LLY"][0] == "Other" and "a large pharmaceutical company" in bio["LLY"][1]["kind_out"]
+    assert next(x for x in placed["placements"]["contract"]["fit"] if x["ticker"] == "LLY")["to"] == "Large pharma and biotech portfolios"
     sw = where(place("software", monkeypatch, ask=C.vocabulary_fake))
     assert sw["FTNT"][0] == "Security software subscriptions" == sw["PANW"][0]
     metals = where(place("metals", monkeypatch, ask=C.vocabulary_fake))
@@ -474,8 +478,9 @@ def test_the_audit_moves_the_named_cases_on_the_live_inputs_and_keeps_stable_pla
     "Large pharma and biotech portfolios"; the named software companies leave "Cloud and AI compute providers"; each move quotes its own
     stored words; Capital One, Aluminium and the vehicle makers hold."""
     bio = where(place("biotech", monkeypatch, ask=audit_fake()))
-    for s_ in ("NVO", "ABBV", "GILD", "BMY", "LLY"):
-        assert bio[s_][0] == "Large pharma and biotech portfolios", s_
+    assert bio["GILD"][0] == "Large pharma and biotech portfolios"
+    for s_ in ("NVO", "ABBV", "BMY", "LLY"):          # rel236 (changed on purpose): placed by the audit, then listed apart: no biotechnology companies
+        assert bio[s_][0] == "Other" and "a large pharmaceutical company" in bio[s_][1]["kind_out"], s_
     # Amgen's stored words (as sent) hold no sentence naming the new layer's work: no audit quote passes the check; r571: the scale rule
     # moves it by its revenue (at or above the layer's median) and its own words, with that reason printed
     # (updated on purpose, r60: a published member is no newcomer to its layer, so Amgen may reach it by the stage rule on its own words

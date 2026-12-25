@@ -287,7 +287,7 @@ def strong_season(items: list[dict]) -> bool:
 
 def seasonality_items(ctx: Ctx) -> list[dict]:
     m = ctx.model
-    return [{"label": q, "q": int(q[1]), "value": m.lens.seasonality[q], "cell": S.ref_cell(m, f"lens:seasonality:{q}")}
+    return [{"label": H.QUARTER_SHORT[q], "q": int(q[1]), "value": m.lens.seasonality[q], "cell": S.ref_cell(m, f"lens:seasonality:{q}")}
             for q in ("Q1", "Q2", "Q3", "Q4") if q in m.lens.seasonality]
 
 
@@ -420,17 +420,16 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
                       {"text": " down"}] if rows_ else H.for_section("sector_lens", m))
         blocks[len(blocks) - len(seg_vis)] = _opens(blocks[len(blocks) - len(seg_vis)], spans)
     if season:
-        sb = S.visual("seasonality", ids["season"], "Each calendar quarter's share of a year's revenue",
+        sb = S.visual("seasonality", ids["season"], "The share of a year's revenue that each three months bring",
                       {"quarters": season, "n": S.ref_cell(m, "lens:seasonality:n")},
-                      "Each column is a calendar quarter's share of its company's last four quarters' revenue, the median company; "
+                      "Each column is three months' share of its company's last four quarters' revenue, the median company; "
                       "equal columns mean no season.", span=12, priority=1 if not blocks else 2)
-        q = H.busiest_quarter(m)
         if blocks and (seg_vis or ids is not NUMBERS_IDS):
             # polish171 (both live decks: the busiest-quarter chart shared a page with another finding's picture or table): the seasons
             # are a page of their own, under their own finding, so whatever sits on a page supports its title
-            own_season = S.section(ids["season_sec"], ids["sec"], "Busy and quiet quarters", H.headline("sector_lens", m, Q=q or "-"), [sb])
+            own_season = S.section(ids["season_sec"], ids["sec"], "Busy and quiet quarters", H.season_headline(m), [sb])
         else:                    # the guide's lens with no picture of its own beside its table: the seasons open its second page
-            blocks.append(_opens(sb, H.headline("sector_lens", m, Q=q or "-")) if blocks else sb)
+            blocks.append(_opens(sb, H.season_headline(m)) if blocks else sb)
     # polish171 (both live decks: "who leads each part", shares of the parts' revenue, beside the busiest-quarter chart): a table on a page
     # supports that page's finding; the parts' leaders and their shares are each part's own page's finding, so they are not repeated here
     # design round 3: the lines saying what is not shown stay on the lens page, after its pictures (alone at the back, or first on a
@@ -453,7 +452,7 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         blocks.insert(i + 1, words.model_copy(update={"span": 6}))
         seg_words = []
     blocks += seg_words
-    head = _lens_headline(ctx) if tiles is not None else H.headline("sector_lens", m, Q=H.busiest_quarter(m) or "-")
+    head = _lens_headline(ctx) if tiles is not None else H.season_headline(m)
     sec = S.section(ids["sec"], ids["sec"], title, head, blocks)
     return [sec] + ([own_season] if own_season is not None else [])
 

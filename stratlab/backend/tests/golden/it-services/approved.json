@@ -250,7 +250,7 @@
   ],
   "AXISOL": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "B2BSOFT": [
@@ -555,7 +555,7 @@
   ],
   "GRINDWELL": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "high"
   ],
   "GROARC": [
@@ -1045,7 +1045,7 @@
   ],
   "RCCEMEN": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "REDINGTON": [
@@ -1447,7 +1447,7 @@
   {
    "id": "makers-of-their-own-products",
    "members": 0,
-   "name": "Makers of their own products",
+   "name": "Makers of other products",
    "role": "adjacent"
   }
  ],
