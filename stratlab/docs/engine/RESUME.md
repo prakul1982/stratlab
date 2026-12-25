@@ -5,7 +5,17 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0c. State at 23 Dec 2026 23:15 UTC (latest; read first)
+## 0d. State at 25 Dec 2026 12:40 UTC (latest; read before 0c)
+
+- Live: Releases 229 to 232 (PRs 586, 588, 590) and the private Pro links (PRs 587, 589, 591, another session's work).
+- PR 592: Release 233 (the people we write to are read from the server setting `OUTREACH_PEOPLE`, never from this public repository) and Release 234
+  (pages of companies with no annual report build again; a new parent company is matched to its old registrant by ticker; depositary shares of a
+  preferred series are not the common shares; no hole beside the phone's buttons while the analysis loads).
+- After it is live, check: SYY, HONA, MCD and ACGL on the US map; the outreach status counts.
+- Next: the scoring round (six test customers), the US on par with India, the page for people who used Streak (draft shown to the owner; it goes live
+  only with their yes). New creators are written to only after the owner's yes.
+
+## 0c. State at 23 Dec 2026 23:15 UTC (read after 0d)
 
 **Release 211 is live** (PR 568, main 51bc430b, 20:50 UTC 23 Dec) and checked on the real site. **Release 212** (live, PR 569, 21:50 UTC): a promise is settled only
 by a figure that can show it (`app/report_card.py`: `out_of_reach`, `part_of`, `per_share`, `past_result`, `beaten`), a US company's in dollars; a US
