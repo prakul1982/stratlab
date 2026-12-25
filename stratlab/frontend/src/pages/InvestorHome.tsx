@@ -17,12 +17,12 @@ type Row = {
   symbol: string; name: string; problem: string | null; price: number | null; chg: number | null; price_at: string | null; stage: number | null;
   st_up: boolean | null; signal: "fresh" | "st_s2" | "stage2" | null; sector: { symbol: string; name: string; quadrant: string | null } | null;
   red: number | null; amber: number | null; fund_raise: boolean; checks: { pass: number; watch: number; fail: number; na: number } | null;
-  fails: string[]; card: { met: number; missed: number; score: number } | null; has_read: boolean;
+  fails: string[]; card: { met: number; missed: number; score: number | null } | null; has_read: boolean;
   /** saved before the watchlist checked symbols, and not a listed company or fund (DD-070) */ unknown?: boolean;
 };
 
 const QUAD: Record<string, string> = { leading: "Leading", improving: "Improving", weakening: "Weakening", lagging: "Lagging" };   // one neutral style: a quadrant is a fact, not good or bad
-const attention = (r: Row) => (r.red ?? 0) * 3 + (r.checks?.fail ?? 0) + (r.fund_raise ? 1 : 0) + (r.card && r.card.score < 40 ? 1 : 0);
+const attention = (r: Row) => (r.red ?? 0) * 3 + (r.checks?.fail ?? 0) + (r.fund_raise ? 1 : 0) + (r.card?.score != null && r.card.score < 40 ? 1 : 0);
 
 function Cell({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="inv-cell"><span className="k-note">{label}</span><div className="k-small">{children}</div></div>;

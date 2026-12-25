@@ -27,12 +27,12 @@ def g(metric, low, period, source="S1", high=None, what="target"):
     return {"metric": metric, "low": low, "high": high, "period": period, "what": what, "quote": "we expect", "source": source}
 
 
-AI = {"guidance": [g("revenue_growth", 15, "FY25", high=18), g("margin", 21, "FY25"), g("capex", "25", "FY25"),
+AI = {"guidance": [g("revenue_growth", 15, "FY25", high=18), g("margin", 21, "FY25", what="EBITDA margin of 21%"), g("capex", "25", "FY25"),
                    g("profit growth", 30, "FY25"), g("revenue_growth", 20, "FY27"), g("other", None, None, what="Start the new plant"),
                    g("revenue_growth", 12, "FY24"),                  # FY24 had ended when this was said: a result, not a promise
                    g("margin", 20, "FY25", source="S9"),             # not one of the calls read
                    g("revenue_growth", 15, "FY25", source="S2", high=18),   # repeated: counted once
-                   g("margin", 19.5, "FY25", source="s2"),           # lowered later: shown as a revision
+                   g("margin", 19.5, "FY25", source="s2", what="EBITDA margin of 19.5%"),           # lowered later: shown as a revision
                    g("margin", None, "FY26", what="better margins")]}  # no figure: kept as a qualitative promise
 
 
@@ -51,12 +51,13 @@ def test_checked_against_the_numbers():
     card = rc.view({"guidance": rc.clean(AI, CALLS), "read": [], "at": "x"}, nums, today=date(2026, 9, 30))
     by = {(r["metric"], r["period"]): r for r in card["rows"]}
     assert by[("revenue_growth", "FY25")]["result"] == "met" and by[("revenue_growth", "FY25")]["actual"] == 17.6
-    assert by[("margin", "FY25")]["result"] == "missed" and by[("margin", "FY25")]["revised"]["low"] == 19.5
+    # (changed on purpose, Release 236: the target says which margin it is, and a share met isn't worked out from fewer than five settled targets)
+    assert by[("ebitda_margin", "FY25")]["result"] == "missed" and by[("ebitda_margin", "FY25")]["revised"]["low"] == 19.5
     assert by[("capex", "FY25")]["result"] == "met" and by[("capex", "FY25")]["unit"] == "crore"     # 23 vs 25: within 10%
     assert by[("profit_growth", "FY25")]["result"] == "missed"
     assert by[("revenue_growth", "FY27")]["result"] == "pending"
     assert sum(r["metric"] == "revenue_growth" and r["period"] == "FY25" for r in card["rows"]) == 1
-    assert (card["met"], card["missed"], card["pending"], card["unchecked"], card["score"]) == (2, 2, 1, 0, 50)
+    assert (card["met"], card["missed"], card["pending"], card["unchecked"], card["score"]) == (2, 2, 1, 0, None)
     assert card["no_figure"] == 2 and all(r["why"] for r in card["rows"] if r["result"] == "unchecked")      # two plans with no figure, each says so
 
 
@@ -66,7 +67,7 @@ def test_quarterly_targets_use_the_quarter_a_year_earlier():
                                        ("Jun 2025", 48, 19), ("Sep 2025", 54, 20)]]}
     row = rc.check({"metric": "revenue_growth", "low": 18.0, "high": None, "period": "Q2 FY26"}, nums, date(2026, 1, 1))
     assert row["actual"] == 20.0 and row["result"] == "met"
-    assert rc.check({"metric": "margin", "low": 21.0, "high": None, "period": "Q2 FY26"}, nums)["result"] == "missed"
+    assert rc.check({"metric": "ebitda_margin", "low": 21.0, "high": None, "period": "Q2 FY26"}, nums)["result"] == "missed"
     assert rc.check({"metric": "revenue_growth", "low": 18.0, "high": None, "period": "Q3 FY26"}, nums, date(2026, 1, 20))["result"] == "pending"
 
 
@@ -83,7 +84,7 @@ def test_endpoint_reads_calls_once_and_counts_toward_the_limit(api, monkeypatch)
 
     def complete(system, text, **kw):
         seen.append(text)
-        return json.dumps({"guidance": [{"metric": "margin", "low": 20, "period": "FY27", "what": "20% margin", "quote": "capex of Rs 500 crore", "source": "S1"}]})
+        return json.dumps({"guidance": [{"metric": "margin", "low": 20, "period": "FY27", "what": "20% EBITDA margin", "quote": "capex of Rs 500 crore", "source": "S1"}]})
     monkeypatch.setattr(rc, "complete", complete)
     # (updated on purpose, FREE-TIER: the test's daily cap of 2 is RESEARCH_AI_PER_DAY, Basic's now; Free has its own 5)
     who["p"] = {"id": "u1", "plan": "pro", "_plan": "pro", "_paid_plan": "basic"}
