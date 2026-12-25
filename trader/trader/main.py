@@ -14,7 +14,7 @@ from kiteconnect import KiteConnect
 # otherwise go out over a temporary IPv6 address that changes and is not whitelisted.
 urllib3.util.connection.HAS_IPV6 = False
 
-from . import config, risk
+from . import config, relay, risk
 from .broker import Broker
 from .store import Mirror, Store
 from .strategies import BankNiftyCredit, CrudeBreakout, CrudeMini, ExpiryZone, Forecast, GoldPetal, NiftyCredit, NiftyIntraday, UsdInr, ValueAdjust
@@ -65,12 +65,14 @@ def _watchdog() -> None:
 
 
 def outbound_ip() -> str:
-    import urllib.request
+    """The IPv4 Zerodha sees: the relay's when the calls go through it."""
+    import requests
     try:
-        with urllib.request.urlopen("https://api.ipify.org", timeout=10) as r:
-            return r.read().decode().strip()
+        r = requests.get("https://api.ipify.org", timeout=10, proxies=relay.state["proxies"] or None)
+        r.raise_for_status()
+        return r.text.strip()
     except Exception as e:
-        return f"unknown ({e})"
+        return f"unknown ({type(e).__name__})"
 
 
 def sample_trade(kite, broker, store, nfo, now, commodity: bool = False, tag: str = "") -> None:
@@ -140,6 +142,10 @@ def main() -> None:
     store.log("started", None, mode=config.MODE, strategies=config.STRATEGIES, outbound_ip=my_ip)
     if any(x != "none" for x in config.STRATEGIES):
         check_ip(store, my_ip)
+    try:
+        relay.ensure_key(store)
+    except Exception as e:
+        store.log("error", None, error=f"relay key: {type(e).__name__}")
     kite, token_in_use, inst_day, nfo, mcx, cds = None, None, None, [], [], []
     import threading
     threading.Thread(target=_watchdog, daemon=True).start()
@@ -183,10 +189,15 @@ def main() -> None:
                     if not active:
                         time.sleep(config.LOOP_SECONDS)
                         continue
+                    if relay.update(kite, store, control):
+                        my_ip = outbound_ip()
+                        if not relay.bypassed():
+                            check_ip(store, my_ip)
                     if active and now.minute % 30 == 0 and store.get("ip_slot") != now.strftime("%H:%M"):
                         store.put("ip_slot", now.strftime("%H:%M"))
                         my_ip = outbound_ip()
-                        check_ip(store, my_ip)
+                        if not relay.bypassed():
+                            check_ip(store, my_ip)
                     if active and config.LIVE and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
                         store.put("dd_slot", now.strftime("%H:%M"))
                         risk.update_drawdown(kite, store)

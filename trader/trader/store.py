@@ -73,7 +73,7 @@ class Store:
         return row[0] if row else default
 
     def put(self, name: str, value) -> None:
-        if name != "control":
+        if name not in ("control", "relay_key"):         # a secret stays out of the copy
             self.mirror.state(name, value)
         if self.conn is None:
             self._state[name] = value

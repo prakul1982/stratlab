@@ -837,3 +837,84 @@ def test_equity_with_a_booked_option_profit_and_a_new_option():
     spread = [{"exchange": "NFO", "tradingsymbol": "NIFTY26DEC25000PE", "quantity": -65, "multiplier": 1, "average_price": 100},
               {"exchange": "NFO", "tradingsymbol": "NIFTY26DEC24900PE", "quantity": 65, "multiplier": 1, "average_price": 40}]
     assert equity_of({"equity": {"net": 100000 + 60 * 65}}, spread) == pytest.approx(100000)
+
+
+def _load_relay(monkeypatch, allow, key):
+    import hashlib
+    import importlib.util
+    import pathlib
+    monkeypatch.setenv("RELAY_ALLOW", allow)
+    monkeypatch.setenv("RELAY_KEY_SHA256", hashlib.sha256(key.encode()).hexdigest())
+    p = pathlib.Path(__file__).parent.parent / "relay" / "relay.py"
+    spec = importlib.util.spec_from_file_location("relay_server", p)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_relay_server_tunnels_only_with_the_key_and_to_allowed_hosts(monkeypatch):
+    import asyncio
+    import base64
+
+    async def run():
+        async def echo(r, w):
+            w.write(b"echo:" + await r.read(100))
+            await w.drain()
+            w.close()
+        up = await asyncio.start_server(echo, "127.0.0.1", 0)
+        target = f"127.0.0.1:{up.sockets[0].getsockname()[1]}"
+        m = _load_relay(monkeypatch, target, "s3cret")
+        srv = await asyncio.start_server(m.handle, "127.0.0.1", 0, limit=8192)
+        port = srv.sockets[0].getsockname()[1]
+
+        async def ask(host, key):
+            r, w = await asyncio.open_connection("127.0.0.1", port)
+            auth = f"Proxy-Authorization: Basic {base64.b64encode(f'bot:{key}'.encode()).decode()}\r\n" if key else ""
+            w.write(f"CONNECT {host} HTTP/1.1\r\n{auth}\r\n".encode())
+            head = await asyncio.wait_for(r.readuntil(b"\r\n\r\n"), 5)
+            body = b""
+            if b" 200 " in head:
+                w.write(b"hi")
+                body = await asyncio.wait_for(r.read(), 5)
+            w.close()
+            return head.split(b" ")[1], body
+        out = [await ask(target, "s3cret"), await ask(target, "wrong"), await ask(target, None),
+               await ask("example.com:443", "s3cret")]
+        srv.close()
+        up.close()
+        return out
+    assert asyncio.run(run()) == [(b"200", b"echo:hi"), (b"407", b""), (b"407", b""), (b"403", b"")]
+
+
+def test_relay_route_follows_control_and_falls_back(monkeypatch):
+    from trader import relay
+    monkeypatch.setattr(relay, "state", {"addr": None, "up": False, "fails": 0, "proxies": {}})
+    up = [True]
+    monkeypatch.setattr(relay, "_reachable", lambda a: up[0])
+    kite, store = FakeKite(), Store(None, "paper")
+    assert not relay.update(kite, store, {"pause": False}) and kite.proxies == {}
+    assert relay.update(kite, store, {"relay": "1.2.3.4:18443"})
+    assert kite.proxies["https"].endswith("@1.2.3.4:18443")
+    assert not relay.update(kite, store, {}) and kite.proxies                # Supabase didn't answer: keep it
+    up[0] = False
+    assert not relay.update(kite, store, {"relay": "1.2.3.4:18443"}) and not relay.bypassed()      # one blip
+    relay.update(kite, store, {"relay": "1.2.3.4:18443"})
+    assert relay.update(kite, store, {"relay": "1.2.3.4:18443"}) and kite.proxies == {} and relay.bypassed()
+    assert [e["kind"] for e in store.events].count("ALERT_relay_down") == 1
+    up[0] = True
+    assert relay.update(kite, store, {"relay": "1.2.3.4:18443"}) and kite.proxies
+    key = store.get("relay_key")
+    assert key and all(key not in str(e) for e in store.events)              # only its hash is ever logged
+
+
+def test_relay_key_is_not_copied_to_supabase():
+    from trader import relay
+    from trader.store import Mirror
+    sent = []
+
+    class M(Mirror):
+        def _post(self, table, body, upsert=False):
+            sent.append(str(body))
+    store = Store(None, "paper", M("https://x", "k"))
+    key = relay.ensure_key(store)
+    assert sent and all(key not in s for s in sent)

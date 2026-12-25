@@ -54,4 +54,9 @@ Railway: a separate service with root directory `trader/`; `railway.json` limits
 Since 1 April 2026 Zerodha rejects API orders not sent from a static IP registered on the Kite developer profile,
 so live mode needs the service's static outbound IP registered there.
 
+When the machine has no fixed IP, `relay/relay.py` runs on a small server that does (systemd unit `kite-relay`) and
+the control row's `"relay": "host:port"` sends the Kite calls through it. The trader makes the key and logs only its
+SHA-256 (`relay_key_made`), which goes into the server's unit as `RELAY_KEY_SHA256`. The relay tunnels to Kite and
+api.ipify.org only and can't read the calls. If it is down, calls go out directly and `ALERT_relay_down` is logged.
+
 Tests: `cd trader && python -m pytest -q tests`.
