@@ -206,8 +206,7 @@ LOOPS: tuple[Loop, ...] = (
          schedule="Every minute while the Indian or US market is open", status=_st("stock_checker"), again=_tick("stock_checker"),
          say=lambda st, m: [f"Last check: {st.get('checked', 0)} alerts checked, {st.get('fired', 0)} fired, {st.get('sent', 0)} people told"],
          note="Checked inside the scan alerts' loop."),
-    # Release 240's rule alerts: this line is all they need; the row appears once main has rule_alerts_job
-    Loop("tick:rule_alerts_job", ("rule-alerts",), needs="rule_alerts_job", name="Rule alerts", schedule="Every minute while the Indian or US market is open",
+    Loop("tick:rule_alerts_job", ("rule-alerts",), marks=(Mark("IN"),), name="Rule alerts", schedule="Once after each market's official close is in, on trading days",
          status=_st("rule_alerts_job"), again=_tick("rule_alerts_job"), note="Checked inside the scan alerts' loop.",
          say=lambda st, m: [f"Last check: {st.get('checked', 0)} rules checked, {st.get('fired', 0)} fired, {st.get('sent', 0)} people told, {st.get('waiting', 0)} waiting"]),
     Loop("scan_alerts_job", ("scan-alerts",), "scan-alerts", marks=(Mark("IN", "scanalert-day:IN", "India"), Mark("US", "scanalert-day:US", "US")),
