@@ -7,6 +7,7 @@ import { clearLocalData } from "./localData";
 import { signOutHere, signingOutOnPurpose } from "./signout";
 import { clearSignInEnded, noteSignInEnded, noteSignInUnfinished } from "./signin";
 import type { Focus, Level, Market, Me, NotebookItem } from "./types";
+import { setPassWelcome, welcomed } from "./passWelcome";
 import { dropPass, keptPass, passLine, takeRef, type PassAnswer } from "./share";
 import { identify, resetAnalytics, track, trackSignup } from "./analytics";
 import { accountSettled, holdForAccount } from "./analyticsGate";
@@ -23,7 +24,6 @@ import { readMe, keepMe } from "./meCache";
 import { markNudge, nudgeFor, nudgeSeen } from "./upgradeNudge";
 import { foundingOf } from "./founding";
 import { LIMITS } from "./planCore";
-import { dateOnly } from "./format";
 
 const ME_RETRY_MS = 1500;
 const SESSION_RETRY_MS = [2000, 5000];
@@ -243,7 +243,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
     if (ref) api("/me/referral", { method: "POST", body: { code: ref } }).catch(() => undefined);
     const pass = keptPass();        // arrived by a private Pro link: the account's plan is read again once it is on
     if (pass) api<PassAnswer>("/me/pass", { method: "POST", body: { code: pass } })
-      .then((a) => { dropPass(); notify(passLine(a, dateOnly)); return refreshMe(); }).catch(() => undefined);
+      .then((a) => { dropPass(); const w = welcomed(a); if (w) setPassWelcome(w); else notify(passLine(a)); return refreshMe(); }).catch(() => undefined);
     refreshMe();
     refreshNotebooks();
     api<Market[]>("/markets").then(setMarkets).catch(() => {});

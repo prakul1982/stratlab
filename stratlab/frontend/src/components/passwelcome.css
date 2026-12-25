@@ -1,0 +1,19 @@
+/* The welcome after a private Pro link (components/PassWelcome.tsx): the kit's dialog with a larger title. House tokens, light and dark. */
+.modal:has(> .pw) { padding: 36px; }
+.modal:has(> .pw) > .modal-head { align-items: flex-start; margin-bottom: 20px; }
+.modal:has(> .pw) > .modal-head > .h2 { font-size: clamp(34px, 6vw, 52px); line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; min-width: 0; }
+.pw p { margin: 0; }
+.pw-on { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 14px; background: var(--orange-soft); color: var(--orange-ink); font-size: var(--t-lede); line-height: 1.45; }
+.pw-on .logo-mark { flex: none; }
+.pw .pw-ask { margin: 24px 0 12px; font-size: var(--t-lede); font-weight: 600; color: var(--ink); }
+.pw-starts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.pw-starts > li { display: grid; }
+.pw-start { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none; }
+.pw-start:hover { border-color: var(--ink); color: var(--ink); }
+.pw-start b { font-size: 16px; }
+.pw-start span { font-size: var(--t-label); line-height: 1.45; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .modal:has(> .pw) { padding: 22px 18px; }
+  .pw-starts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pw-start { padding: 14px; }
+}
