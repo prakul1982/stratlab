@@ -1,0 +1,42 @@
+/* The options builder's picture (Release 241) */
+.opt-shapes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.opt-shape-group { display: contents; }
+.opt-shape { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 12px 10px; border: 0; border-left: 1px solid var(--line); background: none; font-family: var(--sans); color: var(--muted); text-align: center; cursor: pointer; }
+.opt-shapes .opt-shape[data-v] { border-radius: 0; }
+.opt-shape b { font-size: 13.5px; font-weight: 500; line-height: 1.3; }
+.opt-shape .sub { font-size: 12.5px; line-height: 1.35; }
+.opt-shape svg { display: block; margin-bottom: 2px; } .opt-shape path { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
+.opt-shape:hover { background: var(--paper-2); }
+.opt-shape[aria-checked="true"] { background: var(--chip); color: var(--ink-2); } .opt-shape[aria-checked="true"] b { font-weight: 600; color: var(--ink); } .opt-shape[aria-checked="true"] path { stroke: var(--ink); }
+.opt-shape:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.opt-shape:is([data-v="short_straddle"], [data-v="bear_put_spread"]) { border-left: 0; }
+.opt-shape:is([data-v="bear_put_spread"], [data-v="buy_call"], [data-v="buy_put"], [data-v="sell_call"], [data-v="sell_put"], [data-v="custom"]) { border-top: 1px solid var(--line); }
+.opt-pic { display: grid; gap: var(--s3); padding: 22px 24px 16px; min-width: 0; }
+.opt-pic > .k-note { margin: 0; }
+.opt-pic-head { display: grid; gap: 4px; } .opt-pic-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 1.25; } .opt-pic-head p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 90ch; }
+.opt-payoff { position: relative; height: 300px; min-width: 0; touch-action: pan-y; }
+.opt-payoff > svg { display: block; position: absolute; inset: 0; overflow: visible; }
+.opt-payoff text { fill: var(--muted); font: 400 12.5px var(--sans); }
+.opt-payoff text.viz-strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.opt-payoff .viz-tip strong { font-weight: 600; }
+.opt-band { fill: var(--chip); fill-opacity: .8; }
+.opt-up { fill: var(--up); fill-opacity: .3; } .opt-down { fill: var(--down); fill-opacity: .28; }
+.opt-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; } .opt-today { fill: none; stroke: var(--series-1); stroke-width: 1.8; stroke-dasharray: 5 4; }
+.opt-even { fill: var(--ink); stroke: var(--card); stroke-width: 1.5; }
+.opt-wait svg { width: 100%; height: calc(100% - 26px); } .opt-wait path { fill: none; stroke: var(--line-2); stroke-width: 2; stroke-dasharray: 6 6; }
+.opt-wait .k-note { position: absolute; inset: 42% 0 auto; margin: 0 auto; max-width: 52ch; padding: 6px 12px; text-align: center; background: var(--card); }
+.opt-pic-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s2); padding: 14px 24px; border-top: 1px solid var(--line); }
+@media (max-width: 900px) {
+  .opt-shapes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .opt-shape[data-v] { border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
+  .opt-shape:is([data-v="short_straddle"], [data-v="long_straddle"], [data-v="buy_put"]) { border-left: 0; }
+  .opt-shape:is([data-v="short_straddle"], [data-v="short_strangle"], [data-v="iron_fly"], [data-v="iron_condor"]) { border-top: 0; }
+}
+@media (max-width: 640px) {
+  .opt-pic { padding: 16px; } .opt-pic-head h2 { font-size: 22px; } .opt-payoff { height: 270px; }
+  .opt-shapes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .opt-shape { padding: 10px 6px; } .opt-shape .sub { display: none; }
+  .opt-shape[data-v] { border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
+  .opt-shape:is([data-v="short_straddle"], [data-v="iron_condor"], [data-v="bear_put_spread"], [data-v="sell_call"]) { border-left: 0; }
+  .opt-shape:is([data-v="short_straddle"], [data-v="short_strangle"], [data-v="iron_fly"]) { border-top: 0; }
+  .opt-pic-foot { padding: 12px 16px; } .opt-pic-foot .btn { flex: 1 1 auto; }
+}

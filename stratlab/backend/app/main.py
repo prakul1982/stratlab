@@ -7756,6 +7756,23 @@ def options_recorded(profile=Depends(current_profile)):
     return out
 
 
+@app.get("/options/kept")
+def options_kept(underlying: str = "NIFTY", expiry: str = "current", profile=Depends(current_profile)):
+    """An index's last recorded chain, whether the live feed is up or not: what the builder's picture is first drawn on, so opening the page or trying
+    another structure reads nothing outside (Release 241). An underlying StratLab doesn't record has no rows: its picture waits for a priced preview."""
+    if not re.fullmatch(r"[A-Z0-9&-]{1,30}", underlying) or not re.fullmatch(r"current|next|month|\d{4}-\d{2}-\d{2}", expiry):
+        err(400, "bad_request", "Pick an underlying and an expiry.")
+    now, rec = positioning.ist_now(), None
+    if underlying in positioning.NAMES:
+        try:
+            rec = positioning.recorded_chain(underlying, expiry, now.date(), now)          # held two minutes in positioning's own bounded cache
+        except Exception as e:                     # the database: the picture waits for a priced preview, as an unrecorded one does
+            print("recorded chain unavailable:", underlying, str(e)[:120])
+    if not rec:
+        return {"expiry": None, "rows": [], "spot": None, "recorded": True, "as_of": None}
+    return opt_greeks.add_to_chain(opt_recorded.Recorded(positioning.NAMES[underlying], underlying, rec).chain(around=15), now)
+
+
 @app.get("/options/chain")
 def options_chain(exchange: str = "NFO", underlying: str = "NIFTY", expiry: str = "current", profile=Depends(current_profile)):
     if exchange not in ("NFO", "BFO", "MCX", "CDS") or not re.fullmatch(r"[A-Z0-9&-]{1,30}", underlying) or \

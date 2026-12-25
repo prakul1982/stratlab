@@ -12,6 +12,10 @@ import { optionsOfflineLine } from "../lib/dataBack";
 import { blankOptions, clampTyped, limitOn, FALLBACK_HOURS, convertOptLimit, expiryChoices, IMPORTED, isAutoName, OPTIONS_DRAFT, OPTIONS_NOTES, legName, legWords, levelText, lotOf, mergeDraft, offsetsIn, optMoney, payoff, pickedExpiry, PICKS, POPULAR_FALLBACK, rangeText, recordedLine, sameExpiryNote, sessionFor, signalFrom, startWhenText, signalLine, spotText, staleQuoteLine, STRUCTURES, STT_NOTE, timingIssues } from "../lib/options";
 import { addedStop } from "../lib/rules";
 import type { LiveRow, Notebook, OptChain, OptCharges, OptionStrategy, OptLeg, OptPreview, StrikePick, Underlying } from "../lib/types";
+import { OPT_VIEW, OPT_VIEW_ALLOWED, OptionPicture, StructureShapes, type OptView } from "../components/OptionPicture";
+import { onChain, onPreview } from "../lib/optionPicture";
+import { FilterBar, Pick } from "../components/viz";
+import { useViewState } from "../lib/viewState";
 import { PayoffChart, type PayoffCurve, type PayoffMarker } from "../components/Charts";
 import { ModelInputs, ModelPanel, RollPreview, type ModelRow } from "../components/OptionModel";
 import type { OptionGreeks } from "../lib/greeks";
@@ -25,7 +29,7 @@ import { foSymbol } from "../lib/foChanges";
 import {
   Badge, Card, CardHead, CheckField, ChipBar, ConfirmDialog, DataTable, Disclosure, Field, FieldGroup, FormActions, FormGrid, Notice, PageHeader, Seg, Select, Skeleton,
   TimeInput,
-  Stat, StatRow, TilePicker, type Column, type TileGroup,
+  Stat, StatRow, type Column, type TileGroup,
 } from "../components/kit";
 import "./trade/trade.css";
 import "./trade/options.css";
@@ -554,7 +558,22 @@ export function OptionsPage() {
   const legsText = s.legs.map((l) => `${l.side === "sell" ? "Sell" : "Buy"} ${l.lots > 1 ? l.lots + "× " : ""}${legWords(l, s.offsetUnit)}`).join(" · ");
   const vf = s.vix;
   const expiryNames: Record<string, string> = { current: "the nearest expiry", next: "the next expiry", month: "the monthly expiry" };
+  // the picture on top (Release 241): the index's last kept chain, read once per index and expiry, until the structure is priced on real quotes
+  const { view, set: setView, reset: resetView } = useViewState("options", OPT_VIEW, OPT_VIEW_ALLOWED);
+  const keepable = s.exchange === "NFO" || s.exchange === "BFO";
+  const [kept, setKept] = useState<{ key: string; chain: OptChain } | null>(null);
+  const keptKey = `${s.underlying}|${s.expiry}`;
+  useEffect(() => {
+    if (!keepable) return;
+    let on = true;
+    const none: OptChain = { expiry: null, rows: [], spot: null };
+    api<OptChain>(`/options/kept?underlying=${encodeURIComponent(s.underlying)}&expiry=${s.expiry}`).then((chain) => on && setKept({ key: keptKey, chain })).catch(() => on && setKept({ key: keptKey, chain: none }));
+    return () => { on = false; };
+  }, [keptKey, keepable]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chainNow = keepable ? (kept?.key === keptKey ? kept.chain : null) : { expiry: null, rows: [], spot: null };
   const exp = pickedExpiry(und?.expiries, s.expiry), lot = lotOf(und, s.expiry);
+  // the lot is read off the kept chain itself, else the one this page already shows for the expiry
+  const drawn = useMemo(() => (preview ? onPreview(preview) ?? "These legs have no price to draw the picture on; the reason is said below." : chainNow ? onChain(s, chainNow.lot ? chainNow : { ...chainNow, lot }) : null), [preview, chainNow, s, lot]); // eslint-disable-line react-hooks/exhaustive-deps
   // Nearest and Monthly one contract: said from the expiry calendar (monthly-only, or this week's weekly being the month's last, moved
   // for a holiday when it was), never "monthly expiries only" for an index with weeklies (LIVE11B-005)
   const sameExpiry = sameExpiryNote(s.underlying, und?.expiries, optionsMarket(markets, s.exchange)?.holidays, shortDay);
@@ -565,6 +584,7 @@ export function OptionsPage() {
   const stopWord = !limitOn(r.stopType, r.stop) ? "" : `, stopping out if the loss reaches ${r.stopType === "amount" ? inr(r.stop) : `${r.stop}% of the premium`}`;
   const tgtWord = !limitOn(r.tgtType, r.tgt) ? "" : ` and taking profit at ${r.tgtType === "amount" ? inr(r.tgt) : `${r.tgt}% of the premium`}`;
   const words = `${s.name}: ${legsText}, on ${expiryNames[s.expiry] ?? `the ${s.expiry} expiry`}. ${s.signal ? `Enters whenever "${s.signal.name}" signals a trade, from ${t.entry} to ${t.lastEntry} ${ZONE}` : `Enters at ${t.entry} ${ZONE}, no later than ${t.lastEntry} ${ZONE}`}, and exits by ${t.squareoff} ${ZONE}${stopWord}${tgtWord}.`;
+  const blocked = starting || !!offline || !canStart || (ruleMode && (!s.signal || !signalOk)) || timeIssues.length > 0 || notes.length > 0;
   const tileGroups: TileGroup[] = [
     ...TILE_GROUPS.map((g) => ({ title: g.title, tiles: g.ids.map((id) => {
       if (id === "custom") return { value: id, title: "Custom legs", sub: "Choose each leg yourself" };
@@ -591,6 +611,24 @@ export function OptionsPage() {
           <ul className="k-list">{notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
         </Notice>
       )}
+
+      <FilterBar label="What the picture is of" changed={(s.exchange === "NFO" && s.underlying === "NIFTY" ? 0 : 1) + (s.expiry === "current" ? 0 : 1) + (z.lots === 1 ? 0 : 1) + Object.keys(OPT_VIEW).filter((k) => view[k as keyof OptView] !== OPT_VIEW[k as keyof OptView]).length}
+        onReset={() => { if (s.underlying !== "NIFTY" || s.exchange !== "NFO") pickUnderlying("NFO", "NIFTY"); patch({ expiry: "current", sizing: { ...z, lots: 1 } }); resetView(); }}>
+        <Pick label="Options on" value={`${s.exchange}:${s.underlying}`} fallback="NFO:NIFTY" onChange={(v) => { const [ex, n] = v.split(":"); pickUnderlying(ex as OptionStrategy["exchange"], n); }}
+          options={[...(unds ?? popular).some((u) => u.exchange === s.exchange && u.name === s.underlying) ? [] : [{ value: `${s.exchange}:${s.underlying}`, label: s.underlying }], ...popular.map((u) => ({ value: `${u.exchange}:${u.name}`, label: u.name, group: "Indices and the most used" })),
+            ...(unds ?? []).filter((u) => !popular.some((q) => q.exchange === u.exchange && q.name === u.name)).map((u) => ({ value: `${u.exchange}:${u.name}`, label: `${u.name} (${u.venue})`, group: "Every other one" }))]} />
+        <Pick label="Ends" value={expiryChoices(und?.expiries, s.expiry, shortDay).value} fallback="current" onChange={(v) => patch({ expiry: v })} options={expiryChoices(und?.expiries, s.expiry, shortDay).options} />
+        <Pick label="How many" value={String(z.lots)} fallback="1" onChange={(v) => setZ({ lots: Number(v) })} options={[...new Set([1, 2, 3, 5, 10, 20, 50, z.lots])].sort((a, b) => a - b).map((n) => ({ value: String(n), label: n === 1 ? "One lot" : `${n} lots` }))} />
+      </FilterBar>
+      <Card label="The structure's picture" className="viz-hero" testId="opt-picture">
+        <OptionPicture s={s} p={typeof drawn === "object" ? drawn : null} why={typeof drawn === "string" ? drawn : null} waiting={drawn === null} margin={preview?.margin ?? null} view={view} set={setView}
+          shapes={<StructureShapes label="Strategy" groups={tileGroups} value={s.structure} onChange={pickStructure} />}
+          actions={<>
+            <button type="button" className="btn quiet" onClick={() => document.getElementById("opt-when")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Set the rules</button>
+            <button type="button" className="btn quiet" disabled={pricing || (!!offline && !recordedUnd)} onClick={() => void price_()}>{pricing ? "Reading the quotes…" : "Use the real quotes"}</button>
+            <button type="button" className="btn" disabled={blocked} onClick={() => setConfirmStart(true)}>Trade it on paper</button>
+          </>} />
+      </Card>
 
       <Card label="Set up the structure" className="opt-setup">
         <CardHead title="What to trade" actions={<>
@@ -625,9 +663,6 @@ export function OptionsPage() {
               {sameExpiry && <span className="k-note" data-testid="opt-expiry-same">{sameExpiry}</span>}
             </div>
           </FieldGroup>
-          <FieldGroup label="Strategy" wide>
-            <TilePicker label="Strategy" groups={tileGroups} value={s.structure} onChange={pickStructure} />
-          </FieldGroup>
           <Disclosure className="legs-box" open={s.structure === "custom" || undefined}
             summary={<><span className="k-small">{legsText}</span><span className="k-small link-ish">Edit legs</span></>}>
             <div className="k-stack">
@@ -642,7 +677,7 @@ export function OptionsPage() {
         </div>
       </Card>
 
-      <Card label="When it trades">
+      <Card id="opt-when" label="When it trades">
         <CardHead title="When it trades" info={HELP.optRisk} infoLabel="About stops and targets" />
         <p className="k-plain" data-testid="opt-words">{words}</p>
         <div className="k-stack">
@@ -750,7 +785,7 @@ export function OptionsPage() {
           <FormActions>
             <Link className="btn quiet" to="/options/backtest" data-testid="opt-backtest-link" onClick={() => { try { localStorage.setItem(DRAFT, JSON.stringify(s)); } catch { /* storage off */ } }}>Backtest this structure</Link>
             <button type="submit" className="btn quiet" disabled={pricing || (!!offline && !recordedUnd)}>{pricing ? "Pricing…" : offline && recordedUnd ? (preview ? "Price again on the last close" : "Price it on the last close") : preview ? "Price again" : "Price it now"}</button>
-            <button type="button" className="btn" disabled={starting || !!offline || !canStart || (ruleMode && (!s.signal || !signalOk)) || timeIssues.length > 0 || notes.length > 0} onClick={() => setConfirmStart(true)}>{starting ? "Starting…" : !canStart ? <><Lock />Start paper trading (Basic)</> : ruleMode && !signalOk ? <><Lock />Start paper trading (Pro)</> : "Start paper trading"}</button>
+            <button type="button" className="btn" disabled={blocked} onClick={() => setConfirmStart(true)}>{starting ? "Starting…" : !canStart ? <><Lock />Start paper trading (Basic)</> : ruleMode && !signalOk ? <><Lock />Start paper trading (Pro)</> : "Start paper trading"}</button>
             {/* the Free plan's trial is for strategies: the lock says so, not just "Basic" (R59-005) */}
             {!canStart && <span className="k-note">Paper trading options is on the Basic plan; the Free plan's 5-market-day trial is for a notebook's strategy, not options. Pricing a structure works on every plan{offline && !recordedUnd ? ", once the live option quotes are back" : ""}. <Link className="link" to="/plans">Plans</Link></span>}
             {/* greyed out with no reason beside them read as broken (R48-004) */}
