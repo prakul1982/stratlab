@@ -52,7 +52,8 @@ def test_e79_osi_leaves_fabless_on_its_stored_10k_words_as_production_holds_them
     lay, c = _where(out, "OSIS")
     assert lay != "Fabless chip design", (lay, c)
     why = (c.get("refit") or {}).get("why") or ""
-    assert "Fabless chip design" in why and "own words don't say" in why, why
+    # rel236 (changed on purpose, a customer's report): it makes no chips at all, so it is listed out of the theme with that stronger reason
+    assert c["kind_out"] == why and "own words say it sells security" in why and "name no chip of its own" in why, why
     for s in ("NVDA", "AVGO", "QCOM", "AMD", "MRVL"):          # (guard) the layer's chip designers stay
         if s in fabless:
             assert _where(out, s)[0] == "Fabless chip design", s
