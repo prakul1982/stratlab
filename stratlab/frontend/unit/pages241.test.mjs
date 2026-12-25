@@ -31,8 +31,9 @@ test("flows: days into weeks and months with a running total; a side not read st
   assert.equal(flowRows(P, "week").length, 3); assert.equal(flowRows(P, "day")[3].both, null);
 });
 test("flows: the days of a kind, the facts, and the months in words", () => {
-  assert.deepEqual(P.filter((p) => flowMatch(p, "covered", 0)).map((p) => p.day), ["2026-10-29"]);
-  assert.deepEqual(P.filter((p) => flowMatch(p, "fsold", 60)).map((p) => p.day), ["2026-10-29"]);
+  assert.deepEqual(P.filter((p) => flowMatch(p, "covered", "0")).map((p) => p.day), ["2026-10-29"]);
+  assert.deepEqual(P.filter((p) => flowMatch(p, "fsold", "60")).map((p) => p.day), ["2026-10-29"]);
+  assert.deepEqual(P.filter((p) => flowMatch(p, "all", "c:1..1000000")).length, P.filter((p) => Math.max(Math.abs(p.fii ?? 0), Math.abs(p.dii ?? 0)) >= 1).length);   // a range typed under "Custom…"
   const f = flowFacts(P);
   assert.deepEqual([f.n, f.sold, f.covered, f.most.day, f.least.day, f.run.n, f.run.sold], [5, 3, 1, "2026-11-03", "2026-10-29", 1, true]);
   assert.equal(flowTurn(P), "sold in October, bought in November, and have sold in December");

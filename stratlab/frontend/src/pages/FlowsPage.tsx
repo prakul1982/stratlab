@@ -4,12 +4,11 @@ import { api, ApiError } from "../lib/api";
 import { arrowOf } from "../lib/format";
 import { FLOW_KINDS, flowMatch, flowRows, type FlowKind, type FlowRow, type FlowStep } from "../lib/flows";
 import { crore, dayName, spanLine, statusLine, type CashPoint, type Summary } from "../lib/positioning";
-import { cutPoints, isRange, rangeFrom } from "../lib/range";
-import { useViewState } from "../lib/viewState";
+import { TYPED, useViewState } from "../lib/viewState";
 import { LineChart } from "../components/Charts";
-import { Behind, BehindPart, CalmHead, filterChips, FilterBar, HowMade, Lead, Pick } from "../components/viz";
+import { Behind, BehindPart, CalmHead, cutSpan, filterChips, FilterBar, holdsOf, HowMade, isSpan, Lead, Pick, spanName, SpanPick } from "../components/viz";
 import { FLOWS_ALLOWED, FLOWS_VIEW, FlowsPicture, flowsLead, LatestDay, stepName } from "./FlowsPicture";
-import { Card, DataTable, EmptyState, ErrorState, PlanNote, RangeChips, Signed, Skeleton, useRange, type Column } from "../components/kit";
+import { Card, DataTable, EmptyState, ErrorState, PlanNote, Signed, Skeleton, useRange, type Column } from "../components/kit";
 
 /* /invest/flows (IA-1: Market today's Flows tab): what foreign portfolio investors (FII/FPI) and domestic institutions (DII)
  * bought and sold in India's cash market, from the exchange's provisional evening figures. The latest day for everyone;
@@ -25,7 +24,7 @@ function Net({ v }: { v: number | null | undefined }) {
 
 const KINDS = FLOW_KINDS.map((k) => k.value);
 const SIZES = [{ value: "0", label: "Any" }, { value: "1000", label: "₹1,000 cr or more" }, { value: "2500", label: "₹2,500 cr or more" }, { value: "5000", label: "₹5,000 cr or more" }, { value: "10000", label: "₹10,000 cr or more" }];
-const ALLOWED = { ...FLOWS_ALLOWED, kind: KINDS, min: SIZES.map((x) => x.value) };
+const ALLOWED = { ...FLOWS_ALLOWED, kind: KINDS, min: [...SIZES.map((x) => x.value), TYPED] };
 
 export function FlowsPage() {
   const [s, setS] = useState<Summary | null>(null);
@@ -48,9 +47,9 @@ export function FlowsPage() {
   const rng = useRange("flows", times, "3m");
   const { view: v, set, reset } = useViewState("flows", FLOWS_VIEW, ALLOWED);
   // the stretch in the address wins over the one this device remembers, when the days reach it
-  const range = v.range === "all" || (isRange(v.range) && rangeFrom(times, v.range) > 0) ? v.range : rng.value;
-  const shown = useMemo(() => cutPoints(all, range), [all, range]);
-  const kind = v.kind as FlowKind, min = Number(v.min), by = v.by as FlowStep, picked = kind !== "all" || min > 0;
+  const range = isSpan(v.range, times) ? v.range : rng.value, usual = rng.options.some((o) => o.value === "3m") ? "3m" : "all";
+  const shown = useMemo(() => cutSpan(all, range), [all, range]);
+  const kind = v.kind as FlowKind, min = v.min, by = v.by as FlowStep, picked = kind !== "all" || min !== "0";
   const kept = useMemo(() => (picked ? shown.filter((p) => flowMatch(p, kind, min)) : shown), [shown, picked, kind, min]);
   const steps = useMemo(() => flowRows(kept, by), [kept, by]);
   const rows = useMemo(() => [...steps].reverse(), [steps]);
@@ -73,7 +72,9 @@ export function FlowsPage() {
     { key: "sell", header: "Sold", numeric: true, cell: (r) => crore(r.n.sell) },
     { key: "net", header: "Net", numeric: true, cell: (r) => <Net v={r.n.net} /> },
   ];
-  const chips = filterChips([{ label: "Days", value: v.kind, fallback: "all", options: FLOW_KINDS, onRemove: () => set({ kind: "all" }) }, { label: "Either side's net", value: v.min, fallback: "0", options: SIZES, onRemove: () => set({ min: "0" }) }]);
+  const setRange = (r: string) => { if (!r.startsWith("c:")) rng.pick(r); set({ range: r }); };
+  const holds = useMemo(() => holdsOf(all.flatMap((p) => [Math.abs(p.fii ?? 0), Math.abs(p.dii ?? 0)])), [all]);
+  const chips = filterChips([{ label: "Time range", value: range === usual ? "" : range, options: [{ value: range, label: spanName(range) }], onRemove: () => setRange(usual) }, { label: "Days", value: v.kind, fallback: "all", options: FLOW_KINDS, onRemove: () => set({ kind: "all" }) }, { label: "Either side's net", value: v.min, fallback: "0", options: SIZES, unit: "₹ cr", onRemove: () => set({ min: "0" }) }]);
   return (
     <div className="k-page">
       <CalmHead eyebrow="Invest · Market today" title="Flows" />
@@ -84,10 +85,10 @@ export function FlowsPage() {
             {/* Release 241: the picture and its filters first; every table the page has is a closed row under it (the calm rule). Foreign funds are FII/FPI, Indian funds DII */}
             {full && <Lead testId="fl-lead">{flowsLead(kept, picked)}</Lead>}
             {full && (
-              <FilterBar label="What to show" onReset={() => reset(["kind", "min"])} chips={chips}>
-                <RangeChips chart="flows" times={times} options={rng.options} value={range} onChange={(r) => { rng.pick(r); set({ range: r }); }} label="Time range" />
+              <FilterBar label="What to show" onReset={() => { rng.pick(usual); reset(["kind", "min", "range"]); }} chips={chips}>
+                <SpanPick times={times} options={rng.options} value={range} fallback={usual} onChange={setRange} testId="fl-range" />
                 <Pick label="Days" value={v.kind} fallback="all" options={FLOW_KINDS} onChange={(x) => set({ kind: x })} testId="fl-kind" />
-                <Pick label="Either side's net" value={v.min} fallback="0" options={SIZES} onChange={(x) => set({ min: x })} testId="fl-min" />
+                <Pick label="Either side's net" value={v.min} fallback="0" options={SIZES} custom={{ kind: "range", unit: "₹ cr", ...holds }} onChange={(x) => set({ min: x })} testId="fl-min" />
               </FilterBar>)}
             {/* one recorded day is no line yet: the day itself is drawn, as for a plan without the days */}
             {full && !(Array.isArray(hist) && all.length < 2) ? <FlowsPicture points={Array.isArray(hist) ? kept : wait ? null : []} of={shown.length} rows={steps} latest={c} view={v} set={set} picked={picked} off={hist === "error" ? "The recorded days couldn't be read just now." : undefined} /> : <LatestDay cash={c} />}

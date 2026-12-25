@@ -1,3 +1,4 @@
+import { fits } from "../components/viz/chips";
 import type { CashPoint } from "./positioning";
 
 /* What the Flows page's picture and table work out from the recorded days (Release 241): which days match, days added into weeks and months, the running
@@ -14,8 +15,9 @@ const IS: Record<FlowKind, (p: CashPoint) => boolean> = {
   all: () => true, fsold: (p) => f(p) < 0, fbought: (p) => f(p) > 0, isold: (p) => d(p) < 0, ibought: (p) => d(p) > 0, bought: (p) => f(p) > 0 && d(p) > 0, sold: (p) => f(p) < 0 && d(p) < 0,
   covered: (p) => f(p) < 0 && d(p) >= -f(p), short: (p) => f(p) < 0 && d(p) < -f(p),
 };
-/** A day is kept when it is of the kind asked for and either side's net is at least `min`. */
-export const flowMatch = (p: CashPoint, kind: FlowKind, min: number) => IS[kind](p) && (!min || Math.max(Math.abs(f(p)), Math.abs(d(p))) >= min);
+/** A day is kept when it is of the kind asked for and either side's net, bought or sold, is of the size asked for: at least a step, or a range typed under
+ * "Custom…" ("" and "0": any). */
+export const flowMatch = (p: CashPoint, kind: FlowKind, net: string) => IS[kind](p) && (!net || net === "0" || fits(net, Math.abs(f(p))) || fits(net, Math.abs(d(p))));
 
 export type FlowStep = "day" | "week" | "month";
 export interface FlowRow { /** the last day in it */ day: string; /** the first */ first: string; days: number; fii: number | null; dii: number | null; both: number | null; /** added up from the first day shown to here */ sumF: number; sumI: number }

@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { clearFilters, openRow, typeCustom } from "./calm-kit";
 import { open, sane, touchable } from "./pages-kit";
 
 // Release 241, Flows: what foreign and Indian funds bought and sold, added up, and a pair of bars for each day, lead the page; the latest day's table,
-// the line of every recorded day, the days' table with its CSV and the link to Positioning stay under them.
+// the line of every recorded day, the days' table with its CSV and the link to Positioning stay under them, the tables as closed rows.
 const bars = async (p: Page) => Number(await p.getByTestId("fl-bars").locator("svg").getAttribute("data-n"));
 const rows = (p: Page) => p.getByTestId("flows-days").locator("tbody tr").count();
 
@@ -20,7 +21,9 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   await expect(page.getByTestId("fl-sold")).toHaveText(/^\d+ of \d+$/);
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
   expect(await y("flows-picture")).toBeLessThan(await y("flows-latest"));
-  expect(await y("flows-latest")).toBeLessThan(await y("flows-days"));
+  expect(await y("flows-picture")).toBeLessThan(await y("flows-days"));
+  await expect(page.getByTestId("flows-days").locator("table")).toHaveCount(0);              // closed until opened
+  await openRow(page, "days"); await openRow(page, "latest");
   const latest = page.getByTestId("flows-latest");
   for (const w of ["FII/FPI", "DII", "Bought", "Sold", "Net"]) await expect(latest.getByText(w, { exact: true }).first()).toBeVisible();
   const days = page.getByTestId("flows-days");
@@ -35,6 +38,7 @@ test("the days picked move the picture, the chart and the table together; weeks 
   await recorded(page);
   const errors = await open(page, "/invest/flows", "FII");
   await expect(page.getByTestId("fl-count")).toContainText("days");
+  await openRow(page, "days");
   const all = await bars(page);
   expect(all).toBeGreaterThan(5); expect(await rows(page)).toBeGreaterThanOrEqual(all);
   await page.getByTestId("fl-kind").selectOption("fsold");
@@ -43,16 +47,26 @@ test("the days picked move the picture, the chart and the table together; weeks 
   expect(extra).toBeGreaterThanOrEqual(0); expect(extra).toBeLessThanOrEqual(1);
   await expect(page.getByTestId("fl-count")).toContainText(`${sold} of ${all} days`);
   await expect(page).toHaveURL(/kind=fsold/);
-  await page.getByRole("button", { name: /^Reset/ }).click();
+  await clearFilters(page);
   await expect.poll(() => bars(page)).toBe(all);
   await page.getByTestId("fl-by").selectOption("month");
   await expect.poll(() => bars(page)).toBeLessThan(all / 3);
-  await expect(page.getByRole("heading", { name: "Every month" })).toBeVisible();
+  await expect(page.getByTestId("flows-days").locator(".behind-name")).toHaveText("Every recorded month");
   await page.getByTestId("fl-who").selectOption("f");
   await expect(page.getByTestId("fl-sum").locator(".viz-dayline")).toHaveCount(1);
   await page.getByTestId("fl-by").selectOption("day");
-  await page.getByRole("group", { name: "Time range" }).getByRole("button", { name: "1W" }).click();
+  await page.getByTestId("fl-range").selectOption({ label: "1 week" });
   await expect.poll(() => bars(page)).toBeLessThan(10);
+  // "Custom…": any two days held, and any size of a day's net
+  await typeCustom(page, "fl-range", DAYS[5].day, DAYS[14].day);
+  await expect.poll(() => bars(page)).toBe(10);
+  await expect(page.getByTestId("filter-chips")).toContainText(/Time range \d+ \w+ to \d+ \w+ 2026/);
+  await clearFilters(page);
+  await expect.poll(() => bars(page)).toBe(all);
+  await typeCustom(page, "fl-min", "1000", "2000");
+  const near = DAYS.slice(-all).filter((d) => [d.fii, d.dii].some((x) => Math.abs(x) >= 1000 && Math.abs(x) <= 2000)).length;
+  await expect.poll(() => bars(page)).toBe(near);
+  await expect(page.getByTestId("filter-chips")).toContainText("Either side's net ₹1,000 cr to ₹2,000 cr");
   await sane(page, errors);
 });
 
