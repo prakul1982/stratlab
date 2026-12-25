@@ -209,11 +209,11 @@ def _candles(last=110.0):
     return out + [{"t": "2026-10-27", "c": last, "v": 3000.0}]
 
 
-def _outside(extra):
+def _outside(extra, region="IN"):
     """The screens' index with companies the stored rows don't have (the theme's non-index members), largest first."""
-    idx = json.loads(db.get_setting(screens.INDEX_KEY + "IN"))
+    idx = json.loads(db.get_setting(screens.INDEX_KEY + region))
     idx["rows"] += extra
-    db.set_setting(screens.INDEX_KEY + "IN", json.dumps(idx))
+    db.set_setting(screens.INDEX_KEY + region, json.dumps(idx))
     with screens._mem_lock:
         screens._mem.clear()
 
@@ -274,3 +274,37 @@ def test_live6_005_a_slow_source_never_holds_the_page_past_its_wait(w, monkeypat
     v = w["client"].get("/invest/heatmap?market=IN&symbols=S000,SLOW", headers=headers("free-token")).json()
     assert _t.perf_counter() - began < 1.2
     assert v["with_prices"] == 1 and v["price_only"] == 1
+
+
+@pytest.mark.parametrize("region,group", [("IN", "nifty500"), ("US", "sp500")])
+def test_rel238_a_company_that_has_just_joined_an_index_is_on_its_map_without_anyone_waiting(w, monkeypatch, region, group):
+    import threading as _th
+    syms = store(region, group=group)
+    _outside([{"symbol": "NEWCO", "name": "New Co", "sector": "Energy", "market_cap": 5000.0, "price": 9.0}], region)
+    monkeypatch.setattr(breadth, "members", lambda g: [*syms, "NEWCO", "GONE"])
+    calls, go = [], _th.Event()
+
+    def hist(r, s, d):
+        calls.append((r, s))
+        go.wait(5)                                             # a slow source: the answer doesn't wait for it
+        if s == "GONE":
+            raise LookupError("not listed")
+        return _candles()
+    monkeypatch.setattr(heatmap, "_history", hist)
+    v = heatmap.view(region, group)
+    assert v["members"] == 5 and v["with_prices"] == 3 and len(v["tiles"]) == 3
+    heatmap.view(region, group)                                # asked again while the read is out: one read at a time
+    go.set()
+    heatmap._filling[region].join(5)
+    assert sorted(calls) == [(region, "GONE"), (region, "NEWCO")]
+    v = heatmap.view(region, group)
+    new = next(t for t in v["tiles"] if t["s"] == "NEWCO")
+    assert v["with_prices"] == 4 and new["n"] == "New Co" and new["r"][0] == 10.0
+    assert len(calls) == 2                                     # kept, the one with no closes too: nothing is read again
+
+
+def test_rel238_a_group_missing_many_companies_is_left_to_the_daily_run(w, monkeypatch):
+    syms = store()
+    monkeypatch.setattr(breadth, "members", lambda g: [*syms, *[f"N{i}" for i in range(heatmap.ON_DEMAND + 1)]])
+    monkeypatch.setattr(heatmap, "_history", lambda *a: pytest.fail("read"))
+    assert heatmap.view("IN", "nifty500")["with_prices"] == 3
