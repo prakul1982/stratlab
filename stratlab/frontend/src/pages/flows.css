@@ -1,0 +1,10 @@
+/* Flows' picture (Release 241). Loaded with the page only. */
+.viz-lead[data-testid="fl-lead"] { min-height: 3em; }
+.fl-sum { height: 260px; } .fl-bars { height: 250px; }
+.fl-facts { display: grid; grid-template-rows: repeat(3, 1fr); border-left: 1px solid var(--line); }
+.fl-facts > div { display: grid; align-content: center; gap: 5px; padding: 14px 24px; } .fl-facts > div + div { border-top: 1px solid var(--line); }
+.fl-facts small { font-size: 13px; color: var(--muted); } .fl-facts b { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fl-way { margin-left: 12px; }
+@media (max-width: 900px) { .fl-facts { border-left: 0; border-top: 1px solid var(--line); grid-template-rows: none; } .fl-facts > div { padding: 12px 16px; } }
+@media (max-width: 640px) { .fl-sum { height: 220px; } .fl-bars { height: 210px; } .fl-way { display: block; margin: 4px 0 0; } }
+@media (max-width: 640px) { .viz-lead[data-testid="fl-lead"] { min-height: 6em; } }

@@ -2,9 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { arrowOf } from "../lib/format";
+import { FLOW_KINDS, flowMatch, flowRows, type FlowKind, type FlowRow, type FlowStep } from "../lib/flows";
 import { crore, dayName, spanLine, statusLine, type CashPoint, type Summary } from "../lib/positioning";
-import { cutPoints } from "../lib/range";
+import { cutPoints, isRange, rangeFrom } from "../lib/range";
+import { useViewState } from "../lib/viewState";
 import { LineChart } from "../components/Charts";
+import { FilterBar, Lead, Pick } from "../components/viz";
+import { FLOWS_ALLOWED, FLOWS_VIEW, FlowsPicture, flowsLead, LatestDay, stepName } from "./FlowsPicture";
 import { Card, CardHead, DataTable, EmptyState, ErrorState, PageHeader, PlanNote, RangeChips, Signed, Skeleton, useRange, type Column } from "../components/kit";
 
 /* /invest/flows (IA-1: Market today's Flows tab): what foreign portfolio investors (FII/FPI) and domestic institutions (DII)
@@ -19,7 +23,9 @@ function Net({ v }: { v: number | null | undefined }) {
   return <Signed value={v}>{`${a ? `${a} ` : ""}${t}`}</Signed>;
 }
 
-type DayRow = CashPoint & { both: number | null };
+const KINDS = FLOW_KINDS.map((k) => k.value);
+const SIZES = [{ value: "0", label: "Any" }, { value: "1000", label: "₹1,000 cr or more" }, { value: "2500", label: "₹2,500 cr or more" }, { value: "5000", label: "₹5,000 cr or more" }, { value: "10000", label: "₹10,000 cr or more" }];
+const ALLOWED = { ...FLOWS_ALLOWED, kind: KINDS, min: SIZES.map((x) => x.value) };
 
 export function FlowsPage() {
   const [s, setS] = useState<Summary | null>(null);
@@ -40,16 +46,26 @@ export function FlowsPage() {
   const all = useMemo(() => (Array.isArray(hist) ? hist.filter((p) => p.fii != null || p.dii != null) : []), [hist]);
   const times = useMemo(() => all.map((p) => p.day.slice(0, 10)), [all]);
   const rng = useRange("flows", times, "3m");
-  const shown = useMemo(() => cutPoints(all, rng.value), [all, rng.value]);
-  const rows: DayRow[] = useMemo(() => [...shown].reverse().map((p) => ({ ...p, both: p.fii == null || p.dii == null ? null : p.fii + p.dii })), [shown]);
+  const { view: v, set, reset } = useViewState("flows", FLOWS_VIEW, ALLOWED);
+  // the stretch in the address wins over the one this device remembers, when the days reach it
+  const range = v.range === "all" || (isRange(v.range) && rangeFrom(times, v.range) > 0) ? v.range : rng.value;
+  const shown = useMemo(() => cutPoints(all, range), [all, range]);
+  const kind = v.kind as FlowKind, min = Number(v.min), by = v.by as FlowStep, picked = kind !== "all" || min > 0;
+  const kept = useMemo(() => (picked ? shown.filter((p) => flowMatch(p, kind, min)) : shown), [shown, picked, kind, min]);
+  const steps = useMemo(() => flowRows(kept, by), [kept, by]);
+  const rows = useMemo(() => [...steps].reverse(), [steps]);
   const total = (k: "fii" | "dii" | "both") => rows.reduce((n, r) => n + (r[k] ?? 0), 0);
   const c = s?.cash;
-  const cols: Column<DayRow>[] = [
-    { key: "d", header: "Day", rowHeader: true, cell: (r) => dayName(r.day) },
-    { key: "f", header: "FII/FPI net", numeric: true, cell: (r) => <Net v={r.fii} /> },
-    { key: "i", header: "DII net", numeric: true, cell: (r) => <Net v={r.dii} /> },
-    { key: "b", header: "Both, net", numeric: true, cell: (r) => <Net v={r.both} /> },
+  const cols: Column<FlowRow>[] = [
+    { key: "d", header: by === "day" ? "Day" : by === "week" ? "Week" : "Month", rowHeader: true, cell: (r) => stepName(r, by), sortValue: (r) => r.day },
+    ...(by === "day" ? [] : [{ key: "n", header: "Trading days", numeric: true, cell: (r: FlowRow) => r.days }]),
+    { key: "f", header: "FII/FPI net", numeric: true, cell: (r) => <Net v={r.fii} />, sortValue: (r) => r.fii },
+    { key: "i", header: "DII net", numeric: true, cell: (r) => <Net v={r.dii} />, sortValue: (r) => r.dii },
+    { key: "b", header: "Both, net", numeric: true, cell: (r) => <Net v={r.both} />, sortValue: (r) => r.both },
+    { key: "sf", header: "FII/FPI, added up", numeric: true, phone: false, cell: (r) => <Net v={r.sumF} />, sortValue: (r) => r.sumF },
+    { key: "si", header: "DII, added up", numeric: true, phone: false, cell: (r) => <Net v={r.sumI} />, sortValue: (r) => r.sumI },
   ];
+  const wait = hist === null, changed = (["kind", "min"] as const).filter((k) => v[k] !== FLOWS_VIEW[k]).length;
   return (
     <div className="k-page">
       <PageHeader eyebrow="Invest · Market today" title="Flows"
@@ -58,6 +74,16 @@ export function FlowsPage() {
         : !s || !c ? <Card><Skeleton label="Reading the newest flows" /></Card>
         : (
           <>
+            {/* Release 241: the picture and its filters over what the page always had. The names: foreign funds are FII/FPI, Indian funds DII */}
+            {full && <Lead testId="fl-lead">{flowsLead(kept, picked)}</Lead>}
+            {full && (
+              <FilterBar label="What to show" changed={changed} onReset={() => reset(["kind", "min"])} count={<span data-testid="fl-count">{wait ? "Reading the days" : <><b>{kept.length}</b> of {shown.length} days</>}</span>}>
+                <RangeChips chart="flows" times={times} options={rng.options} value={range} onChange={(r) => { rng.pick(r); set({ range: r }); }} label="Time range" />
+                <Pick label="Days" value={v.kind} fallback="all" options={FLOW_KINDS} onChange={(x) => set({ kind: x })} testId="fl-kind" />
+                <Pick label="Either side's net" value={v.min} fallback="0" options={SIZES} onChange={(x) => set({ min: x })} testId="fl-min" />
+              </FilterBar>)}
+            {/* one recorded day is no line yet: the day itself is drawn, as for a plan without the days */}
+            {full && !(Array.isArray(hist) && all.length < 2) ? <FlowsPicture points={Array.isArray(hist) ? kept : wait ? null : []} rows={steps} latest={c} view={v} set={set} picked={picked} off={hist === "error" ? "The recorded days couldn't be read just now." : undefined} /> : <LatestDay cash={c} />}
             <Card label="The latest day" testId="flows-latest">
               <CardHead title={c.as_of ? `The latest day: ${dayName(c.as_of)}` : "The latest day"} infoLabel="About these figures"
                 info="The exchange's provisional numbers for the day: what foreign portfolio investors (FII/FPI) and domestic institutions (DII) bought and sold in the cash market. Final numbers can differ a little." />
@@ -80,21 +106,20 @@ export function FlowsPage() {
             ) : (
               <Card label="Every recorded day" testId="flows-days">
                 <CardHead title="Every recorded day" infoLabel="About the days"
-                  info={`The exchange shows only its latest day, so the days start when StratLab began reading them${s.coverage?.cash ? `: ${spanLine(s.coverage.cash)}` : ""}.`}
-                  actions={<RangeChips chart="flows" times={times} options={rng.options} value={rng.value} onChange={rng.pick} label="Time range" />} />
+                  info={`The exchange shows only its latest day, so the days start when StratLab began reading them${s.coverage?.cash ? `: ${spanLine(s.coverage.cash)}` : ""}.`} />
                 {hist === null ? <Skeleton label="Reading the recorded days" />
                   : hist === "error" ? <ErrorState title="The recorded days couldn't be read">Try again in a minute.</ErrorState>
-                  : !rows.length ? <EmptyState title="No days recorded yet">The first day appears after the exchange's next evening figures.</EmptyState>
+                  : !all.length ? <EmptyState title="No days recorded yet">The first day appears after the exchange's next evening figures.</EmptyState>
                   : (
                     <>
                       {shown.length >= 2 && (
-                        <LineChart lines={[{ values: shown.map((p) => p.fii), color: "var(--pos-call)", width: 2, label: "FII/FPI" },
-                          { values: shown.map((p) => p.dii), color: "var(--pos-put)", width: 2, label: "DII" }]}
+                        <LineChart lines={[{ values: shown.map((p) => p.fii), color: "var(--pos-put)", width: 2, label: "FII/FPI" },
+                          { values: shown.map((p) => p.dii), color: "var(--pos-call)", width: 2, label: "DII" }]}
                           labels={shown.map((p) => dayName(p.day))} times={shown.map((p) => p.day.slice(0, 10))} x={shown.map((p) => Date.parse(`${p.day.slice(0, 10)}T00:00:00Z`))} ranges={false} legend format={(v) => crore(v, true)} signedTip
                           axisFormat={(v) => crore(v)} baseline={0} height={220} ariaLabel="FII and DII net cash market flows by day" />
                       )}
-                      <DataTable csv="FII DII flows by day" label="FII and DII net buying by day" columns={cols} rows={rows} rowKey={(r) => r.day}
-                        foot={{ d: `${rows.length} day${rows.length === 1 ? "" : "s"}, total`, f: <Net v={total("fii")} />, i: <Net v={total("dii")} />, b: <Net v={total("both")} /> }} />
+                      <DataTable csv="FII DII flows by day" label="FII and DII net buying by day" columns={cols} rows={rows} rowKey={(r) => r.day} empty="No recorded day matches these filters."
+                        foot={{ d: `${rows.length} ${by}${rows.length === 1 ? "" : "s"}, total`, f: <Net v={total("fii")} />, i: <Net v={total("dii")} />, b: <Net v={total("both")} /> }} />
                     </>
                   )}
               </Card>
