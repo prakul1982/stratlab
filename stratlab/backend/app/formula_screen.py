@@ -34,6 +34,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import db
+from .intel.screener import ROE_WORDS
 from .engine.indicators import rsi as _rsi, supertrend as _supertrend
 
 SNAP_KEY = "fscreen:ind:"            # fscreen:ind:<region> = {"as_of", "at", "keys": [...], "rows": {symbol: [values in `keys` order]}}
@@ -76,7 +77,7 @@ class LimitReached(Exception):
 FUNDAMENTALS = {
     "roce": ("ROCE", "%", "Return on capital employed: operating profit as a share of equity plus borrowings, last reported year.",
              ["return on capital employed", "return on capital"]),
-    "roe": ("ROE", "%", "Return on equity: net profit as a share of shareholders' equity, last reported year.", ["return on equity"]),
+    "roe": ("ROE", "%", f"Return on equity: {ROE_WORDS}", ["return on equity"]),
     "sales_cagr_3y": ("Sales growth 3Y", "%", "Revenue growth a year, compounded over the last three reported years.",
                       ["revenue growth 3y", "sales cagr 3y", "revenue cagr 3y", "sales growth 3 years", "revenue growth 3 years", "sales cagr",
                        "revenue cagr", "sales growth"]),

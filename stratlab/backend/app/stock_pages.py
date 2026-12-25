@@ -70,7 +70,9 @@ SETTLE_BY = {"IN": 3 * 3600}
 # (10: or before a page kept each year's operating profit, interest, depreciation, profit before tax and tax rate beside its other income,
 # which a theme reconciles a net margin above the EBITDA margin with: R46, the outside review of the live R45 decks, 17 Real estate net
 # margins above their EBITDA margins left out with nothing stored to explain them; pages stored before 8 Nov hold no other income either)
-FACTS_VERSION = 11        # val154: 11, each year's ROE and equity kept (every page built again, the largest first, through the ration)
+FACTS_VERSION = 12        # val154: 11, each year's ROE and equity kept (every page built again, the largest first, through the ration)
+# Release 236: 12. RULE: a release that changes how a stored figure is worked out raises this, or the public page keeps the old figure beside the
+# signed-in page's new one (RELIANCE's return on equity: 11.0% stored before rel225, 9.2% signed in).
 QUARTER_KEYS = ("quarter", "sales", "profit", "sales_yoy")
 QUARTERS_SHOWN = 8
 YEAR_KEYS = ("year", "sales", "profit", "opm", "debt", "cfo", "other_income", "capex_pct_sales", "op", "interest", "dep", "pbt", "tax_pct",
@@ -2043,13 +2045,13 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
     # no daily candles: the year's range is the fundamentals source's, in whole rupees cut down (TCS ₹1,976 against the
     # exchange's 1,976.80), which the exchange's 52-week report replaces when the page is served (DK-028)
     whole_range = _num(prices.get("low52")) is None and _num(snap.get("low52")) is not None
-    name = public_text(p.get("name") or symbol)
+    name = p.get("name") or symbol             # a name is its owner's: never reworded (Release 236: branding.public_text is for our own messages)
     if region == "US":
         name = strip_registration(name)
         if p.get("registrant") and name:
             # fix20 (owner, 18 Nov: "Exxon Mobil Corporation"): a company whose figures are its predecessor's reports is named as that
             # registrant names itself (sec.SEC.company); the listed holding company's own name kept beside it, so a theme shows this one
-            checks = {**checks, "registrant": public_text(str(p["registrant"]))}
+            checks = {**checks, "registrant": str(p["registrant"])}
     return {
         "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
                                                       "foreign", "profit_usd", "annual_unread", "quarters_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
@@ -2060,7 +2062,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "region": region, "symbol": symbol, "name": name, "exchange": exchange,
         # data100: a US company's SEC number, so an old ticker of it that has no page of its own finds its page now (renamed_to)
         **({"cik": int(p["cik"])} if region == "US" and str(p.get("cik") or "").isdigit() else {}),
-        "industry": _dedupe(public_text(str(x)) for x in (p.get("industry_path") or []) if x)[:4],
+        "industry": _dedupe(str(x) for x in (p.get("industry_path") or []) if x)[:4],
         "currency": "USD" if region == "US" else "INR", "unit": nums.get("unit") or ("$ million" if region == "US" else "₹ crore"),
         # the currency the figures are reported in and today's dollar rate for it (R22: a theme converts every money figure to one currency)
         **({"report_currency": p["currency"], "fx": p["fx"]} if p.get("currency") and p.get("currency") not in ("USD", "INR") and p.get("fx") else
@@ -2188,12 +2190,12 @@ def filing_entry(x: dict) -> dict | None:
 
 def listed_filings(rows: list[dict]) -> list[dict]:
     """The filings a page lists: each with a name and a link (filing_entry), routine paperwork left out, a repeat
-    (the same date and name) shown once. Public text only: no data source is named."""
+    (the same date and name) shown once. A filing's words are the company's own: shown as filed, never reworded (Release 236)."""
     out = []
     for x in rows or []:
-        y = filing_entry({**x, "title": public_text(str(x.get("title") or ""))[:200], "text": public_text(str(x.get("text") or ""))[:600]}) if isinstance(x, dict) else None
+        y = filing_entry({**x, "title": str(x.get("title") or "")[:200], "text": str(x.get("text") or "")[:600]}) if isinstance(x, dict) else None
         if y:
-            out.append({**y, "name": public_text(y["name"])})
+            out.append(y)
     return unique_filings(out)
 
 
@@ -4445,7 +4447,7 @@ def _notes(f: dict) -> list[str]:
         out.append('<p class="note" data-cap-missing>Market cap isn\'t shown: the number of shares in issue couldn\'t be read from '
                    "this company's filings, so the price can't be multiplied by it.</p>")
     elif why == "subsidiary":
-        parent = public_text(str((f.get("filed_with") or {}).get("name") or "")) or "its parent"
+        parent = str((f.get("filed_with") or {}).get("name") or "") or "its parent"
         out.append(f'<p class="note" data-cap-missing>Market cap isn\'t shown: the company files its annual report in {e(parent)}\'s combined '
                    f"report, whose cover lists no symbol for its common shares: its symbol trades another of its securities (a preferred share "
                    "or a note), so that price times its common shares is no market value. Its figures here are its own, as that report gives "

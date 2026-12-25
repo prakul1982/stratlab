@@ -1,0 +1,95 @@
+"""Release 236 (the scoring round, 25 Dec 2026): one figure and one wording on every page. A kept AI read shows the page's figures and results date
+of now; nobody else's words are reworded; a stored page is built again when the way a figure is worked out changes."""
+from datetime import date
+
+import pytest
+
+from app import money_calendar, screens, stock_pages
+from app.branding import public_research, public_text
+from app.formula_screen import FUNDAMENTALS as FORMULA
+from app.intel import ai as A
+from app.intel import routes
+from app.intel.screener import ROE_WORDS
+
+DAY = date(2026, 12, 25)
+
+
+@pytest.mark.parametrize("name", ["Gemini Edibles and Fats India Ltd", "Yahoo Japan Corp", "Zerodha Broking Ltd", "Kite Realty Group Trust",
+                                  "Google Cloud and Gemini drive a record quarter", "Mistral wins a contract with Gemini"])
+def test_a_providers_word_inside_someone_elses_name_or_headline_stays(name):
+    assert public_text(name) == name
+    assert public_research({"news": [{"headline": name, "source": "Reuters"}]})["news"][0]["headline"] == name
+
+
+def test_our_own_messages_still_name_no_provider():
+    for msg in ("Mistral OCR: 429", "Gemini: the PDF is too large to send", "(Mistral OCR: 429; Gemini: 503)", "Gemini is busy", "Zerodha cancelled today's Kite token",
+                "Yahoo has no prices for XYZ.", "Couldn't reach Yahoo Finance (ConnectError).", "Kite Connect refused", "Screener.in has no page for ABC."):
+        out = public_text(msg)
+        assert not any(n in out for n in ("Mistral", "Gemini", "Zerodha", "Kite", "Yahoo", "Screener")), out
+
+
+def test_a_filings_words_are_shown_as_filed():
+    rows = [{"at": "2026-12-01", "title": "Press release: Google brings Gemini to Zerodha and Kite users", "text": "", "url": "https://x.y/a"}]
+    got = stock_pages.listed_filings(rows)
+    assert got[0]["name"] == "Press release: Google brings Gemini to Zerodha and Kite users"
+
+
+def test_a_persons_own_calendar_note_is_not_reworded():
+    import inspect
+    assert "public_text(e['title'])" not in inspect.getsource(money_calendar)
+
+
+READ = {"summary": "It sells software.", "bull": ["Return on equity is 51.8% and ROCE is 63.0%."], "bear": [], "watch": ["The date of the next quarterly results is not announced yet."],
+        "facts": [{"id": "growth", "label": "Growth", "items": [{"label": "Sales, 3 years", "text": "5.8% a year"}]},
+                  {"id": "margins", "label": "Margins and returns", "items": [{"label": "ROE", "text": "51.8%"}]}]}
+
+
+def test_a_kept_reads_figure_rows_are_the_pages_of_now():
+    out = A.with_rows_now(READ, [{"id": "margins", "label": "Margins and returns", "items": [{"label": "ROE", "text": "48.7%"}]}])
+    assert [r["id"] for r in out["facts"]] == ["growth", "margins"]
+    assert out["facts"][1]["items"][0]["text"] == "48.7%"
+    # a page that shows none leaves none beside the read
+    gone = A.with_rows_now(READ, [{"id": "growth", "label": "Growth", "items": [{"label": "Sales, 3 years", "text": "6% a year"}]}])
+    assert [r["id"] for r in gone["facts"]] == ["growth"]
+
+
+@pytest.mark.parametrize("line", ["The date of the next quarterly results is not announced yet.", "The next results date isn't known.", "No date is set for the next earnings.",
+                                  "The next quarterly results are due on Sat, 9 Jan."])
+def test_a_known_results_date_replaces_a_line_that_says_none_or_another(line):
+    cal = {"next": {"date": "2027-01-12"}}
+    out = A.dated_watch({**READ, "watch": [line, "The annual meeting is on Fri, 5 Mar."]}, cal, DAY)
+    assert out["watch"] == ["The next quarterly results are due on Tue, 12 Jan 2027.", "The annual meeting is on Fri, 5 Mar."]
+    assert A.dated_watch({**READ, "watch": [line]}, {"next": None}, DAY)["watch"] == [line]
+    right = {**READ, "watch": ["The next results are due on Tue, 12 Jan 2027."]}
+    assert A.dated_watch(right, cal, DAY) == right
+
+
+@pytest.mark.parametrize("region,symbol", [("IN", "TCS"), ("US", "AAPL")])
+def test_every_kept_read_is_served_through_the_one_place(monkeypatch, region, symbol):
+    from app import results
+    rows = [{"id": "margins", "label": "Margins and returns", "items": [{"label": "ROE", "text": "48.7%"}]}]
+    monkeypatch.setattr(results, "lookup", lambda r, s: {"next": {"date": "2099-01-12"}, "last": None})
+    monkeypatch.setattr(routes, "page_now", lambda r, s: {"region": r, "symbol": s, "name": s, "metrics": [
+        {"title": "Returns and quality", "items": [{"label": "ROE", "value": 48.7, "unit": "%"}]}]})
+    monkeypatch.setattr(routes, "company_key_facts", lambda r, c: rows)
+
+    class Hub:
+        def chart(self, *a, **k):
+            return {"candles": []}
+    monkeypatch.setattr(routes, "hub", Hub())
+    out = routes.read_now(READ, region, symbol)
+    assert out["facts"][-1]["items"][0]["text"] == "48.7%"
+    assert not any("51.8" in x for x in out["bull"])            # a sentence whose figure the page no longer shows is left out
+    assert "2099" in out["watch"][0]
+    import inspect
+    src = inspect.getsource(routes.company_ai)
+    assert src.count("read_now(") == 2 and "with_live_price" not in src
+
+
+def test_return_on_equity_is_explained_one_way():
+    assert screens.RANGES["roe"][2] == ROE_WORDS and ROE_WORDS in FORMULA["roe"][2]
+    assert "average" in ROE_WORDS
+
+
+def test_pages_stored_before_the_one_return_on_equity_are_built_again():
+    assert stock_pages.FACTS_VERSION >= 12

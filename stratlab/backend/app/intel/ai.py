@@ -339,6 +339,32 @@ def filed_watch(read: dict, cal: dict | None, today) -> dict:
     return {**read, "watch": ([line] if line not in keep else []) + keep}
 
 
+_NO_DATE = re.compile(r"\b(?:not|isn't|hasn't been|aren't|yet to be|no)\b[^.]{0,40}\b(?:announced|known|set|given|date|dated|fixed|published|scheduled)\b", re.I)
+_A_DAY = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|"
+                    r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}\b", re.I)
+
+
+def dated_watch(read: dict, cal: dict | None, today) -> dict:
+    """Release 236 (TCS: "the date of the next quarterly results is not announced yet" beside the page's own 12 January): a kept read's line about
+    the next results date is the calendar's of now. A date is known: the lines that say there is none, or give another day, go and the day is said.
+    None is known: the lines stay as they are. India and US, every kept read; run after the read is held to the page's figures."""
+    day = str(((cal or {}).get("next") or {}).get("date") or "")[:10]
+    if not isinstance(read, dict) or not isinstance(read.get("watch"), list) or day < today.isoformat() or ((cal or {}).get("next") or {}).get("out"):
+        return read
+    said = grounding.app_dates(day, today)
+    short = said.split(", ", 1)[-1]
+
+    def old(w: str) -> bool:
+        w = str(w)
+        if not _RESULT_WORDS.search(w):
+            return False
+        return bool(_NO_DATE.search(w)) or bool(_AHEAD.search(w) and _A_DAY.search(w) and day not in w and short not in w)
+    keep = [w for w in read["watch"] if not old(w)]
+    if any(_RESULT_WORDS.search(str(w)) and (day in str(w) or short in str(w)) for w in keep):
+        return {**read, "watch": keep}
+    return {**read, "watch": [f"The next quarterly results are due on {said}."] + keep}
+
+
 # a "what to watch" line about results already out ("Jun 2026 (Q1 FY2027) results filed on 2026-06") is not ahead (R47-005)
 PAST_WATCH = re.compile(r"\b(were|was|already|been|are)\s+(filed|reported|released|out)\b|\bresults filed\b|\bon \d{4}-\d{2}\b(?!-)", re.I)
 
@@ -587,6 +613,18 @@ def thin_bars(bars: list[dict] | None) -> bool:
         return False
     from ..stock_pages import is_thin
     return is_thin(bars)
+
+
+def with_rows_now(read: dict, rows: list[dict] | None) -> dict:
+    """Release 236 (TCS's read said a return on equity of 51.8% beside the page's 48.7%, AAPL's 127.6% beside 142.3%): the figure rows beside a kept
+    read are the page's of now, never the ones it was written with; the margins and returns row
+    goes when the page shows none; another row that can't be worked out this minute (its source is down) keeps its place. Its sentences are then held to these rows (regrounded)."""
+    if not rows or not isinstance(read, dict):
+        return read
+    now = {r.get("id"): r for r in rows if isinstance(r, dict)}
+    kept = [r for r in read.get("facts") or [] if isinstance(r, dict) and (r.get("id") in now or r.get("id") != "margins")]
+    out = [now.pop(r.get("id"), r) for r in kept]
+    return {**read, "facts": out + list(now.values())}
 
 
 def regrounded(read: dict, c: dict | None, today=None, bars: list[dict] | None = None) -> dict:

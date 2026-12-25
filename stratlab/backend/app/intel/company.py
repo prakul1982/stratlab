@@ -37,6 +37,9 @@ _index_pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix="indices")
 BUSY_TEXT = "The company's figures are busy right now. Try again in a minute."
 
 
+NO_US_COMPANY = "No US company found for {sym}. Use the exact ticker, like NVDA or AAPL."
+
+
 def busy_error(e: BaseException) -> bool:
     """An error that means a source can't be asked right now (its rate limit, a broker turn not reached in time, a call out of time),
     never that the thing asked for doesn't exist."""
@@ -1743,18 +1746,20 @@ class Research:
         except SourceError as e:
             # the profile source busy or down for a minute: the page stands on the listing's name, exchange and currency,
             # each other part saying what couldn't be read, instead of "Couldn't open AAPL" (R88-001: 2 of 3 loads failed)
-            if not e.busy:
-                raise
+            # Release 236 (/research/US/ZZZZQX: "rejected a server key"): the source refuses a ticker it doesn't know as it refuses a plan's
+            # limit, so the listing decides: none there means a wrong ticker, said as India's page says it
             lst = self._us_listing(sym)
             if not lst:
-                raise
+                if e.busy:
+                    raise
+                raise NotFound("Finnhub", NO_US_COMPANY.format(sym=sym)) from None
             p = {"name": lst["name"], "currency": lst.get("currency"), "exchange": lst.get("exchange"), "from_listing": True}
         if not p.get("name"):
             # a new listing the profile source doesn't know yet (audit, 1 Nov: APXC, CHWM, DAVI, VNYR had no page, though the
             # market quotes each under its name): the page stands on the listing, as it does when that source is busy
             lst = self._us_listing(sym)
             if not lst:
-                raise NotFound("Finnhub", f"No US company found for {sym}. Use the exact ticker, like NVDA or AAPL.")
+                raise NotFound("Finnhub", NO_US_COMPANY.format(sym=sym))
             p = {"name": lst["name"], "currency": lst.get("currency"), "exchange": lst.get("exchange"), "from_listing": True}
         if not lean:
             k1y = started.pop("k1y")             # kept last, the order the tasks always had (the sources list follows it)

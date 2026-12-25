@@ -483,7 +483,7 @@ def to_ics(evs: list[dict], amounts: bool, now: datetime | None = None) -> str:
             desc = f"Amount: {_money(e['amount'])}. {desc}"
         uid = hashlib.sha256(e["id"].encode()).hexdigest()[:32]
         lines += ["BEGIN:VEVENT", f"UID:{uid}@stratlab.studio", f"DTSTAMP:{stamp}", f"DTSTART;VALUE=DATE:{d:%Y%m%d}",
-                  f"DTEND;VALUE=DATE:{d + timedelta(days=1):%Y%m%d}", f"SUMMARY:{_ics_text(public_text(e['title']))}",
+                  f"DTEND;VALUE=DATE:{d + timedelta(days=1):%Y%m%d}", f"SUMMARY:{_ics_text(e['title'])}",
                   f"DESCRIPTION:{_ics_text(public_text(desc.strip()))}", f"CATEGORIES:{_ics_text(CAT_NAMES[e['cat']])}",
                   "TRANSP:TRANSPARENT", "END:VEVENT"]
     lines.append("END:VCALENDAR")
@@ -526,7 +526,7 @@ def reminder_text(evs: list[dict], days: int) -> str:
     when = "tomorrow" if days == 1 else f"in {days} days"
     from .email_kit import fmt_date
     lines = [f"Coming up {when}, on {fmt_date(evs[0]['date'], weekday=True)}:"]
-    lines += [f"- {public_text(e['title'])}" for e in evs[:20]]
+    lines += [f"- {e['title']}" for e in evs[:20]]
     if len(evs) > 20:
         lines.append(f"…and {len(evs) - 20} more.")
     lines.append("Dates as the law sets them or the companies announced them. Not advice.")

@@ -13,12 +13,19 @@ LABELS = {
 # plain label
 HIDDEN_LINKS = ("yahoo.", "screener.in", "finnhub.", "zerodha.", "kite.")
 
+# Release 236 (a filing's headline "Google Cloud and Gemini" read "the reading service" on a public page): the page readers' names are ordinary
+# words in companies' and publishers' own text, so they are replaced only where one of our messages says what the reader answered
+_READER_SAYS = (r"(?=\s*(?::|\(|\d{3}\b|API\b|key\b|quota\b|(?:is|was|are) (?:busy|down|off|not|over|out)\b|(?:has|had) no\b|"
+                r"(?:didn't|couldn't|can't|cannot|refused|returned|answered|failed|timed|gave|sent|stopped)\b))")
+# a provider's word inside another name is that name's ("Gemini Edibles", "Yahoo Japan", "Zerodha Nifty LargeMidcap 250"): it stays
+_IN_A_NAME = r"(?! (?!Connect\b|Finance\b|News\b|OCR\b|API\b|Kite\b|HTTP\b|JSON\b|Research\b)[A-Z][A-Za-z&]+)"
+
 _WORDS = [
-    (r"Kite Connect", "the live feed"), (r"Zerodha(?:'s)? Kite", "the live feed"), (r"Zerodha", "the broker"),
-    (r"\bKite(?:'s)?\b", "the live feed"), (r"Yahoo Finance", "the market data source"), (r"\bYahoo\b", "the market data source"),
-    (r"Screener\.in", "the fundamentals source"), (r"\bScreener\b", "the fundamentals source"),
+    (r"Kite Connect", "the live feed"), (r"Zerodha(?:'s)? Kite", "the live feed"), (rf"\bZerodha\b{_IN_A_NAME}", "the broker"),
+    (rf"\bKite(?:'s)?\b{_IN_A_NAME}", "the live feed"), (r"Yahoo Finance", "the market data source"), (rf"\bYahoo\b{_IN_A_NAME}", "the market data source"),
+    (r"Screener\.in", "the fundamentals source"), (rf"\bScreener\b{_IN_A_NAME}", "the fundamentals source"),
     (r"FINNHUB_API_KEY", "a server key"), (r"finnhub\.io", "the provider"), (r"\bFinnhub\b", "the company data source"),
-    (r"Google News", "the news source"), (r"\bMistral(?: OCR)?\b", "the reading service"), (r"\bGemini\b", "the reading service"), (r"SEC EDGAR", "The SEC"), (r"\bEDGAR\b", "the SEC's filing system"),
+    (r"Google News", "the news source"), (rf"\b(?:Mistral|Gemini)(?: OCR)?\b{_READER_SAYS}", "the reading service"), (r"SEC EDGAR", "The SEC"), (r"\bEDGAR\b", "the SEC's filing system"),
 ]
 _RX = [(re.compile(p), r) for p, r in _WORDS]
 # news "publishers" that are really the data providers' own news pages
@@ -26,7 +33,8 @@ _PROVIDER_PUBLISHER = re.compile(r"\b(yahoo|finnhub|screener|zerodha|kite|google
 
 
 def public_text(s):
-    """A message with provider names replaced by plain words. Non-strings pass through."""
+    """One of OUR messages with provider names replaced by plain words. Non-strings pass through. Never for text someone else wrote
+    (a filing's subject, a headline, a company's or an industry's name): that is shown as written."""
     if not isinstance(s, str):
         return s
     for rx, r in _RX:

@@ -191,7 +191,7 @@ const TERMS: Record<string, string> = {
   "Book value": "The company's net assets (what it owns minus what it owes) per share.",
   "Face value": "The nominal value printed on each share; it doesn't change with the price.",
   "ROCE": "Return on capital employed: operating profit as a share of all the money in the business, borrowed or not.",
-  "ROE": "Return on equity: profit as a share of the shareholders' money in the business.",
+  "ROE": "Return on equity: the shareholders' part of the year's net profit, as a share of their average equity over the year.",
   "EBITDA margin": "Operating profit before depreciation, interest and tax (EBITDA) as a share of sales: what is left after running costs.",
   "Net margin": "Profit after everything, as a share of sales.",
   "Debt / equity": "Borrowings divided by the shareholders' money in the business.",

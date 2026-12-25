@@ -429,6 +429,11 @@ def minority_part(p: dict | None) -> float | None:
     return part if abs(part) >= 0.01 else None
 
 
+# what the one return on equity is, in a reader's words: every page that explains the figure says this (Release 236)
+ROE_WORDS = ("The shareholders' part of the last financial year's net profit, as a share of their equity (the average of the year's start and end). "
+             "It is the same figure on every page of the app.")
+
+
 def return_on_equity(profit: float | None, worth: float | None, worth_before: float | None) -> float | None:
     """The one return on equity (%): `profit` (the shareholders') over the average of the two year-ends' equity, or the year's own when the year
     before's isn't held. None on nil or negative equity at either end."""

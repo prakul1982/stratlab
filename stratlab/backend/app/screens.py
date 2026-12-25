@@ -21,6 +21,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from . import db, deals, leader, memguard, sector_members, stock_pages, surveillance, us_industry
+from .intel.screener import ROE_WORDS
 from .newsletter import job as news_job
 
 INDEX_KEY = "screens:index:"          # screens:index:IN = {"at", "rows": [...]}
@@ -50,7 +51,7 @@ RANGES = {
     "opm": ("EBITDA margin", "%", "Operating profit before interest, tax and depreciation (EBITDA) as a share of revenue. "
                                       "Banks and lenders don't report one."),
     "debt_equity": ("Debt to equity", "x", "Borrowings divided by shareholders' equity. 0.5 means half as much debt as equity."),
-    "roe": ("Return on equity (ROE), last financial year", "%", "Net profit as a share of shareholders' equity at the end of the last reported financial year. A company page can show the last 12 months instead (it says so beside the figure), so the two can differ; this column is always the financial year's."),
+    "roe": ("Return on equity (ROE), last financial year", "%", ROE_WORDS),
     "roce": ("Return on capital employed (ROCE)", "%",
              "Operating profit as a share of the capital the business uses: equity plus borrowings."),
     "div_yield": ("Dividend yield", "%", "Every dividend with an ex-date in the 12 months to the last close, special dividends included, as a share of that close."),

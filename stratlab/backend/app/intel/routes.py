@@ -946,30 +946,41 @@ def company_ai(region: str, symbol: str, refresh: bool = False, background: bool
     try:
         # one read per company a day, shared by everyone: opening a page that already has one costs nobody anything, and
         # on a paid plan a read written as the page opens doesn't count either; "Refresh" (asked for) does (R8O-002)
-        read = ai_call(profile, "company", key, 12 * 3600, refresh, build, counted=counted)
-        try:
-            from .. import results as results_calendar
-            read = A.filed_watch(read, results_calendar.lookup(r, s), ist_date())       # a read kept from before the filing (LIVE7B-003)
-        except Exception:
-            pass
-        now = page_now(r, s)
-        try:
-            bars = hub.chart(r, s, "1y").get("candles") if now else None
-        except Exception:
-            bars = None
-        read = A.regrounded(read, now, bars=bars)          # held to the page's figures of now (LIVE8B-009); deck143: and its trades
-        read = A.with_live_price(read, now, bars)       # the year's change and the 52-week range of now, never frozen in text (ai117, 020)
+        read = read_now(ai_call(profile, "company", key, 12 * 3600, refresh, build, counted=counted), r, s)
     except HTTPException as e:
         # the read is a nice-to-have on a page that has loaded: no AI answer today is an answer ("unavailable", and why),
         # not a failed request on every company page opened
         d = e.detail if isinstance(e.detail, dict) else {}
         if d.get("code") in ("ai_failed", "ai_busy", "research_ai_limit") and kept is not None:
             A.need_after("company", key, None)
-            return ok(A.clean_company(A.with_live_price(kept, page_now(r, s))))      # the earlier read, its price facts live
+            return ok(A.clean_company(read_now(kept, r, s)))      # the earlier read, held to the page of now like any other
         if d.get("code") in ("ai_failed", "ai_busy", "research_ai_limit"):
             return ok({"unavailable": True, "code": d["code"], "message": d.get("message") or "No AI read right now."})
         raise
     return ok(A.clean_company(read))
+
+
+def read_now(read: dict, r: str, s: str) -> dict:
+    """A kept company read as it is served: the one place (Release 236). Its results line is the calendar's, its figure rows are the page's of now,
+    its sentences are held to them (LIVE8B-009), its price facts are live (ai117)."""
+    try:
+        from .. import results as results_calendar
+        cal, day = results_calendar.lookup(r, s), ist_date()
+        read = A.filed_watch(read, cal, day)       # a read kept from before the filing (LIVE7B-003)
+    except Exception:
+        cal, day = None, ist_date()
+    now = page_now(r, s)
+    try:
+        bars = hub.chart(r, s, "1y").get("candles") if now else None
+    except Exception:
+        bars = None
+    if now:
+        try:
+            read = A.with_rows_now(read, company_key_facts(r, now))
+        except Exception as e:
+            print("company read: figure rows", str(e)[:120])
+    read = A.dated_watch(A.regrounded(read, now, bars=bars), cal, day)          # deck143: and its trades
+    return A.with_live_price(read, now, bars)          # the year's change and the 52-week range of now, never frozen in text
 
 
 def build_company_read(r: str, s: str, pro: bool) -> dict:
