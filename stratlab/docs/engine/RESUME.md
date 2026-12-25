@@ -348,4 +348,39 @@ the downloads row; **theme first card** = the middle company's year and its retu
 "Probably we should add these kind of graphics in our deck too" and "do this to our whole website and everywhere else where it's possible".
 Order: the two cards; the decks (theme, company, comparison, guide), drawn by our code with no AI call; then the other pages, pictures in batches
 before each goes live. One shared set of graphics: `frontend/src/components/viz/` on the web, `backend/app/theme_engine/viz/` in the decks.
-Local branch `viz241`, on top of `rel240`. Not started before this note: nothing of it is live.
+Local branch `viz241`, on top of `rel240`.
+
+**The owner's answers on pages 1 to 25 (26 Dec, about 2:30 am IST).** The rule for every page: **the new picture on top, and everything the page
+already has stays on the page below it.** No data point, filter, download, tab, formula or option is removed or hidden behind a Table button; only how
+the main data is shown changes. Expert level: "don't make them beginner friendly", every figure an expert needs. Filters are always on show, look like
+drop-downs, and act on the picture and the table together.
+
+| Page | Answer | Must also have |
+|---|---|---|
+| 1 Invest home | build | the shortcut boxes stay (top or bottom) |
+| 2 Market breadth | build | the full table of measures and every chart below |
+| 3 Movers | build | the filter bar, the table, CSV |
+| 4 Sectors | build | the rotation map too: a switch between the two views |
+| 5 Flows | build as drawn | everything else below |
+| 6 IPOs | build | tabs upcoming / open / closed / recently listed; the IPO alert named plainly |
+| 7 Calendar | build | its filters on show |
+| 8 Mutual funds | build | its filters on show |
+| 9 Business updates | build | kind and year as drop-downs that look like drop-downs |
+| 10 Business groups | build | more periods, or a custom one |
+| 11 Compare | build | never a ready pair: boxes to put companies in, a "?" outline until then |
+| 12 Screener | build | every filter, and the formula option in plain view |
+| 13 Map a theme | **no: leave the page as it is** | |
+| 14 Market mood | build | every data point still there |
+| 15 Positioning | build | every contract number and every filter below; expert level |
+| 16 Trade home | build | |
+| 17 Strategy library | build | the whole filter bar |
+| 18 Rates | build as drawn ("the best one") | the rest below |
+| 19 ETF prices | build | the filters on show |
+| 20 Margin funding | build | |
+| 21 Test a SIP | build | |
+| 22 Net worth | build | |
+| 23 Dividends and splits | build | every data point exactly right: people use it for tax filing |
+| 24 Options builder | build | every option, leg, time, stop, target and paper trading still there |
+| 25 Stock lending fees | build | a person can also see their own shares' lending fees |
+
+Deck slides 26 to 39: sent, not answered yet.
