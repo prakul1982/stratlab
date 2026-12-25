@@ -69,6 +69,15 @@ def put(r: str, tid: str, dives: dict, of: str, stamp, mode: str = "v2", store=N
     _due.discard((r, tid))
 
 
+def stamp(r: str, tid: str) -> tuple:
+    """When a theme's kept entries were written, from the kind's index alone (Release 236): the entries, megabytes, are not read to learn that
+    they are the ones already answered from. () when none is known."""
+    from .. import computed
+    es = computed.index(KIND).get("entries") or {}
+    at = tuple((es.get(computed.hkey([_key(r, tid, v)])) or {}).get("at") for v in ("all", "gated"))
+    return at if any(at) else ()
+
+
 def current(r: str, tid: str, entry: dict | None, of: str, now: float | None = None) -> bool:
     """Whether a kept entry is made from the same dive under today's code and lately enough; one that serves no engine version never is."""
     now = time.time() if now is None else now

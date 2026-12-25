@@ -14,6 +14,8 @@ import os
 import re
 import threading
 import time
+import zlib
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
@@ -1951,13 +1953,62 @@ def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depend
         else:
             refresh = False
     said = refresh or state != "done"
+    ready_key = _ready_key(r, theme, m, profile) if BEHIND_ON and not said else ()
+    if (ready := _ready_answer(ready_key)) is not None:
+        return ready
     try:
         dive = page_dive(r, theme, m, profile, refresh=refresh, by=by)
     except Preparing as e:                     # us211: its first page is being made: said at once, the page asks again
         return preparing(str(e))
     from .theme_kinds import said_plainly
+    kept_dive = dive
     dive = said_plainly(for_page(dive), m)     # rel236: no part named only by how its companies earn, in what changed too
-    return R.ok({**dive, "refresh_state": state} if said else dive)
+    out = R.ok({**dive, "refresh_state": state} if said else dive)
+    if ready_key and not said and not kept_dive.get("updating"):
+        _keep_ready(ready_key, kept_dive, out)
+    return out
+
+
+# Release 236 (the live US Biotech page: 2 to 2.8 s before the first byte, nearly all of it unpacking, checking and writing out the same 3 MB
+# again for every reader): the answer itself is kept, compressed, for the themes read last. It is used only while nothing about the theme has
+# moved and its page was looked at in the last LOOK_EVERY seconds; anything else goes the whole way (page_dive), which does the looking.
+_READY: OrderedDict = OrderedDict()
+_READY_LOCK = threading.Lock()
+READY_KEEP = 16                # themes, about 0.4 MB each at most
+
+
+def _ready_key(r: str, theme: str, m: dict, profile: dict | None) -> tuple:
+    from ..theme_engine import plan_gate, serve, served
+    tid = serve.theme_id(theme, m)
+    at = () if m.get("_older") or (r, tid) in served._due else served.stamp(r, tid)
+    return (r, tid, plan_gate.allowed(profile), serve.served_mode(r, tid), served.code(), computed.hkey(dive_key(r, theme, m)), at) if at else ()
+
+
+def _ready_answer(key: tuple, now: float | None = None):
+    from fastapi import Response
+
+    from ..theme_engine import served
+    hit = _READY.get(key[:3]) if key else None
+    now = time.time() if now is None else now
+    if hit is None or hit["key"] != key or now - _looked.get(key[:2], 0.0) > served.LOOK_EVERY or priced_mark(key[0], hit["syms"])[0] > hit["as_of"]:
+        return None
+    with _READY_LOCK:
+        if key[:3] in _READY:
+            _READY.move_to_end(key[:3])
+    return Response(content=zlib.decompress(hit["z"]), media_type="application/json")
+
+
+def _keep_ready(key: tuple, dive: dict, out) -> None:
+    body, as_of = getattr(out, "body", None), str(dive.get("as_of") or "")[:10]
+    if not body or not as_of:
+        return
+    hit = {"key": key, "as_of": as_of, "z": zlib.compress(body, 6),
+           "syms": [c.get("symbol") for b in dive.get("layers") or [] for c in b.get("companies") or [] if isinstance(c, dict)]}
+    with _READY_LOCK:
+        _READY[key[:3]] = hit
+        _READY.move_to_end(key[:3])
+        while len(_READY) > READY_KEEP:
+            _READY.popitem(last=False)
 
 
 @router.get("/theme-dive/placement-inputs")

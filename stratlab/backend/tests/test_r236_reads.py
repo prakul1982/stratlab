@@ -191,3 +191,57 @@ def test_an_error_naming_a_setting_reaches_a_customer_without_it():
         assert r.status_code == 503 and r.json()["detail"] == {"code": "off", "message": "This part isn't available right now."}
     finally:
         app.router.routes[:] = [x for x in app.router.routes if getattr(x, "path", "") != "/_r236/{path}"]
+
+
+def test_a_theme_nothing_moved_in_is_answered_from_the_answer_kept(monkeypatch):
+    import json as J
+    import time as clock
+
+    from fastapi.responses import JSONResponse
+
+    from app.intel import theme_routes as T
+    from app.theme_engine import plan_gate, serve, served
+    m = {"_library": "Defence", "sector": "Defence", "generated_at": 1, "value_chain": []}
+    built, at, close = [], [("a1", None)], ["2026-12-24"]
+
+    class R:
+        theme_map = staticmethod(lambda profile, region, q: ("IN", "Defence", m, None))
+        index_rows = staticmethod(lambda r: [{"symbol": "HAL", "price_at": close[0]}])
+        ok = staticmethod(lambda x: JSONResponse(x))
+
+    def page(r, theme, m_, profile, refresh=False, by=None):
+        built.append(1)
+        T._looked[("IN", "defence")] = clock.time()
+        return {"as_of": "2026-12-24", "n": len(built), "layers": [{"layer": "L", "companies": [{"symbol": "HAL", "years": [1]}]}]}
+
+    monkeypatch.setattr(T, "_routes", lambda: R)
+    monkeypatch.setattr(T, "BEHIND_ON", True)
+    monkeypatch.setattr(T, "checked", lambda r, t, x: x)
+    monkeypatch.setattr(T, "page_dive", page)
+    monkeypatch.setattr(plan_gate, "allowed", lambda p: p == "pro")
+    monkeypatch.setattr(serve, "served_mode", lambda r, t: "v2")
+    monkeypatch.setattr(served, "stamp", lambda r, t: at[0])
+    monkeypatch.setattr(T, "_looked", {})
+    T._READY.clear()
+    ask = lambda who="pro": J.loads(T.theme_dive("Defence", "IN", profile=who).body)      # noqa: E731
+    first = ask()
+    assert first["n"] == 1 and "years" not in first["layers"][0]["companies"][0]
+    assert ask() == first and len(built) == 1                      # nothing moved: the same answer, nothing worked out
+    assert ask("free")["n"] == 2 and ask()["n"] == 1               # another plan never gets this one's answer
+    at[0] = ("a2", None)
+    assert ask()["n"] == 3                                         # the kept page was written again
+    close[0] = "2026-12-28"
+    assert ask()["n"] == 4                                         # a newer close is in: the page is looked at again
+    close[0] = "2026-12-24"
+    assert ask()["n"] == 4                                         # (the answer of now)
+    T._looked[("IN", "defence")] = clock.time() - served.LOOK_EVERY - 5
+    assert ask()["n"] == 5                                         # not looked at lately
+    served._due.add(("IN", "defence"))
+    try:
+        assert ask()["n"] == 6                                     # something it reads was kept since
+    finally:
+        served._due.discard(("IN", "defence"))
+    for k in range(40):
+        T._keep_ready(("IN", f"t{k}", True, 1), {"as_of": "2026-12-24"}, JSONResponse({"k": k}))
+    assert len(T._READY) == T.READY_KEEP
+    T._READY.clear()
