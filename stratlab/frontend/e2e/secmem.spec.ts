@@ -41,6 +41,9 @@ test("Google sign-in is PKCE: no token in the address, the code is traded and dr
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Sign in to see/, { timeout: 30_000 });
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await expect.poll(() => authorize?.href ?? "").toContain("provider=google");
+  // Google's page has opened before anyone comes back from it: the request alone is seen earlier, and a return started then is
+  // overtaken by that page when the machine is slow (CI, 25 Dec)
+  await page.waitForURL(`${SB}/authorize**`);
   const asked = authorize!;
   expect(asked.searchParams.get("code_challenge"), "a PKCE challenge goes with the sign-in").toMatch(/^[\w-]{43,128}$/);
   expect(asked.searchParams.get("code_challenge_method")).toMatch(/^s256$/i);
