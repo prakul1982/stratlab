@@ -108,6 +108,10 @@ test("named holders: search a name, see each company alphabetically, follow", as
 test("business updates: automakers side by side, alphabetical", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/invest/business-updates", "Automakers' monthly sales", phone ? 292 : 289);
+  // (Release 241: the picture leads and each table starts closed, on its own row)
+  await page.getByRole("button", { name: /^Every company's latest figure/ }).click();
+  await page.getByRole("button", { name: /^Month by month/ }).click();
+  await page.getByRole("button", { name: /^How these figures are made/ }).click();
   const rows = page.getByRole("table", { name: "Automakers' monthly sales", exact: true }).locator("tbody tr");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toHaveAttribute("data-company", "MARUTI");
@@ -127,6 +131,6 @@ test("business updates: automakers side by side, alphabetical", async ({ page },
   await expect(page.getByText(/Not read yet: Ashok Leyland/)).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/business-updates-page-${info.project.name}.png`, fullPage: true });
   await sane(page, errors);
-  await page.getByRole("button", { name: "Banks' and lenders' quarterly updates" }).click();
+  await page.getByRole("combobox", { name: "Kind of update" }).selectOption({ label: "Banks' and lenders' quarterly updates" });
   await expect(page.getByText("No update in this list has been read into numbers yet.")).toBeVisible();
 });

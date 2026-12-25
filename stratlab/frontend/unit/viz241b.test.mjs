@@ -138,3 +138,25 @@ test("the funds picture: points ahead of its own index, a scale that holds all b
   assert.equal(funds.fundShort("Aditya Birla Sun Life Flexi Cap Fund", "Flexi Cap"), "ABSL");
   assert.deepEqual(funds.barScale([{ r1y: -2, r1y_bm: 3 }, { r1y: 5, r1y_bm: null }], "1"), { lo: -2, hi: 5 });
 });
+
+const upd = await import("../src/lib/updatesView.ts");
+test("the updates picture: a slot a month, gaps left empty, any month's figure with its own changes, never a made-up one", () => {
+  const r = { symbol: "A", name: "A", metric: "Sales", unit: "units", span: "month", period: "2026-11", value: 110, change_prev: -14.4, change_year: 10, filed: "2026-12-01", url: "u", page: 2,
+    points: [{ period: "2025-10", value: 50 }, { period: "2025-11", value: 100 }, { period: "2026-09", value: 80 }, { period: "2026-10", value: 100 }, { period: "2026-11", value: 110 }] };
+  const s = upd.slots(r, 24);
+  assert.equal(s.length, 24);
+  assert.equal(s[0].period, "2024-12");
+  assert.deepEqual(s.filter((x) => x.role).map((x) => [x.period, x.role]), [["2025-11", "year"], ["2026-11", "now"]]);
+  assert.equal(s.filter((x) => x.value != null).length, 5);
+  assert.equal(upd.rowAt(r, ""), r);
+  const oct = upd.rowAt(r, "2026-10", { "2026-10": { value: 100, year_change: 99.9, year_ago: 50, url: "o", page: 1, filed: "2026-11-01" } });
+  assert.deepEqual([oct.value, oct.change_prev, oct.change_year, oct.url], [100, 25, 99.9, "o"]);      // the server's own year change where it has one
+  assert.equal(upd.rowAt(r, "2026-10").change_year, 100);
+  assert.equal(upd.rowAt(r, "2026-08"), null);
+  const q = { ...r, span: "quarter", period: "2026-09", points: [{ period: "2026-06", value: 1 }, { period: "2026-09", value: 2 }], value: 2 };
+  assert.deepEqual(upd.slots(q, 12).map((x) => x.period), ["2025-12", "2026-03", "2026-06", "2026-09"]);
+  assert.equal(upd.changeOf(5.5, 5, "%"), 0.5);
+  assert.equal(upd.changeOf(5, 0, "units"), null);
+  assert.deepEqual(upd.grewOf([r, { ...r, change_year: null }, { ...r, change_year: -1 }]), { grew: 1, of: 2 });
+  assert.deepEqual(upd.orderRows([{ ...r, name: "Z", change_year: null }, { ...r, name: "B", change_year: 1 }, r], "year").map((x) => x.name), ["A", "B", "Z"]);
+});

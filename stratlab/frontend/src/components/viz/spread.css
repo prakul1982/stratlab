@@ -19,6 +19,7 @@
 /* what the colours mean, in words, in one line */
 .viz-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
 .viz-key li { display: inline-flex; align-items: center; gap: 7px; }
+.viz-key [data-tone="muted"] { --c: var(--muted); }
 .viz-key i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .viz-key i[data-shape="bar"] { width: 16px; height: 8px; border-radius: 3px; } .viz-key i[data-shape="mark"] { transform: rotate(45deg); border-radius: 1px; width: 9px; height: 9px; } .viz-key i[data-shape="ring"] { background: none; border: 2px solid var(--c); }
 

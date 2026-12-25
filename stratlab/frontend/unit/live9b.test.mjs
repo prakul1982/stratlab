@@ -41,7 +41,7 @@ test("LIVE9B-007: business updates in one unit per kind, old figures aged, filin
   assert.equal(monthsBefore("2025-03", new Date(2026, 10, 17)), 20);
   const page = read("src/pages/BizUpdatesPage.tsx");
   assert.match(page, /months old/);
-  assert.match(page, /new Set\(mine\.rows\.map\(\(r\) => r\.kind\)\)\.size > 1 \?/);       // the From column only when holdings and watchlist mix
+  assert.match(page, /const mixed = new Set\(\(mine\?\.rows \?\? \[\]\)\.map\(\(r\) => r\.kind\)\)\.size > 1;/);       // the From column only when holdings and watchlist mix
   assert.doesNotMatch(page, /<Badge tone="plain" dot=\{false\}>\{kindName/);
   assert.match(read("src/components/BizUpdates.tsx"), /thisYear \? \{ year: false \} : \{\}/);
 });

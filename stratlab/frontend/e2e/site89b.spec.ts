@@ -59,13 +59,16 @@ test("FORMS: Chart rules has the market, the group and Scan on one line inside i
 test("FORMS: Business updates' choices are in one card, each under its label, the kinds filling each line on a phone", async ({ page }, info) => {
   await signIn(page);
   await page.goto("/invest/business-updates");
-  const card = page.getByTestId("biz-pick");
+  // (updated on purpose, Release 241: the owner, "the kind and the year as drop-downs that look like drop-downs", so the two choices are drop-downs in the page's one
+  //  row of filters, each with its name and what it stands at, instead of a card of pills)
+  const card = page.getByTestId("filter-bar");
   await expect(card.getByText("Kind of update", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(card.getByText("Small charts", { exact: true })).toBeVisible();
-  await expect(card.getByRole("group", { name: "Sector" })).toBeVisible();
-  await expect(card.getByRole("group", { name: "Range of the small charts" }).or(card.getByRole("radiogroup", { name: "Range of the small charts" })).first()).toBeVisible();
-  if (info.project.name !== "desktop") {
-    expect(await filled(card.getByRole("group", { name: "Sector" })), "every line of kinds filled, none on two lines").toMatchObject({ ragged: 0, tall: 0 });
+  await expect(card.getByText("Charts go back", { exact: true })).toBeVisible();
+  await expect(card.getByRole("combobox", { name: "Kind of update" })).toHaveValue("autos");
+  await expect(card.getByRole("combobox", { name: "Charts go back" })).toHaveValue("24");
+  if (info.project.name === "desktop") {
+    const tops = await card.locator(".viz-pick, .viz-find").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+    expect(Math.max(...tops) - Math.min(...tops), "every filter on one line").toBeLessThanOrEqual(2);
   }
 });
 

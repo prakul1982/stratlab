@@ -13,6 +13,6 @@ export function Find({ label, value, onChange, placeholder, testId }: { label: s
 }
 
 /** What a picture's colours mean, in words. */
-export function Key({ items, children }: { items: { tone: SpreadTone | "ink"; text: ReactNode; shape?: "bar" | "mark" | "ring" }[]; children?: ReactNode }) {
+export function Key({ items, children }: { items: { tone: SpreadTone | "ink" | "muted"; text: ReactNode; shape?: "bar" | "mark" | "ring" }[]; children?: ReactNode }) {
   return <ul className="viz-key" data-testid="viz-key">{items.map((k, i) => <li key={i} data-tone={k.tone}><i data-shape={k.shape} aria-hidden="true" />{k.text}</li>)}{children && <li>{children}</li>}</ul>;
 }

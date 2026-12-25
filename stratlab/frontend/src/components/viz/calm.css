@@ -1,0 +1,26 @@
+/* the calm rule's parts (Calm.tsx): a headline with its buttons at the end, small boxes under a button, chips for what is set */
+.calm-head .k-h1 { font-size: clamp(26px, 2.7vw, 36px); text-wrap: balance; }
+.calm-head > .k-page-head { flex-flow: row wrap; align-items: center; gap: var(--s2) var(--s3); }
+.calm-head > .k-page-head > .k-eyebrow, .calm-head > .k-page-head > .k-lede { flex: 1 0 100%; }
+.calm-head > .k-page-head > .k-h1 { min-width: 0; } .calm-head > .k-page-head > .k-meta { padding-top: 4px; }
+.viz-filter-block .viz-find { flex: 1 1 170px; max-width: 260px; }
+.calm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); }
+.calm-actions > .btn, .calm-actions .viz-pick { min-height: 38px; }
+.pop { position: relative; min-width: 0; }
+.pop-btn { font: 600 13.5px var(--sans); white-space: nowrap; } .pop-btn > svg { color: var(--ink); }
+.pop-box { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: grid; gap: var(--s3); width: max-content; min-width: 260px; max-width: min(420px, calc(100vw - 32px)); padding: 16px 18px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 14px; }
+.pop-box[data-wide] { max-width: min(560px, calc(100vw - 32px)); }
+.viz-filters .pop-box { right: auto; left: 0; }
+.more-group { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.more-group > legend { padding: 0 0 6px; font-size: 13px; color: var(--muted); }
+.viz-filter-block { display: grid; gap: var(--s2); min-width: 0; }
+.set-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.set-chips > button:not(.viz-reset) { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px 0 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--chip); font: 500 13px var(--sans); color: var(--ink); cursor: pointer; }
+.set-chips > button:hover { border-color: var(--ink); } .set-chips svg { color: var(--muted); } .set-chips .viz-reset { min-height: 30px; }
+@media (max-width: 900px) { .calm-head { grid-template-columns: minmax(0, 1fr); } .calm-head > .k-page-head { flex-flow: row wrap; align-items: center; gap: var(--s2) var(--s3); }
+.calm-head > .k-page-head > .k-eyebrow, .calm-head > .k-page-head > .k-lede { flex: 1 0 100%; }
+.calm-head > .k-page-head > .k-h1 { min-width: 0; } .calm-head > .k-page-head > .k-meta { padding-top: 4px; }
+.viz-filter-block .viz-find { flex: 1 1 170px; max-width: 260px; }
+.calm-actions { justify-content: flex-start; } .calm-actions .pop-box { right: auto; left: 0; } }
+@media (max-width: 640px) { .viz-filter-block .viz-find { flex-basis: 100%; max-width: none; } .set-chips > button:not(.viz-reset) { min-height: 36px; } .calm-actions .viz-pick, .viz-filters .pop-btn { min-height: 44px; } }
+.viz-headline > p { flex: 1 1 0; min-width: min(100%, 320px); margin: 0; }

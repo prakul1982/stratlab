@@ -240,3 +240,41 @@ test("8 Mutual funds: each fund against its own index, every filter on the pictu
   await bar(page).getByRole("button", { name: "Reset" }).click();
   await sane(page, errors);
 });
+
+test("9 Business updates: a small chart a company, kind, month and years as drop-downs, the tables closed until opened", async ({ page, request }, info) => {
+  test.setTimeout(120_000);
+  const who = basic(info.project.name === "phone");
+  const errors = await open(page, "/invest/business-updates", who);
+  const pic = page.getByTestId("updates-picture"), behind = page.getByTestId("behind");
+  await expect(pic).toBeVisible({ timeout: 30_000 });
+  const d = await (await request.get(`${API}/invest/business-updates?sector=autos`, { headers: { Authorization: `Bearer load-${who}` } })).json();
+  const filed = d.rows.filter((r: { value: number | null }) => r.value != null), aged = filed.filter((r: { change_year: number | null }) => r.change_year != null);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(aged.length ? `${aged.filter((r: { change_year: number }) => r.change_year > 0).length} of ${aged.length} vehicle makers grew` : `${filed.length} vehicle makers`);
+  await expect(pic.locator("[data-company]")).toHaveCount(filed.length);
+  // a bar for each month on file, none for a month with no figure
+  const first = pic.locator(`[data-company="${filed[0].symbol}"]`);
+  const bars = async () => first.locator(".upd-bars i").count();
+  expect(await bars()).toBeLessThanOrEqual(24);
+  await pick(page, "Charts go back").selectOption("6");
+  await expect(first.locator(".upd-bars > span")).toHaveCount(6);
+  // no table until it is asked for; the choice stays in the address
+  await expect(page.locator("main table")).toHaveCount(0);
+  await behind.getByRole("button", { name: /^Every company's latest figure/ }).click();
+  await expect(page).toHaveURL(/open=latest/);
+  await expect(page.getByRole("table", { name: d.label, exact: true }).locator("[data-company]")).toHaveCount(filed.length);
+  // the filters act on both, each with its chip
+  await page.getByRole("searchbox", { name: "Find a company" }).fill(filed[0].name.slice(0, 6));
+  await expect(pic.locator("[data-company]")).toHaveCount(filed.filter((r: { name: string }) => r.name.includes(filed[0].name.slice(0, 6))).length);
+  await expect(page.getByRole("table", { name: d.label, exact: true }).locator("[data-company]")).toHaveCount(await pic.locator("[data-company]").count());
+  await page.getByTestId("set-chips").getByRole("button", { name: "Reset" }).click();
+  await expect(pic.locator("[data-company]")).toHaveCount(filed.length);
+  await behind.getByRole("button", { name: /^How these figures are made/ }).click();
+  await expect(behind).toContainText("Each filing is read once");
+  await sane(page, errors);
+  // your own stocks, and a link to a row opens its table
+  await page.getByRole("radio", { name: "My stocks" }).click();
+  await expect(page).toHaveURL(/whose=mine/);
+  await page.goto("/invest/business-updates#months");
+  await expect(page.locator("#months [aria-expanded]")).toHaveAttribute("aria-expanded", "true", { timeout: 20_000 });
+  await sane(page, errors);
+});

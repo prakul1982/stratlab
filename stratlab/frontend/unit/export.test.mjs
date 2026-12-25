@@ -117,7 +117,7 @@ test("the audit as a class: every page whose main content is a table offers its 
   };
   for (const [f, n] of Object.entries(CSV)) {
     const s = read(f);
-    const got = (s.match(/<(DataTable|FoldTable) csv=/g) ?? []).length + (s.match(/<CsvButton /g) ?? []).length + (s.match(/downloadCsv\(/g) ?? []).length;
+    const got = (s.match(/<(DataTable|FoldTable) csv=/g) ?? []).length + (s.match(/<CsvButton /g) ?? []).length + (s.match(/\bcsv: \{ name:/g) ?? []).length /* a closed table's own row, Release 241 (components/viz/Behind.tsx) */ + (s.match(/downloadCsv\(/g) ?? []).length;
     assert.ok(got >= n, `${f}: ${got} CSV downloads, expected ${n}`);
   }
   // the downloads that were there before keep their own server files, each saved through lib/share.ts
