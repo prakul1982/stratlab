@@ -178,11 +178,33 @@ _MONTHS = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun",
 _MY = re.compile(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* ((?:19|20)\d{2})\b")
 
 
+# invest236 (HDFC Bank's page: deposit growth "Sep 2026 on Sep 2025" in the Sep 2025 column): a change is named by its period and, after "on"
+# (or "against"), the period it is measured from; the figure belongs to the first
+_FROM = re.compile(r"\s+(?:on|vs\.?|versus|against|compared with)\s+(?:the )?(?:year to |quarter to )?(?=(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (?:19|20)\d{2}\b)", re.I)
+
+
+def own_period(label: str) -> tuple[str, str]:
+    """A label's own period and what it is measured from ("Sep 2026 on Sep 2025": ("Sep 2026", "Sep 2025")); ("...", "") for a figure
+    that is no change. The one place a change's label is read: the column it sits in and the words beside its name both come from here."""
+    parts = _FROM.split(str(label or ""), maxsplit=1)
+    return (parts[0], parts[1]) if len(parts) == 2 and _MY.search(parts[0]) else (str(label or ""), "")
+
+
+def _since(own: str, was: str) -> str:
+    """How far back a change is measured from, in words ("on a year before"); "" for a figure that is no change."""
+    a, b = _MY.findall(own), _MY.findall(was)
+    if not a or not b:
+        return ""
+    gap = (int(a[-1][1]) - int(b[-1][1])) * 12 + _MONTHS[a[-1][0]] - _MONTHS[b[-1][0]]
+    return {12: "on a year before", 3: "on the quarter before", 6: "on six months before"}.get(gap, f"on {b[-1][0]} {b[-1][1]}")
+
+
 def period_end(ctx: Ctx, label: str) -> tuple[str, tuple[int, int]]:
     """web205 (owner, the live HDFCBANK page: columns "Dec 2025, Jun 2026, Mar 2026, Sep 2026", the chart's Sep 2025 missing): a period's
     end as its month and year ("Quarter to Sep 2026", "6 months to Sep 2026, annualised" and "Sep 2026" all end in Sep 2026), read from
-    the label's own last month and year, else from the stored period's end date; (its words, (year, month)) for sorting by time."""
-    got = _MY.findall(str(label or ""))
+    the label's own last month and year (a change's own period, never the one it is measured from: own_period), else from the stored
+    period's end date; (its words, (year, month)) for sorting by time."""
+    got = _MY.findall(own_period(label)[0])
     if got:
         mon, yr = got[-1]
         return f"{mon} {yr}", (int(yr), _MONTHS[mon])
@@ -194,12 +216,12 @@ def period_end(ctx: Ctx, label: str) -> tuple[str, tuple[int, int]]:
 
 
 def basis_words(label: str) -> str:
-    """The span a figure is read over, in words, when it is not a balance at the period's end ("quarter", "half year, annualised"); ""
-    for a figure at the end of a month."""
-    w = L.period_words(label)
-    t = _MY.sub("", w).replace(" to ", " ").strip(" ,;")
+    """The span a figure is read over, in words, when it is not a balance at the period's end ("quarter", "half year, annualised", "on a
+    year before"); "" for a figure at the end of a month."""
+    own, was = own_period(L.period_words(label))
+    t = _MY.sub("", own).replace(" to ", " ").strip(" ,;")
     t = " ".join(t.split()).replace(" ,", ",")
-    return t[:1].lower() + t[1:]
+    return ", ".join(x for x in (t[:1].lower() + t[1:], _since(own, was)) if x)
 
 
 def _table(ctx: Ctx, pid: str, title: str, ms: list[dict]):
