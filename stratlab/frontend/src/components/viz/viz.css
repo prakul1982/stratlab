@@ -69,7 +69,15 @@
 .viz-pick-v { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viz-pick svg { flex: none; color: var(--muted); }
 .viz-pick select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.viz-pick[data-off] { cursor: default; opacity: .6; }
 .viz-pick option, .viz-pick optgroup { color: var(--ink); background: var(--card); }
+/* "Custom…": the small boxes under the drop-down it belongs to */
+.viz-pick-box { position: relative; display: inline-flex; max-width: 100%; min-width: 0; }
+.viz-custom { position: absolute; z-index: 25; top: calc(100% + 6px); left: 0; display: grid; grid-template-columns: repeat(2, 118px) auto; align-items: end; gap: 10px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 13.5px; cursor: auto; }
+.viz-custom[data-side] { left: auto; right: 0; } .viz-custom[data-kind="dates"] { grid-template-columns: repeat(2, 164px) auto; } .viz-custom:is([data-kind="number"], [data-kind="days"]) { grid-template-columns: 150px auto; }
+.viz-custom-in { display: grid; gap: 4px; min-width: 0; } .viz-custom-in > label { font-size: 13px; color: var(--ink-2); } .viz-custom .k-input { width: 100%; min-width: 0; }
+.viz-custom > .btn { min-height: 44px; }
+.viz-custom > .k-note { grid-column: 1 / -1; width: 0; min-width: 100%; margin: 0; } .viz-custom > .k-note:empty { display: none; }
 .viz-controls .viz-pick { min-height: 30px; padding: 0 9px; font-size: 13px; }
 .viz-reset { min-height: 36px; padding: 0 8px; border: 0; background: none; font: 600 13.5px var(--sans); color: var(--blue-ink); cursor: pointer; }
 
@@ -125,6 +133,10 @@
   .viz-made li i { grid-area: 3 / 1 / 4 / 3; width: max(var(--s), 3px); height: 8px; border-radius: 4px; }
   .viz-made-lead { grid-area: 2 / 1 / 3 / 3; }
   .viz-pick { min-height: 40px; } .viz-controls .viz-pick { min-height: 36px; }
+  /* a phone gives the boxes the whole row, under their drop-down, so nothing hangs off the screen */
+  .viz-pick-box[data-typing] { flex: 1 1 100%; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; }
+  .viz-custom, .viz-custom[data-side] { position: static; width: 100%; max-width: none; } .viz-custom, .viz-custom[data-kind="dates"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .viz-custom[data-kind="dates"] { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); max-width: 480px; }
+  .viz-custom:is([data-kind="number"], [data-kind="days"]) { grid-template-columns: minmax(0, 1fr) auto; } .viz-custom:not([data-kind="number"], [data-kind="days"]) > .btn { grid-column: 1 / -1; }
   .viz-filters-end { margin-left: 0; width: 100%; }
 }
 @media (pointer: coarse) { .viz-pick, .viz-reset { min-height: 44px; } }
