@@ -31,9 +31,9 @@ export { CompanySearch } from "./CompanySearch";
 /** The India / United States switch at the top of a research page. The pages of Invest no longer have a row of tabs: the
  * breadcrumb at the top of every page and the sidebar are the menu. A page that has only one market passes no `setRegion`
  * and shows nothing here. */
-export function RegionSwitch({ region, setRegion }: { region: Region; setRegion?: (r: Region) => void }) {
+export function RegionSwitch({ region, setRegion, short }: { region: Region; setRegion?: (r: Region) => void; /** beside a page's title, where the room is short (Release 241) */ short?: boolean }) {
   if (!setRegion) return null;
-  return <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />;
+  return <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={short ? [{ value: "IN", label: "India" }, { value: "US", label: "US" }] : [{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />;
 }
 
 /* ---------- small pieces ---------- */

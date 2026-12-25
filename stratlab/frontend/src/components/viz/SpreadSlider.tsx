@@ -12,7 +12,7 @@ export function SpreadSlider({ label, spread, min, max, onChange, fmt }: { label
   const pull = (side: "min" | "max", notch: number) => onChange(side, side === "min" ? pulledTo(spread, side, a, Math.min(notch, z - 1)) : pulledTo(spread, side, z, Math.max(notch, a + 1)));
   const said = (v: number | null, none: string) => (v == null ? none : fmt(v));
   return (
-    <div className="viz-spread" data-testid="spread">
+    <div className="viz-spread" data-testid="spread" data-idle={min == null && max == null ? "" : undefined}>
       <svg viewBox={`0 0 ${n * 8} 38`} preserveAspectRatio="none" aria-hidden="true">
         {spread.bins.map((c, i) => { const hgt = c ? Math.max(2, Math.sqrt(c / top) * 36) : 0, mid = (i + 0.5) / n * NOTCHES;
           return <rect key={i} className={mid >= a && mid <= z ? "in" : undefined} x={i * 8 + 0.8} width={6.4} y={38 - hgt} height={hgt} rx="1" />; })}

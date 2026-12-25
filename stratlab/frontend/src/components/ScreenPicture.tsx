@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { bigMoney, fall, pct, ratio } from "../lib/format";
 import { screenCap, screenNum, type Region } from "../lib/research";
 import type { Bound, RangeId, ScreenMeta, ScreenResult } from "../lib/screens";
@@ -7,7 +7,7 @@ import { Pick, Scatter, SpreadSlider, ViewControls, type Dot } from "./viz";
 import { Info } from "./ui";
 import "./screenpic.css";
 
-export const PIC_DEFAULT = { x: "market_cap", y: "chg_1y", size: "same", colour: "one" };
+export const PIC_DEFAULT = { x: "market_cap", y: "chg_1y", size: "same", colour: "one", /** picture or list */ show: "picture", /** the filters' open subject */ group: "" };
 export type PicView = typeof PIC_DEFAULT;
 
 const SIGNED = new Set<string>(["chg_1m", "chg_3m", "chg_1y", "from_high", "sales_cagr_3y", "sales_cagr_5y", "profit_cagr_3y", "profit_cagr_5y"]);
@@ -35,9 +35,23 @@ const SIZES = [{ value: "same", label: "All alike" }, { value: "market_cap", lab
 
 export const picColumns = (v: PicView): string[] => [...new Set([v.x, v.y, ...(v.size === "same" ? [] : [v.size]), ...(v.colour === "one" ? [] : [v.colour])])];
 
+const measuresOf = (meta: ScreenMeta) => meta.ranges.map((r) => ({ value: r.id as string, label: LABEL[r.id] ?? r.label }));
+/** What places, sizes and colours the circles. */
+export function PictureControls({ meta, view, set }: { meta: ScreenMeta; view: PicView; set: (p: Partial<PicView>) => void }) {
+  const measures = measuresOf(meta);
+  return (
+    <ViewControls>
+      <Pick label="Across" value={view.x} options={measures} onChange={(x) => set({ x })} fallback={PIC_DEFAULT.x} />
+      <Pick label="Up" value={view.y} options={measures} onChange={(y) => set({ y })} fallback={PIC_DEFAULT.y} />
+      <Pick label="Size by" value={view.size} options={SIZES} onChange={(size) => set({ size })} fallback={PIC_DEFAULT.size} />
+      <Pick label="Colour by" value={view.colour} options={COLOURS} onChange={(colour) => set({ colour })} fallback={PIC_DEFAULT.colour} />
+    </ViewControls>
+  );
+}
+
 /** Every company that matches as a circle, placed by any two of the Screener's figures (Release 241). */
-export function ScreenPicture({ meta, out, region, view, set }: { meta: ScreenMeta; out: ScreenResult | null; region: Region; view: PicView; set: (p: Partial<PicView>) => void }) {
-  const measures = meta.ranges.map((r) => ({ value: r.id as string, label: LABEL[r.id] ?? r.label }));
+export function ScreenPicture({ meta, out, region, view }: { meta: ScreenMeta; out: ScreenResult | null; region: Region; view: PicView }) {
+  const measures = measuresOf(meta);
   const stages = new Map(meta.stages.map((s) => [s.id, s.label.replace(/^Stage \d+ \((.*)\)$/, "$1")]));
   const name = (id: string) => measures.find((m) => m.value === id)?.label ?? id;
   const p = out?.points;
@@ -67,15 +81,6 @@ export function ScreenPicture({ meta, out, region, view, set }: { meta: ScreenMe
     : view.colour === "one" ? [] : [{ c: "up", t: "Up" }, { c: "down", t: "Down" }];
   return (
     <div className="scr-pic">
-      <div className="viz-headline">
-        <h3>{name(view.x)} across, {name(view.y).replace(/^([A-Z])(?=[a-z])/, (c) => c.toLowerCase())} up</h3>
-        <ViewControls>
-          <Pick label="Across" value={view.x} options={measures} onChange={(x) => set({ x })} fallback={PIC_DEFAULT.x} />
-          <Pick label="Up" value={view.y} options={measures} onChange={(y) => set({ y })} fallback={PIC_DEFAULT.y} />
-          <Pick label="Size by" value={view.size} options={SIZES} onChange={(size) => set({ size })} fallback={PIC_DEFAULT.size} />
-          <Pick label="Colour by" value={view.colour} options={COLOURS} onChange={(colour) => set({ colour })} fallback={PIC_DEFAULT.colour} />
-        </ViewControls>
-      </div>
       {out && dots.length === 0 ? <div className="viz-scatter scr-none"><p className="k-note">{out.total === 0 ? "Nothing to draw." : "None of these companies has both figures."}</p></div>
         : <Scatter dots={dots} x={xAxis} y={yAxis} label="Companies that match" testId="screen-picture" />}
       <div className="scr-pic-foot">
@@ -86,50 +91,69 @@ export function ScreenPicture({ meta, out, region, view, set }: { meta: ScreenMe
   );
 }
 
-const GROUPS: [string, RangeId[]][] = [
-  ["Size and price", ["market_cap", "chg_1y", "chg_3m", "chg_1m", "from_high", "vol_x"]],
-  ["Growth", ["sales_cagr_3y", "sales_cagr_5y", "profit_cagr_3y", "profit_cagr_5y"]],
-  ["Margins and returns", ["net_margin", "opm", "roe", "roce"]],
-  ["Valuation, dividends, debt and holding", ["pe", "div_yield", "debt_equity", "promoters"]],
+/** The filters by subject, each opened on its own (Release 241, the owner: "the screener is again very cluttered"): its drop-downs in a row, its figures as sliders under them. */
+export type GroupId = "size" | "growth" | "profit" | "value" | "debt" | "owners" | "trend" | "flags" | "more";
+export const FILTER_GROUPS: { id: GroupId; title: string; ranges: RangeId[]; choices: string[] }[] = [
+  { id: "size", title: "Sector, size and price", ranges: ["market_cap", "chg_1y", "chg_3m", "chg_1m", "from_high", "vol_x"], choices: ["sector", "cap"] },
+  { id: "growth", title: "Growth", ranges: ["sales_cagr_3y", "sales_cagr_5y", "profit_cagr_3y", "profit_cagr_5y"], choices: [] },
+  { id: "profit", title: "Profitability", ranges: ["net_margin", "opm", "roe", "roce"], choices: [] },
+  { id: "value", title: "Valuation", ranges: ["pe", "div_yield"], choices: [] },
+  { id: "debt", title: "Debt", ranges: ["debt_equity"], choices: [] },
+  { id: "owners", title: "Ownership", ranges: ["promoters"], choices: ["insider_buy"] },
+  { id: "trend", title: "Trend", ranges: [], choices: ["stage"] },
+  { id: "flags", title: "Red flags", ranges: [], choices: ["red_flags", "surveillance"] },
 ];
 export type Draft = Partial<Record<RangeId, { min: string; max: string }>>;
 
-/** Every number filter as a picture of where the companies sit, with its two handles and its two boxes (Release 241). */
-export function RangeFilters({ meta, spreads, draft, bounds, bad, region, onSet }: { meta: ScreenMeta; spreads: Partial<Record<RangeId, Spread>> | null; draft: Draft; bounds: Partial<Record<RangeId, Bound>>; bad: Set<string>; region: Region;
-  onSet: (k: RangeId, side: "min" | "max", v: string) => void }) {
-  const known = new Set(GROUPS.flatMap(([, ids]) => ids)), rest = meta.ranges.filter((r) => !known.has(r.id)).map((r) => r.id);
-  const said = (id: RangeId) => {
-    const b = bounds[id], t = (v: number) => short(id, v, region);
-    return !b ? "Any" : b.min != null && b.max != null ? `${t(b.min)} to ${t(b.max)}` : b.min != null ? `${t(b.min)} or more` : `Up to ${t(b.max!)}`;
-  };
+/** A figure's limits in a few words: "20,000 crore or more", "-10% to +5%". */
+export function limitText(id: RangeId, b: Bound | undefined, region: Region): string {
+  const t = (v: number) => short(id, v, region);
+  return !b ? "Any" : b.min != null && b.max != null ? `${t(b.min)} to ${t(b.max)}` : b.min != null ? `${t(b.min)} or more` : `up to ${t(b.max!)}`;
+}
+export const rangeName = (id: string, label?: string) => LABEL[id] ?? label ?? id;
+
+/** One subject's number filters, each a picture of where the companies sit with its two handles; the value at its right opens the two boxes to type in. */
+export function RangeFilters({ title, ids, meta, spreads, draft, bounds, bad, region, onSet }: { title: string; ids: RangeId[]; meta: ScreenMeta; spreads: Partial<Record<RangeId, Spread>> | null; draft: Draft;
+  bounds: Partial<Record<RangeId, Bound>>; bad: Set<string>; region: Region; onSet: (k: RangeId, side: "min" | "max", v: string) => void }) {
+  const [typing, setTyping] = useState<Set<RangeId>>(() => new Set());
+  const rows = ids.map((id) => meta.ranges.find((r) => r.id === id)).filter((r) => r !== undefined);
+  if (!rows.length) return null;
   return (
-    <div className="screens-ranges" role="group" aria-label="Filters on figures: at least and at most">
-      {[...GROUPS, ...(rest.length ? [["More", rest] as [string, RangeId[]]] : [])].map(([title, ids]) => {
-        const rows = ids.map((id) => meta.ranges.find((r) => r.id === id)).filter((r) => r !== undefined);
-        return rows.length > 0 && (
-          <section key={title} aria-label={title}>
-            <h3>{title}</h3>
-            {rows.map((r) => {
-              const s = spreads?.[r.id], b = bounds[r.id], unit = r.unit === "%" ? "%" : r.unit === "x" ? "×" : region === "IN" ? "₹ cr" : "$ m";
-              return (
-                <div key={r.id} className="scr-range" data-range={r.id} data-on={b ? "" : undefined}>
-                  <div className="scr-range-head"><span className="screens-fname"><span>{r.label}</span><Info label={`What is ${r.label}?`}>{r.help}</Info></span><span className="scr-range-said">{said(r.id)}</span></div>
-                  {s ? <SpreadSlider label={r.label} spread={s} min={b?.min ?? null} max={b?.max ?? null} fmt={(v) => measureText(r.id, v, region)} onChange={(side, v) => onSet(r.id, side, v == null ? "" : String(v))} />
-                    : !spreads && <div className="viz-spread" aria-hidden="true" />}
-                  <div className="scr-range-boxes">
-                    {(["min", "max"] as const).map((side) => (
-                      <span key={side} className="k-input-unit">
-                        <input className="k-input" inputMode="decimal" value={draft[r.id]?.[side] ?? ""} placeholder={side === "min" ? "At least" : "At most"} aria-label={`${r.label}: ${side === "min" ? "at least" : "at most"}`}
-                          aria-invalid={bad.has(`${r.id}.${side}`) || undefined} onChange={(e) => onSet(r.id, side, e.target.value)} />
-                        <span className="u" aria-hidden="true">{unit}</span>
-                      </span>))}
-                  </div>
-                  {(bad.has(`${r.id}.min`) || bad.has(`${r.id}.max`)) && <span className="k-note k-down">Enter a plain number, like 15 or -10.</span>}
-                  {bad.has(`${r.id}.order`) && <span className="k-note k-down" role="alert">"At least" is above "at most": no company can meet this.</span>}
-                </div>);
-            })}
-          </section>);
+    <div className="screens-ranges" role="group" aria-label={`${title}: at least and at most`}>
+      {rows.map((r) => {
+        const s = spreads?.[r.id], b = bounds[r.id], unit = r.unit === "%" ? "%" : r.unit === "x" ? "×" : region === "IN" ? "₹ cr" : "$ m";
+        // a stock with no picture of its spread has only the boxes, and one that says something is wrong stays open
+        const wrong = ["min", "max", "order"].some((x) => bad.has(`${r.id}.${x}`)), boxes = typing.has(r.id) || wrong || (!!spreads && !s);
+        return (
+          <div key={r.id} className="scr-range" data-range={r.id} data-on={b ? "" : undefined}>
+            <div className="scr-range-head"><span className="screens-fname"><span>{r.label}</span><Info label={`What is ${r.label}?`}>{r.help}</Info></span>
+              <button type="button" className="scr-range-said" aria-expanded={boxes} aria-label={`${r.label}: ${limitText(r.id, b, region)}. Type the limits`} onClick={() => setTyping((t) => { const n = new Set(t); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })}>{limitText(r.id, b, region).replace(/^u/, "U")}</button></div>
+            {s ? <SpreadSlider label={r.label} spread={s} min={b?.min ?? null} max={b?.max ?? null} fmt={(v) => measureText(r.id, v, region)} onChange={(side, v) => onSet(r.id, side, v == null ? "" : String(v))} />
+              : !spreads && <div className="viz-spread" aria-hidden="true" />}
+            {boxes && <div className="scr-range-boxes">
+              {(["min", "max"] as const).map((side) => (
+                <span key={side} className="k-input-unit">
+                  <input className="k-input" inputMode="decimal" value={draft[r.id]?.[side] ?? ""} placeholder={side === "min" ? "At least" : "At most"} aria-label={`${r.label}: ${side === "min" ? "at least" : "at most"}`}
+                    aria-invalid={bad.has(`${r.id}.${side}`) || undefined} onChange={(e) => onSet(r.id, side, e.target.value)} />
+                  <span className="u" aria-hidden="true">{unit}</span>
+                </span>))}
+            </div>}
+            {(bad.has(`${r.id}.min`) || bad.has(`${r.id}.max`)) && <span className="k-note k-down">Enter a plain number, like 15 or -10.</span>}
+            {bad.has(`${r.id}.order`) && <span className="k-note k-down" role="alert">"At least" is above "at most": no company can meet this.</span>}
+          </div>);
       })}
+    </div>
+  );
+}
+
+/** The subjects in a row; a press opens one, a second closes it. A number says how many of a subject's filters are set. */
+export function FilterGroups({ groups, open, onOpen, children }: { groups: { id: string; title: string; set: number }[]; open: string; onOpen: (id: string) => void; children: ReactNode }) {
+  return (
+    <div className="scr-groups">
+      <div className="scr-tabs" role="group" aria-label="Filters by subject">
+        {groups.map((g) => <button key={g.id} type="button" aria-expanded={open === g.id} aria-controls="scr-group" onClick={() => onOpen(open === g.id ? "" : g.id)}>{g.title}{g.set > 0 && <span className="scr-n">{g.set}<span className="sr-only"> set</span></span>}</button>)}
+      </div>
+      {open && <div id="scr-group" className="scr-group" role="region" aria-label={groups.find((g) => g.id === open)?.title}>{children}</div>}
     </div>
   );
 }
