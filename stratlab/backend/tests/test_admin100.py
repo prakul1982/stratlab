@@ -73,7 +73,7 @@ def test_a_source_not_answering_is_retrying_then_a_check_then_down_never_the_own
 
 def test_every_known_source_has_a_row_even_before_it_is_asked():
     keys = [r["key"] for r in H.rows(NOW)]
-    assert keys[:7] == ["broker", "nse-archive", "nse-feed", "bse", "sec", "mail", "payments"]
+    assert keys[:7] == ["broker", "nse-archive", "nse-feed", "bse", "sec", "scans", "mail", "payments"]
     r = row("sec")
     assert r["state"] == "ok" and r["word"] == "Not asked yet" and r["last_ok"] is None
 
@@ -217,7 +217,7 @@ def test_overview_carries_every_sources_row(monkeypatch):
         sv = w["client"].get("/admin/overview", headers=headers("admin-token")).json()["server"]
         got = {r["key"]: r for r in sv["sources"]}
         assert got["nse-archive"]["state"] == "ok" and "Served by nsearchives.nseindia.com" in got["nse-archive"]["detail"]
-        assert {"nse-feed", "bse", "sec", "mail", "payments"} <= set(got)
+        assert {"nse-feed", "bse", "sec", "scans", "mail", "payments"} <= set(got)
     finally:
         w["close"]()
 

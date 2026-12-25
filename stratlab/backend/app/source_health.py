@@ -44,6 +44,7 @@ KNOWN: dict[str, tuple[str, str, bool, str]] = {
     "nse-feed": ("Exchange announcements (NSE)", "company filings, insider trades and deals", False, "/admin/data"),
     "bse": ("BSE", "the filings of companies listed only on BSE", False, "/admin/data"),
     "sec": ("The SEC (EDGAR)", "US company figures and filings", False, "/admin/data"),
+    "scans": ("Scanned PDF reader", "the text of filings that are pictures of pages", False, "/admin/data"),
     "mail": ("Email service", "alert emails, newsletters and sign-in links", True, "/admin/system"),
     "payments": ("Razorpay", "subscriptions and payment events", True, "/admin/money"),
     # social103: the daily theme post; a post that fails its one retry is the owner's to look at (a sign-in turned down, a key)

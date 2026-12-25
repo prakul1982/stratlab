@@ -58,7 +58,7 @@ PRESETS = {
             "EURUSD=X", "GBPUSD=X", "USDJPY=X", "AUDUSD=X", "USDCAD=X", "USDCHF=X", "NZDUSD=X"]},
     ],
     "CRYPTO": [
-        {"id": "top_coins", "name": "10 large coins", "symbols": [
+        {"id": "top_coins", "name": "10 large coins", "as_of": TYPED_ON, "symbols": [
             "BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "ADA-USD", "DOGE-USD", "LINK-USD", "LTC-USD", "AVAX-USD", "DOT-USD"]},
     ],
     "MCX": [

@@ -77,7 +77,7 @@ def holidays_package(today: date) -> tuple[str | None, str]:
 def groups(today: date) -> tuple[str | None, str]:
     from . import universes as U
     age = (today - datetime.strptime(U.TYPED_ON, "%d %b %Y").date()).days
-    return (f"the hand-picked US, UK, European and Japanese groups were last checked on {U.TYPED_ON}." if age > GROUPS_OLD else None,
+    return (f"the hand-picked US, UK, European, Japanese and coin groups, and the main stocks of each sector chart, were last checked on {U.TYPED_ON}." if age > GROUPS_OLD else None,
             "Check that every company in them still trades and is still among the largest. " + IN_CODE)
 
 
