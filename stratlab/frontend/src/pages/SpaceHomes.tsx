@@ -1,6 +1,7 @@
 import { NoBreak } from "../components/NoBreak";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate } from "react-router-dom";
+import { TradeHero } from "../components/TradeHero";
 import { api } from "../lib/api";
 import { vixChange, type VixQuote } from "../lib/vix";
 import { useApp } from "../lib/app";
@@ -124,15 +125,14 @@ export function TradeHome() {
   ];
   return (
     <div className="space-home">
-      <Head eyebrow="Trade · your strategy lab" title="Test an idea, then trade it on paper">
-        Years of real prices, real costs and four checks for luck. Fake money, never real orders.
+      <Head eyebrow="Trade · your strategy lab" title="Have an idea? See if it ever worked">
+        <>Write it the way you would say it. StratLab turns it into rules, runs it on years of real prices with real costs, and tells you with four checks if it was luck. Fake money, never real orders.</>
       </Head>
-      {/* today's market first, above the first-steps and "pick up" cards (RC2A-038: the data began at y=830 of a 900 px screen) */}
-      <MarketStrip />
+      {/* the picture (Release 241): the idea box, today's market (first, above the first steps: RC2A-038), the rules already tested and the notebooks to
+          pick up, in one card. The checklist's first step is a first test: one guide at a time, so "Start here" waits until it's gone */}
+      <TradeHero strip={<MarketStrip />} next={<NextIdea hideStart={steps} />} />
       {/* LIVE7B-014: the first steps in one line, as on My space and Invest (a 380px checklist here said them again) */}
       <Top onSteps={setSteps} compact />
-      {/* the checklist's first step is a first test: one guide at a time, so "Start here" waits until it's gone */}
-      <NextIdea hideStart={steps} />
       <ToolStrip label="Trade tools" tools={tools} />
       {/* cal94: the dates a trader needs next (F&O expiries, the RBI and the Fed, data releases), and the Calendar on them */}
       <NextEvents testId="trade-coming" region="IN" calendar="/trade/events" />

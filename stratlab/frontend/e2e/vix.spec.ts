@@ -69,7 +69,7 @@ test("India VIX on Positioning: today, the day's line, the past year and NIFTY A
 });
 
 test("the Trade home has no positioning card, only a link to the Positioning page", async ({ page }, info) => {
-  const errors = await open(page, "/trade", "Test an idea, then trade it on paper");
+  const errors = await open(page, "/trade", "Have an idea? See if it ever worked");      // Release 241: the owner's new heading for this page
   await expect(page.getByTestId("positioning-card"), "the numbers show on the Positioning page only").toHaveCount(0);
   const link = page.getByTestId("positioning-link").getByRole("link", { name: "Positioning" });
   await link.scrollIntoViewIfNeeded();

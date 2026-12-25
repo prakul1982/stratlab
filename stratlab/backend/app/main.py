@@ -5628,6 +5628,20 @@ def visible_entry(eid: str, profile) -> dict:
     return e
 
 
+@app.get("/library/dots")
+def library_dots(profile=Depends(current_profile)):
+    """StratLab's own rules as the few figures the Trade home draws (Release 241): each one's return after costs beside holding, without the
+    rules, the checks and the text of the whole library. From the entries kept in memory for a minute (library.public_entries)."""
+    out = []
+    for e in library.public_entries():
+        st, gap = e.get("stats") or {}, library.versus_hold(e)
+        if library.ran(e) is False or not isinstance(st.get("ret"), (int, float)):
+            continue
+        out.append({"id": e["id"], "name": e["name"], "market": e.get("market"), "ret": max(st["ret"], -100.0), "hold": st.get("buy_hold"),
+                    "gap": (gap or {}).get("gap"), "mdd": st.get("mdd"), "trades": st.get("trades"), "label": (library.restated(e) or {}).get("label")})
+    return {"rules": out, "tested": len(library.public_entries())}
+
+
 @app.get("/library/{eid}")
 def library_entry(eid: str, profile=Depends(current_profile)):
     return library.public(visible_entry(eid, profile), profile["id"])
