@@ -1,6 +1,7 @@
 """Release 236: one EBITDA for every US filer (all its depreciation and amortisation, once), and capex that is the filed purchase of fixed assets or
 none: never the growth of a balance sheet, which also counts companies bought, goodwill and leases."""
 import inspect
+import json
 import re
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from app import data_rules, dcf_inputs, deepdive, latest_figures, main, stock_pa
 from app.company_engine.figures import keep, us_lines
 from app.intel import sec, theme_routes
 from app.intel.screener import Screener
+from tests.test_review_r8v import mem, us  # noqa: F401  (the settings table in memory, and a page built today)
 
 APP = Path(main.__file__).parent
 YEARS = (2023, 2024, 2025)
@@ -177,3 +179,15 @@ def test_the_dcf_names_the_investments_it_leaves_out_in_both_markets():
     us = sec.newest_balance({"us-gaap": {"MarketableSecuritiesCurrent": rows(5e6), "MarketableSecuritiesNoncurrent": rows(77e6)}}, "USD", {e: 30e6}, {e: 20e6}, {e: 100e6})
     assert us["other_investments"] == 77 and us["cash"] == 20 and us["short_term_investments"] == 5
     assert "other_investments" in inspect.getsource(dcf_inputs)
+
+
+def test_a_page_from_before_waits_behind_the_stale_ones_and_a_new_build_is_never_queued(mem, monkeypatch):
+    from app import screens
+    mem.update({f"stocks:page:US:{s}": json.dumps({"ts": 1, "facts": f}) for s, f in (
+        ("NEW", us(symbol="NEW")), ("BEFORE", us(symbol="BEFORE", fig_rule=None)), ("SMALL", us(symbol="SMALL", fig_rule=None, market_cap=900.0)))})
+    monkeypatch.setattr(screens, "with_us_red", lambda rows: rows)
+    old = screens.build_index("US", store=False)["_old"]
+    assert set(old) == {"BEFORE"} and old["BEFORE"] < screens.BEHIND_FIRST
+    now = 1_793_165_403.0
+    page = {"ts": now - 60, "price_ts": now}
+    assert stock_pages.fresh({**page, "facts": us()}, "US", now=now) and not stock_pages.fresh({**page, "facts": us(fig_rule=None)}, "US", now=now)

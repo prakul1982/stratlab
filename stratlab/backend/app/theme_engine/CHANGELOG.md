@@ -3,6 +3,11 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel236 (the customers' reviews, 25 Dec: the figures helper)
+
+- 2026-12-25: docspec 20. A measure we have not read is "not found", never "not disclosed"; a median of a few companies that are a small part of the group by revenue
+  prints as "few" and leads nothing (docs/refs.thin); P/E, P/B and EV/EBITDA are defined as they are worked out (metric_registry.MULTIPLE_MEANS).
+
 ## rel230 (the owner, 25 Dec: "this bs symbol dont put it anywhere")
 
 - 2026-12-25: docspec 19. No symbol is printed beside a figure (the four of figures/marks until now), on the page, in the slides, the guide or the
