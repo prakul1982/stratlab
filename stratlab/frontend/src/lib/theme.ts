@@ -12,14 +12,15 @@ export interface DiveRow {
   ebitda: number | null; net: number | null; roce: number | null; cap: number | null; pe: number | null; debt_equity: number | null;
   sales_1y: number | null; sales_3y: number | null; profit_1y: number | null; stage: number | null; from_high: number | null;
   pb: number | null; interest_cover: number | null; ev_ebitda: number | null; quarter: { of: string; sales: number | null; profit: number | null } | null;
-  what?: string | null; company_wide?: boolean; years?: YearRow[];
+  what?: string | null; company_wide?: boolean;
   /** e82 (LIVE18A-004): a property owner's FFO and P/FFO, on its reported FFO (Nareit's, from its annual report) or StratLab's derived one */
   ffo?: number | null; p_ffo?: number | null; ffo_basis?: "reported" | "derived" | null;
   /** the margins beyond ±100% of revenue, printed "n.m." on every surface (R64 theme_data.company_row, LIVE11A-008) */
   nm?: ("ebitda" | "net")[];
   /** 0 when its EBITDA margin is filed in whole points (LIVE7A-009: printed 12%, not 12.0%) */
   ebitda_dp?: number;
-  /** its place in its layer's calculations, kept by the server (theme_data.calc_record; LIVE6-001: the page says what the deck says) */
+  /** its place in its layer's calculations, kept by the server (theme_data.calc_record; LIVE6-001: the page says what the deck says). Its own
+   *  years and its figures' sources stay on the server (theme_routes.WEB_UNREAD, Release 236): a field named there is never added here */
   calc?: { in: boolean; why: string; kind?: string; detail?: string } | null; one_off?: boolean;
 }
 export interface BizRow {

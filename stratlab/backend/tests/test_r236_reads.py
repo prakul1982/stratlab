@@ -156,3 +156,14 @@ def test_a_peer_in_the_table_is_not_a_button_under_it(monkeypatch):
 def test_public_pages_lead_to_the_words():
     from app import stock_pages
     assert "/help#words" in stock_pages._how({"region": "IN"}) and "/help#words" in stock_pages._how({"region": "US"})
+
+
+def test_the_theme_page_is_sent_only_what_it_reads_and_the_kept_theme_is_unchanged():
+    from app.intel import theme_routes as T
+    row = {"symbol": "ABC", "revenue": 1.0, "calc": {"in": True, "why": ""}, **{k: {"x": 1} for k in T.WEB_UNREAD}}
+    dive = {"sector": "Defence", "layers": [{"layer": "Missiles", "companies": [row], "history": {"years": ["FY25"]}}, {"layer": "None yet"}]}
+    out = T.for_page(dive)
+    assert out["layers"][0]["companies"] == [{"symbol": "ABC", "revenue": 1.0, "calc": {"in": True, "why": ""}}]
+    assert out["layers"][0]["history"] == {"years": ["FY25"]} and out["layers"][1] == {"layer": "None yet"} and out["sector"] == "Defence"
+    assert set(row) >= T.WEB_UNREAD, "the decks and the workbook still have every field"
+    assert T.for_page({"preparing": True}) == {"preparing": True}

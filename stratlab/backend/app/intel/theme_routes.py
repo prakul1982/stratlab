@@ -1914,6 +1914,21 @@ def listed_reader(region: str, today):
     return theme_listed.reader(region, today, sec_tickers=sec_tickers, kept=kept, bse=bse)
 
 
+# Release 236: what a company's row holds for the decks, the workbook and the checks alone, which no page reads: a quarter of US Biotech's 3.3 MB
+# answer, prepared and sent on every view (the page waited 4.6 s for it on a phone)
+WEB_UNREAD = frozenset({"years", "sector_src", "verify", "capital_missing", "sector_as_of", "sector_end", "rev_line", "held"})
+
+
+def for_page(dive: dict) -> dict:
+    """The dive as the page gets it: every company's row without WEB_UNREAD (frontend unit/r236.test.mjs holds the page to that). The kept dive
+    itself is not changed."""
+    layers = dive.get("layers")
+    if not isinstance(layers, list):
+        return dive
+    return {**dive, "layers": [{**x, "companies": [{k: v for k, v in c.items() if k not in WEB_UNREAD} if isinstance(c, dict) else c for c in x["companies"]]}
+                               if isinstance(x, dict) and isinstance(x.get("companies"), list) else x for x in layers]}
+
+
 @router.get("/theme-dive")
 def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depends(current_profile), kept: bool = False):
     """S4 (Release 225): `kept`: only for a theme that is mapped already, asked beside the page's first read (/sector) and not after it; one that
@@ -1940,6 +1955,7 @@ def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depend
         dive = page_dive(r, theme, m, profile, refresh=refresh, by=by)
     except Preparing as e:                     # us211: its first page is being made: said at once, the page asks again
         return preparing(str(e))
+    dive = for_page(dive)
     return R.ok({**dive, "refresh_state": state} if said else dive)
 
 

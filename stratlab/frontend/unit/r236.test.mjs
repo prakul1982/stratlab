@@ -67,3 +67,11 @@ test("the return page's words from the first frame are the server's own", () => 
   assert.ok(page.includes(`CHECK_IT = "${pick("CHECK")}"`));
   assert.ok(read("src/pages/OptionsBacktest.tsx").includes(`EOD_NOTE = "${read("../backend/app/options/backtest.py").match(/^EOD_NOTE = "([^"]*)"/m)[1]}"`));
 });
+
+test("the theme page reads nothing of a company's row that the server keeps back", () => {
+  const py = read("../backend/app/intel/theme_routes.py");
+  const names = [...py.match(/^WEB_UNREAD = frozenset\(\{([^}]*)\}\)/m)[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  assert.ok(names.includes("years") && !names.includes("calc") && names.length >= 6);
+  const row = read("src/lib/theme.ts").match(/export interface DiveRow \{([\s\S]*?)\n\}/)[1].replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const n of names) assert.doesNotMatch(row, new RegExp(`\\b${n}\\??:`), `DiveRow has no ${n}`);
+});
