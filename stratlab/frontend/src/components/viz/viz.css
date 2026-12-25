@@ -128,3 +128,17 @@
   .viz-filters-end { margin-left: 0; width: 100%; }
 }
 @media (pointer: coarse) { .viz-pick, .viz-reset { min-height: 44px; } }
+
+/* the calm rule: the rest of the filters in a panel under the row, and a chip for each filter that is set */
+.viz-bar { display: grid; gap: var(--s2); min-width: 0; }
+.viz-more { min-height: 36px; padding: 0 13px; border: 1px solid var(--field-line); border-radius: 9px; background: none; font: 600 13.5px var(--sans); color: var(--ink); cursor: pointer; }
+.viz-more:hover { border-color: var(--ink); } .viz-more[data-on], .viz-more[aria-expanded="true"] { border-color: var(--ink); background: var(--chip); } .viz-more:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.viz-more-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 28px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-width: 0; }
+.viz-more-panel > div { display: grid; align-content: start; gap: 8px; min-width: 0; } .viz-more-n { font-size: 13px; color: var(--muted); }
+.viz-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.viz-chips li { display: inline-flex; align-items: center; max-width: 100%; min-height: 32px; border-radius: 16px; background: var(--chip); font-size: 13px; color: var(--ink); } .viz-chips li.viz-chips-end { background: none; }
+.viz-chip-t { padding-left: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .viz-chip-t b { font-weight: 600; }
+.viz-chips li:not(.viz-chips-end) button { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: none; color: var(--muted); cursor: pointer; } .viz-chips li button:hover { color: var(--ink); } .viz-chips button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.viz-chips .viz-reset { min-height: 32px; }
+@media (max-width: 640px) { .viz-more { min-height: 40px; } .viz-more-panel { padding: 12px 12px 14px; } }
+@media (pointer: coarse) { .viz-more { min-height: 44px; } .viz-chips li, .viz-chips .viz-reset { min-height: 40px; border-radius: 20px; } .viz-chips li:not(.viz-chips-end) button { width: 40px; height: 40px; border-radius: 20px; } }

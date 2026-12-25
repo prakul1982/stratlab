@@ -363,7 +363,7 @@ into `viz241`. Side-by-side pictures 42 to 78 were sent too.
 - 71 one IPO: everything the DRHP and RHP give.
 - 73 backtest of a screen: everything; the Run again and Reset buttons are placed oddly, fix them.
 - 75 X-ray of holdings: on the phone too. 76 to 78: phones matter less than laptops, but nothing may be cut off and spacing must be right.
-- 240's alert box: he didn't follow what it was; explained, his yes is still awaited.
+- 240: the owner said "Put 240 live" (26 Dec, about 3:30 am IST). PR 597 is ready and merges itself when green; then check it live.
 
 **The owner's answers on pages 1 to 25 (26 Dec, about 2:30 am IST).** The rule for every page: **the new picture on top, and everything the page
 already has stays on the page below it.** No data point, filter, download, tab, formula or option is removed or hidden behind a Table button; only how
