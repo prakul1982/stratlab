@@ -3394,6 +3394,9 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .toast button { min-height: 44px; }
 }
 
+/* Release 236: a badge outside a table wraps on every phone (Plans' founding-price badge made the signed-in page 481 px wide at 390) */
+@media (max-width: 640px) { .k-badge:not(.k-table *), .badge:not(table *) { max-width: 100%; white-space: normal; text-align: left; line-height: 1.3; } }
+
 /* VR5-004: a chip or badge whose words are longer than the screen ("Promoter pledge or encumbrance", "Earlier financial statements not to be
    relied on (Item 4.02)") wraps inside its own rounded box on a small phone (380px and under; wider ones had room), instead of pushing the page sideways (376px on a 360px screen);
    short ones are unchanged */

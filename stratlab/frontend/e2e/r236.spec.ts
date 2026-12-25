@@ -79,3 +79,22 @@ test("a Free account's gated pages: the plan note never pushes a drawn page down
   }
   expect(bad).toEqual([]);
 });
+
+test("signed-in Plans with the founding price fits the screen, its badge whole", async ({ page }) => {
+  await page.setViewportSize({ width: Math.min(390, page.viewportSize()!.width), height: 844 });
+  await page.route(/\/(me|pricing)(\?.*)?$/, async (r) => {
+    if (r.request().resourceType() === "document") return r.fallback();
+    const res = await r.fetch(), j = await res.json();
+    await r.fulfill({ response: res, json: { ...j, billing_enabled: true, yearly_enabled: true, offer: { ...(j.offer ?? {}), mode: "paid", payments: true, yearly: true,
+      founding: { open: true, until: "2026-12-31T18:29:00+00:00", seats: 100, prices: { basic: 4999, pro: 14999 }, was: { basic: 4999, pro: 19999 }, deadline: "31 Dec 2026, 11:59 pm IST",
+        line: "Founding-member price for the first 100 members.", note: { basic: "", pro: "Founding-member price." }, year: { basic: "₹4,999 a year", pro: "₹14,999 a year" },
+        badge: "Pro yearly: save 37% · founding price for the first 100 members, ends 31 Dec" } } } });
+  });
+  await open(page, "/plans", "Plans", sessionAs("free-token", "u-free", "free@example.com"));
+  const badge = page.getByTestId("founding-badge").locator(".k-badge");
+  await expect(badge).toBeVisible({ timeout: 30_000 });
+  const b = (await badge.boundingBox())!;
+  expect(b.x + b.width).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});

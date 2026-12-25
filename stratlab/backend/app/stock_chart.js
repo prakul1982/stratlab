@@ -35,8 +35,7 @@
   }
   function slice(r) {
     var t = data.t, n = t.length, from = r === "all" ? t[0] : t[n - 1] - RANGES[r][0], i = 0;
-    // from the last close on or before that day, as the app's 1-year change is (key_facts._year_ago): the first close after it gave Reliance
-    // -21.8% here and -21.1% in the app (Release 236)
+    // the last close on or before that day, as in the app (key_facts._year_ago)
     while (i < n - 2 && t[i + 1] <= from) i++;
     return { t: t.slice(i), c: data.c.slice(i) };
   }
