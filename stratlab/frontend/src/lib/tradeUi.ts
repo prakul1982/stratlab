@@ -138,6 +138,14 @@ export function checksOf(e: Held): string {
   return checksLine(passed, run, notRun);
 }
 
+/** A verdict's label as a pill and the words after it: "Trailed buy and hold by 12.6 points; robust, but behind just holding: 4 of 4 robustness checks
+ * run, all 4 passed" is a sentence, 635px wide in one pill, cut off at a phone's edge. The part before the semicolon is the pill, the rest a line under it. */
+export function labelParts(label: string | null | undefined): { pill: string; rest: string | null } {
+  const [pill, ...more] = (label ?? "").split("; ");
+  const rest = more.join("; ");
+  return { pill, rest: rest ? rest[0].toUpperCase() + rest.slice(1) : null };
+}
+
 /** Whether the rules trail buy and hold: a result behind it is not shown as a win. */
 export const trails = (e: Held) => !!e.vs_hold && e.vs_hold.gap <= -0.05;
 

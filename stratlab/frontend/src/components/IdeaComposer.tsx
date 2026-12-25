@@ -154,10 +154,8 @@ export async function buildIdea(idea: string, market?: string, opts: { allIndica
     minScore: out.minScore ?? 0, session: out.session ?? s.session, product: out.product ?? "auto",
     risk: riskForCurrency({ ...s.risk, ...extra, ...out.risk }, instrument?.currency, instrument ? { market: instrument.market, type: instrument.type, tf: out.tf || "1d" } : undefined),
   };
-  // a trailing stop asked for is the stop: the notebook's default 2% stop is not added beside it, where it would decide nearly
-  // every exit unseen (DA-008)
+  // a trailing stop asked for is the stop: no fixed one is asked about beside it (DA-008)
   if ((strategy.risk.trail ?? 0) > 0 && !mentioned.includes("sl") && out.risk?.sl === undefined && !("sl" in extra)) {
-    strategy.risk = { ...strategy.risk, sl: 0 };
     mentioned.push("sl");
   }
   if (!strategy.entry.length) {

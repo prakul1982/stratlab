@@ -37,11 +37,12 @@ test("57.1: what the words don't say is marked Assumed and said under We assumed
   assert.equal(m["Which stock or index: your words name none"], "asked");
   assert.equal(m["Sell when EMA 20 crosses below EMA 50"], "assumed");            // the default sell rule, not the words'
   assert.equal(m["Daily candles"], "assumed");
-  assert.equal(m["Stop loss 2%"], "assumed");
+  // (changed on purpose, Release 240, owner 26 Dec: a stop is suggested in a question, never assumed)
+  assert.equal(m["Stop loss: your words set none, so there is none"], "asked");
   assert.equal(m["Buy when EMA 20 crosses above EMA 50"], "stated");
   assert.equal(r.assumed[0], "RSI is read over 14 candles, its usual length: your words give none.");   // the reading's own first
   assert.ok(r.assumed.includes("Daily candles: your words give no candle length."));
-  assert.ok(r.assumed.includes("A 2% stop loss: your words set none."));
+  assert.ok(!r.assumed.some((a) => /stop loss/.test(a)));
   assert.ok(r.assumed.some((a) => a.startsWith("The sell rule: your words say when to buy, not when to sell")));
   assert.deepEqual([R.READ_MARK.assumed, R.READ_MARK.asked], ["Assumed", "Asked below"]);
 });

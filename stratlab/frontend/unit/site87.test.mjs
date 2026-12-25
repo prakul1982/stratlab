@@ -38,7 +38,7 @@ test("AUTO-LOAD: the next rows are asked for near the end of the rows drawn", ()
 
 test("the one scroll: every table and list block uses it; no phone paging, no row counts, no show-more anywhere", () => {
   const dt = read("src/components/kit/DataTable.tsx");
-  assert.match(dt, /useScrollRows\(box, \{ items: bodyRows, onEnd: loadMore \}\);/);
+  assert.match(dt, /useScrollRows\(box, \{ items: bodyRows, onEnd: loadMore, pending: /);
   assert.doesNotMatch(dt, /phonePage \* pages|Show \{Math\.min|<ShowLess /);
   // (changed on purpose, site89b: a list drawn a table a day says the whole list's rows loaded, `more.loaded`, the table's own otherwise)
   assert.match(dt, /const loaded = more\?\.loaded \?\? allRows\.length;/);
@@ -125,4 +125,17 @@ test("ui-lint R30 (site87): blocks sized to the screen, scrolls that hide three 
   assert.match(rules, /\(c\) a scroll box \$\{Math\.round\(b\.height\)\}px tall/);
   assert.match(rules, /\(d\) "\$\{t\.slice\(0, 40\)\}": a paging or show-more control on a list/);
   assert.match(rules, /column of cards/);
+});
+
+test("Release 240: a phone's list moves with the page unless it would bury the rest of it", () => {
+  assert.equal(S.phoneFlows(844 * 1.2, 844, false, false), true, "1.2 screens in the middle of a page");
+  assert.equal(S.phoneFlows(844 * 2.5, 844, false, false), true);
+  assert.equal(S.phoneFlows(844 * 13, 844, false, false), false, "13 screens with more under it keeps its own scroll");
+  assert.equal(S.phoneFlows(844 * 110, 844, true, false), true, "the page's last list never does");
+  assert.equal(S.phoneFlows(844 * 1.5, 844, false, true), false, "a list still arriving, with more under it");
+  const src = read("src/components/kit/ScrollList.tsx");
+  // the one hook decides it, so every list and every table follow
+  assert.match(src, /phoneFlows\(bottoms\[bottoms\.length - 1\], document\.documentElement\.clientHeight, last, still\.current\)/);
+  assert.match(read("src/components/kit/DataTable.tsx"), /useScrollRows\(box, \{ items: bodyRows, onEnd: loadMore, pending: !!more && loaded < more\.total \}\)/);
+  assert.match(read("e2e/ui-lint-rules.ts"), /\(e\) a list of/);
 });

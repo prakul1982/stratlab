@@ -1,12 +1,27 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { watchSize } from "../../lib/resize";
-import { FLOOR_ROWS, moreBelow, nearEnd, scrollCut, scrollNote, screenRoom } from "../../lib/scrollRows";
+import { FLOOR_ROWS, LAST_SHARE, moreBelow, nearEnd, phoneFlows, scrollCut, scrollNote, screenRoom } from "../../lib/scrollRows";
 
 /* SCROLL BY SCREEN (owner, Release 87: "it works on screen size, how much of the block a person can see on screen. Then you give a scroll,
  * so they don't have to scroll the whole page and can scroll the specific block"): every item of a list or table is in it; a block is never
  * taller than the screen, and only content taller than that scrolls inside the block (header row sticky, whole rows at rest, a fade while
  * more is below, overscroll contained, reachable by keyboard), never for fewer than three hidden rows. The one way to do it, for lists
- * (ScrollList) and the kit's tables (DataTable, useScrollRows). Owner's reference: Movers' table. CSS: .k-scroll-box / .k-scroll in styles.css. */
+ * (ScrollList) and the kit's tables (DataTable, useScrollRows). Owner's reference: Movers' table. CSS: .k-scroll-box / .k-scroll in styles.css.
+ * On a phone a list moves with the page unless it would bury the rest of it (lib/scrollRows.ts phoneFlows). */
+
+/** Phone width, as usePhone (kit/DataTable) reads it. */
+const onPhone = () => !!window.matchMedia?.("(max-width: 640px)").matches;
+
+/** Whether nothing worth scrolling to follows this list on its page (or in the pop-up that holds it). */
+function lastOnPage(list: Element): boolean {
+  const page = list.closest(".modal, dialog, main");
+  if (!page) return false;
+  const end = list.getBoundingClientRect().bottom;
+  let far = end;                       // how far down whatever stands after the list goes: its siblings, its card's, its section's, up to the page
+  for (let at: Element | null = list; at && at !== page; at = at.parentElement)
+    for (let n = at.nextElementSibling; n; n = n.nextElementSibling) { const r = n.getBoundingClientRect(); if (r.height > 0) far = Math.max(far, r.bottom); }
+  return far - end <= LAST_SHARE * document.documentElement.clientHeight;
+}
 
 /** The rows of a scrolling box: a list's items, or a table's body rows. */
 const listRows = (el: HTMLElement): HTMLElement[] => {
@@ -90,13 +105,16 @@ export function ScrollNote({ cut }: { cut: Scrolled | null }) {
 /** Sizes `scroller` to the reader's screen: past what fits (the viewport less the sticky header, the block's head and its foot) it scrolls
  * in whole rows, with the fade under it while more is below. Beside a shorter card whose content fits, a long list gives way to it, so the
  * pair ends level. Never for fewer than three hidden rows: then every row shows. `box`: the element whose top and bottom count as the list's
- * (ScrollList's wrapper). `onEnd`: called when the reader nears the end of the rows drawn (a list whose server sends more). Returns whether
+ * (ScrollList's wrapper). `onEnd`: called when the reader nears the end of the rows drawn (a list whose server sends more; `pending`: it still
+ * has some, said apart where `onEnd` is held back while a part is on its way). Returns whether
  * it scrolls now. `off`: leave the box as it is. */
-export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, items = listRows, off = false, onEnd }:
-  { box?: RefObject<HTMLElement | null>; items?: (el: HTMLElement) => HTMLElement[]; off?: boolean; onEnd?: () => void } = {}): Scrolled | null {
+export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, items = listRows, off = false, onEnd, pending }:
+  { box?: RefObject<HTMLElement | null>; items?: (el: HTMLElement) => HTMLElement[]; off?: boolean; onEnd?: () => void; pending?: boolean } = {}): Scrolled | null {
   const [over, setOver] = useState<Scrolled | null>(null);
   const end = useRef(onEnd);
   end.current = onEnd;
+  const still = useRef(false);         // the server has more of its rows to send
+  still.current = pending ?? !!onEnd;
   useLayoutEffect(() => {
     const el = scroller.current, wrap = box?.current ?? null;
     const clear = () => { el?.removeAttribute("data-over"); el?.removeAttribute("data-more"); if (el) el.style.maxHeight = ""; };
@@ -108,6 +126,7 @@ export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, it
       if (inBox && r.height > 0) end.current();
     };
     const more = () => { el.toggleAttribute("data-more", el.hasAttribute("data-over") && moreBelow(el.scrollTop, el.clientHeight, el.scrollHeight)); near(); };
+    let last: boolean | null = null;  // a phone's list taller than the screen: whether nothing followed it, as last measured
     const run = () => {
       const list = wrap ?? el;
       const top = el.getBoundingClientRect().top + el.clientTop - el.scrollTop;
@@ -124,7 +143,9 @@ export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, it
       const peer = card ? peerHeight(card) : null;
       // beside a shorter card, give way to it, but to no fewer than FLOOR_ROWS rows while the screen has room for them
       if (peer !== null && bottoms.length) avail = Math.min(avail, Math.max(Math.floor(peer - head - below), Math.ceil(bottoms[Math.min(FLOOR_ROWS, bottoms.length) - 1])));
-      const cut = scrollCut(bottoms, avail);
+      let cut = scrollCut(bottoms, avail);
+      last = cut.over && onPhone() ? lastOnPage(list) : null;
+      if (last !== null && phoneFlows(bottoms[bottoms.length - 1], document.documentElement.clientHeight, last, still.current)) cut = { ...cut, over: false };
       if (!cut.over) clear();
       // the box's own edges (its borders, a sideways scrollbar) are added, so the rows' area ends exactly on the last whole row
       else { el.setAttribute("data-over", ""); el.style.maxHeight = `${cut.fit + Math.max(0, el.offsetHeight - el.clientHeight)}px`; }
@@ -136,7 +157,11 @@ export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, it
     // its own card (a note that opens under the list), and the row it stands in only while something can stand beside it
     const card = (wrap ?? el).closest(".k-card"), row = card?.parentElement ?? null;
     const inRow = () => { if (card && besideOthers(card)) run(); };
+    // a phone: what comes after the list often arrives after it, so whether it is the page's last is asked again as the page grows
+    const page = (wrap ?? el).closest(".modal, dialog, main");
+    const grown = () => { if (last !== null && lastOnPage(wrap ?? el) !== last) run(); };
     const stops = [watchSize(el, run), ...(content ? [watchSize(content, run)] : []), ...(card ? [watchSize(card, run)] : []),
+      ...(page ? [watchSize(page, grown)] : []),
       ...(row ? [watchSize(row, inRow)] : []), ...(row?.parentElement ? [watchSize(row.parentElement, inRow)] : [])];
     el.addEventListener("scroll", more, { passive: true });
     window.addEventListener("resize", run);

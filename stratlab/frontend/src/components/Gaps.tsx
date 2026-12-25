@@ -3,7 +3,7 @@ import { api } from "../lib/api";
 import { money } from "../lib/format";
 import { useApp } from "../lib/app";
 import { INDIA_FEED, reconnectAt, searchableNow, type DataNote } from "../lib/dataBack";
-import { defaultExit, opSay, READ_MARK, readAs, refName, saysWhenToSell, statedIn } from "../lib/rules";
+import { defaultExit, opSay, READ_MARK, readAs, refName, saysWhenToSell, sizedWithoutStop, statedIn, suggestedStop } from "../lib/rules";
 import type { Instrument, Market, Strategy } from "../lib/types";
 import { InstrumentSearch } from "./InstrumentSearch";
 import { Badge, Card, CardHead, Notice } from "./kit";
@@ -22,7 +22,7 @@ export interface GapInfo {
   assumed?: string[];
 }
 
-interface Opt { label: string; explain: string; rec?: boolean; apply: (s: Strategy) => Strategy | "pick-market" | { instrument: Instrument } }
+interface Opt { label: string; explain: string; rec?: boolean; /** offered, not what the rules hold until it is picked */ suggest?: boolean; apply: (s: Strategy) => Strategy | "pick-market" | { instrument: Instrument } }
 interface Q { id: string; short: string; title: string; why: string; options: Opt[]; search?: Market }
 
 const plain = (r: Strategy["entry"][number]["l"]) => refName(r);
@@ -80,8 +80,8 @@ function questions(s: Strategy, gaps: GapInfo, hasInstrument: boolean, defaults:
       opts.push({ label: `${sell ? "Buy back" : "Sell"} when ${plain(d.l)} ${opSay(d.op)} ${d.r.t === "num" ? d.r.v : plain(d.r)}`, rec: true,
         explain: "Exit when the entry condition no longer holds.", apply: (st) => ({ ...st, exit: defaultExit(st) }) });
     }
-    opts.push({ label: r.tgt > 0 ? "Only my stop loss and target" : "No sell rule, only my stop loss", rec: !opts.length,
-      explain: r.tgt > 0 ? "Exit only at a fixed loss or gain." : "A trade closes only if the stop loss is hit, or at the end of the test.", apply: (st) => ({ ...st, exit: [] }) });
+    opts.push({ label: r.tgt > 0 ? (r.sl > 0 ? "Only my stop loss and target" : "Only my target") : r.sl > 0 ? "No sell rule, only my stop loss" : "No sell rule", rec: !opts.length,
+      explain: r.tgt > 0 ? (r.sl > 0 ? "Exit only at a fixed loss or gain." : "Exit only at a fixed gain.") : r.sl > 0 ? "A trade closes only if the stop loss is hit, or at the end of the test." : "A trade closes only at a stop loss or a target, if you set one, or at the end of the test.", apply: (st) => ({ ...st, exit: [] }) });
     qs.push({ id: "exit", short: "Sell rule", title: "When should it sell?",
       why: spoke ? `We couldn't turn what your words say about selling into a rule. ${dflt.length ? "Until you choose, the default below is the sell rule." : "Add it under The rules, or choose one here."}` : !s.entry.length ? "No rule is written yet." : dflt.length ? "Your idea says when to buy but not when to sell. Until you choose, the default below is the sell rule." : "Your idea says when to buy but not when to sell, and no sell rule is set.",
       options: opts });
@@ -95,27 +95,29 @@ function questions(s: Strategy, gaps: GapInfo, hasInstrument: boolean, defaults:
       ] });
   }
   if (!m.has("sl")) {
-    const lv = s.tf === "1d" ? [1, 2, 4] : [0.5, 1, 2];
-    qs.push({ id: "sl", short: "Stop loss", title: "How big a loss will you accept on one trade?", why: "A stop loss sells automatically if the price falls this far.",
+    // none is in the rules until one is picked (owner, 26 Dec 2026): the middle one is offered, "No stop loss" is what stands
+    const mid = suggestedStop(s.tf), lv = [mid / 2, mid, mid * 2];
+    qs.push({ id: "sl", short: "Stop loss", title: "How big a loss will you accept on one trade?", why: `A stop loss ${sell ? "buys back" : "sells"} automatically if the price ${sell ? "rises" : "falls"} this far. ${r.sl > 0 ? "" : "Your rules have none until you pick one."}`.trim(),
       options: [
         { label: `${lv[0]}% (smallest)`, explain: "Small losses; normal wiggles may hit it.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: lv[0] } }) },
-        { label: `${lv[1]}% (middle)`, rec: true, explain: "Room for normal moves; losses stay moderate.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: lv[1] } }) },
+        { label: `${lv[1]}% (middle)`, suggest: true, explain: "Room for normal moves; losses stay moderate.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: lv[1] } }) },
         { label: `${lv[2]}% (widest)`, explain: "More room, bigger losses, smaller positions.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: lv[2] } }) },
-        { label: "No stop loss", explain: "A losing trade runs until the sell rule fires.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: 0 } }) },
+        { label: "No stop loss", rec: true, explain: s.exit.length ? `A losing trade runs until the ${sell ? "buy-back" : "sell"} rule fires.` : "A losing trade runs until the end of the test.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: 0 } }) },
       ] });
   }
   if (!m.has("tgt")) {
-    const sl = r.sl || 2, hasExit = s.exit.length > 0;
+    const sl = r.sl || suggestedStop(s.tf), times = (n: number) => (r.sl > 0 ? ` (${n}× the stop)` : ""), hasExit = s.exit.length > 0;
     // never a target the person didn't ask for: "No target" is the default, and it is what the rules hold (R5O-010)
     qs.push({ id: "tgt", short: "Target", title: "Take profit at a fixed gain?", why: hasExit ? "Your sell rule will close trades; a target also closes a trade at a fixed gain." : "Without a sell rule, a target is what closes a trade at a gain.",
       options: [
-        { label: hasExit ? "No target, let the sell rule decide" : "No target", rec: true, explain: hasExit ? "Trades run until the sell rule fires." : "Trades close at the stop loss or at the end of the test.",
+        { label: hasExit ? "No target, let the sell rule decide" : "No target", rec: true, explain: hasExit ? "Trades run until the sell rule fires." : r.sl > 0 ? "Trades close at the stop loss or at the end of the test." : "Trades stay open until the end of the test.",
           apply: (st: Strategy) => ({ ...st, risk: { ...st.risk, tgt: 0 } }) },
-        { label: `${+(sl * 2).toFixed(2)}% (2× the stop)`, explain: "A gain of twice the stop.", apply: (st) => ({ ...st, risk: { ...st.risk, tgt: +(sl * 2).toFixed(2) } }) },
-        { label: `${+(sl * 3).toFixed(2)}% (3× the stop)`, explain: "A bigger gain; fewer trades reach it.", apply: (st) => ({ ...st, risk: { ...st.risk, tgt: +(sl * 3).toFixed(2) } }) },
+        { label: `${+(sl * 2).toFixed(2)}%${times(2)}`, explain: r.sl > 0 ? "A gain of twice the stop." : "Closes the trade at this gain.", apply: (st) => ({ ...st, risk: { ...st.risk, tgt: +(sl * 2).toFixed(2) } }) },
+        { label: `${+(sl * 3).toFixed(2)}%${times(3)}`, explain: "A bigger gain; fewer trades reach it.", apply: (st) => ({ ...st, risk: { ...st.risk, tgt: +(sl * 3).toFixed(2) } }) },
       ] });
   }
-  if (!m.has("riskPct")) {
+  // with no stop there is no loss to measure the risk by, and the share is not used (NO_STOP_SIZE_NOTE): nothing to ask
+  if (!m.has("riskPct") && !sizedWithoutStop(r)) {
     qs.push({ id: "risk", short: "Risk per trade", title: "How much should one trade risk?", why: `If the stop loss hits, you lose about this much of ${money(r.capital, currency)}.`,
       options: [0.5, 1, 2].map((v) => ({ label: `${v}% (${money((r.capital * v) / 100, currency)})`, rec: v === 1,
         explain: v === 0.5 ? "The smallest of the three." : v === 1 ? "The middle one." : "The largest: bigger swings both ways.",
@@ -185,6 +187,7 @@ export function GapsCard({ s, gaps, hasInstrument, currency, onStrategy, onInstr
               {now.options.map((o) => (
                 <button type="button" key={o.label} className="k-starter" onClick={() => onStrategy(choose(now, o, s))}>
                   {o.rec && <Badge tone="ok" dot={false}>Default</Badge>}
+                  {o.suggest && <Badge tone="plain" dot={false}>Suggested</Badge>}
                   <b>{o.label}</b><span className="k-small k-muted">{o.explain}</span>
                 </button>
               ))}

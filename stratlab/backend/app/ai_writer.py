@@ -742,7 +742,7 @@ def check_against_text(out: dict, text: str) -> dict:
     risk = {**dict(out.get("risk") or {}), **{k: v for k, v in risk0.items() if k in ("tgt", "sl")}}
     mentioned = set(out.get("mentioned") or [])
     # a stop or target the sentence never asks for is the AI's own (DP1-005: a 2% stop nobody asked for, counted as said):
-    # left out, so the notebook's default stop is shown as a default and the question about it is asked
+    # left out, so the notebook has no stop until its person picks one, and the question about it is asked
     first = out.get("risk") or {}
     read_here = {k for k in ("tgt", "sl") if risk0.get(k) and risk0.get(k) != first.get(k)}     # read above from a rule
     for k, said in (("sl", _STOP_WORDS), ("tgt", _TGT_WORDS), ("trail", _TRAIL_WORDS)):

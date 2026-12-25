@@ -82,7 +82,8 @@ test("DA-008: a trailing stop is in the main rules, and a default stop is said",
   assert.match(rules, /data-testid="default-stop-note"/);
   const compose = read("src/components/IdeaComposer.tsx");
   assert.match(compose, /\(strategy\.risk\.trail \?\? 0\) > 0 && !mentioned\.includes\("sl"\)/);
-  assert.match(compose, /strategy\.risk = \{ \.\.\.strategy\.risk, sl: 0 \}/);
+  // (changed on purpose, Release 240, owner 26 Dec: no stop is added to any idea, so there is none to take out here)
+  assert.equal(R.blankStrategy().risk.sl, 0);
   // (changed on purpose, release 236: it is said after the first run too; it used to vanish there while the stop went on deciding exits)
   assert.match(read("src/pages/NotebookPage.tsx"), /defaultStop=\{stopIsDefault\(s, gaps\)\}/);
 });
