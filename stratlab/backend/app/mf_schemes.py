@@ -388,7 +388,7 @@ def funds() -> dict:
             f["plans"].append({"code": p["code"], "plan": plan_word(p), "option": p.get("option") or "", "name": p["name"],
                                "nav": p["nav"], "date": p["date"], "isin": p.get("isin") or p.get("isin2") or "",
                                "isins": [i for i in (p.get("isin"), p.get("isin2")) if i], "launch": m[0], "min": m[1]})
-    out = {"by_id": by_id, "by_key": by_key, "subs": perf.get("subs") or [], "report": perf.get("report"),
+    out = {"by_id": by_id, "by_key": by_key, "subs": [[navs.said_right(str(x)) for x in s] for s in perf.get("subs") or []], "report": perf.get("report"),
            "perf_at": perf.get("at"), "nav_read": navs.as_of(daily.get("read_at"))}
     with _lock:
         _mem["funds"], _mem["fkey"] = out, fkey
@@ -481,7 +481,7 @@ def search(q: str = "", sub: str = "", limit: int = 300) -> dict:
     start()
     fs = funds()
     words = [w for w in re.findall(r"[a-z0-9]+", (q or "").lower()) if w not in _STOP]
-    sub_i = next((i for i, s in enumerate(fs["subs"]) if s[1].lower() == (sub or "").strip().lower()), None) if sub else None
+    sub_i = next((i for i, s in enumerate(fs["subs"]) if s[1].lower() == navs.said_right(sub or "").strip().lower()), None) if sub else None
     hits = []
     if sub and sub_i is None:
         fs = {**fs, "by_id": {}}               # a sub-category the table doesn't have: no fund, not the funds without one

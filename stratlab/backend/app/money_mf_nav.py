@@ -113,7 +113,7 @@ def _columns(header: str) -> dict[str, int] | None:
 
 def said_right(category: str) -> str:
     """The official category with its file's own slip put right (Release 227: AMFI's "Hybrid Scheme - Conservative Hyrbid Fund")."""
-    return re.sub(r"\bHyrbid\b", "Hybrid", category)
+    return re.sub(r"\bHyrbid\b", "Hybrid", category, flags=re.I)
 
 
 def parse(text: str) -> dict:
