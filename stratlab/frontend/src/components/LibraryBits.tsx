@@ -158,7 +158,7 @@ export function LibraryTable({ rows, actions, extra, label = "Strategies", rules
     <>
       <div className="lib-table">
         {/* site87 (owner: "scroll the specific block"): every strategy, the table a block sized to the screen, scrolling inside past that */}
-        <DataTable label={label} rows={sorted} rowKey={(e) => e.id} columns={cols} stack
+        <DataTable label={label} rows={sorted} rowKey={(e) => e.id} rowAttrs={(e) => ({ "data-lib": e.id })} columns={cols} stack
           sort={{ key: by?.key ?? "", desc: by?.desc ?? true, onSort: (k) => setBy((b) => (b?.key === k ? { key: k as SortKey, desc: !b.desc } : { key: k as SortKey, desc: true })) }}
           detail={{ label: "Rules and details", render: details }} />
       </div>

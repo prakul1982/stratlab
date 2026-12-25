@@ -180,7 +180,8 @@ test("VR1-171, VR1-173, VR1-180, VR1-181: the library's width, count line, level
   const p = read("src/pages/PublicLibrary.tsx");
   assert.match(p, /shown\.length !== rows\.length &&/);
   assert.match(p, /<ChipBar label="Market" options=\{markets\} value=\{market\} onChange=\{setMarket\} wrap \/>/);
-  assert.match(read("src/pages/LibraryPage.tsx"), /<ChipBar label="Market" options=\{choices\} value=\{market\} onChange=\{setMarket\} wrap \/>/);
+  // Release 241: the signed-in library's market choice is a drop-down in its filter bar, so there are no chips to cut off
+  assert.match(read("src/pages/LibraryPage.tsx"), /<Pick label="Market" value=\{market\}/);
   assert.match(read("src/components/LibraryBits.tsx"), /<DataTable label=\{label\} rows=\{sorted\}/);   // the cards' title alignment is moot: one table (owner, 4 Nov)
   assert.match(read("src/pages/admin/admin.css"), /\.adm-plan \{ align-items: flex-start; justify-content: center; gap: 2px; min-height: 48px; \}/);
 });

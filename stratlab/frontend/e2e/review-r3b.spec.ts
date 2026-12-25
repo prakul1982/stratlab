@@ -94,11 +94,8 @@ async function showAllCards(page: import("@playwright/test").Page) {
 
 test("Library: groups say what they hold and ST S2 is spelled out (R3-014)", async ({ page }) => {
   const errors = await open(page, "/library");
-  // (changed on purpose, rel106 merging lane-site115 LIVE20B-009: on a phone "Whose" is in the Filters sheet; opened to press it, closed again)
-  const sheet = page.getByTestId("filters-button");
-  if (await sheet.count()) await sheet.click();
-  await page.getByRole("radio", { name: "StratLab's own" }).click();
-  if (await sheet.count()) await page.getByRole("button", { name: "Show results" }).click();
+  // (changed on purpose, Release 241: the filters are drop-downs in one bar, on a phone too; StratLab's own is what it opens on)
+  await expect(page.getByTestId("filter-bar").getByLabel("Whose")).toHaveValue("official");
   const cards = page.locator(".lib-table tbody tr:not(.k-detail-row)");        // one table since TABLES EVERYWHERE (owner, 4 Nov)
   await expect(cards.first()).toBeVisible({ timeout: 30_000 });
   await showAllCards(page);
