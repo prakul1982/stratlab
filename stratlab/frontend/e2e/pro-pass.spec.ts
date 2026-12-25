@@ -21,8 +21,18 @@ test("a private Pro link is kept until sign-in, then switches Pro on and says un
   await page.evaluate((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); },
     { token_type: "bearer", expires_in: 86400, expires_at: at, refresh_token: "r", access_token: "load-1", user: { id: "u-load-1", aud: "authenticated", email: "load1@example.com", role: "authenticated", app_metadata: { provider: "google" }, user_metadata: {} } });
   await page.reload();
-  await expect(page.getByText("Welcome, Acme team. Pro is on for this account until")).toBeVisible();
+  const hello = page.getByRole("dialog", { name: "Welcome, Acme team" });
+  await expect(hello).toBeVisible();
+  await expect(hello).toContainText("StratLab Pro is on for this account");
+  await expect(hello).toContainText("25 Mar 2027");
   expect(sent).toEqual([{ code: CODE }]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/pass-in.png` });
+  if (process.env.E2E_SHOTS) {
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/pass-dark.png` });
+  }
+  await hello.getByRole("link", { name: "Look up a company" }).click();
+  await expect(hello).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe("/research");
   expect(await page.evaluate(() => localStorage.getItem("stratlab.pass"))).toBeNull();
 });

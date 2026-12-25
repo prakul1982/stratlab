@@ -10,6 +10,7 @@ const at = (href) => {
 };
 at("https://stratlab.studio/");
 const { capturePass, keptPass, dropPass, passLine } = await import("../src/lib/share.ts");
+const { welcomed } = await import("../src/lib/passWelcome.ts");
 
 test("the code is kept until it is dropped, and leaves the address", () => {
   at("https://stratlab.studio/research/themes?q=defence&pass=acme-0123456789abcdef");
@@ -28,8 +29,12 @@ test("something that is no code is not kept", () => {
 });
 
 test("each answer has its words", () => {
-  const day = () => "25 Mar 2027";
-  assert.equal(passLine({ status: "given", until: "x", label: "Acme team" }, day), "Welcome, Acme team. Pro is on for this account until 25 Mar 2027.");
-  assert.equal(passLine({ status: "paying" }, day), "This account already has Pro.");
-  for (const status of ["full", "ended", "bad_code"]) assert.match(passLine({ status }, day), /Pro link/);
+  assert.equal(passLine({ status: "paying" }), "This account already has Pro.");
+  for (const status of ["full", "ended", "bad_code"]) assert.match(passLine({ status }), /Pro link/);
+});
+
+test("only an answer that switched Pro on gets the big welcome", () => {
+  assert.deepEqual(welcomed({ status: "given", until: "x", label: "Acme team" }), { label: "Acme team", until: "x" });
+  assert.deepEqual(welcomed({ status: "already", until: "x" }), { label: "", until: "x" });
+  for (const status of ["given", "paying", "full", "ended", "bad_code"]) assert.equal(welcomed({ status }), null);
 });
