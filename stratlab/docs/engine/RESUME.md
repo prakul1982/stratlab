@@ -355,6 +355,12 @@ already has stays on the page below it.** No data point, filter, download, tab, 
 the main data is shown changes. Expert level: "don't make them beginner friendly", every figure an expert needs. Filters are always on show, look like
 drop-downs, and act on the picture and the table together.
 
+**Level (the owner, the same night):** "maximum level of filtering, maximum level of a person can personalize how he wants to see a certain type of data", but
+"don't make it so complicated that a beginner also can't use": just above intermediate. So: the first look is one clear picture with good defaults; every control
+is on show in one filter row (drop-downs that name their current choice); where a picture has a choice to make, its own small controls say Place by, Size by, Colour by; the
+table under it sorts by every column, picks its columns and exports what is shown; a person's choices are kept for their next visit and in the page's
+address, with one Reset. "As many data points as we can in a single place, not in a cluttered way, in a very visual form."
+
 | Page | Answer | Must also have |
 |---|---|---|
 | 1 Invest home | build | the shortcut boxes stay (top or bottom) |
