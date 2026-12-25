@@ -339,13 +339,18 @@ export function splitEmptyRows(b: Block): EmptyRows {
 
 /* deep206web (coordinator, HDFCBANK's "What most investors miss": 1,960 px of five stacked blocks, "Every check run" and "More checks run"
  * one list split in two, a filing table repeating the checks, all-dash checks as full rows): the section's check tables become one.
- *  - a table whose columns are a subset of an earlier table's, keyed by the same first column, joins it (its missing cells a dash);
- *  - a two-column table keyed by that first column ("Where each fact is filed") puts its sources under the names of the rows it names,
+ *  - a table whose columns are a subset of an earlier table's, keyed by the same first column, joins it (its missing cells a dash). Rel236:
+ *    a column is the same one only when its id AND its heading are (`sameColumn`): the statements' second five years came under the first
+ *    five years' headings, as both tables number their columns y0 to y4;
+ *  - a two-column table of words keyed by that first column ("Where each fact is filed"; never a column of figures) puts its sources under the names of the rows it names,
  *    each a link where the server gave one (`sources`), and goes;
  *  - in the joined table, rows that stand out come first; rows with no figure that don't stand out are said in a line under it, grouped
  *    by where they stand ("Checked, nothing to show. Not filed in the filings stored: A and B."). */
 export type LinkPart = { text: string; url?: string };
 const keyText = (r: Row, col: string) => cellText(rowCells(r)[col]);
+const heading = (c: DocColumn) => (c.label ?? c.id).trim().toLowerCase();
+/** The one rule for putting a table's rows under another's headings: each column has the same id, the same heading and the same kind. */
+export const sameColumn = (a: DocColumn, b: DocColumn) => a.id === b.id && heading(a) === heading(b) && !!a.numeric === !!b.numeric;
 export function composeCheckTables(all: Block[]): { blocks: Block[]; lines: Map<Block, string[]> } {
   const lines = new Map<Block, string[]>();
   const tables = all.filter((b) => b.kind === "table" && tableColumns(b).length >= 2);
@@ -353,19 +358,20 @@ export function composeCheckTables(all: Block[]): { blocks: Block[]; lines: Map<
   for (const main of tables) {
     if (!out.includes(main)) continue;
     const mc = tableColumns(main), key = mc[0].id;
+    if (mc.slice(1).every((c) => c.numeric)) continue;             // a table of figures (a statement, a span of years) is no list of checks: it stays whole
     let merged: Block = main;
     let changed = false;
     for (const t of tables) {
       if (t === main || !out.includes(t) || out.indexOf(t) < out.indexOf(main)) continue;
       const tc = tableColumns(t);
       if (tc[0].id !== key) continue;
-      if (tc.length >= 3 && tc.every((c) => mc.some((m) => m.id === c.id))) {
+      if (tc.length >= 3 && tc.every((c) => mc.some((m) => sameColumn(m, c)))) {
         merged = { ...merged, rows: [...(merged.rows ?? []), ...(t.rows ?? [])] };
         out = out.filter((b) => b !== t); changed = true;
         continue;
       }
       const names = new Set((merged.rows ?? []).map((r) => keyText(r, key)));
-      if (tc.length === 2 && (t.rows ?? []).length > 0 && (t.rows ?? []).every((r) => names.has(keyText(r, key)))) {
+      if (tc.length === 2 && !tc[1].numeric && (t.rows ?? []).length > 0 && (t.rows ?? []).every((r) => names.has(keyText(r, key)))) {
         const col = tc[1];
         const by = new Map<string, LinkPart[]>();
         for (const r of t.rows ?? []) {
