@@ -559,8 +559,14 @@ def test_limits_grow_with_profits():
     assert budget(store, "nifty_spread", 4000) == pytest.approx(5200)
     assert risk.can_open(MarginKite(130000), store, "x", 5100, 0)          # 5,100 fits the grown 5,200 cap
     assert not risk.can_open(MarginKite(130000), store, "x", 5300, 0)
-    risk.update_drawdown(MarginKite(500000), store)
+    risk.update_drawdown(MarginKite(500000), store)               # one odd reading changes nothing
+    assert float(store.get("size_mult")) == pytest.approx(1.3) and store.get("equity_peak") == 130000
+    risk.update_drawdown(MarginKite(131000), store)
+    for _ in range(3):                                            # three in a row: it is real
+        assert float(store.get("size_mult")) == pytest.approx(1.3)
+        risk.update_drawdown(MarginKite(500000), store)
     assert float(store.get("size_mult")) == pytest.approx(config.MAX_GROW)
+    assert [e["kind"] for e in store.events].count("equity_jump") == 2
 
 
 def test_order_call_retries_an_ip_refusal_on_a_new_connection():

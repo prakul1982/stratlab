@@ -198,7 +198,7 @@ def main() -> None:
                         my_ip = outbound_ip()
                         if not relay.bypassed():
                             check_ip(store, my_ip)
-                    if active and config.LIVE and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
+                    if active and config.LIVE and now.hour < 23 and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
                         store.put("dd_slot", now.strftime("%H:%M"))
                         risk.update_drawdown(kite, store)
                         try:
@@ -210,6 +210,7 @@ def main() -> None:
                         # owner's own trades or withdrawals moved the account: start the drawdown count from here
                         store.put("reset_peak_done", str(control.get("reset_peak")))
                         store.put("equity_peak", 0)
+                        store.put("equity_ok", 0)
                         risk.update_drawdown(kite, store)
                         store.log("peak_reset", None, peak=store.get("equity_peak"), note=str(control.get("reset_peak")))
                     rerun = control.get("rerun") or {}       # {"date": today, "names": [...]}: decide again today

@@ -143,6 +143,18 @@ def update_drawdown(kite, store) -> None:
         # half the account gone is not what this book's trade sizes can lose: a withdrawal or a misread of the funds.
         # Leave the peak and the sizing alone
         return
+    ok = float(store.get("equity_ok") or 0)
+    if ok and eq > ok * 1.05:
+        # a rise of over 5% must last: 24 Dec 2026, 23:30 read 121k for a 108.5k account, with no trade and no deposit.
+        # A fall counts at once
+        n = int(store.get("equity_jump_n") or 0) + 1
+        if n == 1:
+            store.log("equity_jump", None, before=ok, now=eq, segments=breakdown(m))
+        store.put("equity_jump_n", n)
+        if n < 3:
+            return
+    store.put("equity_jump_n", 0)
+    store.put("equity_ok", eq)
     peak = max(float(store.get("equity_peak") or 0), eq)
     store.put("equity_peak", peak)
     mult = 0.5 if eq < peak * (1 - config.DRAWDOWN_HALVE) else 1.0
