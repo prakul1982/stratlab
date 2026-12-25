@@ -5,7 +5,7 @@ import { useApp } from "../../lib/app";
 import { dateOnly, money } from "../../lib/format";
 import { Badge, Card, CardHead, DataTable, ErrorState, Skeleton, Stat, StatRow, type Column } from "../../components/kit";
 
-type Row = { user: string | null; region: string; symbol: string; name: string; payment_id: string; amount: number; paid_at: string; until: string; state: "running" | "ended" | "refunded" };
+type Row = { user: string | null; region: string; symbol: string; name: string; payment_id: string; amount: number; paid_at: string; until: string; state: "running" | "ended" | "refunded"; downloaded_at?: string | null; refundable?: boolean };
 type View = { price: number; days: number; sold: number; running: number; ended: number; refunded: number; rows: Row[] };
 const STATE = { running: ["Running", "ok"], ended: ["Ended", "plain"], refunded: ["Refunded", "warn"] } as const;
 
@@ -22,6 +22,8 @@ export function DeckPassPanel() {
     { key: "a", header: "Amount", numeric: true, sortValue: (r) => r.amount, cell: (r) => money(r.amount, "INR", 0) },
     { key: "p", header: "Paid", sortValue: (r) => r.paid_at, cell: (r) => dateOnly(r.paid_at) },
     { key: "t", header: "Runs until", sortValue: (r) => r.until, cell: (r) => dateOnly(r.until) },
+    { key: "d", header: "Downloaded", sortValue: (r) => r.downloaded_at ?? "", cell: (r) => (r.downloaded_at ? dateOnly(r.downloaded_at) : "Not yet") },
+    { key: "r", header: "Refund if asked", cell: (r) => (r.state === "refunded" ? "Done" : r.refundable ? "Yes" : "No") },
     { key: "s", header: "State", sortValue: (r) => r.state, cell: (r) => <Badge tone={STATE[r.state][1]} dot={false}>{STATE[r.state][0]}</Badge> },
   ];
   return (

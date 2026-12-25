@@ -30,7 +30,7 @@ export const FAQ: Faq[] = [
       "If you already pay for a plan, your free time is saved and starts when your paid plan ends."] },
   { q: "What does it cost, and can I cancel?",
     a: ["The Free plan costs nothing. Basic and Pro are subscriptions paid monthly or yearly; the Plans page (stratlab.studio/plans) shows each price and what each plan adds.",
-      "A paid plan renews until you cancel it, which you can do any time from Account → Plan and usage. Any payment, monthly or yearly, is refunded in full if you ask within 7 days of it; after that the period isn't refunded, but a double charge, a charge after cancelling or a plan that didn't start always is. The Cancellation and refunds page (stratlab.studio/refunds) has the details."] },
+      "A paid plan renews until you cancel it, which you can do any time from Account → Plan and usage. A plan payment, monthly or yearly, is refunded in full if you ask within 7 days of it and haven't downloaded a deck or an Excel model since, once a person; after that the period isn't refunded, but a double charge, a charge after cancelling or a plan that didn't start always is. The Cancellation and refunds page (stratlab.studio/refunds) has the details."] },
 ];
 
 /** An answer as one block of text, for the page's markup for search engines. */

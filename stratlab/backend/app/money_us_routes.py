@@ -400,5 +400,7 @@ def fa_csv(cy: int = Query(..., ge=2000, le=2100), profile=Depends(family.person
     M.need(profile, "us_tax", "Schedule FA")
     M.throttle(profile, "tax_export", 60, 3600, "That's a lot of downloads in an hour. Try again a little later.")
     v = view(profile, None, cy)
+    from . import refunds
+    refunds.downloaded(profile, refunds.TAX_FILE)
     return Response(money_itr.csv_text(money_itr.fa_table(v["fa"])), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="stratlab-schedule-FA-CY{cy}.csv"'})

@@ -355,7 +355,7 @@ def build(kind: str, profile: dict, ctx: dict | None = None) -> tuple[str, str, 
         return _compose(f"Receipt: StratLab company deck, {symbol}", [
             f"Thanks for your payment. {symbol}'s full analysis is yours until {end}: its page, the PDF, the PowerPoint and the Excel model, made again "
             "with what it files in that time.",
-            "It was a one-time payment: nothing renews and there is nothing to cancel.",
+            "It was a one-time payment: nothing renews. Once a file is downloaded it isn't refunded; before that, in full within 7 days if you ask.",
             f"Invoice number {inv.get('number') or ''}. It is saved in Account, where you can print it or save it as a PDF."],
             ("Open the company", f"/research/{'US' if str(ctx.get('period')).endswith('|US') else 'IN'}/{symbol}" if symbol else "/research"),
             transactional=tx, label="Receipt", extra=receipt_blocks(inv),

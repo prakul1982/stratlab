@@ -28,6 +28,11 @@ engine's build (`universe.kinds_settled`) and on every public or shared page (`p
 a rule of this sort there, once, and bump only `membership`.** A rules bump would ask the AI's fit and audit questions again for every theme
 (`theme_base.misfit_moves`, `audit_moves` keep their answer by RULES). Replay: 21 golden themes and live captures of the three US and Indian themes, before and after.
 
+**Release 229** (25 Dec): a ₹99 deck isn't refunded once one of its files is downloaded (`deck_pass.downloaded`, `refundable`; Admin's table says so); decks bought
+before 26 Dec keep the 7-day terms. Plans (once a person) and the tax pass follow the same rule: `refunds.py` notes every deck, Excel and tax file sent
+("file:deck", "file:tax") and answers Admin → Money's "Can this be refunded?". The sample deck: decks up to 3 MB are kept (`computed.KIND_MAX`), and
+`library_admin.old_decks` never gives the cleaner the one visitors are offered. The calculator's Excel download is at its top.
+
 **Release 228** (25 Dec): `members_filed.tick` reads up to 6 companies a turn, 160 a day; `routes.with_page_close`: a US page whose quote couldn't be read shows its
 public page's last close (NVIDIA, a minute after a restart); the US results days list companies the app has a page for, largest first (`concalls.us_rows`); "Hybrid"
 right in the funds list; a theme's kept headlines are read again behind the page once 8 hours old (`theme_routes._news_read`: they were kept for the map's whole life). **The machine was replaced on 25 Dec**: the live test sign-in is `POST auth/v1/otp` for the StratLab mailbox, its code read from that mailbox

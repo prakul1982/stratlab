@@ -193,8 +193,11 @@ def _decks(q: str = "", region: str = "") -> list[dict]:
 
 def old_decks() -> list[str]:
     """The kept theme decks nobody is served any more (deck_served: an earlier day's, or made by older code), by id: a deck is kept for
-    the India day it was made on, so each day's leaves one behind for good (storage_clean removes them at night)."""
-    return [hk for hk, e in computed.index("deck:theme")["entries"].items() if deck_served(e.get("meta") or {}, computed._iso(e.get("at")))]
+    the India day it was made on, so each day's leaves one behind for good (storage_clean removes them at night). Never the sample deck every visitor
+    is offered, however old (Release 229, 25 Dec 2026: the cleaner took the last one, and /sample-deck had none for nine hours)."""
+    from . import sample_deck
+    offered = (sample_deck.chosen() or {}).get("id")
+    return [hk for hk, e in computed.index("deck:theme")["entries"].items() if hk != offered and deck_served(e.get("meta") or {}, computed._iso(e.get("at")))]
 
 
 @router.get("")

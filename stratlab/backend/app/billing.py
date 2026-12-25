@@ -563,7 +563,7 @@ def _paid_in_full(event: dict, payment_id: str) -> bool:
 def _end_plan(event: dict, payment_id: str):
     """A full refund or a lost chargeback ends the plan, if the payment was for the current subscription (pass146: or the tax pass, if it
     paid for one)."""
-    from . import deck_pass, tax_pass
+    from . import deck_pass, refunds, tax_pass
     if tax_pass.reversed_payment(payment_id) or deck_pass.reversed_payment(payment_id):      # (follow211: or one company's deck)
         return
     sub_id, profile = _payment_owner(event, payment_id)
@@ -574,6 +574,7 @@ def _end_plan(event: dict, payment_id: str):
     except Exception as e:
         print("could not cancel the refunded subscription:", e)
     db.update_profile(profile["id"], plan="free", plan_status="refunded", cancel_at_period_end=False)
+    refunds.refunded(profile["id"], payment_id)
     if profile.get("plan") in ("basic", "pro"):
         lifecycle.later(lifecycle.plan_ended, profile, sub_id, profile.get("plan"))
 

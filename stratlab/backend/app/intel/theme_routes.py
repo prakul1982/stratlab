@@ -2988,6 +2988,8 @@ def theme_dive_deck(q: str, region: str = "IN", format: str = "pptx", profile=De
     if mark:                                   # counted once the file is made: a deck that failed to build uses nothing
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
+    from .. import refunds
+    refunds.downloaded(profile, refunds.PLAN_FILE)
     from fastapi.responses import Response
     return Response(body, media_type="application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, format, market_day(r))}"'})
@@ -3069,6 +3071,8 @@ def theme_dive_guide(q: str, region: str = "IN", format: str = "pdf", profile=De
     if mark:                                   # counted once the file is made, under the analysis deck's mark (one deck a theme a month)
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
+    from .. import refunds
+    refunds.downloaded(profile, refunds.PLAN_FILE)
     from fastapi.responses import Response
     return Response(body, media_type="application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     headers={"Content-Disposition": f'attachment; filename="{guide_file_name(theme, r, format, market_day(r))}"'})
@@ -3152,10 +3156,14 @@ def refresh_sample(profile: dict) -> str | None:
     if len(_SAMPLE_TRIED) > 64:
         _SAMPLE_TRIED.clear()
     _SAMPLE_TRIED[k] = time.time()
+    computed.last_unkept.pop("deck:theme", None)
     try:
         deck_file(R, r, theme, m, profile, "pdf", False)
     except DeckNotReady as e:                  # rm199: no engine version passes: no sample made at this close
         print("sample deck: not made:", str(e)[:160])
+        return None
+    if computed.last_unkept.get("deck:theme"):       # Release 229: "made again" was said every night of a deck past the store's limit, and none was offered
+        print("sample deck: made and not kept (too big):", r, theme, computed.last_unkept["deck:theme"])
         return None
     return close
 
@@ -3185,6 +3193,8 @@ def theme_dive_workbook(q: str, region: str = "IN", profile=Depends(current_prof
     if mark:
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
+    from .. import refunds
+    refunds.downloaded(profile, refunds.PLAN_FILE)
     from fastapi.responses import Response
     return Response(body, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, "xlsx", market_day(r))}"'})

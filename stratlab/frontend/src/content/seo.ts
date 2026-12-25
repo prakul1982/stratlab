@@ -95,7 +95,7 @@ export const PAGES: PageMeta[] = [
     description: "What StratLab collects and why, who processes it, what your browser stores before and after sign-in, and how to see, correct or delete your data.", index: true, updated: "2026-12-24",
     heading: "Privacy policy" },
   { path: "/refunds", title: withBrand("Refunds"),
-    description: "How to cancel a StratLab plan, the 7-day refund on any payment and how to ask. You can cancel any time from Account.", index: true, updated: "2026-12-23",
+    description: "How to cancel a StratLab plan, the 7-day refund on a plan and how to ask. You can cancel any time from Account.", index: true, updated: "2026-12-25",
     heading: "Cancellation and refunds" },
   { path: "/contact", title: withBrand("Contact"),
     description: CONTACT_LINE, index: true, updated: "2026-09-26",

@@ -119,7 +119,9 @@ def test_each_plan_follows_its_own_number_and_a_plan_that_ended_mails_the_first_
     feed["results"]["IN"] = [filed(f"S{i}") for i in range(5)]
     feed["facts"].update({f"S{i}": facts() for i in range(5)})
     assert F.run(at(D + timedelta(days=1))) == 1
-    assert "S2.pdf" in outbox[0]["text"] and "S3" not in outbox[0]["text"]
+    text = outbox[0]["text"]
+    # its names are read outside its links: the unsubscribe link's random letters can hold "S3" (Release 229's first run)
+    assert "S2.pdf" in text and "S3.pdf" not in text and "S3" not in re.sub(r"https?://\S+", "", text)
     assert [PLANS[x]["follows"] for x in ("free", "basic", "pro")] == [3, 25, 100]
 
 

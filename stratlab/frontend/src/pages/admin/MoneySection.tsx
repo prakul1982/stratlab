@@ -9,6 +9,7 @@ import { usePricing } from "../../lib/currency";
 import { InvoiceAdminPanel } from "./InvoiceAdminPanel";
 import { PricesPanel } from "./PricesPanel";
 import { DeckPassPanel } from "./DeckPassPanel";
+import { RefundCheckPanel } from "./RefundCheckPanel";
 import { OffersPanel } from "./OffersPanel";
 import { subsSummary } from "./subs";
 
@@ -128,6 +129,7 @@ export function MoneySection() {
           </div>
         )}
       </Card>
+      <RefundCheckPanel />
       <DeckPassPanel />
       <OffersPanel />
       <PricesPanel />

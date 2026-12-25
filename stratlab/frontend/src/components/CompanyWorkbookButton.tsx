@@ -15,7 +15,8 @@ import { Download } from "./Icons";
  * /research/deep/{symbol}/workbook). Built from the version the deck is drawn from; while that version is being built the server answers 202
  * {"preparing", "retry_after"} and the kit's bar shows while the button asks again (lib/deckReady's waits), never an error at once. A
  * company deck's plan rules: on a plan without company decks the button says where it is; it counts as that company's deck of the month. */
-export function CompanyWorkbookButton({ region, symbol, name }: { region: "IN" | "US"; symbol: string; name: string }) {
+export function CompanyWorkbookButton({ region, symbol, name, lead }: { region: "IN" | "US"; symbol: string; name: string;
+  /** the calculator's own, a button that is seen (Release 229) */ lead?: boolean }) {
   const { me, refreshMe } = useApp();
   const [making, setMaking] = useState(false);
   const [preparing, setPreparing] = useState<string | null>(null);
@@ -41,10 +42,10 @@ export function CompanyWorkbookButton({ region, symbol, name }: { region: "IN" |
   };
   return (
     <>
-      <button type="button" className="btn quiet sm" disabled={making} onClick={() => { void run(); }} data-testid="company-workbook"
+      <button type="button" className={lead ? "btn" : "btn quiet sm"} disabled={making} onClick={() => { void run(); }} data-testid={lead ? "dcf-workbook" : "company-workbook"}
         aria-describedby={error ? `wb-note-${symbol}` : undefined}
         title={locked ? companyWorkbookLock() : "The company's model in Excel: its statements over the years, the quarters, every ratio as a live formula, the industry's own measures, valuation, a basic and a full DCF you can change and the source of every figure"}>
-        <Download size={16} />{making ? "Making the model…" : "Excel model"}
+        <Download size={16} />{making ? "Making the model…" : lead ? "Download the Excel model" : "Excel model"}
       </button>
       {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_workbook" why={offer} onClose={() => setOffer(null)} />}
       {preparing && <Working small label={preparing} />}
