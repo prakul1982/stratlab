@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { fmtDate, marketTz, writtenAt } from "../lib/format";
@@ -10,6 +10,8 @@ import { RegionSwitch } from "../components/Research";
 import { ShareResearchButton } from "../components/ShareResearch";
 import { ThemeLinksCard } from "../components/ThemeLinks";
 import { ChainCard, ClaimsCard, isV2, KnownIssuesNote, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads, ThemeV2, V2_LATER, V2LiveCards, v2Nav } from "../components/ThemeDive";
+import { HeatmapLink, ThemeCard } from "../components/theme/ThemeCard";
+import { countedPrices } from "../lib/themeCard";
 import { AskDeck } from "../components/AskDeck";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { themeReady, themeSnap } from "../lib/savedSnap";
@@ -234,6 +236,8 @@ export function ThemesPage() {
     return () => clearTimeout(t);
   }, [hasDive, id]);
   const show = !!r && (ready || shownFor === id);
+  // every price summary on the page is of the companies the theme counts (lib/themeCard)
+  const shownPrices = useMemo(() => countedPrices(prices, dive), [prices, dive]);
   // F5: the engine's page is drawn in pieces (components/theme/usePieces); what stands under it (news, today's prices, new listings) comes when
   // its last section is in, so nothing on the page is pushed down and the one loading bar is the page's end until then
   const below = !v2Dive || whole;
@@ -262,35 +266,46 @@ export function ThemesPage() {
       )}
       {r && show && (
         <>
-          <Card>
-            <CardHead title={r.sector} actions={<><StoredStamp at={r.generated_at > 0 ? r.generated_at : null} tz={marketTz(region)} busy={busy || rf.busy} onRefresh={refresh}
-              label={mapStamp(r.generated_at > 0 ? r.generated_at : null, r.older?.at ?? r.checked_at, writtenAt(r.generated_at, marketTz(region)), fmtDate, marketTz(region))} />
-              <SaveButton kind="theme" label="Save theme" name={r.sector || q} params={{ q, region }} snap={() => (themeReady(r) ? themeSnap(r) : null)} />
-              {themeReady(r) && <ShareResearchButton kind="theme" region={region} target={q} label="this theme" />}</>} />
-            <StoredNote busy={rf.busy} state={rf.state} at={r.generated_at > 0 ? r.generated_at : null} tz={marketTz(region)} />
-            {/* serve170: the version served has known issues (the server's list; P0 findings only): said at the top, listed on request */}
-            <KnownIssuesNote dive={dive} />
-            {olderNote(r.older, fmtDate) && <p className="k-note" data-testid="theme-older">{olderNote(r.older, fmtDate)}</p>}
-            {(r.intro || r.summary) && <p className="k-lede" data-testid={r.intro ? "theme-intro" : undefined}>{r.intro || r.summary}</p>}
-            {/* LIVE13A-020 (LIVE12A-021): after a colon the phrase keeps its own capital ("converges on Leading-edge…" read as a typo) */}
-            {r.core && <p className="k-small">The point everything converges on: <b>{r.core}</b>.</p>}
-            {/* rel219 (the owner, 24 Dec: "streamline it, there is a lot of empty space", "this button is just floating alone"): one line: the
-                theme as a heatmap (L4), and questions about its analysis (feat207ask, only while the owner has it on) */}
+          {/* Release 241 (the owner's pick, 26 Dec): the theme's name and what it is, its buttons beside them, how fresh it is, then one card: how it did
+              against the index, every company as a circle, what it is made of, its figures and its files */}
+          <div className="viz-title theme-title" data-testid="theme-title">
+            <h2 className="theme-name">{r.sector}</h2>
+            {/* the theme's own actions in one line: questions about it (feat207ask, only while the owner has it on), keep it, share it, see it as a map (L4) */}
             <div className="k-row" data-testid="theme-actions">
-              {r.value_chain.some((v) => v.companies.length > 0) && <span data-testid="theme-heatmap"><Link className="btn quiet sm"
-                aria-label="Heatmap of this theme" to={`/invest/heatmap?theme=${encodeURIComponent(q)}&region=${region}`}>Heatmap</Link></span>}
               {v2Dive && <AskDeck kind="theme" region={region} subject={q} name={q} />}
+              <SaveButton kind="theme" label="Save theme" name={r.sector || q} params={{ q, region }} snap={() => (themeReady(r) ? themeSnap(r) : null)} />
+              {r.value_chain.some((v) => v.companies.length > 0) && <HeatmapLink q={q} region={region} />}
+              {themeReady(r) && <ShareResearchButton kind="theme" region={region} target={q} label="this theme" />}
             </div>
-            {/* Release 231 (the owner, 25 Dec): the files as cards on the page, each saying what it is, not behind a Download button */}
-            <ThemeDownloads r={r} dive={dive} region={region} theme={q} />
-            {themeFunds(r.etfs).funds.length > 0 && (
-              <DataTable label="Funds that track the theme" columns={[
-                { key: "t", header: "Fund", rowHeader: true, cell: (e: (typeof r.etfs)[number]) => <Link className="link" to={`/research/${region}/${encodeURIComponent(e.ticker)}`}><b>{e.ticker}</b></Link> },
-                { key: "n", header: "Name", wrap: true, cell: (e) => fundName(e.name) }]} rows={themeFunds(r.etfs).funds} rowKey={(e) => e.ticker} />
-            )}
-            {/* LIVE11A-011: a whole-market index fund is not offered as a theme's fund; said once */}
-            {themeFunds(r.etfs).broad > 0 && <p className="k-note" data-testid="theme-funds-broad">{themeFunds(r.etfs).broad === 1 ? "A fund that tracks the whole market is left out: it holds far more than this theme." : `${themeFunds(r.etfs).broad} funds that track the whole market are left out: they hold far more than this theme.`}</p>}
-          </Card>
+            <div className="k-stack theme-about">
+              {(r.intro || r.summary) && <p className="k-lede" data-testid={r.intro ? "theme-intro" : undefined}>{r.intro || r.summary}</p>}
+              {/* LIVE13A-020 (LIVE12A-021): after a colon the phrase keeps its own capital ("converges on Leading-edge…" read as a typo) */}
+              {r.core && <p className="k-small">The point everything converges on: <b>{r.core}</b>.</p>}
+            </div>
+            <div className="viz-title-foot">
+              <StoredStamp at={r.generated_at > 0 ? r.generated_at : null} tz={marketTz(region)} busy={busy || rf.busy} onRefresh={refresh}
+                label={mapStamp(r.generated_at > 0 ? r.generated_at : null, r.older?.at ?? r.checked_at, writtenAt(r.generated_at, marketTz(region)), fmtDate, marketTz(region))} />
+              <StoredNote busy={rf.busy} state={rf.state} at={r.generated_at > 0 ? r.generated_at : null} tz={marketTz(region)} />
+              {/* serve170: the version served has known issues (the server's list; P0 findings only): said at the top, listed on request */}
+              <KnownIssuesNote dive={dive} />
+              {olderNote(r.older, fmtDate) && <p className="k-note" data-testid="theme-older">{olderNote(r.older, fmtDate)}</p>}
+            </div>
+          </div>
+          <ThemeCard dive={dive} prices={shownPrices} busy={pricesBusy} region={region}
+            /* Release 231 (the owner, 25 Dec): the files as cards on the page, each saying what it is, not behind a Download button */
+            files={<ThemeDownloads r={r} dive={dive} region={region} theme={q} />} />
+          {(themeFunds(r.etfs).funds.length > 0 || themeFunds(r.etfs).broad > 0) && (
+            <Card testId="theme-funds">
+              {themeFunds(r.etfs).funds.length > 0 && <>
+                <CardHead title="Funds that track the theme" />
+                <DataTable label="Funds that track the theme" columns={[
+                  { key: "t", header: "Fund", rowHeader: true, cell: (e: (typeof r.etfs)[number]) => <Link className="link" to={`/research/${region}/${encodeURIComponent(e.ticker)}`}><b>{e.ticker}</b></Link> },
+                  { key: "n", header: "Name", wrap: true, cell: (e) => fundName(e.name) }]} rows={themeFunds(r.etfs).funds} rowKey={(e) => e.ticker} />
+              </>}
+              {/* LIVE11A-011: a whole-market index fund is not offered as a theme's fund; said once */}
+              {themeFunds(r.etfs).broad > 0 && <p className="k-note" data-testid="theme-funds-broad">{themeFunds(r.etfs).broad === 1 ? "A fund that tracks the whole market is left out: it holds far more than this theme." : `${themeFunds(r.etfs).broad} funds that track the whole market are left out: they hold far more than this theme.`}</p>}
+            </Card>
+          )}
           {pending && stopped && <p className="k-note" data-testid="theme-still-checking">Some of this theme's checks are still running. Refresh to see them.</p>}
           {r.ai?.state === "failed" && (
             <Notice tone="warn" action={{ label: "Try again", onClick: () => run(q, { keep: true }) }}>
@@ -320,13 +335,13 @@ export function ThemesPage() {
           )}
           {!v2Dive && <ClaimsCard tailwinds={r.tailwinds} risks={r.risks} />}
           {dive && below && <NewsCard items={news} loading={newsBusy} />}
-          {v2Dive && below && <V2LiveCards dive={v2Dive} prices={prices} pricesBusy={pricesBusy} />}
+          {v2Dive && below && <V2LiveCards dive={v2Dive} prices={shownPrices} pricesBusy={pricesBusy} />}
           {dive && v2Dive && below && <ListingsCard items={ipos && ipos.checked ? ipos.items : null} checked={(ipos?.checked || ipos?.pending) ?? true} region={dive.region} />}
           {dive && !v2Dive && dive.members > 0 && (
             <>
               <h2 className="k-section-title" id="theme-numbers">The theme in numbers</h2>
               <p className="k-note">Reported figures from each company's stored page{dive.as_of ? `, prices to the ${fmtDate(dive.as_of)} close${dive.as_of_older ? ` (${dive.as_of_older.toLocaleString("en-IN")} ${dive.as_of_older === 1 ? "company" : "companies"} at an earlier close)` : ""}` : ""}; the sections below say what each is on.</p>
-              <NumbersCards dive={dive} prices={prices} pricesBusy={pricesBusy} />
+              <NumbersCards dive={dive} prices={shownPrices} pricesBusy={pricesBusy} />
               <ListingsCard items={ipos && ipos.checked ? ipos.items : null} checked={(ipos?.checked || ipos?.pending) ?? true} region={dive.region} />
             </>
           )}

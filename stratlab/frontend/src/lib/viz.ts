@@ -143,20 +143,23 @@ export function packBubbles(items: Bubble[], w: number, h: number, o: { min: num
   }
 }
 
-/** The ends and the marks of a scale of yearly moves: wide enough for nearly all of them, never past +150% (a few that went further sit at the end,
- * which then says "or more"). */
-export function moveScale(values: number[]): { min: number; max: number; ticks: number[]; over: boolean; under: boolean } {
+/** The ends and the marks of a scale: wide enough for nearly all of the values, never past `cap` (the few that go further sit at the end, which then
+ * says "or more"). Values that are never under nothing (a P/E, a debt) start at 0. */
+export function moveScale(values: number[], o: { cap?: number; floor?: number } = {}): Scale {
   const v = [...values].filter(Number.isFinite).sort((a, b) => a - b);
   if (!v.length) return { min: -50, max: 50, ticks: [-50, 0, 50], over: false, under: false };
   const q = (p: number) => v[Math.min(v.length - 1, Math.max(0, Math.round(p * (v.length - 1))))];
-  const span = Math.max(Math.abs(q(0.03)), Math.abs(q(0.95)));
-  const step = span <= 4 ? 1 : span <= 10 ? 2 : span <= 25 ? 5 : span <= 50 ? 10 : span <= 100 ? 25 : 50;
-  const lo = Math.max(-100, Math.min(-step, Math.floor(q(0.03) / step) * step)), hi = Math.min(150, Math.max(step, Math.ceil(q(0.95) / step) * step));
+  const cap = o.cap ?? 150, floor = o.floor ?? -100;
+  const top = Math.min(cap, q(0.95)), low = Math.max(floor, q(0.03));
+  const span = Math.max(top - Math.min(0, low), 1e-9), pow = 10 ** Math.floor(Math.log10(span / 4));
+  const step = [1, 2, 2.5, 5, 10].map((x) => x * pow).find((x) => span / x <= 5) ?? pow * 10;
+  const lo = v[0] >= 0 ? 0 : Math.max(floor, Math.min(-step, Math.floor(low / step) * step)), hi = Math.min(cap, Math.max(step, Math.ceil(top / step - 1e-9) * step));
   const ticks: number[] = [];
-  for (let t = lo; t <= hi + 1e-9; t += step) ticks.push(t);
-  while (ticks.length > 6) for (let i = ticks.length - 2; i > 0; i -= 2) if (ticks[i] !== 0) ticks.splice(i, 1);
-  return { min: lo - step * 0.2, max: hi + step * 0.2, ticks, over: v[v.length - 1] > hi, under: v[0] < lo };
+  for (let t = lo; t <= hi + step * 1e-6; t += step) ticks.push(Math.abs(t) < step * 1e-6 ? 0 : +t.toPrecision(6));
+  if (ticks[ticks.length - 1] < hi - step * 0.4) ticks.push(hi);
+  return { min: lo - step * (lo === 0 ? 0.12 : 0.2), max: hi + step * 0.2, ticks, over: v[v.length - 1] > hi, under: v[0] < lo };
 }
+export interface Scale { min: number; max: number; ticks: number[]; over: boolean; under: boolean }
 
 /* ---------- what a whole is made of ---------- */
 export interface Part { id: string; name: string; value: number; lead?: string | null; count?: number }
@@ -174,3 +177,6 @@ export function yearWords(name: string, f: YearLineFacts, pts: Point[], currency
   const day = (i: number) => fmtDate(pts[i].t.slice(0, 10));
   return `${name} over the past year: from ${price(pts[0].c, currency)} to ${price(pts[pts.length - 1].c, currency)} (${pct((pts[pts.length - 1].c / pts[0].c - 1) * 100)}); high ${price(f.hi.v, currency)} on ${day(f.hi.i)}, low ${price(f.lo.v, currency)} on ${day(f.lo.i)}${f.avg200 ? `; 200-day average ${price(f.avg200, currency)}` : ""}.`;
 }
+
+/** A company's name without its legal ending, for a label in a picture ("Hindustan Aeronautics Ltd" is "Hindustan Aeronautics"). */
+export const shortCo = (name: string): string => name.replace(/[\s,]+(limited|ltd|incorporated|inc|corporation|corp|company|co|plc|llc|n\.?v|s\.?a|ag|se)\.?$/i, "").replace(/[\s,]+(and|&)$/i, "").trim() || name;

@@ -110,7 +110,7 @@ test("the scale of moves holds nearly every company, says when some went further
   assert.deepEqual(V.moveScale([]).ticks, [-50, 0, 50]);
 });
 
-test("what a whole is made of: shares that add up, the thin parts named and not drawn", () => {
+test("what a whole is made of: shares that add up, the thin parts apart, never dropped", () => {
   const m = V.madeOf([{ id: "a", name: "A", value: 700 }, { id: "b", name: "B", value: 296 }, { id: "c", name: "C", value: 4 }, { id: "d", name: "D", value: 0 }]);
   assert.deepEqual(m.shown.map((p) => p.name), ["A", "B"]);
   assert.deepEqual(m.small.map((p) => p.name), ["C"]);

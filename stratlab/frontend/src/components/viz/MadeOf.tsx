@@ -1,23 +1,27 @@
 import type { ReactNode } from "react";
 import { madeOf, type Part } from "../../lib/viz";
 
-/** What a whole is made of, as one band: each part as wide as its share, its name and its largest company under it. On a phone the parts are rows with bars.
- * Parts under 1% are too thin to draw: they are named in words. */
-export function MadeOf({ title, note, parts }: { title: ReactNode; note?: (small: Part[]) => ReactNode; parts: Part[] }) {
-  const { shown, small } = madeOf(parts);
-  if (shown.length < 2) return null;
-  const under = (p: (typeof shown)[number]) => {
+/** What a whole is made of: one band, each part as wide as its share, and every part named under it with its share and its largest company. The names stand in
+ * a list of their own, so a thin part's name is as readable as a wide one's, and a part too thin to draw is still there. On a phone each part is a row with its bar. */
+export function MadeOf({ title, note, parts }: { title: ReactNode; note?: ReactNode; parts: Part[] }) {
+  const { shown, small } = madeOf(parts), all = [...shown, ...small];
+  if (all.length < 2) return null;
+  const under = (p: Part) => {
     const n = p.count ?? 0;
     return p.lead ? (n > 1 ? `${p.lead}, ${n - 1} more` : p.lead) : n ? `${n} ${n === 1 ? "company" : "companies"}` : "";
   };
+  const say = (v: number) => (v < 0.1 ? "under 0.1%" : v < 9.5 ? `${v.toFixed(v < 3 ? 1 : 0)}%` : `${Math.round(v)}%`);
   return (
     <section className="viz-made" aria-label={typeof title === "string" ? title : undefined} data-testid="made-of">
-      <div className="viz-headline"><h3>{title}</h3>{note && <span className="k-note">{note(small)}</span>}</div>
+      <div className="viz-headline"><h3>{title}</h3>{note && <span className="k-note">{note}</span>}</div>
+      <div className="viz-made-band" aria-hidden="true">
+        {all.map((p, i) => <span key={p.id} data-step={Math.min(i, 7)} style={{ flexGrow: Math.max(p.share, 0.15) }}>{p.share >= 4 && <b>{say(p.share)}</b>}</span>)}
+      </div>
       <ul>
-        {shown.map((p, i) => (
-          <li key={p.id} style={{ flexGrow: p.share, ["--s" as string]: `${p.share}%` }} data-step={Math.min(i, 7)} className={p.share < 9 ? "thin" : undefined}>
-            <span className="viz-made-bar"><b>{p.share < 9.5 ? p.share.toFixed(p.share < 3 ? 1 : 0) : Math.round(p.share)}%</b></span>
-            <span className="viz-made-name">{p.name}</span>
+        {all.map((p, i) => (
+          <li key={p.id} data-step={Math.min(i, 7)} style={{ ["--s" as string]: `${p.share}%` }}>
+            <i aria-hidden="true" />
+            <span className="viz-made-name">{p.name}</span><b className="viz-made-share">{say(p.share)}</b>
             <span className="viz-made-lead">{under(p)}</span>
           </li>
         ))}
