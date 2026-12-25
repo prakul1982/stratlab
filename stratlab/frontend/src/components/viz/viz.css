@@ -1,6 +1,7 @@
 /* The shared pictures (Release 241): the page's own colours, one text size, no figure under 12.5px. */
 .viz-headline { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s4); flex-wrap: wrap; }
 .viz-headline h2, .viz-headline h3 { margin: 0; font-family: var(--sans); letter-spacing: 0; font-size: var(--t-body); font-weight: 600; line-height: 1.4; }
+.viz-count-of { margin-left: 10px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .viz-year, .viz-swarm { position: relative; min-width: 0; touch-action: pan-y; }
 .viz-year > svg, .viz-swarm > svg { display: block; position: absolute; inset: 0; overflow: visible; }
 .viz-year text, .viz-swarm text { fill: var(--muted); font: 400 12.5px var(--sans); }

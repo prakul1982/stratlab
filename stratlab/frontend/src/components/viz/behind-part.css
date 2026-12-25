@@ -1,0 +1,6 @@
+/* what stands inside an opened row of "The figures behind it" (BehindPart.tsx) */
+.behind-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; }
+.behind-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s2); min-width: 0; }
+.behind-made { max-width: 84ch; } .behind-made p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.behind-part .k-card { padding: 0; border: 0; background: none; box-shadow: none; }
+@media (max-width: 640px) { .behind-tools { justify-content: flex-start; } }

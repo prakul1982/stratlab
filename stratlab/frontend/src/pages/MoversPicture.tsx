@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { bigMoney, pct, price } from "../lib/format";
 import { PERIOD_LABEL, PERIODS } from "../lib/heatmap";
 import { offHigh, type EveryRow } from "../lib/movers";
@@ -13,7 +13,7 @@ export const SIZES = [{ value: "cap", label: "Market value" }, { value: "tv", la
 export const COLOURS = [{ value: "move", label: "Rise or fall" }, { value: "weeks", label: "New 52-week high or low" }, { value: "vol", label: "Volume above its average" }];
 const HOW: Record<string, string> = { vol: "Height: the day's volume over its average of 20 days", tv: "Height: the value traded that day", cap: "Height: market value", hi: "Height: how close the price is to its 52-week high" };
 
-export function MoversPicture({ rows, region, ccy, unit, p, locked, day, view, set }: { rows: EveryRow[] | null; region: string; ccy: string; unit: number; p: number; locked: boolean; day: string;
+export function MoversPicture({ rows, of, date, region, ccy, unit, p, locked, day, view, set }: { rows: EveryRow[] | null; /** how many there are without the filters */ of: number; /** the day the figures are of */ date?: ReactNode; region: string; ccy: string; unit: number; p: number; locked: boolean; day: string;
   view: { y: string; r: string; c: string }; set: (v: Partial<{ y: string; r: string; c: string }>) => void }) {
   const byId = useMemo(() => new Map((rows ?? []).map((r) => [r.s, r])), [rows]);
   const period = PERIOD_LABEL[PERIODS[p]].toLowerCase();
@@ -65,11 +65,11 @@ export function MoversPicture({ rows, region, ccy, unit, p, locked, day, view, s
   return (
     <div className="viz-sides">
       <div className="viz-part">
-        <div className="viz-headline"><h2>{title}{day ? `, ${day}` : ""}</h2>
+        <div className="viz-headline"><h2>{title}{day ? `, ${day}` : ""}{rows && <span className="viz-count-of" data-testid="mv-count">{rows.length < of ? `${rows.length.toLocaleString("en-IN")} of ${of.toLocaleString("en-IN")}` : of.toLocaleString("en-IN")} companies</span>}</h2>
           <ViewControls><Pick label="Place by" value={view.y} fallback="vol" options={locked ? HEIGHTS.filter((o) => o.value !== "hi") : HEIGHTS} onChange={(y) => set({ y })} testId="mv-y" />
             <Pick label="Size by" value={view.r} fallback="cap" options={SIZES} onChange={(r) => set({ r })} testId="mv-r" />
             <Pick label="Colour by" value={view.c} fallback="move" options={locked ? COLOURS.filter((o) => o.value !== "weeks") : COLOURS} onChange={(c) => set({ c })} testId="mv-c" /></ViewControls></div>
-        <p className="k-note mv-how">{HOW[view.y] ?? HOW.vol}. A company's figures show as you point at it.</p>
+        <p className="k-note mv-how">{HOW[view.y] ?? HOW.vol}. A company's figures show as you point at it. {date}</p>
         <Plot className="mv-plot" testId="mv-picture" draw={rows ? draw : null} tip={tip}
           label={rows ? `${n} companies by their move over ${period} and their volume: ${ranked.filter((r) => r.r[p]! > 0).length} rose, ${ranked.filter((r) => r.r[p]! < 0).length} fell. The table below has every figure.` : "every company's move and volume"} />
       </div>

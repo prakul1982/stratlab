@@ -7,9 +7,9 @@ import { crore, dayName, spanLine, statusLine, type CashPoint, type Summary } fr
 import { cutPoints, isRange, rangeFrom } from "../lib/range";
 import { useViewState } from "../lib/viewState";
 import { LineChart } from "../components/Charts";
-import { FilterBar, Lead, Pick } from "../components/viz";
+import { Behind, BehindPart, CalmHead, filterChips, FilterBar, HowMade, Lead, Pick } from "../components/viz";
 import { FLOWS_ALLOWED, FLOWS_VIEW, FlowsPicture, flowsLead, LatestDay, stepName } from "./FlowsPicture";
-import { Card, CardHead, DataTable, EmptyState, ErrorState, PageHeader, PlanNote, RangeChips, Signed, Skeleton, useRange, type Column } from "../components/kit";
+import { Card, DataTable, EmptyState, ErrorState, PlanNote, RangeChips, Signed, Skeleton, useRange, type Column } from "../components/kit";
 
 /* /invest/flows (IA-1: Market today's Flows tab): what foreign portfolio investors (FII/FPI) and domestic institutions (DII)
  * bought and sold in India's cash market, from the exchange's provisional evening figures. The latest day for everyone;
@@ -65,66 +65,69 @@ export function FlowsPage() {
     { key: "sf", header: "FII/FPI, added up", numeric: true, phone: false, cell: (r) => <Net v={r.sumF} />, sortValue: (r) => r.sumF },
     { key: "si", header: "DII, added up", numeric: true, phone: false, cell: (r) => <Net v={r.sumI} />, sortValue: (r) => r.sumI },
   ];
-  const wait = hist === null, changed = (["kind", "min"] as const).filter((k) => v[k] !== FLOWS_VIEW[k]).length;
+  const wait = hist === null;
+  const day = c?.fii && c.dii ? [{ id: "fii", k: "FII/FPI", n: c.fii }, { id: "dii", k: "DII", n: c.dii }] : [];
+  const dayCols: Column<(typeof day)[number]>[] = [
+    { key: "k", header: "Who", rowHeader: true, cell: (r) => r.k },
+    { key: "buy", header: "Bought", numeric: true, cell: (r) => crore(r.n.buy) },
+    { key: "sell", header: "Sold", numeric: true, cell: (r) => crore(r.n.sell) },
+    { key: "net", header: "Net", numeric: true, cell: (r) => <Net v={r.n.net} /> },
+  ];
+  const chips = filterChips([{ label: "Days", value: v.kind, fallback: "all", options: FLOW_KINDS, onRemove: () => set({ kind: "all" }) }, { label: "Either side's net", value: v.min, fallback: "0", options: SIZES, onRemove: () => set({ min: "0" }) }]);
   return (
     <div className="k-page">
-      <PageHeader eyebrow="Invest · Market today" title="Flows"
-        lede="What foreign and domestic institutions bought and sold in India's cash market, in ₹ crore: the exchange's provisional figures, published each trading evening. Facts, not advice." />
+      <CalmHead eyebrow="Invest · Market today" title="Flows" />
       {error ? <ErrorState title="The flows couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
         : !s || !c ? <Card><Skeleton label="Reading the newest flows" /></Card>
         : (
           <>
-            {/* Release 241: the picture and its filters over what the page always had. The names: foreign funds are FII/FPI, Indian funds DII */}
+            {/* Release 241: the picture and its filters first; every table the page has is a closed row under it (the calm rule). Foreign funds are FII/FPI, Indian funds DII */}
             {full && <Lead testId="fl-lead">{flowsLead(kept, picked)}</Lead>}
             {full && (
-              <FilterBar label="What to show" changed={changed} onReset={() => reset(["kind", "min"])} count={<span data-testid="fl-count">{wait ? "Reading the days" : <><b>{kept.length}</b> of {shown.length} days</>}</span>}>
+              <FilterBar label="What to show" onReset={() => reset(["kind", "min"])} chips={chips}>
                 <RangeChips chart="flows" times={times} options={rng.options} value={range} onChange={(r) => { rng.pick(r); set({ range: r }); }} label="Time range" />
                 <Pick label="Days" value={v.kind} fallback="all" options={FLOW_KINDS} onChange={(x) => set({ kind: x })} testId="fl-kind" />
                 <Pick label="Either side's net" value={v.min} fallback="0" options={SIZES} onChange={(x) => set({ min: x })} testId="fl-min" />
               </FilterBar>)}
             {/* one recorded day is no line yet: the day itself is drawn, as for a plan without the days */}
-            {full && !(Array.isArray(hist) && all.length < 2) ? <FlowsPicture points={Array.isArray(hist) ? kept : wait ? null : []} rows={steps} latest={c} view={v} set={set} picked={picked} off={hist === "error" ? "The recorded days couldn't be read just now." : undefined} /> : <LatestDay cash={c} />}
-            <Card label="The latest day" testId="flows-latest">
-              <CardHead title={c.as_of ? `The latest day: ${dayName(c.as_of)}` : "The latest day"} infoLabel="About these figures"
-                info="The exchange's provisional numbers for the day: what foreign portfolio investors (FII/FPI) and domestic institutions (DII) bought and sold in the cash market. Final numbers can differ a little." />
-              {c.fii && c.dii ? (
-                <DataTable label="FII and DII cash market, the latest day" rows={[{ id: "fii", k: "FII/FPI", n: c.fii }, { id: "dii", k: "DII", n: c.dii }]} rowKey={(r) => r.id} columns={[
-                  { key: "k", header: "Who", rowHeader: true, cell: (r) => r.k },
-                  { key: "buy", header: "Bought", numeric: true, cell: (r) => crore(r.n.buy) },
-                  { key: "sell", header: "Sold", numeric: true, cell: (r) => crore(r.n.sell) },
-                  { key: "net", header: "Net", numeric: true, cell: (r) => <Net v={r.n.net} /> },
-                ]} />
-              ) : <p className="k-small k-muted">{statusLine(c, "cash numbers")}</p>}
-            </Card>
-            {!full ? (
-              <Card label="Every recorded day" testId="flows-locked">
-                <CardHead title="Every recorded day" />
-                {/* LIVE9A-018: the lock said once, here, as the page's own plan note (the banner over the page said it a second time and
-                    arrived after the figures, moving the page: CLS 0.277) */}
-                <PlanNote>Each recorded day's FII and DII net buying, as a table and a chart, is on the {s.plan_needed} plan, as on Positioning. The latest day above is on every plan.</PlanNote>
-              </Card>
-            ) : (
-              <Card label="Every recorded day" testId="flows-days">
-                <CardHead title="Every recorded day" infoLabel="About the days"
-                  info={`The exchange shows only its latest day, so the days start when StratLab began reading them${s.coverage?.cash ? `: ${spanLine(s.coverage.cash)}` : ""}.`} />
-                {hist === null ? <Skeleton label="Reading the recorded days" />
-                  : hist === "error" ? <ErrorState title="The recorded days couldn't be read">Try again in a minute.</ErrorState>
-                  : !all.length ? <EmptyState title="No days recorded yet">The first day appears after the exchange's next evening figures.</EmptyState>
-                  : (
-                    <>
-                      {shown.length >= 2 && (
-                        <LineChart lines={[{ values: shown.map((p) => p.fii), color: "var(--pos-put)", width: 2, label: "FII/FPI" },
-                          { values: shown.map((p) => p.dii), color: "var(--pos-call)", width: 2, label: "DII" }]}
-                          labels={shown.map((p) => dayName(p.day))} times={shown.map((p) => p.day.slice(0, 10))} x={shown.map((p) => Date.parse(`${p.day.slice(0, 10)}T00:00:00Z`))} ranges={false} legend format={(v) => crore(v, true)} signedTip
-                          axisFormat={(v) => crore(v)} baseline={0} height={220} ariaLabel="FII and DII net cash market flows by day" />
+            {full && !(Array.isArray(hist) && all.length < 2) ? <FlowsPicture points={Array.isArray(hist) ? kept : wait ? null : []} of={shown.length} rows={steps} latest={c} view={v} set={set} picked={picked} off={hist === "error" ? "The recorded days couldn't be read just now." : undefined} /> : <LatestDay cash={c} />}
+            {/* LIVE9A-018: the lock said once, here, as the page's own plan note (the banner over the page said it a second time and
+                arrived after the figures, moving the page: CLS 0.277) */}
+            {!full && <div data-testid="flows-locked"><PlanNote>Each recorded day's FII and DII net buying, as a table and a chart, is on the {s.plan_needed} plan, as on Positioning. The latest day above is on every plan.</PlanNote></div>}
+            <Behind page="flows" rows={[
+              full && { id: "days", testId: "flows-days", name: `Every recorded ${by}`, count: wait || hist === "error" ? null : rows.length, what: "each side's net on a chart and in a table, both together, and added up",
+                csv: { name: "FII DII flows by day", label: "FII and DII net buying by day", columns: cols, rows },
+                body: () => (
+                  <BehindPart label="Every recorded day" info={`The exchange shows only its latest day, so the days start when StratLab began reading them${s.coverage?.cash ? `: ${spanLine(s.coverage.cash)}` : ""}.`}>
+                    {hist === null ? <Skeleton label="Reading the recorded days" />
+                      : hist === "error" ? <ErrorState title="The recorded days couldn't be read">Try again in a minute.</ErrorState>
+                      : !all.length ? <EmptyState title="No days recorded yet">The first day appears after the exchange's next evening figures.</EmptyState>
+                      : (
+                        <>
+                          {shown.length >= 2 && (
+                            <LineChart lines={[{ values: shown.map((p) => p.fii), color: "var(--pos-put)", width: 2, label: "FII/FPI" },
+                              { values: shown.map((p) => p.dii), color: "var(--pos-call)", width: 2, label: "DII" }]}
+                              labels={shown.map((p) => dayName(p.day))} times={shown.map((p) => p.day.slice(0, 10))} x={shown.map((p) => Date.parse(`${p.day.slice(0, 10)}T00:00:00Z`))} ranges={false} legend format={(v) => crore(v, true)} signedTip
+                              axisFormat={(v) => crore(v)} baseline={0} height={220} ariaLabel="FII and DII net cash market flows by day" />
+                          )}
+                          <DataTable label="FII and DII net buying by day" columns={cols} rows={rows} rowKey={(r) => r.day} empty="No recorded day matches these filters."
+                            foot={{ d: `${rows.length} ${by}${rows.length === 1 ? "" : "s"}, total`, f: <Net v={total("fii")} />, i: <Net v={total("dii")} />, b: <Net v={total("both")} /> }} />
+                        </>
                       )}
-                      <DataTable csv="FII DII flows by day" label="FII and DII net buying by day" columns={cols} rows={rows} rowKey={(r) => r.day} empty="No recorded day matches these filters."
-                        foot={{ d: `${rows.length} ${by}${rows.length === 1 ? "" : "s"}, total`, f: <Net v={total("fii")} />, i: <Net v={total("dii")} />, b: <Net v={total("both")} /> }} />
-                    </>
-                  )}
-              </Card>
-            )}
-            <p className="k-note">FII futures and options positions, PCR and India VIX are on <Link className="link" to="/trade/positioning">Positioning</Link> (Trade › F&amp;O desk).</p>
+                  </BehindPart>) },
+              { id: "latest", testId: "flows-latest", name: c.as_of ? `The latest day: ${dayName(c.as_of)}` : "The latest day", what: "what each side bought and sold, and the net",
+                csv: { name: "FII DII latest day", label: "FII and DII cash market, the latest day", columns: dayCols, rows: day },
+                body: () => (
+                  <BehindPart label="The latest day">
+                    {day.length ? <DataTable label="FII and DII cash market, the latest day" rows={day} rowKey={(r) => r.id} columns={dayCols} /> : <p className="k-small k-muted">{statusLine(c, "cash numbers")}</p>}
+                  </BehindPart>) },
+              { id: "made", name: "How these figures are made", what: "provisional figures, and who the two sides are", body: () => (
+                <HowMade>
+                  <p>What foreign and domestic institutions bought and sold in India's cash market, in ₹ crore: the exchange's provisional figures, published each trading evening. Final numbers can differ a little.</p>
+                  <p>Foreign funds are foreign portfolio investors (FII/FPI). Indian funds are domestic institutions (DII): mutual funds, insurers, banks and pension funds.</p>
+                </HowMade>) },
+            ]} />
+            <p className="k-note">FII futures and options positions, PCR and India VIX are on <Link className="link" to="/trade/positioning">Positioning</Link> (Trade › F&amp;O desk). Facts, not advice.</p>
           </>
         )}
     </div>

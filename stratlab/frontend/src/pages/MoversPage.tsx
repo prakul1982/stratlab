@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { bigMoney, fmtDate, pct, price } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
@@ -11,8 +11,8 @@ import "./movers.css";
 import { useApp } from "../lib/app";
 import { marketState } from "../lib/marketHours";
 import { dayLine } from "../lib/heatmap";
-import { Card, CardHead, ChipBar, CsvButton, DataTable, EmptyState, ErrorState, PageHeader, PlanNote, Seg, Signed, Working, usePhone, type Column } from "../components/kit";
-import { FigureStrip, FilterBar, FindBox, Lead, Pick, PickMany } from "../components/viz";
+import { Card, ChipBar, DataTable, EmptyState, ErrorState, PlanNote, Seg, Signed, Working, usePhone, type Column } from "../components/kit";
+import { Behind, BehindPart, CalmHead, FigureStrip, filterChips, FilterBar, FindBox, HowMade, Lead, Pick, PickMany } from "../components/viz";
 import { COLOURS, HEIGHTS, MoversPicture, SIZES } from "./MoversPicture";
 
 /* /invest/movers: a group's biggest gainers and losers at the last close, the most traded by value, the volume spikes and the 52-week
@@ -108,6 +108,9 @@ export function MoversPage() {
       figure("lo", "52-week low", (r) => r.lo, (x) => price(x, ccy), `52-week low (${ccy})`), figure("offlo", "From the low", offLow, (x) => (Math.round(x * 10) ? pct(x) : "At low"), "From the 52-week low (%)")]),
   ];
   const must = [`d${p}`, ...(list === "highs" ? ["hi"] : list === "lows" ? ["lo"] : [])];
+  // a link to one of the lists (?list=losers) opens the table it names
+  const [params, setParams] = useSearchParams();
+  useEffect(() => { if (params.get("list") && !params.has("open")) setParams((q) => { const n = new URLSearchParams(q); n.set("open", "lists"); return n; }, { replace: true, preventScrollReset: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const chosen = v.cols ? v.cols.split(".").filter((k) => all.some((c) => c.key === k)) : FIRST_COLS;
   const on = all.filter((c) => chosen.includes(c.key) || must.includes(c.key)).map((c) => c.key);
   const drawnCols: Col[] = [
@@ -153,27 +156,34 @@ export function MoversPage() {
     const r = all1.reduce((a, b) => (Math.abs(b.chg!) > Math.abs(a.chg!) ? b : a));
     return `${shortName(r.n)} ${r.chg! > 0 ? "rose" : "fell"} ${Math.abs(r.chg!).toFixed(1)}%${r.vx != null && r.vx >= 1.5 ? ` on ${r.vx >= 10 ? Math.round(r.vx) : r.vx.toFixed(1)} times its usual volume` : ""}, the largest move of the day.`;
   }, [every]);
-  const changed = locked ? 0 : FILTERS.filter((k) => (k === "min" ? minCap !== "" : k === "sec" ? picked.length > 0 : v[k] !== DEFAULTS[k])).length;
+  const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: DEFAULTS[k] });
+  const chips = locked ? [] : filterChips([
+    { label: "Stocks", value: v.u && view ? view.universe : "", fallback: region === "IN" ? "nifty500" : "sp500", options: view?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
+    { label: "Period", value: v.p, fallback: "1d", options: PERIODS.map((k) => ({ value: k, label: PERIOD_LABEL[k] })), onRemove: drop("p") },
+    { label: "Sectors", value: picked, onRemove: drop("sec") }, { label: "Move", value: v.mv, options: MOVES, onRemove: drop("mv") }, { label: "Volume", value: v.vol, options: VOLUMES, onRemove: drop("vol") },
+    { label: "Smallest market value", value: minCap, options: MIN_CAPS[region], onRemove: drop("min") }, { label: "52 weeks", value: v.wk, options: WEEKS, onRemove: drop("wk") }, { label: "Company", value: v.q, onRemove: drop("q") },
+  ]);
+  const changed = chips.length > 0, behindSet = locked ? 0 : (minCap ? 1 : 0) + (v.wk ? 1 : 0);
   const off = locked || !view;
   const picks = every && <PickMany whole label="Columns" options={all.map((x) => ({ value: x.key, label: String(x.header) }))} on={on} onChange={(k) => set({ cols: k.filter((x) => !must.includes(x) || chosen.includes(x)).join(".") })} testId="mv-cols" />;
   return (
     <div className="k-page mv-page">
-      <PageHeader eyebrow={eyebrowOf("/invest/movers")} title="Movers"
-        lede="The day's biggest gainers and losers, the most traded, volume spikes and new 52-week highs and lows, from each stock's daily close. Facts, not advice." />
+      <CalmHead eyebrow={eyebrowOf("/invest/movers")} title="Movers">
+        <Seg label="Market" value={region} onChange={(x) => { if (x !== region) setRegion(x as Region, (q) => { for (const k of ["u", "min", "sec"]) q.delete(k); }); }} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
+      </CalmHead>
       <Lead testId="mv-lead">{lead}</Lead>
       {locked && <PlanNote plan="basic">Free shows every company in the picture and the top 5 of each list for the market's main index. Every row, any index, the filters and the CSV are on the {view?.plan ?? "Basic"} plan.</PlanNote>}
       {/* LIVE12A-005: the filters are drawn while the first read is out (disabled), so what is under them doesn't jump down when it comes */}
       <div data-testid="mv-controls">
-        <FilterBar changed={changed} onReset={() => reset([...FILTERS])} count={kept && view ? <span data-testid="mv-count"><b>{kept.length.toLocaleString("en-IN")}</b> of {(every?.length ?? 0).toLocaleString("en-IN")} companies</span> : <span>Reading the market's closes</span>}>
-          <Seg label="Market" value={region} onChange={(x) => { if (x !== region) setRegion(x as Region, (q) => { for (const k of ["u", "min", "sec"]) q.delete(k); }); }} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
+        <FilterBar onReset={() => reset([...FILTERS])} chips={chips} moreSet={behindSet} more={[
+          { name: "Size", children: <Pick label="Smallest market value" value={locked ? "" : minCap} fallback="" disabled={off} onChange={(m) => set({ min: m })} options={MIN_CAPS[region]} testId="mv-min" /> },
+          { name: "The year's range", children: <Pick label="52 weeks" value={locked ? "" : v.wk} fallback="" disabled={off || !view?.marks} onChange={(m) => set({ wk: m })} options={WEEKS} testId="mv-wk" /> }]}>
+          {!locked && <FindBox value={v.q} onChange={(q) => set({ q })} testId="mv-find" />}
           <Pick label="Stocks" value={view?.universe ?? ""} fallback={view?.universes.length ? (region === "IN" ? "nifty500" : "sp500") : undefined} disabled={off} onChange={(u) => set({ u })} options={view?.universes.length ? view.universes.map((u) => ({ value: u.id, label: u.name })) : [{ value: "", label: region === "IN" ? "NIFTY 500" : "S&P 500" }]} />
           <Pick label="Period" value={locked ? "1d" : v.p} fallback="1d" disabled={off} onChange={(x) => set({ p: x })} options={PERIODS.map((k) => ({ value: k, label: PERIOD_LABEL[k] }))} testId="mv-period" />
           <PickMany label="Sectors" options={sectors.map((s) => ({ value: s, label: s }))} on={picked} disabled={off || !sectors.length} onChange={(s) => set({ sec: s.join("|") })} testId="mv-sectors" />
-          <Pick label="Smallest market value" value={locked ? "" : minCap} fallback="" disabled={off} onChange={(m) => set({ min: m })} options={MIN_CAPS[region]} />
           <Pick label="Move" value={locked ? "" : v.mv} fallback="" disabled={off} onChange={(m) => set({ mv: m })} options={MOVES} testId="mv-move" />
           <Pick label="Volume" value={locked ? "" : v.vol} fallback="" disabled={off} onChange={(m) => set({ vol: m })} options={VOLUMES} testId="mv-vol" />
-          <Pick label="52 weeks" value={locked ? "" : v.wk} fallback="" disabled={off || !view?.marks} onChange={(m) => set({ wk: m })} options={WEEKS} testId="mv-wk" />
-          {!locked && <FindBox value={v.q} onChange={(q) => set({ q })} testId="mv-find" />}
         </FilterBar>
       </div>
       {error ? <ErrorState title="The movers couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
@@ -183,37 +193,41 @@ export function MoversPage() {
           <>
             {(!view || every) && (
               <Card label="Every company by its move" testId="mv-card" className="viz-card">
-                <MoversPicture rows={kept} region={region} ccy={ccy} unit={unit} p={p} locked={locked} day={day} view={v} set={set} />
+                <MoversPicture rows={kept} of={every?.length ?? 0} date={line && <span data-testid="mv-day">{line.lead}<b>{line.day}</b>{line.tail}</span>} region={region} ccy={ccy} unit={unit} p={p} locked={locked} day={day} view={v} set={set} />
                 <div className="mv-strip">{strip.length > 0 && <FigureStrip figures={strip} label={`The day in figures, ${day}`} />}</div>
               </Card>)}
             {!view ? <Card className="mv-wait"><Working label="Reading the market's closes" /></Card> : (
-              <Card label="The movers" testId="movers">
-                {/* LIVE12A-005: "Download CSV" in the card's head, never alone on a row over the list (a phone showed "CSV" by itself) */}
-                <CardHead title={`${name}: ${meta.label.toLowerCase()}`} infoLabel="About the movers"
-                  info={`From each stock's ${view.live && line ? line.source : `daily close${asOf ? ` of ${asOf}` : ""}`}. A stock with no trade on that day is left out. ${what}`}
-                  actions={<>{!phone && picks}
-                    {!locked && rows.length > 0 ? <CsvButton name={`movers ${name} ${meta.label}`} label={tableLabel} columns={cols} rows={rows} /> : undefined}</>} />
-                <ChipBar label="List" wrap value={list} onChange={(k) => set({ list: k })}
-                  options={LISTS.map((k) => ({ value: k, label: LIST_META[k].label }))} />
-                <p className="mv-facts" data-testid="mv-facts">
-                  {line && <span data-testid="mv-day">{line.lead}<b>{line.day}</b>{line.tail}</span>}
-                  {counted && <span>{counted}</span>}
-                  <span><b>{(kept && !locked ? kept.length : view.matching).toLocaleString("en-IN")}</b> {(kept && !locked ? kept.length : view.matching) === 1 ? "company" : "companies"} {view.live ? "traded that day" : "with a close that day"}{changed ? " under these filters" : ""}</span>
-                </p>
-                <p className="k-note">{what}{locked && lst && lst.total > own.length ? ` ${(lst.total - own.length).toLocaleString("en-IN")} more on the ${view.plan ?? "Basic"} plan.` : ""}</p>
-                {busy && <Working small label="Reading the new settings" />}
-                {phone && own.length > 0 && <div className="viz-filters"><Pick label="Sort by" value={`${by.key}:${by.desc ? "d" : "a"}`} onChange={(x) => { const [key, d] = x.split(":"); setSort({ key, desc: d === "d" }); }}
-                  options={cols.filter((x) => x.get).flatMap((x) => (typeof x.header === "string" ? [true, false].map((d) => ({ value: `${x.key}:${d ? "d" : "a"}`, label: `${x.header}, ${x.numeric ? (d ? "high to low" : "low to high") : d ? "Z to A" : "A to Z"}` })) : []))} />{picks}</div>}
-                <DataTable label={tableLabel} columns={cols} rows={rows.slice(0, drawn)}
-                  sort={{ key: by.key, desc: by.desc, onSort: (key) => setSort(by.key === key ? { key, desc: !by.desc } : { key, desc: !!cols.find((x) => x.key === key)?.numeric }) }}
-                  more={rows.length > STEP ? { total: rows.length, load: () => setDrawn((n) => n + STEP), noun: "companies" } : undefined}
-                  rowKey={(r) => r.s} stack compact
-                  empty={changed ? "No company in this list matches these filters." : own52 && !view.marks ? "The 52-week highs and lows appear after the next daily close run." : "None at this close."} />
-              </Card>
+              <Behind page="movers" rows={[
+                { id: "lists", testId: "movers", name: `${name}: ${meta.label.toLowerCase()}`, count: rows.length, what: "and the other lists: gainers, losers, most traded, volume spikes, 52-week highs and lows",
+                  csv: locked ? null : { name: `movers ${name} ${meta.label}`, label: tableLabel, columns: cols, rows },
+                  body: () => (
+                    <BehindPart label="The movers" info={`From each stock's ${view.live && line ? line.source : `daily close${asOf ? ` of ${asOf}` : ""}`}. A stock with no trade on that day is left out. ${what}`}>
+                      <div className="mv-lists"><ChipBar label="List" wrap value={list} onChange={(k) => set({ list: k })} options={LISTS.map((k) => ({ value: k, label: LIST_META[k].label }))} />{!phone && picks}</div>
+                      <p className="mv-facts" data-testid="mv-facts">
+                        {counted && <span>{counted}</span>}
+                        <span><b>{(kept && !locked ? kept.length : view.matching).toLocaleString("en-IN")}</b> {(kept && !locked ? kept.length : view.matching) === 1 ? "company" : "companies"} {view.live ? "traded that day" : "with a close that day"}{changed ? " under these filters" : ""}</span>
+                        {locked && lst && lst.total > own.length && <span>{(lst.total - own.length).toLocaleString("en-IN")} more on the {view.plan ?? "Basic"} plan.</span>}
+                      </p>
+                      {busy && <Working small label="Reading the new settings" />}
+                      {phone && own.length > 0 && <div className="viz-filters"><Pick label="Sort by" value={`${by.key}:${by.desc ? "d" : "a"}`} onChange={(x) => { const [key, d] = x.split(":"); setSort({ key, desc: d === "d" }); }}
+                        options={cols.filter((x) => x.get).flatMap((x) => (typeof x.header === "string" ? [true, false].map((d) => ({ value: `${x.key}:${d ? "d" : "a"}`, label: `${x.header}, ${x.numeric ? (d ? "high to low" : "low to high") : d ? "Z to A" : "A to Z"}` })) : []))} />{picks}</div>}
+                      <DataTable label={tableLabel} columns={cols} rows={rows.slice(0, drawn)}
+                        sort={{ key: by.key, desc: by.desc, onSort: (key) => setSort(by.key === key ? { key, desc: !by.desc } : { key, desc: !!cols.find((x) => x.key === key)?.numeric }) }}
+                        more={rows.length > STEP ? { total: rows.length, load: () => setDrawn((n) => n + STEP), noun: "companies" } : undefined}
+                        rowKey={(r) => r.s} stack compact
+                        empty={changed ? "No company in this list matches these filters." : own52 && !view.marks ? "The 52-week highs and lows appear after the next daily close run." : "None at this close."} />
+                    </BehindPart>) },
+                { id: "made", name: "How these figures are made", what: "the closes read, the usual volume, and the 52-week marks", body: () => (
+                  <HowMade>
+                    <p>The day's biggest gainers and losers, the most traded, volume spikes and new 52-week highs and lows, from each stock's daily close.</p>
+                    <p>A volume spike is a day above the stock's own average volume of its last 20 sessions. A 52-week high or low counts from the exchange's own day highs and lows of the past year.</p>
+                    <p><a className="link" href="/status">When each dataset was last updated</a></p>
+                  </HowMade>) },
+              ]} />
             )}
           </>
         )}
-      <p className="k-note">The same top 5 lists are on the public pages for <a className="link" href="/stocks/in/movers">India</a> and <a className="link" href="/stocks/us/movers">the US</a>. <a className="link" href="/status">When each dataset was last updated</a>.</p>
+      <p className="k-note">The same top 5 lists are on the public pages for <a className="link" href="/stocks/in/movers">India</a> and <a className="link" href="/stocks/us/movers">the US</a>. Facts, not advice.</p>
     </div>
   );
 }

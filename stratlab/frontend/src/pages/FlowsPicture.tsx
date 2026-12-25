@@ -29,7 +29,7 @@ export function flowsLead(points: CashPoint[], picked: boolean): string | null {
   return turn ? `Foreign funds ${turn}. ${over}` : picked ? over : over.replace(" they ", " foreign funds have ");
 }
 
-export function FlowsPicture({ points, rows, latest, view, set, picked, off }: { /** the days that match, oldest first; null while they load */ points: CashPoint[] | null; rows: FlowRow[]; latest: Cash; view: FlowsChoices; set: (v: Partial<FlowsChoices>) => void;
+export function FlowsPicture({ points, of, rows, latest, view, set, picked, off }: { /** the days that match, oldest first; null while they load */ points: CashPoint[] | null; /** how many days the time range has */ of: number; rows: FlowRow[]; latest: Cash; view: FlowsChoices; set: (v: Partial<FlowsChoices>) => void;
   /** a filter leaves days out */ picked: boolean; /** the days couldn't be read */ off?: string }) {
   const by = view.by as FlowStep, f = view.who !== "i", i = view.who !== "f";
   const x = useMemo(() => flowFacts(points ?? []), [points]);
@@ -47,7 +47,7 @@ export function FlowsPicture({ points, rows, latest, view, set, picked, off }: {
     <Card label="What foreign and Indian funds bought and sold" testId="flows-picture" className="viz-card">
       <div className="viz-sides">
         <div className="viz-part">
-          <div className="viz-headline"><h2>{wait ? "Added up" : picked ? `Added up over the ${points.length} days that match` : `Added up since ${from}`}</h2>
+          <div className="viz-headline"><h2>{wait ? "Added up" : <><span data-testid="fl-count">{picked ? `${points.length} of ${of} days` : `${of} days`}</span> added up{picked ? "" : ` since ${from}`}</>}</h2>
             <ViewControls><Pick label="Show" value={view.who} fallback="both" options={WHO} onChange={(who) => set({ who })} testId="fl-who" /></ViewControls></div>
           {off ? <p className="k-note fl-sum">{off}</p> : <DayPlot testId="fl-sum" className="fl-sum" days={days} lines={lines} label={`Net buying added up day by day${from ? ` since ${from}` : ""}: foreign funds ${crore(x.fii, true)}, Indian funds ${crore(x.dii, true)}`}
             tip={(n) => <Facts name={dayName(run[n].day)} rows={[["Foreign funds, so far", crore(run[n].a, true)], ["Indian funds, so far", crore(run[n].b, true)], ["Foreign funds that day", crore(run[n].p.fii, true)], ["Indian funds that day", crore(run[n].p.dii, true)]]} />} />}

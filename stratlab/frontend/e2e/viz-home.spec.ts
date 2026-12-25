@@ -26,7 +26,7 @@ test("the picture, the shortcut boxes and every card the page had", async ({ pag
 test("the filters move the picture and the table together, stay in the address, and one Reset clears them; the market switch goes with them", async ({ page }, info) => {
   const errors = await open(page, "/invest?region=IN", "Invest home");
   await expect(page.getByTestId("home-swarm").locator("svg")).toBeVisible({ timeout: 30_000 });
-  const cos = page.getByTestId("home-companies"), rows = async () => Number(/Loaded \d+ of (\d+)/.exec(await cos.innerText())?.[1] ?? 0);       // a long table brings its next rows as it is scrolled
+  const cos = page.getByTestId("home-companies"), rows = async () => Number(/Loaded \d+ of (\d+)/.exec(await cos.innerText())?.[1] ?? await cos.locator("tbody tr").count());       // a long table brings its next rows as it is scrolled
   if (info.project.name === "phone") await cos.getByRole("button").first().click();
   const all = await n(page); await expect.poll(rows).toBe(all);
   await page.getByTestId("home-sectors").locator("summary").click();
