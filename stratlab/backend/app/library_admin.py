@@ -22,7 +22,7 @@ STORED = (("stocks:", "Company pages"), ("deep:", "Company analyses"), ("audit:"
           ("bizupd:", "Business updates"), ("deals:", "Bulk and block deals"), ("corpact:", "Corporate actions"), ("shp:", "Shareholding"),
           ("redflags:", "Red flags"), ("screens:index:", "Screener index"), ("ipo:", "IPOs"), ("breadth:", "Market breadth"),
           ("theme:evidence:", "Company descriptions (themes)"), ("theme:hist:", "Theme valuation history"), ("mfnav:", "Mutual fund NAVs"),
-          ("mfsch:", "Mutual fund schemes (AMFI's lists)"), ("mfport:", "Fund houses' monthly portfolios"), ("mfter:", "Mutual fund costs (TER)"))
+          ("mfsch:", "Mutual fund schemes (AMFI's lists)"), ("mfport:", "Fund houses' monthly portfolios"), ("mfbook:", "Fund houses' files, everything else in them"), ("mfter:", "Mutual fund costs (TER)"))
 
 
 class RowReq(BaseModel):

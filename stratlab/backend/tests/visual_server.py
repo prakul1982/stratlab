@@ -111,7 +111,7 @@ def build():
     from app import money_mf_nav
     navs = Path(__file__).parent / "fixtures" / "mf"
     # feat207mf: with the fund pages' real funds (trimmed real copies of December 2026's files) added to the made-up ones
-    from tests import fake_mf207
+    from tests import fake_book241, fake_mf207
     mp.setattr(money_mf_nav, "fetch_text", lambda url: fake_mf207.with_old_nav((navs / "NAVAll.txt").read_text()) if url == money_mf_nav.DAILY_URL
                else (navs / "nav_2018-01-31.txt").read_text())
     mp.setattr(money_mf_nav, "MIN_SCHEMES", 1)
@@ -119,7 +119,7 @@ def build():
     from app import mf_portfolio, mf_routes, mf_schemes
     mp.setattr(mf_schemes, "post_json", fake_mf207.post)
     mp.setattr(mf_schemes, "fetch_text", lambda url: fake_mf207.master())
-    mp.setattr(mf_portfolio, "fetch", fake_mf207.fetch)
+    mp.setattr(mf_portfolio, "fetch", fake_book241.fetch)       # rel241: PPFAS's files whole (made-up lines under the real ones)
     for mod, k, v in ((mf_schemes, "MIN_ROWS", 1), (mf_schemes, "PAUSE", 0), (mf_schemes, "BACKGROUND", False), (mf_portfolio, "PAUSE", 0),
                       (mf_portfolio, "BACKGROUND", False)):
         mp.setattr(mod, k, v)

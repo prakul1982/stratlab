@@ -43,10 +43,13 @@ import httpx
 
 from . import db
 from . import holdings_file as xl
+from . import mf_book
 from . import mf_schemes as schemes
 
 UA = schemes.UA
 KEY = "mfport:"                    # mfport:<source> = {"months": {"YYYY-MM-DD": {"read", "url", "schemes": {fund key: {...}}, "skipped": [...]}}, "names": {isin: [name, industry]}}
+BOOK_KEY = "mfbook:"               # mfbook:<source>:<fund key> = {month: everything else the file gives about the fund (mf_book.py)}, read when its page is opened
+BOOK_TRIES = 3                     # a stored month without it is read again at most this many times
 STATUS_KEY = "mfport:status"       # {source: {"try", "ok", "error", "listing"}}
 MAX_AGE = 12 * 3600                # the portfolio page is looked at again after this long
 RETRY = 3600
@@ -461,7 +464,8 @@ def clean(s: dict, scale: float, month_end: str) -> str | None:
 
 def read_workbook(data: bytes, month_end: str, member: re.Pattern | None = None) -> dict:
     """A month's file (an .xlsx, or a .zip holding one) as {"schemes": [{"title", "as_of", "rows": {isin: [qty, pct %, value]},
-    "names"}], "skipped": [[sheet or title, why]]}."""
+    "names"}], "skipped": [[sheet or title, why]], "books": [[title, everything the sheet gives (mf_book.finish)]]}. In a zip the other
+    workbooks (a house's debt funds) give books only."""
     if data[:2] != b"PK":
         raise ValueError("not an .xlsx or .zip file")
     zf = zipfile.ZipFile(io.BytesIO(data))
@@ -471,14 +475,23 @@ def read_workbook(data: bytes, month_end: str, member: re.Pattern | None = None)
             raise ValueError("no workbook in the zip")
         if sum(i.file_size for i in inner) > MAX_FILE:
             raise ValueError("zip too large unpacked")
-        out = {"schemes": [], "skipped": []}
+        out = {"schemes": [], "skipped": [], "books": []}
         for i in inner:
             got = read_workbook(zf.read(i), month_end)
             out["schemes"] += got["schemes"]
             out["skipped"] += got["skipped"]
+            out["books"] += got["books"]
+        for i in zf.infolist():
+            if i in inner or not i.filename.lower().endswith(".xlsx") or i.file_size > MAX_FILE:
+                continue
+            try:
+                out["books"] += read_workbook(zf.read(i), month_end)["books"]
+            except (Exception, expat.ExpatError) as e:
+                print("fund portfolio workbook unreadable:", i.filename[:80], type(e).__name__)
         return out
     read = []
     skipped = []
+    raw: dict[str, list] = {}
     for name, rows in workbook_sheets(data):
         s = read_sheet(rows)
         s["sheet"] = name
@@ -487,6 +500,7 @@ def read_workbook(data: bytes, month_end: str, member: re.Pattern | None = None)
                 skipped.append([s["title"] or name, s["why"]])
             continue
         read.append(s)
+        raw[name] = rows
     scale = scale_of(read)
     out = []
     names_read = {schemes.fund_key(s["title"]) for s in read if s["rows"]}
@@ -501,7 +515,25 @@ def read_workbook(data: bytes, month_end: str, member: re.Pattern | None = None)
             continue
         rows = {i: [h[0], round(h[1] * scale, 4), round(h[2], 2) if h[2] is not None else None] for i, h in s["rows"].items()}
         out.append({"title": s["title"] or s["sheet"], "sheet": s["sheet"], "as_of": s["as_of"], "rows": rows, "names": s["names"]})
-    return {"schemes": out, "skipped": skipped}
+    return {"schemes": out, "skipped": skipped, "books": _books(read, raw, scale, month_end)}
+
+
+def _books(read: list[dict], raw: dict[str, list], scale: float | None, month_end: str) -> list[list]:
+    """[[scheme's name, its book]] of a workbook's sheets for this month. A sheet the rules trip over gives none: the listed shares never
+    wait on it."""
+    out = []
+    for s in read:
+        if not scale or not s.get("title") or (s.get("as_of") or "")[:7] != month_end[:7]:
+            continue
+        rows = raw[s["sheet"]]
+        try:
+            b = mf_book.read_book(rows, _header(rows)[0], s["as_of"])
+            if b.get("why") or not b["lines"]:
+                continue
+            out.append([s["title"], {"title": s["title"], "as_of": s["as_of"], **mf_book.finish(b, scale)}])
+        except Exception as e:
+            print("fund portfolio lines not read:", s["title"][:80], type(e).__name__)
+    return out
 
 
 # ---------- stored copies ----------
@@ -608,6 +640,41 @@ def ingest(src: str, month_end: str, url: str, got: dict, files: int = 1) -> int
     return len(month["schemes"])
 
 
+def store_books(src: str, month_end: str, url: str, books: list[list], complete: bool = True) -> int:
+    """Keep each matched fund's book for the month in a row of its own, MONTHS months of it, and mark the month as read. The listed shares'
+    own rows are never touched here. `complete` is False when one of the month's files wouldn't open. Returns how many were stored."""
+    keys = match_titles(src, [t for t, _ in books])
+    mine: dict[str, dict] = {}
+    for t, b in books:
+        if keys.get(t):
+            mine.setdefault(keys[t], b)
+    ids = {k: f"{BOOK_KEY}{src}:{k}" for k in mine}
+    have: dict[str, str] = {}
+    every = list(ids.values())
+    done = 0
+    try:
+        for i in range(0, len(every), 100):
+            have.update(db.get_settings(every[i:i + 100]))
+        for k, b in mine.items():
+            old = db.json_value(have.pop(ids[k], None), {})
+            old[month_end] = {**b, "url": url}
+            db.set_setting(ids[k], json.dumps({m: old[m] for m in sorted(old)[-MONTHS:]}, separators=(",", ":")))
+            done += 1
+    except Exception as e:
+        print("fund books not saved:", src, type(e).__name__)
+    month = _load(src)["months"].get(month_end)
+    if month is not None:
+        with _lock:
+            whole = complete and bool(mine) and done == len(mine)
+            month["book"] = mf_book.VERSION if whole else 0
+            month["book_tries"] = 0 if whole else int(month.get("book_tries") or 0) + 1
+    return done
+
+
+def _needs_books(have: dict) -> bool:
+    return have.get("book") != mf_book.VERSION and int(have.get("book_tries") or 0) < BOOK_TRIES
+
+
 def listing_of(cfg: dict) -> str:
     """The text a house's file addresses are in: its page, or each list that page loads."""
     if not cfg.get("listing"):
@@ -639,25 +706,34 @@ def refresh_source(src: str, force: bool = False) -> int:
     for m in newest:
         have = d["months"].get(m)
         # a month is read once; again only when its page now lists more files than were read (a house publishing scheme by scheme)
-        if have and not force and len(links[m][:MAX_FILES]) <= int(have.get("files") or 1):
+        stored = bool(have) and not force and len(links[m][:MAX_FILES]) <= int(have.get("files") or 1)
+        if stored and not _needs_books(have):
             continue
-        merged = {"schemes": [], "skipped": []}
+        merged = {"schemes": [], "skipped": [], "books": []}
+        failed = False
         for url in links[m][:MAX_FILES]:
             time.sleep(PAUSE)
             try:
                 got = read_workbook(fetch(url), m, cfg.get("member"))
             except (Exception, expat.ExpatError) as e:
                 print("fund portfolio file unreadable:", src, m, type(e).__name__)
+                failed = True
                 errors.append(f"{m}: {type(e).__name__}: {str(e)[:120]}")
                 merged["skipped"].append([url.rsplit("/", 1)[-1][:120], f"file not read ({type(e).__name__})"])
                 continue
             merged["schemes"] += got["schemes"]
             merged["skipped"] += got["skipped"]
+            merged["books"] += got["books"]
+        if stored:                              # the month's listed shares stay exactly as they were read: only the rest is filled in
+            store_books(src, m, links[m][0], merged["books"], not failed)
+            _save(src)
+            continue
         if not merged["schemes"]:
             continue
         if not ingest(src, m, links[m][0], merged, files=len(links[m][:MAX_FILES])):
             errors.append(f"{m}: no scheme matched a fund in AMFI's lists (not read yet?)")
             continue
+        store_books(src, m, links[m][0], merged["books"], not failed)
         _save(src)
         read += 1
     _note(src, **{"try": now, "ok": time.time(), "error": "; ".join(errors) or None, "listing": newest})
@@ -705,18 +781,19 @@ def _issuer(isin: str) -> str:
     return isin[:7]
 
 
-def _months_of(src: str) -> tuple[str | None, str | None]:
-    ms = sorted(_load(src)["months"])
+def _months_of(src: str, upto: str | None = None) -> tuple[str | None, str | None]:
+    """A house's latest month and the one before; with `upto`, that month and the one before it."""
+    ms = [m for m in sorted(_load(src)["months"]) if not upto or m <= upto]
     return (ms[-1] if ms else None), (ms[-2] if len(ms) > 1 else None)
 
 
-def ratios() -> dict[str, float]:
+def ratios(upto: str | None = None) -> dict[str, float]:
     """Issuer -> the ratio of quantities every fund holding it in both months shows (a bonus or a split), where at least three
     funds hold it and at least 80% of them show the same ratio, and that ratio isn't about 1."""
     seen: dict[str, list[float]] = {}
     for src in SOURCES:
         d = _load(src)
-        cur, prev = _months_of(src)
+        cur, prev = _months_of(src, upto)
         if not cur or not prev:
             continue
         a, b = d["months"][cur]["schemes"], d["months"][prev]["schemes"]
@@ -756,17 +833,19 @@ def change_of(now_q: float | None, was_q: float | None, prev_known: bool, ratio:
     return "added" if now_q > was else "cut"
 
 
-def fund_holdings(key: str) -> dict | None:
+def fund_holdings(key: str, month: str | None = None) -> dict | None:
     """A fund's stored portfolio (by fund key): its house, month, holdings with the change since the month before and the
-    names of the companies. None when no house read has it."""
+    names of the companies. None when no house read has it. `month` is an earlier stored month-end."""
     for src in SOURCES:
         d = _load(src)
-        cur, prev = _months_of(src)
+        cur, prev = _months_of(src, month)
+        if month and cur != month:
+            continue
         if not cur or key not in d["months"][cur]["schemes"]:
             continue
         s = d["months"][cur]["schemes"][key]
         p = d["months"][prev]["schemes"].get(key) if prev else None
-        r_of = ratios()
+        r_of = ratios(month)
         was: dict[str, float] = {}
         was_pct: dict[str, float] = {}
         for r in (p or {}).get("rows") or []:
@@ -792,6 +871,38 @@ def fund_holdings(key: str) -> dict | None:
                 "title": s["title"], "url": d["months"][cur].get("url"), "rows": rows, "exited": exited, "equity_pct": total,
                 "counts": {k: sum(1 for r in rows if r["change"] == k) for k in ("new", "added", "cut", "same")} | {"exited": len(exited)}}
     return None
+
+
+def fund_books(key: str) -> tuple[str | None, dict]:
+    """(the house, {month: book}) of a fund: one stored row, read when its page is opened and kept nowhere."""
+    for src in SOURCES:
+        got = db.json_value(db.get_setting(f"{BOOK_KEY}{src}:{key}"), {}) if _load(src)["months"] else {}
+        if isinstance(got, dict) and got:
+            return src, {m: b for m, b in got.items() if isinstance(b, dict) and b.get("v") == mf_book.VERSION}
+    return None, {}
+
+
+def fund_book(key: str, month: str | None = None) -> dict | None:
+    """Everything else the house's file gives about a fund at a month's end, as the page shows it, each line beside the month before
+    (mf_book.view). None when the file hasn't been read for it yet."""
+    src, books = fund_books(key)
+    ms = sorted(books)
+    cur = month or (ms[-1] if ms else None)
+    if not src or cur not in books:
+        return None
+    before = [m for m in ms if m < cur]
+    want = [m for m in sorted(_load(src)["months"]) if m < cur]
+    prev = before[-1] if before and want and before[-1] == want[-1] else None
+    return {"source": src, "house": SOURCES[src]["name"], "month": cur, "prev_month": prev, "months": ms,
+            **mf_book.view(books[cur], books[prev] if prev else None)}
+
+
+def months_with(key: str, book: dict | None) -> list[str]:
+    """The stored month-ends a fund's page can show, newest first."""
+    out = set((book or {}).get("months") or [])
+    for src in SOURCES:
+        out |= {m for m, x in _load(src)["months"].items() if key in x["schemes"]}
+    return sorted(out, reverse=True)
 
 
 def _index() -> dict[str, list]:
