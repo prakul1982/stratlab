@@ -120,7 +120,7 @@ export function PriceChart({ region, symbol, currency, price: shown, asOf: shown
   return (
     <PriceChartView symbol={symbol} storageKey={`${region}:${symbol}`} currency={currency} load={load} marketOpen={open} market={region}
       timeframes={["5m", "15m", "1h", "1d", "1w", "1mo"]} compareLoad={compare} compareHint={region === "IN" ? "e.g. TCS" : "e.g. MSFT"} compareWith={compareWith}
-      note="Prices adjusted for splits and bonus issues, not for regular dividends. Intraday candles cover recent weeks." />
+      note={`Prices adjusted for splits${region === "US" ? "" : " and bonus issues"}, not for regular dividends. Intraday candles cover recent weeks.`} />
   );
 }
 

@@ -545,17 +545,30 @@ def india_rows(frm: date, to: date) -> list[dict]:
     return out
 
 
+LISTED_MIN = 2000            # the US list of companies is a real one from this many (a store that couldn't be read gives the sector lists alone)
+
+
 def us_rows(frm: date, to: date) -> list[dict]:
-    from . import results
+    from . import results, stock_pages
     out = []
     # LIVE14A-019: a row the calendar gives no name for ("AGTX · AGTX") takes the company's name from the app's stored pages
-    names = {sym: x.get("name") for sym, x in results._snap("US").items() if x.get("name")}
+    snap = results._snap("US")
+    names = {sym: x.get("name") for sym, x in snap.items() if x.get("name")}
+    # Release 228 (the analyst's F23, 24 Dec 2026: next week was closed-end funds, AVK and ETG, and shells whose link led to "Company not found"):
+    # only companies the app has a page for, once its list of them is read
+    try:
+        listed = stock_pages.companies("US")
+    except Exception:
+        listed = {}
     for r in results.between("US", frm, to):
+        if len(listed) >= LISTED_MIN and r["symbol"] not in listed and r["symbol"] not in names:
+            continue
         links = []
         o = r.get("out") or {}
         if str(o.get("url") or "").startswith("https://"):
             links.append({"kind": "release", "label": LINK_NAME["release"], "url": o["url"], "filed": o.get("at")})
-        out.append({"id": f"{r['symbol']}|{r['date']}|results", "region": "US", "symbol": r["symbol"], "name": r.get("name") or names.get(r["symbol"]) or r["symbol"],
+        name = names.get(r["symbol"]) or stock_pages.proper_name(r.get("name"), r["symbol"]) or r["symbol"]
+        out.append({"id": f"{r['symbol']}|{r['date']}|results", "region": "US", "symbol": r["symbol"], "name": name, "cap": (snap.get(r["symbol"]) or {}).get("market_cap"),
                     "date": r["date"], "until": None, "dates": None, "time": None, "tz": "ET" if r.get("when") else None,
                     "session": r.get("when"), "type": "results", "type_label": TYPE_NAME["results"], "links": links, "noticed": True})
     return out
@@ -621,7 +634,8 @@ def view(region: str, scope: str = "all", mine: set[str] | None = None, when: st
     words = [w for w in re.findall(r"[a-z0-9&]+", (q or "").lower())][:5]
     if words:
         rows = [r for r in rows if all(w in f"{r['symbol']} {r['name']}".lower() for w in words)]
-    rows.sort(key=lambda r: (r["date"], r["time"] or "99", r["name"]), reverse=False)
+    # a US day's largest companies first (its rows have a session, not a time)
+    rows.sort(key=lambda r: (r["date"], r["time"] or "99", -(r.get("cap") or 0), r["name"]), reverse=False)
     if past:
         rows.sort(key=lambda r: r["date"], reverse=True)
     st = load() if region == "IN" else {}

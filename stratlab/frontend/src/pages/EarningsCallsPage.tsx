@@ -125,10 +125,10 @@ export function EarningsCallsPage() {
 
   const lede = region === "IN"
     ? "Results calls and meetings with analysts or investors, from the companies' own notices to the exchange: the day, the time as filed, and the notice and webcast or dial-in link when the filing gives one. After a call, its transcript, recording and presentation once they are filed."
-    : "The days US companies report their results and the session they announced, before the open or after the close, with the earnings release once it is filed.";
+    : "The days US companies report their results and the session they announced, before the open or after the close, with the earnings release once it is filed. A day's largest companies come first.";
   return (
     <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research/earnings-calls")} title="Earnings calls" lede={lede}
+      <PageHeader eyebrow={eyebrowOf("/research/earnings-calls")} title={region === "IN" ? "Earnings calls" : "US results days"} lede={lede}
         asOf={data?.updated_at ?? null} asOfPending={!data && !error} asOfTz={tz} info={data?.note} infoLabel="About these dates" />
       <Card label="What to show" className="cal-filters">
         <div className="k-toolbar">
