@@ -6,7 +6,7 @@ import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { fillsLine, liveLimitLine, STOP_IS_FINAL, trialStartLine } from "../lib/paperText";
 import { currencySymbol, dateOnly, money, pct, periodName, TF_NAME } from "../lib/format";
-import { followNames, isAutoNotebookName, rebuiltGaps, rebuiltRisk, riskForCurrency, stopChosen, stopIsDefault, usesPro } from "../lib/rules";
+import { followNames, isAutoNotebookName, rebuiltGaps, rebuiltRisk, riskForCurrency, stopChosen, stopIsDefault, stopUnset, usesPro } from "../lib/rules";
 import { runCopy, runTime, setupOf, setupOfRun, tradesCount, type Setup } from "../lib/notebookText";
 import { isCurrentSetup } from "../lib/compare";
 import type { Experiment, Instrument, LiveRow, Notebook, Strategy, Tf } from "../lib/types";
@@ -17,6 +17,7 @@ import { dateSpan, spanCheck, spanDates, spanDays, SPAN_UNITS } from "../lib/int
 import { addDays, showDay } from "../lib/dateInput";
 import { GapsCard, type GapInfo } from "../components/Gaps";
 import { Copy, Download, Pin, Pulse, Sparkle, Trash } from "../components/Icons";
+import { RuleAlertButton } from "../components/RuleAlertButton";
 import { MoreMenu } from "../components/MoreMenu";
 import { RulesCard } from "../components/Rules";
 import { AutoGrow, Info, Modal, VerdictBadge } from "../components/ui";
@@ -462,6 +463,7 @@ function NotebookView() {
             : <button type="button" className="btn quiet sm" onClick={paperTrade} disabled={(!inst && !group) || isUpload}
               title={liveFull ?? (groupDaily ? "Paper trading a group needs 5-minute, 15-minute or 1-hour candles." : undefined)}>
               <Pulse size={17} />Paper trade{group && !groupOk ? " (Basic)" : groupDaily ? " (needs intraday candles)" : liveFull ? " (limit reached)" : ""}</button>}
+          <RuleAlertButton nb={nb} inst={isUpload ? { market: "CSV" } : inst} group={!!group} save={() => flush(true)} />
           <button type="button" className="btn quiet sm" onClick={togglePin} aria-pressed={!!nb.pinned}><Pin size={17} filled={!!nb.pinned} />{nb.pinned ? "Pinned" : "Pin"}</button>
           <MoreMenu align="right" items={[
             { label: "Make a copy", icon: <Copy size={16} />, run: duplicate },
@@ -534,7 +536,7 @@ function NotebookView() {
         })()} Add one under The rules.</Notice>
       )}
 
-      <RulesCard s={s} currency={currency} defaultStop={stopIsDefault(s, gaps)}
+      <RulesCard s={s} currency={currency} defaultStop={stopIsDefault(s, gaps)} noStop={experiments.length > 0 && s.entry.length > 0 && stopUnset(s, gaps)}
         onChange={(n) => { setStrategy(n); const kept = stopChosen(s, n, gaps); if (kept) saveGaps(kept); }}
         onRebuilt={(g) => saveGaps(rebuiltGaps(gaps, gaps ? { ...g, instName: gaps.instName, instMarket: gaps.instMarket, usedAI: gaps.usedAI, fallback: gaps.fallback } : g))} />
 

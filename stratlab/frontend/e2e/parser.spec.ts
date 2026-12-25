@@ -68,8 +68,9 @@ test("parser: with NIFTY 50 named, 'sell when it crosses back below' keeps the b
   await expect(line(card, "Sell when EMA 20 crosses below EMA 50")).toHaveAttribute("data-mark", "stated");
   await expect(card.getByTestId("read-as")).not.toContainText("EMA 50 crosses below");
   await expect(line(card, "Buy when EMA 20 crosses above EMA 50")).toHaveAttribute("data-mark", "stated");
-  await expect(line(card, "Stop loss 2%")).toHaveAttribute("data-mark", "assumed");        // the default stop: the words set none
-  await expect(card.getByTestId("read-assumed")).toContainText("A 2% stop loss: your words set none.");
+  // (changed on purpose, Release 240, owner 26 Dec: no stop is added to an idea that sets none; a question offers one)
+  await expect(line(card, "Stop loss: your words set none, so there is none")).toHaveAttribute("data-mark", "asked");
+  await expect(page.getByTestId("default-stop-note")).toHaveCount(0);
   await expect(line(card, "Which stock or index")).toHaveCount(0);
   await expect(card.getByRole("heading", { name: "Which stock or index?" })).toHaveCount(0);
   expect(errors).toEqual([]);

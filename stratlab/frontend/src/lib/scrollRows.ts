@@ -46,6 +46,14 @@ export function screenRoom(viewport: number, stickyTop: number, head: number, be
   return Math.max(0, Math.floor(viewport - stickyTop - Math.min(Math.max(0, head), HEAD_SHARE * viewport) - Math.min(Math.max(0, below), FOOT_SHARE * viewport) - SCREEN_GAP));
 }
 
+/** PHONES (owner, 26 Dec 2026, after two test customers disliked lists that scroll inside the page): on a phone a list moves with the page. Only a
+ * list that would bury what comes after it keeps its own scroll: one longer than this many screens, or one the server is still sending, with more
+ * of the page under it (every company of the US Biotech theme is 110 screens of cards, two thirds of the way down its page). */
+export const PHONE_SCREENS = 2.5;
+export const phoneFlows = (length: number, screen: number, last: boolean, pending: boolean): boolean => last || (!pending && length <= PHONE_SCREENS * screen);
+/** Nothing of the page worth scrolling to is left under a list when less than this share of the screen follows it (a note, the page's padding). */
+export const LAST_SHARE = 0.6;
+
 /** The line a phone shows under a block that scrolls: "3 of 47 in view. Scroll inside the list for the rest." */
 export const scrollNote = (shown: number, of: number): string => `${shown.toLocaleString("en-IN")} of ${of.toLocaleString("en-IN")} in view. Scroll inside the list for the rest.`;
 

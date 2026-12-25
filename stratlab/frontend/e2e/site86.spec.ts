@@ -138,31 +138,37 @@ test("SCROLL: a short watchlist beside a long Coming up: level, the dates giving
   expect(await wholeRows(page, "mine-coming-list")).toBe(true);
 });
 
-test("SCROLL: phone 390: every stock reachable inside the card, a taller list, the page still scrolls from outside it", async ({ page }, info) => {
+// (changed on purpose, Release 240, owner 26 Dec: "Go with your picks": on a phone a list moves with the page; it scrolled inside its card before)
+test("SCROLL: phone 390: a list moves with the page, no scroll of its own; one that would bury the rest of the page keeps its own", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "the phone");
   await page.setViewportSize({ width: 390, height: 844 });
   await world(page, { watch: 18, dates: 30 });
   await ready(page, 18);
   const a = await measure(page);
   if (SHOTS) await page.getByTestId("mine-watch").screenshot({ path: `${SHOTS}/after-phone-390-watchlist.png` });
-  if (SHOTS) await page.getByTestId("mine-coming").screenshot({ path: `${SHOTS}/after-phone-390-coming.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page scrolls sideways").toBeLessThanOrEqual(391);
-  expect(a.wl.over).toBe(true);
-  // about eight rows on a phone, so it isn't cramped
-  const rows = await page.getByTestId("mine-watch-list").evaluate((el) => { const t = el.getBoundingClientRect().top; return [...el.querySelectorAll("li")].filter((li) => li.getBoundingClientRect().bottom <= t + el.clientHeight + 1).length; });
-  expect(rows).toBeGreaterThanOrEqual(8);
-  expect(await wholeRows(page, "mine-watch-list")).toBe(true);
-  // every stock reachable by scrolling the list
+  expect(a.wl.sh, "the 18 stocks are taller than the screen's room").toBeGreaterThan(700);
+  expect(a.wl.over, "18 stocks scroll with the page").toBe(false);
+  expect(a.wl.h, "every stock drawn, none cut off").toBeGreaterThanOrEqual(a.wl.sh - 1);
+  // a finger (or wheel) that starts on the list scrolls the page, down to its last stock
   const wl = page.getByTestId("mine-watch-list");
   await wl.scrollIntoViewIfNeeded();
-  await wl.evaluate((el) => { el.scrollTop = el.scrollHeight; });
-  await expect(wl.getByRole("link", { name: /^POWERGRID/ })).toBeInViewport();
-  expect(await wl.getByRole("link", { name: /^POWERGRID/ }).evaluate((a) => { const l = a.closest(".k-scroll")!.getBoundingClientRect(), r = a.getBoundingClientRect(); return r.top >= l.top - 1 && r.bottom <= l.bottom + 1; }), "the last stock shown inside the card's list").toBe(true);
-  // a finger (or wheel) that starts outside the list scrolls the page
-  await page.evaluate(() => scrollTo(0, 0));
   const y0 = await page.evaluate(() => scrollY);
-  const hb = (await page.locator("main h1").first().boundingBox())!;
-  await page.mouse.move(hb.x + 10, hb.y + hb.height / 2);
+  await page.mouse.move(195, 420);
   await page.mouse.wheel(0, 300);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y0);
+  await wl.getByRole("link", { name: /^POWERGRID/ }).scrollIntoViewIfNeeded();
+  await expect(wl.getByRole("link", { name: /^POWERGRID/ })).toBeInViewport();
+  // 90 dates with more of the page under them: that list keeps its own scroll, in whole rows, and says how many it holds
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await world(page, { watch: 18, dates: 90 });
+  await ready(page, 18);
+  const order = await page.evaluate(() => { const y = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().top; return y("mine-coming") < y("mine-watch") ? ["mine-coming", "mine-watch"] : ["mine-watch", "mine-coming"]; });
+  const b = await measure(page);
+  if (order[0] === "mine-coming") {
+    expect(b.cl.over, "90 dates above the watchlist scroll in their card").toBe(true);
+    expect(await wholeRows(page, "mine-coming-list")).toBe(true);
+    await expect(page.getByTestId("mine-coming").getByTestId("k-scroll-note")).toContainText("in view. Scroll inside the list for the rest.");
+  }
+  expect(order[0], "the long list has the other card under it").toBe("mine-coming");
 });

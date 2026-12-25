@@ -51,10 +51,12 @@ test("5: a verdict's page lists every rule it tested", () => {
   assert.equal(rows["Tested on"], "RELIANCE, daily candles");
   assert.equal(rows["Buy when"], "RSI 14 is below 30");
   assert.equal(rows["Sell when"], "RSI 14 crosses above 55");
-  assert.equal(rows["Stop loss"], "2%");
+  assert.equal(rows["Stop loss"], "off");        // (changed on purpose, Release 240, owner 26 Dec: a new idea has no stop until the person picks one)
   assert.equal(rows.Target, "off");
   assert.equal(rows["Starting capital"], "₹5,00,000");
-  assert.match(rows["Position size"], /^1% of capital at risk a trade, at most 100% in one$/);
+  assert.equal(rows["Position size"], "up to 100% of capital a trade");
+  const stopped = Object.fromEntries(C.rulesTested({ ...v1, strategy: { ...v1.strategy, risk: { ...v1.strategy.risk, sl: 2 } } }).map((r) => [r.k, r.v]));
+  assert.deepEqual([stopped["Stop loss"], stopped["Position size"]], ["2%", "1% of capital at risk a trade, at most 100% in one"]);
   const s = { ...v1.strategy, tf: "15m", side: "both", entryJoin: "any", entry: [rsi(30), rsi(20)], shortEntry: [rsi(70)], session: { ...R.NO_SESSION, start: "09:30", squareoff: "15:15" },
     risk: { ...v1.strategy.risk, sl: 1.5, stopType: "atr", trail: 5, sizing: "capital", perTrade: 50000, leverage: 5 } };
   const more = Object.fromEntries(C.rulesTested({ ...v1, strategy: s }).map((r) => [r.k, r.v]));

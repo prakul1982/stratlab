@@ -44,7 +44,7 @@ test("ScrollList: one shared component, sized with watchSize, named and focusabl
   assert.match(read("src/components/kit/index.ts"), /export \{ ScrollList, useScrollRows \} from "\.\/ScrollList";/);
   // the kit's tables use it (changed on purpose, site87: past the screen's room, not TABLE_ROWS; a phone's cards and the Library too)
   const dt = read("src/components/kit/DataTable.tsx");
-  assert.match(dt, /useScrollRows\(box, \{ items: bodyRows, onEnd: loadMore \}\);/);
+  assert.match(dt, /useScrollRows\(box, \{ items: bodyRows, onEnd: loadMore, pending: /);
 });
 
 test("the scroll's look: whole rows, a thin themed scrollbar, the fade, the focus ring, overscroll contained, sticky table header", () => {
