@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { heldDeck } from "../../lib/deckPass";
-import { askLine, noteHeading, webPath, webState, type CompanyWeb, type ResultsNote, type WebState } from "../../lib/companyPage";
+import { askLine, noteHeading, webAskIn, webNote, webPath, webState, type CompanyWeb, type ResultsNote, type WebState } from "../../lib/companyPage";
 import { assumesOf } from "../../lib/priceAssumes";
 import { AssumesTool } from "./AssumesTool";
 import { resultDay } from "../../lib/resultDay";
@@ -67,6 +67,9 @@ export function CompanyWebPage({ region, symbol, name, onState, show = true, onW
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState(false);          // R211: the server has answered once: a tab that is opened says what it waits for or why it is empty
 
+  const [late, setLate] = useState(false);            // invest236: past its first dozen asks, a build still running says so in words
+  const [again, setAgain] = useState(false);          // the page will ask once more on its own
+
   const load = async (open = false) => {
     const res = await api<Response>(webPath(symbol, region, open), { raw: true });
     const got = (await res.json()) as CompanyWeb;
@@ -77,16 +80,17 @@ export function CompanyWebPage({ region, symbol, name, onState, show = true, onW
   useEffect(() => {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const tick = async (tries: number) => {
-      try {
-        const got = await load(false);
-        if (!live) return;
-        setWeb(got); setAsked(true);
-        if (got.preparing && tries < 12) timer = setTimeout(() => { void tick(tries + 1); }, Math.min(30, Math.max(3, Number(got.retry_after) || 10)) * 1000);
-      } catch { if (live) { setWeb(null); setAsked(true); } }
+    const tick = async (asks: number, slow: number) => {
+      let got: CompanyWeb | null = null;
+      try { got = await load(false); } catch { got = null; }
+      if (!live) return;
+      const fast = !!got?.preparing && asks < 12;
+      const wait = webAskIn(got, asks, slow);
+      setWeb(got); setAsked(true); setLate(!fast); setAgain(wait != null);
+      if (wait != null) timer = setTimeout(() => { void tick(asks + 1, fast ? slow : slow + 1); }, wait * 1000);
     };
-    setWeb(null); setAsked(false);
-    void tick(0);
+    setWeb(null); setAsked(false); setLate(false); setAgain(false);
+    void tick(0, 0);
     return () => { live = false; if (timer) clearTimeout(timer); };
   }, [symbol, region, bought]);    // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -96,9 +100,9 @@ export function CompanyWebPage({ region, symbol, name, onState, show = true, onW
   useEffect(() => { onState?.(stands); }, [stands, symbol]);    // eslint-disable-line react-hooks/exhaustive-deps
   const after = useCallback((s: DocSection) => (tool && (s.kind === "assumes" || s.id === "assumes") ? <AssumesTool key={symbol} of={tool} /> : null), [tool, symbol]);
   if (!show) return null;
-  if (!asked || state === "preparing") return <Card><Working label={web?.message || `Preparing ${name}'s full analysis from its filings`} /></Card>;
+  if (!asked || (state === "preparing" && !late)) return <Card><Working label={web?.message || `Preparing ${name}'s full analysis from its filings`} /></Card>;
   if (state === "locked") return <LockedAnalysis region={region} symbol={symbol} name={name} />;
-  if (state === "none") return <Card><CardHead title="Full analysis" /><p className="k-small" data-testid="company-web-none">{`${name}'s full analysis isn't made yet. Company slides, near the top of this page, makes it: pick PDF or PowerPoint, and it opens here once it is ready.`}</p></Card>;
+  if (state === "none" || state === "preparing") return <Card><CardHead title="Full analysis" /><p className="k-small" role="status" data-testid="company-web-none">{webNote(name, web, again)}</p></Card>;
   if (state === "ask") {
     const open = async () => {
       setOpening(true); setError(null);
