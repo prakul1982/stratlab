@@ -80,7 +80,8 @@
 .viz-hero-side .viz-returns { margin-top: auto; }
 .viz-hero-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 22px 26px 14px; }
 .viz-hero-main > .viz-year, .viz-hero-main > .viz-swarm { flex: 1 1 auto; min-height: 290px; }
-.viz-hero-foot { display: flex; flex-wrap: wrap; gap: 4px var(--s4); }
+.viz-hero-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s4); }
+.viz-hero-foot a.link { min-height: 0; padding: 0; display: inline; }
 .viz-hero .dl-shelf { gap: 0; border-top: 1px solid var(--line); }
 .viz-hero .dl-row { gap: 0; }
 .viz-hero .dl-card { border: 0; border-radius: 0; border-left: 1px solid var(--line); padding: 14px 18px; }

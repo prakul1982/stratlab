@@ -196,7 +196,8 @@ test("the page is a lazy route with a menu entry, a deep link and a feature card
   assert.ok(!read("src/styles.css").includes(".hm-"), "the heatmap's CSS stays out of the first download's stylesheet");
   assert.match(page, /<Working /);                                           // loading is the kit's moving bar
   assert.match(page, /params.get\("view"\) === "table"/);                                    // every company is also a table row
-  assert.match(read("src/pages/ThemesPage.tsx"), /to=\{`\/invest\/heatmap\?theme=\$\{encodeURIComponent\(q\)\}&region=\$\{region\}`\}/);
+  assert.match(read("src/components/theme/ThemeCard.tsx"), /to=\{`\/invest\/heatmap\?theme=\$\{encodeURIComponent\(q\)\}&region=\$\{region\}`\}/);
+  assert.match(read("src/pages/ThemesPage.tsx"), /<HeatmapLink q=\{q\} region=\{region\} \/>/);
 });
 
 test("facts only: no advice words and no data source's name on the page", () => {

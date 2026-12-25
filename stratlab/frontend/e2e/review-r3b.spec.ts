@@ -215,7 +215,7 @@ test("company page shows Full analysis, Test a strategy and Compare as buttons",
     user: { id: "u-pro", aud: "authenticated", email: "pro@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } });
   await page.goto("/research/IN/RELIANCE");
   const main = page.locator("main");
-  await expect(main.getByRole("link", { name: "Full analysis →", exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByRole("link", { name: "Full analysis", exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(main.getByRole("link", { name: "Compare", exact: true })).toBeVisible();
   await expect(main.getByRole("button", { name: /Test a strategy/ }).first()).toBeVisible();
 });

@@ -8,7 +8,7 @@ import { amount, filerName } from "../../lib/themeFormat";
 import { useViewState } from "../../lib/viewState";
 import { moveScale, shortCo, type Figure } from "../../lib/viz";
 import { Card } from "../kit";
-import { FigureStrip, MadeOf, Pick, ReturnsBeside, Swarm, ViewControls } from "../viz";
+import { FigureStrip, MadeOf, Pick, ReturnsBeside, Swarm, swarmHint, ViewControls } from "../viz";
 
 const PERIOD = { "1M": "1 month", "3M": "3 months", "1Y": "1 year", "3Y": "3 years" } as const;
 const VIEW = { place: "1Y", size: "cap", colour: "place", part: "all" };
@@ -80,7 +80,7 @@ export function ThemeCard({ dive, prices, busy, region, files, more }: { dive: D
               mark={line == null ? null : { name: isReturn(by) ? index : "Middle", value: line }}
               worth={(b) => { const c = cap.get(b.id); return [c?.cap ? amount(c.cap, region) : null, c?.part].filter(Boolean).join(", "); }} />
             <p className="k-note" data-testid="theme-dots">
-              {view.size === "same" ? "" : view.size === "revenue" ? "A bigger circle sells more. " : "A bigger circle is worth more. "}Press one for its figures, again to open it.
+              {view.size === "same" ? "" : view.size === "revenue" ? "A bigger circle sells more. " : "A bigger circle is worth more. "}{swarmHint()}
               {got.missing > 0 && ` ${got.missing} of ${got.of} ${got.missing === 1 ? "isn't" : "aren't"} drawn: no ${isReturn(by) ? "price that far back" : "figure"} or market value.`}
             </p>
           </div>

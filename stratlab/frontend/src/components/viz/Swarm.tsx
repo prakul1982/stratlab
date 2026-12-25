@@ -1,9 +1,15 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { pct } from "../../lib/format";
 import { moveScale, packBubbles, type Bubble, type Scale } from "../../lib/viz";
 import { useSize } from "./useSize";
 
+/** How to read a circle, for the way this device is used. */
+export const swarmHint = () => (typeof matchMedia === "function" && matchMedia("(hover: hover)").matches ? "Point at one for its figures, press it to open its page." : "Press one for its figures, again to open its page.");
+
+// a ticker as large as its circle allows, and the card beside the circle on the side with room
+const tickerSize = (px: number) => ({ fontSize: px, fontWeight: 600 });
+const beside = (p: { x: number; y: number; r: number }, w: number) => ({ ...(p.x > w / 2 ? { right: w - p.x + p.r * 0.7 + 8 } : { left: p.x + p.r * 0.7 + 8 }), top: Math.max(0, p.y - 24) });
 const FOOT = 26, HEAD = 22;      // the axis under the circles, and the marked line's name over them
 
 /** Every company as a circle: across by its move, as large as it is worth, green when it beat the marked line and red when it didn't. A press opens its page; the
@@ -14,6 +20,7 @@ export function Swarm({ items, label, mark, worth, scale, say = (v) => pct(v), t
   const [box, { w, h }] = useSize<HTMLDivElement>();
   const [on, setOn] = useState<string | null>(null);
   const nav = useNavigate();
+  const ready = useRef(false);      // a mouse has seen the card by pointing; a finger sees it at the first press and goes at the second
   const s = useMemo(() => scale ?? moveScale([...items.map((b) => b.value), ...(mark ? [mark.value] : [])]), [items, mark, scale]);
   const top = mark ? HEAD : 0;
   const put = useMemo(() => (w > 60 && h > 80 ? packBubbles(items, w, h - FOOT - top, { min: s.min, max: s.max, big: Math.min(h * 0.26, w * 0.16) }).map((p) => ({ ...p, y: p.y + top })) : []), [items, s, w, h, top]);
@@ -30,17 +37,17 @@ export function Swarm({ items, label, mark, worth, scale, say = (v) => pct(v), t
   return (
     <div className="viz-swarm" ref={box} data-testid="swarm">
       {put.length > 0 && (
-        <svg width={w} height={h} role="img" aria-label={`${label}: ${items.length} ${items.length === 1 ? "company" : "companies"}${mark ? `, ${beat} above ${mark.name}, ${say(mark.value)}` : ""}.`} onPointerLeave={() => setOn(null)}>
+        <svg width={w} height={h} role="img" aria-label={`${label}: ${items.length} ${items.length === 1 ? "company" : "companies"}${mark ? `, ${beat} above ${mark.name}, ${say(mark.value)}` : ""}.`} onPointerLeave={(e) => { if (e.pointerType === "mouse") setOn(null); }}>
           {mark && <><line className="viz-mark" x1={mx} x2={mx} y1="0" y2={h - FOOT} />
             <text className="viz-strong" x={mx + (mx > w * 0.3 ? -8 : 8)} y="13" textAnchor={mx > w * 0.3 ? "end" : "start"}>{mark.name} {say(mark.value)}</text></>}
           {put.map((p) => {
             const fits = p.r > 17 && p.r * 2 - 8 > p.id.length * 7.2, two = fits && p.r > 28;
             const size = Math.min(p.r > 45 ? 17 : 13, (p.r * 2 - 8) / p.id.length / 0.66);
             return (
-              <g key={p.id} className={`viz-bub ${p.tone ?? (p.value > base ? "up" : "down")}${on === p.id ? " on" : ""}`} onPointerEnter={() => setOn(p.id)} onPointerDown={() => setOn(p.id)}
-                onClick={() => p.href && on === p.id && nav(p.href)}>
+              <g key={p.id} className={`viz-bub ${p.tone ?? (p.value > base ? "up" : "down")}${on === p.id ? " on" : ""}`} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOn(p.id); }} onPointerDown={(e) => { ready.current = e.pointerType === "mouse" || on === p.id; setOn(p.id); }}
+                onClick={() => { if (p.href && ready.current) nav(p.href); }}>
                 <circle cx={p.x} cy={p.y} r={p.r} />
-                {fits && <text x={p.x} y={p.y + (two ? -2 : 4)} textAnchor="middle" style={{ fontSize: size, fontWeight: 600 }}>{p.id}</text>}
+                {fits && <text x={p.x} y={p.y + (two ? -2 : 4)} textAnchor="middle" style={tickerSize(size)}>{p.id}</text>}
                 {two && <text x={p.x} y={p.y + 16} textAnchor="middle">{tick(p.value)}</text>}
               </g>
             );
@@ -48,7 +55,7 @@ export function Swarm({ items, label, mark, worth, scale, say = (v) => pct(v), t
           {axis.map((p) => <text key={p.t} x={p.x} y={h - 5} textAnchor="middle">{said(p.t, p.i)}</text>)}
         </svg>
       )}
-      {hit && <div className="viz-tip" style={{ ...(hit.x > w / 2 ? { right: w - hit.x + hit.r * 0.7 + 8 } : { left: hit.x + hit.r * 0.7 + 8 }), top: Math.max(0, hit.y - 24) }}>
+      {hit && <div className="viz-tip" style={beside(hit, w)}>
         <b>{hit.name}</b><span>{say(hit.value)}</span><span>{worth(hit)}</span></div>}
     </div>
   );
