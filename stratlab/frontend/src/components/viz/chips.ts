@@ -52,6 +52,16 @@ export function parseCustom(value: string | null | undefined): CustomValue | nul
 /** Whether a number is inside a typed range (both ends count); a missing one never is. */
 export const inCustom = (c: CustomValue | null, x: number | null | undefined): boolean =>
   x != null && c?.kind === "range" && (c.from == null || x >= c.from) && (c.to == null || x <= c.to);
+/** Whether a number passes a choice of size: "" is any, a fixed step "at least" it ("at most" with `most`), and what was typed under "Custom…" a range. */
+export const fits = (value: string, x: number | null | undefined, most = false): boolean =>
+  !value ? true : parseCustom(value) ? inCustom(parseCustom(value), x) : x != null && (most ? x <= Number(value) : x >= Number(value));
+/** What the data holds for a "Custom…" range: its smallest and largest number, out to the next whole `to`; nothing for no numbers. */
+export function holdsOf(xs: (number | null | undefined)[], to = 1): { min?: number; max?: number } {
+  let a = Infinity, b = -Infinity;
+  for (const x of xs) if (x != null && Number.isFinite(x)) { if (x < a) a = x; if (x > b) b = x; }
+  const out = (x: number) => Number((x * to).toFixed(6)) + 0;
+  return a > b ? {} : { min: out(Math.floor(a / to)), max: out(Math.ceil(b / to)) };
+}
 
 /** A figure with its unit: "12%", "2.5×", "₹5,000 cr", "1 day", "45 days". */
 export function withUnit(n: number, unit = ""): string {

@@ -7,7 +7,7 @@ export { FilterBar, Lead, Pick, ViewControls, type PickOption } from "./FilterBa
 export { FigureStrip } from "./FigureStrip";
 export { MadeOf } from "./MadeOf";
 export type { MoreGroup } from "./FilterBar";
-export { customLabel, filterChips, inCustom, moreFiltersLabel, parseCustom, withUnit, type CustomSpec, type CustomValue, type FilterChip, type FilterSpec } from "./chips";
+export { customLabel, filterChips, inCustom, moreFiltersLabel, parseCustom, withUnit, type CustomSpec, type CustomValue, type FilterChip, type FilterSpec, fits, holdsOf } from "./chips";
 export { Returns, ReturnsBeside } from "./Returns";
 export { Swarm, swarmHint } from "./Swarm";
 export { YearLine } from "./YearLine";
@@ -21,3 +21,4 @@ export { AxisBars, type AxisRow } from "./AxisBars";
 export { DayCounts } from "./DayCounts";
 export { SideBars } from "./SideBars";
 export { BehindPart, HowMade } from "./BehindPart";
+export { cutSpan, isSpan, SpanPick, spanName } from "./Span";

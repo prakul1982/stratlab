@@ -171,7 +171,7 @@ def view(region: str, universe: str | None = None, min_cap: float | None = None,
     out = {"market": region, "universe": group, "universe_name": g["name"], "universes": heatmap.universes(region), "as_of": doc.get("day"),
            "live": {k: v for k, v in live.items() if k != "quoted"} if live else None,
            "behind": with_live and not live and heatmap.behind(region, doc.get("day")),
-           "cap_unit": heatmap.CAP_UNIT[region], "pending": not stocks, "unsettled": bool(doc.get("unsettled")), "marks": same_day, "min_cap": min_cap, "top": top,
+           "cap_unit": heatmap.CAP_UNIT[region], "pending": not stocks, "unsettled": bool(doc.get("unsettled")), "marks": same_day, "held": doc.get("held"), "min_cap": min_cap, "top": top,
            "members": 0, "with_prices": 0, "matching": 0, "lists": {k: {"total": 0, "rows": []} for k in LISTS}}
     if not stocks:
         return out

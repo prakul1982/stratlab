@@ -12,7 +12,7 @@ const CUSTOM = "custom";
 export function Pick({ label, value, options, onChange, fallback, testId, disabled, custom }: { label: string; value: string; options: PickOption[]; onChange: (v: string) => void;
   /** the default's value: anything else is marked as changed */ fallback?: string; testId?: string; /** the plan or the page doesn't offer it now */ disabled?: boolean; custom?: CustomSpec }) {
   const [typing, setTyping] = useState(false), select = useRef<HTMLSelectElement>(null);
-  const own = custom && parseCustom(value) ? { value, label: customLabel(value, custom.unit ?? (custom.kind === "days" ? "days" : "")) } : null;
+  const kind = parseCustom(value)?.kind, own = custom && kind && kind === (custom.kind === "days" ? "number" : custom.kind) ? { value, label: customLabel(value, custom.unit ?? (custom.kind === "days" ? "days" : "")) } : null;
   const now = own ?? options.find((o) => o.value === value) ?? options[0];
   const groups = [...new Set(options.map((o) => o.group ?? ""))];
   const opt = (o: PickOption) => <option key={o.value} value={o.value}>{o.label}</option>;

@@ -1,6 +1,5 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { bigMoney, pct, price } from "../lib/format";
-import { PERIOD_LABEL, PERIODS } from "../lib/heatmap";
 import { offHigh, type EveryRow } from "../lib/movers";
 import { evenScale, nameSpots, timesTicks } from "../lib/vizMarks";
 import { Facts, MoveBars, Pick, Plot, ViewControls, type Drawn, type Mark } from "../components/viz";
@@ -13,10 +12,9 @@ export const SIZES = [{ value: "cap", label: "Market value" }, { value: "tv", la
 export const COLOURS = [{ value: "move", label: "Rise or fall" }, { value: "weeks", label: "New 52-week high or low" }, { value: "vol", label: "Volume above its average" }];
 const HOW: Record<string, string> = { vol: "Height: the day's volume over its average of 20 days", tv: "Height: the value traded that day", cap: "Height: market value", hi: "Height: how close the price is to its 52-week high" };
 
-export function MoversPicture({ rows, of, date, region, ccy, unit, p, locked, day, view, set }: { rows: EveryRow[] | null; /** how many there are without the filters */ of: number; /** the day the figures are of */ date?: ReactNode; region: string; ccy: string; unit: number; p: number; locked: boolean; day: string;
+export function MoversPicture({ rows, of, date, region, ccy, unit, p, names, over, locked, day, view, set }: { rows: EveryRow[] | null; /** how many there are without the filters */ of: number; /** the day the figures are of */ date?: ReactNode; region: string; ccy: string; unit: number; p: number; /** every period a row carries, by name */ names: string[]; /** the one drawn, in a sentence: "over 1 month" */ over: string; locked: boolean; day: string;
   view: { y: string; r: string; c: string }; set: (v: Partial<{ y: string; r: string; c: string }>) => void }) {
   const byId = useMemo(() => new Map((rows ?? []).map((r) => [r.s, r])), [rows]);
-  const period = PERIOD_LABEL[PERIODS[p]].toLowerCase();
   const draw = useCallback((w: number, h: number): Drawn => {
     const phone = w < 520, left = 44, foot = 32, x0 = left + 6;
     const up = (r: EveryRow): number | null => (view.y === "vol" ? r.vx : view.y === "tv" ? r.tv : view.y === "cap" ? (r.cap == null ? null : r.cap * unit) : offHigh(r));
@@ -52,16 +50,16 @@ export function MoversPicture({ rows, of, date, region, ccy, unit, p, locked, da
     const r = byId.get(id);
     if (!r) return null;
     return <Facts name={<>{r.s} <span className="k-muted">{r.n}</span></>} rows={[
-      ["Price", price(r.px, ccy)], ...PERIODS.map((k, i): [string, string] => [PERIOD_LABEL[k], pct(r.r[i], i ? 1 : 2)]),
+      ["Price", price(r.px, ccy)], ...names.map((k, i): [string, string] => [k, pct(r.r[i], i ? 1 : 2)]),
       ["Volume against its average", r.vx == null ? "–" : `${r.vx.toFixed(1)}×`], ["Value traded", r.tv == null ? "–" : bigMoney(r.tv, ccy)], ["Market value", r.cap == null ? "–" : bigMoney(r.cap * unit, ccy)],
       ...(r.hi != null ? [["52-week high", price(r.hi, ccy)] as [string, string]] : []), ...(r.lo != null ? [["52-week low", price(r.lo, ccy)] as [string, string]] : []), ["Sector", r.sec ?? "–"]]} />;
-  }, [byId, ccy, unit]);
+  }, [byId, ccy, unit, names.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const ranked = useMemo(() => [...(rows ?? [])].filter((r) => r.r[p]).sort((a, b) => b.r[p]! - a.r[p]!), [rows, p]);
   const rose = ranked.filter((r) => r.r[p]! > 0).slice(0, 6), fell = [...ranked].reverse().filter((r) => r.r[p]! < 0).slice(0, 6);
   const most = Math.max(1, ...[...rose, ...fell].map((r) => Math.abs(r.r[p]!)));
   const bars = (l: EveryRow[]) => l.map((r) => ({ id: r.s, name: r.s, title: r.n, value: r.r[p], text: pct(r.r[p], 1), href: `/research/${region}/${encodeURIComponent(r.s)}` }));
   const n = rows?.length ?? 0;
-  const title = `${p ? `Move over ${period}` : "Price move"} against ${{ vol: "volume", tv: "value traded", cap: "market value", hi: "its 52-week high" }[view.y] ?? "volume"}`;
+  const title = `${p ? `Move ${over}` : "Price move"} against ${{ vol: "volume", tv: "value traded", cap: "market value", hi: "its 52-week high" }[view.y] ?? "volume"}`;
   return (
     <div className="viz-sides">
       <div className="viz-part">
@@ -71,7 +69,7 @@ export function MoversPicture({ rows, of, date, region, ccy, unit, p, locked, da
             <Pick label="Colour by" value={view.c} fallback="move" options={locked ? COLOURS.filter((o) => o.value !== "weeks") : COLOURS} onChange={(c) => set({ c })} testId="mv-c" /></ViewControls></div>
         <p className="k-note mv-how">{HOW[view.y] ?? HOW.vol}. A company's figures show as you point at it. {date}</p>
         <Plot className="mv-plot" testId="mv-picture" draw={rows ? draw : null} tip={tip}
-          label={rows ? `${n} companies by their move over ${period} and their volume: ${ranked.filter((r) => r.r[p]! > 0).length} rose, ${ranked.filter((r) => r.r[p]! < 0).length} fell. The table below has every figure.` : "every company's move and volume"} />
+          label={rows ? `${n} companies by their move ${over} and their volume: ${ranked.filter((r) => r.r[p]! > 0).length} rose, ${ranked.filter((r) => r.r[p]! < 0).length} fell. The table below has every figure.` : "every company's move and volume"} />
       </div>
       <div className="viz-part mv-most" data-testid="mv-most">
         <h3>Rose most</h3>{rows && (rose.length ? <MoveBars rows={bars(rose)} most={most} label="The six that rose most" /> : <p className="k-note">None rose.</p>)}

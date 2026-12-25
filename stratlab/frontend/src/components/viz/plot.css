@@ -56,8 +56,8 @@
   .viz-sides > .viz-part + .viz-part { border-left: 0; border-top: 1px solid var(--line); }
   .viz-part { padding: 16px; }
 }
-@media (max-width: 640px) { .viz-lead { min-height: 4.5em; font-size: 16px; } .viz-find { min-height: 40px; flex: 1 1 100%; } .viz-find input { flex: 1; width: 100%; font-size: 16px; } }
-@media (pointer: coarse) { .viz-find { min-height: 44px; } .viz-many-pop .k-check { min-height: 44px; } }
+@media (max-width: 640px) { .viz-lead { min-height: 4.5em; font-size: 16px; } .viz-find { min-height: 40px; flex: 1 1 100%; } .viz-find input { flex: 1; width: 100%; min-height: 38px; font-size: 16px; } }
+@media (pointer: coarse) { .viz-find { min-height: 44px; } .viz-find input { min-height: 42px; } .viz-many-pop .k-check { min-height: 44px; } }
 
 /* a row of days: lines, bars up and down */
 .viz-dayline polyline { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; } .viz-dayline .viz-stop { stop-color: currentColor; }

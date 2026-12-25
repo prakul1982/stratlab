@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { serious } from "./a11y-kit";
+import { moreFilters, openRow } from "./calm-kit";
 import { open, sane, session, sessionAs } from "./pages-kit";
 
 // Market movers and the data status page, on desktop and phone against the fake world: the daily breadth run there stores each
@@ -13,26 +14,29 @@ const PROVIDERS = /kite|zerodha|yahoo|screener\.in|finnhub|nseindia/i;
 const FREE = sessionAs("free-token", "u-free", "free@example.com");
 
 const table = (page: Page) => page.getByTestId("movers").locator("table");
+// (updated on purpose, Release 241, the calm rule: the lists are a closed row under the picture: its name is the list's, and the table is there once opened)
+const named = (page: Page, name: string) => page.getByTestId("movers").locator(".behind-name").getByText(name, { exact: true });
 const list = (page: Page, name: string) => page.getByTestId("movers").getByRole("button", { name, exact: true });
 
 test("the movers list every list of a market in full, with filters, the CSV and links to each company", async ({ page }) => {
   const errors = await open(page, "/invest/movers?region=IN", "Closes of");
   await expect(page.getByRole("heading", { level: 1, name: "Movers" })).toBeVisible();
-  await expect(page.getByTestId("movers").getByRole("heading", { name: "NIFTY 500: gainers" })).toBeVisible();
-  await expect(page.getByTestId("mv-facts")).toContainText(/Closes of \d+ \w+ \d{4}/);
+  await expect(named(page, "NIFTY 500: gainers")).toBeVisible();
+  await openRow(page, "lists");
+  await expect(page.getByTestId("mv-day")).toContainText(/Closes of \d+ \w+ \d{4}/);
   await expect(table(page).locator("tbody tr").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /^Download CSV: NIFTY 500: Gainers/ })).toBeVisible();
   await expect(page.locator(".plan-note")).toHaveCount(0);
   // each list in place: the heading and the address follow
   for (const [chip, heading] of [["Losers", "losers"], ["Most traded", "most traded"], ["Volume spikes", "volume spikes"], ["52-week highs", "52-week highs"], ["52-week lows", "52-week lows"]]) {
     await list(page, chip).click();
-    await expect(page.getByTestId("movers").getByRole("heading", { name: `NIFTY 500: ${heading}` })).toBeVisible();
+    await expect(named(page, `NIFTY 500: ${heading}`)).toBeVisible();
   }
   await expect(page).toHaveURL(/list=lows/);
   await list(page, "Most traded").click();
   // another group, from the paid filters
   await page.getByLabel("Stocks").selectOption({ label: "NIFTY 50" });
-  await expect(page.getByTestId("movers").getByRole("heading", { name: "NIFTY 50: most traded" })).toBeVisible();
+  await expect(named(page, "NIFTY 50: most traded")).toBeVisible();
   await expect(page).toHaveURL(/u=nifty50/);
   const text = await page.locator("main").innerText();
   expect(text).not.toMatch(ADVICE);
@@ -48,10 +52,12 @@ test("Free sees the top 5 of the default index, no filters and no CSV, and which
   const note = page.locator(".plan-note");
   await expect(note).toContainText("top 5 of each list");
   await expect(note).toContainText("Basic plan");
-  await expect(page.getByTestId("movers").getByRole("heading", { name: "NIFTY 500: gainers" })).toBeVisible();     // the default index, whatever was asked
+  await expect(named(page, "NIFTY 500: gainers")).toBeVisible();     // the default index, whatever was asked
+  await openRow(page, "lists");
   expect(await table(page).locator("tbody tr").count()).toBeLessThanOrEqual(5);
   await expect(page.getByLabel("Stocks")).toBeDisabled();
-  await expect(page.getByLabel("Smallest market value")).toBeDisabled();
+  await moreFilters(page);
+  await expect(page.getByLabel("Market value", { exact: true })).toBeDisabled();
   await expect(page.getByRole("button", { name: /^Download CSV/ })).toHaveCount(0);
   await sane(page, errors);
 });
@@ -84,6 +90,7 @@ test("the movers and the data status page in light and dark: axe finds nothing s
     const page = await ctx.newPage();
     await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
     const errors = await open(page, "/invest/movers?region=US", "Closes of");
+    await openRow(page, "lists");
     await expect(table(page).locator("tbody tr").first()).toBeVisible();
     await sane(page, errors);
     const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

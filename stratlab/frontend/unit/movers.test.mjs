@@ -48,7 +48,8 @@ test("the page is a lazy route in Market today beside the Heatmap, with a deep l
   const page = read("src/pages/MoversPage.tsx");
   // (updated on purpose, LIVE12A-005: the CSV button moved from over the list into the card's head; still none on the teaser)
   // (updated on purpose, Release 241: the card's head also has the table's columns, and the filters are the shared drop-downs, off while locked)
-  assert.match(page, /\{!locked && rows\.length > 0 \? <CsvButton /);       // no CSV on the teaser
+  // (updated on purpose, Release 241, the calm rule: the lists are a closed row under the picture, whose CSV is the row's own; still none on the teaser)
+  assert.match(page, /csv: locked \? null : \{ name: `movers /);
   assert.match(page, /const off = locked \|\| !view;/);                     // nor the filters
   assert.ok((page.match(/disabled=\{off/g) ?? []).length >= 7);
   assert.match(page, /<PlanNote plan="basic">/);
@@ -75,7 +76,7 @@ const every = { cols: COLS, rows: [
   ["BBB", "Bbb Steel", "Metals", 500, 40, -3, 2, 2, 3, 4, 5, 500, 1000, 5e6, 80, 39, 0, 0],
   ["CCC", "Ccc Loans", "Banks", null, 10, -7, null, 2, 3, 4, 5, null, null, null, null, null, 0, 1],
   ["DDD", "Ddd Tyres", null, 700, 20, 0, -1, 2, 3, 4, 5, 1000, 1000, 1e6, 21, 5, 0, 0]] };
-const none = { sectors: [], min: 0, mv: "", vol: "", wk: "", q: "", p: 0 };
+const none = { sectors: [], min: "", mv: "", vol: "", wk: "", hi: "", lo: "", q: "", p: 0 };
 const ids = (l) => l.map((r) => r.s).join(" ");
 
 test("every company's row, and none from an answer without them", () => {
@@ -93,11 +94,14 @@ test("each filter keeps the rows it names, alone and together", () => {
   assert.equal(f({}), "AAA BBB CCC DDD");
   assert.equal(f({ sectors: ["Banks"] }), "AAA CCC");
   assert.equal(f({ sectors: ["Other"] }), "DDD");
-  assert.equal(f({ min: 600 }), "AAA DDD");            // no market value is not a large one
+  assert.equal(f({ min: "600" }), "AAA DDD");            // no market value is not a large one
   assert.equal(f({ mv: "up" }), "AAA"); assert.equal(f({ mv: "down" }), "BBB CCC"); assert.equal(f({ mv: "5" }), "AAA CCC");
   assert.equal(f({ mv: "down", p: 1 }), "DDD");        // over the period chosen
   assert.equal(f({ vol: "1" }), "AAA"); assert.equal(f({ vol: "2" }), "AAA"); assert.equal(f({ vol: "under" }), "BBB");
-  assert.equal(f({ wk: "nh" }), "AAA"); assert.equal(f({ wk: "nl" }), "CCC"); assert.equal(f({ wk: "h5" }), "AAA DDD"); assert.equal(f({ wk: "l5" }), "BBB");
+  assert.equal(f({ wk: "nh" }), "AAA"); assert.equal(f({ wk: "nl" }), "CCC"); assert.equal(f({ hi: "5" }), "AAA DDD"); assert.equal(f({ lo: "5" }), "BBB");
+  // what is typed under "Custom…": any range, both ends counted, a row without the figure never in it
+  assert.equal(f({ mv: "c:-3..0" }), "BBB DDD"); assert.equal(f({ mv: "c:..-5" }), "CCC"); assert.equal(f({ min: "c:500..700" }), "BBB DDD"); assert.equal(f({ vol: "c:0.5..1" }), "BBB DDD");
+  assert.equal(f({ hi: "c:4..60" }), "BBB DDD"); assert.equal(f({ lo: "c:100.." }), "AAA DDD");
   assert.equal(f({ q: "steel" }), "BBB"); assert.equal(f({ q: "cc" }), "CCC");
   assert.equal(f({ sectors: ["Banks"], mv: "up" }), "AAA");
 });

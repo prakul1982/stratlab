@@ -4,15 +4,15 @@ import { api, ApiError } from "../lib/api";
 import { bigMoney, fmtDate, pct, price } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { useRegion, type Region } from "../lib/research";
-import { LISTS, LIST_META, MOVES, VOLUMES, WEEKS, countLine, everyOf, filterMovers, listOf, offHigh, offLow, shortName, times, type EveryRow, type ListId, type MoverRow, type MoversView } from "../lib/movers";
-import { PERIOD_LABEL, PERIODS } from "../lib/heatmap";
-import { useViewState } from "../lib/viewState";
+import { LISTS, LIST_META, MOVES, VOLUMES, WEEKS, countLine, everyOf, filterMovers, WITHIN, listOf, offHigh, offLow, shortName, times, type EveryRow, type ListId, type MoverRow, type MoversView } from "../lib/movers";
+import { OWN, overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf, useOwnMoves } from "../lib/ownPeriod";
+import { TYPED, useViewState } from "../lib/viewState";
 import "./movers.css";
 import { useApp } from "../lib/app";
 import { marketState } from "../lib/marketHours";
 import { dayLine } from "../lib/heatmap";
 import { Card, ChipBar, DataTable, EmptyState, ErrorState, PlanNote, Seg, Signed, Working, usePhone, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, FigureStrip, filterChips, FilterBar, FindBox, HowMade, Lead, Pick, PickMany } from "../components/viz";
+import { Behind, BehindPart, CalmHead, FigureStrip, filterChips, FilterBar, FindBox, holdsOf, HowMade, Lead, parseCustom, Pick, PickMany } from "../components/viz";
 import { COLOURS, HEIGHTS, MoversPicture, SIZES } from "./MoversPicture";
 
 /* /invest/movers: a group's biggest gainers and losers at the last close, the most traded by value, the volume spikes and the 52-week
@@ -27,10 +27,12 @@ const MIN_CAPS: Record<Region, { value: string; label: string }[]> = {
 };
 const UNIT: Record<Region, number> = { IN: 1e7, US: 1e6 };
 const CCY: Record<Region, string> = { IN: "INR", US: "USD" };
-const FILTERS = ["u", "min", "sec", "mv", "vol", "wk", "q", "p"] as const;
-const DEFAULTS = { list: "gainers", u: "", min: "", sec: "", mv: "", vol: "", wk: "", q: "", p: "1d", y: "vol", r: "cap", c: "move", cols: "" };
+/** The unit a market value is typed in under "Custom…". */
+const CAP_IN: Record<Region, string> = { IN: "₹ cr", US: "$ million" };
+const FILTERS = ["u", "min", "sec", "mv", "vol", "wk", "hi", "lo", "q", "p"] as const;
+const DEFAULTS = { list: "gainers", u: "", min: "", sec: "", mv: "", vol: "", wk: "", hi: "", lo: "", q: "", p: "1d", y: "vol", r: "cap", c: "move", cols: "" };
 const values = (o: { value: string }[]) => o.map((x) => x.value);
-const ALLOWED = { list: LISTS, mv: values(MOVES), vol: values(VOLUMES), wk: values(WEEKS), p: PERIODS, y: values(HEIGHTS), r: values(SIZES), c: values(COLOURS) };
+const ALLOWED = { list: LISTS, mv: [...values(MOVES), TYPED], vol: [...values(VOLUMES), TYPED], wk: [...values(WEEKS), "h5", "h10", "l5", "l10"], hi: [...values(WITHIN), TYPED], lo: [...values(WITHIN), TYPED], p: PERIOD_ALLOWED, y: values(HEIGHTS), r: values(SIZES), c: values(COLOURS) };
 /** The columns a reader starts with; the list's own figure and the period's change are always there. */
 const FIRST_COLS = ["sec", "px", "d0", "vx", "tv", "cap"];
 /** Rows drawn at a time, a computer's and a phone's: the next come as the list is scrolled (every company of the market is over 1,000 rows). */
@@ -42,8 +44,9 @@ export function MoversPage() {
   const phone = usePhone();
   const STEP = STEPS[phone ? 1 : 0];
   const list = v.list as ListId;
-  const minCap = MIN_CAPS[region].some((o) => o.value === v.min) ? v.min : "";
-  const p = PERIODS.indexOf(v.p as (typeof PERIODS)[number]);
+  const minCap = MIN_CAPS[region].some((o) => o.value === v.min) || parseCustom(v.min)?.kind === "range" ? v.min : "";
+  // a link from before the distance from the high and the low were their own choices (wk=h5)
+  const near = (side: "h" | "l") => (v.wk[0] === side ? v.wk.slice(1) : ""), wk = v.wk === "nh" || v.wk === "nl" ? v.wk : "", hi = v.hi || near("h"), lo = v.lo || near("l");
   const [view, setView] = useState<MoversView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,32 +76,34 @@ export function MoversPage() {
   // LIVE10A-041: a Free account's plan line is drawn while the first read is out, so the lists don't jump down when it arrives (CLS 0.186)
   const locked = !!view?.locked || (!view && (me?.paid_plan ?? me?.plan) === "free");
   const meta = LIST_META[list];
-  const every = useMemo(() => everyOf(view), [view]);
+  // the period: one of the six every row carries, or the reader's own two days, whose moves the server works out from the stored daily closes
+  const per = locked ? "1d" : v.p, p = placeOf(per), names = periodNames(per), mine = useOwnMoves(region, per);
+  const every = useMemo(() => { const rows = everyOf(view); return rows && p === OWN ? (mine.wait ? null : rows.map((r) => ({ ...r, r: [...r.r, mine.moves?.stocks[r.s] ?? null] }))) : rows; }, [view, p, mine.wait, mine.moves]);
   const sectors = useMemo(() => [...new Set((every ?? []).map((r) => r.sec ?? "Other"))].sort(), [every]);
   const picked = useMemo(() => v.sec.split("|").filter((s) => sectors.includes(s)), [v.sec, sectors]);
   // the rows the filters leave: what the picture draws, the figures count and the lists hold
-  const kept = useMemo(() => every && (locked ? every : filterMovers(every, { sectors: picked, min: Number(minCap) || 0, mv: v.mv, vol: v.vol, wk: v.wk, q: v.q, p })), [every, locked, picked, minCap, v.mv, v.vol, v.wk, v.q, p]);
+  const kept = useMemo(() => every && (locked ? every : filterMovers(every, { sectors: picked, min: minCap, mv: v.mv, vol: v.vol, wk, hi, lo, q: v.q, p })), [every, locked, picked, minCap, v.mv, v.vol, wk, hi, lo, v.q, p]);
   const lst = view?.lists[list];
-  const own = useMemo<MoverRow[]>(() => (kept && !locked ? listOf(kept, list, p) : (lst?.rows ?? []).map((r) => ({ ...every?.find((e) => e.s === r.s), ...r }))), [kept, locked, list, p, lst, every]);
+  const own = useMemo<MoverRow[]>(() => (kept && !locked ? listOf(kept, list, p) : mine.wait ? [] : (lst?.rows ?? []).map((r) => ({ ...every?.find((e) => e.s === r.s), ...r }))), [kept, locked, list, p, lst, every, mine.wait]);
   const total = kept && !locked ? own.length : lst?.total ?? 0;
   const asOf = view?.as_of ? fmtDate(view.as_of) : null;
   // LIVE13A-012/-029: the live round's prices in the session and the day's last trades after the bell, said as such
   const line = view ? dayLine(view, open, "lists", (d) => fmtDate(d), region === "IN" ? "IST" : "ET") : null;
-  const over = PERIOD_LABEL[PERIODS[p]].toLowerCase();
-  const said = p && (list === "gainers" || list === "losers") ? `The largest ${list === "gainers" ? "rises" : "falls"} over ${over} to the close.` : meta.what;
+  const over = overWords(per);
+  const said = p && (list === "gainers" || list === "losers") ? `The largest ${list === "gainers" ? "rises" : "falls"} ${over}${p === OWN ? "" : " to the close"}.` : meta.what;
   const what = view?.live && !view.live.close ? said.replace("at the close", "so far today").replace("the closing price", "the latest price").replace("to the close", "to the latest price") : said;
   const pxHead = line?.price === "Last close" || !line ? "Close" : line.price;
 
   type Col = Column<MoverRow> & { get?: (r: MoverRow) => number | string | null };
-  const change = (i: number): Col => ({ key: `d${i}`, header: PERIOD_LABEL[PERIODS[i]], numeric: true, brief: i === p, cell: (r) => { const c = i ? (r as EveryRow).r?.[i] ?? null : r.chg; return <Signed value={c} fmt={(x) => pct(x, i ? 1 : 2)} />; },
-    get: (r) => (i ? (r as EveryRow).r?.[i] ?? null : r.chg), csv: (r) => (i ? (r as EveryRow).r?.[i] ?? null : r.chg), csvHeader: `${PERIOD_LABEL[PERIODS[i]]} (%)` });
+  const change = (i: number): Col => ({ key: `d${i}`, header: names[i], numeric: true, brief: i === p, cell: (r) => { const c = i ? (r as EveryRow).r?.[i] ?? null : r.chg; return <Signed value={c} fmt={(x) => pct(x, i ? 1 : 2)} />; },
+    get: (r) => (i ? (r as EveryRow).r?.[i] ?? null : r.chg), csv: (r) => (i ? (r as EveryRow).r?.[i] ?? null : r.chg), csvHeader: `${names[i]} (%)` });
   const figure = (key: string, header: string, get: (r: MoverRow) => number | null, say: (x: number) => string, csvHeader: string): Col =>
     ({ key, header, numeric: true, cell: (r) => { const x = get(r); return x == null ? "–" : say(x); }, get, csv: get, csvHeader });
   const own52 = list === "highs" || list === "lows";
   const all: Col[] = [
     { key: "sec", header: "Sector", wrap: true, phone: false, cell: (r) => (r as EveryRow).sec ?? "–", get: (r) => (r as EveryRow).sec ?? null, csv: (r) => (r as EveryRow).sec ?? null },
     figure("px", pxHead, (r) => r.px, (x) => price(x, ccy), `${pxHead} (${ccy})`),
-    ...PERIODS.map((_, i) => change(i)),
+    ...names.map((_, i) => change(i)),
     figure("vx", "Volume vs average", (r) => r.vx, times, "Volume vs 20-session average (×)"),
     figure("vol", "Volume", (r) => r.vol, (x) => Math.round(x).toLocaleString(region === "IN" ? "en-IN" : "en-US"), "Volume (shares)"),
     figure("avg", "Average volume", (r) => r.avg, (x) => Math.round(x).toLocaleString(region === "IN" ? "en-IN" : "en-US"), "20-session average volume (shares)"),
@@ -159,11 +164,14 @@ export function MoversPage() {
   const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: DEFAULTS[k] });
   const chips = locked ? [] : filterChips([
     { label: "Stocks", value: v.u && view ? view.universe : "", fallback: region === "IN" ? "nifty500" : "sp500", options: view?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
-    { label: "Period", value: v.p, fallback: "1d", options: PERIODS.map((k) => ({ value: k, label: PERIOD_LABEL[k] })), onRemove: drop("p") },
-    { label: "Sectors", value: picked, onRemove: drop("sec") }, { label: "Move", value: v.mv, options: MOVES, onRemove: drop("mv") }, { label: "Volume", value: v.vol, options: VOLUMES, onRemove: drop("vol") },
-    { label: "Smallest market value", value: minCap, options: MIN_CAPS[region], onRemove: drop("min") }, { label: "52 weeks", value: v.wk, options: WEEKS, onRemove: drop("wk") }, { label: "Company", value: v.q, onRemove: drop("q") },
+    { label: "Period", value: v.p, fallback: "1d", options: PERIOD_OPTIONS, onRemove: drop("p") },
+    { label: "Sectors", value: picked, onRemove: drop("sec") }, { label: "Move", value: v.mv, options: MOVES, unit: "%", onRemove: drop("mv") }, { label: "Volume", value: v.vol, options: VOLUMES, unit: "×", onRemove: drop("vol") },
+    { label: "Market value", value: minCap, options: MIN_CAPS[region], unit: CAP_IN[region], onRemove: drop("min") }, { label: "52 weeks", value: wk, options: WEEKS, onRemove: drop("wk") },
+    { label: "From its 52-week high", value: hi, options: WITHIN, unit: "%", onRemove: () => set({ hi: "", wk }) }, { label: "From its 52-week low", value: lo, options: WITHIN, unit: "%", onRemove: () => set({ lo: "", wk }) }, { label: "Company", value: v.q, onRemove: drop("q") },
   ]);
-  const changed = chips.length > 0, behindSet = locked ? 0 : (minCap ? 1 : 0) + (v.wk ? 1 : 0);
+  const changed = chips.length > 0, behindSet = locked ? 0 : [minCap, wk, hi, lo].filter(Boolean).length;
+  // what each "Custom…" may be of: what the group's own rows hold
+  const holds = useMemo(() => { const e = every ?? []; return { cap: holdsOf(e.map((r) => r.cap)), mv: holdsOf(e.map((r) => r.r[p])), vol: holdsOf(e.map((r) => r.vx)), hi: holdsOf(e.map((r) => Math.abs(offHigh(r) ?? 0))), lo: holdsOf(e.map((r) => Math.abs(offLow(r) ?? 0))) }; }, [every, p]);
   const off = locked || !view;
   const picks = every && <PickMany whole label="Columns" options={all.map((x) => ({ value: x.key, label: String(x.header) }))} on={on} onChange={(k) => set({ cols: k.filter((x) => !must.includes(x) || chosen.includes(x)).join(".") })} testId="mv-cols" />;
   return (
@@ -176,24 +184,28 @@ export function MoversPage() {
       {/* LIVE12A-005: the filters are drawn while the first read is out (disabled), so what is under them doesn't jump down when it comes */}
       <div data-testid="mv-controls">
         <FilterBar onReset={() => reset([...FILTERS])} chips={chips} moreSet={behindSet} more={[
-          { name: "Size", children: <Pick label="Smallest market value" value={locked ? "" : minCap} fallback="" disabled={off} onChange={(m) => set({ min: m })} options={MIN_CAPS[region]} testId="mv-min" /> },
-          { name: "The year's range", children: <Pick label="52 weeks" value={locked ? "" : v.wk} fallback="" disabled={off || !view?.marks} onChange={(m) => set({ wk: m })} options={WEEKS} testId="mv-wk" /> }]}>
+          { name: "Size", children: <Pick label="Market value" value={locked ? "" : minCap} fallback="" disabled={off} onChange={(m) => set({ min: m })} options={MIN_CAPS[region]} custom={{ kind: "range", unit: CAP_IN[region], ...holds.cap }} testId="mv-min" /> },
+          { name: "The year's range", children: <>
+            <Pick label="52 weeks" value={locked ? "" : wk} fallback="" disabled={off || !view?.marks} onChange={(m) => set({ wk: m, hi, lo })} options={WEEKS} testId="mv-wk" />
+            <Pick label="From its 52-week high" value={locked ? "" : hi} fallback="" disabled={off || !view?.marks} onChange={(m) => set({ hi: m, wk })} options={WITHIN} custom={{ kind: "range", unit: "%", ...holds.hi }} testId="mv-hi" />
+            <Pick label="From its 52-week low" value={locked ? "" : lo} fallback="" disabled={off || !view?.marks} onChange={(m) => set({ lo: m, wk })} options={WITHIN} custom={{ kind: "range", unit: "%", ...holds.lo }} testId="mv-lo" /></> }]}>
           {!locked && <FindBox value={v.q} onChange={(q) => set({ q })} testId="mv-find" />}
           <Pick label="Stocks" value={view?.universe ?? ""} fallback={view?.universes.length ? (region === "IN" ? "nifty500" : "sp500") : undefined} disabled={off} onChange={(u) => set({ u })} options={view?.universes.length ? view.universes.map((u) => ({ value: u.id, label: u.name })) : [{ value: "", label: region === "IN" ? "NIFTY 500" : "S&P 500" }]} />
-          <Pick label="Period" value={locked ? "1d" : v.p} fallback="1d" disabled={off} onChange={(x) => set({ p: x })} options={PERIODS.map((k) => ({ value: k, label: PERIOD_LABEL[k] }))} testId="mv-period" />
+          <Pick label="Period" value={locked ? "1d" : v.p} fallback="1d" disabled={off} onChange={(x) => set({ p: x })} options={PERIOD_OPTIONS} custom={periodCustom(view?.held)} testId="mv-period" />
           <PickMany label="Sectors" options={sectors.map((s) => ({ value: s, label: s }))} on={picked} disabled={off || !sectors.length} onChange={(s) => set({ sec: s.join("|") })} testId="mv-sectors" />
-          <Pick label="Move" value={locked ? "" : v.mv} fallback="" disabled={off} onChange={(m) => set({ mv: m })} options={MOVES} testId="mv-move" />
-          <Pick label="Volume" value={locked ? "" : v.vol} fallback="" disabled={off} onChange={(m) => set({ vol: m })} options={VOLUMES} testId="mv-vol" />
+          <Pick label="Move" value={locked ? "" : v.mv} fallback="" disabled={off} onChange={(m) => set({ mv: m })} options={MOVES} custom={{ kind: "range", unit: "%", ...holds.mv }} testId="mv-move" />
+          <Pick label="Volume" value={locked ? "" : v.vol} fallback="" disabled={off} onChange={(m) => set({ vol: m })} options={VOLUMES} custom={{ kind: "range", unit: "×", ...holds.vol }} testId="mv-vol" />
         </FilterBar>
+        {mine.why && <p className="k-note" role="status" data-testid="mv-days-off">{mine.why}</p>}
       </div>
       {error ? <ErrorState title="The movers couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
         : view?.pending ? (
           <Card><EmptyState title="The movers fill in after the next market close">Each stock's day is worked out once a day from its daily close, after the market shuts. The lists appear here on their own once that has run.</EmptyState></Card>
         ) : (
           <>
-            {(!view || every) && (
+            {(!view || every || mine.wait) && (
               <Card label="Every company by its move" testId="mv-card" className="viz-card">
-                <MoversPicture rows={kept} of={every?.length ?? 0} date={line && <span data-testid="mv-day">{line.lead}<b>{line.day}</b>{line.tail}</span>} region={region} ccy={ccy} unit={unit} p={p} locked={locked} day={day} view={v} set={set} />
+                <MoversPicture rows={kept} of={every?.length ?? 0} date={line && <span data-testid="mv-day">{line.lead}<b>{line.day}</b>{line.tail}</span>} region={region} ccy={ccy} unit={unit} p={p} names={names} over={over} locked={locked} day={p === OWN ? "" : day} view={v} set={set} />
                 <div className="mv-strip">{strip.length > 0 && <FigureStrip figures={strip} label={`The day in figures, ${day}`} />}</div>
               </Card>)}
             {!view ? <Card className="mv-wait"><Working label="Reading the market's closes" /></Card> : (

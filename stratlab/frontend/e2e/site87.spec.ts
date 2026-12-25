@@ -141,7 +141,7 @@ test("SCREEN: Movers' table (the owner's reference): the block fits the screen, 
   test.skip(info.project.name !== "desktop", "desktop sizes");
   await signIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/invest/movers");
+  await page.goto("/invest/movers?open=lists");          // (updated on purpose, Release 241: the table is a closed row under the picture)
   const sel = '[data-testid="movers"] .k-tbl-wrap';
   await expect(page.locator(sel).locator("tbody tr").first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);

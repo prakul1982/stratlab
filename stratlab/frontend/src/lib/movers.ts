@@ -1,5 +1,6 @@
 /* Market movers, kept apart from the page so it can be tested on its own (unit/movers.test.mjs): what the server sends, each list's name
  * and the figure it is sorted by, and a row's figures in words. Facts only: a list is sorted by a figure, nothing more. */
+import { fits, parseCustom } from "../components/viz/chips";
 
 /** One stock in a list: `cap` its market value in the market's unit (₹ crore, $ million); `chg` the day's change in percent; `vol` the
  * day's volume and `avg` its average over the 20 sessions before; `vx` the one over the other; `tv` the value traded (close × volume, in
@@ -16,6 +17,7 @@ export type MoversView = {
   lists: Record<ListId, { total: number; rows: MoverRow[] }>;
   /** Free: the top rows of the default index only; `plan` names the plan with the rest */
   locked: boolean; plan?: string;
+  /** Release 241: the first and last day whose closes are held, for a period the reader types; absent before the server kept them */ held?: string[] | null;
   /** LIVE13A-012/-029: the live round's prices of a later day than `as_of`, and whether the latest session's closes are still being added */
   live?: import("./heatmap").LiveOf | null; behind?: boolean; unsettled?: boolean;
   /** Release 241: every company of the group for the picture, as column names and rows; absent from an older server. Free has no 52-week columns */
@@ -43,25 +45,25 @@ export const offHigh = (r: MoverRow): number | null => (r.px != null && r.hi ? M
 export const offLow = (r: MoverRow): number | null => (r.px != null && r.lo ? Math.max(0, (r.px / Math.min(r.lo, r.px) - 1) * 100) : null);
 
 /** What each of the page's filters may stand at; "" is no filter. `mv`: the move over the period; `vol`: the day's volume against its average;
- * `wk`: where the price is in its 52 weeks. */
+ * `wk`: a new high or low of its 52 weeks. */
 export const MOVES = [{ value: "", label: "Any" }, { value: "up", label: "Rose" }, { value: "down", label: "Fell" }, { value: "2", label: "2% or more, either way" }, { value: "5", label: "5% or more, either way" }, { value: "10", label: "10% or more, either way" }];
 export const VOLUMES = [{ value: "", label: "Any" }, { value: "1", label: "Above its average" }, { value: "2", label: "2× or more" }, { value: "5", label: "5× or more" }, { value: "10", label: "10× or more" }, { value: "under", label: "Under its average" }];
-export const WEEKS = [{ value: "", label: "Any" }, { value: "nh", label: "New high" }, { value: "nl", label: "New low" }, { value: "h5", label: "Within 5% of its high" }, { value: "h10", label: "Within 10% of its high" }, { value: "l5", label: "Within 5% of its low" }, { value: "l10", label: "Within 10% of its low" }];
+export const WEEKS = [{ value: "", label: "Any" }, { value: "nh", label: "New high" }, { value: "nl", label: "New low" }];
+/** How far under its 52-week high, or over its low, the price is, in percent: within so much of it. */
+export const WITHIN = [{ value: "", label: "Any distance" }, { value: "5", label: "Within 5%" }, { value: "10", label: "Within 10%" }];
 
-export interface MoverFilter { sectors: string[]; min: number; mv: string; vol: string; wk: string; q: string; /** the period, as a place in `r` */ p: number }
+/** Each filter as its choice stands ("" for none; what was typed under "Custom…" is a range, components/viz chips.ts). */
+export interface MoverFilter { sectors: string[]; /** market value, in the market's unit */ min: string; mv: string; vol: string; wk: string; /** from the 52-week high */ hi: string; /** from the low */ lo: string; q: string; /** the period, as a place in `r` */ p: number }
 export function filterMovers(rows: EveryRow[], f: MoverFilter): EveryRow[] {
-  const q = f.q.trim().toLowerCase(), secs = new Set(f.sectors), far = Number(f.mv);
+  const q = f.q.trim().toLowerCase(), secs = new Set(f.sectors), far = Number(f.mv), off = (d: number | null) => (d == null ? null : Math.abs(d));
+  const moved = parseCustom(f.mv) ? (c: number | null) => fits(f.mv, c) : f.mv === "up" ? (c: number | null) => (c ?? 0) > 0 : f.mv === "down" ? (c: number | null) => (c ?? 0) < 0 : far ? (c: number | null) => Math.abs(c ?? 0) >= far : () => true;
   return rows.filter((r) => {
-    const c = r.r[f.p];
     if (secs.size && !secs.has(r.sec ?? "Other")) return false;
-    if (f.min && !((r.cap ?? 0) >= f.min)) return false;
     if (q && !r.s.toLowerCase().startsWith(q) && !r.n.toLowerCase().includes(q)) return false;
-    if (f.mv === "up" ? !((c ?? 0) > 0) : f.mv === "down" ? !((c ?? 0) < 0) : far ? !(Math.abs(c ?? 0) >= far) : false) return false;
-    if (f.vol === "under" ? !(r.vx != null && r.vx < 1) : f.vol ? !(r.vx != null && (f.vol === "1" ? r.vx > 1 : r.vx >= Number(f.vol))) : false) return false;
-    if (f.wk === "nh") return r.nh;
-    if (f.wk === "nl") return r.nl;
-    if (f.wk) { const d = f.wk[0] === "h" ? offHigh(r) : offLow(r); return d != null && Math.abs(d) <= Number(f.wk.slice(1)); }
-    return true;
+    if (!fits(f.min, r.cap) || !moved(r.r[f.p] ?? null)) return false;
+    if (f.vol === "under" ? !(r.vx != null && r.vx < 1) : f.vol === "1" ? !(r.vx != null && r.vx > 1) : !fits(f.vol, r.vx)) return false;
+    if (f.wk === "nh" ? !r.nh : f.wk === "nl" ? !r.nl : false) return false;
+    return fits(f.hi, off(offHigh(r)), true) && fits(f.lo, off(offLow(r)), true);
   });
 }
 
