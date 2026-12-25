@@ -17,6 +17,7 @@ layout/blocks -> paginate -> compose) and drawn by render/pdf.py or render/pptx.
 - Never raises: on any error `file_for` returns None and the route answers "not ready" (rm199: never v1's file)."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 RENDER = 1                 # bump when what these files print changes without a stage version moving (the cover line, the issues page)
@@ -218,8 +219,36 @@ def _sentences(text: str) -> list[str]:
     return [x.strip() for x in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9₹$])", text) if x.strip()]
 
 
+# deck241: the deck kinds with a drawn cover of their own: document kind ("analysis", "guide", "company", "compare") -> its drawing,
+# `fn(spec, facts) -> Scene | None` (`facts`: cover_facts(spec), every word and figure the plain cover prints, which a drawn cover must
+# print too). A drawing returns None when the document has no figures for it; the plain cover below is then used, as for a kind without a
+# drawing. Two rows are written over any cover by `pages_of` and stay clear: the known-issues line on the mark's row, at the right
+# (`cover_line`), and a Free plan's mark on the line over the foot's rule.
+COVERS: dict[str, Callable[[dict, dict], Any]] = {}
+
+
+def register_cover(kind: str, draw_cover: Callable[[dict, dict], Any]) -> Callable[[dict, dict], Any]:
+    """The cover drawing of a kind of document (one a kind: a later one takes its place)."""
+    COVERS[kind] = draw_cover
+    return draw_cover
+
+
 def cover_page(spec: dict) -> Any:
-    """The cover (the v1 decks' first slide): dark, the StratLab mark and name, the listing and kind in the mark's green, the name large
+    """The document's cover: its kind's drawing (COVERS), else the plain one, also when the drawing has nothing to draw or fails."""
+    draw_cover = COVERS.get(str((spec or {}).get("kind") or ""))
+    if draw_cover is not None:
+        try:
+            sc = draw_cover(spec, cover_facts(spec))
+            if sc is not None:
+                sc.meta.update({"page_kind": "cover", "section": "cover"})
+                return sc
+        except Exception as e:                  # a cover never costs a download
+            print("theme engine: cover not drawn, the plain one used:", type(e).__name__, str(e)[:160])
+    return plain_cover(spec)
+
+
+def plain_cover(spec: dict) -> Any:
+    """The plain cover (the v1 decks' first slide): dark, the StratLab mark and name, the listing and kind in the mark's green, the name large
     in the serif, the description in whole sentences, a row of figure cards and the line saying what the document is. Unnumbered: the
     pages after it keep the numbers the grade gave them."""
     from .layout import brand
