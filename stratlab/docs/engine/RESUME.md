@@ -19,6 +19,10 @@ Read this file first, then act. Do not re-derive state from the long handoff log
   `theme_routes.for_page` (WEB_UNREAD: row fields no page reads; the page's type `DiveRow` must never name one) and `_READY` (the finished answer of the 16
   themes read last, used only while the kept page, its map, the engine's versions and the newest close are unchanged). `branding.public_text` drops a server
   setting's name for everyone but the owner (`for_the_owner`: /admin and the payment provider's address).
+- Release 236, figures: US depreciation and amortisation is whole or EBITDA is not given (`intel/sec.py` `da_lines`); India's purchases of fixed assets are
+  as filed or not given (`deepdive.py`, `data_rules.py`); promises settle on the measure they name (`report_card.py`, SCORE_MIN 5); "not found" is one
+  wording (`data_rules.NOT_FOUND`); a median that speaks for few prints "few" (`aggregates.speaks_for_few`); order books are read from a company's own
+  opening remarks too (`intel/kpi_collect.py`, at the collector's next lookup). Demergers: `app/demergers.py` (`hold` before a test of a whole group).
 - Release 236, theme placements (membership 14, no rules bump; the customer's report on Defence, Paper, Airlines, Semiconductors and Biotech): new rules
   in `app/intel/theme_kinds.py` only (`outside`: another main line, a business left, no chip of its own, no biotechnology company; `halves_of`: a size
   word in a part's name holds for every company; `plain_part`: the name a part is shown under, the stored map keeps its own). Replayed on 21 golden themes
