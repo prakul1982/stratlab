@@ -97,20 +97,18 @@ test("a company's full analysis answers a question from its own sections, each s
 test("a theme's page takes a starter question and answers it with its sections", async ({ page }) => {
   test.setTimeout(150_000);
   const errors = await open(page, THEME_URL, "theme-v2");
-  // the theme's own actions stand on one line, the files in a menu: nothing floats alone under them (the owner, 24 Dec)
+  // the theme's own actions stand on one line, and its files are cards under them, open on the page (changed on purpose, Release 231: the
+  // owner, 25 Dec, "how would I know there is a theme guide unless I click on download?")
   const row = page.getByTestId("theme-actions");
   await expect(row.getByTestId("ask-open")).toBeVisible();
   const tops = await row.locator(".btn:visible").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  expect(tops.length).toBe(3);
-  expect(Math.max(...tops) - Math.min(...tops), "Download, Heatmap and Ask on one line").toBeLessThanOrEqual(1);
-  await row.getByRole("button", { name: "Download" }).click();
-  const menu = row.getByRole("group", { name: "Download this theme" });
-  for (const f of ["Slides (PDF)", "Industry guide (PDF)", "Workbook (Excel)"]) await expect(menu.getByRole("button", { name: f })).toBeVisible();
-  const box = (await menu.boundingBox())!, wide = page.viewportSize()!.width;
-  expect(box.x >= 0 && box.x + box.width <= wide, "the menu fits the screen").toBe(true);
-  await shot(page, `theme-menu-${wide}`);
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
+  expect(tops.length).toBe(2);
+  expect(Math.max(...tops) - Math.min(...tops), "Heatmap and Ask on one line").toBeLessThanOrEqual(1);
+  const files = page.getByRole("group", { name: "Download this theme" });
+  for (const f of ["Industry guide (PDF)", "Slides (PDF)", "Workbook (Excel)"]) await expect(files.getByRole("button", { name: f })).toBeVisible();
+  const box = (await files.boundingBox())!, wide = page.viewportSize()!.width;
+  expect(box.x >= 0 && box.x + box.width <= wide, "the cards fit the screen").toBe(true);
+  await shot(page, `theme-files-${wide}`);
   const card = await openBox(page);
   const starters = card.getByRole("group", { name: "Questions to start from" }).getByRole("button");
   await expect(starters).toHaveCount(3);

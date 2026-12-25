@@ -451,6 +451,27 @@ def test_the_indexer_builds_missing_pages_through_the_ration_then_the_index(w, m
     assert r["price"] and r["name"] and not PROVIDERS.search(json.dumps(r))
 
 
+def test_the_first_run_after_a_deploy_saves_the_index_before_its_long_pass(w, monkeypatch):
+    """Fails on R230 (25 Dec, two deploys in an hour): a page built by the process before (Everpure, with its market value at last) was in the
+    saved index only once a whole pass had ended, so the map lost it at every deploy."""
+    assert w["client"].get("/stocks/in/RELIANCE").status_code == 200           # built by the process before the deploy
+    monkeypatch.setattr(stock_pages, "companies", lambda region: {"TCS": {"name": None, "sym": "TCS", "bse": None}} if region == "IN" else {})
+    monkeypatch.setattr(stock_pages, "_seeds", lambda region: {"TCS"})
+    seen = []
+
+    def warm(region, sym, co):
+        kept = db.json_value(db.get_setting(screens.INDEX_KEY + "IN"), {})
+        seen.append({r["symbol"] for r in kept.get("rows") or []})
+    job = screens.Indexer(warm, warm_per_run=1, gap=0)
+    job.run_once(sleep=lambda s: None)
+    assert seen and "RELIANCE" in seen[0]
+    calls = []
+    real = screens.build_index
+    monkeypatch.setattr(screens, "build_index", lambda region, store=True: calls.append(store) or real(region, store))
+    job.run_once(sleep=lambda s: None)
+    assert calls == [False, False, True, True]                                 # once a process: every later run saves at its end only
+
+
 def test_the_indexer_survives_storage_errors(w, monkeypatch):
     monkeypatch.setattr(db, "all_settings_with_prefix", lambda p, page=1000: (_ for _ in ()).throw(RuntimeError("db down")))
     status = screens.Indexer(None).run_once(sleep=lambda s: None)

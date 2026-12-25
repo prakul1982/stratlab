@@ -37,8 +37,14 @@ def key_part(r: str, theme: str, m: dict | None, dive: dict | None, env: dict | 
     the stages its documents are made by (narrative, docspec, layout; the model is in the key already); nothing otherwise."""
     if not renders(r, theme, m, dive, env):
         return ()
+    return ("render", "engine", *drawn_by())
+
+
+def drawn_by() -> tuple[str, str]:
+    """The renderer and the versions of the stages a file is drawn by today. Release 232: kept with each file (theme_routes.drawn_file),
+    so the sample deck drawn by an earlier release is known to be one (theme_routes.refresh_sample)."""
     from .versions import STAGE_VERSION as V
-    return ("render", "engine", f"f{RENDER}", f"n{V['narrative']}.d{V['docspec']}.l{V['layout']}")
+    return f"f{RENDER}", f"n{V['narrative']}.d{V['docspec']}.l{V['layout']}"
 
 
 # ---------- the documents ----------

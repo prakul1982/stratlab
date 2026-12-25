@@ -7,8 +7,9 @@ import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-// (changed on purpose, rel219, the owner 24 Dec: "give the same option for download in company too": the files are in one Download menu)
-test("the company page carries its files in one Download menu, beside its other actions", () => {
+// (changed on purpose, rel219, the owner 24 Dec: "give the same option for download in company too": the files are together; Release 231, the owner
+// 25 Dec: named on the page itself, in the theme page's strip)
+test("the company page names its files in one strip, under its other actions", () => {
   const s = read("src/pages/Research.tsx"), menu = read("src/components/CompanyDownloads.tsx");
   for (const f of [/<CompanyDeckButton [^>]*format="pdf" \/>/, /<CompanyDeckButton [^>]*format="pptx" \/>/, /<CompanyWorkbookButton /]) assert.match(menu, f);
   assert.match(s, /<CompanyDownloads region=\{region === "US" \? "US" : "IN"\} symbol=\{c\.symbol\} name=\{c\.name\} \/>/);

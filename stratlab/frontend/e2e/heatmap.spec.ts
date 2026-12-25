@@ -148,7 +148,7 @@ test("the US market, the menu entry and the wait before the first daily run", as
 
 test("a theme opens its own heatmap, its companies grouped by the layers of its chain", async ({ page }, info) => {
   test.setTimeout(120_000);
-  const errors = await open(page, "/research/themes?region=IN&q=" + encodeURIComponent(THEME), "Download");
+  const errors = await open(page, "/research/themes?region=IN&q=" + encodeURIComponent(THEME), "Start here: how the industry works");
   const link = page.getByTestId("theme-heatmap").getByRole("link", { name: "Heatmap of this theme" });
   await expect(link).toBeVisible({ timeout: 60_000 });
   await link.click();

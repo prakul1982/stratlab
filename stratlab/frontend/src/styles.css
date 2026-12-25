@@ -949,24 +949,28 @@ ul.orders li { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseli
   padding: 9px 10px; border-radius: 8px; cursor: pointer; text-align: left; }
 .more-pop button:hover, .more-pop button:focus-visible { background: var(--chip); outline: none; }
 .more-pop button.danger { color: var(--orange-ink); }
-/* rel219: a theme's or a company's files in one menu: a row a file, the month's count and what is being made under them */
 .more-pop[hidden] { display: none; }
-/* Release 230: a card a file: its picture, its name, what is inside, then a button a format */
-.dl-pop { gap: 8px; padding: 10px; width: 440px; max-width: min(440px, calc(100vw - 32px)); max-height: min(78vh, 640px); overflow-y: auto; }
-.dl-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2); }
-.dl-pic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
-.dl-name { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--ink); }
-.dl-tag { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 11.5px; font-weight: 500; color: var(--muted); }
-.dl-about { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
-.dl-formats { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+/* the files of a theme or a company (Release 231; the owner, 25 Dec: "put them in a box like before, just don't keep very big font or very bold"): a
+   small box a file, in light small type, its formats small outlined buttons */
+.dl-shelf { display: grid; gap: 8px; container: dl / inline-size; }
+.inv-head > .dl-shelf { grid-column: 1 / -1; }
+.dl-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); gap: 10px; }
+.dl-card { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; text-align: center; }
+.dl-pic { width: 18px; height: 18px; color: var(--muted); }
+.dl-name { margin: 0; font-size: 14px; font-weight: 500; line-height: 20px; color: var(--ink); }
+.dl-about { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--muted); text-wrap: balance; }
+/* its formats: real buttons, one height and one look, sharing the box's width equally */
+.dl-formats { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 6px; }
 .dl-formats > :not(.btn) { flex: 1 1 100%; }
-.dl-formats > .btn { width: auto; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--card); font-size: 13.5px; font-weight: 500; gap: 7px; }
-.dl-formats > .btn:hover:not(:disabled), .dl-formats > .btn:focus-visible { background: var(--chip); border-color: var(--ink); }
-.dl-pop > .k-note, .dl-pop > .k-working { margin: 2px 4px; }
-@media (min-width: 1100px) { .dl-pop.wide:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; width: 700px; max-width: 700px; } .dl-pop.wide > .dl-card { grid-template-rows: 1fr auto; } .dl-pop.wide > :not(.dl-card) { grid-column: 1 / -1; } }
-/* a phone: a sheet at the foot of the screen, every card inside its width */
-@media (max-width: 640px) { .dl-pop { position: fixed; inset: auto 12px 12px; width: auto; min-width: 0; max-width: none; max-height: 82vh; max-height: 82dvh; z-index: 60; box-shadow: 0 -8px 60px 30px rgba(0, 0, 0, .35); }
-  .dl-formats { grid-column: 1 / -1; } .dl-formats > .btn { flex: 1 1 0; min-height: 44px; justify-content: center; white-space: nowrap; } }
+.dl-formats > .btn { flex: 1 1 0; width: auto; min-width: max-content; min-height: 34px; padding: 0 6px; gap: 5px; justify-content: center; border: 1px solid var(--line-2); border-radius: 8px; background: var(--chip); font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--ink); }
+.dl-formats > .btn svg { width: 13px; height: 13px; color: var(--muted); }
+.dl-formats > .btn:hover:not(:disabled) { border-color: var(--ink); }
+/* a wide box (a company's two) and a phone's: one row, the picture, the words and the buttons all centred on one line */
+@container dl (min-width: 460px) and (max-width: 899px) { .dl-row { grid-template-columns: 1fr 1fr; } }
+@container dl (min-width: 900px) { .dl-row:not(:has(> :nth-child(3))) { & > .dl-card { grid-template: auto / 18px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 12px; text-align: left; } & .dl-formats { width: auto; margin: 0; } & .dl-formats > .btn { flex: none; width: 102px; } } }
+@media (max-width: 640px) { .dl-row { grid-template-columns: 1fr; gap: 8px; } .dl-card { grid-template: auto / 18px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 10px; padding: 10px 12px; text-align: left; }
+  .dl-formats { width: auto; max-width: 176px; margin: 0; justify-content: flex-end; } .dl-formats > .btn { position: relative; flex: none; min-width: 54px; min-height: 36px; padding: 0 9px; } .dl-formats > .btn svg { display: none; }
+  .dl-formats > .btn::after { content: ""; position: absolute; inset: -5px -3px; } }   /* 36px to see, 46px to tap */
 .lp-beyond-card { display: flex; flex-direction: column; gap: 10px; padding: 24px; }
 .lp-beyond-card b { font-size: 18px; }
 .pub { min-height: 100vh; background: var(--paper); }

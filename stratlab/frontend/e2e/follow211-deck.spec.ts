@@ -47,7 +47,8 @@ async function selling(page: Page, how: "page" | "webhook" | "closed tab" | "shu
   }, { api: API, how });
 }
 
-const files = (page: Page) => page.getByTestId("company-downloads").getByRole("button", { name: "Download" }).click({ timeout: 30_000 });      // rel219: one Download menu
+/** The company's files are on its page, with nothing to press first (changed on purpose, Release 231). */
+const files = (page: Page) => expect(page.getByTestId("company-downloads")).toBeVisible({ timeout: 30_000 });
 
 test("a locked deck offers this one company beside the plans, and it opens with no webhook at all (on the phone, with the webhook first)", async ({ page }, info) => {
   test.setTimeout(240_000);

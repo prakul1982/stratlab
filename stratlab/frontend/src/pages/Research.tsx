@@ -441,8 +441,6 @@ function CompanyView() {
             {/* the page's two main paths are both buttons: the one this person came for first and solid, the other beside it */}
             {!c.delisted && (lead === "deep" ? deep("") : <button className="btn sm" onClick={() => test(c)}>Test a strategy on {c.symbol} →</button>)}
             {!c.delisted && (lead === "deep" ? (c.testable && <button className="btn quiet sm" onClick={() => test(c)}>Test a strategy</button>) : deep("quiet"))}
-            {/* cdeck2b (company plan 6.1): the whole deck for the company, one click away (the reads it needs start with the click) */}
-            {!c.delisted && <CompanyDownloads region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
             {/* feat207cmp: Compare opens the comparison with this company chosen (the two-company page with its AI read is one link from it) */}
             {!c.delisted && <Link className="btn quiet sm" to={comparePage(region, [c.symbol])}>Compare</Link>}
             {!c.delisted && <StarButton region={region} symbol={c.symbol} name={c.name} />}
@@ -462,6 +460,9 @@ function CompanyView() {
           {/* Release 225: the button took a Free account's only full analysis of the month without a word */}
           {!c.delisted && freeLeft != null && <p className="k-note inv-free-note" data-testid="free-analysis-note">{freeLeft > 0
             ? `A full analysis of a new company uses one of your ${me!.usage.deepdive_limit} this month (${freeLeft} left).` : "Your plan's full analyses for this month are used. Ones you already opened stay open."}</p>}
+          {/* cdeck2b (company plan 6.1): the whole deck for the company, one click away (the reads it needs start with the click); Release 231: its files
+              named on the page, not behind a Download button */}
+          {!c.delisted && <CompanyDownloads region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
         </div>
       </Card>
       <SourcesNote sources={c.sources} />

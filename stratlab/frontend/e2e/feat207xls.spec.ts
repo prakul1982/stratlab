@@ -35,8 +35,6 @@ function unzip(buf: Buffer): Record<string, string> {
 const sheetNames = (files: Record<string, string>) =>
   [...(files["xl/workbook.xml"] ?? "").matchAll(/<sheet name="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
 const sheet = (files: Record<string, string>, name: string) => files[`xl/worksheets/sheet${sheetNames(files).indexOf(name) + 1}.xml`] ?? "";
-// (changed on purpose, rel219, the owner 24 Dec: a company's files are in one Download menu on its page)
-const menu = (page: Page) => page.getByTestId("company-downloads").getByRole("button", { name: "Download" }).click();
 /** The sheets are in their order, and both DCF sheets are there and filled in (the fake world stores no price, so a share's figure waits for one). */
 function whole(files: Record<string, string>) {
   const names = sheetNames(files);
@@ -57,15 +55,14 @@ async function shoot(page: Page, name: string, phone: boolean) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
-test("Excel model in the company's Download menu saves the company's workbook, beside the slides", async ({ page }, info) => {
+test("Excel model on the company's page saves the company's workbook, beside the slides", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const answers: number[] = [];
   page.on("response", (r) => { if (/\/research\/deep\/TCS\/workbook/.test(r.url())) answers.push(r.status()); });
   const errors = await open(page, COMPANY, "Key numbers", as(0, phone));
-  await menu(page);
   const button = page.getByRole("button", { name: "Excel model" });
   await expect(button).toBeVisible({ timeout: 30_000 });
-  // after the deck downloads, in the same menu
+  // after the deck downloads, in the same strip (changed on purpose, Release 231: the files are named on the page, not in a menu)
   const row = page.getByTestId("company-downloads");
   await expect(row.getByRole("button", { name: "Slides (PDF)" })).toBeVisible();
   await expect(row.getByRole("button", { name: "Excel model" })).toBeVisible();
@@ -104,7 +101,6 @@ test("while the model is being built the kit's bar says so, then the file saves"
     await route.fallback();
   });
   const errors = await open(page, COMPANY, "Key numbers", as(1, phone));
-  await menu(page);
   const button = page.getByRole("button", { name: "Excel model" });
   await expect(button).toBeVisible({ timeout: 30_000 });
   const saved = page.waitForEvent("download", { timeout: 120_000 });
@@ -137,7 +133,6 @@ test("the deck's page-13 audience gets what the price assumes in its Excel model
 test("a plan without company decks: the menu's Excel model says where it is, and the server refuses it", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, COMPANY, "Key numbers", as(4, phone));
-  await menu(page);
   await page.getByRole("button", { name: "Excel model" }).click();
   await expect(page.getByText(/A company's Excel model is on Basic/)).toBeVisible();
   const r = await page.request.get(`${API}/research/deep/TCS/workbook`, { headers: { Authorization: `Bearer feat207xls-${8 + (phone ? 1 : 0)}` } });
