@@ -44,7 +44,7 @@ from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
 from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
-from . import autofix, job_status, job_watch
+from . import autofix, job_status, job_watch, source_health
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
 from . import guest_try  # noqa: E402  (conv101: try one idea without signing in)
@@ -8508,7 +8508,6 @@ def social_rows() -> list:
 
 
 def source_health_rows() -> list:
-    from . import source_health
     try:
         return source_health.rows()
     except Exception as e:                  # Overview shows the rest without it

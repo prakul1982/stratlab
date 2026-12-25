@@ -48,7 +48,9 @@ def _refused(service: str, r) -> RuntimeError:
         # Brevo's "Authorized IPs": the server's address changes with each deploy, so naming the switch beats the link
         why = ("Brevo only accepts emails from addresses you approved, and this server's address isn't one. In Brevo, "
                "open your name (top right) → Security → Authorized IPs and turn IP blocking off. " + why)
-    return RuntimeError(f"{service} refused the email ({r.status_code}). {why}".strip())
+    e = Refused(f"{service} refused the email ({r.status_code}). {why}".strip())
+    e.status = r.status_code
+    return e
 
 
 def _send_resend(to: str, subject: str, body: str, html: str | None = None, headers: dict | None = None) -> None:
@@ -257,28 +259,44 @@ def send_email(to: str, subject: str, body: str, html: str | None = None, header
         return
     service = email_service()
     try:
-        send_email_now(to, subject, body, html, headers)
+        by, why = send_email_now(to, subject, body, html, headers) or (service, None)
     except Exception as e:
         if service:
             _mail_health(False, f"{service}: {str(e)[:160]}")
         raise
     if service:
-        _mail_health(True)
+        _mail_health(True, by=by, instead=why)
 
 
-def _mail_health(ok: bool, error: str | None = None) -> None:
+def _mail_health(ok: bool, error: str | None = None, by: str | None = None, instead: str | None = None) -> None:
     try:
         from . import source_health
-        source_health.record("mail", ok, error)
+        source_health.record("mail", ok, error, via=by if instead else None, refused=instead, by=by)
     except Exception:
         pass
 
 
-def send_email_now(to: str, subject: str, body: str, html: str | None = None, headers: dict | None = None) -> None:
+class Refused(RuntimeError):
+    """The email service answered and turned the email down; `status` is its answer."""
+    status = 0
+
+
+# the request never left: no connection was made
+NEVER_REACHED = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
+
+
+def not_sent(e: Exception) -> bool:
+    """Whether a failure says for certain that the email did not go: the service turned it down (4xx), or was never reached. A timeout
+    after the request left, or a 5xx, may have been sent all the same, so nothing else tries it: one email, never two (Release 242)."""
+    return isinstance(e, NEVER_REACHED) or (isinstance(e, Refused) and 400 <= e.status < 500 and e.status != 408)
+
+
+def send_email_now(to: str, subject: str, body: str, html: str | None = None, headers: dict | None = None) -> tuple[str, str | None] | None:
     """Plain text, plus an HTML version and extra headers (like List-Unsubscribe) when given. Over HTTPS when a
-    Brevo or Resend key is set (they work where outgoing mail ports are blocked), otherwise SMTP."""
+    Brevo or Resend key is set (they work where outgoing mail ports are blocked), otherwise SMTP. Brevo first; when it certainly
+    didn't send, Resend if its key is set. Returns who sent it and, for a second choice, what the first said."""
     if not to:
-        return
+        return None
     from .email_kit import subject_line
     one_line = lambda v: " ".join(str(v).split())         # a line break in a header would start a new header
     subject = subject_line(one_line(subject))              # one rule for every email's subject: no "StratLab:" prefix
@@ -292,11 +310,21 @@ def send_email_now(to: str, subject: str, body: str, html: str | None = None, he
     if "/unsubscribe?t=" not in own:
         headers = {k: v for k, v in headers.items() if k.lower() != "list-unsubscribe-post"}
     if settings.BREVO_API_KEY:
-        _send_brevo(to, subject, body, html, headers)
-        return
+        try:
+            _send_brevo(to, subject, body, html, headers)
+            return "Brevo", None
+        except Exception as e:
+            if not (settings.RESEND_API_KEY and not_sent(e)):
+                raise
+            why = "Brevo couldn't be reached." if isinstance(e, NEVER_REACHED) else str(e)[:300]
+        try:
+            _send_resend(to, subject, body, html, headers)
+        except Exception as e:
+            raise RuntimeError(f"{why} Resend, tried next, didn't take it either: {str(e)[:200] or type(e).__name__}") from None
+        return "Resend", why
     if settings.RESEND_API_KEY:
         _send_resend(to, subject, body, html, headers)
-        return
+        return "Resend", None
     if not (settings.SMTP_HOST and settings.SMTP_USER):
         raise RuntimeError("Email isn't set up on the server: no Brevo or Resend key, and no SMTP settings.")
     msg = EmailMessage()
@@ -317,6 +345,7 @@ def send_email_now(to: str, subject: str, body: str, html: str | None = None, he
             s.starttls()
         s.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
         s.send_message(msg)
+    return "SMTP", None
 
 
 ALERT_EMAILS = "alert_emails"           # the unsubscribe category of every alert, reminder and admin note by email

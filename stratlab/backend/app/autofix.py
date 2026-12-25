@@ -37,6 +37,7 @@ TRIES = 3
 BACKOFF = (15 * 60, 45 * 60, 2 * 3600)     # before try 1, 2, 3 (counted from when the issue was seen, then from the last try)
 SETTLE = 20 * 60                    # after the last try, how long its run gets to land before the issue escalates
 REMEDY_LIMIT = 10 * 60              # a remedy that hasn't returned by then is left to end on its own (job_status.bounded)
+REMIND_KEEP = 60                    # days a reminder's last mail is remembered
 MAILS_PER_DAY = 6                   # escalation mails a day at most (IST day); the rest wait in Needs your attention
 # the sweep in the background; the test suite and the browser tests' server turn it off (their fake world must not be re-run under them)
 ON = os.environ.get("AUTOFIX", "1").strip().lower() not in ("0", "false", "no", "off")
@@ -67,6 +68,7 @@ class Check:
     tries: int = TRIES
     backoff: tuple = BACKOFF
     settle: float = SETTLE
+    remind: int = 0                 # days: a dated thing (a typed table near its end): one mail per item in this many days, repeated while open
     extra: dict = field(default_factory=dict)
 
 
@@ -94,7 +96,7 @@ def _clean(text: str | None) -> str:
 
 
 def _empty() -> dict:
-    return {"open": {}, "history": [], "mail": {"day": None, "sent": 0}, "mailed": {}}
+    return {"open": {}, "history": [], "mail": {"day": None, "sent": 0}, "mailed": {}, "reminded": {}}
 
 
 def load() -> dict:
@@ -159,14 +161,18 @@ def _send(subject: str, text: str) -> bool:
 def escalate(st: dict, now: datetime, check: Check, issue: dict, send: Callable[[str, str], bool] = _send) -> bool:
     """Mail the admins once for this issue (none when already mailed for it), within today's cap. Returns whether a mail went."""
     issue["escalated"] = issue.get("escalated") or _at(now)      # fix155: listed again after a retry, mailed or not
-    if issue.get("mailed"):
+    if check.remind:                        # by the item, whatever its words say today: never two mails inside its days
+        last = (st.get("reminded") or {}).get(check.id)
+        if last and _at(now) < _at(datetime.fromisoformat(last) + timedelta(days=check.remind)):
+            return False
+    elif issue.get("mailed"):
         return False
     day = now.astimezone(IST).date().isoformat()
     mail = st["mail"] if st["mail"].get("day") == day else {"day": day, "sent": 0}
     st["mail"] = mail
     if not check.mail:                      # listed under Needs your attention only: no mail (the owner's choice for this kind of check)
         return False
-    if mail["sent"] >= MAILS_PER_DAY:
+    if mail["sent"] >= (MAILS_PER_DAY // 2 if check.remind else MAILS_PER_DAY):      # a reminder never takes a failure's place
         issue["held"] = True                # over today's cap: it stays in Needs your attention, mailed tomorrow if still open
         return False
     tried = issue.get("tried") or []
@@ -175,7 +181,8 @@ def escalate(st: dict, now: datetime, check: Check, issue: dict, send: Callable[
            if tried else "Nothing can fix this automatically.")
     subject = f"[StratLab needs you] {check.name}: {_clean(check.problem)}"[:160]
     text = (f"{check.name}: {_clean(check.problem)}\n\n{did}\n\nWhat to do: {check.action}\n\n"
-            f"This is the only mail about this issue until it changes. It is also listed under Needs your attention in Admin.")
+            + (f"You are reminded of this at most once in {check.remind} days while it is open." if check.remind else
+               "This is the only mail about this issue until it changes.") + " It is also listed under Needs your attention in Admin.")
     try:
         ok = send(subject, text)
     except Exception as e:
@@ -184,6 +191,9 @@ def escalate(st: dict, now: datetime, check: Check, issue: dict, send: Callable[
     if ok:
         mail["sent"] += 1
         issue["mailed"] = _at(now)
+        if check.remind:
+            cut = _at(now - timedelta(days=REMIND_KEEP))
+            st["reminded"] = {**{k: v for k, v in (st.get("reminded") or {}).items() if v >= cut}, check.id: _at(now)}
         issue.pop("held", None)
         _note(st, now, check, "escalated", f"emailed you: {check.action}")
     return ok
