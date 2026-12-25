@@ -26,18 +26,16 @@
 .k-form-wide { grid-column: 1 / -1; }
 .k-card-actions .k-input { width: auto; max-width: 100%; }
 
-/* a company's price block */
-/* rel219 (the owner, 24 Dec): the market value is as large as the price beside it, on one line */
-.inv-quote .k-stat-v, .inv-head-cap .k-stat-v { font-size: clamp(26px, calc(5vw - 24px), 40px); }
-@media (max-width: 900px) { .inv-quote .k-stat-v, .inv-head-cap .k-stat-v { font-size: 32px; } }      /* two columns, then one: there is room */
-.inv-head-cap .k-stat-v { white-space: nowrap; }
-/* UI-CO item 4: the header is one balanced block: the price and its move, the market value and the 52-week bar side by side in three columns (the
-   price column a little wider), the badges and then the buttons across the full width underneath; one column on a phone, in the same order */
-.inv-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.1fr); gap: var(--s4) var(--s6); align-items: start; }
-.inv-head > .inv-head-more, .inv-head > .inv-actions { grid-column: 1 / -1; }
-.inv-head > .inv-head-more:not(:has(*)) { display: none; }
-@media (max-width: 900px) { .inv-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .inv-head > .inv-head-price { grid-column: 1 / -1; } }
-@media (max-width: 560px) { .inv-head { grid-template-columns: minmax(0, 1fr); } }
+/* a company's title block and its first card (Release 241): the shared shapes are components/viz/viz.css */
+.viz-title.co-title { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.co-title > .inv-actions { min-height: 36px; }
+.co-title > .inv-actions-wait { height: 36px; }
+.co-card .viz-hero-side { gap: 14px; }
+.co-card .k-stat-v { font-size: 40px; line-height: 1.1; white-space: nowrap; }
+.co-card .viz-hero-foot b { font-weight: 500; color: var(--ink-2); }
+.co-card .viz-hero-foot > * { white-space: nowrap; }
+.co-figures-wait { min-height: 106px; }
+.viz-hero-note { display: grid; gap: 4px; padding: 12px 22px; border-top: 1px solid var(--line); }
 /* LIVE9B-027: on a phone the header's actions are even rows, never ragged ones with "More" alone; the main action has a row of its own and the
    rest go two to a row, so no label wraps inside its button (three to a row left 103px buttons with "Test a strategy on TCS →" on 3 lines) */
 @media (max-width: 560px) {
@@ -49,9 +47,6 @@
 }
 .inv-badges { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .inv-badges:empty { display: none; }
-.inv-head-price { gap: var(--s2); }
-.inv-rail52 { display: grid; gap: var(--s1); }
-.inv-rail52 .k-spread { gap: var(--s3); }
 /* the AI read when there is none: one calm line and one button */
 .ai-read-off { justify-content: flex-start; }   /* CK-2 (R20): "Ask again" follows the line it answers */
 
@@ -103,9 +98,8 @@
 }
 @media (max-width: 560px) { .inv-mt .k-table :is(th, td):nth-child(2) { width: 25%; } .inv-mt .k-table :is(th, td):nth-child(3) { width: 29%; } .inv-mt .k-table :is(th, td):nth-child(4) { width: 76px; } .inv-mt .k-table :is(th, td) { padding: 9px 6px; } .inv-krange-txt { font-size: 10.5px; } }
 .inv-metric-v { font-weight: 600; }
-.inv-krail, .inv-rail { display: block; width: 100%; height: 10px; overflow: visible; }
-.inv-rail { height: 12px; }
-.inv-krail .track, .inv-rail .track { fill: var(--chip); }
+.inv-krail { display: block; width: 100%; height: 10px; overflow: visible; }
+.inv-krail .track { fill: var(--chip); }
 .inv-krail .band { fill: var(--muted); opacity: .45; }
 .inv-krail .mark { fill: var(--ink-2); }
 /* Key numbers' usual range (owner, 5 Nov): the bar, and the usual span's two figures under it */
@@ -115,8 +109,6 @@
 .inv-krail-demo { position: relative; flex: none; width: 44px; height: 10px; margin-top: 5px; border-radius: 2px; background: var(--chip); }
 .inv-krail-demo > span { position: absolute; left: 30%; width: 35%; top: 3px; height: 4px; background: var(--muted); opacity: .45; }
 .inv-krail-demo > b { position: absolute; left: 55%; top: 0; width: 2px; height: 10px; background: var(--ink-2); }
-.inv-rail .band { fill: var(--dash); opacity: .55; }
-.inv-rail .mark { fill: var(--ink); }
 .inv-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--s2) var(--s5); margin: 0; }
 .inv-terms dt { font-weight: 600; font-size: var(--t-label); }
 .inv-terms dd { margin: 0; font-size: var(--t-label); color: var(--muted); }

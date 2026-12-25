@@ -8,7 +8,7 @@ import { bizChange, filedOn, periodName, type Exchange } from "../components/Biz
 import { bizValueOne, foldEmptyMonths, monthsBefore } from "../lib/biz";
 import { useViewState } from "../lib/viewState";
 import { grewOf, KIND_OF, orderRows, periodsOf, rowAt, SPANS, UPDATE_ORDERS, UPDATES_VIEW } from "../lib/updatesView";
-import { Behind, CalmHead, FilterBar, Find, Key, Pick, PictureWait, SetChips, UpdatesPicture, ViewControls } from "../components/viz";
+import { Behind, CalmHead, FilterBar, Find, Key, filterChips, Pick, PictureWait, UpdatesPicture, ViewControls } from "../components/viz";
 import { Card, DataTable, EmptyState, ErrorState, PageHeader, PlanNote, Seg, Spark, usePhone, type Column } from "../components/kit";
 import { LockedPreview } from "../components/LockedPreview";
 import { useApp } from "../lib/app";
@@ -65,6 +65,7 @@ function figureColumns(months: number, extra?: Column<SectorRow>, picked = false
   return cols;
 }
 
+const GREW = [{ value: "", label: "Any" }, { value: "up", label: "Grew" }, { value: "down", label: "Fell" }];
 const ABOUT = "Monthly and quarterly figures companies file with the exchanges (NSE and BSE): automakers' sales, banks' and lenders' deposits and advances, port and airport traffic, power capacity, metals and mining output, and retailers' quarterly updates. Read into numbers, each linked to its filing. Facts, not advice.";
 
 export function BizUpdatesPage() {
@@ -134,6 +135,7 @@ export function BizUpdatesPage() {
   const span = all[0]?.span ?? "month", quarterly = span === "quarter", unit = quarterly ? "quarter" : "month";
   const kind = own ? "of your stocks" : KIND_OF[sector] ?? "companies", { grew, of } = grewOf(shown);
   const onDates = new Set(shown.map((r) => r.period)), one = onDates.size === 1 ? shown[0].period : null;
+  const monthly = [{ value: "", label: "Each one's latest" }, ...periods.map((p) => ({ value: p, label: periodName(p, span) }))];
   const headline = !d ? "Business updates" : of ? `${grew} of ${of} ${kind} grew on the year` : `${shown.length} ${kind} with a figure on file`;
   const total = !own && !changed0(f) && d?.total && (!month || month === d.total.period) ? d.total : null;
   const mixed = new Set((mine?.rows ?? []).map((r) => r.kind)).size > 1;
@@ -143,19 +145,16 @@ export function BizUpdatesPage() {
 
   return page(headline, (
     <>
-      <div className="viz-filter-block">
-        <FilterBar>
-          <Find label="Find a company" value={f.q} onChange={(q) => set({ q })} />
-          {!own && <Pick label="Kind of update" value={sector} fallback="autos" onChange={(v) => set({ sector: v, month: "", q: "" })} options={choices} testId="biz-kind" />}
-          <Pick label={quarterly ? "Quarter" : "Month"} value={month} fallback="" onChange={(v) => set({ month: v })} testId="biz-month"
-            options={[{ value: "", label: "Each one's latest" }, ...periods.map((p) => ({ value: p, label: periodName(p, span) }))]} />
-          <Pick label="Charts go back" value={f.span} fallback="24" onChange={(v) => set({ span: v })} options={SPANS} />
-          <Pick label="On the year" value={f.year} fallback="" onChange={(v) => set({ year: v })} options={[{ value: "", label: "Any" }, { value: "up", label: "Grew" }, { value: "down", label: "Fell" }]} />
-        </FilterBar>
-        <SetChips onReset={reset} chips={[f.q && { key: "q", text: `“${f.q}”`, clear: () => set({ q: "" }) }, !own && sector !== "autos" && { key: "sector", text: d?.label ?? sector, clear: () => set({ sector: "autos", month: "" }) },
-          month && { key: "month", text: periodName(month, span), clear: () => set({ month: "" }) }, f.span !== "24" && { key: "span", text: `Charts: ${SPANS.find((s) => s.value === f.span)!.label}`, clear: () => set({ span: "24" }) },
-          f.year && { key: "year", text: f.year === "up" ? "Grew on the year" : "Fell on the year", clear: () => set({ year: "" }) }]} />
-      </div>
+      <FilterBar onReset={reset} chips={filterChips([{ label: "Find a company", value: f.q, onRemove: () => set({ q: "" }) },
+        !own && { label: "Kind of update", value: sector, fallback: "autos", options: choices, onRemove: () => set({ sector: "autos", month: "" }) },
+        { label: quarterly ? "Quarter" : "Month", value: month, options: monthly, onRemove: () => set({ month: "" }) },
+        { label: "Charts go back", value: f.span, fallback: "24", options: SPANS, onRemove: () => set({ span: "24" }) }, { label: "On the year", value: f.year, options: GREW, onRemove: () => set({ year: "" }) }])}>
+        <Find label="Find a company" value={f.q} onChange={(q) => set({ q })} />
+        {!own && <Pick label="Kind of update" value={sector} fallback="autos" onChange={(v) => set({ sector: v, month: "", q: "" })} options={choices} testId="biz-kind" />}
+        <Pick label={quarterly ? "Quarter" : "Month"} value={month} fallback="" onChange={(v) => set({ month: v })} testId="biz-month" options={monthly} />
+        <Pick label="Charts go back" value={f.span} fallback="24" onChange={(v) => set({ span: v })} options={SPANS} />
+        <Pick label="On the year" value={f.year} fallback="" onChange={(v) => set({ year: v })} options={GREW} />
+      </FilterBar>
       {!d || (own && !mine) ? <Card className="viz-card"><PictureWait high={phone ? 900 : 640} label="Reading the business updates" /></Card> : (
         <>
           <Card className="viz-card" label={listName} testId="biz-picture">

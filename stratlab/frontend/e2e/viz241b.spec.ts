@@ -266,7 +266,7 @@ test("9 Business updates: a small chart a company, kind, month and years as drop
   await page.getByRole("searchbox", { name: "Find a company" }).fill(filed[0].name.slice(0, 6));
   await expect(pic.locator("[data-company]")).toHaveCount(filed.filter((r: { name: string }) => r.name.includes(filed[0].name.slice(0, 6))).length);
   await expect(page.getByRole("table", { name: d.label, exact: true }).locator("[data-company]")).toHaveCount(await pic.locator("[data-company]").count());
-  await page.getByTestId("set-chips").getByRole("button", { name: "Reset" }).click();
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
   await expect(pic.locator("[data-company]")).toHaveCount(filed.length);
   await behind.getByRole("button", { name: /^How these figures are made/ }).click();
   await expect(behind).toContainText("Each filing is read once");

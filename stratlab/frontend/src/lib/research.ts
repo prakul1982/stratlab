@@ -8,7 +8,7 @@ import { SETTLING, focusParam } from "./researchFormat";
 export type Region = "IN" | "US";
 export const REGION_NAME: Record<Region, string> = { IN: "India", US: "United States" };
 export interface InsiderRow { name: string; change: number; date: string; filed?: string | null; what?: string | null; code?: string | null; price?: number | null }
-export interface MetricItem { label: string; value: number | null; unit: "x" | "%" | "%±" | "money" | "cr"; note?: string; dp?: number;
+export interface MetricItem { label: string; value: number | null; unit: "x" | "%" | "%±" | "money" | "cr"; note?: string; /** what the figure is counted over ("Year to Mar 2026") */ period?: string; dp?: number;
   /** shown instead of a figure: "n/m" for a growth rate off a tiny base (DD-018) */ text?: string;
   /** the quarter a figure last reported in, when that is older than two reported quarters: shown with a red "stale" mark and its date (LIVE20-008) */ stale?: string }
 export interface MetricGroup { title: string; items: MetricItem[] }

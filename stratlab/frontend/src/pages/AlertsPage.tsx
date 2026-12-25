@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { ago } from "../lib/format";
-import { CHANNEL_NAME, alertsApi, type AlertsPage as Page, type StockAlert } from "../lib/alerts";
+import { CHANNEL_NAME, alertsApi, type AlertsPage as Page, type AnyAlert, type StockAlert } from "../lib/alerts";
 import { AlertForm } from "../components/AlertForm";
 import { Bell, Pencil, Trash } from "../components/Icons";
 import { Modal } from "../components/ui";
 import { Earlier, LOCAL_TZ, splitToday } from "../components/Earlier";
 import { Badge, Card, CardHead, ConfirmDialog, EmptyState, ErrorState, Notice, PageHeader, PlanNote, Select, Skeleton } from "../components/kit";
 import { limitLine, planIdOf } from "../lib/lockText";
+import { ruleLine } from "../lib/ruleAlert";
 import { changeDay } from "../lib/freeChange";
 
 /** Above this many alerts on, the list gets a search box and a sort (DP2-023: 25 alerts in one unsorted list). */
@@ -23,14 +24,14 @@ export function AlertsPage() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<StockAlert | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [asking, setAsking] = useState<StockAlert | null>(null);       // the alert waiting for "Delete alert"
+  const [asking, setAsking] = useState<AnyAlert | null>(null);       // the alert waiting for "Delete alert"
   const [find, setFind] = useState("");
   const [sort, setSort] = useState<Sort>("new");
 
   const load = useCallback(() => { setError(null); return alertsApi.list().then((p) => { setPage(p); }).catch((e) => setError((e as Error).message)); }, []);
   useEffect(() => { load(); }, [load]);
 
-  const remove = async (a: StockAlert) => {
+  const remove = async (a: AnyAlert) => {
     setAsking(null);
     setBusy(a.id);
     try { setPage(await alertsApi.remove(a.id)); notify(`Alert on ${a.symbol} deleted.`); } catch (e) { fail(e); } finally { setBusy(null); }
@@ -53,7 +54,7 @@ export function AlertsPage() {
     <div className="k-page">
       {/* no eyebrow: this page is in Invest's map and in My space's menu, and the breadcrumb above says where it was opened from (LIVE1B-044: "INVEST · WATCH" over "My space › Stock alerts") */}
       <PageHeader title="Your stock alerts"
-        lede="A message when a stock crosses a price, an average or an RSI level, moves a lot in a day, or makes a 52-week high or low. Checked every minute while its market is open." />
+        lede="A message when a stock crosses a price, an average or an RSI level, moves a lot in a day, or makes a 52-week high or low, checked every minute while its market is open. Alerts on a notebook's own rules are checked after each close." />
       {error && <ErrorState title="Your alerts couldn't be opened" action={{ label: "Try again", onClick: load }}>{error}</ErrorState>}
       {!page && !error && <Card><Skeleton label="Opening your alerts" lines={3} /></Card>}
       {page && <>
@@ -89,18 +90,18 @@ export function AlertsPage() {
               <Select small label="Sort alerts" value={sort} onChange={(v) => setSort(v as Sort)} options={[{ value: "new", label: "Newest first" }, { value: "old", label: "Oldest first" }, { value: "az", label: "Stock A to Z" }]} />
             </span>) : undefined} />
           {page.active.length === 0
-            ? <EmptyState title="No alerts on">Set one here, or with Set alert on any company page or your watchlist.</EmptyState>
+            ? <EmptyState title="No alerts on">Set one here, or with Set alert on any company page or your watchlist. For your own buy and sell rules, use Alert me in a notebook.</EmptyState>
             : active.length === 0 ? <p className="k-small k-muted">No alert on matches "{find.trim()}".</p>
-            : <div className="inv-rows">{active.map((a) => <AlertRow key={a.id} a={a} busy={busy === a.id} onEdit={() => setEditing(a)} onDelete={() => setAsking(a)} />)}</div>}
+            : <div className="inv-rows">{active.map((a) => <AlertRow key={a.id} a={a} busy={busy === a.id} onEdit={setEditing} onDelete={() => setAsking(a)} />)}</div>}
         </Card>
 
         {page.triggered.length > 0 && (
           <Card label="Fired today">
             <CardHead title="Fired today" actions={<button className="btn quiet sm" disabled={busy === "clear"} onClick={clear}>Clear the list</button>} />
             {fired.today.length === 0 ? <p className="k-small k-muted">None today.</p>
-              : <div className="inv-rows">{fired.today.map((a) => <AlertRow key={a.id} a={a} busy={busy === a.id} onEdit={() => setEditing(a)} onDelete={() => setAsking(a)} />)}</div>}
+              : <div className="inv-rows">{fired.today.map((a) => <AlertRow key={a.id} a={a} busy={busy === a.id} onEdit={setEditing} onDelete={() => setAsking(a)} />)}</div>}
             <Earlier label="Fired earlier" count={fired.earlier.length}>
-              <div className="inv-rows">{fired.earlier.map((a) => <AlertRow key={a.id} a={a} busy={busy === a.id} onEdit={() => setEditing(a)} onDelete={() => setAsking(a)} />)}</div>
+              <div className="inv-rows">{fired.earlier.map((a) => <AlertRow key={a.id} a={a} busy={busy === a.id} onEdit={setEditing} onDelete={() => setAsking(a)} />)}</div>
             </Earlier>
           </Card>
         )}
@@ -130,7 +131,7 @@ export function AlertsPage() {
   );
 }
 
-function AlertRow({ a, busy, onEdit, onDelete }: { a: StockAlert; busy: boolean; onEdit: () => void; onDelete: () => void }) {
+function AlertRow({ a, busy, onEdit, onDelete }: { a: AnyAlert; busy: boolean; onEdit: (a: StockAlert) => void; onDelete: () => void }) {
   return (
     <div className="alert-row inv-alert">
       <div className="k-stack">
@@ -141,11 +142,15 @@ function AlertRow({ a, busy, onEdit, onDelete }: { a: StockAlert; busy: boolean;
           {a.status === "triggered" && <Badge tone="plain">Fired</Badge>}
         </span>
         <span>{a.text}</span>
+        {/* an alert on a notebook's own rules shows each rule as it reads (Release 240) */}
+        {a.kind === "rule" && a.rule.lines.map((l) => <span key={l.side} className="k-small k-muted k-any">{ruleLine(l)}</span>)}
         {a.last_text && <span className="k-small">{a.status === "triggered" ? "" : "Last: "}{a.last_text}{a.triggered_at ? <span className="k-muted"> · {ago(a.triggered_at)}</span> : null}</span>}
         {a.note && <span className="k-small k-muted k-any">{a.note}</span>}
       </div>
       <div className="k-row">
-        <button className="btn quiet sm" onClick={onEdit} aria-label={`Edit the alert on ${a.symbol}`}><Pencil size={16} />Edit</button>
+        {a.kind === "rule"
+          ? <Link className="btn quiet sm" to={`/n/${a.rule.notebook}`} aria-label={`Open the notebook of the alert on ${a.symbol}`}>Open notebook</Link>
+          : <button className="btn quiet sm" onClick={() => onEdit(a)} aria-label={`Edit the alert on ${a.symbol}`}><Pencil size={16} />Edit</button>}
         <button className="btn danger sm" disabled={busy} onClick={onDelete} aria-label={`Delete the alert on ${a.symbol}`}><Trash size={16} />Delete</button>
       </div>
     </div>

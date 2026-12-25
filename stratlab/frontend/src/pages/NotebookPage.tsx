@@ -17,6 +17,7 @@ import { dateSpan, spanCheck, spanDates, spanDays, SPAN_UNITS } from "../lib/int
 import { addDays, showDay } from "../lib/dateInput";
 import { GapsCard, type GapInfo } from "../components/Gaps";
 import { Copy, Download, Pin, Pulse, Sparkle, Trash } from "../components/Icons";
+import { RuleAlertButton } from "../components/RuleAlertButton";
 import { MoreMenu } from "../components/MoreMenu";
 import { RulesCard } from "../components/Rules";
 import { AutoGrow, Info, Modal, VerdictBadge } from "../components/ui";
@@ -462,6 +463,7 @@ function NotebookView() {
             : <button type="button" className="btn quiet sm" onClick={paperTrade} disabled={(!inst && !group) || isUpload}
               title={liveFull ?? (groupDaily ? "Paper trading a group needs 5-minute, 15-minute or 1-hour candles." : undefined)}>
               <Pulse size={17} />Paper trade{group && !groupOk ? " (Basic)" : groupDaily ? " (needs intraday candles)" : liveFull ? " (limit reached)" : ""}</button>}
+          <RuleAlertButton nb={nb} inst={isUpload ? { market: "CSV" } : inst} group={!!group} save={() => flush(true)} />
           <button type="button" className="btn quiet sm" onClick={togglePin} aria-pressed={!!nb.pinned}><Pin size={17} filled={!!nb.pinned} />{nb.pinned ? "Pinned" : "Pin"}</button>
           <MoreMenu align="right" items={[
             { label: "Make a copy", icon: <Copy size={16} />, run: duplicate },

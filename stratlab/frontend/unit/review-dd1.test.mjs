@@ -31,8 +31,9 @@ test("DD-005: a market research doesn't cover is said so, never India's page ope
 test("DD-010, DD-011: a first session is against the issue price, and a new listing's range is since listing", () => {
   const c = read("src/components/Research.tsx");
   assert.match(c, /q\.ref === "issue" \? "Issue price" : "Previous close"/);
-  assert.match(c, /since \? `Since listing \(/);
-  assert.match(read("src/pages/Research.tsx"), /since=\{c\.range52\.since\}/);
+  const card = read("src/components/company/CompanyCard.tsx");   // Release 241: said over the year's picture and beside the range
+  assert.match(card, /r52\?\.since \? `Since it listed on \$\{fmtDate\(r52\.since\)\}`/);
+  assert.match(card, /r52\?\.since \? "Range since listing"/);
 });
 
 test("DD-012: a merged company's page says what became of it and offers nothing live", async () => {

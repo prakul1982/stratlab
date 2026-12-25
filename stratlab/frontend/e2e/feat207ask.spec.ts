@@ -102,8 +102,9 @@ test("a theme's page takes a starter question and answers it with its sections",
   const row = page.getByTestId("theme-actions");
   await expect(row.getByTestId("ask-open")).toBeVisible();
   const tops = await row.locator(".btn:visible").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  expect(tops.length).toBe(2);
-  expect(Math.max(...tops) - Math.min(...tops), "Heatmap and Ask on one line").toBeLessThanOrEqual(1);
+  // (changed on purpose, Release 241: Save and Share stand with them; two to a row on a phone)
+  expect(tops.length).toBeGreaterThanOrEqual(3);
+  expect(new Set(tops.map((t) => Math.round(t / 4))).size, "the theme's buttons: one line, two rows on a phone").toBeLessThanOrEqual(page.viewportSize()!.width < 700 ? 2 : 1);
   const files = page.getByRole("group", { name: "Download this theme" });
   for (const f of ["Industry guide (PDF)", "Slides (PDF)", "Workbook (Excel)"]) await expect(files.getByRole("button", { name: f })).toBeVisible();
   const box = (await files.boundingBox())!, wide = page.viewportSize()!.width;

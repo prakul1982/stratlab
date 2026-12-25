@@ -53,7 +53,7 @@ test("SECMEM 4: Admin › Data shows the IPO offer documents' queue as a table, 
 });
 
 test("SECMEM 6: a share whose prices on record begin within the year says so under its range, not '52-wk low'", () => {
-  const rail = read("src/components/Research.tsx");
-  assert.match(rail, /from \? `Prices on record from \$\{fmtDate\(from, \{ year: false \}\)\}: low`/);
-  assert.match(read("src/pages/Research.tsx"), /tradedFrom=\{c\.range52\.traded_from\}/);
+  const card = read("src/components/company/CompanyCard.tsx");   // Release 241: the range is the year's picture and a figure under it
+  assert.match(card, /r52\?\.traded_from \? `Since its first price on record, \$\{fmtDate\(r52\.traded_from\)\}`/);
+  assert.match(card, /r52\?\.traded_from \? "Range on record"/);
 });

@@ -30,10 +30,8 @@ test("a live price is labelled and level with the market value, and no button le
   await expect(page.locator(".inv-actions .follow-hold")).toBeVisible();       // drawn, not an empty place
   let_go();
   await expect(page.getByTestId("follow-company")).toBeVisible();
-  if (info.project.name !== "phone") {
-    const tops = await page.locator(".inv-quote .k-stat-v, .inv-head-cap .k-stat-v").evaluateAll((els) => els.slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().top)));
-    expect(Math.abs(tops[0] - tops[1]), "the two figures on one line").toBeLessThanOrEqual(2);
-  }
+  // the six returns stand under the price (Release 241)
+  if (info.project.name !== "phone") await expect(page.getByTestId("company-card").getByTestId("returns")).toBeVisible();
 });
 
 test("the US Filings tab lists its parts in the page's order", async ({ page }, info) => {
@@ -47,16 +45,18 @@ test("the US Filings tab lists its parts in the page's order", async ({ page }, 
   expect(order).toEqual(["us-owners", "filings"]);
 });
 
-test("on a phone the theme's Refresh is on the line of the other buttons", async ({ page }, info) => {
+test("on a phone the theme's buttons stand two to a row, whole, and its Refresh beside the date it was made", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "the phone's layout");
   test.setTimeout(180_000);
   await open(page, "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining"));
-  const box = async (name: RegExp) => (await page.getByTestId("theme-actions").locator("xpath=ancestor::*[contains(@class,'k-card')][1]").getByRole("button", { name }).first().boundingBox())!;
+  const title = page.getByTestId("theme-title"), box = async (name: RegExp) => (await title.getByRole("button", { name }).first().boundingBox())!;
   await expect(page.getByTestId("theme-actions")).toBeVisible({ timeout: 120_000 });
-  for (const width of [390, 375, 360]) {       // (rel222: the live page put Share on a line of its own; its row is the whole card's)
+  for (const width of [390, 375, 360]) {       // (changed on purpose, Release 241: the owner's pick puts the buttons under the theme's name)
     await page.setViewportSize({ width, height: 844 });
-    const [a, b, c] = [await box(/^Refresh/), await box(/^Save theme|^Saved/), await box(/^Share link/)];
-    expect(Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y), `one line at ${width}`).toBeLessThanOrEqual(2);
+    const [save, share] = [await box(/^Save theme|^Saved/), await box(/^Share link/)];
+    expect(Math.abs(save.width - share.width), `one size at ${width}`).toBeLessThanOrEqual(2);
+    const [stamp, fresh] = [(await title.getByTestId("stored-at").boundingBox())!, await box(/^Refresh/)];
+    expect(Math.abs(stamp.y + stamp.height / 2 - fresh.y - fresh.height / 2), `Refresh beside its date at ${width}`).toBeLessThanOrEqual(14);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `at ${width}: sideways`).toBeLessThanOrEqual(1);
   }
 });
