@@ -73,7 +73,7 @@ def test_a_source_not_answering_is_retrying_then_a_check_then_down_never_the_own
 
 def test_every_known_source_has_a_row_even_before_it_is_asked():
     keys = [r["key"] for r in H.rows(NOW)]
-    assert keys[:7] == ["broker", "nse-archive", "nse-feed", "bse", "sec", "scans", "mail", "payments"]
+    assert keys[:8] == ["broker", "nse-archive", "nse-feed", "bse", "sec", "scans", "mail", "payments"]
     r = row("sec")
     assert r["state"] == "ok" and r["word"] == "Not asked yet" and r["last_ok"] is None
 
