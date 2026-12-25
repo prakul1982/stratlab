@@ -44,3 +44,30 @@ def test_never_for_a_share_that_hardly_trades_or_an_old_price(page, odd):
     page.update(odd)
     c = {"region": "US", "symbol": "WBHC", "quote": {}, "metrics": []}
     assert routes.with_page_close("US", c) is c
+
+
+def test_a_themes_kept_headlines_are_read_again_once_old(monkeypatch):
+    """24 Dec 2026: the US Semiconductors page's news ended on 12 Nov: kept once in a map's life."""
+    from datetime import timezone
+
+    from app import computed
+    from app.intel import theme_routes as T
+    now = datetime(2026, 12, 25, 9, 0, tzinfo=timezone.utc)
+    assert T.news_old({"as_of": "2026-11-12T11:46+00:00"}, now.timestamp()) and T.news_old({"as_of": None}, now.timestamp())
+    assert not T.news_old({"as_of": (now - timedelta(hours=7)).isoformat()}, now.timestamp())
+    kept, news = {}, [{"headline": "Fresh", "at": "2026-12-24"}]
+    monkeypatch.setattr(computed, "put", lambda kind, key, v, **k: kept.update({tuple(key): v}))
+    monkeypatch.setattr(T, "theme_news", lambda *a: news)
+    monkeypatch.setattr(T, "_headlines", lambda r: None)
+    monkeypatch.setattr(routes, "public_facts", lambda r, s: None)
+    m, was = {"value_chain": [], "sector": "Semiconductors"}, {"items": [{"headline": "Old"}], "as_of": "2026-11-12T11:46+00:00"}
+    assert T._news_read("US", "Semiconductors", m, ["US", "semis", 1], was)["items"][0]["headline"] == "Fresh"
+    news.clear()                                              # the source down: the list there was stays
+    got = T._news_read("US", "Semiconductors", m, ["US", "semis", 1], was)
+    assert got["items"][0]["headline"] == "Old" and got["as_of"] != was["as_of"] and kept[("US", "semis", 1)] == got
+
+
+def test_a_corporate_action_says_which():
+    from app.theme_engine.docs.sections.stories import action_name
+    assert [action_name(x) for x in ("Dividend Dividend $0.26 a share", "Split Split 10 for 1", "Interim dividend \u20b95 a share", "Bonus issue 1:1", "Scheme 3")] \
+        == ["Dividend", "Split", "Interim dividend", "Bonus issue", ""]

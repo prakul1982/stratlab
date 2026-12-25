@@ -30,7 +30,7 @@ a rule of this sort there, once, and bump only `membership`.** A rules bump woul
 
 **Release 228** (25 Dec): `members_filed.tick` reads up to 6 companies a turn, 160 a day; `routes.with_page_close`: a US page whose quote couldn't be read shows its
 public page's last close (NVIDIA, a minute after a restart); the US results days list companies the app has a page for, largest first (`concalls.us_rows`); "Hybrid"
-right in the funds list. **The machine was replaced on 25 Dec**: the live test sign-in is `POST auth/v1/otp` for the StratLab mailbox, its code read from that mailbox
+right in the funds list; a theme's kept headlines are read again behind the page once 8 hours old (`theme_routes._news_read`: they were kept for the map's whole life). **The machine was replaced on 25 Dec**: the live test sign-in is `POST auth/v1/otp` for the StratLab mailbox, its code read from that mailbox
 (owner's standing OK, 24 Dec), the session kept in the scratchpad only; production reads stay GET.
 
 **Release 227** (branch rel227, 25 Dec IST; what the reviews of 24 Dec left): a US company's quarterly earnings a share put on one share count across a split

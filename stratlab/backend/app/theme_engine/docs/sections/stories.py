@@ -1,6 +1,8 @@
 """F: the tailwinds and risks (lens/claims: one selection for every document, C4, N5-N7) and the dated events of the companies counted."""
 from __future__ import annotations
 
+import re
+
 from ...contracts import DocSection
 from ...lens import claims as CL
 from ...narrative import headlines as H
@@ -65,6 +67,15 @@ def claims(ctx: Ctx) -> DocSection | None:
 
 
 EVENTS_MIN = 3
+# Release 228 (the analyst's F30: "Corporate action · Corporate action" on every US dividend): what an action is, off the front of its words; its
+# amount stays out (a page prints no figure without its source)
+_ACTION = re.compile(r"\s*(interim dividend|final dividend|special dividend|dividend|stock split|split|bonus issue|bonus|rights issue|rights|buyback|demerger|spin-?off|"
+                     r"merger|income distribution|distribution)\b", re.I)
+
+
+def action_name(words: str) -> str:
+    m = _ACTION.match(words)
+    return m.group(1)[:1].upper() + m.group(1)[1:].lower() if m else ""
 
 
 def events(ctx: Ctx) -> DocSection | None:
@@ -78,7 +89,7 @@ def events(ctx: Ctx) -> DocSection | None:
             if not e.get("date"):
                 continue
             words = str(e.get("text") or "").strip()
-            text = words if words and not S.numbers_in(words) else EVENT_WORDS.get(e.get("kind"), "Event")
+            text = words if words and not S.numbers_in(words) else (e.get("kind") == "action" and action_name(words)) or EVENT_WORDS.get(e.get("kind"), "Event")
             rows.append(S.row(f"{s}:{i}", {"on": S.ref_cell(m, f"co:{s}:event:{i}:date"), "name": S.name_cell(m, s),
                                            "kind": S.text_cell(EVENT_WORDS.get(e.get("kind"), "Event")), "what": S.text_cell(text)},
                               date=e["date"]))
