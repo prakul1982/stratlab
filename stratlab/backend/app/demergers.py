@@ -187,6 +187,15 @@ def actions(inst: dict | None, frm: str, to: str, fetch: bool = True) -> list[di
     return out
 
 
+def hold(region: str, symbols) -> None:
+    """Before a test of a whole group: what is stored for all of them in one read, so each company's `apply` makes none of its own."""
+    from . import corp_actions
+    try:
+        corp_actions.hold_unadjusted(region, [w[1] for s in symbols if (w := share_of({"market": region, "type": "EQ", "symbol": s}))])
+    except Exception as e:                       # each is then read by itself
+        print("demergers of a group:", type(e).__name__, str(e)[:120])
+
+
 # ---------- the rule ----------
 def _day(b: dict) -> str:
     return str(b.get("t") or "")[:10]

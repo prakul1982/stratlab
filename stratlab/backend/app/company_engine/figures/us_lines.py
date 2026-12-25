@@ -17,7 +17,7 @@ from ...data_rules import fiscal_month_end
 
 # R211: 2 reads the quarterly reports the SEC's facts lack and dates a fiscal quarter by its month; 3 keeps the years' cash returned to
 # shareholders (figures/us_returns); 4 the lines every US family's own measures are worked out from (LINES, STOCKS, COUNTS)
-READER = 4
+READER = 5                  # Release 236: 5, depreciation and amortisation by the one definition (sec.da_lines)
 QUARTERS = 9                     # eight quarters and the one a year before the oldest rate's average needs
 EVERY_DAYS = 7
 MILLION = 1e6
@@ -47,8 +47,6 @@ LINES = {
     "capex": ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsToAcquireOilAndGasPropertyAndEquipment",
               "PaymentsForCapitalImprovements", "PaymentsToAcquireOtherPropertyPlantAndEquipment"),
     "cfo": ("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"),
-    "depreciation": ("DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet", "DepreciationAndAmortization", "Depreciation",
-                     "UtilitiesOperatingExpenseDepreciationAndAmortization"),
     "dividends": ("PaymentsOfDividends", "PaymentsOfDividendsCommonStock", "PaymentsOfOrdinaryDividends"),
     "buybacks": ("PaymentsForRepurchaseOfCommonStock", "PaymentsForRepurchaseOfEquity"),
     "claims": ("PolicyholderBenefitsAndClaimsIncurredNet",), "dac": ("DeferredPolicyAcquisitionCostAmortizationExpense",),
@@ -94,6 +92,7 @@ def _own_lines(facts: dict, q, at) -> tuple[dict, dict]:
     lines (sector_metrics.RD: a total tagged below its own part); a deferred revenue in its two parts when no total is filed."""
     from ...intel import sec, sector_metrics
     flows = {k: q(cs) for k, cs in LINES.items()}
+    flows["depreciation"] = sec._depreciation(facts, "quarter")         # Release 236: the page's own, never the first tag held
     rds = [q((c,)) for c in sector_metrics.RD]
     flows["rd"] = {e: max(r[e] for r in rds if e in r) for e in {e for r in rds for e in r}}
     # an insurer's costs besides claims: what it paid to sell its policies and its other underwriting costs, both or neither

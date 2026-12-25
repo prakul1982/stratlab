@@ -38,7 +38,7 @@ from datetime import date
 
 from ... import xlsx_book as X
 from ...branding import HIDDEN_LINKS, public_text
-from ...data_rules import CAPEX_EST_DEP_MIN
+from ...data_rules import OTHER_INCOME, growth_means
 from ...xlsx_styles import (DAYS, INPUT_BLUE, INPUT_FILL, MISSING_FILL, MONEY, MUTED, NAVY, NUM2, PCT, PCT2, PRICE, S_BAND, S_BAND_SUB,
                             S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_LINK, S_MARK, S_MISSING, S_NOTE, S_SECTION, S_SHARE,
                             S_STATE, S_SUBTOTAL, S_TEXT, S_TOTAL, S_UNIT, S_YOURS, TIMES)
@@ -110,7 +110,7 @@ def _day(iso: str | None) -> str:
 # a share under its amount)
 PL = (("sales", "Sales", "Revenue", "amt", "b"), ("expenses", "Expenses", "Expenses", "amt", ""),
       ("ebitda", "Operating profit (EBITDA)", None, "amt", "sub"), ("opm", "EBITDA margin, as stated", None, "pct", "share"),
-      ("other_income", "Other income", "Other income", "amt", ""), ("interest", "Interest", "Interest", "amt", ""),
+      ("other_income", OTHER_INCOME, "Other income", "amt", ""), ("interest", "Interest", "Interest", "amt", ""),
       ("dep", "Depreciation", "Depreciation", "amt", ""), ("operating_income", "Operating income, after depreciation", None, "amt", ""), ("pbt", "Profit before tax", "Profit before tax", "amt", "sub"),
       ("tax_pct", "Tax rate, as stated", "Tax rate, as stated", "pct", "share"), ("profit", "Net profit", "Net profit", "amt", "total"),
       ("profit_owners", "Net profit to shareholders", "Net profit to shareholders", "amt", ""),
@@ -126,7 +126,7 @@ STATED = (("roce", "Return on capital employed (ROCE)", "pct"), ("receivable_day
           ("ccc", "Cash conversion cycle, days", "whole"), ("wc_days", "Working capital days", "whole"))
 QUARTER_ROWS = (("sales", "Sales", "Revenue", "amt", "b"), ("opm", "EBITDA margin, as stated", None, "pct", "share"),
                 ("operating_margin", "Operating margin, after depreciation", None, "pct", "share"),
-                ("other_income", "Other income", "Other income", "amt", ""), ("exceptional", "Exceptional items", "Exceptional items", "amt", ""),
+                ("other_income", OTHER_INCOME, "Other income", "amt", ""), ("exceptional", "Exceptional items", "Exceptional items", "amt", ""),
                 ("profit", "Net profit", "Net profit", "amt", "total"), ("eps", "Earnings a share (EPS)", "Earnings a share (EPS)", "price", ""))
 # rel225: lines only some companies have (a US filer's operating income, a group with other owners), never named as missing where there are none
 ONLY_WHERE_FILED = ("operating_income", "profit_owners", "operating_margin")
@@ -169,7 +169,6 @@ class _Builder:
         self.grid_cells: list[tuple[int, int]] = []           # the deck's grid on the Valuation sheet (row, col), for the tests
         self.input_rows: list[tuple[str, int]] = []           # (sheet, row) of each input (the input in column B)
         self.market: dict[str, str] = {}                      # the Valuation sheet's market cells the DCF sheets read, by name
-        self.capex_estimated = False                          # no year's capital spending is stored: the Cash flow sheet estimates it
         self.left_out: list[str] = []                         # the sheets this company has nothing for, and why (the cover)
 
     # ---------- helpers ----------
@@ -321,8 +320,7 @@ class _Builder:
                 est = [y for i, y in enumerate(self.years) if self.off + i < len(st.capex_reported) and not st.capex_reported[self.off + i]
                        and vals[i] is not None and vals[i].usable()]
                 if est:
-                    extra.append(f"Estimated from the balance sheet, not reported in the cash flow ({_span(est, self.years)}): the change in fixed assets "
-                                 "and work in progress, plus depreciation.")
+                    extra.append(f"Worked out, not as filed ({_span(est, self.years)}).")
             for rs in st.restated:
                 if rs.line == line and rs.year in self.years:
                     extra.append(f"{label}, {rs.year}: restated by the company, first filed {rs.before:,.0f}, now {rs.now:,.0f}."
@@ -443,22 +441,8 @@ class _Builder:
             if stored("capex"):
                 row = self.lines_block(sh, "cf", row, [("capex", "Capital spending", "amt", "")])
             else:
-                fa, dep, wip = (lambda c: self.a("bs", "fixed_assets", c)), (lambda c: self.a("pl", "dep", c)), (lambda c: self.a("bs", "cwip", c))
-
-                def estimate(c: int) -> str | None:
-                    p = self.prev(c)
-                    if p is None or not (fa(c) and dep(c)):
-                        return None
-                    more = f"IF(AND(ISNUMBER({wip(c)}),ISNUMBER({wip(p)})),{wip(c)}-{wip(p)},0)" if wip(c) else "0"
-                    e = f"({fa(c)}-{fa(p)}+{more}+{dep(c)})" if more != "0" else f"({fa(c)}-{fa(p)}+{dep(c)})"
-                    return f'IF(AND(ISNUMBER({fa(c)}),ISNUMBER({fa(p)}),ISNUMBER({dep(c)})),IF({e}>=MAX(0,{CAPEX_EST_DEP_MIN}*{dep(c)}),{e},""),"")'
-                before = row
-                row = self.worked_row(sh, "cf", row, "capex", "Capital spending, estimated", MONEY, estimate,
-                                      "Its capital spending is not in the stored filings: the change in fixed assets and work in progress, plus the year's depreciation. Blank "
-                                      "where the year before is not stored, or where that comes to under half the depreciation (assets sold or moved that year).")
-                self.capex_estimated = row > before
-                if not self.capex_estimated:
-                    self.absent.setdefault(sh.name, []).append("Capital spending")
+                # Release 236: never worked out from the balance sheet: its rise also counts companies bought, goodwill and leases
+                self.absent.setdefault(sh.name, []).append("Capital spending")
             if stored("fcf"):
                 row = self.lines_block(sh, "cf", row, [("fcf", "Free cash flow", "amt", "total")])
             else:
@@ -961,6 +945,8 @@ class _Builder:
             return row + 1
         self.para(sh, row, 1, last, f"The {grow} a year at which today's {word}, held for the years below and discounted, ends at the exit multiple. Dividends not counted. "
                                     "Arithmetic on today's price, not a forecast. Blue on yellow is yours to change.", S_NOTE)
+        row += 1
+        self.para(sh, row, 1, last, growth_means("multiple", book=metric == "pb"), S_NOTE)
         row += 1
         sh.set(row, 1, f"Today's {word}", S_LABEL)
         sh.set(row, 2, None if now_src else start, S_YOURS.but(fmt=TIMES), formula=_link_f(now_src) if now_src else None)

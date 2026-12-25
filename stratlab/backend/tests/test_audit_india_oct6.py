@@ -163,35 +163,38 @@ def test_a_thinly_traded_old_share_is_not_a_new_listing(monkeypatch):
     assert audit.check_prices({}, None, None, "sparse")[0]["level"] == "fact"
 
 
-# ---------- 33 "No capex estimate for the last three years" ----------
+# ---------- 33 "No capex for the last three years" ----------
 def _company(fa, cwip=None, dep=None, years=("Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026")):
     t = lambda rows, cols=years: {"cols": list(cols), "rows": rows}                       # noqa: E731
     return {"name": "Acme", "pl": t({"Sales": [100] * 4, "Net Profit": [5] * 4, "Depreciation": dep or [1] * 4}),
             "balance": t({"Fixed Assets": fa, "CWIP": cwip or [0] * 4}), "cashflow": t({}), "quarters": {"cols": [], "rows": {}}}
 
 
-def test_fixed_assets_that_only_shrank_are_a_fact_not_a_missing_number():
-    p = _company([60, 40, 30, 20])
-    nums = deepdive.numbers(p)
-    assert [y["capex"] for y in nums["years"][-3:]] == [None] * 3 and all(y["capex_cut"] for y in nums["years"][-3:])
-    got = [i for i in audit.check_numbers(p, nums, {}) if i["area"] == "Capex"]
-    assert got == [audit._issue("fact", "Capex", audit.CAPEX_SHRUNK)]
-    # fixed assets grew in one year: capex is read there, so the rest isn't a "shrank every year" claim
+def test_a_capex_not_filed_is_a_fact_and_one_not_read_is_a_missing_number():
+    """(changed on purpose, Release 236: it held which balance sheets give no estimate; capex is the filed purchases or none, whatever the balance sheet)"""
     p = _company([60, 40, 55, 20])
     nums = deepdive.numbers(p)
-    assert nums["years"][2]["capex"] == 16 and not [i for i in audit.check_numbers(p, nums, {}) if i["area"] == "Capex"]
-    # no balance sheet at all: a missing number, ours to look into
-    p = _company([None] * 4)
-    got = [i for i in audit.check_numbers(p, deepdive.numbers(p), {}) if i["area"] == "Capex"]
-    assert got == [audit._issue("gap", "Capex", "No capex estimate for the last three years")]
+    assert [y["capex"] for y in nums["years"]] == [None] * 4
+    got = [i for i in audit.check_numbers(p, nums, {}) if i["area"] == "Capex"]
+    assert got == [audit._issue("gap", "Capex", "No capex for the last three years")]
+    # the breakdown was read and stops before these years (Data Patterns' stops at Mar 2018): what the source holds, not a figure we missed
+    p["cashflow"] = {"cols": p["pl"]["cols"], "rows": {"Capex": [-4.0, None, None, None], "Cash from Investing Activity": [-5, -6, -7, -8]},
+                     "capex_uncovered": p["pl"]["cols"][1:]}
+    nums = deepdive.numbers(p)
+    assert [y["capex"] for y in nums["years"]] == [4.0, None, None, None]
+    got = [i for i in audit.check_numbers(p, nums, {}) if i["area"] == "Capex"]
+    assert got == [audit._issue("fact", "Capex", audit.CAPEX_NOT_FILED)]
 
 
 def test_a_part_year_report_lines_up_with_its_balance_sheet():
     """ENRIN: results say "Sep 2024 8m" and "Feb 2025 5m", the balance sheet "Sep 2024" and "Feb 2025"."""
     p = _company([0, 435, 536, 610], years=("Sep 2024", "Feb 2025", "Sep 2025", "Mar 2026"))
     p["pl"]["cols"] = ["Sep 2024 8m", "Feb 2025 5m", "Sep 2025", "Mar 2026"]
-    capex = [y["capex"] for y in deepdive.numbers(p)["years"]]
-    assert capex[1:] == [436.0, 102.0, 75.0] and capex[0] is None
+    # (changed on purpose, Release 236: read off its borrowings and filed purchases, as the balance sheet no longer makes a capex)
+    p["balance"]["rows"]["Borrowings"] = [1.0, 2.0, 3.0, 4.0]
+    p["cashflow"] = {"cols": ["Sep 2024", "Feb 2025", "Sep 2025", "Mar 2026"], "rows": {"Capex": [None, -436.0, -102.0, -75.0]}}
+    years = deepdive.numbers(p)["years"]
+    assert [y["capex"] for y in years] == [None, 436.0, 102.0, 75.0] and [y["debt"] for y in years] == [1.0, 2.0, 3.0, 4.0]
 
 
 # ---------- 1 "Trailing revenue 598 cr vs last four quarters 1,134 cr": a half-yearly reporter ----------

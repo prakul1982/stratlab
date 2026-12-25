@@ -3580,6 +3580,18 @@ def _keep_reads(sym: str, items, insider, days: int) -> None:
         print("company kept: not kept:", sym, type(e).__name__, str(e)[:100])
 
 
+def india_lines(sym: str, p: dict) -> dict:
+    """Release 236: an Indian company's read, completed one way for every page, theme, deck, workbook and calculator before its figures are worked
+    out: its cash and its filed purchases of fixed assets (screener.with_lines), the purchases as last kept when the source is busy."""
+    from .company_engine.figures import keep as company_keep
+    try:
+        p = research_hub.screener.with_lines(p)
+    except Exception as e:
+        print("company read: breakdowns not read:", sym, type(e).__name__, str(e)[:100])
+        p = {**p, "capex_unread": True}
+    return company_keep.with_kept_capex("IN", sym, p) if p.get("capex_unread") else p
+
+
 def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True, page_candles: bool = True) -> dict:
     """Numbers and the list of readable documents for one company (no AI), documents from the last `years` years.
     `trades`: also read its insider-trading disclosures, for the checklist (the market audit leaves them out).
@@ -3605,16 +3617,7 @@ def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True,
                 err(503, "source_busy", DEEP_BUSY)
             raise
     p = with_industry(sym, research_routes.source_call(read))
-    try:
-        p = research_hub.screener.with_cash(p)           # cash on hand, for enterprise value
-    except Exception:
-        pass
-    n = deepdive.numbers(p)
-    if not n["bank"] and len(n["years"]) >= 3 and all(y["capex"] is None for y in n["years"][-3:]):
-        try:     # no estimate from the balance sheet (fixed assets sold or written down): what it spent buying them
-            p = research_hub.screener.with_capex(p)
-        except Exception:
-            pass
+    p = with_rate_wait(DEEP_WAIT, lambda: india_lines(sym, p))()
     if (p.get("pl") or {}).get("cols"):
         # cdeck1a (company plan 3.4): the whole read kept as the company's long piece (10 years, both bases when the other page is in the
         # source's cache), on this pool so the request never waits on the store; one entry a company, no read of its own
@@ -4013,7 +4016,7 @@ def investor_home(region: str = "IN", profile=Depends(current_profile)):
     def one(sym):
         problem, key = None, f"US:{sym}" if us else sym
         try:
-            p = deep_base_us(sym)["p"] if us else with_industry(sym, research_hub.screener.company(bse_code(sym) or sym))
+            p = deep_base_us(sym)["p"] if us else india_lines(sym, with_industry(sym, research_hub.screener.company(bse_code(sym) or sym)))
         except Exception as e:
             p, problem = None, public_text(str(e))[:120]
         fsum = None
@@ -5821,10 +5824,7 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
                     _theme_routes.keep_profile("IN", sym, p["about"], " > ".join(str(x) for x in p.get("industry_path") or []))
                 except Exception as e:
                     print("stock pages: profile not kept for themes:", sym, type(e).__name__, str(e)[:100])
-            try:
-                p = research_hub.screener.with_cash(p)       # cash on hand, for a theme's enterprise value (left as it is when the breakdown is busy)
-            except Exception:
-                pass
+            p = india_lines(sym, p)       # its cash (a theme's enterprise value) and the fixed assets it bought
             try:
                 found = filings_feed.announcements(sym)
                 # with the exchange's summary and the document itself, so the page names what each filing is and links it (DK-018)

@@ -96,10 +96,10 @@ TEMPLATES: dict[str, list[str]] = {
     "lanes": [f"{P}{WITH}, and the largest companies of each", "The parts and their largest companies"],
     "earns": ["How each part earns, step by step", "How each part earns"],
     # the lens sections lead with how many of the family's measures the model holds (lens/library: C4, every surface prints these counts)
-    "lens_some": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}: {agg:lens:kpis_populated:count} disclosed, "
-                  "{agg:lens:kpis_not_disclosed:count} not disclosed"],
-    "lens_all": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, every one disclosed"],
-    "lens_none": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, none of them disclosed yet"],
+    "lens_some": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}: {agg:lens:kpis_populated:count} found, "
+                  "{agg:lens:kpis_not_disclosed:count} not found in what we have read"],
+    "lens_all": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, every one found"],
+    "lens_none": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, none of them found so far"],
     "numbers": ["The measures that matter for this business, and where the companies stand", "The numbers that matter"],
     "lens_means": ["What each of the {agg:lens:kpis_populated:count#of|measure|measures} means; the companies counted disclose "
                    "{agg:lens:kpis_populated:count} of them",

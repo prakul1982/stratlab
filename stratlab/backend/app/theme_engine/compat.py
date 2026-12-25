@@ -15,6 +15,7 @@ import re
 
 from . import versions
 from .contracts import (Aggregate, Company, Evidence, LayerDef, Listing, Membership, MembershipDecision, Parent, Segment, SourceRef, ThemeModel)
+from .docs import refs
 from .model.build import theme_id_of
 
 STAT_KEYS = ("ebitda", "net", "roce", "roe", "nii_assets", "roa", "gnpa", "nnpa", "nii_growth", "deposit_growth", "pb")
@@ -44,7 +45,10 @@ def _stat(a: Aggregate | None) -> dict | None:
 
 
 def _agg(model: ThemeModel, scope: str, metric: str, method: str) -> Aggregate | None:
-    return model.aggregates.get(f"{scope}:{metric}:{method}")
+    a = model.aggregates.get(f"{scope}:{metric}:{method}")
+    if a is not None and method == "median" and (a.n or 0) >= refs.MEDIAN_MIN_N and refs.thin(model, a):
+        return a.model_copy(update={"value": None})              # Release 236: a few small companies' median is not the group's
+    return a
 
 
 def _row(model: ThemeModel, sym: str, counted: bool, layer_name: str) -> dict | None:

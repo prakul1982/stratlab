@@ -162,7 +162,7 @@ class Statements(Contract):
     basis: StatementBasis = "consolidated"             # phase 1 (additive, K2): the one basis of `lines` (`standalone` is the other one)
     years: list[YearCol] = []
     lines: dict[str, list[FigureValue]] = {}           # line id (STATEMENT_LINES) -> a FigureValue a year, in `years` order
-    capex_reported: list[bool] = []                    # a year's capex as reported (True) or estimated from the balance sheet
+    capex_reported: list[bool] = []                    # whether a year's capex is the filed one (Release 236: never worked out from the balance sheet)
     standalone: dict[str, list[FigureValue]] = {}      # STANDALONE_LINES, from the standalone page Screener._both already reads
     restated: list[Restated] = []
     not_comparable: list[NotComparable] = []

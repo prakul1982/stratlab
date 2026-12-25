@@ -218,7 +218,9 @@ def test_tax_report_tax_tools_and_calendar_say_what_is_still_payable(w):
     sa = [e for e in evs if e["kind"] == "self_assessment"]
     assert sa and sa[0]["amount"] == p["total"] and "140A" in sa[0]["detail"]
     third = [e for e in evs if e["date"] == "2026-12-15" and e["cat"] == "tax"]
-    assert len(third) == 1 and third[0]["kind"] in ("advance_none", "advance_due")
+    assert len(third) == 1
+    # (changed on purpose, Release 236: nothing is entered for 2026-27 here, so the plain date stands: never "none due")
+    assert third[0]["kind"] == "advance_tax" and "none due" not in str(third[0]).lower()
 
 
 def test_free_sees_the_shares_and_a_lock_for_the_rest(w):

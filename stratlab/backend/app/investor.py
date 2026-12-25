@@ -35,6 +35,6 @@ def row(symbol: str, name: str | None, trend: dict | None, sector: dict | None, 
         "red": None if fsum is None else fsum.get("red", 0), "amber": None if fsum is None else fsum.get("amber", 0),
         "fund_raise": bool((fsum or {}).get("fund_raise")),
         "checks": (checks or {}).get("counts"), "fails": fails[:4],
-        "card": None if not card or card.get("score") is None else {"met": card["met"], "missed": card["missed"], "score": card["score"]},
+        "card": None if not card or not card["met"] + card["missed"] else {"met": card["met"], "missed": card["missed"], "score": card["score"]},
         "has_read": has_read,
     }

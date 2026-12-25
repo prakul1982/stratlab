@@ -31,7 +31,7 @@ KIND = L.LONG_KIND
 SCHEMA = "company-long/1"
 # R218: the readers' version a piece was read with. Release 217 read more of a statement (standalone accounts when the group's skip years; the
 # US balance sheet's and cash flow's totals), and a piece kept before it is read again at the company's next click (current). Not in the hash.
-READER = 3                  # rel225: 3, a US company's operating income as filed, its newest balance sheet and when its results came out
+READER = 4                  # Release 236: 4, an Indian company's filed capex and a US one's whole depreciation and amortisation; 3 (rel225), a US company's operating income as filed, its newest balance sheet and when its results came out
 TABLES = ("pl", "balance", "cashflow", "ratios_table", "quarters", "shareholding")
 TABLE_COLS = {"pl": 13, "balance": 13, "cashflow": 12, "ratios_table": 12, "quarters": 13, "shareholding": 12}
 ROWS_MAX = 40
@@ -56,7 +56,8 @@ def _table(t, cols_max: int) -> dict | None:
         vals = list(vals or [])
         vals = vals + [None] * (len(cols) - len(vals))
         rows[str(label)] = [v if isinstance(v, (int, float)) and not isinstance(v, bool) else None for v in vals[len(cols) - keep:len(cols)]]
-    return {"cols": [str(c) for c in cols[len(cols) - keep:]], "rows": rows}
+    gone = {"capex_uncovered": [str(c) for c in t["capex_uncovered"]]} if t.get("capex_uncovered") else {}        # (screener.with_capex)
+    return {"cols": [str(c) for c in cols[len(cols) - keep:]], "rows": rows, **gone}
 
 
 def _size(x) -> int:
@@ -130,6 +131,29 @@ def carry_standalone(old: dict | None, new: dict) -> dict:
     out = {**new, "standalone": {**std, "carried": str(std.get("carried") or std.get("kept_at") or "")[:10]}}
     out["hash"] = piece_hash(out)
     return out
+
+
+def with_kept_capex(region: str, symbol: str, page: dict, store=None) -> dict:
+    """Release 236: `page` with the purchases of fixed assets the stored piece holds, where the source's breakdown couldn't be read this time
+    (screener.with_lines: capex_unread): a past year's filed line doesn't change. A year the piece doesn't hold stays unknown. Never raises."""
+    t = page.get("cashflow") if isinstance(page.get("cashflow"), dict) else {}
+    if not page.get("capex_unread") or not t.get("cols"):
+        return page
+    try:
+        old = (store or ComputedStore()).get(region, symbol)
+        was = (old.get("tables") or {}).get("cashflow") or {} if isinstance(old, dict) and old.get("basis") == (page.get("basis") or "consolidated") else {}
+        row = next((v for k, v in (was.get("rows") or {}).items() if str(k).lower().startswith("capex")), None)
+        if not row:
+            return page
+        held = {str(c).strip(): v for c, v in zip(was.get("cols") or [], row)}
+        gone = {str(c).strip() for c in was.get("capex_uncovered") or []}
+        cols = [str(c).strip() for c in t["cols"]]
+        return {**{k: v for k, v in page.items() if k != "capex_unread"},
+                "cashflow": {**t, "rows": {**(t.get("rows") or {}), "Capex": [held.get(c) for c in cols]},
+                             "capex_uncovered": [c for c in cols if c not in held or c in gone]}}
+    except Exception as e:
+        print("company long: kept capex:", region, symbol, type(e).__name__, str(e)[:100])
+        return page
 
 
 def _k1_values(piece: dict) -> dict[tuple[str, str], float]:

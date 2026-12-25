@@ -106,10 +106,24 @@ OPERATING = ("OperatingIncomeLoss", "ProfitLossFromOperatingActivities")
 # the total of the operating costs: an operating result of exactly this much (a loss of every cost, nothing earned against
 # it) is an income statement without sales, whatever line named like revenue the filing also tags (DATA: JSPR, NCEL, SCNI)
 OPERATING_COSTS = ("OperatingExpenses", "CostsAndExpenses", "OperatingCostsAndExpenses")
-DEPRECIATION = ("DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet",
-                "DepreciationAndAmortization", "CostDepreciationAmortizationAndDepletion", "Depreciation",
-                "DepreciationAndAmortisationExpense", "AdjustmentsForDepreciationAndAmortisationExpense",
-                "UtilitiesOperatingExpenseDepreciationAndAmortization")
+# Release 236 (the outside review of the live semiconductor and biotech pages: Broadcom's EBITDA margin 52% against 59.5%, AbbVie's 25.9% against 38%):
+# one definition of depreciation and amortisation for every US filer (da_lines). The first of these tags with a value was taken, and a filer whose
+# cash flow statement gives depreciation and the amortisation of its acquired intangibles on two lines had only the first of them added back.
+DA_TOTALS = ("DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet", "DepreciationAndAmortization",
+             "OtherDepreciationAndAmortization")        # the last: "depreciation and amortization" beside a line of its own for acquired intangibles (AMD, Marvell)
+DA_COST = ("CostDepreciationAmortizationAndDepletion", "UtilitiesOperatingExpenseDepreciationAndAmortization")      # the income statement's line, with no total above
+DA_IFRS = ("DepreciationAndAmortisationExpense", "AdjustmentsForDepreciationAndAmortisationExpense")
+DA_DEPRECIATION = ("Depreciation", "DepreciationNonproduction")
+DA_AMORTISATION = ("AdjustmentForAmortization", "AmortizationOfIntangibleAssets")
+DEPRECIATION = DA_TOTALS + DA_COST + DA_DEPRECIATION        # every line depreciation may be on: read through da_lines, never the first one held
+DA_SOFTWARE = "CapitalizedComputerSoftwareAmortization1"          # added only where it is a line of the cash flow statement (Texas Instruments)
+# what a filer says of amortisation it has not tagged: the next year's, as stated a year before, and the intangibles still to be written off
+AMORT_EXPECTED = ("FiniteLivedIntangibleAssetsAmortizationExpenseNextTwelveMonths",)
+INTANGIBLES_FINITE = ("FiniteLivedIntangibleAssetsNet",)
+AMORT_SMALL = 0.0025           # an amortisation the filer doesn't tag, under this share of revenue: a quarter of a point of margin (Alphabet's)
+AMORT_WHOLE = 0.8              # an amortisation line under this share of what the filer said a year before to expect is a part of it (Cisco's operating expense)
+QUARTER_WHOLE = 0.6            # a quarter's sum under this share of a quarter of its year's holds a part of the lines only
+AMORT_LIFE = 10                # years acquired intangibles are written off over, for whether an untagged amortisation can matter at all
 # ...an IFRS filer that gives its depreciation and amortisation only in parts (AstraZeneca): their sum, else the cash
 # flow add-back that includes impairments
 DEPRECIATION_PARTS = ("DepreciationPropertyPlantAndEquipment", "DepreciationRightofuseAssets",
@@ -131,6 +145,7 @@ CASH = ("CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedC
 # tags only the sum of the two has the sum less its cash
 SHORT_INVESTMENTS = ("ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent")
 CASH_AND_INVESTMENTS = ("CashCashEquivalentsAndShortTermInvestments",)
+LONG_INVESTMENTS = ("MarketableSecuritiesNoncurrent", "LongTermInvestments", "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent")
 CFO = ("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
        "CashFlowsFromUsedInOperatingActivities")
 CFI = ("NetCashProvidedByUsedInInvestingActivities", "NetCashProvidedByUsedInInvestingActivitiesContinuingOperations",
@@ -859,11 +874,203 @@ def _sales_named(facts: dict, end: str, unit: str = "USD") -> bool:
     return False
 
 
+def _own_cash_line(facts: dict, concept: str, end: str, unit: str = "USD") -> bool:
+    """Whether a concept is a line of the cash flow statement alone: the quarterly reports around `end` give it for the year so far (6 and 9
+    months) and never for the quarter, which is how a cash flow statement is filed; a note or the income statement gives the quarter too."""
+    so_far, quarter = set(), set()
+    for f in _facts(facts, concept, unit):
+        if f.get("start") and abs(_days(end, f["end"])) <= 330:
+            d = _days(f["start"], f["end"])
+            if 150 <= d <= 290:
+                so_far.add(f["end"])
+            elif 80 <= d <= LONG_QUARTER:
+                quarter.add(f["end"])
+    return bool(so_far) and not so_far & quarter
+
+
+def _yearly_filings(facts: dict, concepts: tuple, unit: str) -> dict[str, list[dict[str, float]]]:
+    """{year end: [{concept: value} of each annual report that gives the year, the newest first]}: lines are only ever set against each other as one
+    report files them (a year restated for a business sold, AT&T's 2020, has a new total beside an old amortisation)."""
+    got: dict[str, dict[tuple, dict[str, float]]] = {}
+    for c in concepts:
+        rows = _facts(facts, c, unit)
+        for f in rows:
+            if f.get("start") and f.get("val") is not None and f.get("form") in ANNUAL and 340 <= _days(f["start"], f["end"]) <= 380:
+                got.setdefault(f["end"], {}).setdefault((f.get("filed") or "", f.get("accn") or ""), {})[c] = abs(float(f["val"]))
+        for end, (filed, v) in split_years(rows).items():
+            if not any(c in lines for lines in got.get(end, {}).values()):
+                got.setdefault(end, {}).setdefault((filed, ""), {})[c] = abs(v)
+    return {e: [by[k] for k in sorted(by, reverse=True)] for e, by in got.items()}
+
+
+def _of_one_basis(reports: list[dict[str, float]]) -> dict[str, float]:
+    """One year's lines: the newest report's, with those only an older one gives where the lines both give agree (nothing was restated between)."""
+    out = dict(reports[0]) if reports else {}
+    for r in reports[1:]:
+        both = [c for c in r if c in out]
+        if both and all(abs(r[c] - out[c]) <= 0.02 * max(out[c], 1.0) for c in both):
+            out = {**r, **out}
+    return out
+
+
+def _written_round(part: float, whole: float) -> bool:
+    """Whether a figure is one of a sentence in a note ("amortization was $3.6 billion") beside one filed to the million."""
+    return part % 1e8 == 0 and whole % 1e8 != 0
+
+
+def _amort_line(lines: dict[str, float]) -> str | None:
+    """The year's amortisation of intangibles: the cash flow statement's add-back, unless the intangibles' own line is more than a rounding above it."""
+    a, b = (lines.get(c) for c in DA_AMORTISATION[:2])
+    if a is not None and (b is None or b <= a * 1.1):
+        return DA_AMORTISATION[0]
+    return DA_AMORTISATION[1] if b is not None else None
+
+
+def da_lines(facts: dict, unit: str = "USD") -> tuple[dict[str, tuple[float, tuple]], dict[str, str], dict[str, dict[str, bool]]]:
+    """({year end: (depreciation and amortisation, the concepts added)}, {year end: why the filed lines can't settle it}, {total concept: {year end:
+    whether it holds the amortisation of intangibles}}). US GAAP filers.
+
+    One definition for every filer: the total where the filer gives one that holds the amortisation of its intangibles, else depreciation (or the
+    total that leaves it out) plus that amortisation. A total tagged for a part of the company is passed over for the larger one (McDonald's
+    457 of 2,199). A plant's depreciation and the amortisation of intangibles never overlap, so a total under the two of them together is not one:
+    Entegris's 188 is depreciation alone (188) with 190 of amortisation on the line below. With depreciation not filed on its own, two lines of the
+    cash flow statement add up and a note's figure is inside the total, else the nearest year that has all three says; else a total is a total.
+    Never added: amortisation of debt costs, contract costs, content, leases and policy acquisition costs, none of which is in these lists."""
+    reports = _yearly_filings(facts, DEPRECIATION + DA_AMORTISATION + (DA_SOFTWARE,), unit)
+    if not reports:
+        return {}, {}, {}
+    expected, finite = instants(facts, AMORT_EXPECTED, unit), instants(facts, INTANGIBLES_FINITE, unit)
+    sales = revenue(facts, "annual", unit)
+    year = {e: _of_one_basis(rs) for e, rs in reports.items()}
+
+    def dep_of(e: str) -> float | None:
+        return next((year[e][c] for c in DA_DEPRECIATION if c in year[e]), None)
+
+    def small(v: float, e: str) -> bool:
+        return bool(sales.get(e)) and v <= AMORT_SMALL * sales[e]
+
+    def stated(e: str, before: bool) -> float | None:
+        """The amortisation the filer expected of the year, stated a year before; or of the year after, stated at this one's end."""
+        return next((v for d, v in expected.items() if (340 <= _days(d, e) <= 380 if before else abs(_days(d, e)) <= 10)), None)
+    shown: dict[str, dict[str, bool]] = {}
+    for e, x in year.items():
+        a, d = _amort_line(x), dep_of(e)
+        for t in DA_TOTALS + DA_COST:
+            if a and d and x[a] > 0 and t in x:
+                shown.setdefault(t, {})[e] = x[t] - d >= 0.5 * x[a]
+
+    def side_by_side(t: str, a: str, e: str) -> bool:
+        """Whether every annual report that gives the total gives the amortisation too, in the last year three reports cover: a cash flow statement
+        repeats its lines for three years, a note's figure is dropped after two (Boeing's)."""
+        ys = [y for y in year if y <= e and sum(t in r_ for r_ in reports[y]) >= 3]
+        return not ys or all(a in r_ for r_ in reports[max(ys)] if t in r_)
+    made: dict[str, tuple[float, tuple]] = {}
+    why: dict[str, str] = {}
+    for e, x in sorted(year.items()):
+        d, a = dep_of(e), _amort_line(x)
+        dn = next((c for c in DA_DEPRECIATION if c in x), None)
+        aside = x[a] if a else 0.0
+        own = (DA_SOFTWARE,) if x.get(DA_SOFTWARE) and _own_cash_line(facts, DA_SOFTWARE, e, unit) else ()        # on the cash flow statement by itself
+        t = max((c for c in DA_TOTALS if c in x), key=lambda c: x[c], default=None)
+        if t is None and d is None:
+            t = max((c for c in DA_COST if c in x), key=lambda c: x[c], default=None)
+        if t and d and x[t] < 0.98 * d and t == DA_TOTALS[3]:
+            t = None                                     # "other" depreciation under the company's own: a part of it
+        if t and aside and d is not None:
+            if x[t] >= 0.9 * (d + aside):
+                made[e] = (x[t], (t,))
+                continue
+            if x[t] - d > 0.2 * aside:                                   # (Fiserv, Global Payments)
+                why[e] = "the filed total holds some of the amortisation of acquired intangibles and not all of it"
+                continue
+            cs = (t, a)
+        elif t:
+            if not aside:
+                holds = True
+            elif x[t] < aside:
+                holds = False
+            elif _written_round(aside, x[t]) or not side_by_side(t, a, e):
+                holds = True
+            elif _own_cash_line(facts, a, e, unit) and _own_cash_line(facts, t, e, unit):
+                holds = False
+            else:
+                holds = shown[t][min(shown[t], key=lambda y: abs(_days(y, e)))] if shown.get(t) else True
+            if holds:
+                left = stated(e, True)
+                if not aside and d and left and x[t] - d < 0.5 * left and not small(left, e):
+                    why[e] = "the filed total is depreciation alone, and the amortisation of acquired intangibles is not filed"
+                else:
+                    made[e] = (x[t], (t,))
+                continue
+            cs = (t, a)
+        elif d is not None and aside:
+            cs = (dn, a) + own
+        elif d is not None:
+            left = stated(e, True)
+            left = left if left is not None else finite.get(e, 0.0) / AMORT_LIFE
+            if a is None and left and not own and not small(left, e):
+                why[e] = "depreciation is filed and the amortisation of acquired intangibles is not"
+            else:
+                made[e] = (d + sum(x[c] for c in own), (dn,) + own)
+            continue
+        else:
+            if not small(aside, e):
+                why[e] = "the amortisation of intangibles is filed and depreciation is not"
+            continue
+        # an amortisation line for a part of the company (Cisco's operating expense, with as much again in its cost of sales): far under what the
+        # filer expected of the year and of the next one
+        first = reports[e][-1].get(a, aside)
+        said = [v for v in (stated(e, True), stated(e, False)) if v]
+        if said and all(first < AMORT_WHOLE * v and not small(v - first, e) for v in said):
+            why[e] = "the amortisation of acquired intangibles is filed for a part of the company only"
+        else:
+            made[e] = (sum(x[c] for c in cs), cs)
+    return made, why, shown
+
+
+def _da_quarters(facts: dict, unit: str = "USD") -> dict[str, float]:
+    """{quarter end: depreciation and amortisation} by the year's own definition (da_lines): the lines the quarterly report gives that add up to it,
+    whichever tags it uses, and none where they hold a part of it only."""
+    made, why, shown = da_lines(facts, unit)
+    if not made:
+        return {}
+    kept = {c: {e: abs(v) for e, v in quarterly(facts, (c,), unit).items()} for c in DEPRECIATION + DA_AMORTISATION + (DA_SOFTWARE,)}
+    years = sorted(set(made) | set(why))
+    out: dict[str, float] = {}
+    for e in {e for rows in kept.values() for e in rows}:
+        y = next((y for y in years if y >= e), years[-1])
+        if y not in made or _days(e, y) > 400:
+            continue
+        whole, cs = made[y]
+        x = {c: rows[e] for c, rows in kept.items() if e in rows}
+        if (whole == 0 or not x):
+            continue
+        a, d = _amort_line(x), next((x[c] for c in DA_DEPRECIATION if c in x), None)
+        aside = (x[a] if a else 0.0) or (x.get(DA_SOFTWARE, 0.0) if DA_SOFTWARE in cs else 0.0)
+        got = [sum(x[c] for c in cs)] if all(c in x for c in cs) else []
+        for t in DA_TOTALS:
+            if t in x:
+                holds = shown[t][min(shown[t], key=lambda z: abs(_days(z, y)))] if shown.get(t) else True
+                got += [x[t]] if holds or not aside and cs == (t,) else [x[t] + aside] if aside else []
+                if not holds and aside and x[t] + aside > 1.5 * whole / 4:
+                    got.append(x[t])                     # a quarterly report from before the total was cut in two lines (AMD's of 2023)
+        if d is not None and aside:
+            got.append(d + aside)
+        before = next((made[z][0] for z in reversed(years) if z < y and z in made), whole)
+        got = [v for v in got if v >= QUARTER_WHOLE * min(whole, before) / 4]          # (a year with a large acquisition late in it: Palo Alto's 2026)
+        if got:
+            out[e] = min(got, key=lambda v: abs(math.log(v / (whole / 4))))
+    return out
+
+
 def _depreciation(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
     """{period end: depreciation and amortisation}, always a positive cost: some companies tag the cash flow add-back
-    with a minus sign (AES). An IFRS filer giving only the parts has them added up, else the add-back with impairments."""
+    with a minus sign (AES). A US GAAP filer's by da_lines' one definition, left out where its filed lines can't settle it. An IFRS filer giving
+    only the parts has them added up, else the add-back with impairments."""
     read = (lambda cs: flows(facts, cs, "annual", unit)) if kind == "annual" else (lambda cs: quarterly(facts, cs, unit))   # noqa: E731
-    out = {e: abs(v) for e, v in read(DEPRECIATION).items()}
+    out = {e: v for e, (v, _) in da_lines(facts, unit)[0].items()} if kind == "annual" else _da_quarters(facts, unit)
+    for e, v in read(DA_IFRS).items():
+        out.setdefault(e, abs(v))
     parts = [read((c,)) for c in DEPRECIATION_PARTS]
     for e in parts[0]:                        # plant's depreciation at least, with the rest that is given
         out.setdefault(e, sum(abs(x.get(e, 0)) for x in parts))
@@ -873,6 +1080,22 @@ def _depreciation(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]
     for e, v in read(DEPRECIATION_LAST).items():
         out.setdefault(e, abs(v))
     return out
+
+
+def ebitda_note(facts: dict, op_a: dict, eb_a: dict, op_q: dict, eb_q: dict, unit: str = "USD") -> tuple[list[str], str | None]:
+    """(the year ends with an operating profit and no EBITDA because the filed lines can't settle its depreciation and amortisation, the page's
+    sentence on them or on the latest quarters alone; None when every one is settled)."""
+    why = da_lines(facts, unit)[1]
+    out = sorted(e for e in op_a if op_a[e] is not None and eb_a.get(e) is None and e in why)
+    if out:
+        whys = list(dict.fromkeys(why[e] for e in out[-4:]))
+        return out, (f"EBITDA and its margin aren't shown for {', '.join(_label(e) for e in out[-4:])}: in the company's structured filings "
+                     f"{'; '.join(whys)}, so adding back only what is filed would understate it.")
+    last = sorted(op_q)[-4:]
+    if last and eb_a.get(max(op_a, default="")) is not None and any(op_q[e] is not None and eb_q.get(e) is None for e in last):
+        return [], ("EBITDA for the latest quarters and the last twelve months isn't shown: the quarterly reports don't give all of the "
+                    "depreciation and amortisation that the annual report does.")
+    return [], None
 
 
 def _equity(facts: dict, unit: str = "USD") -> dict[str, float]:
@@ -943,12 +1166,16 @@ def newest_balance(facts: dict, unit: str, debt: dict, cash: dict, equity: dict,
     short, both = instants(facts, SHORT_INVESTMENTS, unit), instants(facts, CASH_AND_INVESTMENTS, unit)
     held = short.get(e) if e in short else max(0.0, both[e] - cash[e]) if e in both else None
     out = {"at": _label(e), "debt": _mn(debt[max(owed)]) if owed else None, "cash": _mn(cash[e]), "short_term_investments": _mn(held), "equity": _mn(equity[e])}
-    return {**out, **({"debt_at": _label(max(owed))} if owed and max(owed) != e else {})}
+    # Release 236: and its long-term investments (Apple's), which aren't counted as cash: the calculators name them and leave the choice
+    other = instants(facts, LONG_INVESTMENTS, unit).get(e)
+    return {**out, **({"debt_at": _label(max(owed))} if owed and max(owed) != e else {}), **({"other_investments": _mn(other)} if other and other > 0 else {})}
 
 
-def _ttm(quarter: dict[str, float]) -> float | None:
+def _ttm(quarter: dict[str, float], end: str | None = None) -> float | None:
+    """The last four quarters added up. `end`: the quarter they must run to; a line last given years ago has no last twelve months (Release 236:
+    Marriott's column set four quarters of an old year's EBITDA over today's sales, a margin of 3.2% beside the year's 17.6%)."""
     q = sorted(quarter)[-4:]
-    if len(q) < 4 or _days(q[0], q[-1]) > 300:
+    if len(q) < 4 or _days(q[0], q[-1]) > 300 or end is not None and abs(_days(q[-1], end)) > 10:
         return None
     return sum(quarter[x] for x in q)
 
@@ -1341,7 +1568,8 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
             return None
         return round(op / rev * 100, 1)
     eps_label = "EPS in $" if cur == "USD" else f"EPS in {cur}"
-    ttm_rev, ttm_ni, ttm_op, ttm_dep = _ttm(rev_q), _ttm(ni_q), _ttm({e: v for e, v in eb_q.items() if v is not None}), _ttm(dep_q)
+    to = max(rev_q, default=None)
+    ttm_rev, ttm_ni, ttm_op, ttm_dep = (_ttm({e: v for e, v in x.items() if v is not None}, to) for x in (rev_q, ni_q, eb_q, dep_q))
     has_ttm = ttm_rev is not None and ttm_ni is not None and max(rev_q) > ends[-1]
     pl_rows = {"Sales": [_mn(rev_a.get(e)) for e in ends],
                "Operating Profit": [_mn(eb_a.get(e)) for e in ends],
@@ -1354,7 +1582,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     if has_ttm:
         pl_cols.append("TTM")
         extra = {"Sales": _mn(ttm_rev), "Operating Profit": _mn(ttm_op), "OPM %": margin(ttm_op, ttm_rev),
-                 "Depreciation": _mn(ttm_dep), "Net Profit": _mn(ttm_ni), eps_label: None, OPERATING_INCOME: _mn(_ttm(filed_op_q))}
+                 "Depreciation": _mn(ttm_dep), "Net Profit": _mn(ttm_ni), eps_label: None, OPERATING_INCOME: _mn(_ttm(filed_op_q, to))}
         for k in pl_rows:
             pl_rows[k].append(extra[k])
     # balance sheet at each year end (an instant on the fiscal year's last day)
@@ -1499,6 +1727,12 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
         out["margin_left_out"] = left_out
         out["margin_note"] = (f"Operating margin isn't shown for {years_out}: operating profit came out above sales, or sales were nil "
                               "or negative, as filed (a gain or other income inside operating profit, or returns), so it isn't a margin.")
+    if not no_margin and not lender:
+        gone, note = ebitda_note(facts, op_a, eb_a, op_q, eb_q, cur)
+        if note:
+            out["ebitda_note"] = note
+        if gone:
+            out["ebitda_left_out"] = [_label(e) for e in gone if e in ends]
     if cur != "USD":
         out["currency_name"] = CURRENCY_NAMES.get(cur, cur)
     if subs.get("website"):

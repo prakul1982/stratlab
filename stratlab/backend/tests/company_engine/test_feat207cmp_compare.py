@@ -90,7 +90,7 @@ def test_the_bank_trio_compares_its_industry_measures_and_says_what_one_does_not
     cols = {c["id"] for c in card.meta["cols"]}
     assert {"gnpa", "nnpa", "casa", "nim", "cet1"} <= cols
     zed = next(r for r in card.meta["rows"] if r["key"] == "ZEDBANK")
-    assert zed["cells"]["cet1"] == {"text": "Not disclosed"}                    # said, never a zero
+    assert zed["cells"]["cet1"] == {"text": "Not found"}                    # said, never a zero
     assert zed["cells"]["casa"].get("ref") == "kpi:casa@Sep 2026~ZEDBANK"
     # a line beside no other is no comparison: HDFC Bank's one stored period is in the card, the hand-made banks' quarters are drawn
     gnpa = blocks(both[doc.KIND], "industry")["kpi_gnpa"]
@@ -396,7 +396,7 @@ def test_one_shared_industry_measure_is_bars_with_the_others_named_and_flags_yea
     _cs, both, _p = built["four"]
     b = blocks(both[doc.KIND], "industry")["industry_card"]
     assert b.kind == "share_bars"
-    assert b.excluded_note == "Not drawn: ITC (not disclosed); Maruti Suzuki India (not its industry's measure)."
+    assert b.excluded_note == "Not drawn: ITC (not found); Maruti Suzuki India (not its industry's measure)."
     f = blocks(both[doc.KIND], "flags")
     assert "years" not in {c["id"] for c in f["flag_card"].meta["cols"]}
     yrs = [sp for sp in f["flag_years"].rows[0]["spans"] if sp.get("ref", "").startswith("events:years")]

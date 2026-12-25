@@ -30,7 +30,10 @@ def balance_now(p: dict | None) -> dict | None:
     at = lambda xs, i: _num(xs[i]) if i < len(xs) else None            # noqa: E731
     for i in range(len(cols) - 1, max(-1, len(cols) - 3), -1):          # the latest column or the one before it, never an older year's
         if at(debt, i) is not None and at(cash, i) is not None:
-            return {"at": cols[i], "debt": at(debt, i), "cash": at(cash, i), "short_term_investments": None, "equity": at(eq, i)}
+            # Release 236: and the investments it holds, which its source doesn't split into those it could sell at once and the rest
+            other = at(_row(t, "investments"), i)
+            return {"at": cols[i], "debt": at(debt, i), "cash": at(cash, i), "short_term_investments": None, "equity": at(eq, i),
+                    **({"other_investments": other} if other else {})}
     return None
 
 

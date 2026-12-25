@@ -59,6 +59,27 @@ def median(scope: str, metric: str, values: dict[str, FigureValue | None], unit:
                      n=len(xs), of=len(values), members=sorted(ok), excluded=out, scope=scope, unit=unit or _unit(values), extra=extra)
 
 
+MEDIAN_SIZE_COVER = 1 / 3      # Release 236: a median of under half the companies speaks for the group only when they are this much of its revenue
+
+
+def size_cover(have, group, sizes: dict[str, float | None]) -> float | None:
+    """The share of a group's size (`sizes`: each company's revenue) that the companies with a figure hold: 0 to 1, or None when no size of
+    the group is known."""
+    known = {s: float(v) for s in {*have, *group} if (v := sizes.get(s)) is not None and v > 0}
+    whole = sum(known.values())
+    return sum(v for s, v in known.items() if s in set(have)) / whole if whole else None
+
+
+def speaks_for_few(have, group, sizes: dict[str, float | None]) -> bool:
+    """Release 236 (the live Defence theme led with "median order book ₹1,724 crore (of the 3 capital goods that disclose it)" while the two
+    companies with most of the group's orders were not among the three): a median of a minority of the companies that is also a minor part of
+    the group by size is no median of the group. One rule for every measure, theme and company deck; it prints as "few" everywhere."""
+    if not have or len(set(have)) * 2 >= len({*have, *group}):
+        return False
+    c = size_cover(have, group, sizes)
+    return c is not None and c < MEDIAN_SIZE_COVER
+
+
 def _unit(values) -> str:
     us = {fv.unit for fv in values.values() if fv is not None and fv.usable()}
     return us.pop() if len(us) == 1 else ""

@@ -46,7 +46,7 @@ def stale_quarter(cols: list, at: int) -> bool:
 
 # LIVE20-023: capex out of line with the company's own depreciation (a year's capex under this share of it is not a capex figure)
 CAPEX_DEP_MIN = 0.25
-CAPEX_EST_DEP_MIN = 0.5     # an estimate (growth in fixed assets plus the year's depreciation) below half of the depreciation: an asset sold or reclassified
+CAPEX_FAR = 1 / 3            # ...unless its other years are as low: a filed line is out only at under a third of its own usual share of depreciation
 
 
 def capex_plausible(capex: float | None, dep: float | None, gross_block: float | None = None, floor: float = CAPEX_DEP_MIN) -> bool:
@@ -62,3 +62,59 @@ def capex_plausible(capex: float | None, dep: float | None, gross_block: float |
     if gross_block and gross_block > 0 and c > gross_block:
         return False
     return True
+
+
+def capex_misread(filed: list, dep: list, cfi: list) -> list[bool]:
+    """Release 236: for each year, whether its filed purchases of fixed assets are out of line with the company's own other years, so they are a
+    misread or an unsplit line and not its capex. Depreciation alone can't say: it holds the amortisation of what was bought with whole companies
+    (Broadcom's capex is 7% of it) and of leased planes (IndiGo's 16%), in every year alike. So a year is out only where it isn't capex_plausible
+    and is under CAPEX_FAR of the middle of its other years' shares of depreciation, and of what it bought in the years beside it (AMD's $546 m of
+    2023 stands between 450 and 636, though the depreciation of a company bought made it a small share); and a nil only where the company usually buys, and spent over
+    half its depreciation on investing that year (Tata Power's Mar 2025: nil bought, ₹15,436 cr spent)."""
+    at = lambda xs, i: xs[i] if xs and i < len(xs) else None        # noqa: E731
+    share = [abs(c) / d if (c := at(filed, i)) is not None and (d := at(dep, i)) and d > 0 else None for i in range(len(filed))]
+    out = []
+    for i, s in enumerate(share):
+        rest = sorted(x for j, x in enumerate(share) if j != i and x)
+        usual = rest[len(rest) // 2] if rest else None
+        if s is None or usual is None or s >= CAPEX_FAR * usual:
+            out.append(False)
+        elif s > 0:
+            near = sorted(abs(c) for j in (i - 2, i - 1, i + 1, i + 2) if 0 <= j and (c := at(filed, j)))
+            out.append(not capex_plausible(filed[i], dep[i]) and (not near or abs(filed[i]) < CAPEX_FAR * near[len(near) // 2]))
+        else:
+            out.append(usual >= CAPEX_DEP_MIN and (at(cfi, i) or 0) < -0.5 * dep[i])
+    return out
+
+
+# Release 236 (TCS's constant-currency growth and North America share, both in its releases, "Not disclosed (looked for, not found)"): what a page says of
+# a figure no document we read gave. We know what we have read, never that a company doesn't give it, so no page says a company doesn't disclose it. The
+# engines keep their own state for it ("not_disclosed"); these are its only words on a page
+NOT_FOUND = "Not found"
+NOT_FOUND_IN = "not found in what we have read"
+
+# Release 236 (TCS's "Other income −₹124 crore" for the year to Mar 2026, when it earned interest and paid one-off charges for the new labour codes and a
+# lawsuit): both markets' line is everything between EBITDA and profit before tax that is not interest or depreciation, one-off gains and charges with
+# it (Screener's own rule; sec.py works a US filer's out so), so its name on a page says so
+OTHER_INCOME = "Other income and one-offs"
+
+
+# Release 236: the version of the rules a stored company page's EBITDA (sec.da_lines) and capex (deepdive.numbers) are worked out under; a page kept from
+# before it is built again once, the larger companies first (stock_pages.figure_rule_due)
+FIGURE_RULE = 1
+
+
+def growth_means(of: str, book: bool = False) -> str:
+    """Release 236 (Microsoft at one 12% rate: "sales growth of 21.8%" in the calculator, "profit growth of 8.1%" in its analysis, and nothing said why):
+    the line beside each growth today's price needs, saying what it measures and why the other differs. `of`: "cash" (the discounted cash flow sum: the
+    page's calculator, the Excel sheets) or "multiple" ("What the price assumes": the page, the deck, the PDF, the Excel sheet). `book`: a lender's or
+    insurer's, on book value. Both methods stay: they answer two questions, and one is the reader's to change to match the other."""
+    grows, flows = ("book value", "ten years of returns above the cost of equity") if book else ("sales", "ten years of free cash flow")
+    profit, over = ("book value", "a multiple of its book value") if book else ("profit", "a multiple of its earnings")
+    cash = f"the growth in {grows} that {flows}, then the slower growth set for all the years after, need to add up to today's price"
+    multiple = f"the growth in {profit} that gets to today's price if the share still sells at {over} after ten years"
+    if of == "cash":
+        return (f"This is {cash}. The growth under \"What the price assumes\" is another measure: {multiple}. That multiple already counts on good growth after "
+                "year ten, so it is often the lower of the two.")
+    return (f"This is {multiple}. The growth in the discounted cash flow sum (\"Value it yourself\", and the DCF sheets in Excel) is another measure: {cash}. "
+            "It is often the higher of the two, because it counts on little growth after year ten.")

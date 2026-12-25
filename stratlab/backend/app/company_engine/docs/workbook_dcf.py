@@ -18,12 +18,13 @@ cost of equity, for ten years and after.
 StratLab puts no value of its own on a share: both sheets open on today's price wherever a growth from -20% to 60% a year gives it. Where none
 does, or a filed line a start needs is missing, a round number stands in and one sentence at the top says so: a sheet is never blank for want of
 a line. The order of the fall-backs: EBITDA as filed, else sales times the stated operating margin, else depreciation plus 10% of sales; capital spending as filed,
-else the change in fixed assets plus depreciation (the Cash flow sheet); free cash flow as filed, else cash from operations less that, else 5% of
+else 1.2 times depreciation (never the change in fixed assets, which also counts companies bought and leases); free cash flow as filed, else cash from operations less that, else 5% of
 sales. Only a company with no sales at all (or a lender with no book value) waits for a figure typed in the yellow cell."""
 from __future__ import annotations
 
 from ... import xlsx_book as X
 from ...branding import public_text
+from ...data_rules import growth_means
 from ...xlsx_styles import (FACTOR, INK, INPUT_FILL, MONEY, MUTED, NUM2, PCT, PCT2, PRICE, S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_NOTE, S_OUT, S_SAY,
                             S_SECTION, S_SHARE, S_SUBTOTAL, S_TOTAL, S_YOURS, TIMES)
 from ..model import ratios as RT
@@ -333,10 +334,8 @@ class Sheets:
             return f"{pvs}+{X.ref(rows['f'], last, True)}*(1+{tt})/({rr}-{tt})/(1+{rr})^{N}-{ndc}"
         self.lower(sh, 25, last, "sales", "Sales growth", equity, "Discount rate", rec, years, i0,
                    (("Sales", sl, MONEY, S_LABEL), ("Free cash flow", fc, MONEY, S_LABEL_B)), "Free cash flow, share of sales")
-        est = b.capex_estimated
         self.basic_notes(sh, rec + 5, last, [
-            "Free cash flow is cash from operations less capital spending" + (", which is estimated here from the change in fixed assets plus depreciation"
-                                                                                      if est else "") + ".",
+            "Free cash flow is cash from operations less capital spending, both as filed.",
             "The years after year ten: that year's free cash flow grown once at the growth for good, over the discount rate less that growth."])
         self.basic_say(sh, last, "sales")
 
@@ -412,7 +411,7 @@ class Sheets:
                     sh.set(rec + 3, 2 + k, None, S_SHARE.but(fmt=PCT, align="right"), formula=when(num(a, z), f'IF({z}>0,{a}/{z},"n.m.")'))
 
     def basic_notes(self, sh: X.Sheet, row: int, last: int, items: list[str]) -> None:
-        self.notes(sh, row, last, [*items, self.issued_note(), "Your inputs, your answer: StratLab puts no value on any share. A point on either rate moves the result a lot. "
+        self.notes(sh, row, last, [*items, self.issued_note(), growth_means("cash", book=self.basis == "book"), "Your inputs, your answer: StratLab puts no value on any share. A point on either rate moves the result a lot. "
                                                                "The full sheet builds the same sum from its parts."])
 
     def basic_say(self, sh: X.Sheet, last: int, what: str) -> None:
@@ -708,7 +707,7 @@ class Sheets:
         self.driver(sh, tx, P0, None if got["tax"] else R["tax"], f"ROUND(MAX({lo},MIN({hi},AVERAGE({self.hist_cells(tx, H0, got['tax'])}))),3)" if got["tax"] else None,
                     after=X.ref(tx, P0 + N - 1))
         sh.cells[(11, 8)].formula = X.ref(tx, P0, True)      # the tax rate on borrowing's cost (rate_block)
-        self.row_label(sh, cx, "Capital spending, share of sales", (f"{'Estimated' if b.capex_estimated else 'Filed'}, {span(got['capex'])}") if got["capex"] else "As after year ten")
+        self.row_label(sh, cx, "Capital spending, share of sales", f"Filed, {span(got['capex'])}" if got["capex"] else "As after year ten")
         x1, xt = X.ref(cx, P0, True), X.ref(cx, T, True)
         self.driver(sh, cx, P0, None, f"ROUND(MAX(0,MIN({CAPEX_MOST},{ratio(CX, got['capex'])})),3)" if got["capex"] else xt, after=f"ROUND({SETTLED}*{X.ref(d, T)},3)",
                     step=lambda t: f"{x1}+({xt}-{x1})*{t - 1}/{N - 1}")
@@ -1264,7 +1263,7 @@ class Sheets:
                 f"Shares and borrowings are weighed at today's market value and the borrowings filed at {yr}.",
                 "\"Filed\" beside a row means its last three years together, or as many as are filed. The tax rate is kept between 10% and 40%, capital spending under 60% of sales.",
                 f"Capital spending moves in a straight line from its record to {SETTLED:g} times depreciation, enough to replace what wears out and grow a little. "
-                + ("Its yearly capital spending is estimated: the change in fixed assets plus depreciation. " if b.capex_estimated else ""),
+                + ("" if b.at.get(("cf", "capex")) else "Its yearly capital spending isn't in the stored filings, so it starts there: put in your own if you know it. "),
                 ("Working capital starts from its filed working capital days over 365. " if self.wc_filed else "") + "In the filed years that row also holds interest, tax timing and other income: it "
                 "is what is left between the build-up and the filed free cash flow.",
                 f"\"{CASES[1]}\" starts at the growth it delivered ({F['own_words'] or 'too few years are filed, so a round 10%'}), kept between -10% and 30%, and fades in a straight line to the growth for "
@@ -1277,7 +1276,7 @@ class Sheets:
                       "Profit is the return on equity times the book at the year's start. What is not kept for growth is paid out; a figure below nil means new money raised to grow that fast.",
                       f"\"{CASES[1]}\" starts at the growth it delivered ({F['own_words'] or 'too few years are filed, so a round 10%'}), kept between -10% and 30%, and fades in a straight line to the growth for "
                       f"good by year ten. The exit multiple starts at {self.mult_from}; it counts only when you pick it."]
-        items += [self.issued_note(), "Your inputs, your answer: StratLab puts no value on any share. Not investment advice."]
+        items += [self.issued_note(), growth_means("cash", book=not cash), "Your inputs, your answer: StratLab puts no value on any share. Not investment advice."]
         self.notes(sh, row, last, items)
 
 

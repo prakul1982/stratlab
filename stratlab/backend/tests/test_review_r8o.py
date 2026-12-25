@@ -44,7 +44,7 @@ def us(**kw) -> dict:
             "currency": "USD", "unit": "$ million", "market_cap_unit": "$ million", "price": 50.0, "price_at": "2026-10-08",
             "price_basis": "close", "high52": 60.0, "low52": 40.0, "market_cap": 50_000.0, "pe": 20.0, "div_yield": 1.0,
             "net_margin": 10.0, "opm": 20.0, "years": [{"year": "Dec 2025", "sales": 40_000.0, "profit": 20_000.0, "opm": 60.0, "debt": 100.0}],
-            "growth": {}, "filings": [], "built_at": "2026-10-09T05:00:00+00:00", "v": stock_pages.FACTS_VERSION, "sales_usd": 40_000.0}
+            "growth": {}, "filings": [], "built_at": "2026-10-09T05:00:00+00:00", "v": stock_pages.FACTS_VERSION, "fig_rule": stock_pages.FIGURE_RULE, "sales_usd": 40_000.0}
     return {**base, **kw}
 
 

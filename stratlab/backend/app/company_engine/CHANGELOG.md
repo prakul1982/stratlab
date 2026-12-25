@@ -9,6 +9,11 @@ and what its artifacts now hold differently. A test checks that every current ve
   regular dividends; the pages of quarters say whose net profit it is; a holder class that jumps in one quarter is said as a likely move between classes. Drawn at
   each reading, so nothing is built again.
 
+## rel236 (the customers' reviews, 25 Dec: the figures helper)
+
+- 2026-12-25: docspec 29. "Not found" in place of "Not disclosed"; "What the price assumes" and the DCF sheets say what each growth measures; other income is named
+  with the one-offs in it; a worked-out figure on the promises page says so.
+
 ## rel230 (the owner, 25 Dec: "this bs symbol dont put it anywhere")
 
 - 2026-12-25: docspec 28. No symbol is printed beside a figure (the four of theme_engine/figures/marks until now), in the deck, the page or the workbook.

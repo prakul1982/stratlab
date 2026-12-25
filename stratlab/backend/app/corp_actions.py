@@ -429,7 +429,11 @@ def prefetch(region: str, symbols) -> None:
 
 
 def hist_load(region: str, symbol: str) -> dict:
-    got = db.json_value(db.get_setting(f"{HIST}{region}:{symbol.upper()}"), {})
+    return _hist_of(db.get_setting(f"{HIST}{region}:{symbol.upper()}"))
+
+
+def _hist_of(raw: str | None) -> dict:
+    got = db.json_value(raw, {})
     got = got if isinstance(got, dict) else {}
     return {"at": got.get("at"), "v": got.get("v"), "rows": restated([r for r in got.get("rows") or [] if isinstance(r, dict) and r.get("ex_date") and r.get("id")])}
 
@@ -1165,6 +1169,8 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", kind: str = ""
 # test read as part of buy and hold's -6.9%). demergers.py is the one rule that puts the candles right.
 UNADJUSTED = ("demerger",)
 _unadj = TTLCache(max_items=500)
+HELD_FOR = 300
+_held = TTLCache(max_items=600)
 
 
 def unadjusted(region: str, symbol: str, frm: str, to: str, sources: dict | None) -> list[dict]:
@@ -1190,10 +1196,24 @@ def unadjusted(region: str, symbol: str, frm: str, to: str, sources: dict | None
     except Exception as e:                    # the calendar not readable: the lists above stand
         print("unadjusted actions: calendar:", str(e)[:120])
         cal = []
-    for r in history(region, symbol, None, fetch=False) + cal:          # what the card and the calendar have stored, too
+    for r in _held_rows(region, symbol) + cal:          # what the card and the calendar have stored, too
         if r.get("kind") in UNADJUSTED and r["symbol"] == symbol:
             have.setdefault(r["id"], r)
     return sorted((r for r in have.values() if frm <= r["ex_date"] <= to), key=lambda r: r["ex_date"])
+
+
+def hold_unadjusted(region: str, symbols) -> None:
+    """The stored demergers of a group of companies, read in one call before a test of the whole group asks for them one by one (150
+    companies were 150 reads); kept a few minutes."""
+    keys = {f"{HIST}{region}:{s.upper()}": s.upper() for s in symbols}
+    got = db.get_settings(list(keys)) if keys else {}
+    for k, s in keys.items():
+        _held.set((id(db._client), region, s), [r for r in _hist_of(got.get(k))["rows"] if r.get("kind") in UNADJUSTED], HELD_FOR)
+
+
+def _held_rows(region: str, symbol: str) -> list[dict]:
+    held = _held.get((id(db._client), region, symbol))
+    return held if held is not None else history(region, symbol, None, fetch=False)
 
 
 def _own_list(symbol: str, feed) -> list[dict]:

@@ -712,6 +712,7 @@ def run(spec: dict, deps, progress=None) -> dict:
     world = World(days, bench, names)
     parted = world.demergers
     say("prices", 0, len(uni))
+    demergers.hold(region, [s for s, _ in uni])
     done = missed = 0
     deadline = t0 + FETCH_BUDGET
 

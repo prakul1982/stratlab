@@ -20,7 +20,8 @@ def company():
         "pl": t({"Sales": [100, 110, 130, 150, 170, 200, 210], "OPM %": [15, 16, 17, 18, 18, 19, 19],
                  "Depreciation": [5, 6, 7, 8, 9, 10, 10], "Net Profit": [10, 12, 15, 18, 20, 25, 26]}, YEARS + ["TTM"]),
         "balance": t({"Fixed Assets": [50, 55, 60, 70, 80, 95], "CWIP": [5, 5, 10, 8, 12, 10], "Borrowings": [20, 22, 25, 30, 28, 26]}),
-        "cashflow": t({"Cash from Operating Activity": [12, 14, 18, 20, 24, 30], "Cash from Investing Activity": [-8, -10, -15, -18, -22, -25]}),
+        "cashflow": t({"Cash from Operating Activity": [12, 14, 18, 20, 24, 30], "Cash from Investing Activity": [-8, -10, -15, -18, -22, -25],
+                       "Capex": [None, -10, -16, -20, -19, -23]}),
         "quarters": {"cols": ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"], "rows": {"Sales": [40, 45, 50, 52, 48, 54], "OPM %": [18, 19, 19, 20, 19, 20],
                                                                          "Net Profit": [5, 6, 6, 7, 6, 7]}},
     }
@@ -30,9 +31,9 @@ def test_numbers_growth_capex_and_cash():
     n = deepdive.numbers(company())
     y = {r["year"]: r for r in n["years"]}
     assert "TTM" not in y and y["Mar 2025"]["sales"] == 200
-    # capex FY25 = (95-80) fixed assets + (10-12) work in progress + 10 depreciation = 23
+    # (changed on purpose, Release 236: the filed purchases of fixed assets, never the change in the balance sheet plus depreciation)
     assert y["Mar 2025"]["capex"] == 23 and y["Mar 2025"]["fcf"] == 7 and y["Mar 2025"]["capex_pct_sales"] == 11.5
-    assert y["Mar 2020"]["capex"] is None                      # no earlier year to compare with
+    assert y["Mar 2020"]["capex"] is None                      # none filed for it
     assert round(n["growth"]["sales_cagr_5y"], 1) == 14.9 and n["growth"]["sales_cagr_3y"] is not None
     assert n["quarters"][4]["sales_yoy"] == 20.0 and n["quarters"][3]["sales_yoy"] is None
     assert n["capex_3y_total"] == 20 + 19 + 23
@@ -206,11 +207,16 @@ def test_banks_get_no_capex_or_operating_margin_checks():
     assert rc.check({"metric": "margin", "low": 4.0, "high": None, "period": "FY25"}, n)["result"] == "unchecked"
 
 
-def test_negative_capex_estimate_is_left_blank():
+def test_the_balance_sheet_never_makes_a_capex():
+    """(changed on purpose, Release 236: it held that an estimate below nil is left blank; no estimate is made at all now) TCS's Mar 2026 rise in fixed
+    assets is a company bought, its goodwill and leases: 14,969 crore against 4,146 of filed purchases."""
     p = company()
-    p["balance"]["rows"]["Fixed Assets"][3] = 40          # FY23 assets fall (a write-down): estimate would be negative
-    y = {r["year"]: r for r in deepdive.numbers(p)["years"]}
-    assert y["Mar 2023"]["capex"] is None and y["Mar 2023"]["fcf"] is None and y["Mar 2025"]["capex"] == 23
+    del p["cashflow"]["rows"]["Capex"]
+    n = deepdive.numbers(p)
+    assert all(y["capex"] is None and y["fcf"] is None and y["capex_na"] for y in n["years"]) and not n["capex_reported"]
+    assert "Mar 2023, Mar 2024, Mar 2025" in n["capex_note"] and "companies bought, goodwill and leases" in n["capex_note"]
+    assert "couldn't be read just now" in deepdive.numbers({**p, "capex_unread": True})["capex_note"]
+    assert "capex_note" not in deepdive.numbers(company())
 
 
 def test_transcript_passages_rank_guidance_over_boilerplate():

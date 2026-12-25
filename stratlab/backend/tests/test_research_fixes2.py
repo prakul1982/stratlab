@@ -45,7 +45,8 @@ def test_three_year_capex_says_how_many_years_were_summed():
     n = deepdive.numbers(company())
     assert n["capex_years"] == 3 and n["capex_3y_total"] == 62
     p = company()
-    p["balance"]["rows"]["Fixed Assets"][-2] = 40          # fixed assets fell in FY24: that year's capex is cut
+    p["cashflow"]["rows"]["Capex"][-2] = None              # (changed on purpose, Release 236: FY24's filed purchases aren't held)
+    p["cashflow"]["capex_uncovered"] = [p["cashflow"]["cols"][-2]]
     n = deepdive.numbers(p)
     assert n["capex_years"] == 2
 

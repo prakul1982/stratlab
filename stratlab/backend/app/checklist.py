@@ -147,7 +147,7 @@ def evaluate(p: dict, nums: dict, filings_summary: dict | None = None, trend: di
         fcf_sum = sum(fcf) if len(fcf) == 3 else None
         add("Cash", "Free cash flow, 3 years", "na" if fcf_sum is None else "pass" if fcf_sum > 0 else "watch",
             "–" if fcf_sum is None else money(fcf_sum, nums.get("unit")),
-            f"Cash from operations minus {'capex' if nums.get('capex_reported') else 'estimated capex'}. Negative is common while building capacity: watch, not fail.")
+            "Cash from operations minus capex. Negative is common while building capacity: watch, not fail.")
 
     # promoters
     prom = _row(p.get("shareholding"), "Promoters")
