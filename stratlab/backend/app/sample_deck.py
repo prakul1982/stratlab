@@ -231,4 +231,6 @@ def sample_deck_page():
         page, status = page_html()
         if status == 200 and 'content="index,follow"' in page:       # a page with a deck to give; the "no deck right now" page is not kept
             _PAGE["p"] = (now, page, status)
+    if 'content="index,follow"' not in page:       # the "no deck right now" page is of this moment: no cache keeps it past the next deck
+        return HTMLResponse(page, status_code=status, headers={"Cache-Control": "no-store"})
     return HTMLResponse(page, status_code=status, headers={"Cache-Control": "public, max-age=300, s-maxage=21600, stale-while-revalidate=86400"})

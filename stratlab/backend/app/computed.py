@@ -34,6 +34,7 @@ ENTRY_MAX = 600 * 1024              # bytes: a result bigger than this isn't kep
 # already zlib-compressed by its store (theme_engine/store.py), outgrew ENTRY_MAX, so the nightly build was thrown away and every engine
 # build read every stored description again; its built models are of the same order. Both kept up to the dive's bound
 KIND_MAX = {"theme:dive": 4 * 1024 * 1024, "engine:universe": 4 * 1024 * 1024, "engine:model": 4 * 1024 * 1024,
+            "deck:theme": 3 * 1024 * 1024,                # Release 229: a drawn deck in base64 (Defence 818 KB on 25 Dec: made every night and never kept)
             "engine:company_page": 1024 * 1024,           # S8 (Release 225): Reliance's page is 110 KB compressed
             "engine:served": 4 * 1024 * 1024}          # us211: a theme's page as served, compressed (US software, the largest: 0.5 MB)
 last_unkept: dict = {}              # kind -> the size of the last result not kept as too big (the re-check says why)

@@ -3156,10 +3156,14 @@ def refresh_sample(profile: dict) -> str | None:
     if len(_SAMPLE_TRIED) > 64:
         _SAMPLE_TRIED.clear()
     _SAMPLE_TRIED[k] = time.time()
+    computed.last_unkept.pop("deck:theme", None)
     try:
         deck_file(R, r, theme, m, profile, "pdf", False)
     except DeckNotReady as e:                  # rm199: no engine version passes: no sample made at this close
         print("sample deck: not made:", str(e)[:160])
+        return None
+    if computed.last_unkept.get("deck:theme"):       # Release 229: "made again" was said every night of a deck past the store's limit, and none was offered
+        print("sample deck: made and not kept (too big):", r, theme, computed.last_unkept["deck:theme"])
         return None
     return close
 

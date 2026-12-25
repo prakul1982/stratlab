@@ -45,11 +45,22 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
       <CardHead title="Value it yourself" info={`A discounted cash flow sum on ${name}'s filed figures: ten years of free cash flow, then the years after them, brought back to today at the rate you choose. Every assumption is yours. Basic takes free cash flow as one share of sales. Full builds it from margin, tax, capital spending and working capital, and the rate from its parts.`}
         actions={<><Seg label="How detailed" value={view} onChange={setView} options={[{ value: "basic", label: "Basic" }, { value: "full", label: "Full" }]} />
           <button type="button" className="btn quiet sm" disabled={!changed} onClick={() => (isFull ? setY(wide.inputs) : setX(open.inputs))}>Reset</button></>} />
+      <InExcel f={f} name={name} what="Both sums, Basic and Full, are" />
       {isFull ? <Full f={f} open={wide} x={y} setX={setY} changed={changed} /> : <Basic f={f} open={open} x={x} setX={setX} changed={changed} />}
-      <div className="k-row"><span className="k-small k-muted">Both in Excel, filled in and ready to change:</span>
-        <CompanyWorkbookButton region={f.region} symbol={f.symbol} name={name} /></div>
       <p className="k-note">Your assumptions, your answer: StratLab doesn't put a value on any share. Free cash flow is cash from operations less capital spending{f.capex_estimated ? ", which is estimated from the balance sheet" : ""}, as filed. A small change in the rates moves the result a lot. Not investment advice.</p>
     </Card>
+  );
+}
+
+/** Release 229 (the owner, 25 Dec: "put this above where its visible properly as people want to do their dcf on excel"): the model in Excel, first thing
+ * under the calculator's heading; it was a quiet line below the last table. */
+function InExcel({ f, name, what }: { f: Pick<DcfFacts, "region" | "symbol">; name: string; what: string }) {
+  return (
+    <div className="dcf-excel" data-testid="dcf-excel">
+      <span className="k-stack tight"><b>Prefer Excel?</b>
+        <span className="k-small k-muted">{what} in the file, filled in with {name}'s figures. Every formula is live, so change anything.</span></span>
+      <CompanyWorkbookButton region={f.region} symbol={f.symbol} name={name} lead />
+    </div>
   );
 }
 
@@ -65,6 +76,7 @@ function Book({ f, name }: { f: BookFacts; name: string }) {
     <Card id="co-dcf" testId="dcf">
       <CardHead title="Value it yourself" info={`${name} is a bank, a lender or an insurer, so it isn't valued on free cash flow: its cash moves with its loans, deposits and policies. This sum starts from its book value (what shareholders own on its balance sheet) and adds what the book earns above the return you want, for ten years and after them, brought back to today. Every assumption is yours.`}
         actions={<button type="button" className="btn quiet sm" disabled={!changed} onClick={() => setX(open.inputs)}>Reset</button>} />
+      <InExcel f={f} name={name} what="This sum and a fuller one are" />
       <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and return on equity")}</p>
       <div className="cw-tool">
         <div className="cw-tool-inputs">
@@ -88,8 +100,6 @@ function Book({ f, name }: { f: BookFacts; name: string }) {
             { key: "t", header: "Worth today", numeric: true, cell: (r) => amount(r.today) }]} />
         </Disclosure>
       </>}
-      <div className="k-row"><span className="k-small k-muted">In Excel, with a fuller version, filled in and ready to change:</span>
-        <CompanyWorkbookButton region={f.region} symbol={f.symbol} name={name} /></div>
       <p className="k-note">Your assumptions, your answer: StratLab doesn't put a value on any share. A small change in the return on equity or the cost of equity moves the answer a lot. Not investment advice.</p>
     </Card>
   );

@@ -22,6 +22,9 @@ test("a company's page: three views, and the calculator opens on today's price a
   await expect(page).toHaveURL(/view=dcf/);
   await expect(page.locator("#co-numbers")).toBeHidden();
   const card = page.getByTestId("dcf"), share = page.getByTestId("dcf-share");
+  // Release 229 (the owner: "put this above where its visible"): the Excel model is offered before the first box to fill in
+  await expect(card.getByTestId("dcf-workbook")).toHaveText("Download the Excel model");
+  expect((await card.getByTestId("dcf-workbook").boundingBox())!.y).toBeLessThan((await share.boundingBox())!.y);
   await expect(share).toHaveText("₹13,450");
   await expect(card).toContainText("It opens at the growth that makes the sum equal today's price");
   await expect(page.getByTestId("dcf-out")).toContainText("the same");
@@ -84,6 +87,9 @@ test("a bank is valued on its book value and return on equity", async ({ page },
     years, price: 1700, price_at: "2026-12-24", market_cap: 1300000, shares: 764.7 } }));
   const errors = await open(page, "/research/IN/HDFCBANK?view=dcf", "Return on equity");
   const card = page.getByTestId("dcf"), share = page.getByTestId("dcf-share");
+  // Release 229 (the owner: "put this above where its visible"): the Excel model is offered before the first box to fill in
+  await expect(card.getByTestId("dcf-workbook")).toHaveText("Download the Excel model");
+  expect((await card.getByTestId("dcf-workbook").boundingBox())!.y).toBeLessThan((await share.boundingBox())!.y);
   await expect(share).toHaveText("₹1,700");
   await card.getByRole("textbox", { name: "Return on equity, %" }).fill("20");
   await card.getByRole("textbox", { name: "Return on equity, %" }).press("Enter");
