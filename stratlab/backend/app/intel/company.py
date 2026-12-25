@@ -699,6 +699,15 @@ def _set_metric(c: dict, label: str, value: float | None, note: str | None) -> d
     return {**c, "metrics": groups}
 
 
+def own_year_change(bars: list[dict] | None) -> float | None:
+    """The share price's change over a year, in percent, from daily closes: the last one against the last on or before the same date a year
+    earlier. The one rule for both markets, the public page's chart included (Release 236: a US page gave its source's own figure, Apple
+    +26.0% against +26.9% on the public page)."""
+    from .key_facts import _year_ago
+    then, last = (_year_ago(bars), num(bars[-1].get("c"))) if bars else (None, None)
+    return (last / then - 1) * 100 if then and last else None
+
+
 def reported_growth(scr: dict | None, bars: list[dict] | None) -> dict:
     """Sales and profit compounded over the last 3, 5 and 10 reported years (the deep dive's and the AI read facts' own
     sums), and the price's change over a year of daily candles. Empty for what can't be worked out."""
@@ -713,10 +722,9 @@ def reported_growth(scr: dict | None, bars: list[dict] | None) -> dict:
         except Exception:                 # a page that can't be read this way keeps the source's own figures
             pass
     if bars:
-        from .key_facts import _year_ago
-        then, last = _year_ago(bars), num(bars[-1].get("c"))
-        if then and last:
-            out["price_1y"] = (last / then - 1) * 100
+        year = own_year_change(bars)
+        if year is not None:
+            out["price_1y"] = year
     return out
 
 
@@ -1778,6 +1786,8 @@ class Research:
         one = us_listing(p, r.get("listing"), M)
         one = {**one, "range52": us_year_range(one["range52"], r.get("k1y"), q.get("c") or (r.get("listing") or {}).get("price"))}
         lender = is_lender(None, p.get("finnhubIndustry"))
+        from .. import stock_pages
+        year = own_year_change(stock_pages.closed_bars(list(r.get("k1y") or []), "US"))
         return {
             "region": "US", "symbol": sym, "name": p.get("name"), "exchange": one["exchange"],
             "currency": one["currency"], "reporting_currency": one["reporting_currency"],
@@ -1819,7 +1829,7 @@ class Research:
                                       _of(_item("Asset turnover", None if lender else M.get("assetTurnoverTTM")), TTM)]),
                 # per-share money in the results' currency is per home-market share, not per US share (an ADR can be 2)
                 ("Per share and returns", [_item("EPS TTM", None if one["foreign"] else M.get("epsTTM"), "money"), _item("Beta", M.get("beta")),
-                                           _item("1Y return", M.get("52WeekPriceReturnDaily"), "%±"),
+                                           _item("1Y return", year if year is not None else M.get("52WeekPriceReturnDaily"), "%±"),
                                            _item("Div yield", M.get("dividendYieldIndicatedAnnual"), "%"),
                                            _item("Payout ratio", M.get("payoutRatioTTM"), "%")]),
             ),

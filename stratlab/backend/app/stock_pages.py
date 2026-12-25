@@ -3469,7 +3469,7 @@ ul.dir li:has(a+.muted){flex-wrap:wrap;row-gap:0}
 ul.dir li:hover{border-color:var(--line-2)}ul.dir a{display:flex;align-items:center;flex:1;min-width:0;min-height:48px;line-height:1.3;color:var(--ink);text-decoration:none}
 ul.dir a:hover{color:var(--blue)}ul.dir .muted{flex:none;font-size:13px}nav.links{margin:12px 0 6px}
 ul.dir[data-cards] li{padding:0;align-items:stretch}ul.dir[data-cards] a{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:10px 14px;min-height:64px;overflow-wrap:anywhere}ul.dir[data-cards] .nm{font-weight:600}ul.dir[data-cards] .muted{color:var(--muted)}
-.links{display:flex;flex-wrap:wrap;gap:8px}.links a{display:inline-flex;align-items:center;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--card);color:var(--ink-2)}
+.tbl.peers{background:var(--card)}.tbl+.links{margin-top:12px}.links{display:flex;flex-wrap:wrap;gap:8px}.links a{display:inline-flex;align-items:center;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--card);color:var(--ink-2)}
 .links a:hover{border-color:var(--line-2);color:var(--ink)}nav.links[data-az] a{min-width:44px;min-height:44px;justify-content:center;padding:4px 10px}
 /* VR6-022: A to Z in two rows of thirteen on a wide screen, not nineteen and an orphan row of seven (44 px taps, A11Y-2) */
 @media (min-width:641px){nav.links[data-az]{display:grid;grid-template-columns:repeat(var(--azd,13),44px)}nav.links[data-az] a{white-space:nowrap;padding:4px 6px}}
@@ -3589,7 +3589,7 @@ def _links(region: str, rows: list[tuple[str, str]]) -> str:
     # US names come from filings in capitals ("COSTCO WHOLESALE CORP /NEW"); Indian ones are kept as listed ("ITC Ltd",
     # whose acronyms title case would spoil)
     tidy = proper_name if region.lower() == "us" else (lambda n: n)
-    return '<div class="links">' + "".join(f'<a href="{e(path(region, s))}">{e(n if n == s else f"{tidy(n)} ({s})")}</a>' for s, n in rows) + "</div>"
+    return "" if not rows else '<div class="links">' + "".join(f'<a href="{e(path(region, s))}">{e(n if n == s else f"{tidy(n)} ({s})")}</a>' for s, n in rows) + "</div>"
 
 
 # NAV3 (LIVE9A-019): the same list as the landing page's header and the app's public frame (PublicFrame.tsx PUBLIC_MENU) and index.html's
@@ -4166,7 +4166,8 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     # P/E that the tiles, the table and the questions already give (a company's market value and P/E were on the page three times)
     for k, sec in enumerate(peer_sections(region, symbol, f.get("industry") or [], shown_cap(f))):
         parts.append(f'<h2>{e(sec["title"])}</h2><p class="small muted" data-peers>{e(sec["caption"])}</p>'
-                     + (_peer_table(f, region, symbol, sec) if k == 0 and "by market value" in sec["caption"] else "") + _links(region, sec["rows"]))
+                     + (_peer_table(f, region, symbol, sec) if k == 0 and "by market value" in sec["caption"] else "")
+                     + _links(region, [r for r in sec["rows"] if r[0] not in sec.get("in_table", ())]))
     parts.append(themes_html((extras or {}).get("themes")))     # seo102: the theme pages that list it
     parts.append(browse_block(region, symbol))        # SEO-1: the companies before and after it A to Z, its letter's list and its indexes
     parts.append(_how(f, [n for n in notes if _is_basis(n)]))       # PUB-2: how each figure is worked out, last and folded
@@ -4573,12 +4574,15 @@ def _how(f: dict, notes: list[str] | None = None) -> str:
         "Net margin: net profit as a share of revenue in the latest reported period. Return on equity, the margins and debt to "
         "equity each use inputs from that one year; if one input is missing for it, the figure is n/a. When that year ended more "
         "than about 15 months before the close, they are n/a too.",
+        "Return on equity: the shareholders' part of the year's net profit, as a share of their average equity over the year (its start and "
+        "its end). The app's company page works it out the same way.",
         YIELD_NOTE,
         f"n/m: not meaningful. A margin or return beyond ±{NOT_MEANINGFUL:,.0f}% comes from revenue or equity near zero, so it is "
         "not shown as a number.",
     ]
     return ('<details class="card how" data-how><summary>How these figures are worked out</summary>' + "".join(notes or [])
-            + '<ul class="small">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul></details>")
+            + '<ul class="small">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul></details>"
+            + '<p class="small muted" data-words>A word here is new to you? <a href="/help#words">The words on this page, in plain English</a>.</p>')
 
 
 def _trading_days(n) -> str:
@@ -4852,6 +4856,7 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
     own = cells(f.get("market_cap"), shown_pe(f)) if shown_cap(f) is not None else None
     trs = ""
     n = 0
+    shown: set = set()
     for sym, nm in sec["rows"]:
         r = by.get(sym)
         if not r:
@@ -4860,11 +4865,13 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
         if cap == "–":
             continue
         trs += f'<tr><td><a href="{e(path(region, sym))}">{e(tidy(nm))}</a> <span class="muted small">{e(sym)}</span></td><td>{cap}</td><td>{pe}</td></tr>'
+        shown.add(sym)
         n += 1
         if n >= 6:
             break
     if n < 2:
         return ""
+    sec["in_table"] = shown           # the buttons under it are the others: the same five stood in both (Release 236)
     mine = (f'<tr class="self"><td><strong>{e(str(f.get("name") or symbol))}</strong> <span class="muted small">{e(symbol)}</span></td>'
             f'<td>{own[0]}</td><td>{own[1]}</td></tr>') if own else ""
     return (f'<div class="tbl peers" tabindex="0" role="region" aria-label="This company beside its peers" data-peer-table><table><tr><th scope="col">Company</th>'

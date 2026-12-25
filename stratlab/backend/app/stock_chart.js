@@ -16,7 +16,7 @@
   var money4 = new Intl.NumberFormat(loc, { style: "currency", currency: cur, minimumFractionDigits: 4, maximumFractionDigits: 4 });
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var RANGES = { "1m": [31, "1 month"], "6m": [183, "6 months"], "1y": [366, "1 year"], "5y": [1830, "5 years"], all: [1e5, "the time since its first day of trading"] };
+  var RANGES = { "1m": [30, "1 month"], "6m": [182, "6 months"], "1y": [365, "1 year"], "5y": [1826, "5 years"], all: [1e5, "the time since its first day of trading"] };
   var data = null, range = "1y", state = null, started = false;
 
   var price = function (v) { return (Math.abs(v) < 0.1 ? money4 : money).format(v); };
@@ -35,7 +35,9 @@
   }
   function slice(r) {
     var t = data.t, n = t.length, from = r === "all" ? t[0] : t[n - 1] - RANGES[r][0], i = 0;
-    while (i < n - 2 && t[i] < from) i++;
+    // from the last close on or before that day, as the app's 1-year change is (key_facts._year_ago): the first close after it gave Reliance
+    // -21.8% here and -21.1% in the app (Release 236)
+    while (i < n - 2 && t[i + 1] <= from) i++;
     return { t: t.slice(i), c: data.c.slice(i) };
   }
   function nice(lo, hi, count) {

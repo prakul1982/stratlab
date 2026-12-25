@@ -104,3 +104,55 @@ def test_no_customer_message_names_a_server_key():
         assert got == "This part isn't available right now.", got
     assert public_text("The results are late. OTHER_API_KEY isn't set.") == "This part isn't available right now. The results are late."
     assert public_text("RELIANCE_IND is a ticker") == "RELIANCE_IND is a ticker"
+
+
+# ---------- one rule for the change over a year, and the public page's peers ----------
+def _closes(start, n, c0, step):
+    from datetime import date, timedelta
+    d = date.fromisoformat(start)
+    return [{"t": (d + timedelta(days=i)).isoformat(), "c": c0 + step * i, "v": 100} for i in range(n) if (d + timedelta(days=i)).weekday() < 5]
+
+
+def test_the_year_starts_from_the_last_close_on_or_before_the_same_date_in_the_app_and_on_the_public_chart():
+    import json
+    import shutil
+    import subprocess
+    from app import stock_pages
+    from app.intel.company import own_year_change
+    bars = _closes("2025-11-20", 400, 100.0, 0.25)           # ends Fri 24 Dec 2026's week; a year earlier falls on a weekend for some ends
+    node = shutil.which("node")
+    for cut in range(len(bars) - 8, len(bars)):
+        some = bars[:cut]
+        mine = own_year_change(some)
+        assert mine is not None
+        if not node:
+            continue
+        series = stock_pages.chart_series(some)
+        js = stock_pages.CHART_JS
+        src = js[js.index("var RANGES"):js.index(";", js.index("var RANGES")) + 1] + js[js.index("function slice(r)"):js.index("function", js.index("function slice(r)") + 9)]
+        out = subprocess.run([node, "-e", f"var data={json.dumps(series)};if(!data.t[0]||typeof data.t[0]==='string')data.t=data.t.map(x=>Date.parse(x)/864e5);{src};var s=slice('1y');console.log((s.c[s.c.length-1]/s.c[0]-1)*100)"],
+                             capture_output=True, text=True, timeout=30)
+        assert abs(float(out.stdout) - mine) < 0.02, (out.stdout, out.stderr[-300:], mine)
+
+
+def test_a_us_page_gives_its_own_closes_change_over_the_year():
+    import inspect
+    from app.intel import company
+    src = inspect.getsource(company)
+    assert '_item("1Y return", year if year is not None else' in src and src.count("own_year_change(") >= 3
+
+
+def test_a_peer_in_the_table_is_not_a_button_under_it(monkeypatch):
+    from app import stock_pages
+    rows = [{"symbol": "AAA", "market_cap": 50000.0, "pe": 20.0, "price": 100.0}, {"symbol": "BBB", "market_cap": 30000.0, "pe": 12.5, "price": 50.0}]
+    monkeypatch.setattr(stock_pages, "_sized", lambda region: rows)
+    monkeypatch.setattr(stock_pages, "_row_cap", lambda region, r: r["market_cap"])
+    f = {"region": "IN", "name": "Me", "market_cap": 40000.0, "pe": 18.0, "market_cap_unit": "₹ crore"}
+    sec = {"title": "Same industry", "caption": "The largest, by market value.", "rows": [("AAA", "Aaa Ltd"), ("BBB", "Bbb Ltd"), ("CCC", "Ccc Ltd")]}
+    assert "Aaa Ltd" in stock_pages._peer_table(f, "IN", "ME", sec) and sec["in_table"] == {"AAA", "BBB"}
+    assert stock_pages._links("IN", []) == ""
+
+
+def test_public_pages_lead_to_the_words():
+    from app import stock_pages
+    assert "/help#words" in stock_pages._how({"region": "IN"}) and "/help#words" in stock_pages._how({"region": "US"})

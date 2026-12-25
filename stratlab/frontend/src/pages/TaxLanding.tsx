@@ -443,10 +443,10 @@ export function TaxLanding() {
             {/* Release 225 (P1-6): what is wrong with the figures is said by the button that was pressed (it was 1,400 px down the page) */}
             {phase.s === "error" && <p className="banner" role="alert" data-testid="tax-calc-error">{phase.message}</p>}
             <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{instant.s === "ok" && !instant.ex && !more ? TAX_BTN_FULL : taxBtnCalc(due)}</button>
+            <span className="small muted">{TAX_CALC_NOTE}</span>
             {/* conv158, moved by tax165 (owner: the offer in the first screen): the 7-day Pro trial right under the calculator's button */}
             <p className="small txl-trial" data-testid="tax-trial">{TAX_TRIAL_LINE}</p>
             {!more && <button type="button" className="txl-linkbtn small" onClick={() => { endExample("more"); setMore(true); }} data-testid="tax-more">{TAX_MORE_BTN}</button>}
-            <span className="small muted">{TAX_CALC_NOTE}</span>
           </form>
           <div className="txl-upload" data-testid="tax-upload-row">
             <span className="txl-upload-q">{TAX_UPLOAD_Q}</span>

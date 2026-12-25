@@ -176,7 +176,8 @@ def test_peers_are_the_largest_in_the_industry_with_full_names(w):
     assert ranked and [s for s, _ in got][:3] == ["INFY", "HCLTECH", "WIPRO"]       # the industry, largest first
     assert ("HCLTECH", "HCL Technologies Limited") in got
     page = stock_pages.render(_facts(industry=["Information Technology", "Computers - Software & Consulting"]), "IN", "TCS", None)
-    assert "Other companies" not in page and "Infosys Limited (INFY)" in page and "by market value" in page
+    # (updated on purpose, Release 236: a peer stands once, in the table beside the company, not again as a button under it)
+    assert "Other companies" not in page and ">Infosys Limited</a>" in page and "by market value" in page and "Infosys Limited (INFY)" not in page
 
 
 # ---------- R5V-023: the site's header, footer and units ----------

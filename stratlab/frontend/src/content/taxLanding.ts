@@ -72,8 +72,9 @@ export const TAX_SIGNUP_LINES = [
   "The reminder emails before each due date are free on every plan, so after 7 days the account keeps the report and the reminders. To keep the tax tools until 31 October, the tax pass is ₹499 once. Nothing renews.",
 ];
 /** conv158: the trial in the first screen, under the try-out (a visitor learns it before reaching the result). tax165: under the calculator's
- * button, so one short line on a phone (the sign-up card says the rest: every tax tool, the ITR-ready schedules, staying free). */
-export const TAX_TRIAL_LINE = "7 days free, no card; ₹499 once or stay free.";
+ * button, so one short line on a phone (the sign-up card says the rest: no card, the ITR-ready schedules, staying free).
+ *  Release 236: "Optional", and after the line that says the sum itself is free: a tester read "7 days free; ₹499" as the price of the sum. */
+export const TAX_TRIAL_LINE = "Optional: every tax tool 7 days free; ₹499 once";
 /** conv158: under the sign-up buttons. */
 export const TAX_SIGNUP_NOTE = "Free account · 7 days of Pro included · No card";
 export const TAX_NEXT_LINES = [
