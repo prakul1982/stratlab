@@ -737,6 +737,28 @@ def chart(region: str, symbol: str, range: str = "1y", tf: str = "1d", before: s
     return ok(source_call(with_rate_wait(CHART_WAIT, lambda: hub.chart(r, s, range[:5], tf, (before or "")[:40]))))
 
 
+RETURN_PERIODS = (("1M", 1), ("3M", 3), ("6M", 6), ("1Y", 12), ("3Y", 36), ("5Y", 60))
+
+
+@router.get("/returns/{region}/{symbol}")
+def returns(region: str, symbol: str, profile=Depends(current_profile)):
+    """The closes a company's returns are counted from (Release 241): for each period, the last close on or before the same day that many
+    calendar months before the newest candle (theme_prices.base, the one rule the theme pages use too). The page works out the change from
+    its own price, so the returns move with it; a period older than the share's candles is null."""
+    from . import theme_prices
+    r = region_of(region)
+    s = symbol_of(symbol, r)
+    got = source_call(with_rate_wait(CHART_WAIT, lambda: hub.chart(r, s, "5y", "1d", "")))
+    pairs = theme_prices._pairs(got.get("candles") or [])
+    if not pairs:
+        return ok({"as_of": None, "base": {}, "from": None})
+    out = {}
+    for k, n in RETURN_PERIODS:
+        b = theme_prices.base(pairs, n)
+        out[k] = {"day": b[0].isoformat(), "close": b[1]} if b else None
+    return ok({"as_of": pairs[-1][0].isoformat(), "last": pairs[-1][1], "base": out, "from": pairs[0][0].isoformat()})
+
+
 @router.get("/quotes")
 def quotes(region: str = "IN", symbols: str = "", pending: bool = False, profile=Depends(current_profile)):
     """{symbol: quote} for up to 24 stocks. With `pending`, {"quotes": {...}, "pending": [...]}: the stocks whose price source

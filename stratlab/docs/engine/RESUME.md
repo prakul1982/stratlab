@@ -355,6 +355,10 @@ already has stays on the page below it.** No data point, filter, download, tab, 
 the main data is shown changes. Expert level: "don't make them beginner friendly", every figure an expert needs. Filters are always on show, look like
 drop-downs, and act on the picture and the table together.
 
+**The gate (the owner, about 3:30 am IST): "when done, give me final designs for everything for a final yes, and then you can just make them and
+implement them."** So every page, card and slide of Release 241 is built on `viz241`, photographed from the real build (light and dark, phone and
+computer), and sent as one numbered set. **Nothing of 241 merges before that yes.** Release 240 (his four picks) doesn't wait for it.
+
 **Level (the owner, the same night):** "maximum level of filtering, maximum level of a person can personalize how he wants to see a certain type of data", but
 "don't make it so complicated that a beginner also can't use": just above intermediate. So: the first look is one clear picture with good defaults; every control
 is on show in one filter row (drop-downs that name their current choice); where a picture has a choice to make, its own small controls say Place by, Size by, Colour by; the
