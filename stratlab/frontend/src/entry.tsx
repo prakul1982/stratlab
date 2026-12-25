@@ -107,6 +107,7 @@ async function start() {
   import("./lib/sentry").then((m) => { removeEventListener("error", keepError); m.startErrorReports({ before: errors }); }).catch(() => undefined);   // the SDK itself comes only if something breaks
   const share = await (/[?&]ref=/.test(location.search) ? import("./lib/share") : null);
   share?.captureRef();                // a friend's invite link: kept until sign-in
+  if (/[?&]pass=/.test(location.search)) (await import("./lib/share").catch(() => null))?.capturePass();     // a private Pro link: kept until sign-in
   if (account) {
     const app = await appCode!;
     app.startApp(root);

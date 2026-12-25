@@ -58,3 +58,42 @@ export function takeRef(): string | null {
     return code && REF.test(code) ? code : null;
   } catch { return null; }
 }
+
+/* Private Pro links: a code from any address with ?pass=CODE is kept until the person has signed in, then sent (backend pro_pass.py). */
+const PASS_KEY = "stratlab.pass";
+const PASS = /^[a-z0-9][a-z0-9-]{14,60}$/;
+
+/** On any page load: remember a Pro link's code from the address, and take it out of the address bar. */
+export function capturePass() {
+  try {
+    const u = new URL(location.href);
+    const code = u.searchParams.get("pass");
+    if (!code) return;
+    if (PASS.test(code)) localStorage.setItem(PASS_KEY, code);
+    u.searchParams.delete("pass");
+    history.replaceState(history.state, "", u.pathname + (u.search === "?" ? "" : u.search) + u.hash);
+  } catch { /* storage off: the link can be opened again once signed in */ }
+}
+
+/** The kept Pro code, or null; it stays until the server has answered (dropPass), so a lost connection doesn't lose it. */
+export function keptPass(): string | null {
+  try {
+    const code = localStorage.getItem(PASS_KEY);
+    return code && PASS.test(code) ? code : null;
+  } catch { return null; }
+}
+
+export function dropPass() {
+  try { localStorage.removeItem(PASS_KEY); } catch { /* storage off */ }
+}
+
+export type PassAnswer = { status: "given" | "already" | "paying" | "full" | "ended" | "bad_code"; until?: string; label?: string };
+
+/** What the person is told once the server has answered; `day` writes a date as the app does. */
+export function passLine(a: PassAnswer, day: (iso: string) => string): string {
+  if ((a.status === "given" || a.status === "already") && a.until) return `Welcome${a.label ? `, ${a.label}` : ""}. Pro is on for this account until ${day(a.until)}.`;
+  if (a.status === "paying") return "This account already has Pro.";
+  if (a.status === "full") return "This Pro link has been used by as many people as it allows.";
+  if (a.status === "ended") return "This Pro link has ended.";
+  return "This Pro link isn't valid. Check that the whole link was copied.";
+}
