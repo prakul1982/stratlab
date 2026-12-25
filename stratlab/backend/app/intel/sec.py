@@ -1057,7 +1057,7 @@ def _da_quarters(facts: dict, unit: str = "USD") -> dict[str, float]:
         if d is not None and aside:
             got.append(d + aside)
         before = next((made[z][0] for z in reversed(years) if z < y and z in made), whole)
-        got = [v for v in got if v >= QUARTER_WHOLE * min(whole, before) / 4]          # (a year with a large acquisition late in it: Palo Alto's 2026)
+        got = [v for v in got if v > 0 and v >= QUARTER_WHOLE * min(whole, before) / 4]          # (a year with a large acquisition late in it: Palo Alto's 2026)
         if got:
             out[e] = min(got, key=lambda v: abs(math.log(v / (whole / 4))))
     return out

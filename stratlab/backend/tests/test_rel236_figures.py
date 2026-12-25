@@ -79,6 +79,16 @@ def test_the_last_twelve_months_run_to_the_newest_quarter():
     assert sec._ttm(old) == 4.0 and sec._ttm(old, "2026-09-30") is None and sec._ttm(old, "2019-12-31") == 4.0
 
 
+def test_a_quarter_with_no_depreciation_yet_is_left_out_and_never_breaks_the_page():
+    """Release 237: a small company with none the year before (Concrete Leveling) had no page: the logarithm of a quarter's zero."""
+    f = facts({"DepreciationDepletionAndAmortization": {2023: 0, 2024: 0, 2025: 4_000}})
+    rows = f["us-gaap"]["DepreciationDepletionAndAmortization"]["units"]["USD"]
+    for (a, b), v in {("01-01", "03-31"): 0, ("04-01", "06-30"): 1_000, ("07-01", "09-30"): 1_500}.items():
+        rows.append({"start": f"2025-{a}", "end": f"2025-{b}", "val": v, "form": "10-Q", "fy": 2025, "fp": "Q1", "filed": f"2025-{b}", "accn": f"q{b}"})
+    got = sec._da_quarters(f)
+    assert got.get("2025-06-30") == 1_000 and "2025-03-31" not in got
+
+
 def test_the_quarters_a_deck_keeps_read_the_same_rule():
     assert "sec._depreciation(" in inspect.getsource(us_lines) and "DepreciationDepletionAndAmortization" not in inspect.getsource(us_lines)
 

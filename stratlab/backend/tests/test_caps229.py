@@ -126,3 +126,18 @@ def test_depositary_shares_of_a_preferred_series_are_not_the_common_shares():
     assert sec.ads_ratio(both) == {"ratio": 2, "ads": True}
     plain = head + "Depositary Shares, each representing ten ordinary shares XYZ NYSE Preferred shares XYZP NYSE"
     assert sec.ads_ratio(plain)["ads"]                                                        # the word "preferred" belongs to another class
+
+
+def test_a_report_the_sec_was_too_busy_to_give_is_asked_for_again_within_the_hour():
+    """Release 237: Arch Capital had no market value for days: its report couldn't be read during one build, so whether its shares are
+    depositary shares wasn't known, and nothing asked again."""
+    from app import main
+    checks = main.us_cap_checks({"currency": "USD", "ads_unread": True, "pl": {"cols": ["Dec 2025"], "rows": {"Sales": [18778.0]}}}, "ACGL")
+    f = {"region": "US", "price": 103.3, "market_cap": 33633.0, "v": stock_pages.FACTS_VERSION, "cap_checks": stock_pages.CAP_CHECKS,
+         "fig_rule": stock_pages.FIGURE_RULE, "bank": True, **checks}
+    assert stock_pages.shown_cap(f) is None and checks["ads_unread"]
+    now = 1_798_200_000.0
+    assert stock_pages.fresh({"ts": now - 600, "facts": f}, "US", now) and not stock_pages.fresh({"ts": now - 3700, "facts": f}, "US", now)
+    assert stock_pages.cap_gap_due(f, 3700) and not stock_pages.cap_gap_due(f, 600)
+    read = {k: v for k, v in f.items() if k not in ("ads_unread", "cap_unverified")}
+    assert stock_pages.shown_cap(read) == 33633.0 and stock_pages.fresh({"ts": now - 3700, "facts": read}, "US", now)

@@ -6067,6 +6067,8 @@ def us_cap_checks(p: dict, sym: str) -> dict:
         out["sales_usd"] = round(float(sales or 0) * rate, 2)
     if not sec.non_common(sym) and (p.get("ads_unread") or not p.get("ads_ratio") and "depositary" in str(p.get("share_note") or "")):
         out["cap_unverified"] = True        # depositary shares of an unknown ratio, or a report that couldn't be read now
+    if p.get("ads_unread"):
+        out["ads_unread"] = True            # Release 237: the SEC was too busy to give the report just then: built again within the hour
     if sec._latest(p.get("cashflow"), "Dividends paid"):
         out["divs_paid"] = True
     if p.get("foreign") is not None:

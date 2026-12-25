@@ -129,3 +129,18 @@ def test_no_other_place_adds_up_a_years_dividends():
     for p in APP.rglob("*.py"):
         if p.name != "dividends.py":
             assert not re.search(r"special\w* dividends? (?:is|are) (?:counted|included)|specials included", p.read_text()), p
+
+
+def test_a_home_listing_that_was_busy_is_asked_again_soon(monkeypatch):
+    kept = {}
+    monkeypatch.setattr(corp_actions._home_fill, "set", lambda k, v, ttl: kept.update({k[0]: ttl}))
+    monkeypatch.setattr(corp_actions._home_fill, "get", lambda k: None)
+
+    def busy(symbol, *a):
+        if symbol == "E":
+            raise RuntimeError("busy")
+        return []
+    monkeypatch.setattr(corp_actions, "_home_missing", busy)
+    for s in ("E", "HSBC"):
+        assert corp_actions.home_listing_dividends(s, [], None, corp_actions.date(2026, 12, 24)) == []
+    assert kept == {"E": 600, "HSBC": 12 * 3600}
