@@ -3,6 +3,7 @@
 .bx-shares { display: flex; flex-direction: column; } .bx-shares > .bx-ring { flex: 1 0 268px; }   /* as tall as the ring beside it */
 .bx-days { height: 170px; }
 .bx-how { margin: -4px 0 0; }
+.bx-draw { display: grid; grid-template-columns: repeat(2, max-content); justify-items: start; }   /* two and two, never three and one under them */
 .bx-strip { min-height: 95px; }
 .viz-plot text.viz-big { fill: var(--ink); font-size: 34px; font-weight: 600; }
 .bx-bars { display: grid; gap: 22px; margin: 12px 0 0; padding: 0; list-style: none; }

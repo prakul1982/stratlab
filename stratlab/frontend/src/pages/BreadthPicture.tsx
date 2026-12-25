@@ -1,30 +1,31 @@
 import { useCallback, useMemo } from "react";
 import { bigMoney, fmtDate, pct, price } from "../lib/format";
 import { count, share, shortDay, type BreadthView, type History } from "../lib/breadth";
-import { FULL, PERIOD_LABEL, PERIODS, dayLine, type HeatView, type Period, type Tile } from "../lib/heatmap";
+import { dayLine, type HeatView, type Tile } from "../lib/heatmap";
+import { fullOf, overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf } from "../lib/periods";
 import { sectorsOf, tileSector } from "../lib/tiles";
 import { ringSeats } from "../lib/vizMarks";
 import { Card } from "../components/kit";
-import { CompaniesTable, DayPlot, Facts, FigureStrip, Pick, PickMany, Plot, ViewControls, type DayBar, type DayLine, type Drawn, type Mark } from "../components/viz";
+import { DayPlot, Facts, FigureStrip, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type DayBar, type DayLine, type Drawn, type Mark } from "../components/viz";
 
 /* The Breadth picture (Release 241): a dot for each company of the group in a half ring, from the one that fell most to the one that rose most;
  * the share of the group above its averages, day by day; and every day's risers less fallers. The figures are the page's own (the counts of
  * the last close or the live round) and the Heatmap's closes, one read each. */
 
-export type BreadthChoices = { p: string; o: string; c: string; sec: string; avg: string; d: string; cols: string };
-export const BREADTH_VIEW: BreadthChoices = { p: "1d", o: "move", c: "move", sec: "", avg: "200.50", d: "net", cols: "" };
+export type BreadthChoices = { p: string; o: string; c: string; sec: string; avg: string; d: string; cols: string; range: string };
+export const BREADTH_VIEW: BreadthChoices = { p: "1d", o: "move", c: "move", sec: "", avg: "200.50", d: "net", cols: "", range: "" };
 const ORDERS = [{ value: "move", label: "The move" }, { value: "sector", label: "Sector" }, { value: "cap", label: "Market value" }];
 const COLOURS = [{ value: "move", label: "Rise or fall" }, { value: "vs", label: "Against the index" }, { value: "volume", label: "Volume above its average" }];
 const AVERAGES = [{ value: "200", label: "200-day" }, { value: "50", label: "50-day" }, { value: "20", label: "20-day" }];
 const EACH_DAY = [{ value: "net", label: "Rose less fell" }, { value: "hl", label: "New 52-week highs less lows" }, { value: "m4", label: "Up 4% or more less down 4% or more" }];
-export const BREADTH_ALLOWED = { p: PERIODS, o: ORDERS.map((x) => x.value), c: COLOURS.map((x) => x.value), d: EACH_DAY.map((x) => x.value) };
+export const BREADTH_ALLOWED = { p: PERIOD_ALLOWED, o: ORDERS.map((x) => x.value), c: COLOURS.map((x) => x.value), d: EACH_DAY.map((x) => x.value) };
 const TONE: Record<string, DayLine["tone"]> = { "200": "blue", "50": "orange", "20": "flat" };
 
 /** A dot's strength by the size of its move over the period: the day's steps are 3%, 1.5% and 0.6%. */
-const strong = (v: number, p: Period) => { const a = Math.abs(v) / FULL[p] * 3; return a >= 3 ? 1 : a >= 1.5 ? 0.8 : a >= 0.6 ? 0.58 : 0.36; };
+const strong = (v: number, p: string) => { const a = Math.abs(v) / fullOf(p) * 3; return a >= 3 ? 1 : a >= 1.5 ? 0.8 : a >= 0.6 ? 0.58 : 0.36; };
 
 export function BreadthPicture({ data, tiles, view, set }: { data: BreadthView | null; tiles: HeatView | null | "error"; view: BreadthChoices; set: (v: Partial<BreadthChoices>) => void }) {
-  const heat = tiles === "error" ? null : tiles, p = PERIODS.indexOf(view.p as Period), period = view.p as Period;
+  const heat = tiles === "error" ? null : tiles, p = placeOf(view.p), period = view.p, names = periodNames(view.p);
   const region = data?.group.region ?? "IN", ccy = region === "IN" ? "INR" : "USD", unit = region === "IN" ? 1e7 : 1e6;
   const index = heat?.index.r?.[p] ?? null;
   const sectors = useMemo(() => sectorsOf(heat?.tiles ?? []), [heat]);
@@ -54,9 +55,9 @@ export function BreadthPicture({ data, tiles, view, set }: { data: BreadthView |
   const byId = useMemo(() => new Map(dots.map((t) => [t.s, t])), [dots]);
   const tip = useCallback((id: string) => {
     const t = byId.get(id);
-    return t ? <Facts name={<>{t.s} <span className="k-muted">{t.n}</span></>} rows={[["Price", price(t.px, ccy)], ...PERIODS.map((k, i): [string, string] => [PERIOD_LABEL[k], pct(t.r[i], i ? 1 : 2)]),
+    return t ? <Facts name={<>{t.s} <span className="k-muted">{t.n}</span></>} rows={[["Price", price(t.px, ccy)], ...names.map((k, i): [string, string] => [k, pct(t.r[i], i ? 1 : 2)]),
       ["Volume against its average", t.vx == null ? "–" : `${t.vx.toFixed(1)}×`], ["Value traded", t.tv == null ? "–" : bigMoney(t.tv, ccy)], ["Market value", t.cap == null ? "–" : bigMoney(t.cap * unit, ccy)], ["Sector", tileSector(t)]]} /> : null;
-  }, [byId, ccy, unit]);
+  }, [byId, ccy, unit, names.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const line = heat ? dayLine(heat, false, "map", (d) => fmtDate(d, { year: false }), region === "IN" ? "IST" : "ET") : null;
   const t = data?.today ?? null, l = data?.live?.latest && (data.live.state === "live" || data.live.state === "final") ? data.live.latest : null;
   const was = (v: number | null | undefined, say: (v: number | null | undefined) => string) => (v == null ? undefined : `${say(v)} ${l ? "at the last close" : "the day before"}`);
@@ -75,14 +76,14 @@ export function BreadthPicture({ data, tiles, view, set }: { data: BreadthView |
       <div className="viz-sides even">
         <div className="viz-part">
           <div className="viz-headline"><h2>Each dot is a company</h2><span className="k-note">{line ? <>{line.lead}{line.day}{line.tail}</> : "Brighter is a bigger move"}</span></div>
-          <ViewControls label="How the dots are drawn">
-            <Pick label="Over" value={view.p} fallback="1d" options={PERIODS.map((k) => ({ value: k, label: PERIOD_LABEL[k] }))} onChange={(x) => set({ p: x })} testId="bx-period" />
+          <div className="viz-controls bx-draw" role="group" aria-label="How the dots are drawn">
+            <Pick label="Over" value={view.p} fallback="1d" options={PERIOD_OPTIONS} custom={periodCustom(heat?.held)} onChange={(x) => set({ p: x })} testId="bx-period" />
             <PickMany label="Sectors" options={sectors.map((s) => ({ value: s, label: s }))} on={picked} disabled={!sectors.length} onChange={(s) => set({ sec: s.join("|") })} testId="bx-sectors" />
             <Pick label="Order by" value={view.o} fallback="move" options={ORDERS} onChange={(x) => set({ o: x })} testId="bx-order" />
             <Pick label="Colour by" value={view.c} fallback="move" options={index == null && heat ? COLOURS.filter((x) => x.value !== "vs") : COLOURS} onChange={(x) => set({ c: x })} testId="bx-colour" />
-          </ViewControls>
+          </div>
           {tiles === "error" ? <div className="viz-plot bx-ring"><p className="k-note viz-none">The companies couldn't be read just now. The counts and the table below are whole.</p></div>
-            : <Plot className="bx-ring" testId="bx-dots" draw={heat ? draw : null} tip={tip} reach={4} label={heat ? `${dots.length} companies over ${PERIOD_LABEL[period].toLowerCase()}: ${count(up)} ${a}, ${count(down)} ${b}.` : "every company of the group"} />}
+            : <Plot className="bx-ring" testId="bx-dots" draw={heat ? draw : null} tip={tip} reach={4} label={heat ? `${dots.length} companies, their move ${overWords(period)}: ${count(up)} ${a}, ${count(down)} ${b}.` : "every company of the group"} />}
           {heat && heat.members > heat.tiles.length && <p className="k-note">The dots are the {count(heat.tiles.length)} largest of {count(heat.members)} companies.</p>}
         </div>
         <Shares data={data} avg={view.avg} set={set} />
@@ -94,12 +95,13 @@ export function BreadthPicture({ data, tiles, view, set }: { data: BreadthView |
 }
 
 /** The companies the dots are, as a table: the same sectors, every figure a dot's card has. */
-export function BreadthCompanies({ data, tiles, view, set }: { data: BreadthView; tiles: HeatView; view: BreadthChoices; set: (v: Partial<BreadthChoices>) => void }) {
-  const sectors = useMemo(() => sectorsOf(tiles.tiles), [tiles]);
+export function useBreadthCompanies({ data, tiles: got, view, set }: { data: BreadthView | null; tiles: HeatView | null | "error"; view: BreadthChoices; set: (v: Partial<BreadthChoices>) => void }) {
+  const tiles = got && got !== "error" && data?.today && got.tiles.length ? got : null;
+  const sectors = useMemo(() => sectorsOf(tiles?.tiles ?? []), [tiles]);
   const picked = view.sec.split("|").filter((s) => sectors.includes(s));
-  const rows = useMemo(() => (picked.length ? tiles.tiles.filter((t) => picked.includes(tileSector(t))) : tiles.tiles), [tiles, view.sec]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <CompaniesTable title={`Every company of ${data.group.name}`} name={`breadth ${data.group.name} companies`} tiles={rows} market={data.group.region} unit={tiles.cap_unit} index={tiles.index.r} first={`d${PERIODS.indexOf(view.p as Period)}`}
-    cols={view.cols} onCols={(c) => set({ cols: c })} note={picked.length ? <p className="k-note">{picked.length === 1 ? picked[0] : `${picked.length} sectors`}, as picked over the dots: {rows.length} companies.</p> : undefined} />;
+  const rows = useMemo(() => (!tiles ? null : picked.length ? tiles.tiles.filter((t) => picked.includes(tileSector(t))) : tiles.tiles), [tiles, view.sec]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useCompaniesRow({ testId: "breadth-companies", title: `Every company of ${data?.group.name ?? ""}`, name: `breadth ${data?.group.name ?? ""} companies`, tiles: rows, market: data?.group.region ?? "IN", unit: tiles?.cap_unit ?? "", index: tiles?.index.r, first: `d${placeOf(view.p)}`, names: periodNames(view.p),
+    cols: view.cols, onCols: (c) => set({ cols: c }), note: picked.length ? <p className="k-note">{picked.length === 1 ? picked[0] : `${picked.length} sectors`}, as picked over the dots.</p> : undefined });
 }
 
 /** The share of the group above each average: day by day over the range chosen, or (with no history on the plan) the day's own as bars. */

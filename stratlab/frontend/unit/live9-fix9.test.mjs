@@ -42,7 +42,7 @@ test("the volatility table dates each level and the calendar drops past days", (
   const card = src("pages/PulseMood.tsx");
   assert.match(card, /header: "As of", cell: \(x\) => sessionWord\(x\.day/);
   assert.match(card, /ahead\(c\.results, \(r\) => r\.date\)/);
-  assert.match(src("pages/Research.tsx"), /<CalendarTable c=\{mood\.calendar\} today=/);
+  assert.match(src("pages/Research.tsx"), /<CalendarTable c=\{mood\.calendar!\} today=/);
 });
 
 // ---------- LIVE9A-008: the headlines read is asked again, never held open ----------
@@ -68,7 +68,8 @@ test("breadth: the alert is in the card head, shares are plain, the (i) keeps to
   assert.equal(partTone({ tone: "up" }, 10), "k-up");
   const page = src("pages/BreadthPage.tsx");
   // (updated on purpose, fix13 LIVE11A-024: the card head carries the alert and the CSV button together)
-  assert.match(page, /\{!locked && <BreadthAlertButton group=\{group\} \/>\}/);
+  // (updated on purpose, Release 241, the owner's calm rule: one alert button, at the right end of the page's title)
+  assert.match(page, /\{data\?\.today && !data\.locked && <BreadthAlertButton group=\{data\.group\} \/>\}/);
   assert.doesNotMatch(page, /extra=\{r\.key === "p50"/);
   assert.match(page, /<span className="k-keep">/);
   assert.match(page, /<Box title="Share above averages"/);

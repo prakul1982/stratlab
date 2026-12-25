@@ -96,8 +96,8 @@ test("\"Custom…\": any move, volume, market value and distance, and any two da
   for (const t of await rows(page).locator('td[data-label="1 day"], td:nth-child(4)').allInnerTexts()) { const v = Number(t.replace(/[^\d.−-]/g, "").replace("−", "-")); if (t.includes("%")) expect(v).toBeGreaterThanOrEqual(0.2); }
   await clearFilters(page);
   await moreFilters(page);
-  await typeCustom(page, "mv-min", "5,000", "200000");
-  await expect(page.getByTestId("filter-chips")).toContainText("Market value ₹5,000 cr to ₹2,00,000 cr");
+  await typeCustom(page, "mv-min", "60,000", "2,00,000");
+  await expect(page.getByTestId("filter-chips")).toContainText("Market value ₹60,000 cr to ₹2,00,000 cr");
   await expect.poll(() => marks(page)).toBeLessThan(all);
   await page.getByRole("button", { name: "Remove Market value" }).click();
   await expect.poll(() => marks(page)).toBe(all);

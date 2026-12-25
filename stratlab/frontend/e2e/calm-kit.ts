@@ -30,3 +30,12 @@ export async function typeCustom(page: Page, testId: string, from: string, to = 
 }
 /** Every filter back to its default, by the one Clear at the end of the chips. */
 export const clearFilters = (page: Page) => page.getByTestId("filter-chips").getByRole("button", { name: "Clear", exact: true }).click();
+/** "Custom…" on a period: gives the whole of what is held, as the box itself says it, and the two days in its words. */
+export async function typeHeld(page: Page, testId: string): Promise<[string, string]> {
+  await page.getByTestId(testId).selectOption({ label: "Custom…" });
+  const box = page.locator(".viz-custom"), held = (await box.locator(".k-note").innerText()).match(/Anything from (.+) to (.+)\./)!;
+  for (const i of [0, 1]) await box.locator("input").nth(i).fill(held[i + 1]);
+  await box.getByRole("button", { name: "Apply" }).click();
+  await expect(box).toHaveCount(0);
+  return [held[1], held[2]];
+}

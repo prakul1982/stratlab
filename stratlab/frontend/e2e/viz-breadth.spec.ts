@@ -1,13 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
+import { clearFilters, openRow, typeCustom, typeHeld } from "./calm-kit";
 import { open, sane, sessionAs } from "./pages-kit";
 
 // Release 241, Market breadth: a dot for each company, the share above the averages by day and every day's risers less fallers lead the page;
-// the table of measures, its alert and CSV, every chart, the sectors and the last 20 days stay under them.
+// the table of measures, every chart, the sectors, the last 20 days and the companies are closed rows under them, the alert at the end of the title.
 const dots = (p: Page) => p.getByTestId("bx-dots").locator("svg");
 const n = async (p: Page) => Number(await dots(p).getAttribute("data-n"));
 
 test("the picture, and everything the page had under it", async ({ page }, info) => {
-  const errors = await open(page, "/invest/breadth?group=nifty500", "Rose / fell");
+  const errors = await open(page, "/invest/breadth?group=nifty500", "The figures behind it");
   await expect(dots(page)).toBeVisible({ timeout: 30_000 });
   expect(await n(page)).toBeGreaterThan(5);
   await expect(dots(page).locator(".viz-big")).toHaveText(/^\d/);
@@ -17,20 +18,25 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
   expect(await y("breadth-picture")).toBeLessThan(await y("breadth-today"));
   expect(await y("breadth-today")).toBeLessThan(await y("breadth-charts"));
-  // what the page had: the measures with their alert and CSV, and every chart, table and note
+  // every table starts closed; what the page had is in them: the measures with their CSV, every chart, table and note
+  await expect(page.getByTestId("behind").locator("li[data-open]")).toHaveCount(0);
+  await openRow(page, "today");
   const today = page.getByTestId("breadth-today");
   for (const m of ["Rose / fell", "Rose for each fell", "Above 20-day average", "Above 50-day average", "Above 200-day average", "52-week highs / lows", "In Stage 2", "McClellan oscillator", "McClellan summation", "TRIN"])
     await expect(today.getByText(m, { exact: false }).first()).toBeVisible();
-  await expect(today.getByTestId("breadth-alert-open")).toBeVisible();
+  await expect(page.locator(".calm-actions").getByTestId("breadth-alert-open")).toBeVisible();
   await expect(today.getByRole("button", { name: /^Download CSV/ })).toBeVisible();
   await expect(page.getByTestId("breadth-counted")).toContainText("stocks counted");
-  // the companies behind the dots, every one a row, with their own CSV (folded on a phone)
-  const cos = page.getByTestId("breadth-companies");
-  if (info.project.name === "phone") await cos.getByRole("button").first().click();
+  // the companies behind the dots, every one a row, with their own CSV
+  const cos = await openRow(page, "companies");
   await expect(cos.locator("tbody tr").first()).toBeVisible();
   await expect(cos.getByRole("button", { name: /^Download CSV/ })).toBeVisible();
+  await openRow(page, "recent"); await openRow(page, "sectors");
+  await expect(page.getByTestId("breadth-sectors").locator("tbody tr").first()).toBeVisible();
+  await expect(page.getByTestId("breadth-recent").locator("tbody tr").first()).toBeVisible();
+  await openRow(page, "charts");
   if (info.project.name === "desktop") {
-    for (const c of ["Advance/decline line", "Share above averages", "New 52-week highs and lows", "McClellan oscillator", "McClellan summation index", "Share in Stage 2", "Breadth thrust measure", "TRIN", "The last 20 trading days"])
+    for (const c of ["Advance/decline line", "Share above averages", "New 52-week highs and lows", "McClellan oscillator", "McClellan summation index", "Share in Stage 2", "Breadth thrust measure", "TRIN"])
       await expect(page.getByTestId("breadth-charts").getByRole("heading", { name: c })).toBeVisible();
     // a day under the pointer says its own figures
     await page.getByTestId("bx-days").hover();
@@ -39,8 +45,8 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   await sane(page, errors);
 });
 
-test("the choices redraw the picture, stay in the address, and one Reset clears them; the range moves the pictures and the charts", async ({ page }) => {
-  const errors = await open(page, "/invest/breadth?group=nifty500", "Rose / fell");
+test("the choices redraw the picture, stay in the address, and one Clear sets them back; the range moves the pictures and the charts", async ({ page }) => {
+  const errors = await open(page, "/invest/breadth?group=nifty500", "The figures behind it");
   await expect(dots(page)).toBeVisible({ timeout: 30_000 });
   const all = await n(page);
   await page.getByTestId("bx-sectors").locator("summary").click();
@@ -59,13 +65,20 @@ test("the choices redraw the picture, stay in the address, and one Reset clears 
   await expect(page.getByTestId("bx-shares").locator(".viz-dayline")).toHaveCount(3);
   await page.getByTestId("bx-each").selectOption({ label: "New 52-week highs less lows" });
   await expect(page.locator(".bx-how")).toContainText("more new highs");
-  await page.getByRole("button", { name: /^Reset/ }).click();
+  // two days of the reader's own: the picture says them, and the dots are over them
+  const asked = page.waitForResponse((r) => r.url().includes("/invest/moves?")), [, to] = await typeHeld(page, "bx-period");
+  expect((await asked).status()).toBe(200);
+  await expect(dots(page)).toHaveAttribute("aria-label", new RegExp(`from .* to ${to}`));
+  await clearFilters(page);
   await expect.poll(() => n(page)).toBe(all);
-  await expect(page).not.toHaveURL(/sec=|avg=|o=/);
+  // Clear is for the filters: how the picture is drawn stays as chosen, on every page
+  await expect(page).not.toHaveURL(/[?&](sec|p)=/);
+  await expect(page).toHaveURL(/avg=/);
   await expect(page).toHaveURL(/group=nifty500|breadth$/);
   const days = async () => Number(await page.getByTestId("bx-days").locator("svg").getAttribute("data-n")), was = await days();
-  await page.getByRole("group", { name: "History charts' range" }).getByRole("button", { name: "3M" }).click();
+  await page.getByTestId("bx-range").selectOption({ label: "3 months" });
   await expect.poll(days).toBeLessThan(was);
+  await expect(page.getByTestId("filter-chips")).toContainText("3 months");
   // the other market opens on its own group
   await page.getByRole("radio", { name: "US", exact: true }).click();
   await expect(page.getByLabel("Group of stocks")).toHaveValue(/sp500|us_large/);
@@ -75,7 +88,7 @@ test("the choices redraw the picture, stay in the address, and one Reset clears 
 
 test("Free: the dots, the day's shares and counts, with the days behind Basic; and the page still reads when the companies can't be read", async ({ page }) => {
   await page.route("**/invest/heatmap?*", (r) => r.fulfill({ status: 500, body: "{}" }));
-  const errors = await open(page, "/invest/breadth?group=nifty500", "Rose / fell", sessionAs("free-token", "u-free", "free@example.com"));
+  const errors = await open(page, "/invest/breadth?group=nifty500", "The figures behind it", sessionAs("free-token", "u-free", "free@example.com"));
   await expect(page.getByTestId("breadth-picture")).toContainText("The companies couldn't be read just now");
   await expect(page.getByRole("list", { name: "Share of stocks above each average, on the day" })).toBeVisible();
   await expect(page.getByTestId("bx-days")).toHaveCount(0);

@@ -47,7 +47,7 @@
 .viz-bars li { display: grid; grid-template-columns: var(--viz-name, 104px) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 33px; font-size: 13.5px; }
 .viz-bars .viz-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ink); text-decoration: none; }
 .viz-bars a.viz-bar-name:hover { text-decoration: underline; }
-.viz-bar { display: block; height: 9px; min-width: 2px; border-radius: 2px; background: var(--dash); } .viz-bar.up { background: var(--up); } .viz-bar.down { background: var(--down); }
+.viz-bars .viz-bar { display: block; height: 9px; min-width: 2px; border-radius: 2px; background: var(--dash); } .viz-bars .viz-bar.up { background: var(--up); } .viz-bars .viz-bar.down { background: var(--down); }   /* inside the list only: FilterBar's own box is a .viz-bar too */
 .viz-bars .viz-bar-v { min-width: 58px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1080px) { .viz-sides { grid-template-columns: minmax(0, 1fr) 280px; } }

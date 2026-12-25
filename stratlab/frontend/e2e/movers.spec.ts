@@ -57,7 +57,7 @@ test("Free sees the top 5 of the default index, no filters and no CSV, and which
   expect(await table(page).locator("tbody tr").count()).toBeLessThanOrEqual(5);
   await expect(page.getByLabel("Stocks")).toBeDisabled();
   await moreFilters(page);
-  await expect(page.getByLabel("Market value", { exact: true })).toBeDisabled();
+  await expect(page.getByTestId("mv-min")).toBeDisabled();
   await expect(page.getByRole("button", { name: /^Download CSV/ })).toHaveCount(0);
   await sane(page, errors);
 });

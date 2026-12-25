@@ -16,7 +16,7 @@ export { Plot, Facts, circleName, nameFits, type Mark, type Drawn, type Tone } f
 export { PickMany, FindBox } from "./PickMany";
 export { MoveBars } from "./MoveBars";
 export { DayPlot, type DayLine, type DayBar } from "./Days";
-export { CompaniesTable } from "./CompaniesTable";
+export { useCompaniesRow } from "./CompaniesTable";
 export { AxisBars, type AxisRow } from "./AxisBars";
 export { DayCounts } from "./DayCounts";
 export { SideBars } from "./SideBars";
