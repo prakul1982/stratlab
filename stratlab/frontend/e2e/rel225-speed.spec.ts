@@ -147,3 +147,16 @@ test("the screener doesn't download the Research page", async ({ page }) => {
   expect(js).not.toContain("DocSpecView");
   expect(js).not.toContain("DeckPass");
 });
+
+test("while the analysis loads, the Ask button is seen but can't be pressed: no hole in the row of buttons", async ({ page }) => {
+  test.setTimeout(120_000);
+  let release!: () => void;
+  const held = new Promise<void>((ok) => { release = ok; });
+  await page.route(/\/research\/deep\/TATASTEEL\/web/, async (r) => { await held; await r.fallback(); });
+  await openPage(page, "/research/IN/TATASTEEL", "Key numbers");
+  const place = page.getByTestId("ask-place");
+  await expect(place).toBeVisible();
+  await expect(place).toBeDisabled();
+  release();
+  await expect(page.getByTestId("ask-open")).toBeEnabled({ timeout: 60_000 });
+});

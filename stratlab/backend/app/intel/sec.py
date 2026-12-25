@@ -1783,7 +1783,7 @@ class SEC(Source):
     def release(self, d: dict) -> str:
         return self.release_doc(d)[1]
 
-    def predecessor(self, cik: int, subs: dict) -> tuple[int, dict] | None:
+    def predecessor(self, cik: int, subs: dict, symbol: str = "") -> tuple[int, dict] | None:
         """The company a new holding company took over from, when the listed company was put under one (Exxon Mobil
         under ExxonMobil Holdings in 2026, filed as an 8-K12B): its own filings carry the years of results. Found among
         the filers of the new company's documents (the old company files the first reports for it), as the one with
@@ -1798,7 +1798,8 @@ class SEC(Source):
         # Release 230 (Sysco Holdings Corp, Dec 2026: "registered recently" on Sysco's page): the registrant the S&P 500's list names for its
         # ticker, when that one trades under no ticker of its own now: the same company before the holding company
         from ..universes import sp500_ciks
-        listed = {c for t in subs.get("tickers") or [] if (c := sp500_ciks().get(str(t).upper())) and c != cik}
+        # (Release 234: `symbol`, the ticker asked for, too: a new registrant's own filing list names no ticker in its first weeks)
+        listed = {c for t in [*(subs.get("tickers") or []), symbol] if (c := sp500_ciks().get(str(t).upper())) and c != cik}
         filers = [*listed, *filers]
         for other in list(dict.fromkeys(f for f in filers if f != cik))[:4]:
             try:
@@ -1818,11 +1819,11 @@ class SEC(Source):
         return None
 
     @staticmethod
-    def index_registrant(cik: int, subs: dict) -> bool:
+    def index_registrant(cik: int, subs: dict, symbol: str = "") -> bool:
         """Release 230: whether the S&P 500's list gives a ticker of this registrant to another one (a holding company put over it since)."""
         from ..universes import sp500_ciks
         known = sp500_ciks()
-        return any(known.get(str(t).upper()) not in (None, cik) for t in subs.get("tickers") or [])
+        return any(known.get(str(t).upper()) not in (None, cik) for t in [*(subs.get("tickers") or []), symbol])
 
     REPORTING_TTL = 7 * 86400
 
@@ -1899,7 +1900,7 @@ class SEC(Source):
             return None
         acc, doc = rec["accessionNumber"][i], (rec.get("primaryDocument") or [""] * len(forms))[i]
         url = f"https://www.sec.gov/Archives/edgar/data/{int(subs.get('cik') or 0)}/{acc.replace('-', '')}/{doc}"
-        hit = self.cache.get(("ads", url))
+        hit = self.cache.get(("ads", 2, url))              # 2: Release 234, a preferred series' depositary shares left out
         if hit is not None:
             return hit
         # a foreign company's report that couldn't be read now: said, so its market value isn't taken on trust (R6V-001)
@@ -1918,7 +1919,7 @@ class SEC(Source):
             return unread
         text = filing_text(bytes(buf).decode("utf-8", "replace"))
         out = {**ads_ratio(text), "treasury": treasury_held(text), "form": forms[i], "url": url}
-        self.cache.set(("ads", url), out, 30 * 86400)
+        self.cache.set(("ads", 2, url), out, 30 * 86400)
         return out
 
     def filing_data(self, cik: int, filing: dict) -> dict | None:
@@ -2026,7 +2027,7 @@ class SEC(Source):
         got = self.filing_data(cik, filing) if filing else None
         return dict((got or {}).get("classes") or {})
 
-    def facts_of(self, cik: int, subs: dict) -> dict:
+    def facts_of(self, cik: int, subs: dict, symbol: str = "") -> dict:
         """R211: everything a company's figures are read from: {"facts": the SEC's company facts with its predecessor's (a new holding
         company's), its own of a combined report, and the newest annual and quarterly reports they lack (None without any), "before":
         predecessor(), "filed_with": filed_with()'s, "reporting_name": the predecessor registrant's own name}. The one reader of a company's
@@ -2038,8 +2039,8 @@ class SEC(Source):
                 raise
             facts = None
         # (Release 230: or a registrant with no annual report yet whose ticker the S&P 500's list gives another registrant: see predecessor)
-        moved = not _forms(subs) & {"10-K", "20-F", "40-F"} and self.index_registrant(cik, subs)
-        before = self.predecessor(cik, subs) if _forms(subs) & {"8-K12B", "8-K12G3"} or moved else None
+        moved = not _forms(subs) & {"10-K", "20-F", "40-F"} and self.index_registrant(cik, subs, symbol)
+        before = self.predecessor(cik, subs, symbol) if _forms(subs) & {"8-K12B", "8-K12G3"} or moved else None
         reporting_name = ""
         if before:                            # the years before a new holding company took over: the old company's
             try:
@@ -2077,7 +2078,7 @@ class SEC(Source):
                 if e.busy:
                     raise
                 subs = {}                         # no filing list on record: classified from the ticker alone
-            got = self.facts_of(cik, subs)
+            got = self.facts_of(cik, subs, symbol)
             facts, before, filed_with, reporting_name = got["facts"], got["before"], got["filed_with"], got["reporting_name"]
             if facts is None:                     # no figures filed as data at all
                 raise NoNumbers(self.name, no_results(subs, None, symbol))
@@ -2516,6 +2517,11 @@ ADS_RATIO = re.compile(
     r"(?:american\s+deposit[ao]ry\s+(?:shares?|receipts?)|\bADSs?|\bADRs?)\b[^.;]{0,100}?\b"
     r"represent(?:s|ing)\s+(?:an\s+ownership\s+interest\s+in\s+|the\s+right\s+to\s+receive\s+)?"
     r"(?P<n>" + _NUM + r")\s+(?:\(\s*[\d.,/]+\s*\)\s+)?(?:of\s+(?:one|an?)\s+)?(?P<rest>[^.;%]{0,60}?)\b(?:shares?|stock)\b", re.I)
+# Release 234 (Arch Capital, "its market value doesn't agree with its own figures"): a cover page that lists depositary shares for a series of its
+# preferred stock ("Depositary shares, each representing a 1/1,000th interest in a 5.45% Series F preferred share") says nothing of its common
+# shares. American depositary shares of a preferred class are the listed share itself (Itaú), so those are left in.
+PREFERRED_DS = re.compile(r"(?<!american )(?<!american\xa0)\bdeposit[ao]ry\s+shares?\b(?:(?!\bdeposit[ao]ry\b|\bAmerican\b|\bcommon\s+s|\bordinary\s+s)[^;]){0,260}?"
+                          r"\bprefer(?:red|ence)\b(?:\s+(?:shares?|stock))?", re.I)
 COVER = re.compile(r"pursuant\s+to\s+section\s+12\s*\(\s*b\s*\)", re.I)
 
 
@@ -2559,6 +2565,7 @@ def ads_ratio(text: str) -> dict:
         after = max(500, 200 + listed.end()) if listed else 500
         toc = re.search(r"table\s+of\s+contents", cover[after:], re.I)
         cover = cover[: after + toc.start()] if toc else cover
+    cover = PREFERRED_DS.sub(" ", cover)
     ads = bool(re.search(r"deposit[ao]ry|\bADSs?\b|\bADRs?\b", cover, re.I))
     if not ads:
         return {"ratio": None, "ads": False}

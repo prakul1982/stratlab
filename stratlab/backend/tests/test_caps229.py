@@ -83,3 +83,46 @@ def test_a_tile_without_a_page_is_named_as_the_index_names_it():
     assert heatmap.tile("GOOG", row, None, None, "US")["n"] == "Alphabet Inc. (Class C)"
     assert heatmap.tile("BIRET", row, None, None, "IN")["n"] == "BIRET"
     assert heatmap.tile("MSFT", row, {"name": "MICROSOFT CORP"}, None, "US")["n"] == "Microsoft Corp"
+
+
+def test_a_new_parent_is_matched_by_the_ticker_asked_for():
+    """Release 234: the new registrant's own filing list names no ticker in its first weeks; its page still finds the reports."""
+    class S(sec.SEC):
+        def submissions(self, cik, fresh=False):
+            name, own = ("SYSCO CORP", []) if cik == 96021 else ("COCA COLA CO", ["KO"])
+            return {"name": name, "sic": "5140", "tickers": own, "filings": {"recent": {"form": ["10-K"], "accessionNumber": [f"{cik:010d}-26-000001"]}}}
+    new = {"name": "Sysco Holdings Corp", "sic": "", "tickers": [], "filings": {"recent": {"form": ["S-4"], "accessionNumber": ["0001104659-26-000001"]}}}
+    s = S()
+    assert not s.index_registrant(2100000, new) and s.index_registrant(2100000, new, "SYY")
+    assert s.predecessor(2100000, new) is None and s.predecessor(2100000, new, "SYY")[0] == 96021
+    assert s.predecessor(2100000, new, "KO") is None                                         # another company's ticker finds nothing
+
+
+def test_a_company_with_no_annual_report_has_a_page():
+    """Release 234: a page with no profit table failed at interest cover ('NoneType' object is not iterable), so Honeywell Aerospace's and every
+    such company's page could never be built again."""
+    from app import deepdive
+    from app.intel import key_facts
+    assert deepdive._years(None) == deepdive._years({"cols": None}) == []
+    assert key_facts.interest_cover_value({"cols": None, "rows": {}}) is None
+    p = {"name": "HONEYWELL AEROSPACE INC", "ratios": {}, "pl": None, "balance": None, "cashflow": None, "quarters": None, "industry_path": [], "region": "US",
+         "unit": "$ million", "currency": "USD", "documents": [], "foreign": True, "no_numbers": "Only quarterly results filed so far."}
+    f = stock_pages.facts("US", "HONA", p, {}, {}, None, {"price": 201.0, "price_at": "2026-12-24"}, [], "Listed in the US", None, {"no_numbers": p["no_numbers"]})
+    assert f["no_numbers"] and f["price"] == 201.0
+
+
+def test_depositary_shares_of_a_preferred_series_are_not_the_common_shares():
+    head = "Securities registered pursuant to Section 12(b) of the Act: Title of each class Trading Symbol(s) Name of each exchange on which registered "
+    arch = (head + "Common shares, $0.0011 par value per share ACGL NASDAQ Stock Market Depositary shares, each representing a 1/1,000th interest in a "
+            "5.45% Series F preferred share ACGLO NASDAQ Stock Market Depositary shares, each representing a 1/1,000th interest in a 4.55% Series G "
+            "preferred share ACGLN NASDAQ Stock Market Securities registered pursuant to Section 12(g) of the Act: None")
+    assert sec.ads_ratio(arch) == {"ratio": None, "ads": False}
+    tsmc = head + "Common Shares, par value NT$10.00 each* New York Stock Exchange American Depositary Shares, each representing five Common Shares TSM NYSE"
+    assert sec.ads_ratio(tsmc) == {"ratio": 5, "ads": True}
+    itau = head + "American Depositary Shares, each representing 1 preferred share, without par value ITUB New York Stock Exchange"
+    assert sec.ads_ratio(itau) == {"ratio": 1, "ads": True}
+    both = (head + "American Depositary Shares, each representing two ordinary shares ABC NYSE Depositary shares, each representing a 1/40th interest in a "
+            "Series A preferred share ABCP NYSE")
+    assert sec.ads_ratio(both) == {"ratio": 2, "ads": True}
+    plain = head + "Depositary Shares, each representing ten ordinary shares XYZ NYSE Preferred shares XYZP NYSE"
+    assert sec.ads_ratio(plain)["ads"]                                                        # the word "preferred" belongs to another class
