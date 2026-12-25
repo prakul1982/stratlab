@@ -28,6 +28,9 @@ engine's build (`universe.kinds_settled`) and on every public or shared page (`p
 a rule of this sort there, once, and bump only `membership`.** A rules bump would ask the AI's fit and audit questions again for every theme
 (`theme_base.misfit_moves`, `audit_moves` keep their answer by RULES). Replay: 21 golden themes and live captures of the three US and Indian themes, before and after.
 
+- Creator hunt (25 Dec): the old scratch folder with hunt.py, the skip list and the spreadsheet is gone; a rebuilt script read about 300 YouTube pages in
+  two minutes and YouTube answered with a CAPTCHA, so it was stopped with nothing added. Don't get around it. The proper way is the YouTube Data API
+  (a free key from the owner's Google account); the list of people already written to is `outreach_list.json`.
 - Release 232 (25 Dec): the sample deck is made again when a release changes how pages are drawn, not only at a newer close (Release 230's decks had no
   symbols beside figures, the sample still did, and Christmas Day has no close). Each kept deck records what drew it (`files.drawn_by`, meta "drawn");
   `theme_routes.refresh_sample` compares. `/decks/india-defence.pdf` (a file in the repo, linked directly) is that day's sample; it does not renew itself.
