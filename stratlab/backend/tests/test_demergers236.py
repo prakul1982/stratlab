@@ -367,3 +367,19 @@ def test_every_file_that_reads_past_candles_uses_the_rule_or_is_known_not_to_tes
         assert call in (APP / f).read_text(), f
     main = (APP / "main.py").read_text()
     assert "demergers.setup(corp_job.sources)" in main and "map(demergers.with_note," in main
+
+
+def test_a_company_that_could_not_be_read_is_asked_again_after_a_restart():
+    from app import corp_actions as CA
+
+    class Down:
+        def actions_of(self, sym):
+            raise KeyError("down")
+
+    class Up:
+        def actions_of(self, sym):
+            return "nse", [{"symbol": "RELIANCE", "subject": "Demerger", "exDate": "20-Jul-2023", "recDate": "20-Jul-2023", "comp": "Reliance Industries"}]
+    assert CA._own_list("RELIANCE", Down()) == []
+    assert CA._own_list("RELIANCE", Up()) == []            # a list that is down isn't asked for ten minutes
+    CA.forget_all()
+    assert [r["ex_date"] for r in CA._own_list("RELIANCE", Up())] == ["2023-07-20"]

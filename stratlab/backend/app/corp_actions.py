@@ -377,6 +377,16 @@ def forget_cached() -> None:
         _cal_memo.clear()
 
 
+def forget_all() -> None:
+    """Everything kept in memory here and the exchange's list of demergers, as after a restart (each test starts so: a company one test
+    couldn't read stayed "none found" for the next)."""
+    from . import demergers
+    forget_cached()
+    for kept in (_empty, _unadj, _held):
+        kept.clear()
+    demergers.forget()
+
+
 def load(region: str) -> dict:
     cal = db.json_value(db.get_setting(KEY + region), {})
     cal = cal if isinstance(cal, dict) else {}
