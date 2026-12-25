@@ -344,6 +344,7 @@ class ScreenRunReq(BaseModel):
     desc: bool = True
     limit: int = Field(100, ge=1, le=500)
     offset: int = Field(0, ge=0, le=100000)
+    points: Optional[list[str]] = Field(None, max_length=4)          # Release 241: what the picture places, sizes and colours the matches by
 
 
 class ScreenSaveReq(BaseModel):

@@ -151,28 +151,28 @@ test("screener: the numeric filters are one table with equal boxes, and the resu
   const errors = await open(page, "/research/screens?region=IN", "Screener");
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
   if (phone) {
-    // folded: the filters are one "Filters" bar, the results are under it, and "Save this screen" isn't in the way
-    await expect(page.getByRole("heading", { name: "Filters", exact: true })).toBeVisible();
+    // folded: the number filters are one "Figures" bar, the results are under it, and "Save this screen" isn't in the way. (Changed on purpose, Release 241,
+    // owner: "filters are always on show": the choices are drop-downs above, so the results start after them; Save is under the results)
+    await expect(page.getByRole("heading", { name: "Figures", exact: true })).toBeVisible();
     const results = await page.getByRole("heading", { name: /companies match/ }).boundingBox();
-    const save = page.getByRole("heading", { name: "Save this screen" });
-    await expect(save).toBeHidden();
-    expect(results!.y, "the results start near the top").toBeLessThan(700);
+    const save = await page.getByRole("heading", { name: "Save this screen" }).boundingBox();
+    expect(results!.y, "the results start within a screen and a bit").toBeLessThan(1100);
+    expect(save!.y, "Save comes after the results").toBeGreaterThan(results!.y);
     await page.getByRole("button", { name: /Show filters/ }).click();
-    await expect(save).toBeVisible();
   }
   if (!phone) {
     // the results fit beside the filters: no sideways scroll in their table at 1440
     const fits = await page.locator(".screens-table .k-tbl-wrap").evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
     expect(fits, "the results table scrolls sideways").toBe(true);
   }
-  const ranges = page.getByRole("table", { name: "Filters on figures: at least and at most" });
-  await expect(ranges.getByRole("columnheader")).toHaveText(["Measure", "At least", "At most"]);
+  // (changed on purpose, Release 241: each measure is a picture of where the companies sit with two handles, over the same two boxes)
+  const ranges = page.getByRole("group", { name: "Filters on figures: at least and at most" });
   // the names are whole (they wrap, never end in "…"), and every box is the same width whether its unit is % or ×
-  const names = await ranges.locator("tbody th").allInnerTexts();
+  const names = await ranges.locator(".screens-fname").allInnerTexts();
   expect(names.join(" ")).toContain("Revenue growth, 3 years");
   expect(names.join(" ")).toContain("Return on capital employed");
   expect(names.every((x) => !x.includes("…"))).toBe(true);
-  const boxes = await ranges.locator("input").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  const boxes = await ranges.locator("input.k-input").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
   expect(boxes.length).toBeGreaterThanOrEqual(12);
   expect(new Set(boxes).size, `box widths ${boxes}`).toBe(1);
   expect(await overflowing(page, ".screens-ranges"), "a label running out of its cell").toBe(0);
@@ -190,7 +190,7 @@ test("screener: when the filters can't load, there is a Try again", async ({ pag
   await expect(again).toBeVisible({ timeout: 30_000 });
   fail = false;
   await again.click();
-  await expect(page.getByRole("table", { name: "Filters on figures: at least and at most" }).or(page.getByRole("button", { name: /Show filters/ }))).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("group", { name: "Filters on figures: at least and at most" }).or(page.getByRole("button", { name: /Show filters/ }))).toBeVisible({ timeout: 30_000 });
 });
 
 test("trend scan: build your own rules, run them over a group, and keep the scan", async ({ page }, info) => {

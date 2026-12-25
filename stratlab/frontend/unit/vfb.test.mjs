@@ -50,8 +50,9 @@ test("VR1-101, VR1-103, VR1-104: the scan page says things once; the screener's 
   assert.doesNotMatch(s, /<p className="k-small k-muted">Pick a scan and a group/);
   assert.doesNotMatch(s, /: "A match says the rule held on the date shown/);
   assert.match(read("src/pages/Screens.tsx"), /className="k-stack screens-main"/);
-  assert.match(css, /\.screens-main > \.screens-save \{ order: -1; \}/);
-  assert.match(css, /\.screens-table th\[scope="row"\] \{ min-width: 200px; \}/);
+  // (changed on purpose, Release 241: Save is in the filter bar's own button and its card under the results; the name wraps beside seven figures)
+  assert.match(read("src/pages/Screens.tsx"), /saveBox\.current\?\.scrollIntoView[\s\S]*Save this screen<\/button>/);
+  assert.match(read("src/components/screenpic.css"), /\.screens-table \.k-tbl-wrap \.k-table tbody th > a:first-child[^{]*\{ white-space: normal; \}/);
   // (changed on purpose, clean209: .inv-bounds is used by no page; its rules went)
 });
 

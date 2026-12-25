@@ -112,14 +112,13 @@ test("item 11: Compare shows its two companies as one table; a link with no mark
   assert.match(r, /if \(!params\.get\("region"\) && !t\.tried\)/);                                              // LIVE2-021
 });
 
-test("item 9: the Screener's numeric filters are a table; one Filters (n) bar on a phone; results before Save", () => {
-  const s = read("src/pages/Screens.tsx");
-  assert.match(s, /<DataTable label="Filters on figures: at least and at most"/);
-  assert.match(s, /className="k-input-unit"/);                                                              // the unit inside the box, whatever it is
-  assert.match(s, /title=\{n \? `Filters \(\$\{n\}\)` : "Filters"\}/);
-  assert.match(s, /className=\{`screens-save\$\{showFilters \? "" : " folded"\}`\}/);
-  const css = read("src/styles.css");
-  assert.match(css, /\.screens-main > \.screens-save\.folded \{ display: none; \}/);
+test("item 9: the Screener's numeric filters are one list of sliders with two boxes each; one Figures (n) bar on a phone; results before Save", () => {
+  // (changed on purpose, Release 241, owner: "every filter in plain view": each measure is a picture of where the companies sit, its two handles and the same two boxes)
+  const s = read("src/pages/Screens.tsx"), f = read("src/components/ScreenPicture.tsx");
+  assert.match(f, /role="group" aria-label="Filters on figures: at least and at most"/);
+  assert.match(f, /className="k-input-unit"/);                                                              // the unit inside the box, whatever it is
+  assert.match(s, /title=\{figures \? `Figures \(\$\{figures\}\)` : "Figures"\}/);
+  assert.ok(s.indexOf('label="Companies that match"') < s.indexOf('className="screens-save"'), "the results come before Save, on a phone too");
 });
 
 test("item 12 (LIVE2-020): the Screener's filters that can't load say so with a Try again", () => {

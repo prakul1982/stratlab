@@ -67,7 +67,7 @@ test("LIVE9B-012: owner patterns: centred sign-in, net worth said once, even hom
   // (changed on purpose, site86 SCROLL: the shorter card no longer spreads its rows; the longer list gives way to it and scrolls, kit ScrollList)
   assert.match(css, /\.k-scroll-box\[data-over\] \{ flex: 1 0 auto; height: var\(--k-scroll-in, auto\); \}/);
   assert.match(css, /@media \(min-width: 900px\) \{ \.h-sum \{ grid-template-columns: minmax\(0, 560px\) minmax\(0, 1fr\); \} \}/);
-  assert.match(css, /\.screens-fname \{ display: block; font-size: 14px; \}/);
+  assert.match(read("src/components/screenpic.css"), /\.screens-fname \{ display: block; font-size: 14px; \}/);          // (moved, Release 241: the Screener's sliders have their own stylesheet)
   const nw = read("src/pages/money/NetWorthPage.tsx");
   assert.doesNotMatch(nw, /\{ id: "net", k: <b>Net worth<\/b>/);
   assert.match(read("src/pages/HoldingsPage.tsx"), /<div className="h-sum">\n\s*<FigureTable label="Where your stocks stand"/);

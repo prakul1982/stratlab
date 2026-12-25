@@ -61,6 +61,12 @@ RANGES = {
                                            "promoter, such as ITC or HDFC Bank, is at 0. India only."),
     "from_high": ("Price vs 52-week high", "%", "How far the last price is from the highest price of the last year. "
                                                 "-10 means 10% below the high; 0 means at the high."),
+    # Release 241 (the owner: "maximum level of filtering"): the size as an amount and the moves the heatmap already keeps for every listed stock
+    "market_cap": ("Market value", "cap", "The share price times the shares, in ₹ crore for India and $ million for the US."),
+    "chg_1m": ("1-month price change", "%", "The last close against the close 30 days earlier." + (NO_MOVE := " A stock listed later than that, or with no recent closes, has none.")),
+    "chg_3m": ("3-month price change", "%", "The last close against the close 91 days earlier." + NO_MOVE),
+    "chg_1y": ("1-year price change", "%", "The last close against the close a year earlier." + NO_MOVE),
+    "vol_x": ("Volume against its average", "x", "The last day's shares traded as a multiple of the 20 sessions before it. 2 means twice as many."),
 }
 INDIA_RANGES = {"promoters"}          # filed only in India: not offered on the US list, and left out of a screen carried over to it
 # size bands. India: by rank in market value, as SEBI's categories for mutual funds define large (the 100 largest
@@ -100,7 +106,13 @@ HELP = {
 }
 # the table's columns; sorting is allowed on any of them
 COLUMNS = ("name", "symbol", "sector", "market_cap", "price", "from_high", "sales_cagr_3y", "sales_cagr_5y", "profit_cagr_3y", "profit_cagr_5y", "net_margin", "opm",
-           "debt_equity", "roe", "roce", "div_yield", "pe", "promoters", "stage", "red_flags")
+           "debt_equity", "roe", "roce", "div_yield", "pe", "promoters", "stage", "red_flags", "chg_1m", "chg_3m", "chg_1y", "vol_x")
+MOVES = ("chg_1m", "chg_3m", "chg_1y", "vol_x")
+# Release 241: the sliders' pictures (spread) and the matches' (points)
+SPREAD_BINS = 36
+LOG_SPREAD = {"market_cap", "vol_x", "pe"}          # a few are hundreds of times the middle one: drawn on a scale of multiples
+MAX_POINTS = 500                                    # circles one picture draws: the largest matches, and the page says so
+PLOTS = tuple(RANGES) + ("price", "red_flags", "stage")
 
 
 class ScreenError(ValueError):
@@ -455,6 +467,22 @@ _mem_lock = threading.Lock()
 _version: dict[str, int] = {}
 
 
+def with_moves(region: str, rows: list[dict]) -> list[dict]:
+    """Release 241: each row with the changes over a month, three months and a year and the last day's volume against its average, from the
+    rows the daily breadth run keeps for the heatmap (one stored read; no price source). None where it keeps none for a stock."""
+    try:
+        from . import heatmap
+        got, at = heatmap.load(region).get("stocks") or {}, heatmap.PERIODS
+    except Exception as e:
+        print("screens: no price changes:", region, str(e)[:120])
+        got, at = {}, ()
+    for r in rows:
+        h = got.get(r["symbol"])
+        vol, avg = (_num(h[-2]), _num(h[-1])) if h else (None, None)
+        r.update({f"chg_{p}": _num(h[1 + at.index(p)]) if h else None for p in ("1m", "3m", "1y")}, vol_x=round(vol / avg, 2) if vol is not None and avg else None)
+    return rows
+
+
 def _changed(region: str) -> None:
     _version[region] = _version.get(region, 0) + 1
 
@@ -515,6 +543,7 @@ def _read_index(region: str) -> dict:
         with_us_red(index["rows"])               # always the newest stored count, whenever the index was built
     else:                                        # an index stored before: each company once, ranked by size
         index["rows"] = with_ranks(one_per_company(index["rows"], stock_pages.nse_twins()))
+    with_moves(region, index["rows"])
     with _mem_lock:
         index = _with_prices(region, _with_built(region, index))
         _mem[region] = (time.time(), index)
@@ -735,7 +764,7 @@ def matches(region: str, r: dict, f: dict, cover=_LIVE) -> bool:
 
 
 def run(region: str, filters: dict, sort: str = "market_cap", desc: bool | None = None, limit: int = 100, offset: int = 0,
-        index: dict | None = None) -> dict:
+        index: dict | None = None, points: list[str] | None = None) -> dict:
     """The companies that meet the conditions, sorted by the column picked (the largest market value first by
     default). Companies without a value in the sort column come last, whichever way it's sorted."""
     f = clean(region, filters)
@@ -759,7 +788,57 @@ def run(region: str, filters: dict, sort: str = "market_cap", desc: bool | None 
     oldest, newest = rows_as_of(page, as_of(index))
     return {"region": region, "filters": f, "sort": sort, "desc": bool(desc), "total": len(rows), "offset": offset,
             "rows": page, "indexed": len(index["rows"]), "as_of": oldest, "as_of_newest": newest, "stale": stale_rows(page), "index_at": index.get("at"),
-            "no_value": no_value(region, index["rows"], f, cover) if offset == 0 else {}, "insider_note": insider_note(f, cover)}
+            "no_value": no_value(region, index["rows"], f, cover) if offset == 0 else {}, "insider_note": insider_note(f, cover), **({"points": plotted(rows, points)} if points and offset == 0 else {})}
+
+
+def plotted(rows: list[dict], points: list[str]) -> dict:
+    """Release 241: the matches as the picture draws them, the largest MAX_POINTS by market value: {"columns", "rows": [[symbol, name, sector,
+    market value, one value a column asked for]], "of"}: every match, not only the table's page of them, in one short list."""
+    cols = [c for c in dict.fromkeys(points) if c in PLOTS][:4]
+    if not cols:
+        raise ScreenError("Pick what the picture shows from its lists.")
+    big = sorted(rows, key=lambda r: (-(_num(r.get("market_cap")) or 0.0), r["name"].lower()))[:MAX_POINTS]
+    return {"columns": cols, "of": len(rows), "rows": [[r["symbol"], r["name"], r.get("sector"), _num(r.get("market_cap")), *(_num(r.get(c)) for c in cols)] for r in big]}
+
+
+_spreads: dict[str, tuple[int, dict]] = {}
+
+
+def _nice(v: float, up: bool) -> float:
+    """v moved outward to a round figure (two digits), so a slider's end reads as one."""
+    if not v:
+        return 0.0
+    step = 10 ** (math.floor(math.log10(abs(v))) - 1)
+    return float(f"{(math.ceil if up else math.floor)(round(v / step, 6)) * step:.6g}")
+
+
+def spread(region: str) -> dict:
+    """Release 241: where every company sits on each number filter, for the sliders: {"measures": {id: {"lo", "hi", "log", "bins", "n"}}}. The ends are
+    round figures outside the middle 96% of companies; one past an end is counted in the bar at it. Worked out once for each state of the index."""
+    region = region.upper() if str(region).upper() in REGIONS else "IN"
+    index, at = load_index(region), version(region)
+    hit = _spreads.get(region)
+    if hit and hit[0] == at:
+        return hit[1]
+    out = {}
+    for k in RANGES:
+        if region != "IN" and k in INDIA_RANGES:
+            continue
+        log = k in LOG_SPREAD
+        vals = sorted(v for v in (_num(r.get(k)) for r in index["rows"]) if v is not None and (v > 0 or not log))
+        if len(vals) < 2:
+            continue
+        lo, hi = _nice(vals[int(0.02 * (len(vals) - 1))], False), _nice(vals[math.ceil(0.98 * (len(vals) - 1))], True)
+        if hi <= lo:
+            continue
+        g = math.log if log else float
+        a, z, bins = g(lo), g(hi), [0] * SPREAD_BINS
+        for v in vals:
+            bins[max(0, min(SPREAD_BINS - 1, int((g(min(max(v, lo), hi)) - a) / (z - a) * SPREAD_BINS)))] += 1
+        out[k] = {"lo": lo, "hi": hi, "log": log, "bins": bins, "n": len(vals)}
+    got = {"region": region, "indexed": len(index["rows"]), "measures": out}
+    _spreads[region] = (at, got)
+    return got
 
 
 def no_value(region: str, rows: list[dict], f: dict, cover=_LIVE) -> dict[str, int]:
@@ -806,8 +885,10 @@ def describe(region: str, f: dict) -> list[str]:
         out.append("Size: " + ", ".join(CAP_BANDS[region][c][0].split(" (")[0] for c in f["cap"]))
     for k, b in f["ranges"].items():
         label, unit = RANGES[k][0], RANGES[k][1]
-        u = "%" if unit == "%" else ""
-        n = lambda x: f"{x:g}{u}"           # noqa: E731
+        def n(x, unit=unit):
+            if unit == "cap":                # Release 241: "Market value at least ₹20,000 crore"
+                return f"₹{x:,.0f} crore" if region == "IN" else f"${x:,.0f} million"
+            return f"{x:g}{'%' if unit == '%' else ''}"
         if b["min"] is not None and b["max"] is not None:
             out.append(f"{label} between {n(b['min'])} and {n(b['max'])}")
         elif b["min"] is not None:

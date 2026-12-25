@@ -83,8 +83,9 @@ test("FORMS: Figures' save form has the name, the weekly email and Save screen o
   expect(Math.abs(tick!.y + tick!.height - (name!.y + name!.height)), "the weekly email level with the name's box (VR3-007)").toBeLessThanOrEqual(2);
   expect(tick!.x, "between the name and Save screen").toBeGreaterThan(name!.x + name!.width - 1);
   expect(go!.x).toBeGreaterThan(tick!.x + tick!.width - 1);
-  // the size chips fill each line of the filter column, each on one line
-  expect(await filled(page.getByRole("group", { name: "Company size", exact: true }))).toMatchObject({ ragged: 0, tall: 0 });
+  // (changed on purpose, Release 241: the sizes are one drop-down in the filter bar; every one of the bar's boxes is on one line, one height)
+  const tall = await page.getByTestId("filter-bar").locator(".viz-pick").evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))]);
+  expect(tall, "the filters' boxes are one height").toHaveLength(1);
 });
 
 test("PAGING: the earnings calls list asks the server for its next page as the reader scrolls, and says how far it has come", async ({ page }) => {

@@ -751,6 +751,14 @@ def screen_index():
         # the peers and the screens drew no market value (ci60)
         with screens._mem_lock:
             screens._mem.pop(region, None)
+        # Release 241: the price changes the Screener filters and draws by, as the daily breadth run stores them (the last close, a day, a week, a month,
+        # three months, the year so far, a year, the last day's volume and its 20-day average); one company has no year yet
+        from app import heatmap
+        have = heatmap.load(region)["stocks"]
+        mv = random.Random(241)
+        heatmap.save(region, end.date().isoformat(), {**{r["symbol"]: [r["price"], round(mv.uniform(-3, 3), 2), round(mv.uniform(-6, 6), 2), round(mv.uniform(-12, 14), 2), round(mv.uniform(-20, 28), 2),
+                                                                         round(mv.uniform(-30, 40), 2), None if i == 3 else round(mv.uniform(-35, 70), 2), round(mv.uniform(2e5, 9e6)), 2e6]
+                                                         for i, r in enumerate(rows)}, **have})
 
 
 def company_tables_world(mp):

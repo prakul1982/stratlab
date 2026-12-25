@@ -1227,32 +1227,11 @@ body:has(main .k-state.error button, main .k-state.error a.btn) .banner .account
   cursor: pointer; }
 .cmpd-x:hover, .cmpd-x:focus-visible { background: var(--chip); color: var(--ink); }
 .cmpd-files { margin-top: 12px; flex-wrap: wrap; align-items: center; gap: 8px; }
-.screens-table td:first-child { white-space: normal; min-width: 180px; }
-.screens-table th[scope="row"] { min-width: 200px; }
+.screens-table td:first-child { white-space: normal; }
 .screens-table td { white-space: normal; }
 .screens-table .k-table :is(th, td) { padding-inline: 10px; }
-.scr-sector { display: none; }
-/* beside the open filters (1361 to 1480px) the Sector column moves under the company's name, so the table needs no sideways scroll */
-@media (min-width: 1361px) and (max-width: 1480px) { .screens-table .k-table :is(th, td):nth-child(2) { display: none; } .scr-sector { display: inline; } }
 .screens-table td.k-num { white-space: nowrap; }
    /* VR1-103: a company's name was wrapping over three lines beside a sector column with room to spare */
-/* VR1-104: on a phone, "Save this screen" sits under the filters it saves, not 20 company cards further down */
-/* UI-CO item 9: on a phone the results come first: the filters are one folded "Filters (n)" bar; opened, "Save this screen" sits under them (VR1-104), folded it is not in the way */
-@media (max-width: 640px) { .screens-main > .screens-save { order: -1; } .screens-main > .screens-save.folded { display: none; } }
-@media (min-width: 1361px) { .k-split2.screens-split { grid-template-columns: 360px minmax(0, 1fr); } }
-.screens-ranges .k-table { table-layout: fixed; }
-.screens-ranges .k-table :is(th, td) { white-space: normal; max-width: none; min-width: 0; padding: 8px 6px; vertical-align: middle; }
-.screens-ranges .k-table :is(th, td):first-child { padding-left: 10px; }
-.screens-ranges .k-table :is(th, td):nth-child(n+2) { width: 84px; }
-.screens-ranges .k-table :is(th, td):first-child { width: auto; }
-.screens-ranges .k-input-unit { --unit-w: 30px; }
-.screens-ranges .k-input { height: 38px; padding: 0 var(--unit-w, 30px) 0 10px; font-size: 14px; }
-/* LIVE9B-012: the (i) follows the label's last word, never wrapping under it on a line of its own (6 of 9 rows were taller for it) */
-.screens-fname { display: block; font-size: 14px; }
-.screens-fname > :last-child { display: inline-flex; vertical-align: middle; margin-left: 4px; }
-.screens-filters .k-chipset { gap: 6px; }
-@media (max-width: 420px) { .screens-ranges .k-table :is(th, td):nth-child(n+2) { width: 88px; } .screens-ranges .k-input { padding-left: 8px; } }
-
 /* corporate actions: a quiet tag for each kind, and the bonus/split notice on My Holdings */
 .badge[class*="ca-"] { background: var(--chip); color: var(--ink-2); font-size: 12px; padding: 2px 8px; }
 
@@ -3687,12 +3666,6 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 .k-multi-opt:hover { background: var(--paper-2); }
 .k-multi-clear { align-self: flex-end; margin-top: 4px; }
 
-/* site87: on the screener, the column of results stretches to the filters' bottom when it is the longer one (the filters then stretch) */
-@media (min-width: 1361px) {
-  .k-split2.screens-split { align-items: stretch; }
-  .screens-split > .inv-sticky { display: flex; flex-direction: column; }
-  .screens-split > .inv-sticky > .screens-filters { flex: 1 0 auto; }
-}
 /* site87: Admin's rules table: a long path or address in "In the code" or "Source" breaks inside its cell, so the five columns fit the box */
 [data-testid="rules-panel"] .k-table td, [data-testid="rules-panel"] .k-table th { overflow-wrap: anywhere; }
 @media (min-width: 641px) {

@@ -8,3 +8,7 @@ export { Returns, ReturnsBeside } from "./Returns";
 export { Swarm } from "./Swarm";
 export { YearLine } from "./YearLine";
 export { useSize } from "./useSize";
+export { Lines, type LineOf } from "./Lines";
+export { Scatter, type Axis, type Dot } from "./Scatter";
+export { SpreadSlider } from "./SpreadSlider";
+export { PickMenu } from "./PickMenu";
