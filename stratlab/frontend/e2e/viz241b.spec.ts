@@ -91,3 +91,53 @@ test("6 IPOs: the timeline and the listed ones over the four tabs, every filter 
   await expect(pick(page, "Board")).toHaveCount(0);
   await sane(page, errors);
 });
+
+test("7 Calendar: a cell a day with every date in it, the filters on the picture and the table, company calls, two weeks or four", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const phone = info.project.name === "phone";
+  const errors = await open(page, "/calendar?show=all", basic(phone));
+  const pic = page.getByTestId("cal-weeks"), table = page.getByTestId("cal-all");
+  await expect(pic).toBeVisible({ timeout: 30_000 });
+  const total = async () => Number((await page.getByTestId("cal-count").innerText()).match(/^[\d,]+/)![0].replace(/,/g, ""));
+  const inPicture = async () => (await pic.locator(".cal-day-top span").allInnerTexts()).reduce((n, t) => n + Number(t.replace(/,/g, "")), 0);
+  expect(await total()).toBeGreaterThan(3);
+  expect(await inPicture(), "the cells hold every date the page counts").toBe(await total());
+  expect(await pic.locator(".cal-day").count()).toBeGreaterThanOrEqual(10);
+  // a date's facts, and its page on a press
+  const first = pic.locator(".cal-day ul > li a").first();
+  await expect(first).toHaveAttribute("title", /: /);
+  if (phone) await expect(pic.locator(".cal-day small").first()).toBeVisible();
+  // the table and its download stay, and a filter moves both
+  if (!phone) await expect(table.getByRole("button", { name: /Download CSV/ })).toBeVisible();
+  const before = await total();
+  await pick(page, "Days").selectOption("4");
+  await expect(page.getByTestId("cal-picture").getByRole("heading", { name: "The next four weeks" })).toBeVisible();
+  await expect(pic).toBeVisible({ timeout: 30_000 });
+  expect(await total()).toBeGreaterThanOrEqual(before);
+  await expect(page).toHaveURL(/span=4/);
+  const name = (await pic.locator(".cal-day ul > li .n").first().innerText()).split(" ").slice(0, 2).join(" ");
+  await page.getByTestId("cal-find").fill(name);
+  await expect.poll(async () => [...new Set(await pic.locator(".cal-day ul > li .n").allInnerTexts())].every((t) => t.includes(name.split(" ")[0])), { timeout: 20_000 }).toBe(true);
+  await expect(table).toContainText(name);
+  await expect.poll(total).toBeLessThan(before + 1);
+  await bar(page).getByRole("button", { name: "Reset" }).click();
+  await expect(page).not.toHaveURL(/span=4|q=/);
+  await expect(pic).toBeVisible({ timeout: 30_000 });
+  await pick(page, "Company size").selectOption("large,mid");
+  await expect(page).toHaveURL(/size=large%2Cmid/);
+  await expect(page.getByTestId("cal-count")).toContainText("narrow the companies'", { timeout: 30_000 });
+  await bar(page).getByRole("button", { name: "Reset" }).click();
+  // company calls are a kind of date of their own
+  if (phone) await pick(page, "Which dates").selectOption("calls"); else await page.getByRole("group", { name: "Which dates" }).getByRole("button", { name: "Company calls" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Company calls" })).toBeVisible();
+  await expect(page.getByTestId("cal-count").getByRole("link", { name: "Earnings calls" })).toBeVisible({ timeout: 30_000 });
+  await sane(page, errors);
+  await page.getByTestId("cal-phone").click();
+  await expect(page.locator("#feed")).toBeInViewport({ timeout: 30_000 });
+  // the US
+  await page.goto("/calendar?show=all");
+  await page.getByRole("button", { name: /United States/ }).or(page.getByRole("radio", { name: /United States/ })).first().click();
+  await expect(pic).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("viz-key")).not.toContainText("calls");
+  await sane(page, errors);
+});

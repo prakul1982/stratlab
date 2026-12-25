@@ -14,13 +14,24 @@ def _mine(uid: str, region: str) -> set[str]:
     return set(results.my_stocks(uid, region)) | {m["symbol"] for m in scan.watchlist_members(uid, region)}
 
 
+def _kept(region: str, size: str, sector: str, index: str, fo: bool):
+    """Whether a company meets the Calendar's size, sector, index and F&O choices, or None when none is set."""
+    if not (size or sector or index or fo):
+        return None
+    ctx = results.Context(region)
+    sizes, sector, index = ctx.clean([x for x in size.split(",") if x][:4], sector, index[:20])
+    return lambda symbol: ctx.passes(ctx.facts(symbol), sizes, sector, index, fo)
+
+
 @router.get("/research/earnings-calls")
 def earnings_calls(region: str = "IN", scope: str = "all", when: str = "upcoming", kind: str = "all", q: str = "",
-                   offset: int = Query(0, ge=0, le=20000), profile=Depends(current_profile)):
+                   offset: int = Query(0, ge=0, le=20000), size: str = "", sector: str = "", index: str = "", fo: bool = False,
+                   profile=Depends(current_profile)):
     """Upcoming (or the last three weeks') earnings calls and meetings with analysts or investors, India from the companies'
     filings and the US from the results calendar, for every company or the person's own stocks. Stored; nothing is
     fetched from a source here. This week's calls, with their notice and webcast or dial-in link, on every plan; the full
-    calendar (every week ahead, the calls held and what was filed after them, the filters) on earnings_calls' plan."""
+    calendar (every week ahead, the calls held and what was filed after them, the filters) on earnings_calls' plan.
+    `size`, `sector`, `index` and `fo` are the one Calendar's own filters (the same facts its results days are narrowed by); they work on every plan."""
     region = "US" if region.upper() == "US" else "IN"
     if when not in ("upcoming", "past"):
         err(400, "bad_when", "Pick coming up or held.")
@@ -32,7 +43,8 @@ def earnings_calls(region: str = "IN", scope: str = "all", when: str = "upcoming
                                      f"{PLANS[FEATURE_PLAN['earnings_calls']]['name']} plan.")
     mine = _mine(profile["id"], region)
     # site89b: a page of PAGE rows from `offset`; the page asks for the next as the reader nears the end of the list
-    return ok({**concalls.view(region, "mine" if scope == "mine" else "all", mine, when, kind, q[:60], full=full, limit=concalls.PAGE, offset=offset),
+    return ok({**concalls.view(region, "mine" if scope == "mine" else "all", mine, when, kind, q[:60], full=full, limit=concalls.PAGE, offset=offset,
+                               keep=_kept(region, size, sector, index, fo)),
                "mine_count": len(mine),
                "plan_needed": None if full else PLANS[FEATURE_PLAN["earnings_calls"]]["name"]})
 

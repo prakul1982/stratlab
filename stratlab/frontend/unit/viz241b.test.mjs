@@ -64,3 +64,39 @@ test("the IPO timeline runs over every day it needs and no further, its weekends
   assert.equal(ipo.stageLine("IN", { open: 0, upcoming: 4, closed: 7 }), "4 open next, 7 waiting to list");
   assert.equal(ipo.stageLine("IN", { open: 1, upcoming: 1, closed: 0 }), "1 open for bidding now, 1 opens next");
 });
+
+// ---------- 7 the Calendar ----------
+const W = await import("../src/lib/calendarWeeks.ts");
+const { callRows } = await import("../src/lib/calendarRows.ts");
+const at = (date, type, name, more = {}) => ({ id: `${type}:${name}:${date}`, date, type, name, to: "/", detail: "", ...more });
+
+test("the Calendar covers two or four full weeks from today, and from Monday when today is a weekend", () => {
+  assert.deepEqual(W.windowOf("2026-12-26", 2), { from: "2026-12-28", to: "2027-01-10" });        // a Saturday
+  assert.deepEqual(W.windowOf("2026-12-28", 2), { from: "2026-12-28", to: "2027-01-10" });        // that Monday
+  assert.deepEqual(W.windowOf("2026-12-30", 4), { from: "2026-12-30", to: "2027-01-26" });
+});
+test("a cell a weekday, a weekend's column only when it has a date, and a weekend before the first week on its own line", () => {
+  const rows = [at("2026-12-28", "results", "B"), at("2026-12-28", "event", "A"), at("2026-12-28", "results", "A co", { mine: true })];
+  let g = W.weeksGrid(rows, "2026-12-26", 2, "kind", { "2026-12-29": 5 });
+  assert.equal(g.cols, 5); assert.equal(g.cells.length, 10); assert.deepEqual(g.lead, []);
+  assert.deepEqual(g.cells[0].rows.map((r) => r.name), ["A", "A co", "B"]);
+  assert.equal(g.cells[1].count, 5, "the dates still to be read are counted"); assert.equal(g.cells[1].rows.length, 0);
+  assert.deepEqual(W.weeksGrid(rows, "2026-12-26", 2, "mine").cells[0].rows.map((r) => r.name)[0], "A co");
+  g = W.weeksGrid([...rows, at("2027-01-02", "money", "Rent"), at("2026-12-27", "money", "Fees")], "2026-12-26", 2, "kind");
+  assert.equal(g.cols, 6, "Saturday joins, Sunday doesn't"); assert.equal(g.cells.length, 12);
+  assert.deepEqual(g.lead.map((c) => c.date), ["2026-12-27"]);
+  const shown = [...g.lead, ...g.cells].reduce((n, c) => n + c.rows.length, 0);
+  assert.equal(shown, 5, "no date is left out");
+});
+test("every set of company sizes is one choice of the drop-down", () => {
+  const all = W.sizeChoices({ large: "Large", mid: "Mid", small: "Small", micro: "Micro" });
+  assert.equal(all.length, 15); assert.equal(new Set(all.map((o) => o.value)).size, 15);
+  assert.equal(all.find((o) => o.value === "large,micro").label, "Large and micro");
+  assert.equal(all.find((o) => o.value === "large,mid,small").label, "Large, Mid and small");
+});
+test("India's company calls join the Calendar; the US's are its results days", () => {
+  const r = { id: "A|1", region: "IN", symbol: "A", name: "A Limited", date: "2026-12-28", until: "2026-12-30", time: "10:00", type_label: "Analyst or investor meet", mine: false };
+  const [x] = callRows([r, { ...r, id: "B", region: "US" }, { ...r, id: "C", date: "2027-02-01" }], "2027-01-10", () => "10:00 IST");
+  assert.equal(x.detail, "Analyst or investor meet · to Wed 30 Dec · 10:00 IST"); assert.equal(x.type, "call");
+  assert.equal(callRows([r, { ...r, id: "B", region: "US" }, { ...r, id: "C", date: "2027-02-01" }], "2027-01-10", () => null).length, 1);
+});

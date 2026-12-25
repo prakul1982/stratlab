@@ -245,6 +245,9 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
   };
 
   useEffect(() => { if (view?.feed) setAmounts(view.feed.amounts); }, [view?.feed]);
+  // the Calendar's "Add to my phone's calendar" opens this page at its feed card, which is drawn once the calendar has been read
+  const read = !!view;
+  useEffect(() => { if (read && window.location.hash === "#feed") document.getElementById("feed")?.scrollIntoView({ block: "center" }); }, [read]);
 
   const head = (
     <>
@@ -318,7 +321,7 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
         </Card>
 
       {acting === "me" && <div className="k-two mc-grid">
-          <Card label="Calendar feed">
+          <Card label="Calendar feed" id="feed">
             <CardHead title="In your calendar app" info="The link works without signing in, so treat it like a password. Make a new one if it's been shared, or turn it off. Calendar apps check it every few hours." />
             <p className="k-small k-muted">A private link with these dates for the past month and the next year. In Google Calendar: Other calendars, then From URL. On an iPhone or Mac: add a calendar subscription.</p>
             <CheckField label="Include my amounts (left out unless ticked)" checked={amounts} onChange={setFeedAmounts} />

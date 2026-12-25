@@ -12,7 +12,7 @@
 .viz-spread g[data-tone].on circle:first-child { fill-opacity: 1; stroke: var(--ink); stroke-width: 2; }
 .viz-spread g[data-tone] text.in { fill: var(--on-ink); font-weight: 600; pointer-events: none; }
 .viz-spread .viz-tip { min-width: 150px; max-width: min(260px, 72%); }
-.viz-spread [data-tone="up"], .viz-key [data-tone="up"] { --c: var(--up); } .viz-spread [data-tone="down"], .viz-key [data-tone="down"] { --c: var(--down); }
+.viz-spread [data-tone="up"], .viz-key [data-tone="up"], .viz-card [data-tone="up"] { --c: var(--up); } .viz-spread [data-tone="down"], .viz-key [data-tone="down"], .viz-card [data-tone="down"] { --c: var(--down); }
 [data-tone="flat"] { --c: var(--dash); } [data-tone="blue"] { --c: var(--blue); } [data-tone="orange"] { --c: var(--orange); }
 [data-tone="gold"] { --c: var(--q-weakening); } [data-tone="pink"] { --c: var(--q-lagging); } [data-tone="sand"] { --c: var(--muted); } [data-tone="ink"] { --c: var(--ink); }
 

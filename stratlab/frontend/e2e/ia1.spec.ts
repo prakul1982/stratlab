@@ -26,13 +26,17 @@ async function open(page: Page, path: string) {
 // a /me read still in flight when a test ends must not fail it: its route callback would fetch on a closed page (CI #323)
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 
-// (changed on purpose, rel106 merging lane-site115 LIVE20B-009: on a phone the Calendar's "Which dates" choices are in the Filters sheet; these open it to read or press a choice and close it again)
-async function sheet(page: import("@playwright/test").Page, phone: boolean) {
-  if (!phone) return;
-  await page.getByRole("group", { name: "Which dates" }).or(page.getByTestId("filters-button")).first().waitFor({ timeout: 30_000 });
-  if ((await page.getByTestId("filters-sheet").count()) === 0 && (await page.getByTestId("filters-button").count())) await page.getByTestId("filters-button").click();
+// (changed on purpose, Release 241, the owner: "Filters are always on show, look like drop-downs": on a phone the Calendar's "Which dates" is a drop-down in its
+// filter row, no longer a row of chips behind a Filters button; on a computer the chips stay. These read and press the choice on either)
+const picked = (page: Page) => page.getByRole("combobox", { name: "Which dates" });
+async function shows(page: Page, phone: boolean, on: string | RegExp, why?: string) {
+  if (phone) await expect(picked(page).locator("option:checked"), why).toHaveText(on, { timeout: 30_000 });
+  else await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]'), why).toHaveText(on, { timeout: 30_000 });
 }
-async function unsheet(page: import("@playwright/test").Page, phone: boolean) { if (phone && (await page.getByTestId("filters-sheet").count())) await page.getByRole("button", { name: "Show results" }).click(); }
+async function choose(page: Page, phone: boolean, name: string) {
+  if (phone) await picked(page).selectOption({ label: name });
+  else await page.getByRole("group", { name: "Which dates" }).getByRole("button", { name, exact: true }).click();
+}
 
 test("every page of the menu opens at its own address as the right tab of its entry", async ({ page }) => {
   test.setTimeout(240_000);
@@ -63,8 +67,6 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   const phone = info.project.name === "phone";
   const errors = await open(page, "/trade");
   const side = page.locator("aside.sidebar");
-  const row = page.getByRole("group", { name: "Which dates" });
-  const pressed = row.locator('[aria-pressed="true"]');
   const menu = async () => { if (phone) await page.getByRole("button", { name: "Open menu" }).click(); };
   // each space: one entry, fixed above the menu, none in the space's own list; it opens that space's dates
   for (const [space, label, url, on] of [["trade", "Trade", /\/trade\/events(\?.*)?$/, /^Market events & expiries$/], ["invest", "Invest", /\/calendar$/, /^(My stocks|All)$/],
@@ -79,9 +81,7 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
     await expect(side.locator('[data-group="calendar"]')).toHaveCount(0);
     await side.getByTestId("side-calendar").click();
     await expect(page).toHaveURL(url);
-    await sheet(page, phone);
-    await expect(pressed).toHaveText(on, { timeout: 30_000 });
-    await unsheet(page, phone);
+    await shows(page, phone, on);
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(new RegExp(`^${label}\\s*›\\s*Calendar`));
     await expect(page.getByTestId("hub-tabs")).toHaveCount(0);
     await menu();
@@ -99,21 +99,15 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   await page.goto("/calendar?show=all");
   const all = page.getByTestId("cal-all");
   await expect(all.getByRole("row").nth(1)).toBeVisible({ timeout: 30_000 });
-  await sheet(page, phone);
-  await expect(pressed).toHaveText("All");
-  await unsheet(page, phone);
+  await shows(page, phone, "All");
   await expect(page.getByTestId("cal-count")).toContainText(/\d+ dates? from /);
   const types = phone ? null : await all.locator("tbody tr td:nth-child(2)").allInnerTexts();
   if (types) for (const t of ["Results", "Corporate action", "IPO", "Market event"]) expect(types, t).toContain(t);
   if (!phone) expect((await all.locator("tbody tr th, tbody tr td:first-child").allInnerTexts()).length).toBeGreaterThan(3);
   // every company: size and sector are there
-  await sheet(page, phone);
-  await expect(page.getByRole("group", { name: "Company size" })).toBeVisible({ timeout: 30_000 });
-  await unsheet(page, phone);
+  await expect(page.getByRole("combobox", { name: "Company size" })).toBeVisible({ timeout: 30_000 });   // (a drop-down since Release 241)
   // a filter narrows it, and is the address: IPOs only, linking to the IPOs table
-  await sheet(page, phone);
-  await row.getByRole("button", { name: "IPOs", exact: true }).click();
-  await unsheet(page, phone);
+  await choose(page, phone, "IPOs");
   await expect(page).toHaveURL(/\/calendar\?show=ipos$/);
   await expect(page.getByRole("heading", { level: 1, name: "IPO dates" })).toBeVisible();
   if (!phone) await expect.poll(async () => [...new Set(await all.locator("tbody tr td:nth-child(2)").allInnerTexts())]).toEqual(["IPO"]);
@@ -123,20 +117,14 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   await expect(page).toHaveURL(/\/invest\/ipos\/[^/]+$/);
   await page.goBack();
   // My stocks: your companies' dates, no size or sector
-  await sheet(page, phone);
-  await row.getByRole("button", { name: "My stocks", exact: true }).click();
-  await unsheet(page, phone);
+  await choose(page, phone, "My stocks");
   await expect(page).toHaveURL(/\/calendar\?show=mine$/);
   await expect(page.getByRole("heading", { level: 1, name: "My stocks' dates" })).toBeVisible();
   await expect(page.getByTestId("cal-count")).toContainText(/\d+ dates? from /, { timeout: 30_000 });
-  await sheet(page, phone);
-  await expect(page.getByRole("group", { name: "Company size" })).toHaveCount(0);
-  await unsheet(page, phone);
+  await expect(page.getByRole("combobox", { name: "Company size" })).toHaveCount(0);
   // remembered per space: Invest's Calendar opens on My stocks now, Trade's still on the market events
   await page.goto("/calendar");
-  await sheet(page, phone);
-  await expect(pressed).toHaveText("My stocks", { timeout: 30_000 });
-  await unsheet(page, phone);
+  await shows(page, phone, "My stocks");
   await page.goto("/invest");
   await menu();
   await expect(side.getByTestId("side-calendar")).toHaveAttribute("href", "/calendar?show=mine", { timeout: 30_000 });
@@ -148,15 +136,11 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   // the old addresses land on their filter
   for (const [to, on] of [["/trade/events", "Market events & expiries"], ["/money/calendar", "My money dates"], ["/calendar?type=ipo", "IPOs"], ["/calendar?scope=all", "All"]] as const) {
     await page.goto(to);
-    await sheet(page, phone);
-    await expect(pressed, to).toHaveText(on, { timeout: 30_000 });
-    await unsheet(page, phone);
+    await shows(page, phone, on, to);
   }
   // the filter stays in the address, so a link shares it
   await page.goto("/calendar?show=actions");
-  await sheet(page, phone);
-  await expect(pressed).toHaveText("Dividends & splits", { timeout: 30_000 });
-  await unsheet(page, phone);
+  await shows(page, phone, "Dividends & splits");
   await expect(page.getByRole("heading", { level: 1, name: "Dividends & splits" })).toBeVisible();
   // search still finds it: "calendar", "expiry", "tax due"
   for (const [q, name] of [["calendar", /^Calendar/], ["expiry", /Market events & expiries/], ["tax due", /My money dates/]] as const) {
@@ -188,15 +172,11 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   await page.goto("/money");
   await page.getByTestId("money-coming").getByTestId("see-calendar").click();
   await expect(page).toHaveURL(/\/money\/calendar$/);
-  await sheet(page, phone);
-  await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]')).toHaveText("My money dates", { timeout: 30_000 });
-  await unsheet(page, phone);
+  await shows(page, phone, "My money dates");
   // inv96: following Invest's lands on My stocks
   await page.goto("/invest");
   await page.getByTestId("invest-events").getByTestId("see-calendar").click();
-  await sheet(page, phone);
-  await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]')).toHaveText("My stocks", { timeout: 30_000 });
-  await unsheet(page, phone);
+  await shows(page, phone, "My stocks");
   expect(errors).toEqual([]);
 });
 

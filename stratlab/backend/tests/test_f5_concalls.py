@@ -305,3 +305,18 @@ def test_the_money_calendar_feed_carries_your_stocks_calls_on_basic(mem, monkeyp
         assert got[0]["link"] == JOIN and "http" not in got[0]["detail"] and got[0]["url"] == "/research/IN/ACME"
         monkeypatch.setattr(db, "cached_profile", lambda uid: {"id": uid, "plan": "free", "_plan": "free"})
         assert C.calendar_dates("u1", 30) == []
+
+
+def test_the_calendars_size_sector_and_fo_filters_narrow_the_calls_on_every_plan(client, mem, monkeypatch):
+    """Release 241: the one Calendar shows the calls beside the results days, so its filters mean the same for both."""
+    import time_machine
+    monkeypatch.setattr(results, "_snap", lambda region: {"ACME": {"market_cap": 900000, "sector": "Banks", "rank": 1}})
+    monkeypatch.setattr(results, "fo_symbols", lambda: {"ACME"})
+    with time_machine.travel(datetime(2026, 11, 12, 6, 0)):
+        seed(mem)
+        for plan in ("basic", "free"):
+            client.who["p"] = {"id": "u1", "plan": plan, "_plan": plan}
+            every = [x["symbol"] for x in client.get("/research/earnings-calls").json()["rows"]]
+            assert "ACME" in every
+            got = lambda q: [x["symbol"] for x in client.get(f"/research/earnings-calls?{q}").json()["rows"]]      # noqa: E731
+            assert set(got("sector=Banks")) == {"ACME"} and set(got("fo=true")) == {"ACME"} and got("sector=Steel") == []
