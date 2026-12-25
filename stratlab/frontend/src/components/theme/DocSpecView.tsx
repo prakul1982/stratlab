@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, type ReactNode } from "react";
 import { Card, CardHead, usePhone } from "../kit";
-import { composeCheckTables, fillRows, splitEmptyRows, withoutTablePointer, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
+import { composeCheckTables, fillRows, splitEmptyRows, tableName, withoutTablePointer, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
 import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
@@ -24,7 +24,7 @@ function BlockView({ section, block, scenes, cls, region, money, span, note, lin
   const role = roleOf(section, block, scenes);
   const body = role === "visual" ? <VisualBlock block={block} scenes={set} cls={cls} region={region} money={money} note={note} />
     : role === "tiles" ? <TilesBlock block={block} />
-    : role === "table" ? <TableBlock block={block} region={region} lines={lines} />
+    : role === "table" ? <TableBlock block={block} region={region} lines={lines} name={tableName(section, block)} />
     : role === "text" ? <TextBlock block={block} region={region} />
     : <ListBlock block={block} />;
   const action = blockHeadlineSpans(block);

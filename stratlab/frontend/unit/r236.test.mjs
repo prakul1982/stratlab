@@ -89,3 +89,12 @@ test("on the home page the Tab key goes down the screen: the proof before the si
   assert.ok(at(app, "{full && <HeroProof />}") < at(app, '"lp-hero-signin" :'));
   assert.ok(at(frame, "${text(HERO_PROOF)}</a>") < at(frame, '<div class="lp-hero-signin">'));
 });
+
+test("each table of a theme or company page has a name of its own", async () => {
+  const { tableName } = await import("../src/components/theme/docspec.ts");
+  const care = () => ({ kind: "table", title: "Figures to read with care" });
+  const a = { id: "a", title: "Missiles", blocks: [care()] }, b = { id: "b", title: "Shipbuilding", blocks: [care(), care(), { kind: "table" }] };
+  const names = [a, b].flatMap((s) => s.blocks.map((x) => tableName(s, x)));
+  assert.deepEqual(names, ["Figures to read with care: Missiles", "Figures to read with care: Shipbuilding (1)", "Figures to read with care: Shipbuilding (2)", "Table: Shipbuilding"]);
+  assert.match(read("src/components/theme/DocSpecView.tsx"), /name=\{tableName\(section, block\)\}/);
+});

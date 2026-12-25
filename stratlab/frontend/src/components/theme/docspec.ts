@@ -411,3 +411,12 @@ export function composeCheckTables(all: Block[]): { blocks: Block[]; lines: Map<
   }
   return { blocks: out, lines };
 }
+
+/** What a table is called to a screen reader: its title and the section it is in, numbered when that section has two of the same title. A page's
+ *  parts each have "Figures to read with care" and "What the largest do", and nine tables answered to one name (Release 236). */
+export function tableName(section: DocSection, block: Block): string {
+  const own = String(block.title || "Table").trim(), part = String(section.title || "").trim();
+  const same = (section.blocks ?? []).filter((b) => String(b.title || "Table").trim() === own);
+  const nth = same.indexOf(block) + 1;
+  return `${own}${part && part !== own ? `: ${part}` : ""}${same.length > 1 && nth > 0 ? ` (${nth})` : ""}`;
+}
