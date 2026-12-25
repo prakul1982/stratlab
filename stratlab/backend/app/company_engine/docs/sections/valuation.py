@@ -75,7 +75,7 @@ def valuation(ctx: Ctx):
                             (f"val:{k}:median", f"{lab}, median", [{"text": "over the months drawn"}]),
                             (f"val:{k}:p10", "Tenth percentile", [{"text": "over the months drawn"}]),
                             (f"val:{k}:p90", "Ninetieth percentile", [{"text": "over the months drawn"}]),
-                            (f"co:{sym}:div_yield", "Dividend yield", dated(ctx))):
+                            (f"co:{sym}:div_yield", "Dividend yield, regular dividends", dated(ctx))):
         if usable(ctx, ref):
             tiles.append({"label": label, "value": cell(ctx, ref), "sub": sub, "series": []})
     # cfix193 (the GENSOL deck, a company paying no dividend: its multiples over the months had no close named on the page, S4): with no
@@ -91,7 +91,7 @@ def valuation(ctx: Ctx):
     if yrs:
         blocks.append(year_table(ctx, "payout_years", "Earnings and dividends by year", yrs,
                                  [("Earnings a share", "st:eps"), ("Dividend payout", pay)],
-                                 "The share of each year's profit paid out as dividends, as filed.", priority=3, appendix=True))
+                                 "The share of each year's profit paid out as dividends, as filed, special dividends included.", priority=3, appendix=True))
     return section("valuation", "valuation", "Valuation over time", _headline(ctx, k, lab, pts), blocks)
 
 

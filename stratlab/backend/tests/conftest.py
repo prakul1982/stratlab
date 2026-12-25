@@ -260,12 +260,12 @@ def fresh_settings_mirror():
     from app import admin, corp_actions, db
     db.forget_mirror()
     admin.forget_owners()               # the owner ids read from settings too
-    corp_actions.forget_cached()        # and the parsed corporate-actions calendar
+    corp_actions.forget_all()           # the parsed corporate-actions calendar, and the lists read for one company
     _forget_overview()
     yield
     db.forget_mirror()
     admin.forget_owners()
-    corp_actions.forget_cached()
+    corp_actions.forget_all()
 
 
 @pytest.fixture(autouse=True)

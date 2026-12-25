@@ -156,4 +156,4 @@ def test_a_valuation_page_with_no_dividend_names_its_close():
 def test_a_valuation_page_with_a_dividend_is_unchanged():
     m = MB.build(FX2.rich(), "x")
     tiles = blk(sec(to_json(deck.build(m)), "valuation"), "multiple_tiles")["meta"]["tiles"]
-    assert [t["label"] for t in tiles][-1] == "Dividend yield" and "Share price" not in [t["label"] for t in tiles]
+    assert [t["label"] for t in tiles][-1].startswith("Dividend yield") and "Share price" not in [t["label"] for t in tiles]

@@ -28,6 +28,7 @@ from ...branding import public_text
 from ...deckkit.figures import INDIAN_FORMAT
 from ...xlsx_styles import (INK, INPUT_BLUE, INPUT_FILL, MUTED, NAVY, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_NOTE, S_SECTION, S_STATE, S_SUB, S_TEXT,
                             S_TITLE, fit)
+from ...intel.metric_registry import MULTIPLE_MEANS
 from ..contracts import ThemeModel
 from ..figures import marks
 from ..lens import library as LIB
@@ -136,7 +137,7 @@ class _Builder:
             while n.lower() in {v.lower() for v in self.names.values()}:
                 n, k = f"{base} ({k})", k + 1
             self.names[x.def_.id] = n
-        self.own = {x.def_.id for x in counted_layers(self.ctx)}        # parts with totals and medians of their own
+        self.own = {x.def_.id for x in counted_layers(self.ctx)}        # parts with medians of their own
         self.syms = [(x, s) for x in self.layers for s in by_revenue(self.ctx, list(x.members))]
         self.amounts = B.counted_amounts(model)
         self.has: list[str] = []                             # the measures with a figure for some company: the Companies sheet's columns
@@ -308,17 +309,22 @@ class _Builder:
     def scope(self, lid: str) -> str:
         return "theme" if lid == "theme" else f"layer:{lid}"
 
+    def enough(self, k: dict) -> int:
+        """The companies a lens measure's median needs in the sheet: MIN_N, or (Release 236) half the group where those found are a small part of
+        it by size (refs.thin): the sheet says "few" with the pages, and shows the median once enough companies have a figure."""
+        a = self.m.aggregates.get(k["ref"])
+        return max(MIN_N, (int(a.of) + 1) // 2) if a is not None and a.n >= MIN_N and R.thin(self.m, a) else MIN_N
+
     def floor(self, lid: str) -> int:
         return 0 if lid == "theme" else next(x.def_.min_members for x in self.layers if x.def_.id == lid)
 
-    def total(self, which: int, part: str | None, lid: str, count: str) -> str:
-        """A part's revenue (0) or market value (1): the companies not set to No; a part under its floor has no total of its own."""
+    def total(self, which: int, part: str | None, lid: str) -> str:
+        """A part's revenue (0) or market value (1): the companies not set to No, whatever their number (rel236: a sum needs no floor)."""
         name = (("Revenue_counted", "Market_value_counted") if self.split[which] else ("Revenue", "Market_value"))[which]
         got = f'SUMIFS({name},{f"Part,{part}," if part else ""}Counted,"<>{NO}")'
         if lid == "theme" and self.twice[which]:
             got = f"{got}-{self.twice_at[which]}"
-        inner = f'IF({got}=0,"{fmt.DASH}",{got})'
-        return f'IF({count}<{self.floor(lid)},"{fmt.TOO_FEW}",{inner})' if self.floor(lid) > 1 else inner
+        return f'IF({got}=0,"{fmt.DASH}",{got})'
 
     def shown(self, keys) -> list[str]:
         """The measures of `keys` with a median for the theme or one of its parts."""
@@ -366,7 +372,7 @@ class _Builder:
             cnt = f'COUNTIFS({f"Part,{part}," if part else ""}Counted,"<>{NO}")'
             self.live(sh, row, 2, cnt, "#,##0", st, f"{sc}:members:count", array=False)
             for i, c, key in ((0, 3, "revenue"), (1, 5, "cap")):
-                self.live(sh, row, c, self.total(i, part, lid, f"$B{row}"), self.fmt_of("amt"), st, f"{sc}:{key}:sum", array=False)
+                self.live(sh, row, c, self.total(i, part, lid), self.fmt_of("amt"), st, f"{sc}:{key}:sum", array=False)
                 a, b = X.ref(row, c), f"{X.col_name(c)}${end}"
                 self.live(sh, row, c + 1, f'IF(AND(ISNUMBER({a}),ISNUMBER({b})),{a}/{b},"{fmt.DASH}")', PCT, st, array=False)
             for i, k in enumerate(keys):
@@ -387,7 +393,7 @@ class _Builder:
             row = self.note(sh, row, "The market value total is incomplete: no market value is stored for "
                             + (", ".join(miss[:4]) if miss else "a large company") + ", so shares of it run high.", wide)
         if any(x.def_.id not in self.own for x in self.layers):
-            row = self.note(sh, row, "A part with too few companies has no total or median of its own (few); its companies are in the whole theme's.", wide)
+            row = self.note(sh, row, "A part of fewer than three companies has its totals and no median of its own (few); its companies are in the whole theme's.", wide)
         row = self.note(sh, row, "few: fewer than three companies have the figure, so no median is given. "
                         + ("n.a.: the measure does not apply (a lender's debt is its business). " if lenders and "debt_equity" in keys else "")
                         + "–: not stored. How each is built is on Sources and method.", wide)
@@ -491,7 +497,8 @@ class _Builder:
                           f"At the closes of {day(self.m.header.prices_as_of) or 'the latest day stored'}. Live formulas over the Companies sheet.",
                           "Market value" + "".join(f", {HEAD_OF[k][0] + HEAD_OF[k][1:].lower() if k == 'div_yield' else HEAD_OF[k]}" for k in keys)
                           + ": the median, the lowest and the highest of each part.", layers, groups)
-        self.note(sh, self.last_row + 1, "A loss has no P/E. A median sits between the lowest and the highest company, so one extreme price does not move it.",
+        self.note(sh, self.last_row + 1, ("A part of fewer than three companies has no median: its size is on Summary by part. " if len(layers) < len(self.layers) else "")
+                  + "A loss has no P/E. A median sits between the lowest and the highest company, so one extreme price does not move it.",
                   min(self.last_col, 9))
 
     def _link(self, lid: str, k: str) -> str:
@@ -624,8 +631,8 @@ class _Builder:
         sh.charts.append(X.Chart("line", "Revenue, the first year shown is 100", lines(idx, head_i), (5, 3), (520, 370), "0", True))
         if mk in tables:
             sh.charts.append(X.Chart("line", f"{'EBITDA' if mk == 'ebitda' else 'Net'} margin, together", lines(tables[mk][1], tables[mk][0]), (5, 9), (520, 370), "0%", True))
-        sh.set(3, 1, f"The lines are the {number_word(len(big))} largest parts and the whole theme; every part is in the tables below." if len(got["sales"]) - 1 > len(big)
-               else "Every part is in the tables below.", S_SUB)
+        sh.set(3, 1, f"The lines are the {number_word(len(big))} largest parts with yearly figures and the whole theme; every such part is in the tables below." if len(got["sales"]) - 1 > len(big)
+               else "Every part with yearly figures is in the tables below.", S_SUB)
 
     def growth_block(self, sh: X.Sheet, row: int, n: int) -> None:
         """The companies together, each on its own latest year against the one before it and the one three before (the deck's scorecard)."""
@@ -730,7 +737,7 @@ class _Builder:
         if not blocks:
             return
         sh = self.sheet("Industry measures", "C55A11", f"{m.header.name}: the industry's own measures",
-                        "What this industry is judged by beyond margins and multiples, from the companies that disclose it. A median here is over the companies listed below it.",
+                        "What this industry is judged by beyond margins and multiples, from the companies with a figure for it. A median here is over the companies listed below it.",
                         "The measures this industry is judged by, their medians and what each company discloses.")
         for c, w in ((1, 46), (2, 14), (3, 40)):
             sh.width(c, w)
@@ -745,7 +752,7 @@ class _Builder:
             row += 1
             for c, h in enumerate(("Measure", "Median", "What it is"), 1):
                 sh.set(row, c, h, S_HEAD if c == 2 else S_HEAD_L.but(indent=int(c == 3)))
-            for c, h in ((wide - 2, "Disclosed by"), (wide - 1, "Of"), (wide, "Period")):
+            for c, h in ((wide - 2, "With a figure"), (wide - 1, "Of"), (wide, "Period")):
                 sh.set(row, c, h, S_HEAD)
             for c in range(4, wide - 2):
                 sh.set(row, c, None, S_HEAD)
@@ -759,8 +766,8 @@ class _Builder:
                 kind = fmt.kind_of(k["id"], "", k["unit"])
                 dp = 4 if kind in ("pct", "chg") else 2
                 sh.set(row, 1, text(lens._measure(k)), S_LABEL)
-                self.live(sh, row, 2, f'IF(COUNT({rng})<{MIN_N},"{fmt.TOO_FEW}",ROUND(MEDIAN({rng}),{dp}))', self.kpi_fmt(kind), S_LABEL_B, k["ref"], array=False)
-                what = text(k["definition"])
+                self.live(sh, row, 2, f'IF(COUNT({rng})<{self.enough(k)},"{fmt.TOO_FEW}",ROUND(MEDIAN({rng}),{dp}))', self.kpi_fmt(kind), S_LABEL_B, k["ref"], array=False)
+                what = text(LIB.means(k))
                 sh.set(row, 3, what, S_NOTE.but(valign="center", align="left", indent=1))
                 sh.merges.append(f"C{row}:{X.ref(row, wide - 3)}")
                 fit(sh, row, what, 40 + 13 * (wide - 6))
@@ -1036,9 +1043,9 @@ GLOSSARY = (("ebitda", "EBITDA margin", "Profit before interest, tax and depreci
             ("gnpa", "Gross and net NPA", "Loans gone bad as a share of loans, before and after the money already set aside for them."),
             ("roce", "ROCE", "Return on capital employed: profit before interest and tax over equity and borrowings."),
             ("roe", "ROE", "Return on equity: net profit over net worth."),
-            ("pe", "P/E", "The share's price over a year's earnings a share."),
-            ("pb", "P/B", "Market value over net worth."),
-            ("ev_ebitda", "EV/EBITDA", "Market value and net debt over EBITDA."),
+            ("pe", "P/E", MULTIPLE_MEANS["pe"] + "."),
+            ("pb", "P/B", MULTIPLE_MEANS["pb"] + "."),
+            ("ev_ebitda", "EV/EBITDA", MULTIPLE_MEANS["ev_ebitda"] + "."),
             ("debt_equity", "Debt / equity", "Borrowings over net worth."),
             ("interest_cover", "Interest cover", "Profit before interest and tax over interest paid."),
             ("cfo_to_profit", "Cash from operations / profit", "Cash the business brought in over its net profit."))

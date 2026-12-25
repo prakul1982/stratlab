@@ -4,6 +4,7 @@ import json
 import re
 from datetime import date, datetime, timedelta, timezone
 
+from . import demergers
 from .data.calendar import trading_bars
 from .engine import costs as C
 from .engine.core import backtest
@@ -151,7 +152,11 @@ def load(registry, strategy, req, hint: dict | None = None) -> dict:
     # an Indian F&O stock's stored F&O facts, when a rule reads one: every run loads its candles here (one stock, each
     # member of a group, the walk-forward and the similar-instruments check)
     bars = _with_fo(strategy, inst, bars)
-    return {"inst": inst, "bars": bars, "start": start, "days": days, "max_days": max_days,
+    # a demerger inside the candles: the one rule (demergers.py) for every test, whatever asked for it and wherever its prices came from.
+    # An intraday test takes the daily candles' factor, so both timeframes agree
+    span = (datetime.now(timezone.utc) - parse_t(bars[0]["t"])).days + 10
+    bars, parted = demergers.apply(inst, bars, daily=(lambda: prov.history(inst, "1d", span)) if tf != "1d" else None)
+    return {"inst": inst, "bars": bars, "start": start, "demergers": parted, "days": days, "max_days": max_days,
             "lot": lot, "kind": C.kind_of(inst), "warmup": need, "warmup_days": need_days,
             # a test on stored daily closes says the last one it read (LIVE11B-013)
             **({"stored_through": str(bars[-1]["t"])[:10]} if stored and bars else {})}
@@ -313,7 +318,9 @@ def run(strategy, data: dict) -> dict:
     """Backtest plus verdict."""
     bars, start = data["bars"], data["start"]
     bars = _with_fo(strategy, data.get("inst"), bars)
-    out = backtest(bars, strategy, start, data["lot"], data["kind"], dividends=data.get("dividends"))
+    parted = data.get("demergers")
+    out = backtest(bars, strategy, start, data["lot"], data["kind"], dividends=demergers.dividends(data.get("dividends"), parted))
+    out["demerger_note"] = demergers.note(parted, str(bars[start]["t"])[:10])
     out["verdict"] = with_notes(evaluate(bars, strategy, start, out, data["lot"], data["kind"], data["days"], data["max_days"]),
                                 run_notes(strategy, data))
     for k in ("_paths", "_split", "_hold_cum"):           # the checks' working, not part of the result
@@ -359,7 +366,7 @@ def record(result: dict, strategy, label: str, version: int, now: str) -> dict:
         "instrument": {k: inst.get(k) for k in ("id", "symbol", "name", "market", "currency", "exchange", "type", "lot", "step", "fno", "tz")},
         "days": result["days"], "tf": strategy.tf, "candles": len(bars),
         "range": {"from": bars[0]["t"], "to": bars[-1]["t"]},
-        "stats": result["stats"], "costs": result["costs"], "verdict": result["verdict"],
+        "stats": result["stats"], "costs": result["costs"], "verdict": result["verdict"], "demerger_note": result.get("demerger_note"),
         "series": {"t": ds([b["t"] for b in bars]), "close": ds([b["c"] for b in bars]),
                    "equity": ds(result["equity"]), "buy_hold": ds(result["buy_hold"]),
                    **({"buy_hold_matched": ds(result["buy_hold_matched"])} if result.get("buy_hold_matched") else {}),
@@ -380,7 +387,7 @@ def assumed_stop_note(gaps: dict | None, strategy) -> str | None:
         return None
     unit = {"points": f"{r.sl:g}-point", "atr": f"{r.sl:g} × ATR", "swing": f"{r.sl:g}-candle swing"}.get(r.stopType or "pct", f"{r.sl:g}%")
     return (f"A {unit} stop loss was applied by default, because the idea didn't set one. It can decide many exits; "
-            "change it under The rules to test another.")
+            "change it or remove it under The rules to test another.")
 
 
 def summary(experiments: list[dict]) -> dict:
@@ -415,6 +422,7 @@ def run_group(datasets: list[dict], strategy, group: dict, days: int, max_days: 
     base["verdict"] = with_notes(evaluate_portfolio(go, base, strategy, days, max_days), notes)
     base.pop("_paths", None)
     base["days"], base["max_open"] = days, max_open
+    base["demerger_note"] = demergers.note([r for d in datasets for r in d.get("demergers") or [] if r["ex_date"] > str(d["bars"][d["start"]]["t"])[:10]])
     return base
 
 
@@ -436,7 +444,7 @@ def record_group(result: dict, strategy, label: str, version: int, now: str, gro
                        "type": "GROUP"},
         "days": result["days"], "tf": strategy.tf, "candles": len(times),
         "range": {"from": times[0] if times else now, "to": times[-1] if times else now},
-        "stats": result["stats"], "costs": result["costs"], "verdict": result["verdict"],
+        "stats": result["stats"], "costs": result["costs"], "verdict": result["verdict"], "demerger_note": result.get("demerger_note"),
         "series": {"t": ds(times), "close": [], "equity": ds(result["equity"]), "buy_hold": ds(result["buy_hold"]),
                    **({"buy_hold_matched": ds(result["buy_hold_matched"])} if result.get("buy_hold_matched") else {}),
                    "overlays": {}, "split": split_ds},

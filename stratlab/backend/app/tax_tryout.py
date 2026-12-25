@@ -79,6 +79,17 @@ def _tax_of(y: dict) -> float:
     return float(t["total"] if rounded is None else rounded)
 
 
+def _working(t: dict) -> list[dict]:
+    """The report's own steps from the gains to the tax (tax_total's lines between the total income and the estimate), so the figure can be
+    followed by hand: the unused basic exemption, the gains left at each rate, the slab tax, any rebate, surcharge and cess (Release 236)."""
+    if not t.get("available"):
+        return []
+    lines = t["lines"]
+    first = next((i for i, ln in enumerate(lines) if ln["label"] == "Total income"), -1) + 1
+    last = next((i for i, ln in enumerate(lines) if ln["kind"] == "total"), len(lines))
+    return [{"label": ln["label"], "amount": ln["amount"]} for ln in lines[first:last]]
+
+
 def _year_row(y: dict) -> dict:
     """One year as the page lists it: the figures the tax report's year headline shows."""
     ex = y["exemption"]
@@ -92,6 +103,7 @@ def _year_row(y: dict) -> dict:
             "fno": {"trades": fno["trades"], "net": fno["net"], "turnover": fno["turnover"]} if fno["segments"] else None,
             "carry_forward": y["carry_forward"], "tax": round(_tax_of(y), 2), "count": y["count"],
             "gf_missing": y["gf_missing"], "rebate": (y["total"].get("rebate") or 0.0) if y["total"].get("available") else 0.0,
+            "working": _working(y["total"]),
             "income": ((y["total"].get("income") or {}).get("total") or 0.0) if y["total"].get("available") else 0.0}
 
 
@@ -127,7 +139,9 @@ def work_out(trades: list[dict], business: list[dict], acts: dict, today: date, 
             "year": next(y for y in years if y["fy"] == cur), "other_years": [y for y in years if y["fy"] != cur],
             "advance": {"tax": sched["tax"], "net": sched["net"], "due": sched["due"], "threshold": sched["threshold"], "instalments": inst,
                         "by_dec": next((r for r in inst if r["n"] == 2), None), "by_mar": next((r for r in inst if r["n"] == 3), None),
-                        "business": biz},
+                        "business": biz,
+                        # 1% a month on the dates already passed, as if nothing has been paid (nothing is entered here): Release 236
+                        "interest": sched["interest_234c"], "passed": sum(r["status"] == "passed" for r in sched["instalments"])},
             "unmatched": {"companies": len(unmatched), "lines": len(c["unmatched"])},
             "notes": NOTES, "disclaimer": tax_lots.DISCLAIMER}
 

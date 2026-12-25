@@ -580,8 +580,8 @@ def test_the_public_pages_special_dividend_is_named_beside_its_yield():
                                       {"kind": "dividend", "ex_date": "2026-10-14", "amount": 12, "sub": "interim"}])
     assert stock_pages.special_in_year(divs, "2026-10-14") == 46
     assert stock_pages.special_in_year(divs, "2027-02-01") is None
-    f = {"region": "IN", "price": 2300, "div_yield": 2.52, "div_special": 46, "unit": "₹ crore"}
-    assert ("Dividend yield", "2.52% (incl. a special dividend of ₹46)") in stock_pages._stats(f)
+    f = {"region": "IN", "price": 2300, "div_yield": 0.52, "div_special": 46, "div_special_at": "2026-01-10", "unit": "₹ crore"}    # (changed on purpose, invest236: the yield is of the regular dividends, the special shown apart)
+    assert ("Dividend yield", "0.52%; a special dividend of ₹46 (10 Jan 2026) is apart") in stock_pages._stats(f)
 
 
 def test_a_uuid_in_a_providers_error_is_shown_as_the_models_name():

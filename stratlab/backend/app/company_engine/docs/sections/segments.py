@@ -8,6 +8,7 @@ cell: its digits are part of the name). Nothing here computes a number: every fi
 "seg:<share|revenue|ebit|ebit_margin>@<period>.<segment>" id."""
 from __future__ import annotations
 
+from ....data_rules import NOT_FOUND_IN
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
@@ -21,7 +22,7 @@ LATEST = "Latest stated"         # a split the company stated with no period nam
 SHARE_WORDS = {"revenue": ("revenue", "Revenue"), "loans": ("the loan book", "The loan book"), "aum": ("assets under management", "Assets under management"),
                "premium": ("premium", "Premium"), "order_book": ("the order book", "The order book"), "volume": ("volume", "Volume"),
                "mix": ("the business, by its own split", "The business")}
-OMIT_WHY = {"one_segment": "the company reports one segment", "not_disclosed": "the company does not report its revenue by segment",
+OMIT_WHY = {"one_segment": "the company reports one segment", "not_disclosed": "no split of its revenue by segment was " + NOT_FOUND_IN[4:],
             "not_read_yet": "its segments are not in the documents read so far"}
 
 

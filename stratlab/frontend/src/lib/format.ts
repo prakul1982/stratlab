@@ -608,3 +608,7 @@ export function softHyphens(text: string, longer = 12): string {
     return out;
   });
 }
+
+/** The date in a page's head: undefined while the page's answer (`answer`) is on its way, when the head keeps the badge's place; the date,
+ *  or null for none, once it is in, so an empty page keeps no blank row and claims no date (Release 236). */
+export const dateOnceIn = (answer: unknown, date: string | null | undefined): string | null | undefined => answer ? date ?? null : undefined;

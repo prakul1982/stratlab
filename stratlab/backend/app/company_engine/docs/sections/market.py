@@ -238,6 +238,14 @@ def _named_only(ctx: Ctx):
     return section("ownership", "ownership", "Who owns it", head, blocks)
 
 
+def _class_jump(ctx: Ctx, qs: list[str]) -> str:
+    """invest236: the page's own rule (holding_moves) on the quarters the chart shows."""
+    from .... import holding_moves
+    at = {R.holding_label(q.period_end): q for q in ctx.model.ownership.quarters}
+    return holding_moves.deck_note([{"quarter": q, "promoters": at[q].promoter, "fiis": at[q].fii, "diis": at[q].dii, "government": at[q].govt,
+                                     "public": at[q].public, "others": at[q].others, "shareholders": at[q].holders_count} for q in qs if q in at])
+
+
 def ownership(ctx: Ctx):
     if ctx.model.header.region == "US":            # us211: the SEC's filings, in that market's words
         from . import us_pages
@@ -259,7 +267,7 @@ def ownership(ctx: Ctx):
                  if usable(ctx, f"hold:{q}@{k}") and (raw(ctx, f"hold:{q}@{k}") or 0) > 0]
         bars.append({"name": q, "parts": parts})
     blocks = [S.visual("ownership_bars", "holding_bars", "Who owns the shares, by quarter", {"bars": bars},
-                       "A bar a quarter, split by who holds the shares, as filed with the exchange.", min_h=2.8)]
+                       ("A bar a quarter, split by who holds the shares, as filed with the exchange. " + _class_jump(ctx, qs[-CHART_QUARTERS:])).strip(), min_h=2.8)]
     rows = []
     for i, h in enumerate(m.ownership.named[:10]):
         if not usable(ctx, f"named:{i}:pct"):

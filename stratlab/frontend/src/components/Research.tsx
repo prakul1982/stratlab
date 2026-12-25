@@ -13,7 +13,7 @@ import {
   metricFoots,
 } from "../lib/research";
 import { companyLoader, PriceChart as PriceChartView } from "../charts/price/lazy";
-import { surpriseShown } from "../lib/surprise";
+import { beatsSaid, isBeat, isCompared, surpriseShown } from "../lib/surprise";
 import { tinyBase } from "../lib/researchFormat";
 import { Star } from "./Icons";
 import { Info } from "./ui";
@@ -187,11 +187,11 @@ export function MarginCascade({ gross, operating, net }: { gross: number | null;
 const TERMS: Record<string, string> = {
   "P/E": "Price to earnings: the share price divided by earnings per share over the last four reported quarters. A loss has no P/E.",
   "P/B": "Price to book: the share price divided by the company's net assets per share.",
-  "Div yield": "Every dividend with an ex-date in the last 12 months, special dividends included, as a share of the price.",
+  "Div yield": "The regular dividends with an ex-date in the last 12 months, as a share of the price. A special dividend is a one-off: it is left out and shown apart with its amount and date.",
   "Book value": "The company's net assets (what it owns minus what it owes) per share.",
   "Face value": "The nominal value printed on each share; it doesn't change with the price.",
   "ROCE": "Return on capital employed: operating profit as a share of all the money in the business, borrowed or not.",
-  "ROE": "Return on equity: profit as a share of the shareholders' money in the business.",
+  "ROE": "Return on equity: the shareholders' part of the year's net profit, as a share of their average equity over the year.",
   "EBITDA margin": "Operating profit before depreciation, interest and tax (EBITDA) as a share of sales: what is left after running costs.",
   "Net margin": "Profit after everything, as a share of sales.",
   "Debt / equity": "Borrowings divided by the shareholders' money in the business.",
@@ -328,11 +328,10 @@ export function TrendBars({ points, label, unit, tone = "ink", baseSales }: { po
 export function EarningsBars({ rows: raw, basis, filed }: { rows: Company["earnings"]; basis?: Company["earnings_basis"]; filed?: Company["earnings_filed"] }) {
   if (raw.length < 2) return null;
   // the percentage comes from the figures as printed, so they agree with it (R31-014)
-  const rows = raw.map((r) => ({ ...r, surprise_pct: r.surprise_pct == null ? null : surpriseShown(r.actual, r.estimate) }));
+  const rows = raw.map((r) => ({ ...r, surprise_pct: r.surprise_pct == null || !isCompared(r) ? null : surpriseShown(r.actual, r.estimate) }));
+  const notCompared = rows.filter((r) => !isCompared(r));
   // against an estimate of 0 there is no surprise percentage: no bar, and a beat is the actual at or above it
   const max = Math.max(4, ...rows.map((r) => Math.abs(r.surprise_pct ?? 0)));
-  const beat = (r: Company["earnings"][number]) => (r.surprise_pct != null ? r.surprise_pct >= 0 : r.actual >= r.estimate);
-  const beats = rows.filter(beat).length;
   const gaap = basis === "adjusted" && rows.some((r) => r.gaap != null);
   type Row = (typeof rows)[number];
   // owner, 5 Nov ("what is this UI"): a compact table, a row a quarter, with a small bar in the surprise cell (green right of the zero line for
@@ -342,7 +341,8 @@ export function EarningsBars({ rows: raw, basis, filed }: { rows: Company["earni
     { key: "a", header: "EPS", numeric: true, cell: (r) => num(r.actual, 2) },
     { key: "e", header: "Estimate", numeric: true, cell: (r) => num(r.estimate, 2) },
     { key: "s", header: "Against the estimate", numeric: true, cell: (r) => {
-      const up = beat(r), w = r.surprise_pct == null ? 0 : Math.max(3, (Math.abs(r.surprise_pct) / max) * 50);
+      if (!isCompared(r)) return <span className="k-muted" data-testid="not-compared">Not compared</span>;
+      const up = isBeat(r), w = r.surprise_pct == null ? 0 : Math.max(3, (Math.abs(r.surprise_pct) / max) * 50);
       return (
         <span className="eps-surp">
           <span className="eps-track" aria-hidden="true"><span className="eps-zero" />{r.surprise_pct != null && <span className={`eps-bar ${up ? "beat" : "neg"}`} data-v={r.surprise_pct} style={up ? { left: "50%", width: `${w}%` } : { right: "50%", width: `${w}%` }} />}</span>
@@ -354,10 +354,14 @@ export function EarningsBars({ rows: raw, basis, filed }: { rows: Company["earni
   return (
     <div className="k-stack">
       <DataTable label="Results versus expectations" rows={rows} rowKey={(r) => r.period} columns={columns} />
-      <p className="k-note">{beats} of {rows.length} quarters beat analysts' earnings-per-share estimate.{" "}
+      <p className="k-note">{beatsSaid(rows)}{" "}
         {/* what the EPS counts, so an adjusted figure is never read as the filed one (DD-031) */}
         {basis === "adjusted" ? "EPS as the estimates count it: adjusted (non-GAAP); the GAAP diluted EPS from the company's filings is in its own column."
-          : basis === "gaap" ? "EPS is the GAAP diluted figure from the company's filings, quarters dated by their filing." : ""}</p>
+          : basis === "gaap" ? "EPS is the GAAP diluted figure from the company's filings, quarters dated by their filing." : "EPS is the figure the estimates' source gives."}
+        {" "}The estimate is one source's average of analysts; another source's can differ.</p>
+      {/* a quarter the source counts on another basis than the filing: what each figure is, and no beat or miss (invest236: Costco's 6.60, 6.66 and 6.75) */}
+      {notCompared.filter((r) => basis || r.why).slice(0, basis ? undefined : 1).map((r) => (
+        <p key={r.period} className="k-note" data-testid="not-compared-why">{basis ? `${monthLong(r.period)}: ` : ""}{r.why}</p>))}
       {filed && <p className="k-note" data-testid="filed-quarter">The quarter to {fmtDate(filed.period)}{filed.fiscal ? ` (${filed.fiscal})` : ""} is filed too: GAAP diluted EPS {num(filed.gaap, 2)}. We don't have the estimate for it yet.</p>}
     </div>
   );
@@ -513,7 +517,8 @@ export function QuarterTable({ q, bank = false }: { q: NonNullable<Company["quar
     // the table's corner header, is out of sight there, so a measure in ₹ cr says so beside its name
     <div className="inv-q"><DataTable scrollEnd stack label="The last quarters, in ₹ cr" rows={rows} rowKey={(r) => r.name}
       columns={[{ key: "m", header: "₹ cr", rowHeader: true, cell: (r) => <>{r.name}{/margin/i.test(r.name) ? null : <span className="inv-q-unit"> (₹ cr)</span>}</> },
-        ...q.cols.map((c, i) => ({ key: c, header: c, numeric: true, cell: (r: (typeof rows)[number]) => r.cells[i] }))]} /></div>
+        ...q.cols.map((c, i) => ({ key: c, header: c, numeric: true, cell: (r: (typeof rows)[number]) => r.cells[i] }))]} />
+      {q.note && <p className="k-note" data-testid="quarters-note">{q.note}</p>}</div>
   );
 }
 

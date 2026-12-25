@@ -58,20 +58,21 @@ def test_a_company_listed_beside_a_part_is_said_by_its_name_span():
         assert not [f for f in S.c1(docs[kind], m2) if "707" in f.message], kind
 
 
-def test_a_part_under_its_floor_says_why_it_has_no_revenue_total():
+def test_a_part_under_its_floor_has_its_revenue_total_and_says_it_has_no_median():
     """The golden Cement guide drew "Branded cement with specialty products" (J K Cements, Dalmia Bharat, both filing revenue) as "no
-    revenue stored": the part has two companies counted, under its floor of three (M5), so the model sums nothing for it. The documents say
-    the part's own reason (base.size_why), never that its revenue is not stored."""
+    revenue stored". rel236: a part of one or two companies has its total like any other (the largest part of Defence has two), and says
+    only that it has no median of its own; a part with no revenue stored still says that (base.size_why)."""
     from app.theme_engine.docs.sections.base import Ctx, size_why
     model, about = F.golden("cement")
     lid = "branded-cement-with-specialty-products"
     ctx = Ctx(model, "analysis")
-    assert size_why(ctx, lid) == "too few companies for a total"
-    assert size_why(ctx, "pan-india-integrated-producers") == ""
+    assert size_why(ctx, lid) == "" == size_why(ctx, "pan-india-integrated-producers")
+    bare = model.model_copy(update={"aggregates": {k: v for k, v in model.aggregates.items() if k != f"layer:{lid}:revenue:sum"}})
+    assert size_why(Ctx(bare, "analysis"), lid)
     docs = web.all_three(model, about)
     stages = [st for s in docs["analysis"].sections for b in s.blocks if b.kind == "value_chain" for st in b.meta["stages"]]
     sub = next(st["sub"] for st in stages if st["key"] == lid)
-    assert {"text": "; too few companies for a total"} in sub
+    assert "too few" not in str(sub)
     table = next(b for s in docs["analysis"].sections for b in s.blocks if b.id == "chain_table")
-    assert "no median and no total" in table.how_to_read
+    assert "A part of fewer than three companies has its totals and no median." in table.how_to_read
     assert not S.c1(docs["analysis"], model)

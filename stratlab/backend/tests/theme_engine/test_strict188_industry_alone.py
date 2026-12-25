@@ -16,7 +16,8 @@ from app.theme_engine.universe import text as T
 from app.theme_engine.universe import verify as VE
 from app.theme_engine.universe.candidates import Cand
 
-MAKERS = "Makers of their own products"
+MAKERS = "Makers of their own products"           # the map's own key for the part
+SHOWN = "Makers of other products"                 # rel236 (changed on purpose): the plain name it is shown under
 
 
 @functools.lru_cache(maxsize=None)
@@ -40,7 +41,7 @@ def test_softwares_robot_printer_and_interiors_makers_are_not_core():
     d = _d("us-software")
     for s in ("AITX", "DDD", "DRTTF"):
         assert d[s].role == "adjacent" and not d[s].counted(), s
-        assert _layer("us-software", d[s]) == MAKERS, s
+        assert _layer("us-software", d[s]) == SHOWN, s
         assert any("alone never makes it the theme's" in r for r in d[s].reasons), s
     # their industry's layer took them before: none of them is counted there now
     assert not any(d[s].layer_id and _layer("us-software", d[s]) == "Broad software platforms and cloud applications"
@@ -49,8 +50,8 @@ def test_softwares_robot_printer_and_interiors_makers_are_not_core():
 
 def test_it_services_engineering_products_maker_is_not_core():
     d = _d("it-services")["AXISOL"]
-    assert d.role == "adjacent" and not d.counted() and _layer("it-services", d) == MAKERS
-    assert any("Makers of their own products" in r and "alone never makes it" in r for r in d.reasons)
+    assert d.role == "adjacent" and not d.counted() and _layer("it-services", d) == SHOWN
+    assert any(SHOWN in r and "alone never makes it" in r for r in d.reasons)
 
 
 def test_own_words_naming_the_theme_or_silent_keep_the_count():

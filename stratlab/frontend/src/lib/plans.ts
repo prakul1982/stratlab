@@ -5,7 +5,7 @@
 // The cards' part (names, prices, LIMITS, WHO, KEY) is in planCore.ts, the only plan file the landing page downloads; this file adds
 // the comparison table's rows and is loaded by the app, the Plans page and the landing page's comparison fold.
 export * from "./planCore";
-import { AI_BUILDS_PER_DAY, LIMITS, type Limits, type PlanId } from "./planCore";
+import { AI_BUILDS_PER_DAY, LIMITS, SAME_DAY, type Limits, type PlanId } from "./planCore";
 
 /** The comparison table's cell for a limit that has none: Pro's AI builds still have a daily safety cap. */
 // LIVE19B-004: Pro's AI builds say the cap alone, as /new does ("Up to 200 AI builds a day"): "Unlimited (up to 200 a day)" was both in one cell
@@ -27,12 +27,12 @@ export const NUMBERS: [keyof Limits, string][] = [["backtests_per_month", "Backt
   ["chart_saves", "Charts that keep your drawings and indicators"], ["chart_indicators", "Indicators on one chart"],
   ["ai_reads_per_day", "Fresh AI reads a day, refreshes included (Free has no refreshes; reads already written, and the market mood, never count)"],
   ["search_ai_per_day", "AI answers in the search box a day (ideas and questions)"]];
-export const FLAGS: [string, string][] = [["indicators", "All 20+ indicators in strategy rules"], ["group_live", "Paper trade a whole group (on 5-minute, 15-minute or 1-hour candles)"], ["options", "Options paper trading at set times"],
+export const FLAGS: [string, string][] = [["indicators", "All 20+ indicators in strategy rules"], ["group_live", "Paper trade a whole group (on 5-minute, 15-minute or 1-hour candles)"], ["options", `Options paper trading at set times, ${SAME_DAY}`],
   ["alerts", "Trade notifications"], ["daily_report", "Daily report after the close"], ["newsletter", "Daily Market Brief and My Stocks by email"],
   ["scans", "Trend scan (Stage 2 + Supertrend), with a daily alert"],
   // what the filings feature unlocks on My Holdings too, so Plans and that page's lock agree (DP2-009)
   ["filings", "Red flags across your watchlist and holdings: each holding's red flags, recent filings and results date on My Holdings, with an evening alert"],
-  ["investor_home", "Watchlist at a glance"], ["fno", "Indian F&O in notebooks and backtests"], ["options_signal", "Options entered on your own rules' signals"],
+  ["investor_home", "Watchlist at a glance"], ["fno", "Indian F&O in notebooks and backtests"], ["options_signal", `Paper options entered on your own rules' signals, ${SAME_DAY}`],
   ["fast_entries", "Faster group entries and a spread limit"], ["export", "Export a notebook's rules and trades"],
   // each says the Free limit it lifts, so the page's lock does too (DP2-012: the Mutual funds lock didn't name the 5 funds)
   ["networth", `Every net worth entry (Free keeps ${LIMITS.free.networth_items}) and the monthly history`],

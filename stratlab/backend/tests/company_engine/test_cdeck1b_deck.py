@@ -86,7 +86,7 @@ def test_the_industrys_own_measures_are_on_a_hospitals_deck_with_what_is_not_dis
     every = {m["id"] for m in L.family_measures("hospitals")}
     assert {"arpob", "occupancy", "beds_op", "alos"} <= every and len(every) > 4
     assert table.meta.get("appendix") and {r["key"] for r in table.rows} == every
-    assert [r["cells"]["latest"]["text"] for r in table.rows if r["key"] == "alos"] == ["Not disclosed"]
+    assert [r["cells"]["latest"]["text"] for r in table.rows if r["key"] == "alos"] == ["Not found"]
     head = "".join(x["text"] for x in sec.headline_spans)
     assert head.startswith("ARPOB was ") and "against a family median of" in head
 

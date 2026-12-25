@@ -279,6 +279,12 @@ def results_week() -> Page:
                       + (f", and {len(rows) - len(first)} more in the two weeks to {K.day(end)}." if len(rows) > len(first) else ".")))
     else:
         body.append(f'<p class="muted">No results dates are stored between {e(K.day(t))} and {e(K.day(end))}.</p>')
+    later = sorted((r for r in cal["rows"] if r["date"] > end.isoformat()), key=lambda r: (r["date"], r["symbol"]))
+    if later:          # invest236: a date announced weeks ahead is public, so it is listed, not held back until its fortnight
+        body.append(f"<h2>Announced for later, to {e(K.day(later[-1]['date']))}</h2>"
+                    + K.table("Results dates announced for later", [("Company", "l"), ("Date", ""), ("The exchange's notice", "l")],
+                              [[_company(r["symbol"]), (K.day(r["date"]), r["date"]), e(K.clean(r.get("purpose"))[:90]) or "–"] for r in later[:results.LATER_ROWS]])
+                    + (f'<p class="small muted">The next {results.LATER_ROWS} of {len(later):,}.</p>' if len(later) > results.LATER_ROWS else ""))
     body.append('<p class="small muted">Dates are as the companies announced them to the exchange (a board meeting to consider the results); a company '
                 'can move its date.</p>')
     items.append(("Where do these dates come from?", "From the board meetings the companies notified to the exchange to consider their results."))

@@ -2,8 +2,12 @@
 what the reported numbers later showed.
 
 The AI only pulls out targets the company stated, with a quote and the call it came from. Checking them is arithmetic on
-the reported numbers: growth, operating margin, profit growth and (estimated) capex. Nothing here is an opinion on the
-stock; it is a record of statements and results."""
+the reported numbers: growth, margins, profit growth, free cash flow and the filed capex. Nothing here is an opinion on the
+stock; it is a record of statements and results.
+
+Release 236: a promise is settled only by the measure it names. An operating margin (after depreciation) is never set against an EBITDA margin,
+a net one or a gross one; one that doesn't say which margin it is, or whose measure we don't hold, is not scored and says why (MEASURES,
+measure_of). A figure's unit is the one its own words put beside it (said_beside): a count of people is never a percentage."""
 import json
 import re
 import time
@@ -28,8 +32,8 @@ def calls_for(years: int) -> int:
 GUIDANCE = """You pull out the targets an Indian listed company's management gave on its earnings calls: what they said a
 number WOULD be for a future year or quarter. Examples: "revenue growth of 15-18% in FY26", "EBITDA margin of about 20%
 next year", "capex of Rs 1,500 crore in FY25".
-Return {"guidance": [{"metric": "revenue_growth | profit_growth | ebitda_growth | margin | net_margin | gross_margin | roe | capex | other",
-  "low": number or null, "high": number or null, "unit": "% | crore",
+Return {"guidance": [{"metric": "revenue_growth | profit_growth | ebitda_growth | operating_profit_growth | operating_margin | ebitda_margin | margin | net_margin | gross_margin | roe | capex | fcf_conversion | other",
+  "low": number or null, "high": number or null, "unit": "% | crore | number",
   "period": "FY26 or Q2 FY26 (Indian financial year ending in March)", "what": "the target in one short line",
   "scope": "company | segment", "segment": "the business or segment it is about, or null",
   "quote": "short exact quote", "source": "S1"}]}
@@ -44,8 +48,9 @@ Return {"guidance": [{"metric": "revenue_growth | profit_growth | ebitda_growth 
 - The call date is given. Turn "this year", "current year", "this fiscal" into that Indian financial year (April to March)
   and "next year" into the one after. Example: a call on 2025-08-10 is in FY26, so "next year" is FY27. If the period
   can't be pinned down, use null.
-- "margin" is an EBITDA or operating margin in %; a PAT, net profit or net margin is "net_margin"; a gross margin is
-  "gross_margin"; return on equity is "roe"; EBITDA growth is "ebitda_growth". Growth is year-on-year in %. Capex is in Rs crore.
+- An EBITDA margin is "ebitda_margin"; an operating or EBIT margin is "operating_margin"; use "margin" only when the call doesn't say
+  which it means; a PAT, net profit or net margin is "net_margin"; a gross margin is "gross_margin"; free cash flow as a share of net
+  profit is "fcf_conversion"; a count (people hired, stores opened) is "other" with unit "number"; return on equity is "roe"; EBITDA growth is "ebitda_growth". Growth is year-on-year in %. Capex is in Rs crore.
 - A single figure goes in "low" with "high" null; "about 20%" is low 20. A range fills both.
 - Qualitative promises (a launch, a plant start, debt reduction) use metric "other" with low and high null.
 - "quote" must be copied word for word from the excerpt, 6 to 25 words. Don't paraphrase it.
@@ -55,9 +60,13 @@ Return {"guidance": [{"metric": "revenue_growth | profit_growth | ebitda_growth 
 GUIDANCE_WORDS = [r"guidance", r"we expect", r"we are targeting", r"target", r"going forward", r"next year", r"this year",
                   r"FY ?'?\d\d", r"outlook", r"margin", r"growth of", r"capex", r"crore", r"double[- ]digit", r"aspir"]
 
-METRICS = {"revenue_growth": "Revenue growth", "profit_growth": "Profit growth", "ebitda_growth": "EBITDA growth", "margin": "Operating margin",
+METRICS = {"revenue_growth": "Revenue growth", "profit_growth": "Profit growth", "ebitda_growth": "EBITDA growth", "operating_profit_growth": "Operating profit growth",
+           "pretax_profit_growth": "Growth in profit before tax", "margin": "Margin", "operating_margin": "Operating margin", "ebitda_margin": "EBITDA margin",
+           "pretax_margin": "Margin before tax", "fcf_conversion": "Free cash flow as a share of net profit", "fcf_margin": "Free cash flow as a share of sales",
            "net_margin": "Net margin", "gross_margin": "Gross margin", "roe": "Return on equity", "roce": "Return on capital employed",
-           "capex": "Capex", "revenue": "Revenue", "profit": "Profit", "ebitda": "EBITDA", "other": "Other promise"}
+           "capex": "Capex", "revenue": "Revenue", "profit": "Profit", "ebitda": "EBITDA", "operating_profit": "Operating profit",
+           "pretax_profit": "Profit before tax", "fcf": "Free cash flow", "other": "Other promise"}
+AMOUNTS = ("capex", "revenue", "profit", "ebitda", "operating_profit", "pretax_profit", "fcf")      # measures that are money, never a percentage
 AMOUNT_TOLERANCE = 0.02        # a revenue or profit amount target is met at its low end less 2% (a rounded figure said on a call)
 
 
@@ -77,11 +86,43 @@ def said_as_pct(g: dict) -> bool:
                           f"{g.get('what') or ''} . {g.get('quote') or ''}", re.I))
 
 
+_BESIDE = re.compile(r"\s?(?:(?P<pct>%|per ?cent\b|percentage points?\b)|(?P<bps>bps\b|basis points?\b)|(?P<crore>crores?\b|cr\b)|(?P<lakh>lakhs?\b)|(?P<million>(?:million|billion|mn|bn)\b)|"
+                     r"(?P<x>x\b|times\b))", re.I)
+_ON = re.compile(r"\s?(?:plus|or more)?\s?(?:to|and|-|–|—)\s?(?:₹|\$|rs\.?\s?|inr\s?)?\d[\d,]*(?:\.\d+)?", re.I)
+_MONEY_BEFORE = re.compile(r"(?:(?P<crore>₹|\brs\.?|\binr)|(?P<million>\$|\busd))\s?$", re.I)
+_YEAR_BEFORE = re.compile(r"(?:\bfy|\bq[1-4]|\bin|\bby|\bfiscal(?: year)?|\byear)\s?'?$", re.I)
+
+
+def said_beside(g: dict) -> str | None:
+    """Release 236: the unit the target's own words put beside its figure: "%", "bps", "crore", "million", "x", or "" for a plain number ("over 20,000
+    freshers"), so a count never reads as a percentage whatever unit the reader of the call wrote. None: the words don't have the figure in digits."""
+    lo = g.get("low")
+    if lo is None:
+        return None
+    for text in (str(g.get("what") or ""), str(g.get("quote") or "")):
+        for m in _NUM.finditer(text):
+            if float(m.group(0).replace(",", "") or 0) != abs(float(lo)) or _YEAR_BEFORE.search(text[:m.start()]) and 1990 <= abs(float(lo)) <= 2100:
+                continue
+            rest = text[m.end():]
+            on = _ON.match(rest)                                    # "20 to 22%", "Rs 40,000–50,000 crore"
+            u = _BESIDE.match(rest) or (_BESIDE.match(rest[on.end():]) if on else None)
+            before = _MONEY_BEFORE.search(text[:m.start()])
+            if u:
+                return {"pct": "%", "lakh": "crore"}.get(u.lastgroup, u.lastgroup) if not (u.lastgroup == "million" and before and before.lastgroup == "crore") else "crore"
+            return before.lastgroup if before else ""
+    return None
+
+
 def unit_of(g: dict) -> str:
     """A target's unit: "%", "crore" (rupees), "million" (dollars or a foreign filer's own) or "" (a plain number, such as
     a count), from what the AI gave, else from the words of the target itself. A target in rupees crore is never printed
     as a percentage (DD-050: "INR 40,000–50,000 crore" read "Target 40000–50000%")."""
     given = str(g.get("unit") or "").strip().lower()
+    beside = said_beside(g)
+    if beside == "bps":
+        return "bps"
+    if beside == "" and given in ("%", "percent", "pct", "", "number") and str(g.get("metric") or "other") == "other":
+        return ""                                    # Release 236 (Infosys: "hire over 20,000 freshers" shown as "20,000%"): a plain number in its own words
     if given in ("%", "percent", "pct"):
         given = "%"
     elif given in ("crore", "cr", "rs crore", "inr crore"):
@@ -90,6 +131,8 @@ def unit_of(g: dict) -> str:
         given = "million"
     elif given in ("x", "times", "multiple"):
         given = "x"
+    elif given in ("bps", "basis points"):
+        given = "bps"
     else:
         given = ""
     def said_in(text: str) -> str:
@@ -107,10 +150,38 @@ def unit_of(g: dict) -> str:
 
 _REVENUE_WORDS = re.compile(r"\b(revenue|revenues|sales|top ?line|turnover|income from operations)\b", re.I)
 _PROFIT_WORDS = re.compile(r"\b(net profit|profit after tax|pat|net income|earnings|bottom ?line)\b", re.I)
-_EBITDA_WORDS = re.compile(r"\b(ebitda|operating profit)\b", re.I)
+# Release 236: the profit a target is about, each a measure of its own (operating profit is after depreciation, EBITDA before it)
+MEASURES = {"ebitda": re.compile(r"\b(?:operating\s+)?(?:ebitda|ebitdar|pbdit|pbildt)\b", re.I),
+            "operating": re.compile(r"\b(?:ebit|pbit|operating\s+(?:profits?|income|earnings|margins?))\b", re.I),
+            "pretax": re.compile(r"\b(?:pbt|profits? before tax|pre-?\s?tax\s+(?:profits?|income|margins?|earnings))\b", re.I),
+            "gross": re.compile(r"\bgross\s+(?:profits?|margins?|profit\s+margins?)\b", re.I),
+            "net": re.compile(r"\b(?:pat|net profits?|net margins?|net profit margins?|profits? after tax|net income|bottom ?line)\b", re.I)}
+MARGIN_OF = {"ebitda": "ebitda_margin", "operating": "operating_margin", "pretax": "pretax_margin", "gross": "gross_margin", "net": "net_margin"}
+GROWTH_OF = {"ebitda": "ebitda_growth", "operating": "operating_profit_growth", "pretax": "pretax_profit_growth", "gross": "other", "net": "profit_growth"}
+AMOUNT_OF = {"ebitda": "ebitda", "operating": "operating_profit", "pretax": "pretax_profit", "gross": "other", "net": "profit"}
+MARGINS, GROWTHS = (*MARGIN_OF.values(), "margin"), ("revenue_growth", *[v for v in GROWTH_OF.values() if v != "other"])
+_FCF = re.compile(r"\b(?:free cash ?flows?|fcf)\b", re.I)
+_CASH_OF_EBITDA = re.compile(r"\bebitda\b", re.I)
+_OF_SALES = re.compile(r"\bmargins?\b|\b(?:of|to) (?:revenues?|sales)\b", re.I)
+
+
+def measure_of(g: dict) -> str | None:
+    """The one profit measure a target's words name (a key of MEASURES): its own line first, then the quote. With two in a line, the one its figure
+    stands nearest to; None when none is named, or the words don't settle which."""
+    for text in (str(g.get("what") or ""), str(g.get("quote") or "")):
+        at = {k: [(m.start(), m.end()) for m in rx.finditer(text)] for k, rx in MEASURES.items()}
+        at = {k: v for k, v in at.items() if v}
+        if len(at) == 1:
+            return next(iter(at))
+        if at:
+            lo = g.get("low")
+            figs = [(m.start(), m.end()) for m in _NUM.finditer(text) if lo is not None and float(m.group(0).replace(",", "") or 0) == abs(float(lo))]
+            gap = sorted((min(max(a - e, s - z, 0) for a, z in spots for s, e in figs), k) for k, spots in at.items()) if figs else []
+            return gap[0][1] if gap and gap[0][0] < gap[1][0] else None
+    return None
+
+
 _GROWTH_WORDS = re.compile(r"\b(growth|grow|growing|grew|cagr|increase)\b", re.I)
-_NET_WORDS = re.compile(r"\b(pat|net profit|net margin|profit after tax|net income|bottom ?line)\b", re.I)
-_GROSS_WORDS = re.compile(r"\bgross (?:profit )?margins?\b", re.I)
 _ROE_WORDS = re.compile(r"\b(roe|return on equity|return on net ?worth)\b", re.I)
 _ROCE_WORDS = re.compile(r"\b(roce|roic|return on capital( employed)?|return on invested capital)\b", re.I)
 
@@ -118,9 +189,14 @@ _ROCE_WORDS = re.compile(r"\b(roce|roic|return on capital( employed)?|return on 
 def as_amount(metric: str, unit: str, what: str) -> str:
     """A growth or margin target given as an amount of money is an amount target: EBITDA, revenue or profit when it says so (the
     reported numbers check it), else "other"."""
-    if metric in TOLERANCE and unit in ("crore", "million") or metric == "other" and unit in ("crore", "million"):
-        if _EBITDA_WORDS.search(what) and not _REVENUE_WORDS.search(what):
-            return "ebitda"
+    if unit in ("crore", "million") and (metric in TOLERANCE or metric in ("other", "ebitda", "operating_profit", "pretax_profit")):
+        if _FCF.search(what):
+            return "fcf"
+        m = measure_of({"what": what})
+        if m and m != "net" and not _REVENUE_WORDS.search(what):
+            return AMOUNT_OF[m]
+        if metric in AMOUNTS:
+            return metric
         rev, prof = _REVENUE_WORDS.search(what), _PROFIT_WORDS.search(what)
         if metric == "other":
             return "revenue" if rev and not prof else "profit" if prof and not rev else "other"
@@ -128,25 +204,37 @@ def as_amount(metric: str, unit: str, what: str) -> str:
     return metric
 
 
-def kind_of(metric: str, unit: str, text: str) -> str:
+def kind_of(metric: str, unit: str, text: str, g: dict | None = None) -> str:
     """The measure a target is about, from its own words as well as the AI's label: a "PAT margin" is a net margin, never the
-    operating margin it was filed under; "growth in the topline" is revenue growth, not profit growth (the report card showed both)."""
-    if unit == "x":
-        return "other"                                    # a multiple of another figure ("3x our overall growth"): nothing to set it against
-    margins, growth = ("margin", "net_margin", "gross_margin"), ("revenue_growth", "profit_growth", "ebitda_growth")
+    operating margin it was filed under; "growth in the topline" is revenue growth, not profit growth (the report card showed both). Release 236: and
+    an operating margin is one, an EBITDA margin another; a margin whose words name none stays "margin" (not said which), unless its reader knew."""
+    if unit in ("x", "bps"):
+        return "other"                                    # a multiple of another figure ("3x our overall growth"), or a change of so many basis points
+    g = g or {"what": text}
+    named = measure_of(g)
+    line = str(g.get("what") or "") if _FCF.search(str(g.get("what") or "")) else text
+    if unit == "%" and _FCF.search(line) and metric in ("other", "profit_growth", "net_margin", "margin", "fcf_conversion", "fcf_margin") and not _CASH_OF_EBITDA.search(line):
+        if MEASURES["net"].search(line) or re.search(r"\bof (?:the |our )?profits?\b", line, re.I):
+            return "fcf_conversion"
+        return "fcf_margin" if _OF_SALES.search(line) and not _GROWTH_WORDS.search(line) else "other"
     loose = metric == "other" and unit == "%"             # a percentage the AI left unlabelled: the words decide
     if metric in ("other", "roe", "roce") and unit == "%":
         if _ROCE_WORDS.search(text):
             return "roce"
         if _ROE_WORDS.search(text):
             return "roe"
-    if (metric in margins or loose or metric in growth and not _GROWTH_WORDS.search(text)) and re.search(r"\bmargins?\b", text, re.I):
-        net = _NET_WORDS.search(text) and (metric == "net_margin" or not _EBITDA_WORDS.search(text))
-        return "gross_margin" if _GROSS_WORDS.search(text) else "net_margin" if net else "margin"
-    if metric in growth or loose and _GROWTH_WORDS.search(text):
-        fam = [k for k, rx in (("revenue_growth", _REVENUE_WORDS), ("ebitda_growth", _EBITDA_WORDS), ("profit_growth", _PROFIT_WORDS)) if rx.search(text)]
-        if len(fam) == 1:
-            return fam[0]                                 # one measure named: that one
+    if metric in MARGINS or (loose or metric in GROWTHS and not _GROWTH_WORDS.search(text)) and re.search(r"\bmargins?\b", text, re.I):
+        return MARGIN_OF[named] if named else metric if metric in MARGINS else "margin"
+    if metric in GROWTHS or loose and _GROWTH_WORDS.search(text):
+        for words in (str(g.get("what") or ""), text):
+            fam = {"revenue_growth"} if _REVENUE_WORDS.search(words) else set()
+            fam |= {GROWTH_OF[k] for k, rx in MEASURES.items() if rx.search(words)}
+            if not fam and _PROFIT_WORDS.search(words):
+                fam = {"profit_growth"}                   # "earnings growth"
+            if len(fam) == 1:
+                return fam.pop()                          # one measure named: that one
+            if fam:
+                break
     return metric
 
 
@@ -165,7 +253,9 @@ def ours(quote: str, name: str = "") -> bool:
         return True
     words = [w for w in re.findall(r"[A-Za-z]{4,}", name or "") if w.lower() not in ("limited", "india", "company", "corporation")]
     return bool(_OURS.search(quote or "")) or any(w.lower() in (quote or "").lower() for w in words[:2])
-TOLERANCE = {"revenue_growth": 1.0, "profit_growth": 2.0, "ebitda_growth": 2.0, "margin": 0.5, "net_margin": 0.2, "roe": 1.0}      # percentage points; capex uses 10%
+# percentage points; capex uses 10%
+TOLERANCE = {"revenue_growth": 1.0, "profit_growth": 2.0, "ebitda_growth": 2.0, "operating_profit_growth": 2.0, "pretax_profit_growth": 2.0, "margin": 0.5,
+             "operating_margin": 0.5, "ebitda_margin": 0.5, "pretax_margin": 0.5, "net_margin": 0.2, "roe": 1.0, "fcf_conversion": 2.0, "fcf_margin": 0.5}
 
 
 # ---------- what a target is, said again from its own words (the same pass for a new read and for a card stored earlier) ----------
@@ -325,7 +415,7 @@ def beaten(g: dict, dc: dict) -> bool:
     lo, a, what = g.get("low"), dc.get("actual"), str(g.get("what") or "")
     if lo is None or a is None or a < lo or not (a < 1000) == (lo < 1000):
         return False
-    return g.get("metric") in ("revenue", "profit", "ebitda", *TOLERANCE, "gross_margin", "roce") or per_share(g) or bool(_FFO.search(what)) \
+    return g.get("metric") in (*(k for k in AMOUNTS if k != "capex"), *TOLERANCE, "gross_margin", "roce") or per_share(g) or bool(_FFO.search(what)) \
         or unit_of(g) == "%" and bool(re.search(r"\b(?:growth|margin|return)\b", what, re.I))
 
 
@@ -338,6 +428,18 @@ def in_millions(low, high, text: str) -> tuple:
     return tuple(None if v is None else v * k for v in (low, high)) if k > 1 and all(v is None or v < 1000 for v in (low, high)) else (low, high)
 
 
+def with_figure(g: dict) -> dict:
+    """Release 236 (Infosys: "free cash flows to be above 100% of net profit", kept as a plan with no figure): a percentage that both the target's own line
+    and its quote state is its figure, whatever the reader of the call left out."""
+    if g.get("low") is not None:
+        return g
+    both = [{(m.group(1) or m.group(3), m.group(2)) for m in _PCT_RANGE.finditer(str(g.get(k) or ""))} for k in ("what", "quote")]
+    if len(both[0]) != 1 or both[0] != both[1]:
+        return g
+    lo, hi = next(iter(both[0]))
+    return {**g, "low": float(lo), "high": float(hi) if hi else None, "unit": "%"}
+
+
 def fix(g: dict) -> dict | None:
     """One pulled-out target as management said it: its measure and unit read again from its own words, a percentage written as a
     percentage, nothing kept that isn't a target of the company's. Applied to a new read and to a card stored before (no second reading
@@ -345,8 +447,9 @@ def fix(g: dict) -> dict | None:
     if not is_target(g):
         return None
     text = f"{g.get('what') or ''} {g.get('quote') or ''}"
+    g = with_figure(g)
     unit = unit_of(g)
-    metric = kind_of(str(g.get("metric") or "other"), unit, text)
+    metric = kind_of(str(g.get("metric") or "other"), unit, text, g)
     metric = as_amount(metric, unit, str(g.get("what") or ""))
     low, high = g.get("low"), g.get("high")
     if unit in ("%", "") and metric in (*TOLERANCE, "gross_margin", "roce", "other") and low is not None:
@@ -477,7 +580,7 @@ def clean(d: dict, labels: dict, texts: dict | None = None, fye: int = 3, voice:
 _METRIC_WORDS = [("net_margin", re.compile(r"\b(?:net|pat) margins?\b", re.I)), ("gross_margin", re.compile(r"\bgross margins?\b", re.I)),
                  ("margin", re.compile(r"\b(?:ebitda|operating|ebit) margins?\b|\bmargins?\b", re.I)),
                  ("revenue_growth", re.compile(r"\b(?:revenue|sales|top ?line|turnover)\b[^.%]{0,40}\b(?:growth|grow|grew|increase)\b|\b(?:growth|grow)\b[^.%]{0,30}\b(?:revenue|sales|top ?line)\b", re.I)),
-                 ("ebitda_growth", re.compile(r"\bebitda\b[^.%]{0,40}\b(?:growth|grow|increase)\b", re.I)),
+                 ("ebitda_growth", re.compile(r"\b(?:ebitda|operating profit|operating income|ebit)\b[^.%]{0,40}\b(?:growth|grow|increase)\b", re.I)),
                  ("profit_growth", re.compile(r"\b(?:profit|pat|earnings|net income)\b[^.%]{0,40}\b(?:growth|grow|increase)\b", re.I)),
                  ("roe", _ROE_WORDS)]
 _PCT_RANGE = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*(?:%|per ?cent)?\s*(?:-|–|—|to|and)\s*(\d{1,3}(?:\.\d+)?)\s*(?:%|per ?cent)|(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*(?:%|per ?cent)", re.I)
@@ -721,9 +824,22 @@ def _actual(metric: str, per: dict, nums: dict) -> float | None:
     prev = rows[idx - back] if idx >= back else None
 
     def ebitda(x):
+        if x and x.get("op") is not None:
+            return x["op"]
         return x["sales"] * x["opm"] / 100 if x and x.get("sales") is not None and x.get("opm") is not None else None
-    if metric == "margin":
+    if metric == "ebitda_margin":
         return r.get("opm")
+    if metric in ("operating_margin", "pretax_margin"):
+        return _ratio(r.get("op_income" if metric == "operating_margin" else "pbt"), r.get("sales"))
+    if metric in ("operating_profit", "pretax_profit"):
+        return r.get("op_income" if metric == "operating_profit" else "pbt")
+    if metric in ("operating_profit_growth", "pretax_profit_growth"):
+        k = "op_income" if metric == "operating_profit_growth" else "pbt"
+        a0, a1 = (prev or {}).get(k), r.get(k)
+        return (a1 / a0 - 1) * 100 if a0 and a0 > 0 and a1 is not None else None
+    if metric in ("fcf", "fcf_conversion", "fcf_margin"):
+        base = r.get("profit" if metric == "fcf_conversion" else "sales")
+        return r.get("fcf") if metric == "fcf" else _ratio(r.get("fcf"), base) if base and base > 0 else None
     if metric == "net_margin":
         return _ratio(r.get("profit"), r.get("sales"))
     if metric == "roe":
@@ -743,7 +859,10 @@ def _actual(metric: str, per: dict, nums: dict) -> float | None:
 
 
 # why a target the reported numbers can't settle is left unsettled, in one short line
-WHY = {"qualitative": "A plan with no figure to check.",
+WHY = {"qualitative": "A plan, with no figure the reported numbers could settle.",
+       "which_margin": "It doesn't say which margin it means (operating, EBITDA, net or gross), so it isn't set against any one of them.",
+       "change": "A change in basis points, not a level: nothing filed to set it against.",
+       "towards": "It said it would move towards this level, not that it would reach it in the period, so it isn't scored.",
        "multiple": "A multiple of another figure: nothing in the reported numbers to set it against.",
        "no_period": "No year or quarter was named, so there is no reported figure to set it against.",
        "gross_margin": "Gross margin isn't in the reported tables.",
@@ -761,8 +880,8 @@ def check(g: dict, nums: dict, today: date | None = None) -> dict:
     us = (nums.get("unit") or "").endswith("million")      # US filings, in dollars or a foreign filer's own currency
     money = "million" if us else "crore"
     unit = "million" if us and g.get("unit") == "crore" else g.get("unit") or ""
-    unit = money if g["metric"] in ("capex", "revenue", "profit", "ebitda") else "%" if g["metric"] in (*TOLERANCE, "gross_margin", "roce") else unit
-    res = {**g, "actual": None, "result": "unchecked", "unit": unit}
+    unit = money if g["metric"] in AMOUNTS else "%" if g["metric"] in (*TOLERANCE, "gross_margin", "roce") else unit
+    res = {**g, "actual": None, "result": "unchecked", "unit": unit, "label": "" if g["metric"] == "other" else METRICS.get(g["metric"], "")}
     if per_share(g) and unit in ("million", "crore"):
         res["each"] = True               # an amount for each share: the pages print it as one, never as millions
     dc = g.get("doc_check")
@@ -777,18 +896,22 @@ def check(g: dict, nums: dict, today: date | None = None) -> dict:
     if g.get("segment"):
         return undone(f"A target for one business ({g['segment']}); the reported numbers are for the whole company.")
     if g["metric"] == "other":
-        return undone(WHY["multiple"] if g.get("unit") == "x" else WHY["no_period"] if not per else "Not one of the measures in the reported numbers.")
+        return undone(WHY["multiple"] if g.get("unit") == "x" else WHY["change"] if g.get("unit") == "bps" else WHY["no_period"] if not per else "Not one of the measures in the reported numbers.")
     if g["metric"] in ("gross_margin", "roce"):
         return undone(WHY[g["metric"]])
     if not per:
         return undone(WHY["no_period"])
-    if nums.get("bank") and g["metric"] in ("margin", "capex"):
+    if nums.get("bank") and g["metric"] in ("margin", "ebitda_margin", "operating_margin", "capex", "fcf", "fcf_conversion", "fcf_margin"):
         return undone(WHY["bank"])
+    if g["metric"] == "margin":
+        return undone(WHY["which_margin"])
     why = out_of_reach(g, nums)
     if why:
         return undone(why)
+    if g["metric"] in MARGINS and per["kind"] == "FY" and _EXIT.search(f"{g.get('what') or ''}"):
+        per = {"kind": "Q", "fy": per["fy"], "q": 4}      # Release 236: the margin it wants to leave the year with is the last quarter's
     a = _actual(g["metric"], per, nums)
-    if g["metric"] == "margin" and dc and a is not None and abs(a - dc["actual"]) > 0.5:
+    if g["metric"] in MARGINS and dc and a is not None and abs(a - dc["actual"]) > 0.5:
         a = None                         # R212 (Delta: 9.4% in its own release, 10.5% worked out here): the company's own statement of the margin it promised
     if a is None and dc:
         return undone("")
@@ -797,19 +920,56 @@ def check(g: dict, nums: dict, today: date | None = None) -> dict:
         if (today - period_end(per, nums.get("fye") or 3)).days < 75:
             res["result"] = "pending"
             return res
-        res["why"] = (f"Return on equity for {period_label(per)} isn't in these reported numbers." if g["metric"] == "roe"
+        res["why"] = (f"{METRICS[g['metric']]} for {period_label(per)} isn't in the reported numbers we hold." if _held(per, nums)
                       else f"The reported numbers don't have {period_label(per)}.")
         return res
     res["actual"] = round(a, 1)
+    how = measured(g["metric"], us)
+    if how:
+        res["measured"] = how
     # met: at the target or the range's low end, less the tolerance (beating it is met too)
     if g["metric"] == "capex":
         ok = g["low"] * 0.9 <= a <= (g.get("high") or g["low"]) * 1.1      # a spend target is a band: overspending misses it
-    elif g["metric"] in ("revenue", "profit", "ebitda"):
+    elif g["metric"] in AMOUNTS:
         ok = a >= g["low"] * (1 - AMOUNT_TOLERANCE)                         # at least the target (its low end), less rounding
     else:
         ok = a >= g["low"] - TOLERANCE[g["metric"]]
+    if not ok and _TOWARDS.search(f"{g.get('what') or ''} . {g.get('quote') or ''}"):
+        return {**res, "why": WHY["towards"]}
     res["result"] = "met" if ok else "missed"
     return res
+
+
+_EXIT = re.compile(r"\bexit\b", re.I)
+_TOWARDS = re.compile(r"\b(?:inch|mov|get|edg|climb|shift|work|progress|head)\w*\b[^.\d]{0,30}\b(?:closer|nearer|towards?)\b", re.I)
+
+
+def kept_year(y: dict, us: bool) -> dict:
+    """Release 236: a year as a stored page or a theme keeps it, in the shape `check` reads: with the operating profit after depreciation worked out from
+    the lines it keeps (India), so a promise is settled by the same measure on every page. The capex amount isn't kept there, so none is made."""
+    op, dep = y.get("op"), y.get("dep")
+    return {**{k: y.get(k) for k in ("year", "sales", "profit", "opm", "roe", "op", "pbt")}, "capex": None, "fcf": None,
+            "op_income": None if us or op is None or dep is None else round(op - dep, 2)}
+
+
+def _held(per: dict, nums: dict) -> bool:
+    """Whether the reported numbers have the period at all."""
+    key = ("years", "year") if per["kind"] == "FY" else ("quarters", "quarter")
+    return any(r.get(key[1]) == _table_label(per, nums.get("fye") or 3) for r in nums.get(key[0]) or [])
+
+
+def measured(metric: str, us: bool) -> str | None:
+    """Release 236: what a figure that isn't filed under this name was worked out from, for the card and the deck to say beside it."""
+    if metric in ("operating_margin", "operating_profit", "operating_profit_growth"):
+        return ("From the filed operating income." if us else
+                "Worked out from the filed figures: operating profit after depreciation, before interest, other income and one-off items.")
+    if metric in ("fcf", "fcf_conversion", "fcf_margin"):
+        return "Worked out from the filed figures: cash from operations less capital spending" + (", as a share of net profit." if metric == "fcf_conversion"
+                                                                                                  else ", as a share of sales." if metric == "fcf_margin" else ".")
+    return "Before depreciation, interest and tax." if metric == "ebitda_margin" else None
+
+
+SCORE_MIN = 5          # Release 236: settled targets a share of them met is worked out from; under it only the counts are given ("100% met" was one target)
 
 
 def _dedupe(items: list[dict]) -> list[dict]:
@@ -860,7 +1020,7 @@ def view(stored_card: dict | None, nums: dict, today: date | None = None) -> dic
     return {"note": no_verdict_note(numeric, checked, sum(r["result"] == "pending" for r in rows), len(stored_card.get("read") or [])),
             "numeric": numeric, "rows": rows, "met": met, "missed": missed, "pending": sum(r["result"] == "pending" for r in rows),
             "unchecked": sum(r["result"] == "unchecked" for r in rows) - plain, "no_figure": plain,
-            "score": round(met / checked * 100) if checked else None, "read": stored_card.get("read") or [],
+            "score": round(met / checked * 100) if checked >= SCORE_MIN else None, "read": stored_card.get("read") or [],
             "problems": customer_problems(stored_card.get("problems")), "at": stored_card.get("at"), "years": stored_card.get("years") or 2}
 
 
@@ -887,15 +1047,16 @@ def store(symbol: str, card: dict) -> dict:
 GUIDANCE_US = """You pull out the targets a US listed company's management gave in its earnings press releases: what they
 said a number WOULD be for a future quarter or fiscal year. Examples: "revenue growth in the low double digits for
 fiscal 2026", "operating margin of 30% to 31% in the fourth quarter", "capital expenditures of about $14 billion".
-Return {"guidance": [{"metric": "revenue_growth | profit_growth | margin | net_margin | gross_margin | capex | other",
-  "low": number or null, "high": number or null, "unit": "% | million",
+Return {"guidance": [{"metric": "revenue_growth | profit_growth | operating_margin | ebitda_margin | margin | net_margin | gross_margin | capex | fcf_conversion | other",
+  "low": number or null, "high": number or null, "unit": "% | million | number",
   "period": "FY2026 or Q3 FY2026 (the company's own fiscal year)", "what": "the target in one short line",
   "quote": "short exact quote", "source": "S1"}]}
 - Only forward-looking targets for a period that had NOT ended when the release was published. Not past results.
 - Percentages are written as said: 20% is 20 (never 0.2). A net or GAAP margin is "net_margin", a gross margin "gross_margin".
 - The company's fiscal year end and the release date are given. Turn "the fourth quarter", "next quarter", "the full
   year" and "fiscal 2026" into Qn FYyyyy or FYyyyy in the COMPANY'S fiscal year (named by the calendar year it ends in).
-- "margin" is an operating or gross margin in %. Growth is year-on-year in %. Capex is in $ million ($1.2 billion is 1200).
+- An operating margin is "operating_margin", an adjusted or plain EBITDA margin "ebitda_margin"; use "margin" only when the release doesn't say
+  which it means. A count (stores opened, people hired) is "other" with unit "number". Growth is year-on-year in %. Capex is in $ million ($1.2 billion is 1200).
 - Revenue given as a dollar range (e.g. "$94 billion to $97 billion") is not a growth rate: use metric "other" with unit
   "million" and the amounts in $ million ($94 billion is 94000), so it can be checked against the reported revenue.
 - A single figure goes in "low" with "high" null; a range fills both. "Low to mid single digits" is low 1, high 5.

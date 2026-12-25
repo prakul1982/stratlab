@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
 
-from . import db, money_networth as nw, rbi_rates, tax_lots, tax_total
+from . import db, money_networth as nw, rbi_rates, tax_forms, tax_lots, tax_total
 from .last_session import on_or_before
 from .auth import current_profile
 from .plans import FEATURE_PLAN, PLANS, allows
@@ -68,7 +68,7 @@ NOTES = [
     "has one). It leaves out compounding and when the tax is paid.",
     "Section 80C (up to ₹1.5 lakh a year, deposits marked 80C) is in the old regime only.",
     "TDS: banks and the post office deduct 10% of interest above ₹50,000 in a financial year (₹1 lakh for senior "
-    "citizens) per payer, under section 194A; Form 15G or 15H stops it when "
+    "citizens) per payer, under " + tax_forms.section("interest_tds", tax_forms.NEW_FROM) + "; " + tax_forms.both("no_tds") + " stops it when "
     "your tax is nil. TDS is not extra tax: it counts against what you owe.",
     "T-bill and G-sec figures are the last auction's cut-off yield and the market yield, from the Reserve Bank. What you "
     "get depends on the price on the day you buy.",

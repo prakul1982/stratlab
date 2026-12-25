@@ -17,6 +17,8 @@ import { placeLabel } from "../lib/placeTrail";
 import { useDialogFocus } from "./kit/Dialog";
 import { asksContract, companyFirst, companyHits, compareTo, firstForQuestion, isCompany, namesFeature, offerIdeas, pickCompany, strongPage, type CompanyHit } from "../lib/paletteRank";
 import { signOutHere } from "../lib/signout";
+import { stopIsDefault } from "../lib/rules";
+import { fitGaps } from "../lib/notebookSave";
 
 interface Idea { title: string; text: string; why: string; market: string; symbol: string | null; tf: string }
 /** `space`: which of Trade, Invest and Money the result opens in, shown as a small label. */
@@ -161,7 +163,8 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
     const inst = b.instrument ?? (a.symbol ? await findInstrument(a.symbol, a.market) : null);
     if (cancelled.current) return;
     step(`Saving it as a notebook${inst ? ` on ${inst.symbol}` : ""}…`);
-    const nb = await api<Notebook>("/notebooks", { method: "POST", body: { name: b.strategy.name, question: b.question, strategy: b.strategy, instrument: inst?.id ?? null } });
+    const nb = await api<Notebook>("/notebooks", { method: "POST", body: { name: b.strategy.name, question: b.question, strategy: b.strategy, instrument: inst?.id ?? null,
+      gaps: fitGaps(b.gaps) } });          // what the words didn't say is kept: a stop StratLab added is said on the test and in the rules
     await refreshNotebooks();                        // the notebook now exists, so the list is refreshed even if the palette was closed
     if (cancelled.current) return;
     // nothing named to trade: the notebook asks what to test it on. Rules the simple converter made are opened to be
@@ -172,7 +175,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
     }
     if (paper) {
       step("Starting paper trading with fake money…");
-      const snap = await api<{ id: string }>("/live/sessions", { method: "POST", body: { strategy: b.strategy, instrument: inst.id } });
+      const snap = await api<{ id: string }>("/live/sessions", { method: "POST", body: { strategy: b.strategy, instrument: inst.id, stopDefault: stopIsDefault(b.strategy, b.gaps) } });
       track("paper trading started", { kind: "single", source: "search" });
       refreshMe();                                   // the session exists, closed or not
       go(`/paper/${snap.id}`);

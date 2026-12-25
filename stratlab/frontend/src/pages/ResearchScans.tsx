@@ -6,7 +6,7 @@ import { SCOPE_OPTIONS } from "../lib/companyScope";
 import { useCompanyScope } from "../lib/useCompanyScope";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
-import { asOf, dayIn, fmtDate, marketTz, pct, price, safeHref } from "../lib/format";
+import { asOf, dayIn, fmtDate, marketTz, pct, price, safeHref, dateOnceIn } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { REGION_NAME, closeLabel, sessionClosed, useRegion, type Region } from "../lib/research";
 import { marketState, usSettling } from "../lib/marketHours";
@@ -243,7 +243,7 @@ export function ScanPage() {
     <div className="k-page">
       <PageHeader eyebrow={eyebrowOf("/research/scan")} title="Trend scan"
         lede="Which stocks match a chart rule right now. Each match is a fact about the chart on a date, not advice."
-        asOf={preset?.as_of} asOfTz={marketTz(region)} info="The rules: Stage 2 with the Supertrend up, a 52-week high breakout, a golden cross, an RSI bounce, a volume surge, a Bollinger squeeze breakout, a stock near its 52-week low, or a pullback in an uptrend. Or build your own from up to five rules." infoLabel="Which rules" />
+        asOf={dateOnceIn(!busy, preset?.as_of)} asOfTz={marketTz(region)} info="The rules: Stage 2 with the Supertrend up, a 52-week high breakout, a golden cross, an RSI bounce, a volume surge, a Bollinger squeeze breakout, a stock near its 52-week low, or a pullback in an uptrend. Or build your own from up to five rules." infoLabel="Which rules" />
       {setsFailed && <div className="k-toolbar"><RegionSwitch region={region} setRegion={setRegion} /></div>}
       {!pro && me && <PlanNote>The trend scans and the Stage 2 + Supertrend alert are on the Basic plan.</PlanNote>}
       {setsFailed ? <Card><ErrorState title="The groups to scan couldn't be loaded" action={{ label: "Try again", onClick: () => setSetsTry((n) => n + 1) }}>They couldn't be read just now.</ErrorState></Card> : <Card>

@@ -162,7 +162,9 @@ def test_10_a_large_commercial_company_joins_the_theme_s_scale_layer_by_its_reve
     assert got["SRPT"][0] == "Specialty and clinical-stage biotechs"
     assert all(r["revenue"] >= r["median"] for r in rows)
     full = where(place("biotech", monkeypatch))          # the whole placement, with the published memory: the same four, reasons printed
-    for s_ in ("NVO", "ABBV", "AMGN", "BMY"):
+    for s_ in ("NVO", "ABBV", "BMY"):        # rel236 (changed on purpose, a customer's report): large drug makers, no biotechnology companies: listed apart
+        assert full[s_][0] == "Other" and "a large pharmaceutical company" in full[s_][1]["kind_out"], s_
+    for s_ in ("AMGN",):
         # (updated on purpose, r60: a published member is no newcomer to its layer (sold_what), so a commercial company may reach the layer by
         # the stage rule on its own words before the scale rule on its revenue: either reason is its evidence)
         assert full[s_][0] == "Large pharma and biotech portfolios" and (full[s_][1]["refit"]["why"].startswith("revenue of $")

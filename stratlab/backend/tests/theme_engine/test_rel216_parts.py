@@ -38,14 +38,27 @@ def _source():
                                  index_rows=lambda: [{"symbol": s, "name": f"{s.title()} Inc", "industry": c[1], "market_cap": 5000.0} for s, c in COS.items()])
 
 
-@pytest.fixture(scope="module")
-def built():
+def _built(theme):
     co = lambda s: {"ticker": s, "name": f"{s.title()} Inc", "industry": COS[s][1], "cap": 5000.0, "verified": True, "what": COS[s][4]}      # noqa: E731
     vc = [{"layer": x, "description": "", "companies": [co(s) for s, c in COS.items() if c[0] == x]} for x in (STAGE, MIXED, BIG, TOOLS)]
     vc.append({"layer": "Other biotech companies", "official": True, "basis": "rest", "description": "", "companies": [co(s) for s, c in COS.items() if not c[0]]})
-    b = U.build("US", "Biotech", {"sector": "Biotech", "value_chain": vc, "sub_themes": [], "generated_at": 1.0}, _source())
+    b = U.build("US", theme, {"sector": theme, "value_chain": vc, "sub_themes": [], "generated_at": 1.0}, _source())
     names = {x.id: x.name for x in b.membership.layers}
     return {d.symbol: (names.get(d.layer_id), " ".join(d.reasons)) for d in b.membership.decisions}
+
+
+@pytest.fixture(scope="module")
+def built():
+    # rel236 (changed on purpose, a customer's report): a theme of biotech alone holds no large drug maker or laboratory supplier (the test below), so the
+    # parts are tested on one that says it holds them
+    return _built("Biotech and pharma")
+
+
+def test_a_theme_of_biotech_alone_lists_the_large_drug_makers_and_laboratory_suppliers_apart():
+    got = _built("Biotech")
+    assert all(got[s][0] is None and "a large pharmaceutical company" in got[s][1] for s in ("LARGE", "BG0"))
+    assert got["TL0"][0] is None and "laborator" in got["TL0"][1]
+    assert got["GENE"][0] in (BIG, MIXED, STAGE) and got["MX0"][0] == MIXED and got["ST0"][0] == STAGE and got["SMALL"][0] == STAGE
 
 
 def test_a_commercial_business_is_in_no_early_stage_part(built):

@@ -377,6 +377,16 @@ def forget_cached() -> None:
         _cal_memo.clear()
 
 
+def forget_all() -> None:
+    """Everything kept in memory here and the exchange's list of demergers, as after a restart (each test starts so: a company one test
+    couldn't read stayed "none found" for the next)."""
+    from . import demergers
+    forget_cached()
+    for kept in (_empty, _unadj, _held):
+        kept.clear()
+    demergers.forget()
+
+
 def load(region: str) -> dict:
     cal = db.json_value(db.get_setting(KEY + region), {})
     cal = cal if isinstance(cal, dict) else {}
@@ -429,7 +439,11 @@ def prefetch(region: str, symbols) -> None:
 
 
 def hist_load(region: str, symbol: str) -> dict:
-    got = db.json_value(db.get_setting(f"{HIST}{region}:{symbol.upper()}"), {})
+    return _hist_of(db.get_setting(f"{HIST}{region}:{symbol.upper()}"))
+
+
+def _hist_of(raw: str | None) -> dict:
+    got = db.json_value(raw, {})
     got = got if isinstance(got, dict) else {}
     return {"at": got.get("at"), "v": got.get("v"), "rows": restated([r for r in got.get("rows") or [] if isinstance(r, dict) and r.get("ex_date") and r.get("id")])}
 
@@ -1160,34 +1174,71 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", kind: str = ""
             "facets": ctx.facets([r for r in window if r["ex_date"] >= back])}
 
 
-# actions the backtests' prices don't adjust for: the broker's daily candles are adjusted for bonus issues and splits,
-# not for a demerger, so the price drops by the value moved to the new company on its ex-date (R6O-010: RELIANCE's
-# JioFin demerger in a five-year test read as part of buy and hold's -6.9%)
+# actions the price sources don't agree on: every one adjusts its candles for bonus issues and splits, but not every one for a demerger,
+# where the price drops by the value moved to the new company on its ex-date (R6O-010: RELIANCE's JioFin demerger in a five-year
+# test read as part of buy and hold's -6.9%). demergers.py is the one rule that puts the candles right.
 UNADJUSTED = ("demerger",)
 _unadj = TTLCache(max_items=500)
+HELD_FOR = 300
+_held = TTLCache(max_items=600)
 
 
 def unadjusted(region: str, symbol: str, frm: str, to: str, sources: dict | None) -> list[dict]:
-    """A company's actions between two days (YYYY-MM-DD) that the test's prices are not adjusted for, from the
-    exchange's whole list for the company (not only the three years kept for the corporate actions card)."""
+    """A company's demergers between two days (YYYY-MM-DD): from the exchange's whole list, a year at a time (demergers.read_years: one
+    read serves every company), or the company's own list where that has none to give (a company listed only on BSE, or the
+    year's list not read yet), with whatever is stored for it. `sources` None: only what is stored. In the US, the spin-offs stored from
+    the price source's history, which are already in its prices."""
     symbol = symbol.upper()
-    if region != "IN" or not sources or sources.get("in") is None:
+    if region not in ("IN", "US"):
         return []
+    have = {}
+    if region == "IN":
+        from . import demergers
+        feed = (sources or {}).get("in")
+        whole = demergers.read_years(int(frm[:4]), int(to[:4]), sources)
+        only_bse = bool(getattr(feed, "code_of", lambda s: None)(symbol)) if feed is not None else False
+        rows = demergers.listed(symbol)
+        if feed is not None and (only_bse or not whole):
+            rows += _own_list(symbol, feed)
+        have = {r["id"]: r for r in rows}
+    try:
+        cal = load_cached(region)["rows"]
+    except Exception as e:                    # the calendar not readable: the lists above stand
+        print("unadjusted actions: calendar:", str(e)[:120])
+        cal = []
+    for r in _held_rows(region, symbol) + cal:          # what the card and the calendar have stored, too
+        if r.get("kind") in UNADJUSTED and r["symbol"] == symbol:
+            have.setdefault(r["id"], r)
+    return sorted((r for r in have.values() if frm <= r["ex_date"] <= to), key=lambda r: r["ex_date"])
+
+
+def hold_unadjusted(region: str, symbols) -> None:
+    """The stored demergers of a group of companies, read in one call before a test of the whole group asks for them one by one (150
+    companies were 150 reads); kept a few minutes."""
+    keys = {f"{HIST}{region}:{s.upper()}": s.upper() for s in symbols}
+    got = db.get_settings(list(keys)) if keys else {}
+    for k, s in keys.items():
+        _held.set((id(db._client), region, s), [r for r in _hist_of(got.get(k))["rows"] if r.get("kind") in UNADJUSTED], HELD_FOR)
+
+
+def _held_rows(region: str, symbol: str) -> list[dict]:
+    held = _held.get((id(db._client), region, symbol))
+    return held if held is not None else history(region, symbol, None, fetch=False)
+
+
+def _own_list(symbol: str, feed) -> list[dict]:
+    """A company's demergers from the exchange's whole list for it (not only the three years kept for the corporate actions card)."""
     hit = _unadj.get(symbol)
     if hit is None:
         try:
-            where, raw = sources["in"].actions_of(symbol)
+            where, raw = feed.actions_of(symbol)
             rows = bse_rows(raw, symbol) if where == "bse" else [r for r in india_rows(raw) if r["symbol"] == symbol]
         except (SourceError, AttributeError, KeyError, TypeError) as e:
             print("unadjusted actions:", symbol, str(e)[:120])
             rows = None
         hit = [r for r in rows or [] if r.get("kind") in UNADJUSTED] if rows is not None else []
         _unadj.set(symbol, hit, 12 * 3600 if rows is not None else 600)
-    have = {r["id"]: r for r in hit}
-    for r in history(region, symbol, None, fetch=False):          # what the card has stored, too
-        if r.get("kind") in UNADJUSTED:
-            have.setdefault(r["id"], r)
-    return sorted((r for r in have.values() if frm <= r["ex_date"] <= to), key=lambda r: r["ex_date"])
+    return list(hit)
 
 
 # a foreign company's own (home) listing, by the end of its ticker: the exchanges a US depositary share is issued on
@@ -1285,16 +1336,40 @@ def company(region: str, symbol: str, sources: dict | None, today: date | None =
         rows = sorted(rows + home_listing_dividends(symbol, rows, sources["us"], today), key=lambda r: r["ex_date"])
     t = today.isoformat()
     year_ago = (today - timedelta(days=365)).isoformat()
-    rows = in_todays_shares(region, rows, t)
+    rows = in_todays_shares(region, with_specials(rows), t)
     divs = [r for r in rows if r["kind"] == "dividend" and r.get("amount") and year_ago < r["ex_date"] <= t]
     strip = lambda r: {k: v for k, v in r.items() if k != "fresh"}
     # the year's total in today's shares: a dividend declared before a bonus is per share of the old, fewer shares (DD-013)
     total = sum(r.get("now_amount") or r["amount"] for r in divs)
+    from . import dividends, stock_pages
+    year = dividends.year(stock_pages.dividend_list(rows, restate=region == "IN"), t)
     return {"region": region, "symbol": symbol.upper(), "today": t, "ahead": [strip(r) for r in rows if r["ex_date"] > t],
             "past": [strip(r) for r in sorted((r for r in rows if r["ex_date"] <= t), key=lambda r: r["ex_date"], reverse=True)[:30]],
             "dividends_12m": {"amount": round(total, 4), "count": len(divs), "currency": CUR[region],
+                              # invest236: the special dividends in that total, said apart: the yield is of the regular ones
+                              **({"special": round(year["special"], 4), "regular": round(year["regular"], 4),
+                                  "special_words": dividends.special_words(year["special"], year["specials"][-1]["date"], len(year["specials"]), CUR[region])}
+                                 if year and year["specials"] else {}),
                               **({"adjusted": True} if any(r.get("now_amount") for r in divs) else {})} if divs else None,
             "ahead_known": ahead_known(region, load_cached(region)["rows"], load_cached(region).get("declared_at")) if region == "US" else True, "note": NOTE}
+
+
+def with_specials(rows: list[dict]) -> list[dict]:
+    """The rows with a special dividend that no source names said to be one (a US price history gives amounts alone), by the one rule
+    (app/dividends.py): the whole payment, or the part above the regular payment made with it."""
+    from . import dividends, stock_pages
+    part = {(m["date"], round(m["amount"], 6)): m["special"] for m in dividends.marked(stock_pages.dividend_list(rows)) if m["special"] > 0}
+    out = []
+    for r in rows:
+        got = part.get((str(r.get("ex_date") or "")[:10], round(float(r.get("amount") or 0), 6))) if r.get("kind") == "dividend" and not is_special(r) else None
+        if got:
+            cur = CUR[r.get("region") or "US"]
+            whole = got >= float(r["amount"]) - 1e-6
+            r = {**r, "special_part": round(got, 4),
+                 **({"label": "Special dividend", "text": f"Special dividend {money(r['amount'], cur)} a share: far above the regular payment beside it"} if whole else
+                    {"text": f"Dividend {money(r['amount'], cur)} a share: {money(got, cur)} of it a special above the regular payment"})}
+        out.append(r)
+    return out
 
 
 def in_todays_shares(region: str, rows: list[dict], today: str | None = None) -> list[dict]:
@@ -1322,7 +1397,8 @@ def in_todays_shares(region: str, rows: list[dict], today: str | None = None) ->
 
 # ---------- open paper positions ----------
 # A live paper position held over an ex-date is adjusted as the account would be: a bonus or split changes the
-# quantity and every price level of the trade, a dividend pays cash to a long and is paid by a short.
+# quantity and every price level of the trade, a dividend pays cash to a long and is paid by a short. A demerger is counted as the
+# tests count it (demergers.py): the same money at the ex-date's first price, so the value moved to the new company is no loss.
 _paper = TTLCache(max_items=2000)    # (region, symbol, day) -> the stored actions looked up for that day
 
 
@@ -1381,7 +1457,11 @@ def paper_apply(qty: float, d: int, entry: float, a: dict, region: str) -> tuple
     new, _ = adjusted(qty, entry, a)
     px = entry / f
     cash = round(d * max(qty * f - new, 0.0) * px, 2)
-    text = f"{_ratio_label(a)} applied: {held} at {money(round(entry, 2), cur)} are now {_qty_text(new)} at {money(round(px, 2), cur)}"
+    if a["kind"] == "demerger":
+        text = (f"Demerger: {held} at {money(round(entry, 2), cur)} counted as {_qty_text(new)} at {money(round(px, 2), cur)}, so the "
+                "business split off isn't a loss")
+    else:
+        text = f"{_ratio_label(a)} applied: {held} at {money(round(entry, 2), cur)} are now {_qty_text(new)} at {money(round(px, 2), cur)}"
     if abs(cash) >= 0.005:
         text += f", {money(abs(cash), cur)} {'paid' if d == 1 else 'charged'} for the fractional share"
     return new, f, cash, text
@@ -1420,6 +1500,10 @@ class PaperActions:
         self.applied: list[str] = list((state or {}).get("corp_applied") or [])
         self.day: str | None = None
         self.waiting: list[dict] = []
+        self.pending: list[dict] = []            # demergers gone ex whose first price of the day isn't in yet (opened())
+        self.seen_to = ""                        # the newest candle's day at the start: a demerger up to it is settled there
+        # the price and candle the session was saved at: what an open position was worth before a demerger it slept through
+        self.saved = ((state or {}).get("last_price"), str((state or {}).get("last_bar_t") or "")[:10])
 
     def dump(self) -> dict:
         return {"corp_applied": self.applied[-50:]}
@@ -1433,6 +1517,8 @@ class PaperActions:
         if not self.region or day == self.day:
             return None
         self.day = day
+        from . import demergers
+        self.pending = [a for a in demergers.actions(self.inst, self.seen_to or "2000-01-01", day, fetch=False) if a["id"] not in self.applied]
         return paper_actions(self.inst, day)
 
     def resume(self, bars: list[dict], day: str) -> list[dict]:
@@ -1445,9 +1531,54 @@ class PaperActions:
         acts = [a for a in paper_actions(self.inst, day) if adjusts(a)]
         self.bars(bars, acts)
         last = str(bars[-1]["t"])[:10]
-        todo = [a for a in acts if a["id"] not in self.applied and a["ex_date"] <= last]
+        self.seen_to = last
+        todo = [a for a in acts if a["id"] not in self.applied and a["ex_date"] <= last] + self._demerged(bars)
         self.applied += [a["id"] for a in todo]
         return todo
+
+    def _demerged(self, bars: list[dict]) -> list[dict]:
+        """The demergers inside the fetched candles, which are put level in place (demergers.adjust, as a test's are): those the open
+        position hasn't had, each with the factor its prices are divided by."""
+        from . import demergers
+        acts = {a["ex_date"]: a for a in demergers.actions(self.inst, str(bars[0]["t"])[:10], str(bars[-1]["t"])[:10])}
+        if not acts:
+            return []
+        first = {ex: (demergers._gap(bars, ex)[1] or {}).get("first") for ex in acts}
+        out, rows = demergers.adjust(bars, list(acts.values()))
+        bars[:] = out
+        todo = []
+        for r in rows:
+            a = acts[r["ex_date"]]
+            was, on = self.saved
+            f = demergers.ratio_of(a) or (1 / r["factor"] if r["factor"] else None)
+            if was and on and on < a["ex_date"] and first[a["ex_date"]] and not demergers.ratio_of(a):
+                g = demergers.factor(was, first[a["ex_date"]], a)         # the source may have stepped its candles while the server was down
+                f = 1 / g if g else f
+            if f and a["id"] not in self.applied:
+                todo.append({**a, "factor": f})
+        return todo
+
+    def opened(self, bars: list[dict], e, day: str, first: float) -> tuple[float, float]:
+        """The first price of a demerger's ex-date is in (`first`, on `day`, before that candle joins `bars`): the older candles are put
+        level with it and the open position is counted as the same money at it. Returns apply()'s (cash, factor)."""
+        from . import demergers
+        cash, moved = 0.0, 1.0
+        for a in [a for a in self.pending if a["ex_date"] <= day] if bars else []:
+            self.pending.remove(a)
+            if str(bars[-1]["t"])[:10] >= a["ex_date"]:          # known only after its day: the gap is between two candles held
+                out, rows = demergers.adjust(bars, [a])
+                bars[:], g = out, rows[0]["factor"] if rows else None
+            else:
+                g = demergers.factor(bars[-1]["c"], first, a)
+                if g and g != 1.0:
+                    bars[:] = [{**b, **{x: b[x] * g for x in ("o", "h", "l", "c")}} for b in bars]
+            f = demergers.ratio_of(a) or (1 / g if g else None)
+            if f and f != 1.0:
+                c, m = self.apply(e, [{**a, "factor": f}], day)
+                cash, moved = cash + c, moved * m
+            if a["id"] not in self.applied:
+                self.applied.append(a["id"])
+        return cash, moved
 
     def bars(self, bars: list[dict], acts: list[dict]):
         if bars:

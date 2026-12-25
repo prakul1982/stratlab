@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { fmtDate } from "../lib/format";
 import { FOLLOW_OFTEN, followLimitLine, useFollows, type FollowItem } from "../lib/follows";
@@ -10,9 +10,6 @@ export function FollowsCard() {
   const { notify, fail } = useApp();
   const { follows: f, failed, load, unfollow, pause } = useFollows();
   const [busy, setBusy] = useState<string | null>(null);
-  const loc = useLocation();
-  // an email's "Manage emails" opens here: into view once the list has its height
-  useEffect(() => { if (loc.hash === "#follows" && f) document.getElementById("follows")?.scrollIntoView({ block: "start" }); }, [loc.hash, !!f]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (key: string, fn: () => Promise<unknown>, said: string) => {
     setBusy(key);
     try { await fn(); notify(said); } catch (e) { fail(e); } finally { setBusy(null); }

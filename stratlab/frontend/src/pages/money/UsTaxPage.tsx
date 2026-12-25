@@ -6,6 +6,7 @@ import { ET, ago, dateOnly, dayIn, inr, money, qty as qtyText, signTone } from "
 import { Download, Trash } from "../../components/Icons";
 import { track } from "../../lib/analytics";
 import { fyLink, movedYearNote } from "../../lib/fy";
+import { form as taxForm } from "../../lib/taxForms";
 import { useAskedFy } from "../../lib/useFy";
 import { tradeProblems } from "../../lib/validate";
 import { Card, CardHead, type Column, ConfirmDialog, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormActions, FormGrid, Notice, PageHeader, PlanNote, Select, Skeleton, UploadButton, useUploadProblem, Notes, FigureTable } from "../../components/kit";
@@ -213,6 +214,13 @@ function UsTaxPageInner() {
             <UploadButton quiet label="Upload US trades" busy={busy} accept=".csv,.xlsx,.txt,text/csv" ariaLabel="US trades file" onFiles={pick} />
           </>} />
         <p className="k-small k-muted" data-testid="us-upload-help">A trade list (CSV or Excel) from your broker, or a realised-gains tax report such as Vested's yearly tax report (the .xlsx).</p>
+        {/* Release 236: shares from an employer: nothing said what to enter, and a cost of ₹0 taxes them twice */}
+        <Disclosure summary="Shares from your employer (RSUs or ESPP)" testId="us-rsu"><Notes label="Shares from your employer" items={[
+          'Add each vest as a purchase: the date the shares came to you, how many, and the market price that day. That price is what your employer counted as salary, so it is your cost, not $0.',
+          'If your employer held back some shares for the tax, add only the shares you received. If some were sold for you instead, add the whole vest as a purchase and the shares sold as a sale.',
+          'For an ESPP, use the market price on the day you bought, not the discounted price you paid: the discount was taxed as salary.',
+          'The 24 months to long term start on that date. Shares still held go in Schedule FA too.',
+        ]} /></Disclosure>
         {note && <p className="k-small" role="status">{note}</p>}
         {uploadError && <p className="k-small k-down" role="alert" data-testid="us-upload-error">{uploadError}</p>}
         <div role="group" aria-label="Add a trade" className="us-add">
@@ -296,7 +304,7 @@ function UsTaxPageInner() {
               </Card>
 
               <Card>
-                <CardHead title="US dividends and the foreign tax credit" info="The US withholds 25% of dividends paid to an Indian resident who gave the broker a W-8BEN (India-US treaty, Article 10). India taxes the dividend at your slab rate and gives credit for the US tax, but never more than the Indian tax on that dividend. You claim it by filing Form 67 by the end of the assessment year." infoLabel="How the credit works" />
+                <CardHead title="US dividends and the foreign tax credit" info={`The US withholds 25% of dividends paid to an Indian resident who gave the broker a W-8BEN (India-US treaty, Article 10). India taxes the dividend at your slab rate and gives credit for the US tax, but never more than the Indian tax on that dividend. You claim it by filing ${taxForm("ftc", y.fy)} by the end of the assessment year.`} infoLabel="How the credit works" />
                 {!y.dividends || !y.dividends.stocks.length ? <EmptyState title={`No US dividends in ${y.label}`}>Dividends from your US holdings show here with the US tax withheld.</EmptyState> : (
                   <>
                     <DataTable stack label="US dividends and credit" columns={divCols} rows={y.dividends.stocks} rowKey={(s) => s.symbol} />

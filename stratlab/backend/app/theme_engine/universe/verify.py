@@ -197,7 +197,9 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         return v
     # rel225: not of the theme by its own words, whatever its industry code or the map says (intel/theme_kinds.outside: a cannabis grower or a
     # seller of supplements filed under a drug maker's code)
-    if c.kind_out and v.role in COUNTED + ("adjacent",):
+    if c.kind_out and v.role in COUNTED + ("adjacent", "excluded", "unconfirmed"):
+        if v.role in ("excluded", "unconfirmed"):        # rel236: the reason a reader needs, not the one that comes of the map's having moved it
+            v.reasons.clear()
         v.role, v.confidence, v.layer = "excluded", "medium", None
         v.reasons.append(f"{c.kind_out}: not of the theme, in no figure")
         return v
@@ -307,7 +309,7 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     of = f.get("other_family")
     if v.role in COUNTED and f.get("foreign") and not (of and of.get("by") == "industry_words"):
         v.role = "adjacent"
-        v.reasons.append(f"listed in the US but based abroad (its annual report is a foreign issuer's, Form {c.annual_form}): an adjacent "
+        v.reasons.append(f"listed in the US but based abroad ({c.abroad}): an adjacent "
                          "participant, listed with its layer, in no total")
         return v
     x = ctx.layer(v.layer)

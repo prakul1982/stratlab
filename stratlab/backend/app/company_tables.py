@@ -30,10 +30,12 @@ import statistics
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
+from . import holding_moves
 from .auth import current_profile
 from .branding import public_text
 from .intel.net import NotFound, SourceError
 from .plans import FEATURE_PLAN, PLANS, allows, plan_of
+from .profit_words import quarter_note
 from .responses import err, ok
 
 router = APIRouter(tags=["research"])
@@ -535,6 +537,7 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
         unit = "₹ crore"
     out = {"symbol": symbol, "region": region, "name": p.get("name") or symbol, "unit": unit, "currency": p.get("currency") or ("INR" if region == "IN" else "USD"),
            "basis": p.get("basis") or "consolidated", "bases": bases, "basis_note": public_text(p["basis_note"]) if p.get("basis_note") else None,
+           "profit_note": quarter_note(region, p.get("basis") or "consolidated") or None,
            "lender": lender, "years_stored": stored, "cols": cols, "sections": sections,
            "quarters": {"cols": q_cols, "rows": q_rows} if q_cols and q_rows else None,
            "full": see["full"], "can_export": see["export"], "locked": None, "export_locked": None,
@@ -702,7 +705,7 @@ def shareholding_view(region: str, symbol: str, p: dict | None, see: dict) -> di
                 "note": "No quarterly shareholding pattern is stored for this company yet."}
     keys = [k for k, _ in HOLDER_ROWS if k != "shareholders" and any(q[k] is not None for q in qs)]
     out = {"symbol": symbol, "region": region, "available": True, "keys": keys, "quarters": qs if see["full"] else qs[-1:],
-           "stored": len(qs), "full": see["full"], "chart": see["full"] and len(qs) > 1, "pledge_note": PLEDGE_NOTE,
+           "stored": len(qs), "full": see["full"], "move_note": holding_moves.note(qs) if see["full"] else None, "chart": see["full"] and len(qs) > 1, "pledge_note": PLEDGE_NOTE,
            "locked": None, "numbers_at": (p or {}).get("fetched_at")}
     if not see["full"] and len(qs) > 1:
         out["locked"] = lock(f"The last {len(qs)} quarters and the chart of who owns it are on the {plan_name(FULL)} plan.")

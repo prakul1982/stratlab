@@ -72,7 +72,7 @@ const NO_ROWS: Row[] = [];
 
 /** A table from the block's display rows: the server's columns and strings, numeric columns right-aligned and never wrapped. A cell that
  *  names a company links to its page. */
-export function TableBlock({ block, region, lines }: { block: Block; region?: string; lines?: string[] }) {
+export function TableBlock({ block, region, lines, name }: { block: Block; region?: string; lines?: string[]; name?: string }) {
   const rows = useRowPieces(block.rows ?? NO_ROWS);
   const cols: Column<Row>[] = tableColumns(block).map((c, i) => ({
     key: c.id, header: c.label ?? c.id, numeric: !!c.numeric, rowHeader: i === 0, wrap: !c.numeric,
@@ -94,8 +94,8 @@ export function TableBlock({ block, region, lines }: { block: Block; region?: st
   // (oldest to newest, as the statements run; a table the other way round shows its newest first already)
   const year = (c: Column<Row>) => Number(String(c.header).match(/\d{2,4}$/)?.[0] ?? 9999);
   const byPeriod = cols.length > 6 && cols.slice(1).every((c) => PERIOD.test(String(c.header))) && year(cols[1]) <= year(cols[cols.length - 1]);
-  const table = byPeriod ? <PeriodTable label={block.title || "Table"} cols={cols} rows={rows} />
-    : <DataTable label={block.title || "Table"} columns={cols} rows={rows} rowKey={rowKey} />;
+  const table = byPeriod ? <PeriodTable label={name || block.title || "Table"} cols={cols} rows={rows} />
+    : <DataTable label={name || block.title || "Table"} columns={cols} rows={rows} rowKey={rowKey} />;
   if (!lines?.length) return table;
   return <>{table}{lines.map((l, i) => <p key={i} className="k-note te-folded" data-testid="te-folded-rows">{l}</p>)}</>;
 }

@@ -38,16 +38,28 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
   const [x, setX] = useState<DcfInputs>(open.inputs);
   const [wide] = useState(() => fullOpening(f));
   const [y, setY] = useState<FullInputs>(wide.inputs);
+  const [held, setHeld] = useState(false);
+  const own = f.other_investments ?? 0;
+  const count = (yes: boolean) => {
+    if (yes === held) return;
+    setHeld(yes);
+    setX((o) => ({ ...o, netDebt: o.netDebt + (yes ? -own : own) }));
+    setY((o) => ({ ...o, cash: Math.max(0, o.cash + (yes ? own : -own)) }));
+  };
   const isFull = view === "full";
   const changed = isFull ? (Object.keys(y) as (keyof FullInputs)[]).some((k) => y[k] !== wide.inputs[k]) : (Object.keys(x) as (keyof DcfInputs)[]).some((k) => x[k] !== open.inputs[k]);
   return (
     <Card id="co-dcf" testId="dcf">
       <CardHead title="Value it yourself" info={`A discounted cash flow sum on ${name}'s filed figures: ten years of free cash flow, then the years after them, brought back to today at the rate you choose. Every assumption is yours. Basic takes free cash flow as one share of sales. Full builds it from margin, tax, capital spending and working capital, and the rate from its parts.`}
         actions={<><Seg label="How detailed" value={view} onChange={setView} options={[{ value: "basic", label: "Basic" }, { value: "full", label: "Full" }]} />
-          <button type="button" className="btn quiet sm" disabled={!changed} onClick={() => (isFull ? setY(wide.inputs) : setX(open.inputs))}>Reset</button></>} />
+          <button type="button" className="btn quiet sm" disabled={!changed} onClick={() => { if (held) { setHeld(false); setX(open.inputs); setY(wide.inputs); } else if (isFull) setY(wide.inputs); else setX(open.inputs); }}>Reset</button></>} />
       <InExcel f={f} name={name} what="Both sums, Basic and Full, are" />
+      {own > 0 && <div className="k-row" data-testid="dcf-investments">
+        <span className="k-small k-muted">{held ? "Counted as cash in the sum" : "Not in the sum"}: {amounts(f)(own)} ({f.unit}) of {f.investments ? "long-term " : ""}investments on its balance sheet of {f.balance_at}. Part of them may not be easy to turn into cash.</span>
+        <Seg label="Count its investments as cash" value={held ? "yes" : "no"} onChange={(v) => count(v === "yes")} options={[{ value: "no", label: "Leave out" }, { value: "yes", label: "Count as cash" }]} />
+      </div>}
       {isFull ? <Full f={f} open={wide} x={y} setX={setY} changed={changed} /> : <Basic f={f} open={open} x={x} setX={setX} changed={changed} />}
-      <p className="k-note">Your assumptions, your answer: StratLab doesn't put a value on any share. Free cash flow is cash from operations less capital spending{f.capex_estimated ? ", which is estimated from the balance sheet" : ""}, as filed. A small change in the rates moves the result a lot. Not investment advice.</p>
+      <p className="k-note">Your assumptions, your answer: StratLab doesn't put a value on any share. Free cash flow is cash from operations less capital spending, both as filed.{f.capex_note ? ` ${f.capex_note}` : ""} A small change in the rates moves the result a lot. Not investment advice.</p>
     </Card>
   );
 }
@@ -78,6 +90,7 @@ function Book({ f, name }: { f: BookFacts; name: string }) {
         actions={<button type="button" className="btn quiet sm" disabled={!changed} onClick={() => setX(open.inputs)}>Reset</button>} />
       <InExcel f={f} name={name} what="This sum and a fuller one are" />
       <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and return on equity")}</p>
+    {f.growth_note && <p className="k-note" data-testid="dcf-growth-note">{f.growth_note}</p>}
       <div className="cw-tool">
         <div className="cw-tool-inputs">
           <InputRow name="Return on equity" unit="%" value={x.roe} min={-10} max={60} step={0.1} onChange={set("roe")} hint={open.roeFrom} />
@@ -150,6 +163,7 @@ function Basic({ f, open, x, setX, changed }: { f: DcfFacts; open: ReturnType<ty
   const show = open.priced || changed;            // no growth gives today's price: nothing is valued until the reader sets the growth
   return <>
     <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and margin")}</p>
+    {f.growth_note && <p className="k-note" data-testid="dcf-growth-note">{f.growth_note}</p>}
     <div className="cw-tool">
       <div className="cw-tool-inputs">
         <InputRow name="Sales growth a year, years 1 to 5" unit="%" value={x.g1} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g1")} />
@@ -185,6 +199,7 @@ function Full({ f, open, x, setX, changed }: { f: DcfFacts; open: ReturnType<typ
   const col = (key: keyof FullRow, header: string) => ({ key, header, numeric: true, cell: (r: FullRow) => amount(r[key]) });
   return <>
     <p className="k-small k-muted">{opensAt(open.priced, open.inputs.g1, "growth and margin")}</p>
+    {f.growth_note && <p className="k-note" data-testid="dcf-growth-note">{f.growth_note}</p>}
     <div className="cw-tool">
       <div className="cw-tool-inputs">
         <h3 className="k-sub">Sales and what is left of them</h3>

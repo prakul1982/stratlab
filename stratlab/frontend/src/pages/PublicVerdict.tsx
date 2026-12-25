@@ -15,6 +15,7 @@ import { Card, CardHead } from "../components/kit/Card";
 import { DataTable, type Column } from "../components/kit/DataTable";
 import { FactTable } from "../components/kit/FactTable";
 import { ErrorState, Skeleton } from "../components/kit/States";
+import { DemergerNote, type DemergerSaid } from "../components/DemergerNote";
 import "./trade/trade.css";
 
 /* /verdict/:token: a verdict someone shared, readable without an account. Built from the kit (components/kit). */
@@ -28,6 +29,7 @@ interface Snapshot {
   group: { name: string; max_open: number; members: { symbol: string; trades: number; win: number | null; buy_hold: number | null }[] } | null;
   /** the link keeps its own card picture (/v/<token>.png) */
   image?: boolean;
+  demerger_note?: DemergerSaid | null;
 }
 type Member = NonNullable<Snapshot["group"]>["members"][number];
 
@@ -99,6 +101,7 @@ export function PublicVerdict({ token }: { token: string }) {
                 {snap.range ? ` · ${d(snap.range.from)} – ${d(snap.range.to)}` : ""}
               </span>
               <h1 className={`verdict-head pub-head ${v.verdict}`}>{readablePoints(v.headline)}</h1>
+              <DemergerNote note={snap.demerger_note} />
               {snap.question && <p className="k-small k-muted">The question: {snap.question}</p>}
             </div>
 

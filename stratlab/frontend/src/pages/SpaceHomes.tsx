@@ -274,8 +274,8 @@ export function InvestHome() {
     <div className="space-home">
       {/* VR5-001: the eyebrow says something the crumb and the title do not (it was "Invest" over "Invest home") */}
       <Head eyebrow="Invest · companies and markets" title="Invest home">
-        What your watchlist, results days and red flags say today, and the market around them. Facts, not tips. To open any
-        company, use <Link to={`/research?region=${region}`} className="link">Look up a company</Link>.
+        What your watchlist, results days and red flags say today, and the market around them. Facts, not tips. To follow a company here,{" "}
+        <Link to={`/research?region=${region}`} className="link">Look up a company</Link> you know and press Watch.
       </Head>
       <Top compact />
       <div className="k-toolbar" aria-label="Market">

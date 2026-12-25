@@ -556,73 +556,15 @@ def with_public_eps(region: str, c: dict) -> dict:
         return out
     eps = num(f.get("eps")) or p0 / pe0
     year = f.get("pe_basis") == "year" and f.get("pe_end")
-    basis = (f"Earnings per share for the {stock_pages.pe_label(f)[5:-1]}, from the company's filings (it reports yearly), as on its public page"
+    basis = (f"Earnings per share for the {stock_pages.pe_label(f)[5:-1]}, from the company's filings ({stock_pages.year_basis_why(f)}), as on its public page"
              if year else "Earnings per share over the last four reported quarters, from the company's filings (as on its public page)")
     if _metric(out, "EPS TTM"):
         out = _put_metric(out, "EPS TTM", round(eps, 2), basis, "Per share and returns", "money")
     return _put_metric(out, "P/E", round(live / eps, 2), ("The price over earnings per share for the " + stock_pages.pe_label(f)[5:-1]
-                                                          + " (the company reports yearly)") if year else "The price over EPS TTM")
+                                                          + f" ({stock_pages.year_basis_why(f)})") if year else "The price over EPS TTM")
 
 
-QUARTER_OF = {3: 1, 6: 2, 9: 3, 0: 4}       # months after the fiscal year's end -> the quarter it closes
-
-
-def fiscal_quarter(end: str, fye_month: int) -> str | None:
-    """"Q2 FY27" for a quarter ending on `end` (ISO) in a fiscal year ending in month `fye_month`, named by the calendar year
-    it ends in (NVIDIA's quarter to 26 Jul 2026 is Q2 FY27; Apple's to 27 Jun 2026, Q3 FY26). A 52/53-week quarter
-    ending a few days into a month counts as the month before."""
-    from datetime import date, timedelta
-    try:
-        d = date.fromisoformat(end[:10]) - timedelta(days=15)
-    except ValueError:
-        return None
-    for m in (fye_month, (fye_month - 2) % 12 + 1):            # a fiscal year "ending" a few days into the next month
-        k = (d.month - m) % 12
-        if k % 3 == 0:
-            fy = d.year + (1 if d.month > m else 0)
-            return f"Q{QUARTER_OF[k]} FY{fy % 100:02d}"
-    return None
-
-
-def filed_results(rows: list[dict], eps_q: dict[str, float], fye_month: int | None) -> tuple[list[dict], str | None]:
-    """The results-versus-estimates rows dated and checked by the company's filings (DD-030, DD-031): each row is matched to
-    the filed quarter it is of (the estimates source dates a quarter by the calendar quarter it falls in: NVIDIA's quarter
-    to 26 Jul 2026 came as "Sep 2026"), dated by that quarter's end, named by its fiscal quarter, with the filings' GAAP
-    diluted EPS beside it. When most rows' EPS is the filed GAAP figure, the source counts GAAP EPS for this company, and a
-    row that disagrees with the filing takes the filed figure (AAPL's quarter to 27 Jun 2026: 1.91 against a filed 2.02,
-    shown as a miss); otherwise the source's figures are adjusted (non-GAAP, as the estimates are), kept, and said so.
-    Returns (rows, "gaap" | "adjusted" | None)."""
-    from datetime import date
-    ends = sorted(e for e, v in (eps_q or {}).items() if v is not None)
-    used, out = set(), []
-    for r in rows:
-        p = str(r.get("period") or "")[:10]
-        try:
-            pd_ = date.fromisoformat(p)
-        except ValueError:
-            out.append(dict(r))
-            continue
-        cand = [e for e in ends if -7 <= (pd_ - date.fromisoformat(e)).days <= 100 and e not in used]
-        e = cand[-1] if cand else None
-        if e is None:
-            out.append(dict(r))
-            continue
-        used.add(e)
-        out.append({**r, "period": e, "gaap": eps_q[e], **({"fiscal": fq} if fye_month and (fq := fiscal_quarter(e, fye_month)) else {})})
-    matched = [r for r in out if r.get("gaap") is not None]
-    if not matched:
-        return out, None
-    same = lambda r: abs(r["actual"] - r["gaap"]) <= max(0.02, 0.01 * abs(r["gaap"]))       # noqa: E731
-    if sum(1 for r in matched if same(r)) * 2 > len(matched):
-        fixed = []
-        for r in out:
-            if r.get("gaap") is not None and not same(r):
-                from .company import surprise_shown
-                a, est = r["gaap"], r.get("estimate")
-                r = {**r, "actual": a, "surprise_pct": surprise_shown(a, est), "from_filing": True}
-            fixed.append(r)
-        return fixed, "gaap"
-    return out, "adjusted"
+from .estimates import against_filings as filed_results, fiscal_quarter      # noqa: E402  (results against estimates: one rule)
 
 
 def with_filed_results(region: str, c: dict) -> dict:
@@ -652,6 +594,8 @@ def with_filed_results(region: str, c: dict) -> dict:
         groups = [{**g, "items": [{**i, "value": None, "text": "n/m", "note": "No interest expense in the latest annual report"}
                                   if i["label"] == "Interest coverage" else i for i in g["items"]]} for g in out.get("metrics") or []]
         out = {**out, "metrics": groups}
+    if out.get("earnings") and not f.get("eps_q"):
+        out = {**out, "earnings": filed_results(out["earnings"], None)[0]}       # nothing filed to check against: no beat or miss is said
     if f.get("eps_q") and out.get("earnings"):
         import re as _re
         last = ((f.get("years") or [{}])[-1] or {}).get("year") or ""
@@ -946,30 +890,41 @@ def company_ai(region: str, symbol: str, refresh: bool = False, background: bool
     try:
         # one read per company a day, shared by everyone: opening a page that already has one costs nobody anything, and
         # on a paid plan a read written as the page opens doesn't count either; "Refresh" (asked for) does (R8O-002)
-        read = ai_call(profile, "company", key, 12 * 3600, refresh, build, counted=counted)
-        try:
-            from .. import results as results_calendar
-            read = A.filed_watch(read, results_calendar.lookup(r, s), ist_date())       # a read kept from before the filing (LIVE7B-003)
-        except Exception:
-            pass
-        now = page_now(r, s)
-        try:
-            bars = hub.chart(r, s, "1y").get("candles") if now else None
-        except Exception:
-            bars = None
-        read = A.regrounded(read, now, bars=bars)          # held to the page's figures of now (LIVE8B-009); deck143: and its trades
-        read = A.with_live_price(read, now, bars)       # the year's change and the 52-week range of now, never frozen in text (ai117, 020)
+        read = read_now(ai_call(profile, "company", key, 12 * 3600, refresh, build, counted=counted), r, s)
     except HTTPException as e:
         # the read is a nice-to-have on a page that has loaded: no AI answer today is an answer ("unavailable", and why),
         # not a failed request on every company page opened
         d = e.detail if isinstance(e.detail, dict) else {}
         if d.get("code") in ("ai_failed", "ai_busy", "research_ai_limit") and kept is not None:
             A.need_after("company", key, None)
-            return ok(A.clean_company(A.with_live_price(kept, page_now(r, s))))      # the earlier read, its price facts live
+            return ok(A.clean_company(read_now(kept, r, s)))      # the earlier read, held to the page of now like any other
         if d.get("code") in ("ai_failed", "ai_busy", "research_ai_limit"):
             return ok({"unavailable": True, "code": d["code"], "message": d.get("message") or "No AI read right now."})
         raise
     return ok(A.clean_company(read))
+
+
+def read_now(read: dict, r: str, s: str) -> dict:
+    """A kept company read as it is served: the one place (Release 236). Its results line is the calendar's, its figure rows are the page's of now,
+    its sentences are held to them (LIVE8B-009), its price facts are live (ai117)."""
+    try:
+        from .. import results as results_calendar
+        cal, day = results_calendar.lookup(r, s), ist_date()
+        read = A.filed_watch(read, cal, day)       # a read kept from before the filing (LIVE7B-003)
+    except Exception:
+        cal, day = None, ist_date()
+    now = page_now(r, s)
+    try:
+        bars = hub.chart(r, s, "1y").get("candles") if now else None
+    except Exception:
+        bars = None
+    if now:
+        try:
+            read = A.with_rows_now(read, company_key_facts(r, now))
+        except Exception as e:
+            print("company read: figure rows", str(e)[:120])
+    read = A.dated_watch(A.regrounded(read, now, bars=bars), cal, day)          # deck143: and its trades
+    return A.with_live_price(read, now, bars)          # the year's change and the 52-week range of now, never frozen in text
 
 
 def build_company_read(r: str, s: str, pro: bool) -> dict:
@@ -1335,6 +1290,8 @@ def sector_served(r: str, payload: dict) -> dict:
     # shows only the funds whose own name says the theme's work, as the deck does (deck.theme_funds), stored reads included
     from ..deckkit.figures import theme_funds
     out = {**out, "etfs": theme_funds(out.get("etfs") or [], str(out.get("sector") or ""))}
+    from .theme_kinds import plain_map
+    out = plain_map(out, {x.get("symbol"): x.get("industry") for x in index_rows(r) or [] if isinstance(x, dict)}.get)      # rel236: no part named only by how its companies earn
     return {**{k: v for k, v in out.items() if k != "_library"}, "ai": None}
 
 

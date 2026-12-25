@@ -41,24 +41,46 @@ def shown_layers(ctx: Ctx) -> list[ModelLayer]:
 def size_why(ctx: Ctx, lid: str) -> str:
     """sweep198 (the golden Cement guide: "Branded cement with specialty products", J K Cements and Dalmia Bharat, drawn "no revenue
     stored" though both file revenue): why a part with a company counted has no revenue total, in words with no figure: "" when it has
-    one; a part under its floor of companies (M5: a list, with no median and no total computed) says so; else none of its counted
-    companies has a revenue figure stored. Every document that draws a part's size says the part's own reason, never a guess."""
+    one, else that none of its counted companies has a revenue figure stored (rel236: a part of one or two companies has its total like any
+    other). Every document that draws a part's size says the part's own reason, never a guess."""
     if usable(ctx, f"layer:{lid}:revenue:sum"):
         return ""
-    a = ctx.model.aggregates.get(f"layer:{lid}:members:count")
-    if a is not None and a.extra.get("list_only"):
-        return "too few companies for a total"
     return "no revenue figure stored for its companies"
 
 
 def counted_layers(ctx: Ctx) -> list[ModelLayer]:
-    """Layers with figures of their own (counted members at or above the floor, M5)."""
+    """Layers with medians of their own (counted members at or above the floor, M5): for a chart or a table of medians only. What is said of
+    the largest part or company reads sized_layers and counted_members."""
     out = []
     for x in ctx.model.layers:
         a = ctx.model.aggregates.get(f"layer:{x.def_.id}:members:count")
         if x.members and a is not None and not a.extra.get("list_only"):
             out.append(x)
     return out
+
+
+def sized_layers(ctx: Ctx) -> list[ModelLayer]:
+    """Every part with a company counted, the largest by revenue first, whatever its number of companies. rel236 (the live Defence theme:
+    Hindustan Aeronautics, the largest company, sits in a part of two; the part had no total, so the page called a smaller one the largest,
+    and the company had no profile and no row in the price table): one reader for whatever is said of the largest part."""
+    return sorted((x for x in ctx.model.layers if x.members), key=lambda x: -(raw(ctx, f"layer:{x.def_.id}:revenue:sum") or 0.0))
+
+
+def counted_members(ctx: Ctx) -> list[str]:
+    """Every company counted in any part, in the chain's order: what "the largest companies" are picked from on every page and sheet."""
+    return [s for x in ctx.model.layers for s in x.members]
+
+
+LEADERS = 3          # the theme's largest companies by market value that every list of its largest companies holds
+
+
+def largest_companies(ctx: Ctx, n: int) -> list[str]:
+    """The theme's `n` largest companies by revenue, the LEADERS largest by market value always among them, largest first."""
+    counted = counted_members(ctx)
+    by_rev = by_revenue(ctx, counted)
+    lead = [s for s in by_cap(ctx, counted)[:min(LEADERS, n)] if s not in by_rev[:n]]
+    keep = set(lead) | set(by_rev[:n - len(lead)])
+    return [s for s in by_rev if s in keep]
 
 
 def is_lender_layer(ctx: Ctx, layer_id: str) -> bool:

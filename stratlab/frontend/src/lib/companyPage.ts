@@ -31,6 +31,32 @@ export function webState(w: CompanyWeb | null | undefined): WebState {
   return s && Array.isArray(s.sections) && s.sections.length > 0 ? "page" : "none";
 }
 
+/** Why the analysis is not here, as it is, and what happens next (invest236): the page said "isn't made yet" of every answer without one, a
+ *  request that failed and a build still on its way included, and sent the reader to a button that was not what opened it. `again`: the page
+ *  will ask once more on its own. */
+export function webNote(name: string, w: CompanyWeb | null | undefined, again = false): string {
+  const next = again ? "This page asks again on its own, and it opens here as soon as it is ready." : "Open this page again in a few minutes to see it.";
+  if (!w) return `${name}'s full analysis couldn't be loaded just now. ${next}`;
+  if (w.preparing) return `${name}'s full analysis is still being prepared from its filings, longer than it usually takes. ${next}`;
+  const why = w.engine_web_fallback;
+  if (why === "figures_not_stored") return `${name}'s figures aren't stored yet, so there is no full analysis of it yet. Company slides, near the top of this page, starts reading them; the analysis opens here once they are in.`;
+  if (why === "gates" || why === "deck_not_ready") return `${name}'s full analysis is held back: its newest build did not pass our checks. It opens here once a build passes; there is nothing you need to do.`;
+  if (why) return `${name}'s full analysis couldn't be shown just now. ${next}`;
+  return `There is no full analysis of ${name} here yet.`;
+}
+
+/** Whether asking again can bring it: a failed request, a build under way, a passing fault; not a build our checks held back. */
+export function webRetries(w: CompanyWeb | null | undefined): boolean {
+  return !w || !!w.preparing || w.engine_web_fallback === "error";
+}
+
+/** Seconds to the next ask: as the server says while it builds (a dozen asks), then three slower ones; null: no more on its own. */
+export function webAskIn(w: CompanyWeb | null | undefined, asks: number, slow: number): number | null {
+  if (!webRetries(w)) return null;
+  if (w?.preparing && asks < 12) return Math.min(30, Math.max(3, Number(w.retry_after) || 10));
+  return [30, 60, 120][slow] ?? null;
+}
+
 export function webPath(symbol: string, region: "IN" | "US", open = false): string {
   const q = [region === "US" ? "region=US" : "", open ? "open=1" : ""].filter(Boolean).join("&");
   return `/research/deep/${encodeURIComponent(symbol)}/web${q ? `?${q}` : ""}`;

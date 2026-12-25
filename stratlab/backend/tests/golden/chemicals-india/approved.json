@@ -89,7 +89,7 @@
   ],
   "ACUTAAS": [
    "core",
-   "Parts, component and ingredient makers",
+   "Suppliers of drug ingredients",
    "high"
   ],
   "ADARSHPL": [
@@ -144,7 +144,7 @@
   ],
   "AKSHARCHEM": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "ALCHCORP": [
@@ -154,7 +154,7 @@
   ],
   "ALIVUS": [
    "adjacent",
-   "Parts, component and ingredient makers",
+   "Suppliers of drug ingredients",
    "medium"
   ],
   "ALKALI": [
@@ -194,7 +194,7 @@
   ],
   "ANDHRAPET": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "ANDHRSUGAR": [
@@ -219,7 +219,7 @@
   ],
   "ARCL": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "high"
   ],
   "ARVEE": [
@@ -244,7 +244,7 @@
   ],
   "ASTRAL": [
    "adjacent",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "ATUL": [
@@ -339,7 +339,7 @@
   ],
   "BPAGRI": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Specialty and performance chemicals (smaller)",
    "medium"
   ],
   "CAMEXLTD": [
@@ -359,7 +359,7 @@
   ],
   "CHEMBOND": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "high"
   ],
   "CHEMBONDCH": [
@@ -409,12 +409,12 @@
   ],
   "COCHINM": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "COHANCE": [
    "adjacent",
-   "Parts, component and ingredient makers",
+   "Suppliers of drug ingredients",
    "medium"
   ],
   "CRSTCHM": [
@@ -479,7 +479,7 @@
   ],
   "DEVSON": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Specialty and performance chemicals (smaller)",
    "medium"
   ],
   "DHANUKA": [
@@ -504,7 +504,7 @@
   ],
   "DSFCL": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "DYNAMIND": [
@@ -514,7 +514,7 @@
   ],
   "DYNPRO": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "EIKO": [
@@ -609,7 +609,7 @@
   ],
   "GRASIM": [
    "conglomerate_segment",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "GRAUWEIL": [
@@ -664,7 +664,7 @@
   ],
   "HPAL": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "HPIL": [
@@ -709,7 +709,7 @@
   ],
   "INDOBORAX": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Specialty and performance chemicals (smaller)",
    "high"
   ],
   "INDOEURO": [
@@ -719,7 +719,7 @@
   ],
   "INDOKEM": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Specialty and performance chemicals (smaller)",
    "high"
   ],
   "INDTONER": [
@@ -744,7 +744,7 @@
   ],
   "IVP": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "high"
   ],
   "JAYAGROGN": [
@@ -759,7 +759,7 @@
   ],
   "JAYSYNTH": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "JGCHEM": [
@@ -769,7 +769,7 @@
   ],
   "JOCIL": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "JUBLCPL": [
@@ -824,7 +824,7 @@
   ],
   "KRONOX": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Specialty and performance chemicals (smaller)",
    "high"
   ],
   "KUWERIN": [
@@ -929,7 +929,7 @@
   ],
   "NIKHILAD": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "high"
   ],
   "NITTAGELA": [
@@ -949,7 +949,7 @@
   ],
   "NPL": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "OAL": [
@@ -984,7 +984,7 @@
   ],
   "PATELCHEM": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Specialty and performance chemicals (smaller)",
    "high"
   ],
   "PAUSHAKLTD": [
@@ -1029,12 +1029,12 @@
   ],
   "PODDARMENT": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "POEL": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "high"
   ],
   "POLSON": [
@@ -1054,7 +1054,7 @@
   ],
   "PRASOLCHEM": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "high"
   ],
   "PRIMO": [
@@ -1309,12 +1309,12 @@
   ],
   "TIRUMALCHM": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "high"
   ],
   "TITANBIO": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Specialty and performance chemicals (smaller)",
    "medium"
   ],
   "TNPETRO": [
@@ -1379,7 +1379,7 @@
   ],
   "VIKASECO": [
    "core",
-   "Specialty and performance chemicals (smaller)",
+   "Specialty and performance chemicals (larger)",
    "high"
   ],
   "VIKRAMAR": [
@@ -1389,7 +1389,7 @@
   ],
   "VIKRAMTH": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Specialty and performance chemicals (smaller)",
    "medium"
   ],
   "VINATIORGA": [
@@ -1404,7 +1404,7 @@
   ],
   "VIPULORG": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Specialty and performance chemicals (smaller)",
    "medium"
   ],
   "VISHNU": [
@@ -1470,13 +1470,13 @@
   },
   {
    "id": "specialty-and-performance-chemicals-larger",
-   "members": 70,
+   "members": 79,
    "name": "Specialty and performance chemicals (larger)",
    "role": "core"
   },
   {
    "id": "specialty-and-performance-chemicals-smaller",
-   "members": 78,
+   "members": 69,
    "name": "Specialty and performance chemicals (smaller)",
    "role": "core"
   },
@@ -1489,7 +1489,7 @@
   {
    "id": "parts-component-and-ingredient-makers",
    "members": 1,
-   "name": "Parts, component and ingredient makers",
+   "name": "Suppliers of drug ingredients",
    "role": "core"
   }
  ],

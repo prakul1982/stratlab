@@ -38,10 +38,11 @@ from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+from . import dividends as div_rules
 from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
-from .data_rules import period_label, stale_quarter
+from .data_rules import FIGURE_RULE, period_label, stale_quarter
 from .intel.net import SourceError, TTLCache
 from .titles import page_title
 
@@ -70,7 +71,9 @@ SETTLE_BY = {"IN": 3 * 3600}
 # (10: or before a page kept each year's operating profit, interest, depreciation, profit before tax and tax rate beside its other income,
 # which a theme reconciles a net margin above the EBITDA margin with: R46, the outside review of the live R45 decks, 17 Real estate net
 # margins above their EBITDA margins left out with nothing stored to explain them; pages stored before 8 Nov hold no other income either)
-FACTS_VERSION = 11        # val154: 11, each year's ROE and equity kept (every page built again, the largest first, through the ration)
+FACTS_VERSION = 12        # val154: 11, each year's ROE and equity kept (every page built again, the largest first, through the ration)
+# Release 236: 12. RULE: a release that changes how a stored figure is worked out raises this, or the public page keeps the old figure beside the
+# signed-in page's new one (RELIANCE's return on equity: 11.0% stored before rel225, 9.2% signed in).
 QUARTER_KEYS = ("quarter", "sales", "profit", "sales_yoy")
 QUARTERS_SHOWN = 8
 YEAR_KEYS = ("year", "sales", "profit", "opm", "debt", "cfo", "other_income", "capex_pct_sales", "op", "interest", "dep", "pbt", "tax_pct",
@@ -919,19 +922,15 @@ def dividend_list(rows, restate: bool = False) -> list[dict]:
         day, amt = str(d.get("date") or d.get("ex_date") or "")[:10], _num(d.get("amount"))
         if day and amt and amt > 0:
             from .corp_actions import is_special
-            out.append({"date": day, "amount": amt / restated_by(later, day), **({"special": True} if is_special(d) else {})})
+            out.append({"date": day, "amount": amt / restated_by(later, day), **({"special": True} if is_special(d) else {}),
+                        **({"named": True} if d.get("sub") in ("interim", "final") else {})})
     return out
 
 
 def special_in_year(dividends: list[dict], as_of: str | None) -> float | None:
-    """The special dividends among those dividend_yield counts (ex-date in the year to `as_of`), per share; None when none."""
-    try:
-        end = date.fromisoformat((as_of or "")[:10])
-    except ValueError:
-        return None
-    start = (end - timedelta(days=365)).isoformat()
-    total = sum(_num(d.get("amount")) or 0 for d in dividends or [] if d.get("special") and start < str(d.get("date") or "") <= end.isoformat())
-    return round(total, 2) if total else None
+    """The special dividends with an ex-date in the year to `as_of`, per share, which dividend_yield leaves out; None when none."""
+    got = div_rules.year(dividends, as_of)
+    return round(got["special"], 2) or None if got else None
 
 
 def restating_actions(rows) -> list[tuple[str, float]]:
@@ -1257,18 +1256,32 @@ def with_week52_report(f: dict | None, report: dict | None, symbol: str | None =
 
 
 def dividend_yield(dividends: list[dict], price, as_of: str | None) -> float | None:
-    """Dividends with an ex-date in the year to `as_of`, per share, as a share of `price` (%). 0 when the year had none:
-    the price history lists every dividend, so none is a fact, not a gap. None without a price."""
-    price = _num(price)
-    if not price or price <= 0 or not as_of:
-        return None
+    """The regular dividends with an ex-date in the year to `as_of`, per share, as a share of `price` (%), by the one rule (app/dividends.py: a
+    special dividend is left out, and shown apart). 0 when the year had none: the price history lists every dividend, so none is a fact, not a
+    gap. None without a price."""
+    got = div_rules.shown(dividends, price, as_of)
+    return got["div_yield"] if got else None
+
+
+DIV_KEYS = ("div_yield", "div_special", "div_special_at", "div_special_n", "div_rule")
+
+
+def with_regular_yield(region: str, symbol: str, f: dict | None, rows=None) -> dict | None:
+    """A stored page's facts with their dividend yield worked out by today's rule from the company's stored dividends list, when the page was
+    built before the rule or shows a special dividend (which leaves the 12 months in time); no source is read, nothing is built. Unchanged
+    without a stored list. `rows`: the list, when the caller has it."""
+    if not isinstance(f, dict) or _num(f.get("price")) is None or not f.get("price_at") or _num(f.get("div_yield")) is None:
+        return f
+    if (f.get("div_rule") or 0) >= div_rules.RULE and not f.get("div_special"):
+        return f
     try:
-        end = date.fromisoformat(as_of[:10])
-    except ValueError:
-        return None
-    start = (end - timedelta(days=365)).isoformat()
-    total = sum(_num(d.get("amount")) or 0 for d in dividends or [] if start < str(d.get("date") or "") <= end.isoformat())
-    return round(total / price * 100, 2)
+        from . import corp_actions
+        rows = corp_actions.hist_load(region, symbol)["rows"] if rows is None else rows
+    except Exception:
+        return f
+    divs = dividend_list(rows, restate=region == "IN")
+    got = div_rules.shown(divs, f["price"], f["price_at"]) if divs else None
+    return {**f, **got} if got else f
 
 
 def _latest_sales(f: dict):
@@ -1617,6 +1630,26 @@ def revenue_part_due(f: dict | None) -> bool:
     return sales > 0 and profit > sales
 
 
+def eps_rule_due(f: dict | None) -> bool:
+    """Costco, 25 Dec 2026: P/E and EPS on the year to Aug, "the company reports yearly", because its stored page was built before its 16-week
+    quarter was read (sec.LONG_QUARTER). Whether a stored US page whose P/E is on the latest year, though the company files quarterly earnings
+    per share, was built before today's reading of them (sec.EPS_RULE): it is built again, once."""
+    if not isinstance(f, dict) or f.get("region") != "US" or f.get("no_numbers") or f.get("not_company"):
+        return False
+    from .intel.sec import EPS_RULE
+    return (f.get("eps_rule") or 0) < EPS_RULE and f.get("pe_basis") == "year" and files_quarters(f)
+
+
+def files_quarters(f: dict | None) -> bool:
+    """Whether a US company's filings give it quarterly earnings per share: it doesn't "report yearly", whatever its P/E is on."""
+    return bool((f or {}).get("eps_q"))
+
+
+def year_basis_why(f: dict | None) -> str:
+    """Why a P/E or an EPS is on the latest year and not on the last four quarters, in words that are true of the company."""
+    return ("its filings don't give four quarters in a row up to its latest one" if files_quarters(f) else "the company reports yearly")
+
+
 CAP_RULE_MIN = 5000.0          # ₹ crore: the Indian pages built again under new share-count rules first, by market value (LIVE15A-016)
 
 
@@ -1629,6 +1662,20 @@ def cap_rule_due(f: dict | None) -> bool:
         return False
     from .intel.screener import CAP_RULE
     return (f.get("cap_rule") or 0) < CAP_RULE and (_num(f.get("market_cap")) or 0) >= CAP_RULE_MIN
+
+
+FIGURE_RULE_MIN = {"IN": 5000.0, "US": 2000.0}          # ₹ crore, $ million of market value: the pages built again first for a rule of the figures
+
+
+def figure_rule_due(f: dict | None) -> bool:
+    """Release 236: whether a stored page of a company of some size was built before today's rules for EBITDA (a US filer's whole depreciation and
+    amortisation: AbbVie's 25.9% margin is 38.0%) and capex (an Indian company's filed purchases: TCS's 14,969 crore is 4,146): it is built again,
+    the largest first, in the ration every other rebuild waits in; a page built under the rules is never built again by it. A bank, lender or
+    insurer shows neither figure; a smaller company's page gets them at its next usual build."""
+    if not isinstance(f, dict) or f.get("bank") or f.get("no_numbers") or f.get("not_company") or not f.get("years"):
+        return False
+    least = FIGURE_RULE_MIN.get(str(f.get("region")))
+    return least is not None and (f.get("fig_rule") or 0) < FIGURE_RULE and (_num(f.get("market_cap")) or 0) >= least
 
 
 CAP_CHECKS = 2                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
@@ -1829,7 +1876,7 @@ def shown_yield(f: dict | None):
     dy = _num(f.get("div_yield"))
     if dy is None or dy > YIELD_MAX or (f.get("region") == "US" and cap_problem(f)):
         return None
-    if dy == 0 and f.get("divs_paid"):
+    if dy == 0 and f.get("divs_paid") and not f.get("div_special"):
         return None
     return dy
 
@@ -2043,24 +2090,24 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
     # no daily candles: the year's range is the fundamentals source's, in whole rupees cut down (TCS ₹1,976 against the
     # exchange's 1,976.80), which the exchange's 52-week report replaces when the page is served (DK-028)
     whole_range = _num(prices.get("low52")) is None and _num(snap.get("low52")) is not None
-    name = public_text(p.get("name") or symbol)
+    name = p.get("name") or symbol             # a name is its owner's: never reworded (Release 236: branding.public_text is for our own messages)
     if region == "US":
         name = strip_registration(name)
         if p.get("registrant") and name:
             # fix20 (owner, 18 Nov: "Exxon Mobil Corporation"): a company whose figures are its predecessor's reports is named as that
             # registrant names itself (sec.SEC.company); the listed holding company's own name kept beside it, so a theme shows this one
-            checks = {**checks, "registrant": public_text(str(p["registrant"]))}
+            checks = {**checks, "registrant": str(p["registrant"])}
     return {
-        "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
+        "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, "fig_rule": FIGURE_RULE, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
                                                       "foreign", "profit_usd", "annual_unread", "quarters_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
-                                                      "shares_apart", "shares_agree", "cap_rule", "demerger_on", "acts")
+                                                      "shares_apart", "shares_agree", "cap_rule", "eps_rule", "demerger_on", "acts")
                                if checks.get(k) is not None},
         **({"book_as_of": p["balance_now"]["at"]} if region == "US" and (p.get("balance_now") or {}).get("equity") is not None else {}),
         "region": region, "symbol": symbol, "name": name, "exchange": exchange,
         # data100: a US company's SEC number, so an old ticker of it that has no page of its own finds its page now (renamed_to)
         **({"cik": int(p["cik"])} if region == "US" and str(p.get("cik") or "").isdigit() else {}),
-        "industry": _dedupe(public_text(str(x)) for x in (p.get("industry_path") or []) if x)[:4],
+        "industry": _dedupe(str(x) for x in (p.get("industry_path") or []) if x)[:4],
         "currency": "USD" if region == "US" else "INR", "unit": nums.get("unit") or ("$ million" if region == "US" else "₹ crore"),
         # the currency the figures are reported in and today's dollar rate for it (R22: a theme converts every money figure to one currency)
         **({"report_currency": p["currency"], "fx": p["fx"]} if p.get("currency") and p.get("currency") not in ("USD", "INR") and p.get("fx") else
@@ -2074,7 +2121,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "market_cap": snap.get("market_cap_cr"), "market_cap_unit": "$ million" if region == "US" else "₹ crore", "pe": snap.get("pe"),
         **({"pe_why": snap["pe_why"]} if snap.get("pe_why") else {}),
         **({"basis": p["basis"]} if region == "IN" and p.get("basis") in ("consolidated", "standalone") else {}), "roe": snap.get("roe"), "roce": snap.get("roce"),
-        "div_yield": snap.get("div_yield"), "div_special": snap.get("div_special"), "profit_ttm": _ttm_profit(p), **({"owners_ttm": o} if (o := _owners_ttm(p)) is not None else {}),
+        "div_yield": snap.get("div_yield"), **{k: snap[k] for k in DIV_KEYS[1:] if snap.get(k) is not None}, "profit_ttm": _ttm_profit(p), **({"owners_ttm": o} if (o := _owners_ttm(p)) is not None else {}),
         "net_margin": snap.get("net_margin"), **({"gain_why": snap["gain_why"]} if snap.get("gain_why") else {}), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
         **({"debt_as_of": snap["debt_as_of"]} if snap.get("debt_as_of") else {}),
         "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": p.get("currency_note"), "basis": nums.get("basis"),
@@ -2188,12 +2235,12 @@ def filing_entry(x: dict) -> dict | None:
 
 def listed_filings(rows: list[dict]) -> list[dict]:
     """The filings a page lists: each with a name and a link (filing_entry), routine paperwork left out, a repeat
-    (the same date and name) shown once. Public text only: no data source is named."""
+    (the same date and name) shown once. A filing's words are the company's own: shown as filed, never reworded (Release 236)."""
     out = []
     for x in rows or []:
-        y = filing_entry({**x, "title": public_text(str(x.get("title") or ""))[:200], "text": public_text(str(x.get("text") or ""))[:600]}) if isinstance(x, dict) else None
+        y = filing_entry({**x, "title": str(x.get("title") or "")[:200], "text": str(x.get("text") or "")[:600]}) if isinstance(x, dict) else None
         if y:
-            out.append({**y, "name": public_text(y["name"])})
+            out.append(y)
     return unique_filings(out)
 
 
@@ -2251,10 +2298,14 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
         # LIVE16B-002: an Indian page built before today's share-count rules is built again when next opened, not only in its turn in the
         # screens' sweep (20 pages a half hour, behind the pages with none): TCS's page still said ₹8.35 lakh cr 1.5 h after Release 78
         return False
+    if figure_rule_due(stored["facts"]):
+        return False                     # Release 236: built before today's rules for EBITDA and capex
     if financial_mismatch(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # r581: a financial filer's revenue below its net profit: built again (at most hourly)
     if revenue_part_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # e78: a revenue below the net profit, built before the principal line was read: built again
+    if eps_rule_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
+        return False                     # a P/E on the year for a company that files quarters, built before they were read whole
     if (stored["facts"].get("annual_unread") or stored["facts"].get("quarters_unread") or stored["facts"].get("type_unread") or annual_behind(stored["facts"])) \
             and now - ts >= UNREAD_FRESH:
         return False                     # built without its latest annual report, which couldn't be read then (R8V-003, R10V-002)
@@ -2527,7 +2578,7 @@ class Pages:
             stored = _setting(key)
         except Exception:
             return None
-        facts = (stored or {}).get("facts") or None
+        facts = with_regular_yield(region, symbol, (stored or {}).get("facts") or None)
         if facts and fresh(stored, region):
             self.mem.set(key, facts, 600)            # what _get keeps for a fresh stored page, so the next view skips the parse
         return with_reporting_name(region, symbol, facts)          # e77
@@ -2706,7 +2757,7 @@ class Pages:
                     c = official(symbol, day.isoformat())
                     if c is not None:
                         # the day's high and low from the same file (LIVE11B-012)
-                        moved = with_official_close(f, c, official_range(symbol, day.isoformat()) if official_range else None)
+                        moved = with_regular_yield(region, symbol, with_official_close(f, c, official_range(symbol, day.isoformat()) if official_range else None))
                         _put(key, {**stored, "facts": moved})
                         self._priced(region, symbol, moved)
                         self.mem.pop(key)
@@ -2761,7 +2812,7 @@ class Pages:
                     break
                 continue
             stored_before = stored["facts"]
-            facts_now = with_new_close(stored_before, bars, analyse)
+            facts_now = with_regular_yield(region, symbol, with_new_close(stored_before, bars, analyse))
             stored = {**stored, "facts": facts_now}
             if str(facts_now.get("price_at") or "") >= day.isoformat():
                 stored["price_ts"] = time.time()      # read at this close: not read again until the next one
@@ -3434,7 +3485,7 @@ ul.dir li:has(a+.muted){flex-wrap:wrap;row-gap:0}
 ul.dir li:hover{border-color:var(--line-2)}ul.dir a{display:flex;align-items:center;flex:1;min-width:0;min-height:48px;line-height:1.3;color:var(--ink);text-decoration:none}
 ul.dir a:hover{color:var(--blue)}ul.dir .muted{flex:none;font-size:13px}nav.links{margin:12px 0 6px}
 ul.dir[data-cards] li{padding:0;align-items:stretch}ul.dir[data-cards] a{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:10px 14px;min-height:64px;overflow-wrap:anywhere}ul.dir[data-cards] .nm{font-weight:600}ul.dir[data-cards] .muted{color:var(--muted)}
-.links{display:flex;flex-wrap:wrap;gap:8px}.links a{display:inline-flex;align-items:center;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--card);color:var(--ink-2)}
+.tbl.peers{background:var(--card)}.tbl+.links{margin-top:12px}.links{display:flex;flex-wrap:wrap;gap:8px}.links a{display:inline-flex;align-items:center;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--card);color:var(--ink-2)}
 .links a:hover{border-color:var(--line-2);color:var(--ink)}nav.links[data-az] a{min-width:44px;min-height:44px;justify-content:center;padding:4px 10px}
 /* VR6-022: A to Z in two rows of thirteen on a wide screen, not nineteen and an orphan row of seven (44 px taps, A11Y-2) */
 @media (min-width:641px){nav.links[data-az]{display:grid;grid-template-columns:repeat(var(--azd,13),44px)}nav.links[data-az] a{white-space:nowrap;padding:4px 6px}}
@@ -3554,13 +3605,13 @@ def _links(region: str, rows: list[tuple[str, str]]) -> str:
     # US names come from filings in capitals ("COSTCO WHOLESALE CORP /NEW"); Indian ones are kept as listed ("ITC Ltd",
     # whose acronyms title case would spoil)
     tidy = proper_name if region.lower() == "us" else (lambda n: n)
-    return '<div class="links">' + "".join(f'<a href="{e(path(region, s))}">{e(n if n == s else f"{tidy(n)} ({s})")}</a>' for s, n in rows) + "</div>"
+    return "" if not rows else '<div class="links">' + "".join(f'<a href="{e(path(region, s))}">{e(n if n == s else f"{tidy(n)} ({s})")}</a>' for s, n in rows) + "</div>"
 
 
 # NAV3 (LIVE9A-019): the same list as the landing page's header and the app's public frame (PublicFrame.tsx PUBLIC_MENU) and index.html's
 # menu; the logo is the way home
 PUBLIC_MENU = (("/library", "Library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"),
-               ("/pricing", "Plans"), ("/about", "About"), ("/contact", "Contact"))
+               ("/pricing", "Plans"), ("/about", "About"), ("/contact", "Contact"), ("/help", "Help"))
 # the app's own addresses, which ask a signed-out visitor to sign in (frontend vercel.json sends them to the app): a link to one from a
 # public page says so and carries rel="nofollow", so neither a reader nor a crawler is led to a sign-in wall unawares (AS1)
 APP_PATH = re.compile(r"^(?:https?://[^/\"]+)?/(?:mine|all|trade|invest|money|notebooks|new|n|import|options|paper|upgrade|account|settings|assistant|app|"
@@ -4089,7 +4140,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
         desc = f"{name} ({symbol}), listed in {country}. Test a trading idea on it or read its numbers on StratLab."
         body = f"""<h1>{e(name)} <span class="muted">({e(symbol)})</span></h1>
 <p class="muted">Listed in {country}. Its reported numbers aren't available to show here right now.</p>"""
-        return _page(_head(title, desc, canonical, robots="noindex,follow"), app, body + _cta(symbol, test, deep), template=True, src="stock")
+        return _page(_head(title, desc, canonical, robots="noindex,follow"), app, body + _cta(symbol, test, deep, region), template=True, src="stock")
     if f.get("not_company"):
         return _not_company_page(region, symbol, str(f["not_company"]))
     desc = description({**f, "name": name})          # the tidied name, as in the title and the h1 (a filing's capitals stay out of the snippet)
@@ -4104,7 +4155,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     # PUB-2: the name, one quiet line, the price; then the chart; then the key figures; the explanations come last
     parts = [f"""{crumbs}<h1>{e(name)} <span class="muted">({e(symbol)})</span></h1>
 {_sub_line(f.get("exchange") or country, ind)}{_what_line(market, symbol)}{_price_block(f, as_of)}
-<p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p>""", _cta_top(symbol, test, deep)]
+<p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p>""", _cta_top(symbol, test, deep, region)]
     parts.append(price_chart_html(f, region, symbol))       # PUB-1: the share price, drawn in the browser from the cached closes
     figs = _figures(f)
     parts.append(figs)
@@ -4126,12 +4177,13 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
         from .company_subpages import company_nav_html
         parts.append(company_nav_html(symbol, name, f))
     parts.append(faq_html(questions, name))
-    parts.append(_cta(symbol, test, deep))
+    parts.append(_cta(symbol, test, deep, region))
     # LIVE2-018: no "About" section. It said again, in sentences, the last close, the year's range, the revenue and profit, the market value and the
     # P/E that the tiles, the table and the questions already give (a company's market value and P/E were on the page three times)
     for k, sec in enumerate(peer_sections(region, symbol, f.get("industry") or [], shown_cap(f))):
         parts.append(f'<h2>{e(sec["title"])}</h2><p class="small muted" data-peers>{e(sec["caption"])}</p>'
-                     + (_peer_table(f, region, symbol, sec) if k == 0 and "by market value" in sec["caption"] else "") + _links(region, sec["rows"]))
+                     + (_peer_table(f, region, symbol, sec) if k == 0 and "by market value" in sec["caption"] else "")
+                     + _links(region, [r for r in sec["rows"] if r[0] not in sec.get("in_table", ())]))
     parts.append(themes_html((extras or {}).get("themes")))     # seo102: the theme pages that list it
     parts.append(browse_block(region, symbol))        # SEO-1: the companies before and after it A to Z, its letter's list and its indexes
     parts.append(_how(f, [n for n in notes if _is_basis(n)]))       # PUB-2: how each figure is worked out, last and folded
@@ -4147,21 +4199,29 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     return _page(_head(title, desc, canonical, ld, robots="index,follow" if ok else "noindex,follow"), app, "".join(parts), template=True, src="stock")
 
 
-def _cta_top(symbol: str, test: str, deep: str) -> str:
+def _tryable(symbol: str, region: str) -> bool:
+    """Whether a visitor can test an idea on this very company without signing in (guest_try's short list). Every button on a company page says the
+    same (Release 236): the top one offered a no-sign-in test of any company, and the lower one, to the same page, said it needs sign-in."""
+    from . import guest_try
+    return any(m == region and s == symbol for m, s, _ in guest_try.INSTRUMENTS.values())
+
+
+def _cta_top(symbol: str, test: str, deep: str, region: str = "IN") -> str:
     """conv101 (P3, funnel 27 Nov: the only way in was halfway down the page): the two ways into the app under the price, in the first screen
     on a phone too. Their words say they sign up or sign in, so no "(needs sign-in)" is added to them. grow130: the first one is the no-sign-in
     try-out (/new with the company picked: the rule and the stock, one Run button) and says so; a click on it is counted (pv.js, stock_page_cta)."""
-    return (f'<div class="ctas" data-cta-top><a class="btn" href="{e(test)}" data-stock-cta="try">Try it free, no sign-in: test an idea on {e(symbol)}</a>'
+    return (f'<div class="ctas" data-cta-top><a class="btn" href="{e(test)}" data-stock-cta="try">Try it free, no sign-in: {f"test an idea on {e(symbol)}" if _tryable(symbol, region) else "test an idea on a well-known stock"}</a>'
             f'<a class="btn ghost" href="{e(deep)}">Sign in for the full analysis</a></div>'
             # follow211: the company followed by email; its page in the app opens the sheet that says what is mailed, after a free sign-in
             f'<p class="small" data-follow><a href="{e(deep.rsplit("/deep", 1)[0])}?follow=1">Follow {e(symbol)} by email</a>: '
             f'<span class="muted">its results, dividends, and holding and rating changes, one email a morning at most. Free, after you sign in.</span></p>')
 
 
-def _cta(symbol: str, test: str, deep: str) -> str:
+def _cta(symbol: str, test: str, deep: str, region: str = "IN") -> str:
+    how = ", no sign-in" if _tryable(symbol, region) else ""       # else the page's own rule adds "(needs sign-in)" (_mark_app_links)
     return f"""<div class="card"><h2>Go further with {e(symbol)}</h2>
 <p class="muted">Free to start: test a trading idea on {e(symbol)}'s real prices after costs, or open the full analysis with ten years of numbers, red flags and management's record.</p>
-<div class="ctas"><a class="btn" href="{e(test)}">Test a strategy on {e(symbol)}</a><a class="btn ghost" href="{e(deep)}">Open the full analysis</a></div></div>"""
+<div class="ctas"><a class="btn" href="{e(test)}">Test a strategy on {e(symbol)}{how}</a><a class="btn ghost" href="{e(deep)}">Open the full analysis</a></div></div>"""
 
 
 def _whole(values) -> bool:
@@ -4223,7 +4283,7 @@ def _stats(f: dict) -> list[tuple[str, str]]:
     if not f.get("bank"):
         out += [(f"EBITDA margin{of_year}", year(_pct(f.get("opm"), whole))), (f"Debt to equity{debt_when(f)}", year(ratio_text(f.get("debt_equity"))))]
     out += [(f"Net margin{of_year}", year(_pct(f.get("net_margin")))),
-            ("Dividend yield", (_fmt(dy, 2, "%") + (f" (incl. a special dividend of {'$' if f.get('currency') == 'USD' else '₹'}{_num(f['div_special']):,.2f})".replace(".00)", ")") if _num(f.get("div_special")) else "")) if dy else "none" if dy == 0 else "n/a")]
+            ("Dividend yield", ("n/a" if dy is None else (_fmt(dy, 2, "%") if dy else "none") + (f"; {apart} is apart" if (apart := div_rules.apart_words(f)) else "")))]
     return [(k, _true_minus(v)) for k, v in out if v != "–"]
 
 
@@ -4301,9 +4361,9 @@ def _tiles(f: dict) -> list[dict]:
             short, line, val = "Net profit", "last 12 months", _short_amount(unit, val)
         elif label.startswith("Dividend yield"):
             short, line = "Dividend yield", "last 12 months"
-            special = re.match(r"^(.*?) \(incl\. a special dividend of (.*)\)$", val)
+            special = re.match(r"^(.*?); (.*) (?:is|are) apart$", val)
             if special:
-                val, line = special.group(1), f"last 12 months, with a {special.group(2)} special dividend"
+                val, line = special.group(1), f"regular dividends, last 12 months; {special.group(2)} is not in it"
         elif label.startswith("Debt to equity ("):
             short, line = "Debt to equity", (("as of " if label[16].isupper() else "") + label[16:-1])          # its own balance sheet's date (rel225)
         else:
@@ -4445,7 +4505,7 @@ def _notes(f: dict) -> list[str]:
         out.append('<p class="note" data-cap-missing>Market cap isn\'t shown: the number of shares in issue couldn\'t be read from '
                    "this company's filings, so the price can't be multiplied by it.</p>")
     elif why == "subsidiary":
-        parent = public_text(str((f.get("filed_with") or {}).get("name") or "")) or "its parent"
+        parent = str((f.get("filed_with") or {}).get("name") or "") or "its parent"
         out.append(f'<p class="note" data-cap-missing>Market cap isn\'t shown: the company files its annual report in {e(parent)}\'s combined '
                    f"report, whose cover lists no symbol for its common shares: its symbol trades another of its securities (a preferred share "
                    "or a note), so that price times its common shares is no market value. Its figures here are its own, as that report gives "
@@ -4504,10 +4564,12 @@ def _notes(f: dict) -> list[str]:
 PE_NOTE = ("P/E: the last close divided by earnings per share over the last four reported quarters, the profit that belongs "
            "to the company's shareholders per share, as the company reports it. So P/E can differ from market cap divided "
            "by the net profit shown (a different share count, or the profit before minority interests; where they differ, the page gives both). A company that "
-           "reports only once a year has its latest year's earnings, and the P/E names that year; when that year ended "
+           "reports only once a year, or whose filings don't give four quarters in a row, has its latest year's earnings, and the P/E names that year; when that year ended "
            "more than about 15 months before the close, P/E is n/a. A loss has no P/E. Above 1,000 it is n/a.")
-YIELD_NOTE = ("Dividend yield: every dividend per share with an ex-date in the 12 months to the last close, special "
-              "dividends included, as a share of that close. n/a when the company's dividends couldn't be read.")
+YIELD_NOTE = ("Dividend yield: the regular dividends per share with an ex-date in the 12 months to the last close, as a share of that "
+              "close. A special dividend is a one-off, so it is left out and shown apart with its amount and date: the exchange names it "
+              "so in India; for a US company it is a payment far larger than its regular ones that doesn't carry on. n/a when the "
+              "company's dividends couldn't be read.")
 
 
 def _how(f: dict, notes: list[str] | None = None) -> str:
@@ -4528,12 +4590,15 @@ def _how(f: dict, notes: list[str] | None = None) -> str:
         "Net margin: net profit as a share of revenue in the latest reported period. Return on equity, the margins and debt to "
         "equity each use inputs from that one year; if one input is missing for it, the figure is n/a. When that year ended more "
         "than about 15 months before the close, they are n/a too.",
+        "Return on equity: the shareholders' part of the year's net profit, as a share of their average equity over the year (its start and "
+        "its end). The app's company page works it out the same way.",
         YIELD_NOTE,
         f"n/m: not meaningful. A margin or return beyond ±{NOT_MEANINGFUL:,.0f}% comes from revenue or equity near zero, so it is "
         "not shown as a number.",
     ]
     return ('<details class="card how" data-how><summary>How these figures are worked out</summary>' + "".join(notes or [])
-            + '<ul class="small">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul></details>")
+            + '<ul class="small">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul></details>"
+            + '<p class="small muted" data-words>A word here is new to you? <a href="/help#words">The words on this page, in plain English</a>.</p>')
 
 
 def _trading_days(n) -> str:
@@ -4787,9 +4852,11 @@ def _quarters(f: dict) -> str:
                    for label, k, fmt in rows if any(_num(q.get(k)) is not None for q in qs))
     # the row's name is short so a phone shows a quarter beside it; the note says it in full
     yoy = " Last row: Revenue against the same quarter a year before." if any(_num(q.get("sales_yoy")) is not None for q in qs) else ""
+    from .profit_words import quarter_note
+    whose = (" " + quarter_note(str(f.get("region") or ""), f.get("basis"))).rstrip()
     return (f'<h2>Last quarters</h2><div class="card" data-quarters><div class="tbl qtr" tabindex="0" role="region" aria-label="Revenue and profit by quarter">'
             f'<table><tr><th scope="col">Quarter</th>{head}</tr>{body}</table></div>'
-            f'<p class="small muted">{e(f.get("unit") or "")}, as the company reported each quarter. Newest on the right.{yoy}</p></div>')
+            f'<p class="small muted">{e(f.get("unit") or "")}, as the company reported each quarter. Newest on the right.{yoy}{e(whose)}</p></div>')
 
 
 def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
@@ -4805,6 +4872,7 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
     own = cells(f.get("market_cap"), shown_pe(f)) if shown_cap(f) is not None else None
     trs = ""
     n = 0
+    shown: set = set()
     for sym, nm in sec["rows"]:
         r = by.get(sym)
         if not r:
@@ -4813,11 +4881,13 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
         if cap == "–":
             continue
         trs += f'<tr><td><a href="{e(path(region, sym))}">{e(tidy(nm))}</a> <span class="muted small">{e(sym)}</span></td><td>{cap}</td><td>{pe}</td></tr>'
+        shown.add(sym)
         n += 1
         if n >= 6:
             break
     if n < 2:
         return ""
+    sec["in_table"] = shown           # the buttons under it are the others: the same five stood in both (Release 236)
     mine = (f'<tr class="self"><td><strong>{e(str(f.get("name") or symbol))}</strong> <span class="muted small">{e(symbol)}</span></td>'
             f'<td>{own[0]}</td><td>{own[1]}</td></tr>') if own else ""
     return (f'<div class="tbl peers" tabindex="0" role="region" aria-label="This company beside its peers" data-peer-table><table><tr><th scope="col">Company</th>'

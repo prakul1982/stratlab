@@ -34,6 +34,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import db
+from .intel.screener import ROE_WORDS
 from .engine.indicators import rsi as _rsi, supertrend as _supertrend
 
 SNAP_KEY = "fscreen:ind:"            # fscreen:ind:<region> = {"as_of", "at", "keys": [...], "rows": {symbol: [values in `keys` order]}}
@@ -76,7 +77,7 @@ class LimitReached(Exception):
 FUNDAMENTALS = {
     "roce": ("ROCE", "%", "Return on capital employed: operating profit as a share of equity plus borrowings, last reported year.",
              ["return on capital employed", "return on capital"]),
-    "roe": ("ROE", "%", "Return on equity: net profit as a share of shareholders' equity, last reported year.", ["return on equity"]),
+    "roe": ("ROE", "%", f"Return on equity: {ROE_WORDS}", ["return on equity"]),
     "sales_cagr_3y": ("Sales growth 3Y", "%", "Revenue growth a year, compounded over the last three reported years.",
                       ["revenue growth 3y", "sales cagr 3y", "revenue cagr 3y", "sales growth 3 years", "revenue growth 3 years", "sales cagr",
                        "revenue cagr", "sales growth"]),
@@ -96,7 +97,7 @@ FUNDAMENTALS = {
     "pe": ("P/E", "x", "The last close over earnings per share for the last four reported quarters. A company with a loss has none.",
            ["pe", "price to earnings", "pe ratio", "p/e ratio"]),
     "pb": ("P/B", "x", "The last close over book value per share.", ["pb", "price to book", "p/b ratio", "pbv"]),
-    "div_yield": ("Dividend yield", "%", "Dividends with an ex-date in the last 12 months as a share of the last close.", ["yield", "dividend"]),
+    "div_yield": ("Dividend yield", "%", "Regular dividends with an ex-date in the last 12 months as a share of the last close; special dividends are left out.", ["yield", "dividend"]),
     "market_cap": ("Market cap", "money", "The company's market value at the last close: ₹ crore in India, $ million in the US.",
                    ["market value", "mcap", "market capitalisation", "market capitalization", "m cap", "size"]),
     "q_sales": ("Quarter sales growth", "%", "Revenue of the latest reported quarter against the same quarter a year before.",

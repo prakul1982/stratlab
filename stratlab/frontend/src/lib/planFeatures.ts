@@ -1,7 +1,7 @@
 // Every plan's features in full, each a topic with its items (DK-003), built from the limits in plans.ts so no list says a different
 // number. The cards show plans.ts KEY's five lines; these are the landing page's "Every feature, plan by plan" fold, loaded when it is
 // opened (LIVE4-020), and backend/tests/test_plan_copy.py checks that each paid feature is named on the list of the plan that adds it.
-import { AI_BUILDS_PER_DAY, LIMITS, type PlanId } from "./planCore";
+import { AI_BUILDS_PER_DAY, LIMITS, SAME_DAY, type PlanId } from "./planCore";
 
 const L = LIMITS;
 
@@ -30,7 +30,7 @@ export const FEATURES: Record<PlanId, string[]> = {
   basic: ["Everything in Free, plus:",
     // "No ads" opens the first line, with the plan's amounts: a ninth line would break the card's six to eight short lines (DK-003)
     `No ads, ${L.basic.backtests_per_month} backtests and ${L.basic.ai_builds_per_month} AI builds a month; ${L.basic.stock_alerts} stock alerts, ${L.basic.screens} saved screens, ${L.basic.holdings} holdings, ${L.basic.watchlists} Market Watch lists of ${L.basic.watchlist_symbols} (watchlist import from a file), drawings kept on every chart`,
-    `Paper trade ${L.basic.live_limit} strategies at a time, whole groups on intraday candles and options at set times, with trade notifications and a daily report; ${SCREEN_BACKTESTS.per_day.basic} screen backtests a day`,
+    `Paper trade ${L.basic.live_limit} strategies at a time, whole groups on intraday candles and options at set times (${SAME_DAY}), with trade notifications and a daily report; ${SCREEN_BACKTESTS.per_day.basic} screen backtests a day`,
     "Trading tools: all 20+ indicators, full trade journal, positioning history, stock futures history, closing auction history, chart replay practice, an India VIX entry filter, SIP dip rules, the market movers in full",
     "Alerts: F&O change alerts, ETF gap alerts, IPO alerts and market event reminders and money reminders; the daily Market Brief and My Stocks by email; the earnings-call calendar in full",
     // f4: a theme's workbook counts as its deck of the month
@@ -41,7 +41,7 @@ export const FEATURES: Record<PlanId, string[]> = {
   pro: ["Everything in Basic, plus:", `Unlimited backtests, company analyses and decks, with unlimited share links; up to ${AI_BUILDS_PER_DAY} AI builds a day; filings search over every year of a company's filings, with the results as a CSV`,
     `Paper trade ${L.pro.live_limit} strategies at a time; group tests of up to ${L.pro.group_size}, with faster entries and a spread limit`,
     "Indian F&O contracts (futures and options on stocks and indices) in notebooks, each backtested on its own past prices; the stocks themselves are on every plan",
-    "Options paper trading on your own rules' signals, strikes picked by delta or premium, and what-if sliders with a roll preview; options backtests on end-of-day prices",
+    `Options paper trading on your own rules' signals, strikes picked by delta or premium (${SAME_DAY}), and what-if sliders with a roll preview; options backtests on end-of-day prices`,
     "Export a notebook's rules and trades, a company's statements to Excel, forward-test alert webhooks in paper trading, and StratLab in your AI assistant; links across a theme's companies, with CSV",
     "Advance tax amounts and the long-term exemption lot by lot, and fund overlap and drawdown history in the X-ray",
     "US stocks in Indian tax sale by sale, and ITR-ready schedules with a PDF pack for your CA",

@@ -15,8 +15,10 @@ test("item 7: the management report card is a table (Target | For | Said | Resul
   assert.doesNotMatch(dd, /className="promise-facts k-note">\s*\{r\.period/);          // the loose "For / Target / Actual" run of words is gone
   // a multiple is printed as one ("3–4×"), a percentage as said; a net margin has its own name
   assert.match(dd, /unit === "x" \? "×"/);
-  assert.match(dd, /net_margin: "Net margin"/);
-  assert.match(dd, /gross_margin: "Gross margin"/);
+  // (changed on purpose, Release 236: the names come from the one list the promises are settled by, not a second one on the page)
+  assert.match(dd, /\{r\.label \? <b>\{r\.label\}: <\/b> : null\}/);
+  const card = readFileSync(new URL("../../backend/app/report_card.py", import.meta.url), "utf8");
+  for (const n of ['"net_margin": "Net margin"', '"gross_margin": "Gross margin"', '"operating_margin": "Operating margin"', '"ebitda_margin": "EBITDA margin"']) assert.ok(card.includes(n), n);
   // a plan with no figure is not "couldn't check": it has its own line under the counts
   assert.match(dd, /more \{c\.no_figure === 1 \? "is a plan" : "are plans"\} with no figure to check/);
 });

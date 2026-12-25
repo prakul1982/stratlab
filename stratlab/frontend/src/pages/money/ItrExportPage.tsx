@@ -112,7 +112,7 @@ function ItrExportPageInner() {
       <PageHeader eyebrow="Money · Tax" title="Your year, laid out for the return"
         lede={<>The figures from your <Link className="link" to="/tax-report">tax report</Link>, <Link className="link" to="/money/tax-tools">tax tools</Link> and <Link className="link" to="/money/us-tax">US stocks</Link>, shaped like the ITR-2 and ITR-3 schedules they cover, to download as a spreadsheet or one PDF for your CA. What the return needs beyond them is listed under the schedules.</>}
         info="Schedule 112A scrip by scrip, Schedule CG, dividends, intraday and F&O turnover, tax paid, foreign income and Schedule FA. Only you can see these figures." infoLabel="What is in the schedules" />
-      <Notice label="Not a filed return"><b>Not a filed return.</b> {v?.label_text ?? "Prepared by StratLab from your files to help you or your CA fill the return. This is not a filed return, and StratLab files nothing for you."} {v?.check}</Notice>
+      <Notice label="Not a filed return"><b>Not a filed return.</b> {v?.label_text ?? NOT_FILED} {v?.check ?? CHECK_IT}</Notice>
 
       <FormGrid label="Choose the year" pair>
         <Field label="Financial year">{(id) => (
@@ -215,6 +215,10 @@ function ItrExportPageInner() {
 }
 
 /** feat111: the member switcher on top, the page below drawn again for the person picked. */
+// money_itr.LABEL and CHECK, drawn whole from the first frame so the form under them doesn't move down when the figures come (Release 236)
+const NOT_FILED = "Prepared by StratLab from your files to help you or your CA fill the return. This is not a filed return, and StratLab files nothing for you.";
+const CHECK_IT = "Check every figure against your broker's statements, Form 26AS and the AIS before you use it, and use the portal's own computation when you file.";
+
 export function ItrExportPage() {
   return <MemberScope><ItrExportPageInner /></MemberScope>;
 }

@@ -25,6 +25,7 @@ type Source = { title: string; at: string; url: string; kind: string } | null;
 type Target = { metric: string; low: number | null; high: number | null; period: string | null; what: string; quote: string; said_at: string;
   source: { title: string; at: string; url: string }; actual: number | null; unit: string; result: "met" | "missed" | "pending" | "unchecked";
   revised?: { low: number | null; high: number | null; at: string; quote: string } | null;
+  /** the measure it is settled by, and how that figure was got when it isn't filed under this name (Release 236) */ label?: string; measured?: string;
   each?: boolean;   // an amount for each share
   settled_by?: { actual: number; met: boolean; quote: string; source: { title: string; at: string; url: string } };
   /** one short line on why the numbers can't settle it (UI-CO item 7), and whether it is a plan with no figure at all */ why?: string | null; qualitative?: boolean; segment?: string };
@@ -43,7 +44,7 @@ export interface DeepView {
   industry_measures?: { key: string; label: string | null; measures: string[] };
   snapshot?: { div_yield: number | null };
   valuation?: { name: string; short: string; value: number | null; pe: number | null; why: string };
-  numbers: { years: Year[]; quarters: Quarter[]; unit: string; capex_3y_total: number | null; capex_years?: number; bank?: boolean; notes?: string[]; capex_reported?: boolean;
+  numbers: { years: Year[]; quarters: Quarter[]; unit: string; capex_3y_total: number | null; capex_years?: number; bank?: boolean; notes?: string[]; capex_reported?: boolean; capex_note?: string;
     growth: { sales_cagr_3y: number | null; sales_cagr_5y: number | null; profit_cagr_3y: number | null; profit_cagr_5y: number | null;
       eps_cagr_3y?: number | null; eps_cagr_5y?: number | null };
     /** growth rates off a tiny base: not meaningful (DD-018) */ growth_nm?: Record<string, { from: number; year: string }> };
@@ -80,8 +81,6 @@ function lossNote(values: (number | null | undefined)[], years: number): string 
   return span.some((x) => x <= 0) ? "A loss year in the period, so no yearly rate" : undefined;
 }
 
-const METRIC: Record<string, string> = { revenue_growth: "Revenue growth", profit_growth: "Profit growth", ebitda_growth: "EBITDA growth", margin: "Operating margin", net_margin: "Net margin",
-  gross_margin: "Gross margin", roe: "Return on equity", roce: "Return on capital employed", capex: "Capex", revenue: "Revenue", profit: "Profit", ebitda: "EBITDA", other: "" };
 const RESULT: Record<string, [string, string]> = { met: ["Met", "pass"], missed: ["Missed", "fail"], pending: ["Not due yet", "next"], unchecked: ["Can't check", "skip"] };
 /** A target in its own unit: rupees crore, millions, a percentage, or a plain number, never a crore amount with a "%"
  * (DD-050: "INR 40,000–50,000 crore" read "Target 40000–50000%"). */
@@ -93,7 +92,7 @@ const eachShare = (lo: number, hi: number | null, unit: string, cur: string) => 
 const target = (lo: number | null, hi: number | null, unit: string, cur = "$") =>
   lo == null ? "–" : unit === "crore" ? (hi != null ? `${inrAmount(lo)} – ${inrAmount(hi)}` : inrAmount(lo))
     : unit === "million" ? (hi != null ? `${usdAmount(lo, cur)} – ${usdAmount(hi, cur)}` : usdAmount(lo, cur))
-    : `${lo.toLocaleString("en-IN")}${hi != null ? `–${hi.toLocaleString("en-IN")}` : ""}${unit === "%" ? "%" : unit === "x" ? "×" : ""}`;
+    : `${lo.toLocaleString("en-IN")}${hi != null ? `–${hi.toLocaleString("en-IN")}` : ""}${unit === "%" ? "%" : unit === "x" ? "×" : unit === "bps" ? " basis points" : ""}`;
 const actualText = (v: number, unit: string, cur = "$") =>
   unit === "crore" ? inrAmount(v) : unit === "million" ? usdAmount(v, cur) : unit === "%" ? `${v.toFixed(1)}%` : v.toLocaleString("en-IN");
 
@@ -110,14 +109,14 @@ function ReportCard({ c, cur = "$" }: { c: Card; cur?: string }) {
         <Stat label="Couldn't check" value={String(c.unchecked)} />
       </StatRow>
       <p className="k-small">{checked
-        ? <>Of the {checked} targets from past calls that can be settled, by the reported numbers or by what the company itself said later, <b>{c.met} {c.met === 1 ? "was" : "were"} met</b> and {c.missed} missed ({c.score}% met).</>
+        ? <>Of the {checked} targets from past calls that can be settled, by the reported numbers or by what the company itself said later, <b>{c.met} {c.met === 1 ? "was" : "were"} met</b> and {c.missed} missed{c.score != null ? ` (${c.score}% met)` : ""}.</>
         : (c.note ?? unsettledNote(c))}{(c.no_figure ?? 0) > 0 && <> {c.no_figure} more {c.no_figure === 1 ? "is a plan" : "are plans"} with no figure to check.</>}</p>
       {c.rows.length > 0 ? (
         <DataTable label="Management targets and how they turned out" stack rows={c.rows} rowKey={(r, i) => `${r.metric}-${r.period}-${r.said_at}-${i}`}
           columns={[
             { key: "t", header: "Target", rowHeader: true, wrap: true, cell: (r) => (
               <span className="rc-target">
-                <span className="k-small">{METRIC[r.metric] ? <b>{METRIC[r.metric]}: </b> : null}{r.what}</span>
+                <span className="k-small">{r.label ? <b>{r.label}: </b> : null}{r.what}</span>
                 {r.quote && <span className="k-note rc-quote">"{r.quote}"</span>}
                 {r.settled_by && <span className="k-note rc-quote"><span className="k-muted">Result from the company's own words:</span> "{r.settled_by.quote}" <a className="link" href={safeHref(r.settled_by.source.url)} target="_blank" rel="noopener noreferrer">{r.settled_by.source.title}, {day(r.settled_by.source.at)} ↗</a></span>}
                 {r.revised && <span className="k-note">Later changed to {r.each && r.revised.low != null ? eachShare(r.revised.low, r.revised.high, r.unit, cur) : target(r.revised.low, r.revised.high, r.unit, cur)} ({day(r.revised.at)}).</span>}
@@ -134,12 +133,13 @@ function ReportCard({ c, cur = "$" }: { c: Card; cur?: string }) {
                 <span className="rc-result">
                   <span className={`badge ${tone}`}>{label}</span>
                   {r.actual != null && <span className="k-note">Actual <b className="mono">{r.each ? eachShare(r.actual, null, r.unit, cur) : actualText(r.actual, r.unit, cur)}</b></span>}
+                  {r.actual != null && r.measured && !r.settled_by && <span className="k-note" data-testid="rc-measured">{r.measured}</span>}
                   {r.result === "unchecked" && r.why && <span className="k-note" data-testid="rc-why">{r.why}</span>}
                 </span>);
             } },
           ]} />
       ) : <p className="k-small k-muted">No specific targets were found in these {c.read.length > 0 && c.read.every((d) => d.kind === "earnings_release") ? "earnings releases" : "calls"}.</p>}
-      <CardNote summary="How each target is checked"><p>Checked against the reported annual and quarterly numbers: growth on the year before (within 1 point; profit within 2), operating margin (within 0.5 points; the company may quote EBITDA margin, which can differ slightly), a revenue or profit amount (at least the target, less 2%) and estimated capex (within 10%). A target the numbers can't settle (a bank's loan-to-deposit ratio, a retail mix) is settled from what the company said after the period ended, quoted word for word and checked against the document. A target repeated on later calls counts once, from the first time it was said.</p></CardNote>
+      <CardNote summary="How each target is checked"><p>Checked against the reported annual and quarterly numbers: growth on the year before (within 1 point; profit within 2), a margin (within 0.5 points; net margin 0.2), free cash flow as a share of net profit (within 2 points), a revenue or profit amount (at least the target, less 2%) and the filed capex (within 10%). A target is set only against the measure it names: an operating margin never against an EBITDA margin. One whose measure isn't in the reported numbers, or that doesn't say which it means, isn't scored. A target the numbers can't settle (a bank's loan-to-deposit ratio, a retail mix) is settled from what the company said after the period ended, quoted word for word and checked against the document. A target repeated on later calls counts once, from the first time it was said.</p></CardNote>
     </>
   );
 }
@@ -344,11 +344,10 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
               <p className="k-small k-muted">This is a bank or lender: its revenue is mostly interest, and lending runs through its cash flow, so capex, free cash flow, operating margin and debt to equity don't describe it. The checklist uses return on equity instead.</p>
             </Panel>
           ) : (
-          <ReportScope section="Capex and cash" source={n.capex_reported ? "The company's reported cash flow statement" : "The company's reported balance sheet and cash flow"}>
-          <Panel title="Capex and cash" info={n.capex_reported
-            ? `Capex as the company reports it in its cash flow statement (purchases of property, plant and equipment). Free cash flow is cash from operations minus capex. Figures in ${capS.unit}.`
-            : `Capex is estimated from the balance sheet: the rise in fixed assets and work in progress, plus the year's depreciation. Free cash flow is cash from operations minus that capex. Figures in ${capS.unit}.`}>
-            {n.capex_3y_total != null && <p className="k-small">{n.capex_reported ? "" : "About "}<b>{us ? usdAmount(n.capex_3y_total, cur) : inrAmount(n.capex_3y_total)}</b> spent on capex over {(n.capex_years ?? 3) >= 3 ? "the last three years" : `${n.capex_years} of the last three years (no figure for the rest)`}. Figures in {capS.unit}.</p>}
+          <ReportScope section="Capex and cash" source="The company's reported cash flow statement">
+          <Panel title="Capex and cash" info={`Capex as the company reports it in its cash flow statement (purchases of property, plant and equipment). Free cash flow is cash from operations minus capex. A year with no such line in the filings we hold shows none. Figures in ${capS.unit}.`}>
+            {n.capex_note && <p className="k-small k-muted" data-testid="capex-note">{n.capex_note}</p>}
+            {n.capex_3y_total != null && <p className="k-small"><b>{us ? usdAmount(n.capex_3y_total, cur) : inrAmount(n.capex_3y_total)}</b> spent on capex over {(n.capex_years ?? 3) >= 3 ? "the last three years" : `${n.capex_years} of the last three years (no figure for the rest)`}. Figures in {capS.unit}.</p>}
             <DataTable csv={`${sym} capex and cash by year`} label="Capex and cash by year" stack rows={[...years].reverse().slice(0, 8)} rowKey={(y) => y.year}
               columns={[{ key: "y", header: <>Year <span className="k-note">({capS.unit})</span></>, rowHeader: true, cell: (y) => y.year },
                 { key: "s", header: "Sales", numeric: true, cell: (y) => capS.fmt(y.sales) }, { key: "c", header: "Capex", numeric: true, cell: (y) => capS.fmt(y.capex) },
@@ -461,7 +460,7 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
               <DocTable label="Documents" docs={v.documents} />
             </Panel>
           )}
-          <CardNote><p className="inv-text">Numbers are the company's reported figures{n.capex_reported ? "" : "; capex and free cash flow are estimated from them"}.{us ? " Ratios that need a price (market value, P/E, dividend yield) use the latest share price and the share count on the company's latest report." : ""}
+          <CardNote><p className="inv-text">Numbers are the company's reported figures.{us ? " Ratios that need a price (market value, P/E, dividend yield) use the latest share price and the share count on the company's latest report." : ""}
             {" "}The document read quotes the company and links each point to its source; it can miss or misread things, so open the source before relying on it. Nothing here is investment advice.</p></CardNote>
         </>
       )}

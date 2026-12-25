@@ -231,7 +231,7 @@ def facts_page(last_year="Mar 2025", at="2026-09-30", **kw):
     base = {"region": "US", "symbol": "RDY", "name": "Dr. Reddy's", "exchange": "Listed in the US", "industry": ["Manufacturing", "Drugs"],
             "currency": "USD", "unit": "INR million", "market_cap_unit": "$ million", "price": 14.0, "price_at": at, "price_basis": "close",
             "high52": 16.0, "low52": 12.0, "market_cap": 11_500.0, "pe": 18.0, "roe": 17.0, "opm": 27.3, "net_margin": 17.4, "debt_equity": 0.03,
-            "years": years, "growth": {}, "filings": [], "built_at": "2026-10-08T22:00:00+00:00", "v": stock_pages.FACTS_VERSION,
+            "years": years, "growth": {}, "filings": [], "built_at": "2026-10-08T22:00:00+00:00", "v": stock_pages.FACTS_VERSION, "fig_rule": stock_pages.FIGURE_RULE,
             "sales_usd": 3_800.0, "foreign": True, "profit_usd": 650.0, "pe_basis": "year", "pe_end": "2025-03-31"}
     return {**base, **kw}
 

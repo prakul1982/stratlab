@@ -96,6 +96,7 @@ export function StatementsCard({ region, symbol, id = "co-statements" }: { regio
         <DataTable label={`${v.name}: ${options.find((o) => o.value === shown)?.label ?? ""}`} rows={rows} rowKey={(r) => r.label} columns={columns} stack={false} scrollEnd />
       </div>
       {rows.some((r) => r.worked) && <p className="k-note" data-testid="ct-worked-note">* Worked out from two figures of the same period, not a figure the company reports.</p>}
+      {(quarters || shown === "pl") && v.profit_note && <p className="k-note" data-testid="ct-profit-note">{v.profit_note}</p>}
       {/* the "–" note only under a table that has one */}
       {rows.some((r) => r.values.some((x) => x == null)) && v.notes.map((n) => <p key={n} className="k-note">{n}</p>)}
       {v.locked && <PlanNote plan={v.locked.plan}>{v.locked.message}</PlanNote>}

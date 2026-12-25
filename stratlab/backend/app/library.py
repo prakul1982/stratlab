@@ -116,6 +116,8 @@ def entry(nb: dict, exp: dict, owner: str, author: str, description: str, entry_
         # tells a test that ended long before it was run (a market whose prices stop) by this, not by published_at
         "ran_at": datetime.now(timezone.utc).isoformat(),
         "owner": owner, "source": {"nid": nb.get("id"), "v": exp.get("v")},
+        # the demergers inside the test, as the run said them; a run from before they were adjusted for has none, and is warned of when read
+        **({"demerger_note": exp["demerger_note"]} if "demerger_note" in exp else {}),
     }
 
 
@@ -385,7 +387,8 @@ def public(e: dict, viewer: str | None = None) -> dict:
     if (st.get("ret") or 0) < -100 or (st.get("mdd") or 0) < -100:      # published before accounts stopped at zero
         e = {**e, "stats": {**st, "ret": max(st["ret"], -100.0) if isinstance(st.get("ret"), (int, float)) else st.get("ret"),
                             "mdd": max(st["mdd"], -100.0) if isinstance(st.get("mdd"), (int, float)) else st.get("mdd")}}
-    out = {k: v for k, v in e.items() if k not in ("owner", "source") + MODERATION}
+    from . import demergers
+    out = demergers.with_note({k: v for k, v in e.items() if k not in ("owner", "source") + MODERATION})
     if isinstance(out.get("description"), str):
         if e.get("official"):
             out["description"] = out["description"].replace(SEED_NOTE, "").strip()

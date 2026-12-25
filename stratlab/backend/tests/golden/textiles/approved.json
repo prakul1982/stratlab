@@ -76,7 +76,7 @@
   ],
   "AAYUSHBULL": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "ABCIND": [
@@ -136,7 +136,7 @@
   ],
   "AKSHAR": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "ALOKINDS": [
@@ -166,7 +166,7 @@
   ],
   "ANGEL": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "ANIRIT": [
@@ -176,7 +176,7 @@
   ],
   "ANJANI": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "high"
   ],
   "APMIN": [
@@ -186,7 +186,7 @@
   ],
   "AREXMIS": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "ARVIND": [
@@ -201,12 +201,12 @@
   ],
   "ASHIMASYN": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "ASHNOOR": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "ASIAPAK": [
@@ -261,7 +261,7 @@
   ],
   "BETXIND": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "BHANDARI": [
@@ -286,7 +286,7 @@
   ],
   "BLUECHIPT": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "BOMDYEING": [
@@ -341,7 +341,7 @@
   ],
   "COTFAB": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "DAMODARIND": [
@@ -401,7 +401,7 @@
   ],
   "EASTSILK": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "ELAND": [
@@ -431,7 +431,7 @@
   ],
   "FIBERWEB": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "FIL": [
@@ -531,7 +531,7 @@
   ],
   "GTNINDS": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "GTNTEX": [
@@ -556,7 +556,7 @@
   ],
   "HARIKANTA": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "HEGAM": [
@@ -581,7 +581,7 @@
   ],
   "HPCOTTON": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "high"
   ],
   "ICIL": [
@@ -661,7 +661,7 @@
   ],
   "KALLAM": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "high"
   ],
   "KAMADGIRI": [
@@ -716,7 +716,7 @@
   ],
   "KKSILK": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "KLIFESTYL": [
@@ -751,7 +751,7 @@
   ],
   "LAKHOTIA": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "LAKSHMIMIL": [
@@ -771,12 +771,12 @@
   ],
   "LAXMICOT": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "LCL": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "high"
   ],
   "LEMERITE": [
@@ -791,7 +791,7 @@
   ],
   "LMW": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "high"
   ],
   "LOVABLE": [
@@ -851,12 +851,12 @@
   ],
   "MFML": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "high"
   ],
   "MHLXMIRU": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "MIDINDIA": [
@@ -891,7 +891,7 @@
   ],
   "MOHITIND": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "high"
   ],
   "MONTECARLO": [
@@ -971,7 +971,7 @@
   ],
   "PADAMCO": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "PAGEIND": [
@@ -1020,9 +1020,9 @@
    "medium"
   ],
   "PEETISEC": [
-   "adjacent",
-   "Distribution and trading",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "PGIL": [
    "core",
@@ -1046,7 +1046,7 @@
   ],
   "PRABHHANS": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "PRAGBOS": [
@@ -1061,7 +1061,7 @@
   ],
   "PREMCO": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "PREMSYN": [
@@ -1086,7 +1086,7 @@
   ],
   "RACHIT": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "RAGHUSYN": [
@@ -1181,7 +1181,7 @@
   ],
   "RUDRAECO": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "RUPA": [
@@ -1196,7 +1196,7 @@
   ],
   "SAMBANDAM": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "SAMTEX": [
@@ -1216,7 +1216,7 @@
   ],
   "SANTETX": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "SANTOSHF": [
@@ -1236,7 +1236,7 @@
   ],
   "SBFL": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "SCARNOSE": [
@@ -1256,7 +1256,7 @@
   ],
   "SELMC": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "SGL": [
@@ -1281,7 +1281,7 @@
   ],
   "SHEKHAWATI": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "SHESHAINDS": [
@@ -1291,7 +1291,7 @@
   ],
   "SHINEFASH": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "SHIVAMILLS": [
@@ -1346,7 +1346,7 @@
   ],
   "SKYIND": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "SLSTLQ": [
@@ -1356,7 +1356,7 @@
   ],
   "SOMATEX": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "SONA": [
@@ -1476,7 +1476,7 @@
   ],
   "SURYAAMBA": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "SURYALA": [
@@ -1531,7 +1531,7 @@
   ],
   "TEJASSVI": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "THOMASCOTT": [
@@ -1646,7 +1646,7 @@
   ],
   "VGL": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "VIJAYTX": [
@@ -1726,12 +1726,12 @@
   ],
   "WIREFABR": [
    "core",
-   "Home textiles and fabric makers (smaller)",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "YAJUR": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "ZBINTXPP": [
@@ -1770,13 +1770,13 @@
   },
   {
    "id": "home-textiles-and-fabric-makers-larger",
-   "members": 96,
+   "members": 92,
    "name": "Home textiles and fabric makers (larger)",
    "role": "core"
   },
   {
    "id": "home-textiles-and-fabric-makers-smaller",
-   "members": 55,
+   "members": 59,
    "name": "Home textiles and fabric makers (smaller)",
    "role": "core"
   },

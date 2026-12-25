@@ -15,7 +15,7 @@ def _deck(monkeypatch, divs):
     p["ratios"] = {"Market Cap": "520", "Stock P/E": "20", "Current Price": "100", "Dividend Yield": "0.00 %"}
     monkeypatch.setattr(deepdive, "stored", lambda s: None)
     monkeypatch.setattr(report_card, "stored", lambda s: None)
-    monkeypatch.setattr(main, "page_dividend_yield", lambda *a, **k: None)      # the app's own list holds none
+    monkeypatch.setattr(main, "page_dividends", lambda *a, **k: {})      # the app's own list holds none
     def events(sym, n):
         if divs is None:
             raise RuntimeError("no history")

@@ -169,7 +169,9 @@ test.describe("P1: try one idea without an account", () => {
     await open.click();
     const tool = page.getByTestId("guest-try");
     await expect(tool).toBeVisible({ timeout: 30_000 });
-    await tool.getByRole("radio", { name: "20/50 EMA cross" }).click();
+    // (changed on purpose, Release 236: the rules are picked by their plain names; the trader's name is said under the picked one)
+    await tool.getByRole("radio", { name: "Fast average crosses the slow one" }).click();
+    await expect(tool.locator(".gt-rule")).toContainText("Traders call it: 20/50 EMA cross");
     await tool.getByRole("radio", { name: "RELIANCE" }).click();
     await expect(tool.locator(".gt-rule")).toContainText("20-day exponential average crosses above the 50-day");
     await tool.getByRole("button", { name: "Run the test" }).click();

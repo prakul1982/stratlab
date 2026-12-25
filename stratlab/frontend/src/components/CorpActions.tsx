@@ -63,7 +63,8 @@ export function recordCell(a: Pick<CorpAction, "ex_date" | "record_date">, year 
 }
 
 interface CompanyActions {
-  ahead: CorpAction[]; past: CorpAction[]; dividends_12m: { amount: number; count: number; currency: string; adjusted?: boolean } | null; ahead_known: boolean; note: string;
+  ahead: CorpAction[]; past: CorpAction[]; dividends_12m: { amount: number; count: number; currency: string; adjusted?: boolean;
+    /** the special dividends in the total, in words with their amount and day; the yield is of the regular ones alone (invest236) */ special?: number; regular?: number; special_words?: string } | null; ahead_known: boolean; note: string;
 }
 
 /** What a row of the table says in its "Amount a share" cell, as the page's own words have it ("₹10" of "Dividend ₹10 a share"): the amount for a
@@ -110,7 +111,7 @@ export function CompanyActions({ region, symbol }: { region: Region; symbol: str
   return (
     <div className="k-stack">
       {data.dividends_12m && (
-        <span className="k-small">Dividends with an ex-date in the last 12 months: <b>{perShare(data.dividends_12m.amount, ccy)}</b> a share{data.dividends_12m.adjusted ? " in today's shares" : ""} ({data.dividends_12m.count} payment{data.dividends_12m.count === 1 ? "" : "s"})</span>
+        <span className="k-small">Dividends with an ex-date in the last 12 months: <b>{perShare(data.dividends_12m.amount, ccy)}</b> a share{data.dividends_12m.adjusted ? " in today's shares" : ""} ({data.dividends_12m.count} payment{data.dividends_12m.count === 1 ? "" : "s"}){data.dividends_12m.special_words && <>, including {data.dividends_12m.special_words}; {perShare(data.dividends_12m.regular ?? 0, ccy)} without it</>}</span>
       )}
       <div className="ca-table"><DataTable label="Corporate actions: ahead, and the past three years, newest first" rows={rows} rowKey={(r) => r.id} stack={false}
         rowNote={(r) => ("gap" in r ? <span className="k-small k-muted">{r.gap}</span> : undefined)}

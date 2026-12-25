@@ -37,7 +37,7 @@ X_IDS = ("capex_to_dep", "debt_equity", "debt_ebitda", "interest_cover")
 
 @pytest.fixture(scope="module")
 def models():
-    return {s: MB.build(FX.golden(s), BUILT_AT) for s in ("maruti", "hdfcbank")}
+    return {s: MB.build(FX.golden_with_capex(s), BUILT_AT) for s in ("maruti", "hdfcbank")}
 
 
 def made(m, audience="admin", usd=(83.2, "2026-12-18T10:00:00+00:00")):

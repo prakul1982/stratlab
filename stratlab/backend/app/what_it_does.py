@@ -16,7 +16,7 @@ def tidy(about: str | None, region: str) -> str:
     from .intel import theme_base
     line = theme_base.one_line(theme_base.quotable(about, region)) if about else ""
     line = " ".join(line.split()).strip()
-    if len(line) < 20 or line.startswith("From its own filings"):
+    if len(line) < 20 or line.startswith("From its own filings") or (line and theme_base.only_standing(line)):
         return ""
     if len(line) > MOST:
         cut = line[:MOST]

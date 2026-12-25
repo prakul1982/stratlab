@@ -21,6 +21,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from . import db, deals, leader, memguard, sector_members, stock_pages, surveillance, us_industry
+from .intel.screener import ROE_WORDS
 from .newsletter import job as news_job
 
 INDEX_KEY = "screens:index:"          # screens:index:IN = {"at", "rows": [...]}
@@ -50,10 +51,10 @@ RANGES = {
     "opm": ("EBITDA margin", "%", "Operating profit before interest, tax and depreciation (EBITDA) as a share of revenue. "
                                       "Banks and lenders don't report one."),
     "debt_equity": ("Debt to equity", "x", "Borrowings divided by shareholders' equity. 0.5 means half as much debt as equity."),
-    "roe": ("Return on equity (ROE), last financial year", "%", "Net profit as a share of shareholders' equity at the end of the last reported financial year. A company page can show the last 12 months instead (it says so beside the figure), so the two can differ; this column is always the financial year's."),
+    "roe": ("Return on equity (ROE), last financial year", "%", ROE_WORDS),
     "roce": ("Return on capital employed (ROCE)", "%",
              "Operating profit as a share of the capital the business uses: equity plus borrowings."),
-    "div_yield": ("Dividend yield", "%", "Every dividend with an ex-date in the 12 months to the last close, special dividends included, as a share of that close."),
+    "div_yield": ("Dividend yield", "%", "The regular dividends with an ex-date in the 12 months to the last close, as a share of that close. Special dividends, which are one-offs, are left out."),
     "pe": ("P/E (price to earnings)", "x", "The last close divided by earnings per share over the last four reported quarters. "
                                           "Companies with a loss have no P/E."),
     "promoters": ("Promoter holding", "%", "The promoters' share of the company in its latest shareholding pattern, filed each quarter. A company with no "
@@ -369,11 +370,15 @@ def build_index(region: str, store: bool = True) -> dict:
         due = due or (stock_pages.basis_missing(facts) and started - (ages[sym] or 0) >= stock_pages.FRESH)
         # e78: a US page whose revenue is below its net profit, built before the principal revenue line was read: built again (once)
         due = due or (stock_pages.revenue_part_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
+        # a US page whose P/E is on the year though the company files quarters, built before they were read whole: built again (once)
+        due = due or (stock_pages.eps_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
         # LIVE15A-016: an Indian page built before today's share-count rules (TCS ₹8.49 lakh cr on the source's count): built again (once)
         due = due or (stock_pages.cap_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
+        # Release 236: a page built before today's rules for EBITDA (US) and capex (India): built again (once), behind the pages with stale numbers
+        rule = not due and stock_pages.figure_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
         # Release 230: a business of some size with a price and no market value (McDonald's, SBI Cards)
         # after the pages behind their company's report, before every other
-        gap = not due and stock_pages.cap_gap_due(facts, started - (ages[sym] or 0))
+        gap = rule or not due and stock_pages.cap_gap_due(facts, started - (ages[sym] or 0))
         if not facts or (facts.get("v") or 1) < stock_pages.FACTS_VERSION or due or gap:
             empty.add(sym)
             if stock_pages.has_content(facts):

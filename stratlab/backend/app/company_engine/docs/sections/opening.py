@@ -1,6 +1,7 @@
 """F: the company deck's opening pages (company plan section 4): 0 the cover, 1 what the filings show, 2 the business and how it earns."""
 from __future__ import annotations
 
+from ....data_rules import OTHER_INCOME
 from ....theme_engine.docs import spec as S
 from ...gates.advice import banned_in
 from ...narrative import findings as FI
@@ -163,7 +164,7 @@ def findings(ctx: Ctx):
                    (items[0]["text"] if items else None), blocks)
 
 
-FROM_EBITDA = [("ebitda", "EBITDA", "total", 1), ("other_income", "Other income", "delta", 1), ("dep", "Depreciation", "delta", -1),
+FROM_EBITDA = [("ebitda", "EBITDA", "total", 1), ("other_income", OTHER_INCOME, "delta", 1), ("dep", "Depreciation", "delta", -1),
                ("interest", "Interest", "delta", -1), ("pbt", "Profit before tax", "total", 1)]
 
 
@@ -172,7 +173,7 @@ def _steps(ctx: Ctx, order: list | None = None) -> list[dict]:
     order = order or ([("sales", "Revenue", "total", 1), ("interest", "Interest paid", "delta", -1), ("expenses", "Operating costs", "delta", -1),
               ("other_income", "Other income", "delta", 1), ("dep", "Depreciation", "delta", -1), ("pbt", "Profit before tax", "total", 1)]
              if ctx.lender or ctx.insurer else
-             [("sales", "Sales", "total", 1), ("expenses", "Operating costs", "delta", -1), ("other_income", "Other income", "delta", 1),
+             [("sales", "Sales", "total", 1), ("expenses", "Operating costs", "delta", -1), ("other_income", OTHER_INCOME, "delta", 1),
               ("dep", "Depreciation", "delta", -1), ("interest", "Interest", "delta", -1), ("pbt", "Profit before tax", "total", 1)])
     out = []
     for line, name, kind, sign in order:
@@ -221,7 +222,7 @@ def reconciles(steps: list[dict]) -> bool:
     return abs(run - steps[-1]["value"]) <= TOL
 
 
-PL_BARS = [("sales", "Sales"), ("expenses", "Operating costs"), ("interest", "Interest"), ("other_income", "Other income"),
+PL_BARS = [("sales", "Sales"), ("expenses", "Operating costs"), ("interest", "Interest"), ("other_income", OTHER_INCOME),
            ("dep", "Depreciation"), ("pbt", "Profit before tax"), ("profit", "Net profit")]
 
 
@@ -230,7 +231,7 @@ def _year_bars(ctx: Ctx):
     Y = ctx.Y
     names = dict(PL_BARS)
     if ctx.lender or ctx.insurer:
-        names.update(sales="Revenue", interest="Interest paid")
+        names.update(sales="Revenue", interest="Interest paid", other_income="Other income")
     # deep206deck: a line filed as nil is no bar (an insurer's "Interest paid ₹0.0 cr" drew an empty row)
     keys = [k for k, _n in PL_BARS if usable(ctx, f"pl:{Y}@{k}") and (raw(ctx, f"pl:{Y}@{k}") or 0) > 0]
     items = [{"name": names[k], "value": raw(ctx, f"pl:{Y}@{k}"), "cell": cell(ctx, f"pl:{Y}@{k}")} for k in keys]

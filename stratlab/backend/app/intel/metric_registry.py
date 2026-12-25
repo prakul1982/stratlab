@@ -41,6 +41,26 @@ class Metric(NamedTuple):
     never: frozenset = frozenset()   # e78: the families it never applies to, whatever else the company is ("lending": a property owner's FFO)
 
 
+
+# Release 236 (the Defence theme's appendix: "P/E: market value over net profit of the latest year", while its P/Es are on the last four
+# quarters): what each multiple is worked out on, in the pages' words. Every definition of one (a theme's lens, deck, guide and workbook, a
+# company's deck and workbook, a comparison) is read from here; none is written beside its figure.
+MULTIPLE_MEANS = {
+    "pe": "The share price over the last four quarters' earnings a share (the latest year's for a company that reports only yearly)",
+    "pb": "The share price over the shareholders' equity a share, by the latest balance sheet stored",
+    "ev_ebitda": "Market value plus debt less cash, over the latest full year's EBITDA"}
+
+
+def multiple_means(key: str, given: str = "") -> str:
+    """A multiple's definition as its figure is worked out, with what a lens file adds to it in brackets ("the valuation basis for ..."); any
+    other measure's stays as given."""
+    if key not in MULTIPLE_MEANS:
+        return given
+    import re
+    basis = re.search(r"\(the valuation basis[^)]*\)", given or "")
+    return MULTIPLE_MEANS[key] + (f"; {basis.group(0)[1:-1]}" if basis else "")
+
+
 def _m(id_, label, definition, unit, period, source, limit, applies, regions=("IN", "US"), headline=True, group="", never=()):
     return Metric(id_, label, definition, unit, period, source, limit, frozenset(applies), tuple(regions), headline, group, frozenset(never))
 
@@ -85,7 +105,7 @@ METRICS = (
     _m("net", "Net margin", "Net profit over revenue; one above the EBITDA margin or unusual that its own filed figures don't give is out of the median", "pct", "year", _YEAR_SRC,
        "Includes other income, exceptional items and tax", "*"),
     _m("roce", "ROCE", "Operating profit before interest and tax over equity plus debt", "pct", "year", _LAST_SRC, "None for banks, lenders, insurers", "*"),
-    _m("roe", "ROE", "Net profit over shareholders' equity", "pct", "year", _LAST_SRC, "Debt raises it; lenders' and others' differ", "*"),
+    _m("roe", "ROE", "Shareholders' net profit over their average equity", "pct", "year", _LAST_SRC, "Debt raises it; lenders' and others' differ", "*"),
     _m("nii_assets", "NII / assets", "Interest earned less interest paid, over average total assets; filed results annualised where read, "
        "else the latest full year", "pct", "year", "Latest half year, exchange filing; else annual accounts",
        "Not the bank's own net interest margin (NIM)", BANK, ("IN",)),

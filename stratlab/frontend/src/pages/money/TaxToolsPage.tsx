@@ -12,7 +12,8 @@ import { fyLink, fyRole, movedYearNote, openFy } from "../../lib/fy";
 import { useAskedFy } from "../../lib/useFy";
 import { usSharesNote } from "../../lib/usGains";
 import { b234Note, type PaidYear } from "../../lib/advanceTax";
-import { TaxesPaid, type Standing } from "../../components/TaxesPaid";
+import { form } from "../../lib/taxForms";
+import { NothingYet, TaxesPaid, type Standing } from "../../components/TaxesPaid";
 import { FiledReturnLoader } from "../../components/FiledReturn";
 import { MemberScope, useActiveMember } from "../../components/MemberScope";
 import { TaxCalendar } from "../../components/TaxCalendar";
@@ -60,7 +61,8 @@ type Advance = {
   fy: number; label: string; dates: DueDate[]; remind: boolean; locked: boolean; as_of: string; assumptions: string[]; threshold: number; current_fy: number;
   /** the reminders are the money calendar's, on Basic (DP2-004) */
   remind_locked?: boolean; remind_plan?: string;
-  schedule?: Schedule; inputs?: PaidYear; dividends_in_estimate?: number; dividend_tds?: number; income_saved?: boolean; tds_ask?: { salary: number; tax: number } | null;
+  /** nothing entered for the year: no figure is a verdict (Release 236) */
+  empty?: boolean; schedule?: Schedule; inputs?: PaidYear; dividends_in_estimate?: number; dividend_tds?: number; income_saved?: boolean; tds_ask?: { salary: number; tax: number } | null;
   /** tax106: the estimated tax less every tax paid, as still to pay or refund due */
   standing?: Standing; sources?: Record<string, string>;
   payable?: Payable | null; return_due?: string; audit?: boolean;
@@ -235,7 +237,7 @@ function DividendsTab() {
                   ...(y.us ? [{ key: "india", label: "Indian companies", value: inr(y.india_total), note: y.tds.threshold != null ? `TDS above ${inr(y.tds.threshold)} a company` : "Exempt that year" }] : []),
                   ...(!y.locked && y.tds.threshold != null ? [{ key: "tds", label: <>TDS expected <Info label="About TDS on dividends">A company cuts {+(y.tds.rate * 100).toFixed(2)}% TDS (20% without a PAN) from a resident once its dividends to you in the year are over the threshold, on the whole amount: {inr(y.tds.threshold)} for {y.label} under {y.tds.section}.{y.tds.note ? ` ${y.tds.note}` : ""} Form 26AS or the AIS shows what was actually cut.</Info></>,
                     value: inr(y.tds.expected), note: `${y.tds.companies_over} compan${y.tds.companies_over === 1 ? "y" : "ies"} over the threshold${y.tds.in_file != null ? ` · ${inr(y.tds.in_file)} in your file` : ""}` }] : []),
-                  ...(!y.locked && y.us ? [{ key: "us", label: <>US dividends <Info label="About US dividends">The US withholds 25% under the India-US tax treaty (with a W-8BEN). In India the dividend is taxed at your slab rate, and the US tax can be claimed as a foreign tax credit, up to the Indian tax on that income, by filing Form 67 by the end of the assessment year (31 March {y.fy + 2}; Rule 128(9)).</Info></>,
+                  ...(!y.locked && y.us ? [{ key: "us", label: <>US dividends <Info label="About US dividends">The US withholds 25% under the India-US tax treaty (with a W-8BEN). In India the dividend is taxed at your slab rate, and the US tax can be claimed as a foreign tax credit, up to the Indian tax on that income, by filing {form("ftc", y.fy)} by the end of the assessment year (31 March {y.fy + 2}; Rule 128(9)).</Info></>,
                     value: inr(y.us.gross), note: `${usd(y.us.gross_usd)} · US tax withheld ${usd(y.us.withheld_usd)} (${inr(y.us.withheld)}), the foreign tax credit figure` }] : []),
                 ]} />
                 {/* RC2B-046: the choice is the switch above; this line says only what it does, once */}
@@ -370,6 +372,7 @@ function AdvanceTab() {
           <Card label="Advance tax amounts">
             <CardHead title="What is due" />
             {/* TABLE-SWEEP: the figures as one table, each with what it is; they were up to five tiles with lines under them */}
+            {v.empty ? <NothingYet fy={v.fy} label={v.label} /> : <>
             <FigureTable label="What is due" header={v.label} valueHeader="Amount" rows={[
               { key: "tax", label: "Tax for the year (estimate)", value: <span aria-label="Tax for the year">{inr(s.tax)}</span>,
                 note: <>From the <Link className="link" to={fyLink("/tax-report", v.fy)}>tax report</Link>{v.income_saved ? "" : ", no other income entered"}{v.dividends_in_estimate ? ` · ${inr(v.dividends_in_estimate)} of dividends in it` : ""}</> },
@@ -381,7 +384,7 @@ function AdvanceTab() {
             ]} />
             {/* Release 225 (P1-8): no instalments on the salary's whole tax while its TDS isn't entered */}
             {s.due && !v.tds_ask && <DataTable label="Instalments" columns={cols} rows={s.instalments} rowKey={(r) => String(r.n)} />}
-            <Notes label="How the advance tax is worked out" items={v.tds_ask ? s.steps.slice(0, 1) : s.steps} />
+            <Notes label="How the advance tax is worked out" items={v.tds_ask ? s.steps.slice(0, 1) : s.steps} /></>}
           </Card>
           {/* tax106: TDS and TCS lines, advance and self-assessment tax by date, the AIS or Form 26AS read, and still to pay */}
           <Card label="Taxes paid" id="tax-paid-tools">

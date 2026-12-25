@@ -9,7 +9,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from . import db
-from .data_rules import CAPEX_DEP_MIN, CAPEX_EST_DEP_MIN, EARLY_DAYS, capex_plausible
+from .data_rules import EARLY_DAYS, capex_misread
 from .ai_providers import AIError, complete, extract_json, salvage_items
 from .docs import pdf_links, quote_found, ranked_windows, windows
 from .intel.filings import file_words as _file_words, is_call, ist_now
@@ -161,7 +161,7 @@ def _align(cols_a: list[str], vals_a: list, cols_b: list[str]) -> list:
 
 
 def numbers(p: dict) -> dict:
-    """Growth, margins, estimated capex and free cash flow from the reported annual and quarterly tables."""
+    """Growth, margins, capex and free cash flow from the reported annual and quarterly tables."""
     pl, bal, cf, q = p.get("pl"), p.get("balance"), p.get("cashflow"), p.get("quarters")
     # banks and lenders report "Financing Profit / Margin"; capex, free cash flow and operating margin don't apply
     bank = bool(p.get("bank")) or any(k.lower().startswith("financing") for k in ((pl or {}).get("rows") or {}))
@@ -175,6 +175,7 @@ def numbers(p: dict) -> dict:
     # R46: the statement's other lines between EBITDA and net profit, as the source files them (operating profit, interest, profit before
     # tax and its tax rate), so a theme reconciles a net margin above the EBITDA margin line by line (theme_data.bridge)
     op_amt, interest = _series(pl, "Operating Profit")[:n], _series(pl, "Interest")[:n]
+    filed_op = _series(pl, "Operating Income")[:n]
     pbt, tax_pct = _series(pl, "Profit before tax")[:n], _series(pl, "Tax %", "Tax")[:n]
     bcols = _years(bal)
     fa = _align(bcols, _series(bal, "Fixed Assets", "Net Block"), ycols)
@@ -189,31 +190,28 @@ def numbers(p: dict) -> dict:
     cfo = _align(ccols, _series(cf, "Cash from Operating"), ycols)
     cfi = _align(ccols, _series(cf, "Cash from Investing"), ycols)
     reported = _align(ccols, _series(cf, "Capex"), ycols)     # US filings report it; Indian pages don't
-    # the breakdown of an Indian company's investing cash flow lists only the lines it has: from the first year that shows fixed
-    # assets bought, a year with the breakdown but no such line bought none (MS1-003: Balkrishna Paper, Tecil Chemicals)
+    # Release 236: capex is the purchase of fixed assets the company files, never the growth in its balance sheet: that also counts companies bought,
+    # goodwill and leases (TCS's Mar 2026: ₹14,969 cr against ₹4,146 cr filed), and no source we hold splits them out. No line, no capex.
+    # The breakdown of an Indian company's investing cash flow lists only the lines it has: from the first year that shows fixed
+    # assets bought, a year with the breakdown but no such line bought none (MS1-003: Balkrishna Paper, Tecil Chemicals); a year the
+    # breakdown doesn't cover at all (screener.with_capex names them) is not known
     first_bought = next((i for i, v in enumerate(reported) if v is not None), None) if p.get("region") != "US" else None
+    named = lambda c: " ".join(str(c).split()[:2])          # "Mar 2024 15m" is the breakdown's Mar 2024      # noqa: E731
+    uncovered = {named(c) for c in (cf or {}).get("capex_uncovered") or []}
+    if first_bought is not None:
+        reported = [0.0 if v is None and i > first_bought and cfi and cfi[i] is not None and named(ycols[i]) not in uncovered else v
+                    for i, v in enumerate(reported)]
+    misread = capex_misread(reported, dep, cfi)
 
     roes, owners = roe_by_year(p), _series(pl, OWNERS_ROW)[:n]
     years = []
     for i, y in enumerate(ycols):
-        capex, cut = None, False          # estimated: growth in fixed assets and work in progress, plus the year's depreciation
-        if not bank and reported and reported[i] is not None:
-            capex = abs(reported[i])
-        elif not bank and first_bought is not None and i > first_bought and cfi and cfi[i] is not None:
-            capex = 0.0
-        elif not bank and not any(v is not None for v in reported) and i > 0 and fa[i] is not None and fa[i - 1] is not None:
-            d_cwip = cwip[i] - cwip[i - 1] if cwip[i] is not None and cwip[i - 1] is not None else 0
-            d_dep = dep[i] if i < len(dep) and dep[i] is not None else 0
-            capex = (fa[i] - fa[i - 1]) + d_cwip + d_dep
-            if capex < 0:     # assets sold, written down or reclassified that year: the estimate means nothing
-                capex, cut = None, True
-        # (acc113, LIVE20-023) a year's capex, reported or estimated, beside the same year's depreciation: under a quarter of it (RELIANCE's
-        # Mar 2019 ₹7,864 cr against about ₹20,000 cr of depreciation: the fixed-asset line read from a part of the cash flow) is no capex
-        # figure; the year shows none and says so (capex_cut), and no free cash flow is made from it
-        estimated = not (reported and reported[i] is not None)
-        if capex is not None and not bank and not capex_plausible(capex, dep[i] if i < len(dep) else None,
-                                                                  floor=CAPEX_EST_DEP_MIN if estimated else CAPEX_DEP_MIN):
-            capex, cut = None, True
+        capex = abs(reported[i]) if not bank and i < len(reported) and reported[i] is not None else None
+        # (acc113, LIVE20-023) a year's filed line far out of the company's own other years is no capex figure (capex_misread); the year shows none
+        # and says so (capex_cut), and no free cash flow is made from it
+        cut = capex is not None and misread[i]
+        if cut:
+            capex = None
         s = sales[i] if i < len(sales) else None
         c = cfo[i] if cfo else None
         pr = profit[i] if i < len(profit) else None
@@ -222,14 +220,18 @@ def numbers(p: dict) -> dict:
         years.append({"year": y, "roe": round(roe, 1) if roe is not None else None, **({"owners": owners[i]} if i < len(owners) and owners[i] is not None else {}), "worth": worth[i] if i < len(worth) else None, "sales": s, "profit": profit[i] if i < len(profit) else None, "opm": opm[i] if i < len(opm) else None,
                       "capex": round(capex, 1) if capex is not None else None,
                       "capex_pct_sales": round(capex / s * 100, 1) if capex is not None and s else None, "capex_cut": cut,
-                      "capex_na": capex is None and not cut,            # no balance sheet for the year yet (a half-yearly reporter)
+                      "capex_na": capex is None and not cut,            # no purchase line filed, or none read, for the year
                       "cfo": c, "cfi": cfi[i] if cfi else None,
                       "fcf": round(c - capex, 1) if c is not None and capex is not None else None,
                       "debt": debt[i] if debt else None, "other_income": other[i] if i < len(other) else None,
                       **{k: vals[i] if i < len(vals) else None for k, vals in (("op", op_amt), ("interest", interest), ("dep", dep),
                                                                              ("pbt", pbt), ("tax_pct", tax_pct))}})
+        # Release 236: operating profit after depreciation, the measure an "operating margin" is: filed as its own row in US statements, and in India
+        # the operating profit (EBITDA) less the year's depreciation, both filed. A promised operating margin is set against this and nothing else
+        years[-1]["op_income"] = _op_income(filed_op, op_amt, dep, i, bank)
     qcols = _years(q)
     qs, qp, qo = _series(q, "Sales", "Revenue"), _series(q, "Net Profit"), _series(q, "OPM", "Financing Margin")
+    q_filed, q_op, q_dep = _series(q, "Operating Income"), _series(q, "Operating Profit"), _series(q, "Depreciation")
     quarters = []
     # a quarter against the same quarter a year before, found by its period, never by position: a missing quarter in
     # between would set Jun 2026 against Mar 2025 (R10C-003). Columns that aren't months are taken four back.
@@ -240,7 +242,8 @@ def numbers(p: dict) -> dict:
         j = (at.get((m[0] - 1, m[1])) if dated else i - 4 if i >= 4 else None)
         yoy = (qs[i] / qs[j] - 1) * 100 if j is not None and i < len(qs) and j < len(qs) and qs[i] and qs[j] else None
         quarters.append({"quarter": c, "sales": qs[i] if i < len(qs) else None, "profit": qp[i] if i < len(qp) else None,
-                         "opm": qo[i] if i < len(qo) else None, "sales_yoy": round(yoy, 1) if yoy is not None else None})
+                         "opm": qo[i] if i < len(qo) else None, "sales_yoy": round(yoy, 1) if yoy is not None else None,
+                         "op": q_op[i] if i < len(q_op) else None, "op_income": _op_income(q_filed, q_op, q_dep, i, bank)})
     recent_capex = [y["capex"] for y in years[-3:] if y["capex"] is not None]
     eps = _series(pl, "EPS")[:n]
     # growth compounds over full years only: a part-year first report is a gap, as a blank year is (R10C-004: "Mar 2023
@@ -249,7 +252,7 @@ def numbers(p: dict) -> dict:
     scols = [c or "" for c in _by_year(ycols, ycols)]           # the year of each of those places ("" a skipped one)
     spread_sales = _by_year(ycols, sales[:len(ycols)])
     # what the figures are in (a foreign filer's own currency) and what isn't shown for this kind of company (US)
-    notes = [p[k] for k in ("basis_note", "currency_note", "share_note", "margin_note") if p.get(k)]
+    notes = [p[k] for k in ("basis_note", "currency_note", "share_note", "margin_note", "ebitda_note") if p.get(k)]
     note = profit_note(p)
     if note:
         notes.append(note)
@@ -264,13 +267,42 @@ def numbers(p: dict) -> dict:
                       for y in ((3, 5) if k == "eps" else (3, 5, 10)) if (i := tiny_base(vals, y, scale)) is not None and (k != "eps" or tiny_base(full(profit), y, spread_sales) is not None)},
         "capex_3y_total": round(sum(recent_capex), 1) if recent_capex else None, "capex_years": len(recent_capex),     # of the last 3
         "names": [str(p[k]) for k in ("symbol", "name") if p.get(k)],          # R212: the company's own name in a target is no part of it
-        "unit": p.get("unit") or "₹ crore", "fye": _fye(p), "capex_reported": any(v is not None for v in reported), "bank": bank, "basis": p.get("basis"), "notes": notes,
+        "unit": p.get("unit") or "₹ crore", "fye": _fye(p), "capex_reported": any(v is not None for v in reported),
+        **({"capex_note": why} if (why := capex_note(p, years, bank)) else {}), "bank": bank, "basis": p.get("basis"), "notes": notes,
         "no_revenue": list(p.get("no_revenue") or []),
         # years whose sales or profit isn't in the structured data under any standard label (US), and years whose operating
         # margin is left out because it came out above 100% or on nil sales (MS1-009, MS1-011)
         "sales_untagged": list(p.get("sales_untagged") or []), "profit_untagged": list(p.get("profit_untagged") or []),
         "margin_left_out": list(p.get("margin_left_out") or []),
     }
+
+
+def _op_income(filed: list, op: list, dep: list, i: int, bank: bool) -> float | None:
+    """Operating profit after depreciation in a period: the filed line where there is one, else EBITDA less depreciation; None for a lender or a gap."""
+    at = lambda xs: xs[i] if i < len(xs) else None          # noqa: E731
+    if bank:
+        return None
+    if any(v is not None for v in filed):
+        return at(filed)
+    return round(at(op) - at(dep), 2) if at(op) is not None and at(dep) is not None else None
+
+
+CAPEX_WHY = {"unread": "the breakdown of its investing cash flow couldn't be read just now",
+             "none": "the filed figures we hold give no purchase of fixed assets",
+             "misread": "the purchase of fixed assets we hold is far out of line with its other years, so it isn't the whole of it"}
+NOT_WORKED_OUT = "The rise in its fixed assets isn't used instead, as it also counts companies bought, goodwill and leases."
+
+
+def capex_note(p: dict, years: list[dict], bank: bool = False) -> str | None:
+    """Release 236: why the latest years (of three) show no capex and no free cash flow; None when each has its capex, or none applies (a lender)."""
+    gone = [y for y in years[-3:] if y.get("capex") is None]
+    if bank or not gone:
+        return None
+    unread = p.get("region") != "US" and p.get("capex_unread")
+    whys: dict[str, list[str]] = {}
+    for y in gone:
+        whys.setdefault("misread" if y.get("capex_cut") else "unread" if unread else "none", []).append(str(y["year"]))
+    return "Capex and free cash flow aren't shown for " + "; ".join(f"{', '.join(ys)}: {CAPEX_WHY[k]}" for k, ys in whys.items()) + ". " + NOT_WORKED_OUT
 
 
 def _fye(p: dict) -> int:

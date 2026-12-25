@@ -59,7 +59,7 @@ export function PeersCard({ region, symbol, id = "co-peers" }: { region: Region;
       cell: (r) => (r.sales_growth == null ? "–" : <Signed value={r.sales_growth}>{pct(r.sales_growth, 1)}</Signed>) },
     ...(v.lender ? [] : [{ key: "ebitda", header: "EBITDA margin", numeric: true, sortable: true, cell: (r: PeerRow) => pctCell(r.ebitda, "ebitda") } as Column<PeerRow>]),
     { key: "net", header: "Net margin", numeric: true, sortable: true, cell: (r) => pctCell(r.net, "net") },
-    { key: "ret", header: v.return_label, info: v.lender ? "Return on equity: net profit over shareholders' equity." : "Return on capital employed: operating profit over equity and debt.",
+    { key: "ret", header: v.return_label, info: v.lender ? "Return on equity: the shareholders' part of the year's net profit over their average equity." : "Return on capital employed: operating profit over equity and debt.",
       numeric: true, sortable: true, cell: (r) => pctCell(r.ret, "ret") },
     { key: "pe", header: "P/E", numeric: true, sortable: true, cell: (r) => <>{peText(r.pe)}{r.pe_check && <span className="k-down" title={r.pe_check} aria-label={r.pe_check}> ⚑ check</span>}</> },
   ];

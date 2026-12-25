@@ -26,7 +26,7 @@ def test_a_dividends_list_that_was_read_and_has_none_in_the_year_is_a_real_zero_
 
 def test_without_a_list_to_go_on_the_sources_figure_stays_labelled_as_its_own():
     out = with_dividend_yield(_page(), [], "2026-10-28", listed=False)
-    assert _yield(out)["value"] == 1.0 and _yield(out)["note"] == "From the last reported year's dividends"
+    assert _yield(out)["value"] == 1.0 and _yield(out)["note"] == "From the last reported year's dividends, special ones included"
 
 
 def test_a_dividend_in_the_year_still_gives_the_yield_from_the_list():

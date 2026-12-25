@@ -44,6 +44,7 @@ class Cand:
     facts: dict | None = None
     former_names: list = field(default_factory=list)
     annual_form: str = ""                               # a US filer's annual report form (10-K; 20-F or 40-F: a foreign issuer's)
+    abroad: str = ""                                    # rel236: why a US-listed company is one based abroad (theme_data.abroad_why)
     kind_out: str = ""                                  # rel225: why it is not of the theme at all (intel/theme_kinds.outside)
     curated: bool = False                               # r3m: named in the theme's curated list (theme_base.named_lists), not only the map's
 

@@ -29,7 +29,11 @@ KEY = "results:cal:"                 # results:cal:<region> = {"at": ISO time, "
 # list from the market calendar and the SEC's earnings releases
 CAL_VERSION = 2
 ALERT_KEY = "resultsalert:"          # resultsalert:<uid> = "off" when someone turned the messages off
-AHEAD_DAYS = 21                      # how far ahead each refresh asks for
+# How far ahead each refresh asks for. India's exchange gives every board meeting of any stretch of dates in one answer, so a longer look costs
+# no more reads (invest236: with 21 days, a meeting of 16 January announced on 21 December stayed unseen until the 26th); the US calendar
+# is read a day at a time, so it stays at three weeks.
+AHEAD_DAYS = {"IN": 75, "US": 21}
+LATER_ROWS = 60                      # companies listed under "Announced for later" on the results page
 BEHIND_DAYS = 3                      # ...and how far back (so a refresh also sees what was just reported)
 KEEP_DAYS = 7                        # past results stay listed this long
 MAX_ROWS = 3000
@@ -248,12 +252,21 @@ def weekdays(frm: date, to: date) -> list[date]:
     return [frm + timedelta(days=i) for i in range((to - frm).days + 1) if (frm + timedelta(days=i)).weekday() < 5]
 
 
+# invest236 (Costco's $6.60 beside the $6.75 it filed): the feed's EPS is the one analysts' estimates count, which can leave one-offs out
+EPS_LABEL = "EPS as analysts count it"
+
+
+def said_by(region: str) -> str:
+    """Whose words a filed result's numbers are: India's are read from the filing itself, a US company's come from the results feed."""
+    return "as stated in the filing" if region == "IN" else "as the results feed gives it"
+
+
 def reported(r: dict) -> list[dict]:
-    """The numbers a US company reported, as the results feed carries them: EPS and revenue (never the estimates)."""
+    """The numbers a US company reported, as the results feed carries them: EPS (named for what it is, EPS_LABEL) and revenue (never the estimates)."""
     out = []
     if isinstance(r.get("epsActual"), (int, float)):
         eps = round(r["epsActual"], 2) + 0.0         # -0.001 is $0.00, never -$0.00
-        out.append({"label": "EPS", "value": f"-${-eps:.2f}" if eps < 0 else f"${eps:.2f}"})
+        out.append({"label": EPS_LABEL, "value": f"-${-eps:.2f}" if eps < 0 else f"${eps:.2f}"})
     rev = r.get("revenueActual")
     if isinstance(rev, (int, float)) and rev > 0:
         out.append({"label": "Revenue", "value": f"${rev / 1e9:,.2f} billion" if rev >= 1e9 else f"${rev / 1e6:,.1f} million"})
@@ -552,10 +565,10 @@ def set_alerts(uid: str, on: bool):
 
 # ---------- refreshing ----------
 def refresh(region: str, sources: dict, tracked: set[str] | None = None, today: date | None = None) -> dict:
-    """Ask the feeds for the next three weeks (and the last few days) and store the merged calendar.
+    """Ask the feeds for the days ahead (AHEAD_DAYS, and the last few days) and store the merged calendar.
     {"rows": n, "problems": [...]}; the stored calendar is left alone when every source failed."""
     today = today or local_today(region)
-    frm, to = today - timedelta(days=BEHIND_DAYS), today + timedelta(days=AHEAD_DAYS)
+    frm, to = today - timedelta(days=BEHIND_DAYS), today + timedelta(days=AHEAD_DAYS[region])
     tracked, rows, problems, whole, unread = set(tracked or ()), [], [], False, set()
     if region == "IN":
         feed = sources.get("in")
@@ -1246,7 +1259,7 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", today: date | 
                **({"mv_days": len([d for d in one_per_results(past.get(r["symbol"])) if not _near(d, (r["date"],))])} if past is not None else {})}
         if region == "US" and (r.get("out") or {}).get("numbers"):
             # LIVE16A-005: a foreign filer's stored figures (stored as dollars before) in the currency it reports in, the dollars beside them
-            out["out"] = {**r["out"], "numbers": in_currency(r["out"]["numbers"], *_report_currency(r["symbol"], ctx.snaps))}
+            out["out"] = {**r["out"], "numbers": in_currency([{**n, "label": EPS_LABEL} if n.get("label") == "EPS" else n for n in r["out"]["numbers"]], *_report_currency(r["symbol"], ctx.snaps))}
         if out.get("q") and too_old(out["q"].get("of"), r["date"]):
             out["q"] = {"sales": None, "profit": None, "of": out["q"].get("of"), "unreported": True}
         if not r.get("name") and (ctx.snaps.get(r["symbol"]) or {}).get("name"):
@@ -1291,8 +1304,13 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", today: date | 
             days.append({"date": d, "count": len(on_day), "shown": min(cap, len(on_day)), "session": _session_day(region, d)})
             more += max(0, len(on_day) - cap)
         weeks.append({"label": label, "from": start.isoformat(), "to": end.isoformat(), "days": days, "rows": shown})
+    # what is announced past next week: the nearest days first, the largest companies first in each (every filter applies)
+    after = [r for r in (rich(r) for r in cal["rows"] if r["date"] > last.isoformat() and (scope == "all" or r["symbol"] in mine)
+                         and (not q or q in r["symbol"] or q in str(r.get("name") or "").upper())) if keep(r)]
+    after.sort(key=lambda r: (r["date"], -(r["cap"] or 0), r["symbol"]))
+    later = {"total": len(after), "rows": [{k: r.get(k) for k in ("symbol", "name", "date", "when", "purpose", "url", "mine")} for r in after[:LATER_ROWS]]}
     unknown = sum(1 for r in window if r["band"] is None)       # said whatever the filters (CX2: sizes adding to 9 under "10 companies")
-    return {"region": region, "scope": scope, "today": today.isoformat(), "updated_at": cal["at"], "weeks": weeks,
+    return {"region": region, "scope": scope, "today": today.isoformat(), "updated_at": cal["at"], "weeks": weeks, "later": later,
             "more": more, "day_rows": limit, "mine_count": len(mine), "alerts": alerts_on(uid), "note": NOTE,
             "total": len(window), "matching": len(narrowed), "unknown_size": unknown,
             "filters": {"size": size, "sector": sector, "index": index, "fo": bool(fo), "purpose": purpose if purpose in ("results", "more") else "", "on": on if only else "", "sort": sort},

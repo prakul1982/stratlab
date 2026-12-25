@@ -173,6 +173,8 @@ function loadSeries(t: MarketTile, keep = SERIES_KEEP_MS): Promise<Series | null
   return p;
 }
 
+const STRIP_AGAIN_MS = 4000;
+
 /** Each tile's last month of daily closes: undefined while loading, null when it cannot be read. `live`: one of the
  * strip's markets trades now, so the levels are read again each minute (while the tab is in view), each tile kept as it
  * was until its new one comes (a read that fails changes nothing). The newest candle is today's, still forming: the
@@ -186,7 +188,14 @@ export function useMarketStrip(enabled = true, live = false): Record<string, Ser
     if (!enabled) return;
     on.current = true;
     // a read that fails keeps the tile's kept level (with its day) rather than greying it
-    MARKET_TILES.forEach((t) => loadSeries(t, liveNow.current ? SERIES_LIVE_KEEP_MS : SERIES_KEEP_MS).then((s) => { if (on.current) setOut((o) => ({ ...o, [t.id]: s ?? o[t.id] ?? null })); }));
+    // Release 236: one that has nothing to show is asked once more a few seconds later, before it says so (USD/INR stood "Not available right
+    // now" for a whole visit after one failed answer)
+    const read = (t: MarketTile, again: boolean): void => { void loadSeries(t, liveNow.current ? SERIES_LIVE_KEEP_MS : SERIES_KEEP_MS).then((s) => {
+      if (!on.current) return;
+      if (!s && again) { setTimeout(() => { if (on.current) read(t, false); }, STRIP_AGAIN_MS); return; }
+      setOut((o) => ({ ...o, [t.id]: s ?? o[t.id] ?? null }));
+    }); };
+    MARKET_TILES.forEach((t) => read(t, true));
     return () => { on.current = false; };
   }, [enabled]);
   useLiveRefresh(enabled && live, () => {

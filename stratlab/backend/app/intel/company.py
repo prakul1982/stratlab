@@ -17,6 +17,8 @@ from ..kite_service import KiteService
 from .finnhub import Finnhub
 from .net import NotFound, SourceError, num, rate_wait, with_rate_wait
 from .news import GoogleNews, Wikipedia, company_headline, mentions, plain_headline
+from .. import holding_moves
+from ..profit_words import quarter_note
 from .screener import Screener, clean_profile, minority_part, own_site, summary as scr_summary
 from .yahoo import Yahoo
 from ..kite_service import ist_date
@@ -35,6 +37,9 @@ _index_pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix="indices")
 
 
 BUSY_TEXT = "The company's figures are busy right now. Try again in a minute."
+
+
+NO_US_COMPANY = "No US company found for {sym}. Use the exact ticker, like NVDA or AAPL."
 
 
 def busy_error(e: BaseException) -> bool:
@@ -335,13 +340,7 @@ def _pe_item(item: dict, why: str | None) -> dict:
     return {**item, "note": f"Not shown: {why[:1].lower() + why[1:]}."} if why and item.get("value") is None else item
 
 
-def surprise_shown(actual, estimate) -> float | None:
-    """The earnings surprise in percent from the two figures to two decimals as printed (1.62 against 1.56 is +3.8%); None against an estimate of 0."""
-    a, e = num(actual), num(estimate)
-    if a is None or e is None:
-        return None
-    a, e = round(a, 2), round(e, 2)
-    return round((a - e) / abs(e) * 100, 1) if e else None
+from .estimates import surprise_shown      # noqa: E402  (the surprise from the two printed figures)
 
 
 def _gain(item: dict, why: str | None) -> dict:
@@ -561,29 +560,29 @@ def at_live_price(s: dict, live: float | None, symbol: str | None = None, since=
 
 
 def with_dividend_yield(c: dict, divs: list[dict], today: str, listed: bool = False) -> dict:
-    """The page's dividend yield as the dividends a share with an ex-date in the last twelve months (the corporate
-    actions on the same page) over the price, saying what it includes: a special dividend is counted and named, with
-    the yield without it beside (TCS, 8 Oct 2026: 3.1% shown beside "Rs111 a share in the last 12 months", the Rs46
-    special left out without a word). Without those dividends the source's figure stays, labelled as its own, unless the
-    company's dividends list was read (`listed`, India) and holds none in the year: that is a real 0%, as its public page and
-    its deep dive say (RC7-006: the page kept the source's 1.0% beside their 0.00%)."""
+    """The page's dividend yield: the regular dividends a share with an ex-date in the last twelve months (the corporate actions on the same page)
+    over the price, by the one rule (app/dividends.py); a special dividend is left out and shown apart, with its amount and day, and the payout
+    ratio says which dividends it is of (invest236: Costco's 3.40% and 172% were mostly a $30 one-off). Without those dividends the source's
+    figure stays, labelled as its own, unless the company's dividends list was read (`listed`, India) and holds none in the year: that is a real
+    0%, as its public page and its deep dive say (RC7-006: the page kept the source's 1.0% beside their 0.00%)."""
+    from .. import dividends as rules
+    from ..stock_pages import dividend_list
     price = num(((c.get("quote") or {}).get("price")))
-    from datetime import date, timedelta
-    from ..stock_pages import restated_by, restating_actions
-    try:
-        year_ago = (date.fromisoformat(today) - timedelta(days=365)).isoformat()
-    except ValueError:
+    india = c.get("region", "IN") == "IN"
+    # India's amounts are as declared: per share after a later split or bonus (the US history is adjusted already)
+    year = rules.year(dividend_list(divs, restate=india), today)
+    if year is None:
         return c
-    rows = [d for d in divs or [] if d.get("kind") == "dividend" and num(d.get("amount")) and year_ago < str(d.get("ex_date")) <= today]
-    if not rows and listed and price and c.get("region", "IN") == "IN":
+    has = lambda label: any(i["label"] == label for g in c.get("metrics") or [] for i in g["items"])       # noqa: E731
+    if not year["count"] and listed and price and india:
         out = _set_metric(c, "Div yield", 0.0, "No dividend with an ex-date in the last 12 months")
         if isinstance(out.get("summary"), dict):
             out["summary"] = {**out["summary"], "div_yield": 0.0}
         return out
-    if not rows or not price:
-        what = "From the last reported year's dividends" if c.get("region", "IN") == "IN" else "From the company's stated yearly dividend"
-        note = what if any(i["label"] == "Div yield" for g in c.get("metrics") or [] for i in g["items"]) else None
-        if note and c.get("region", "IN") != "IN":
+    if not year["count"] or not price:
+        what = "From the last reported year's dividends, special ones included" if india else "From the company's stated yearly dividend"
+        note = what if has("Div yield") else None
+        if note and not india:
             # acc126 (LIVE22 A N-16: WBHC "0.00%, the company's stated yearly dividend" beside "$1.35 a share in the last 12 months" in its Corporate
             # actions card): a stated 0 with no dividend list behind it is not a fact; a yield is only shown from the payments listed
             zero = any(i["label"] == "Div yield" and i.get("value") in (0, 0.0) for g in c.get("metrics") or [] for i in g["items"])
@@ -591,26 +590,31 @@ def with_dividend_yield(c: dict, divs: list[dict], today: str, listed: bool = Fa
                 return {**c, "metrics": [{**g, "items": [{**i, "value": None, "note": "Not shown: the page's dividend list wasn't read, so a stated 0% isn't taken as the yield"}
                                                          if i["label"] == "Div yield" else i for i in g["items"]]} for g in c.get("metrics") or []]}
         return _set_metric(c, "Div yield", None, note) if note else c
-    cur = "₹" if c.get("region", "IN") == "IN" else "$"
-    # India's amounts are as declared: per share after a later split or bonus (the US history is adjusted already)
-    later = restating_actions(divs) if c.get("region", "IN") == "IN" else []
-    amt = lambda d: num(d["amount"]) / restated_by(later, str(d["ex_date"]))
-    total = sum(amt(d) for d in rows)
-    from ..corp_actions import is_special
-    special = sum(amt(d) for d in rows if is_special(d))
-    y = round(total / price * 100, 2)
-    amount = f"{total:,.2f}" if cur == "₹" else f"{total:,.3f}".rstrip("0").rstrip(".") if total < 10 else f"{total:,.2f}"
-    note = f"{cur}{amount} a share in the last 12 months".replace(".00 ", " ")
-    if special:
-        note += f", including a {cur}{special:,.2f} special dividend; {(total - special) / price * 100:.1f}% without it".replace(".00 ", " ")
-    if any(d.get("converted") for d in rows):
+    cur = "₹" if india else "$"
+    regular = year["regular"]
+    y = round(regular / price * 100, 2)
+    amount = f"{regular:,.2f}" if india else f"{regular:,.3f}".rstrip("0").rstrip(".") if regular < 10 else f"{regular:,.2f}"
+    amount = amount.removesuffix(".00")
+    apart = [f"{rules.money(s['amount'], cur)} ({rules.day_words(s['date'])})" for s in year["specials"]]
+    note = f"{cur}{amount} a share in the last 12 months" if regular else "No regular dividend in the last 12 months"
+    if apart:
+        note = (f"Regular dividends: {note}" if regular else note) + f". Apart from it: {'a special dividend' if len(apart) == 1 else 'special dividends'} of {' and '.join(apart)} a share"
+    year_ago = (date.fromisoformat(today[:10]) - timedelta(days=365)).isoformat()
+    if any(d.get("converted") for d in divs or [] if d.get("kind") == "dividend" and year_ago < str(d.get("ex_date")) <= today):
         note += "; payments missing from the US listing's history are converted from the home listing's at that day's rate"
     out = _set_metric(c, "Div yield", y, note)
     eps = num(next((i.get("value") for g in c.get("metrics") or [] for i in g["items"] if i["label"] == "EPS TTM"), None))
-    if c.get("region", "IN") != "IN" and eps and eps > 0 and any(i["label"] == "Payout ratio" for g in c.get("metrics") or [] for i in g["items"]):
-        # the dividends of the last twelve months over the earnings of the same twelve months (NVDA: the source's 3.5%
-        # beside $0.52 of dividends and $7.91 of earnings a share, 6.6%)
-        out = _set_metric(out, "Payout ratio", round(total / eps * 100, 1), f"{cur}{total:,.2f} of dividends a share in the last 12 months over {cur}{eps:,.2f} of earnings a share")
+    if has("Payout ratio"):
+        if not india and eps and eps > 0:
+            # the dividends of the last twelve months over the earnings of the same twelve months (NVDA: the source's 3.5%
+            # beside $0.52 of dividends and $7.91 of earnings a share, 6.6%)
+            said = f"{cur}{regular:,.2f} of {'regular ' if apart else ''}dividends a share in the last 12 months over {cur}{eps:,.2f} of earnings a share"
+            if apart:
+                said += f"; with the special {'dividend' if len(apart) == 1 else 'dividends'} {round(year['total'] / eps * 100, 1):g}%"
+            out = _set_metric(out, "Payout ratio", round(regular / eps * 100, 1), said)
+        elif apart:
+            blank = {"value": None, "note": "Not shown: the source's ratio may count the special dividend"}
+            out = {**out, "metrics": [{**g, "items": [{**i, **blank} if i["label"] == "Payout ratio" else i for i in g["items"]]} for g in out["metrics"]]}
     if isinstance(out.get("summary"), dict):
         out["summary"] = {**out["summary"], "div_yield": y}
     return out
@@ -660,7 +664,7 @@ def with_sector_panel(c: dict) -> dict:
         y = num(next((i.get("value") for g in groups for i in g["items"] if i["label"] == "Div yield"), None))
         if pffo and y is not None and y > 0:
             items.append({**_item("Dividends / FFO", round(y * pffo, 1), "%"), "period": ffo.get("period"),
-                          "note": f"The last 12 months' dividends over {basis}, {ffo.get('period')}: a REIT pays from FFO, not from earnings after depreciation"})
+                          "note": f"The last 12 months' regular dividends over {basis}, {ffo.get('period')}: a REIT pays from FFO, not from earnings after depreciation"})
             for g in groups:
                 g["items"] = [dict(i, note=(str(i.get("note") or "") + "; a REIT pays from FFO, so see Dividends / FFO").lstrip("; "))
                               if i["label"] == "Payout ratio" else i for i in g["items"]]
@@ -695,6 +699,15 @@ def _set_metric(c: dict, label: str, value: float | None, note: str | None) -> d
     return {**c, "metrics": groups}
 
 
+def own_year_change(bars: list[dict] | None) -> float | None:
+    """The share price's change over a year, in percent, from daily closes: the last one against the last on or before the same date a year
+    earlier. The one rule for both markets, the public page's chart included (Release 236: a US page gave its source's own figure, Apple
+    +26.0% against +26.9% on the public page)."""
+    from .key_facts import _year_ago
+    then, last = (_year_ago(bars), num(bars[-1].get("c"))) if bars else (None, None)
+    return (last / then - 1) * 100 if then and last else None
+
+
 def reported_growth(scr: dict | None, bars: list[dict] | None) -> dict:
     """Sales and profit compounded over the last 3, 5 and 10 reported years (the deep dive's and the AI read facts' own
     sums), and the price's change over a year of daily candles. Empty for what can't be worked out."""
@@ -709,10 +722,9 @@ def reported_growth(scr: dict | None, bars: list[dict] | None) -> dict:
         except Exception:                 # a page that can't be read this way keeps the source's own figures
             pass
     if bars:
-        from .key_facts import _year_ago
-        then, last = _year_ago(bars), num(bars[-1].get("c"))
-        if then and last:
-            out["price_1y"] = (last / then - 1) * 100
+        year = own_year_change(bars)
+        if year is not None:
+            out["price_1y"] = year
     return out
 
 
@@ -1743,18 +1755,20 @@ class Research:
         except SourceError as e:
             # the profile source busy or down for a minute: the page stands on the listing's name, exchange and currency,
             # each other part saying what couldn't be read, instead of "Couldn't open AAPL" (R88-001: 2 of 3 loads failed)
-            if not e.busy:
-                raise
+            # Release 236 (/research/US/ZZZZQX: "rejected a server key"): the source refuses a ticker it doesn't know as it refuses a plan's
+            # limit, so the listing decides: none there means a wrong ticker, said as India's page says it
             lst = self._us_listing(sym)
             if not lst:
-                raise
+                if e.busy:
+                    raise
+                raise NotFound("Finnhub", NO_US_COMPANY.format(sym=sym)) from None
             p = {"name": lst["name"], "currency": lst.get("currency"), "exchange": lst.get("exchange"), "from_listing": True}
         if not p.get("name"):
             # a new listing the profile source doesn't know yet (audit, 1 Nov: APXC, CHWM, DAVI, VNYR had no page, though the
             # market quotes each under its name): the page stands on the listing, as it does when that source is busy
             lst = self._us_listing(sym)
             if not lst:
-                raise NotFound("Finnhub", f"No US company found for {sym}. Use the exact ticker, like NVDA or AAPL.")
+                raise NotFound("Finnhub", NO_US_COMPANY.format(sym=sym))
             p = {"name": lst["name"], "currency": lst.get("currency"), "exchange": lst.get("exchange"), "from_listing": True}
         if not lean:
             k1y = started.pop("k1y")             # kept last, the order the tasks always had (the sources list follows it)
@@ -1772,6 +1786,8 @@ class Research:
         one = us_listing(p, r.get("listing"), M)
         one = {**one, "range52": us_year_range(one["range52"], r.get("k1y"), q.get("c") or (r.get("listing") or {}).get("price"))}
         lender = is_lender(None, p.get("finnhubIndustry"))
+        from .. import stock_pages
+        year = own_year_change(stock_pages.closed_bars(list(r.get("k1y") or []), "US"))
         return {
             "region": "US", "symbol": sym, "name": p.get("name"), "exchange": one["exchange"],
             "currency": one["currency"], "reporting_currency": one["reporting_currency"],
@@ -1813,7 +1829,7 @@ class Research:
                                       _of(_item("Asset turnover", None if lender else M.get("assetTurnoverTTM")), TTM)]),
                 # per-share money in the results' currency is per home-market share, not per US share (an ADR can be 2)
                 ("Per share and returns", [_item("EPS TTM", None if one["foreign"] else M.get("epsTTM"), "money"), _item("Beta", M.get("beta")),
-                                           _item("1Y return", M.get("52WeekPriceReturnDaily"), "%±"),
+                                           _item("1Y return", year if year is not None else M.get("52WeekPriceReturnDaily"), "%±"),
                                            _item("Div yield", M.get("dividendYieldIndicatedAnnual"), "%"),
                                            _item("Payout ratio", M.get("payoutRatioTTM"), "%")]),
             ),
@@ -2007,7 +2023,8 @@ class Research:
             quarters = {"cols": qt["cols"][-8:], "sales": row("sales", "revenue")[-8:],
                         "profit": row("net profit")[-8:], "opm": row("opm", "financing margin")[-8:],
                         # the one-off lines behind a quarter's profit, for the AI read (DD-016)
-                        "other_income": row("other income")[-8:], "tax_pct": row("tax %")[-8:]}
+                        "other_income": row("other income")[-8:], "tax_pct": row("tax %")[-8:],
+                        "note": quarter_note("IN", scr.get("basis")) or None}
         sh = (scr or {}).get("shareholding")
         holding = None
         if sh and sh["cols"]:
@@ -2019,7 +2036,8 @@ class Research:
                     ends[k] = list(vals[-5:])
                     holding["rows"].append({"label": k, "value": vals[-1],
                                             "change": (vals[-1] - prev) if prev is not None else None})
-            holding["note"] = class_move_note(holding["rows"], ends)
+            from ..company_tables import holding_quarters
+            holding["note"] = holding_moves.note(holding_quarters(sh)[-5:]) or class_move_note(holding["rows"], ends)
         lender = is_lender(scr)
         # the periods each ratio is of (DD-015), a merger's year inside a growth rate's (DD-013), quarters moved by one-off
         # items (DD-016) and rates off a tiny base (DD-018)

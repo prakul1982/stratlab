@@ -51,11 +51,11 @@ export function FundsPage() {
       cell: (r) => <><Link className="link" to={`/invest/funds/${r.id}`}><b>{r.name}</b></Link><span className="k-sub-line">{r.amc || "–"}{r.sub ? ` · ${r.sub}` : ""}</span></> },
     { key: "aum", header: "Size (AUM)", numeric: true, sortValue: (r) => r.aum_cr, csv: (r) => r.aum_cr, csvHeader: "AUM (₹ crore)",
       cell: (r) => (r.aum_cr == null ? "–" : <>{bigMoney(fromCrore(r.aum_cr), "INR")}{rate ? <span className="k-sub-line">{aboutUsdBig(fromCrore(r.aum_cr), rate)}</span> : null}</>) },
-    { key: "r1", header: "1 year", numeric: true, sortValue: (r) => r.r1y, csv: (r) => r.r1y, csvHeader: "1-year return, direct plan (%)",
+    { key: "r1", header: "1 year, direct plan", cardLabel: "1 year, direct", numeric: true, sortValue: (r) => r.r1y, csv: (r) => r.r1y, csvHeader: "1-year return, direct plan (%)",
       info: "The direct plan's return over the year, and the benchmark's (index) under it.", cell: (r) => ret(r.r1y, r.r1y_bm) },
-    { key: "r3", header: "3 years", numeric: true, sortValue: (r) => r.r3y, csv: (r) => r.r3y, csvHeader: "3-year return a year, direct plan (%)",
+    { key: "r3", header: "3 years, direct plan", cardLabel: "3 years, direct", numeric: true, sortValue: (r) => r.r3y, csv: (r) => r.r3y, csvHeader: "3-year return a year, direct plan (%)",
       info: "A year, compounded over three years: the direct plan's, and the benchmark's under it.", cell: (r) => ret(r.r3y, r.r3y_bm) },
-    { key: "r5", header: "5 years", numeric: true, sortValue: (r) => r.r5y, csv: (r) => r.r5y, csvHeader: "5-year return a year, direct plan (%)",
+    { key: "r5", header: "5 years, direct plan", cardLabel: "5 years, direct", numeric: true, sortValue: (r) => r.r5y, csv: (r) => r.r5y, csvHeader: "5-year return a year, direct plan (%)",
       info: "A year, compounded over five years: the direct plan's, and the benchmark's under it.", cell: (r) => ret(r.r5y, r.r5y_bm) },
     { key: "risk", header: "Riskometer", wrap: true, cell: (r) => r.risk || "–" },
   ];
@@ -82,7 +82,7 @@ export function FundsPage() {
                 empty={q ? "No fund matches those words." : "No fund in this category yet."} rowAttrs={(r) => ({ "data-fund": r.id })} columns={columns} />
             )}
             <CardNote><p>{data.shown < data.total ? `The largest ${data.shown} of ${data.total} funds. ` : `${data.total} fund${data.total === 1 ? "" : "s"}. `}
-              {data.nav_read ? `NAVs read ${fmtDate(data.nav_read)}. ` : ""}Fund sizes are each fund's assets on the table's day, in rupees{rate ? " with the dollar figure at today's rate" : ""}.</p></CardNote>
+              Returns are the direct plan's; a regular plan returns less by about its distributor's commission, and each fund's page has both. {data.nav_read ? `NAVs read ${fmtDate(data.nav_read)}. ` : ""}Fund sizes are each fund's assets on the table's day, in rupees{rate ? " with the dollar figure at today's rate" : ""}.</p></CardNote>
           </Card>
         )}
     </div>

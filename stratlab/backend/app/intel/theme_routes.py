@@ -14,6 +14,8 @@ import os
 import re
 import threading
 import time
+import zlib
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
@@ -1617,12 +1619,19 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
                 return hit["value"], hit.get("at")
             # r60b (R60): a US financial filer's piece kept before its page kept its revenue's lines (stock_pages.basis_missing) is taken
             # again once the stored page keeps them, so the deck says its revenue basis; until then the deck says it is not stored
-            from ..stock_pages import basis_missing, revenue_part_due
+            from ..stock_pages import basis_missing, figure_rule_due, revenue_part_due
             # e78: likewise a US piece whose revenue is below its net profit, kept from a page built before the principal revenue line was read
             # (Camden Property Trust's $13 m): taken again once its stored page is built with it
             if revenue_part_due(hit["value"]) and callable(R.public_facts):
                 page = R.public_facts(region, sym)
                 if page and not revenue_part_due(page):
+                    kept = computed.put(theme_library.FACTS, [region, sym], page, label=sym, region=region)
+                    return page, (kept or {}).get("at")
+                return hit["value"], hit.get("at")
+            # Release 236: likewise a piece kept from before today's rules for EBITDA and capex, once its page is built under them
+            if figure_rule_due(hit["value"]) and callable(R.public_facts):
+                page = R.public_facts(region, sym)
+                if page and not figure_rule_due(page):
                     kept = computed.put(theme_library.FACTS, [region, sym], page, label=sym, region=region)
                     return page, (kept or {}).get("at")
                 return hit["value"], hit.get("at")
@@ -1676,6 +1685,23 @@ def _index_sales(region: str) -> dict:
     return got
 
 
+_MARGINS: dict = {}        # Release 236: region -> (the index rows it was made from, screens.version, the map), as _SALES
+MARGIN_MOVED = 1.0         # a page's EBITDA margin of the same year apart from the dive's row by more than this many points
+
+
+def _index_margins(region: str) -> dict:
+    """Release 236: {symbol: (EBITDA margin, year)} of every company page as the screens' index has it now."""
+    from .. import screens
+    rows = _routes().index_rows(region) or []
+    mark = (screens.version(region), len(rows))
+    hit = _MARGINS.get(region)
+    if hit is not None and hit[0] is rows and hit[1] == mark:
+        return hit[2]
+    got = {x["symbol"]: (x["opm"], str(x.get("sales_year") or "")) for x in rows if isinstance(x, dict) and x.get("symbol") and isinstance(x.get("opm"), (int, float))}
+    _MARGINS[region] = (rows, mark, got)
+    return got
+
+
 def _apart(a, b) -> bool:
     return isinstance(a, (int, float)) and isinstance(b, (int, float)) and a > 0 and b > 0 and abs(a - b) > RESTATED_SHARE * max(a, b)
 
@@ -1725,7 +1751,7 @@ def pages_restated(region: str, dive: dict) -> list[str]:
     """e79 (LIVE15A-017/006: the REITs dive kept with Camden's $13 m, "Figures restated ... 13 -> 1,574" in its own log): the companies of a
     kept dive whose row's revenue the company's page, as the screens' index has it now, gives otherwise for the same year in the same unit;
     the dive is worked out again for them (dive_of), its pieces taken again from the rebuilt pages (facts_piece, restated_since)."""
-    idx = _index_sales(region)
+    idx, margins = _index_sales(region), _index_margins(region)
     out = []
     for b in (dive or {}).get("layers") or []:
         for c in b.get("companies") or []:
@@ -1735,6 +1761,10 @@ def pages_restated(region: str, dive: dict) -> list[str]:
             # data100: a row with no revenue, or an older newest year, whose page has a newer year of revenue now (restated_since)
             elif i and not c.get("delisted") and (c.get("revenue") is None and not c.get("year") and recent_year(i[1])
                                                   or newer_year(i[1], c.get("year"))):
+                out.append(c["symbol"])
+            # Release 236: the same year's EBITDA margin worked out again on its page (a US filer's whole depreciation and amortisation)
+            elif (g := margins.get(c.get("symbol"))) and g[1] == str(c.get("year") or "")[:20] and isinstance(c.get("ebitda"), (int, float)) \
+                    and abs(c["ebitda"] - g[0]) > MARGIN_MOVED:
                 out.append(c["symbol"])
     return sorted(set(out))
 
@@ -1858,7 +1888,7 @@ def sources(region: str, theme: str, fresh: bool = False):
         stored = report_card.stored(sym) if region == "IN" else None
         if not stored or not row:
             return None
-        nums = {"years": [{"year": y["year"], "sales": y["sales"], "profit": y["profit"], "opm": y["opm"], "capex": None} for y in row["years"]],
+        nums = {"years": [report_card.kept_year(y, False) for y in row["years"]],
                 "quarters": [], "fye": 3, "bank": row.get("bank"), "unit": row.get("unit") or "₹ crore"}
         return report_card.view(stored, nums, today)
 
@@ -1914,6 +1944,21 @@ def listed_reader(region: str, today):
     return theme_listed.reader(region, today, sec_tickers=sec_tickers, kept=kept, bse=bse)
 
 
+# Release 236: what a company's row holds for the decks, the workbook and the checks alone, which no page reads: a quarter of US Biotech's 3.3 MB
+# answer, prepared and sent on every view (the page waited 4.6 s for it on a phone)
+WEB_UNREAD = frozenset({"years", "sector_src", "verify", "capital_missing", "sector_as_of", "sector_end", "rev_line", "held"})
+
+
+def for_page(dive: dict) -> dict:
+    """The dive as the page gets it: every company's row without WEB_UNREAD (frontend unit/r236.test.mjs holds the page to that). The kept dive
+    itself is not changed."""
+    layers = dive.get("layers")
+    if not isinstance(layers, list):
+        return dive
+    return {**dive, "layers": [{**x, "companies": [{k: v for k, v in c.items() if k not in WEB_UNREAD} if isinstance(c, dict) else c for c in x["companies"]]}
+                               if isinstance(x, dict) and isinstance(x.get("companies"), list) else x for x in layers]}
+
+
 @router.get("/theme-dive")
 def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depends(current_profile), kept: bool = False):
     """S4 (Release 225): `kept`: only for a theme that is mapped already, asked beside the page's first read (/sector) and not after it; one that
@@ -1936,11 +1981,62 @@ def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depend
         else:
             refresh = False
     said = refresh or state != "done"
+    ready_key = _ready_key(r, theme, m, profile) if BEHIND_ON and not said else ()
+    if (ready := _ready_answer(ready_key)) is not None:
+        return ready
     try:
         dive = page_dive(r, theme, m, profile, refresh=refresh, by=by)
     except Preparing as e:                     # us211: its first page is being made: said at once, the page asks again
         return preparing(str(e))
-    return R.ok({**dive, "refresh_state": state} if said else dive)
+    from .theme_kinds import said_plainly
+    kept_dive = dive
+    dive = said_plainly(for_page(dive), m)     # rel236: no part named only by how its companies earn, in what changed too
+    out = R.ok({**dive, "refresh_state": state} if said else dive)
+    if ready_key and not said and not kept_dive.get("updating"):
+        _keep_ready(ready_key, kept_dive, out)
+    return out
+
+
+# Release 236 (the live US Biotech page: 2 to 2.8 s before the first byte, nearly all of it unpacking, checking and writing out the same 3 MB
+# again for every reader): the answer itself is kept, compressed, for the themes read last. It is used only while nothing about the theme has
+# moved and its page was looked at in the last LOOK_EVERY seconds; anything else goes the whole way (page_dive), which does the looking.
+_READY: OrderedDict = OrderedDict()
+_READY_LOCK = threading.Lock()
+READY_KEEP = 16                # themes, about 0.4 MB each at most
+
+
+def _ready_key(r: str, theme: str, m: dict, profile: dict | None) -> tuple:
+    from ..theme_engine import plan_gate, serve, served
+    tid = serve.theme_id(theme, m)
+    at = () if m.get("_older") or (r, tid) in served._due else served.stamp(r, tid)
+    return (r, tid, plan_gate.allowed(profile), serve.served_mode(r, tid), served.code(), computed.hkey(dive_key(r, theme, m)), at) if at else ()
+
+
+def _ready_answer(key: tuple, now: float | None = None):
+    from fastapi import Response
+
+    from ..theme_engine import served
+    hit = _READY.get(key[:3]) if key else None
+    now = time.time() if now is None else now
+    if hit is None or hit["key"] != key or now - _looked.get(key[:2], 0.0) > served.LOOK_EVERY or priced_mark(key[0], hit["syms"])[0] > hit["as_of"]:
+        return None
+    with _READY_LOCK:
+        if key[:3] in _READY:
+            _READY.move_to_end(key[:3])
+    return Response(content=zlib.decompress(hit["z"]), media_type="application/json")
+
+
+def _keep_ready(key: tuple, dive: dict, out) -> None:
+    body, as_of = getattr(out, "body", None), str(dive.get("as_of") or "")[:10]
+    if not body or not as_of:
+        return
+    hit = {"key": key, "as_of": as_of, "z": zlib.compress(body, 6),
+           "syms": [c.get("symbol") for b in dive.get("layers") or [] for c in b.get("companies") or [] if isinstance(c, dict)]}
+    with _READY_LOCK:
+        _READY[key[:3]] = hit
+        _READY.move_to_end(key[:3])
+        while len(_READY) > READY_KEEP:
+            _READY.popitem(last=False)
 
 
 @router.get("/theme-dive/placement-inputs")
@@ -3283,7 +3379,8 @@ def companies_csv(m: dict, dive: dict, r: str, model=None) -> bytes:
                x.get("roce"), x.get("year"), x.get("by"), x.get("what"), yes]
         w.writerow(["" if v is None else (f"'{v}" if isinstance(v, str) and v[:1] in "=+-@" else v) for v in row])
     done = set()
-    for x in members_of(m, dive):
+    from .theme_kinds import said_plainly
+    for x in said_plainly(members_of(m, dive), m):
         own = counted.get(x["symbol"])
         done.add(x["symbol"])
         line({**x, "nm": [], **own} if own else x, None if model is None else "Yes" if own else "No")
@@ -3720,18 +3817,28 @@ def theme_dive_news(q: str, region: str = "IN", profile=Depends(current_profile)
         hit = {**hit, "items": [i for i in hit.get("items") or [] if theme_data.headline_kept(i, r)]}
         NEWS_CACHE.set((r, theme.lower(), key[2]), hit, 20 * 60)     # (the deck reads the page's latest headlines here)
         if news_old(hit):
-            later(("theme-news", r, key[1]), lambda: _news_read(r, theme, m, key, hit), wait=0)
+            # rel236 (the US Biotech theme's newest headline was 19 Nov on 25 Dec): a list of an earlier day is no news, so its first reader waits a
+            # little for today's (read once for everyone); one that is hours old is served and read again behind the page
+            was = hit
+            later(("theme-news", r, key[1]), lambda: _news_read(r, theme, m, key, was), wait=NEWS_WAIT if news_old(hit, over=NEWS_STALE) else 0)
+            now_ = computed.get("theme:news", key, count=False)
+            if now_ is not None and str(now_["value"].get("as_of") or "") > str(hit.get("as_of") or ""):
+                hit = now_["value"]
+            elif news_old(hit, over=NEWS_STALE):
+                hit = {**hit, "updating": True}     # still being read: the page shows this list and asks once more
     if hit is None:
         hit = _news_read(r, theme, m, key)
     return R.ok(hit)
 
 
 NEWS_OLD = 8 * 3600.0         # a theme's kept headlines are read again, behind the page that asked, once they are this old
+NEWS_STALE = 24 * 3600.0      # ...and before it is answered once they are this old
+NEWS_WAIT = 2.0               # seconds at most a reader waits for that read; the list there was is served after it, marked "updating"
 
 
-def news_old(hit: dict, now: float | None = None) -> bool:
+def news_old(hit: dict, now: float | None = None, over: float = NEWS_OLD) -> bool:
     try:
-        return (time.time() if now is None else now) - datetime.fromisoformat(str(hit.get("as_of"))).timestamp() > NEWS_OLD
+        return (time.time() if now is None else now) - datetime.fromisoformat(str(hit.get("as_of"))).timestamp() > over
     except ValueError:
         return True
 

@@ -101,7 +101,8 @@ test("LIVE20B-005 / 007 / 009 / 008: one 'too few', one 'over', 'the trade journ
   const { BARE_PAGES } = await import("../src/lib/gates.ts");
   assert.ok(BARE_PAGES.has("/trade/positioning"));
   assert.ok(!BARE_PAGES.has("/money/net-worth"));          // a page with notes of its own still waits (LIVE6-020)
-  assert.match(read("src/components/PageLock.tsx"), /const partial = !gate\?\.whole && !BARE_PAGES\.has\(/);
+  // (updated on purpose, Release 236: where the note was on the last visit comes first, then the page's usual place)
+  assert.match(read("src/components/PageLock.tsx"), /const partial = !gate\?\.whole && \(keptNotePlace\(path\) \?\? \(BARE_PAGES\.has\(path\) \? "top" : "own"\)\) === "own";/);
   assert.match(read("src/pages/money/NetWorthPage.tsx"), /`paid so far \$\{inr\(f\.paid_in\)\} of \$\{inr\(f\.total_in\)\}`/);
 });
 

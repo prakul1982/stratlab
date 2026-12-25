@@ -12,7 +12,7 @@ import { UnitsCard, type Units } from "../components/TaxUnits";
 import { UsTaxCard, type UsYear } from "../components/UsTaxCard";
 import { useMoreColumns } from "../components/MoreColumns";
 import { Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, FactTable, Field, FieldGroup, FigureTable, FormActions, FormGrid, Meter, Notice, PageHeader, PageNav, PlanNote, ScrollList, Seg, Select, Skeleton, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
-import { fyLink, movedYearNote, openFy, yearHasTrades } from "../lib/fy";
+import { fyLink, movedYearNote, openFy, taxYearEmpty, yearHasTrades } from "../lib/fy";
 import { useAskedFy } from "../lib/useFy";
 import { gainLabel, usSharesNote } from "../lib/usGains";
 import { download as saveFile } from "../lib/share";
@@ -242,7 +242,7 @@ function TaxReportPageInner() {
   const name = (k: string) => rep?.names[k]?.symbol ?? k;
   const has = !!rep && (rep.trades > 0 || rep.business_lines > 0 || (rep.mf?.count ?? 0) > 0);
   const [hold] = useState(taxHold);
-  useEffect(() => { if (rep) keepTaxHold({ head: !!(has && y?.total.available), pill: !!rep.below_cost.open }); }, [rep, has, y]);
+  useEffect(() => { if (rep) keepTaxHold({ head: !!y, pill: !!rep.below_cost.open }); }, [rep, has, y]);
 
   // DH-005: the year's losses (and those brought in) are rows too, so each column adds up to the net shown under it
   const lossRows: Bucket[] = y ? [
@@ -294,9 +294,12 @@ function TaxReportPageInner() {
     { key: "why", header: "Why", wrap: true, cell: (u) => <span className="k-muted">{u.reason}</span> },
   ];
 
+  const yearPick = rep && <Select small label="Financial year" value={fy ?? ""} onChange={(x) => { setFy(Number(x)); setMovedFrom(null); }}
+    options={rep.years.map((x) => ({ value: x.fy, label: `${x.label}${x.fy === rep.current_fy ? " (this year)" : ""}${!has || hasTrades(x) ? "" : " · no trades"}` }))} />;
   // today's prices only value open lots: with none open, nothing here is at today's price, so no "Prices as of" (R64-010)
   return (
-    <div className="k-page">
+    <div className="k-page" data-plan-notes="">{/* each lock is worded where it applies (the downloads' link, Taxes paid): the page's own note, about
+      downloads an account with no trades can't see, came in late above everything and pushed the page down 190 px on a phone (Release 236) */}
       <PageHeader eyebrow="Money · Tax" title="Capital gains on your shares" asOf={rep?.below_cost.open ? rep.prices_at : undefined} asOfPending={!rep && !error && hold.pill} asOfLabel="Prices as of"
         lede="Your tradebooks from every broker, matched first in, first out: short- and long-term gains for each financial year, with the exemption and set-off."
         info="Add F&O and your other income for the year's total tax. Only you can see your trades." infoLabel="About the tax report" />
@@ -310,7 +313,9 @@ function TaxReportPageInner() {
           </Notice>
         ) : null;
       })()}
-      {rep && has && y && <Headline y={y} payable={rep.payable?.fy === y.fy ? rep.payable : null} />}
+      {/* Release 236: the same place for a year with nothing entered, which says what to add: it was left empty, so the page moved up under a thumb
+          when the report came (0.11 on a phone), and an empty year with trades in another read as a tax of ₹0 */}
+      {rep && y && <Headline y={y} payable={rep.payable?.fy === y.fy ? rep.payable : null} />}
       {!rep && !error && hold.head && <Card compact label="The year's tax" className="tax-head-hold"><Skeleton label="Working out the year's tax" lines={1} /></Card>}
       {/* LIVE1B-010: the note is one sentence; what the estimate covers is said once, in the total's card */}
       <Notice label="Estimate only"><b>Estimate only.</b> An estimate from the files you uploaded and the income you entered, not tax advice. Check it with a chartered accountant (CA) before you file or pay tax.</Notice>
@@ -379,14 +384,22 @@ function TaxReportPageInner() {
       {!rep && (error
         ? <ErrorState title="Your tax report couldn't be read" action={{ label: "Try again", onClick: load }}>{error}</ErrorState>
         : <Card><Skeleton label="Opening your tax report" /></Card>)}
-      {rep && !has && <EmptyState title="No trades yet">Upload a tradebook or tax P&amp;L above to see your capital gains by financial year.</EmptyState>}
+      {/* Release 236: salary and other income can be entered with no trade file (there was no box for it until one was uploaded, while the rates and
+          the help sent people here to save it) */}
+      {rep && !has && y && (
+        <>
+          <Card compact><CardHead title="Financial year" actions={yearPick} /></Card>
+          <TotalCard y={y} onSave={saveInputs} filing={y.filing.length > 0} />
+          {!taxYearEmpty(y) && <TaxesPaidCard key={y.fy} fy={y.fy} stamp={taxStamp(y)} onChanged={load} />}
+          <EmptyState title="No trades yet">Upload a tradebook or tax P&amp;L above to see your capital gains by financial year.</EmptyState>
+        </>
+      )}
 
       {rep && has && y && (
         <>
           <Card compact className="tax-controls">
             <CardHead title="Financial year" actions={<>
-              <Select small label="Financial year" value={fy ?? ""} onChange={(x) => { setFy(Number(x)); setMovedFrom(null); }}
-                options={rep.years.map((x) => ({ value: x.fy, label: `${x.label}${x.fy === rep.current_fy ? " (this year)" : ""}${hasTrades(x) ? "" : " · no trades"}` }))} />
+              {yearPick}
               {/* LIVE1B-069: the two downloads are one pair of equal buttons (two widths on a phone) */}
               {!canExport ? <Link className="btn quiet sm" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free.">🔒 Downloads: on Basic</Link> : <span className="k-btn-pair">
                 <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => download("csv")}><Download size={16} />{getting === "csv" ? "Making the CSV…" : "Download CSV"}</button>
@@ -547,6 +560,14 @@ function Missing({ y }: { y: Year }) {
 function Headline({ y, payable }: { y: Year; payable: Payable | null }) {
   const t = y.total;
   const phone = usePhone();
+  if (taxYearEmpty(y)) return (
+    <Card compact label="The year's tax" className="tax-head-hold">
+      <div className="k-stack" data-testid="tax-head-empty">
+        <b>Your tax for <span className="nowrap">{y.label}</span> isn't known yet</b>
+        <span className="k-small">Nothing is entered for it: <a className="link" href="#tax-inputs">add your salary and other income</a>, or upload your trades.</span>
+      </div>
+    </Card>
+  );
   if (!t.available) return null;
   // RC2B-004: the figure once, in the same plain style as the payable one; the rounded line only when the return rounds it to
   // something else, and the links sit inside the notes, not on lines of their own
@@ -595,6 +616,12 @@ export function actSections(text: string, map: Record<string, string> | null | u
 /** The year's total tax, where it comes from, the inputs it needs and, below, how it was worked out. */
 function TotalCard({ y, onSave, filing }: { y: Year; onSave: (fy: number, v: Omit<Inputs, "saved">) => Promise<void>; filing: boolean }) {
   const t = y.total;
+  if (taxYearEmpty(y)) return (
+    <Card id="tax-total" label="Your income">
+      <CardHead title={<>Your income, <span className="nowrap">{y.label}</span></>} info="The year's total tax is worked out from this and from the trades you upload. You can save it before you upload anything." infoLabel="What it is used for" />
+      <InputsPanel key={y.fy} y={y} onSave={onSave} />
+    </Card>
+  );
   const chips: [string, number, string][] = [
     ["Tax on capital gains", t.parts?.capital_gains ?? 0, actSections("Tax on short- and long-term gains on listed shares and mutual funds, at the special rates (sections 111A, 112A and 112) or, for debt-fund gains, your slab rate, with its share of surcharge and cess.", t.sections)],
     ["Tax on intraday", t.parts?.intraday ?? 0, "Intraday results are speculative business income, taxed at your slab rate. Slab tax is split between your incomes in proportion to each."],

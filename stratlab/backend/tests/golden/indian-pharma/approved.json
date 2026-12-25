@@ -328,8 +328,8 @@
    "medium"
   ],
   "CENTUPLE": [
-   "adjacent",
-   "Distribution and trading",
+   "excluded",
+   null,
    "medium"
   ],
   "CHCL": [
@@ -1018,8 +1018,8 @@
    "medium"
   ],
   "TRANSCHEM": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "TRIPR": [
@@ -1173,7 +1173,7 @@
   },
   {
    "id": "export-focused-generic-formulation-makers",
-   "members": 78,
+   "members": 77,
    "name": "Export-focused generic formulation makers",
    "role": "core"
   },

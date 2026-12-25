@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { inr, signTone } from "../lib/format";
+import { bothForms } from "../lib/taxForms";
 import { Card, CardHead, PlanNote } from "./kit";
 
 /** A year's US share sales in the tax report (worked out in Money · US stocks; their lines are already in the sales
@@ -26,7 +27,7 @@ export function UsTaxCard({ us, label, trades }: { us: UsYear; label: string; tr
           {us.warning && <p className="k-note k-down">{us.warning}</p>}
         </>
       )}
-      <p className="k-note">US dividends, the foreign tax credit (Form 67, due by the end of the assessment year) and Schedule FA (the calendar year's foreign assets, filed with the return) are in <Link className="link" to="/money/us-tax">US stocks</Link>; every schedule for the return is in the <Link className="link" to="/money/itr">ITR-ready export</Link>.</p>
+      <p className="k-note">US dividends, the foreign tax credit ({bothForms("ftc")}, due by the end of the assessment year) and Schedule FA (the calendar year's foreign assets, filed with the return) are in <Link className="link" to="/money/us-tax">US stocks</Link>; every schedule for the return is in the <Link className="link" to="/money/itr">ITR-ready export</Link>.</p>
     </Card>
   );
 }

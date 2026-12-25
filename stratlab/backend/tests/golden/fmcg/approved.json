@@ -93,7 +93,7 @@
  "decisions": {
   "AAYUSH": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "ABRFL": [
@@ -108,7 +108,7 @@
   ],
   "ADON": [
    "adjacent",
-   "Branded packaged foods manufacturing (smaller)",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "AEROPLANE": [
@@ -133,7 +133,7 @@
   ],
   "AMBOAGRI": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "ANDREWYU": [
@@ -178,7 +178,7 @@
   ],
   "AVEER": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "AWL": [
@@ -243,12 +243,12 @@
   ],
   "CHATHA": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "CHEMKART": [
    "core",
-   "Branded packaged foods manufacturing (smaller)",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "CHORDIA": [
@@ -283,7 +283,7 @@
   ],
   "CRAZY": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "CUPID": [
@@ -353,12 +353,12 @@
   ],
   "EIFFL": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "ELFIN": [
    "adjacent",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "ELITECON": [
@@ -373,7 +373,7 @@
   ],
   "EMROCK": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "FOODSIN": [
@@ -453,7 +453,7 @@
   ],
   "GPAPL": [
    "adjacent",
-   "Branded packaged foods manufacturing (smaller)",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "GROBTEA": [
@@ -468,7 +468,7 @@
   ],
   "GUJJUBHAI": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "HATSUN": [
@@ -583,7 +583,7 @@
   ],
   "KLRFM": [
    "adjacent",
-   "Branded packaged foods manufacturing (smaller)",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "KMGMILK": [
@@ -678,7 +678,7 @@
   ],
   "MNFL": [
    "adjacent",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "MODAIRY": [
@@ -783,7 +783,7 @@
   ],
   "PANJON": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "PAOS": [
@@ -813,7 +813,7 @@
   ],
   "PESHWA": [
    "adjacent",
-   "Branded packaged foods manufacturing (smaller)",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "PGHH": [
@@ -1063,7 +1063,7 @@
   ],
   "TIRUSTA": [
    "adjacent",
-   "Branded packaged foods manufacturing (smaller)",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "TRANSFD": [
@@ -1078,7 +1078,7 @@
   ],
   "TTKHLTCARE": [
    "conglomerate_segment",
-   "Branded packaged foods manufacturing (smaller)",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "TYROON": [
@@ -1148,7 +1148,7 @@
   ],
   "VIRATCRA": [
    "core",
-   "Branded packaged foods manufacturing (smaller)",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "VISTARAMAR": [
@@ -1206,13 +1206,13 @@
   },
   {
    "id": "branded-packaged-foods-manufacturing-larger",
-   "members": 43,
+   "members": 36,
    "name": "Branded packaged foods manufacturing (larger)",
    "role": "core"
   },
   {
    "id": "branded-packaged-foods-manufacturing-smaller",
-   "members": 20,
+   "members": 27,
    "name": "Branded packaged foods manufacturing (smaller)",
    "role": "core"
   },

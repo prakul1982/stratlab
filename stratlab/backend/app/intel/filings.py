@@ -1083,6 +1083,16 @@ class NSEFilings:
         self.cache.set(key, rows, 3600)
         return rows
 
+    def demergers(self, year: int) -> list[dict]:
+        """Every company's demergers (and schemes of arrangement) with an ex-date in a year, from the exchange's corporate actions of
+        that year: about 2,500 rows read, a dozen kept. Not cached here: demergers.py stores them."""
+        data = self._get("/api/corporates-corporateActions", {"index": "equities", "from_date": f"01-01-{year}", "to_date": f"31-12-{year}"},
+                         referer="https://www.nseindia.com/companies-listing/corporate-filings-actions")
+        rows = data.get("data") if isinstance(data, dict) else data
+        if not isinstance(rows, list) or not rows:       # a year with no action at all means the list didn't answer
+            raise SourceError(self.name, "The exchange's corporate-actions list wasn't in the expected shape.")
+        return [r for r in rows if isinstance(r, dict) and re.search(r"demerger|spin[- ]?off|scheme of arrangement", str(r.get("subject") or ""), re.I)]
+
     def _quote(self, symbol: str) -> dict:
         """The exchange's quote for one stock, asked the way its own quote page asks (it refuses bare requests)."""
         from urllib.parse import quote as q

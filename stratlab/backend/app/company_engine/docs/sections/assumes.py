@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 
+from ....data_rules import growth_means
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .base import Ctx, cell, dated, raw, section, usable
@@ -118,7 +119,8 @@ def assumes(ctx: Ctx):
     if a.note and not any(ch.isdigit() for ch in a.note):
         words.append({"text": " ".join(a.note.split()).rstrip(".") + ". "})
     if named:
-        words.append({"text": "Inputs: " + "; ".join(named) + "."})
+        words.append({"text": "Inputs: " + "; ".join(named) + ". "})
+    words.append({"text": growth_means("multiple", book=book)})
     blocks.append(S.words("assumes_inputs", words, priority=3))
     return section("assumes", "assumes", "What the price assumes", _headline(ctx, rows, rates, mults, at, grow), blocks)
 

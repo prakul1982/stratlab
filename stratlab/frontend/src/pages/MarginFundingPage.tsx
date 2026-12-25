@@ -197,7 +197,7 @@ export function MarginFundingPage() {
     <div className="k-page">
       <PageHeader eyebrow={eyebrowOf("/invest/margin-funding")} title="Margin funding"
         lede="How much of the market is bought with money brokers lend under the margin trading facility (MTF), and what your own position costs."
-        asOf={p?.status.as_of} info={<>The exchange publishes each trading day's figures on the next trading day, so before that day's figures come out, the newest day shown is two trading days back.{p ? <> {p.note} Source: {p.source}.</> : null}</>}   // the timing note is behind the (i) (VR1-116)
+        asOf={p?.status.as_of} asOfPending={!p && !error} info={<>The exchange publishes each trading day's figures on the next trading day, so before that day's figures come out, the newest day shown is two trading days back.{p ? <> {p.note} Source: {p.source}.</> : null}</>}   // the timing note is behind the (i) (VR1-116)
          infoLabel="Where the numbers come from" />
       {error ? <ErrorState title="The margin funding numbers couldn't be read" action={{ label: "Try again", onClick: load }}>{error}</ErrorState>
         : !p ? <Card><Skeleton label="Reading the margin trading disclosure" /></Card> : (
@@ -235,7 +235,7 @@ export function MarginFundingPage() {
           )}
         </>
       )}
-      <Calculator />
+      {(p || error) && <Calculator />}   {/* Release 236: drawn with the figures above it, which would push it off the screen */}
     </div>
   );
 }

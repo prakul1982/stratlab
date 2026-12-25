@@ -48,7 +48,7 @@ for (const [name, ua] of [["a phone's browser", undefined], ["Instagram's in-app
     await expect(page.getByTestId("tax-instant-signup")).toHaveCount(0);
     await expect(page.getByTestId("tax-first-cta")).toHaveText("Show my 15 Dec amount");
     await expect(page.getByTestId("tax-other")).toHaveCount(0);
-    await expect(page.getByTestId("tax-trial")).toHaveText("7 days free, no card; ₹499 once or stay free.");
+    await expect(page.getByTestId("tax-trial")).toHaveText("Optional: every tax tool 7 days free; ₹499 once");
     if (ua) await expect(page.getByTestId("tax-inapp")).toContainText("app's own browser");
     const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
     expect(scroll).toBeLessThanOrEqual(width + 1);

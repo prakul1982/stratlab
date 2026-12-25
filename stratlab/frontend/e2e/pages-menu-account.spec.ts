@@ -33,7 +33,7 @@ test("plans: short cards, the full comparison, and backtests (not experiments)",
   // R11: five short lines a card (lib/plans.ts KEY), the long lists in the table below
   // (updated on purpose, FREE-TIER: Free's card says its smaller counts, and a deep dive and its daily AI reads in place of a deck)
   for (const line of ["Everything in Free, with no ads", "Everything in Basic", "5 backtests and 5 AI strategy builds a month",
-    "1 company analysis and 1 theme deck (PDF) a month, 5 AI reads a day", "Indian F&O in notebooks, and options on your own rules' signals"]) {
+    "1 company analysis and 1 theme deck (PDF) a month, 5 AI reads a day", "Indian F&O tests, and paper options (same-day only) on your own rules"]) {
     await expect(page.locator(".k-plans li", { hasText: line })).toBeVisible();
   }
   for (const card of await page.locator(".k-plans > .k-card").all()) expect(await card.locator("li").count()).toBe(5);
@@ -436,7 +436,7 @@ test("invite: your invite link, how many friends joined, and sharing it", async 
   const phone = info.project.name === "phone";
   await watchSharing(page);
   const errors = await open(page, "/invite", "Invite friends");
-  await expect(page.getByTestId("friends-joined")).toHaveText(/^6 friends joined · 3 free months earned$/);
+  await expect(page.getByTestId("friends-joined")).toHaveText(/^6 friends joined 3 free months earned$/);
   // plain words: what a friend gets, and what you get on your plan (the owner is on Pro, so the time is kept, never "a month of Basic" now)
   const words = page.getByTestId("invite-reward-line");
   await expect(words).toContainText("What a friend gets. A friend who joins with your link and uses StratLab on 3 different days in their first 2 weeks gets a month of Basic free.");
@@ -517,7 +517,7 @@ test("account: free Basic from invites shows on the plan", async ({ page }, info
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
   await page.goto("/invite");
-  await expect(page.getByTestId("friends-joined")).toHaveText("0 friends joined · 1 free month earned");
+  await expect(page.getByTestId("friends-joined")).toHaveText("0 friends joined 1 free month earned");
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
 });

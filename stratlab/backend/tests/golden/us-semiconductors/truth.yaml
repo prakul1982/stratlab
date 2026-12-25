@@ -204,23 +204,24 @@ companies:
   name: Arm Holdings PLC
   match: Arm Holdings PLC
   role: adjacent
-  layer: Designs licensed for royalties
+  layer: Licensing and royalty companies
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
+  why: "rel236 (25 Dec 2026, a customer review of the live page): changed on purpose: the same part under the plain name it is shown by"
   v1_layer: Designs licensed for royalties
   decided_by: r1c
+  was: "adjacent / Designs licensed for royalties (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: Q
   name: Qnity Electronics, Inc.
   match: Qnity Electronics, Inc.
   role: core
-  layer: Parts, component and ingredient makers
+  layer: Suppliers of semiconductor parts and materials
   confidence: high
   source: top30
-  why: "rel225 (24 Dec 2026, a customer review of the live page): changed on purpose from the v1 placement nobody had reviewed; its own words: \"a major provider of materials for the semiconductor manufacturing\""
+  why: "rel236 (25 Dec 2026, a customer review of the live page): changed on purpose: the same part under the plain name it is shown by; its own words: \"a major provider of materials for the semiconductor industry\""
   v1_layer: Analog and power integrated device makers
   decided_by: r3m
-  was: "core / Parts, component and ingredient makers (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
+  was: "core / Parts, component and ingredient makers (rel225)"
 - symbol: MCHP
   name: Microchip Technology Inc
   match: Microchip Technology Inc
@@ -246,12 +247,13 @@ companies:
   name: Entegris Inc
   match: Entegris Inc
   role: core
-  layer: Parts, component and ingredient makers
+  layer: Suppliers of semiconductor parts and materials
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
+  why: "rel236 (25 Dec 2026, a customer review of the live page): changed on purpose: the same part under the plain name it is shown by"
   v1_layer: Parts, component and ingredient makers
   decided_by: r1c
+  was: "core / Parts, component and ingredient makers (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: TER
   name: Teradyne, Inc
   match: Teradyne, Inc
@@ -296,13 +298,14 @@ companies:
 - symbol: OSIS
   name: OSI Systems Inc
   match: OSI Systems Inc
-  role: core
-  layer: Makers of their own products
+  role: excluded
+  layer: null
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
+  why: "rel236 (25 Dec 2026, a customer review of the live page): changed on purpose: a maker of security scanners and patient monitors (its own words), with no chip of its own"
   v1_layer: Makers of their own products
   decided_by: r1c
+  was: "core / Makers of their own products (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: PENG
   name: Penguin Solutions, Inc.
   match: Penguin Solutions, Inc.

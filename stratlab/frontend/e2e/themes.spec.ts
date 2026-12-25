@@ -66,8 +66,8 @@ test("the theme page is a deep dive made of tables, with each company only where
   // r60: the map's two parts of more than one company (R21: Vedanta placed in one of them) and NTPC's one-company "Power generation", kept
   // on its own words, shown with no median
   await expect(chain.locator("tbody tr")).toHaveCount(3);
-  await expect(chain.locator("tbody tr").filter({ hasText: "Power generation" })).toHaveText(/^Power generation\s*1\s*–\s*–\s*–$/);
-  await expect(section("The value chain")).toContainText("A part below its floor of companies is a list: it has no median and no total.");
+  await expect(chain.locator("tbody tr").filter({ hasText: "Power generation" })).toHaveText(/^Power generation\s*1\s*₹[\d.,]+ lakh cr\s*₹[\d.,]+ lakh cr\s*–$/);   // (changed on purpose, Release 236: a part of one company has its totals, so "the largest part" reads every part; still no median)
+  await expect(section("The value chain")).toContainText("A part of fewer than three companies has its totals and no median.");
   await expect(main).toContainText(/Source: company filings \(years to \d{1,2} [A-Z][a-z]{2} \d{4}\)/);
   // a part: its companies in a table, the wrong placement (ONGC under steel) isn't there; nothing folded away on a phone (site87)
   const steel = section("Steel making");

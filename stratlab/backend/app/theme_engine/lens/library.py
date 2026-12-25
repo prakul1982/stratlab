@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from ...intel.metric_registry import multiple_means
 from ..contracts import Aggregate, CompanyFigures, FigureValue, LayerDef, ThemeModel
 
 LENS_DIR = Path(__file__).with_name("lenses")
@@ -296,7 +297,19 @@ def _spec(d: dict) -> LensSpec:
 
 
 def load_raw() -> dict[str, dict]:
-    return {p.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(LENS_DIR.glob("*.json"))}
+    out = {p.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(LENS_DIR.glob("*.json"))}
+    for d in out.values():
+        for k in d.get("kpis") or []:
+            k["definition"] = means(k)
+    return out
+
+
+def means(k: dict) -> str:
+    """Release 236: a measure's definition: a multiple's from the one place that says what it is worked out on (metric_registry)."""
+    fig = k.get("figure")
+    f = fig[0] if isinstance(fig, list) and fig else fig
+    own = isinstance(f, dict) and f.get("bucket") == "figures" and f.get("key") or ""
+    return multiple_means(str(own), str(k.get("definition") or ""))
 
 
 @lru_cache(maxsize=1)
@@ -354,7 +367,7 @@ def us_raw() -> dict[str, dict]:
                          "source_kind": "release" if m.get("read") else "sec_filing", "core": core,
                          "figure": [{"bucket": "ops", "key": key}, *([{"bucket": "us", "key": US_YEARLY[key]}] if key in US_YEARLY else [])]})
         for k in x["page"]:
-            kpis.insert(len(x["core"]), {"id": k, **page[k], "source_kind": "page", "figure": [{"bucket": "figures", "key": k}], "core": True})
+            kpis.insert(len(x["core"]), {"id": k, **page[k], "definition": multiple_means(k, page[k]["definition"]), "source_kind": "page", "figure": [{"bucket": "figures", "key": k}], "core": True})
         out[fam] = {"family": fam, "precedence": base.get("precedence", 99), "name": x["name"], "names": base.get("names") or NOBODY, "theme": base.get("theme") or NOBODY,
                     "vetoes": base.get("vetoes") or [], "kpis": kpis, "segments": base.get("segments") or [], **({"company": x["company"]} if x.get("company") else {})}
     return out

@@ -41,7 +41,7 @@ function InviteCard() {
   return (
     <Card id="invite" label="Invite friends">
       {/* the card is named for what it counts, so "Your invite link" is said once, on its box (DP2-035: three times) */}
-      <CardHead title="Friends and free time" actions={<span data-testid="friends-joined"><Badge dot={false}>{plural(v.joined, "friend")} joined · {plural(v.months ?? 0, "free month")} earned</Badge></span>} />
+      <CardHead title="Friends and free time" actions={<span className="k-row" data-testid="friends-joined"><Badge dot={false}>{plural(v.joined, "friend")} joined</Badge>{" "}<Badge dot={false}>{plural(v.months ?? 0, "free month")} earned</Badge></span>} />
       <FormGrid label="Sharing" onSubmit={(e) => { e.preventDefault(); void share(); }}>
         <Field label="Your invite link" wide readOnly value={link} onFocus={(e) => e.target.select()} />
         <FormActions><button type="submit" className="btn outline"><Share size={16} /> Share your link</button></FormActions>

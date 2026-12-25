@@ -137,6 +137,8 @@ export function GapsCard({ s, gaps, hasInstrument, currency, onStrategy, onInstr
     setAnsweredState(latest.current);
     onAnswered?.(latest.current);
   };
+  // an answer given elsewhere on the page (the stop changed or removed in the rules) is an answer here too
+  useEffect(() => { latest.current = gaps.answered ?? {}; setAnsweredState(latest.current); }, [gaps.answered]);
   const [defaults, setDefaults] = useState<Instrument[]>([]);
   useEffect(() => { api<Instrument[]>("/instruments/defaults").then(setDefaults).catch(() => {}); }, []);
   const { me, markets } = useApp();

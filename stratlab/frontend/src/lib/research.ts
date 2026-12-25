@@ -32,14 +32,16 @@ export interface Company {
   margins: { gross: number | null; operating: number | null; net: number | null } | null;
   metrics: MetricGroup[];
   trend: { unit: string; revenue: SeriesPoint[]; profit: SeriesPoint[]; revenue_label: string; profit_label: string } | null;
-  quarters?: { cols: string[]; sales: (number | null)[]; profit: (number | null)[]; opm: (number | null)[] } | null;
+  quarters?: { cols: string[]; sales: (number | null)[]; profit: (number | null)[]; opm: (number | null)[]; note?: string | null } | null;
   /** `note`: two classes that moved by about the same amount in opposite directions, said as a holder moving class (R7O-012) */
   shareholding?: { as_of: string; rows: { label: string; value: number; change: number | null }[]; note?: string | null } | null;
   /** a bank, lender or insurer: no EBITDA margin or debt-to-equity, and the quarters' margin is the financing margin (R7O-001) */
   bank?: boolean;
   pros?: string[]; cons?: string[];
   /** each quarter dated by its filing, with its fiscal quarter ("Q2 FY27") and the filed GAAP diluted EPS (DD-030, DD-031) */
-  earnings: { period: string; actual: number; estimate: number; surprise_pct: number | null; fiscal?: string; gaap?: number | null; from_filing?: boolean }[];
+  earnings: { period: string; actual: number; estimate: number; surprise_pct: number | null; fiscal?: string; gaap?: number | null; from_filing?: boolean;
+    /** false: the result and the estimate don't count earnings the same way (or that can't be checked), so no beat or miss is said; `why` says it (invest236) */
+    compared?: boolean; why?: string | null }[];
   /** what the estimates' EPS counts: "gaap", or "adjusted" (non-GAAP) for this company (DD-031) */ earnings_basis?: "gaap" | "adjusted" | null;
   /** the newest quarter filed after the last one with an estimate: its GAAP EPS alone (Release 227) */ earnings_filed?: { period: string; gaap: number; fiscal?: string } | null;
   next_earnings: { date: string; eps_estimate: number | null } | null;

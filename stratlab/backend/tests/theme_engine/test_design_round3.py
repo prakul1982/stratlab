@@ -39,7 +39,7 @@ def test_a_segment_mix_from_one_bank_is_not_drawn_and_d9_fires_if_it_is():
     lens = [s for s in d["sections"] if s["kind"] == "sector_lens"]
     blocks = [b for s in lens for b in s["blocks"]]
     mix = next(b for b in blocks if b["id"].endswith("segment_mix"))
-    assert not mix["visual"] and "not disclosed widely enough" in mix["rows"][0]["spans"][0]["text"]
+    assert not mix["visual"] and "not found for enough companies" in mix["rows"][0]["spans"][0]["text"]
     sells = next(b for b in blocks if b["id"].endswith("who_sells_what"))
     assert not sells["visual"]
     assert not any("Retail banking is the largest segment" in s["headline"] for s in d["sections"])

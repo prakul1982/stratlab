@@ -84,8 +84,8 @@
  "captured_at": "2026-12-12T15:44:43Z",
  "decisions": {
   "AAOI": [
-   "core",
-   "Makers of their own products",
+   "excluded",
+   null,
    "medium"
   ],
   "ADI": [
@@ -145,7 +145,7 @@
   ],
   "ARM": [
    "adjacent",
-   "Designs licensed for royalties",
+   "Licensing and royalty companies",
    "high"
   ],
   "ASML": [
@@ -185,7 +185,7 @@
   ],
   "CBRS": [
    "core",
-   "Makers of their own products",
+   "Makers of other semiconductor products",
    "medium"
   ],
   "CDNS": [
@@ -210,17 +210,17 @@
   ],
   "DQ": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other semiconductor products",
    "medium"
   ],
   "ENTG": [
    "core",
-   "Parts, component and ingredient makers",
+   "Suppliers of semiconductor parts and materials",
    "medium"
   ],
   "FORM": [
    "core",
-   "Makers of their own products",
+   "Makers of other semiconductor products",
    "high"
   ],
   "GCTS": [
@@ -259,7 +259,7 @@
    "high"
   ],
   "IFNNY": [
-   "core",
+   "adjacent",
    "Analog and power integrated device makers",
    "high"
   ],
@@ -279,8 +279,8 @@
    "high"
   ],
   "IPGP": [
-   "core",
-   "Analog and power integrated device makers",
+   "excluded",
+   null,
    "medium"
   ],
   "IPWR": [
@@ -299,8 +299,8 @@
    "high"
   ],
   "KOPN": [
-   "core",
-   "Makers of their own products",
+   "excluded",
+   null,
    "medium"
   ],
   "KYOCF": [
@@ -314,8 +314,8 @@
    "medium"
   ],
   "LASR": [
-   "core",
-   "Analog and power integrated device makers",
+   "excluded",
+   null,
    "medium"
   ],
   "LEDS": [
@@ -324,8 +324,8 @@
    "medium"
   ],
   "LPTH": [
-   "core",
-   "Makers of their own products",
+   "excluded",
+   null,
    "medium"
   ],
   "LRCX": [
@@ -444,8 +444,8 @@
    "low"
   ],
   "OSIS": [
-   "core",
-   "Makers of their own products",
+   "excluded",
+   null,
    "medium"
   ],
   "PALX": [
@@ -454,18 +454,18 @@
    "medium"
   ],
   "PENG": [
-   "core",
-   "Makers of their own products",
+   "excluded",
+   null,
    "medium"
   ],
   "PLAB": [
    "core",
-   "Parts, component and ingredient makers",
+   "Suppliers of semiconductor parts and materials",
    "medium"
   ],
   "POET": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other semiconductor products",
    "medium"
   ],
   "POWI": [
@@ -480,7 +480,7 @@
   ],
   "Q": [
    "core",
-   "Parts, component and ingredient makers",
+   "Suppliers of semiconductor parts and materials",
    "medium"
   ],
   "QCOM": [
@@ -495,7 +495,7 @@
   ],
   "QUIK": [
    "core",
-   "Makers of their own products",
+   "Makers of other semiconductor products",
    "high"
   ],
   "RMBS": [
@@ -519,7 +519,7 @@
    "medium"
   ],
   "SKHY": [
-   "core",
+   "adjacent",
    "Memory chip makers",
    "medium"
   ],
@@ -530,7 +530,7 @@
   ],
   "SMTC": [
    "core",
-   "Makers of their own products",
+   "Makers of other semiconductor products",
    "medium"
   ],
   "SMTK": [
@@ -585,7 +585,7 @@
   ],
   "TOYO": [
    "adjacent",
-   "Parts, component and ingredient makers",
+   "Suppliers of semiconductor parts and materials",
    "medium"
   ],
   "TSEM": [
@@ -614,8 +614,8 @@
    "high"
   ],
   "VIAV": [
-   "core",
-   "Fabless chip design",
+   "excluded",
+   null,
    "medium"
   ],
   "VLN": [
@@ -638,14 +638,14 @@
   },
   {
    "id": "fabless-chip-design",
-   "members": 27,
+   "members": 26,
    "name": "Fabless chip design",
    "role": "core"
   },
   {
    "id": "makers-of-their-own-products",
-   "members": 9,
-   "name": "Makers of their own products",
+   "members": 4,
+   "name": "Makers of other semiconductor products",
    "role": "core"
   },
   {
@@ -662,7 +662,7 @@
   },
   {
    "id": "analog-and-power-integrated-device-makers",
-   "members": 27,
+   "members": 24,
    "name": "Analog and power integrated device makers",
    "role": "core"
   },
@@ -675,18 +675,18 @@
   {
    "id": "designs-licensed-for-royalties",
    "members": 0,
-   "name": "Designs licensed for royalties",
+   "name": "Licensing and royalty companies",
    "role": "core"
   },
   {
    "id": "parts-component-and-ingredient-makers",
    "members": 3,
-   "name": "Parts, component and ingredient makers",
+   "name": "Suppliers of semiconductor parts and materials",
    "role": "core"
   },
   {
    "id": "memory-chip-makers",
-   "members": 5,
+   "members": 4,
    "name": "Memory chip makers",
    "role": "core"
   }

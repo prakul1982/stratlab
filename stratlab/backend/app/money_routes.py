@@ -252,6 +252,13 @@ def _exemption(fy: int, whole: dict) -> float | None:
     return tax_total.basic_exemption(r["slabs"]) if r else None
 
 
+def _nothing_entered(y: dict, fy: int, i: dict, inputs, turnover: float, div_events: list, mine: dict, credits: float) -> bool:
+    """Whether the year holds nothing the tax could be worked out from: no sale, no business or intraday result, no income saved, no dividend,
+    and no tax cut or paid. Then no page, calendar or file says that nothing is due: only what to add (Release 236)."""
+    return not (inputs or y.get("rows") or y.get("count") or (y.get("intraday") or {}).get("count") or y.get("units") or turnover
+                or any(b["fy"] == fy for b in i["business"]) or div_events or mine["paid"] or credits)
+
+
 def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -> dict:
     """One year's advance tax view (advance_view); `i` None on a plan without the amounts, which gets `plain` (the
     tax report's inputs) for the shares of the year's tax by each date: the tax report shows that total on every plan,
@@ -320,10 +327,12 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
     duty = return_duty.duty(fy, inc.get("total") or 0.0, exempt, deductions=inc.get("deductions") or 0.0, resident=who.get("resident", True),
                             age=who.get("age", "below60"), foreign=fy in (c["us"].get("held") or ()), credits=tds + tcs,
                             turnover=turnover if business else 0.0, loss=return_duty.losses(full_year)) if exempt is not None else None
-    pay = adv.payable(fy, s, tax, inc.get("total") or 0.0, mine["paid"], t, business, audit, exempt=exempt, duty=duty)
+    # Release 236: a year with nothing entered has no verdict: "nothing left to pay" beside an empty year read as owing nothing
+    empty = _nothing_entered(full_year, fy, i, inputs, turnover, div_events, mine, tds + tcs)
+    pay = None if empty else adv.payable(fy, s, tax, inc.get("total") or 0.0, mine["paid"], t, business, audit, exempt=exempt, duty=duty)
     out.update({"schedule": s, "inputs": mine, "payable": pay, "tds_ask": ask,
                 # tax106: estimated tax less everything paid, as "still to pay" or "refund due", the running year too
-                "standing": adv.standing(fy, s, tax, mine["paid"], t, pay), "sources": adv.SOURCE_NAMES,
+                "standing": adv.nothing_yet(fy, t) if empty else adv.standing(fy, s, tax, mine["paid"], t, pay), "empty": empty, "sources": adv.SOURCE_NAMES,
                 "return_due": tax_due.due(fy, tax_due.return_kind(business, audit))["date"].isoformat(), "audit": audit,
                 "dividends_in_estimate": round(sum(a for _, a in div_events), 2),
                 "dividend_tds": next((y["tds"]["expected"] for y in dv["years"] if y["fy"] == fy), 0.0),
@@ -338,6 +347,8 @@ def _instalment_dates(profile, cur: int, i: dict) -> list[dict]:
     """This year's instalments for the calendar: the amount still due by each, or that none is due."""
     out = []
     now = _advance_year(profile, cur, i)
+    if now.get("empty"):               # nothing entered for the year: the plain dates stand, never "none due" (Release 236)
+        return out
     s = now.get("schedule")
     for r in (s or {}).get("instalments") or []:
         if r["status"] == "passed":

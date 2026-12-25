@@ -62,22 +62,31 @@ def test_last_close_is_a_price_while_the_market_is_open():
 
 
 def test_a_demerger_in_the_window_is_said_for_that_stock(monkeypatch):
-    from app import corp_actions
+    # (changed on purpose, release 236: the closes are now adjusted for a demerger by the rule every test uses, so the note says that in
+    # place of "isn't on the same footing")
+    from app import corp_actions, demergers
     seen = []
 
     def fake(region, sym, frm, to, sources):
         seen.append((region, sym, frm, to))
-        return [{"id": "x", "ex_date": "2025-01-06", "label": "Demerger", "text": "Demerger"}] if sym == "ITC" else []
+        return [{"id": "x", "symbol": sym, "ex_date": "2025-01-06", "label": "Demerger", "text": "Demerger"}] if sym == "ITC" else []
     monkeypatch.setattr(corp_actions, "unadjusted", fake)
-    got = S.demerger_notes([{"symbol": "ITC"}, {"symbol": "NIFTYBEES"}], "2021-01-01", "2026-01-01")
-    assert len(got) == 1 and got[0].startswith("ITC had a demerger with an ex-date of 6 Jan 2025")
-    assert "isn't on the same footing" in got[0] and "ITC's" not in S.ASSUMPTIONS[-1]
+    bars = [{"t": d, "o": p, "h": p, "l": p, "c": p} for d, p in (("2025-01-02", 480.0), ("2025-01-03", 481.6), ("2025-01-06", 455.6), ("2025-01-07", 450.0))]
+
+    def leg(sym):
+        out, parted = demergers.apply({"market": "IN", "type": "EQ", "symbol": sym}, bars)
+        return {"symbol": sym, "demergers": parted, "bars": out}
+    itc, etf = leg("ITC"), leg("NIFTYBEES")
+    got = S.demerger_notes([itc, etf], "2021-01-01", "2026-01-01")
+    assert len(got) == 1 and got[0].startswith("Adjusted for a demerger: ITC (6 Jan 2025).")
+    assert abs(itc["bars"][1]["c"] - 455.6) < 1e-9 and etf["bars"] == bars and "ITC's" not in S.ASSUMPTIONS[-1]
     assert seen[0][0] == "IN"
+    assert S.demerger_notes([itc], "2025-02-01", "2026-01-01") == []                       # before the window: nothing to say
 
     def boom(*a):
         raise RuntimeError("down")
     monkeypatch.setattr(corp_actions, "unadjusted", boom)
-    assert S.demerger_notes([{"symbol": "ITC"}], "2021-01-01", "2026-01-01") == []         # a note, never a failure
+    assert S.demerger_notes([leg("ITC")], "2021-01-01", "2026-01-01") == []         # a note, never a failure
 
 
 # ---------- RC2B-003: no late fee for a year that needs no return ----------

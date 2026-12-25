@@ -238,14 +238,26 @@ def test_it_stays_small_prices_and_answers_are_kept_a_few_at_a_time(deps):
     assert len(SB._results) == SB.RESULT_KEEP
 
 
-def test_a_production_size_run_finishes_quickly(deps):
+def test_a_production_size_run_finishes_quickly(deps, monkeypatch):
+    # (Release 236: the stored demergers are read too, so the run has a database to ask, as in production, and asks it once for the whole
+    # group, not once a company)
+    from app import corp_actions, db, demergers
+    asked = []
+    monkeypatch.setattr(db, "get_setting", lambda k: asked.append(k))
+    monkeypatch.setattr(db, "get_settings", lambda keys: asked.append(tuple(keys)) or {})
+    corp_actions.forget_cached()
+    demergers.forget()
     d, bars = deps
     big = {f"B{i:03d}": bars[f"S{i % 40:03d}"] for i in range(SB.MAX_UNIVERSE)}
     d2 = SimpleNamespace(load=lambda r, s, days: big[s], bench=d.bench, facts=d.facts, today=d.today,
                          rows=lambda r: [{"symbol": s, "name": s, "market_cap": 1000 - i} for i, s in enumerate(big)])
     t = time.time()
     out = SB.run(spec_of("Close > SMA(200) AND RSI(14) < 70", years=10), d2)
-    assert out["data"]["read"] == SB.MAX_UNIVERSE and time.time() - t < 20
+    took = time.time() - t
+    corp_actions.forget_cached()
+    demergers.forget()
+    assert out["data"]["read"] == SB.MAX_UNIVERSE and took < 20
+    assert [len(k) for k in asked if isinstance(k, tuple)] == [SB.MAX_UNIVERSE] and len(asked) < 10, asked[:12]
 
 
 # ---------- the routes ----------

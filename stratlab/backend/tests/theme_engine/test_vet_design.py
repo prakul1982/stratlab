@@ -88,7 +88,7 @@ def test_a_lens_title_on_a_thin_measure_says_whose_it_is():
     for kind, sid in (("analysis", "sector_lens"), ("guide", "numbers"), ("web", "sector_lens")):
         sec = next(s for s in docs[kind]["sections"] if s["id"] == sid)
         text = sec["headline"]
-        assert "CASA" in text and "banks that disclose it" in text, (kind, text)
+        assert "CASA" in text and "banks with a figure" in text, (kind, text)
         assert _text(sec["headline_spans"]) == text and not D.scope_findings(model, sid, sec["headline_spans"])
 
 

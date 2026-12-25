@@ -177,7 +177,7 @@ def test_a_stored_special_dividend_is_named_even_without_its_sub():
             {"kind": "dividend", "label": "Special dividend", "amount": 46, "ex_date": "2026-01-16"},
             {"kind": "dividend", "label": "Dividend", "amount": 31, "ex_date": "2026-05-25"}]
     note = company.with_dividend_yield(c, divs, "2026-10-24")["metrics"][0]["items"][0]["note"]
-    assert "including a ₹46 special dividend" in note
+    assert "Apart from it: a special dividend of ₹46 (16 Jan 2026)" in note          # (changed on purpose, invest236: the yield is of the regular dividends, the special shown apart)
     # the AI read is told it too
     facts = A.company_facts({"name": "TCS", "symbol": "TCS", "region": "IN", "metrics": [{"title": "Valuation", "items": [
         {"label": "Div yield", "value": 3.46, "unit": "%", "note": note}]}]})
@@ -251,7 +251,8 @@ def test_a_results_row_that_disagrees_with_the_filing_takes_the_filed_gaap_figur
     rows = [{"period": p, "actual": a, "estimate": e, "surprise_pct": 0} for p, a, e in
             (("2025-09-30", 1.84, 1.77), ("2025-12-31", 2.84, 2.67), ("2026-03-31", 2.01, 1.95), ("2026-06-30", 1.91, 1.93))]
     got, basis = routes.filed_results(rows, {"2025-09-27": 1.84, "2025-12-27": 2.84, "2026-03-28": 2.01, "2026-06-27": 2.02}, 9)
-    assert basis == "gaap" and got[-1]["actual"] == 2.02 and got[-1]["surprise_pct"] > 0 and got[-1]["fiscal"] == "Q3 FY26"
+    # (changed on purpose, invest236: the source's 1.91 and its 1.93 estimate leave out what the filed 2.02 counts, so no beat is made of the two)
+    assert basis == "gaap" and got[-1]["actual"] == 2.02 and got[-1]["surprise_pct"] is None and got[-1]["compared"] is False and got[-1]["fiscal"] == "Q3 FY26"
     assert sum(r["actual"] for r in got) == pytest.approx(8.71)
 
 

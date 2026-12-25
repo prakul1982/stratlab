@@ -127,7 +127,7 @@ test("LIVE1B-013: the tax upload says 'an Angel One tradebook'", () => {
 });
 
 test("LIVE1B-014: a year with no trades says so in the year list", () => {
-  assert.match(read("src/pages/TaxReportPage.tsx"), /\$\{hasTrades\(x\) \? "" : " · no trades"\}/);
+  assert.match(read("src/pages/TaxReportPage.tsx"), /\$\{!has \|\| hasTrades\(x\) \? "" : " · no trades"\}/);   // (updated on purpose, Release 236: with no trades in any year the page says so once, not beside every year)
 });
 
 test("LIVE1B-068, 069: a year with no trades says so above the figure; the note comes after it; the two downloads are one pair", () => {

@@ -1278,6 +1278,8 @@ _RATIO = re.compile(r"(?<![\w/])(?<!forward )((?:trailing\s+)?(?:P/E|PE(?=\s+(?:
                     r"(?![\w/])(?:\s+(?:ratio|multiple))?(?:\s+\([^)]{0,20}\))?[^.\d%₹$]{0,24}?(?<![\d.])(\d+(?:\.\d+)?)(?![\d%]|\.\d)(?!\s*(?:%|per\s?cent|years?|days?|months?|quarters?))", re.I)
 _BEAT_WORD = re.compile(r"\b(beat|beats|beaten|topped|exceeded|ahead of|above)\b[^.]{0,60}\b(estimate|estimates|expectations?|consensus)\b"
                         r"|\b(estimate|estimates|expectations?|consensus)\b[^.]{0,60}\b(beat|beaten|topped|exceeded)\b", re.I)
+_MISS_WORD = re.compile(r"\b(miss|missed|misses|fell short of|below|under|short of)\b[^.]{0,60}\b(estimate|estimates|expectations?|consensus)\b", re.I)
+_NEWEST_QUARTER = re.compile(r"\b(?:latest|most recent|last|newest|recent)\s+(?:reported\s+)?quarter(?:'s|ly)?\b", re.I)
 _BEAT_COUNT = re.compile(r"\b(one|two|three|four|five|six|seven|eight|\d)\s+of\s+(?:the\s+)?(?:last|past|latest|recent)\s+(two|three|four|five|six|seven|eight|\d)\s+quarters\b", re.I)
 _EPS_PAIR = re.compile(r"\$\s?(\d+\.\d+)\s+(?:against|versus|vs\.?|compared with|over)\s+(?:an?\s+|the\s+)?(?:estimate\s+of\s+|expected\s+)?\$\s?(\d+\.\d+)", re.I)
 _RATIO_KEYS = {"pe": re.compile(r"(?<![\w/])(?:p/e|price to earnings)(?![\w/])(?!.*forward)"), "pb": re.compile(r"(?<![\w/])(?:p/b|price to book)(?![\w/])"),
@@ -1307,9 +1309,12 @@ class PageFacts:
         self.years, self.latest = years, (years[-1] if years else None)
         self.labelled = self._labelled(facts)
         # the page's own Key numbers alone (not a stored read's own fact rows, written with it): what a stated ratio is held to (LIVE9B-002)
+        self.surprises = [e for e in facts.get("earnings_surprises") or [] if isinstance(e, dict)]
         # each quarter's (reported EPS, estimate), oldest first, as the page's results-versus-expectations card shows them
         self.earnings = [(num_or_none(e.get("actual")), num_or_none(e.get("estimate"))) for e in sorted(
             (e for e in facts.get("earnings_surprises") or [] if isinstance(e, dict)), key=lambda e: str(e.get("period") or ""))]
+        # the quarters whose result and estimate aren't on one basis (intel/estimates.py): no beat or miss may be said of them
+        self.not_compared = [str(e.get("period") or "")[:10] for e in facts.get("earnings_not_compared") or [] if isinstance(e, dict)]
         self.page_metrics = [(str(k).lower(), n) for k, n in ((k, num_or_none(v)) for k, v in (facts.get("metrics") or {}).items()) if n is not None]
         self.dates = set(dates_in(json_text(facts))) | {today.isoformat()}
         res = facts.get("results") or {}
@@ -1419,7 +1424,16 @@ class PageFacts:
         and an EPS told against its estimate ("$2.05 against $2.03") is one quarter's pair on the page (LIVE9B-002: an Apple read of 7 Nov
         said both beside the page's "4 of 4 quarters beat" at $2.10)."""
         rows = [r for r in self.earnings if r[0] is not None and r[1] is not None]
-        if not rows or not re.search(r"estimate|expect|consensus", s, re.I):
+        if not re.search(r"estimate|expect|consensus", s, re.I):
+            return True
+        if self.not_compared and (_BEAT_WORD.search(s) or _MISS_WORD.search(s) or _EPS_PAIR.search(s)):
+            newest = max((str(e.get("period") or "")[:10] for e in self.surprises), default="")
+            if not rows or (max(self.not_compared) > newest and _NEWEST_QUARTER.search(s)):
+                return False
+            if any((_COUNT_WORDS.get(m.group(2).lower()) if not m.group(2).isdigit() else int(m.group(2))) not in range(1, len(rows) + 1)
+                   for m in _BEAT_COUNT.finditer(s)):
+                return False                     # a count over more quarters than can be compared
+        if not rows:
             return True
         for m in (_BEAT_COUNT.finditer(s) if _BEAT_WORD.search(s) else ()):
             k, n = (_COUNT_WORDS.get(x.lower()) if not x.isdigit() else int(x) for x in (m.group(1), m.group(2)))
@@ -2214,7 +2228,7 @@ def class_move(shareholding) -> dict | None:
     if not note:
         return None
     rows = [r for r in sh.get("rows") or [] if isinstance(r, dict) and isinstance(r.get("change"), (int, float)) and abs(r["change"]) >= 5]
-    classes = [str(r.get("label")) for r in rows if str(r.get("label") or "") and str(r.get("label")) in str(note)]
+    classes = [str(r.get("label")) for r in rows if str(r.get("label") or "") and str(r.get("label")).lower() in str(note).lower()]
     return {"classes": classes, "note": str(note)} if classes else None
 
 

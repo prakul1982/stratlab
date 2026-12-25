@@ -3,9 +3,10 @@ import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { dateOnly, inr } from "../lib/format";
 import { track } from "../lib/analytics";
+import { fyLink } from "../lib/fy";
 import { rupees } from "../lib/rupees";
 import { editorLines, fyText, mergeRead, payKind, total, type PaidRow, type PaidYear, type Src, type TdsLine } from "../lib/advanceTax";
-import { Card, CardHead, DataTable, DateField, Field, FigureTable, FormActions, FormGrid, Notes, Notice, PlanNote, Select, Skeleton, UploadButton, UploadProblem, useUploadProblem, type Column } from "./kit";
+import { Card, CardHead, DataTable, DateField, EmptyState, Field, FigureTable, FormActions, FormGrid, Notes, Notice, PlanNote, Select, Skeleton, UploadButton, UploadProblem, useUploadProblem, type Column } from "./kit";
 
 /* tax106: the taxes already paid for a financial year (advance tax, self-assessment tax, TDS and TCS lines), typed in or
  * read from the AIS or Form 26AS, and the year's estimated tax less them as "still to pay" or "refund due", step by step.
@@ -13,7 +14,7 @@ import { Card, CardHead, DataTable, DateField, Field, FigureTable, FormActions, 
 
 export type Standing = {
   fy: number; tax: number; tds: number; tcs: number; advance: number; self_assessment: number; paid: number; left: number; interest: number;
-  fee: number; net: number; status: "to_pay" | "refund" | "settled"; amount: number; running: boolean; steps: string[];
+  fee: number; net: number; status: "to_pay" | "refund" | "settled" | "empty"; amount: number; running: boolean; steps: string[];
 };
 /** What /money/advance-tax sends that this needs. */
 export type PaidView = { fy: number; label: string; locked: boolean; inputs?: PaidYear; standing?: Standing; sources?: Record<string, string>; dividend_tds?: number;
@@ -25,8 +26,15 @@ const SRC: Record<Src, string> = { manual: "You", itr: "Filed ITR", ais: "AIS", 
 const srcOf = (s?: Src) => SRC[s ?? "manual"];
 const num = (s: string) => { const n = rupees(s); return n != null && n >= 0 ? n : NaN; };
 
+/** A year with nothing entered (Release 236): what to add, on every page that would say what is due; never "nothing left to pay". */
+export function NothingYet({ fy, label }: { fy: number; label: string }) {
+  return <EmptyState title="Add your income and trades first" action={{ label: "Add them in the tax report", to: `${fyLink("/tax-report", fy)}#tax-inputs` }}>
+    Nothing is entered for {label} yet, so what you owe isn't known.</EmptyState>;
+}
+
 /** The headline: still to pay, refund due or nothing, and how it is worked out. */
 export function StandingBlock({ st, label }: { st: Standing; label: string }) {
+  if (st.status === "empty") return <NothingYet fy={st.fy} label={label} />;
   const head = st.status === "to_pay" ? "Still to pay" : st.status === "refund" ? "Refund due" : "Still to pay";
   return (
     <div className="k-stack" data-testid="tax-standing">

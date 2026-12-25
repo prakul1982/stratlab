@@ -110,7 +110,8 @@ def test_the_size_tile_names_members_with_no_market_value_N02():
 
 def test_the_screens_roe_says_its_basis_N06():
     from app import screens
-    assert "end of the last reported financial year" in screens.RANGES["roe"][2] and "last 12 months" in screens.RANGES["roe"][2]
+    # (changed on purpose, Release 236: one return on equity on every page, on the average of the year's start and end; no second basis to explain)
+    assert "last financial year" in screens.RANGES["roe"][2] and "average of the year's start and end" in screens.RANGES["roe"][2] and "same figure on every page" in screens.RANGES["roe"][2]
 
 
 def test_a_firm_filed_as_an_individual_is_not_a_person_acc126():

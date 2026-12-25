@@ -10,6 +10,7 @@ import { checksOf, headTone, trails, unseenLabel } from "../lib/tradeUi";
 import { VERDICT_FACT, VerdictBadge } from "./ui";
 import { Signed } from "./kit/Signed";
 import { DataTable, type Column } from "./kit/DataTable";
+import { DemergerFlag, DemergerNote, type DemergerSaid } from "./DemergerNote";
 
 /* The pieces of a library strategy that its page behind sign-in and its read-only public page both draw: what an entry
  * looks like, which of its figures exist, and its rules in words. Kept apart from pages/LibraryPage.tsx so the public
@@ -34,6 +35,8 @@ export interface LibEntry {
   official?: boolean; badge?: string;
   /** false when the experiment never traded: its return, fall and unseen result are "not run", not 0.0% */
   ran?: boolean;
+  /** a business split off inside the test, and what was done about it (the server's words) */
+  demerger_note?: DemergerSaid | null;
   /** one line for why the verdict is what it is, from the verdict's own checks */
   reason?: string | null;
 }
@@ -117,7 +120,8 @@ export function LibraryTable({ rows, actions, extra, label = "Strategies", rules
     { key: "name", header: "Strategy", rowHeader: true, wrap: true, cell: (e) => (
       <span className="k-stack k-tight"><b>{strategyName(e)}</b>
         <span className="k-note">By {e.author}{e.copies ? ` · copied ${e.copies} time${e.copies === 1 ? "" : "s"}` : ""}</span>
-        {pricesStop(e.range, e.ran_at ?? e.published_at) && <span className="k-note k-warn-text" data-testid="lib-stops">{pricesStop(e.range, e.ran_at ?? e.published_at)}</span>}</span>) },
+        {pricesStop(e.range, e.ran_at ?? e.published_at) && <span className="k-note k-warn-text" data-testid="lib-stops">{pricesStop(e.range, e.ran_at ?? e.published_at)}</span>}
+        <DemergerFlag note={e.demerger_note} /></span>) },
     { key: "market", header: "Market", wrap: true, cell: (e) => <span className="k-small">{libMeta(e)}</span> },
     { key: "ret", header: "After costs", numeric: true, sortable: true, up: true, cell: (e) => fig(shownStats(e).ret, !trails(e)) },
     { key: "bh", header: "Buy and hold", numeric: true, sortable: true, cell: (e) => fig(e.stats.buy_hold) },
@@ -141,6 +145,7 @@ export function LibraryTable({ rows, actions, extra, label = "Strategies", rules
         </tbody>
       </table>
       {e.range && <p className="k-note lib-line" data-testid="lib-window">Tested {testedRange(e.range)}{e.stats.trades != null ? ` · ${e.stats.trades} trades` : ""}</p>}
+      <DemergerNote note={e.demerger_note} />
       {e.reason && <p className="k-note lib-line lib-reason">{e.reason}</p>}
       {e.description && <p className="k-small lib-about">{plainTerms(e.description)}</p>}
       {/* CX2 #7 (jargon): what the trading terms in its name mean, in plain words, with its rules (an (i) in the name widened the table past 1280) */}

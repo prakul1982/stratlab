@@ -98,8 +98,8 @@ def numbers(inputs: dict, tables: dict | None, lender: bool, fye: int) -> dict:
         except Exception as e:                                  # tables the deep dive can't read: settled against the page instead
             print("company business: deepdive.numbers:", type(e).__name__, str(e)[:100])
     pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
-    years = [{"year": y.get("year"), "sales": y.get("sales"), "profit": y.get("profit"), "opm": y.get("opm"), "roe": y.get("roe")}
-             for y in pf.get("years") or [] if isinstance(y, dict)]
+    from ... import report_card
+    years = [report_card.kept_year(y, region == "US") for y in pf.get("years") or [] if isinstance(y, dict)]
     quarters = [{"quarter": q.get("quarter"), "sales": q.get("sales"), "profit": q.get("profit")} for q in pf.get("quarters") or [] if isinstance(q, dict)]
     return {"years": years, "quarters": quarters, "fye": fye, "bank": lender, "unit": pf.get("unit") or "", "names": _names(inputs)}
 
@@ -117,7 +117,12 @@ def _money(v: float) -> str:
 def _amount(v: float, unit: str, dollars: bool) -> str:
     if unit == "million" and dollars:
         return _money(v)
-    return f"{v:g}{'' if unit in ('%', 'x', '') else ' '}{unit}"
+    return f"{_n(v)}{'' if unit in ('%', 'x', '') else ' '}{unit}"
+
+
+def _n(v: float) -> str:
+    """A plain figure: 20,000 with its commas, 1.5 as it is."""
+    return f"{v:,.0f}" if float(v).is_integer() and abs(v) >= 10_000 else f"{v:g}"
 
 
 def _target(r: dict, dollars: bool = False) -> str:
@@ -127,7 +132,7 @@ def _target(r: dict, dollars: bool = False) -> str:
     if unit == "million" and dollars:                           # R211: a US company's money in dollars ("5000 to 5500 crore" on Deere's deck)
         return _money(lo) if hi in (None, lo) else f"{_money(lo)} to {_money(hi)}"
     sep = " " if unit and unit not in ("%", "x") else ""
-    return f"{lo:g}{sep}{unit}" if hi in (None, lo) else f"{lo:g} to {hi:g}{sep}{unit}"
+    return f"{_n(lo)}{sep}{unit}" if hi in (None, lo) else f"{_n(lo)} to {_n(hi)}{sep}{unit}"
 
 
 def per_share(r: dict) -> bool:
@@ -166,7 +171,8 @@ def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple
                                quote=str(r.get("quote") or ""), said_on=_day(r.get("said_at")), source_ref=_src(r.get("source"), "transcript")))
             continue
         out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_target(r, dollars),
-                           actual="" if act is None else _amount(act, str(r.get("unit") or ""), dollars),
+                           actual="" if act is None else _amount(act, str(r.get("unit") or ""), dollars)
+                           + (", worked out" if str(r.get("measured") or "").startswith("Worked out") else ""),
                            result=r.get("result") if r.get("result") in ("met", "missed", "pending", "unchecked") else "unchecked",
                            quote=str(r.get("quote") or ""), said_on=_day(r.get("said_at")), source_ref=_src(r.get("source"), "transcript")))
     return out, []

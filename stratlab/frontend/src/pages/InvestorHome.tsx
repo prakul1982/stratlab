@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
-import { inr, marketTz, money, pct, quoteAt } from "../lib/format";
+import { inr, marketTz, money, pct, quoteAt, dateOnceIn } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { RegionSwitch } from "../components/Research";
 import { RouteSeg, WATCH_VIEWS } from "../components/RouteSeg";
@@ -17,12 +17,12 @@ type Row = {
   symbol: string; name: string; problem: string | null; price: number | null; chg: number | null; price_at: string | null; stage: number | null;
   st_up: boolean | null; signal: "fresh" | "st_s2" | "stage2" | null; sector: { symbol: string; name: string; quadrant: string | null } | null;
   red: number | null; amber: number | null; fund_raise: boolean; checks: { pass: number; watch: number; fail: number; na: number } | null;
-  fails: string[]; card: { met: number; missed: number; score: number } | null; has_read: boolean;
+  fails: string[]; card: { met: number; missed: number; score: number | null } | null; has_read: boolean;
   /** saved before the watchlist checked symbols, and not a listed company or fund (DD-070) */ unknown?: boolean;
 };
 
 const QUAD: Record<string, string> = { leading: "Leading", improving: "Improving", weakening: "Weakening", lagging: "Lagging" };   // one neutral style: a quadrant is a fact, not good or bad
-const attention = (r: Row) => (r.red ?? 0) * 3 + (r.checks?.fail ?? 0) + (r.fund_raise ? 1 : 0) + (r.card && r.card.score < 40 ? 1 : 0);
+const attention = (r: Row) => (r.red ?? 0) * 3 + (r.checks?.fail ?? 0) + (r.fund_raise ? 1 : 0) + (r.card?.score != null && r.card.score < 40 ? 1 : 0);
 
 function Cell({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="inv-cell"><span className="k-note">{label}</span><div className="k-small">{children}</div></div>;
@@ -68,7 +68,7 @@ export function InvestorHomePage() {
 
   return (
     <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research/watchlist")} title="Your watchlist, all in one place" asOf={rows ? at : undefined} asOfLabel="Checked" asOfTz={marketTz(region)}
+      <PageHeader eyebrow={eyebrowOf("/research/watchlist")} title="Your watchlist, all in one place" asOf={dateOnceIn(rows ?? error, at)} asOfLabel="Checked" asOfTz={marketTz(region)}
         lede={`For each ${place} watchlist company: the price trend, where its sector sits in the rotation, ${us ? "" : "red-flag filings, "}the investor checklist and how well management delivered on past targets. Facts to read, not advice.`} />
       <div className="k-toolbar"><RegionSwitch region={region} setRegion={pick} /><RouteSeg label="Watchlist view" views={WATCH_VIEWS} /></div>
       {!pro && me && <PlanNote>Watchlist at a glance is on the Basic plan.</PlanNote>}

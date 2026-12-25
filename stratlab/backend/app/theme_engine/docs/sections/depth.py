@@ -16,12 +16,12 @@ from ...narrative import blurbs as BL
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, raw, theme_margin_key, usable
+from .base import (LEADERS, Ctx, by_revenue, counted_layers, counted_members, is_lender_layer, label, largest_companies, raw, theme_margin_key, usable)
 
 MULTIPLES = 9            # at most this many parts in a page of small multiples (the largest by revenue)
 SCATTER_MAX = 40         # the largest companies in the growth and margin scatter
 TOP_GROWERS = 10         # round 4: the title names the fastest grower of this many largest companies
-PROFILE_MIN, PROFILE_MAX = 2, 8
+PROFILE_MIN, PROFILE_MAX = LEADERS, 8          # rel236: the largest companies always have their pages, however many parts there are
 
 
 def _lender(ctx: Ctx) -> bool:
@@ -74,8 +74,8 @@ def money(ctx: Ctx) -> DocSection | None:
             ctx.omit("money", "no revenue figure for the companies counted")
             return None
         items, flows, head = (_insurer_flow(ctx) if _family(ctx) == "insurance" else _lender_flow(ctx) if _lender(ctx) else _maker_flow(ctx))
-        how = ("Each arrow is money paid, from the payer to the one paid; the figure on it is the companies counted's own, from their "
-               "filed accounts.")
+        how = ("Each arrow is money paid, from the payer to the one paid; the figure on it comes from the filed accounts of "
+               "the companies counted.")
     blocks = [S.visual("money_flow", "money", "Who pays whom", {"items": items, "flows": flows}, how, min_h=3.6)]
     return S.section("money", "money_flow", "How the money moves", head, blocks)
 
@@ -144,7 +144,7 @@ def _insurer_flow(ctx: Ctx):
                                                 "tax and dividends, from the profit", "tax; the median return on equity is a loss, ")}]
     head = [{"text": "Policyholders and investments bring the insurers "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year"}]
     if usable(ctx, f"{f}:combined_ratio:median"):
-        head += [{"text": "; the median of the "}, S.ref_cell(m, f"{f}:combined_ratio:median#n"), {"text": " that disclose it pays out "},
+        head += [{"text": "; the median of the "}, S.ref_cell(m, f"{f}:combined_ratio:median#n"), {"text": " with a figure for it pays out "},
                  S.ref_cell(m, f"{f}:combined_ratio:median"), {"text": " of its premiums in claims and costs"}]
     return items, flows, head
 
@@ -244,7 +244,7 @@ def _company_groups(ctx: Ctx, key: str = "sales") -> list[dict]:
     part); each with three years or more, up to MULTIPLES."""
     m = ctx.model
     out = []
-    for sym in by_revenue(ctx, [s for x in counted_layers(ctx) for s in x.members]):
+    for sym in by_revenue(ctx, counted_members(ctx)):
         mc = m.companies.get(sym)
         if mc is None or mc.decision.role != "core" or mc.figures is None:
             continue
@@ -315,9 +315,9 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
     m = ctx.model
     lender = _lender(ctx)
     yk = "roa" if lender else "ebitda"
-    counted = [s for x in counted_layers(ctx) for s in x.members]
+    counted = counted_members(ctx)
     pts, gone = [], []
-    lname = {s: x.def_.name for x in counted_layers(ctx) for s in x.members}
+    lname = {s: x.def_.name for x in ctx.model.layers for s in x.members}
     for s in by_revenue(ctx, counted)[:SCATTER_MAX]:
         xv, yv = raw(ctx, f"co:{s}:sales_3y"), raw(ctx, f"co:{s}:{yk}")
         if not (usable(ctx, f"co:{s}:sales_3y") and usable(ctx, f"co:{s}:{yk}")):
@@ -401,10 +401,10 @@ def family_kpis(ctx: Ctx) -> list[DocSection] | None:
         fam_n = family_name(fam).lower()
         fam_n = fam_n if T.plural(fam_n) else f"{fam_n} companies"        # round 4: never "of the software that disclose it"
         head = ([{"text": f"Of the {T.number_word(len(items))} largest, "}, S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']}, "}] if n > len(items) else
-                [S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']} of the {fam_n} that disclose it, "}]) + \
-            [top["cell"], {"text": "; the median of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": " that disclose it is "}, S.ref_cell(m, k["ref"])]
+                [S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']} of the {fam_n} with a figure for it, "}]) + \
+            [top["cell"], {"text": "; the median of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": " with a figure for it is "}, S.ref_cell(m, k["ref"])]
         blocks[-1] = blocks[-1].model_copy(update={"how_to_read": "Each bar is one company's value of the measure, as it discloses it: the six largest "
-                                                                  "by revenue that disclose it, the best first (the lowest where lower is better)."})
+                                                                  "by revenue with a figure for it, the best first (the lowest where lower is better)."})
         out.append(S.section(f"family_kpis{'' if p == 0 else '_2'}", "family_kpis", f"{family_name(fam)}: their own measures", head, blocks))
     return out
 
@@ -520,14 +520,27 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
 
 
 def profiles(ctx: Ctx, n: int) -> list[DocSection]:
-    counted = [s for x in counted_layers(ctx) for s in x.members]
-    out = []
-    for s in by_revenue(ctx, counted):
+    """The largest companies, a page each: every one of the theme's largest (largest_companies: by revenue, and the largest by market value),
+    whatever the number of companies in its part (rel236: Hindustan Aeronautics, Defence's largest, had none: its part has two companies).
+    One of them whose figures can't fill a page is said by name with why, on the last of these pages, and the next largest takes its place."""
+    if n <= 0:
+        return []
+    lead = largest_companies(ctx, n)
+    out, gone = [], []
+    for s in lead + [s for s in by_revenue(ctx, counted_members(ctx)) if s not in lead]:
         if len(out) >= n:
             break
         sec = profile(ctx, s, len(out))
         if sec is not None:
             out.append(sec)
+        elif s in lead:
+            gone.append(s)
+    if out and gone:
+        spans: list[dict] = [{"text": "Among the largest and without a page of its own, for want of three years of filed figures: " if len(gone) == 1
+                              else "Among the largest and without pages of their own, for want of three years of filed figures: "}]
+        for i, s in enumerate(gone):
+            spans += ([{"text": ", "}] if i else []) + [S.name_cell(ctx.model, s)]
+        out[-1] = out[-1].model_copy(update={"blocks": list(out[-1].blocks) + [S.words("profile_none", spans + [{"text": "."}], priority=3)]})
     return out
 
 

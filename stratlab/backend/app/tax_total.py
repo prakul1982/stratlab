@@ -533,6 +533,17 @@ def estimate(fy: int, inputs: dict, buckets: list[dict], intraday: float, busine
     if sum(lt_exempt.values()) > 0.5:
         line("Long-term gains within the exemption (not taxed)", sum(lt_exempt.values()), "subtotal")
     line("Total income", total, "subtotal")
+    # Release 236: every step that makes the answer has its line. The gains the unused basic exemption covers had none, so the rate times the gains
+    # above never gave the tax under them
+    for k, take in b["used_bel"].items():
+        if take > 0.5:
+            line(f"Gains at {_pct(g_rates[k])} not taxed: they use the rest of the {money(basic_exemption(r['slabs']))} basic exemption", -take, "note")
+    at_rate: dict[float, float] = {}
+    for k, left in b["gains"].items():
+        at_rate[g_rates[k]] = at_rate.get(g_rates[k], 0.0) + left
+    for g, left in sorted(at_rate.items(), reverse=True):
+        if left > 0.5:
+            line(f"Gains taxed at {_pct(g)}", left, "note")
     line("Slab tax", b["slab"], "tax")
     line("Tax on share gains at special rates", b["special_total"], "tax")
     if b["rebate"]:

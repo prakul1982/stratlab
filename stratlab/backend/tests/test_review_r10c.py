@@ -47,7 +47,7 @@ def test_deep_view_deck_and_valuation_blank_a_failed_cap(monkeypatch):
     p["ratios"] = {"Market Cap": "100000000", "Stock P/E": "20", "Current Price": "100"}   # 10 lakh crore crore of shares
     monkeypatch.setattr(deepdive, "stored", lambda s: None)
     monkeypatch.setattr(report_card, "stored", lambda s: None)
-    monkeypatch.setattr(main, "page_dividend_yield", lambda *a, **k: None)
+    monkeypatch.setattr(main, "page_dividends", lambda *a, **k: {})
     view = main.deep_view("ACME", base_for(p, {"price": 100.0})("ACME"))
     snap = view["snapshot"]
     assert snap["market_cap_cr"] is None and snap["pe"] is None and snap["cap_note"].startswith("Market cap unavailable")
@@ -193,6 +193,9 @@ def _us_page(api, monkeypatch, **patch):  # noqa: F811
 def test_us_eps_surprise_on_a_zero_estimate_has_no_percentage(api, monkeypatch):  # noqa: F811
     earn = [dict(e) for e in fake_intel.EARN]
     earn[0].update(estimate=0.0, surprisePercent=0.0)
+    # (invest236: a percentage needs a filed quarter to check the result against, so the page is given the filed figures)
+    page = {"v": 99, "years": [], "eps_q": {e["period"]: e["actual"] for e in earn}}
+    monkeypatch.setattr(routes, "public_facts", lambda r, s: page)
     r = _us_page(api, monkeypatch, EARN=earn)
     by = {e["period"]: e["surprise_pct"] for e in r["earnings"]}
     assert by["2025-07-31"] is None and by["2025-04-30"] == 3.2

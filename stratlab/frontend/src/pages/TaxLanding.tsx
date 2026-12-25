@@ -118,7 +118,7 @@ function Result({ r, busy, onSalary: withSalary }: { r: TryOut; busy: boolean; o
         {!a.due && missed > 0 ? <>What could be counted comes to {rs(net)} of tax{onSalary ? " on top of the TDS on your salary" : ""}. The purchase may be in an earlier year's tradebook: upload a file that has both.</>
           : !a.due ? (onSalary ? <>These gains add {rs(net)} to your tax for {r.label} once the TDS on your salary is counted, under the {rs(a.threshold)} at which advance tax starts (section 404; 208 before).</>
             : <>The estimated tax for {r.label} is {rs(a.tax)}, under the {rs(a.threshold)} at which advance tax starts (section 404; 208 before).</>)
-          : <>That is {Math.round(head.pct * 100)}% of the {rs(net)} {onSalary ? "these gains add to your tax" : r.tds ? "estimated after TDS" : "estimated"} for {r.label}, cumulative. The rest, up to {rs(a.by_mar?.required)}, is due by {a.by_mar?.label}.</>}
+          : <>That is {Math.round(head.pct * 100)}% of the {rs(net)} {onSalary ? "these gains add to your tax" : r.tds ? "estimated after TDS" : "estimated"} for {r.label}, cumulative.{head.pct < 1 && <> The rest, up to {rs(a.by_mar?.required)}, is due by {a.by_mar?.label}.</>}</>}
       </p>
       {missed > 0 && a.due && <p className="txl-res-sub" data-testid="tax-not-counted"><b>{sales} not counted:</b> this file has no purchase for {missed === 1 ? "it" : "them"}, so the tax can be higher.</p>}
       <RebateLine r={r} />
@@ -138,7 +138,9 @@ function Result({ r, busy, onSalary: withSalary }: { r: TryOut; busy: boolean; o
           <tr key={i.date} data-status={i.status}><th scope="row">{i.label}{i.status === "passed" ? " (passed)" : ""}</th><td>{Math.round(i.pct * 100)}%</td><td className="txl-r txl-num">{rs(i.required)}</td></tr>
         ))}</tbody>
       </table>
-      <h3 className="h3">What it is worked out from</h3>
+      {a.due && (a.passed ?? 0) > 0 && (a.interest ?? 0) > 0 && <p className="small" data-testid="tax-passed-interest">If nothing was paid by the {a.passed === 1 ? "date" : `${a.passed} dates`} already passed, {rs(a.interest)} of
+        interest is added so far (1% a month, section 425; 234C before).</p>}
+      <h3 className="h3">How it is worked out</h3>
       <dl className="txl-dl">
         <Row k="Short-term capital gains" v={rs(y.stcg.net)} note={y.stcg.losses ? `after ${rs(y.stcg.losses)} of losses` : undefined} />
         <Row k="Long-term capital gains" v={rs(y.ltcg.net)} />
@@ -148,6 +150,7 @@ function Result({ r, busy, onSalary: withSalary }: { r: TryOut; busy: boolean; o
         <Row k="F&O income, after charges" v={y.fno ? rs(y.fno.net) : r.typed ? "none typed" : "none in this file"} />
         {onSalary && <Row k="Salary and other income" v={rs(r.other)} />}
         {onSalary && <Row k="Tax on it alone, taken as cut as TDS" v={rs(r.salary_tax)} />}
+        {y.working?.map((w) => <Row key={w.label} k={w.label} v={rs(w.amount)} />)}
         <Row k={`Estimated tax for ${r.label}`} v={rs(y.tax)} />
       </dl>
       {r.other_years.length > 0 && (
@@ -440,10 +443,10 @@ export function TaxLanding() {
             {/* Release 225 (P1-6): what is wrong with the figures is said by the button that was pressed (it was 1,400 px down the page) */}
             {phase.s === "error" && <p className="banner" role="alert" data-testid="tax-calc-error">{phase.message}</p>}
             <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{instant.s === "ok" && !instant.ex && !more ? TAX_BTN_FULL : taxBtnCalc(due)}</button>
+            <span className="small muted">{TAX_CALC_NOTE}</span>
             {/* conv158, moved by tax165 (owner: the offer in the first screen): the 7-day Pro trial right under the calculator's button */}
             <p className="small txl-trial" data-testid="tax-trial">{TAX_TRIAL_LINE}</p>
             {!more && <button type="button" className="txl-linkbtn small" onClick={() => { endExample("more"); setMore(true); }} data-testid="tax-more">{TAX_MORE_BTN}</button>}
-            <span className="small muted">{TAX_CALC_NOTE}</span>
           </form>
           <div className="txl-upload" data-testid="tax-upload-row">
             <span className="txl-upload-q">{TAX_UPLOAD_Q}</span>

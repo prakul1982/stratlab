@@ -144,7 +144,7 @@
   ],
   "DECCANCE": [
    "core",
-   "Cement integrated producers (larger)",
+   "Cement integrated producers (smaller)",
    "high"
   ],
   "ESABINDIA": [
@@ -209,7 +209,7 @@
   ],
   "KEIL": [
    "core",
-   "Cement integrated producers (larger)",
+   "Cement integrated producers (smaller)",
    "high"
   ],
   "KESORAMIND": [
@@ -284,7 +284,7 @@
   ],
   "SHREDIGCEM": [
    "core",
-   "Cement integrated producers (larger)",
+   "Cement integrated producers (smaller)",
    "high"
   ],
   "SHREECEM": [
@@ -347,13 +347,13 @@
   },
   {
    "id": "cement-integrated-producers-larger",
-   "members": 15,
+   "members": 12,
    "name": "Cement integrated producers (larger)",
    "role": "core"
   },
   {
    "id": "cement-integrated-producers-smaller",
-   "members": 10,
+   "members": 13,
    "name": "Cement integrated producers (smaller)",
    "role": "core"
   },

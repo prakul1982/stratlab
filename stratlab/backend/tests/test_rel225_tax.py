@@ -69,8 +69,8 @@ def needed(c, fy=2025):
 def test_nothing_entered_says_nothing_about_a_return(w):
     c = w["client"]
     assert needed(c) is None
-    p = c.get("/money/advance-tax?fy=2025", headers=PRO).json()["payable"]
-    assert p["return"]["answer"] is None and p["fee_234f"] == 0
+    # (changed on purpose, Release 236: with nothing entered nothing is worked out at all, so nothing is said to be owed or not owed)
+    assert c.get("/money/advance-tax?fy=2025", headers=PRO).json()["payable"] is None
 
 
 def test_a_loss_and_us_shares_each_need_a_return_whatever_the_income(w):

@@ -64,7 +64,8 @@ test("the trial line is in the calculator card under its button; a live answer b
   await expect(calc.getByTestId("tax-trial")).toContainText("7 days");
   const [b, t] = await Promise.all([page.getByTestId("tax-first-cta").boundingBox(), page.getByTestId("tax-trial").boundingBox()]);
   expect(t!.y, "under the button").toBeGreaterThanOrEqual(b!.y + b!.height);
-  expect(t!.y - (b!.y + b!.height), "right under it").toBeLessThan(24);
+  // (changed on purpose, Release 236: one line, "free, no sign-in", stands between them, so nobody asks whether the answer is what is sold)
+  expect(t!.y - (b!.y + b!.height), "right under it, after the line that says it is free").toBeLessThan(44);
   expect(t!.height, "one short line, on a phone too").toBeLessThan(24);
   // the upload row stays in the first screen with the salary box closed (e2e/tax129 holds it to all of it)
   await expect(page.getByTestId("tax-upload")).toBeInViewport({ ratio: 1 });

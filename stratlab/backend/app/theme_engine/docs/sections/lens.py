@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 
+from ....data_rules import NOT_FOUND
 from ...contracts import Block, DocSection
 from ...lens import library as LIB
 from ...gates.design import SCOPE_MIN
@@ -26,7 +27,7 @@ FAMILY_NAMES = {"banks": "Banks", "nbfc": "Non-bank lenders", "insurance": "Insu
                 "telecom": "Telecom", "textiles": "Textiles", "durables": "Consumer durables", "real_estate": "Real estate",
                 "metals": "Metals and mining", "capital_goods": "Capital goods", "cement": "Cement", "semiconductors": "Semiconductors",
                 "reits": "Real estate investment trusts", "software": "Software"}
-NOT_DISCLOSED = "not disclosed"
+NOT_DISCLOSED = NOT_FOUND.lower()          # in what we have read: never "the companies don't give it" (data_rules)
 LENS_TABLE_MAX = 8   # vet: the deck's lens table longer than this lists only the measures its tiles do not show
 TILES = 4            # one row of tiles (design round 1: two rows pushed the lens table off its page)
 PLAIN_UNITS = ("%", "% chg", "x", "₹ crore", "$ million")      # units the printed value already says
@@ -41,7 +42,8 @@ def family_name(fam: str) -> str:
 
 def kpi_rows(ctx: Ctx) -> list[dict]:
     """The theme family's KPIs with their status (model.lens.kpi_status, lens/library)."""
-    return list((ctx.model.lens.kpi_status or {}).get(ctx.model.lens.family) or [])
+    # (a stored theme's definitions are read again: LIB.means, so one built before a definition was put right prints today's)
+    return [{**k, "definition": LIB.means(k)} for k in (ctx.model.lens.kpi_status or {}).get(ctx.model.lens.family) or []]
 
 
 def core_rows(ctx: Ctx) -> list[dict]:
@@ -91,13 +93,14 @@ def generic_tiles(ctx: Ctx) -> list[dict]:
 
 def tile_order(m, pop: list[dict]) -> list[dict]:
     """vet (live private banks: a "Net interest margin (median)" tile of 1 of 26 banks): the disclosed measures in the lens file's order,
-    those disclosed by at least BEST_MIN_N companies first; lens174: among them, the family's core measures before its extended ones."""
-    return sorted(pop, key=lambda k: (_kpi_n(m, k["ref"])[0] < H.BEST_MIN_N, not k.get("core", True)))
+    those with a median to print first (refs.usable: enough companies, and enough of the group: Release 236); lens174: among them, the
+    family's core measures before its extended ones."""
+    return sorted(pop, key=lambda k: (not refs.usable(m, k["ref"]), not k.get("core", True)))
 
 
 def not_disclosed_note(names: list[str]) -> str:
     """The measures no company counted has stored, in one line (named, never shown as a figure; what each is: in the appendix)."""
-    return ("Not stored for any company counted (read from business updates and filed documents where a company discloses it): "
+    return ("Not stored for any company counted (not found in what we have read): "
             + ", ".join(names) + ".") if names else ""
 
 
@@ -158,11 +161,11 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
     if not out:
         return None
     return S.table(bid, f"{family_name(m.lens.family)}: the measures the companies disclose",
-                   [S.col("kpi", "Measure"), S.col("value", "Median", True), S.col("n", "Disclosing", True), S.col("of", "Of", True),
+                   [S.col("kpi", "Measure"), S.col("value", "Median", True), S.col("n", "Found for", True), S.col("of", "Of", True),
                     S.col("period", "Period"), S.col("source", "Source")], out,
-                   "Each row is one of the family's measures: the median of the companies that disclose it (\"few\" where fewer than "
-                   "three do: too few to compare). What each measure is: in the appendix." if any(too_few(m, k) for k in rows) else
-                   "Each row is one of the family's measures: the median of the companies that disclose it. What each measure is: in the "
+                   "Each row is one of the family's measures: the median of the companies with a figure for it (\"few\" where "
+                   "they are too few or too small to compare). What each measure is: in the appendix." if any(too_few(m, k) for k in rows) else
+                   "Each row is one of the family's measures: the median of the companies with a figure. What each measure is: in the "
                    "appendix.",
                    excluded_note=note, priority=2)
 
@@ -223,7 +226,7 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
     cov = coverage(ctx)
     if seg.get("basis") in ("reported", "layers") and mix and not cov["ok"]:
         # design round 3: one company's split is not the family's mix: too few companies, or too little of the revenue, report segments
-        out.append(S.words(f"{prefix}segment_mix", [{"text": "Segment mix: not disclosed widely enough (fewer than three companies, or "
+        out.append(S.words(f"{prefix}segment_mix", [{"text": "Segment mix: not found for enough companies (fewer than three, or "
                                                              "under half the revenue, have a split stored)."}],
                            priority=3, span=6))
         mix = []
@@ -254,11 +257,11 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
     if mx.get("cols") and (len(mx["cols"]) < MATRIX_MIN_COLS or len(own) < MATRIX_MIN_ROWS):
         # round 4: a matrix read only from the parts the companies are counted in restates the parts' pages (cement's showed ACC selling no
         # grey cement and left UltraTech out; software's had one column, every row marked)
-        out.append(S.words(f"{prefix}who_sells_what", [{"text": "Who sells what: not disclosed widely enough to compare (fewer than "
+        out.append(S.words(f"{prefix}who_sells_what", [{"text": "Who sells what: not found for enough companies to compare (fewer than "
                                                                 "three companies have a split of their own)."}],
                            priority=4, span=6))
     elif mx.get("cols") and len(mx.get("rows") or []) < MATRIX_MIN_ROWS:
-        out.append(S.words(f"{prefix}who_sells_what", [{"text": "Who sells what: not disclosed widely enough to compare (fewer than "
+        out.append(S.words(f"{prefix}who_sells_what", [{"text": "Who sells what: not found for enough companies to compare (fewer than "
                                                                 "three companies)."}],
                            priority=4, span=6))
     elif mx.get("cols"):
@@ -287,7 +290,7 @@ def strong_season(items: list[dict]) -> bool:
 
 def seasonality_items(ctx: Ctx) -> list[dict]:
     m = ctx.model
-    return [{"label": q, "q": int(q[1]), "value": m.lens.seasonality[q], "cell": S.ref_cell(m, f"lens:seasonality:{q}")}
+    return [{"label": H.QUARTER_SHORT[q], "q": int(q[1]), "value": m.lens.seasonality[q], "cell": S.ref_cell(m, f"lens:seasonality:{q}")}
             for q in ("Q1", "Q2", "Q3", "Q4") if q in m.lens.seasonality]
 
 
@@ -296,7 +299,7 @@ def tiles_block(ctx: Ctx, bid: str, title: str, span: int = 12, priority: int = 
     if not tiles:
         return None
     m = ctx.model
-    how = ("Each tile is the median of the companies counted that disclose the measure, and how many of them do."
+    how = ("Each tile is the median of the companies counted with a figure for it, and how many have one."
            if kpi_rows(ctx) else "Each tile is a median of the companies counted, or the share the largest hold.")
     return S.visual("kpi_tiles", bid, title, {"tiles": tiles, "family": m.lens.family}, how, span=span, priority=priority, min_h=1.4)
 
@@ -345,17 +348,17 @@ def _lens_headline(ctx: Ctx) -> list[dict]:
         spans += ([{"text": " and "}] if i else []) + [{"text": ("Median " if not i else "") + name + " "}, S.ref_cell(m, k["ref"])]
         n, of = _kpi_n(m, k["ref"])
         if of and n < of * SCOPE_MIN:
-            spans += [{"text": " (of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": f" {fam_n if not i else ''}".rstrip() + " that disclose it)"}]
+            spans += [{"text": " (of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": f" {fam_n if not i else ''}".rstrip() + " with a figure)"}]
     nd = refs.value(m, "lens:kpis_not_disclosed:count")
     of = refs.value(m, "lens:kpis_populated:count#of")
     if isinstance(nd, (int, float)) and nd and of and nd * 2 > of:
         # R217 (the live Paper page led with "15 of the 18 measures are not disclosed"): where most are not, the title says what there is
-        spans += [{"text": "; the companies disclose "}, S.ref_cell(m, "lens:kpis_populated:count"), {"text": " of the "},
+        spans += [{"text": "; found so far: "}, S.ref_cell(m, "lens:kpis_populated:count"), {"text": " of the "},
                   S.ref_cell(m, "lens:kpis_populated:count#of"), {"text": " measures of the industry"}]
     elif isinstance(nd, (int, float)) and nd:
         spans += [{"text": "; "}, S.ref_cell(m, "lens:kpis_not_disclosed:count"), {"text": " of the "},
                   S.ref_cell(m, "lens:kpis_populated:count#of"),
-                  {"text": (" measures" if of != 1 else " measure") + (" is not disclosed" if nd == 1 else " are not disclosed")}]
+                  {"text": (" measures" if of != 1 else " measure") + (" was " if nd == 1 else " were ") + NOT_FOUND.lower()}]
     return spans
 
 
@@ -420,17 +423,16 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
                       {"text": " down"}] if rows_ else H.for_section("sector_lens", m))
         blocks[len(blocks) - len(seg_vis)] = _opens(blocks[len(blocks) - len(seg_vis)], spans)
     if season:
-        sb = S.visual("seasonality", ids["season"], "Each calendar quarter's share of a year's revenue",
+        sb = S.visual("seasonality", ids["season"], "The share of a year's revenue that each three months bring",
                       {"quarters": season, "n": S.ref_cell(m, "lens:seasonality:n")},
-                      "Each column is a calendar quarter's share of its company's last four quarters' revenue, the median company; "
+                      "Each column is three months' share of its company's last four quarters' revenue, the median company; "
                       "equal columns mean no season.", span=12, priority=1 if not blocks else 2)
-        q = H.busiest_quarter(m)
         if blocks and (seg_vis or ids is not NUMBERS_IDS):
             # polish171 (both live decks: the busiest-quarter chart shared a page with another finding's picture or table): the seasons
             # are a page of their own, under their own finding, so whatever sits on a page supports its title
-            own_season = S.section(ids["season_sec"], ids["sec"], "Busy and quiet quarters", H.headline("sector_lens", m, Q=q or "-"), [sb])
+            own_season = S.section(ids["season_sec"], ids["sec"], "Busy and quiet quarters", H.season_headline(m), [sb])
         else:                    # the guide's lens with no picture of its own beside its table: the seasons open its second page
-            blocks.append(_opens(sb, H.headline("sector_lens", m, Q=q or "-")) if blocks else sb)
+            blocks.append(_opens(sb, H.season_headline(m)) if blocks else sb)
     # polish171 (both live decks: "who leads each part", shares of the parts' revenue, beside the busiest-quarter chart): a table on a page
     # supports that page's finding; the parts' leaders and their shares are each part's own page's finding, so they are not repeated here
     # design round 3: the lines saying what is not shown stay on the lens page, after its pictures (alone at the back, or first on a
@@ -453,7 +455,7 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         blocks.insert(i + 1, words.model_copy(update={"span": 6}))
         seg_words = []
     blocks += seg_words
-    head = _lens_headline(ctx) if tiles is not None else H.headline("sector_lens", m, Q=H.busiest_quarter(m) or "-")
+    head = _lens_headline(ctx) if tiles is not None else H.season_headline(m)
     sec = S.section(ids["sec"], ids["sec"], title, head, blocks)
     return [sec] + ([own_season] if own_season is not None else [])
 

@@ -429,6 +429,11 @@ def minority_part(p: dict | None) -> float | None:
     return part if abs(part) >= 0.01 else None
 
 
+# what the one return on equity is, in a reader's words: every page that explains the figure says this (Release 236)
+ROE_WORDS = ("The shareholders' part of the last financial year's net profit, as a share of their equity (the average of the year's start and end). "
+             "It is the same figure on every page of the app.")
+
+
 def return_on_equity(profit: float | None, worth: float | None, worth_before: float | None) -> float | None:
     """The one return on equity (%): `profit` (the shareholders') over the average of the two year-ends' equity, or the year's own when the year
     before's isn't held. None on nil or negative equity at either end."""
@@ -761,6 +766,11 @@ def _pick(pages: dict) -> dict:
     return {**(con or std), "basis": "consolidated" if con else "standalone"}
 
 
+def has_capex(p: dict) -> bool:
+    """Whether a company's read holds the purchases of fixed assets it files."""
+    return any(str(k).lower().startswith("capex") for k in ((p.get("cashflow") or {}).get("rows") or {}))
+
+
 _pair = ThreadPoolExecutor(max_workers=8, thread_name_prefix="screener-pages")
 
 
@@ -815,6 +825,8 @@ class Screener(Source):
                 row = next((v for k, v in (data.items() if isinstance(data, dict) else ())
                             if isinstance(v, dict) and re.match(line, k, re.I)), None)
                 got = {str(k).strip(): num(str(v)) for k, v in (row or {}).items()}
+                if got:                                    # the years any line of the breakdown gives a figure for
+                    got["covers"] = sorted({str(c).strip() for v in data.values() if isinstance(v, dict) for c, x in v.items() if num(str(x)) is not None})
             except (httpx.HTTPError, ValueError):
                 got = {}
             self.cache.set(key, got, 6 * 3600 if got else 1800)
@@ -830,29 +842,47 @@ class Screener(Source):
         vals = [got.get(str(c).strip()) for c in cols]
         if not any(v is not None for v in vals):
             return p
-        return {**p, table: {**t, "rows": {**rows, name: vals}}}
+        gone = [str(c).strip() for c in cols if str(c).strip() not in (got.get("covers") or [])]
+        return {**p, table: {**t, "rows": {**rows, name: vals}, **({"capex_uncovered": gone} if name == "Capex" and gone else {})}}
+
+    def _kept_line(self, p: dict, table: str, name: str, parent: str, section: str, line: str, absent_for: int = 6 * 3600) -> dict:
+        """_with_line, read once for each read of the company's fundamentals (THEME-1): the answer, or its absence, is kept against the page's own
+        read time (`fetched_at`) for as long as the page is kept, so a second page build, or any other caller, from the same read of the fundamentals
+        asks the site nothing, and a busy or empty answer isn't asked again until the fundamentals themselves are read again (`absent_for`)."""
+        key = ("line-read", table, name, p.get("company_id"), p.get("basis"), p.get("fetched_at"))
+        dated = bool(p.get("company_id") and p.get("fetched_at"))
+        hit = self.cache.get(key) if dated else None
+        if hit is not None:
+            t = p.get(table) or {}
+            return {**p, table: {**t, **hit["with"], "rows": {**(t.get("rows") or {}), name: hit["row"]}}} if hit.get("row") else p
+        out = self._with_line(p, table, name, parent, section, line)
+        if dated:
+            t = out.get(table) or {}
+            got = {"row": t["rows"][name], "with": {k: t[k] for k in ("capex_uncovered",) if k in t}} if out is not p else {"row": None}
+            self.cache.set(key, got, 6 * 3600 if got["row"] else absent_for)
+        return out
 
     def with_cash(self, p: dict) -> dict:
         """`p` with a "Cash Equivalents" row in its balance sheet, from the site's breakdown of Other Assets (the
-        page itself folds cash into that line). Unchanged when the breakdown can't be read.
-
-        The breakdown is read once for each read of the company's fundamentals (THEME-1): the answer, or its absence, is kept against the page's
-        own read time (`fetched_at`) for as long as the page is kept, so a second page build, or any other caller, from the same read of the
-        fundamentals asks the site nothing, and a busy or empty answer isn't asked again until the fundamentals themselves are read again."""
-        key = ("cash-read", p.get("company_id"), p.get("basis"), p.get("fetched_at"))
-        if p.get("company_id") and p.get("fetched_at"):
-            hit = self.cache.get(key)
-            if hit is not None:
-                return {**p, "balance": hit["balance"]} if hit.get("balance") else p
-        out = self._with_line(p, "balance", "Cash Equivalents", "Other Assets", "balance-sheet", r"cash")
-        if p.get("company_id") and p.get("fetched_at"):
-            self.cache.set(key, {"balance": out.get("balance") if out is not p else None}, 6 * 3600)
-        return out
+        page itself folds cash into that line). Unchanged when the breakdown can't be read."""
+        return self._kept_line(p, "balance", "Cash Equivalents", "Other Assets", "balance-sheet", r"cash")
 
     def with_capex(self, p: dict) -> dict:
         """`p` with a "Capex" row in its cash flow statement: the fixed assets it bought each year, from the site's
-        breakdown of Cash from Investing Activity (the page shows only the total). Unchanged when it can't be read."""
-        return self._with_line(p, "cashflow", "Capex", "Cash from Investing Activity", "cash-flow", r"fixed assets purchased")
+        breakdown of Cash from Investing Activity (the page shows only the total). Unchanged when it can't be read. The years the breakdown gives no
+        line for at all are named in the table's `capex_uncovered` (Data Patterns' stops at Mar 2018): nothing is known of them, a nil least of all."""
+        return self._kept_line(p, "cashflow", "Capex", "Cash from Investing Activity", "cash-flow", r"fixed assets purchased", absent_for=900)
+
+    def with_lines(self, p: dict) -> dict:
+        """Release 236: the one way an Indian company's page is completed before its figures are worked out (deepdive.numbers): its cash and the
+        fixed assets it bought, each from the site's breakdown. `capex_unread`: no purchase line came (the source busy, or it gives none)."""
+        lender = bool(p.get("bank")) or any(str(k).lower().startswith("financing") for k in ((p.get("pl") or {}).get("rows") or {}))
+        for add in (self.with_cash,) if lender else (self.with_cash, self.with_capex):
+            try:
+                p = add(p)
+            except Exception as e:
+                print("screener:", add.__name__, type(e).__name__, str(e)[:100])
+        return p if lender or has_capex(p) else {**p, "capex_unread": True}
 
     def _both(self, base: str) -> list[tuple]:
         """[(kind, the page or the SourceError it raised)] for the consolidated and the standalone page, read at once."""

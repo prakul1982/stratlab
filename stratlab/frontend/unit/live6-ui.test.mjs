@@ -105,7 +105,9 @@ test("LIVE6-019: on a phone the heatmap's settings fold into one row with Option
 test("LIVE6-020: a page with part of it on a plan gets the page's plan note only once it has loaded and has none of its own", () => {
   const lock = src("components/PageLock.tsx");
   assert.match(lock, /export const LOADING = 'main \[aria-busy="true"\], main \.k-working:not\(\.inline\)';/);
-  assert.match(lock, /setLoading\(partial && !!document\.querySelector\(LOADING\)\);/);
+  // (updated on purpose, Release 236: the one look also keeps the note's place for the next visit)
+  assert.match(lock, /busy = !!document\.querySelector\(LOADING\);/);
+  assert.match(lock, /setLoading\(partial && busy\);/);
   assert.match(lock, /if \(!locked \|\| own \|\| loading \|\| !gate \|\| !me\) return null;/);
   // (updated on purpose, LIVE19B-009: a whole page's note waits for the title too: drawn at the top over "Opening…", it was taken away by the
   // scan page's own note lower down, CLS 0.085)

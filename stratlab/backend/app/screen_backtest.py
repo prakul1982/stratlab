@@ -37,7 +37,7 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
-from . import formula_screen as FS
+from . import demergers, formula_screen as FS
 from .engine import costs as C, verdict as V
 from .engine.indicators import rsi as _rsi, supertrend as _supertrend
 
@@ -182,7 +182,11 @@ def kept_prices(region: str, symbol: str, days: int, load) -> dict | None:
         if hit and now - hit[0] < PRICE_FOR and hit[1] >= days:
             _prices.move_to_end(key)
             return hit[2]
-    arr = compact(load(region, symbol, days))
+    # a demerger inside them, by the rule every test uses (demergers.py): a holding kept over it isn't a false loss
+    bars, parted = demergers.apply({"market": region, "type": "EQ", "symbol": symbol}, load(region, symbol, days) or [])
+    arr = compact(bars)
+    if arr is not None:
+        arr["demergers"] = parted
     with _lock:
         _prices[key] = (time.time(), days, arr)
         _prices.move_to_end(key)
@@ -345,6 +349,7 @@ class World:
         self.days, self.bench, self.names = days, bench, names
         self.cal = np.array(days, dtype="datetime64[D]")
         self.syms: dict[str, dict] = {}
+        self.demergers: dict[str, list] = {}         # the demergers each company's prices were adjusted for
         self._match: dict[tuple, list] = {}
 
     def add(self, sym: str, aligned: dict, rows: list[dict], bank: bool) -> None:
@@ -705,7 +710,9 @@ def run(spec: dict, deps, progress=None) -> dict:
     need = need_keys(spec["fields"], spec["rank_by"])
     names = dict(uni)
     world = World(days, bench, names)
+    parted = world.demergers
     say("prices", 0, len(uni))
+    demergers.hold(region, [s for s, _ in uni])
     done = missed = 0
     deadline = t0 + FETCH_BUDGET
 
@@ -714,6 +721,7 @@ def run(spec: dict, deps, progress=None) -> dict:
         px = kept_prices(region, sym, days_needed, deps.load)
         if px is None:
             return sym, None
+        parted[sym] = px["demergers"]
         return sym, (align(px, cal, columns(px, need)), annual_rows(deps.facts(region, sym)))
 
     with ThreadPoolExecutor(FETCH_WORKERS) as pool:
@@ -781,7 +789,8 @@ def finish(world: World, spec: dict, start: int, read: int, asked: int, t0: floa
             "holdings": base["history"], "names": {s: world.names.get(s, s) for s in used},
             "data": {"universe": asked, "read": read, "as_of": days[-1], "lag_days": LAG_DAYS, "fund_fields": [x for x in spec["fields"] if x in FUND_PIT],
                      "indicators": [x for x in spec["fields"] if x not in FUND_PIT]},
-            "verdict": v, "caveats": CAVEATS, "took": round(time.time() - t0, 1)}
+            "verdict": v, "demerger_note": demergers.note([r for s in used for r in world.demergers.get(s) or [] if r["ex_date"] <= days[-1]], days[f],
+                                                          where="in the basket"), "caveats": CAVEATS, "took": round(time.time() - t0, 1)}
 
 
 def _round(x, n=2):

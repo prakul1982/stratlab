@@ -304,6 +304,13 @@ def payable(fy: int, s: dict, tax: float, income: float, payments: list[dict], t
             "lines": [{"label": k, "amount": round(v, 2)} for k, v in lines]}
 
 
+def nothing_yet(fy: int, today: date) -> dict:
+    """standing() for a year with no sale, income, dividend or payment entered: what to add, never "nothing left to pay" (Release 236)."""
+    return {"fy": fy, "tax": 0.0, "tds": 0.0, "tcs": 0.0, "advance": 0.0, "self_assessment": 0.0, "paid": 0.0, "left": 0.0, "interest": 0.0, "fee": 0.0,
+            "net": 0.0, "status": "empty", "amount": 0.0, "running": today <= date(fy + 1, 3, 31),
+            "steps": [f"Nothing is entered for {fy_label(fy)} yet, so what you owe isn't known. Add your salary and other income, and upload your trades."]}
+
+
 def standing(fy: int, s: dict, tax: float, payments: list[dict], today: date, p: dict | None = None) -> dict:
     """tax106: the year's estimated tax with every tax already paid taken off, as "still to pay" or "refund due", for any
     year, the one still running included. `s` is schedule()'s result, `p` payable()'s for a year that has ended (it adds

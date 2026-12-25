@@ -218,6 +218,7 @@ def test_capex_comes_from_the_cash_flow_when_the_balance_sheet_cant_estimate_it(
     p = company()
     p.update(company_id="77", basis="standalone")
     p["balance"]["rows"]["Fixed Assets"] = [95, 80, 65, 50, 35, 20]   # shrinking: assets sold
+    del p["cashflow"]["rows"]["Capex"]             # (Release 236: the shared example carries its filed purchases; here they are not read yet)
     assert all(y["capex"] is None for y in deepdive.numbers(p)["years"][-3:])
     asked = []
 

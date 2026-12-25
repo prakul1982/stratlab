@@ -301,13 +301,14 @@ def _save_all(uid: str, rows: dict):
         db.delete_setting(_key(uid))
 
 
-def create(uid: str, inst: dict, tf: str, bars: list[dict], first: int, start: date, hidden: bool) -> dict:
+def create(uid: str, inst: dict, tf: str, bars: list[dict], first: int, start: date, hidden: bool, demergers: list | None = None) -> dict:
     rows = load_all(uid)
     while len(rows) >= MAX_OPEN:
         rows.pop(min(rows, key=lambda k: rows[k]["created"]))
     rid = secrets.token_hex(8)
     keep = {k: inst.get(k) for k in ("id", "symbol", "name", "exchange", "type", "lot", "step", "fno", "market", "currency", "tz") if k in inst}
     rows[rid] = {"id": rid, "inst": keep, "tf": tf, "bars": bars, "first": first, "start": start.isoformat(), "hidden": hidden,
+                 **({"demergers": demergers} if demergers else {}),
                  "created": datetime.now(timezone.utc).isoformat()}
     _save_all(uid, rows)
     return rows[rid]
