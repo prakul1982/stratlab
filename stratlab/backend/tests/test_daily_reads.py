@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from app import admin_jobs, daily_reads as D, db, mf_portfolio, mf_schemes, money_fx, money_mf_ter, rbi_rates
+from app import admin_jobs, daily_reads as D, db, mf_portfolio, mf_schemes, money_fx, money_mf_ter, rbi_rates, universes
 from tests import world as W
 from tests.fake_db import headers
 
@@ -39,6 +39,9 @@ def test_once_a_day_each_source_in_turn_and_one_failing_stops_no_other(w, monkey
         started(n, mod)
     monkeypatch.setattr(D.time, "sleep", lambda s: None)
     monkeypatch.setattr(money_fx, "ensure", lambda cur: ran.append("dollar"))
+
+    monkeypatch.setattr(universes, "refresh_sp500", lambda: None)
+    monkeypatch.setattr(D, "_liquid", lambda: None)
 
     def down():
         raise RuntimeError("the page is down")

@@ -31,9 +31,15 @@ def _wait(module, wait: float = WAIT) -> None:
         time.sleep(1)
 
 
+def _liquid() -> None:
+    from . import stock_futures, universes
+    universes.refresh_liquid(stock_futures.table().get("rows") or [])
+
+
 def steps() -> list[tuple[str, object]]:
-    from . import mf_portfolio, mf_schemes, money_fx, money_mf_ter, rbi_rates
+    from . import mf_portfolio, mf_schemes, money_fx, money_mf_ter, rbi_rates, universes
     return [("the dollar rate", lambda: money_fx.ensure("USD")), ("the Reserve Bank's rates", rbi_rates.current),
+            ("the S&P 500 list", universes.refresh_sp500), ("the most traded F&O stocks", _liquid),
             ("the fund table and scheme list", lambda: _wait(mf_schemes)), ("the fund costs", lambda: _wait(money_mf_ter)),
             ("the fund houses' portfolios", lambda: _wait(mf_portfolio))]
 

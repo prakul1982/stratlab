@@ -184,7 +184,8 @@ def registry() -> list[dict]:
     add("sgb_rate", "interest_rates", "Gold bond interest", f"{N.SGB_RATE}% a year on the issue price, {N.SGB_YEARS}-year term",
         "money_networth.py SGB_RATE", "https://www.rbi.org.in (SGB FAQs)")
     add("options_rate", "interest_rates", "Rate in the options model (Greeks, what-if)",
-        f"{_pct(G.RATE)} a year, near the 91-day T-bill cut-off yield", "options/greeks.py RATE",
+        f"{_pct(G.RATE)} a year, near the 91-day T-bill cut-off yield; live chains use the newest cut-off read each day, and this one while there is none",
+        "options/greeks.py RATE",
         "https://www.rbi.org.in (weekly T-bill auction results: 91-day cut-off 5.52% on 30 Sep 2026; repo 5.25%)",
         "2026-10-05")
 

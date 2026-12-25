@@ -313,9 +313,46 @@ def mail_checks() -> list:
                           to="/admin/system", action=r["action"] or "")]
 
 
+PRICE_DOWN = 3 * 3600         # the prices' source failing for this long, with no good answer between: the owner is told once
+PRICE_SOURCES = {"src:yahoo-finance": ("US, UK, European and Japanese prices, currencies and commodities",
+                                       "Pages show the last price StratLab read, with its date, until it answers.")}
+OWN_ALARM = {"broker"}        # its login has a light and a mail of its own (Services: Broker data)
+REMIND = 14                   # days between two mails about the same source
+
+
+def down_checks() -> list:
+    """The self-fixer's check on every outside source nobody in Admin can fix (Release 242: one could be Down for a week as a row on a card,
+    with no mail). One that gave no good answer for DOWN_AFTER, or a price source for PRICE_DOWN, is one mail in REMIND days: it says what
+    pages show meanwhile, and that nothing is asked for now. Measured to the last failed read, as judge() does, so a quiet weekend is none."""
+    from . import autofix
+    _load()
+    with _lock:
+        st = {k: dict(v) for k, v in _st.items()}
+    out = []
+    for k in [*PRICE_SOURCES, *sorted(set(st) - set(PRICE_SOURCES))]:
+        row = st.get(k) or {}
+        label, feeds, owner_fix, to = KNOWN.get(k, (row.get("label") or k, "", False, "/admin/data"))
+        if owner_fix or k in OWN_ALARM:
+            continue
+        price = PRICE_SOURCES.get(k)
+        fails, fail_at = int(row.get("fails") or 0), row.get("fail_at") or 0
+        since = row.get("since") or fail_at
+        down = fails >= FAILS_LASTING and (fail_at - since >= PRICE_DOWN if price else fail_at - since >= DOWN_AFTER)
+        # no error text or hours: the same fault stays one issue whatever the source answers each time
+        what = (f"{price[0]} haven't come for over {PRICE_DOWN // 3600} hours: their source doesn't answer." if price else
+                f"no good answer for over a day{f'. It feeds {feeds}' if feeds else ''}.")
+        meanwhile = price[1] if price else "Pages that need it show their last good copy."
+        out.append(autofix.Check(id=f"source-down:{k}", name="Price source" if price else label, owner_only=True, to=to, remind=REMIND,
+                                 problem=what if down else None,
+                                 action=f"{meanwhile} StratLab keeps asking, and this clears by itself with the next good answer. If it lasts for "
+                                        "days, ask for another source in the next work session."))
+    return out
+
+
 def _register() -> None:
     from . import autofix
     autofix.source(mail_checks)
+    autofix.source(down_checks)
 
 
 _register()

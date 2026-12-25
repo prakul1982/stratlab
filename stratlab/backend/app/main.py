@@ -44,7 +44,7 @@ from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
 from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
-from . import autofix, daily_reads, job_status, job_watch, source_health
+from . import autofix, daily_reads, job_status, job_watch, source_health, typed_tables
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
 from . import guest_try  # noqa: E402  (conv101: try one idea without signing in)
@@ -226,12 +226,10 @@ def _scan_alert_ok(profile: dict) -> bool:
 
 
 def alert_quotes(region: str, syms: list[str]) -> dict:
-    """Quotes for a batch of stocks: one broker call for India when the feed is up, else the research quotes."""
-    if region == "IN" and kite.ready():
-        try:
-            return kite.quote(syms)
-        except Exception:
-            pass
+    """Quotes for the alerts that fire on a price: India's from the broker's live feed alone, in one call. While it is down there are none
+    and the alerts wait for it (Release 242: they went on from a delayed price, so one could fire 15 minutes late as if it were live)."""
+    if region == "IN":
+        return kite.quote(syms) if kite.ready() else {}
     return research_hub.quotes(region, syms)
 
 
@@ -3073,8 +3071,14 @@ def alert_seed(region: str, sym: str) -> dict | None:
     that can't be reached doesn't block saving; a stock with no price does."""
     try:
         q = alert_quotes(region, [sym]) or {}
+        live = region != "IN" or kite.ready()
     except Exception:
-        return None
+        q, live = {}, False
+    if region == "IN" and not live and not q:
+        # the live feed is down: the alert starts from its first live price; a delayed one only says that the stock exists
+        delayed = _quiet(research_hub.quotes, region, [sym])
+        if not delayed or (delayed.get(sym) or {}).get("price") is not None:
+            return None
     hit = q.get(sym)
     if not hit or not isinstance(hit.get("price"), (int, float)):
         err(400, "no_price", f"There's no price for {sym} in {'India' if region == 'IN' else 'the US'}. Check the ticker.")
@@ -4019,7 +4023,7 @@ def investor_home(region: str = "IN", profile=Depends(current_profile)):
     except Exception:
         quad = {}
     # one price source with the List tab: the same quotes call, each with the time of its last trade
-    quotes = _quiet(research_hub.quotes, region, syms) or {}
+    quotes = _quiet(research_hub.page_quotes, region, syms) or {}
 
     def one(sym):
         problem, key = None, f"US:{sym}" if us else sym
@@ -4304,7 +4308,9 @@ def _prices_at(quotes: list[dict], india: bool = False) -> str:
     `india`: Indian stocks, whose last trades after the bell (the closing session, up to 15:59) are the 15:30 close's price, so
     the stamp stops at the close (LIVE1B-008: "Prices as of 15:59 IST" for an India-only list)."""
     now = datetime.now(timezone.utc)
-    t = holdings.latest_trade(quotes, now) or now
+    kept = [str(q["at"]) for q in quotes if q.get("kept") and q.get("at")]
+    # Release 242: a price kept from before (its source not answering) dates the list by the oldest of them, never by the fresh ones beside it
+    t = datetime.fromisoformat(min(kept).replace("Z", "+00:00")) if kept else holdings.latest_trade(quotes, now) or now
     return (holdings.at_close(t) if india else t).isoformat(timespec="minutes")
 
 
@@ -4377,7 +4383,7 @@ def _read_prices(ind: list[dict], us: list[str]) -> dict:
     quotes = {**quotes, **closed}
     us_quotes = {}
     for n in range(0, len(us), 24):          # the US prices are read 24 at a time
-        us_quotes.update({k: v for k, v in (_quiet(research_hub.quotes, "US", us[n:n + 24]) or {}).items() if v})
+        us_quotes.update({k: v for k, v in (_quiet(research_hub.page_quotes, "US", us[n:n + 24]) or {}).items() if v})
     rate, rate_at = usd_inr_read() if us else (None, None)
     by = {k: sum(q.get("from") == k for q in closed.values()) for k in ("close", "file")}
     in_q, us_q = [q for q in quotes.values() if q], [q for q in us_quotes.values() if q]
