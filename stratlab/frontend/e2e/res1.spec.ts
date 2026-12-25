@@ -168,16 +168,16 @@ test("corporate actions: a table a day with the price now, the payment's yield a
   await expect(icici).toContainText("lakh cr");                // the market value
   await expect(page.getByTestId("actions-prices")).toContainText(/Prices as of \d|last close/);
   // narrowed by the kind of action, by sector, and the count says how many
-  if (phone) await page.getByRole("button", { name: /^Filters/ }).click();
-  const filters = page.getByRole("region", { name: "Filters" });
+  // (changed on purpose, Release 241: the filters are drop-downs on show over the picture, on a phone too; every one the card had is here)
+  const filters = page.getByTestId("filter-bar");
   // (updated on purpose, fix15 LIVE12A-008: with no filter on, a size no company has is not offered; once the table is narrowed every
   // size is, and picking one with none says so)
-  await expect(filters.getByRole("button", { name: /^Micro 0$/ })).toHaveCount(0);
+  await expect(filters.getByLabel("Company size").locator("option", { hasText: /^Micro \(0\)$/ })).toHaveCount(0);
   await filters.getByLabel("Kind of action").selectOption("split");
   await expect(page.getByRole("row", { name: /VEDL/ }).first()).toBeVisible();
   await expect(page.getByRole("row", { name: /ICICIBANK/ })).toHaveCount(0);
   await expect(count).toContainText("shown");
-  await filters.getByRole("button", { name: /^Micro/ }).click();
+  await filters.getByLabel("Company size").selectOption("micro");
   await expect(page.getByText("No action matches these filters")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).first().click();
   await expect(page.getByTestId("actions-day").first()).toBeVisible();

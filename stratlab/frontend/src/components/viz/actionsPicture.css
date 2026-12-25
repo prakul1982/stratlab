@@ -1,0 +1,25 @@
+/* The corporate actions page's picture (ActionsPicture.tsx): the line of ex-dates, the cards ahead, what has just gone. */
+.act-weekend { fill: var(--chip); opacity: .7; }
+.act-now { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.act-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin: 0; padding: 0; list-style: none; }
+.act-ahead { border-top: 1px solid var(--line); }
+.act-cards > li { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 14px 20px 16px 24px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 -1px -1px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.act-cards a { font-size: 15px; font-weight: 600; color: var(--ink); text-decoration: none; } .act-cards a:hover, .act-gone a:hover { color: var(--blue-ink); text-decoration: underline; }
+.act-cards b { margin: 4px 0 0; font-size: 14px; font-weight: 400; color: var(--ink); }
+.act-day { display: flex; align-items: center; gap: 7px; } .act-day::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.act-note { margin: 0; padding: 12px 24px; border-top: 1px solid var(--line); }
+.act-ahead ~ .viz-part, .act-note ~ .viz-part, [data-testid="actions-picture"] > .viz-part + .viz-part { border-top: 1px solid var(--line); }
+.act-gone-t { margin: 0; font-size: var(--t-body); font-weight: 600; } .act-gone-t .k-note { font-weight: 400; }
+.act-gone { margin: 0; padding: 0; list-style: none; }
+.act-gone > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 92px; gap: 4px 16px; align-items: baseline; min-height: 40px; padding: 9px 6px 9px 14px; border-top: 1px solid var(--line); position: relative; font-size: 14px; color: var(--ink-2); }
+.act-gone > li::before { content: ""; position: absolute; left: 0; top: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.act-gone a { font-weight: 600; color: var(--ink); text-decoration: none; } .act-gone .act-when { text-align: right; color: var(--muted); white-space: nowrap; font-size: 13px; }
+.act-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); min-height: 32px; }
+
+@media (max-width: 640px) {
+  .act-cards > li { padding: 14px 16px; }
+  .act-cards a, .act-gone a { display: flex; align-items: center; min-height: 44px; margin: -8px 0; }
+  .act-gone > li { grid-template-columns: minmax(0, 1fr) auto; } .act-gone > li > span:nth-of-type(1) { grid-row: 2; grid-column: 1 / -1; }
+  .act-note { padding: 12px 16px; }
+}
+.act-tools { justify-content: flex-end; }

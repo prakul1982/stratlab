@@ -4,17 +4,26 @@ import { SCOPE_OPTIONS } from "../lib/companyScope";
 import { useCompanyScope } from "../lib/useCompanyScope";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
-import { ago, fmtTime, marketTz, pctPlain, price } from "../lib/format";
+import { ago, fmtTime, istToday, marketTz, pctPlain, price } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { LIVE_ROWS, useRowQuotes } from "../lib/rowQuotes";
 import { pricesNote, sessionDayOf } from "../lib/rowReads";
 import { REGION_NAME, saveRegion, savedRegion, screenCap, type Region } from "../lib/research";
 import { RegionSwitch } from "../components/Research";
 import { ActionCell, ActionFigure, KIND_NAME, exDay, recordCell, type ActionKind, type CorpAction } from "../components/CorpActions";
-import { CalendarFilters, NO_CAL, SIZE_NAME, calCount, keepFilters, keptFilters, type CalFilters, type Facets } from "../components/CalendarFilters";
+import { SIZE_NAME, indexChoices, type CalFilters, type Facets } from "../components/CalendarFilters";
+import { ActionsPicture } from "../components/viz/ActionsPicture";
+import { ColumnPick, FilterBar, Pick, PictureWait, shownColumns } from "../components/viz";
+import { CORP_VIEW, type ActionMark } from "../lib/actionsLine";
+import { sizeChoices } from "../lib/calendarWeeks";
+import { csvName } from "../lib/csv";
+import { downloadCsv } from "../lib/csvDownload";
+import { useViewState } from "../lib/viewState";
 import { Info } from "../components/ui";
 import { Earlier } from "../components/Earlier";
-import { Card, CardHead, CheckField, DataTable, EmptyState, ErrorState, Field, PageHeader, Seg, Select, Skeleton, StockPicker, type Column } from "../components/kit";
+import { Card, CardHead, CheckField, DataTable, EmptyState, ErrorState, Field, PageHeader, Seg, StockPicker, type Column } from "../components/kit";
+import { tableCsv } from "../components/kit/DataTable";
+import { Download } from "../components/IconsLite";
 
 /** A row of the calendar with what the app keeps about its company (the same facts the results calendar's table has). */
 export interface ActionRow extends CorpAction {
@@ -27,41 +36,40 @@ interface CalendarView {
   total: number; matching: number; unknown_size: number; filters: CalFilters; facets: Facets;
   /** site89b (server paging): each list's whole count (its rows come a page at a time), and every ex-date of the rows that match */
   ahead_total?: number; recent_total?: number; days?: string[];
+  /** Release 241: every action the filters leave, in a few words, for the page's timeline */ marks?: ActionMark[];
 }
 type Part = "ahead" | "recent";
 
-const KEEP = "stratlab.corp.filters.v1";
-const NO_FILTERS: CalFilters = { ...NO_CAL, sort: "date" };
+/** The least a payment is of the price, for the filter: the same yield the table shows, at the last close. */
+const LEAST = [{ value: "", label: "Any" }, ...["0.5", "1", "2", "3", "5"].map((v) => ({ value: v, label: `${v}% or more` }))];
+/** Columns the table can add (Columns in its head): what the exchange's notice says, and the company's sector and indices. */
+const EXTRA = ["filed", "sec", "idx"];
 const SORT_NAME: Record<string, string> = { date: "Ex-date, soonest first", cap: "Market value, largest first", yield: "Yield of the payment, highest first", name: "Company name" };
 
 export function CorpActionsPage() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const fromUrl = params.get("region")?.toUpperCase();
   const [region, setRegionState] = useState<Region>(fromUrl === "US" || fromUrl === "IN" ? fromUrl : savedRegion());
   const [scope, setScope] = useCompanyScope();
-  const kind = params.get("kind") ?? "";
+  const { view: f, set, reset, changed } = useViewState("corp", CORP_VIEW, { sort: Object.keys(SORT_NAME), fo: ["", "1"], least: LEAST.map((o) => o.value), kind: ["", ...Object.keys(KIND_NAME)] }, ["on"]);
+  const kind = f.kind;
   const { fail, notify } = useApp();
   const [q, setQ] = useState("");
   const [data, setData] = useState<CalendarView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  const [filters, setFilters] = useState<CalFilters>(() => keptFilters(KEEP, NO_FILTERS));
   // another market or another set of companies is a different list: the find-a-company text and the old list don't carry over
   const [shownFor, setShownFor] = useState(`${region}|${scope}`);
   if (shownFor !== `${region}|${scope}`) { setShownFor(`${region}|${scope}`); setQ(""); setData(null); }
-  // a sector or an index of one market is not the other's
-  const [filtersFor, setFiltersFor] = useState(region);
-  if (filtersFor !== region) { setFiltersFor(region); setFilters((f) => ({ ...f, sector: "", index: "", fo: false })); }
-  useEffect(() => { keepFilters(KEEP, filters); }, [filters]);
-  const set = (p: Partial<CalFilters>) => setFilters((f) => ({ ...f, ...p }));
-  const sortName = filters.sort || "date";
-
-  const setParam = (k: string, v: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }); };
-  const setRegion = (r: Region) => { setRegionState(r); saveRegion(r); setParam("region", r); };
+  const setRegion = (r: Region) => {
+    setRegionState(r); saveRegion(r);
+    // a sector or an index of one market is not the other's; one write of the address, the market with it
+    set({ sector: "", index: "", fo: "", on: "", region: r } as Partial<typeof CORP_VIEW>);
+  };
 
   const listQs = () => {
-    const qs = new URLSearchParams({ region, scope, kind, q: scope === "all" ? q : "", size: filters.size.join(","), sector: filters.sector, index: filters.index,
-      fo: filters.fo ? "true" : "", on: filters.on, sort: sortName });
+    const qs = new URLSearchParams({ region, scope, kind, q: scope === "all" ? q : "", size: f.size, sector: f.sector, index: f.index,
+      fo: f.fo && region === "IN" ? "true" : "", on: f.on, sort: f.sort, yield_min: f.least });
     for (const [k, v] of [...qs]) if (v === "") qs.delete(k);
     return qs;
   };
@@ -83,7 +91,7 @@ export function CorpActionsPage() {
       }).catch((e) => live && setError((e as Error).message));
     }, q ? 300 : 0);
     return () => { live = false; clearTimeout(t); };
-  }, [region, scope, kind, q, tries, filters, sortName]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [region, scope, kind, q, tries, f.size, f.sector, f.index, f.fo, f.on, f.sort, f.least]);   // eslint-disable-line react-hooks/exhaustive-deps
   const asking = useRef<string | null>(null);     // the page being read: the end of the rows can be reached twice before the page redraws
   const loadPart = (part: Part) => {
     if (!data || busy) return;
@@ -119,12 +127,19 @@ export function CorpActionsPage() {
   };
   const empty = data && !data.ahead.length && !data.recent.length;
   const lookBack = (data?.recent_days ?? 14) >= 28 ? "Last four weeks" : "Last two weeks";
-  const n = calCount(filters, "date") + (kind ? 1 : 0);
+  const n = changed - (f.sort !== "date" ? 1 : 0) - (f.cols ? 1 : 0);      // how many filters are set
   const cur = region === "IN" ? "INR" : "USD";
   const showMine = scope === "all";
   const dayNames = data?.days ?? [...new Set([...(data?.ahead ?? []), ...(data?.recent ?? [])].map((r) => r.ex_date))].sort();
 
-  const columns: Column<ActionRow>[] = [
+  /** One payment as a share of the price now, in words, or null when it has none. */
+  const share = (r: ActionRow): string | null => {
+    const x = quotes[r.symbol]?.price ?? r.last;
+    const y = r.kind === "dividend" && r.amount && x ? (r.amount / x) * 100 : null;
+    // a payment under 0.005% of the price is "<0.01%", not a yield of "0.00%" (LIVE10B-045: MRF's ₹3 on ₹1,28,750)
+    return y == null ? null : y > 0 && y < 0.005 ? "<0.01%" : pctPlain(y, 2);
+  };
+  const allColumns: Column<ActionRow>[] = [
     { key: "co", header: "Company", rowHeader: true, wrap: true, cell: (r) => (
       <span className="k-stack">
         <span className="res-sym">
@@ -142,14 +157,32 @@ export function CorpActionsPage() {
       if (x?.price != null) return <span title={x.at ? `Read ${fmtTime(x.at, { tz: marketTz(region), zone: true })}` : undefined}>{price(x.price, cur)}</span>;
       return r.last == null ? <span className="k-muted">–</span> : <span className="k-muted" title={r.last_at ? `Last close, ${exDay(r.last_at)}` : "Last close"}>{price(r.last, cur)}</span>;
     } },
-    { key: "yld", header: "Yield of this payment", numeric: true, info: "A dividend's amount over the price now (the last close when no live price is in): what this one payment is, as a share of the price. It is not the year's dividend yield. Only dividends have one.", cell: (r) => {
-      const x = quotes[r.symbol]?.price ?? r.last;
-      const y = r.kind === "dividend" && r.amount && x ? (r.amount / x) * 100 : null;
-      // a payment under 0.005% of the price is "<0.01%", not a yield of "0.00%" (LIVE10B-045: MRF's ₹3 on ₹1,28,750)
-      return y == null ? <span className="k-muted">–</span> : <>{y > 0 && y < 0.005 ? "<0.01%" : pctPlain(y, 2)}</>;
-    } },
+    { key: "yld", header: "Yield of this payment", numeric: true, info: "A dividend's amount over the price now (the last close when no live price is in): what this one payment is, as a share of the price. It is not the year's dividend yield. Only dividends have one.", cell: (r) => share(r) ?? <span className="k-muted">–</span> },
     { key: "cap", header: "Market value", numeric: true, cell: (r) => (r.cap == null ? <span className="k-muted">–</span> : <span title={r.band ? `${SIZE_NAME[r.band]} company` : undefined}>{screenCap(r.cap, r.region)}</span>) },
+    ...(region === "US" ? [{ key: "pay", header: "Paid on", cell: (r: ActionRow) => (r.pay_date ? exDay(r.pay_date) : <span className="k-muted">Not given</span>), sortValue: (r: ActionRow) => (r.pay_date ? Date.parse(r.pay_date) : null) }] : []),
+    { key: "filed", header: "As filed", wrap: true, cell: (r) => r.purpose || <span className="k-muted">–</span> },
+    { key: "sec", header: region === "IN" ? "Sector" : "Industry division", wrap: true, cell: (r) => r.sector ?? <span className="k-muted">–</span> },
+    { key: "idx", header: "Indices", wrap: true, cell: (r) => r.indices?.join(", ") || <span className="k-muted">–</span> },
   ];
+  const columns = shownColumns(allColumns, f.cols, EXTRA);
+  // one file of the whole list (Release 241: people file their tax from it): every page of both lists read first, each action with its ex-date
+  const [saving, setSaving] = useState(false);
+  const saveAll = async () => {
+    if (!data || saving) return;
+    setSaving(true);
+    try {
+      const got: Record<Part, ActionRow[]> = { ahead: [...data.ahead], recent: [...data.recent] };
+      for (const part of ["recent", "ahead"] as const) while (got[part].length < totalOf(part)) {
+        const qs = listQs(); qs.set("part", part); qs.set("offset", String(got[part].length));
+        const more = (await api<CalendarView>(`/research/corp-actions?${qs}`))[part].filter((r) => !got[part].some((c) => c.id === r.id));
+        if (!more.length) break;
+        got[part].push(...more);
+      }
+      const t = tableCsv<ActionRow>([{ key: "ex", header: "Ex-date", csv: (r) => r.ex_date.slice(0, 10), cell: () => null }, { key: "sym", header: "Symbol", csv: (r) => r.symbol, cell: () => null }, { key: "nm", header: "Company", csv: (r) => r.name ?? "", cell: () => null },
+        { key: "rd", header: "Record date", csv: (r) => r.record_date ?? "", cell: () => null }, ...allColumns.filter((c) => !["co", "rec"].includes(c.key))], [...got.recent.reverse(), ...got.ahead]);
+      downloadCsv(csvName("corporate actions all", istToday()), t.head, t.rows);
+    } catch (e) { fail(e); } finally { setSaving(false); }
+  };
 
   // the last day's table of a list carries the list's AUTO-LOAD: its next page is asked for as the reader nears the end of it
   const day = (rows: ActionRow[], d: string, part: Part, last: boolean) => {
@@ -165,8 +198,21 @@ export function CorpActionsPage() {
   };
   const groups = (rows: ActionRow[], part: Part) => <div className="k-stack">{[...new Set(rows.map((r) => r.ex_date))].map((d, i, days) => day(rows, d, part, i === days.length - 1))}</div>;
 
+  // the filters' own choices are kept while the next answer is on its way, so the row never empties
+  const kept = useRef<{ region: Region; facets: Facets } | null>(null);
+  if (data?.facets) kept.current = { region: data.region, facets: data.facets };
+  const facets = kept.current?.region === region ? kept.current.facets : null;
+  // a size with no company is offered only once the table is narrowed (LIVE12A-008); a single size says how many it has
+  const has = (id: string) => n > 0 || !facets || (facets.sizes.find((x) => x.id === id)?.count ?? 0) > 0;
+  const sizes = sizeChoices(SIZE_NAME).filter((o) => o.value === f.size || o.value.split(",").every((id) => !id || has(id)))
+    .map((o) => (o.value && !o.value.includes(",") && facets ? { ...o, label: `${o.label} (${facets.sizes.find((x) => x.id === o.value)?.count ?? 0})` } : o));
+  const plural = (k: number) => `${k.toLocaleString("en-IN")} ${k === 1 ? "action" : "actions"}`;
+  const shown = data ? data.matching ?? data.ahead.length + data.recent.length : 0, whole = data?.total ?? shown;
+  const countLine = !data ? "Counting…" : n || shown !== whole ? `${plural(whole)} · ${shown.toLocaleString("en-IN")} shown` : plural(whole);
+  const marks: ActionMark[] = data ? data.marks ?? [...data.recent].reverse().concat(data.ahead) : [];
   return (
     <div className="k-page">
+      <div className="viz-title">
       <PageHeader eyebrow={eyebrowOf("/research/corporate-actions")} title="Dividends, bonuses and splits" asOf={data?.updated_at} asOfPending={!data && !error} asOfLabel="Updated" asOfTz={marketTz(region)}
         lede={region === "IN"
           ? "Dividends, bonus issues, splits, buybacks, rights issues and demergers by ex-date, as companies announced them to the exchange."
@@ -178,16 +224,24 @@ export function CorpActionsPage() {
         <RegionSwitch region={region} setRegion={setRegion} />
         <Seg label="Which companies" value={scope} onChange={setScope} options={SCOPE_OPTIONS} />
       </div>
-      <CalendarFilters region={region} facets={data?.facets ?? null} filters={filters} set={set} firstSort="date" sorts={SORT_NAME} active={n}
-        total={data?.total ?? null} matching={data?.matching ?? null} unknownSize={data?.unknown_size ?? 0} testId="actions-count" noun="action"
-        onClear={() => { setFilters(NO_FILTERS); setParam("kind", ""); }}
-        days={[{ value: "", label: "Every day" }, { value: "today", label: "Today" }, { value: "tomorrow", label: "Tomorrow" }, ...dayNames.map((d) => ({ value: d, label: exDay(d) }))]}
-        search={<>
-          {scope === "all" && (
-            <Field key={region} label="Find a company">
-              {(id) => <StockPicker id={id} market={region} onText={setQ} onPick={(s) => setQ(s)} placeholder={region === "IN" ? "Like TCS or Infosys" : "Like AAPL or Apple"} />}
-            </Field>
-          )}
+      </div>
+      <FilterBar changed={n + (f.sort !== "date" ? 1 : 0) + (f.cols ? 1 : 0)} onReset={reset} count={<span data-testid="actions-count">{countLine}</span>}>
+        {scope === "all" && (
+          <Field key={region} label="Find a company">
+            {(id) => <StockPicker id={id} market={region} onText={setQ} onPick={(s) => setQ(s)} placeholder={region === "IN" ? "Like TCS or Infosys" : "Like AAPL or Apple"} />}
+          </Field>
+        )}
+        <Pick label="Kind of action" value={kind} fallback="" onChange={(v) => set({ kind: v })} options={[{ value: "", label: "Every kind" }, ...(Object.keys(KIND_NAME) as ActionKind[]).map((k) => ({ value: k, label: KIND_NAME[k] }))]} />
+        <Pick label="Day" value={f.on} fallback="" onChange={(v) => set({ on: v })} options={[{ value: "", label: "Every day" }, { value: "today", label: "Today" }, { value: "tomorrow", label: "Tomorrow" }, ...dayNames.map((d) => ({ value: d, label: exDay(d) }))]} />
+        <Pick label="Company size" value={f.size} fallback="" onChange={(v) => set({ size: v })} options={sizes} />
+        <Pick label={region === "IN" ? "Sector" : "Industry division"} value={f.sector} fallback="" onChange={(v) => set({ sector: v })}
+          options={[{ value: "", label: "All" }, ...(facets?.sectors ?? []).map((x) => ({ value: x.name, label: `${x.name} (${x.count})` })), ...(f.sector && !facets?.sectors.some((x) => x.name === f.sector) ? [{ value: f.sector, label: f.sector }] : [])]} />
+        <Pick label="Index" value={f.index} fallback="" onChange={(v) => set({ index: v })} options={[{ value: "", label: "Any" }, ...indexChoices(facets?.indices ?? [], f.index).map((i) => ({ value: i.id, label: `${i.name} (${i.count})` }))]} />
+        {region === "IN" && <Pick label="F&O" value={f.fo} fallback="" onChange={(v) => set({ fo: v })} options={[{ value: "", label: "All stocks" }, { value: "1", label: `F&O stocks only${facets?.fo != null ? ` (${facets.fo})` : ""}` }]} />}
+        <Pick label="This payment's yield" value={f.least} fallback="" onChange={(v) => set({ least: v })} options={LEAST} />
+        <Info label="About these filters">{region === "IN" ? "Company size is by rank in market value among the listed companies the app keeps, as for the screener: large is the 100 largest, mid the 101st to 250th, small the 251st to 500th, micro the rest. F&O stocks are the ones the exchange trades futures and options in, from its lot-size file." : "Company size is by market value: large $10 billion and up, mid $2 to 10 billion, small $300 million to 2 billion, micro under $300 million."} The yield is one payment over the last close; only dividends have one.</Info>
+      </FilterBar>
+      <div className="act-alert">
           {/* the alerts line's place is held until the calendar arrives: it no longer drops the filters card's foot by a line (LIVE9B-013: 0.50) */}
           {!data && !error && <span className="k-meta-wait" aria-hidden="true"><CheckField checked={false} onChange={() => undefined} label="Message me when my stocks announce a corporate action, and the evening before an ex-date" /></span>}
           {data && (
@@ -195,18 +249,14 @@ export function CorpActionsPage() {
               label={<>Message me when my stocks announce a corporate action, and the evening before an ex-date
                 <Info>Sent by phone notification or Telegram, whichever you set up in Settings. Your stocks are your watchlist, holdings, notebooks and paper sessions. The My Stocks newsletter lists the week's ex-dates too.</Info></>} />
           )}
-        </>}>
-        <Field label="Kind of action">
-          {(id) => <Select id={id} value={kind} onChange={(v) => setParam("kind", v)}
-            options={[{ value: "", label: "Every kind" }, ...(Object.keys(KIND_NAME) as ActionKind[]).map((k) => ({ value: k, label: KIND_NAME[k] }))]} />}
-        </Field>
-      </CalendarFilters>
+          {(data?.unknown_size ?? 0) > 0 && <span className="k-note k-muted" data-testid="cal-unsized">{data!.unknown_size} {data!.unknown_size === 1 ? "company has" : "companies have"} no market value kept yet, so a size can't place {data!.unknown_size === 1 ? "it" : "them"}.</span>}
+      </div>
       {error && <ErrorState title="The calendar couldn't be opened" action={{ label: "Try again", onClick: () => setTries((x) => x + 1) }}>{error}</ErrorState>}
-      {!data && !error && <Card><Skeleton label="Opening the corporate actions calendar" lines={4} /></Card>}
+      {!data && !error && <Card className="viz-card"><PictureWait high={560} label="Opening the corporate actions calendar" /></Card>}
       {data && empty && (
         <Card>
           <EmptyState title={n ? "No action matches these filters" : scope === "mine" ? (data.mine_count ? "None of your stocks has an ex-date in this window" : "No stocks to show ex-dates for yet") : "Nothing announced for this window"}
-            action={n ? { label: "Clear filters", onClick: () => { setFilters(NO_FILTERS); setParam("kind", ""); } } : scope === "mine" ? { label: "See all companies", onClick: () => setScope("all") } : undefined}>
+            action={n ? { label: "Clear filters", onClick: reset } : scope === "mine" ? { label: "See all companies", onClick: () => setScope("all") } : undefined}>
             {n ? `${data.total.toLocaleString("en-IN")} ${data.total === 1 ? "action is" : "actions are"} listed in this window; none meets every filter.`
               : scope === "mine"
               ? (data.mine_count ? `None of your ${REGION_NAME[region]} stocks has an ex-date in this window.` : `You have no ${REGION_NAME[region]} stocks yet: they come from your watchlist, holdings, notebooks and paper sessions.`)
@@ -216,6 +266,15 @@ export function CorpActionsPage() {
       )}
       {data && !empty && (
         <>
+          <Card className="viz-card" label="Ex-dates, gone by and ahead">
+            <ActionsPicture marks={marks} today={data.today} region={region} cur={cur} lookBack={lookBack} aheadTotal={totalOf("ahead")} onMore={() => loadPart("ahead")}
+              ahead={data.ahead.map((r) => ({ ...r, pct: share(r), now: quotes[r.symbol]?.price != null ? price(quotes[r.symbol]!.price!, cur) : r.last != null ? price(r.last, cur) : null }))}
+              controls={<Pick label="Sort by" value={f.sort} fallback="date" onChange={(v) => set({ sort: v })} options={Object.entries(SORT_NAME).map(([value, label]) => ({ value, label }))} />} />
+          </Card>
+          <div className="k-toolbar act-tools">
+            <ColumnPick all={allColumns} value={f.cols} extra={EXTRA} onChange={(v) => set({ cols: v })} />
+            <button type="button" className="btn quiet sm" onClick={saveAll} disabled={saving} data-testid="actions-all-csv"><Download size={16} />{saving ? "Reading every action…" : "Download every action (CSV)"}</button>
+          </div>
           {/* always there, and when it has nothing it says why (RC1-006: the US list was empty with no word) */}
           <Card>
             <CardHead title="Coming up" />

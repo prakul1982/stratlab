@@ -6,7 +6,7 @@ import { bandText, expectedText, minText, sharesText, sizeText, spanText, timesT
 import { dayIso, ipoTimeline, listedMoves, movesFacts, shortName, stageLine, type IpoView, type Row } from "../../lib/ipoView";
 import { moveScale } from "../../lib/viz";
 import { Card, ScrollList } from "../kit";
-import { Key, Pick, Spread, ViewControls, type SpreadItem } from "../viz";
+import { Key, Pick, Spread, ViewControls, type SpreadItem } from "./index";
 import "./ipoPicture.css";
 
 const at = (d: number, from: number, to: number) => `${((d - from) / (to + 1 - from)) * 100}%`;

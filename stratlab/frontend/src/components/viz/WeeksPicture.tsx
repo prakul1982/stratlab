@@ -4,7 +4,7 @@ import { TYPE_NAME, type CalRow } from "../../lib/calendarRows";
 import { KIND, weeksGrid, type DayCell } from "../../lib/calendarWeeks";
 import { fmtDate } from "../../lib/format";
 import { shortName } from "../../lib/ipoView";
-import { Key, type SpreadTone } from "../viz";
+import { Key, type SpreadTone } from "./index";
 import "./weeksPicture.css";
 
 export const KIND_TONE: Record<CalRow["type"], SpreadTone> = { event: "gold", action: "pink", results: "blue", ipo: "up", call: "flat", money: "orange" };

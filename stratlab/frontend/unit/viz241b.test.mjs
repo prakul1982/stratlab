@@ -9,6 +9,7 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 
 const spread = await import("../src/lib/spread.ts");
 const ipo = await import("../src/lib/ipoView.ts");
+const { actionsLine, aheadGone, means } = await import("../src/lib/actionsLine.ts");
 
 const apart = (ps) => ps.every((p, i) => ps.every((q, j) => j <= i || Math.hypot(p.x - q.x, p.y - q.y) >= p.r + q.r));
 
@@ -99,4 +100,24 @@ test("India's company calls join the Calendar; the US's are its results days", (
   const [x] = callRows([r, { ...r, id: "B", region: "US" }, { ...r, id: "C", date: "2027-02-01" }], "2027-01-10", () => "10:00 IST");
   assert.equal(x.detail, "Analyst or investor meet · to Wed 30 Dec · 10:00 IST"); assert.equal(x.type, "call");
   assert.equal(callRows([r, { ...r, id: "B", region: "US" }, { ...r, id: "C", date: "2027-02-01" }], "2027-01-10", () => null).length, 1);
+});
+
+test("the corporate actions line: every action drawn once on its ex-date, none over another, at any width", () => {
+  const mk = (i, d, kind = "dividend") => ({ id: `a${i}`, symbol: `S${i}`, name: null, kind, text: "Dividend", ex_date: d });
+  const marks = [...Array.from({ length: 23 }, (_, i) => mk(i, "2026-12-18")), mk(23, "2026-12-24", "bonus"), mk(24, "2026-12-25"), mk(25, "2027-01-08", "split")];
+  for (const w of [320, 990]) {
+    const l = actionsLine(marks, "2026-12-25", w, 150);
+    assert.equal(l.put.length, marks.length);
+    assert.ok(l.tall <= 150 + 1e-9, `${w}: ${l.tall}`);
+    const wide = w / (l.to - l.from + 1);
+    for (const [i, a] of l.put.entries()) {
+      const day = Math.round(Date.parse(`${a.m.ex_date}T00:00:00Z`) / 864e5) - l.from;
+      assert.ok(a.x - l.d / 2 >= day * wide - 1e-6 && a.x + l.d / 2 <= (day + 1) * wide + 1e-6, "inside its own day");
+      for (const b of l.put.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= l.d - 1e-6, "no two overlap");
+    }
+  }
+  assert.equal(actionsLine([], "2026-12-25", 900, 150), null);
+  assert.deepEqual(aheadGone(marks, "2026-12-25"), { ahead: 2, gone: 24 });                 // today's ex-date is ahead, as in the lists
+  assert.equal(means("dividend", "1.12%"), "1.12% of the price now");
+  assert.equal(means("dividend", null), "No price to hold it against");
 });

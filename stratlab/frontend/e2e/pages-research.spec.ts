@@ -301,7 +301,7 @@ test("corporate actions: the calendar, a company's actions, and a bonus applied 
   await expect(page.getByRole("row", { name: /TCS.*Bonus 1:1/ }).first()).toContainText("1 new share for every 1 held");
   await expect(page.getByRole("row", { name: /TCS.*Interim dividend/ }).first()).toContainText("₹11");
   await expect(page.getByText("Annual General Meeting")).toHaveCount(0);           // a meeting isn't an action
-  if (info.project.name === "phone") await page.getByRole("button", { name: /^Filters/ }).click();       // the filters sit behind a button on a phone
+  // (changed on purpose, Release 241: every filter is a drop-down on show on a phone too, no button in front of them)
   await page.getByRole("combobox", { name: "Kind of action" }).selectOption("bonus");
   await expect(page.getByText(/Dividend - Rs|₹5.50 a share/)).toHaveCount(0);
   await seeUnfolded(page, page.getByText("1 new share for every 1 held").first());

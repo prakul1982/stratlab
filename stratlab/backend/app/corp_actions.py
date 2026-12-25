@@ -1110,16 +1110,21 @@ SORTS = ("date", "cap", "yield", "name")          # ex-date (the order of the da
 PAGE = 50                            # rows of each list (ahead, gone by) in one page of the page's answer (site89b)
 
 
+MARK = ("id", "symbol", "name", "kind", "text", "ex_date", "record_date", "mine")       # what the page's timeline says of an action
+
+
 def view(region: str, uid: str, scope: str = "mine", q: str = "", kind: str = "", today: date | None = None, limit: int = 400, *,
          size=(), sector: str = "", index: str = "", fo: bool = False, on: str = "", sort: str = "date", desc: bool | None = None,
-         part: str = "", offset: int = 0) -> dict:
+         part: str = "", offset: int = 0, yield_min: float = 0) -> dict:
     """Ex-dates from today on, and the last two weeks: the user's own stocks, or every company in the calendar, narrowed by the kind of
     action, company size, sector, index, F&O and an ex-date, and sorted within each day. Each row carries what the app keeps about the
     company (market value, sector, last close, F&O, indices) and, for a dividend, its yield at that close.
 
     site89b (server paging): each list is answered a page of `limit` rows at a time; `part` ("ahead" or "recent") with `offset` asks for
     the next page of that list alone (the other comes back empty). `ahead_total` and `recent_total` count each list's rows, and `days`
-    lists every ex-date of the rows that match (for the day filter), so the page never needs every row to say them."""
+    lists every ex-date of the rows that match (for the day filter), so the page never needs every row to say them. Release 241: `marks`, on the first page
+    only, is every matching action in a few words (the page's timeline draws them all), and `yield_min` keeps the dividends that pay at
+    least this share of the last close."""
     today = today or local_today(region)
     part = part if part in ("ahead", "recent") else ""
     offset = max(0, int(offset or 0)) if part else 0
@@ -1141,7 +1146,8 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", kind: str = ""
         return out
 
     window = [rich(r) for r in cal["rows"] if (scope == "all" or r["symbol"] in mine) and (not q or q in r["symbol"] or q in str(r.get("name") or "").upper())]
-    rows = [r for r in window if (not kind or r["kind"] == kind) and ctx.passes(r, size, sector, index, fo) and (not only or r["ex_date"] == only)]
+    fits = [r for r in window if (not kind or r["kind"] == kind) and ctx.passes(r, size, sector, index, fo) and (not yield_min or (r["yield_pct"] or 0) >= yield_min)]
+    rows = [r for r in fits if not only or r["ex_date"] == only]
     recent_days = KEEP_DAYS if region == "US" else RECENT_DAYS      # the US list's past ex-dates are its fullest part: it reaches back further
     t, back = today.isoformat(), (today - timedelta(days=recent_days)).isoformat()
     val = {"cap": lambda r: r["cap"], "yield": lambda r: r["yield_pct"], "name": lambda r: str(r.get("name") or r["symbol"]).lower(), "date": lambda r: None}[sort]
@@ -1162,9 +1168,10 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", kind: str = ""
     unknown = sum(1 for r in window if r["band"] is None)       # said whatever the filters (CX2: sizes adding to 9 under "10 companies")
     page_a = ahead[offset:offset + limit] if part in ("", "ahead") else []
     page_r = recent[offset:offset + limit] if part in ("", "recent") else []
-    days = sorted({r["ex_date"] for r in window if r["ex_date"] >= back and (not kind or r["kind"] == kind) and ctx.passes(r, size, sector, index, fo)})
+    days = sorted({r["ex_date"] for r in fits if r["ex_date"] >= back})
     return {"region": region, "scope": scope, "kind": kind, "today": t, "updated_at": cal["at"], "ahead": page_a, "recent": page_r,
             "ahead_total": len(ahead), "recent_total": len(recent), "part": part, "offset": offset, "days": days,
+            **({} if part else {"marks": [{k: r.get(k) for k in MARK} for r in [*recent[::-1], *ahead]]}),
             "more": max(0, len(ahead) - limit) + max(0, len(recent) - limit), "mine_count": len(mine), "alerts": alerts_on(uid),
             "kinds": list(KINDS), "ahead_known": ahead_known(region, cal["rows"], cal.get("declared_at")), "note": NOTE, "recent_days": recent_days,
             "ahead_note": ahead_note(region, ahead_known(region, cal["rows"], cal.get("declared_at")), bool(ahead), cal),

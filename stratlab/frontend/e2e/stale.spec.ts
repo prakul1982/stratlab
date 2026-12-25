@@ -198,14 +198,16 @@ test("corporate actions: the last two weeks fold below what's coming up", async 
     recent: [a("2", "INFY", "2026-09-30"), a("3", "WIPRO", "2026-09-25")], more: 0, mine_count: 0, alerts: false,
     kinds: ["dividend", "bonus", "split"], ahead_known: true, note: "" };
   const errors = await open(page, "/research/corporate-actions?region=IN&scope=all", { "/research/corp-actions": view }, "Coming up");
-  await expect(page.getByText("TCS", { exact: true })).toBeVisible();
+  // (changed on purpose, Release 241: the picture over the tables names every action, so the tables' own rows are what is looked for)
+  await expect(page.getByRole("row").getByText("TCS", { exact: true })).toBeVisible();
   const fold = page.locator("details.earlier", { hasText: "Last two weeks" });
   await expect(fold.locator("summary")).toContainText("Last two weeks (2)");
-  await expect(page.getByText("INFY", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("row").getByText("INFY", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("act-gone")).toContainText("INFY");
   await sane(page, errors, info.project.name === "phone");
   await shot(page, "corporate-actions-mock", info.project.name);
   await fold.locator("summary").click();
-  await expect(page.getByText("INFY", { exact: true })).toBeVisible();
+  await expect(page.getByRole("row").getByText("INFY", { exact: true })).toBeVisible();
 });
 
 test("money calendar: the next 90 days in view, the past week and passed one-off dates folded", async ({ page }, info) => {

@@ -11,7 +11,7 @@ import { ipoApi, type AlertPrefs, type EventKind, type IpoList, type IpoRow, typ
 import { TAB_LINE, badgeOf, bandText, clockText, expectedText, minText, partsText, problemNote, segmentWord, sharesText, sizeText, sizeWasText, spanText, tabsFor, timesText, unpricedRows } from "../lib/ipoText";
 import { Badge, Card, CardHead, CheckField, ChipSet, DataTable, Disclosure, EmptyState, ErrorState, PageHeader, PlanNote, Seg, Signed, Skeleton, type Column } from "../components/kit";
 import { FilterBar, Find, Pick } from "../components/viz";
-import { IpoPicture } from "../components/invest/IpoPicture";
+import { IpoPicture } from "../components/viz/IpoPicture";
 import { IPO_VIEW, SIZE_BANDS, keepIpo } from "../lib/ipoView";
 import { useViewState } from "../lib/viewState";
 import "./ipo.css";

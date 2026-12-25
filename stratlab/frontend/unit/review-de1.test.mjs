@@ -120,7 +120,10 @@ test("DE-028/DE-029/DE-031: dividends ahead in the US, a distribution's parts, t
   assert.doesNotMatch(p, /in India it's also the record date/);
   // the ex-date is said once, in its day's heading, and each day is a table (RES-1): no Ex-date column repeats it
   assert.match(p, /<span className="k-eyebrow">Ex-date \{exDay\(d\)\}/);
-  assert.doesNotMatch(p, /header: "Ex-date"/);
+  // (Release 241: the one file of every action, across the days, does carry each row's ex-date; the tables' own columns still don't)
+  const own = p.slice(p.indexOf("const allColumns"), p.indexOf("const columns = "));
+  assert.ok(own.length > 500);
+  assert.doesNotMatch(own, /header: "Ex-date"/);
   assert.match(p, /placeholder=\{region === "IN" \? "Like TCS or Infosys" : "Like AAPL or Apple"\}/);
   assert.match(read("src/components/CorpActions.tsx"), /dividend: "Dividends and distributions"/);
 });

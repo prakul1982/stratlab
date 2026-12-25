@@ -18,8 +18,8 @@ import { EventsPage } from "./trade/EventsPage";
 import { MoneyCalendarPage } from "./money/MoneyCalendarPage";
 import { indexChoices, SIZE_NAME, type Facets } from "../components/CalendarFilters";
 import { Card, ChipBar, DataTable, ErrorState, PageHeader, Skeleton, usePhone, type Column } from "../components/kit";
-import { FilterBar, Find, Pick, ViewControls } from "../components/viz";
-import { WeeksPicture } from "../components/invest/WeeksPicture";
+import { FilterBar, Find, Pick, PictureWait, ViewControls } from "../components/viz";
+import { WeeksPicture } from "../components/viz/WeeksPicture";
 import { CAL_ORDER, CAL_VIEW, sizeChoices, windowOf } from "../lib/calendarWeeks";
 import { useViewState } from "../lib/viewState";
 import { callTime, type CallRow } from "./EarningsCallsPage";
@@ -98,7 +98,7 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
   const scope = show === "mine" ? "mine" : "all";
   const { view: f, set, reset, changed } = useViewState("calendar", CAL_VIEW, { span: ["2", "4"], order: CAL_ORDER.map((o) => o.value), fo: ["", "1"] }, ["q"]);
   // a sector or an index of one market is not the other's
-  const setRegion = (r: Region) => { set({ sector: "", index: "", fo: "" }); setRegionKept(r); };
+  const setRegion = (r: Region) => { if (f.sector || f.index || f.fo) set({ sector: "", index: "", fo: "" }); setRegionKept(r, (p) => { for (const k of ["sector", "index", "fo"]) p.delete(k); }); };
   // AUTO-LOAD (site87, owner: no "Show all N on <day>"): a day of "every company" with more results than the first answer holds is read in
   // full on its own as the reader nears the end of the table or of that day's cell, one day at a time (DE-026); each day's whole list replaces its first rows
   const [fullDays, setFullDays] = useState<Record<string, ResultRow[]>>({});
@@ -254,7 +254,7 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
           </p>
         </div>
         {/* LIVE13A-011: the list is drawn once, when every calendar has answered (drawn as each came, rows were added and taken away) */}
-        {loading ? <div className="viz-card-wait" style={{ ["--wait" as string]: phone ? "900px" : "480px" }}><Skeleton label="Reading the calendars" /></div>
+        {loading ? <PictureWait high={phone ? 900 : 480} label="Reading the calendars" />
           : <WeeksPicture rows={rows} today={today} weeks={weeks} order={f.order} types={types.filter((t) => t !== "call" || region === "IN")} waiting={waiting} onNear={loadDay} />}
       </Card>
       {loading ? <Card><Skeleton label="Reading the calendars" /></Card> : (

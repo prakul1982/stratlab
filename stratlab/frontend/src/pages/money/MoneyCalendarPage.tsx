@@ -245,9 +245,6 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
   };
 
   useEffect(() => { if (view?.feed) setAmounts(view.feed.amounts); }, [view?.feed]);
-  // the Calendar's "Add to my phone's calendar" opens this page at its feed card, which is drawn once the calendar has been read
-  const read = !!view;
-  useEffect(() => { if (read && window.location.hash === "#feed") document.getElementById("feed")?.scrollIntoView({ block: "center" }); }, [read]);
 
   const head = (
     <>
