@@ -383,4 +383,6 @@ drop-downs, and act on the picture and the table together.
 | 24 Options builder | build | every option, leg, time, stop, target and paper trading still there |
 | 25 Stock lending fees | build | a person can also see their own shares' lending fees |
 
-Deck slides 26 to 39: sent, not answered yet.
+Deck slides 26 to 39: **all approved** (26 Dec, about 3 am IST: "this is how the decks should be properly looking"). Same rule: "check every data point
+is present there and no data point is left out". A figure that leaves a slide for a picture stays in the same deck, on the slide or on a full table slide
+behind it. The engine draws every deck of its kind this way, both markets, with no AI call.
