@@ -18,6 +18,9 @@ PAGES = [
     ("/tax/advance-tax", "2026-12-03"),          # tax122: the advance-tax try-out landing (frontend/src/content/taxLanding.ts; /tax names it as canonical)
 ]
 
+# pages of our own that the server draws (not the web app, so they aren't in seo.ts): address → the day its words last changed
+DRAWN = {"/streak-alternative": "2026-12-25"}          # Release 235: streak_page.py
+
 
 def library_pages() -> list[tuple[str, str | None]]:
     """StratLab's own library strategies that visitors can open (/library/<id>), with the day each was published. Only the seeded ones: the build writes a page

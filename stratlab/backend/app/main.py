@@ -571,6 +571,8 @@ research_routes.corp_sources = corp_job.sources          # a US company page's d
 app.include_router(research_routes.router)
 from . import sample_deck  # noqa: E402  (FREE-TIER: the public sample deck, /pricing/sample-deck)
 app.include_router(sample_deck.router)
+from . import streak_page  # noqa: E402  (Release 235: the page for people who used Zerodha's Streak)
+app.include_router(streak_page.router)
 from . import ask_deck  # noqa: E402  (feat207ask: ask the deck, /ask-deck and /admin/ask-deck; on since 23 Dec, switched in Admin)
 app.include_router(ask_deck.router)
 app.include_router(ask_deck.admin_router)
@@ -836,7 +838,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.FRONTEND_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"], max_age=7200)   # a browser asks before each call only every 2 h, not 10 min
 
 
-HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|ipo(?:/.*)?|market(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|investors(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
+HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|ipo(?:/.*)?|market(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|investors(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|streak-alternative|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
 
 
 class HeadAsGet:

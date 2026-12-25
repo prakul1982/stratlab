@@ -29,6 +29,7 @@ export const SiteLinks = () => (
       {/* seo208: India's public IPO and market data pages (the API draws them, so plain links), as the server's own footer has them */}
       <a className="muted" href="/ipo/in">IPOs</a>
       <a className="muted" href="/market/in">Market data</a>
+      <a className="muted" href="/streak-alternative">Streak alternative</a>
     </nav>
     <nav className="k-row k-small legal-links" aria-label="Browse companies" data-browse-companies>
       <span className="muted">Browse companies:</span>

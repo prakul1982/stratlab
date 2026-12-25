@@ -3638,7 +3638,7 @@ def _foot() -> str:
     site = settings.PUBLIC_SITE_URL
     # seo208: and India's IPOs and market data pages, after the site's own (the app's public footer, PublicFrame.tsx SiteLinks, has the same)
     explore = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/library", "Strategy library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"), ("/pricing", "Plans"),
-                                                                ("/status", "Data status"), ("/ipo/in", "IPOs"), ("/market/in", "Market data")))
+                                                                ("/status", "Data status"), ("/ipo/in", "IPOs"), ("/market/in", "Market data"), ("/streak-alternative", "Streak alternative")))
     policies = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/terms", "Terms of service"), ("/privacy", "Privacy policy"),
                                                                    ("/refunds", "Cancellation and refunds"), ("/contact", "Contact us")))
     policies += f'<a href="{INSTAGRAM}" rel="me noopener">Instagram</a>'
@@ -5408,7 +5408,7 @@ def _pages_rows(site: str) -> list[tuple[str, str]]:
     dirs = directory_urls()
     by_market = {r: _newest([x for x in dirs if f"/stocks/{r}/" in x[0]]) for r in REGIONS}
     hubs = [(site + "/stocks", max(by_market.values(), default="") or fallback)] + [(site + f"/stocks/{r}", by_market[r] or fallback) for r in REGIONS]
-    return ([(site + p, d) for p, d in site_pages.PAGES] + hubs + [(site + p, d) for p, d in site_pages.library_pages()]
+    return ([(site + p, d) for p, d in [*site_pages.PAGES, *site_pages.DRAWN.items()]] + hubs + [(site + p, d) for p, d in site_pages.library_pages()]
             + _market_pages(site, fallback))
 
 

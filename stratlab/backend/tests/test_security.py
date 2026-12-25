@@ -21,6 +21,7 @@ PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{t
           "/public/business",                       # the seller's name, address and email, for the policy pages
           # (updated on purpose, FREE-TIER) the sample deck: one theme deck already kept, for Free and visitors on Plans (app/sample_deck.py)
           "/pricing/sample-deck", "/pricing/sample-deck/info",
+          "/streak-alternative",     # Release 235 (added on purpose): the page for people who used Zerodha's Streak
           "/stocks/pv.js", "/sample-deck", "/sample-deck.pdf",     # conv101 (added on purpose): the pages' pageview beacon, the sample deck's page and PDF
           "/public/try",                                          # conv101 (added on purpose): a visitor's one try, no sign-in, a few a day per address
           # (added on purpose, tax122) the advance-tax landing's try-out: a visitor's tax file or the sample, read in memory and not kept, a few an hour per address

@@ -12,8 +12,9 @@ Read this file first, then act. Do not re-derive state from the long handoff log
   (pages of companies with no annual report build again; a new parent company is matched to its old registrant by ticker; depositary shares of a
   preferred series are not the common shares; no hole beside the phone's buttons while the analysis loads).
 - After it is live, check: SYY, HONA, MCD and ACGL on the US map; the outreach status counts.
-- Next: the scoring round (six test customers), the US on par with India, the page for people who used Streak (draft shown to the owner; it goes live
-  only with their yes). New creators are written to only after the owner's yes.
+- Release 235, in the same PR: `/streak-alternative` (backend/app/streak_page.py), for people who used Zerodha's Streak. The owner said yes on 25 Dec
+  ("Do both": the page, and the approved creator email to 31 more creators from Monday 28 Dec; they are in `OUTREACH_PEOPLE`, 94 creators now).
+- Next: the scoring round (six test customers) and the US on par with India.
 
 ## 0c. State at 23 Dec 2026 23:15 UTC (read after 0d)
 

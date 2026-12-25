@@ -136,6 +136,8 @@ test("T4: PostHog goes through the site's own /ingest on Vercel and on the Railw
   assert.match(csp, /connect-src 'self'/);
   // and the sample deck has a stable address on the site
   assert.equal(r["/sample-deck"], "https://stratlab-production-ca25.up.railway.app/sample-deck");
+  assert.equal(r["/streak-alternative"], "https://stratlab-production-ca25.up.railway.app/streak-alternative");      // Release 235
+  assert.match(caddy, /@api path [^\n]* \/streak-alternative\n/);
   assert.equal(r["/sample-deck.pdf"], "https://stratlab-production-ca25.up.railway.app/sample-deck.pdf");
   assert.equal(r["/pricing/sample-deck"], "https://stratlab-production-ca25.up.railway.app/pricing/sample-deck");
 });

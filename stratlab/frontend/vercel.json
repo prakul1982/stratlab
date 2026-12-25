@@ -234,6 +234,15 @@
       ]
     },
     {
+      "source": "/streak-alternative",
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "source": "/sw.js",
       "headers": [
         {
@@ -259,6 +268,10 @@
     {
       "source": "/sample-deck",
       "destination": "https://stratlab-production-ca25.up.railway.app/sample-deck"
+    },
+    {
+      "source": "/streak-alternative",
+      "destination": "https://stratlab-production-ca25.up.railway.app/streak-alternative"
     },
     {
       "source": "/sample-deck.pdf",
