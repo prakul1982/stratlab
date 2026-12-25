@@ -6,7 +6,7 @@ other pages), in the lens file's order, then any measure the model holds that th
 a value in some period prints its latest value, the family median when the model holds one, and a line over its periods; a measure the
 family has and the model does not is printed by name with why, never dropped and never a zero: the model's reason (figures/sector.py,
 `LensKpi.gap` and its figure's first flag) in plain words: "Not stored yet" (none of its sources is stored for the company yet, or a figure
-read and held by the collector's check), "Not disclosed" (looked for in the stored sources, not found) or "Not applicable" (a one-business
+read and held by the collector's check), "Not found" (looked for in the stored sources; the company may still give it) or "Not applicable" (a one-business
 measure of a diversified company). A reason's own dates and counts are left out of the words (they would be numbers with no id: C1).
 
 R211: the page is drawn when at least one of the measures has a figure; the measures without one are named in one line, and with none read the
@@ -17,6 +17,7 @@ import re
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
+from ....data_rules import NOT_FOUND, NOT_FOUND_IN
 from .base import Ctx, cell, raw, section, text, usable
 
 TILES_MOST = 6
@@ -33,12 +34,12 @@ OTHERS_ON_PAGE = 8
 NAMES_MOST = 6                   # depth210: measures with no figure named in the page's line of them, a reason
 TILE_HOW = 66                    # depth210: characters of a tile's period and arithmetic over the charts of the page: two lines of a tile a quarter wide
 PAGE_ROWS_WITH_TILES = 8         # deep206deck: ... and under a row of tiles
-NOT_DISCLOSED = "Not disclosed"
+NOT_DISCLOSED = NOT_FOUND          # the state "not_disclosed" in words: looked for, never "the company doesn't give it" (data_rules)
 STATUS = {"not_disclosed": NOT_DISCLOSED, "not_read_yet": "Not found yet", "source_unavailable": "Not applicable",
           "not_filed_in_market": "Not filed in this market"}
 # depth210 (the owner: "Not stored yet" is our word, not a reader's): what the page says before the names of the measures with no figure
-LINE = {**STATUS, "not_read_yet": "Not found in the documents read so far"}
-SHORT = {"not_disclosed": "looked for, not found", "not_read_yet": "not in the documents read so far", "source_unavailable": "does not apply here",
+LINE = {**STATUS, "not_disclosed": NOT_FOUND_IN[0].upper() + NOT_FOUND_IN[1:], "not_read_yet": "Not found in the documents read so far"}
+SHORT = {"not_disclosed": "not in what we have read", "not_read_yet": "not in the documents read so far", "source_unavailable": "does not apply here",
          "not_filed_in_market": "not filed in this market"}
 FALLBACK = {"not_disclosed": "looked for in the company's stored filings and documents, not found",
             "not_read_yet": "none of the documents that state it has been read yet", "source_unavailable": "does not apply to the company",
@@ -367,7 +368,7 @@ def lens(ctx: Ctx):
     blocks = [] if not tiles else [S.visual("kpi_tiles", "lens_tiles", f"Measures for {word}, latest period", {"tiles": tiles},
                        "Each tile is one of the industry's own measures: its latest value as the company disclosed it, the period it is "
                        "for and the family median where enough companies disclose it. A measure with no value says why: not found yet, "
-                       "not disclosed (looked for, not found) or not applicable.",
+                       "not found in what we have read (the company may still give it elsewhere) or not applicable.",
                        (history_note(shown) if shown and len(groups) < 2 and not ctx.on_variants else "").strip(),
                        min_h=1.6 if lined else TALL_H if tall or few else 2.3 if any(len(t["series"]) >= 2 for t in tiles) else 1.9,
                        # deep206deck: one or two tiles sit beside the page's table of every measure, never one tile across the page

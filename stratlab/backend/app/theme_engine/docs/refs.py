@@ -69,6 +69,20 @@ def out_of_range(v, kind: str, flags=()) -> bool:
     return (kind in ("pct", "chg") and abs(v) > RANGE_PCT) or (kind == "x" and abs(v) > RANGE_X)
 
 
+def thin(model: ThemeModel, a) -> bool:
+    """Whether a median is of too few companies to print: under MEDIAN_MIN_N of them (polish171), or a few that are a small part of the group
+    (Release 236: model/aggregates.speaks_for_few, by revenue). The page, deck, PDF, Excel and guide all ask here."""
+    from ..model.aggregates import speaks_for_few
+    if a is None or a.method != "median" or a.value is None:
+        return False
+    if 0 < int(a.n or 0) < MEDIAN_MIN_N:
+        return True
+    if not a.of or a.n * 2 >= a.of:
+        return False
+    syms = {*a.members, *(x.symbol for x in a.excluded)}
+    return speaks_for_few(a.members, syms, {s: getattr(company_figure(model, s, "revenue"), "value", None) for s in syms})
+
+
 def _agg(model: ThemeModel, ref: str) -> Resolved:
     base, _, part = ref.partition("#")
     a = model.aggregates.get(base)
@@ -85,7 +99,7 @@ def _agg(model: ThemeModel, ref: str) -> Resolved:
         v = a.extra[part]
         whole = a.metric == "ebitda" and _whole([v])
         return Resolved(v, kind, unit=a.unit, whole=whole)
-    if a.method == "median" and a.value is not None and 0 < int(a.n or 0) < MEDIAN_MIN_N:
+    if thin(model, a):
         # polish171 (live hospitals: "bed occupancy median 68.0%" of 1 of 50): a median needs MEDIAN_MIN_N companies; under that it prints
         # "too few" everywhere (the companies' own figures are printed where a page lists them), and no page reads it as a value
         return Resolved(None, kind, "too_few", unit=a.unit)

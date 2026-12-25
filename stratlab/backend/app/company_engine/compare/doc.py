@@ -19,6 +19,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
+from ...data_rules import OTHER_INCOME
+from ...intel.metric_registry import MULTIPLE_MEANS
 from ...theme_engine.contracts import Block, DocSpec
 from ...theme_engine.docs import fmt
 from ...theme_engine.docs import spec as S
@@ -597,7 +599,7 @@ def margins(cmp: Cmp):
                         "A line a company, a point a year: net profit as a share of " + cmp.top_word().lower() + ".", span=6 if len(ops) >= 2 else 12))
     blocks.append(table(cmp, "margins_now", f"Margins{when(cmp, 'rs:net_margin')}", [
         ("ebitda", "EBITDA margin", at_year("rs:ebitda_margin", cmp, lambda s: not cmp.fin(s))), ("net", "Net margin", at_year("rs:net_margin", cmp)),
-        ("oi", "Other income, share of profit before tax", at_year("rs:other_income_share_of_pbt", cmp, lambda s: not cmp.lender(s)))],
+        ("oi", OTHER_INCOME + ", share of profit before tax", at_year("rs:other_income_share_of_pbt", cmp, lambda s: not cmp.lender(s)))],
         "Every company in the same year. n.a.: EBITDA margin is not a measure of a lender's or an insurer's business (its interest is its "
         "cost of sales), and other income is part of a lender's business."))
     head = first_finding(cmp, ("net_margin", at_year("rs:net_margin", cmp), None, year_of(cmp, "rs:net_margin")),
@@ -687,9 +689,9 @@ def industry(cmp: Cmp):
             periods.append(f"{cmp.short(s)}, {L.mid(L.period_words(labs[-1]))}")
     how = safe_words("A row a company, a column a measure, each company's latest reported period (" + "; ".join(periods) + "): the darker "
                      "the cell, the higher the figure among the companies shown, which says where it stands, not which is better. A measure "
-                     "a company does not report says why.",
+                     "we have not found for a company says why.",
                      "A row a company, a column a measure, each company's latest reported period: the darker the cell, the higher the "
-                     "figure among the companies shown. A measure a company does not report says why.")
+                     "figure among the companies shown. A measure we have not found for a company says why.")
     if len(shared) == 1:
         # one measure: bars, a company without it named under them with why (a one-column heatmap is two blocks of colour)
         kid = shared[0]
@@ -833,7 +835,7 @@ def valuation(cmp: Cmp):
         return ("text", "No P/E stored at its latest close; its latest month-end P/E is in the chart above"
                 if mt == "pe" and cmp.ok(x, "val:pe:current") else "No P/E stored at its latest close")
     if not blocks:          # (with each company's own history drawn, its P/E at the latest close is in the table: one page, no repeat)
-        blocks.append(bars(cmp, "pe_now", "P/E at the latest close", pe_now, "A bar a company: price over its latest year's earnings a share."))
+        blocks.append(bars(cmp, "pe_now", "P/E at the latest close", pe_now, "A bar a company: " + MULTIPLE_MEANS["pe"][:1].lower() + MULTIPLE_MEANS["pe"][1:] + "."))
     no_pe = [x for x in cmp.syms if isinstance(pe_now(x), tuple)]
     blocks.append(table(cmp, "multiples_now", "Multiples at the latest close", [
         ("cap", "Market value", own("cap")), ("pe", "P/E", own("pe")), ("pb", "P/B", own("pb")),

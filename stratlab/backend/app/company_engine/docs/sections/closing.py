@@ -2,12 +2,13 @@
 the company's basis, standalone beside consolidated, the quarters and the full peer table)."""
 from __future__ import annotations
 
+from ....data_rules import NOT_FOUND_IN, OTHER_INCOME
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
 from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, section, text, top_line, usable, year_table
 
-GAP_WORDS = {"not_disclosed": "not disclosed by the company", "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
+GAP_WORDS = {"not_disclosed": NOT_FOUND_IN, "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
              "source_unavailable": "its source could not be read", "too_few_peers": "too few peers to compare"}
 SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "business": "The business and how it earns",
                  "financials": "Sales and profit over the years", "margins": "Margins and returns", "cash": "Profit into cash",
@@ -206,7 +207,7 @@ def _peer_words(basis: str) -> str:
 
 
 PL = [("Sales", "st:sales"), ("Operating costs", "st:expenses"), ("EBITDA", "st:ebitda"), ("EBITDA margin", "rs:ebitda_margin"),
-      ("Other income", "st:other_income"), ("Interest", "st:interest"), ("Depreciation", "st:dep"), ("Operating income", "st:operating_income"),
+      (OTHER_INCOME, "st:other_income"), ("Interest", "st:interest"), ("Depreciation", "st:dep"), ("Operating income", "st:operating_income"),
       ("Operating margin", "rs:operating_margin"), ("Profit before tax", "st:pbt"),
       ("Tax rate", "st:tax_pct"), ("Net profit", "st:profit"), ("Net profit to shareholders", "st:profit_owners"), ("Net margin", "rs:net_margin"), ("Earnings a share", "st:eps"),
       ("Dividend payout", "st:dividend_payout")]
@@ -278,7 +279,7 @@ def appendix(ctx: Ctx):
         # cdeck2b: a row a line, a column a quarter (seven rows: the table sits beside another on an appendix page, never alone)
         what = "Revenue" if ctx.lender or ctx.insurer else "Sales"
         qs = qs[-QUARTER_COLS:]
-        lines = [(what, "sales"), ("Net profit", "profit"), ("EBITDA margin", "opm"), ("Operating margin", "operating_margin"), ("Other income", "other_income"),
+        lines = [(what, "sales"), ("Net profit", "profit"), ("EBITDA margin", "opm"), ("Operating margin", "operating_margin"), (OTHER_INCOME, "other_income"),
                  ("Earnings a share", "eps"), (f"{what} on a year before", "sales_yoy"), ("Profit on a year before", "profit_yoy")]
         rows = [S.row(f, {"line": text(lab), **{f"q{i}": safe(ctx, f"q:{f}@{q}") if usable(ctx, f"q:{f}@{q}") else {"text": "–"}
                                                 for i, q in enumerate(qs)}})

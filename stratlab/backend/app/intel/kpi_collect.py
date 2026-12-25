@@ -82,6 +82,7 @@ PER_THEME = 10                  # largest counted members a theme notes
 MAX_WANT = 300
 WANT_DAYS = 30                  # a company no opened theme has noted for this long leaves the list
 DOC_DAYS = 200                  # documents filed this recently are read
+YEAR_DAYS = 400                 # Release 236: where nothing was filed in DOC_DAYS, the last year's results call or presentation
 FRESH_DAYS = 100                # an indexed document this recent is the latest quarter's: no exchange lookup
 LAG_DAYS = 100                  # a document's own quarter ends at most this long before it was filed (sector_ops.LAG_DAYS)
 CHECK_HOURS = 20                # a company's latest document looked for at most this often
@@ -772,6 +773,14 @@ def _month_end(y: int, m: int) -> date:
     return date(y, m, monthrange(y, m)[1])
 
 
+def _on_day(y: int, m: int, day: int) -> date:
+    """The month a date in a document belongs to, by its last day. Release 236: the first of a month is the close of the one before (an order
+    book "as on 01/10/2026" is September's)."""
+    if day == 1:
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    return _month_end(y, m)
+
+
 def _label_of(m: re.Match) -> tuple[date, str] | None:
     """A period heading as (its last day, its span)."""
     g = m.groupdict()
@@ -794,9 +803,10 @@ def _label_of(m: re.Match) -> tuple[date, str] | None:
         if g.get("nm"):
             return _month_end(int(g["nmy"][-2:]) + 2000, _MON[g["nmon"][:3].lower()]), {"3": "quarter", "6": "half", "9": "nine_months", "12": "year"}[g["nm"]]
         if g.get("dmon") or g.get("dmon2"):
-            return _month_end(int(g.get("dy") or g["dy2"]), _MON[(g.get("dmon") or g["dmon2"])[:3].lower()]), "point"
+            day = re.search(r"(?<!\d)\d{1,2}(?!\d)", m.group(0))
+            return _on_day(int(g.get("dy") or g["dy2"]), _MON[(g.get("dmon") or g["dmon2"])[:3].lower()], int(day.group(0)) if day else 0), "point"
         if g.get("dm"):
-            return _month_end(int(g["dyy"]), int(g["dm"])), "point"
+            return _on_day(int(g["dyy"]), int(g["dm"]), int(g["dd"])), "point"
         if g.get("fyonly"):
             return _month_end(int(g["fyo"][-2:]) + 2000, 3), "year"
         if g.get("mon"):
@@ -852,6 +862,8 @@ def _same(a: tuple[date, str], b: tuple[date, str]) -> bool:
 
 
 _NUMBER = re.compile(r"(?<![A-Za-z0-9.])\(?([-+]?\d[\d,]*(?:\.\d+)?)\)?(\s?%)?")
+# Release 236: a call's transcript writes the currency against the number ("INR2,54,538 crores", "Rs.68,717"): the number is still a number
+_MONEY_WORD = re.compile(r"(?<![A-Za-z])(?:INR|Rs\.?|USD|US\$)(?=\d)", re.I)
 _THOUSANDS = re.compile(r"\b000['’]s\b|['’]000\b|\(000s?\)|\b000s\b", re.I)
 
 
@@ -862,7 +874,7 @@ _PCT_ROW = re.compile(r"[^\d%]*[A-Za-z)][^\d%]*%(?=[^%]*\d)(?!.*%)", re.S)
 def numbers(quote: str, pct: bool) -> list[tuple[str, float]]:
     """The numbers of one kind in a quote (percentages, or plain numbers), in order, each as written and as a value: the period headings'
     digits, a "000's" unit and a digit joined to a word ("4G", "Q2") are not numbers."""
-    q = _THOUSANDS.sub(lambda m: " " * len(m.group(0)), quote or "")
+    q = _THOUSANDS.sub(lambda m: " " * len(m.group(0)), _MONEY_WORD.sub(lambda m: " " * len(m.group(0)), quote or ""))
     if pct and _PCT_ROW.match(q):
         q, pct = _PCT_ROW.sub(lambda m: m.group(0).replace("%", " "), q, count=1), False
     spans = [(a, b) for _, _, a, b in labels(q)]
@@ -1208,7 +1220,7 @@ def titled(it: Item, quote: str, text: str, packed) -> str:
     if at is None or locate(quote, text[at[1]:]) is not None:
         return ""
     above = next((x.strip() for x in reversed(text[max(0, at[0] - NAMED):at[0]].split("\n")) if x.strip()), "")
-    return f"{above} {quote}"[:400] if len(re.findall(r"[A-Za-z]", above)) >= 3 and re.search(it.words, above, re.I) else ""
+    return f"{above} {quote}"[:400] if len(re.findall(r"[A-Za-z]", above)) >= 3 and re.search(loose(it.words), above, re.I) else ""
 
 
 # depth210 (SBI's "CASA 27 bps YoY at 50.83%" is its nine rural banks', on a page that opens "9 RRBs operating in 9 States"; its own is 38.32%)
@@ -1229,11 +1241,14 @@ def check_figure(it: Item, f: dict, text: str, packed, filed: date, oldest: int 
     at = locate(quote, text, packed)
     if at is None:
         return None, "its quote is not in the document word for word"
+    if "?" in quote or text[at[1]:at[1] + 1] == "?":
+        return None, "a question asked on a call, not the company's own statement"          # Release 236: calls are read too (calls_for_want)
     if _PLAN.search(quote) and not it.plan:
         return None, "a plan, target or guidance, not a figure of a period"
     if it.plan == "pipeline" and not (_PLAN.search(quote) or _PIPELINE.search(quote)):
         return None, "its quote does not say it is being added (a pipeline), so it is no pipeline"
-    if it.words and not re.search(it.words, quote, re.I) and not re.search(it.words, text[max(0, at[0] - NAMED):at[0]], re.I):
+    named = loose(it.words) if it.words else ""
+    if named and not re.search(named, quote, re.I) and not re.search(named, text[max(0, at[0] - NAMED):at[1]], re.I):
         return None, f"neither its quote nor its table's heading names it ({it.name})"
     before = text[max(0, at[0] - WINDOW):at[0]]
     if _OTHERS_PAGE.search(before[-NAMED:] + " " + quote):
@@ -1254,6 +1269,9 @@ def check_figure(it: Item, f: dict, text: str, packed, filed: date, oldest: int 
             return None, f"no period is named: {str(f.get('period'))[:30]}"
         if per[0] > filed or (filed - per[0]).days > oldest:
             return None, f"{canonical(*per)} is not a period this document, filed {filed.isoformat()}, reports"
+        said = labels(quote)
+        if per[1] == "point" and len(said) == 1 and said[0][1] == "point" and (per[0].replace(day=1) - timedelta(days=1)) == said[0][0]:
+            per = said[0][:2]                       # Release 236: "as on 1 October" named as October by the reader: it is September's close
         why = column(w, per, quote, before, it.kind == "pct", filed, text[at[1]:at[1] + AFTER])
         if why:
             return None, why
@@ -1355,6 +1373,23 @@ def check_segments(segs: list, text: str, packed, filed: date) -> tuple[list[dic
 
 
 # ---------- one company's read ----------
+def loose(words: str) -> str:
+    """Release 236: a measure's words as they stand in a document, where a line may end between two of them ("the order\\nbook position as on
+    01/10/2026 is INR68,717 crores" was never found): a space of the pattern is any run of white space."""
+    out, i, cls = [], 0, False
+    while i < len(words):
+        c = words[i]
+        if c == "\\":
+            out.append(words[i:i + 2])
+            i += 2
+            continue
+        if c in "[]":
+            cls = c == "["
+        out.append(c if c != " " else r"\s" if cls or words[i + 1:i + 2] in ("?", "*", "+", "{") else r"\s+")
+        i += 1
+    return "".join(out)
+
+
 def excerpts(text: str, its: tuple[Item, ...], segments: bool) -> str:
     """lens174: the passages around each measure's words, given room in the measures' order (the family's core measures first, then its
     extended ones, the segments last), at most PER_WORDS passages a measure, up to EXCERPT characters, printed in document order (a
@@ -1379,7 +1414,7 @@ def priority_windows(text: str, words: list[str], width: int, limit: int) -> str
     spans: list[tuple[int, int]] = []
     for w in words:
         n = 0
-        for m in re.finditer(w, text, re.I):
+        for m in re.finditer(loose(w), text, re.I):
             sp = (max(0, m.start() - width), min(len(text), m.end() + width))
             if any(a <= sp[0] and sp[1] <= b for a, b in _covered(spans)):
                 continue
@@ -1788,13 +1823,42 @@ def from_exchange(symbol: str, today: date, problems: list[str]):
     except Exception as e:
         problems.append(f"the exchange's filings were not read: {str(e)[:80]}")
         return None, ""
-    pres = [d for d in deepdive.documents(items) if d.get("kind") == "presentation"]
-    pres = prefer(pres + results_releases(items, pres))[:2]
+    def worth(items: list[dict]) -> list[dict]:
+        listed = deepdive.documents(items)
+        pres = [d for d in listed if d.get("kind") == "presentation"]
+        return prefer(pres + results_releases(items, pres))[:2] or calls_for_want(listed)
+    pres = worth(items)
+    if not pres:                       # Release 236: one that speaks to investors once a year (Hindustan Aeronautics): its last year's filings
+        try:
+            pres = worth(feed.announcements(symbol, YEAR_DAYS))
+        except Exception as e:
+            problems.append(f"the exchange's filings of the year were not read: {str(e)[:80]}")
     got = deepdive.readable(docs_api, pres, 1, problems)
     if not got:
         return None, ""
     d, text = got[0]
-    return {"url": d["url"], "link": d["url"], "title": d.get("title"), "filed_at": str(d.get("at") or "")[:10], "kind": "presentation"}, text
+    if d.get("kind") == "transcript":
+        text = opening_remarks(text)
+        if not text:
+            return None, ""
+    return {"url": d["url"], "link": d["url"], "title": d.get("title"), "filed_at": str(d.get("at") or "")[:10], "kind": d.get("kind") or "presentation"}, text
+
+
+_QUESTIONS = re.compile(r"\bfirst\s+question\b|\bquestion\s+(?:is\s+|comes\s+)?from\s+(?:the\s+line\s+of|Mr|Ms)", re.I)
+
+
+def opening_remarks(text: str) -> str:
+    """Release 236: what the company itself says on a results call: its words before the first question. An analyst's figure ("your order book is
+    INR48,000 crores") is never the company's; a call whose questions can't be told from its opening gives nothing."""
+    m = _QUESTIONS.search(text or "")
+    return text[:m.start()] if m else ""
+
+
+def calls_for_want(listed: list[dict]) -> list[dict]:
+    """Release 236 (the Defence theme's "median order book ₹1,724 crore" without Bharat Electronics' ₹73,882 crore and Hindustan Aeronautics' 2.54 lakh:
+    neither files a presentation or a results release, so neither was ever read): a company that files none is read from its latest results calls, the
+    same one read of the day's count, each figure through the same checks, out of its opening remarks alone (opening_remarks)."""
+    return prefer([d for d in listed if d.get("kind") == "transcript"])[:2]
 
 
 _RELEASE = re.compile(r"press release|media release", re.I)

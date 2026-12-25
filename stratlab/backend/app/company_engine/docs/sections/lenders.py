@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 
+from ....data_rules import NOT_FOUND_IN
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from . import lens as L
@@ -235,7 +236,7 @@ def _table(ctx: Ctx, pid: str, title: str, ms: list[dict]):
     cols = [S.col("m", "Measure")] + [S.col(f"p{i}", ends[k], True) for i, k in enumerate(keys)] + [S.col("med", "Family median", True)]
     return S.table(f"{pid}_table", f"{title} by period", cols, rows, "As disclosed in the company's results, presentations or regulatory "
                    "filings, a column a period end, oldest first; a measure read over a quarter or a half year says so beside its name; – "
-                   "where a period is not disclosed.", priority=2)
+                   "where a period's figure was " + NOT_FOUND_IN + ".", priority=2)
 
 
 def _end(ctx: Ctx, label: str) -> str:

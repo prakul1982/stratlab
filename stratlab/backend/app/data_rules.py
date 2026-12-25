@@ -87,6 +87,34 @@ def capex_misread(filed: list, dep: list, cfi: list) -> list[bool]:
     return out
 
 
+# Release 236 (TCS's constant-currency growth and North America share, both in its releases, "Not disclosed (looked for, not found)"): what a page says of
+# a figure no document we read gave. We know what we have read, never that a company doesn't give it, so no page says a company doesn't disclose it. The
+# engines keep their own state for it ("not_disclosed"); these are its only words on a page
+NOT_FOUND = "Not found"
+NOT_FOUND_IN = "not found in what we have read"
+
+# Release 236 (TCS's "Other income −₹124 crore" for the year to Mar 2026, when it earned interest and paid one-off charges for the new labour codes and a
+# lawsuit): both markets' line is everything between EBITDA and profit before tax that is not interest or depreciation, one-off gains and charges with
+# it (Screener's own rule; sec.py works a US filer's out so), so its name on a page says so
+OTHER_INCOME = "Other income and one-offs"
+
+
 # Release 236: the version of the rules a stored company page's EBITDA (sec.da_lines) and capex (deepdive.numbers) are worked out under; a page kept from
 # before it is built again once, the larger companies first (stock_pages.figure_rule_due)
 FIGURE_RULE = 1
+
+
+def growth_means(of: str, book: bool = False) -> str:
+    """Release 236 (Microsoft at one 12% rate: "sales growth of 21.8%" in the calculator, "profit growth of 8.1%" in its analysis, and nothing said why):
+    the line beside each growth today's price needs, saying what it measures and why the other differs. `of`: "cash" (the discounted cash flow sum: the
+    page's calculator, the Excel sheets) or "multiple" ("What the price assumes": the page, the deck, the PDF, the Excel sheet). `book`: a lender's or
+    insurer's, on book value. Both methods stay: they answer two questions, and one is the reader's to change to match the other."""
+    grows, flows = ("book value", "ten years of returns above the cost of equity") if book else ("sales", "ten years of free cash flow")
+    profit, over = ("book value", "a multiple of its book value") if book else ("profit", "a multiple of its earnings")
+    cash = f"the growth in {grows} that {flows}, then the slower growth set for all the years after, need to add up to today's price"
+    multiple = f"the growth in {profit} that gets to today's price if the share still sells at {over} after ten years"
+    if of == "cash":
+        return (f"This is {cash}. The growth under \"What the price assumes\" is another measure: {multiple}. That multiple already counts on good growth after "
+                "year ten, so it is often the lower of the two.")
+    return (f"This is {multiple}. The growth in the discounted cash flow sum (\"Value it yourself\", and the DCF sheets in Excel) is another measure: {cash}. "
+            "It is often the higher of the two, because it counts on little growth after year ten.")

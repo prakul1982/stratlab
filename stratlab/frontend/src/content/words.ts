@@ -6,7 +6,7 @@ export const WORDS: Word[] = [
   { word: "Market value", text: "The price of one share times the number of shares: what the whole company is priced at today. Also called market cap." },
   { word: "Sales (revenue)", text: "What the company was paid for its goods and services, before any cost is taken off." },
   { word: "Net profit", text: "What is left of the sales after every cost, interest and tax." },
-  { word: "P/E", text: "The share price divided by one share's profit over the last year. A P/E of 20 means the price is 20 years of that profit. A company with a loss has none." },
+  { word: "P/E", text: "The share price divided by one share's profit over the last four quarters. A P/E of 20 means the price is 20 years of that profit. A company with a loss has none." },
   { word: "ROE (return on equity)", text: "The year's profit as a percent of the money its owners have in the company. At 15%, every ₹100 of theirs earned ₹15." },
   { word: "Debt to equity", text: "What the company has borrowed for each rupee of its owners' money. 0.5 means 50 paise borrowed for each rupee." },
   { word: "Dividend", text: "A part of the profit paid out to shareholders in cash, so much for each share." },

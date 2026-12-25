@@ -313,12 +313,12 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
             ok = k["status"] == "populated" and usable(ctx, k["ref"])
             items.append({"key": k["id"], "title": S.text_cell(k["name"]), "text": S.text_cell(k["definition"]),
                           "sub": [{"text": "Median "}, S.ref_cell(m, k["ref"])] if ok else
-                          [{"text": "Disclosed by too few companies to compare" if too_few(m, k) else "Not disclosed by any company counted"}]})
+                          [{"text": "Found for too few companies to compare" if too_few(m, k) else "Not found for any company counted"}]})
         secs.append(S.section("numbers_means", "numbers", "The numbers that matter",
                               H.headline("lens_means_main" if rest else "lens_means", m),
                               [S.visual("icons", "numbers_means", "What each measure means", {"items": items, "cols": 3 if len(items) <= 9 else 4},
                                         "Each card is one measure the business is read by: what it is, and the median of the companies "
-                                        "counted that disclose it.",
+                                        "counted with a figure for it.",
                                         excluded_note=line)]))
     kpis = (ctx.primer or {}).get("kpis") or []
     segs = (ctx.primer or {}).get("segments") or []

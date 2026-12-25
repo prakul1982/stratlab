@@ -220,7 +220,8 @@ def collector_notes(inputs: dict) -> dict[str, tuple[str, str]]:
     did not find is "not_disclosed" (looked for, not found). Said beside the KPI, never used as a value."""
     kc = inputs.get("kpi_collect") if isinstance(inputs.get("kpi_collect"), dict) else {}
     doc = kc.get("doc") if isinstance(kc.get("doc"), dict) else {}
-    what = f"its latest presentation ({doc.get('title') or 'presentation'}, filed {doc.get('filed_at')})" if doc.get("filed_at") else "its latest presentation"
+    read_ = "results call" if doc.get("kind") == "transcript" else "presentation"
+    what = f"its latest {read_} ({doc.get('title') or read_}, filed {doc.get('filed_at')})" if doc.get("filed_at") else "its latest presentation"
     if doc.get("kind") == "release":
         what = f"its latest earnings release (filed {doc.get('filed_at')})"
     out = {}
@@ -609,15 +610,17 @@ def peer_history(kpi: lens.KPI, peer: dict) -> dict[str, float]:
     return out
 
 
-def medians(history: list[FigureValue], peers: dict[str, dict[str, float]]) -> list:
-    """The family's median of a KPI in each of the company's history periods: of MEDIAN_MIN_N or more same-family peers, else "few"."""
+def medians(history: list[FigureValue], peers: dict[str, dict[str, float]], sizes: dict[str, float | None] | None = None) -> list:
+    """The family's median of a KPI in each of the company's history periods: of MEDIAN_MIN_N or more same-family peers, else "few" (and
+    Release 236: "few" too where those with a figure are a small part of the peers by revenue, the themes' own rule)."""
     import statistics
+    from ...theme_engine.model.aggregates import speaks_for_few
     from ..contracts import KpiMedian
     out = []
     for p in history:
         m = p.period.end[:7]
         got = {s: h[m] for s, h in sorted(peers.items()) if m in h and h[m] is not None}
-        if len(got) >= MEDIAN_MIN_N:
+        if len(got) >= MEDIAN_MIN_N and not speaks_for_few(got, peers, sizes or {}):
             out.append(KpiMedian(label=p.period.label, end=p.period.end, value=round(statistics.median(got.values()), 4), n=len(got),
                                  state="ok", members=sorted(got)))
         else:
@@ -647,6 +650,9 @@ def peer_inputs(members, family: str, read_sector, read_facts, region: str) -> d
             print("company sector: peer measures not read:", m.symbol, type(e).__name__, str(e)[:100])
         if got:
             out[m.symbol] = got
+    for m in members or []:
+        if m.symbol in out:
+            out[m.symbol]["size"] = getattr(m.figures.get("revenue"), "value", None)
     return out
 
 
@@ -696,7 +702,7 @@ def with_history(lz: CompanyLens, inputs: dict, row: dict | None, st=None, ratio
         hit = worked.of(work or {}, [f.key for f in kpi.figure], cur)
         hist = [] if k.gap == "source_unavailable" else kpi_history(kpi, cur, inputs, row, st, ratios, valuation, fye_month, hit)
         peer_h = {s: peer_history(kpi, p) for s, p in ({} if k.part else peers or {}).items()}      # the peers are its own industry's
-        med = medians(hist, peer_h)
+        med = medians(hist, peer_h, {s: p.get("size") for s, p in (peers or {}).items()})
         fm = next((m for m in reversed(med) if m.state == "ok"), None)
         upd = {"history": hist, "medians": med, "core": bool(kpi.core)}
         if hit:

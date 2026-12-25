@@ -107,7 +107,7 @@ def test_every_golden_theme_shows_its_lens_on_the_page_the_deck_and_the_guide(sl
         kinds = {b.id.split("_", 1)[1]: b for b in sec.blocks if b.id.endswith(("segment_mix", "who_sells_what"))}
         assert set(kinds) == {"segment_mix", "who_sells_what"}
         for b in kinds.values():
-            assert b.visual or "not disclosed" in b.rows[0]["spans"][0]["text"]
+            assert b.visual or "not found" in b.rows[0]["spans"][0]["text"]
     # one headline, one set of lens counts, one string per KPI on every surface
     assert len({s.headline for s in secs.values()}) == 1
     counts = [d.counts for d in docs.values()]
