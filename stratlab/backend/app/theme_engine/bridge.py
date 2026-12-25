@@ -215,7 +215,46 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
                                    "median": cv(r.get("median")), "out": bool(r.get("out")),
                                    **({"ci": r["ci"]} if isinstance(r.get("ci"), int) else {})} for r in meta.get("groups") or []], \
             {**m, "strip": True}
+    if kind in PICTURES:                # deck241: the large pictures (viz/bold.py), every figure its cell's own words
+        return kind, *_picture(kind, meta, m)
     return kind, [], m
+
+
+# deck241: the large pictures' kinds (docs/sections/pictures.py builds them, layout/blocks.py draws them through viz/bold.py)
+PICTURES = frozenset({"value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial"})
+
+
+def _cell(c: Any) -> dict:
+    return num(c.get("value"), c) if isinstance(c, dict) else {"value": None}
+
+
+def _picture(kind: str, meta: dict, m: dict) -> tuple[list[dict], dict]:
+    m = {**m, **{k: txt(meta[k]) for k in ("lead", "foot", "others", "left", "count", "bench_name", "noun") if meta.get(k)}}
+    if kind == "value_map":
+        return [{"name": txt(g.get("name")), "share": txt(g.get("share")),
+                 "items": [{"name": txt(i.get("name")), "value": (i.get("cell") or {}).get("value"), "display": txt(i.get("cell"))}
+                           for i in g.get("items") or []]} for g in meta.get("groups") or []], m
+    if kind == "profit_pool":
+        return [{"name": txt(p.get("name")), **{k: _cell((p.get("cells") or {}).get(k)) for k in ("sales", "margin", "profit", "share")}}
+                for p in meta.get("parts") or []], m
+    if kind == "year_bubbles":
+        return [{"name": txt(d.get("name")), "value": d.get("value"), "display": txt(d.get("cell")), "size": d.get("size")}
+                for d in meta.get("dots") or []], {**m, "bench": _cell(meta.get("bench"))}
+    if kind == "part_share":
+        return [{"name": txt(r.get("name")), "sales": _cell(r.get("sales")), "share": txt(r.get("share")), "does": txt(r.get("does")),
+                 "cells": {k: _cell(c) for k, c in (r.get("cells") or {}).items()}} for r in meta.get("rows") or []], \
+            {**m, "cols": list(meta.get("cols") or []), "whole": _cell(meta.get("whole")), "must": meta.get("must") or 5}
+    if kind == "price_profit":
+        return [{"label": txt(b.get("label")), "end": b.get("end"), "value": b.get("value"), "display": txt(b.get("cell"))} for b in meta.get("bars") or []], \
+            {**m, "line": list(meta.get("line") or []), "last": {"text": txt(meta.get("last")), "on": txt(meta.get("last_on"))},
+             "high": {"text": txt(meta.get("high")), "date": meta.get("high_on")}}
+    if kind == "parts_flow":
+        return [{"name": txt(p.get("name")), "text": txt(p.get("words")), "value": (p.get("cell") or {}).get("value"), "display": txt(p.get("cell"))}
+                for p in meta.get("parts") or []], {**m, "total": _cell(meta.get("total"))}
+    if kind == "hundred_note":
+        return [{"name": txt(c.get("name")), "value": (c.get("cell") or {}).get("value"), "display": txt(c.get("cell"))} for c in meta.get("cuts") or []], m
+    return [{"label": txt(q.get("name") or q.get("label")), "value": (q.get("cell") or {}).get("value"), "display": txt(q.get("cell"))}
+            for q in meta.get("quarters") or []], {**m, "level": _cell(meta.get("level"))}
 
 
 def a_block(block: dict):

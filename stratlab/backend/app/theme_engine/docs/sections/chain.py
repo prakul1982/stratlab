@@ -83,11 +83,13 @@ def value_chain(ctx: Ctx) -> DocSection | None:
         st.append({"key": lid, "name": x.def_.name, "text": S.text_cell("Largest: " + _names(ctx, top) if top else ""), "sub": sub})
     # design round 1: the stages carry each part's count, revenue and largest companies; each part's market value is on the valuation
     # page and its margin on the economics page, so the table of the parts' sizes is not repeated here (the guide prints it: chain_table)
-    blocks = [S.visual("value_chain", "chain", "The parts, in the order goods and services move", {"stages": st, "members": [x["key"] for x in st]},
+    from . import pictures as P
+    drawn = P.flow(ctx, st)
+    blocks = [drawn, P.order_line(ctx, st)] if drawn is not None else [S.visual("value_chain", "chain", "The parts, in the order goods and services move", {"stages": st, "members": [x["key"] for x in st]},
                        "Each arrow is one part of the theme, in the order goods and services move; under it, its companies counted, their "
                        "revenue and the largest of them.", min_h=1.6)]
     if len(shown) <= TABLE_PARTS and (t := chain_table(ctx)) is not None:
-        blocks.append(t)          # a few parts: their sizes in a table under the arrows (many parts: the arrows fill the page)
+        blocks.append(t if drawn is None else t.model_copy(update={"priority": 3}))          # a few parts: their sizes in a table under the arrows (many parts: the arrows fill the page)
     empty = [x for x in shown_layers(ctx) if not x.members]
     if empty:                   # a part with no company counted: named in one line, its listed companies in the appendix
         spans: list[dict] = [{"text": "Named with the theme but with no company counted: "}]
@@ -179,6 +181,9 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
     if not x.members:
         ctx.omit("layer", "no member counted", f"layer:{lid}")
         return None
+    from . import pictures as P
+    if (got := P.part(ctx, x)) is not None:
+        return got                  # deck241: the part's largest company against the others; the page below when it can't be drawn
     lender = is_lender_layer(ctx, lid)
     keys = ("revenue", "roa", "gnpa", "pb", "cap") if lender else ("revenue", "ebitda", "roce", "pe", "cap")
     ordered = by_revenue(ctx, x.members)

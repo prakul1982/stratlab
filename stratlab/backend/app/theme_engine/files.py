@@ -162,6 +162,27 @@ COVER_MARK_Y = 0.5
 REGION = {"IN": "India", "US": "United States"}
 KIND_WORDS = {"company": "COMPANY DEEP DIVE", "analysis": "THEME DEEP DIVE", "guide": "INDUSTRY GUIDE",
               "compare": "COMPANY COMPARISON"}         # feat207cmp (additive): the comparison deck's cover
+def deck_document(model, kind: str, about: dict | None, primer: dict | None, prices=None) -> dict:
+    """The document a download draws. deck241: the analysis deck with the share prices the server already keeps beside the model (market.py,
+    `prices` its reader: the past-year page and the price over the profit); the document as it was graded when none are kept, when the priced
+    one has a blocking finding of the gates, or on any error: a price never costs a download."""
+    if kind != "analysis":
+        return document(model, kind, about, primer)
+    try:
+        from . import market
+        from .gates import run
+        m = market.priced(model, prices or market.read)
+        if m is not model:
+            spec = document(m, kind, about, primer)
+            bad = [f for f in run.run_docs(m, {kind: spec}).findings if f.severity == "P0"]
+            if not bad:
+                return spec
+            print("theme engine: the priced deck not used:", bad[0].code, bad[0].subject[:80], bad[0].message[:120])
+    except Exception as e:
+        print("theme engine: the priced deck not made:", type(e).__name__, str(e)[:160])
+    return document(model, kind, about, primer)
+
+
 COVER_TILES = 6
 
 
@@ -191,12 +212,14 @@ def cover_facts(spec: dict) -> dict:
     kicker = " · ".join(x for x in (where, KIND_WORDS.get(kind, "")) if x).upper()
     about = ""
     tiles: list[tuple[str, str]] = []
+    subs: list[str] = []
     for b in sec.get("blocks") or []:
-        if b.get("kind") == "kpi_tiles" and not tiles:
+        if (b.get("kind") == "kpi_tiles" or (b.get("meta") or {}).get("tiles")) and not tiles:
             for t in (b.get("meta") or {}).get("tiles") or []:
                 v = _plain(t.get("value")).strip()
                 if v and v not in ("–", "-"):
                     tiles.append((str(t.get("label") or ""), v))
+                    subs.append(_plain(t.get("sub")).strip())
         if b.get("kind") == "table" and not about:
             for r in b.get("rows") or []:
                 if r.get("key") == "about":
@@ -211,7 +234,7 @@ def cover_facts(spec: dict) -> dict:
         from .narrative.text import short_name
         name = short_name(name)
     return {"name": name, "kicker": kicker, "about": about, "tiles": tiles[:COVER_TILES],
-            "foot": foot}
+            "subs": subs[:COVER_TILES], "foot": foot}
 
 
 def _sentences(text: str) -> list[str]:
@@ -231,6 +254,16 @@ def register_cover(kind: str, draw_cover: Callable[[dict, dict], Any]) -> Callab
     """The cover drawing of a kind of document (one a kind: a later one takes its place)."""
     COVERS[kind] = draw_cover
     return draw_cover
+
+
+def _city(spec: dict, facts: dict) -> Any:
+    """deck241: the theme deck's and the guide's cover, a building a company (viz/bold.skyline)."""
+    from .viz import bold
+    return bold.skyline(spec, facts)
+
+
+register_cover("analysis", _city)
+register_cover("guide", _city)
 
 
 def cover_page(spec: dict) -> Any:
@@ -399,7 +432,7 @@ def file_for(kind: str, fmt: str, r: str, theme: str, m: dict, dive: dict, profi
         if model is None:
             return None
         about, kept_primer = serve.words_for(r, theme, m, model, readers if readers is not None else serve._readers(r, theme))
-        spec = document(model, kind, about, primer if primer is not None else kept_primer)
+        spec = deck_document(model, kind, about, primer if primer is not None else kept_primer)
         sector = (m or {}).get("sector") or theme
         mark = None
         if marked:

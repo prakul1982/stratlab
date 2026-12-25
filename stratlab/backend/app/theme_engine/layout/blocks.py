@@ -236,6 +236,17 @@ def _steps(rows, meta, b):
     return illustrate.step_flow, ([flat(r) for r in rows],), {}
 
 
+def _bold(name: str, *names: str) -> Callable:
+    """deck241: a large picture (viz/bold.py): its rows as the bridge shaped them, and the meta it reads by name."""
+    def adapter(rows, meta, b):
+        from ..viz import bold
+        kw = _opts(meta, "lead", *names)
+        if name == "price_profit":
+            return bold.price_profit, (list(meta.get("line") or []), [dict(r) for r in rows]), kw
+        return getattr(bold, name), ([dict(r) for r in rows],), kw
+    return adapter
+
+
 # kind -> (adapter, LayoutBlock kind, min height, height per row, ideal height, max height)
 VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "share_bars": (_share, "visual", 1.4, ROW_H, 3.5, 4.6),
@@ -260,6 +271,15 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),
     "scorecard": (_scorecard, "visual", 1.6, 0.32, 3.6, 5.2),
     "treemap": (_treemap, "visual", 2.4, 0.0, 3.6, 4.8),
+    # deck241: the large pictures, a page each (viz/bold.py)
+    "value_map": (_bold("value_map"), "visual", 3.2, 0.0, 4.9, 5.4),
+    "profit_pool": (_bold("profit_pool", "foot"), "visual", 3.2, 0.0, 4.9, 5.4),
+    "year_bubbles": (_bold("year_bubbles", "bench", "bench_name"), "visual", 3.2, 0.0, 4.9, 5.4),
+    "part_share": (_bold("part_share", "cols", "whole", "others", "foot", "must", "noun"), "visual", 3.2, 0.0, 4.9, 5.4),
+    "price_profit": (_bold("price_profit", "last", "high", "foot"), "visual", 3.4, 0.0, 4.9, 5.4),
+    "parts_flow": (_bold("parts_flow", "total", "count", "noun"), "visual", 3.2, 0.0, 4.6, 5.4),
+    "hundred_note": (_bold("hundred_note", "left", "foot"), "visual", 2.6, 0.0, 3.4, 5.4),
+    "year_dial": (_bold("year_dial", "level", "foot"), "visual", 3.2, 0.0, 4.9, 5.4),
 }
 ALIASES = {"tiles": "kpi_tiles", "kpis": "kpi_tiles", "waterfall": "margin_waterfall", "valuation": "valuation_dots", "scatter": "margin_growth",
            "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "chain": "value_chain",

@@ -462,6 +462,9 @@ PART_YEAR = re.compile(r"\s\d+m\b")          # sweep198: a part year's label ("M
 
 
 def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
+    from . import pictures as P
+    if (got := P.company(ctx, sym)) is not None:     # deck241: the share price over the profit, when the server keeps its closes
+        return got
     m = ctx.model
     mc = m.companies[sym]
     f = mc.figures
@@ -535,6 +538,11 @@ def profiles(ctx: Ctx, n: int) -> list[DocSection]:
             out.append(sec)
         elif s in lead:
             gone.append(s)
+    drawn = [s.id.split(":", 1)[1] for s in out if s.blocks[0].kind == "price_profit"]
+    if drawn:                    # deck241: every filed year the small charts drew, in one table at the back
+        from . import pictures as P
+        if (years := P.company_years(ctx, drawn)) is not None:
+            out[-1] = out[-1].model_copy(update={"blocks": list(out[-1].blocks) + [years]})
     if out and gone:
         spans: list[dict] = [{"text": "Among the largest and without a page of its own, for want of three years of filed figures: " if len(gone) == 1
                               else "Among the largest and without pages of their own, for want of three years of filed figures: "}]

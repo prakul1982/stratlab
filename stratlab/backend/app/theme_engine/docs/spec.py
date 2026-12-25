@@ -33,6 +33,7 @@ VISUAL_KINDS = frozenset({
     "kpi_tiles", "value_chain", "share_bars", "layer_bars", "seasonality", "money_flow", "time_line", "scatter", "segment_mix", "matrix",
     "waterfall", "ownership_bars", "valuation_dots", "icons", "lanes", "nodes", "event_line", "small_multiples", "scorecard", "treemap",
     "price_events",                     # cdeck2b (company plan section 4, additive): a dated line with its index, band and markers
+    "value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial",     # deck241: viz/bold.py
     "flag_strip"})                      # cdeck3b (company plan section 4, page 19, additive): a check a row against the family's p10-p90
 NO_LEAD_VISUAL = frozenset({"appendix"})
 _PERIOD = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (?:19|20)\d{2}\b")
@@ -437,7 +438,9 @@ def claims_checks(spec: DocSpec, model: ThemeModel) -> list[Finding]:
 
 # ---------- C7 (design round 3): one chart, one measure ----------
 # visuals whose values are different measures by design: tiles, a bridge's steps, a flow's arrows, cards
-C7_EXEMPT = frozenset({"kpi_tiles", "waterfall", "money_flow", "value_chain", "icons", "lanes", "nodes", "event_line", "matrix"})
+C7_EXEMPT = frozenset({"kpi_tiles", "waterfall", "money_flow", "value_chain", "icons", "lanes", "nodes", "event_line", "matrix",
+                       # deck241: a large picture sets a measure beside another on purpose: sales against margin, a price over a profit
+                       "value_map", "profit_pool", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial", "year_bubbles"})
 C7_OWN_PANEL = frozenset({"groups"})       # small multiples: each panel is its own chart (a profile's revenue beside its margin)
 
 

@@ -112,7 +112,14 @@ def cover(ctx: Ctx) -> DocSection | None:
     if not tiles:
         ctx.omit("cover", "the model has no counted member")
         return None
-    blocks = [S.visual("kpi_tiles", "cover_tiles", "The theme in figures", {"tiles": tiles}, tiles_caption(ctx, tiles), min_h=1.6)]
+    from . import pictures as P
+    if (got := P.value_map(ctx, tiles)) is not None:
+        # deck241: the map of who is worth what; the figures of the old tiles are the dark cover's, and each finding goes beside the page
+        # it is about (pictures.place_findings, once the sections are known)
+        ctx.findings_moved = finding_items(ctx)
+        return S.section("cover", "cover", "Where the value sits", got[0], [got[1]])
+    meta = {"tiles": tiles, **({"groups": g} if ctx.kind != "web" and (g := P.streets(ctx)) else {})}         # the dark cover's city (viz/bold.skyline)
+    blocks = [S.visual("kpi_tiles", "cover_tiles", "The theme in figures", meta, tiles_caption(ctx, tiles), min_h=1.6)]
     facts = finding_items(ctx)
     if facts:
         blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2, "fallback": True},

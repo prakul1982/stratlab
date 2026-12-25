@@ -724,7 +724,7 @@ class _Paginator:
             lead_a = lead_kind(self.blocks.get(a.placements[0].block)) if a.placements else None
             lead_b = lead_kind(self.blocks.get(b.placements[0].block)) if b.placements else None
             if (min(ha, hb) > SHORT * CONTENT.h or ha + ROW_GAP + hb > CONTENT.h + 1e-6
-                    or any(getattr(self.blocks.get(pl.block), "vkind", "") == "seasonality" for pl in a.placements + b.placements)):
+                    or any(getattr(self.blocks.get(pl.block), "vkind", "") in ("seasonality", "year_dial") for pl in a.placements + b.placements)):
                 # the seasons stand on a page of their own (D20)
                 i += 1
                 continue

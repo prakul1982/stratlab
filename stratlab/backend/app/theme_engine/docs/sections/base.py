@@ -22,6 +22,7 @@ class Ctx:
     lines: dict[str, list[str]] = field(default_factory=dict)     # polish171: each company's plain lines, best first (blurbs.candidates)
     # cdeck4a (company plan 5.4, additive): the roll-up's input for the admin variant (model/rollup.documents: {"sets", "region"}) and
     # the members' trends (lens/insights.MemberTrends); None for every document as served, whose sections are then exactly as before
+    findings_moved: list[dict] = field(default_factory=list)      # deck241: the opening page's findings, placed beside what they are about
     rollup: dict | None = None
     trends: Any = None
 
@@ -159,6 +160,9 @@ def assemble(ctx: Ctx, builders) -> "S.DocSpec":
         for sec in (got if isinstance(got, list) else [got]):
             if sec is not None:
                 sections.append(sec)
+    if ctx.findings_moved:
+        from .pictures import place_findings
+        sections = place_findings(ctx, sections)
     sections = [with_mark_notes(ctx, sec) for sec in sections]
     if ctx.kind in ("analysis", "web", "guide"):      # design round 2: the guide too (D3 covers it)
         sections = varied(sections)
