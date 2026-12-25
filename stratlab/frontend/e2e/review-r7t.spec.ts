@@ -44,7 +44,7 @@ test("SENSEX at the 8 Oct close after the open says so, and the mood waits (R7T-
     { name: "NIFTY 50", price: 22430.1, change_pct: 0.9, high52: 26277, from_high_pct: -14.6, at: "2026-10-09T09:39:00+05:30", day: "2026-10-09", live: true, stale: false },
     { name: "SENSEX", price: 71593.24, change_pct: -1.44, high52: 85978, from_high_pct: -16.7, at: "2026-10-08T15:30:00+05:30", day: "2026-10-08", live: false, stale: true },
   ];
-  const errors = await open(page, "/research/pulse?region=IN", [
+  const errors = await open(page, "/research/pulse?region=IN&open=levels,read", [
     [/\/research\/pulse\/ai\?/, { unavailable: true, code: "stale", message: "SENSEX hasn't updated for today's session yet, so no mood is written on a previous session's numbers. Ask again in a minute." }],
     [/\/research\/pulse\?/, { indices, headlines: [] }],
   ]);
@@ -120,7 +120,7 @@ test("the Invest home's breadth card shows the live count after the open (R7T-01
     history: null, sectors: null, thrusts: null,
     live: { state: "live", day: "2026-10-09", fields: [], points: [], as_of: "09:30", message: null, every_minutes: 15,
       latest: { adv: 317, dec: 176, unch: 1, a20: 250, n20: 500, a50: 240, n50: 500, a200: 260, n200: 500, idx: 23010, pct20: 50, pct50: 48, pct200: 52 } } };
-  const errors = await open(page, "/invest", [[/\/invest\/breadth\?.*brief=true/, view]]);
+  const errors = await open(page, "/invest?open=breadth", [[/\/invest\/breadth\?.*brief=true/, view]]);
   const card = page.getByTestId("breadth-card");
   await expect(card).toHaveAttribute("data-live", "1", { timeout: 30_000 });
   await expect(card.getByTestId("breadth-card-when")).toHaveText("Live as of 09:30 IST");

@@ -1,4 +1,5 @@
-import { worldDate, expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { typeCustom } from "./calm-kit";
 
 // MOOD-1 (owner, 29 Oct): the Market pulse's mood as tables for both markets, in the fake world (backend/tests/visual_server.py):
 // a headline with a few lines whose figures are the tables', the sector count said once, the cards' levels not said again, every
@@ -18,13 +19,13 @@ async function open(page: Page, path: string) {
   await page.goto(path);
   const ask = page.getByText("What brings you here?");
   await ask.waitFor({ timeout: 4000 }).then(() => page.getByRole("dialog").getByRole("button", { name: /All of it/ }).first().click()).catch(() => undefined);
-  await expect(page.getByTestId("pulse-mood-card")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("pulse-mood-card")).toBeVisible({ timeout: 60_000 });          // (Release 241: a closed row until asked for; every link here opens the rows it reads)
   return errors;
 }
 
 for (const region of ["IN", "US"] as const) {
   test(`the ${region} pulse: a headline, a few lines, and tables that agree with them`, async ({ page }) => {
-    const errors = await open(page, `/research/pulse?region=${region}`);
+    const errors = await open(page, `/research/pulse?region=${region}&open=mood,read,levels,breadth,sectors,movers,flows,risk,world`);
     const main = page.locator("main");
     // the mood: one headline and three to five lines
     const headline = (await page.getByTestId("pulse-mood").innerText()).trim();
@@ -74,7 +75,7 @@ for (const region of ["IN", "US"] as const) {
 }
 
 test("the old tiles and run-on lists are gone from the pulse", async ({ page }) => {
-  const errors = await open(page, "/research/pulse?region=IN");
+  const errors = await open(page, "/research/pulse?region=IN&open=mood,read,sectors,themes,topics,companies");
   await expect(page.locator(".inv-rows, .inv-themes")).toHaveCount(0);
   await expect(page.getByText("Where money is flowing")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -86,13 +87,13 @@ test("breadth: the group and the range are one compact row; the figures are one 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/*", (r) => { const host = new URL(r.request().url()).hostname; return host === "127.0.0.1" || host === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" }); });
   await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
-  await page.goto("/invest/breadth");
+  await page.goto("/invest/breadth?open=today");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   const bar = page.getByRole("group", { name: "What to show" });
   await expect(bar).toBeVisible({ timeout: 60_000 });
   await expect(bar.getByLabel("Group of stocks")).toBeVisible();
-  await expect(bar.getByRole("group", { name: "History charts' range" })).toBeVisible();
-  // one row on a laptop: the select and the chips share a line
-  const [a, b] = await Promise.all([bar.getByLabel("Group of stocks").boundingBox(), bar.getByRole("group", { name: "History charts' range" }).boundingBox()]);
+  await expect(bar.getByLabel("History charts' range")).toBeVisible();
+  // one row on a laptop: the two drop-downs share a line (Release 241: the range is a drop-down ending with "Custom…", as every length of time)
+  const [a, b] = await Promise.all([bar.getByLabel("Group of stocks").boundingBox(), bar.getByLabel("History charts' range").boundingBox()]);
   if ((page.viewportSize()?.width ?? 0) > 900) expect(Math.abs((a!.y + a!.height / 2) - (b!.y + b!.height / 2))).toBeLessThan(30);
   const today = page.getByTestId("breadth-today");
   await expect(today.getByRole("table")).toBeVisible();
@@ -105,17 +106,18 @@ test("breadth: the group and the range are one compact row; the figures are one 
 });
 
 for (const group of ["nifty500", "sp500"]) {
-  test(`breadth ${group}: every range chip redraws both history charts and their tables; Custom applies, is remembered and can be cleared`, async ({ page }) => {
+  // (changed on purpose, Release 241, owner: the range chips and their "+ Custom" are one drop-down that ends with "Custom…", which takes any two days held; what it does to the charts is the same)
+  test(`breadth ${group}: every range redraws both history charts and their tables; Custom applies, is remembered and can be cleared`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (r) => { const host = new URL(r.request().url()).hostname; return host === "127.0.0.1" || host === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" }); });
     await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
-    await page.goto(`/invest/breadth?group=${group}`);
-    const ranges = page.getByRole("group", { name: "History charts' range" });
-    await expect(ranges).toBeVisible({ timeout: 60_000 });
-    const frame = (title: string) => page.locator("section.k-card", { has: page.getByRole("heading", { name: title }) }).first();
-    // the first day a chart shows, from its Table view (newest day first, so the last row)
-    const firstDay = async (title: string) => {
+    await page.goto(`/invest/breadth?group=${group}&open=charts`);
+    const range = page.getByTestId("bx-range");
+    await expect(range).toBeEnabled({ timeout: 60_000 });
+    const frame = (title: string) => page.getByTestId("breadth-charts").locator("section.k-card", { has: page.getByRole("heading", { name: title }) }).first();
+    // the first and last day a chart shows, from its Table view (newest day first, so the last row is the first day)
+    const dayRange = async (title: string) => {
       const f = frame(title);
       const btn = f.getByRole("button", { name: "Table", exact: true });
       if ((await btn.getAttribute("aria-pressed")) !== "true") await btn.click();
@@ -123,49 +125,37 @@ for (const group of ["nifty500", "sp500"]) {
       await expect(f.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
       const rows = f.locator("tbody tr");
       const n = await rows.count();
-      const day = (await rows.nth(n - 1).locator("th").innerText()).trim();
-      return { day, n };
+      const at = async (i: number) => (await rows.nth(i).locator("th").innerText()).trim();
+      return { day: await at(n - 1), last: await at(0), n };
     };
     const A = "Advance/decline line", B = "Share above averages"   /* (updated on purpose, LIVE9A-016: one-line title) */;
-    const chips = (await ranges.getByRole("button").allInnerTexts()).filter((t) => !/Custom|Remove/.test(t));
-    expect(chips.length).toBeGreaterThanOrEqual(2);
-    let widest = Infinity, last = "";
-    const seen: Record<string, string> = {};
-    for (const chip of chips) {
-      await ranges.getByRole("button", { name: chip, exact: true }).click();
-      await expect(ranges.getByRole("button", { name: chip, exact: true })).toHaveAttribute("aria-pressed", "true");
-      const a = await firstDay(A), b = await firstDay(B);
+    const steps = (await range.locator("option").allInnerTexts()).map((t) => t.trim()).filter((t) => t !== "Custom…");
+    expect(steps.length).toBeGreaterThanOrEqual(2);
+    const seen: Record<string, string> = {}, long: Record<string, number> = {};
+    for (const step of steps) {
+      await range.selectOption({ label: step });
+      const a = await dayRange(A), b = await dayRange(B);
       // both charts and both tables start on the same day, which is the range's
-      expect(b.day, `${chip}: the two charts share their first day`).toBe(a.day);
-      seen[chip] = a.day;
-      last = chip;
-      widest = Math.min(widest, a.n);
+      expect(b.day, `${step}: the two charts share their first day`).toBe(a.day);
+      seen[step] = a.day; long[step] = a.n;
     }
-    // a longer range starts no later than a shorter one, and "All" is the earliest: the chips really cut the history
-    const order = chips.map((c) => seen[c]);
-    expect(new Set(order).size, "each chip starts its charts on a different day").toBe(chips.length);
-    expect(last).toBe("All");
-    // + Custom: 20 days applies at once (fewer days than any chip before it that is longer), is remembered over a reload, and is cleared
-    await ranges.getByRole("button", { name: "+ Custom" }).click();
-    await page.getByLabel("How many").fill("20");
-    await page.getByLabel("Unit").selectOption("days");
-    await page.getByRole("button", { name: "Use this" }).click();
-    await expect(ranges.getByRole("button", { name: "20 days", exact: true })).toHaveAttribute("aria-pressed", "true");
-    const custom = await firstDay(A);
-    expect(custom.n).toBeLessThanOrEqual(21);
-    expect(custom.n).toBeGreaterThan(5);
-    // the days read "2 Oct" (this year) or "30 Oct 2025": compared as dates, not as text ("2 Oct" sorted before "30 Oct 2025")
-    const dayOf = (s: string) => Date.parse(/\d{4}$/.test(s) ? s : `${s} ${worldDate().getFullYear()}`);
-    expect(Number.isFinite(dayOf(custom.day)), custom.day).toBe(true);
-    expect(chips.length <= 2 || dayOf(custom.day) > dayOf(seen[chips[chips.length - 2]]), `20 days from ${custom.day}, ${chips[chips.length - 2]} from ${seen[chips[chips.length - 2]]}`).toBe(true);
+    // a longer range starts no later than a shorter one, and "Every day held" is the earliest: the steps really cut the history
+    expect(new Set(steps.map((s) => seen[s])).size, "each step starts its charts on a different day").toBe(steps.length);
+    expect(steps[steps.length - 1]).toBe("Every day held");
+    expect(long["Every day held"]).toBe(Math.max(...Object.values(long)));
+    // Custom: any two days, both counted; remembered over a reload, and taken off by its chip
+    await typeCustom(page, "bx-range", "1 Sep 2026", "30 Sep 2026");
+    await expect(page.getByTestId("filter-chips")).toContainText("1 to 30 Sep 2026");
+    const custom = await dayRange(A);
+    expect(custom.day).toContain("1 Sep"); expect(custom.last).toContain("30 Sep");
+    expect(custom.n).toBeGreaterThan(15); expect(custom.n).toBeLessThanOrEqual(22);
     await page.reload();
-    const again = page.getByRole("group", { name: "History charts' range" });
-    await expect(again.getByRole("button", { name: "20 days", exact: true })).toHaveAttribute("aria-pressed", "true", { timeout: 60_000 });
-    expect((await firstDay(A)).day).toBe(custom.day);
-    await again.getByRole("button", { name: "Remove 20 days" }).click();
-    await expect(again.getByRole("button", { name: "20 days", exact: true })).toHaveCount(0);
-    await expect(again.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
-    expect((await firstDay(A)).day).toBe(seen["All"]);
+    await expect(page.getByTestId("filter-chips")).toContainText("1 to 30 Sep 2026", { timeout: 60_000 });
+    expect((await dayRange(A)).day).toBe(custom.day);
+    await page.getByRole("button", { name: "Remove History charts' range" }).click();
+    await expect(page.getByTestId("filter-chips")).toHaveCount(0);
+    await range.selectOption({ label: "Every day held" });
+    expect((await dayRange(A)).day).toBe(seen["Every day held"]);
     expect(errors).toEqual([]);
   });
 }
@@ -177,7 +167,7 @@ for (const region of ["IN", "US"] as const) {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (r) => { const host = new URL(r.request().url()).hostname; return host === "127.0.0.1" || host === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" }); });
     await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
-    await page.goto(`/research/rotation?region=${region}&view=map`);          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
+    await page.goto(`/research/rotation?region=${region}&view=map&open=table`);          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
     const table = page.getByRole("table", { name: "Where each one stands" });
     await expect(table).toBeVisible({ timeout: 90_000 });
     const total = await table.locator("tbody tr").count();
@@ -235,7 +225,7 @@ test("rotation: select all ticks every row the quadrant filter shows, and a new 
     return r.fallback();
   });
   await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
-  await page.goto("/research/rotation?region=IN&view=map");          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
+  await page.goto("/research/rotation?region=IN&view=map&open=table");          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
   const table = page.getByRole("table", { name: "Where each one stands" });
   await expect(table).toBeVisible({ timeout: 90_000 });
   const total = await table.locator("tbody tr").count();

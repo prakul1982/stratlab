@@ -197,7 +197,7 @@ test("item 36: menu screenshots", async ({ page }, info) => {
 // drawn page, at the four widths: no two of its labels overlap, and none is outside its card.
 const API38 = process.env.E2E_API ?? "http://127.0.0.1:8765";
 const ADMIN38 = session("admin-token", "u-admin", "owner@example.com");
-const CHART_PAGES = ["/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining"), "/invest/breadth", "/invest/flows", "/research/rotation?view=map",          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
+const CHART_PAGES = ["/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining"), "/invest/breadth?open=live,today,charts,sectors,recent", "/invest/flows?open=days,latest", "/research/rotation?view=map",          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
   "/invest/etf-gaps", "/invest/margin-funding", "/invest/stock-lending", "/research/IN/RELIANCE", "/trade/positioning"];
 /** Each chart's labels that cross another, or reach past the chart's card, as text for the failure message. */
 const chartFaults = (page: Page) => page.evaluate(() => {
@@ -284,7 +284,7 @@ test("item 39: every ▲/▼ change is green up or red down, light and dark, on 
   await open(page, "/research/pulse", ADMIN38, 1440, 900);
   let arrows = 0;
   const faults: string[] = [];
-  for (const path of ["/research/pulse", "/invest/flows", "/invest/breadth", "/invest/margin-funding", "/research/IN/RELIANCE", "/research/watchlist", "/research/rotation", "/research/rotation?view=map", "/mine"]) {
+  for (const path of ["/research/pulse?open=mood,read,levels,breadth,sectors,movers,flows,risk,world,headlines", "/invest/flows", "/invest/breadth?open=live,today,charts,sectors,recent", "/invest/margin-funding", "/research/IN/RELIANCE", "/research/watchlist", "/research/rotation", "/research/rotation?view=map", "/mine"]) {
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto(path);
@@ -299,7 +299,7 @@ test("item 39: every ▲/▼ change is green up or red down, light and dark, on 
   expect(faults).toEqual([]);
   // Market today's two tables the owner pointed at: their changes are green or red. R15 #16 (owner, 7 Nov, changed on purpose): coloured
   // text (the kit's Signed), no pill backgrounds
-  await page.goto("/research/pulse");
+  await page.goto("/research/pulse?open=flows,risk");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   for (const id of ["pulse-flows", "pulse-risk"]) {
     const signed = page.getByTestId(id).locator("td .k-up, td .k-down");
     await expect(signed.first()).toBeVisible({ timeout: 30_000 });

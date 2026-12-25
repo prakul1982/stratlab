@@ -67,13 +67,13 @@ test("LIVE4-010: a results day is two short lines a company on a phone, one line
 test("LIVE4-007/010: Mood's index levels and the Invest breadth card are short rows on a phone; their columns fit on a desktop", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   // (updated on purpose (fix9, LIVE9A-031): one page title, "Market mood", for both markets and every hour)
-  const errors = await open(page, "/research/pulse", "Market mood", pro);
+  const errors = await open(page, "/research/pulse?open=levels", "Market mood", pro);          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   const levels = page.getByRole("table", { name: "Index levels" });
   await expect(levels.locator("tbody tr").first()).toBeVisible({ timeout: 30_000 });
   const hs = await levels.locator("tbody tr").evaluateAll((trs) => trs.map((t) => t.getBoundingClientRect().height));
   for (const h of hs) expect(h, "an index's row").toBeLessThan(phone ? 72 : 60);
   await sane(page, errors);
-  await page.goto("/invest");
+  await page.goto("/invest?open=breadth");
   const card = page.getByTestId("breadth-card");
   await expect(card).toBeVisible({ timeout: 30_000 });
   const rows = await card.locator("tbody tr").evaluateAll((trs) => trs.map((t) => t.getBoundingClientRect().height));
@@ -83,7 +83,7 @@ test("LIVE4-007/010: Mood's index levels and the Invest breadth card are short r
 
 test("LIVE4-011: every column of sector rotation's table is in view at 1440, with no 'No stocks list' under each name", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "the desktop width");
-  const errors = await open(page, "/research/rotation?view=map", "rotation", pro);          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
+  const errors = await open(page, "/research/rotation?view=map&open=table", "rotation", pro);          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
   const wrap = page.getByTestId("rot-table").locator(".k-tbl-wrap");
   await expect(wrap).toBeVisible({ timeout: 60_000 });
   const [sw, cw] = await wrap.evaluate((w) => [w.scrollWidth, w.clientWidth]);

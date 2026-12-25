@@ -21,6 +21,9 @@ export function lastMonths(moves: DayMove[], n: number): DayMove[] {
   return moves.filter((m) => m.day > from);
 }
 
+/** The days between two typed ones, both among them. */
+export const daysBetween = (moves: DayMove[], from: string, to: string): DayMove[] => moves.filter((m) => m.day >= from && m.day <= to);
+
 export interface Bin { lo: number; hi: number; days: DayMove[]; /** the outermost holds every day past it */ open?: boolean }
 /** The days in equal steps either side of nothing. The ends are the next whole step past nearly every day; the few beyond stand in the end bars. */
 export function dayBins(moves: DayMove[], most = 48): Bin[] {
