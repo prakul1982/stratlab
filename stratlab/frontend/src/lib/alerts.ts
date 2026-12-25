@@ -1,6 +1,7 @@
 import { api } from "./api";
 import type { Region } from "./research";
 import { track } from "./analytics";
+import type { AlertRule, RuleOn } from "./ruleAlert";
 
 /** Stock alerts the user sets: a price level, a day's move, a moving average, RSI, Stage, a 52-week high or low, and
  * (Indian stocks) an insider trade or a bulk or block deal disclosed to the exchange, or a stock entering or leaving
@@ -14,8 +15,11 @@ export interface StockAlert {
   repeat: boolean; note: string | null; status: "active" | "triggered"; created_at: string; triggered_at: string | null;
   fired: number; last_text: string | null; text: string;
 }
+/** An alert on a notebook's own rules (Release 240): on the same list and in the same count, changed in its notebook. */
+export type RuleAlert = Omit<StockAlert, "kind" | "op"> & { kind: "rule"; op: RuleOn; rule: AlertRule };
+export type AnyAlert = StockAlert | RuleAlert;
 export interface AlertsPage {
-  active: StockAlert[]; triggered: StockAlert[]; limit: number; count: number; channels: string[];
+  active: AnyAlert[]; triggered: AnyAlert[]; limit: number; count: number; channels: string[];
   email: string | null; email_confirmed: boolean;
 }
 export interface AlertBody {
@@ -115,6 +119,11 @@ export const alertsApi = {
   create: (b: AlertBody) => api<AlertsPage & { alert: StockAlert; note: string | null }>("/alerts", { method: "POST", body: b })
     .then((r) => { track("alert created", { region: b.region, kind: b.kind }); return r; }),
   update: (id: string, b: AlertBody) => api<AlertsPage & { alert: StockAlert; note: string | null }>(`/alerts/${id}`, { method: "PUT", body: b }),
+  /** The alert a notebook has on its own rules; `changed` when the notebook's rules are no longer the ones it watches. */
+  rule: (notebook: string) => api<{ alert: RuleAlert | null; changed: boolean }>(`/alerts/rule?notebook=${encodeURIComponent(notebook)}`),
+  setRule: (b: { notebook: string; on: RuleOn; repeat: boolean }) =>
+    api<{ alert: RuleAlert; note: string | null; next: string; channels: string[] }>("/alerts/rule", { method: "POST", body: b })
+      .then((r) => { track("alert created", { region: r.alert.region, kind: "rule" }); return r; }),
   remove: (id: string) => api<AlertsPage>(`/alerts/${id}`, { method: "DELETE" }),
   clearTriggered: () => api<AlertsPage>("/alerts", { method: "DELETE" }),
 };
