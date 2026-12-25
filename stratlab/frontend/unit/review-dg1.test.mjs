@@ -60,7 +60,9 @@ test("DP2-006: a new FD isn't a gain; daily snapshots get a day axis; the snapsh
   assert.ok(two.length > 0 && two.every((t) => !/^\d\d:\d\d$/.test(t.label)), JSON.stringify(two));
   const page = read("src/pages/money/NetWorthPage.tsx");
   assert.match(page, /\{snapsList\("nw-snaps"\)\}/);
-  assert.match(page, /<DataTable label="Assets" columns=\{assetCols\} rows=\{view\.assets\} rowKey=\{\(r\) => r\.id\} stack \/>/);    // DP2-007
+  // DP2-007 (updated on purpose, Release 241: the filters over the picture cut this table too, so its rows are the ones that fit them; still stacked on a phone)
+  assert.match(page, /<DataTable label="Assets" columns=\{assetCols\} rows=\{drawn\} rowKey=\{\(r\) => r\.id\} rowAttrs=[^\n]*stack \/>/);
+  assert.match(page, /const drawn = \(view\?\.assets \?\? \[\]\)\.filter\(\(r\) => assetFits\(r, look\)\);/);
 });
 
 test("DP2-005, DG-014: 1e5 is typed in digits, a zero amount is refused, dates in the wrong order are said under the box", () => {
@@ -104,7 +106,8 @@ test("DG-040 .. DG-042, DP2-015: rates are dated, compounding compared, every sl
   assert.match(rates, /: `as on \$\{dateOnly\(r\.as_of\)\}`\) : null\)\)/);
   assert.match(rates, /a year compounded/);
   assert.match(rates, /data-testid="tbill-note"/);
-  assert.match(rates, /onChange=\{\(v\) => setPick\(v === "mine" \? "mine" : Number\(v\)\)\} wrap \/>/);
+  // (updated on purpose, Release 241: the same choice is also a drop-down over the picture, so both go through one setter)
+  assert.match(rates, /<ChipBar label="Tax rate" options=\{rateOptions\} value=\{pickValue\} onChange=\{setTax\} wrap \/>/);
   assert.match(rates, /That is the highest slab, used until you pick yours above\./);
 });
 

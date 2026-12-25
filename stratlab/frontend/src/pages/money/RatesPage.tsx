@@ -2,7 +2,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { asOf as asOfText, dateOnly, inr, pctPlain, dateOnceIn } from "../../lib/format";
+import { asOf as asOfText, dateOnly, inr, pctPlain, dateOnceIn, fmtDate } from "../../lib/format";
+import type { Figure } from "../../lib/viz";
+import { rateBars, rateFits, tenYear, KINDS, LEAST, ORDERS, RATES_VIEW, TREATS, type RateKind, type RateLine, type Tax } from "../../lib/ratesPicture";
+import { useViewState } from "../../lib/viewState";
+import { RatesPicture } from "../../components/RatesPicture";
+import { FilterBar, Pick } from "../../components/viz";
 import { Card, CardHead, ChipBar, DataTable, Disclosure, EmptyState, ErrorState, PageHeader, PlanNote, Skeleton, type Column } from "../../components/kit";
 
 /* /money/rates: fixed-income rates and the yield after your tax: T-bill cut-offs, G-sec yields and the repo rate from the
@@ -10,8 +15,7 @@ import { Card, CardHead, ChipBar, DataTable, Disclosure, EmptyState, ErrorState,
  * deposits from Net worth. Rates and arithmetic with their dates: never a ranking or a "best" deposit.
  * Built from the kit (components/kit), amounts from lib/format. */
 
-type Tax = "eee" | "taxable" | "discount" | "reference";
-type Row = { key: string; name: string; rate: number; tax: Tax; after_tax: number | null; how: string; as_of?: string | null; c80?: boolean; from?: string; to?: string; effective?: number | null };
+type Row = RateLine;
 type Deposit = { id: string; kind: "fd" | "rd"; name: string; rate: number; after_tax: number | null; maturity: string; matured: boolean; principal?: number;
   monthly?: number; interest: number; interest_after_tax: number; compounding?: string };
 type Rates = {
@@ -25,9 +29,14 @@ type Rates = {
 const pctText = (v: number | null | undefined) => pctPlain(v, 2);
 const fyLabel = (fy: number) => `FY ${fy}-${String(fy + 1).slice(2)}`;
 
+const keys = (o: [string, string][]) => o.map(([v]) => v);
+const RATES_ALLOWED = { tax: ["mine", "0", "5", "10", "15", "20", "25", "30"], kind: keys(KINDS), treat: keys(TREATS), least: keys(LEAST), order: keys(ORDERS) };
+const NONE = "No rate here matches the filters.";
+
 export function RatesPage() {
   const { fail } = useApp();
-  const [pick, setPick] = useState<number | "mine">("mine");
+  const { view, set, reset, changed } = useViewState("rates", RATES_VIEW, RATES_ALLOWED);
+  const pick: number | "mine" = view.tax === "mine" ? "mine" : Number(view.tax);
   const [d, setD] = useState<Rates | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
@@ -40,23 +49,45 @@ export function RatesPage() {
     return () => { live = false; };
   }, [pick, fail, tries]);
 
-  const table = (rows: Row[], label: string, extra?: (r: Row) => ReactNode) => {
+  const table = (rows: Row[], label: string, csv: string, extra?: (r: Row) => ReactNode) => {
     const cols: Column<Row>[] = [
       { key: "what", header: "What", rowHeader: true, wrap: true, cell: (r) => <><b>{r.name}</b>{extra?.(r)}</> },
       // DG-042: a rate that compounds within the year with what it comes to over a year, so different compounding compares
-      { key: "rate", header: "Rate", numeric: true, cell: (r) => <>{pctText(r.rate)}{r.effective != null && <span className="k-sub-line">{pctText(r.effective)} a year compounded</span>}</> },
-      { key: "after", header: "After tax", numeric: true, cell: (r) => (r.after_tax == null ? "–" : pctText(r.after_tax)) },
+      { key: "rate", header: "Rate", numeric: true, sortValue: (r) => r.rate, csvHeader: "Rate (%)", csv: (r) => r.rate, cell: (r) => <>{pctText(r.rate)}{r.effective != null && <span className="k-sub-line">{pctText(r.effective)} a year compounded</span>}</> },
+      { key: "after", header: "After tax", numeric: true, sortValue: (r) => r.after_tax, csvHeader: "After tax (%)", csv: (r) => r.after_tax, cell: (r) => (r.after_tax == null ? "–" : pctText(r.after_tax)) },
       { key: "how", header: "How it is paid", wrap: true, cell: (r) => r.how },
       { key: "tax", header: "Tax", wrap: true, cell: (r) => `${d!.tax_text[r.tax]}${r.c80 && r.tax !== "eee" ? "; the deposit counts under 80C" : ""}` },
     ];
-    return <DataTable label={label} columns={cols} rows={rows} rowKey={(r) => r.key} />;
+    return <DataTable label={label} columns={cols} rows={rows} rowKey={(r) => r.key} rowAttrs={rowOf} csv={csv} empty={NONE} />;
   };
+  const rowOf = (r: { key: string }) => ({ "data-rate": r.key });
   const sub = (text: ReactNode) => <span className="k-sub-line">{text}</span>;
 
   const pickValue = pick === "mine" ? (d && !d.full ? "30" : "mine") : String(pick);
+  // on a plan without your own estimate the 30% slab is where it starts, so picking it is no change
+  const setTax = (v: string) => set({ tax: d && !d.full && v === "30" ? "mine" : v });
   const rateOptions = d ? [...(d.full ? [{ value: "mine", label: "My estimate" }] : []), ...d.slabs.map((s) => ({ value: String(s), label: `${s}%` }))] : [];
 
-  const depCols: Column<Deposit>[] = [
+  // the filters over the picture act on every table below it too (Release 241)
+  const fits = <T extends { tax: Tax; rate: number; c80?: boolean }>(rows: T[], kind: RateKind) => rows.filter((x) => rateFits(x, kind, view));
+  const mine = (d?.deposits ?? []).map((x) => ({ ...x, key: x.id, tax: "taxable" as Tax }));
+  const market = d ? fits(d.market, "gov") : [], small = d ? [...fits(d.small_savings.rows, "small"), ...fits(d.bonds, "bond")] : [], own = fits(mine, "mine");
+  const kindOf = new Set((d?.bonds ?? []).map((b) => b.key));
+  const lines = [...market.map((r) => ({ ...r, kind: "gov" as RateKind })), ...small.map((r) => ({ ...r, kind: (kindOf.has(r.key) ? "bond" : "small") as RateKind })),
+    ...own.map((x) => ({ key: x.key, name: x.name, rate: x.rate, tax: x.tax, after_tax: x.after_tax, how: `Yours, matures ${dateOnly(x.maturity)}`, kind: "mine" as RateKind }))];
+  const all = d ? d.market.length + d.small_savings.rows.length + d.bonds.length + d.deposits.length : 0;
+  const opts = (o: [string, string][]) => o.map(([value, label]) => ({ value, label }));
+  const bill = d?.market.find((r) => r.key === "tbill91"), repo = d?.market.find((r) => r.tax === "reference"), ten = d ? tenYear(d.market, Number(d.as_of.slice(0, 4))) : null, frb = d?.bonds[0];
+  const figures: Figure[] = d ? [
+    { label: "Your tax rate", value: pctPlain(d.tax_rate, 1), note: d.basis === "estimate" ? "on the next ₹10,000 of interest" : `the ${d.slab ?? 30}% slab with cess` },
+    ...(repo ? [{ label: "Repo rate", value: pctText(repo.rate), note: "set by the Reserve Bank" }] : []),
+    ...(bill ? [{ label: "91-day Treasury bill", value: pctText(bill.rate), note: "last weekly auction" }] : []),
+    ...(ten ? [{ label: "10-year government bond", value: pctText(ten.rate), note: ten.name.replace(/^Government bond, /, "") }] : []),
+    { label: "Small savings rates", value: `Until ${fmtDate(d.small_savings.to, { year: false })}`, note: "then the new quarter's" },
+    ...(frb ? [{ label: "RBI floating rate bond", value: pctText(frb.rate), note: frb.to ? `until ${fmtDate(frb.to, { year: false })}` : undefined }] : []),
+  ] : [];
+
+  const depCols: Column<Deposit & { key: string }>[] = [
     { key: "dep", header: "Deposit", rowHeader: true, wrap: true, cell: (x) => (
       <><b>{x.name}</b>{sub(<>{x.kind === "fd" ? `${inr(x.principal)}, ${x.compounding === "simple" ? "simple interest" : `compounded ${x.compounding}`}` : `${inr(x.monthly)} a month`} · {x.matured ? "matured" : "matures"} {dateOnly(x.maturity)}</>)}</>) },
     { key: "rate", header: "Rate", numeric: true, cell: (x) => pctText(x.rate) },
@@ -73,10 +104,19 @@ export function RatesPage() {
 
       {!d ? (error ? <ErrorState title="The rates couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>
         : <Card><Skeleton label="Reading the rates" /></Card>) : <>
+        <FilterBar label="Which rates, and at what tax" changed={changed} onReset={reset} count={lines.length < all ? `${lines.length} of ${all} rates` : `${all} rates`}>
+          <Pick label="Your tax rate" value={pickValue} fallback={d.full ? "mine" : "30"} onChange={setTax} options={rateOptions} />
+          <Pick label="Kind" value={view.kind} fallback="all" onChange={(v) => set({ kind: v })} options={opts(KINDS)} />
+          <Pick label="Tax on it" value={view.treat} fallback="any" onChange={(v) => set({ treat: v })} options={opts(TREATS)} />
+          <Pick label="Quoted" value={view.least} fallback="0" onChange={(v) => set({ least: v })} options={opts(LEAST)} />
+          <Pick label="Order" value={view.order} fallback="keep" onChange={(v) => set({ order: v })} options={opts(ORDERS)} />
+        </FilterBar>
+        <RatesPicture bars={rateBars(lines, view.order)} taxRate={d.tax_rate} taxText={d.tax_text} figures={figures} />
+
         <Card label="Your tax rate">
           <CardHead title="Your tax rate" info="The tax rate that turns each rate into what you keep. Pick your own estimate from the tax report, or a slab." />
           {/* every slab in view on a phone too (DG-042: 20, 25 and 30% scrolled out of sight) */}
-          <ChipBar label="Tax rate" options={rateOptions} value={pickValue} onChange={(v) => setPick(v === "mine" ? "mine" : Number(v))} wrap />
+          <ChipBar label="Tax rate" options={rateOptions} value={pickValue} onChange={setTax} wrap />
           <p className="k-small" role="status">
             {d.basis === "estimate" && d.mine
               ? <>After-tax figures use <b>{d.tax_rate}%</b>: the tax on the next ₹10,000 of interest at your {fyLabel(d.mine.fy)} tax inputs ({d.mine.regime} regime, other income {inr(d.mine.income)}){d.mine.rules_fy != null && d.mine.rules_fy !== d.mine.fy ? `, under the ${fyLabel(d.mine.rules_fy)} rules` : ""}, with any rebate, surcharge and cess.
@@ -99,7 +139,7 @@ export function RatesPage() {
           {/* DG-041: each market row says the day its figure is of (the G-secs are a day before the page's own date) */}
           {/* LIVE9B-019: a T-bill's figure is the cut-off of the Reserve Bank's last weekly auction, read on that day: never "as on" the read day,
               which made an auction of 11 Nov read as a rate of 16 Nov */}
-          {d.market_available ? table(d.market, "Market rates", (r) => (r.as_of ? sub(r.key.startsWith("tbill") ? `cut-off at the last weekly auction, read ${dateOnly(r.as_of)}` : `as on ${dateOnly(r.as_of)}`) : null))
+          {d.market_available ? table(market, "Market rates", "market-rates", (r) => (r.as_of ? sub(r.key.startsWith("tbill") ? `cut-off at the last weekly auction, read ${dateOnly(r.as_of)}` : `as on ${dateOnly(r.as_of)}`) : null))
             : <EmptyState title="The Reserve Bank's rates couldn't be read just now">They are read again every few hours. Come back later.</EmptyState>}
           {d.market_available && d.tbill_note && <p className="k-note" data-testid="tbill-note">{d.tbill_note}</p>}
         </Card>
@@ -107,14 +147,14 @@ export function RatesPage() {
         <Card label="Small savings">
           {/* RC2B-024: the floating rate bond is a row of this table, under a heading that names it, not a second table with its own header */}
           <CardHead title={`Small savings, ${d.small_savings.quarter}, and the RBI floating rate bond`} info={`Small savings rates for ${dateOnly(d.small_savings.from)} to ${dateOnly(d.small_savings.to)}, notified on ${dateOnly(d.small_savings.notified)}. Source: ${d.small_savings.source}. Reset every quarter. The floating rate bond's rate is reset every six months.`} />
-          {table([...d.small_savings.rows, ...d.bonds], "Small savings rates", (r) => (r.from ? sub(`${dateOnly(r.from)} to ${dateOnly(r.to)}`) : r.c80 ? sub("80C on the deposit (old regime)") : null))}
+          {table(small, "Small savings rates", "small-savings-rates", (r) => (r.from ? sub(`${dateOnly(r.from)} to ${dateOnly(r.to)}`) : r.c80 ? sub("80C on the deposit (old regime)") : null))}
         </Card>
 
         <Card label="Your deposits">
           <CardHead title="Your deposits" />
           {d.deposits.length === 0
             ? <EmptyState title="No deposits yet" action={{ label: "Add one in Net worth", to: "/money/net-worth" }}>Fixed and recurring deposits you add in Net worth show here with their rate and interest after tax.</EmptyState>
-            : <DataTable label="Your deposits" columns={depCols} rows={d.deposits} rowKey={(x) => x.id} />}
+            : <DataTable label="Your deposits" columns={depCols} rows={own} rowKey={(x) => x.id} rowAttrs={rowOf} csv="your-deposits" empty={NONE} />}
         </Card>
 
         <Card>

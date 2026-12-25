@@ -115,7 +115,8 @@ test("RC2B-023: Holdings and the tax report no longer contradict each other abou
 
 test("RC2B-024: the floating rate bond is a row of the small savings table", () => {
   const src = read("src/pages/money/RatesPage.tsx");
-  assert.match(src, /\[\.\.\.d\.small_savings\.rows, \.\.\.d\.bonds\]/);
+  // (updated on purpose, Release 241: the page's filters are applied to each part first, then the two are still one table)
+  assert.match(src, /small = d \? \[\.\.\.fits\(d\.small_savings\.rows, "small"\), \.\.\.fits\(d\.bonds, "bond"\)\]/);
   assert.doesNotMatch(src, /label="Bonds"/);
 });
 
