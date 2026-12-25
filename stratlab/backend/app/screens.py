@@ -54,7 +54,7 @@ RANGES = {
     "roe": ("Return on equity (ROE), last financial year", "%", ROE_WORDS),
     "roce": ("Return on capital employed (ROCE)", "%",
              "Operating profit as a share of the capital the business uses: equity plus borrowings."),
-    "div_yield": ("Dividend yield", "%", "Every dividend with an ex-date in the 12 months to the last close, special dividends included, as a share of that close."),
+    "div_yield": ("Dividend yield", "%", "The regular dividends with an ex-date in the 12 months to the last close, as a share of that close. Special dividends, which are one-offs, are left out."),
     "pe": ("P/E (price to earnings)", "x", "The last close divided by earnings per share over the last four reported quarters. "
                                           "Companies with a loss have no P/E."),
     "promoters": ("Promoter holding", "%", "The promoters' share of the company in its latest shareholding pattern, filed each quarter. A company with no "

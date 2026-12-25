@@ -257,6 +257,8 @@ def page_shares(f: dict | None, row: dict | None) -> dict | None:
         return {**f, "price": rp, "price_at": row_at, "market_cap": rc, **({"pe": num(row.get("pe"))} if num(row.get("pe")) is not None else {})}
     if row_at != f_at:
         return f
+    if num(row.get("div_yield")) is not None and num(f.get("div_yield")) is not None:
+        f = {**f, "div_yield": num(row["div_yield"])}      # invest236: the page's yield at the same close, of the regular dividends alone
     have = num(f.get("market_cap"))
     # acc123 (LIVE21 N-01): the page's own P/E at the same close is kept beside, for validate_row's parity check (a deck P/E is the page's to 10%)
     pe_page = {"page_pe": num(row.get("pe"))} if num(row.get("pe")) is not None and row_at == f_at else {}

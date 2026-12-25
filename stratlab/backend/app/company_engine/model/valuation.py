@@ -175,7 +175,7 @@ def band(metric: str, closes: list[tuple[str, float]], st: Statements, quarters,
     basis = {"pe": "price over the trailing earnings a share known at the month end (four quarters' EPS where stored, else the year's)",
              "pb": "price over the book value a share of the latest year filed (net worth over the shares)",
              "ev_ebitda": "market value plus borrowings less cash, over the latest year's EBITDA",
-             "div_yield": "the latest year's dividend a share (EPS times its payout) over the price"}[metric]
+             "div_yield": "the latest year's dividends a share, special ones included (EPS times its payout), over the price; today's is of the regular dividends alone"}[metric]
     if not closes:
         return ValuationBand(metric=metric, state="not_read_yet", basis=basis, note="no month-end closes are stored for the company yet")
     if not pts:

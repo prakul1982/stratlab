@@ -558,29 +558,29 @@ def at_live_price(s: dict, live: float | None, symbol: str | None = None, since=
 
 
 def with_dividend_yield(c: dict, divs: list[dict], today: str, listed: bool = False) -> dict:
-    """The page's dividend yield as the dividends a share with an ex-date in the last twelve months (the corporate
-    actions on the same page) over the price, saying what it includes: a special dividend is counted and named, with
-    the yield without it beside (TCS, 8 Oct 2026: 3.1% shown beside "Rs111 a share in the last 12 months", the Rs46
-    special left out without a word). Without those dividends the source's figure stays, labelled as its own, unless the
-    company's dividends list was read (`listed`, India) and holds none in the year: that is a real 0%, as its public page and
-    its deep dive say (RC7-006: the page kept the source's 1.0% beside their 0.00%)."""
+    """The page's dividend yield: the regular dividends a share with an ex-date in the last twelve months (the corporate actions on the same page)
+    over the price, by the one rule (app/dividends.py); a special dividend is left out and shown apart, with its amount and day, and the payout
+    ratio says which dividends it is of (invest236: Costco's 3.40% and 172% were mostly a $30 one-off). Without those dividends the source's
+    figure stays, labelled as its own, unless the company's dividends list was read (`listed`, India) and holds none in the year: that is a real
+    0%, as its public page and its deep dive say (RC7-006: the page kept the source's 1.0% beside their 0.00%)."""
+    from .. import dividends as rules
+    from ..stock_pages import dividend_list
     price = num(((c.get("quote") or {}).get("price")))
-    from datetime import date, timedelta
-    from ..stock_pages import restated_by, restating_actions
-    try:
-        year_ago = (date.fromisoformat(today) - timedelta(days=365)).isoformat()
-    except ValueError:
+    india = c.get("region", "IN") == "IN"
+    # India's amounts are as declared: per share after a later split or bonus (the US history is adjusted already)
+    year = rules.year(dividend_list(divs, restate=india), today)
+    if year is None:
         return c
-    rows = [d for d in divs or [] if d.get("kind") == "dividend" and num(d.get("amount")) and year_ago < str(d.get("ex_date")) <= today]
-    if not rows and listed and price and c.get("region", "IN") == "IN":
+    has = lambda label: any(i["label"] == label for g in c.get("metrics") or [] for i in g["items"])       # noqa: E731
+    if not year["count"] and listed and price and india:
         out = _set_metric(c, "Div yield", 0.0, "No dividend with an ex-date in the last 12 months")
         if isinstance(out.get("summary"), dict):
             out["summary"] = {**out["summary"], "div_yield": 0.0}
         return out
-    if not rows or not price:
-        what = "From the last reported year's dividends" if c.get("region", "IN") == "IN" else "From the company's stated yearly dividend"
-        note = what if any(i["label"] == "Div yield" for g in c.get("metrics") or [] for i in g["items"]) else None
-        if note and c.get("region", "IN") != "IN":
+    if not year["count"] or not price:
+        what = "From the last reported year's dividends, special ones included" if india else "From the company's stated yearly dividend"
+        note = what if has("Div yield") else None
+        if note and not india:
             # acc126 (LIVE22 A N-16: WBHC "0.00%, the company's stated yearly dividend" beside "$1.35 a share in the last 12 months" in its Corporate
             # actions card): a stated 0 with no dividend list behind it is not a fact; a yield is only shown from the payments listed
             zero = any(i["label"] == "Div yield" and i.get("value") in (0, 0.0) for g in c.get("metrics") or [] for i in g["items"])
@@ -588,26 +588,31 @@ def with_dividend_yield(c: dict, divs: list[dict], today: str, listed: bool = Fa
                 return {**c, "metrics": [{**g, "items": [{**i, "value": None, "note": "Not shown: the page's dividend list wasn't read, so a stated 0% isn't taken as the yield"}
                                                          if i["label"] == "Div yield" else i for i in g["items"]]} for g in c.get("metrics") or []]}
         return _set_metric(c, "Div yield", None, note) if note else c
-    cur = "₹" if c.get("region", "IN") == "IN" else "$"
-    # India's amounts are as declared: per share after a later split or bonus (the US history is adjusted already)
-    later = restating_actions(divs) if c.get("region", "IN") == "IN" else []
-    amt = lambda d: num(d["amount"]) / restated_by(later, str(d["ex_date"]))
-    total = sum(amt(d) for d in rows)
-    from ..corp_actions import is_special
-    special = sum(amt(d) for d in rows if is_special(d))
-    y = round(total / price * 100, 2)
-    amount = f"{total:,.2f}" if cur == "₹" else f"{total:,.3f}".rstrip("0").rstrip(".") if total < 10 else f"{total:,.2f}"
-    note = f"{cur}{amount} a share in the last 12 months".replace(".00 ", " ")
-    if special:
-        note += f", including a {cur}{special:,.2f} special dividend; {(total - special) / price * 100:.1f}% without it".replace(".00 ", " ")
-    if any(d.get("converted") for d in rows):
+    cur = "₹" if india else "$"
+    regular = year["regular"]
+    y = round(regular / price * 100, 2)
+    amount = f"{regular:,.2f}" if india else f"{regular:,.3f}".rstrip("0").rstrip(".") if regular < 10 else f"{regular:,.2f}"
+    amount = amount.removesuffix(".00")
+    apart = [f"{rules.money(s['amount'], cur)} ({rules.day_words(s['date'])})" for s in year["specials"]]
+    note = f"{cur}{amount} a share in the last 12 months" if regular else "No regular dividend in the last 12 months"
+    if apart:
+        note = (f"Regular dividends: {note}" if regular else note) + f". Apart from it: {'a special dividend' if len(apart) == 1 else 'special dividends'} of {' and '.join(apart)} a share"
+    year_ago = (date.fromisoformat(today[:10]) - timedelta(days=365)).isoformat()
+    if any(d.get("converted") for d in divs or [] if d.get("kind") == "dividend" and year_ago < str(d.get("ex_date")) <= today):
         note += "; payments missing from the US listing's history are converted from the home listing's at that day's rate"
     out = _set_metric(c, "Div yield", y, note)
     eps = num(next((i.get("value") for g in c.get("metrics") or [] for i in g["items"] if i["label"] == "EPS TTM"), None))
-    if c.get("region", "IN") != "IN" and eps and eps > 0 and any(i["label"] == "Payout ratio" for g in c.get("metrics") or [] for i in g["items"]):
-        # the dividends of the last twelve months over the earnings of the same twelve months (NVDA: the source's 3.5%
-        # beside $0.52 of dividends and $7.91 of earnings a share, 6.6%)
-        out = _set_metric(out, "Payout ratio", round(total / eps * 100, 1), f"{cur}{total:,.2f} of dividends a share in the last 12 months over {cur}{eps:,.2f} of earnings a share")
+    if has("Payout ratio"):
+        if not india and eps and eps > 0:
+            # the dividends of the last twelve months over the earnings of the same twelve months (NVDA: the source's 3.5%
+            # beside $0.52 of dividends and $7.91 of earnings a share, 6.6%)
+            said = f"{cur}{regular:,.2f} of {'regular ' if apart else ''}dividends a share in the last 12 months over {cur}{eps:,.2f} of earnings a share"
+            if apart:
+                said += f"; with the special {'dividend' if len(apart) == 1 else 'dividends'} {round(year['total'] / eps * 100, 1):g}%"
+            out = _set_metric(out, "Payout ratio", round(regular / eps * 100, 1), said)
+        elif apart:
+            blank = {"value": None, "note": "Not shown: the source's ratio may count the special dividend"}
+            out = {**out, "metrics": [{**g, "items": [{**i, **blank} if i["label"] == "Payout ratio" else i for i in g["items"]]} for g in out["metrics"]]}
     if isinstance(out.get("summary"), dict):
         out["summary"] = {**out["summary"], "div_yield": y}
     return out
@@ -657,7 +662,7 @@ def with_sector_panel(c: dict) -> dict:
         y = num(next((i.get("value") for g in groups for i in g["items"] if i["label"] == "Div yield"), None))
         if pffo and y is not None and y > 0:
             items.append({**_item("Dividends / FFO", round(y * pffo, 1), "%"), "period": ffo.get("period"),
-                          "note": f"The last 12 months' dividends over {basis}, {ffo.get('period')}: a REIT pays from FFO, not from earnings after depreciation"})
+                          "note": f"The last 12 months' regular dividends over {basis}, {ffo.get('period')}: a REIT pays from FFO, not from earnings after depreciation"})
             for g in groups:
                 g["items"] = [dict(i, note=(str(i.get("note") or "") + "; a REIT pays from FFO, so see Dividends / FFO").lstrip("; "))
                               if i["label"] == "Payout ratio" else i for i in g["items"]]

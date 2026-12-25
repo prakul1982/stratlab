@@ -1306,16 +1306,40 @@ def company(region: str, symbol: str, sources: dict | None, today: date | None =
         rows = sorted(rows + home_listing_dividends(symbol, rows, sources["us"], today), key=lambda r: r["ex_date"])
     t = today.isoformat()
     year_ago = (today - timedelta(days=365)).isoformat()
-    rows = in_todays_shares(region, rows, t)
+    rows = in_todays_shares(region, with_specials(rows), t)
     divs = [r for r in rows if r["kind"] == "dividend" and r.get("amount") and year_ago < r["ex_date"] <= t]
     strip = lambda r: {k: v for k, v in r.items() if k != "fresh"}
     # the year's total in today's shares: a dividend declared before a bonus is per share of the old, fewer shares (DD-013)
     total = sum(r.get("now_amount") or r["amount"] for r in divs)
+    from . import dividends, stock_pages
+    year = dividends.year(stock_pages.dividend_list(rows, restate=region == "IN"), t)
     return {"region": region, "symbol": symbol.upper(), "today": t, "ahead": [strip(r) for r in rows if r["ex_date"] > t],
             "past": [strip(r) for r in sorted((r for r in rows if r["ex_date"] <= t), key=lambda r: r["ex_date"], reverse=True)[:30]],
             "dividends_12m": {"amount": round(total, 4), "count": len(divs), "currency": CUR[region],
+                              # invest236: the special dividends in that total, said apart: the yield is of the regular ones
+                              **({"special": round(year["special"], 4), "regular": round(year["regular"], 4),
+                                  "special_words": dividends.special_words(year["special"], year["specials"][-1]["date"], len(year["specials"]), CUR[region])}
+                                 if year and year["specials"] else {}),
                               **({"adjusted": True} if any(r.get("now_amount") for r in divs) else {})} if divs else None,
             "ahead_known": ahead_known(region, load_cached(region)["rows"], load_cached(region).get("declared_at")) if region == "US" else True, "note": NOTE}
+
+
+def with_specials(rows: list[dict]) -> list[dict]:
+    """The rows with a special dividend that no source names said to be one (a US price history gives amounts alone), by the one rule
+    (app/dividends.py): the whole payment, or the part above the regular payment made with it."""
+    from . import dividends, stock_pages
+    part = {(m["date"], round(m["amount"], 6)): m["special"] for m in dividends.marked(stock_pages.dividend_list(rows)) if m["special"] > 0}
+    out = []
+    for r in rows:
+        got = part.get((str(r.get("ex_date") or "")[:10], round(float(r.get("amount") or 0), 6))) if r.get("kind") == "dividend" and not is_special(r) else None
+        if got:
+            cur = CUR[r.get("region") or "US"]
+            whole = got >= float(r["amount"]) - 1e-6
+            r = {**r, "special_part": round(got, 4),
+                 **({"label": "Special dividend", "text": f"Special dividend {money(r['amount'], cur)} a share: far above the regular payment beside it"} if whole else
+                    {"text": f"Dividend {money(r['amount'], cur)} a share: {money(got, cur)} of it a special above the regular payment"})}
+        out.append(r)
+    return out
 
 
 def in_todays_shares(region: str, rows: list[dict], today: str | None = None) -> list[dict]:

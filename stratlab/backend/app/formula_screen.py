@@ -97,7 +97,7 @@ FUNDAMENTALS = {
     "pe": ("P/E", "x", "The last close over earnings per share for the last four reported quarters. A company with a loss has none.",
            ["pe", "price to earnings", "pe ratio", "p/e ratio"]),
     "pb": ("P/B", "x", "The last close over book value per share.", ["pb", "price to book", "p/b ratio", "pbv"]),
-    "div_yield": ("Dividend yield", "%", "Dividends with an ex-date in the last 12 months as a share of the last close.", ["yield", "dividend"]),
+    "div_yield": ("Dividend yield", "%", "Regular dividends with an ex-date in the last 12 months as a share of the last close; special dividends are left out.", ["yield", "dividend"]),
     "market_cap": ("Market cap", "money", "The company's market value at the last close: ₹ crore in India, $ million in the US.",
                    ["market value", "mcap", "market capitalisation", "market capitalization", "m cap", "size"]),
     "q_sales": ("Quarter sales growth", "%", "Revenue of the latest reported quarter against the same quarter a year before.",

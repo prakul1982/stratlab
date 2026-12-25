@@ -81,10 +81,10 @@ def test_a_stored_page_served_while_it_cant_be_rebuilt_takes_the_dividends_lists
     mem["stocks:page:IN:TCS"] = json.dumps({"ts": time.time() - 3600, "facts": india(v=4, div_yield=3.08, price_at="2026-10-08")})
     pages = stock_pages.Pages(lambda r, co: pytest.fail("no build allowed"), per_minute=0, older=main.stock_page_older_facts)
     f = pages.get("IN", "TCS", {"sym": "TCS", "bse": None})
-    assert f["div_yield"] == 5.35 and seen == {"fetch": False, "src": None}          # ₹111 over ₹2,076, specials included
+    assert f["div_yield"] == 3.13 and seen == {"fetch": False, "src": None}          # ₹65 over ₹2,076, the ₹46 special apart (changed on purpose, invest236)
     # a build that fails serves the stored page the same way
     pages = stock_pages.Pages(lambda r, co: (_ for _ in ()).throw(RuntimeError("down")), per_minute=6, older=main.stock_page_older_facts)
-    assert pages.get("IN", "TCS", {"sym": "TCS", "bse": None})["div_yield"] == 5.35
+    assert pages.get("IN", "TCS", {"sym": "TCS", "bse": None})["div_yield"] == 3.13
     # a page of today's version is left as it is
     assert main.stock_page_older_facts("IN", "TCS", india(div_yield=1.0))["div_yield"] == 1.0
     # no stored list and no source read: the stored page's own figure stays (never another definition worked out here)
@@ -96,7 +96,7 @@ def test_a_stored_page_served_while_it_cant_be_rebuilt_takes_the_dividends_lists
 def test_a_page_built_now_takes_the_same_yield_as_the_app(monkeypatch):
     monkeypatch.setattr(corp_actions, "actions_for", lambda *a, **k: TCS_DIVS)
     monkeypatch.setattr(corp_actions, "hist_load", lambda r, s: {"at": "2026-10-08T12:00", "rows": TCS_DIVS})
-    assert main.page_dividend_yield("IN", "TCS", 2076.0, "2026-10-08", {"sym": "TCS", "bse": None}) == 5.35
+    assert main.page_dividend_yield("IN", "TCS", 2076.0, "2026-10-08", {"sym": "TCS", "bse": None}) == 3.13
     # the app's own card at its own price: the same dividends (₹111) over ₹2,170
     assert round(111 / 2170 * 100, 1) == 5.1
 

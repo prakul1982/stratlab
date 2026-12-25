@@ -471,7 +471,7 @@ def test_deep_view_yield_is_the_pages_ex_dated_one(monkeypatch):
     monkeypatch.setattr(deepdive, "stored", lambda s: None)
     monkeypatch.setattr(report_card, "stored", lambda s: None)
     seen = {}
-    monkeypatch.setattr(main, "page_dividend_yield", lambda region, sym, price, as_of, co=None, fetch=True: seen.update(price=price) or 5.35)
+    monkeypatch.setattr(main, "page_dividends", lambda region, sym, price, as_of, co=None, fetch=True: seen.update(price=price) or {"div_yield": 5.35})
     view = main.deep_view("ACME", base_for(p, {"price": 100.0})("ACME"))
     assert view["snapshot"]["div_yield"] == 5.35 and seen["price"] == 100.0       # not the source's last reported year's 3.08
 

@@ -284,9 +284,10 @@ def test_a_pe_from_earnings_per_share_that_dont_match_the_value_gives_way_to_val
     assert sec.pe_and_basis(loss, 100.0)[0] is None
 
 
-def test_tcs_yield_counts_every_dividend_of_the_year_specials_included(monkeypatch):
+def test_tcs_yield_counts_every_regular_dividend_of_the_year(monkeypatch):
     # ex-dates in the year to the 8 Oct close of ₹2,076: ₹11 (15 Oct 2025), ₹11 + ₹46 special (16 Jan 2026), ₹31 (25 May),
-    # ₹12 (15 Jul): ₹111, 5.35% (the page said 3.08%, the last reported year's)
+    # (changed on purpose, invest236: the yield is of the regular dividends, the special shown apart)
+    # ₹12 (15 Jul): ₹65 regular, 3.13%, and ₹46 apart (the page said 3.08%, the last reported year's)
     rows = [{"kind": "dividend", "sub": s, "amount": a, "ex_date": d} for d, a, s in
             (("2025-10-15", 11, "interim"), ("2026-01-16", 11, "interim"), ("2026-01-16", 46, "special"), ("2026-05-25", 31, "final"),
              ("2026-07-15", 12, "interim"), ("2025-07-17", 11, "interim"))]
@@ -294,7 +295,7 @@ def test_tcs_yield_counts_every_dividend_of_the_year_specials_included(monkeypat
     monkeypatch.setattr(corp_actions, "actions_for", lambda r, s, src=None, today=None, fetch=True, **k: seen.update(fetch=fetch) or rows)
     monkeypatch.setattr(corp_actions, "hist_load", lambda r, s: {"at": "2026-10-08T12:00", "rows": rows})
     co = {"name": "TCS", "sym": "TCS", "bse": None}
-    assert main.page_dividend_yield("IN", "TCS", 2076.0, "2026-10-08", co) == 5.35 and seen["fetch"] is True
+    assert main.page_dividend_yield("IN", "TCS", 2076.0, "2026-10-08", co) == 3.13 and seen["fetch"] is True
     # a list that was read and has no dividend in the year: a real 0%
     monkeypatch.setattr(corp_actions, "actions_for", lambda *a, **k: [])
     assert main.page_dividend_yield("IN", "TCS", 2076.0, "2026-10-08", co) == 0.0
@@ -311,7 +312,7 @@ def test_india_and_us_pages_define_pe_and_yield_in_the_same_words():
         return [re.sub(r"<[^>]+>", "", x) for x in re.findall(r"<li>(P/E: .*?|Dividend yield: .*?)</li>", page)]
     a, b = how(stock_pages.render(india(), "IN", "TCS", None)), how(stock_pages.render(us(), "US", "ACME", None))
     assert len(a) == 2 and a == b
-    assert "special dividends included" in a[1] and "four reported quarters" in a[0]
+    assert "special dividend is a one-off, so it is left out" in a[1] and "four reported quarters" in a[0]
     assert "the last year's dividends" not in " ".join(a)
 
 

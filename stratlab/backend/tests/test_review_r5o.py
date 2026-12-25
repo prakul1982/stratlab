@@ -290,7 +290,7 @@ def test_no_scraped_strengths_and_concerns():
     assert "screener_pros" not in inspect.getsource(A.company_facts)
 
 
-def test_dividend_yield_counts_the_special_and_says_so():
+def test_dividend_yield_leaves_the_special_out_and_says_so():      # (changed on purpose, invest236: the yield is of the regular dividends, the special shown apart)
     from app.intel.company import with_dividend_yield
     c = {"quote": {"price": 2076.40}, "summary": {"div_yield": 3.1},
          "metrics": [{"title": "Valuation", "items": [{"label": "Div yield", "value": 3.1, "unit": "%"}]}]}
@@ -302,11 +302,11 @@ def test_dividend_yield_counts_the_special_and_says_so():
             {"kind": "dividend", "sub": "interim", "amount": 10, "ex_date": "2025-07-10"}]      # over a year ago
     out = with_dividend_yield(c, divs, "2026-10-08")
     item = out["metrics"][0]["items"][0]
-    assert item["value"] == round(111 / 2076.40 * 100, 2) == 5.35 and out["summary"]["div_yield"] == 5.35
-    assert item["note"] == "₹111 a share in the last 12 months, including a ₹46 special dividend; 3.1% without it"
+    assert item["value"] == round(65 / 2076.40 * 100, 2) == 3.13 and out["summary"]["div_yield"] == 3.13
+    assert item["note"] == "Regular dividends: ₹65 a share in the last 12 months. Apart from it: a special dividend of ₹46 (16 Jan 2026) a share"
     # nothing stored: the source's figure stays, saying what it is
     same = with_dividend_yield(c, [], "2026-10-08")["metrics"][0]["items"][0]
-    assert same["value"] == 3.1 and same["note"] == "From the last reported year's dividends"
+    assert same["value"] == 3.1 and same["note"] == "From the last reported year's dividends, special ones included"
 
 
 # ---------- R5O-012: the screener's rows, order and size bands ----------

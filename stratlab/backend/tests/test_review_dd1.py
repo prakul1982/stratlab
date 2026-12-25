@@ -177,7 +177,7 @@ def test_a_stored_special_dividend_is_named_even_without_its_sub():
             {"kind": "dividend", "label": "Special dividend", "amount": 46, "ex_date": "2026-01-16"},
             {"kind": "dividend", "label": "Dividend", "amount": 31, "ex_date": "2026-05-25"}]
     note = company.with_dividend_yield(c, divs, "2026-10-24")["metrics"][0]["items"][0]["note"]
-    assert "including a ₹46 special dividend" in note
+    assert "Apart from it: a special dividend of ₹46 (16 Jan 2026)" in note          # (changed on purpose, invest236: the yield is of the regular dividends, the special shown apart)
     # the AI read is told it too
     facts = A.company_facts({"name": "TCS", "symbol": "TCS", "region": "IN", "metrics": [{"title": "Valuation", "items": [
         {"label": "Div yield", "value": 3.46, "unit": "%", "note": note}]}]})

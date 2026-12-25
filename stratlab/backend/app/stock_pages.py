@@ -38,6 +38,7 @@ from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+from . import dividends as div_rules
 from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
@@ -921,19 +922,15 @@ def dividend_list(rows, restate: bool = False) -> list[dict]:
         day, amt = str(d.get("date") or d.get("ex_date") or "")[:10], _num(d.get("amount"))
         if day and amt and amt > 0:
             from .corp_actions import is_special
-            out.append({"date": day, "amount": amt / restated_by(later, day), **({"special": True} if is_special(d) else {})})
+            out.append({"date": day, "amount": amt / restated_by(later, day), **({"special": True} if is_special(d) else {}),
+                        **({"named": True} if d.get("sub") in ("interim", "final") else {})})
     return out
 
 
 def special_in_year(dividends: list[dict], as_of: str | None) -> float | None:
-    """The special dividends among those dividend_yield counts (ex-date in the year to `as_of`), per share; None when none."""
-    try:
-        end = date.fromisoformat((as_of or "")[:10])
-    except ValueError:
-        return None
-    start = (end - timedelta(days=365)).isoformat()
-    total = sum(_num(d.get("amount")) or 0 for d in dividends or [] if d.get("special") and start < str(d.get("date") or "") <= end.isoformat())
-    return round(total, 2) if total else None
+    """The special dividends with an ex-date in the year to `as_of`, per share, which dividend_yield leaves out; None when none."""
+    got = div_rules.year(dividends, as_of)
+    return round(got["special"], 2) or None if got else None
 
 
 def restating_actions(rows) -> list[tuple[str, float]]:
@@ -1259,18 +1256,32 @@ def with_week52_report(f: dict | None, report: dict | None, symbol: str | None =
 
 
 def dividend_yield(dividends: list[dict], price, as_of: str | None) -> float | None:
-    """Dividends with an ex-date in the year to `as_of`, per share, as a share of `price` (%). 0 when the year had none:
-    the price history lists every dividend, so none is a fact, not a gap. None without a price."""
-    price = _num(price)
-    if not price or price <= 0 or not as_of:
-        return None
+    """The regular dividends with an ex-date in the year to `as_of`, per share, as a share of `price` (%), by the one rule (app/dividends.py: a
+    special dividend is left out, and shown apart). 0 when the year had none: the price history lists every dividend, so none is a fact, not a
+    gap. None without a price."""
+    got = div_rules.shown(dividends, price, as_of)
+    return got["div_yield"] if got else None
+
+
+DIV_KEYS = ("div_yield", "div_special", "div_special_at", "div_special_n", "div_rule")
+
+
+def with_regular_yield(region: str, symbol: str, f: dict | None, rows=None) -> dict | None:
+    """A stored page's facts with their dividend yield worked out by today's rule from the company's stored dividends list, when the page was
+    built before the rule or shows a special dividend (which leaves the 12 months in time); no source is read, nothing is built. Unchanged
+    without a stored list. `rows`: the list, when the caller has it."""
+    if not isinstance(f, dict) or _num(f.get("price")) is None or not f.get("price_at") or _num(f.get("div_yield")) is None:
+        return f
+    if (f.get("div_rule") or 0) >= div_rules.RULE and not f.get("div_special"):
+        return f
     try:
-        end = date.fromisoformat(as_of[:10])
-    except ValueError:
-        return None
-    start = (end - timedelta(days=365)).isoformat()
-    total = sum(_num(d.get("amount")) or 0 for d in dividends or [] if start < str(d.get("date") or "") <= end.isoformat())
-    return round(total / price * 100, 2)
+        from . import corp_actions
+        rows = corp_actions.hist_load(region, symbol)["rows"] if rows is None else rows
+    except Exception:
+        return f
+    divs = dividend_list(rows, restate=region == "IN")
+    got = div_rules.shown(divs, f["price"], f["price_at"]) if divs else None
+    return {**f, **got} if got else f
 
 
 def _latest_sales(f: dict):
@@ -1851,7 +1862,7 @@ def shown_yield(f: dict | None):
     dy = _num(f.get("div_yield"))
     if dy is None or dy > YIELD_MAX or (f.get("region") == "US" and cap_problem(f)):
         return None
-    if dy == 0 and f.get("divs_paid"):
+    if dy == 0 and f.get("divs_paid") and not f.get("div_special"):
         return None
     return dy
 
@@ -2096,7 +2107,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "market_cap": snap.get("market_cap_cr"), "market_cap_unit": "$ million" if region == "US" else "₹ crore", "pe": snap.get("pe"),
         **({"pe_why": snap["pe_why"]} if snap.get("pe_why") else {}),
         **({"basis": p["basis"]} if region == "IN" and p.get("basis") in ("consolidated", "standalone") else {}), "roe": snap.get("roe"), "roce": snap.get("roce"),
-        "div_yield": snap.get("div_yield"), "div_special": snap.get("div_special"), "profit_ttm": _ttm_profit(p), **({"owners_ttm": o} if (o := _owners_ttm(p)) is not None else {}),
+        "div_yield": snap.get("div_yield"), **{k: snap[k] for k in DIV_KEYS[1:] if snap.get(k) is not None}, "profit_ttm": _ttm_profit(p), **({"owners_ttm": o} if (o := _owners_ttm(p)) is not None else {}),
         "net_margin": snap.get("net_margin"), **({"gain_why": snap["gain_why"]} if snap.get("gain_why") else {}), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
         **({"debt_as_of": snap["debt_as_of"]} if snap.get("debt_as_of") else {}),
         "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": p.get("currency_note"), "basis": nums.get("basis"),
@@ -2551,7 +2562,7 @@ class Pages:
             stored = _setting(key)
         except Exception:
             return None
-        facts = (stored or {}).get("facts") or None
+        facts = with_regular_yield(region, symbol, (stored or {}).get("facts") or None)
         if facts and fresh(stored, region):
             self.mem.set(key, facts, 600)            # what _get keeps for a fresh stored page, so the next view skips the parse
         return with_reporting_name(region, symbol, facts)          # e77
@@ -2730,7 +2741,7 @@ class Pages:
                     c = official(symbol, day.isoformat())
                     if c is not None:
                         # the day's high and low from the same file (LIVE11B-012)
-                        moved = with_official_close(f, c, official_range(symbol, day.isoformat()) if official_range else None)
+                        moved = with_regular_yield(region, symbol, with_official_close(f, c, official_range(symbol, day.isoformat()) if official_range else None))
                         _put(key, {**stored, "facts": moved})
                         self._priced(region, symbol, moved)
                         self.mem.pop(key)
@@ -2785,7 +2796,7 @@ class Pages:
                     break
                 continue
             stored_before = stored["facts"]
-            facts_now = with_new_close(stored_before, bars, analyse)
+            facts_now = with_regular_yield(region, symbol, with_new_close(stored_before, bars, analyse))
             stored = {**stored, "facts": facts_now}
             if str(facts_now.get("price_at") or "") >= day.isoformat():
                 stored["price_ts"] = time.time()      # read at this close: not read again until the next one
@@ -4255,7 +4266,7 @@ def _stats(f: dict) -> list[tuple[str, str]]:
     if not f.get("bank"):
         out += [(f"EBITDA margin{of_year}", year(_pct(f.get("opm"), whole))), (f"Debt to equity{debt_when(f)}", year(ratio_text(f.get("debt_equity"))))]
     out += [(f"Net margin{of_year}", year(_pct(f.get("net_margin")))),
-            ("Dividend yield", (_fmt(dy, 2, "%") + (f" (incl. a special dividend of {'$' if f.get('currency') == 'USD' else '₹'}{_num(f['div_special']):,.2f})".replace(".00)", ")") if _num(f.get("div_special")) else "")) if dy else "none" if dy == 0 else "n/a")]
+            ("Dividend yield", ("n/a" if dy is None else (_fmt(dy, 2, "%") if dy else "none") + (f"; {apart} is apart" if (apart := div_rules.apart_words(f)) else "")))]
     return [(k, _true_minus(v)) for k, v in out if v != "–"]
 
 
@@ -4333,9 +4344,9 @@ def _tiles(f: dict) -> list[dict]:
             short, line, val = "Net profit", "last 12 months", _short_amount(unit, val)
         elif label.startswith("Dividend yield"):
             short, line = "Dividend yield", "last 12 months"
-            special = re.match(r"^(.*?) \(incl\. a special dividend of (.*)\)$", val)
+            special = re.match(r"^(.*?); (.*) (?:is|are) apart$", val)
             if special:
-                val, line = special.group(1), f"last 12 months, with a {special.group(2)} special dividend"
+                val, line = special.group(1), f"regular dividends, last 12 months; {special.group(2)} is not in it"
         elif label.startswith("Debt to equity ("):
             short, line = "Debt to equity", (("as of " if label[16].isupper() else "") + label[16:-1])          # its own balance sheet's date (rel225)
         else:
@@ -4538,8 +4549,10 @@ PE_NOTE = ("P/E: the last close divided by earnings per share over the last four
            "by the net profit shown (a different share count, or the profit before minority interests; where they differ, the page gives both). A company that "
            "reports only once a year, or whose filings don't give four quarters in a row, has its latest year's earnings, and the P/E names that year; when that year ended "
            "more than about 15 months before the close, P/E is n/a. A loss has no P/E. Above 1,000 it is n/a.")
-YIELD_NOTE = ("Dividend yield: every dividend per share with an ex-date in the 12 months to the last close, special "
-              "dividends included, as a share of that close. n/a when the company's dividends couldn't be read.")
+YIELD_NOTE = ("Dividend yield: the regular dividends per share with an ex-date in the 12 months to the last close, as a share of that "
+              "close. A special dividend is a one-off, so it is left out and shown apart with its amount and date: the exchange names it "
+              "so in India; for a US company it is a payment far larger than its regular ones that doesn't carry on. n/a when the "
+              "company's dividends couldn't be read.")
 
 
 def _how(f: dict, notes: list[str] | None = None) -> str:

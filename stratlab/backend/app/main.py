@@ -30,6 +30,7 @@ from . import refunds  # noqa: E402  (Release 229: what is still refunded on a c
 from . import deck_pass  # noqa: E402  (follow211: one company's deck for one payment)
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
+from . import dividends  # noqa: E402  (invest236: the regular dividends' yield, a special one apart)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -3818,15 +3819,15 @@ def deep_view(sym: str, base: dict) -> dict:
     # figure never stays, so a missing list is n/a here as there, not the source's 0.00%
     as_of = candle_day((base.get("trend") or {}).get("t")) or datetime.now(IST).date().isoformat()
     try:
-        dy = (us_page_dividend_yield(sym, snap.get("price"), as_of) if us
-              else page_dividend_yield("IN", sym, snap.get("price"), as_of, {"sym": sym, "bse": None}))
+        dy = (us_page_dividends(sym, snap.get("price"), as_of) if us
+              else page_dividends("IN", sym, snap.get("price"), as_of, {"sym": sym, "bse": None}))
     except Exception:
-        dy = None
-    snap = {**snap, "div_yield": dy}
+        dy = {}
+    snap = {**snap, "div_yield": dy.get("div_yield"), "div_apart": dividends.apart_words({**dy, "currency": "USD" if us else "INR"}) or None}
     return {"symbol": sym, "region": "US" if us else "IN", "currency": "USD" if us else "INR", "source_url": p.get("url"),
             "reporting_currency": p.get("currency") or ("USD" if us else "INR"),
             "name": (stock_pages.proper_name(p.get("name"), sym) if us else p.get("name")) or sym, "about": (p.get("about") or "")[:1200], "numbers": nums,
-            "snapshot": {**{k: snap.get(k) for k in ("market_cap_cr", "price", "pe", "pe_why", "pb", "roce", "roe", "debt_equity", "div_yield")},
+            "snapshot": {**{k: snap.get(k) for k in ("market_cap_cr", "price", "pe", "pe_why", "pb", "roce", "roe", "debt_equity", "div_yield", "div_apart")},
                          "cap_note": stock_pages.CAP_UNAVAILABLE if snap.get("cap_problem") else None},
             "industry_measures": industry.measures(p, sym),
             "valuation": industry.valuation(p, snap, industry.classify(p, nums, sym)["group"], industry.measures(p, sym)["key"]),
@@ -5850,6 +5851,7 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
     except Exception:                     # no prices: the page goes without the price facts
         pass
     close = (prices or {}).get("price")
+    us_divs: dict = {}
     if region == "US" and close and not sec.non_common(sym):
         # the ratios at the same close the page shows (the quote read above is the live price), and the dividend yield
         # from the dividends the price history lists for the year to that close: none in the year is a real 0%, a
@@ -5857,11 +5859,11 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
         p = us_split_adjusted(p, sym)
         p["ratios"] = sec.ratios(p, close, prices.get("high52"), prices.get("low52"))
         # the app's own dividends list first (its Corporate actions card), so both pages have one yield (R7O-004)
-        dy = us_page_dividend_yield(sym, close, prices.get("price_at"))
-        if dy is None:
+        us_divs = us_page_dividends(sym, close, prices.get("price_at"))
+        if us_divs.get("div_yield") is None:
             p["ratios"].pop("Dividend Yield", None)
         else:
-            p["ratios"]["Dividend Yield"] = dy
+            p["ratios"]["Dividend Yield"] = us_divs["div_yield"]
     if region == "US":
         checks.update(us_cap_checks(p, sym))
         if p.get("shares") is None and not p.get("no_numbers"):
@@ -5912,7 +5914,7 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
     if region == "US":
         _keep_long_us(sym, p, only_kept=True)          # R211: a deck's kept statements move with the page
     # a share listed within the year: its balance sheet predates the issue, so the source's share count stands (LIVE2-025)
-    snap = screener_summary(p, (prices or {}).get("range_since") if region == "IN" else None)
+    snap = {**screener_summary(p, (prices or {}).get("range_since") if region == "IN" else None), **us_divs}
     if region == "IN":
         from .intel.screener import CAP_RULE
         checks["cap_rule"] = CAP_RULE         # LIVE15A-016: built under today's share-count rules (stock_pages.cap_rule_due)
@@ -5925,12 +5927,10 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
         # the fundamentals source prices its ratios once a day: re-priced at the last close shown on the same page (as the
         # company page does), so the screens' market value and P/E agree with the price beside them
         snap = at_live_price(snap, close, sym, p.get("fetched_at"))
-        # the dividend yield as the company page in the app works it out: every dividend with an ex-date in the year to
-        # the close, specials included, over the close (R7O-004, R7V-002: TCS 3.08% here against 5.35% in the app);
+        # the dividend yield as the company page in the app works it out: the regular dividends with an ex-date in the year to
+        # the close over the close, the specials apart (app/dividends.py) (R7O-004, R7V-002: TCS 3.08% here against 5.35% in the app);
         # n/a when the dividends couldn't be read, never the last reported year's (another definition)
-        dy = page_dividend_yield("IN", sym, close, (prices or {}).get("price_at"), co)
-        spec = stock_pages.special_in_year(india_page_dividends(sym, co, False) or [], (prices or {}).get("price_at")) if dy else None
-        snap = {**snap, "div_yield": dy, "div_special": spec}
+        snap = {**snap, "div_yield": None, **page_dividends("IN", sym, close, (prices or {}).get("price_at"), co)}
         try:
             # seo208: how many dividends and other actions are stored for it (after the yield above has read its history), so the sitemap
             # lists its dividends and corporate-actions pages without reading every company's history (the screens' gathering keeps them)
@@ -5994,7 +5994,7 @@ def india_page_dividends(sym: str, co: dict, fetch: bool = True, listed: bool | 
     if not (fetch if listed is None else listed):
         return None
     try:
-        return stock_pages.dividend_list(research_hub.yahoo.events(yahoo_in_symbol(sym, co), 400)["dividends"])
+        return stock_pages.dividend_list(research_hub.yahoo.events(yahoo_in_symbol(sym, co), 800)["dividends"])
     except Exception:
         return None
 
@@ -6003,40 +6003,45 @@ def yahoo_in_symbol(sym: str, co: dict | None) -> str:
     return f"{co['bse']}.BO" if (co or {}).get("bse") else f"{sym}.NS"
 
 
-def page_dividend_yield(region: str, sym: str, close, as_of: str | None, co: dict | None = None, fetch: bool = True) -> float | None:
-    """A public page's dividend yield from the same dividends list the app's company page uses (its Corporate actions
-    card): every dividend with an ex-date in the year to the close, specials included. None when that list has none to
-    go on. India (`co` given): the company's own list is read again when it is more than a day old (R7V-002: TCS's
-    page fell back to another yield when no list was stored), a list that was read is a real 0% when it holds no
-    dividend in the year, and without any list the price history's dividends count. `fetch` False: the stored list
+def page_dividends(region: str, sym: str, close, as_of: str | None, co: dict | None = None, fetch: bool = True) -> dict:
+    """A public page's dividend figures (dividends.shown: the regular dividends' yield, the specials apart) from the same dividends list the
+    app's company page uses (its Corporate actions card). {} when that list has none to go on. India (`co` given): the company's own list is
+    read again when it is more than a day old (R7V-002: TCS's page fell back to another yield when no list was stored), a list that was read is
+    a real 0% when it holds no dividend in the year, and without any list the price history's dividends count. `fetch` False: the stored list
     only, no read of any source (a stored page's yield worked out again as it is served, R8O-001)."""
     if not close or not as_of:
-        return None
+        return {}
     if region == "IN" and co is not None:
         divs = india_page_dividends(sym, co, fetch)
-        return stock_pages.dividend_yield(divs, close, as_of) if divs is not None else None
+        return (dividends.shown(divs, close, as_of) or {}) if divs is not None else {}
     try:
-        rows = research_routes.stored_dividends(region, sym)
+        divs = stock_pages.dividend_list(research_routes.stored_dividends(region, sym), restate=region == "IN")
     except Exception:
-        return None
-    divs = [{"date": str(d.get("ex_date") or ""), "amount": d.get("amount")} for d in rows or []
-            if d.get("kind") == "dividend" and d.get("amount")]
-    if not divs:
-        return None
-    return stock_pages.dividend_yield(divs, close, as_of)
+        return {}
+    return (dividends.shown(divs, close, as_of) or {}) if divs else {}
+
+
+def page_dividend_yield(region: str, sym: str, close, as_of: str | None, co: dict | None = None, fetch: bool = True) -> float | None:
+    """The yield alone (page_dividends); None when there is no list to go on."""
+    return page_dividends(region, sym, close, as_of, co, fetch).get("div_yield")
+
+
+def us_page_dividends(sym: str, close, as_of: str | None) -> dict:
+    """A US company's dividend figures as the public page shows them: the app's own dividends list, else the price history's
+    dividends, else {} (n/a)."""
+    got = page_dividends("US", sym, close, as_of)
+    if not got and close and as_of:
+        try:
+            divs = stock_pages.dividend_list(research_hub.yahoo.events(sec.price_symbol(sym), 800)["dividends"])     # the regular payments beside
+            got = dividends.shown(divs, close, as_of) or {}
+        except Exception:
+            got = {}
+    return got
 
 
 def us_page_dividend_yield(sym: str, close, as_of: str | None) -> float | None:
-    """A US company's yield as the public page shows it: the app's own dividends list, else the price history's
-    dividends for the year, else None (n/a)."""
-    dy = page_dividend_yield("US", sym, close, as_of)
-    if dy is None and close and as_of:
-        try:
-            divs = research_hub.yahoo.events(sec.price_symbol(sym), 400)["dividends"]
-            dy = stock_pages.dividend_yield(divs, close, as_of)
-        except Exception:
-            dy = None
-    return dy
+    """The yield alone (us_page_dividends)."""
+    return us_page_dividends(sym, close, as_of).get("div_yield")
 
 
 def us_cap_checks(p: dict, sym: str) -> dict:
@@ -6159,33 +6164,30 @@ def stock_page_older_facts(region: str, symbol: str, f: dict | None) -> dict | N
         return f
     if region == "IN":
         try:
-            dy = page_dividend_yield("IN", symbol, f.get("price"), f.get("price_at"), {"sym": symbol, "bse": None}, fetch=False)
+            got = page_dividends("IN", symbol, f.get("price"), f.get("price_at"), {"sym": symbol, "bse": None}, fetch=False)
         except Exception:
-            dy = None
-        if dy is None:
-            return f
-        # with the special dividend the yield includes, said beside it as a freshly built page says it (RC1-007: TCS "4.43%"
-        # with no word of its ₹46 special, 2.6% without it)
-        try:
-            spec = stock_pages.special_in_year(india_page_dividends(symbol, {"sym": symbol, "bse": None}, False) or [], f.get("price_at"))
-        except Exception:
-            spec = None
-        return {**f, "div_yield": dy, "div_special": spec}
+            got = {}
+        # with the special dividend the yield leaves out said beside it, as a freshly built page says it (RC1-007: TCS's ₹46)
+        return {**f, **got} if got else f
     if region == "US" and (f.get("v") or 1) < 4 and not sec.non_common(symbol):
         try:
             rows = corp_actions.actions_for("US", symbol, None, fetch=False)
             known = bool(corp_actions.hist_load("US", symbol)["at"])
         except Exception:
             rows, known = [], False
-        divs = [{"date": str(d.get("ex_date") or ""), "amount": d.get("amount")} for d in rows or []
-                if d.get("kind") == "dividend" and d.get("amount")]
-        dy = stock_pages.dividend_yield(divs, f.get("price"), f.get("price_at")) if divs or known else None
-        return {**f, "div_yield": dy}
+        divs = stock_pages.dividend_list(rows)
+        return {**f, "div_yield": None, **((dividends.shown(divs, f.get("price"), f.get("price_at")) or {}) if divs or known else {})}
     return f
 
 
 stock_page_store = stock_pages.Pages(stock_page_facts, settings.STOCK_PAGE_BUILDS_PER_MINUTE, older=stock_page_older_facts)
-stock_page_store.adjust = lambda r, s, f: stock_pages.with_week52_report(f, official_close.ranges(), s) if r == "IN" else f   # R10O-007
+def _as_served(r: str, s: str, f: dict) -> dict:
+    """A stored page's facts as served: the exchange's 52-week report taken in (R10O-007), the yield on today's rule (app/dividends.py)."""
+    f = stock_pages.with_regular_yield(r, s, f)
+    return stock_pages.with_week52_report(f, official_close.ranges(), s) if r == "IN" else f
+
+
+stock_page_store.adjust = _as_served
 research_routes.public_facts = lambda r, s: stock_page_store.peek(r, s)    # the app's US P/E on the public page's EPS (R7O-004)
 
 

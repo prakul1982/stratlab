@@ -204,6 +204,7 @@ def dividends_page(symbol: str, co: dict, f: dict, acts: list[dict], have: list[
     figs = [("Dividends in the last 12 months", f"{len(last12)}: {K.inr(sum(a['amount'] for a in last12))} a share in all" if last12 else "None"),
             ("Latest dividend", f"{K.inr(past[0]['amount'])} a share, ex-date {K.day(past[0]['ex_date'])}" if past else ""),
             ("Next ex-date", f"{K.day(ahead[0]['ex_date'])}: {K.inr(ahead[0]['amount'])} a share" if ahead else ""),
+            ("Special dividends, not in the yield", sp.div_rules.apart_words(f)),
             ("Dividend yield", sp._pct(sp.shown_yield(f)) + (f" at the close of {K.day(f.get('price_at'))}" if f.get("price_at") else "") if sp.shown_yield(f) is not None else "")]
     body.append(K.facts_list(figs))
     body.append("<h2>Dividend history</h2>" + K.table(f"{name} dividends", [("Ex-date", "l"), ("Record date", ""), ("Type", ""), ("Amount a share", "")], rows))
@@ -211,7 +212,7 @@ def dividends_page(symbol: str, co: dict, f: dict, acts: list[dict], have: list[
     if splits:
         note += " " + "; ".join(f"A {e(str(a.get('short') or a.get('label') or a['kind']))} went ex on {e(K.day(a['ex_date']))}" for a in splits[:3]) + \
                 ": amounts before it are per share of the time, not of today's shares."
-    body.append(f'<p class="small muted">{note} The dividend yield is every dividend with an ex-date in the year to the last close, over that close.</p>')
+    body.append(f'<p class="small muted">{note} The dividend yield is the regular dividends with an ex-date in the year to the last close, over that close; a special dividend, a one-off, is left out.</p>')
     items = [(f"Does {name} pay a dividend?", f"Yes: StratLab stores {len(divs)} dividend{'s' if len(divs) != 1 else ''} from {name} since {K.day(divs[-1]['ex_date'])}"
               + (f", {len(last12)} of them in the last 12 months." if last12 else ", none in the last 12 months."))]
     if past:
@@ -223,8 +224,8 @@ def dividends_page(symbol: str, co: dict, f: dict, acts: list[dict], have: list[
         items.append((f"When is {name}'s next ex-dividend date?", f"{K.day(a['ex_date'])}, for a {_kind_label(a).lower()} of {K.inr(a['amount'])} a share. "
                       "Shares bought on or after the ex-date don't get it."))
     if sp.shown_yield(f) is not None:
-        items.append((f"What is {name}'s dividend yield?", f"{sp._pct(sp.shown_yield(f))} at the close of {K.day(f.get('price_at'))}: the dividends with an ex-date "
-                      "in the year to that close, over the close."))
+        items.append((f"What is {name}'s dividend yield?", f"{sp._pct(sp.shown_yield(f))} at the close of {K.day(f.get('price_at'))}: the regular dividends with an ex-date "
+                      "in the year to that close, over the close." + (f" It leaves out {apart}." if (apart := sp.div_rules.apart_words(f)) else "")))
     title = f"{name} ({symbol}) dividend history: ex-dates and amounts"
     desc = (f"{name} dividends: {len(divs)} stored, the latest {K.inr(divs[0]['amount'])} a share with ex-date {K.day(divs[0]['ex_date'])}"
             + (f"; dividend yield {sp._pct(sp.shown_yield(f))}" if sp.shown_yield(f) is not None else "") + ". Ex-dates, record dates and amounts.")

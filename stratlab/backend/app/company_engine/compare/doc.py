@@ -838,7 +838,8 @@ def valuation(cmp: Cmp):
     blocks.append(table(cmp, "multiples_now", "Multiples at the latest close", [
         ("cap", "Market value", own("cap")), ("pe", "P/E", own("pe")), ("pb", "P/B", own("pb")),
         ("ev", "EV/EBITDA", own("ev_ebitda", lambda s: not cmp.fin(s))), ("dy", "Dividend yield", own("div_yield"))],
-        "Each company at its latest stored close. n.a.: EV/EBITDA is not a measure of a lender's or an insurer's business."
+        "Each company at its latest stored close. n.a.: EV/EBITDA is not a measure of a lender's or an insurer's business. The dividend yield is of regular "
+        "dividends; a special one is left out."
         + "".join(safe_words(f" {cmp.short(x)}: {pe_now(x)[1][:1].lower() + pe_now(x)[1][1:]}.", " A company with no P/E at its latest close shows –.") for x in no_pe)))
     if mt:
         w = METRIC_WORDS[mt]
