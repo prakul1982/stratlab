@@ -8,9 +8,7 @@ import { aboutUsdBig, changeSign, changeWords, fromCrore, fromLakh, leadPlan, mo
   type Holding, type ReturnRow } from "../lib/funds";
 import { DEBT, EQUITY, SHARES, below, factWords, held, ladder, leadFacts, narrow, ratingOf, sizeOf, sumBy, type Held, type HeldFilter, type SizeBy } from "../lib/fundBook";
 import { Card, DataTable, ErrorState, PlanNote, Seg, Signed, Skeleton, type Column } from "../components/kit";
-import { FigureStrip, MadeOf, Pick } from "../components/viz";
-import { Behind, type BehindRow } from "../components/viz/Behind";
-import { CalmHead, MoreFilters, MoreGroup, SetChips } from "../components/viz/Calm";
+import { Behind, CalmHead, FigureStrip, FilterBar, MadeOf, Pick, filterChips, type BehindRow } from "../components/viz";
 import { Bars, HoldMap, ReturnBars, type ColourBy } from "../components/fund/HoldMap";
 
 /* One mutual fund (feat207mf; Release 241, picture 53): its size, cost, NAV and risk; everything it held at a month's end as tiles, from the listed shares to bonds and
@@ -92,12 +90,12 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
   const step = (g: string) => Math.max(0, kinds.findIndex(([k]) => k === g));
   const size = view.size as SizeBy, colour = view.colour as ColourBy;
   const drawn = list.filter((x) => sizeOf(x, size)), as_of = h?.as_of ?? b?.as_of ?? "", now = h?.month ?? b?.month ?? "", before = h?.prev_month ?? b?.prev_month ?? null;
-  const chips = [
-    f.show !== "all" && { key: "show", text: kinds.find(([k]) => k === f.show)?.[1] ?? "", clear: () => set({ show: "all" }) },
-    f.moved !== "any" && { key: "moved", text: MOVED.find((m) => m.value === f.moved)?.label ?? "", clear: () => set({ moved: "any" }) },
-    f.industry !== "all" && { key: "industry", text: f.industry, clear: () => set({ industry: "all" }) },
-    f.share !== "any" && { key: "share", text: SHARES.find((s) => s.value === f.share)?.label ?? "", clear: () => set({ share: "any" }) },
-  ];
+  const chips = filterChips([
+    { label: "Show", value: f.show, fallback: "all", options: kinds.map(([value, label]) => ({ value, label })), onRemove: () => set({ show: "all" }) },
+    { label: "In the month", value: f.moved, fallback: "any", options: MOVED, onRemove: () => set({ moved: "any" }) },
+    { label: "Industry or rating", value: f.industry, fallback: "all", options: notes.map((n) => ({ value: n, label: n })), onRemove: () => set({ industry: "all" }) },
+    { label: "Share of the fund", value: f.share, fallback: "any", options: SHARES, onRemove: () => set({ share: "any" }) },
+  ]);
   const extra = Number(f.industry !== "all") + Number(f.share !== "any") + Number(size !== "share");
   const more = v.full ? list.length : list.reduce((n, x) => n + (x.rest ?? 1), 0), total = all.reduce((n, x) => n + (x.rest ?? 1), 0);
   const some = more !== total;
@@ -123,22 +121,18 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
           <section className="fund-part" id="fund-map" aria-label="What it holds">
             <header>
               <h2>{h && !b ? "Stocks it held" : "What it held"} at the end of {monthName(now)}{some ? `: ${more} of ${total}` : ""}</h2>
-              <div className="viz-filters" role="group" aria-label="Filters" data-testid="filter-bar">
+              <FilterBar chips={chips} onReset={reset} moreSet={extra} more={[
+                { name: "Narrow it", children: <>
+                  {notes.length > 1 && <Pick label="Industry or rating" value={f.industry} fallback="all" onChange={(x) => set({ industry: x })} options={[{ value: "all", label: "All" }, ...notes.map((n) => ({ value: n, label: n }))]} />}
+                  <Pick label="Share of the fund" value={f.share} fallback="any" onChange={(x) => set({ share: x })} options={SHARES} /></> },
+                { name: "Draw it", children: <Pick label="Size by" value={size} fallback="share" onChange={(x) => set({ size: x })} options={v.full ? SIZE : SIZE.filter((s) => s.value !== "trade")} /> }]}>
                 {kinds.length > 1 && <Pick label="Show" value={f.show} fallback="all" onChange={(x) => set({ show: x })} options={[{ value: "all", label: "Everything" }, ...kinds.map(([value, label]) => ({ value, label }))]} />}
                 {v.full && <Pick label="In the month" value={f.moved} fallback="any" onChange={(x) => set({ moved: x })} options={MOVED} />}
                 {v.full && <Pick label="Colour" value={colour} fallback="moved" onChange={(x) => set({ colour: x })} options={COLOUR} />}
                 <Pick label="Group by" value={view.group} fallback="none" onChange={(x) => set({ group: x })} options={GROUP} />
                 {(v.months?.length ?? 0) > 1 && <Pick label="Month" value={now} fallback={v.months?.[0]} onChange={onMonth} options={v.months!.map((m) => ({ value: m, label: monthName(m) }))} />}
-                <MoreFilters set={extra}>
-                  <MoreGroup title="Narrow it">
-                    {notes.length > 1 && <Pick label="Industry or rating" value={f.industry} fallback="all" onChange={(x) => set({ industry: x })} options={[{ value: "all", label: "All" }, ...notes.map((n) => ({ value: n, label: n }))]} />}
-                    <Pick label="Share of the fund" value={f.share} fallback="any" onChange={(x) => set({ share: x })} options={SHARES} />
-                  </MoreGroup>
-                  <MoreGroup title="Draw it"><Pick label="Size by" value={size} fallback="share" onChange={(x) => set({ size: x })} options={v.full ? SIZE : SIZE.filter((s) => s.value !== "trade")} /></MoreGroup>
-                </MoreFilters>
-              </div>
+              </FilterBar>
             </header>
-            <SetChips chips={chips} onReset={reset} />
             {drawn.length ? <HoldMap items={drawn} size={size} colour={v.full ? colour : "kind"} group={view.group as "none" | "kind" | "note"} step={step} figure={(x) => per(x.pct)} tip={tip}
               label={`What the fund held at the end of ${monthName(now)}: ${drawn.length} tiles sized by ${SIZE.find((s) => s.value === size)?.label.toLowerCase()}. The tables below list them all.`} />
               : <p className="k-muted">{size === "trade" && list.length ? `Nothing picked was bought or sold in the month${before ? "" : ": the month before isn't read"}.` : "Nothing it held fits these filters."}</p>}
