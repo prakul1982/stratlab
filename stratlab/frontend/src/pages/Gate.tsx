@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { keptPass } from "../lib/share";
 import { Card, CardHead } from "../components/kit/Card";
 import { LinkCard } from "../components/kit/LinkCard";
 import { PageHeader } from "../components/kit/PageHeader";
@@ -94,6 +95,7 @@ export function SignInGate() {
           : d.company ? `Company pages, with their numbers, filings, owners and charts, are inside StratLab. It's free to start: ${how} and the page opens if StratLab has one for this company.`
           : d.restricted ? `${how.charAt(0).toUpperCase()}${how.slice(1)} to continue. It's free to start.`
           : `${what.charAt(0).toUpperCase()}${what.slice(1)} ${/s$/.test(what) && !/^this /.test(what) ? "are" : "is"} in your StratLab account. Sign in and this page opens.`}</p>
+      {!none && keptPass() && <p className="lp-lede" data-testid="pass-ready"><b>Your Pro link is ready.</b> {how.charAt(0).toUpperCase()}{how.slice(1)} and Pro switches on for that account. No card needed.</p>}
       <div className="row wrap g12">
         <SignInButton />
       </div>
