@@ -1,11 +1,11 @@
 import { useId, useMemo, useState, type PointerEvent } from "react";
 import { fmtDate, price } from "../../lib/format";
-import { clearSpot, yearFacts, yearWords, type Point } from "../../lib/viz";
+import { yearFacts, yearWords, type Point } from "../../lib/viz";
 import { useSize } from "./useSize";
 
 const PAD = { top: 18, bottom: 26, mid: 22 };
 
-/** A share's year in one line: its high and its low on the days they came, the 200-day average, and where it is now. The box's height is the page's
+/** A share's year in one line: its high and its low on the days they came, the 200-day average as a dashed line (the page names it under the picture, where no line can run through the words), and where it is now. The box's height is the page's
  * (viz.css), held while the prices load, so nothing under it moves. */
 export function YearLine({ points, name, currency, low, high, tone, failed }: { points: Point[] | null; name: string; currency: string; low?: number | null; high?: number | null;
   /** the day's move, for the last dot */ tone?: "up" | "down"; failed?: boolean }) {
@@ -20,12 +20,11 @@ export function YearLine({ points, name, currency, low, high, tone, failed }: { 
     const ys = points.map((p) => Y(p.c));
     const hiX = X(f.hi.i), loX = X(f.lo.i);
     const avgY = f.avg200 ? Y(f.avg200) : null;
-    const spot = avgY != null && avgY > 8 && avgY < h - PAD.bottom ? clearSpot(ys, avgY, Math.min(0.32, 90 / w), [{ x: hiX / w, y: Y(f.hi.v) }, { x: loX / w, y: Y(f.lo.v) + 18 }]) : null;
     // the months under the line: as many as fit, never one cut by the edge
     const months: { x: number; t: string }[] = [];
     points.forEach((p, i) => { if (i && p.t.slice(0, 7) !== points[i - 1].t.slice(0, 7)) months.push({ x: X(i), t: new Date(`${p.t.slice(0, 10)}T00:00:00Z`).toLocaleString("en", { month: "short", timeZone: "UTC" }) }); });
     const every = Math.max(1, Math.ceil(months.length / Math.max(2, Math.floor(w / 90))));
-    return { X, Y, ys, line: points.map((_, i) => `${X(i).toFixed(1)},${ys[i].toFixed(1)}`).join(" "), hiX, loX, avgY, spot, months: months.filter((m, i) => i % every === 0 && m.x > 14 && m.x < w - 14) };
+    return { X, Y, ys, line: points.map((_, i) => `${X(i).toFixed(1)},${ys[i].toFixed(1)}`).join(" "), hiX, loX, avgY, months: months.filter((m, i) => i % every === 0 && m.x > 14 && m.x < w - 14) };
   }, [points, f, w, h]);
   const move = (e: PointerEvent) => {
     if (!points || !w) return;
@@ -42,10 +41,7 @@ export function YearLine({ points, name, currency, low, high, tone, failed }: { 
         <svg width={w} height={h} role="img" aria-label={yearWords(name, f, points, currency)} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)}>
           <defs><linearGradient id={grad} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--ink)" stopOpacity=".13" /><stop offset="1" stopColor="var(--ink)" stopOpacity="0" /></linearGradient></defs>
           <polygon points={`0,${h - PAD.bottom} ${draw.line} ${w},${h - PAD.bottom}`} fill={`url(#${grad})`} />
-          {draw.avgY != null && draw.spot && f.avg200 && <>
-            <line className="viz-avg" x1="0" x2={w} y1={draw.avgY} y2={draw.avgY} />
-            <text x={draw.spot.x * w} y={draw.avgY + (draw.spot.above ? -8 : 17)} textAnchor="middle">200-day average {price(f.avg200, currency, 0)}</text>
-          </>}
+          {draw.avgY != null && f.avg200 && <line className="viz-avg" x1="0" x2={w} y1={draw.avgY} y2={draw.avgY} />}
           <polyline className="viz-line" points={draw.line} />
           <circle className="viz-dot" cx={draw.hiX} cy={draw.Y(f.hi.v)} r="3" />
           <text x={draw.hiX + (hiSide === "end" ? -9 : 9)} y={draw.Y(f.hi.v) + 4} textAnchor={hiSide}>High {price(f.hi.v, currency)}</text>

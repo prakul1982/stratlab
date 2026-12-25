@@ -22,8 +22,9 @@
 .viz-bub.on circle { fill-opacity: 1; stroke: var(--ink); stroke-width: 2; }
 .viz-swarm .viz-bub text { fill: var(--on-ink); pointer-events: none; }
 
+.viz-key-dash { display: inline-block; width: 18px; margin-right: 6px; border-top: 1px dashed var(--muted); vertical-align: 4px; }
 .viz-returns { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
-.viz-returns th { padding: 6px 0; font-weight: 400; text-align: left; color: var(--muted); }
+.viz-returns th { background: none; padding: 6px 0; font-weight: 400; text-align: left; color: var(--muted); }
 .viz-returns td { padding: 6px 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .viz-returns tbody tr { border-top: 1px solid var(--line); }
 .viz-returns td .k-muted, .viz-returns.two td.k-muted { font-weight: 400; }
@@ -98,6 +99,7 @@
   .viz-figures > .k-stat:nth-child(3n + 1) { border-left: 0; } .viz-figures > .k-stat:nth-child(n + 4) { border-top: 1px solid var(--line); }
 }
 @media (max-width: 640px) {
+  .viz-hero-foot { display: grid; gap: 7px; } .viz-hero-foot > span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .viz-hero-foot > span > .viz-key-dash { display: none; }
   .viz-figures, .viz-figures[data-n] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .viz-figures > .k-stat { padding: 12px 10px 13px 16px; border-left: 1px solid var(--line); border-top: 0; }
   .viz-figures > .k-stat:nth-child(odd) { border-left: 0; } .viz-figures > .k-stat:nth-child(n + 3) { border-top: 1px solid var(--line); }
