@@ -74,8 +74,8 @@ def money(ctx: Ctx) -> DocSection | None:
             ctx.omit("money", "no revenue figure for the companies counted")
             return None
         items, flows, head = (_insurer_flow(ctx) if _family(ctx) == "insurance" else _lender_flow(ctx) if _lender(ctx) else _maker_flow(ctx))
-        how = ("Each arrow is money paid, from the payer to the one paid; the figure on it is the companies counted's own, from their "
-               "filed accounts.")
+        how = ("Each arrow is money paid, from the payer to the one paid; the figure on it comes from the filed accounts of "
+               "the companies counted.")
     blocks = [S.visual("money_flow", "money", "Who pays whom", {"items": items, "flows": flows}, how, min_h=3.6)]
     return S.section("money", "money_flow", "How the money moves", head, blocks)
 

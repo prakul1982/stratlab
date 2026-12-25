@@ -50,3 +50,20 @@ test("the try-out names a rule in plain words everywhere, with the words a newco
   for (const w of ["Moving average", "RSI", "Supertrend", "Stop loss", "EBITDA margin", "Drawdown"]) assert.ok(all.includes(w), w);
   assert.equal(new Set(WORDS.map((w) => w.word)).size, WORDS.length, "each word once");
 });
+
+test("no table squeezed to the screen splits a word across two lines", () => {
+  const css = read("src/styles.css");
+  const rule = css.match(/:is\(([^)]*)\) \.k-table :is\(th, td\) \{ overflow-wrap: break-word !important; \}/);
+  assert.ok(rule, "the one rule for them");
+  const squeezed = [...css.matchAll(/(\.[\w-]+) \.k-table :is\(th, td\) \{[^}]*min-width: 0[^}]*\}/g)].map((m) => m[1]);
+  assert.ok(squeezed.length >= 3);
+  for (const c of squeezed) assert.ok(rule[1].includes(c), `${c} is in the rule`);
+});
+
+test("the return page's words from the first frame are the server's own", () => {
+  const page = read("src/pages/money/ItrExportPage.tsx"), py = read("../backend/app/money_itr.py");
+  const pick = (name) => [...py.match(new RegExp(`^${name} = \\(([\\s\\S]*?)\\)\\n`, "m"))[1].matchAll(/"([^"]*)"/g)].map((m) => m[1]).join("");
+  assert.ok(page.includes(`NOT_FILED = "${pick("LABEL")}"`));
+  assert.ok(page.includes(`CHECK_IT = "${pick("CHECK")}"`));
+  assert.ok(read("src/pages/OptionsBacktest.tsx").includes(`EOD_NOTE = "${read("../backend/app/options/backtest.py").match(/^EOD_NOTE = "([^"]*)"/m)[1]}"`));
+});

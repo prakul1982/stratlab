@@ -247,7 +247,8 @@ def test_an_old_stored_read_with_scores_shows_none(api):
     key = ("US", "NVDA", routes.has_indicators("free"))        # R19: one read per company until Refresh (no date in the key)
     A._cache.set(A._key("company", *key), dict(old, generated_at=1.0), 3600)
     r = api.get("/research/company/US/NVDA/ai").json()
-    assert r["summary"] == "Old read." and r["facts"] == [] and not api.calls
+    # (updated on purpose, Release 236: a kept read's figure rows are today's own, worked out as it is served, never the day it was written's)
+    assert r["summary"] == "Old read." and [x["id"] for x in r["facts"]][:1] == ["growth"] and not api.calls
     _no_scores(r)
 
 

@@ -2423,6 +2423,8 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
   /* R25-004: and it keeps a floor, so a label wraps to two or three lines, not five to nine; an email breaks anywhere, not only at a hyphen */
   .k-tbl-wrap:not(.stack):not(.pinhead) .k-table :is(thead th, tbody th, tbody td:not(.k-empty-row), tfoot th):first-child { min-width: min(9rem, 40vw); overflow-wrap: anywhere; }
 }
+/* Release 236: a table squeezed to the screen gives each column at least its longest word: no word is ever split across two lines ("Revenu / e") */
+:is(.dd-fit, .coming-fit, .ca-table, .check-group, .screens-ranges) .k-table :is(th, td) { overflow-wrap: break-word !important; }
 .k-table .k-sub-line { display: block; font-size: var(--t-note); color: var(--muted); font-weight: 400; }
 .k-table td.k-wrap, .k-table th.k-wrap { white-space: normal; min-width: 160px; }
 @media (min-width: 900px) { .rates-page .k-table th.k-wrap[scope="row"] { min-width: 260px; } }

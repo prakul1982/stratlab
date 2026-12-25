@@ -24,10 +24,11 @@ _WORDS = [
     (r"Kite Connect", "the live feed"), (r"Zerodha(?:'s)? Kite", "the live feed"), (rf"\bZerodha\b{_IN_A_NAME}", "the broker"),
     (rf"\bKite(?:'s)?\b{_IN_A_NAME}", "the live feed"), (r"Yahoo Finance", "the market data source"), (rf"\bYahoo\b{_IN_A_NAME}", "the market data source"),
     (r"Screener\.in", "the fundamentals source"), (rf"\bScreener\b{_IN_A_NAME}", "the fundamentals source"),
-    (r"FINNHUB_API_KEY", "a server key"), (r"finnhub\.io", "the provider"), (r"\bFinnhub\b", "the company data source"),
+    (r"finnhub\.io", "the provider"), (r"\bFinnhub\b", "the company data source"),
     (r"Google News", "the news source"), (rf"\b(?:Mistral|Gemini)(?: OCR)?\b{_READER_SAYS}", "the reading service"), (r"SEC EDGAR", "The SEC"), (r"\bEDGAR\b", "the SEC's filing system"),
 ]
 _RX = [(re.compile(p), r) for p, r in _WORDS]
+_SERVER_KEY = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_(?:KEY|TOKEN|SECRET)(?:_ID)?\b")      # a server setting's name in a message
 # news "publishers" that are really the data providers' own news pages
 _PROVIDER_PUBLISHER = re.compile(r"\b(yahoo|finnhub|screener|zerodha|kite|google news)\b", re.I)
 
@@ -37,6 +38,9 @@ def public_text(s):
     (a filing's subject, a headline, a company's or an industry's name): that is shown as written."""
     if not isinstance(s, str):
         return s
+    if _SERVER_KEY.search(s):               # Release 236: how the server is set up is never a customer's to fix: said as what it means for them
+        said = [x for x in re.split(r"(?<=[.!?])\s+", s) if not _SERVER_KEY.search(x)]
+        s = " ".join(["This part isn't available right now."] + said)
     for rx, r in _RX:
         s = rx.sub(r, s)
     return s

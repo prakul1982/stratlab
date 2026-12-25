@@ -298,7 +298,8 @@ function TaxReportPageInner() {
     options={rep.years.map((x) => ({ value: x.fy, label: `${x.label}${x.fy === rep.current_fy ? " (this year)" : ""}${!has || hasTrades(x) ? "" : " · no trades"}` }))} />;
   // today's prices only value open lots: with none open, nothing here is at today's price, so no "Prices as of" (R64-010)
   return (
-    <div className="k-page">
+    <div className="k-page" data-plan-notes="">{/* each lock is worded where it applies (the downloads' link, Taxes paid): the page's own note, about
+      downloads an account with no trades can't see, came in late above everything and pushed the page down 190 px on a phone (Release 236) */}
       <PageHeader eyebrow="Money · Tax" title="Capital gains on your shares" asOf={rep?.below_cost.open ? rep.prices_at : undefined} asOfPending={!rep && !error && hold.pill} asOfLabel="Prices as of"
         lede="Your tradebooks from every broker, matched first in, first out: short- and long-term gains for each financial year, with the exemption and set-off."
         info="Add F&O and your other income for the year's total tax. Only you can see your trades." infoLabel="About the tax report" />

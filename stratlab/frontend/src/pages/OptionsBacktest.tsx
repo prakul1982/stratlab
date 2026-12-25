@@ -11,7 +11,7 @@ import { HELP } from "../lib/help";
 import type { Notebook, OptBtAnswer, OptBtCycle, OptBtProgress, OptBtResult, OptBtTrade, OptionStrategy } from "../lib/types";
 import { XYChart } from "../components/Charts";
 import { Info } from "../components/ui";
-import { Badge, Card, CardHead, ChartFrame, DataTable, Field, FormActions, FormGrid, Notice, PageHeader, Seg, Select, Stat, StatRow, type Column } from "../components/kit";
+import { Badge, Card, CardHead, ChartFrame, DataTable, Field, FormActions, FormGrid, Notice, PageHeader, PlanNote, Seg, Select, Stat, StatRow, type Column } from "../components/kit";
 import { CheckCard } from "./ExperimentPage";
 import "./trade/trade.css";
 import "./trade/options.css";
@@ -74,13 +74,15 @@ function Trades({ rows }: { rows: OptBtTrade[] }) {
   return <DataTable label="Every trade" columns={cols} rows={rows} rowKey={(t) => `${t.entry_t}-${t.expiry}`} />;
 }
 
+/** options/backtest.EOD_NOTE: true of every result, so it is on the page from the first frame (it came with the sample and pushed the page down, Release 236). */
+const EOD_NOTE = "End-of-day prices: entries and exits fill at the day's close. Not intraday.";
+
 /** The verdict, the four checks, the numbers and the tables of one result. */
 export function BtResult({ r }: { r: OptBtResult }) {
   const v = r.verdict, st = r.stats;
   const head = verdictLines(v.headline, v.verdict);
   return (
     <div className="k-stack" data-testid="options-bt-result">
-      <Notice label="End-of-day prices">{r.eod}</Notice>
       <section className="k-verdict-hero" aria-label="The verdict">
         <div className="k-stack">
           <div className="k-card-titlerow"><h2 className={`verdict-head ${v.verdict}`} data-testid="options-bt-verdict">{head.main}</h2><Info label="About the verdict: how it is decided">{HELP.verdict}</Info></div>
@@ -189,10 +191,11 @@ export function OptionsBacktest() {
 
   const left = progress ? Math.max(0, progress.total - progress.done) : 0;
   return (
-    <div className="k-stack" data-testid="options-backtest">
+    <div className="k-stack" data-testid="options-backtest" data-plan-notes="own">
       <PageHeader title="Options backtest" lede="Your structure from the Options builder, tested on the exchange's end-of-day prices. Entries and exits fill at each day's close." />
+      <Notice label="End-of-day prices">{EOD_NOTE}</Notice>
       {!allowed && (
-        <Notice label="Pro" tone="warn"><span data-testid="options-bt-lock"><b>Options backtests are on the Pro plan.</b> Below is one sample result on made-up prices, to show what a backtest gives.</span></Notice>
+        <PlanNote><span data-testid="options-bt-lock"><b>Options backtests are on the Pro plan.</b> Below is one sample result on made-up prices, to show what a backtest gives.</span></PlanNote>
       )}
       {allowed && (
         <Card label="The structure">

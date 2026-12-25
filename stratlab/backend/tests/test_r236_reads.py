@@ -93,3 +93,14 @@ def test_return_on_equity_is_explained_one_way():
 
 def test_pages_stored_before_the_one_return_on_equity_are_built_again():
     assert stock_pages.FACTS_VERSION >= 12
+
+
+# ---------- a server's settings are never a customer's message ----------
+def test_no_customer_message_names_a_server_key():
+    from app.branding import public_text
+    for m in ("Finnhub rejected FINNHUB_API_KEY, or this data needs a paid plan.", "US company data needs FINNHUB_API_KEY on the server (free at finnhub.io).",
+              "Couldn't read the filing: SOME_NEW_TOKEN is missing."):
+        got = public_text(m)
+        assert got == "This part isn't available right now.", got
+    assert public_text("The results are late. OTHER_API_KEY isn't set.") == "This part isn't available right now. The results are late."
+    assert public_text("RELIANCE_IND is a ticker") == "RELIANCE_IND is a ticker"
