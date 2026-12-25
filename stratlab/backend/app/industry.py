@@ -44,7 +44,7 @@ WORDS = [  # first match wins, checked against the industry classification and t
 LISTS = {"lender": ["NIFTY BANK", "NIFTY PSU BANK", "NIFTY PVT BANK"], "realty": ["NIFTY REALTY"],
          "cyclical": ["NIFTY METAL", "NIFTY CHEMICALS"]}
 UTILITIES = {"NTPC", "POWERGRID", "TATAPOWER", "ADANIPOWER", "ADANIGREEN", "NHPC", "JSWENERGY", "TORNTPOWER", "BHARTIARTL",
-             "IDEA", "INDUSTOWER", "ADANIPORTS", "GMRAIRPORT", "IRB", "GAIL", "IGL", "MGL", "GUJGASLTD"}
+             "IDEA", "INDUSTOWER", "ADANIPORTS", "GMRAIRPORT", "IRB", "GAIL", "IGL", "MGL", "GUJENERGY"}
 
 
 def classify(p: dict, nums: dict | None = None, symbol: str | None = None) -> dict:
