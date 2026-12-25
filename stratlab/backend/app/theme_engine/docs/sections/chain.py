@@ -2,7 +2,8 @@
 and one page for each large part (design round 1): its largest companies with their figures and what each does, beside a picture of them
 (their revenue, or where they stand on margin and return, in turn from page to page), what the part does, and who is listed with it.
 Every company of every part, with its figures, is in the appendix; a part with fewer than OWN_MIN companies counted, or past the OWN_MAX
-largest, is read on the value chain's page and in the appendix (it had a half-empty page of its own)."""
+largest, is read on the value chain's page and in the appendix (it had a half-empty page of its own), unless it is the largest part or holds
+one of the theme's largest companies (rel236)."""
 from __future__ import annotations
 
 from ...contracts import DocSection
@@ -11,7 +12,8 @@ from ...narrative import layer_text as LT
 from .. import refs
 from .. import spec as S
 from ...narrative import blurbs as BL
-from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, raw, shown_layers, size_why, theme_margin_key, usable
+from .base import (LEADERS, Ctx, by_revenue, counted_layers, is_lender_layer, label, largest_companies, raw, shown_layers, size_why, sized_layers,
+                   theme_margin_key, usable)
 
 TOP_N = 5            # the largest companies a part's page shows (all of them are in the appendix)
 OWN_MIN = 3          # a part has a page of its own from this many companies counted
@@ -46,11 +48,15 @@ def does_line(ctx: Ctx, sym: str) -> str:
 
 
 def own_page_layers(ctx: Ctx) -> list:
-    """The parts with a page of their own: OWN_MIN or more companies counted, the OWN_MAX largest by revenue, in the chain's order."""
-    big = [x for x in counted_layers(ctx) if len(x.members) >= OWN_MIN]
-    by = sorted(big, key=lambda x: -(raw(ctx, f"layer:{x.def_.id}:revenue:sum") or 0.0))[:OWN_MAX]
-    keep = {x.def_.id for x in by}
-    return [x for x in big if x.def_.id in keep]
+    """The parts with a page of their own: OWN_MIN or more companies counted, the OWN_MAX largest by revenue, in the chain's order; the largest
+    part, and one that holds a company among the theme's LEADERS largest, from two companies on (rel236: Defence's largest part, Hindustan
+    Aeronautics and one more, had none)."""
+    sized, lead = sized_layers(ctx), set(largest_companies(ctx, LEADERS))
+    must = {x.def_.id for x in sized if len(x.members) > 1 and (x is sized[0] or lead & set(x.members))}
+    can = [x for x in sized if x.def_.id in must or (len(x.members) >= OWN_MIN and x in counted_layers(ctx))]
+    can.sort(key=lambda x: x.def_.id not in must)
+    keep = {x.def_.id for x in can[:OWN_MAX]}
+    return [x for x in ctx.model.layers if x.def_.id in keep]
 
 
 def _names(ctx: Ctx, syms: list[str]) -> str:
@@ -119,7 +125,7 @@ def chain_table(ctx: Ctx, compact: bool = False) -> "S.Block | None":
     if compact:
         cols = [c for c in cols if c["id"] != "cap"]
     return S.table("chain_table", "Each part's size", cols, rows,
-                   "A part below its floor of companies is a list: it has no median and no total.")
+                   "A part of fewer than three companies has its totals and no median.")
 
 
 def S_count(ctx: Ctx, ref: str, one: str, many: str) -> list[dict]:

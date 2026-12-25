@@ -7,7 +7,7 @@ from ...contracts import DocSection
 from ...lens import claims as CL
 from ...narrative import headlines as H
 from .. import spec as S
-from .base import Ctx, counted_layers
+from .base import Ctx, counted_members
 
 NOTE = "Dated source: a dated headline or filing from a listed outlet mentions it (not a check of it). General background: AI, no source."
 EVENT_WORDS = {"results_due": "Results due", "results_filed": "Results filed", "action": "Corporate action", "red_flag": "Red flag",
@@ -80,7 +80,7 @@ def action_name(words: str) -> str:
 
 def events(ctx: Ctx) -> DocSection | None:
     m = ctx.model
-    counted = {s for x in counted_layers(ctx) for s in x.members}
+    counted = set(counted_members(ctx))
     rows = []
     for s in sorted(m.events):
         if s not in counted:

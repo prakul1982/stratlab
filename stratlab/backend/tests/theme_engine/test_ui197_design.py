@@ -163,8 +163,8 @@ def test_the_parts_page_draws_each_parts_revenue_and_its_largest_companies(cemen
     kind, rows, _m = bridge.adapt(b["kind"], b["meta"], b["title"])
     sc = diagram.lanes(rows, w=12.1, h=5.0)
     assert sc.meta["form"] == "parts"
-    # a part with no revenue total says its own reason (sweep198's size_why): "Branded cement" has two companies, under its floor
-    assert "too few companies for a total" in _texts(sc, "note")
+    # rel236: "Branded cement" has two companies, under the floor of a median: its revenue is drawn like any other part's
+    assert "too few companies for a total" not in _texts(sc, "note") and all(r.get("value") for r in rows)
     assert sum(1 for it in sc.items if isinstance(it, Rect) and it.role == "chip") >= len(rows)
     assert len([it for it in sc.items if isinstance(it, Rect) and it.role == "cat:0"]) == sum(1 for r in rows if r.get("value"))
     assert check_scene(sc) == []

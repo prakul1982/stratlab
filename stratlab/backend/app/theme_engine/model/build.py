@@ -7,8 +7,8 @@ Who is counted (M1, M8, owner decisions 2 and 3):
   revenue, and its market value times the segment's share), never in a margin or return median (those are whole-company figures); with no
   such segment stored it is listed, not counted;
 - everyone else (adjacent, supplier, customer, excluded, unconfirmed, low confidence): listed with the layer's adjacent members, never counted.
-A layer with fewer counted members than its floor (LayerDef.min_members, M5) gets only its count: no median, total or series is computed
-for it (its members still count in the theme's totals).
+A layer with fewer counted members than its floor (LayerDef.min_members, M5) gets its count and its totals (revenue and market value: a sum of
+two companies is as true as a sum of ten): no median or series is computed for it.
 A parent and its listed subsidiary both counted are netted in every sum (F6, figures/consolidation.py).
 
 Pure: the model depends only on the arguments (`built_at` aside, which model_hash leaves out). Nothing is read here."""
@@ -226,7 +226,11 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
             r_ = A.sum_series(scope, "sales", {s: figs[s].history.get("sales") or [] for s in whole if s in figs})
             series[r_.id] = r_
         else:
-            aggs[ids[0]].extra["list_only"] = True          # M5: below the floor, a list
+            aggs[ids[0]].extra["list_only"] = True          # M5: below the floor, a list with no median
+            # rel236 (the live Defence theme: "Electronics and sub-systems is the largest part, ₹31,750 cr", over Hindustan Aeronautics' own
+            # ₹33,089 cr in a part of two companies that had no total): a part's size is said whatever its number of companies
+            if whole or seg:
+                ids += keep(_sums(_Pool(scope, whole, seg, figs, attrs, link, all_rev), unit)[:2])
         model_layers.append(ModelLayer(**{"def": x}, members=whole + seg, adjacent=listed, aggregate_ids=ids))
 
     scope = "theme"

@@ -155,6 +155,7 @@ def busiest_quarter(model: ThemeModel) -> str | None:
 
 
 def largest_layer(model: ThemeModel) -> str | None:
+    """The largest part by revenue, of every part with a company counted (rel236: a part of two companies has its total too)."""
     best = None
     for x in model.layers:
         v = refs.value(model, f"layer:{x.def_.id}:revenue:sum")

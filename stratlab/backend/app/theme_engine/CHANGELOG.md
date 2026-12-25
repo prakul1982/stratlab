@@ -3,6 +3,15 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel236 (the customer review of 25 Dec)
+
+- 2026-12-25: model 5. A part of one or two companies has its revenue and market value totals like any other, and still no median (Defence's
+  largest part, Aircraft, holds two companies, so it had no total and a smaller part was called the largest).
+- 2026-12-25: docspec 20. What is said of the largest parts and companies looks at every part and every company counted (docs/sections/base.sized_layers,
+  counted_members, largest_companies): the price table, the profiles, the chain, the guide and the workbook. The three largest by market value
+  always have a page of their own, or are named with why they have none.
+- 2026-12-25: lens 10. A finding names the theme's largest company. narrative 7. A part of one or two companies says it has totals and no median.
+
 ## rel230 (the owner, 25 Dec: "this bs symbol dont put it anywhere")
 
 - 2026-12-25: docspec 19. No symbol is printed beside a figure (the four of figures/marks until now), on the page, in the slides, the guide or the
