@@ -53,7 +53,7 @@ from . import exit_survey  # noqa: E402  (feat207cal: "What stopped you?" after 
 from . import social
 from . import money_mf
 from . import offers  # noqa: E402  (price102: founding-member and student prices)
-from . import growth, pro_trial, share_card  # noqa: E402  (auto105: hands-free growth loops and share preview pictures)
+from . import growth, pro_pass, pro_trial, share_card  # noqa: E402  (auto105: hands-free growth loops and share preview pictures)
 from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
@@ -10208,6 +10208,18 @@ def record_referral(req: ReferralReq, profile=Depends(current_profile)):
     newcomer to become active. A few tries an hour, so nobody can run through codes looking for real ones."""
     throttle(profile, "referral", 10, 3600, "Too many invite codes tried. Try again later.")
     return {"recorded": referrals.record(profile, req.code) == "recorded"}
+
+
+class PassReq(BaseModel):
+    code: str = Field(..., max_length=64)
+
+
+@app.post("/me/pass")
+def use_pro_pass(req: PassReq, profile=Depends(current_profile)):
+    """The account arrived by a private Pro link (?pass=CODE): its time starts (pro_pass). A few tries an hour, so nobody can run through
+    codes looking for real ones."""
+    throttle(profile, "pro_pass", 10, 3600, "Too many links tried. Try again later.")
+    return pro_pass.redeem(profile, req.code)
 
 
 @app.post("/admin/news/build")
