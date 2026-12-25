@@ -1112,6 +1112,7 @@ class Indexer:
     def __init__(self, warm=None, every: float = 1800, warm_per_run: int = 20, gap: float = 12.0, night_per_run: int | None = None):
         self.warm, self.every, self.warm_per_run, self.gap = warm, every, warm_per_run, gap
         self.night_per_run = night_per_run
+        self.saved: set[str] = set()          # Release 231: the markets whose index this process has saved at a run's start
         self.status = {"last_run": None, "rows": {}, "warmed": 0, "last_error": None}
 
     def pace(self, now: datetime | None = None) -> tuple[int, float]:
@@ -1162,8 +1163,12 @@ class Indexer:
         due, failed = {}, set()
         for region in REGIONS:
             try:
+                # Release 231 (25 Dec: Everpure's market value on the map, gone after the next deploy): a page built since the last saved
+                # index is in it only in the memory of the process that built it, and a run takes up to half an hour to save one, so the
+                # first run after a deploy saves it at once
                 with memguard.heavy("screens-index"):         # every stored page of the market gathered: one heavy job at a time (MEM-001)
-                    index = build_index(region, store=False)
+                    index = build_index(region, store=region not in self.saved)
+                self.saved.add(region)
                 index = {k: v for k, v in index.items() if k != "rows"}      # only the pages' ages are needed through the warming pauses
                 due[region] = list(self._due(region, index["_ages"], index.get("_empty"), index.get("_old"))) if self.warm else []
             except Exception as e:

@@ -28,6 +28,8 @@ engine's build (`universe.kinds_settled`) and on every public or shared page (`p
 a rule of this sort there, once, and bump only `membership`.** A rules bump would ask the AI's fit and audit questions again for every theme
 (`theme_base.misfit_moves`, `audit_moves` keep their answer by RULES). Replay: 21 golden themes and live captures of the three US and Indian themes, before and after.
 
+- Release 231 also (25 Dec): the first pass of `screens.Indexer` after a deploy saves the screens' index at its start. Before, a page built since the last
+  saved index was in it only in the memory of its process, so a deploy lost it from the market map for up to half an hour (Everpure's market value).
 - Creator hunt (25 Dec): the old scratch folder with hunt.py, the skip list and the spreadsheet is gone; a rebuilt script read about 300 YouTube pages in
   two minutes and YouTube answered with a CAPTCHA, so it was stopped with nothing added. Don't get around it. The proper way is the YouTube Data API
   (a free key from the owner's Google account); the list of people already written to is `outreach_list.json`.
