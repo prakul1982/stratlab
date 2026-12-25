@@ -35,7 +35,7 @@ test("every literal in-app link, redirect and navigate call has a route", () => 
       const p = m[1];
       // (updated on purpose, LIVE8A-013: /themes, a page the API draws like /stocks and /blog, is in the public footer now)
       // (changed on purpose, seo208: /ipo and /market, the public IPO and market data pages, are the API's pages too, in the public footer)
-      if (p === "/" || p.endsWith("/") || /^\/(api|assets|v|c|stocks|blog|themes|status|sitemaps?|robots|og-image|favicon|public|sample-deck|ipo|market)(\/|$)/.test(p)) continue;   // (changed on purpose, conv101: /sample-deck is the API's page too)   // a prefix a path is added to, or the API and the site's own files
+      if (p === "/" || p.endsWith("/") || /^\/(api|assets|v|c|stocks|blog|themes|status|sitemaps?|robots|og-image|favicon|public|sample-deck|streak-alternative|ipo|market)(\/|$)/.test(p)) continue;   // (changed on purpose, conv101: /sample-deck is the API's page too)   // a prefix a path is added to, or the API and the site's own files
       if (!opens(p)) bad.push(`${p} (${path.relative(root, f)}:${s.slice(0, m.index).split("\n").length})`);
     }
   }

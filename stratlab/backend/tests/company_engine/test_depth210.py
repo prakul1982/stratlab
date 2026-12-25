@@ -574,7 +574,9 @@ def test_a_us_company_s_lines_are_read_once_a_week(monkeypatch):
 
         # changed on purpose, R211: the lines are read through the SEC client's one reader of a company's facts (sec.SEC.facts_of), which adds the
         # quarterly reports the company facts lack; the document asked for is the same
-        def facts_of(self, cik, subs):
+        # changed on purpose, Release 234: the ticker asked for goes with it, so a company under a new parent still finds its earlier reports
+        def facts_of(self, cik, subs, symbol=""):
+            assert symbol == "KO"
             return {"facts": self._json(f"/api/xbrl/companyfacts/CIK{cik:010d}.json"), "before": None, "filed_with": None}
     got = U.refresh("KO", Sec(), now, put=lambda r, s, v: kept.update({(r, s): v}) or True)
     assert got["read"] == 1 and got["kept"] and len(kept[("US", "KO")]["docs"]) == 5

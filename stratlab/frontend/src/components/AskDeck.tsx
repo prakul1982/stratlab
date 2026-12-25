@@ -11,8 +11,9 @@ import { Dialog, Field, FormActions, FormGrid, usePhone, Working } from "./kit";
  * on (the server says); the answer is the page's own figures and words, each sentence with its section numbers, and the sections listed
  * under it with their period and source (a link scrolls to the section's card). A question asking for a call gets the server's one fixed
  * line; what the server left out of an answer is said. */
-/** F8 (Release 225): the button came seconds after its row was drawn, wrapped it, and the page dropped 42 px under the reader. Its place is held, unseen,
- * from the first moment until the server has said whether it shows; where it didn't show last time on this device, no place is held. */
+/** F8 (Release 225): the button came seconds after its row was drawn, wrapped it, and the page dropped 42 px under the reader. Its place is held
+ * from the first moment until the server has said whether it shows (Release 234: by the button itself, not yet pressable, as an unseen one left a
+ * hole under a phone's buttons for up to 25 seconds); where it didn't show last time on this device, no place is held. */
 const placeKey = (kind: AskKind) => `stratlab.ask.${kind}`;
 const showedLast = (kind: AskKind): boolean => { try { return localStorage.getItem(placeKey(kind)) !== "0"; } catch { return true; } };
 const remember = (kind: AskKind, showed: boolean) => { try { localStorage.setItem(placeKey(kind), showed ? "1" : "0"); } catch { /* storage off */ } };
@@ -44,7 +45,7 @@ export function AskDeck({ kind, region, subject, name, ready = true, onJump }: {
   const shows = ready === true && askShown(status);
   useEffect(() => { if (settled && status !== null) remember(kind, shows); }, [kind, settled, shows, status]);
 
-  if (!settled && place) return <span className="btn quiet sm ask-place" aria-hidden="true" data-testid="ask-place">{phone ? "Ask" : "Ask this analysis"}</span>;
+  if (!settled && place) return <button type="button" className="btn quiet sm" disabled title="Opens when the full analysis has loaded" data-testid="ask-place">{phone ? "Ask" : "Ask this analysis"}</button>;
   if (!shows) return null;
   if (!askShown(status)) return null;
   const send = async (question: string) => {

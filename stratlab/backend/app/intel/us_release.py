@@ -671,7 +671,7 @@ def run(sym: str, family: str, now: datetime | None = None, client=None, ask=Non
     f = newest(subs, now.date())
     look = now.isoformat(timespec="minutes")
     if f is None and str(subs.get("cik") or "") and hasattr(client, "predecessor"):        # a new holding company: its predecessor files the releases
-        before = client.predecessor(cik, subs)
+        before = client.predecessor(cik, subs, sym)
         if before:
             cik, subs = before
             f = newest(subs, now.date())

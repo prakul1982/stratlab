@@ -454,7 +454,7 @@ function CompanyView() {
               ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
             ]} />
             {/* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on); last in the row (Release 226), so
-                the place held for it until the server answers is never a hole before "More" */}
+                nothing moves when the server's answer takes it away */}
             {!c.delisted && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
           </div>
           {/* Release 225: the button took a Free account's only full analysis of the month without a word */}

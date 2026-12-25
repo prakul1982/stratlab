@@ -10,8 +10,12 @@ import { buildStamp } from "./scripts/buildStamp.mjs";
 // (scripts/publicFonts.mjs).
 const forwarded = rewriteProxy();
 
+// Release 235: `vite preview` (the browser tests' web server; production is served by Caddy) keeps an idle connection as long as the tests' API does
+// (tests/visual_server.py, 120 s). Node's default closes it after 5 s, and a test's own request sent at that moment was lost ("read ECONNRESET").
+const keepConnections = { name: "keep-connections", configurePreviewServer: (s: { httpServer: unknown }) => { (s.httpServer as { keepAliveTimeout: number }).keepAliveTimeout = 120_000; } };
+
 export default defineConfig({
-  plugins: [react(), publicFonts(), seoPages()],
+  plugins: [react(), publicFonts(), seoPages(), keepConnections],
   // which build this bundle is (Admin → System shows it beside the server's: R24-009)
   define: { __APP_BUILD__: JSON.stringify(buildStamp()) },
   server: { proxy: forwarded },

@@ -84,7 +84,7 @@ def _series(table: dict | None, *prefixes: str) -> list:
 
 
 def _years(table: dict | None) -> list[str]:
-    return [c for c in (table or {}).get("cols", [])]
+    return list((table or {}).get("cols") or [])
 
 
 def _cagr(vals: list, years: int) -> float | None:

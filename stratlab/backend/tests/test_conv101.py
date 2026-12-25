@@ -45,7 +45,8 @@ def test_every_server_page_carries_the_beacon_with_its_kind_and_its_app_links_sa
     c = w["client"]
     stock_pages._thin.clear()
     for url, kind in (("/stocks/in/RELIANCE", "stock"), ("/stocks", "directory"), ("/stocks/in", "directory"), ("/blog", "blog"),
-                      ("/themes", "theme"), ("/status", "status"), ("/sample-deck", "sample-deck")):
+                      ("/themes", "theme"), ("/status", "status"), ("/sample-deck", "sample-deck"),
+                      ("/streak-alternative", "streak")):
         r = c.get(url)
         assert r.status_code == 200, url
         tag = re.search(r'<script src="/stocks/pv\.js\?v=(\w+)" data-k="([^"]+)" data-kind="([^"]+)" defer></script></body>', r.text)
@@ -87,7 +88,7 @@ def test_the_beacon_keeps_the_apps_rules():
 
 
 def test_the_csp_rule_covers_the_site_pages_and_nothing_else():
-    for path in ("/stocks", "/stocks/in/browse/r", "/themes/in/defence", "/blog/x", "/status", "/sample-deck"):
+    for path in ("/stocks", "/stocks/in/browse/r", "/themes/in/defence", "/blog/x", "/status", "/sample-deck", "/streak-alternative"):
         assert dict(guard.security_headers(path, True))[b"content-security-policy"] == guard.CHART_CSP[1], path
     for path in ("/unsubscribe", "/v/abc", "/email/confirm", "/sample-deck.pdf"):
         assert dict(guard.security_headers(path, True))[b"content-security-policy"] == guard.HTML_CSP[1], path
@@ -317,6 +318,12 @@ def test_the_sample_deck_has_a_page_with_a_preview_and_a_stable_pdf_address(w, m
     assert "not a SEBI-registered investment adviser or research analyst" in t
     pdf = c.get("/sample-deck.pdf?id=deck-1")
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF") and pdf.headers["content-type"] == "application/pdf"
+
+
+def test_the_streak_page_is_in_the_sitemap_with_the_day_its_words_changed(w):
+    from app import site_pages
+    xml = w["client"].get("/sitemaps/pages.xml").text
+    assert f"<loc>https://stratlab.studio/streak-alternative</loc><lastmod>{site_pages.DRAWN['/streak-alternative']}</lastmod>" in xml
 
 
 def test_a_theme_decks_footer_names_the_site_and_the_themes_public_page(monkeypatch):

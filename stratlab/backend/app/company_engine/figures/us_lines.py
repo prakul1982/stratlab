@@ -179,7 +179,7 @@ def refresh(sym: str, client=None, now: datetime | None = None, put=None) -> dic
             subs = client.submissions(cik)
         except Exception:
             subs = {}
-        got = client.facts_of(cik, subs)             # R211: with the quarterly reports the SEC's company facts lack (sec.SEC.facts_of)
+        got = client.facts_of(cik, subs, sym)             # R211: with the quarterly reports the SEC's company facts lack (sec.SEC.facts_of)
         facts = got.get("facts") or {}
         own = bool(got.get("filed_with") or got.get("before")) or sec.own_name(facts, subs)
         from . import us_returns

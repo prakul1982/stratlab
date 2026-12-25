@@ -5,7 +5,18 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0c. State at 23 Dec 2026 23:15 UTC (latest; read first)
+## 0d. State at 25 Dec 2026 12:40 UTC (latest; read before 0c)
+
+- Live: Releases 229 to 232 (PRs 586, 588, 590) and the private Pro links (PRs 587, 589, 591, another session's work).
+- PR 592: Release 233 (the people we write to are read from the server setting `OUTREACH_PEOPLE`, never from this public repository) and Release 234
+  (pages of companies with no annual report build again; a new parent company is matched to its old registrant by ticker; depositary shares of a
+  preferred series are not the common shares; no hole beside the phone's buttons while the analysis loads).
+- After it is live, check: SYY, HONA, MCD and ACGL on the US map; the outreach status counts.
+- Release 235, in the same PR: `/streak-alternative` (backend/app/streak_page.py), for people who used Zerodha's Streak. The owner said yes on 25 Dec
+  ("Do both": the page, and the approved creator email to 31 more creators from Monday 28 Dec; they are in `OUTREACH_PEOPLE`, 94 creators now).
+- Next: the scoring round (six test customers) and the US on par with India.
+
+## 0c. State at 23 Dec 2026 23:15 UTC (read after 0d)
 
 **Release 211 is live** (PR 568, main 51bc430b, 20:50 UTC 23 Dec) and checked on the real site. **Release 212** (live, PR 569, 21:50 UTC): a promise is settled only
 by a figure that can show it (`app/report_card.py`: `out_of_reach`, `part_of`, `per_share`, `past_result`, `beaten`), a US company's in dollars; a US
@@ -32,7 +43,7 @@ a rule of this sort there, once, and bump only `membership`.** A rules bump woul
   saved index was in it only in the memory of its process, so a deploy lost it from the market map for up to half an hour (Everpure's market value).
 - Creator hunt (25 Dec): the old scratch folder with hunt.py, the skip list and the spreadsheet is gone; a rebuilt script read about 300 YouTube pages in
   two minutes and YouTube answered with a CAPTCHA, so it was stopped with nothing added. Don't get around it. The proper way is the YouTube Data API
-  (a free key from the owner's Google account); the list of people already written to is `outreach_list.json`.
+  (a free key from the owner's Google account); the people already written to are the server's private setting `OUTREACH_PEOPLE` (Release 233: the repository is public, so never in a file here).
 - Release 232 (25 Dec): the sample deck is made again when a release changes how pages are drawn, not only at a newer close (Release 230's decks had no
   symbols beside figures, the sample still did, and Christmas Day has no close). Each kept deck records what drew it (`files.drawn_by`, meta "drawn");
   `theme_routes.refresh_sample` compares. `/decks/india-defence.pdf` (a file in the repo, linked directly) is that day's sample; it does not renew itself.

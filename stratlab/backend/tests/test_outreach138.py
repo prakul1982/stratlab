@@ -1,6 +1,8 @@
 """outreach138: StratLab's approved outreach email, from outreach@ through the Zoho Mail API (stubbed here)."""
 import json
+import re
 from datetime import datetime, timezone
+from pathlib import Path
 
 import httpx
 import pytest
@@ -140,8 +142,33 @@ def test_the_approved_list_is_well_formed():
         assert c["approved"] and c["until"] and c["subject"] and "{greeting}" in c["body"][0]
         text = " ".join(c["body"]).lower()
         assert "profit" not in text and "guarantee" not in text
-        addrs = [p["email"].lower() for p in c["to"]]
-        assert len(addrs) == len(set(addrs)) and all("@" in a for a in addrs)
+        assert "to" not in c                        # Release 233: the people are the server's private setting, never in this file
+
+
+def test_the_people_come_from_the_private_setting_once_each(monkeypatch):
+    """Release 233 (the owner, 25 Dec: "try to hide them all"): the repository is public, so it names nobody."""
+    monkeypatch.setitem(outreach.state, "last_error", None)
+    ids = [c["id"] for c in json.loads(outreach.LIST.read_text())["campaigns"]]
+    monkeypatch.setattr(settings, "OUTREACH_PEOPLE", None)
+    assert [c["to"] for c in outreach.campaigns()] == [[] for _ in ids]
+    monkeypatch.setattr(settings, "OUTREACH_PEOPLE", "{not json")
+    assert all(c["to"] == [] for c in outreach.campaigns()) and "OUTREACH_PEOPLE" in outreach.state["last_error"]
+    asha = {"email": "Asha@firm.in", "greeting": "Asha", "topic": "options"}
+    monkeypatch.setattr(settings, "OUTREACH_PEOPLE", json.dumps({ids[-1]: [asha, {"email": "asha@firm.in"}, {"email": "no address"}, "x"],
+                                                                 "another": [asha]}))
+    assert [c["to"] for c in outreach.campaigns()] == [[]] * (len(ids) - 1) + [[asha]]
+
+
+def test_the_repository_names_nobody_we_write_to():
+    """No campaign file, code or note holds a personal mailbox: a list of people is set on the server, never committed."""
+    root = Path(__file__).resolve().parents[2]
+    found = []
+    for folder, kinds in ((root / "backend" / "app", ("*.json", "*.py", "*.csv", "*.md", "*.txt")), (root / "docs", ("*.md", "*.csv", "*.json", "*.txt"))):
+        for f in (x for k in kinds for x in folder.rglob(k)):
+            hits = re.findall(r"[\w.+-]+@(?:gmail|googlemail|yahoo|outlook|hotmail|rediffmail|icloud|proton|protonmail)\.[a-z.]{2,}", f.read_text(errors="ignore"), re.I)
+            if hits:
+                found.append((str(f.relative_to(root)), len(hits)))
+    assert not found, found
 
 
 def test_setup_loop_gives_up_in_time(store, monkeypatch):

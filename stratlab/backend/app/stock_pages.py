@@ -27,6 +27,7 @@ import math
 import re
 import threading
 import time
+import traceback
 import unicodedata
 from collections import deque
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -41,7 +42,7 @@ from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, 
 from .branding import public_text
 from .config import settings
 from .data_rules import period_label, stale_quarter
-from .intel.net import TTLCache
+from .intel.net import SourceError, TTLCache
 from .titles import page_title
 
 REGIONS = {"in": "IN", "us": "US"}
@@ -1630,7 +1631,7 @@ def cap_rule_due(f: dict | None) -> bool:
     return (f.get("cap_rule") or 0) < CAP_RULE and (_num(f.get("market_cap")) or 0) >= CAP_RULE_MIN
 
 
-CAP_CHECKS = 1                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
+CAP_CHECKS = 2                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
 CAP_GAP_SALES = 250.0          # ₹ crore or $ million of revenue: a business whose page should have a market value
 CAP_GAP_RETRY = 3 * 86400      # and how often one that still has none is built again first
 
@@ -2618,7 +2619,8 @@ class Pages:
         try:
             got = self.gather(region, co)
         except Exception as ex:      # a source down: the stored copy, however old, or busy
-            print("stock page build failed:", region, symbol, str(ex)[:160])
+            at = traceback.extract_tb(ex.__traceback__)[-1]          # Release 234: a fault of ours names its line (a source that is down needs none)
+            print("stock page build failed:", region, symbol, str(ex)[:160], "" if isinstance(ex, SourceError) else f"({Path(at.filename).name}:{at.lineno})")
             if len(self.failed_at) > 20000:
                 self.failed_at.clear()
             self.failed_at[f"{region}:{symbol}"] = time.time()
@@ -3636,7 +3638,7 @@ def _foot() -> str:
     site = settings.PUBLIC_SITE_URL
     # seo208: and India's IPOs and market data pages, after the site's own (the app's public footer, PublicFrame.tsx SiteLinks, has the same)
     explore = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/library", "Strategy library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"), ("/pricing", "Plans"),
-                                                                ("/status", "Data status"), ("/ipo/in", "IPOs"), ("/market/in", "Market data")))
+                                                                ("/status", "Data status"), ("/ipo/in", "IPOs"), ("/market/in", "Market data"), ("/streak-alternative", "Streak alternative")))
     policies = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/terms", "Terms of service"), ("/privacy", "Privacy policy"),
                                                                    ("/refunds", "Cancellation and refunds"), ("/contact", "Contact us")))
     policies += f'<a href="{INSTAGRAM}" rel="me noopener">Instagram</a>'
@@ -5406,7 +5408,7 @@ def _pages_rows(site: str) -> list[tuple[str, str]]:
     dirs = directory_urls()
     by_market = {r: _newest([x for x in dirs if f"/stocks/{r}/" in x[0]]) for r in REGIONS}
     hubs = [(site + "/stocks", max(by_market.values(), default="") or fallback)] + [(site + f"/stocks/{r}", by_market[r] or fallback) for r in REGIONS]
-    return ([(site + p, d) for p, d in site_pages.PAGES] + hubs + [(site + p, d) for p, d in site_pages.library_pages()]
+    return ([(site + p, d) for p, d in [*site_pages.PAGES, *site_pages.DRAWN.items()]] + hubs + [(site + p, d) for p, d in site_pages.library_pages()]
             + _market_pages(site, fallback))
 
 

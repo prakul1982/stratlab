@@ -1,7 +1,8 @@
 """outreach138 (owner, 5 Dec: "automate it all"; CA email approved: "ca ok"): StratLab's own outreach email, sent from
 outreach@stratlab.studio through the Zoho Mail API, so nobody sends it by hand.
 
-Only messages in outreach_list.json go out; each one is a message the owner approved, word for word. Each address gets
+Only messages in outreach_list.json go out; each one is a message the owner approved, word for word. The people they go to
+are the server's private setting OUTREACH_PEOPLE, never in the repository (the owner, 25 Dec: "hide them all"). Each address gets
 at most one email, ever (the ledger is kept in the settings before the send, so a restart or a timeout never sends
 twice). At most OUTREACH_DAILY (10) a day and SEND_PER_PASS per hourly pass, Monday to Friday, 10 am to 6 pm India
 time, and never after a campaign's "until" date. Nothing is sent unless OUTREACH_ON is on and Zoho is set up. Replies go
@@ -147,11 +148,31 @@ def send_one(to: str, subject: str, text: str, client=httpx) -> None:
 
 
 # ---------- what goes out ----------
+def people() -> dict[str, list[dict]]:
+    """{campaign id: its people}, from OUTREACH_PEOPLE: each a real-looking address, once a campaign. Unset or unreadable: nobody."""
+    try:
+        given = json.loads(settings.OUTREACH_PEOPLE or "{}")
+    except ValueError:
+        state["last_error"] = "OUTREACH_PEOPLE isn't valid JSON, so nothing is sent"
+        return {}
+    out: dict = {}
+    for cid, rows in (given.items() if isinstance(given, dict) else ()):
+        seen: set = set()
+        for p in rows if isinstance(rows, list) else ():
+            addr = str(p.get("email") or "").strip().lower() if isinstance(p, dict) else ""
+            if "@" in addr and addr not in seen:
+                seen.add(addr)
+                out.setdefault(cid, []).append(p)
+    return out
+
+
 def campaigns() -> list[dict]:
     try:
-        return json.loads(LIST.read_text()).get("campaigns") or []
+        listed = json.loads(LIST.read_text()).get("campaigns") or []
     except (OSError, ValueError):
         return []
+    who = people()
+    return [{**c, "to": who.get(c.get("id")) or []} for c in listed]
 
 
 FIELDS = ("topic",)      # cr157: per-person words a campaign's approved text leaves open, besides the greeting
@@ -229,7 +250,8 @@ def status() -> dict:
     counts: dict = {}
     for row in sent.values():
         counts[row.get("state")] = counts.get(row.get("state"), 0) + 1
-    return {**state, "on": on(), "ready": ready(), "daily_cap": daily_cap(), "states": counts, "queued": left}
+    return {**state, "on": on(), "ready": ready(), "daily_cap": daily_cap(), "states": counts, "queued": left,
+            "people": {c["id"]: len(c["to"]) for c in campaigns()}}
 
 
 # ---------- the one-time setup at start ----------

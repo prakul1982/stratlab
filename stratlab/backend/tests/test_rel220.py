@@ -14,8 +14,15 @@ IPO = "1 filing with the regulators has no exchange listing yet; looked for agai
 @pytest.fixture
 def fresh(monkeypatch):
     monkeypatch.setattr(memguard, "_gc_state", {"frozen": False, "deep_at": 0.0, "full_s": 0.0, "slowest_s": 0.0, "deep_s": None})
+    # a test that starts the app leaves its watcher thread running: with SLOW_COLLECT_S at 0 here it would set the heap aside at its own moment
+    monkeypatch.setattr(memguard, "_auto", {**memguard._auto, "due": False})
+    watched = memguard._on_gc in gc.callbacks
+    if watched:
+        gc.callbacks.remove(memguard._on_gc)           # in place: the interpreter keeps this very list
     yield memguard._gc_state
     gc.unfreeze()
+    if watched:
+        memguard.watch_gc()
 
 
 def test_a_slow_collection_sets_what_outlives_it_aside_and_the_next_walks_only_the_new(fresh, monkeypatch):
@@ -73,6 +80,14 @@ def test_the_census_lists_what_was_set_aside_too(fresh, monkeypatch):
     assert memguard.census(top=10_000)["objects"] >= len(held)
     assert not fresh["frozen"]
     assert set(memguard.status()["collections"]) == {"full_s", "slowest_s", "deep_s", "frozen", "all"}
+
+
+def test_the_watcher_cannot_set_the_heap_aside_while_the_census_lists_it(fresh, monkeypatch):
+    real, free = gc.get_objects, []
+    monkeypatch.setattr(gc, "get_objects", lambda *a, **k: (free.append(memguard._gc_lock.acquire(blocking=False)), real(*a, **k))[1])
+    fresh["frozen"] = True
+    assert memguard.census()["objects"] > 0
+    assert free == [False] and not memguard._gc_lock.locked()
 
 
 def _sweeps():
