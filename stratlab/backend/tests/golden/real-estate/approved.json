@@ -114,7 +114,7 @@
   ],
   "AMJLAND": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "high"
   ],
   "ANANTRAJ": [
@@ -134,7 +134,7 @@
   ],
   "ANSALHSG": [
    "core",
-   "Residential developers (smaller)",
+   "Residential developers (larger)",
    "high"
   ],
   "ANTARIKSH": [
@@ -159,7 +159,7 @@
   ],
   "ARTNIRMAN": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "high"
   ],
   "ARVSMART": [
@@ -184,7 +184,7 @@
   ],
   "BARODARY": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "high"
   ],
   "BHANDERI": [
@@ -234,7 +234,7 @@
   ],
   "CINEVISTA": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "high"
   ],
   "CITADEL": [
@@ -244,7 +244,7 @@
   ],
   "COROENGG": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "medium"
   ],
   "COUNCODOS": [
@@ -399,7 +399,7 @@
   ],
   "HDIL": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "high"
   ],
   "HORIZONIND": [
@@ -599,7 +599,7 @@
   ],
   "NATIONSTD": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "medium"
   ],
   "NAUKRI": [
@@ -704,7 +704,7 @@
   ],
   "PRAENG": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "high"
   ],
   "PRANAV": [
@@ -724,7 +724,7 @@
   ],
   "PRIMEPRO": [
    "core",
-   "Residential developers (smaller)",
+   "Residential developers (larger)",
    "high"
   ],
   "PRIMEURB": [
@@ -799,7 +799,7 @@
   ],
   "RATNABHUMI": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "medium"
   ],
   "RAYMOND": [
@@ -824,7 +824,7 @@
   ],
   "RODIUM": [
    "core",
-   "Residential developers (smaller)",
+   "Residential developers (larger)",
    "high"
   ],
   "RRECL": [
@@ -879,7 +879,7 @@
   ],
   "SHERVANI": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "high"
   ],
   "SHRADDHA": [
@@ -899,7 +899,7 @@
   ],
   "SHRIKRISH": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "high"
   ],
   "SHRIRAMPPS": [
@@ -909,7 +909,7 @@
   ],
   "SHRISTI": [
    "core",
-   "Residential developers (smaller)",
+   "Residential developers (larger)",
    "high"
   ],
   "SICL": [
@@ -934,7 +934,7 @@
   ],
   "SISL": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "medium"
   ],
   "SKIFL": [
@@ -1014,12 +1014,12 @@
   ],
   "THAKDEV": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "high"
   ],
   "TIRSARJ": [
    "core",
-   "Residential developers (smaller)",
+   "Residential developers (larger)",
    "high"
   ],
   "TRESCON": [
@@ -1074,7 +1074,7 @@
   ],
   "VIPULLTD": [
    "core",
-   "Residential developers (larger)",
+   "Residential developers (smaller)",
    "high"
   ],
   "VIRYA": [
@@ -1097,13 +1097,13 @@
   },
   {
    "id": "residential-developers-larger",
-   "members": 80,
+   "members": 71,
    "name": "Residential developers (larger)",
    "role": "core"
   },
   {
    "id": "residential-developers-smaller",
-   "members": 26,
+   "members": 35,
    "name": "Residential developers (smaller)",
    "role": "core"
   },

@@ -136,7 +136,7 @@
   ],
   "ADMACH": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "ADTECH": [
@@ -251,7 +251,7 @@
   ],
   "AZAD": [
    "core",
-   "Parts, component and ingredient makers",
+   "Suppliers of industrial parts and materials",
    "medium"
   ],
   "BAJAJINDEF": [
@@ -271,7 +271,7 @@
   ],
   "BATLIBOI": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "BBL": [
@@ -311,7 +311,7 @@
   ],
   "BIRLAPREC": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "BONFIG": [
@@ -386,7 +386,7 @@
   ],
   "COSPOWER": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "CPPLUS": [
@@ -411,12 +411,12 @@
   ],
   "CRYOGENIC": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "CTCL": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "CUMMINSIND": [
@@ -446,7 +446,7 @@
   ],
   "DHINDIA": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "DIACABS": [
@@ -691,12 +691,12 @@
   ],
   "HMT": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "HONAUT": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "HONDAPOWER": [
@@ -711,7 +711,7 @@
   ],
   "HRS": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "ICEMAKE": [
@@ -761,7 +761,7 @@
   ],
   "INDOMIM": [
    "core",
-   "Parts, component and ingredient makers",
+   "Suppliers of industrial parts and materials",
    "medium"
   ],
   "INDOSMC": [
@@ -801,7 +801,7 @@
   ],
   "INTLCOMBQ": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "INTLCONV": [
@@ -816,7 +816,7 @@
   ],
   "ITL": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "IYKOTHITE": [
@@ -846,7 +846,7 @@
   ],
   "JOSTS": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "JSLINDL": [
@@ -961,7 +961,7 @@
   ],
   "KPT": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "KSB": [
@@ -1000,8 +1000,8 @@
    "medium"
   ],
   "LEXORAA": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "LIPPISYS": [
@@ -1036,7 +1036,7 @@
   ],
   "LTELEVATOR": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "LYNMC": [
@@ -1056,7 +1056,7 @@
   ],
   "MAHEPC": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "MAMATA": [
@@ -1151,7 +1151,7 @@
   ],
   "NEUEON": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "OMNI": [
@@ -1171,7 +1171,7 @@
   ],
   "PATELSAI": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "PAYTM": [
@@ -1196,7 +1196,7 @@
   ],
   "PITTIENG": [
    "core",
-   "Parts, component and ingredient makers",
+   "Suppliers of industrial parts and materials",
    "medium"
   ],
   "POLYCAB": [
@@ -1251,7 +1251,7 @@
   ],
   "PURPLEWAVE": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "QPOWER": [
@@ -1531,7 +1531,7 @@
   ],
   "STOVACQ": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "SUGSLLOYD": [
@@ -1541,7 +1541,7 @@
   ],
   "SUNITATOOL": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "SURANASOL": [
@@ -1646,7 +1646,7 @@
   ],
   "TIPCO": [
    "core",
-   "Industrial machinery and engines makers (larger)",
+   "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
   "TITAGARH": [
@@ -1686,12 +1686,12 @@
   ],
   "TRUECOLORS": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "UNIDT": [
    "core",
-   "Industrial machinery and engines makers (smaller)",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "URJA": [
@@ -1805,13 +1805,13 @@
   },
   {
    "id": "industrial-machinery-and-engines-makers-larger",
-   "members": 80,
+   "members": 82,
    "name": "Industrial machinery and engines makers (larger)",
    "role": "core"
   },
   {
    "id": "industrial-machinery-and-engines-makers-smaller",
-   "members": 73,
+   "members": 70,
    "name": "Industrial machinery and engines makers (smaller)",
    "role": "core"
   },
@@ -1848,7 +1848,7 @@
   {
    "id": "parts-component-and-ingredient-makers",
    "members": 3,
-   "name": "Parts, component and ingredient makers",
+   "name": "Suppliers of industrial parts and materials",
    "role": "core"
   },
   {

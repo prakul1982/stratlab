@@ -397,6 +397,25 @@ def own_money(c: Cand, region: str) -> tuple[float, float | None]:
     return (rev * rate if rate else 0.0), margin
 
 
+def size_halves(verdicts: dict, cands: dict[str, Cand], ctx: Ctx) -> None:
+    """rel236: the companies of a part's "(larger)" and "(smaller)" halves cut by their latest year's revenue (intel/theme_kinds.halves_of, the
+    map's own rule), whichever way each came to the part; a company listed with it stands on its own side of the same cut."""
+    from ...intel import theme_kinds as K
+    by_name = {x.name: x.id for x in ctx.layers}
+    for name, big in by_name.items():
+        small = by_name.get(name.replace("(larger)", "(smaller)")) if name.endswith("(larger)") else None
+        if small is None:
+            continue
+        there = {s: v for s, v in verdicts.items() if v.layer in (big, small)}
+        size = {s: (0.0, own_money(cands[s], ctx.region)[0], cands[s].cap or 0) for s in there}
+        cut = K.halves_of([(s, *size[s][1:]) for s, v in there.items() if v.role != "adjacent"])
+        if cut is None:
+            continue
+        floor = min(size[s][cut[2]] for s in cut[0])
+        for s, v in there.items():
+            v.layer = big if size[s][cut[2]] >= floor else small
+
+
 def kind_row(c: Cand) -> dict:
     """rel225: a company as the map's rows hold it, for intel/theme_kinds."""
     return {"ticker": c.symbol, "name": c.name, "what": c.map_what, "industry": (c.industry or [""])[-1], "cap": c.cap}
@@ -586,7 +605,10 @@ def features(c: Cand, ctx: Ctx) -> dict:
     # the theme's official industry v1 never placed enters only on its own words (item 4)
     f["v1_placed"] = "map" in c.sources or bool(set(c.sources) & {"must_list", "index_list"})
     # r1m: a US-listed company based abroad (its annual report a foreign issuer's: Form 20-F or 40-F), as v1 reads it (theme_data r69e)
-    f["foreign"] = ctx.region == "US" and c.annual_form in ("20-F", "40-F")
+    # or it files at home and not with the SEC (rel236: theme_data.abroad_why, one rule for both)
+    from ...intel.theme_data import abroad_why
+    c.abroad = abroad_why(c.symbol, {**(c.facts or {}), "annual_form": c.annual_form}) if ctx.region == "US" else ""
+    f["foreign"] = bool(c.abroad)
     f["conglomerate"] = conglomerate_of(c, ctx)
     f["v1_adjacent"] = v1_adjacency(c, ctx)
     # the map layer's work said in its own words: a word (four letters or more, generic words aside) of the layer's name, definition or

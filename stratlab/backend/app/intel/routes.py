@@ -1335,6 +1335,8 @@ def sector_served(r: str, payload: dict) -> dict:
     # shows only the funds whose own name says the theme's work, as the deck does (deck.theme_funds), stored reads included
     from ..deckkit.figures import theme_funds
     out = {**out, "etfs": theme_funds(out.get("etfs") or [], str(out.get("sector") or ""))}
+    from .theme_kinds import plain_map
+    out = plain_map(out, {x.get("symbol"): x.get("industry") for x in index_rows(r) or [] if isinstance(x, dict)}.get)      # rel236: no part named only by how its companies earn
     return {**{k: v for k, v in out.items() if k != "_library"}, "ai": None}
 
 

@@ -18,6 +18,7 @@ import json
 import re
 from pathlib import Path
 
+from ...intel.theme_kinds import HALF_LINE
 from .. import hashing
 from ..contracts import LayerDef
 from . import text as T
@@ -287,7 +288,6 @@ def design(theme: str, m: dict, cands: dict, asker, terms=()) -> tuple[list[Laye
 
 # ---------- the map's halves of one group (gold190) ----------
 HALF = re.compile(r"\s*\((?:larger|smaller)\)$")
-HALF_LINE = re.compile(r" The (?:larger|smaller) half of one group by market value; .*$")
 
 
 def halves(m: dict) -> list[tuple[dict, dict]]:

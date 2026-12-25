@@ -108,7 +108,7 @@
  "captured_at": "2026-12-12T15:59:39Z",
  "decisions": {
   "ABXXF": [
-   "core",
+   "adjacent",
    "Broad software platforms and cloud applications",
    "medium"
   ],
@@ -194,7 +194,7 @@
   ],
   "AITX": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "AIXI": [
@@ -294,7 +294,7 @@
   ],
   "ARM": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "ARQQ": [
@@ -374,7 +374,7 @@
   ],
   "AXON": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "high"
   ],
   "BAND": [
@@ -513,7 +513,7 @@
    "high"
   ],
   "BSP": [
-   "core",
+   "adjacent",
    "Data and developer infrastructure software",
    "medium"
   ],
@@ -789,7 +789,7 @@
   ],
   "DDD": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "DDI": [
@@ -864,7 +864,7 @@
   ],
   "DRTTF": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "DSC": [
@@ -968,7 +968,7 @@
    "medium"
   ],
   "ENRD": [
-   "core",
+   "adjacent",
    "Broad software platforms and cloud applications",
    "medium"
   ],
@@ -1183,7 +1183,7 @@
    "medium"
   ],
   "GIXI": [
-   "core",
+   "adjacent",
    "Broad software platforms and cloud applications",
    "medium"
   ],
@@ -1384,7 +1384,7 @@
   ],
   "IA": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "IBEX": [
@@ -1419,7 +1419,7 @@
   ],
   "INFQ": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "INFY": [
@@ -1473,7 +1473,7 @@
    "high"
   ],
   "IQMX": [
-   "core",
+   "adjacent",
    "Broad software platforms and cloud applications",
    "medium"
   ],
@@ -1518,7 +1518,7 @@
    "medium"
   ],
   "JPOTF": [
-   "core",
+   "adjacent",
    "Broad software platforms and cloud applications",
    "medium"
   ],
@@ -1814,7 +1814,7 @@
   ],
   "MTLS": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "MWC": [
@@ -1858,7 +1858,7 @@
    "medium"
   ],
   "NEXCF": [
-   "core",
+   "adjacent",
    "Broad software platforms and cloud applications",
    "medium"
   ],
@@ -1894,7 +1894,7 @@
   ],
   "NRDS": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "NTCL": [
@@ -2174,7 +2174,7 @@
   ],
   "PWDY": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "QBTS": [
@@ -2223,7 +2223,7 @@
    "high"
   ],
   "RAASY": [
-   "core",
+   "adjacent",
    "Broad software platforms and cloud applications",
    "medium"
   ],
@@ -2274,7 +2274,7 @@
   ],
   "RGTI": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "RIME": [
@@ -2353,13 +2353,13 @@
    "medium"
   ],
   "RZAI": [
-   "core",
+   "adjacent",
    "Broad software platforms and cloud applications",
    "medium"
   ],
   "RZLV": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "S": [
@@ -2734,7 +2734,7 @@
   ],
   "TTD": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "TTWO": [
@@ -3074,7 +3074,7 @@
   ],
   "ZIP": [
    "adjacent",
-   "Makers of their own products",
+   "Makers of other products",
    "medium"
   ],
   "ZM": [
@@ -3101,13 +3101,13 @@
  "layers": [
   {
    "id": "broad-software-platforms-and-cloud-applications",
-   "members": 200,
+   "members": 192,
    "name": "Broad software platforms and cloud applications",
    "role": "core"
   },
   {
    "id": "data-and-developer-infrastructure-software",
-   "members": 22,
+   "members": 21,
    "name": "Data and developer infrastructure software",
    "role": "core"
   },
@@ -3168,7 +3168,7 @@
   {
    "id": "makers-of-their-own-products",
    "members": 0,
-   "name": "Makers of their own products",
+   "name": "Makers of other products",
    "role": "adjacent"
   },
   {

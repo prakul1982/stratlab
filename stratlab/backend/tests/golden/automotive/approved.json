@@ -82,7 +82,7 @@
   ],
   "ACGL": [
    "core",
-   "Component and systems suppliers (smaller)",
+   "Component and systems suppliers (larger)",
    "medium"
   ],
   "ADROITIND": [
@@ -122,7 +122,7 @@
   ],
   "ASAL": [
    "core",
-   "Component and systems suppliers (smaller)",
+   "Component and systems suppliers (larger)",
    "high"
   ],
   "ASHOKLEY": [
@@ -277,7 +277,7 @@
   ],
   "DIVGIITTS": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "DOLFIN": [
@@ -322,7 +322,7 @@
   ],
   "ENKEIWHEL": [
    "core",
-   "Component and systems suppliers (smaller)",
+   "Component and systems suppliers (larger)",
    "medium"
   ],
   "ESCORTS": [
@@ -352,7 +352,7 @@
   ],
   "FRONTSP": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "GABRIEL": [
@@ -417,7 +417,7 @@
   ],
   "HITECHGEAR": [
    "core",
-   "Component and systems suppliers (smaller)",
+   "Component and systems suppliers (larger)",
    "medium"
   ],
   "HYUNDAI": [
@@ -472,7 +472,7 @@
   ],
   "JAYUSH": [
    "core",
-   "Component and systems suppliers (smaller)",
+   "Component and systems suppliers (larger)",
    "medium"
   ],
   "JBMA": [
@@ -512,7 +512,7 @@
   ],
   "KROSS": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "LAKPRE": [
@@ -582,7 +582,7 @@
   ],
   "MENONBE": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "MERCURYEV": [
@@ -632,17 +632,17 @@
   ],
   "MUNJALAU": [
    "core",
-   "Component and systems suppliers (smaller)",
+   "Component and systems suppliers (larger)",
    "high"
   ],
   "MUNJALSHOW": [
    "core",
-   "Component and systems suppliers (smaller)",
+   "Component and systems suppliers (larger)",
    "medium"
   ],
   "NDRAUTO": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "NRBBEARING": [
@@ -682,7 +682,7 @@
   ],
   "PPEL": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "PRADPME": [
@@ -692,7 +692,7 @@
   ],
   "PRECAM": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "PRICOLLTD": [
@@ -707,7 +707,7 @@
   ],
   "RACLGEAR": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "high"
   ],
   "RAJRATAN": [
@@ -872,7 +872,7 @@
   ],
   "STUDDS": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "SUNCLAY": [
@@ -957,7 +957,7 @@
   ],
   "TRITONV": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "TVSHLTD": [
@@ -977,7 +977,7 @@
   ],
   "UCAL": [
    "core",
-   "Component and systems suppliers (smaller)",
+   "Component and systems suppliers (larger)",
    "high"
   ],
   "UNIAUTO": [
@@ -1059,13 +1059,13 @@
  "layers": [
   {
    "id": "component-and-systems-suppliers-larger",
-   "members": 69,
+   "members": 67,
    "name": "Component and systems suppliers (larger)",
    "role": "core"
   },
   {
    "id": "component-and-systems-suppliers-smaller",
-   "members": 64,
+   "members": 66,
    "name": "Component and systems suppliers (smaller)",
    "role": "core"
   },

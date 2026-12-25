@@ -185,7 +185,9 @@ _SELLING_SAYS = re.compile(r"\b(?:we|that|which|company) (?:\w+ ){0,4}commercial
 _APPROVED_SAYS = re.compile(r"\bcommercial[- ]stage\b|\bcommercially[- ]stage\b|\b(?:our|two|three|four|five|six|several|\d+|portfolio of) (?:\w+ )?(?:approved|marketed|commercial(?:i[sz]ed)?) "
                             r"(?:and \w+ )?(?:products?|therap\w+|drugs?|medicines?)\b|\bapproved (?:drug|therap\w+|product|medicine)s?\b|\bgranted (?:full |accelerated |traditional )?approval\b|"
                             r"\breceived (?:\w+ )?approval\b|\bFDA(?: and [^.;]{0,40})?[- ]approved\b|\bapproved for sale\b|\bwas first approved\b|"
-                            r"\bwhich we launched\b", re.I)
+                            r"\bwhich we launched\b|"
+                            r"\b(?:our|its) approved (?:drug|product|therapy|medicine)\b|\bmarketing authori[sz]ation(?: approval)?\b|\bcustomers are\b[^.;]{0,90}\bour products\b|"
+                            r"\bcommerciali[sz]es,? and distributes\b|\b(?:manufactures?|manufacture of) (?:\w+ )?generic pharmaceuticals\b", re.I)
 _TRIALS_SELF = re.compile(r"\b(?:is|are|as) (?:an?|the)\b[^.;]{0,30}\b(?:clinical|pre-?clinical|late)[- ]stage\b", re.I)
 _DNA_TOOLS_SAYS = re.compile(r"\b(?:manufactures?|makes?|sells?|provid(?:es?|er of)|suppl(?:y|ies|ier of)) (?:synthetic DNA|DNA synthesis|DNA products|reagents|"
                              r"(?:lab(?:oratory)?|research|scientific) instruments)\b", re.I)
@@ -218,17 +220,155 @@ RUNS_NETWORK = re.compile(r"\b(?:provider of|provides?|operat(?:es?|or of))\b[^.
 _PHONE_INDUSTRY = re.compile(r"\btele(?:phone|graph) communications?\b|\bradiotelephone\b|\btelecom(?:munications?)? services\b|\bcommunications services\b", re.I)
 
 
-def outside(c: dict, words: str | None, theme: str) -> str:
+# ---------- every theme: a business it is no longer in, or another line of business its official industry's name also covers ----------
+# rel236 (the customer review of 25 Dec, live Paper and Paperboard and Airlines and travel): what a company's own opening says it sells, when an
+# official industry ("Packaging", "Tour, Travel Related Services", "Hotels & Resorts", "Paper & Paper Products") also holds it: (the business, the
+# words that say it, the themes it is of by their name)
+OTHER_LINES = (
+    ("plastic films and flexible packaging",
+     re.compile(r"\bflexible packaging\b|(?:\b\w+, )?\bflexible\b[^.;]{0,40}\bsolutions in packaging\b|\bpackaging films?\b|\bplastic (?:packaging|films?)\b|"
+                r"\b(?:BOPP|BOPET|CPP|polyester|polypropylene|polyethylene) (?:packaging )?films?\b", re.I),
+     re.compile(r"\bpackag|\bplastic|\bpolymer|\bfilms?\b|\bpolyester|\bfmcg|\bconsumer|\bchemical|\bpetro|\btextile", re.I)),
+    ("bottled drinking water", re.compile(r"\b(?:packaged|bottled) (?:natural )?(?:drinking |mineral )?water\b", re.I),
+     re.compile(r"\bwater|\bbeverage|\bdrinks?\b|\bfoods?\b|\bfmcg|\bconsumer|\bstaples", re.I)),
+    ("running food outlets and catering for hospitals and offices", re.compile(r"\bfood outlets at (?:hospitals|offices|factories)\b|\b(?:institutional|industrial|corporate) catering\b", re.I),
+     re.compile(r"\bfoods?\b|\brestaurant|\bcater|\bfmcg|\bconsumer|\bfacilit|\bhospitals?\b|\bhealth", re.I)),
+    ("study-abroad and immigration advice", re.compile(r"\b(?:immigration|visa) (?:consult\w*|advi[sc]\w*|services)\b|\bstudy[- ]abroad\b|\b(?:overseas|foreign) education\b", re.I),
+     re.compile(r"\beducat|\bimmigrat|\blearning|\bschool|\bconsult|\bstaffing", re.I)),
+)
+LINE_HEAD = 260               # characters of its own words read for its main business: a line named later is one of several
+_PAST = re.compile(r"\b(?:was|were) (?:originally |previously |formerly |earlier |initially )?(?:engaged )?in (?:the )?(?:business (?:of|as) |activities of )?(?P<x>[^.;]{3,150})", re.I)
+_PAST_VERB = re.compile(r"(?:^|[.:!?] )\W*(?:[\w&'’.-]+ ){1,5}used to (?P<x>(?:manufactur|mak|produc|operat|run|trad)\w* [^.;]{3,120})", re.I)
+_CHANGED = re.compile(r"\b(?:however|now|currently|at present|presently|since then|surrender\w*|not operating|has started|changed to|new line of business)\b", re.I)
+CHANGED_WITHIN = 260          # characters after the past business within which the opening says what changed
+_WENT_TO = re.compile(r"\b(?:has |have )?(?:transitioned|moved|shifted|diversified away) from (?P<x>[^.;]{3,80}?) (?:to|into) "
+                      r"(?P<y>financial services|lending|investment\w*|real estate|jewell?ery|trading)\b", re.I)
+
+
+_SINCE = re.compile(r"^\W*(?:incorporated|established|founded|set up|started|having started)\b[^,.;]{0,50},\s*", re.I)
+_DOES = re.compile(r"\b(?:of|in|manufactur\w+|produc\w+|provid\w+|offer\w*|suppl\w+|sell\w*|sales?|managing|operat\w+|is|are)\b", re.I)
+
+
+def _one_of_a_list(head: str, at: int) -> bool:
+    """Whether what a company's opening names at `at` comes after other goods in the same sentence ("railway tickets, catering services, and
+    packaged drinking water"): one of several, never its main business."""
+    before = re.split(r"[.;:]\s", head[:at])[-1]
+    verbs = list(_DOES.finditer(before))
+    return bool(re.search(r",|&|\band\b", before[verbs[-1].end():] if verbs else before))
+
+
+def other_line(words: str, theme: str) -> tuple[str, str]:
+    """(the business, its words) a company's own opening says is its main one when that is another line than the theme's (OTHER_LINES), "" else."""
+    head = _SINCE.sub("", words)[:LINE_HEAD]
+    hits = [(m.start(), kind, _said(m)) for kind, rx, home_ in OTHER_LINES if not home_.search(str(theme or "")) and (m := rx.search(head))
+            and not _one_of_a_list(head, m.start())]
+    return (min(hits)[1], min(hits)[2]) if hits else ("", "")
+
+
+def left_business(words: str, theme: str, *of: str) -> str:
+    """The words of a company's own opening that say it was in the theme's business and is no longer ("Company was in the Air Charter business.
+    However, after an aircraft accident, company is not operating aircrafts"), "" else. `of`: its part's name and its official industry: the
+    past business must share a word of work with one of them or the theme's name, and the words after it say what changed. A business it was in
+    that is not the theme's (a hotel company once a rice mill), and what its products "are used to manufacture", say nothing."""
+    from .theme_base import kind_stems
+    head = words[:900]
+    mine = set().union(*(kind_stems(x) for x in (theme, *of) if x))
+    for rx in (_PAST, _PAST_VERB):
+        for m in rx.finditer(head):
+            x = _CHANGED.split(m.group("x"))[0]
+            x = re.sub(r",? but .*$", "", x) if rx is _PAST else re.split(r",| and ", x)[0]       # (what it "used to make": the first thing named)
+            if any(a.startswith(b) or b.startswith(a) for a in kind_stems(x) for b in mine) and _CHANGED.search(head[m.start("x") + len(x):m.start("x") + CHANGED_WITHIN]):       # what changed, said after it
+                return " ".join((m.group(0)[:m.start("x") - m.start()] + x).split()).strip(" ,.:")
+    m = _WENT_TO.search(head)
+    return _said(m) if m and not kind_stems(m.group("y")) & mine else ""
+
+
+# ---------- chips: another product under the same industry code ----------
+# rel236 (the live Semiconductors theme: OSI Systems, a maker of security scanners, and Penguin Solutions, a builder of data centres, beside
+# Intel among its chip makers): the US code "Semiconductors & Related Devices" also holds makers of lasers, displays, lenses, scanners and
+# network gear. What the company's own opening says it sells, when that opening names no chip of its own.
+_CHIP_SAYS = re.compile(r"\bsemiconductors?\b(?! (?:diodes?|industry|lasers?))|\bchips?\b|\bchipsets?\b|\bintegrated circuits?\b|\bICs?\b|\b(?:micro)?processors?\b|\bGPUs?\b|\bwafers?\b|"
+                        r"\bFPGAs?\b|\bSoCs?\b|\btransistors?\b|\bLEDs?\b(?= (?:chips?|components?))|\bsilicon (?:photonics|carbide|products)\b|\bfoundr", re.I)
+_NOT_CHIPS = (
+    ("security, medical and other electronic systems", re.compile(r"\bspeciali[sz]ed electronic systems\b|\b(?:security|baggage|cargo) (?:screening|scann\w+|inspection)\b", re.I)),
+    ("lasers", re.compile(r"\b(?:high[-‑ ]p(?:ower|erformance) |fiber |industrial )+lasers?\b", re.I)),
+    ("displays", re.compile(r"\bliquid crystal displays?\b|\bmicrodisplays?\b|\bOLED\b", re.I)),
+    ("lenses and optical components", re.compile(r"\boptical component manufacturing\b|\bmolded lens\w*\b|\binfrared optic\w*", re.I)),
+    ("network gear", re.compile(r"\bfib(?:er|re)-optic networking products\b|\bnetworking equipment\b", re.I)),
+    ("test and measurement instruments", re.compile(r"\bleader in test and measurement\b|\btest and measurement (?:instruments|equipment|solutions)\b", re.I)),
+    ("data centre systems", re.compile(r"\b(?:design|build|deploy|manag)\w*[^.;]{0,60}\b(?:data cent(?:er|re)s?|AI (?:factor|infrastructure)\w*)\b", re.I)),
+)
+CHIP_HEAD = 700
+
+
+def not_chips(words: str) -> tuple[str, str]:
+    """(what it sells, the words) of a company filed among the chip makers whose own opening names another product and no chip; ("", "") else."""
+    head = words[:CHIP_HEAD]
+    if not head.strip() or _CHIP_SAYS.search(head):
+        return "", ""
+    hits = [(m.start(), kind, _said(m)) for kind, rx in _NOT_CHIPS if (m := rx.search(head))]
+    return (min(hits)[1], min(hits)[2]) if hits else ("", "")
+
+
+# ---------- biotech: not every drug maker, nor who supplies them ----------
+BIOTECH_ONLY = re.compile(r"\bbio-?tech\w*", re.I)
+_WIDER = re.compile(r"\bpharma\w*|\bdrugs?\b|\bhealth\w*|\blife sciences?\b|\bmedic\w*|\btools?\b|\bdiagnostic", re.I)
+_SAYS_BIOTECH = re.compile(r"\bbio-?tech(?:nology)? (?:company|business|firm|leader)\b|\bbiotech\b(?= (?:that|focused|with))|\bsegments? \([^()]*\bbiotechnology\b", re.I)
+_PHARMA_INDUSTRY = re.compile(r"^\s*pharmaceutical preparations\b", re.I)          # the US list files biologics apart ("Biological Products")
+LARGE_DRUG_MAKER = 10_000.0   # $ million of a year's sales: with the drug makers' code and no word of biotechnology, a large pharmaceutical company
+_CONSUMER_HEALTH = re.compile(r"\bself-care compan\w+|\bconsumer health(?:care)? (?:company|and personal care|brands|products)\b|\bOTC healthcare\b", re.I)
+_TOOLS_INDUSTRY = re.compile(r"\binstruments?\b|\bmeasuring\b|\bdiagnostic substances\b(?!\))", re.I)
+_TOOLS_PART = re.compile(r"\b(?:research|lab(?:oratory)?) tools\b|\bdiagnostics suppliers\b", re.I)
+_TOOLS_SAYS = re.compile(r"\bserving science\b|\bsequencing\b|\binstruments?\b|\binstrumentation\b|\breagents?\b|\bassays?\b|\btest kits?\b|\bdiagnostics? (?:products?|tests?|testing|technolog\w+|company)\b|"
+                         r"\bmolecular (?:tests?|diagnostics?)\b|\bclinical laborator\w+|\bIVD\b|\b(?:synthetic )?DNA (?:synthesis|products)\b", re.I)
+# what it makes is said to be reagents or instruments "for the research ... markets", "for the discovery ... of novel therapies" (its customers' ones)
+_TOOLS_FOR = re.compile(r"\b(?:produc|manufactur|sell|sold|suppl|provid|mak)\w*\b[^.;]{0,60}\b(?:reagents?|instruments?)\b[^.;]{0,40}\bfor (?:the )?(?:research|discovery|life scien\w+)\b", re.I)
+_OWN_DRUG = re.compile(r"\b(?:product|drug) candidates?\b|\bclinical[- ]stage\b|\b(?:bio)?pharmaceutical company\b|\bradiopharmaceuticals?\b|\bbiologics company\b|\bour (?:therap\w+|medicines?|drugs?)\b|\bnovel (?:therap\w+|medicines?|drugs?)\b|\bgene therap\w+", re.I)
+
+
+def not_biotech(c: dict, words: str, money=None, layer: str = "") -> str:
+    """Why a company is no biotechnology company in a theme whose name is of biotech alone (one that also says pharma, drugs, health or life
+    sciences holds them all): a large pharmaceutical company, a seller of consumer health goods, a maker of laboratory or diagnostic tools. ""
+    when it is one or nothing says so."""
+    ind = str(c.get("industry") or "")
+    if _SAYS_BIOTECH.search(words):
+        return ""
+    if _PHARMA_INDUSTRY.search(ind):
+        rev = ((money(c) if money else None) or (0, None))[0] or 0
+        cap = c.get("cap")
+        if rev >= LARGE_DRUG_MAKER and not (isinstance(cap, (int, float)) and cap < rev / 20):       # (sales no market value bears out are a misread filing)
+            return f"a large pharmaceutical company, not a biotechnology one: its official industry is “{ind}”, its sales are above $10 billion a year, and its own words don't call it a biotechnology company"
+        if (m := _CONSUMER_HEALTH.search(words)) and not _OWN_DRUG.search(words):
+            return f"its own words say it sells consumer health goods (“{_said(m)}”), not biotechnology medicines"
+    if m := _TOOLS_FOR.search(words[:LINE_HEAD]):
+        return f"its own words say it sells what laboratories use (“{_said(m)}”), not medicines of its own"
+    if (_TOOLS_INDUSTRY.search(ind) or _TOOLS_PART.search(layer)) and (m := _TOOLS_SAYS.search(words)) and not _OWN_DRUG.search(words):
+        return f"its own words say it sells instruments, tests or laboratory supplies (“{_said(m)}”) and name no medicine of its own"
+    return ""
+
+
+def outside(c: dict, words: str | None, theme: str, money=None, layer: str = "") -> str:
     """Why a company is not of the theme at all, "" when it is or nothing says so. A drug theme's official industries ("Pharmaceutical
     Preparations", "Medicinal Chemicals & Botanical Products") also hold sellers of supplements and cannabis: the industry code and the company's
-    own words must both be drugs."""
+    own words must both be drugs. rel236: and in every theme, a company whose own opening says it left the business, or that its main one is
+    another line (OTHER_LINES). `money(c)`: its latest year's (revenue, margin); `layer`: the part it is in."""
+    ind = str(c.get("industry") or "")
+    w = _words(c, words)
+    if left := left_business(w, theme, HALF.sub("", str(layer or "")), ind):
+        return f"its own words say it is no longer in this business (“{left}”)"
+    line, said = other_line(w, theme)
+    if line:
+        return f"its own words say its main business is {line} (“{said}”)"
     if CHIP_THEME.search(str(theme or "")):
-        ind = str(c.get("industry") or "")
-        m = RUNS_NETWORK.search(_words(c, words)) if _PHONE_INDUSTRY.search(ind) else None
-        return f"its official industry is “{ind}” and its own words say it runs a network (“{_said(m)}”), so it makes no chips" if m else ""
+        m = RUNS_NETWORK.search(w) if _PHONE_INDUSTRY.search(ind) else None
+        if m:
+            return f"its official industry is “{ind}” and its own words say it runs a network (“{_said(m)}”), so it makes no chips"
+        what, said = not_chips(w)
+        return f"its own words say it sells {what} (“{said}”) and name no chip of its own" if what else ""
     if not DRUG_THEME.search(str(theme or "")):
         return ""
-    w = _words(c, words)
+    if BIOTECH_ONLY.search(str(theme or "")) and not _WIDER.search(str(theme or "")) and (why := not_biotech(c, w, money, str(layer or ""))):
+        return why
     kind, said = other_goods(w) if w else ("", "")
     if not kind and not names_drugs(w) and (m := re.search(r"\b(?:cannabis|marijuana|CBD)\b", str(c.get("name") or ""), re.I)):
         return f"its own name says its business is cannabis (“{_said(m)}”), and nothing it says names a drug, a biologic or a research tool"
@@ -339,9 +479,129 @@ def memory_part(vc: list[dict], words_of, theme: str) -> list[dict]:
     return vc[:at] + [{"layer": MEMORY_PART, "description": MEMORY_LINE, "by_place": True, "kind_apart": True, "companies": []}] + vc[at:]
 
 
-def by_words(theme: str) -> bool:
-    """Whether the theme's rules read what its companies say (chips, drugs), not only their official industry and name."""
+# ---------- a part's name a reader understands ----------
+# rel236 (the live Semiconductors theme: Intel in "Makers of their own products"): a part the map's split made is named by how its companies earn
+# (theme_check.MODELS), which says nothing of what they make. That name stays the map's own key for the part; what is shown is the kind of goods
+# its companies' official industry names, else the theme's: "Makers of other semiconductor products".
+_HOW_NAMES = {
+    "Makers of their own products": "Makers of other {x} products",
+    "Product designers that outsource making": "Designers of {x} products made by others",
+    "Parts, component and ingredient makers": "Suppliers of {x} parts and materials",
+    "Designs licensed for royalties": "Licensing and royalty companies",
+}
+_KEEP_S = re.compile(r"(?:ss|ics|goods|gas|glass|series)$", re.I)
+
+
+def _goods(theme: str, industries: list[str]) -> str:
+    """The goods a part's companies make, in the words of the official industry most of them are filed under, one thing and in the singular
+    ("semiconductor", "auto component", "aerospace and defence"); the theme's own name when no industry is stored; "" when they are of
+    different industries (Software's holds chip, network and weapon makers: "Makers of other products")."""
+    from collections import Counter
+
+    from .theme_base import NO_ONE_BUSINESS, industry_label
+    named = Counter(x for x in (industry_label(i) for i in industries if i) if x and not re.search(NO_ONE_BUSINESS, x, re.I) and not re.search(r"\bservices?\b", x, re.I))
+    known = [i for i in industries if i]
+    top = next((x for x, n in named.most_common(1) if n * 2 >= len(known)), "") if known else re.split(r"[(,:]", str(theme or ""))[0]
+    ws = re.sub(r"\s*\([^()]*\)", "", top).strip().split()
+    while len(ws) > 1 and re.fullmatch(r"(?:makers?|producers?|manufacturers?|products?|companies|equipments?|industry|sector)", ws[-1], re.I):
+        ws.pop()
+    if ws and ws[-1].lower().endswith("s") and not _KEEP_S.search(ws[-1]):
+        ws[-1] = ws[-1][:-1]
+    return " ".join(w if w.isupper() and len(w) > 1 else w.lower() for w in ws)
+
+
+def plain_part(name: str, theme: str, industries: list[str] = ()) -> str:
+    """A part's name as it is shown: one named only by how its companies earn says what they make; any other as it is."""
+    base, half = HALF.sub("", str(name or "")), (HALF.search(str(name or "")) or [""])[0]
+    base = base.removesuffix(", by revenue model")
+    to = _HOW_NAMES.get(base)
+    if to is None:
+        return name
+    x = _goods(theme, list(industries))
+    if "{x}" in to and DRUG_THEME.search(x + " " + str(theme or "")) and base.startswith("Parts"):
+        return "Suppliers of drug ingredients" + half
+    return " ".join(to.format(x=x).split()) + half
+
+
+def _renamed(x, names: list[tuple[str, str]]):
+    if isinstance(x, str):
+        for a, b in names:
+            if a in x:
+                x = x.replace(a, b)
+        return x
+    if isinstance(x, dict):
+        return {k: _renamed(v, names) for k, v in x.items()}
+    return [_renamed(v, names) for v in x] if isinstance(x, list) else x
+
+
+def needs_words(theme: str) -> bool:
+    """Whether a theme's companies can't be told apart without their own words (chips, drugs)."""
     return bool(CHIP_THEME.search(str(theme or "")) or DRUG_THEME.search(str(theme or "")))
+
+
+def plain_map(m: dict, industry_of=None) -> dict:
+    """A stored map as a page shows it: each part under its plain name (plain_part), and that name wherever the map's own lines say the old one."""
+    return said_plainly(m, m, industry_of)
+
+
+def said_plainly(x, m: dict, industry_of=None):
+    """`x` (a theme's map, its figures, its list of companies) with the parts of the map `m` under their plain names wherever they are said."""
+    names: dict[str, str] = {}
+    taken = {str(v.get("layer") or "") for v in m.get("value_chain") or [] if isinstance(v, dict)}
+    for v in m.get("value_chain") or []:
+        if not isinstance(v, dict) or v.get("official"):
+            continue
+        old = str(v.get("layer") or "")
+        new = plain_part(old, str(m.get("sector") or ""), [i for c in v.get("companies") or [] if isinstance(c, dict)
+                                                          if (i := str(c.get("industry") or (industry_of(c.get("ticker")) if industry_of else "") or "").split(" > ")[-1])])
+        if new != old and new not in taken:
+            names[old] = new
+            taken.add(new)
+    return _renamed(x, sorted(names.items(), key=lambda t: -len(t[0]))) if names else x
+
+
+# ---------- the two halves of one group: a size word holds for every company in the half ----------
+HALF_LINE = re.compile(r" The (?:larger|smaller) half of one group by (?:market value|yearly revenue); .*$")
+
+
+def halves_of(rows: list[tuple[str, float, float]]) -> tuple[set, set, int] | None:
+    """rel236 (the live Paper and Paperboard theme: a company of ₹33 crore of sales in "Mills (larger)", one of ₹500 crore in "Mills (smaller)": the
+    halves were cut by market value once, and companies added later all went to the larger one). The two halves of one group: (the larger half's
+    symbols, the smaller's, the measure: 1 the latest year's revenue, 2 market value), of `rows` (symbol, revenue, market value). Every company of
+    the larger half is larger by that measure than every one of the smaller, and one without it is never called larger. By market value only
+    when fewer than half of them have a revenue stored; None when neither is known of half of them."""
+    for by in (1, 2):
+        known = sorted(((r[by], r[0]) for r in rows if isinstance(r[by], (int, float)) and r[by] > 0), key=lambda t: (-t[0], t[1]))
+        if len(known) < 2 or len(known) * 2 < len(rows):
+            continue
+        n = len(known) // 2
+        while n < len(known) and known[n][0] == known[n - 1][0]:          # (two of one size are never on two sides of the cut)
+            n += 1
+        big = {s for _r, s in known[:n]}
+        return big, {r[0] for r in rows} - big, by
+    return None
+
+
+def recut_halves(vc: list[dict], money) -> None:
+    """Each pair of halves of the map cut again (halves_of), in place, and its line says by what."""
+    for a in vc:
+        b = next((x for x in vc if a.get("scale") == "larger" and x.get("scale") == "smaller" and x.get("layer") == a.get("sibling")), None)
+        if b is None:
+            continue
+        both = list(a.get("companies") or []) + list(b.get("companies") or [])
+        cut = halves_of([(c.get("ticker"), (money(c) or (0, None))[0] or 0, c.get("cap") or 0) for c in both])
+        if cut is None:
+            continue
+        a["companies"], b["companies"] = [c for c in both if c.get("ticker") in cut[0]], [c for c in both if c.get("ticker") not in cut[0]]
+        for v in (a, b):
+            if isinstance(v.get("model"), dict) and v["model"].get("line"):
+                v["model"] = {**v["model"], "line": re.sub(r"(?<= half of one group by )(?:market value|yearly revenue)(?=; )", ("yearly revenue", "market value")[cut[2] - 1], str(v["model"]["line"]))}
+
+
+def by_words(theme: str) -> bool:
+    """Whether the theme's rules read what its companies say, not only their official industry and name: every theme's do since rel236 (a business
+    left, another main line)."""
+    return bool(str(theme or "").strip())
 
 
 def settle(vc: list[dict], words_of, theme: str, other: str = "", money=None, industry_of=None) -> tuple[list[dict], list[dict]]:
@@ -366,7 +626,7 @@ def settle(vc: list[dict], words_of, theme: str, other: str = "", money=None, in
         names = [_name(w) for w in vc if not w.get("official") and w.get("layer")]
         for c in v["companies"]:
             w = say(c.get("ticker"))
-            why = outside(read(c), w, theme)
+            why = outside(read(c), w, theme, money, v.get("layer") or "")
             got = (None, why) if why else None if v.get("official") else home(v.get("layer"), read(c), w, theme, names, money)
             if got is None:
                 keep.append(c)
@@ -385,6 +645,8 @@ def settle(vc: list[dict], words_of, theme: str, other: str = "", money=None, in
     if made and rest["companies"]:
         vc.append(rest)
     vc, same = merged_parts(vc)
+    if money:
+        recut_halves(vc, money)
     held = {_name(v) for v in vc if v["companies"]}
     # (a part that gave every company of its own away is no part; one the map keeps empty for its own reasons stays as it was)
     left = {r["from"] for r in rows + same} | {MEMORY_PART}
