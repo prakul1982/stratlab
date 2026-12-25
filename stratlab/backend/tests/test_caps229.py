@@ -141,3 +141,13 @@ def test_a_report_the_sec_was_too_busy_to_give_is_asked_for_again_within_the_hou
     assert stock_pages.cap_gap_due(f, 3700) and not stock_pages.cap_gap_due(f, 600)
     read = {k: v for k, v in f.items() if k not in ("ads_unread", "cap_unverified")}
     assert stock_pages.shown_cap(read) == 33633.0 and stock_pages.fresh({"ts": now - 3700, "facts": read}, "US", now)
+
+
+def test_the_index_list_is_whole_and_its_names_are_clean():
+    """Release 237: five members had been bought since the list's day and left holes in the US map; one name carried a stray bar."""
+    import json
+    from app import universes
+    d = json.loads(universes.SP500_FILE.read_text(encoding="utf-8"))
+    rows = d["rows"]
+    assert len(rows) == 503 and len({r[0] for r in rows}) == 503 and d["as_of"] >= "2026-12-25"
+    assert all(r[1] == r[1].strip(" |") and "|" not in r[1] and "." not in r[0] and isinstance(r[3], int) for r in rows)

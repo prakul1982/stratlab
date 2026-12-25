@@ -51,7 +51,7 @@ US = {
     "XLU": ["NEE", "SO", "DUK", "CEG", "AEP", "SRE", "D", "VST", "EXC", "PCG", "XEL", "PEG", "ED", "WEC", "ETR"],
     "XLB": ["LIN", "SHW", "APD", "ECL", "FCX", "NEM", "CTVA", "DD", "NUE", "VMC", "MLM", "PPG", "DOW", "IFF", "LYB"],
     "XLRE": ["PLD", "AMT", "EQIX", "WELL", "SPG", "O", "PSA", "DLR", "CCI", "CBRE", "EXR", "AVB", "VICI", "IRM", "EQR"],
-    "XLC": ["META", "GOOGL", "NFLX", "TMUS", "DIS", "CMCSA", "T", "VZ", "CHTR", "EA", "TTWO", "WBD", "OMC", "LYV"],
+    "XLC": ["META", "GOOGL", "NFLX", "TMUS", "DIS", "CMCSA", "T", "VZ", "CHTR", "EA", "TTWO", "SKYD", "OMC", "LYV"],
     "SMH": ["NVDA", "TSM", "AVGO", "AMD", "ASML", "QCOM", "TXN", "MU", "AMAT", "LRCX", "KLAC", "ADI", "INTC", "MRVL", "NXPI"],
     "IGV": ["MSFT", "ORCL", "CRM", "ADBE", "NOW", "INTU", "PANW", "PLTR", "CRWD", "SNPS", "CDNS", "WDAY", "FTNT", "ADSK", "DDOG"],
     "XBI": ["VRTX", "REGN", "GILD", "AMGN", "BIIB", "ALNY", "INCY", "EXEL", "NBIX", "SRPT", "BMRN", "UTHR", "IONS", "EXAS"],
