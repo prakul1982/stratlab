@@ -29,4 +29,6 @@ def test_the_creator_campaign_is_approved_text_with_a_topic_for_everyone():
     camp = next(c for c in json.loads(outreach.LIST.read_text())["campaigns"] if c["id"] == "creators-pro-year")
     assert camp["approved"].startswith("2026-12-08") and camp["subject"] == "A free StratLab Pro year for your strategy videos"
     assert "No script and no obligation to post." in camp["body"][1]
-    assert all(p.get("topic") and p.get("greeting") and "@" in p["email"] for p in camp["to"])
+    # Release 233: its people are the server's private setting, so what is held here is that nobody without a topic is written to
+    assert "{topic}" in " ".join(camp["body"])
+    assert outreach.fillable(camp, {"email": "a@x.in", "greeting": "Asha", "topic": "options"}) and not outreach.fillable(camp, {"email": "a@x.in", "greeting": "Asha"})

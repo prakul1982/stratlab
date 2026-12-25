@@ -152,6 +152,9 @@ class Settings:
     # switch (off unless "on"); the Zoho values come from a Self Client and are set in Railway, never anywhere else
     OUTREACH_ON = _env("OUTREACH_ON")
     OUTREACH_DAILY = _env("OUTREACH_DAILY", "10")
+    # Release 233: who gets which campaign, JSON {campaign id: [{"email", "greeting", "topic"}]}. Set on the server only: people's
+    # addresses are never in the repository
+    OUTREACH_PEOPLE = _env("OUTREACH_PEOPLE")
     ZOHO_CLIENT_ID = _env("ZOHO_CLIENT_ID")
     ZOHO_CLIENT_SECRET = _env("ZOHO_CLIENT_SECRET")
     ZOHO_GRANT_CODE = _env("ZOHO_GRANT_CODE")
