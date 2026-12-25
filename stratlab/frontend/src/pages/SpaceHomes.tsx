@@ -17,7 +17,7 @@ import { useWatchlist, REGION_NAME, type Region } from "../lib/research";
 import type { LiveRow } from "../lib/types";
 import { unreadLine, unreadSymbols } from "../lib/filingsText";
 import { AsOf, Loading, PanelSkel, VerdictBadge } from "../components/ui";
-import { ErrorState, Card, CardHead, DataTable, Disclosure, EmptyState, FigureTable, PageHeader, Signed, ScrollList } from "../components/kit";
+import { ErrorState, Card, CardHead, DataTable, Disclosure, EmptyState, FigureTable, PageHeader, Seg, Signed, ScrollList } from "../components/kit";
 import { addDaysIso } from "../lib/mine";
 import { TYPE_NAME, myStockRows, type ActionIn, type CalRow, type ResultIn } from "../lib/calendarRows";
 import { calHref } from "../lib/calendarShow";
@@ -25,7 +25,8 @@ import { Panel, WatchTable } from "../components/Research";
 import { SummaryLine, type FilingSummary } from "../components/Filings";
 import { FirstSteps } from "../components/FirstSteps";
 import { BreadthCard } from "../components/BreadthCard";
-import { InvestCompanies, InvestPicture, useInvestPicture } from "./InvestPicture";
+import { InvestPicture, useInvestCompanies, useInvestPicture } from "./InvestPicture";
+import { Behind, BehindPart, CalmHead, HowMade } from "../components/viz";
 import { PromoCountdown } from "../components/PromoCountdown";
 import { Book, Calendar, Compass, Layers, Library, Pulse, Search } from "../components/Icons";
 // (from the small rows module, not the Research page: LIVE13B-004, the homes' file downloaded every Research page for this one line)
@@ -269,41 +270,36 @@ export function InvestHome() {
   // every card and link opens its page on the market picked here (review 5c)
   const tools: Tool[] = investStrip(region).map((t) => ({ ...INVEST_STRIP[t.key], to: t.to }));
   const { items: watching } = useWatchlist();
-  // with nothing watched in this market, or one or two stocks (VR6-011): one or two stocks make a card a third as wide as the two dated cards stacked beside it, with an empty half under it and beside the tiles: with so
-  // few they stack across the page as with none (LIVE1C-090)
-  // LIVE19B-011: three stocks too: a card of three rows ended ~150px above "Coming up" and "Results today" stacked beside it (a row is about
-  // 50px, so from four rows on the card is about their height)
-  const fewWatched = watching !== null && watching.filter((w) => w.region === region).length <= 3;
+  const mine = watching?.filter((w) => w.region === region).length ?? null;
+  const companies = useInvestCompanies(region, st);
   // the one Invest home: what you follow and the market around it. Looking up a company is its own page (Look up a company,
   // the menu's main button), so this page has no second search box (DD-002)
   return (
     <div className="space-home">
       {/* VR5-001: the eyebrow says something the crumb and the title do not (it was "Invest" over "Invest home") */}
-      <Head eyebrow="Invest · companies and markets" title="Invest home">
-        What your watchlist, results days and red flags say today, and the market around them. Facts, not tips. To follow a company here,{" "}
-        <Link to={`/research?region=${region}`} className="link">Look up a company</Link> you know and press Watch.
-      </Head>
+      <CalmHead eyebrow="Invest · companies and markets" title="Invest home">
+        <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
+      </CalmHead>
       <Top compact />
-      {/* Release 241 (owner): the market in a picture first, its market switch among its filters; the shortcut boxes and everything else stay under it */}
-      <InvestPicture region={region} setRegion={setRegion} st={st} />
+      {/* Release 241 (owner): the market in a picture first; the shortcut boxes stay under it; every list and table the page has is a closed row (the calm rule),
+          and which are open is kept on this device, so a reader who wants the watchlist every day opens it once */}
+      <InvestPicture region={region} st={st} />
       <ToolStrip label="Invest tools" tools={tools} />
-      {/* the watchlist beside the two short dated cards stacked (their heights add up to about its), then the red flags across the page,
-          each flag on one line, then breadth: two short cards side by side left one with 40% of it empty, and the red flags beside the
-          watchlist ended 100px short of it (VR1-010, VR1-011; before: DF-023, UI-FIX-1 R1/R2) */}
-      {/* VR6-011: with nothing watched in this market the watchlist is one line: beside the two dated cards it stood 225px short of them,
-          so the three stack across the page instead */}
-      <div className={fewWatched ? "space-col" : "grid2 space-panels"} data-testid="invest-watch-row">
-        <WatchPanel region={region} />
-        {fewWatched ? <><InvestComing region={region} /><ResultsToday region={region} /></> : (
-          <div className="space-col">
-            <InvestComing region={region} />
-            <ResultsToday region={region} />
-          </div>
-        )}
-      </div>
-      <RedFlags region={region} />
-      <BreadthCard region={region} />
-      <InvestCompanies region={region} st={st} />
+      <Behind page="invest" title="Your stocks, and the figures behind the picture" rows={[
+        { id: "watch", testId: "invest-watch-row", name: "Your watchlist", count: mine, what: "price, the day's change and the trend of each company you watch", body: () => <BehindPart label="Your watchlist"><WatchPanel region={region} /></BehindPart> },
+        { id: "coming", name: "Coming up", what: "the next dates of your own stocks, else the market's", body: () => <BehindPart label="Coming up"><InvestComing region={region} /></BehindPart> },
+        { id: "results", name: "Results today", what: "the companies that report today, and the next one", body: () => <BehindPart label="Results today"><ResultsToday region={region} /></BehindPart> },
+        { id: "flags", name: "Red flags", what: "what your stocks filed that needs a closer look", body: () => <BehindPart titled label="Red flags"><RedFlags region={region} /></BehindPart> },
+        { id: "breadth", name: "Market breadth", what: "how many stocks rose and fell, and how many are above their averages", body: () => <BehindPart label="Market breadth"><BreadthCard region={region} /></BehindPart> },
+        companies,
+        { id: "made", name: "How this page works", what: "where its figures are from, and how to follow a company", body: () => (
+          <HowMade>
+            <p>What your watchlist, results days and red flags say today, and the market around them.</p>
+            <p>The companies' moves are from the closes the Heatmap reads, the index levels and the flows from Market mood, and the days ahead from the calendars.</p>
+            <p>To follow a company here, <Link to={`/research?region=${region}`} className="link">Look up a company</Link> you know and press Watch.</p>
+          </HowMade>) },
+      ]} />
+      <p className="k-note">Facts, not tips.</p>
     </div>
   );
 }

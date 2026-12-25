@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { bigMoney, dayIn, fmtDate, marketTz, pct, price } from "../lib/format";
-import { dayLine, PERIOD_LABEL, PERIODS, type HeatView, type Period } from "../lib/heatmap";
+import { dayLine, type HeatView } from "../lib/heatmap";
+import { overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf } from "../lib/periods";
+import { useTilesOver } from "../lib/ownPeriod";
 import { homeDays, homeLead, type DayLine, type DaySources } from "../lib/homeDays";
 import { indexFigures } from "../lib/moodDays";
 import { crore, signedPoints } from "../lib/pulseMood";
@@ -12,22 +14,23 @@ import { calHref } from "../lib/calendarShow";
 import { withRegion } from "../lib/investUi";
 import { researchApi, type IndexLevel, type Region } from "../lib/research";
 import { useLiveRefresh } from "../lib/liveRefresh";
-import { sectorsOf, tileSector, useTiles } from "../lib/tiles";
+import { sectorsOf, tileSector } from "../lib/tiles";
 import { evenScale, swarmSpots } from "../lib/vizMarks";
 import { useViewState } from "../lib/viewState";
 import type { Figure } from "../lib/viz";
-import { Card, FoldCard, Seg, usePhone } from "../components/kit";
-import { AxisBars, circleName, CompaniesTable, Facts, FigureStrip, FilterBar, FindBox, Lead, Pick, PickMany, Plot, ViewControls, type Drawn, type Mark } from "../components/viz";
+import { Card } from "../components/kit";
+import { AxisBars, circleName, Facts, FigureStrip, filterChips, FilterBar, FindBox, fits, holdsOf, Lead, parseCustom, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type Drawn, type Mark } from "../components/viz";
 import { moodOldTime, usePulseMood } from "./PulseMood";
 import "./home.css";
 
 /* The Invest home's picture (Release 241): every company of the market's index a circle at its own move, the day's figures, what moved the index, and the days
- * ahead. Its figures are the Heatmap's, Market mood's and the calendars' own reads. The table of the same companies stands at the page's end. */
+ * ahead. Its figures are the Heatmap's, Market mood's and the calendars' own reads. The table of the same companies is a closed row at the page's end. */
 
 const VIEW = { u: "", p: "1d", sec: "", min: "", q: "", r: "cap", mv: "", cols: "" };
 const FILTERS = ["u", "p", "sec", "min", "q"] as const;
 const SIZES = [{ value: "cap", label: "Market value" }, { value: "tv", label: "Value traded" }, { value: "same", label: "All the same" }];
-const ALLOWED = { p: PERIODS, r: SIZES.map((x) => x.value) };
+const CAP_IN: Record<Region, string> = { IN: "₹ cr", US: "$ million" };
+const ALLOWED = { p: PERIOD_ALLOWED, r: SIZES.map((x) => x.value) };
 const MINS: Record<Region, { value: string; label: string }[]> = {
   IN: [{ value: "", label: "Any size" }, { value: "5000", label: "₹5,000 cr and up" }, { value: "20000", label: "₹20,000 cr and up" }, { value: "100000", label: "₹1 lakh cr and up" }],
   US: [{ value: "", label: "Any size" }, { value: "10000", label: "$10B and up" }, { value: "50000", label: "$50B and up" }, { value: "200000", label: "$200B and up" }],
@@ -38,11 +41,11 @@ const day = (iso: string | null | undefined) => (iso ? fmtDate(iso, { year: fals
 /** The home's picture's state: one for the picture at the top and the table at the foot. */
 export function useInvestPicture(region: Region) {
   const { view, set, reset } = useViewState(`home.${region}`, VIEW, ALLOWED);
-  const got = useTiles(region, view.u), heat = got === "error" ? null : got;
+  const { heat: got, why } = useTilesOver(region, view.u, view.p), heat = got === "error" ? null : got;
   const sectors = useMemo(() => sectorsOf(heat?.tiles ?? []), [heat]), picked = useMemo(() => view.sec.split("|").filter((s) => sectors.includes(s)), [view.sec, sectors]);
-  const min = MINS[region].some((m) => m.value === view.min) ? Number(view.min) || 0 : 0;
-  const kept = useMemo(() => { const q = view.q.trim().toLowerCase(); return (heat?.tiles ?? []).filter((t) => (!picked.length || picked.includes(tileSector(t))) && (!min || (t.cap ?? 0) >= min) && (!q || t.s.toLowerCase().startsWith(q) || t.n.toLowerCase().includes(q))); }, [heat, picked, min, view.q]);
-  return { view, set, reset, heat, failed: got === "error", sectors, picked, min, kept, p: PERIODS.indexOf(view.p as Period) };
+  const min = MINS[region].some((m) => m.value === view.min) || parseCustom(view.min)?.kind === "range" ? view.min : "";
+  const kept = useMemo(() => { const q = view.q.trim().toLowerCase(); return (heat?.tiles ?? []).filter((t) => (!picked.length || picked.includes(tileSector(t))) && fits(min, t.cap) && (!q || t.s.toLowerCase().startsWith(q) || t.n.toLowerCase().includes(q))); }, [heat, picked, min, view.q]);
+  return { view, set, reset, heat, failed: got === "error", sectors, picked, min, kept, p: placeOf(view.p), names: periodNames(view.p), why };
 }
 export type InvestState = ReturnType<typeof useInvestPicture>;
 
@@ -82,13 +85,13 @@ function useDays(region: Region): DayLine[] | null {
   }, [got, ev, failed, region]);
 }
 
-export function InvestPicture({ region, setRegion, st }: { region: Region; setRegion: (r: Region) => void; st: InvestState }) {
-  const { view, set, reset, heat, kept, p, picked, sectors, min } = st;
+export function InvestPicture({ region, st }: { region: Region; st: InvestState }) {
+  const { view, set, reset, heat, kept, p, picked, sectors, min, names, why } = st;
   const { mood } = usePulseMood(region), levels = useLevels(region), days = useDays(region);
   const ccy = region === "IN" ? "INR" : "USD", unit = region === "IN" ? 1e7 : 1e6;
   const drawn = useMemo(() => kept.filter((t) => t.r[p] != null), [kept, p]);
   const rose = drawn.filter((t) => t.r[p]! > 0).length, fell = drawn.filter((t) => t.r[p]! < 0).length;
-  const over = PERIOD_LABEL[PERIODS[p]].toLowerCase(), on = heat ? (p === 0 ? `on ${day(heat.live?.day ?? heat.as_of)}` : over === "year to date" ? "this year so far" : `over ${over}`) : "";
+  const on = heat ? (p === 0 ? `on ${day(heat.live?.day ?? heat.as_of)}` : p === 4 ? "this year so far" : overWords(view.p)) : "";
   const draw = useCallback((w: number, h: number): Drawn => {
     const foot = 26, H = h - foot, scale = evenScale(drawn.map((t) => t.r[p]), 0.06), pad = w < 600 ? 14 : 30, X = (v: number) => pad + (Math.max(-scale.end, Math.min(scale.end, v)) + scale.end) / (2 * scale.end) * (w - 2 * pad);
     const spots = swarmSpots(drawn.map((t) => ({ x: X(t.r[p]!), size: view.r === "same" ? 1 : Math.max(1e-6, (view.r === "tv" ? t.tv : t.cap) ?? 0) })), w, H, { big: view.r === "same" ? 7 : w < 600 ? 22 : 30, small: 2.2, pad: 1 });
@@ -98,8 +101,8 @@ export function InvestPicture({ region, setRegion, st }: { region: Region; setRe
   }, [drawn, p, view.r, region]);
   const tip = useCallback((id: string) => {
     const t = drawn.find((x) => x.s === id);
-    return t ? <Facts name={<>{t.s} <span className="k-muted">{t.n}</span></>} rows={[["Sector", tileSector(t)], ["Price", t.px == null ? "–" : price(t.px, ccy)], ...PERIODS.map((k, i): [string, string] => [PERIOD_LABEL[k], pct(t.r[i], i ? 1 : 2)]), ["Volume against its average", t.vx == null ? "–" : `${t.vx.toFixed(1)}×`], ["Market value", t.cap == null ? "–" : bigMoney(t.cap * unit, ccy)]]} /> : null;
-  }, [drawn, ccy, unit]);
+    return t ? <Facts name={<>{t.s} <span className="k-muted">{t.n}</span></>} rows={[["Sector", tileSector(t)], ["Price", t.px == null ? "–" : price(t.px, ccy)], ...names.map((k, i): [string, string] => [k, pct(t.r[i], i ? 1 : 2)]), ["Volume against its average", t.vx == null ? "–" : `${t.vx.toFixed(1)}×`], ["Market value", t.cap == null ? "–" : bigMoney(t.cap * unit, ccy)]]} /> : null;
+  }, [drawn, ccy, unit, names.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const oldAt = moodOldTime(mood, region), all = heat?.tiles.filter((t) => t.r[0] != null) ?? [];
   const lead = mood && heat ? homeLead({ when: oldAt ? `At ${oldAt}` : mood.session ? `${mood.is_open ? "So far on" : "On"} ${day(mood.session)}` : "At the last close", index: mood.compare?.index ?? null, usual: mood.compare?.avg_abs ?? null,
@@ -113,21 +116,24 @@ export function InvestPicture({ region, setRegion, st }: { region: Region; setRe
   const lists = mood?.movers ?? [], mv = lists.find((m) => m.index === view.mv) ?? lists[0];
   const pts = mv ? [...[...mv.taking].sort((x, y) => (x.points ?? 0) - (y.points ?? 0)), ...[...mv.adding].sort((x, y) => (x.points ?? 0) - (y.points ?? 0))] : [];
   const line = heat ? dayLine(heat, false, "map", (d) => fmtDate(d), region === "IN" ? "IST" : "ET") : null;
-  const changed = FILTERS.filter((k) => (k === "sec" ? picked.length > 0 : k === "min" ? min > 0 : view[k] !== VIEW[k])).length;
+  const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: VIEW[k] });
+  const chips = filterChips([{ label: "Period", value: view.p, fallback: "1d", options: PERIOD_OPTIONS, onRemove: drop("p") }, { label: "Companies", value: view.u && heat ? heat.universe ?? "" : "", fallback: region === "IN" ? "nifty500" : "sp500", options: heat?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
+    { label: "Sectors", value: picked, onRemove: drop("sec") }, { label: "Market value", value: min, options: MINS[region], unit: CAP_IN[region], onRemove: drop("min") }, { label: "Company", value: view.q, onRemove: drop("q") }]);
+  const caps = useMemo(() => holdsOf((heat?.tiles ?? []).map((t) => t.cap)), [heat]);
   return (
     <>
       <Lead testId="home-lead">{lead}</Lead>
-      <FilterBar label="What to show" changed={changed} onReset={() => reset([...FILTERS])} count={heat ? <span data-testid="home-count"><b>{drawn.length.toLocaleString("en-IN")}</b> of {heat.tiles.length.toLocaleString("en-IN")} companies</span> : <span>{st.failed ? "" : "Reading the market's closes"}</span>}>
-        <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
-        <Pick label="Period" value={view.p} fallback="1d" options={PERIODS.map((k) => ({ value: k, label: PERIOD_LABEL[k] }))} onChange={(x) => set({ p: x })} testId="home-period" />
+      <FilterBar label="What to show" onReset={() => reset([...FILTERS])} chips={chips}>
+        <FindBox value={view.q} onChange={(q) => set({ q })} testId="home-find" />
+        <Pick label="Period" value={view.p} fallback="1d" options={PERIOD_OPTIONS} custom={periodCustom(heat?.held)} onChange={(x) => set({ p: x })} testId="home-period" />
         <Pick label="Companies" value={heat?.universe ?? view.u} fallback={region === "IN" ? "nifty500" : "sp500"} disabled={!heat} options={heat?.universes.length ? heat.universes.map((u) => ({ value: u.id, label: u.name })) : [{ value: view.u, label: region === "IN" ? "NIFTY 500" : "S&P 500" }]} onChange={(u) => set({ u })} testId="home-universe" />
         <PickMany label="Sectors" options={sectors.map((s) => ({ value: s, label: s }))} on={picked} disabled={!sectors.length} onChange={(s) => set({ sec: s.join("|") })} testId="home-sectors" />
-        <Pick label="Smallest market value" value={min ? view.min : ""} fallback="" options={MINS[region]} onChange={(m) => set({ min: m })} testId="home-min" />
-        <FindBox value={view.q} onChange={(q) => set({ q })} testId="home-find" />
+        <Pick label="Market value" value={min} fallback="" options={MINS[region]} custom={{ kind: "range", unit: CAP_IN[region], ...caps }} onChange={(m) => set({ min: m })} testId="home-min" />
       </FilterBar>
+      {why && <p className="k-note" role="status">{why}</p>}
       <Card label="The market in a picture" testId="home-picture" className="viz-card">
         <div className="viz-part">
-          <div className="viz-headline"><h2>{heat ? `Every ${groupName(heat)} company, by its move ${on}` : "Every company, by its move"}</h2><span className="k-note">{view.r === "same" ? "" : `A bigger circle ${view.r === "tv" ? "traded more" : "is worth more"}. `}{line && <>{line.lead}{line.day}{line.tail}</>}</span>
+          <div className="viz-headline"><h2>{heat ? `Every ${groupName(heat)} company, by its move ${on}` : "Every company, by its move"}{heat && <span className="viz-count-of" data-testid="home-count">{drawn.length < heat.tiles.length ? `${drawn.length.toLocaleString("en-IN")} of ${heat.tiles.length.toLocaleString("en-IN")}` : drawn.length.toLocaleString("en-IN")}</span>}</h2><span className="k-note">{view.r === "same" ? "" : `A bigger circle ${view.r === "tv" ? "traded more" : "is worth more"}. `}{line && <>{line.lead}{line.day}{line.tail}</>}</span>
             <ViewControls><Pick label="Size by" value={view.r} fallback="cap" options={SIZES} onChange={(r) => set({ r })} testId="home-size" /></ViewControls></div>
           {st.failed ? <p className="k-note home-swarm">The companies couldn't be read just now. The rest of the page doesn't depend on them.</p>
             : heat && !drawn.length ? <p className="k-note home-swarm">No company matches these filters.</p>
@@ -153,12 +159,8 @@ export function InvestPicture({ region, setRegion, st }: { region: Region; setRe
 }
 const groupName = (h: HeatView) => h.universes.find((u) => u.id === h.universe)?.name ?? h.index.name;
 
-/** Every company the picture draws, at the foot of the page: folded on a phone, as the long tables of these pages are. */
-export function InvestCompanies({ region, st }: { region: Region; st: InvestState }) {
-  const phone = usePhone(), { heat, kept, view, set, p } = st;
-  if (!heat || !heat.tiles.length) return null;
-  const table = <CompaniesTable title={`Every company of ${groupName(heat)}`} name={`${groupName(heat)} companies`} tiles={kept} market={region} unit={heat.cap_unit} index={heat.index.r} first={`d${p}`} cols={view.cols} onCols={(c) => set({ cols: c })} />;
-  return phone ? <FoldCard title="Every company" meta={`${kept.length} companies`} testId="home-companies">{table}</FoldCard> : <Card testId="home-companies">{table}</Card>;
+/** Every company the picture draws, as a closed row at the foot of the page. */
+export function useInvestCompanies(region: Region, st: InvestState) {
+  const { heat, kept, view, set, p, names } = st, title = heat ? `Every company of ${groupName(heat)}` : "";
+  return useCompaniesRow({ testId: "home-companies", title, name: heat ? `${groupName(heat)} companies` : "", tiles: heat?.tiles.length ? kept : null, market: region, unit: heat?.cap_unit ?? "", index: heat?.index.r, first: `d${p}`, names, cols: view.cols, onCols: (c) => set({ cols: c }) });
 }
-
-

@@ -75,7 +75,7 @@ test("My space has one name, and Look up a company differs from the Invest home 
   expect(await side.locator(".space-switch button").evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))).toEqual([]);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("My space");
 
-  await page.goto("/invest");
+  await page.goto("/invest?open=made");          // (changed on purpose, Release 241, owner: the page's explanations are its last closed row, and this link stands in them)
   await expect(page.getByRole("heading", { level: 1, name: "Invest home" })).toBeVisible({ timeout: 30_000 });
   // one search box for companies, on Look up a company: the Invest home links there instead (DD-002)
   await expect(page.locator("main").getByRole("combobox")).toHaveCount(0);

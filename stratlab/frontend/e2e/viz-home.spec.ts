@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { clearFilters, openRow, typeCustom, typeHeld } from "./calm-kit";
 import { open, sane, sessionAs, touchable } from "./pages-kit";
 
 // Release 241, Invest home: every company of the market's index at its own move, the day's figures, what moved the index and the days ahead lead the
-// page; the shortcut boxes and every card it had stay under them, and the companies' table stands at its end.
+// page; the shortcut boxes stay under them, and every card it had and the companies' table are closed rows of one card.
 const n = async (p: Page) => Number(await p.getByTestId("home-swarm").locator("svg").getAttribute("data-n"));
 
 test("the picture, the shortcut boxes and every card the page had", async ({ page }, info) => {
@@ -14,6 +15,9 @@ test("the picture, the shortcut boxes and every card the page had", async ({ pag
   await expect(pic.getByRole("heading", { name: "What moved the NIFTY 50" })).toBeVisible();
   await expect(pic.getByRole("heading", { name: "The days ahead" })).toBeVisible();
   for (const t of ["Screener", "Sector rotation", "Trend scan", "Dividends"]) await expect(main.getByRole("link", { name: new RegExp(t) }).first()).toBeVisible();
+  await expect(page.getByTestId("behind").locator("li[data-open]")).toHaveCount(0);                // closed until asked for
+  for (const id of ["watch", "coming", "results", "flags", "breadth", "companies", "made"]) await openRow(page, id);
+  await expect(page.locator("li#made").getByRole("link", { name: "Look up a company" })).toBeVisible();
   for (const h of ["Your watchlist", "Coming up"]) await expect(main.getByRole("heading", { name: h, exact: true })).toBeVisible();
   await expect(main.getByRole("heading", { name: /[Rr]ed flags/ }).first()).toBeVisible();
   await expect(page.getByTestId("breadth-card")).toBeVisible();
@@ -23,11 +27,11 @@ test("the picture, the shortcut boxes and every card the page had", async ({ pag
   if (info.project.name === "phone") await touchable(page);
 });
 
-test("the filters move the picture and the table together, stay in the address, and one Reset clears them; the market switch goes with them", async ({ page }, info) => {
+test("the filters move the picture and the table together, stay in the address, and one Clear sets them back; the market switch goes with them", async ({ page }) => {
   const errors = await open(page, "/invest?region=IN", "Invest home");
   await expect(page.getByTestId("home-swarm").locator("svg")).toBeVisible({ timeout: 30_000 });
   const cos = page.getByTestId("home-companies"), rows = async () => Number(/Loaded \d+ of (\d+)/.exec(await cos.innerText())?.[1] ?? await cos.locator("tbody tr").count());       // a long table brings its next rows as it is scrolled
-  if (info.project.name === "phone") await cos.getByRole("button").first().click();
+  await openRow(page, "companies");
   const all = await n(page); await expect.poll(rows).toBe(all);
   await page.getByTestId("home-sectors").locator("summary").click();
   await page.getByTestId("home-sectors").getByRole("checkbox").first().check();
@@ -37,12 +41,22 @@ test("the filters move the picture and the table together, stay in the address, 
   await expect(page).toHaveURL(/sec=/);
   await page.getByTestId("home-period").selectOption("1y");
   await expect(page.getByRole("heading", { name: /by its move over 1 year/ })).toBeVisible();
-  await page.getByRole("button", { name: /^Reset/ }).click();
+  await clearFilters(page);
   await expect.poll(() => n(page)).toBe(all);
+  // any market value, and any two days worked out for exactly those days
+  await typeCustom(page, "home-min", "60000", "200000");
+  await expect(page.getByTestId("filter-chips")).toContainText("Market value ₹60,000 cr to ₹2,00,000 cr");
+  await expect.poll(() => n(page)).toBeLessThan(all);
+  await clearFilters(page);
+  const asked = page.waitForResponse((r) => r.url().includes("/invest/moves?")), [, to] = await typeHeld(page, "home-period");
+  expect((await asked).status()).toBe(200);
+  await expect(page.getByRole("heading", { name: new RegExp(`by its move from .* to ${to}`) })).toBeVisible();
+  await clearFilters(page);
   await expect(cos.getByRole("button", { name: /^Download CSV/ })).toBeVisible();
   await page.getByRole("radio", { name: "$ United States" }).click();
   await expect(page).toHaveURL(/region=US/);
   await expect(page.getByRole("heading", { name: /Every S&P 500 company/ })).toBeVisible({ timeout: 30_000 });
+  await openRow(page, "breadth");
   await expect(page.getByTestId("breadth-card")).toContainText(/S&P 500|US/);
   await sane(page, errors);
 });
@@ -54,6 +68,7 @@ test("Free: the same picture; and the page still reads when the companies can't 
   await page.route("**/invest/heatmap?*", (r) => r.fulfill({ status: 500, body: "{}" }));
   await page.reload();
   await expect(page.getByTestId("home-picture")).toContainText("The companies couldn't be read just now", { timeout: 30_000 });
+  await openRow(page, "breadth");
   await expect(page.getByTestId("breadth-card")).toBeVisible();
   await sane(page, errors);
 });

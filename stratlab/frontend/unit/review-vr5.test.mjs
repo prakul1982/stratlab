@@ -11,7 +11,7 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("VR5-001 and VR5-002: the Invest home's eyebrow says something its crumb and title do not, and the breadth card's live words have no second Live pill", () => {
-  assert.match(read("src/pages/SpaceHomes.tsx"), /<Head eyebrow="Invest · companies and markets" title="Invest home">/);
+  assert.match(read("src/pages/SpaceHomes.tsx"), /<CalmHead eyebrow="Invest · companies and markets" title="Invest home">/);
   const card = read("src/components/BreadthCard.tsx");
   assert.doesNotMatch(card, /tone="live"/);
   // TABLE-SWEEP: its three figures are a table (they were tiles, two across on a phone: VR5-006); LIVE4-008: with a dated column each for the newest count and the close before
