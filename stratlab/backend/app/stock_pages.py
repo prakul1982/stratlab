@@ -4832,9 +4832,11 @@ def _quarters(f: dict) -> str:
                    for label, k, fmt in rows if any(_num(q.get(k)) is not None for q in qs))
     # the row's name is short so a phone shows a quarter beside it; the note says it in full
     yoy = " Last row: Revenue against the same quarter a year before." if any(_num(q.get("sales_yoy")) is not None for q in qs) else ""
+    from .profit_words import quarter_note
+    whose = (" " + quarter_note(str(f.get("region") or ""), f.get("basis"))).rstrip()
     return (f'<h2>Last quarters</h2><div class="card" data-quarters><div class="tbl qtr" tabindex="0" role="region" aria-label="Revenue and profit by quarter">'
             f'<table><tr><th scope="col">Quarter</th>{head}</tr>{body}</table></div>'
-            f'<p class="small muted">{e(f.get("unit") or "")}, as the company reported each quarter. Newest on the right.{yoy}</p></div>')
+            f'<p class="small muted">{e(f.get("unit") or "")}, as the company reported each quarter. Newest on the right.{yoy}{e(whose)}</p></div>')
 
 
 def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:

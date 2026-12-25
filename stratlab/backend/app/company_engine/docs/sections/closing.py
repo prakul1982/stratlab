@@ -5,6 +5,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
+from . import statements
 from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, section, text, top_line, usable, year_table
 
 GAP_WORDS = {"not_disclosed": "not disclosed by the company", "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
@@ -284,7 +285,7 @@ def appendix(ctx: Ctx):
                                                 for i, q in enumerate(qs)}})
                 for lab, f in lines if any(usable(ctx, f"q:{f}@{q}") for q in qs)]
         blocks.append(S.table("app:quarters", "Every quarter stored", [S.col("line", "Line")] + [S.col(f"q{i}", q, True) for i, q in enumerate(qs)],
-                              rows, appendix=True, priority=3))
+                              rows, statements.whose(ctx), appendix=True, priority=3))
     if not blocks:
         return None
     head = H.first(m, ["The statements behind this deck: ", H.Count("model:years", " year", " years"), ", on the ", basis, " basis"])

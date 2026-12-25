@@ -2228,7 +2228,7 @@ def class_move(shareholding) -> dict | None:
     if not note:
         return None
     rows = [r for r in sh.get("rows") or [] if isinstance(r, dict) and isinstance(r.get("change"), (int, float)) and abs(r["change"]) >= 5]
-    classes = [str(r.get("label")) for r in rows if str(r.get("label") or "") and str(r.get("label")) in str(note)]
+    classes = [str(r.get("label")) for r in rows if str(r.get("label") or "") and str(r.get("label")).lower() in str(note).lower()]
     return {"classes": classes, "note": str(note)} if classes else None
 
 

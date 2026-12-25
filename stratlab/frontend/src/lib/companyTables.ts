@@ -22,7 +22,7 @@ export type Kind = "money" | "pct" | "days" | "per_share" | "count" | "ratio";
 export interface StatementRow { label: string; kind: Kind; values: (number | null)[]; worked?: boolean }
 export interface Section { key: "pl" | "balance" | "cashflow" | "ratios_table"; title: string; rows: StatementRow[] }
 export interface Statements {
-  symbol: string; region: Region; name: string; unit: string; currency: string; basis: string; bases: string[]; basis_note: string | null;
+  symbol: string; region: Region; name: string; unit: string; currency: string; basis: string; bases: string[]; basis_note: string | null; profit_note?: string | null;
   lender: boolean; years_stored: number; cols: string[]; sections: Section[];
   quarters: { cols: string[]; rows: StatementRow[] } | null;
   full: boolean; can_export: boolean; locked: Lock | null; export_locked: Lock | null; notes: string[]; numbers_at: string | null;
@@ -33,7 +33,7 @@ export type HolderKey = "promoters" | "fiis" | "diis" | "government" | "public" 
 export interface HoldingQuarter extends Partial<Record<HolderKey, number | null>> { quarter: string; shareholders: number | null; pledge: number | null }
 export interface Shareholding {
   symbol: string; region: Region; available: boolean; note?: string; keys?: HolderKey[]; quarters: HoldingQuarter[]; stored?: number;
-  full: boolean; chart?: boolean; pledge_note?: string; locked: Lock | null; numbers_at?: string | null;
+  full: boolean; chart?: boolean; pledge_note?: string; move_note?: string | null; locked: Lock | null; numbers_at?: string | null;
 }
 
 /** A market value as the index keeps it (₹ crore in India, $ million in the US) in the units people say: ₹1.51 lakh cr, $412.3B. */

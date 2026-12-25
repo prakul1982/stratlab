@@ -517,7 +517,8 @@ export function QuarterTable({ q, bank = false }: { q: NonNullable<Company["quar
     // the table's corner header, is out of sight there, so a measure in ₹ cr says so beside its name
     <div className="inv-q"><DataTable scrollEnd stack label="The last quarters, in ₹ cr" rows={rows} rowKey={(r) => r.name}
       columns={[{ key: "m", header: "₹ cr", rowHeader: true, cell: (r) => <>{r.name}{/margin/i.test(r.name) ? null : <span className="inv-q-unit"> (₹ cr)</span>}</> },
-        ...q.cols.map((c, i) => ({ key: c, header: c, numeric: true, cell: (r: (typeof rows)[number]) => r.cells[i] }))]} /></div>
+        ...q.cols.map((c, i) => ({ key: c, header: c, numeric: true, cell: (r: (typeof rows)[number]) => r.cells[i] }))]} />
+      {q.note && <p className="k-note" data-testid="quarters-note">{q.note}</p>}</div>
   );
 }
 

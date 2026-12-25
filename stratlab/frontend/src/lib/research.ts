@@ -32,7 +32,7 @@ export interface Company {
   margins: { gross: number | null; operating: number | null; net: number | null } | null;
   metrics: MetricGroup[];
   trend: { unit: string; revenue: SeriesPoint[]; profit: SeriesPoint[]; revenue_label: string; profit_label: string } | null;
-  quarters?: { cols: string[]; sales: (number | null)[]; profit: (number | null)[]; opm: (number | null)[] } | null;
+  quarters?: { cols: string[]; sales: (number | null)[]; profit: (number | null)[]; opm: (number | null)[]; note?: string | null } | null;
   /** `note`: two classes that moved by about the same amount in opposite directions, said as a holder moving class (R7O-012) */
   shareholding?: { as_of: string; rows: { label: string; value: number; change: number | null }[]; note?: string | null } | null;
   /** a bank, lender or insurer: no EBITDA margin or debt-to-equity, and the quarters' margin is the financing margin (R7O-001) */

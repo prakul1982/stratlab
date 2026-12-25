@@ -17,6 +17,8 @@ from ..kite_service import KiteService
 from .finnhub import Finnhub
 from .net import NotFound, SourceError, num, rate_wait, with_rate_wait
 from .news import GoogleNews, Wikipedia, company_headline, mentions, plain_headline
+from .. import holding_moves
+from ..profit_words import quarter_note
 from .screener import Screener, clean_profile, minority_part, own_site, summary as scr_summary
 from .yahoo import Yahoo
 from ..kite_service import ist_date
@@ -2011,7 +2013,8 @@ class Research:
             quarters = {"cols": qt["cols"][-8:], "sales": row("sales", "revenue")[-8:],
                         "profit": row("net profit")[-8:], "opm": row("opm", "financing margin")[-8:],
                         # the one-off lines behind a quarter's profit, for the AI read (DD-016)
-                        "other_income": row("other income")[-8:], "tax_pct": row("tax %")[-8:]}
+                        "other_income": row("other income")[-8:], "tax_pct": row("tax %")[-8:],
+                        "note": quarter_note("IN", scr.get("basis")) or None}
         sh = (scr or {}).get("shareholding")
         holding = None
         if sh and sh["cols"]:
@@ -2023,7 +2026,8 @@ class Research:
                     ends[k] = list(vals[-5:])
                     holding["rows"].append({"label": k, "value": vals[-1],
                                             "change": (vals[-1] - prev) if prev is not None else None})
-            holding["note"] = class_move_note(holding["rows"], ends)
+            from ..company_tables import holding_quarters
+            holding["note"] = holding_moves.note(holding_quarters(sh)[-5:]) or class_move_note(holding["rows"], ends)
         lender = is_lender(scr)
         # the periods each ratio is of (DD-015), a merger's year inside a growth rate's (DD-013), quarters moved by one-off
         # items (DD-016) and rates off a tiny base (DD-018)

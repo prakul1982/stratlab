@@ -3,6 +3,12 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## invest236 (an investor's report, 25 Dec)
+
+- 2026-12-25: docspec 29. A lender's growth stands in the column of the period it runs to, with the period it is on named; the dividend yield tile is of the
+  regular dividends; the pages of quarters say whose net profit it is; a holder class that jumps in one quarter is said as a likely move between classes. Drawn at
+  each reading, so nothing is built again.
+
 ## rel230 (the owner, 25 Dec: "this bs symbol dont put it anywhere")
 
 - 2026-12-25: docspec 28. No symbol is printed beside a figure (the four of theme_engine/figures/marks until now), in the deck, the page or the workbook.

@@ -201,6 +201,13 @@ def balance(ctx: Ctx):
     return section("balance", "balance", "Balance sheet", H.balance(ctx.model, ctx.sym, Y), blocks)
 
 
+def whose(ctx: Ctx) -> str:
+    """invest236: whose net profit a table of quarters gives (profit_words, the pages' own line)."""
+    from ....profit_words import quarter_note
+    m = ctx.model
+    return quarter_note(m.header.region, m.quarterly.basis or m.header.basis)
+
+
 def quarters(ctx: Ctx):
     labs = [q for q in ctx.quarters if usable(ctx, f"q:sales@{q}")][-12:]
     if len(labs) < 2:
@@ -214,7 +221,7 @@ def quarters(ctx: Ctx):
         if len(pts) >= 2:
             groups.append({"name": name, "key": field, "points": pts})
     blocks = [S.visual("small_multiples", "quarters", "The quarters", {"groups": groups, "shared": False, "cols": len(groups)},
-                       "A small chart a measure, a point a quarter, labelled by the quarter's last month.", min_h=2.6)]
+                       ("A small chart a measure, a point a quarter, labelled by the quarter's last month. " + whose(ctx)).strip(), min_h=2.6)]
     # cdeck2b: every quarter, with its change on a year before, is the appendix's table of quarters (one copy)
     return section("quarters", "quarters", "The quarters", H.quarters(ctx.model, ctx.sym, labs[-1]), blocks)
 

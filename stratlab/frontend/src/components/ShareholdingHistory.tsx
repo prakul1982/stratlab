@@ -68,6 +68,7 @@ export function ShareholdingCard({ region, symbol, id = "co-holding-history" }: 
       )}
       {/* LIVE11B: on a phone each quarter is a card of its groups' shares, not a 660px table scrolled sideways in a 322px card */}
       <DataTable label={`${symbol} shareholding by quarter`} rows={rows} rowKey={(q) => q.quarter} columns={columns} grid={!phone} stack={phone} />
+      {v.move_note && <p className="k-note" data-testid="holding-move">{v.move_note}</p>}
       {v.pledge_note && <CardNote><p>{v.pledge_note}</p></CardNote>}
       {v.locked && <PlanNote plan={v.locked.plan}>{v.locked.message}</PlanNote>}
     </Card>

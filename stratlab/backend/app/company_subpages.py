@@ -25,6 +25,7 @@ from . import db
 from . import seo_kit as K
 from . import stock_pages as sp
 from .config import settings
+from .profit_words import quarter_note
 
 router = APIRouter(tags=["public pages"])
 SUBS = ("dividends", "shareholding", "results", "peers", "corporate-actions")
@@ -308,8 +309,8 @@ def results_page(symbol: str, co: dict, f: dict, have: list[str]) -> str:
             trs.append([e(str(q.get("quarter") or "")), (amount(sales), sales if sales is not None else -1e18), (amount(profit), profit if profit is not None else -1e18),
                         (sp._pct(margin) if margin is not None and abs(margin) <= sp.EXTREME else "–", margin if margin is not None else -1e9),
                         (K.change(q.get("sales_yoy")) if sp._num(q.get("sales_yoy")) is not None else "–", sp._num(q.get("sales_yoy")) if sp._num(q.get("sales_yoy")) is not None else -1e9)])
-        body.append(f"<h2>Quarterly results</h2><p class=\"small muted\">{e(unit)}, as the company reported each quarter{', ' + e(str(f.get('basis'))) if f.get('basis') else ''}. "
-                    "Newest first.</p>" + K.table(f"{name} quarterly results", [("Quarter", "l"), ("Revenue", ""), ("Net profit", ""), ("Net margin", ""),
+        body.append(f"<h2>Quarterly results</h2><p class=\"small muted\">{e(unit)}, as the company reported each quarter. Newest first. "
+                    f"{e(quarter_note('IN', f.get('basis')))}</p>" + K.table(f"{name} quarterly results", [("Quarter", "l"), ("Revenue", ""), ("Net profit", ""), ("Net margin", ""),
                                                                                     ("Revenue against a year before", "")], trs))
     if dates["past"][1:]:
         body.append("<h2>Earlier results days</h2><p>" + e(", ".join(K.day(d) for d in dates["past"])) + ".</p>")
