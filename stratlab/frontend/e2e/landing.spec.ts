@@ -32,7 +32,7 @@ test("landing: the three spaces with Trade first, alerts, plans, FAQ and markets
   // the sections, and the menu, go Trade, Invest, Money: the strategy lab is where StratLab began
   expect(await page.locator("main section[id]").evaluateAll((els) => els.map((e) => e.id).filter((id) => id !== "top"))).toEqual(order);
   // (updated on purpose, NAV3/LIVE9A-019: the header is the public menu, the same on every public page; the sections stay in this order)
-  await expect(page.locator('nav[aria-label="Site"] a')).toHaveText(["Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact"]);
+  await expect(page.locator('nav[aria-label="Site"] a')).toHaveText(["Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact", "Help"]);
   await expect(page.locator(".lp-space")).toHaveText([/Trade/, /Invest/, /Money/]);
   await expect(page.locator(".lp-space .lp-space-list li"), "each space lists three things it does").toHaveCount(9);
   await expect(page.locator("#trade .lp-options")).toContainText("Paper trade option structures");
@@ -192,7 +192,7 @@ test("landing: no fake buttons, no card that looks picked, the bitcoin sign, and
     await summary.click();
     // (updated on purpose, NAV3/LIVE9A-019: the public menu, as on every public page)
     const menu = page.getByRole("navigation", { name: "Site (menu)" });
-    await expect(menu.getByRole("link")).toHaveText(["Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact"]);
+    await expect(menu.getByRole("link")).toHaveText(["Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact", "Help"]);
     await page.keyboard.press("Escape");                                          // Esc closes it, and focus goes back to the button
     await expect(menu).toBeHidden();
     await expect(summary).toBeFocused();
@@ -284,7 +284,7 @@ test("/plans: one heading and one line, the cards in view, the public header, in
   // the same header as the other public pages
   // (updated on purpose, R44/AS1: one menu on every public page, components/PublicFrame.tsx PUBLIC_MENU)
   // (updated on purpose, NAV3/LIVE9A-019: the same list everywhere, the landing page's header and index.html's too; the logo is the way home)
-  if (info.project.name !== "phone") await expect(page.locator('nav[aria-label="Site"] a')).toHaveText(["Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact"]);
+  if (info.project.name !== "phone") await expect(page.locator('nav[aria-label="Site"] a')).toHaveText(["Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact", "Help"]);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://stratlab.studio/plans");
   // Free, Basic and Pro stand at the same x in each table (wide screens: a phone's tables scroll or wrap)

@@ -69,8 +69,8 @@ test("R20-012: the option chain says live only while the exchange trades, else w
 
 test("R20-013: the journal's badge is the newest trade's date, not today's", () => {
   const j = read("src/pages/trade/JournalPage.tsx");
-  assert.match(j, /asOf=\{j\?\.trades\.map\(\(t\) => t\.exit_t\.slice\(0, 10\)\)\.sort\(\)\.pop\(\)\} asOfLabel="Trades up to"/);
-  assert.doesNotMatch(j, /asOf=\{j\?\.as_of\}/);
+  assert.match(j, /asOf=\{dateOnceIn\(j \?\? error, j\?\.trades\.map\(\(t\) => t\.exit_t\.slice\(0, 10\)\)\.sort\(\)\.pop\(\)\)\} asOfLabel="Trades up to"/);          // (Release 236: said through dateOnceIn, the one rule of a page's date)
+  assert.doesNotMatch(j, /asOf=\{[^}]*j\?\.as_of/);
 });
 
 test("R20-015: Results and Corporate actions say what is empty: this window, not 'yet', when stocks exist", () => {

@@ -9,7 +9,7 @@ import {
 import { cutSeries, firstInPeriod, isPeriod, offeredPresets, periodDays, spanDays } from "../lib/period";
 import { eyebrowOf } from "../lib/eyebrow";
 import { flatZero } from "../lib/chartFormat";
-import { latestDue, marketTz, minus, softHyphens, type Pending } from "../lib/format";
+import { latestDue, marketTz, minus, softHyphens, type Pending, dateOnceIn } from "../lib/format";
 import { homeRegion } from "../lib/homeMarket";
 import { LineChart, PairBars } from "../components/Charts";
 import { BreadthAlertButton } from "../components/BreadthAlert";
@@ -98,7 +98,7 @@ export function BreadthPage() {
   const help = data?.help ?? {};
   return (
     <div className="k-page breadth">
-      <PageHeader eyebrow={eyebrowOf("/invest/breadth")} title="Market breadth" asOf={data?.today ? data.as_of : undefined} asOfLabel={breadthChipLabel(data?.live)} asOfTz={marketTz(data?.group.region)}
+      <PageHeader eyebrow={eyebrowOf("/invest/breadth")} title="Market breadth" asOf={dateOnceIn(data ?? error, data?.today ? data.as_of : null)} asOfLabel={breadthChipLabel(data?.live)} asOfTz={marketTz(data?.group.region)}
         info={help.members} infoLabel="Which stocks are counted"
         lede="How many stocks in a group rose or fell, sit above their averages, or made new highs and lows, day by day, from daily closes. Every stock counts once: facts about what happened, not a forecast." />
 

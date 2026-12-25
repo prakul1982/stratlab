@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, dataUrl } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { ago, dateOnly, inr, pct, price, qty as qtyText, signTone } from "../../lib/format";
+import { ago, dateOnly, inr, pct, price, qty as qtyText, signTone, dateOnceIn } from "../../lib/format";
 import { Info } from "../../components/ui";
 import { Trash } from "../../components/Icons";
 import { track } from "../../lib/analytics";
@@ -210,7 +210,7 @@ function MutualFundsPageInner() {
     <div className="k-page">
       <PageHeader eyebrow="Money · Portfolio" title="Your mutual funds, in one place"
         lede="Upload your Consolidated Account Statement to see every scheme's value at the latest NAV, the gain, XIRR and capital gains for each financial year."
-        asOf={t?.held ? (t.nav_dates?.[1] ?? view?.nav_date) : undefined} asOfLabel="NAVs up to"
+        asOf={dateOnceIn(view ?? error, t?.held ? (t.nav_dates?.[1] ?? view?.nav_date) : null)} asOfLabel="NAVs up to"
         info="Your value, what you put in, the gain, XIRR, your mix by category, and capital gains for each financial year. Only you can see your funds, and you can delete them at any time." infoLabel="What this page shows" />
       <Notice label="Facts and arithmetic">{view?.disclaimer ?? "Facts and arithmetic from your own statement, valued at the latest published NAV. Not investment or tax advice."}</Notice>
 

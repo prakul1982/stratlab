@@ -5,7 +5,7 @@ import { eyebrowOf } from "../lib/eyebrow";
 import { ChangeText, isQuarterEnd, quarterEnd, shares, type HolderChange } from "../components/NamedHolders";
 import { useRegion, type Region } from "../lib/research";
 import { RegionSwitch } from "../components/Research";
-import { asOf, ET, fmtDate, safeHref } from "../lib/format";
+import { asOf, ET, fmtDate, safeHref, dateOnceIn } from "../lib/format";
 import { LockedPreview } from "../components/LockedPreview";
 import { useAutoPages } from "../lib/autoPages";
 import { useApp } from "../lib/app";
@@ -135,7 +135,7 @@ function IndiaHolders({ toolbar }: { toolbar: React.ReactNode }) {
     <div className="k-page holders-page">
       <PageHeader eyebrow={eyebrowOf("/invest/holders")} title="Named holders across companies"
         lede="Every quarter, each listed company names its promoter group and every public holder above 1% in its shareholding pattern. Search a name to see the companies it appears in, and what changed since the quarter before. Facts as filed, not advice."
-        asOf={ans?.coverage.latest_quarter} asOfLabel="Filings up to the quarter to"
+        asOf={dateOnceIn(ans ?? error, ans?.coverage.latest_quarter)} asOfLabel="Filings up to the quarter to"
         info={ans ? <>{ans.coverage.companies.toLocaleString("en-IN")} companies read{ans.coverage.queued > 0 && <>; {ans.coverage.queued.toLocaleString("en-IN")} more filings being read</>}. {ans.note}</> : undefined}
         infoLabel="Where the names come from" />
       {toolbar}
@@ -308,7 +308,7 @@ function UsHolders({ toolbar }: { toolbar: React.ReactNode }) {
       {/* what this tab really is: the 13D and 13G filings about S&P 500 companies, not India's 1% lists (DF-018) */}
       <PageHeader eyebrow={eyebrowOf("/invest/holders")} title="US holders above 5%: S&P 500 companies"
         lede="Who reported holding more than 5% of an S&P 500 company, from their Schedule 13D and 13G filings with the SEC. Look up a company, or a holder across companies. Facts as filed, not advice."
-        asOf={data?.as_of} asOfLabel="Filings read through" asOfTz={ET} info={data ? <>Anyone who holds more than 5% of a US company's shares files a Schedule 13D (an active stake) or 13G (a passive one), and an amendment when it changes. US holders below 5% aren't named in any filing, so there is no 1% list as for India. {data.note} Names and percentages are read from each filing's cover page{data.unread > 0 ? `; ${data.unread} of these filings are still waiting to be read` : ""}.</> : undefined}
+        asOf={dateOnceIn(data ?? error, data?.as_of)} asOfLabel="Filings read through" asOfTz={ET} info={data ? <>Anyone who holds more than 5% of a US company's shares files a Schedule 13D (an active stake) or 13G (a passive one), and an amendment when it changes. US holders below 5% aren't named in any filing, so there is no 1% list as for India. {data.note} Names and percentages are read from each filing's cover page{data.unread > 0 ? `; ${data.unread} of these filings are still waiting to be read` : ""}.</> : undefined}
         infoLabel="Where the names come from" />
       {toolbar}
       {/* the holder first, as on the India tab: the box at the top of a "holders" page searches a holder, not a company (RC2B, DF-018) */}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "../lib/api";
 import { eyebrowOf } from "../lib/eyebrow";
-import { inr } from "../lib/format";
+import { inr, dateOnceIn } from "../lib/format";
 import { dayText, desksApi, plainPct, sharesShort, statusText, type DeskStatus, type LendMarketRow, type LendRow, type LendTable } from "../lib/stockDesks";
 import { Earlier } from "../components/Earlier";
 import { Info } from "../components/ui";
@@ -113,7 +113,7 @@ export function StockLendingPage() {
   const open = (s: string | null) => { const p = new URLSearchParams(params); if (s) p.set("s", s); else p.delete("s"); setParams(p); };
   return (
     <div className="k-page slb-page">
-      <PageHeader eyebrow={eyebrowOf("/invest/stock-lending")} title="Stock lending fees" asOf={t?.status.as_of}
+      <PageHeader eyebrow={eyebrowOf("/invest/stock-lending")} title="Stock lending fees" asOf={dateOnceIn(t ?? error, t?.status.as_of)}
         lede="The fees that lending your shares actually fetched on the exchange's SLB segment, for the stocks you hold and watch: past traded fees with their dates, and how often anything traded at all. Actual demand and fees vary; StratLab doesn't arrange lending."
         info={t ? <>{t.note} Source: {t.source}.</> : undefined} infoLabel="Where the numbers come from" />
       <Card id="slb-lookup">

@@ -7,6 +7,7 @@ from datetime import date, timedelta
 import pytest
 
 from app import screens, stock_pages
+from app.data_rules import FIGURE_RULE
 from app.intel import routes, sec
 
 
@@ -63,13 +64,13 @@ def test_a_page_built_before_the_reading_is_built_again_once():
     now = time.time()
     stored = lambda f: {"ts": now - 2 * stock_pages.UNREAD_FRESH, "price_ts": now + 9e5, "facts": f}   # noqa: E731
     assert not stock_pages.fresh(stored(OLD), "US", now)
-    assert stock_pages.fresh(stored({**OLD, "eps_rule": sec.EPS_RULE}), "US", now)
+    assert stock_pages.fresh(stored({**OLD, "eps_rule": sec.EPS_RULE, "fig_rule": FIGURE_RULE}), "US", now)          # (as every build now writes)
 
 
 def test_the_screens_sweep_builds_it_first(monkeypatch):
     now = time.time()
     rows = [("stocks:page:US:AAA", {"ts": now - 90000, "facts": {**OLD, "symbol": "AAA", "name": "A"}}),
-            ("stocks:page:US:BBB", {"ts": now - 90000, "facts": {**OLD, "symbol": "BBB", "name": "B", "eps_rule": sec.EPS_RULE}})]
+            ("stocks:page:US:BBB", {"ts": now - 90000, "facts": {**OLD, "symbol": "BBB", "name": "B", "eps_rule": sec.EPS_RULE, "fig_rule": FIGURE_RULE}})]
     rows = [(k, json.dumps(v)) for k, v in rows]
     monkeypatch.setattr(screens.db, "all_settings_with_prefix", lambda p: rows if p == "stocks:page:US:" else [])
     old = screens.build_index("US", store=False)["_old"]

@@ -15,7 +15,7 @@ globalThis.localStorage ??= { getItem: (k) => mem.get(k) ?? null, setItem: (k, v
 
 test("R9R-003: the funds page shows the NAV date only when funds are held, and never the time the file was read", () => {
   const page = read("src/pages/money/MutualFundsPage.tsx");
-  assert.match(page, /asOf=\{t\?\.held \? \(t\.nav_dates\?\.\[1\] \?\? view\?\.nav_date\) : undefined\} asOfLabel="NAVs up to"/);
+  assert.match(page, /asOf=\{dateOnceIn\(view \?\? error, t\?\.held \? \(t\.nav_dates\?\.\[1\] \?\? view\?\.nav_date\) : null\)\} asOfLabel="NAVs up to"/);          // (Release 236: said through dateOnceIn, the one rule of a page's date)
   assert.doesNotMatch(page, /nav_read_at/);
 });
 

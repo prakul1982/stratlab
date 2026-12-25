@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
-import { fmtDate, asOf, safeHref, fmtTime, IST, money, price } from "../../lib/format";
+import { fmtDate, asOf, safeHref, fmtTime, IST, money, price, dateOnceIn } from "../../lib/format";
 import { upDown } from "../../lib/tradeUi";
 import { aboveBelow, anyValue, gapText, LIVE_PHASES, phaseText, qtyExact, qtyText, steps, type CasDay, type CasHistory, type CasPosition, type CasStock, type CasView } from "../../lib/closingAuction";
 import { Earlier } from "../../components/Earlier";
@@ -240,7 +240,7 @@ export function ClosingAuctionPage() {
 
   return (
     <div className="k-page cas-page">
-      <PageHeader eyebrow="Trade · F&O desk" title="Closing auction" asOf={v && (v.phase === "closed" || v.from_stored || !v.fresh) && v.day ? v.day : v?.as_of ?? v?.day}
+      <PageHeader eyebrow="Trade · F&O desk" title="Closing auction" asOf={dateOnceIn(v ?? error, v && (v.phase === "closed" || v.from_stored || !v.fresh) && v.day ? v.day : v?.as_of ?? v?.day)}
         lede={`Stocks with futures and options close through an auction${v?.timetable.auction ? `, from ${v.timetable.auction[0]} to ${v.timetable.auction[1]}` : ""}. Each stock's reference price, its indicative price through the auction and its final price, which is the official close. Facts, not advice.`} />
       {error ? <ErrorState title="The closing auction couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
         : !v ? <Card><Skeleton label="Reading the closing auction" /></Card> : (

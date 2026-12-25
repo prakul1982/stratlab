@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { ET, IST, dayIn, istToday, marketTz, money, fmtDate, tzLabel } from "../../lib/format";
+import { ET, IST, dayIn, istToday, marketTz, money, fmtDate, tzLabel, dateOnceIn } from "../../lib/format";
 import { track } from "../../lib/analytics";
 import { CHECKS, checksLine, heroSummary, upDown } from "../../lib/tradeUi";
 import { Info, STATUS_NAME } from "../../components/ui";
@@ -173,7 +173,7 @@ export function JournalPage() {
   };
 
   // the date of the newest trade in the list, not today's date: "Data up to 15 Oct" over trades that end 4 Oct (R20-012)
-  const header = <PageHeader eyebrow="Trade · My trades" title="Trade journal" asOf={j?.trades.map((t) => t.exit_t.slice(0, 10)).sort().pop()} asOfLabel="Trades up to"
+  const header = <PageHeader eyebrow="Trade · My trades" title="Trade journal" asOf={dateOnceIn(j ?? error, j?.trades.map((t) => t.exit_t.slice(0, 10)).sort().pop())} asOfLabel="Trades up to"
     asOfPending={!j} infoRow
     lede={JOURNAL_LEDE} info={JOURNAL_COVERS} infoLabel="Where the trades come from" />;
   if (error && !j) return <div className="k-page j-page">{header}<ErrorState title="Your journal couldn't be opened" action={{ label: "Try again", onClick: () => { setError(null); load(); } }}>{error}</ErrorState></div>;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { asOf, dayIn, fmtDate, price } from "../lib/format";
+import { asOf, dayIn, fmtDate, price, dateOnceIn } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { useMarketRefresh } from "../lib/marketLive";
 import { FUND_NAME, dayCount, gapAtLastTrade, gapShort, loadEtfGaps, type EtfGap, type EtfGaps, type Fund } from "../lib/etfGaps";
@@ -99,7 +99,7 @@ export function EtfGapsPage() {
 
   return (
     <div className="k-page etf-gaps">
-      <PageHeader eyebrow={eyebrowOf("/invest/etf-gaps")} title="ETF price against NAV" asOf={data?.as_of} asOfLabel="Prices as of"
+      <PageHeader eyebrow={eyebrowOf("/invest/etf-gaps")} title="ETF price against NAV" asOf={dateOnceIn(data ?? error, data?.as_of)} asOfLabel="Prices as of"
         info={<>Through the day the gap is the last close's, as the new NAV comes out each evening. Each row shows two prices: the last trade, and the official close the gap uses, which the exchange works out from the session's final trades.{!hasInav && data ? " An indicative NAV (the fund house's estimate through the day) isn't shown: the exchange's list doesn't carry one." : ""}{data ? <> {data.nav_as_of ? `NAVs of ${asOf(data.nav_as_of)}. ` : ""}{data.count} ETFs. {data.note}</> : null}</>} infoLabel="What the numbers are"
         lede="How far each ETF's close is from what one unit holds: that day's published NAV, as a percent above or below. Facts with their dates, not a view on any fund."   // the rest is behind the (i) (VR1-116)
       />

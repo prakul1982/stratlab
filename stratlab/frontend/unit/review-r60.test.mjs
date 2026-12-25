@@ -28,7 +28,7 @@ test("R60-007: on a phone the homes' countdown is one line with a ×, still name
 });
 
 test("R60-008/010/005: Net worth dates prices only over market prices; the next Kite login is always said; the FAQ finds the invite link", () => {
-  assert.match(read("src/pages/money/NetWorthPage.tsx"), /asOf=\{priced \? view\?\.as_of : undefined\}/);
+  assert.match(read("src/pages/money/NetWorthPage.tsx"), /asOf=\{dateOnceIn\(view \?\? error, priced \? view\?\.as_of : null\)\}/);          // (Release 236: said through dateOnceIn, the one rule of a page's date)
   assert.match(read("src/pages/admin/attention.ts"), /\$\{next \? `\.\$\{next\}` : ""\}/);
   const faq = read("src/content/faq.ts");
   assert.ok(!faq.includes("Your invite link is in Account"));

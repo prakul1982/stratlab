@@ -98,3 +98,16 @@ test("each table of a theme or company page has a name of its own", async () => 
   assert.deepEqual(names, ["Figures to read with care: Missiles", "Figures to read with care: Shipbuilding (1)", "Figures to read with care: Shipbuilding (2)", "Table: Shipbuilding"]);
   assert.match(read("src/components/theme/DocSpecView.tsx"), /name=\{tableName\(section, block\)\}/);
 });
+
+test("a page's date is held only while its answer is on its way: every page says it one way", async () => {
+  const { dateOnceIn } = await import("../src/lib/format.ts");
+  assert.equal(dateOnceIn(null, undefined), undefined);
+  assert.equal(dateOnceIn({}, undefined), null);
+  assert.equal(dateOnceIn({}, "2026-12-24"), "2026-12-24");
+  const pages = readdirSync(new URL("../src/pages", import.meta.url), { recursive: true }).filter((f) => f.endsWith(".tsx"));
+  // (one that says by itself when it waits, `asOfPending`, is fine as it is)
+  const loose = pages.flatMap((f) => { const s = read(`src/pages/${f}`); return [...s.matchAll(/<PageHeader[^>]*?asOf=\{([^}]*)\}/gs)]
+    .filter((m) => !/^[^<]*?asOfPending=/.test(s.slice(m.index + m[0].length))).map((m) => [f, m[1]]); })
+    .filter(([, v]) => /\?\.|undefined/.test(v) && !/^dateOnceIn\(|\?\? null$/.test(v));
+  assert.deepEqual(loose, []);
+});

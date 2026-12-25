@@ -88,7 +88,7 @@ export function MoversPage() {
     <div className="k-page mv-page">
       <PageHeader eyebrow={eyebrowOf("/invest/movers")} title="Movers"
         lede="The day's biggest gainers and losers, the most traded, volume spikes and new 52-week highs and lows, from each stock's daily close. Facts, not advice." />
-      {locked && <PlanNote plan="basic">Free shows the top 5 of each list for {name || "the market's main index"}. Every row, any index, a smallest market value and the CSV are on the {view?.plan ?? "Basic"} plan.</PlanNote>}
+      {locked && <PlanNote plan="basic">Free shows the top 5 of each list for the market's main index. Every row, any index, a smallest market value and the CSV are on the {view?.plan ?? "Basic"} plan.</PlanNote>}
       <Card label="Movers settings">
         <div className="k-row mv-controls" data-testid="mv-controls">
           <FieldGroup label="Market"><Seg label="Market" value={region} onChange={(v) => { setRegion(v as Region); set({ region: v, u: null, min: null }); }} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} /></FieldGroup>

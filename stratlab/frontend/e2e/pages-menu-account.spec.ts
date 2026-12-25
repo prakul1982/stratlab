@@ -436,7 +436,7 @@ test("invite: your invite link, how many friends joined, and sharing it", async 
   const phone = info.project.name === "phone";
   await watchSharing(page);
   const errors = await open(page, "/invite", "Invite friends");
-  await expect(page.getByTestId("friends-joined")).toHaveText(/^6 friends joined · 3 free months earned$/);
+  await expect(page.getByTestId("friends-joined")).toHaveText(/^6 friends joined 3 free months earned$/);
   // plain words: what a friend gets, and what you get on your plan (the owner is on Pro, so the time is kept, never "a month of Basic" now)
   const words = page.getByTestId("invite-reward-line");
   await expect(words).toContainText("What a friend gets. A friend who joins with your link and uses StratLab on 3 different days in their first 2 weeks gets a month of Basic free.");
@@ -517,7 +517,7 @@ test("account: free Basic from invites shows on the plan", async ({ page }, info
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
   await page.goto("/invite");
-  await expect(page.getByTestId("friends-joined")).toHaveText("0 friends joined · 1 free month earned");
+  await expect(page.getByTestId("friends-joined")).toHaveText("0 friends joined 1 free month earned");
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
 });

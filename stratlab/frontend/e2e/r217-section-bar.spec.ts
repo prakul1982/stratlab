@@ -83,7 +83,7 @@ test("a laptop: one line of groups that stays at the top, opens a menu, goes to 
   await menuBtn("Overview").focus();
   expect(await page.evaluate(() => window.scrollY), "a focus on the bar doesn't move the page").toBe(still);
   await page.keyboard.press("ArrowRight");
-  await expect(bar.getByRole("link", { name: "The parts", exact: true })).toBeFocused();          // one part has a section here, so it is a link
+  await expect(menuBtn("The parts")).toBeFocused();          // (changed on purpose, Release 236: a part of two companies has its totals and a section too, so there is a menu)
   await page.keyboard.press("ArrowRight");
   await expect(menuBtn("Revenue and margins")).toBeFocused();
   await page.keyboard.press("Enter");
