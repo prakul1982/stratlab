@@ -76,7 +76,8 @@ test("Notebook: the question keeps the person's casing, the rule line never says
   assert.match(rules, /r\.tgt > 0 \? \(r\.sl > 0 \? " or a " : " and at a "\) : \(r\.sl > 0 \? ", with " : " and "\)/);
   const page = read("src/pages/ExperimentPage.tsx");
   assert.match(page, /openFrom=\{e\.series\.t\[0\] \?\? null\}/);
-  assert.match(page, /<UnadjustedNote e=\{e\} \/>/);
+  // (changed on purpose, release 236: the demerger note is beside the headline now, one component for every page of results)
+  assert.match(page, /<DemergerNote note=\{e\.demerger_note\} \/>/);
 });
 
 test("View as chips fit the menu, paper-trade messages say Basic, and locks and limits read as Plans does (R6O-011, 012, 013)", async () => {

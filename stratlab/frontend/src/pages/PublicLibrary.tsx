@@ -21,6 +21,7 @@ import { usePhone } from "../components/kit/DataTable";
 import { PageHeader } from "../components/kit/PageHeader";
 import { FactTable } from "../components/kit/FactTable";
 import { EmptyState, ErrorState, Skeleton } from "../components/kit/States";
+import { DemergerNote } from "../components/DemergerNote";
 import "./trade/trade.css";
 
 // ADS-1: the ad slot's code loads only when ads can draw here; with ads off (the default) the page asks for no extra file
@@ -95,8 +96,8 @@ export function PublicLibrary() {
   return (
     <PublicFrame className="lib" action={<GoogleCopy label="Continue with Google" small />}>
       <PageHeader eyebrow="Strategy library" title="StratLab's own strategies"
-        lede={phone ? "Rule sets run through four checks, the failures shown as plainly as the passes."   // ux124 (R-011): two lines on a phone, so the results start on the first screen
-          : "Well-known rule sets that StratLab ran through its own backtest and four checks, each shown with the verdict it earned, the ones that failed as plainly as the ones that held up. Open one to read its rules."} />
+        lede={phone ? "Rule sets run through up to four checks, the failures shown as plainly as the passes."   // ux124 (R-011): two lines on a phone, so the results start on the first screen
+          : "Well-known rule sets that StratLab ran through its own backtest and up to four checks, each shown with the verdict it earned, the ones that failed as plainly as the ones that held up. Open one to read its rules."} />
       <Card label="Find a strategy">
         <div className="k-toolbar">
           <label className="k-search"><Search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: RSI, breakout, NIFTY" aria-label="Search the library" /></label>
@@ -174,6 +175,7 @@ export function PublicLibraryEntry({ id }: { id: string }) {
             {/* LIVE20B-001 (auto105): the verdict first, then the return beside buy and hold; the engine's sentence under it */}
             <h1 className={`verdict-head pub-head ${headTone(e)}`} data-testid="lib-headline">{verdictLead(e) ?? e.verdict.fact_headline ?? e.verdict.headline}</h1>
             {verdictLead(e) && <p className="k-small" data-testid="lib-fact">{e.verdict.fact_headline ?? e.verdict.headline}</p>}
+            <DemergerNote note={e.demerger_note} />
             <span className="k-note k-row"><Badge tone="ok" dot={false}>{e.badge ?? "StratLab"}</Badge><span data-testid="lib-tested">{e.range ? `Tested ${testedRange(e.range)}` : "Tested on past prices"}</span></span>
             {pricesStop(e.range, e.ran_at ?? e.published_at) && <p className="k-note k-warn-text" data-testid="lib-stops">{pricesStop(e.range, e.ran_at ?? e.published_at)}</p>}
           </div>

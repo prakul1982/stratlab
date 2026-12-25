@@ -10,7 +10,7 @@ export const ABOUT_BLOCKS: Block[] = [
     { ul: [
       "[Company pages](/stocks): every Indian and US listed company with a page, A to Z and by index: the last close, the year's range, key figures, several years of revenue and profit, and recent exchange or SEC filings with links to the documents.",
       "[Themes](/themes): listed companies grouped by investment theme, with the companies in each layer of the theme's value chain.",
-      "[Strategy library](/library): well-known trading rule sets that StratLab ran through its own backtest, each shown with the rules tested, the return after costs beside buy and hold, and the result of four checks for luck, including the ones that failed.",
+      "[Strategy library](/library): well-known trading rule sets that StratLab ran through its own backtest, each shown with the rules tested, the return after costs beside buy and hold, and the result of up to four checks for luck, including the ones that failed.",
       "[Blog](/blog): a market brief for India and for the US after each trading day, worked out from the day's closing figures, and research posts on StratLab's own data, each with its method and its limits.",
       "[Data status](/status): every dataset the site shows, when it was last updated and when it is next due.",
     ] },

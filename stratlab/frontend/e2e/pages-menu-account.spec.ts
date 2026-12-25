@@ -33,7 +33,7 @@ test("plans: short cards, the full comparison, and backtests (not experiments)",
   // R11: five short lines a card (lib/plans.ts KEY), the long lists in the table below
   // (updated on purpose, FREE-TIER: Free's card says its smaller counts, and a deep dive and its daily AI reads in place of a deck)
   for (const line of ["Everything in Free, with no ads", "Everything in Basic", "5 backtests and 5 AI strategy builds a month",
-    "1 company analysis and 1 theme deck (PDF) a month, 5 AI reads a day", "Indian F&O in notebooks, and options on your own rules' signals"]) {
+    "1 company analysis and 1 theme deck (PDF) a month, 5 AI reads a day", "Indian F&O tests, and paper options (same-day only) on your own rules"]) {
     await expect(page.locator(".k-plans li", { hasText: line })).toBeVisible();
   }
   for (const card of await page.locator(".k-plans > .k-card").all()) expect(await card.locator("li").count()).toBe(5);

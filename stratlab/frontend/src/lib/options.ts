@@ -1,6 +1,7 @@
 import { fmtDateTime, inr, IST } from "./format";
 import { marketState } from "./marketHours";
 import type { Market, OptLeg, OptionSnapshot, OptionStrategy, OptPreview, StrikePick } from "./types";
+import { stopIsDefault } from "./rules";
 
 /** What the costs leave out, said on the builder and the session page. */
 export const STT_NOTE = "STT on options exercised at expiry is not included.";
@@ -286,8 +287,9 @@ export function convertOptLimit(value: number, from: OptionStrategy["risk"]["sto
 
 /** The notebook signal an options session enters on, read from the notebook now (`asOf`, an instant). */
 export type OptSignal = NonNullable<OptionStrategy["signal"]>;
-export function signalFrom(nb: { id: string; name: string; strategy: OptSignal["rules"] }, prev: OptSignal | null | undefined, asOf: string): OptSignal {
-  return { rules: nb.strategy, notebook: nb.id, name: nb.name, short: prev?.short ?? (nb.strategy.side === "long" ? "none" : "mirror"), asOf };
+export function signalFrom(nb: { id: string; name: string; strategy: OptSignal["rules"]; gaps?: { mentioned: string[]; answered?: Record<string, string> } | null }, prev: OptSignal | null | undefined, asOf: string): OptSignal {
+  return { rules: nb.strategy, notebook: nb.id, name: nb.name, short: prev?.short ?? (nb.strategy.side === "long" ? "none" : "mirror"), asOf,
+    ...(stopIsDefault(nb.strategy, nb.gaps) ? { stopDefault: true } : {}) };
 }
 
 /** "Rules from RSI dips, as of 15 Oct, 10:20 IST": which notebook's rules the session will run, and when they were read

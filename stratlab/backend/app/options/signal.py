@@ -13,6 +13,13 @@ from ..models import Strategy
 POLL_SECONDS = 20
 
 
+def spot_inst(spot_key: str) -> dict:
+    """The underlying as an instrument, for its corporate actions: "NSE:RELIANCE" is a share, "NSE:NIFTY 50" an index with none."""
+    exchange, _, sym = str(spot_key or "").rpartition(":")
+    index = " " in sym or sym in ("SENSEX", "BANKEX")
+    return {"market": "IN", "exchange": exchange or "NSE", "symbol": sym, "type": "INDEX" if index else "EQ"}
+
+
 class SignalFeed:
     def __init__(self, kite, rules: Strategy, spot_key: str, state: dict | None = None):
         self.kite, self.spot_key = kite, spot_key
@@ -29,6 +36,13 @@ class SignalFeed:
         bars = self._drop(kite.history(self.token, self.tf, KiteService.warmup_days(self.tf, 300)), self.tf)
         if len(bars) < 30:
             raise ValueError("Not enough price history of the underlying to run the rules.")
+        # a share's bonuses, splits and demergers, as every other paper session has them: the candles in one set of prices, and the
+        # rules' own position over an ex-date not stopped out by the step
+        from ..corp_actions import PaperActions
+        self.corp = PaperActions(spot_inst(spot_key), st)
+        today = self.corp.today()
+        todo = self.corp.resume(bars, today)
+        self.corp.apply(self.engine, todo, today, todo=True)
         bars, missed = split_missed(bars, st.get("last_bar_t"))     # closed after the last save: run through the rules
         self.bars = bars[-400:]
         self.feed(missed)
@@ -60,7 +74,15 @@ class SignalFeed:
     def feed(self, new: list[dict]) -> list[dict]:
         out = []
         for c in new:
+            day = str(c["t"])[:10]
+            acts = self.corp.new_day(day)
+            if acts:
+                self.corp.bars(self.bars, acts)
+                self.corp.apply(self.engine, acts, day)
+            self.corp.opened(self.bars, self.engine, day, c["o"])
             self.bars.append(c)
+            if self.corp.waiting:
+                self.corp.on_bar(self.bars)
             if len(self.bars) > 600:
                 self.bars = self.bars[-500:]
             out += self.engine.step(self.bars, Ctx(self.bars, intraday=True), len(self.bars) - 1)
@@ -73,7 +95,8 @@ class SignalFeed:
         return {"dir": "short" if e.dir == -1 else "long", "key": str(e.entry_t)}
 
     def dump(self) -> dict:
-        return {"engine": self.engine.dump(), "token": self.token, "last_bar_t": self.bars[-1]["t"] if self.bars else None}
+        return {"engine": self.engine.dump(), "token": self.token, "last_bar_t": self.bars[-1]["t"] if self.bars else None,
+                "last_price": self.bars[-1]["c"] if self.bars else None, **self.corp.dump()}
 
     def view(self) -> dict:
         w = self.want()

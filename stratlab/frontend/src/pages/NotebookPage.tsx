@@ -6,7 +6,7 @@ import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { fillsLine, liveLimitLine, STOP_IS_FINAL, trialStartLine } from "../lib/paperText";
 import { currencySymbol, dateOnly, money, pct, periodName, TF_NAME } from "../lib/format";
-import { followNames, isAutoNotebookName, rebuiltRisk, riskForCurrency, statedIn, usesPro } from "../lib/rules";
+import { followNames, isAutoNotebookName, rebuiltGaps, rebuiltRisk, riskForCurrency, stopChosen, stopIsDefault, usesPro } from "../lib/rules";
 import { runCopy, runTime, setupOf, setupOfRun, tradesCount, type Setup } from "../lib/notebookText";
 import { isCurrentSetup } from "../lib/compare";
 import type { Experiment, Instrument, LiveRow, Notebook, Strategy, Tf } from "../lib/types";
@@ -31,6 +31,7 @@ import { usePlansAction, usePlansToast } from "../components/PlanInterest";
 import { badgeLabel } from "../lib/tradeUi";
 import { LIMITS } from "../lib/plans";
 import { scrollBehavior } from "../lib/motion";
+import { DemergerFlag } from "../components/DemergerNote";
 
 /* /n/:id: one notebook: its question, what it tests on, the rules, and every experiment run on them. Built from the kit
  * (components/kit); the lab notes float at the bottom-right (components/LabNotes). */
@@ -385,7 +386,7 @@ function NotebookView() {
     setPaperAsk(false);
     if (!inst) return;
     try {
-      const snap = await api<{ id: string }>("/live/sessions", { method: "POST", body: { strategy: { ...s, name: nb.name }, instrument: inst.id } });
+      const snap = await api<{ id: string }>("/live/sessions", { method: "POST", body: { strategy: { ...s, name: nb.name }, instrument: inst.id, stopDefault: stopIsDefault(s, gaps) } });
       track("paper trading started", { kind: "single" });
       refreshMe();
       nav(`/paper/${snap.id}`);
@@ -394,7 +395,7 @@ function NotebookView() {
 
   const startGroup = async () => {
     try {
-      const snap = await api<{ id: string }>("/live/groups", { method: "POST", body: { strategy: { ...s, name: nb.name }, group, fast } });
+      const snap = await api<{ id: string }>("/live/groups", { method: "POST", body: { strategy: { ...s, name: nb.name }, group, fast, stopDefault: stopIsDefault(s, gaps) } });
       track("paper trading started", { kind: "group" });
       refreshMe();
       nav(`/paper/${snap.id}`);
@@ -441,7 +442,7 @@ function NotebookView() {
     { key: "v", header: "Run", rowHeader: true, cell: (e) => <Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>v{e.v}</b></Link> },
     // a run whose figures contradict each other says so in its row, never "Capital lost" (R38-001)
     { key: "ret", header: "Overall", numeric: true, cell: (e) => isLegacyEmptied(e) ? "Not shown" : <Signed value={e.stats.ret}>{lost(e.stats.ret)}</Signed> },
-    { key: "what", header: "What changed", wrap: true, cell: (e) => <><Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>{e.label}</b></Link><span className="k-sub-line">{dateOnly(e.created_at)} · {e.instrument.symbol} · {e.req_range?.start && e.req_range.end ? `${showDay(e.req_range.start)} to ${showDay(e.req_range.end)}` : periodName(e.days)}{isLegacyEmptied(e) ? "" : ` · ${tradesCount(e.stats.n, (e.trades ?? []).filter((t) => !t.exit_t).length)}`}</span>{isLegacyEmptied(e) && <span className="k-sub-line">{legacyNote(e)}</span>}</> },
+    { key: "what", header: "What changed", wrap: true, cell: (e) => <><Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>{e.label}</b></Link><span className="k-sub-line">{dateOnly(e.created_at)} · {e.instrument.symbol} · {e.req_range?.start && e.req_range.end ? `${showDay(e.req_range.start)} to ${showDay(e.req_range.end)}` : periodName(e.days)}{isLegacyEmptied(e) ? "" : ` · ${tradesCount(e.stats.n, (e.trades ?? []).filter((t) => !t.exit_t).length)}`}</span>{isLegacyEmptied(e) && <span className="k-sub-line">{legacyNote(e)}</span>}<DemergerFlag note={e.demerger_note} /></> },
     { key: "unseen", header: "Unseen part", numeric: true, cell: (e) => { if (isLegacyEmptied(e)) return "–"; const u = e.verdict.checks.find((c) => c.id === "unseen")?.data; return u ? <Signed value={u.unseen_ret}>{lost(u.unseen_ret)}</Signed> : "–"; } },
     { key: "verdict", header: "Verdict", cell: (e) => isLegacyEmptied(e) ? "Not shown" : <VerdictBadge v={e.verdict.verdict} label={badgeLabel(e.verdict)} /> },
   ];
@@ -533,8 +534,10 @@ function NotebookView() {
         })()} Add one under The rules.</Notice>
       )}
 
-      <RulesCard s={s} currency={currency} onChange={setStrategy} defaultStop={!!gaps && experiments.length === 0 && !gaps.mentioned.includes("sl") && !gaps.answered?.sl && !statedIn(s.text).includes("sl")}
-        onRebuilt={(g) => { if (gaps) saveGaps({ ...gaps, mentioned: [...new Set([...gaps.mentioned, ...g.mentioned])], notes: g.notes, warnings: g.warnings, confirmed: g.confirmed, assumed: g.assumed }); }} />
+      <RulesCard s={s} currency={currency} defaultStop={stopIsDefault(s, gaps)}
+        onChange={(n) => { setStrategy(n); const kept = stopChosen(s, n, gaps); if (kept) saveGaps(kept); }}
+        onRebuilt={(g) => saveGaps(rebuiltGaps(gaps, gaps ? { ...g, instName: gaps.instName, instMarket: gaps.instMarket, usedAI: gaps.usedAI, fallback: gaps.fallback } : g))} />
+
 
       <Card id="exp-h" label="Experiments">
         <CardHead title="Experiments" info={HELP.experiments} infoLabel="About experiments"

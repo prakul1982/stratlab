@@ -493,7 +493,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
           <div className="lp-card lp-travel lp-options">
             <div className="stack g6">
               <span className="eyebrow">Options</span>
-              <b className="serif lp-opt-title">Paper trade option structures on live prices.</b>
+              <b className="serif lp-opt-title">Paper trade option structures on live prices, same-day only.</b>
               <p className="small muted k-measure m60">Straddles, strangles, condors or any structure up to eight legs, filled at the real bid and ask. See the Greeks, the payoff today beside the one at expiry, and breakevens after charges.</p>
             </div>
           </div>
@@ -975,7 +975,7 @@ function LibraryExamples() {
   return (
     <div id="examples" className="stack lp-anchor g14">
       <h3 className="serif lp-h3">Real verdicts, open to read.</h3>
-      <p className="lp-p">StratLab's own strategies for every market it tests, run through the same test and four checks. Each shows its rules and the verdict it earned, the failures as plainly as the rest.</p>
+      <p className="lp-p">StratLab's own strategies for every market it tests, run through the same test and up to four checks. Each shows its rules and the verdict it earned, the failures as plainly as the rest.</p>
       {rows === null ? <div className="lp-examples lp-examples-skel" aria-busy="true"><span className="lp-skel lp-skel-card" /><span className="lp-skel lp-skel-card" /><span className="lp-skel lp-skel-card" /></div>
         : rows.length > 0 && (
           <div className="lp-examples">

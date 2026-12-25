@@ -1,5 +1,5 @@
 import { isLegacyEmptied, legacyNote } from "../lib/legacyRun";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, dataUrl } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -25,6 +25,7 @@ import { withShareFrom } from "../lib/shareIntents";
 import { ShareSheet } from "../components/ShareSheet";
 import { Book, Download, Globe, Layers, Pencil, Pulse, Share, Trash } from "../components/Icons";
 import { usePlansToast } from "../components/PlanInterest";
+import { DemergerNote } from "../components/DemergerNote";
 import "./trade/trade.css";
 
 /* /n/:id/e/:v: one experiment's verdict, its four checks, the money, every trade and the extra tests. Built from the
@@ -266,31 +267,6 @@ function TradesChart({ e, cur }: { e: Experiment; cur: string }) {
   );
 }
 
-type Unadjusted = { id: string; ex_date: string; label: string; text: string };
-
-/** A demerger in the test window, which the as-traded prices aren't adjusted for (R6O-010: RELIANCE's JioFin demerger
- *  inside a five-year test): said as a fact beside the chart, with its ex-date. Indian stocks only; nothing when none. */
-function UnadjustedNote({ e }: { e: Experiment }) {
-  const [rows, setRows] = useState<Unadjusted[]>([]);
-  const from = e.series.t[0]?.slice(0, 10), to = e.series.t[e.series.t.length - 1]?.slice(0, 10);
-  const sym = e.instrument.symbol;
-  useEffect(() => {
-    if (e.instrument.market !== "IN" || e.instrument.fno || e.instrument.type === "INDEX" || !from || !to || !sym) return;
-    let live = true;
-    api<{ rows: Unadjusted[] }>(`/research/corp-actions/IN/${encodeURIComponent(sym)}/unadjusted?start=${from}&end=${to}`)
-      .then((x) => live && setRows(x.rows)).catch(() => undefined);           // a note, never a failure on the page
-    return () => { live = false; };
-  }, [e.instrument.market, e.instrument.fno, sym, from, to]);
-  if (!rows.length) return null;
-  return (
-    <p className="k-note" data-testid="unadjusted-note">
-      Prices here are as traded. {rows.map((r) => `${sym}'s ${r.label.toLowerCase()} (ex-date ${fmtDate(r.ex_date)})`).join(" and ")}{" "}
-      {rows.length > 1 ? "aren't" : "isn't"} adjusted for: the price falls by the value moved to the new company on that day, which this
-      test and buy and hold count as a loss.
-    </p>
-  );
-}
-
 /** The one place for what to do next: the step the verdict points to as the main button, the other steps beside it,
  *  and the rarer ones behind More. */
 function NextSteps({ nb, e, onDelete }: { nb: Notebook; e: Experiment; onDelete: () => void }) {
@@ -474,6 +450,7 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
             {/* the comparison with buy and hold is the headline and its two figures are in The numbers: not said a third time (VR1-062) */}
             {heroSummary(v.summary, head.swapped ? head.main : head.checks).map((line) => <p key={line} className="k-lede">{readablePoints(line)}</p>)}
           </div>
+          <DemergerNote note={e.demerger_note} />
           {open > 0 && (
             <p className="k-note" data-testid="open-trade-note">
               {open === 1 ? "1 trade is still open: it is valued at the last close in the return." : `${open} trades are still open: they are valued at the last close in the return.`}{" "}
@@ -558,7 +535,6 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
         <Card label="Price and trades">
           <CardHead title="Price and trades" info={HELP.priceChart} actions={<span className="k-note">▲ buy &nbsp; ▼ sell</span>} />
           <TradesChart e={e} cur={cur} />
-          <UnadjustedNote e={e} />
         </Card>
       )}
 

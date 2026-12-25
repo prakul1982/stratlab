@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+from . import demergers
 from .auth import current_profile
 from .email_kit import inr as _inr
 from .engine import costs as C
@@ -48,9 +49,9 @@ ASSUMPTIONS = [
     "number of trading days, then all the waiting cash is invested. Extra on dips: an instalment due on such a day is raised by the "
     "set share.",
     "The lump sum puts all the money the SIP put in, on the SIP's first day, into the same split.",
-    "Closes are the daily closes as the market data keeps them: adjusted for splits and bonuses, and for some stocks also for a "
-    "demerger or a dividend, for others not. A demerger inside the window is named under the result. Dividends aren't added, "
-    "so two stocks' results aren't quite on the same footing.",
+    "Closes are the daily closes as the market data keeps them: adjusted for splits and bonuses, and for a demerger (named under "
+    "the result when one falls inside the window). Some stocks' are also adjusted for a large dividend, others' not, and dividends "
+    "aren't added, so two stocks' results aren't quite on the same footing.",
 ]
 
 
@@ -437,22 +438,10 @@ def last_is_live(last_day: str, now: datetime | None = None) -> bool:
 
 
 def demerger_notes(legs: list[dict], start: str, end: str) -> list[str]:
-    """RC2B-007: a demerger inside the window changes what a rupee buys, and the price data may already be stepped for it (ITC's
-    was, with no word on the page). Said as a fact for each stock that had one, from the exchange's own list."""
-    m = _m()
-    out = []
-    for leg in legs:
-        try:
-            rows = m.corp_actions.unadjusted("IN", leg["symbol"], start, end, m.corp_job.sources())
-        except Exception as e:                       # a note, never a failure of the test
-            print("sip demerger note:", leg["symbol"], type(e).__name__)
-            rows = []
-        for r in rows:
-            d = date.fromisoformat(r["ex_date"])
-            out.append(f"{leg['symbol']} had a {str(r.get('label') or 'demerger').lower()} with an ex-date of {d.day} {d.strftime('%b %Y')}, "
-                       "inside this window. The closes used are the price data's own, which can already be adjusted for it, so "
-                       f"{leg['symbol']}'s result isn't on the same footing as a stock with none.")
-    return out
+    """RC2B-007: a demerger inside the window, said for the stocks that had one: whether their closes are adjusted for it, in the words
+    every other test uses."""
+    got = demergers.note([r for leg in legs for r in leg.get("demergers") or [] if r["ex_date"] <= end], start, where="in the SIP or the lump sum")
+    return [got["text"]] if got else []
 
 
 def run(req: SipReq, profile: dict) -> dict:
@@ -475,11 +464,12 @@ def run(req: SipReq, profile: dict) -> dict:
         inst, bars = m.sip_closes(leg.inst_id)
         if inst.get("market") != "IN" or inst.get("type") not in ("EQ", "ETF") or inst.get("exchange") in ("NFO", "BFO", "MCX", "CDS"):
             err(400, "not_a_stock", f"{inst.get('symbol') or 'That instrument'} isn't an Indian stock or ETF. A SIP test takes shares and ETFs only.")
+        bars, parted = demergers.apply(inst, bars)           # the rule every test uses (demergers.py)
         closes, days = closes_from(bars)
         if len(days) < 30:
             err(400, "no_history", f"There isn't enough price history for {inst.get('symbol')} yet.")
         legs.append({"symbol": inst.get("symbol") or leg.inst_id, "name": inst.get("name") or "", "inst_id": leg.inst_id, "kind": cost_kind(inst),
-                     "weight": (leg.weight / total_w) if len(req.legs) > 1 else 1.0, "closes": closes, "days": days,
+                     "weight": (leg.weight / total_w) if len(req.legs) > 1 else 1.0, "closes": closes, "days": days, "demergers": parted,
                      "high": recent_highs(closes, days, req.lookback) if req.rule != "plain" else {}})
     first_day = max(leg["days"][0] for leg in legs)              # every leg has prices from here
     last_day = min(leg["days"][-1] for leg in legs)

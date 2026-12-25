@@ -200,19 +200,30 @@ def run_group(registry, strategy: Strategy, market: str, preset: dict, now: str,
     return rec, group
 
 
+def stop_text(spec: dict, market: str = "IN") -> str | None:
+    """The stop a rule set is run with, when its text doesn't describe one: "a 12% stop loss"."""
+    if "stop" in spec["text"].lower():
+        return None
+    risk = risk_of(spec, market)
+    kind, sl = risk.get("stopType", "pct"), risk.get("sl") or 0
+    if not sl:
+        return "no stop loss"
+    return (f"a {sl:g}% stop loss" if kind == "pct" else f"a stop {sl:g} times the 14-day ATR from the entry" if kind == "atr"
+            else f"a {sl:g}-point stop" if kind == "points" else f"a stop at the {sl:g}-candle swing")
+
+
+def rules_text(spec: dict, market: str = "IN") -> str:
+    """A rule set's words with its stop: what is run, for a page that shows only the words (the try-out)."""
+    stop = stop_text(spec, market)
+    return spec["text"] + (" " + library.an_before_vowel_number(f"It also has {stop}.") if stop else "")
+
+
 def risk_text(spec: dict, group: dict) -> str:
     """The stop and the cap on one position, in the card's own words, right after the rules (R11C-017: both were seen only
     after opening "The rules"): "A 12% stop loss; at most 10% of the capital in one stock, up to 10 at once." A stop the
     rules' text already describes isn't said twice."""
     risk = risk_of(spec, group.get("market") or "IN")
-    bits = []
-    if "stop" not in spec["text"].lower():
-        kind, sl = risk.get("stopType", "pct"), risk.get("sl") or 0
-        if sl:
-            bits.append(f"a {sl:g}% stop loss" if kind == "pct" else f"a stop {sl:g} times the 14-day ATR from the entry" if kind == "atr"
-                        else f"a {sl:g}-point stop" if kind == "points" else f"a stop at the {sl:g}-candle swing")
-        else:
-            bits.append("no stop loss")
+    bits = [x for x in [stop_text(spec, group.get("market") or "IN")] if x]
     unit = NOUN.get(group.get("market"), "stock")
     bits.append(f"at most {risk['maxAlloc']:g}% of the capital in one {unit}, up to {group.get('maxOpen')} at once")
     text = "; ".join(bits)

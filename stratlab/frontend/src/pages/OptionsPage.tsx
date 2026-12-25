@@ -10,6 +10,7 @@ import { chainStamp, exchangeTime, optionsMarket } from "../lib/marketHours";
 import { HELP } from "../lib/help";
 import { optionsOfflineLine } from "../lib/dataBack";
 import { blankOptions, clampTyped, limitOn, FALLBACK_HOURS, convertOptLimit, expiryChoices, IMPORTED, isAutoName, OPTIONS_DRAFT, OPTIONS_NOTES, legName, legWords, levelText, lotOf, mergeDraft, offsetsIn, optMoney, payoff, pickedExpiry, PICKS, POPULAR_FALLBACK, rangeText, recordedLine, sameExpiryNote, sessionFor, signalFrom, startWhenText, signalLine, spotText, staleQuoteLine, STRUCTURES, STT_NOTE, timingIssues } from "../lib/options";
+import { addedStop } from "../lib/rules";
 import type { LiveRow, Notebook, OptChain, OptCharges, OptionStrategy, OptLeg, OptPreview, StrikePick, Underlying } from "../lib/types";
 import { PayoffChart, type PayoffCurve, type PayoffMarker } from "../components/Charts";
 import { ModelInputs, ModelPanel, RollPreview, type ModelRow } from "../components/OptionModel";
@@ -665,6 +666,7 @@ export function OptionsPage() {
               </p>
               {s.signal && <p className="k-note" data-testid="opt-signal-asof">{signalLine(s.signal)}. They are read again right before Start.{" "}
                 {s.signal.notebook && <button type="button" className="link" disabled={sigBusy} onClick={() => void pickRules(s.signal!.notebook!)}>Read them again now</button>}</p>}
+              {s.signal?.stopDefault && <p className="k-note" data-testid="opt-default-stop">{addedStop(s.signal.rules.risk)} Change it in the notebook.</p>}
               {s.signal && <Seg label="Short signals" value={s.signal.short}
                 options={[{ value: "mirror", label: "Short signals: swap calls and puts" }, { value: "none", label: "Long signals only" }]}
                 onChange={(v) => patch({ signal: { ...s.signal!, short: v as "mirror" | "none" } })} />}

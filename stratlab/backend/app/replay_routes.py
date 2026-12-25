@@ -10,6 +10,7 @@ from datetime import date, datetime
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from . import demergers
 from . import journal as J
 from . import replay as R
 from . import universes
@@ -117,11 +118,14 @@ def start(req: StartReq, profile=Depends(current_profile)):
             raise
         M.report(e, where="replay candles")
         M.err(503, "prices_unavailable", "Couldn't load the candles for that replay. Try again in a minute.")
+    # a demerger inside the candles, by the rule every test uses: a practice trade held over it isn't a false loss
+    bars, parted = demergers.apply(inst, bars, daily=(lambda: prov.history(inst, "1d", days + 10)) if req.tf != "1d" else None)
     try:
         window, first = R.window(bars, req.tf, begin)
     except R.ReplayError as e:
         _fail(e)
-    s = R.create(profile["id"], inst, req.tf, window, first, begin, hidden=req.random)
+    parted = [r for r in parted if str(window[0]["t"])[:10] < r["ex_date"] <= str(window[-1]["t"])[:10]]
+    s = R.create(profile["id"], inst, req.tf, window, first, begin, hidden=req.random, demergers=parted)
     return M.ok(R.public(s, _brokerage(profile["id"], s["inst"], s["tf"])))
 
 
@@ -189,6 +193,9 @@ def finish(rid: str, req: FinishReq, profile=Depends(current_profile)):
                  "reveal": {"symbol": inst.get("symbol"), "name": inst.get("name"), "start": s["start"],
                             "from": str(bars[first]["t"])[:10], "to": str(bars[req.cursor]["t"])[:10],
                             "candles": max(0, req.cursor - first + 1)},
+                 # said at the end, with the name and dates a hidden replay reveals; only those the person played through
+                 "demerger_note": demergers.note([r for r in s.get("demergers") or [] if r["ex_date"] <= str(bars[req.cursor]["t"])[:10]],
+                                                 str(bars[max(0, first - 1)]["t"])[:10], where="in this replay"),
                  "bars": bars[:req.cursor + 1] if s.get("hidden") else None,
                  "saved": saved, "why_not_saved": why_not, "currency": inst.get("currency") or "INR", "note": R.NOTE})
 

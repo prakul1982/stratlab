@@ -13,6 +13,7 @@ import time
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+from . import demergers
 from . import signals as SG
 from .corp_actions import PaperActions, paper_apply, paper_due, paper_event
 from .engine import costs as C
@@ -114,6 +115,7 @@ class SignalSession:
         self.last_tick_at: str | None = None
         self._tick_ts = 0.0
         self._next_mark = 0.0
+        self._next_demerger = 0.0
         self._last_curve = 0.0
         self.started_at = row["started_at"]
         self.lock = threading.RLock()      # a fill asks for the price while holding it
@@ -166,6 +168,7 @@ class SignalSession:
     def on_timer(self, now: datetime):
         with self.lock:
             self._corp_day(now)
+        self._demerged(now)
         if not self.polled or time.time() < self._next_mark:
             return
         self._next_mark = time.time() + MARK_EVERY
@@ -183,14 +186,44 @@ class SignalSession:
         if not acts or not self.pos:
             return
         for a in paper_due(acts, self.entry_t, day, self.corp.applied):
-            d = 1 if self.pos > 0 else -1
-            q, f, cash, text = paper_apply(abs(self.pos), d, self.avg, a, self.corp.region)
-            self.pos, self.avg, self.cash = d * q, self.avg / f, self.cash + cash
-            self.corp_cash += cash
+            f = self._corp_apply(a)
             self.last_price = self.last_price / f if self.last_price else self.last_price
-            self.events = (self.events + [{**paper_event(a, self.corp.region, text, cash), "sym": self.inst.get("symbol")}])[-1000:]
-            self.corp.applied.append(a["id"])
-            self.dirty = True
+
+    def _corp_apply(self, a: dict) -> float:
+        """One action on the open position; the factor its prices were divided by."""
+        d = 1 if self.pos > 0 else -1
+        q, f, cash, text = paper_apply(abs(self.pos), d, self.avg, a, self.corp.region)
+        self.pos, self.avg, self.cash = d * q, self.avg / f, self.cash + cash
+        self.corp_cash += cash
+        self.events = (self.events + [{**paper_event(a, self.corp.region, text, cash), "sym": self.inst.get("symbol")}])[-1000:]
+        self.corp.applied.append(a["id"])
+        self.dirty = True
+        return f
+
+    def _demerged(self, now: datetime | None = None):
+        """A demerger gone ex while a position is open is counted from the ex-date's first price, by the rule every test uses
+        (demergers.py). This kind of session keeps no candles, so the daily ones are read, once a minute until that price is in."""
+        if not self.corp.pending or time.time() < self._next_demerger or not market_open(self.inst, now or datetime.now(timezone.utc), self.session_kind):
+            return
+        self._next_demerger = time.time() + 60
+        day = self.corp.today(now)
+        due = paper_due(self.corp.pending, self.entry_t, day, self.corp.applied) if self.pos else []
+        bars = []
+        if due:
+            try:
+                bars = self.prov.history(self.inst, "1d", 60)
+            except Exception as e:
+                print("signal session demerger:", self.id, str(e)[:120])
+                return
+        with self.lock:
+            for a in list(self.corp.pending):
+                if a in due:
+                    f = demergers.position_factor(bars, a)
+                    if f is None:
+                        continue                     # no price of that day yet: asked again
+                    if f != 1.0 and self.pos:
+                        self._corp_apply({**a, "factor": f})
+                self.corp.pending.remove(a)
 
     # ---------- accounting ----------
     def _kind(self) -> str:

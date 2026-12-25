@@ -83,7 +83,8 @@ test("DA-008: a trailing stop is in the main rules, and a default stop is said",
   const compose = read("src/components/IdeaComposer.tsx");
   assert.match(compose, /\(strategy\.risk\.trail \?\? 0\) > 0 && !mentioned\.includes\("sl"\)/);
   assert.match(compose, /strategy\.risk = \{ \.\.\.strategy\.risk, sl: 0 \}/);
-  assert.match(read("src/pages/NotebookPage.tsx"), /defaultStop=\{!!gaps && experiments\.length === 0/);
+  // (changed on purpose, release 236: it is said after the first run too; it used to vanish there while the stop went on deciding exits)
+  assert.match(read("src/pages/NotebookPage.tsx"), /defaultStop=\{stopIsDefault\(s, gaps\)\}/);
 });
 
 test("DA-010: the sizing note names the field by its label, and says how risk is sized after losses and gains", () => {

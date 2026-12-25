@@ -29,5 +29,6 @@ test("paper overview says No open positions for a zero open value (R31-010)", ()
 });
 
 test("the backtest's corporate-action note skips an index (R31-021)", () => {
-  assert.match(read("src/pages/ExperimentPage.tsx"), /type === "INDEX"/);
+  // (changed on purpose, release 236: the server works the note out once for every page, so the skip is there; tests/test_demergers236.py runs it)
+  assert.match(read("../backend/app/demergers.py"), /inst\.get\("type", "EQ"\) not in \("EQ", "ETF"\)/);
 });

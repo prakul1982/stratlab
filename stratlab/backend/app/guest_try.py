@@ -58,7 +58,7 @@ _kept: dict[tuple[str, str, str], dict] = {}
 
 def options() -> dict:
     """The rule sets and instruments a visitor can pick, with each rule set's own words (what it does)."""
-    return {"ideas": [{"id": k, "name": name, "plain": PLAIN[k], "text": library_seed.STRATEGIES[slug]["text"]} for k, (slug, name) in IDEAS.items()],
+    return {"ideas": [{"id": k, "name": name, "plain": PLAIN[k], "text": library_seed.rules_text(library_seed.STRATEGIES[slug])} for k, (slug, name) in IDEAS.items()],
             "instruments": [{"id": k, "market": m, "symbol": s, "name": n} for k, (m, s, n) in INSTRUMENTS.items()],
             "per_day": PER_ADDRESS_PER_DAY, "days": DAYS}
 
@@ -84,10 +84,10 @@ def shaped(rec: dict, idea: str, inst_id: str) -> dict:
     """The answer: the library card's shape (verdict and figures), the rules in words, the instrument and the period; no trade list."""
     slug, name = IDEAS[idea]
     market, symbol, label = INSTRUMENTS[inst_id]
-    e = library.entry({"name": f"{name} · {symbol}"}, rec, owner="guest", author="", description=library_seed.STRATEGIES[slug]["text"], entry_id="guest")
-    return {"idea": {"id": idea, "name": name, "plain": PLAIN[idea], "text": library_seed.STRATEGIES[slug]["text"]},
+    e = library.entry({"name": f"{name} · {symbol}"}, rec, owner="guest", author="", description=library_seed.rules_text(library_seed.STRATEGIES[slug], market), entry_id="guest")
+    return {"idea": {"id": idea, "name": name, "plain": PLAIN[idea], "text": library_seed.rules_text(library_seed.STRATEGIES[slug], market)},
             "instrument": {"id": inst_id, "market": market, "symbol": symbol, "name": label, "currency": (rec.get("instrument") or {}).get("currency")},
-            "range": rec.get("range"), "verdict": e["verdict"], "stats": e["stats"], "tf": "1d"}
+            "range": rec.get("range"), "verdict": e["verdict"], "stats": e["stats"], "tf": "1d", "demerger_note": rec.get("demerger_note")}
 
 
 def run(registry, runner, idea: str, inst_id: str, address: str, now: datetime | None = None) -> dict:

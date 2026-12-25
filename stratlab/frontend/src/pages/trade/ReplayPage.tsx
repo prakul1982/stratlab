@@ -16,6 +16,7 @@ import "./trade.css";
 import "./paper.css";
 import { Info } from "../../components/ui";
 import { LockedPreview } from "../../components/LockedPreview";
+import { DemergerNote, type DemergerSaid } from "../../components/DemergerNote";
 
 /* /trade/replay: chart replay practice (Trade, Basic). A past stretch of candles on StratLab's own price chart, the
  * future hidden: step or play, go long or short with a stop and a target, and see the result after charges. The page
@@ -36,6 +37,7 @@ type Finished = {
   trades: { side: string; qty: number; entry: number; exit: number; entry_t: string; exit_t: string; why: string; gross: number; charges: number; net: number }[];
   summary: { n: number; wins: number; gross: number; charges: number; net: number };
   reveal: { symbol: string; name: string; start: string; from: string; to: string; candles: number };
+  demerger_note?: DemergerSaid | null;
   saved: number; why_not_saved: string | null; currency: string; skipped: { why: string }[];
 };
 
@@ -285,6 +287,7 @@ function Result({ f, onNew }: { f: Finished; onNew: () => void }) {
     <Card label="Replay finished">
       <CardHead title={`Replay finished: ${r.symbol}`} />
       <p className="k-small" data-testid="rp-reveal">{r.name && r.name !== r.symbol ? `${r.name}, ` : ""}{r.candles} candle{r.candles === 1 ? "" : "s"} played from {dayText(r.from)} to {dayText(r.to)}.</p>
+      <DemergerNote note={f.demerger_note} />
       <StatRow label="Result">
         <Stat item label="Trades" value={`${f.summary.n} (${f.summary.wins} won)`} />
         <Stat item label="Before charges" value={signed(f.summary.gross, cur)} tone={tone(f.summary.gross)} />

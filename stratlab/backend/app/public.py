@@ -64,6 +64,7 @@ def snapshot(nb: dict, exp: dict) -> dict:
         "series": {"t": s.get("t") or [], **_indexed(s.get("equity") or [], s.get("buy_hold") or []), "split": s.get("split")},
         "group": None if not g else {"name": g.get("name"), "max_open": g.get("max_open"),
                                       "members": [{k: m.get(k) for k in MEMBER} for m in g.get("members") or []]},
+        **({"demerger_note": exp["demerger_note"]} if "demerger_note" in exp else {}),
     }
 
 
@@ -128,6 +129,9 @@ def load(token: str) -> dict | None:
             snap["stats"]["mdd"] = max(snap["stats"]["mdd"], -100.0)
     if isinstance(snap, dict) and isinstance(snap.get("group"), dict):
         snap["group"]["members"] = [{k: m.get(k) for k in MEMBER} for m in snap["group"].get("members") or [] if isinstance(m, dict)]
+    if isinstance(snap, dict):
+        from . import demergers
+        snap = demergers.with_note(snap)
     return snap
 
 

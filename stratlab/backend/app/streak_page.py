@@ -1,6 +1,8 @@
 """/streak-alternative (Release 235; the owner, 25 Dec 2026, on the draft put to them: "Do both"): the page for people who tested strategies on Zerodha's
 Streak, which closed on 10 December 2026. It says what StratLab does and doesn't do of what Streak did, how to rebuild a rule, and names other tools for the
-parts StratLab leaves out. The limits come from plans.py, so the page can't promise what a plan no longer gives.
+parts StratLab leaves out. The limits come from plans.py and from the code that sets them (how far back each candle size goes, the shares a scan reads, the
+averages an alert watches), so the page can't promise what the product no longer gives (Release 236: a trader who had used Streak found four lines that said
+more than it does).
 
 The facts about Streak and the other tools were read on 25 Dec 2026: Streak's closing (its own notice, on Zerodha's forum and Tradetron's page), AlgoTest and
 Tradetron (their own pages say they run strategies through Zerodha). Change site_pages.DRAWN's date when the words change."""
@@ -8,8 +10,9 @@ import html as _html
 
 from fastapi import APIRouter
 
-from . import plans, stock_pages
+from . import formula_screen, plans, scan, stock_alerts, stock_pages, universes
 from .config import settings
+from .data import KITE_MAX_DAYS
 from .titles import page_title
 
 router = APIRouter()
@@ -29,17 +32,45 @@ STYLE = ("<style>.sa-t{width:100%;margin:0;border-collapse:collapse}.sa-t th,.sa
          ".sa-t th,.sa-t td{border:0;padding:0;width:auto!important}.sa-t td:last-child{grid-column:1/-1;margin-top:4px}}</style>")
 
 
+def _span(days: int) -> str:
+    """3650 -> "10 years", 365 -> "1 year", 120 -> "120 days"."""
+    n, unit = (days // 365, "year") if days >= 365 else (days, "day")
+    return f"{n} {unit}{'' if n == 1 else 's'}"
+
+
+def _listed(xs) -> str:
+    xs = [str(x) for x in xs]
+    return xs[0] if len(xs) == 1 else f"{', '.join(xs[:-1])} or {xs[-1]}"
+
+
+def _own_rules_groups() -> str:
+    """Where a person's own chart rules run: their watchlist, or a ready-made group a scan reads whole (main.run_scan keeps the bigger ones for the
+    ready-made scans)."""
+    big = max((g for g in universes.presets("IN") if g["count"] <= scan.MAX), key=lambda g: g["count"])
+    return f"your watchlist, up to {scan.MAX} shares, or a ready-made group as big as the {big['name'].removesuffix(' stocks')}"
+
+
+def _screen_indicators() -> list[str]:
+    """The chart indicators a saved screen's formula can use, in its own words (formula_screen's field list)."""
+    return [formula_screen.FUNCS["rsi"][0], "moving averages", formula_screen.INDICATORS["supertrend"][0]]
+
+
 def rows() -> list[tuple[str, str, str]]:
     """(what Streak was used for, whether StratLab does it, how)."""
     free = plans.PLANS["free"]
     return [
-        ("Test buy and sell rules on a share", "Yes", "Type the idea in plain words, or build it from indicators. Daily, 1-hour, 15-minute and 5-minute candles, after "
-         f"brokerage, taxes and slippage. Free: {free['backtests_per_month']} tests a month."),
-        ("See if the result was luck", "Yes", "Every test ends in a verdict with four checks: years it hasn't seen, nearby settings, a bad run of luck, and enough trades."),
-        ("Trade the rules on paper", "Yes", f"Live prices, fake money. Free: one session for {free['live_trial_days']} trading days."),
-        ("Scan for shares", "Partly", "Screen Indian and US shares by reported figures and daily indicators. Your own chart rules run on up to 100 shares at a time, and "
-         "need Basic. No scans during the day."),
-        ("Get an alert", "Yes", f"Price and indicator alerts on shares. Free: {free['stock_alerts']} at a time."),
+        ("Test buy and sell rules on a share", "Yes", "Type the idea in plain words, or build it from indicators. After brokerage, taxes and slippage. Indian "
+         f"prices go back {_span(KITE_MAX_DAYS['1d'])} on daily candles, {_span(KITE_MAX_DAYS['1h'])} on 1-hour, {_span(KITE_MAX_DAYS['15m'])} on 15-minute and "
+         f"{_span(KITE_MAX_DAYS['5m'])} on 5-minute. Free: {free['backtests_per_month']} tests a month."),
+        ("See if the result was luck", "Yes", "Every test ends in a verdict. It checks years the rule hasn't seen, a bad run of luck and "
+         "enough trades. On a single share it also tries nearby settings."),
+        ("Trade the rules on paper", "Yes", f"Live prices, fake money. Free: one session for {free['live_trial_days']} trading days. "
+         "Paper options are same-day only: every trade opens and closes on one market day."),
+        ("Scan for shares", "Partly", "Screen Indian and US shares by reported figures and daily indicators. "
+         f"Your own chart rules need {plans.PLANS[plans.FEATURE_PLAN['scans']]['name']}, and run on {_own_rules_groups()}. Scans read daily candles, not 5-minute ones."),
+        ("Get an alert", "Partly", f"When a share crosses a price, its {_listed(stock_alerts.MA_PERIODS)}-day average or an RSI ({stock_alerts.RSI_PERIOD}) level. "
+         f"It doesn't watch other indicators, such as MACD. On {plans.PLANS[plans.FEATURE_PLAN['formula_alerts']]['name']}, a saved screen can also message you after the "
+         f"close when a new company matches; it can use {_listed(_screen_indicators())}. Free: {free['stock_alerts']} at a time."),
         ("Place the order", "No", "StratLab never places a real order. You place it yourself with your broker."),
         ("Work inside Kite", "No", "StratLab is its own website and isn't part of Zerodha."),
     ]
@@ -52,7 +83,7 @@ FAQ = [
      "compare the first few trades."),
     ("Why don't my results match Streak's?", "Check the candle size, whether a trade fills at the close or the next open, and whether the rule says “is above” or “crosses "
      "above”. Costs differ too: StratLab takes brokerage, taxes and slippage off every trade."),
-    ("Can I test options?", "Yes, on Pro, at each day's closing prices. It doesn't test options during the day."),
+    ("Can I test options?", "Yes, on Pro, at each day's closing prices. It doesn't test options during the day. Paper trading options is same-day only."),
     ("Is StratLab part of Zerodha or Streak?", "No, it's a separate product. Your Zerodha account isn't affected by Streak closing."),
 ]
 

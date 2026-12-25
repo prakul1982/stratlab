@@ -62,7 +62,7 @@ test("plan gating: no step points at a page its plan locks as a whole, and every
   }
   // on a plan that lacks it, the note says the feature and its plan, in facts
   const options = ALL.find((s) => s.id === "options");
-  assert.equal(I.lockLine(options, { options: false }), "Options paper trading at set times: on the Basic plan.");
+  assert.equal(I.lockLine(options, { options: false }), "Options paper trading at set times, same-day only: on the Basic plan.");
   assert.equal(I.lockLine(options, { options: true }), null);
   assert.equal(I.lockLine(options, null), null, "nothing said before the plan is known");
   const tools = ALL.find((s) => s.id === "taxtools");
