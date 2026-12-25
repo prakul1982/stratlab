@@ -18,7 +18,7 @@ import type { Spread } from "../lib/scatter";
 import { SurvBadges } from "../components/Surveillance";
 import { useMoreColumns } from "../components/MoreColumns";
 import {
-  Card, CardHead, CsvButton, CheckField, ConfirmDialog, DataTable, EmptyState, ErrorState, Field, Notice, PageHeader, PlanNote, Seg, Signed, Skeleton,
+  Card, CardHead, CsvButton, CheckField, ConfirmDialog, DataTable, EmptyState, ErrorState, Field, Notice, PlanNote, Seg, Signed, Skeleton,
   type Column,
 } from "../components/kit";
 import { limitLine, planIdOf } from "../lib/lockText";
