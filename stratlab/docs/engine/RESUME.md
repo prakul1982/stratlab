@@ -21,7 +21,9 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - Release 237, also: a foreign filer's page built while the SEC was too busy to give its report (`ads_unread`) is built again within the hour, not after
   days (Arch Capital had no market value; CAP_CHECKS 3 puts such pages first); a quarter with no depreciation no longer breaks a US page's build
   (`sec._da_quarters`: Concrete Leveling, Boty); a busy home-listing read is asked again in 10 minutes, not 12 hours. The S&P 500 list (`app/data/sp500.json`) is of
-  25 Dec 2026: 8 members in, 8 out since October. It is a committed file, so refresh it every quarter; a member that was bought leaves a hole in the US map.
+  25 Dec 2026: 8 members in, 8 out since October. It is a committed file, so refresh it every quarter; a member that was bought leaves a hole in the US map. The start's early answers (`/me`, `/notebooks`…, `lib/api.ts`
+  `takeEarlyMe`) are used only by the app's first read of that path and never after a write: a late one was given to the refresh after a payment or a price
+  change (found by a browser test that failed once).
 - Release 236, the scoring round's fixes: `docs/audits/2026-12-25-scoring-round.md` (repository root) lists every finding and its rule. Theme page answers:
   `theme_routes.for_page` (WEB_UNREAD: row fields no page reads; the page's type `DiveRow` must never name one) and `_READY` (the finished answer of the 16
   themes read last, used only while the kept page, its map, the engine's versions and the newest close are unchanged). `branding.public_text` drops a server

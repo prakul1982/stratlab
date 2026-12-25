@@ -105,3 +105,27 @@ test("plans: a student asks for the student price, and the line then says the re
   await expect(line).toContainText("is waiting for a check");
   expect(errors).toEqual([]);
 });
+
+// Release 237: the test above failed once with no /me after the 409. The start's early account read (lib/accountEarly.ts) can be asked after the app
+// has asked its own; that answer stayed on the window and was given to the next refresh, so a price change or a payment within 30 s of opening a page
+// showed the account as it was before. Put there by hand here, so it happens every time
+test("plans: after a write the account is asked for again; an early answer nobody took is never shown as the new one", async ({ page }, info) => {
+  await onSale(page, FOUNDING);
+  await page.route(`${API}/billing/subscribe`, (r) => r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ detail: { code: "price_changed", message: "The price changed just now." } }) }));
+  const errors = await open(page, "/plans", "Compare the plans", who(0, info.project.name === "phone", info.repeatEachIndex));
+  const pro = page.getByTestId("plan-card-pro");
+  await expect(pro.getByRole("button", { name: "Upgrade to Pro" })).toBeEnabled({ timeout: 30_000 });
+  await pro.getByRole("button", { name: "Upgrade to Pro" }).click();
+  await expect(page.getByTestId("plan-confirm")).toContainText("₹14,999", { timeout: 15_000 });
+  const planted = await page.evaluate(() => {
+    const token = Object.values(localStorage).map((v) => { try { return (JSON.parse(v) as { access_token?: string })?.access_token; } catch { return undefined; } }).find(Boolean);
+    (window as unknown as { __stratlabEarlyMe: unknown }).__stratlabEarlyMe = { token, at: Date.now(), got: Promise.resolve(new Response("{}", { status: 200 })) };
+    return !!token;
+  });
+  expect(planted).toBe(true);
+  const refreshed = page.waitForResponse((r) => r.url() === `${API}/me` && r.request().method() === "GET", { timeout: 15_000 });
+  await page.getByRole("button", { name: /Continue to payment · ₹14,999/ }).click();
+  expect((await refreshed).ok()).toBe(true);
+  await expect(pro.locator(".k-plan-price")).toContainText("₹14,999");
+  expect(errors).toEqual([]);
+});
