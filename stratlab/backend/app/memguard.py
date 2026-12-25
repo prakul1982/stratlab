@@ -511,7 +511,9 @@ def janitor(every: float = 300.0, sleep=time.sleep):
     """Every few minutes: expired cache entries out, the caches under budget, and the heap trimmed (the jobs do it after
     their own work; this catches what pages and imports left); past SOFT_MB, the caches cut harder (over_soft); idle backtest workers
     shut (compute.release_idle)."""
+    from . import job_status, leader
     while True:
+        leader.beat()                        # it runs on every container, so it never asks leading()
         sleep(every)
         try:
             release_memory(force=True, full=False)
@@ -519,7 +521,9 @@ def janitor(every: float = 300.0, sleep=time.sleep):
             deep_collect()
             from . import compute
             compute.release_idle()           # the backtest workers (~130 MB each, outside this process) shut once idle (ops104)
+            job_status.pass_ended("memory")
         except Exception as e:
+            job_status.pass_ended("memory", str(e) or type(e).__name__)
             print("memguard: janitor failed:", str(e)[:120])
 
 

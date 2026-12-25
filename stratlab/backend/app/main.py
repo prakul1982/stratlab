@@ -44,7 +44,7 @@ from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
 from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
-from . import autofix
+from . import autofix, job_status, job_watch
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
 from . import guest_try  # noqa: E402  (conv101: try one idea without signing in)
@@ -479,8 +479,10 @@ def _start(name: str, fn) -> None:
     try:
         fn()
         _failed_starts.pop(name, None)
+        job_watch.started(name, fn)            # its loop is watched from here on (Admin's row, the self-fixer)
     except Exception as e:
         _failed_starts[name] = fn
+        job_watch.started(name, fn, str(e) or type(e).__name__)
         print(f"startup: could not start {name}:", str(e)[:200])
         try:
             log.exception("startup: could not start %s", name)
@@ -607,6 +609,7 @@ from . import email_previews as _email_previews  # noqa: E402
 app.include_router(_email_previews.router)       # /admin/email-previews
 from . import admin_jobs as _admin_jobs  # noqa: E402
 app.include_router(_admin_jobs.router)           # /admin/jobs: every background job, for Admin -> Data and jobs
+app.include_router(job_watch.router)             # /admin/jobs/run: one more pass of a job, or its loop started again
 autofix.attach(app)                              # the self-healing sweep re-runs a failed job through its own Run now route
 app.include_router(chart_routes.router)       # /chart: candles and drawings for the price chart
 app.include_router(drawings_routes.router)    # /me/drawings/{region}/{symbol}: drawings and layout saved per user
@@ -1188,6 +1191,8 @@ def rates_job():
     tries = 0
     while True:
         failed = rates_pass()
+        if failed is not None:
+            job_status.pass_ended("fx-rates", "Some currencies' rates couldn't be read; prices use the last ones." if failed else None)
         tries = tries + 1 if failed else 0
         time.sleep(next_pass_in(failed, tries))
 
@@ -2926,11 +2931,8 @@ def rotation_job(sleep=time.sleep):
     A look with nothing behind reads four stored copies and nothing else."""
     sleep(ROTATION_START)
     while True:
-        try:
-            if leader.leading():          # another container leads: it runs this look
-                rotation_after_close()
-        except Exception as e:
-            print("rotation after close:", str(e)[:120])
+        if leader.leading():              # another container leads: it runs this look
+            job_status.one_pass("rotation", rotation_after_close, None, "rotation after close")
         sleep(ROTATION_EVERY)
 
 
@@ -6280,6 +6282,7 @@ def stock_list_job():
         if failed is None:                  # not leading: keep what is still to read, ask again soon
             time.sleep(next_pass_in(None, 0))
             continue
+        job_status.pass_ended("stock-list", f"The list of listed companies couldn't be read for {' and '.join(failed)}." if failed else None)
         todo, tries = (tuple(failed) if failed else None), (tries + 1 if failed else 0)
         time.sleep(next_pass_in(bool(failed), tries))
 
@@ -6860,7 +6863,6 @@ def stock_price_refresh_once(sleep=time.sleep) -> dict:
         # (owner, 13 Nov: "Company pages' prices" opened a check that cleared by itself)
         price_refresh_status[region]["failed_passes"] = (int(before.get("failed_passes") or 0) + 1) if price_pass_failed(price_refresh_status[region]) else 0
     price_refresh_status["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    from . import job_status
     job_status.kept("page-prices", dict(price_refresh_status))       # so Admin has it after a restart (R94-001)
     return price_refresh_status
 
@@ -6898,11 +6900,8 @@ def stock_price_refresh_job():
     time.sleep(420)                           # after startup traffic, the company lists and the first screens index
     while True:
         status: dict = {}
-        try:
-            if leader.leading():      # another container leads: it runs this pass
-                status = stock_price_refresh_once()
-        except Exception as e:
-            print("stock price refresh failed:", str(e)[:160])
+        if leader.leading():          # another container leads: it runs this pass
+            status = job_status.one_pass("page-prices", stock_price_refresh_once, None, "stock price refresh") or {}
         time.sleep(refresh_wait(status))
 screen_job = screens.Job(lambda uid: db.get_profile(uid), lambda p: screens_limit(p))
 
@@ -8583,6 +8582,8 @@ def holiday_job():
     tries = 0
     while True:
         failed = holiday_pass()
+        if failed is not None:         # a failed read of the list has a check of its own (calendar_status); this says the loop came round
+            job_status.pass_ended("holidays")
         tries = tries + 1 if failed else 0
         time.sleep(next_pass_in(failed, tries))
 
@@ -9339,9 +9340,11 @@ def platform_checks() -> list:
                ("Surveillance lists", "Filings", lambda: pc.check_surveillance(filings_feed)),
                ("Company page: RELIANCE", "Research", lambda: pc.check_company(research_hub, "IN", "RELIANCE")),
                ("Company page: AAPL", "Research", lambda: pc.check_company(research_hub, "US", "AAPL")),
+               ("Company figures, India", "Research", lambda: pc.check_key_figures(research_hub.screener)),
                ("News", "Research", lambda: pc.check_news(research_hub)),
                ("Database", "Server", lambda: pc.check_database(db)),
                ("Database space", "Server", storage.check),
+               ("Self-fixer", "Server", lambda: pc.check_self_fixer(autofix.ON, job_watch.loop_problem(job_watch.entry("autofix")), job_status.passes("autofix")["ok_at"])),
                ("Holiday calendar", "Server", lambda: pc.check_calendar(today)),
                ("Rates and rules last reviewed", "Rules", lambda: pc.check_rules(today, rules_watch.state())),
                ("Fund costs (TER)", "Money", lambda: pc.check_fund_costs(money_mf_ter))]
@@ -9476,7 +9479,10 @@ def platform_job():
     is still broken. Nothing to do when all is well."""
     while True:
         now = datetime.now(IST)
+        leader.beat()                  # it asks leading() only when the day's check is due
         failed = platform_pass(now)
+        if failed is not None:
+            job_status.pass_ended("platform-check", "The feature check itself couldn't run." if failed else None)
         if failed is None:
             time.sleep(FOLLOWER_RETRY)
             continue
@@ -9651,11 +9657,8 @@ def send_weekly_summary(now: datetime) -> bool:
 def weekly_job():
     """Every Monday at 9:00 IST: the owner's summary of the week. Wakes at least hourly, so a restart catches up."""
     while True:
-        try:
-            if leader.leading():      # another container leads: it runs this pass
-                send_weekly_summary(datetime.now(IST))
-        except Exception as e:
-            print("weekly summary failed:", e)
+        if leader.leading():          # another container leads: it runs this pass
+            job_status.one_pass("weekly-summary", lambda: send_weekly_summary(datetime.now(IST)), None, "weekly summary")
         now = datetime.now(IST)
         time.sleep(min(3600, max(1, (weekly.next_send(now) - now).total_seconds())))
 

@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 
-from . import db, docs, leader, memguard
+from . import db, docs, job_status, leader, memguard
 from . import ai_providers as AI
 from .ai_providers import AIError, complete, extract_json
 from .auth import current_profile
@@ -1354,12 +1354,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("business updates:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("business-updates", lambda: self.tick(datetime.now(timezone.utc)), self.status, "business updates")
             time.sleep(300)
 
     def due(self, now: datetime) -> date | None:

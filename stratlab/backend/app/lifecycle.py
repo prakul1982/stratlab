@@ -15,7 +15,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import alerts, db, leader
+from . import alerts, db, job_status, leader
 from . import email_kit as kit
 from .plans import IST, PLANS, _dt, access_plan, effective_plan, free_basic_until, promo_active, promo_until, trial_end
 
@@ -867,12 +867,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("lifecycle emails:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("lifecycle", lambda: self.tick(datetime.now(timezone.utc)), self.status, "lifecycle")
             time.sleep(300)
 
     def due(self, now: datetime) -> str | None:

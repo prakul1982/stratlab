@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
-from . import db, leader
+from . import db, job_status, leader
 
 IST = timezone(timedelta(hours=5, minutes=30))
 KEY = "autofix:state"
@@ -144,7 +144,6 @@ def _note(st: dict, now: datetime, check: Check | dict, event: str, text: str) -
 
 def _run(check: Check) -> tuple[bool, str]:
     """Run a remedy, bounded: (whether it ran without an error, what happened)."""
-    from . import job_status
     try:
         job_status.bounded(check.fix, REMEDY_LIMIT, f"autofix-{check.id}")
         return True, ""
@@ -370,11 +369,8 @@ def loop():
         return
     time.sleep(FIRST_WAIT)
     while True:
-        try:
-            if leader.leading():            # another container leads: it runs the sweep
-                tick()
-        except Exception as e:              # a bug here must not end the loop
-            print("autofix: sweep failed:", str(e)[:160])
+        if leader.leading():                # another container leads: it runs the sweep; a bug in one must not end the loop
+            job_status.one_pass("autofix", tick, None, "autofix: sweep")
         time.sleep(TICK)
 
 

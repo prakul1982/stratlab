@@ -26,7 +26,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from . import alerts, db, leader
+from . import alerts, db, job_status, leader
 from .http_retry import real_transport
 
 KEY = "ruleswatch:state"
@@ -419,12 +419,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("rules watch:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("rules-watch", lambda: self.tick(datetime.now(timezone.utc)), self.status, "rules watch")
             time.sleep(600)
 
     def tick(self, now: datetime) -> int:

@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timezone
 
 from .. import family
-from .. import alerts, leader
+from .. import alerts, job_status, leader
 from . import ibkr, kite_user, state, sync
 from .redact import mask
 
@@ -99,7 +99,7 @@ class Job:
                 print("connect-once job: reminders:", mask(type(e).__name__))
             self.status["reminders_at"] = stamp
         self.status["last_run"] = stamp
-        from .. import job_status
+
         job_status.keep("connect", self)              # Admin shows this run after a restart too
 
     def run_now(self, part: str = "all") -> bool:
@@ -127,7 +127,9 @@ class Job:
                     with self.lock:
                         self.tick()
                 self.status["last_error"] = None
+                job_status.pass_ended("connect")
             except Exception as e:
                 self.status["last_error"] = mask(str(e))[:200]
+                job_status.pass_ended("connect", self.status["last_error"])
                 print("connect-once job:", mask(type(e).__name__))
             time.sleep(CHECK_EVERY)
