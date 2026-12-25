@@ -28,7 +28,7 @@ CASH, BOOK = ("maruti", "msft", "tcs", "tatapower", "sunpharma"), ("hdfcbank", "
 
 @pytest.fixture(scope="module")
 def models():
-    return {s: MB.build(FX.golden(s), BUILT_AT) for s in FX.slugs()}
+    return {s: MB.build(FX.golden_with_capex(s), BUILT_AT) for s in FX.slugs()}
 
 
 def made(m, audience="pro"):
@@ -155,7 +155,7 @@ def drivers(m):
     if any((x.usable() for x in m.statements.lines.get("capex") or [])):
         capex = [filed(m, "capex", i) for i in (-3, -2, -1)]
     else:
-        capex = [filed(m, "fixed_assets", i) - filed(m, "fixed_assets", i - 1) + filed(m, "dep", i) for i in (-3, -2, -1)]
+        capex = None                # (changed on purpose, Release 236: none filed starts where year ten ends, never from the balance sheet's rise)
     tax = 0.21 if us else round(max(0.1, min(0.4, sum(filed(m, "tax_pct", i) for i in (-3, -2, -1)) / 300)) + 1e-12, 3)
     days = [filed(m, "wc_days", i) for i in (-3, -2, -1)]
     wc = 0.05 if None in days else max(-0.1, min(0.4, sum(days) / 3 / 365))
@@ -166,7 +166,7 @@ def drivers(m):
         rate = filed(m, "interest", -1) / ((year_debt + filed(m, "borrowings", -2)) / 2)
         kd = round(rate + 1e-12, 3) if lo <= rate <= hi else kd
     w = cap / (cap + debt)
-    return {"sales": now, "margin": share("ebitda"), "dep": dep, "tax": tax, "capex": round(sum(capex) / sum(s) + 1e-12, 3), "capex_end": round(1.2 * dep + 1e-12, 3),
+    return {"sales": now, "margin": share("ebitda"), "dep": dep, "tax": tax, "capex": round(sum(capex) / sum(s) + 1e-12, 3) if capex else round(1.2 * dep + 1e-12, 3), "capex_end": round(1.2 * dep + 1e-12, 3),
             "wc": round(abs(wc) + 1e-12, 3) * (1 if wc >= 0 else -1), "debt": debt, "cash": cash, "wacc": w * (rf + erp) + (1 - w) * kd * (1 - tax), "cap": cap}
 
 
@@ -270,12 +270,12 @@ def without(m, *lines, years=None, sign=None):
 
 def test_a_line_not_filed_has_a_stated_stand_in(models):
     m = models["maruti"]
-    # no capital spending: estimated from the balance sheet; no fixed assets either: the round share of sales, in words
+    # (changed on purpose, Release 236: it held an estimate from the balance sheet) no capital spending: none is worked out from the balance sheet, no
+    # free cash flow either, and both sheets start from a round number, said so, with the reader's own asked for
     b, book = made(without(m, "capex", "fcf"))
-    assert b.capex_estimated and any("Estimated" in str(c.value) for c in book.get(D.FULL).cells.values())
-    want = filed(m, "fixed_assets", -1) - filed(m, "fixed_assets", -2) + filed(m, "cwip", -1) - filed(m, "cwip", -2) + filed(m, "dep", -1)
-    assert b.dcf.val(b.a("cf", "capex", W.C0 + len(b.years) - 1)) == want
-    b, book = made(without(m, "capex", "fcf", "fixed_assets", "cwip", "cfo"))
+    assert b.a("cf", "capex", W.C0 + len(b.years) - 1) is None and b.a("cf", "fcf", W.C0 + len(b.years) - 1) is None
+    assert any("put in your own if you know it" in str(c.value) for c in book.get(D.FULL).cells.values())
+    assert any("Not in the stored filings: Capital spending, free cash flow" in str(c.value) for c in book.get("Cash flow").cells.values())
     say = book.get(D.BASIC).cells[(3, 1)].value
     assert "isn't in the stored filings" in say and book.get(D.BASIC).cells[where(b.dcf.basic["m"])].value == 0.05
     assert isinstance(book.get(D.BASIC).cells[where(b.dcf.basic["share"])].value, float) and isinstance(book.get(D.FULL).cells[where(b.dcf.full["share"])].value, float)
@@ -335,7 +335,7 @@ def facts(m, b) -> dict:
               "wc_days": look("rt", "wc_days", i)} for i in range(max(0, n - 5), n)]
     cap, price = m.valuation.cap.value, m.valuation.close.price
     return {"ok": True, "symbol": m.header.symbol, "region": m.header.region, "name": m.header.name, "currency": m.header.currency, "unit": b.unit, "years": years, "price": price,
-            "price_at": m.valuation.close.date, "market_cap": cap, "shares": cap / price, "debt": years[-1]["debt"], "cash": look("bs", "cash", n - 1), "capex_estimated": b.capex_estimated,
+            "price_at": m.valuation.close.date, "market_cap": cap, "shares": cap / price, "debt": years[-1]["debt"], "cash": look("bs", "cash", n - 1),
             **({"now": {"sales": m.newest.sales, "ebitda": m.newest.ebitda, "to": m.newest.to}} if m.newest.to else {}),
             **({"balance_at": m.newest.at, "debt": start(m)[1], "cash": start(m)[2]} if m.newest.at and m.newest.debt is not None else {})}
 

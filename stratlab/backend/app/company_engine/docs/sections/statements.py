@@ -138,8 +138,8 @@ def cash(ctx: Ctx):
                    [("Net profit", "st:profit"), ("Cash from operations", "st:cfo"), ("Capex", "st:capex"), ("Depreciation", "st:dep"),
                     ("Free cash flow", "st:fcf")],
                    "Capex is the cash spent on fixed assets as filed" + ("" if all(ctx.model.statements.capex_reported or [True]) else
-                                                                        ", or worked out from the balance sheet where the company files none")
-                   + "; free cash flow is cash from operations less capex.")
+                                                                        "; a year with none in the filings we hold shows none, and no free cash flow")
+                   + ". Free cash flow is cash from operations less capex.")
     blocks.append(t)
     if not blocks or blocks[0] is None:
         ctx.omit("cash", "no year has both cash from operations and net profit")

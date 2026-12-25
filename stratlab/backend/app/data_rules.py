@@ -46,7 +46,7 @@ def stale_quarter(cols: list, at: int) -> bool:
 
 # LIVE20-023: capex out of line with the company's own depreciation (a year's capex under this share of it is not a capex figure)
 CAPEX_DEP_MIN = 0.25
-CAPEX_EST_DEP_MIN = 0.5     # an estimate (growth in fixed assets plus the year's depreciation) below half of the depreciation: an asset sold or reclassified
+CAPEX_FAR = 1 / 3            # ...unless its other years are as low: a filed line is out only at under a third of its own usual share of depreciation
 
 
 def capex_plausible(capex: float | None, dep: float | None, gross_block: float | None = None, floor: float = CAPEX_DEP_MIN) -> bool:
@@ -62,3 +62,31 @@ def capex_plausible(capex: float | None, dep: float | None, gross_block: float |
     if gross_block and gross_block > 0 and c > gross_block:
         return False
     return True
+
+
+def capex_misread(filed: list, dep: list, cfi: list) -> list[bool]:
+    """Release 236: for each year, whether its filed purchases of fixed assets are out of line with the company's own other years, so they are a
+    misread or an unsplit line and not its capex. Depreciation alone can't say: it holds the amortisation of what was bought with whole companies
+    (Broadcom's capex is 7% of it) and of leased planes (IndiGo's 16%), in every year alike. So a year is out only where it isn't capex_plausible
+    and is under CAPEX_FAR of the middle of its other years' shares of depreciation, and of what it bought in the years beside it (AMD's $546 m of
+    2023 stands between 450 and 636, though the depreciation of a company bought made it a small share); and a nil only where the company usually buys, and spent over
+    half its depreciation on investing that year (Tata Power's Mar 2025: nil bought, ₹15,436 cr spent)."""
+    at = lambda xs, i: xs[i] if xs and i < len(xs) else None        # noqa: E731
+    share = [abs(c) / d if (c := at(filed, i)) is not None and (d := at(dep, i)) and d > 0 else None for i in range(len(filed))]
+    out = []
+    for i, s in enumerate(share):
+        rest = sorted(x for j, x in enumerate(share) if j != i and x)
+        usual = rest[len(rest) // 2] if rest else None
+        if s is None or usual is None or s >= CAPEX_FAR * usual:
+            out.append(False)
+        elif s > 0:
+            near = sorted(abs(c) for j in (i - 2, i - 1, i + 1, i + 2) if 0 <= j and (c := at(filed, j)))
+            out.append(not capex_plausible(filed[i], dep[i]) and (not near or abs(filed[i]) < CAPEX_FAR * near[len(near) // 2]))
+        else:
+            out.append(usual >= CAPEX_DEP_MIN and (at(cfi, i) or 0) < -0.5 * dep[i])
+    return out
+
+
+# Release 236: the version of the rules a stored company page's EBITDA (sec.da_lines) and capex (deepdive.numbers) are worked out under; a page kept from
+# before it is built again once, the larger companies first (stock_pages.figure_rule_due)
+FIGURE_RULE = 1

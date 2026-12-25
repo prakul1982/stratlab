@@ -130,10 +130,8 @@ DVR = re.compile(r"\bDVR\b|differential voting", re.I)
 NO_RESULTS_DVR = "Shares with differential voting rights (DVR): the company's results are shown under its ordinary shares"
 NO_CAPEX_LINE = ("No capex: the cash flow statements of the last three years show no purchase of property or equipment "
                  "(or no cash flow figures in the filings' data)")
-CAPEX_SHRUNK = ("No capex estimate: its fixed assets fell by more than depreciation in each of the last three years "
-                "(assets sold or written down), so the balance sheet shows nothing bought")
-CAPEX_SHRUNK_OR_NEW = ("No capex estimate: its fixed assets fell by more than depreciation in some of the last three years (assets "
-                       "sold or written down) and its balance sheet for the latest year isn't out yet")
+CAPEX_NOT_FILED = "No capex: the source's breakdown of its investing cash flow gives no purchase of fixed assets in the last three years"
+CAPEX_MISREAD = "No capex: the purchases of fixed assets held for the last three years are far out of line with its other years"
 NO_RESULTS_YET = "No annual results on the company page yet: listed recently, or not yet reported"
 
 
@@ -215,10 +213,9 @@ def check_numbers(p: dict, nums: dict, snap: dict, group: str | None = None, you
             out.append(_issue("fact", "Capex", NO_PLANT) if p.get("region") == "US" and not _plant(p, 3)
                        else _issue("fact", "Capex", tiny_plant(p)) if p.get("region") == "US" and tiny_plant(p)
                        else _issue("fact", "Capex", NO_CAPEX_LINE) if p.get("capex_untagged")
-                       else _issue("fact", "Capex", CAPEX_SHRUNK) if all(y.get("capex_cut") for y in years[-3:])
-                       else _issue("fact", "Capex", CAPEX_SHRUNK_OR_NEW) if (any(y.get("capex_cut") for y in years[-3:])
-                                                                            and all(y.get("capex_cut") or y.get("capex_na") for y in years[-3:]))
-                       else _issue("gap", "Capex", "No capex estimate for the last three years"))
+                       else _issue("fact", "Capex", CAPEX_MISREAD) if all(y.get("capex_cut") for y in years[-3:])
+                       else _issue("fact", "Capex", CAPEX_NOT_FILED) if p.get("region") != "US" and not p.get("capex_unread") and nums.get("capex_reported")
+                       else _issue("gap", "Capex", "No capex for the last three years"))
     ttm = _last_ttm(p.get("pl"), "Net Profit")
     fx = _usd_rate(p)
     if snap.get("pe") and snap.get("market_cap_cr") and ttm and ttm > 0 and fx:
@@ -308,7 +305,7 @@ def tiny_plant(p: dict) -> str | None:
     if not vals or max(abs(v) for v in vals) >= TINY_PLANT:
         return None
     unit = (p.get("unit") or "$ million").replace(" million", " m")
-    return (f"No capex estimate: its plant, property and equipment is at most {unit.split()[0]}{max(vals):,.2f} m in the last three years "
+    return (f"No capex: its plant, property and equipment is at most {unit.split()[0]}{max(vals):,.2f} m in the last three years "
             "and the filings tag no purchases of it, so there is nothing to estimate")
 
 
@@ -746,7 +743,7 @@ def restate(issue: dict, us: bool = False) -> dict | None:
 # gaps in both india and us": 9 of India's 11 were found on 31 Oct and 1 Nov, under the older rules)
 RULES_AT = "2026-11-04T14:00:00+00:00"
 RECHECKED = {("New listing", "Its 52-week range isn't marked"), ("Checklist", ""), ("Numbers", "Revenue or profit missing"),
-             ("Capex", "No capex estimate for the last three years"), ("Documents", "No call transcript found"), ("Valuation", "P/E ")}
+             ("Capex", "No capex"), ("Documents", "No call transcript found"), ("Valuation", "P/E ")}
 
 
 def older_rules(row: dict, issue: dict) -> bool:

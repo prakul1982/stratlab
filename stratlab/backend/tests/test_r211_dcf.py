@@ -17,7 +17,9 @@ def test_the_filed_figures_as_filed():
     got = D.inputs(P, _view())
     assert got["ok"] and got["shares"] == 200.0 and got["cash"] == 120.0 and got["debt"] == 300.0 and got["price"] == 200.0
     assert [y["year"] for y in got["years"]] == ["Mar 2022", "Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026"] and got["years"][-1]["fcf"] == 57.0
-    assert got["capex_estimated"] and got["unit"] == "₹ crore"
+    # (changed on purpose, Release 236: capital spending is the filed one or none, so nothing says "estimated"; a year without says why)
+    assert "capex_estimated" not in got and got["unit"] == "₹ crore"
+    assert D.inputs(P, _view(numbers={**_view()["numbers"], "capex_note": "Why."}))["capex_note"] == "Why."
     assert "value" not in got and "growth" not in got                      # no assumption and no value of a share comes from the server
 
 

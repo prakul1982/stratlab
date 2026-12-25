@@ -96,3 +96,22 @@ def companies() -> dict[str, dict]:
 
 def fresh(x):
     return copy.deepcopy(x)
+
+
+# Release 236: the captures were taken when an Indian company's capital spending was worked out from its balance sheet, so none holds the filed line.
+# Two of them are given it here, as the source's breakdown of cash from investing states it (Mar 2016 to Mar 2026); the rest show a company with none
+FILED_CAPEX = {"maruti": (2469, 3391, 3912, 4872, 3437, 2370, 3459, 8065, 9200, 10621, 10398),
+               "tcs": (1987, 1989, 1862, 2231, 3249, 3176, 2995, 3100, 2674, 3937, 4146)}
+
+
+def golden_with_capex(slug):
+    g = golden(slug)
+    held = {f"Mar {2016 + i}": -float(v) for i, v in enumerate(FILED_CAPEX.get(slug, ()))}
+    if held:
+        t = _tables(g)["cashflow"]
+        t["rows"]["Capex"] = [held.get(c) for c in t["cols"]]
+    return g
+
+
+def _tables(g):
+    return g["long_piece"]["tables"] if isinstance(g.get("long_piece"), dict) else g["long"]["page"]

@@ -41,7 +41,7 @@ from zoneinfo import ZoneInfo
 from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
-from .data_rules import period_label, stale_quarter
+from .data_rules import FIGURE_RULE, period_label, stale_quarter
 from .intel.net import SourceError, TTLCache
 from .titles import page_title
 
@@ -1631,6 +1631,20 @@ def cap_rule_due(f: dict | None) -> bool:
     return (f.get("cap_rule") or 0) < CAP_RULE and (_num(f.get("market_cap")) or 0) >= CAP_RULE_MIN
 
 
+FIGURE_RULE_MIN = {"IN": 5000.0, "US": 2000.0}          # ₹ crore, $ million of market value: the pages built again first for a rule of the figures
+
+
+def figure_rule_due(f: dict | None) -> bool:
+    """Release 236: whether a stored page of a company of some size was built before today's rules for EBITDA (a US filer's whole depreciation and
+    amortisation: AbbVie's 25.9% margin is 38.0%) and capex (an Indian company's filed purchases: TCS's 14,969 crore is 4,146): it is built again,
+    the largest first, in the ration every other rebuild waits in; a page built under the rules is never built again by it. A bank, lender or
+    insurer shows neither figure; a smaller company's page gets them at its next usual build."""
+    if not isinstance(f, dict) or f.get("bank") or f.get("no_numbers") or f.get("not_company") or not f.get("years"):
+        return False
+    least = FIGURE_RULE_MIN.get(str(f.get("region")))
+    return least is not None and (f.get("fig_rule") or 0) < FIGURE_RULE and (_num(f.get("market_cap")) or 0) >= least
+
+
 CAP_CHECKS = 2                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
 CAP_GAP_SALES = 250.0          # ₹ crore or $ million of revenue: a business whose page should have a market value
 CAP_GAP_RETRY = 3 * 86400      # and how often one that still has none is built again first
@@ -2051,7 +2065,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
             # registrant names itself (sec.SEC.company); the listed holding company's own name kept beside it, so a theme shows this one
             checks = {**checks, "registrant": public_text(str(p["registrant"]))}
     return {
-        "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
+        "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, "fig_rule": FIGURE_RULE, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
                                                       "foreign", "profit_usd", "annual_unread", "quarters_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
                                                       "shares_apart", "shares_agree", "cap_rule", "demerger_on", "acts")
@@ -2251,6 +2265,8 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
         # LIVE16B-002: an Indian page built before today's share-count rules is built again when next opened, not only in its turn in the
         # screens' sweep (20 pages a half hour, behind the pages with none): TCS's page still said ₹8.35 lakh cr 1.5 h after Release 78
         return False
+    if figure_rule_due(stored["facts"]):
+        return False                     # Release 236: built before today's rules for EBITDA and capex
     if financial_mismatch(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # r581: a financial filer's revenue below its net profit: built again (at most hourly)
     if revenue_part_due(stored["facts"]) and now - ts >= UNREAD_FRESH:

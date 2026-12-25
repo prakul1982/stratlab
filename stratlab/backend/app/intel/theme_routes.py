@@ -1617,12 +1617,19 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
                 return hit["value"], hit.get("at")
             # r60b (R60): a US financial filer's piece kept before its page kept its revenue's lines (stock_pages.basis_missing) is taken
             # again once the stored page keeps them, so the deck says its revenue basis; until then the deck says it is not stored
-            from ..stock_pages import basis_missing, revenue_part_due
+            from ..stock_pages import basis_missing, figure_rule_due, revenue_part_due
             # e78: likewise a US piece whose revenue is below its net profit, kept from a page built before the principal revenue line was read
             # (Camden Property Trust's $13 m): taken again once its stored page is built with it
             if revenue_part_due(hit["value"]) and callable(R.public_facts):
                 page = R.public_facts(region, sym)
                 if page and not revenue_part_due(page):
+                    kept = computed.put(theme_library.FACTS, [region, sym], page, label=sym, region=region)
+                    return page, (kept or {}).get("at")
+                return hit["value"], hit.get("at")
+            # Release 236: likewise a piece kept from before today's rules for EBITDA and capex, once its page is built under them
+            if figure_rule_due(hit["value"]) and callable(R.public_facts):
+                page = R.public_facts(region, sym)
+                if page and not figure_rule_due(page):
                     kept = computed.put(theme_library.FACTS, [region, sym], page, label=sym, region=region)
                     return page, (kept or {}).get("at")
                 return hit["value"], hit.get("at")
@@ -1676,6 +1683,23 @@ def _index_sales(region: str) -> dict:
     return got
 
 
+_MARGINS: dict = {}        # Release 236: region -> (the index rows it was made from, screens.version, the map), as _SALES
+MARGIN_MOVED = 1.0         # a page's EBITDA margin of the same year apart from the dive's row by more than this many points
+
+
+def _index_margins(region: str) -> dict:
+    """Release 236: {symbol: (EBITDA margin, year)} of every company page as the screens' index has it now."""
+    from .. import screens
+    rows = _routes().index_rows(region) or []
+    mark = (screens.version(region), len(rows))
+    hit = _MARGINS.get(region)
+    if hit is not None and hit[0] is rows and hit[1] == mark:
+        return hit[2]
+    got = {x["symbol"]: (x["opm"], str(x.get("sales_year") or "")) for x in rows if isinstance(x, dict) and x.get("symbol") and isinstance(x.get("opm"), (int, float))}
+    _MARGINS[region] = (rows, mark, got)
+    return got
+
+
 def _apart(a, b) -> bool:
     return isinstance(a, (int, float)) and isinstance(b, (int, float)) and a > 0 and b > 0 and abs(a - b) > RESTATED_SHARE * max(a, b)
 
@@ -1725,7 +1749,7 @@ def pages_restated(region: str, dive: dict) -> list[str]:
     """e79 (LIVE15A-017/006: the REITs dive kept with Camden's $13 m, "Figures restated ... 13 -> 1,574" in its own log): the companies of a
     kept dive whose row's revenue the company's page, as the screens' index has it now, gives otherwise for the same year in the same unit;
     the dive is worked out again for them (dive_of), its pieces taken again from the rebuilt pages (facts_piece, restated_since)."""
-    idx = _index_sales(region)
+    idx, margins = _index_sales(region), _index_margins(region)
     out = []
     for b in (dive or {}).get("layers") or []:
         for c in b.get("companies") or []:
@@ -1735,6 +1759,10 @@ def pages_restated(region: str, dive: dict) -> list[str]:
             # data100: a row with no revenue, or an older newest year, whose page has a newer year of revenue now (restated_since)
             elif i and not c.get("delisted") and (c.get("revenue") is None and not c.get("year") and recent_year(i[1])
                                                   or newer_year(i[1], c.get("year"))):
+                out.append(c["symbol"])
+            # Release 236: the same year's EBITDA margin worked out again on its page (a US filer's whole depreciation and amortisation)
+            elif (g := margins.get(c.get("symbol"))) and g[1] == str(c.get("year") or "")[:20] and isinstance(c.get("ebitda"), (int, float)) \
+                    and abs(c["ebitda"] - g[0]) > MARGIN_MOVED:
                 out.append(c["symbol"])
     return sorted(set(out))
 
@@ -1858,7 +1886,7 @@ def sources(region: str, theme: str, fresh: bool = False):
         stored = report_card.stored(sym) if region == "IN" else None
         if not stored or not row:
             return None
-        nums = {"years": [{"year": y["year"], "sales": y["sales"], "profit": y["profit"], "opm": y["opm"], "capex": None} for y in row["years"]],
+        nums = {"years": [report_card.kept_year(y, False) for y in row["years"]],
                 "quarters": [], "fye": 3, "bank": row.get("bank"), "unit": row.get("unit") or "₹ crore"}
         return report_card.view(stored, nums, today)
 

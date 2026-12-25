@@ -4,11 +4,15 @@
 export type DcfYear = { year: string; sales: number | null; fcf: number | null; op?: number | null; dep?: number | null; tax_pct?: number | null; capex?: number | null;
   interest?: number | null; debt?: number | null; wc_days?: number | null };
 export type DcfFacts = { ok: true; symbol: string; region: "IN" | "US"; name: string; currency: string; unit: string; years: DcfYear[]; price: number;
-  price_at: string | null; market_cap: number; shares: number; debt: number | null; cash: number | null; capex_estimated: boolean;
+  price_at: string | null; market_cap: number; shares: number; debt: number | null; cash: number | null;
+  /** Release 236: why the latest years have no capital spending and free cash flow, where they have none */
+  capex_note?: string;
   /** rel225: the last four quarters' sales and EBITDA to `to` ("Sep 2026"), where they are filed after the year; the sum starts from them */
   now?: { sales: number; ebitda: number | null; to: string };
   /** rel225: the date of the balance sheet the borrowings and cash are of, and the short-term investments counted in the cash */
-  balance_at?: string; investments?: number };
+  balance_at?: string; investments?: number;
+  /** Release 236: the other investments on that balance sheet: named, and counted as cash only when the reader says so (as in the Excel model) */
+  other_investments?: number };
 /** Release 226: a bank, a lender or an insurer: its filed book value and return on equity, a year each. */
 export type BookFacts = { ok: true; basis: "book"; symbol: string; region: "IN" | "US"; name: string; currency: string; unit: string;
   years: { year: string; worth: number | null; roe: number | null }[]; price: number; price_at: string | null; market_cap: number; shares: number };
@@ -224,7 +228,7 @@ export function fullOpening(f: DcfFacts): { inputs: FullInputs; priced: boolean;
   return { inputs: { ...base, g1: g ?? ROUND.growth, g2: g ?? ROUND.growth }, priced: g != null, from: {
     margin: good ? span(op) : `Depreciation and a round 10%: its EBITDA ${op.length ? "was below nil" : "isn't stored"}`, dep: dp.length ? span(dp) : "A round number: none is stored",
     tax: tx.length ? `${span(tx)}, held to 10% to 40%` : "A round number: its own isn't stored",
-    capex: cx.length ? `${span(cx)}${f.capex_estimated ? ", estimated" : ""}` : "As by year ten: none is stored",
+    capex: cx.length ? span(cx) : "As by year ten: none is stored, so put in your own if you know it",
     wc: wd.length ? `${span(wd)}: its working capital days` : "A round number", kd: paid ? `Filed: interest over borrowings, ${last.year}` : "A round number" } };
 }
 

@@ -102,10 +102,19 @@ def test_ten_years_and_the_base_year_on_both_bases():
     assert not [g for g in gaps if "standalone" in g.what]
 
 
-def test_capex_estimated_from_the_balance_sheet_and_said_so():
+def test_capex_is_the_filed_line_or_none_with_the_reason():
+    """(changed on purpose, Release 236: it held an estimate from the balance sheet, 20 more fixed assets + 5 depreciation)"""
     s, _ = L.statements(FX.capture(long_piece=piece()), lender=False)
     fv = s.lines["capex"][-1]
-    assert fv.value == 25.0 and "estimated" in fv.flags[0] and s.capex_reported[-1] is False     # 20 more fixed assets + 5 depreciation
+    assert fv.value is None and "companies bought, goodwill and leases" in str(fv.model_dump()) and s.capex_reported[-1] is False
+    assert s.lines["fcf"][-1].value is None
+    p = piece()
+    t = p["tables"]["cashflow"]
+    t["rows"]["Capex"] = [None] * (len(t["cols"]) - 1) + [-9.0]
+    s, _ = L.statements(FX.capture(long_piece=p), lender=False)
+    fv = s.lines["capex"][-1]
+    assert fv.value == 9.0 and "as the cash flow reports it" in fv.flags[0] and s.capex_reported[-1] is True
+    assert s.lines["fcf"][-1].value == s.lines["cfo"][-1].value - 9.0
 
 
 def test_a_lenders_non_lender_lines_are_na():

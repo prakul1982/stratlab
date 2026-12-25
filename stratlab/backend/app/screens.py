@@ -371,9 +371,11 @@ def build_index(region: str, store: bool = True) -> dict:
         due = due or (stock_pages.revenue_part_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
         # LIVE15A-016: an Indian page built before today's share-count rules (TCS ₹8.49 lakh cr on the source's count): built again (once)
         due = due or (stock_pages.cap_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
+        # Release 236: a page built before today's rules for EBITDA (US) and capex (India): built again (once), behind the pages with stale numbers
+        rule = not due and stock_pages.figure_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
         # Release 230: a business of some size with a price and no market value (McDonald's, SBI Cards)
         # after the pages behind their company's report, before every other
-        gap = not due and stock_pages.cap_gap_due(facts, started - (ages[sym] or 0))
+        gap = rule or not due and stock_pages.cap_gap_due(facts, started - (ages[sym] or 0))
         if not facts or (facts.get("v") or 1) < stock_pages.FACTS_VERSION or due or gap:
             empty.add(sym)
             if stock_pages.has_content(facts):

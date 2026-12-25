@@ -38,7 +38,6 @@ from datetime import date
 
 from ... import xlsx_book as X
 from ...branding import HIDDEN_LINKS, public_text
-from ...data_rules import CAPEX_EST_DEP_MIN
 from ...xlsx_styles import (DAYS, INPUT_BLUE, INPUT_FILL, MISSING_FILL, MONEY, MUTED, NAVY, NUM2, PCT, PCT2, PRICE, S_BAND, S_BAND_SUB,
                             S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_LINK, S_MARK, S_MISSING, S_NOTE, S_SECTION, S_SHARE,
                             S_STATE, S_SUBTOTAL, S_TEXT, S_TOTAL, S_UNIT, S_YOURS, TIMES)
@@ -169,7 +168,6 @@ class _Builder:
         self.grid_cells: list[tuple[int, int]] = []           # the deck's grid on the Valuation sheet (row, col), for the tests
         self.input_rows: list[tuple[str, int]] = []           # (sheet, row) of each input (the input in column B)
         self.market: dict[str, str] = {}                      # the Valuation sheet's market cells the DCF sheets read, by name
-        self.capex_estimated = False                          # no year's capital spending is stored: the Cash flow sheet estimates it
         self.left_out: list[str] = []                         # the sheets this company has nothing for, and why (the cover)
 
     # ---------- helpers ----------
@@ -321,8 +319,7 @@ class _Builder:
                 est = [y for i, y in enumerate(self.years) if self.off + i < len(st.capex_reported) and not st.capex_reported[self.off + i]
                        and vals[i] is not None and vals[i].usable()]
                 if est:
-                    extra.append(f"Estimated from the balance sheet, not reported in the cash flow ({_span(est, self.years)}): the change in fixed assets "
-                                 "and work in progress, plus depreciation.")
+                    extra.append(f"Worked out, not as filed ({_span(est, self.years)}).")
             for rs in st.restated:
                 if rs.line == line and rs.year in self.years:
                     extra.append(f"{label}, {rs.year}: restated by the company, first filed {rs.before:,.0f}, now {rs.now:,.0f}."
@@ -443,22 +440,8 @@ class _Builder:
             if stored("capex"):
                 row = self.lines_block(sh, "cf", row, [("capex", "Capital spending", "amt", "")])
             else:
-                fa, dep, wip = (lambda c: self.a("bs", "fixed_assets", c)), (lambda c: self.a("pl", "dep", c)), (lambda c: self.a("bs", "cwip", c))
-
-                def estimate(c: int) -> str | None:
-                    p = self.prev(c)
-                    if p is None or not (fa(c) and dep(c)):
-                        return None
-                    more = f"IF(AND(ISNUMBER({wip(c)}),ISNUMBER({wip(p)})),{wip(c)}-{wip(p)},0)" if wip(c) else "0"
-                    e = f"({fa(c)}-{fa(p)}+{more}+{dep(c)})" if more != "0" else f"({fa(c)}-{fa(p)}+{dep(c)})"
-                    return f'IF(AND(ISNUMBER({fa(c)}),ISNUMBER({fa(p)}),ISNUMBER({dep(c)})),IF({e}>=MAX(0,{CAPEX_EST_DEP_MIN}*{dep(c)}),{e},""),"")'
-                before = row
-                row = self.worked_row(sh, "cf", row, "capex", "Capital spending, estimated", MONEY, estimate,
-                                      "Its capital spending is not in the stored filings: the change in fixed assets and work in progress, plus the year's depreciation. Blank "
-                                      "where the year before is not stored, or where that comes to under half the depreciation (assets sold or moved that year).")
-                self.capex_estimated = row > before
-                if not self.capex_estimated:
-                    self.absent.setdefault(sh.name, []).append("Capital spending")
+                # Release 236: never worked out from the balance sheet: its rise also counts companies bought, goodwill and leases
+                self.absent.setdefault(sh.name, []).append("Capital spending")
             if stored("fcf"):
                 row = self.lines_block(sh, "cf", row, [("fcf", "Free cash flow", "amt", "total")])
             else:

@@ -91,8 +91,10 @@ def inputs(p: dict, view: dict) -> dict:
     ttm, now = twelve_months(p), balance_now(p)
     if now and _num(now.get("debt")) is not None:
         owed, held = _num(now["debt"]), cash_in_hand(now)
-        dated = {"balance_at": now["at"], **({"investments": now["short_term_investments"]} if _num(now.get("short_term_investments")) else {})}
+        dated = {"balance_at": now["at"], **({"investments": now["short_term_investments"]} if _num(now.get("short_term_investments")) else {}),
+                 # Release 236 (TCS: ₹33,988 crore of investments in neither the sum nor the words beside it): named, and the reader's to count, as in Excel
+                 **({"other_investments": other} if (other := _num(now.get("other_investments"))) else {})}
     else:
         owed, held, dated = _num(last.get("debt")), cash_of(p), {}
     return {**base, "ok": True, **({"now": ttm} if ttm else {}), **dated, "years": years, "price": price, "price_at": view.get("price_at"), "market_cap": cap, "shares": cap / price,
-            "debt": owed, "cash": held, "capex_estimated": not n.get("capex_reported")}
+            "debt": owed, "cash": held, **({"capex_note": n["capex_note"]} if n.get("capex_note") else {})}

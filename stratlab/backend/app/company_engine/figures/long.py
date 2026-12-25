@@ -11,8 +11,8 @@ Each year is labelled from its period end (K3: "Mar 2026", never a filing date).
 report, or a 15-month year after a change of year end) keeps its months and is "not comparable", as is the year a demerger or merger
 falls in (K10); both are kept out of every growth rate (model/ratios.py). A figure the source does not state for a year is "unavailable",
 and a line that does not apply to a lender (EBITDA, the working-capital days, ROCE, capex) is "n.a." (K7). Capex is the amount the cash
-flow reports, else the deep dive's estimate from the balance sheet (deepdive.numbers, called not copied), with `capex_reported` saying
-which; the stored page keeps capex only as a share of sales rounded to 0.1%, so a model built from the page holds no capex amount.
+flow reports and nothing else (Release 236; deepdive.numbers, called not copied), with `capex_reported` saying
+which years have it; the stored page keeps capex only as a share of sales rounded to 0.1%, so a model built from the page holds no capex amount.
 
 Pure: everything is read from the inputs passed in (the capture shape, company-inputs/1); nothing here reads a store or the network."""
 from __future__ import annotations
@@ -172,7 +172,7 @@ def table_values(tables: dict, keys: list[str]) -> tuple[dict[str, list], dict[s
 
 
 def _deep_numbers(tables: dict, region: str, lender: bool) -> dict:
-    """deepdive.numbers on the tables (capex reported or estimated, free cash flow, ROE): {year key: its row}."""
+    """deepdive.numbers on the tables (the filed capex, free cash flow, ROE): {year key: its row}."""
     from ... import deepdive
     page = {k: v for k, v in tables.items() if isinstance(v, dict)}
     try:
@@ -278,14 +278,14 @@ def from_tables(piece: dict, region: str, symbol: str, lender: bool, breaks: lis
     lines["net_worth"] = [_fv("net_worth", vals["net_worth"][i], y, src("net_worth"), basis, money, currency, region, lender,
                               ["equity capital and reserves at the year's end"] if "+" in labels.get("net_worth", "") else [])
                           for i, y in enumerate(years)]
-    reported = [bool(deep.get(k, {}).get("capex") is not None and _reported(tables, k)) for k in keys]
+    reported = [deep.get(k, {}).get("capex") is not None for k in keys]
     capex, fcf, roe, shares = [], [], [], []
     for i, (y, k) in enumerate(zip(years, keys)):
         d = deep.get(k) or {}
-        how = ["as the cash flow reports it"] if reported[i] else ["estimated: the year's growth in fixed assets and work in progress plus "
-                                                                   "its depreciation (deepdive.numbers)"]
-        miss = ("cut: an estimate under a quarter of the year's depreciation, or assets sold or written down" if d.get("capex_cut")
-                else "not stated: no balance sheet or cash flow for the year to read it from")
+        how = ["as the cash flow reports it"] if _reported(tables, k) else ["none bought that year: the breakdown of its investing cash flow lists none"]
+        miss = ("left out: the purchase of fixed assets held is far out of line with its other years" if d.get("capex_cut")
+                else "not held: no filed purchase of fixed assets for the year, and none is worked out from the balance sheet, whose rise also counts "
+                     "companies bought, goodwill and leases")
         capex.append(_fv("capex", d.get("capex"), y, src("capex"), basis, money, currency, region, lender, how, miss))
         fcf.append(_fv("fcf", d.get("fcf"), y, src("fcf"), basis, money, currency, region, lender,
                        ["worked out: cash from operations less capex"], "no capex or no cash from operations for the year"))
