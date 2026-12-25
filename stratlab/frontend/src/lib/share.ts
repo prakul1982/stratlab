@@ -89,9 +89,8 @@ export function dropPass() {
 
 export type PassAnswer = { status: "given" | "already" | "paying" | "full" | "ended" | "bad_code"; until?: string; label?: string };
 
-/** What the person is told once the server has answered; `day` writes a date as the app does. */
-export function passLine(a: PassAnswer, day: (iso: string) => string): string {
-  if ((a.status === "given" || a.status === "already") && a.until) return `Welcome${a.label ? `, ${a.label}` : ""}. Pro is on for this account until ${day(a.until)}.`;
+/** What the person is told in one line when the link switched nothing on (when it did: lib/passWelcome.ts). */
+export function passLine(a: PassAnswer): string {
   if (a.status === "paying") return "This account already has Pro.";
   if (a.status === "full") return "This Pro link has been used by as many people as it allows.";
   if (a.status === "ended") return "This Pro link has ended.";
