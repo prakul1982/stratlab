@@ -335,9 +335,38 @@ def test_the_sample_deck_is_made_again_at_its_themes_newer_close(monkeypatch):
     TR._SAMPLE_TRIED.clear()
     dive["updating"] = True
     assert TR.refresh_sample({"id": ""}) is None                     # its dive still being worked out
-    row["meta"]["prices"] = "2026-11-20"
+    from app.theme_engine import files
+    row["meta"].update(prices="2026-11-20", drawn=".".join(files.drawn_by()))
     dive.pop("updating")
-    assert TR.refresh_sample({"id": ""}) is None and len(made) == 1  # already at the newest close
+    assert TR.refresh_sample({"id": ""}) is None and len(made) == 1  # already at the newest close, drawn by today's pages
+
+
+def test_the_sample_deck_drawn_by_an_earlier_release_is_made_again_at_the_same_close(monkeypatch):
+    """Fails on R231 (25 Dec, a holiday): Release 230 took the symbols out of every deck, and the sample kept them: no newer close was due
+    until Monday."""
+    from app import sample_deck
+    from app.theme_engine import files, versions
+    row = {"id": "d1", "region": "IN", "label": "Defence (PDF, 2026-12-25)", "meta": {"prices": "2026-12-24"}}      # kept before 232: says none
+    monkeypatch.setattr(sample_deck, "chosen", lambda deck_id=None: row)
+    m = {"placements": {"checked": True}, "generated_at": 1}
+    monkeypatch.setattr(TR, "map_for_deck", lambda R, p, region, q, wait=0, pending=None: ("IN", "Defence", m))
+    monkeypatch.setattr(TR, "_routes", lambda: types.SimpleNamespace(IST=timezone.utc))
+    dive = {"as_of": "2026-12-24"}
+    monkeypatch.setattr(TR, "dive_of", lambda r, t, m_: dive)
+    made = []
+    monkeypatch.setattr(TR, "deck_file", lambda R, r, t, m_, p, f, b: made.append(t) or b"%PDF")
+    TR._SAMPLE_TRIED.clear()
+    assert TR.refresh_sample({"id": ""}) == "2026-12-24" and made == ["Defence"]
+    assert TR.refresh_sample({"id": ""}) is None                     # tried once
+    row["meta"]["drawn"] = ".".join(files.drawn_by())
+    TR._SAMPLE_TRIED.clear()
+    assert TR.refresh_sample({"id": ""}) is None and len(made) == 1
+    monkeypatch.setitem(versions.STAGE_VERSION, "docspec", 999)      # the next release that changes the pages
+    assert TR.refresh_sample({"id": ""}) == "2026-12-24" and len(made) == 2
+    TR._SAMPLE_TRIED.clear()
+    dive["as_of"] = "2026-12-23"                                     # a dive behind the deck never replaces it
+    row["meta"].pop("drawn")
+    assert TR.refresh_sample({"id": ""}) is None and len(made) == 2
 
 
 # ---------- the owner's review of the R84 decks (P0/P1) ----------

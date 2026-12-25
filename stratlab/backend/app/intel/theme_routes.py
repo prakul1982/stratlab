@@ -2860,7 +2860,7 @@ def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, d
             raise DeckNotReady(theme, kind)
         if keep:
             computed.put("deck:theme", list(key), base64.b64encode(body).decode(), label=label, region=r,
-                         meta={"gate": engine_gate(dive), "prices": str(dive.get("as_of") or "")[:10]})
+                         meta={"gate": engine_gate(dive), "prices": str(dive.get("as_of") or "")[:10], "drawn": ".".join(files.drawn_by())})
     DECK_CACHE.set(key, body, DECK_TTL, size=len(body))
     return body
 
@@ -3136,8 +3136,11 @@ _SAMPLE_TRIED: dict = {}          # (market, theme, close) -> when it was made o
 
 def refresh_sample(profile: dict) -> str | None:
     """e85: the offered sample deck made again at its theme's newer close (a PDF, no plan-only part); the close it was made at, or None when
-    nothing was due (no sample, its dive still at the deck's close, being worked out, or tried at this close already)."""
+    nothing was due (no sample, its dive still at the deck's close, being worked out, or tried at this close already).
+    Release 232 (25 Dec, a holiday: Release 230 took the symbols out of every deck, and the sample kept them until Monday's close): one drawn
+    by an earlier release's pages is due at the same close too."""
     from .. import sample_deck
+    from ..theme_engine import files
     row = sample_deck.chosen()
     # rm199: with no engine-drawn sample kept yet (a v1 file is never offered), the sample theme's deck is made
     region, name = (row.get("region"), sample_deck._name(row.get("label") or "")) if row else (sample_deck.SAMPLE_THEME[0], sample_deck.SAMPLE_NAME)
@@ -3148,7 +3151,11 @@ def refresh_sample(profile: dict) -> str | None:
         return None
     dive = dive_of(r, theme, m)
     close = str(dive.get("as_of") or "")[:10]
-    if dive.get("updating") or not close or (row and close <= str((row.get("meta") or {}).get("prices") or "")[:10]):
+    if dive.get("updating") or not close:
+        return None
+    meta = (row or {}).get("meta") or {}
+    prices, drawn = str(meta.get("prices") or "")[:10], ".".join(files.drawn_by())
+    if row and (close < prices or (close == prices and meta.get("drawn") == drawn)):
         return None
     k = (r, theme.lower(), close)
     if k in _SAMPLE_TRIED:
