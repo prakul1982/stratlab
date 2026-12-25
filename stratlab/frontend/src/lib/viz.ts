@@ -1,9 +1,8 @@
 /* The sums behind the site's pictures (Release 241), kept apart from the drawing so each is checked by its own test: no figure is typed in a
  * picture, and one that isn't there is left out, never guessed. */
-import { fmtDate, pct, price } from "./format";
+import { bigMoney, fmtDate, pct, price } from "./format";
 import { metricText } from "./researchFormat";
 import type { Company, MetricItem } from "./research";
-import { bigMoney } from "./format";
 
 /* ---------- a company's six figures ---------- */
 export interface Figure { label: string; value: string; note?: string; tone?: "up" | "down" }
@@ -18,6 +17,12 @@ export const growthNote = (note?: string): string | undefined => {
   const m = note?.match(/^([A-Z][a-z]{2} \d{4}) vs [A-Z][a-z]{2} \d{4}$/);
   return m ? `Quarter to ${m[1]}` : note?.replace(/ vs the 12 before$/, "");
 };
+/** What a figure is counted over, short enough for its place in the row: a long note keeps its first part ("Year to Dec 2025") or gives way to its period
+ * (the full note is under Key numbers). */
+const over = (m: MetricItem): string | undefined => {
+  const head = m.note?.split(":")[0].replace(/, as filed$/, "");
+  return head && head.length <= 34 ? head : m.period?.replace(/ vs the 12 before$/, "") ?? head;
+};
 const times = (c: Company, m: MetricItem) => (m.value == null ? metricText(m, c.currency) : `${metricText(m, c.currency)}x`);
 
 /** The six figures under a company's picture. A lender has its own (bad loans and capital, never an EBITDA margin or debt to equity); a figure the
@@ -26,9 +31,9 @@ export function cardFigures(c: Company, most = 6): Figure[] {
   const ccy = c.currency, out: Figure[] = [], seen = new Set<string>();
   const add = (f: Figure | null) => { if (f && !seen.has(f.label) && out.length < most) { seen.add(f.label); out.push(f); } };
   const plain = (label: string, m: MetricItem | null, note?: string): Figure | null =>
-    m && { label, value: m.unit === "x" ? times(c, m) : metricText(m, ccy), note: note ?? m.note };
+    m && { label, value: m.unit === "x" ? times(c, m) : metricText(m, ccy), note: note ?? over(m) };
   const rate = (label: string, m: MetricItem | null): Figure | null =>
-    m && { label, value: metricText(m, ccy), note: growthNote(m.note), tone: m.value == null || m.value === 0 ? undefined : m.value > 0 ? "up" : "down" };
+    m && { label, value: metricText(m, ccy), note: growthNote(over(m)), tone: m.value == null || m.value === 0 ? undefined : m.value > 0 ? "up" : "down" };
 
   const q = c.quarters, four = (xs?: (number | null)[]) => { const l = (xs ?? []).slice(-4); return l.length === 4 && l.every((v) => v != null) ? (l as number[]).reduce((a, b) => a + b, 0) : null; };
   const sales = c.region === "IN" ? four(q?.sales) : null, made = c.region === "IN" ? four(q?.profit) : null;
@@ -36,18 +41,18 @@ export function cardFigures(c: Company, most = 6): Figure[] {
   add(c.market_cap != null ? { label: "Market value", value: bigMoney(c.market_cap, ccy), note: ps != null ? `${ps.toFixed(1)}x its yearly sales` : undefined } : null);
 
   const pe = item(c, /^P\/E$/), fwd = item(c, /^Fwd P\/E$/);
-  if (pe) add(plain("P/E", pe, fwd?.value != null ? `${metricText(fwd, ccy)}x on next year's estimates` : pe.note));
+  if (pe) add(plain("P/E", pe, fwd?.value != null ? `${metricText(fwd, ccy)}x on next year's estimates` : undefined));
   else if (made != null && made < 0) add({ label: "P/E", value: "No profit", note: `${bigMoney(Math.abs(made) * CRORE, ccy)} loss, 12 months` });
   else if (fwd) add(plain("Forward P/E", fwd));
 
   const bv = item(c, /^Book value$/), pb = item(c, /^P\/B$/);
-  add(plain("Price to book", pb, bv?.value != null ? `Book value ${metricText(bv, ccy).replace(/\.00$/, "")} a share` : pb?.note));
+  add(plain("Price to book", pb, bv?.value != null ? `Book value ${metricText(bv, ccy).replace(/\.00$/, "")}` : undefined));
 
   const grow = item(c, /^Latest YoY$/, /^(Sales|Revenue) growth$/) ?? item(c, /^Revenue YoY$/);
   if (c.bank) {
     add(plain("Return on equity", item(c, /^ROE$/)));
     const net = item(c, /^Net NPA$/), gross = item(c, /^Gross NPA$/);
-    add(plain("Gross bad loans", gross, net?.value != null ? `Net ${metricText(net, ccy)}${gross?.note ? `, ${gross.note}` : ""}` : undefined));
+    add(plain("Gross bad loans", gross, net?.value != null ? `Net ${metricText(net, ccy)}${gross && over(gross) ? `, ${over(gross)}` : ""}` : undefined));
     add(plain("Core capital (CET1)", item(c, /^CET1 ratio$/)));
     add(rate("Revenue growth", grow));
     add(plain("Net margin", item(c, /^Net margin$/)));
@@ -107,22 +112,6 @@ export function rangeLine(px: number | null | undefined, low?: number | null, hi
   return `${under <= 0 ? "At its high" : `${under}% under its high`}, ${over <= 0 ? "at its low" : `${over}% over its low`}`;
 }
 
-/** Where a line's own label sits: along the level, at the place where the drawn line is furthest from it. Returns the centre x (0 to 1) and the side. */
-export function clearSpot(ys: number[], level: number, half: number, avoid: { x: number; y: number }[] = []): { x: number; above: boolean } {
-  const n = ys.length, w = Math.max(1, Math.round(half * n));
-  let best = { x: half, above: true }, score = -Infinity;
-  for (let i = w; i < n - w; i += Math.max(1, Math.floor(n / 60))) {
-    const cut = ys.slice(i - w, i + w + 1), top = Math.min(...cut), bottom = Math.max(...cut);
-    for (const above of [true, false]) {
-      let room = above ? (top > level ? 999 : bottom < level ? level - bottom : -1) : (bottom < level ? 999 : top > level ? top - level : -1);
-      for (const a of avoid) if (Math.abs(a.x - i / n) < half * 1.6 && Math.abs(a.y - (level + (above ? -10 : 12))) < 18) room = -2;
-      const s = Math.min(room, 60) - (above ? 0 : 0.5);
-      if (s > score) { score = s; best = { x: i / n, above }; }
-    }
-  }
-  return best;
-}
-
 /* ---------- every company as a circle ---------- */
 export interface Bubble { id: string; name: string; size: number; value: number; tone?: "up" | "down" | "flat"; href?: string }
 export interface Placed extends Bubble { x: number; y: number; r: number }
@@ -154,20 +143,23 @@ export function packBubbles(items: Bubble[], w: number, h: number, o: { min: num
   }
 }
 
-/** The ends and the marks of a scale of yearly moves: wide enough for nearly all of them, never past +150% (a few that went further sit at the end,
- * which then says "or more"). */
-export function moveScale(values: number[]): { min: number; max: number; ticks: number[]; over: boolean; under: boolean } {
+/** The ends and the marks of a scale: wide enough for nearly all of the values, never past `cap` (the few that go further sit at the end, which then
+ * says "or more"). Values that are never under nothing (a P/E, a debt) start at 0. */
+export function moveScale(values: number[], o: { cap?: number; floor?: number } = {}): Scale {
   const v = [...values].filter(Number.isFinite).sort((a, b) => a - b);
   if (!v.length) return { min: -50, max: 50, ticks: [-50, 0, 50], over: false, under: false };
   const q = (p: number) => v[Math.min(v.length - 1, Math.max(0, Math.round(p * (v.length - 1))))];
-  const span = Math.max(Math.abs(q(0.03)), Math.abs(q(0.95)));
-  const step = span <= 4 ? 1 : span <= 10 ? 2 : span <= 25 ? 5 : span <= 50 ? 10 : span <= 100 ? 25 : 50;
-  const lo = Math.max(-100, Math.min(-step, Math.floor(q(0.03) / step) * step)), hi = Math.min(150, Math.max(step, Math.ceil(q(0.95) / step) * step));
+  const cap = o.cap ?? 150, floor = o.floor ?? -100;
+  const top = Math.min(cap, q(0.95)), low = Math.max(floor, q(0.03));
+  const span = Math.max(top - Math.min(0, low), 1e-9), pow = 10 ** Math.floor(Math.log10(span / 4));
+  const step = [1, 2, 2.5, 5, 10].map((x) => x * pow).find((x) => span / x <= 5) ?? pow * 10;
+  const lo = v[0] >= 0 ? 0 : Math.max(floor, Math.min(-step, Math.floor(low / step) * step)), hi = Math.min(cap, Math.max(step, Math.ceil(top / step - 1e-9) * step));
   const ticks: number[] = [];
-  for (let t = lo; t <= hi + 1e-9; t += step) ticks.push(t);
-  while (ticks.length > 6) for (let i = ticks.length - 2; i > 0; i -= 2) if (ticks[i] !== 0) ticks.splice(i, 1);
-  return { min: lo - step * 0.2, max: hi + step * 0.2, ticks, over: v[v.length - 1] > hi, under: v[0] < lo };
+  for (let t = lo; t <= hi + step * 1e-6; t += step) ticks.push(Math.abs(t) < step * 1e-6 ? 0 : +t.toPrecision(6));
+  if (ticks[ticks.length - 1] < hi - step * 0.4) ticks.push(hi);
+  return { min: lo - step * (lo === 0 ? 0.12 : 0.2), max: hi + step * 0.2, ticks, over: v[v.length - 1] > hi, under: v[0] < lo };
 }
+export interface Scale { min: number; max: number; ticks: number[]; over: boolean; under: boolean }
 
 /* ---------- what a whole is made of ---------- */
 export interface Part { id: string; name: string; value: number; lead?: string | null; count?: number }
@@ -185,3 +177,6 @@ export function yearWords(name: string, f: YearLineFacts, pts: Point[], currency
   const day = (i: number) => fmtDate(pts[i].t.slice(0, 10));
   return `${name} over the past year: from ${price(pts[0].c, currency)} to ${price(pts[pts.length - 1].c, currency)} (${pct((pts[pts.length - 1].c / pts[0].c - 1) * 100)}); high ${price(f.hi.v, currency)} on ${day(f.hi.i)}, low ${price(f.lo.v, currency)} on ${day(f.lo.i)}${f.avg200 ? `; 200-day average ${price(f.avg200, currency)}` : ""}.`;
 }
+
+/** A company's name without its legal ending, for a label in a picture ("Hindustan Aeronautics Ltd" is "Hindustan Aeronautics"). */
+export const shortCo = (name: string): string => name.replace(/[\s,]+(limited|ltd|incorporated|inc|corporation|corp|company|co|plc|llc|n\.?v|s\.?a|ag|se)\.?$/i, "").replace(/[\s,]+(and|&)$/i, "").trim() || name;

@@ -5,7 +5,7 @@ export { FilterBar, Lead, Pick, ViewControls, type PickOption } from "./FilterBa
 export { FigureStrip } from "./FigureStrip";
 export { MadeOf } from "./MadeOf";
 export { Returns, ReturnsBeside } from "./Returns";
-export { Swarm } from "./Swarm";
+export { Swarm, swarmHint } from "./Swarm";
 export { YearLine } from "./YearLine";
 export { useSize } from "./useSize";
 export { Plot, Facts, nameFits, type Mark, type Drawn, type Tone } from "./Plot";

@@ -60,7 +60,7 @@ test("R7T-004: before 09:15 IST the price is the pre-open's, never the last clos
   assert.deepEqual(priceLabel({ market_open: false, phase: "pre_open" }), { label: "Pre-open (indicative)", since: "against the last close" });
   assert.deepEqual(priceLabel({ market_open: false, phase: null }), { label: "Last close", since: "on the day" });
   assert.deepEqual(priceLabel({ market_open: true }), { label: null, since: "today" });
-  assert.match(read("src/pages/Research.tsx"), /preOpen=\{c\.phase === "pre_open"\}/);
+  assert.match(read("src/components/company/CompanyCard.tsx"), /preOpen=\{c\.phase === "pre_open"\}/);
 });
 
 test("R7T-005: the PCR is one figure across the table, the chain panel and the history", async () => {

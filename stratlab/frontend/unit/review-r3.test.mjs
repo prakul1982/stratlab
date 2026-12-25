@@ -84,5 +84,5 @@ test("a missing notebook is a not-found page with the way to the notebooks, neve
 test("out of hours a company's price is the last close, labelled so (R3-003)", () => {
   const comp = read("components/Research.tsx");
   assert.match(comp, /\{closed && <span className="k-stat-k">Last close<\/span>\}/);
-  assert.match(read("pages/Research.tsx"), /closed=\{c\.market_open === false\}/);
+  assert.match(read("components/company/CompanyCard.tsx"), /closed=\{c\.market_open === false\}/);
 });

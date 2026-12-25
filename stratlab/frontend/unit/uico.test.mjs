@@ -59,15 +59,11 @@ test("item 3: the AI read's numbers are one table (area | figures) with the valu
   assert.match(r, /data-testid="notable-figures"/);
 });
 
-test("item 4: the price header is one block: price and change, market value, the 52-week bar, then badges, then the buttons", () => {
+test("item 4, changed on purpose (Release 241): the name and buttons, the badges, then one card: price and returns, the year, the figures, the files", () => {
+  const order = (src, marks) => { const at = marks.map((t) => { const k = src.indexOf(t); assert.ok(k > 0, t); return k; }); assert.deepEqual(at, [...at].sort((a, b) => a - b)); };
   const p = read("src/pages/Research.tsx");
-  const i = (t) => { const k = p.indexOf(t); assert.ok(k > 0, t); return k; };
-  assert.ok(i('className="k-stack inv-head-quote"') < i('className="k-stack inv-head-cap"'));
-  assert.ok(i('className="k-stack inv-head-cap"') < i('className="k-stack inv-head-price"'));
-  assert.ok(i('className="k-stack inv-head-price"') < i('className="k-stack inv-head-more"'));
-  assert.ok(i('className="k-stack inv-head-more"') < i('className="k-row inv-actions"'));
-  const css = read("src/styles-invest.css");
-  assert.match(css, /@media \(max-width: 560px\) \{ \.inv-head \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
+  order(p, ['className="k-row inv-actions"', "<SurvBadges region={region} symbol={c.symbol}", "<CompanyCard c={c}", "<SourcesNote sources={c.sources}"]);
+  order(read("src/components/company/CompanyCard.tsx"), ["<Change q={q}", "<Returns", "<YearLine points", 'data-testid="day-facts"', "<FigureStrip", "{files}"]);
 });
 
 test("item 5: the investor checklist is a table a group (Check with its rule under it | Value | Result), one under the other", () => {

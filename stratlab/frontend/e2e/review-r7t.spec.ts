@@ -105,7 +105,8 @@ test("a 52-week range that can't be the share's is not shown under its price (R7
     [/\/research\/company\/IN\/RELIANCE(\?lean=1)?$/, edited((j) => ({ ...j, range52: { low: 698000, high: 806102.8 } }))],
   ]);
   await expect(page.getByTestId("company-price")).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("main")).not.toContainText("52-wk low");
+  await expect(page.getByTestId("company-card")).not.toContainText("52-week range");       // (Release 241: the range is a figure under the year's picture)
+  await expect(page.getByTestId("company-card")).not.toContainText("6,98,000");
   expect(errors).toEqual([]);
 });
 
