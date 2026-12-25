@@ -7,7 +7,7 @@ export { FilterBar, Pick, ViewControls, type PickOption } from "./FilterBar";
 export { FigureStrip } from "./FigureStrip";
 export { MadeOf } from "./MadeOf";
 export type { MoreGroup } from "./FilterBar";
-export { filterChips, moreFiltersLabel, type FilterChip, type FilterSpec } from "./chips";
+export { customLabel, filterChips, inCustom, moreFiltersLabel, parseCustom, withUnit, type CustomSpec, type CustomValue, type FilterChip, type FilterSpec } from "./chips";
 export { Returns, ReturnsBeside } from "./Returns";
 export { Swarm, swarmHint } from "./Swarm";
 export { YearLine } from "./YearLine";

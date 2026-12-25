@@ -3,7 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { filterChips, moreFiltersLabel } from "../src/components/viz/chips.ts";
+import { register } from "node:module";
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
+const { filterChips, moreFiltersLabel } = await import("../src/components/viz/chips.ts");
 
 const none = () => undefined, sectors = [{ value: "b", label: "Banks" }, { value: "o", label: "Oil" }, { value: "p", label: "Pharma" }];
 
