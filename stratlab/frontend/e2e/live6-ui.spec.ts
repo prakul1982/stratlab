@@ -140,7 +140,7 @@ test("the Themes search box offers the shared library as Ready to open, never Al
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   // a theme kept first, as someone else read it (the fake world maps it in a few seconds)
-  await open(page, "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining"), "Download", session);
+  await open(page, "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining"), "Start here: how the industry works", session);
   const other = await page.context().newPage();                                                   // someone who never opened it
   await other.setViewportSize({ width: 1440, height: 900 });
   const errors = await open(other, "/research/themes?region=IN", "Map it", FREE);
