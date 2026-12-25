@@ -1680,14 +1680,18 @@ def pe_off_profit(f: dict | None, pe: float | None = None) -> bool:
 
 
 def shown_roe(f: dict | None) -> float | None:
+    """The return on equity a page shows: kept_roe, none when the book value is below zero (Release 227: AbbVie's 127.1%, its profit over the one
+    year-end of two with equity above nil). A theme takes kept_roe and leaves it out itself, with the reason (theme_data.validate_row)."""
+    return None if (_num((f or {}).get("book_value")) or 0) < 0 else kept_roe(f)
+
+
+def kept_roe(f: dict | None) -> float | None:
     """rel225: the one return on equity a stored page gives, on every surface: its latest full year's (deepdive.numbers, screener.roe_by_year: the
     shareholders' profit over the average of the two year-ends' equity), else the figure kept on its own (a page stored before the years held it)."""
     f = f or {}
     last = next((y for y in reversed(f.get("years") or []) if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM"), None)
     if last is not None and "roe" in last and (last.get("roe") is not None or last.get("worth") is not None):
         return _num(last["roe"])
-    if (_num(f.get("book_value")) or 0) < 0:
-        return None                  # Release 227: AbbVie's 127.1%, its profit over the one year-end of two with equity above nil
     return _num(f.get("roe"))
 
 
