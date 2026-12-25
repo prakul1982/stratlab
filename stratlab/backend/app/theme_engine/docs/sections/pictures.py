@@ -33,7 +33,7 @@ def t(text: str) -> dict:
     return {"text": text}
 
 
-def listed(cells: list[dict]) -> list[dict]:
+def commas(cells: list[dict]) -> list[dict]:
     """Names with commas between them, each a cell of its own (a name may hold a digit: "3M India", "360 ONE WAM")."""
     out: list[dict] = []
     for c in cells:
@@ -152,7 +152,7 @@ def profit_pool(ctx: Ctx) -> tuple[list[dict], object] | None:
               "(EBITDA)."), *([t(" Drawn from the "), S.ref_cell(m, "pic:opn"), t(" of "), S.ref_cell(m, "pic:opof"),
                                t(" companies that file both figures.")] if n != of else [])]
     none = [S.layer_cell(m, x.def_.id) for x in m.layers if x.members and x.def_.id not in got]
-    foot = [t("Not drawn, no company with both figures: "), *listed(none), t(".")] if none else []
+    foot = [t("Not drawn, no company with both figures: "), *commas(none), t(".")] if none else []
     b = S.visual("profit_pool", "profit_pool", "Who makes the operating profit", {"parts": parts, "lead": lead, "foot": foot},
                  "Each block is a part: its width its companies' sales, its height the share of them kept as operating profit.", min_h=3.8)
     a, z = order[0], order[1]
@@ -214,7 +214,7 @@ def year(ctx: Ctx) -> DocSection | None:
             S.ref_cell(m, "mkt:bench:ret"), t(". A bigger circle is worth more; blue did better than the index. "
                                               + ("Each company's figure is" if len(counted) <= CLOSES_MAX else "The largest companies' figures are") + " in the table at the back.")]
     if gone:
-        lead += [t(" Without a year of prices: "), *listed([S.name_cell(m, s) for s in gone[:6]]), t(" and others." if len(gone) > 6 else ".")]
+        lead += [t(" Without a year of prices: "), *commas([S.name_cell(m, s) for s in gone[:6]]), t(" and others." if len(gone) > 6 else ".")]
     b = S.visual("year_bubbles", "year_bubbles", "The past year, company by company",
                  {"dots": items, "bench": S.ref_cell(m, "mkt:bench:ret"), "bench_name": S.ref_cell(m, "mkt:bench:name"), "lead": lead},
                  "Each circle is a company: further right its share price rose more over the past year; the dashed line is the index.", min_h=3.6)
@@ -413,7 +413,7 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
         n = count_spans(ctx, f"layer:{s['key']}:members:count", "company", "companies")
         top = [S.name_cell(m, c) for c in by_revenue(ctx, D.layer_of(m, s["key"]).members)[:LARGEST]]
         one = raw(ctx, f"layer:{s['key']}:members:count") == 1
-        text = [t("Its " if one else "Largest of " if top else "With "), *n, *([t(": "), *listed(top)] if top else []), t("." if usable(ctx, ref) or not (why := size_why(ctx, s["key"])) else f". {why[0].upper()}{why[1:]}.")]
+        text = [t("Its " if one else "Largest of " if top else "With "), *n, *([t(": "), *commas(top)] if top else []), t("." if usable(ctx, ref) or not (why := size_why(ctx, s["key"])) else f". {why[0].upper()}{why[1:]}.")]
         parts.append({"key": s["key"], "name": s["name"], "words": text, "cell": S.ref_cell(m, ref) if usable(ctx, ref) else t("No revenue figure")})
     lender = theme_margin_key(ctx) == "roa"
     lead = [t(f"Together the companies {'have an income of' if lender else 'sell'} "), S.ref_cell(m, "theme:revenue:sum"),
