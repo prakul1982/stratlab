@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { useMarketRefresh } from "../lib/marketLive";
 import {
-  BROAD_GROUP, breadthApi, breadthChipLabel, dailyTitle, breadthStart, count, liveReadLine, withLive, MOVES_TITLE, liveSeries, sectorColumnLabel, liveNoticeTone, liveTag, liveTitle, orderGroups, revisionLines, savePick, share, shortDay, spikeCap, thrustDays,
+  BROAD_GROUP, breadthApi, groupRegion, savedPick, breadthChipLabel, dailyTitle, breadthStart, count, liveReadLine, withLive, MOVES_TITLE, liveSeries, sectorColumnLabel, liveNoticeTone, liveTag, liveTitle, orderGroups, revisionLines, savePick, share, shortDay, spikeCap, thrustDays,
   type BreadthView, type Group, type GroupId, type History, type LiveView, type Revision, type SectorTable, type Today,
 } from "../lib/breadth";
 import { cutSeries, firstInPeriod, isPeriod, offeredPresets, periodDays, spanDays } from "../lib/period";
@@ -15,8 +15,13 @@ import { LineChart, PairBars } from "../components/Charts";
 import { BreadthAlertButton } from "../components/BreadthAlert";
 import { change as figChange, figure, liveRows, measureRows, partTone, type MeasureRow, type Part } from "../lib/breadthTable";
 import { Info } from "../components/ui";
+import { useTiles } from "../lib/tiles";
+import { useViewState } from "../lib/viewState";
+import { FilterBar, Lead, Pick } from "../components/viz";
+import { BREADTH_ALLOWED, BREADTH_VIEW, BreadthCompanies, BreadthPicture, breadthLead } from "./BreadthPicture";
+import "./breadth.css";
 import {
-  Badge, Card, CardHead, ChartFrame, ChipBar, CsvButton, DataTable, Delta, EmptyState, ErrorState, FoldCard, Notice, PageHeader, PlanNote, Skeleton, Stat, StatRow,
+  Badge, Card, CardHead, ChartFrame, ChipBar, CsvButton, DataTable, Delta, EmptyState, ErrorState, FoldCard, Notice, PageHeader, PlanNote, Seg, Skeleton, Stat, StatRow,
   type Column, usePhone,
 } from "../components/kit";
 
@@ -96,29 +101,33 @@ export function BreadthPage() {
   };
 
   const help = data?.help ?? {};
+  // Release 241: the picture over the page's own numbers; its choices are kept in the address and on this device
+  const v = useViewState("breadth", BREADTH_VIEW, BREADTH_ALLOWED);
+  const region = groupRegion(group), phone = usePhone();
+  const tiles = useTiles(region, group);
+  const drawn = useMemo(() => (data ? { ...data, history: shown } : null), [data, shown]);
+  const groups = (["IN", "US"] as const).flatMap((r) => orderGroups((data?.groups ?? []).filter((x) => x.region === r), r).map((x) => ({ value: x.id, label: x.name, group: r === "IN" ? "India" : "United States" })));
   return (
     <div className="k-page breadth">
       <PageHeader eyebrow={eyebrowOf("/invest/breadth")} title="Market breadth" asOf={dateOnceIn(data ?? error, data?.today ? data.as_of : null)} asOfLabel={breadthChipLabel(data?.live)} asOfTz={marketTz(data?.group.region)}
         info={help.members} infoLabel="Which stocks are counted"
         lede="How many stocks in a group rose or fell, sit above their averages, or made new highs and lows, day by day, from daily closes. Every stock counts once: facts about what happened, not a forecast." />
 
-      {/* one compact row, as the other pages' filter bars (MOOD-1): the group, and the range the history charts below are drawn over */}
-      <div className="k-toolbar breadth-bar" role="group" aria-label="What to show">
-        <select className="k-input" aria-label="Group of stocks" value={group} onChange={(e) => pickGroup(e.target.value as GroupId)}>
-          {(["IN", "US"] as const).map((r) => (
-            <optgroup key={r} label={r === "IN" ? "India" : "United States"}>
-              {orderGroups((data?.groups ?? []).filter((x) => x.region === r), r).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              {!data && r === "IN" && <option value={group}>Loading…</option>}
-            </optgroup>
-          ))}
-        </select>
-        {data && !data.locked && all && (
-          // named for what it moves: the history charts, not the live card under it (R63-008)
-          <ChipBar label="History charts' range" options={presets} value={chosen} onChange={pick} custom={{ storageKey: "stratlab.breadth.periods", units: PERIOD_UNITS, defaultUnit: "months" }} />
-        )}
+      <Lead testId="bx-lead">{breadthLead(data)}</Lead>
+      {/* one compact row, as the other pages' filter bars (MOOD-1, Release 241): the market, the group, and the range the day-by-day pictures and charts are drawn over */}
+      <div className="breadth-bar">
+        <FilterBar label="What to show" changed={v.changed} onReset={() => v.reset()}>
+          <Seg label="Market" value={region} onChange={(r) => { if (r !== region) pickGroup(savedPick(r as "IN" | "US").group); }} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />
+          <Pick label="Group of stocks" value={group} options={groups.length ? groups : [{ value: group, label: "Loading…" }]} onChange={(g) => pickGroup(g as GroupId)} />
+          {data && !data.locked && all && (
+            // named for what it moves: the pictures by day and the history charts, not the live card (R63-008)
+            <ChipBar label="History charts' range" options={presets} value={chosen} onChange={pick} custom={{ storageKey: "stratlab.breadth.periods", units: PERIOD_UNITS, defaultUnit: "months" }} />
+          )}
+        </FilterBar>
       </div>
       {coversAll && chosen !== "all" && <p className="k-note">Only {Math.round(span).toLocaleString("en-IN")} days of data so far, so this shows all of them.</p>}
 
+      {(data?.today || (!data && loading)) && <BreadthPicture data={drawn} tiles={tiles} view={v.view} set={v.set} />}
       {!data && loading ? <Card><Skeleton label="Counting the market" lines={4} /></Card>
         : !data ? <ErrorState title="Market breadth couldn't be opened just now" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error ?? "Check your connection and try again."}</ErrorState>
         : (
@@ -134,6 +143,10 @@ export function BreadthPage() {
                 {data.locked ? (
                   <div data-testid="breadth-locked"><PlanNote>Today's numbers and today's charts are on every plan. The history charts, from 3 months back, and the sector table are on the {data.plan_needed} plan.</PlanNote></div>
                 ) : shown && <Charts data={data} h={shown} help={help} />}
+                {/* Release 241: the companies the dots are, folded on a phone as this page's other long tables are (LIVE10A-027) */}
+                {tiles && tiles !== "error" && tiles.tiles.length > 0 && (phone
+                  ? <FoldCard title="Every company" meta={`${tiles.tiles.length} companies`} testId="breadth-companies"><BreadthCompanies data={data} tiles={tiles} view={v.view} set={v.set} /></FoldCard>
+                  : <Card testId="breadth-companies"><BreadthCompanies data={data} tiles={tiles} view={v.view} set={v.set} /></Card>)}
               </>
             )}
           </div>

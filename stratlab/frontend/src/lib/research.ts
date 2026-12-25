@@ -248,9 +248,11 @@ export interface PulseMood {
   /** the session the figures are of (the index's own day), and, on a copy behind the levels, the newer session being read (LIVE7A-001) */
   session?: string | null; behind?: string | null;
   headline: string; lines: string[];
+  /** each index's move, as the headline counts them */
+  moves?: { name: string; change_pct: number | null }[];
   compare: { index: string; avg_abs: number; days: number; ratio: number; words: string } | null;
   breadth: { group: string; live: boolean; day: string | null; close_day: string | null; prev_day: string | null; adv: number | null; dec: number | null; unch: number | null;
-    stocks: number | null; highs: number | null; lows: number | null; ratio: number | null; rows: MoodBreadthRow[];
+    stocks: number | null; highs: number | null; lows: number | null; ratio: number | null; rows: MoodBreadthRow[]; pct50?: number | null;
     /** the live count's quarter-hour, "12:15" IST (LIVE4-005) */
     at?: string | null;
     /** LIVE13A-030: the day's last count is the one at the closing prices (absent from older reads) */

@@ -121,3 +121,18 @@ export function nameSpots(marks: { x: number; y: number; r: number; text: string
   }
   return out;
 }
+
+/** The words under a row of days: a month's name where it starts ("Mar"; January says its year), the day itself up to four months, each with
+ * `room` pixels at least and none cut by an edge. */
+export function dayTicks(days: string[], w: number, room = 74): { i: number; x: number; t: string }[] {
+  const n = days.length;
+  if (n < 2 || w <= 0) return [];
+  const X = (i: number) => (i + 0.5) / n * w, at = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`);
+  const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], mon = (d: string) => M[Number(d.slice(5, 7)) - 1], yr = (d: string) => d.slice(0, 4);
+  const span = (at(days[n - 1]).getTime() - at(days[0]).getTime()) / 86_400_000, long = span > 400;
+  const all = span < 130 ? days.map((d, i) => ({ i, t: `${Number(d.slice(8, 10))} ${mon(d)}` }))
+    : days.flatMap((d, i) => (i && d.slice(0, 7) !== days[i - 1].slice(0, 7) ? [{ i, t: long ? `${mon(d)} ${yr(d)}` : d.slice(5, 7) === "01" ? yr(d) : mon(d) }] : []));
+  const every = Math.max(1, Math.ceil(all.length / Math.max(1, Math.floor(w / (long ? room + 22 : room)))));
+  const edge = long ? 32 : 22;
+  return all.filter((_, k) => (all.length - 1 - k) % every === 0).map((m) => ({ ...m, x: span < 130 ? Math.max(edge, Math.min(w - edge, X(m.i))) : X(m.i) })).filter((m) => m.x >= edge && m.x <= w - edge);
+}

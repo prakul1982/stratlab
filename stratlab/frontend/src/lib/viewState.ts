@@ -28,7 +28,7 @@ export function useViewState<T extends ViewChoices>(key: string, defaults: T, al
   }, [setKept, setParams]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = useCallback((patch: Partial<T>) => write({ ...view, ...patch } as T), [view, write]);
   /** `only`: these choices back to their defaults, the rest as they stand (a page's filters, not its list or its columns) */
-  const reset = useCallback((only?: (keyof T)[]) => write(Array.isArray(only) ? { ...view, ...Object.fromEntries(only.map((k) => [k, defaults[k]])) } as T : defaults), [view, write]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reset = useCallback((only?: (keyof T)[] | object) => write(Array.isArray(only) ? { ...view, ...Object.fromEntries(only.map((k: keyof T) => [k, defaults[k]])) } as T : defaults), [view, write]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = Object.keys(defaults).filter((k) => view[k] !== defaults[k]).length;
   return { view, set, reset, changed };
 }

@@ -58,3 +58,36 @@
 }
 @media (max-width: 640px) { .viz-lead { min-height: 4.5em; font-size: 16px; } .viz-find { min-height: 40px; flex: 1 1 100%; } .viz-find input { flex: 1; width: 100%; font-size: 16px; } }
 @media (pointer: coarse) { .viz-find { min-height: 44px; } .viz-many-pop .k-check { min-height: 44px; } }
+
+/* a row of days: lines, bars up and down */
+.viz-dayline polyline { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; } .viz-dayline .viz-stop { stop-color: currentColor; }
+.viz-dayline.blue, .viz-daydot.blue { color: var(--blue); } .viz-dayline.orange, .viz-daydot.orange { color: var(--orange); } .viz-dayline.ink, .viz-daydot.ink { color: var(--ink); } .viz-dayline.flat, .viz-daydot.flat { color: var(--muted); }
+.viz-dayline.up, .viz-daydot.up { color: var(--up); } .viz-dayline.down, .viz-daydot.down { color: var(--down); }
+.viz-daydot { fill: currentColor; stroke: var(--card); stroke-width: 1.5; }
+.viz-daybar { fill: var(--dash); opacity: .82; } .viz-daybar.up { fill: var(--up); } .viz-daybar.down { fill: var(--down); } .viz-daybar.blue { fill: var(--blue); } .viz-daybar.orange { fill: var(--orange); }
+.viz-daybar-on { fill: var(--ink); opacity: .1; }
+.viz-plot text.viz-end { font-size: 13px; font-weight: 600; } .viz-plot text.viz-end.blue { fill: var(--blue); } .viz-plot text.viz-end.orange { fill: var(--orange); }
+.viz-plot .viz-end-sub { font-weight: 500; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.viz-plot text.viz-halo { paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; }
+.viz-plot .viz-none { position: absolute; inset: 0; margin: auto; height: 2em; text-align: center; }
+
+/* days counted by their move */
+.viz-count { fill: color-mix(in srgb, var(--dash) 62%, transparent); } .viz-count.on { fill: var(--muted); } .viz-count.up { fill: var(--up); } .viz-count.down { fill: var(--down); } .viz-count.now { fill: var(--blue); }
+
+/* names with a bar, or a line to a dot, either way from nothing: beside a longer list the rows share its height */
+.viz-sides.even > .viz-part:has(> .viz-axis) { grid-template-rows: auto 1fr; align-content: stretch; } .viz-sides.even .viz-axis { grid-auto-rows: 1fr; }
+.viz-axis { display: grid; margin: 0; padding: 0; list-style: none; }
+.viz-axis li { position: relative; display: grid; grid-template-columns: var(--viz-name, 150px) minmax(0, 1fr) var(--viz-val, 64px); align-items: center; gap: 12px; min-height: 26px; font-size: 13.5px; border-radius: 6px; } .viz-axis li[data-on] { background: color-mix(in srgb, var(--chip) 60%, transparent); }
+.viz-axis-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.viz-axis-w { position: relative; align-self: stretch; } .viz-axis-w i { position: absolute; } .viz-axis-w i.zero { top: 0; bottom: 0; width: 1px; background: var(--line-2); }
+.viz-axis-w i.up, .viz-axis-w i.down, .viz-axis-w i.flat { top: calc(50% - 6px); height: 12px; min-width: 2px; border-radius: 2px; } .viz-axis-w i.up { background: var(--up); } .viz-axis-w i.down { background: var(--down); } .viz-axis-w i.flat { background: var(--dash); }
+.viz-axis.dot .viz-axis-w { margin: 0 6px; } .viz-axis.dot .viz-axis-w i.up, .viz-axis.dot .viz-axis-w i.down, .viz-axis.dot .viz-axis-w i.flat { top: calc(50% - 1px); height: 2px; min-width: 0; }
+.viz-axis.dot .viz-axis-w i:not(.zero)::after { content: ""; position: absolute; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: inherit; } .viz-axis.dot .viz-axis-w i[data-end="r"]::after { right: -5px; } .viz-axis.dot .viz-axis-w i[data-end="l"]::after { left: -5px; }
+.viz-axis-v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.viz-axis-tip.viz-tip { top: 100%; left: 40%; z-index: 6; } .viz-axis li:nth-last-child(-n+5) .viz-axis-tip { top: auto; bottom: 100%; }
+@media (pointer: coarse) { .viz-axis li { min-height: 32px; } }
+
+/* a few sides, each with its own bars on one scale */
+.viz-sidebars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px 40px; } .viz-sidebars p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 0 0 8px; }
+.viz-sidebar { display: grid; grid-template-columns: 58px minmax(0, 1fr) 92px; align-items: center; gap: 10px; min-height: 28px; } .viz-sidebar small { font-size: 13px; color: var(--muted); } .viz-sidebar b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.viz-sidebar em { display: block; height: 12px; border-radius: 2px; background: var(--dash); } .viz-sidebar em.orange { background: var(--orange); } .viz-sidebar em.blue { background: var(--blue); } .viz-sidebar em[data-light] { opacity: .5; }

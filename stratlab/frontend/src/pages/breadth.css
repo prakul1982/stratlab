@@ -1,0 +1,11 @@
+/* Market breadth's picture (Release 241): its heights, held while the figures load. Loaded with the page only. */
+.bx-ring { height: 268px; }
+.bx-shares { display: flex; flex-direction: column; } .bx-shares > .bx-ring { flex: 1 0 268px; }   /* as tall as the ring beside it */
+.bx-days { height: 170px; }
+.bx-how { margin: -4px 0 0; }
+.bx-strip { min-height: 95px; }
+.viz-plot text.viz-big { fill: var(--ink); font-size: 34px; font-weight: 600; }
+.bx-bars { display: grid; gap: 22px; margin: 12px 0 0; padding: 0; list-style: none; }
+.bx-bars li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: var(--t-label); } .bx-bars meter { grid-column: 1 / -1; order: 3; width: 100%; height: 12px; } .bx-bars .k-note { grid-column: 1 / -1; order: 4; }
+.breadth-bar .k-chipwrap { flex: 1 1 320px; min-width: 0; }
+@media (max-width: 640px) { .bx-ring { height: 188px; } .bx-shares > .bx-ring { flex: 0 0 216px; } .bx-days { height: 150px; } .viz-plot text.viz-big { font-size: 28px; } }

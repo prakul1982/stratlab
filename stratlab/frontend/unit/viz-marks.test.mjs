@@ -2,7 +2,7 @@
 // never overlap, seats in a half ring, names that never cover a mark. Run: npm run test:unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evenScale, median, nameSpots, ringSeats, swarmSpots, timesTicks } from "../src/lib/vizMarks.ts";
+import { dayTicks, evenScale, median, nameSpots, ringSeats, swarmSpots, timesTicks } from "../src/lib/vizMarks.ts";
 
 test("the middle of a list leaves out what is missing", () => {
   assert.equal(median([]), null); assert.equal(median([null, undefined, NaN]), null);
@@ -53,4 +53,16 @@ test("a name goes right of its mark, else left, and never over another name or m
   const out = nameSpots(m, [0, 1, 2], 200, { most: 9 });
   assert.deepEqual(out.map((n) => [n.i, n.end]), [[0, true], [1, true], [2, false]]);
   assert.equal(nameSpots(m, [0, 1, 2], 200, { most: 1 }).length, 1);
+});
+
+test("the words under a row of days: months, the day itself for a few weeks, the year where it turns", () => {
+  const days = (from, n) => Array.from({ length: n }, (_, i) => new Date(Date.parse(from) + i * 86400000).toISOString().slice(0, 10));
+  const year = dayTicks(days("2025-12-24", 360), 1000);
+  assert.deepEqual(year.map((t) => t.t).slice(0, 3), ["2026", "Feb", "Mar"]);
+  assert.ok(year.some((t) => t.t === "Sep"));                                   // never "Sept"
+  assert.ok(year.every((t, i) => !i || t.x - year[i - 1].x >= 74));
+  assert.match(dayTicks(days("2026-12-01", 20), 400)[0].t, /^\d+ Dec$/);
+  assert.match(dayTicks(days("2024-09-18", 800), 900)[0].t, /^[A-Z][a-z]{2} 202\d$/);
+  assert.ok(dayTicks(days("2025-12-24", 360), 320).length <= 4);
+  assert.deepEqual(dayTicks(["2026-01-01"], 300), []);
 });
