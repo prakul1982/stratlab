@@ -227,10 +227,13 @@ def _scan_alert_ok(profile: dict) -> bool:
 
 
 def alert_quotes(region: str, syms: list[str]) -> dict:
-    """Quotes for the alerts that fire on a price: India's from the broker's live feed alone, in one call. While it is down there are none
-    and the alerts wait for it (Release 242: they went on from a delayed price, so one could fire 15 minutes late as if it were live)."""
-    if region == "IN":
-        return kite.quote(syms) if kite.ready() else {}
+    """Quotes for a batch of stocks: one broker call for India when the feed is up, else the research quotes. Those are marked `delayed` for
+    India, and an alert that fires on one says so with the time of that price (stock_alerts.evaluate, Release 242). Never a kept price."""
+    if region == "IN" and kite.ready():
+        try:
+            return kite.quote(syms)
+        except Exception:
+            pass
     return research_hub.quotes(region, syms)
 
 
@@ -3085,14 +3088,8 @@ def alert_seed(region: str, sym: str) -> dict | None:
     that can't be reached doesn't block saving; a stock with no price does."""
     try:
         q = alert_quotes(region, [sym]) or {}
-        live = region != "IN" or kite.ready()
     except Exception:
-        q, live = {}, False
-    if region == "IN" and not live and not q:
-        # the live feed is down: the alert starts from its first live price; a delayed one only says that the stock exists
-        delayed = _quiet(research_hub.quotes, region, [sym])
-        if not delayed or (delayed.get(sym) or {}).get("price") is not None:
-            return None
+        return None
     hit = q.get(sym)
     if not hit or not isinstance(hit.get("price"), (int, float)):
         err(400, "no_price", f"There's no price for {sym} in {'India' if region == 'IN' else 'the US'}. Check the ticker.")
@@ -3117,7 +3114,9 @@ def alert_note(a: dict, q: dict | None) -> str | None:
     if a["kind"] != "price" or not isinstance(p, (int, float)) or (a.get("state") or {}).get("side") != a["op"]:
         return None
     m = stock_alerts.money
-    return (f"{a['symbol']} is already {a['op']} {m(a['value'], a['region'])} (now {m(p, a['region'])}), so the alert "
+    late = stock_alerts.as_of(q, a["region"])
+    at = f"{m(p, a['region'])}, {late}" if late else f"now {m(p, a['region'])}"
+    return (f"{a['symbol']} is already {a['op']} {m(a['value'], a['region'])} ({at}), so the alert "
             f"fires the next time it crosses {a['op']} it.")
 
 

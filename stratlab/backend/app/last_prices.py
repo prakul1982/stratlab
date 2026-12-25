@@ -5,7 +5,7 @@ and, behind it, the same source delayed. When none of them answers, a read-only 
 today's: a price of an earlier session comes back without a day's change and marked `stale`, and every row from here is marked `kept`.
 
 Only pages that are read ask for these (Research.page_quotes, the Market Watch board, the index levels, a company's page). Never orders, paper
-trades, alerts or option chains: those take a price only from its own source.
+trades, alerts or option chains (an Indian alert may go on from the delayed price of the moment, saying so: stock_alerts.as_of).
 
 Bounded: KEEP symbols a market, the ones read longest ago dropped first, in memory and in one setting a market written at most every
 WRITE_EVERY seconds by the read that brings a new price (no job of its own). A price older than KEEP_DAYS is not shown at all."""

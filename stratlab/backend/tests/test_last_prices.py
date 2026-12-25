@@ -1,6 +1,6 @@
 """Release 242: a price source that doesn't answer never leaves a read-only page blank, and never passes an old price off as today's.
-India: broker, then the delayed source, then the last price we read. Everywhere else: its one source, then the last price we read. Alerts,
-orders, paper trades and option chains take none of it."""
+India: broker, then the delayed source, then the last price we read. Everywhere else: its one source, then the last price we read. Orders,
+paper trades and option chains take none of it; an alert may go on from India's delayed price, saying so, and never from a kept one."""
 import json
 import time
 from datetime import datetime, timedelta, timezone
@@ -156,17 +156,8 @@ def test_an_indian_company_page_keeps_a_dated_price_when_the_broker_is_refused(w
 
 
 # ---------- never where a live price is needed ----------
-def test_no_alert_order_or_chain_takes_a_fallback_price(w, monkeypatch):
+def test_no_alert_order_or_chain_takes_a_kept_price():
     from app import main
-    asked = []
-    monkeypatch.setattr(main.research_hub, "quotes", lambda r, s: asked.append(r) or {x: {"price": 5.0} for x in s})
-    monkeypatch.setattr(main.kite, "ready", lambda: False)
-    assert main.alert_quotes("IN", ["INFY"]) == {} and asked == []
-    assert main.alert_quotes("US", ["AAPL"])["AAPL"]["price"] == 5.0
-    assert main.alert_seed("IN", "INFY") is None                    # the alert may be saved, and starts from its first live price
-    monkeypatch.setattr(main.research_hub, "quotes", lambda r, s: {x: None for x in s})
-    with pytest.raises(Exception):
-        main.alert_seed("IN", "NOSUCH")
     # nothing that trades or alerts names the kept prices or the pages' read of them
     import pathlib
     app = pathlib.Path(main.__file__).parent
@@ -183,6 +174,29 @@ def test_a_holdings_stamp_is_the_oldest_kept_price_beside_fresh_ones(w):
     fresh = {"price": 1.0, "at": datetime.now(timezone.utc).isoformat()}
     assert main._prices_at([fresh, {"price": 2.0, "kept": True, "at": "2026-10-14T19:59:00+00:00"}]).startswith("2026-10-14T19:59")
     assert not main._prices_at([fresh]).startswith("2026-10-14T19:59")
+
+
+# ---------- alerts: on from a delayed price, said so, in the order of the trades ----------
+def test_alert_quotes_fall_to_the_delayed_price_and_a_new_alert_starts_from_it(w, monkeypatch):
+    from app import main
+    at = "2026-10-14T05:02:00+00:00"
+    delayed = {"price": 5.0, "at": at, "delayed": True}
+    monkeypatch.setattr(main.research_hub, "quotes", lambda r, s: {x: dict(delayed) if x == "INFY" else None for x in s})
+
+    def refused(*a, **k):
+        raise RuntimeError("Incorrect access_token")
+    for off in (lambda: monkeypatch.setattr(main.kite, "quote", refused), lambda: monkeypatch.setattr(main.kite, "ready", lambda: False)):
+        off()
+        assert main.alert_quotes("IN", ["INFY"]) == {"INFY": delayed}
+    seed = main.alert_seed("IN", "INFY")
+    a = {"kind": "price", "op": "above", "value": 4.0, "region": "IN", "symbol": "INFY"}
+    a["state"] = main.stock_alerts._seed(a, seed)
+    assert a["state"] == {"side": "above", "at": at}
+    with time_machine.travel(datetime(2026, 10, 14, 11, 0, tzinfo=IST), tick=False):
+        assert "(₹5, price delayed, as of 10:32 am)" in main.alert_note(a, seed)
+    with pytest.raises(Exception) as e:
+        main.alert_seed("IN", "NOSUCH")
+    assert "no_price" in str(getattr(e.value, "detail", e.value))
 
 
 # ---------- US and the other markets ----------
