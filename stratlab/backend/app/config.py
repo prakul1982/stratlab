@@ -186,6 +186,8 @@ class Settings:
     OPTION_SNAPSHOT_KEEP_DAYS = int(_env("OPTION_SNAPSHOT_KEEP_DAYS", "120") or 120)
     # a second Postgres (on Railway) for the bulky market-wide data, so the main database stays small (app/market_store.py)
     MARKET_DATABASE_URL = _env("MARKET_DATABASE_URL")
+    # private Pro links (pro_pass.py), as JSON: {"<code>": {"label", "days", "seats", "ends"}}. Codes are secret: never in the code base
+    PRO_LINKS = _env("PRO_LINKS")
     # the main database's size limit in MB (Supabase's free plan: 500), for the warning in Admin and the daily check
     DB_LIMIT_MB = int(_env("DB_LIMIT_MB", "500") or 500)
     # the size of the Railway Postgres volume in MB, when set: the server can't read it (it is the volume's, not the
