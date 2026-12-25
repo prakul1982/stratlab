@@ -10,8 +10,10 @@ import { eyebrowOf } from "../lib/eyebrow";
 import {
   askLine, comparePage, compareState, deckPath, deckTitle, LEAST, MOST, namesSaid, parseSymbols, webPath, withoutSymbol, withSymbol, type CompareWeb,
 } from "../lib/compareDeck";
-import { Card, CardHead, EmptyState, ErrorState, Field, Notice, PageHeader, PlanNote, StockPicker, Working } from "../components/kit";
-import { RegionSwitch } from "../components/Research";
+import { CMP_ALLOWED, CMP_VIEW, ComparePicture, PickedCompany } from "../components/ComparePicture";
+import { FilterBar, Pick } from "../components/viz";
+import { useViewState } from "../lib/viewState";
+import { Card, CardHead, ErrorState, Field, Notice, PageHeader, PlanNote, StockPicker, Working } from "../components/kit";
 import { DocSpecView } from "../components/theme/DocSpecView";
 import { Download } from "../components/Icons";
 
@@ -26,6 +28,7 @@ export function CompareDeckPage() {
   const region: "IN" | "US" = params.get("region") === "US" ? "US" : "IN";
   const syms = parseSymbols(params.get("symbols"));
   const key = `${region}:${syms.join(",")}`;
+  const { view, set, reset, changed } = useViewState("compare", CMP_VIEW, CMP_ALLOWED);
   const [web, setWeb] = useState<CompareWeb | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
@@ -92,44 +95,38 @@ export function CompareDeckPage() {
     <div className="k-page" data-testid="compare-deck-page">
       <PageHeader eyebrow={eyebrowOf("/research/compare")} title="Compare companies, page by page"
         lede="Two to four companies side by side: size and growth, margins, returns, their industry's own measures, balance sheet, cash, valuation, ownership and flags, from each company's filings. As a page here, and as one deck to download." />
-      <Card label="The companies">
-        <CardHead title={`The companies (${syms.length} of ${MOST})`} actions={<RegionSwitch region={region} setRegion={(r) => { if (r !== region) setSyms([], r === "US" ? "US" : "IN"); }} />} />
-        <div className="cmpd-picks" data-testid="compare-picks">
-          {syms.map((s) => (
-            <span key={s} className="cmpd-pick">
-              <Link className="link" to={`/research/${region}/${encodeURIComponent(s)}`}>{names[s] ?? s}</Link>
-              <button type="button" className="cmpd-x" aria-label={`Remove ${names[s] ?? s}`} onClick={() => setSyms(withoutSymbol(syms, s))}>×</button>
-            </span>
-          ))}
+      <FilterBar label="What is compared" changed={changed} onReset={reset} count={`${syms.length} of ${MOST} companies`}>
+        <Pick label="Market" value={region} onChange={(v) => { if (v !== region) setSyms([], v === "US" ? "US" : "IN"); }} options={[{ value: "IN", label: "India" }, { value: "US", label: "United States" }]} />
+      </FilterBar>
+      {/* the picture (Release 241, owner: "never a ready pair": boxes to put companies in, and a quiet question mark in the picture's place until two are picked) */}
+      <Card label="The companies" className="viz-hero" testId="compare-picture">
+        <ComparePicture region={region} syms={syms} view={view} set={set} head={(cs) => (
+          <div className="cmp-boxes" data-testid="compare-picks" data-n={Math.max(2, Math.min(MOST, syms.length + (syms.length > 1 ? 1 : 0)))}>
+            {syms.map((s, i) => <PickedCompany key={s} region={region} sym={s} c={cs[i]} tone={i} onRemove={() => setSyms(withoutSymbol(syms, s))} />)}
+            {syms.length < MOST && Array.from({ length: Math.max(1, LEAST - syms.length) }, (_, k) => (
+              <Field key={`${syms.length}-${k}`} label={syms.length >= LEAST ? "Add a company" : syms.length + k ? "Second company" : "First company"}>
+                {(id) => <StockPicker id={id} market={region} clearOnPick listedOnly placeholder="Name or symbol" onPick={(s) => setSyms(withSymbol(syms, s))} />}
+              </Field>))}
+          </div>)} />
+        <div className="cmp-more">
+          {syms.length >= LEAST && (
+            <div className="k-row cmpd-files">
+              <button type="button" className="btn sm" disabled={making != null} onClick={() => { void file("pdf"); }} data-testid="compare-pdf"
+                title={locked ? companyDeckLock() : "The whole comparison as a PDF"}><Download size={16} />{making === "pdf" ? "Making the PDF…" : "Download PDF"}</button>
+              <button type="button" className="btn quiet sm" disabled={making != null} onClick={() => { void file("pptx"); }} data-testid="compare-pptx"
+                title={locked ? companyDeckLock() : "The whole comparison as a PowerPoint"}><Download size={16} />{making === "pptx" ? "Making the PowerPoint…" : "PowerPoint"}</button>
+              <span className="k-small k-muted">One deck of the month, in either format.</span>
+            </div>
+          )}
+          <p className="k-small" data-testid="compare-to-two">
+            <Link className="link" to={`/research/compare?region=${region}${syms[0] ? `&a=${encodeURIComponent(syms[0])}` : ""}${syms[1] ? `&b=${encodeURIComponent(syms[1])}` : ""}`}>
+              Two companies with an AI read of where they differ</Link>
+          </p>
+          {making && fileNote && <Working small label={fileNote} />}
+          {!making && fileNote && <p className="k-small k-muted" role="status">{fileNote}</p>}
         </div>
-        {syms.length < MOST && (
-          <Field label={syms.length ? "Add a company" : "First company"}>
-            {(id) => <StockPicker id={id} market={region} clearOnPick listedOnly placeholder="Name or symbol, e.g. HDFC Bank"
-              onPick={(s) => setSyms(withSymbol(syms, s))} />}
-          </Field>
-        )}
-        {syms.length >= LEAST && (
-          <div className="k-row cmpd-files">
-            <button type="button" className="btn sm" disabled={making != null} onClick={() => { void file("pdf"); }} data-testid="compare-pdf"
-              title={locked ? companyDeckLock() : "The whole comparison as a PDF"}><Download size={16} />{making === "pdf" ? "Making the PDF…" : "Download PDF"}</button>
-            <button type="button" className="btn quiet sm" disabled={making != null} onClick={() => { void file("pptx"); }} data-testid="compare-pptx"
-              title={locked ? companyDeckLock() : "The whole comparison as a PowerPoint"}><Download size={16} />{making === "pptx" ? "Making the PowerPoint…" : "PowerPoint"}</button>
-            <span className="k-small k-muted">One deck of the month, in either format.</span>
-          </div>
-        )}
-        <p className="k-small" data-testid="compare-to-two">
-          <Link className="link" to={`/research/compare?region=${region}${syms[0] ? `&a=${encodeURIComponent(syms[0])}` : ""}${syms[1] ? `&b=${encodeURIComponent(syms[1])}` : ""}`}>
-            Two companies with an AI read of where they differ →</Link>
-        </p>
-        {making && fileNote && <Working small label={fileNote} />}
-        {!making && fileNote && <p className="k-small k-muted" role="status">{fileNote}</p>}
       </Card>
 
-      {syms.length < LEAST && (
-        <EmptyState title={syms.length ? "Add one more company" : "Pick two to four companies"}>
-          Companies of one market. A company page's or the screener's Compare brings its companies here too.
-        </EmptyState>
-      )}
       {error && <ErrorState title="The companies couldn't be compared">{error}</ErrorState>}
       {!error && state === "preparing" && <Working label={web?.message || `Preparing the comparison of ${said} from their filings`} />}
       {!error && state === "locked" && <PlanNote plan="basic">{companyDeckLock()}</PlanNote>}
