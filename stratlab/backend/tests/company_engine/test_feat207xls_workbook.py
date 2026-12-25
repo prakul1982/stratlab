@@ -347,7 +347,7 @@ def test_the_route_follows_a_company_decks_plan_rules_and_counts_only_a_file_sen
         r = c.get("/research/deep/ACME/workbook")
         assert r.status_code == 200 and r.content == b"PK-workbook" and r.headers["content-type"].startswith(serve.XLSX_MIME)
         assert 'filename="ACME-model.xlsx"' in r.headers["content-disposition"]
-        assert sorted(counted) == sorted(["deepdive", "deepdive:IN:ACME", "deck", "deck:IN:ACME"])      # the company's deck of the month
+        assert sorted(counted) == sorted(["deepdive", "deepdive:IN:ACME", "deck", "deck:IN:ACME", "file:deck"])      # the company's deck of the month; the file sent (Release 229)
         assert seen["sym"] == "ACME" and seen["audience"] == "pro"
     finally:
         main.app.dependency_overrides.pop(current_profile, None)

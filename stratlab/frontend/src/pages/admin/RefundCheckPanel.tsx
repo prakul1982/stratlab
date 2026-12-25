@@ -31,7 +31,7 @@ export function RefundCheckPanel() {
     <Card id="admin-refund-check" label="Can this be refunded?" testId="admin-refund-check">
       <CardHead title="Can this be refunded?" info="Type the email of the person asking. Each payment says whether the rules on the Refunds page still give it back, from what they have downloaded since. Someone charged twice, or for something that doesn't work, is always refunded whatever this says. To refund one, find the payment by its id in Razorpay." />
       <form className="k-row" onSubmit={(e) => void look(e)}>
-        <label className="k-field"><span>Their email</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" required /></label>
+        <label className="k-field"><span>Their email</span><input className="k-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" required /></label>
         <button type="submit" className="btn" disabled={busy}>{busy ? "Looking…" : "Look up"}</button>
       </form>
       {v && (!v.found ? <p className="k-small" role="status">No account uses {v.email}.</p>

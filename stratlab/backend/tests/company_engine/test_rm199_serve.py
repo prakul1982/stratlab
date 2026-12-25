@@ -167,6 +167,6 @@ def test_the_route_counts_a_deck_only_when_a_file_is_sent(settings, monkeypatch)
         answer[0] = b"%PDF-engine"
         r = c.get("/research/deep/ACME/deck?format=pdf")
         assert r.status_code == 200 and r.content == b"%PDF-engine" and sorted(counted) == sorted(["deepdive", "deepdive:IN:ACME",
-                                                                                                   "deck", "deck:IN:ACME"])
+                                                                                                   "deck", "deck:IN:ACME", "file:deck"])      # (Release 229: a file sent is noted, for refunds)
     finally:
         main.app.dependency_overrides.pop(current_profile, None)

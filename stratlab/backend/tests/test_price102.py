@@ -327,7 +327,7 @@ def test_the_free_deck_route_gives_one_marked_pdf_a_month(monkeypatch):
     monkeypatch.setattr(theme_routes, "market_day", lambda r: datetime(2026, 11, 28).date())
     free = {"id": "u1", "plan": "free", "_plan": "free", "created_at": "2026-11-20T00:00:00+05:30"}
     assert theme_routes.theme_dive_deck("Defence", "IN", "pdf", profile=free).status_code == 200
-    assert made == [("Defence", "pdf", True)] and usage == ["deck", "deck:theme:IN:defence"]
+    assert made == [("Defence", "pdf", True)] and usage == ["deck", "deck:theme:IN:defence", "file:deck"]          # (Release 229: a file sent is noted, for refunds)
     assert theme_routes.theme_dive_deck("Defence", "IN", "pdf", profile=free).status_code == 200      # the same theme again: not counted
     assert usage.count("deck") == 1
     with pytest.raises(HTTPException) as e:
