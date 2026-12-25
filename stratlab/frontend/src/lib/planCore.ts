@@ -4,6 +4,10 @@
  * The server's plans.py is the source of truth: tests/test_plan_copy.py fails when these numbers drift from it, and
  * the same amounts must be set on the Razorpay plans. */
 
+/** How paper options trade (release 236: a customer read "options" on Plans, and met the limit only inside the builder). Every line that
+ *  offers them says it: unit/trader236.test.mjs. */
+export const SAME_DAY = "same-day only";
+
 export type PlanId = "free" | "basic" | "pro";
 export const PLAN_IDS: PlanId[] = ["free", "basic", "pro"];
 export const PLAN_NAME: Record<PlanId, string> = { free: "Free", basic: "Basic", pro: "Pro" };
@@ -82,13 +86,13 @@ export const KEY: Record<PlanId, string[]> = {
     `${L.free.stock_alerts} stock alerts, ${L.free.screens} saved screen, ${L.free.holdings} holdings`],
   basic: ["Everything in Free, with no ads",
     `${L.basic.backtests_per_month} backtests and ${L.basic.ai_builds_per_month} AI builds a month, all 20+ indicators`,
-    `Paper trade ${L.basic.live_limit} strategies at a time, with options and whole groups`,
+    `Paper trade ${L.basic.live_limit} strategies at once, groups and options (${SAME_DAY})`,
     "Full trade journal, alerts and the daily Market Brief by email",
     `${L.basic.deepdives_per_month} company analyses and ${L.basic.decks_per_month} slide decks a month`],
   pro: ["Everything in Basic",
     `Unlimited backtests, analyses and decks; up to ${AI_BUILDS_PER_DAY} AI builds a day`,
     `Paper trade ${L.pro.live_limit} strategies at a time, groups of up to ${L.pro.group_size}`,
-    "Indian F&O in notebooks, and options on your own rules' signals",
+    `Indian F&O tests, and paper options (${SAME_DAY}) on your own rules`,
     // LIVE7B-026: Basic has Tax tools' dividends; what Pro adds there is the advance tax and the long-term exemption
     "Advance tax, long-term exemption, ITR export, StratLab in your AI app"],
 };

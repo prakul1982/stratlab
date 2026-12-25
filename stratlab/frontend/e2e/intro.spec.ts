@@ -184,7 +184,7 @@ test("the welcome starts the picked space's tour; the other spaces are offered o
   await expect(trade).toContainText("Describe an idea", { timeout: 30_000 });
   // a locked part says its plan, in facts
   for (let i = 0; i < 3; i++) await trade.getByRole("button", { name: "Next" }).click();
-  await expect(trade).toContainText("Options paper trading at set times: on the Basic plan.", { timeout: 30_000 });
+  await expect(trade).toContainText("Options paper trading at set times, same-day only: on the Basic plan.", { timeout: 30_000 });
   // a reload mid-tour comes back on the same step
   await page.reload();
   await expect(page.getByRole("dialog", { name: "Tour: Trade" })).toContainText("4 of 5", { timeout: 30_000 });

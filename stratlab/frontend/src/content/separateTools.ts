@@ -26,7 +26,7 @@ export const SEPARATE_TOOLS: ToolPrice[] = [
     low: 2990, high: 2990, price: "₹2,990 a year (list price)",
     source: "https://help.trendlyne.com/support/solutions/articles/84000352549-what-types-of-trendlyne-subscriptions-are-available-",
     sourceName: "help.trendlyne.com", asOf: "24 Oct 2026" },
-  { part: "Options analytics", pro: "Option chains, multi-leg structures and paper trading them at the real bid and ask", tool: "Sensibull Pro",
+  { part: "Options analytics", pro: "Option chains, multi-leg structures and paper trading them (same-day only) at the real bid and ask", tool: "Sensibull Pro",
     low: 9600, high: 11328, price: "about ₹800 a month, plus 18% GST", note: "Free for Zerodha clients.",
     source: "https://forum.5paisa.com/portal/en/kb/articles/what-are-the-subscription-and-brokerage-charges-for-sensibull",
     sourceName: "5paisa: Sensibull charges", asOf: "24 Oct 2026" },
