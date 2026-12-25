@@ -340,3 +340,12 @@ file's git history before clean225.
 - Design brief: `stratlab/docs/engine/design-brief.md`.
 - Reports: `scratchpad/lanes20/*-report.md` (design, vet, ops, data, f4).
 - v2 sample decks: `scratchpad/v2deck/round6/` (fmcg, it-services, private-banks), built from live captures.
+
+### 0e. Release 241, the graphics round (owner, 26 Dec 2026, about 1:30 am IST)
+The owner's picks, from pictures shown first: **company first card** = price and returns on the left, the year's line on the right, six figures,
+the downloads row; **theme first card** = the middle company's year and its returns against the index on the left, every company as a circle
+(size = market value, place = 1-year move, line = the index) on the right, "What it's made of" band, six figures, the downloads row.
+"Probably we should add these kind of graphics in our deck too" and "do this to our whole website and everywhere else where it's possible".
+Order: the two cards; the decks (theme, company, comparison, guide), drawn by our code with no AI call; then the other pages, pictures in batches
+before each goes live. One shared set of graphics: `frontend/src/components/viz/` on the web, `backend/app/theme_engine/viz/` in the decks.
+Local branch `viz241`, on top of `rel240`. Not started before this note: nothing of it is live.
