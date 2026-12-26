@@ -64,7 +64,7 @@ test("admin: a left menu of seven groups, every page its own address under its o
     await menu.locator(".adm-link", { hasText: g.label }).click();
     await expect(h1).toHaveText(pages[0].label, { timeout: 30_000 });
     for (const p of pages.slice(1)) {
-      if (phone) { await page.getByTestId("admin-pages").click(); await page.getByRole("option", { name: p.label, exact: true }).click(); }
+      if (phone) { await page.getByTestId("admin-pages").selectOption({ label: p.label }); }
       else await menu.locator(".adm-page").getByText(p.label, { exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`${placePath(p)}(\\?|$)`));
       await expect(h1).toHaveText(p.label, { timeout: 30_000 });
@@ -157,7 +157,7 @@ test("admin home: what needs you, four key numbers, every job and source at a gl
   await fold("numbers");
   const table = page.getByLabel("Today and this month");
   for (const row of ["Money today", "Joined today", "Joined this week", "Active in 7 days", "On Free, Basic and Pro", "Experiments this month", "AI builds this month", "AI reads this month", "Emails sent today", "Paper trading sessions now",
-    "Server errors since the restart", "Jobs and sources that are fine", "Jobs failing", "AI spend"]) await expect(table.getByText(row, { exact: true })).toBeVisible();
+    "Server errors since the restart", "Jobs and sources that are fine", "Jobs failing", "AI spend"]) await expect(table.getByRole("rowheader").filter({ hasText: new RegExp(`^${row}`) }).first()).toBeVisible();      // on a phone its note is in the same cell
   await fold("services");
   await fold("feeds");
   const services = page.getByRole("list", { name: "Services" }), feeds = page.getByRole("list", { name: "Every job" });
@@ -258,7 +258,8 @@ test("admin users: a calm table filtered by plan, a … button per row, and dele
   // (changed on purpose, site87, owner 21 Nov: no paging on a list; every user is in the table, which scrolls inside a block no taller
   // than the screen, its header row in view)
   await expect(page.getByRole("navigation", { name: "Pages", exact: true })).toHaveCount(0);
-  const usersBox = await table.evaluate((t) => { let el: HTMLElement | null = t as HTMLElement; while (el && getComputedStyle(el).overflowY !== "auto" && getComputedStyle(el).overflowY !== "scroll") el = el.parentElement; return el ? el.getBoundingClientRect().height : t.getBoundingClientRect().height; });
+  // (changed on purpose, admin245 and the phone lists rule, scrollRows.ts: the list is the last thing on its page now, so on a phone it moves with the page)
+  const usersBox = info.project.name === "phone" ? 0 : await table.evaluate((t) => { let el: HTMLElement | null = t as HTMLElement; while (el && getComputedStyle(el).overflowY !== "auto" && getComputedStyle(el).overflowY !== "scroll") el = el.parentElement; return el ? el.getBoundingClientRect().height : t.getBoundingClientRect().height; });
   expect(usersBox, "the users' block fits the screen").toBeLessThanOrEqual(page.viewportSize()!.height);
   // filter by plan, sent to the server
   await page.getByRole("radiogroup", { name: "Plan" }).getByRole("radio", { name: "Pro" }).click();
