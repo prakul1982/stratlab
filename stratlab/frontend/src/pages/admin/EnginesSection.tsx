@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
+import { useApp } from "../../lib/app";
 import { fmtDate, IST } from "../../lib/format";
-import { Card, CardHead, ErrorState, Skeleton, Stat, StatRow } from "../../components/kit";
-import { AskDeckPanel } from "./AskDeckPanel";
-import { CompanyDeckPanel } from "./CompanyDeckPanel";
-import { EngineSwitchPanel } from "./EngineSwitchPanel";
+import { Card, CardHead, EmptyState, ErrorState, Skeleton, Stat, StatRow } from "../../components/kit";
 import { ThemeRollupPanel } from "./ThemeRollupPanel";
 import type { Switches } from "./engines";
 
@@ -12,7 +10,7 @@ type ThemeRef = { id: string; label: string; q: string; region: string };
 type Month = { since: string; theme: number; company: number; compare: number };
 
 /** admin209: how many theme decks, company decks and comparisons people opened or downloaded this month (GET /admin/decks): counts only. */
-function DecksMonth() {
+export function DecksMonth() {
   const [m, setM] = useState<Month | null>(null);
   const [bad, setBad] = useState(false);
   const load = useCallback(() => { setBad(false); api<Month>("/admin/decks").then(setM, () => setBad(true)); }, []);
@@ -31,22 +29,15 @@ function DecksMonth() {
   );
 }
 
-/** Admin → Decks and engines (admin209; was the second half of Library): the decks people opened, how the theme engine serves each theme and
- * the company engine each company's deck, with the owner's switches, grades, known issues and rollback; Ask this analysis; and a kept
- * theme's roll-up of its companies' checks. A panel about decks or the engines goes here: one more card below. */
-export function EnginesSection() {
-  const [themes, setThemes] = useState<ThemeRef[]>([]);
-  // the themes the engine has built, from the switches' read: the roll-up needs a built engine model, so these are the ones it can read
-  const onLoad = useCallback((s: Switches) => {
-    setThemes(s.themes.map((t) => ({ id: `${t.region}:${t.theme_id}`, label: t.theme, q: t.theme, region: t.region })));
-  }, []);
-  return (
-    <>
-      <DecksMonth />
-      <EngineSwitchPanel onLoad={onLoad} />
-      <CompanyDeckPanel />
-      <AskDeckPanel />
-      {themes.length > 0 && <ThemeRollupPanel themes={themes} />}
-    </>
-  );
+/** Admin → Decks and library → A theme's companies: a theme's roll-up of its companies' checks. It needs a built model, so the themes offered are the ones the engine
+ * has built, from the switches' own read. */
+export function RollupPage() {
+  const { fail } = useApp();
+  const [themes, setThemes] = useState<ThemeRef[] | null>(null);
+  useEffect(() => {
+    api<Switches>("/admin/theme-engine/modes").then((s) => setThemes(s.themes.map((t) => ({ id: `${t.region}:${t.theme_id}`, label: t.theme, q: t.theme, region: t.region }))))
+      .catch((e) => { setThemes([]); fail(e); });
+  }, [fail]);
+  if (!themes) return <Card label="Loading the themes"><Skeleton label="Loading the themes" lines={3} /></Card>;
+  return themes.length ? <ThemeRollupPanel themes={themes} /> : <Card label="Themes"><EmptyState title="No theme is built yet">A theme is listed here once its deck has been made.</EmptyState></Card>;
 }

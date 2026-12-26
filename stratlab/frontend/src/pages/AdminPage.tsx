@@ -1,79 +1,97 @@
-import { Fragment, lazy, Suspense, type ComponentType } from "react";
-import { Navigate, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
+import { lazy, Suspense, type ComponentType } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useApp } from "../lib/app";
+import { useDocTitle } from "../lib/title";
 import { Card, PageHeader } from "../components/kit";
+import { CalmHead } from "../components/viz";
 import { AccountWait } from "../components/AccountWait";
-import { AdminData, SECTIONS, useAdmin } from "./admin/AdminContext";
-import { attention } from "./admin/attention";
-import { OverviewSection } from "./admin/OverviewSection";
+import { AdminData } from "./admin/AdminContext";
+import { AdminMenu, RefreshButton } from "./admin/AdminMenu";
+import { HomePage } from "./admin/HomePage";
+import { moved, placeAt, PLACES } from "./admin/places";
 import "./admin/admin.css";
 import { importWithRetry } from "../lib/lazyRetry";
 import { Opening } from "../components/LoadGuard";
 
 const load = <K extends string>(get: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(() => importWithRetry(get).then((m) => ({ default: m[name] })));
+const users = () => import("./admin/UsersSection"), small = () => import("./admin/pages"), quality = () => import("./admin/QualitySection");
+const engines = () => import("./admin/EnginesSection"), kept = () => import("./admin/LibrarySection"), system = () => import("./admin/SystemSection");
 
-/** Each section's page, by its path in SECTIONS (Overview is in the first load: it is where Admin opens). */
+/** Each page's view, by its group and path in places.ts (Home is in the first load: it is where Admin opens). */
 const VIEWS: Record<string, ComponentType> = {
-  "": OverviewSection,
-  users: load(() => import("./admin/UsersSection"), "UsersSection"),
-  money: load(() => import("./admin/MoneySection"), "MoneySection"),
-  feedback: load(() => import("./admin/FeedbackSection"), "FeedbackSection"),
-  social: load(() => import("./admin/SocialSection"), "SocialSection"),
-  emails: load(() => import("./admin/EmailSection"), "EmailSection"),
-  data: load(() => import("./admin/DataSection"), "DataSection"),
-  quality: load(() => import("./admin/QualitySection"), "QualitySection"),
-  library: load(() => import("./admin/LibrarySection"), "LibrarySection"),
-  engines: load(() => import("./admin/EnginesSection"), "EnginesSection"),
-  system: load(() => import("./admin/SystemSection"), "SystemSection"),
+  "people/users": load(users, "UsersSection"),
+  "people/ending": load(small, "EndingPage"),
+  "people/tests": load(users, "TestAccountsCard"),
+  "people/view-as": load(small, "ViewAsPage"),
+  "people/invites": load(small, "InvitesPage"),
+  "people/feedback": load(() => import("./admin/FeedbackSection"), "FeedbackSection"),
+  "people/leaving": load(() => import("./admin/ExitSurveyPanel"), "ExitSurveyPanel"),
+  "people/live": load(() => import("./admin/LivePanel"), "LivePanel"),
+  "money/payments": load(() => import("./admin/PaymentsPage"), "PaymentsPage"),
+  "money/decks": load(() => import("./admin/DeckPassPanel"), "DeckPassPanel"),
+  "money/refunds": load(() => import("./admin/RefundCheckPanel"), "RefundCheckPanel"),
+  "money/offers": load(small, "OffersPage"),
+  "money/prices": load(() => import("./admin/PricesPanel"), "PricesPanel"),
+  "money/invoices": load(small, "InvoicesPage"),
+  "posts/emails": load(() => import("./admin/EmailSection"), "EmailSection"),
+  "posts/follows": load(() => import("./admin/FollowsPanel"), "FollowsPanel"),
+  "posts/signup": load(() => import("./admin/GrowthPanel"), "GrowthPanel"),
+  "posts/linkedin": load(() => import("./admin/SocialSection"), "SocialSection"),
+  "posts/blog": load(() => import("./admin/BlogPanel"), "BlogPanel"),
+  "posts/maker": load(() => import("./admin/MakerPanel"), "MakerPanel"),
+  "data/jobs": load(() => import("./admin/JobsPage"), "JobsPage"),
+  "data/sources": load(() => import("./admin/SourcesPage"), "SourcesPage"),
+  "data/broker": load(() => import("./admin/BrokerPage"), "BrokerPage"),
+  "data/holidays": load(small, "HolidaysPage"),
+  "data/funds": load(() => import("./admin/FundHousesPanel"), "FundHousesPanel"),
+  "data/ipos": load(() => import("./admin/IpoPage"), "IpoPage"),
+  "data/customers": load(() => import("./admin/SupplyQueuePanel"), "SupplyQueuePanel"),
+  "data/updates": load(() => import("./admin/UpdatesPage"), "UpdatesPage"),
+  "decks/month": load(engines, "DecksMonth"),
+  "decks/themes": load(() => import("./admin/EngineSwitchPanel"), "EngineSwitchPanel"),
+  "decks/companies": load(() => import("./admin/CompanyDeckPanel"), "CompanyDeckPanel"),
+  "decks/ask": load(() => import("./admin/AskDeckPanel"), "AskDeckPanel"),
+  "decks/rollup": load(engines, "RollupPage"),
+  "decks/kept": load(kept, "KeptThemes"),
+  "decks/files": load(kept, "KeptFiles"),
+  "decks/strangers": load(kept, "Strangers"),
+  "decks/results": load(kept, "KeptResults"),
+  "decks/rebuild": load(() => import("./admin/PagesRebuildPanel"), "PagesRebuildPanel"),
+  "checks/features": load(() => import("./admin/PlatformPanel"), "PlatformPanel"),
+  "checks/market": load(quality, "MarketPage"),
+  "checks/audit": load(quality, "AuditPage"),
+  "checks/notes": load(quality, "NotesPage"),
+  "checks/reported": load(quality, "ReportedPage"),
+  "checks/rules": load(() => import("./admin/RulesPanel"), "RulesPanel"),
+  "system/errors": load(system, "ErrorsPage"),
+  "system/ai": load(small, "AIPage"),
+  "system/services": load(system, "ServicesPage"),
+  "system/storage": load(() => import("./admin/StoragePanel"), "StoragePanel"),
+  "system/memory": load(() => import("./admin/MemoryPage"), "MemoryPage"),
+  "system/fixed": load(small, "FixedPage"),
+  "system/build": load(system, "BuildPage"),
 };
-
-/** Old links: /admin?tab=services and the like open the section that took over from that tab. */
-function OldTab() {
-  const [params] = useSearchParams();
-  const tab = params.get("tab") ?? "";
-  const hit = SECTIONS.find((s) => s.tabs.includes(tab));
-  return hit && hit.path ? <Navigate to={`/admin/${hit.path}`} replace /> : <OverviewSection />;
-}
-
-const TAIL = / (and growth|and jobs|and engines)$/;       // the part of a section's name a phone leaves out of its pill
-
-function Menu() {
-  const { ov, reported, jobs } = useAdmin();
-  const n = attention(ov, reported, jobs).length;
-  return (
-    <nav className="adm-menu" aria-label="Admin sections">
-      {SECTIONS.map((s, i) => (
-        <Fragment key={s.path}>
-        {/* admin209: a group's name over its first section (a desktop's column only: a phone's pills wrap without them) */}
-        {s.group && s.group !== SECTIONS[i - 1]?.group && <span className="adm-group">{s.group}</span>}
-        <NavLink to={s.path ? `/admin/${s.path}` : "/admin"} end={s.path === ""} className="adm-link">
-          {/* on a phone the longer names lose their tail, so the seven pills fit two rows, not three (LIVE1C-023); the tail stays in the name for screen readers */}
-          <span>{s.label.replace(TAIL, "")}{TAIL.test(s.label) && <span className="adm-tail">{s.label.match(TAIL)![0]}</span>}</span>
-          {s.path === "" && n > 0 && <span className="adm-count" aria-label={`${n} need attention`}>{n}</span>}
-        </NavLink>
-        </Fragment>
-      ))}
-    </nav>
-  );
-}
+/** The pages that write their own title, because it says what the page found. */
+const OWN_HEAD = new Set(["money/payments", "data/jobs", "data/sources"]);
 
 function Frame() {
-  const { pathname } = useLocation();
-  const { reload, loading } = useAdmin();
-  const here = SECTIONS.find((s) => (s.path ? pathname === `/admin/${s.path}` || pathname.startsWith(`/admin/${s.path}/`) : pathname === "/admin" || pathname === "/admin/")) ?? SECTIONS[0];
+  const { pathname, search, hash } = useLocation();
+  const to = moved(pathname, search);
+  useDocTitle(`Admin: ${placeAt(pathname)?.label ?? "Home"}`);
+  if (to) return <Navigate to={to + hash} replace />;           // an address from before Release 245
+  const here = placeAt(pathname), key = here && `${here.group}/${here.path}`;
   return (
     <div className="adm">
-      <Menu />
-      <div className="adm-main k-page">
-        <PageHeader eyebrow={`Admin · ${here.label}`} title={here.title} lede={here.lede}
-          actions={<button type="button" className="btn outline sm" disabled={loading} onClick={() => { reload(); }}>{loading ? "Refreshing…" : "Refresh"}</button>} />
-        <Suspense fallback={<Card label="Loading"><Opening label={`Loading ${here.label}`} /></Card>}>
+      <AdminMenu />
+      <div className="adm-main k-page" data-page={key ?? "home"}>
+        {here && !OWN_HEAD.has(key!) && <CalmHead title={here.label} lede={here.lede}><RefreshButton /></CalmHead>}
+        <Suspense fallback={<Card label="Loading"><Opening label={`Opening ${here?.label ?? "Admin"}`} /></Card>}>
           <Routes>
-            <Route index element={<OldTab />} />
-            {SECTIONS.filter((s) => s.path).flatMap((s) => {
-              const View = VIEWS[s.path];
-              return [<Route key={s.path} path={s.path} element={<View />} />, ...(s.sub ? [<Route key={`${s.path}/${s.sub}`} path={`${s.path}/${s.sub}`} element={<View />} />] : [])];
+            <Route index element={<HomePage />} />
+            {PLACES.flatMap((p) => {
+              const at = `${p.group}/${p.path}`, View = VIEWS[at];
+              return [<Route key={at} path={at} element={<View />} />, ...(p.sub ? [<Route key={`${at}/${p.sub}`} path={`${at}/${p.sub}`} element={<View />} />] : [])];
             })}
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
@@ -83,7 +101,7 @@ function Frame() {
   );
 }
 
-/** Admin: its own area, with a left menu of grouped sections (SECTIONS) and a page per job at /admin/... Only site owners get in. */
+/** Admin: its own area, seven groups of pages at /admin/<group>/<page>, each page one job (places.ts). Only site owners get in. */
 export function AdminPage() {
   const { me } = useApp();
   if (!me) return <div className="k-page"><PageHeader eyebrow="Admin" title="Admin" /><Card label="Opening admin"><AccountWait label="Opening admin" /></Card></div>;

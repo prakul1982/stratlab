@@ -5,7 +5,6 @@ import { fmtDateTime, IST } from "../../lib/format";
 import { ADMIN_TYPES, type FeedbackRow } from "../../lib/feedback";
 import { Card, CardHead, DataTable, EmptyState, Select, Skeleton, type Column } from "../../components/kit";
 import { useAdmin } from "./AdminContext";
-import { ExitSurveyPanel } from "./ExitSurveyPanel";
 
 const TYPE_NAME = Object.fromEntries(ADMIN_TYPES) as Record<string, string>;
 const STATUS: [FeedbackRow["status"], string][] = [["new", "New"], ["seen", "Seen"], ["fixed", "Fixed"]];
@@ -64,7 +63,6 @@ export function FeedbackSection() {
         : !rows.length ? <EmptyState title={type || status ? "No reports match" : "No feedback yet"}>Reports sent from the Feedback button show here, newest first.</EmptyState>
           : <DataTable label="Feedback reports" rows={rows} rowKey={(r) => r.id} columns={cols} stack />}
     </Card>
-    <ExitSurveyPanel />
     </>
   );
 }

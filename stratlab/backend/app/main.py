@@ -8994,17 +8994,21 @@ def admin_billing_activity(_=Depends(admin.admin_profile)):
         x.pop("user_id", None)
     months: dict[str, dict[str, float]] = {}
     bought: dict[str, dict[str, dict]] = {}            # month -> what was bought -> {"count", "by_currency"} (Release 245: the picture of the money)
+    paid: list[dict] = []                               # each invoice of the two years, for the page's own period, plan and search
     now = datetime.now(timezone.utc)
     for y in sorted({invoices.fy(now), invoices.fy(now - timedelta(days=365))}):
         for i in invoices.of_year(y):
             m = str(i.get("date") or "")[:7]
             if m:
+                paid.append({"number": i.get("number"), "date": str(i["date"])[:10], "email": (i.get("buyer") or {}).get("email"), "bought": invoices.bought(i),
+                             "total": float(i.get("total") or 0), "currency": i.get("currency") or "INR"})
                 cur = i.get("currency") or "INR"
                 months.setdefault(m, {})[cur] = round(months.get(m, {}).get(cur, 0) + float(i.get("total") or 0), 2)
                 w = bought.setdefault(m, {}).setdefault(invoices.bought(i), {"count": 0, "by_currency": {}})
                 w["count"] += 1
                 w["by_currency"][cur] = round(w["by_currency"].get(cur, 0) + float(i.get("total") or 0), 2)
     out["revenue_by_month"] = [{"month": m, "by_currency": v, "bought": bought.get(m, {})} for m, v in sorted(months.items())][-12:]
+    out["payments"] = sorted(paid, key=lambda r: (r["date"], str(r["number"])), reverse=True)[:2000]
     return out
 
 

@@ -4,7 +4,6 @@ import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { Badge, Card, CardHead, EmptyState, ErrorState, Seg, Skeleton } from "../../components/kit";
 import { useAdmin } from "./AdminContext";
-import { FollowsPanel } from "./FollowsPanel";
 import { sendErrorLine, sentLine } from "./testSend";
 
 /** `sample`: made-up details (every email but a market brief with a stored issue), watermarked so its real-looking dates
@@ -29,7 +28,7 @@ function List({ items }: { items: Item[] }) {
             <div className="adm-mail-group k-eyebrow">{group}</div>
             {rows.map((r) => (
               <div key={r.kind} role="listitem">
-                <Link className="adm-mail-row" to={`/admin/emails/${r.kind}`}>
+                <Link className="adm-mail-row" to={`/admin/posts/emails/${r.kind}`}>
                   <span><b>{r.name}</b><span className="k-note k-muted">{r.error ? `Couldn't build this sample: ${r.error}` : r.subject}</span></span>
                   <span className="k-row">
                     {r.sample && <Badge tone="warn" dot={false}>Sample</Badge>}
@@ -82,12 +81,12 @@ function One({ kind }: { kind: string }) {
       fail(e);
     } finally { sending.current = false; setBusy(false); }
   };
-  if (bad) return <ErrorState title="Couldn't build this email" action={{ label: "All emails", to: "/admin/emails" }}>It may have been removed. Open the list to pick another.</ErrorState>;
+  if (bad) return <ErrorState title="Couldn't build this email" action={{ label: "All emails", to: "/admin/posts/emails" }}>It may have been removed. Open the list to pick another.</ErrorState>;
   if (!mail) return <Card label="Email"><Skeleton label="Building the email" /></Card>;
   return (
     <Card label={mail.name}>
       <CardHead title={mail.name} actions={<>
-        <Link className="btn quiet sm" to="/admin/emails">All emails</Link>
+        <Link className="btn quiet sm" to="/admin/posts/emails">All emails</Link>
         {sendable && <button type="button" className="btn quiet sm" disabled={busy} aria-busy={busy} onClick={test}>{busy ? "Sending…" : "Send me a test"}</button>}
       </>} />
       {sendable && busy && <p className="k-small k-muted" role="status">Sending the test email…</p>}
@@ -113,12 +112,11 @@ function One({ kind }: { kind: string }) {
   );
 }
 
-/** Admin → Emails: the follow emails' switch, cap and counts (admin209: was under System), then every kind of email as a list; open one to
- * see it at a desktop or a phone width, or as text. */
+/** Admin → Emails and posts → Every email: every kind of email as a list; open one to see it at a desktop or a phone width, or as text. */
 export function EmailSection() {
   const { kind } = useParams();
   if (kind) return <One kind={kind} />;
-  return <><FollowsPanel /><Previews /></>;
+  return <Previews />;
 }
 
 function Previews() {
