@@ -161,3 +161,16 @@ def test_the_admin_sees_counts_by_kind_and_nobody_else_does(w):
     r = c.get("/admin/saved-searches", headers=headers("admin-token")).json()
     assert r["kinds"]["theme"] == 2 and r["kinds"]["company_ai"] == 1 and r["total"] == 3 and r["people"] == 2
     assert r["labels"]["theme"] == "Theme" and "India" not in str(r)                   # counts only: no one's words
+
+
+def test_a_theme_keeps_the_readers_own_view_of_its_companies(w):
+    """web246: "Save this view" keeps the choices of the theme's picture beside the theme itself, as a second item; a view that isn't the page's own keys is refused."""
+    c, h = w["client"], headers("basic-token")
+    view = "pcap=c%3A5000..&pby=pe&pfind=ship+yard"
+    assert c.post("/me/saved", headers=h, json=THEME).json()["new"] is True
+    r = c.post("/me/saved", headers=h, json={**THEME, "params": {**THEME["params"], "view": view}})
+    assert r.status_code == 200, r.text
+    assert r.json()["new"] is True and r.json()["count"] == 2 and r.json()["item"]["params"]["view"] == view
+    assert c.post("/me/saved", headers=h, json={**THEME, "params": {**THEME["params"], "view": view}}).json()["new"] is False
+    for bad in ("q=other", "pby=pe&region=US", "pby=pe#x", "//evil.example", "pby=<b>", "p" * 401):
+        assert c.post("/me/saved", headers=h, json={**THEME, "params": {**THEME["params"], "view": bad}}).status_code == 400, bad

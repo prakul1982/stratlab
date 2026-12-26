@@ -29,7 +29,7 @@ export function savedUrl(item: Pick<SavedItem, "kind" | "params">): string {
   const q = (keys: string[]) => { const s = new URLSearchParams(); for (const k of keys) if (p[k]) s.set(k, p[k]); const t = s.toString(); return t ? `?${t}` : ""; };
   const seg = (s: string | undefined) => encodeURIComponent(s ?? "");
   switch (item.kind) {
-    case "theme": return `/research/themes${q(["region", "q"])}`;
+    case "theme": return `/research/themes${q(["region", "q"])}${p.view ? `&${p.view}` : ""}`;      // web246: a saved view of the theme opens as it was set
     case "filings": return `/research/filings${q(["region", "view", "flag", "range", "frm", "to", "q"])}`;
     case "company_ai": return `/research/${seg(p.region)}/${seg(p.symbol)}`;
     case "deep_dive": return `/research/${seg(p.region)}/${seg(p.symbol)}/deep`;
@@ -101,7 +101,7 @@ export function lastUpdated(item: Pick<SavedItem, "read_at" | "figures" | "param
 export function savedWhat(item: Pick<SavedItem, "kind" | "params"> & { name?: string }): string {
   const p = item.params ?? {};
   const market = p.region === "US" ? "US" : "India";
-  const bits = item.kind === "theme" ? [p.q] : item.kind === "compare" ? [`${p.a} vs ${p.b}`] : item.kind === "filings" ? [p.view === "mine" ? "Your stocks" : "Every company", p.flag ? p.flag.split(",").join(", ") : null, p.q] : [p.symbol];
+  const bits = item.kind === "theme" ? [p.q, p.view ? "your view of its companies" : null] : item.kind === "compare" ? [`${p.a} vs ${p.b}`] : item.kind === "filings" ? [p.view === "mine" ? "Your stocks" : "Every company", p.flag ? p.flag.split(",").join(", ") : null, p.q] : [p.symbol];
   const same = (b: string | null | undefined) => !!item.name && String(b).toLowerCase() === item.name.toLowerCase();     // the name says it already
   return [market, ...bits.filter((b) => b && !same(b))].join(" · ");
 }

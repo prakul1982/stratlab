@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { fitTicks, packRow, type Dot, type Tick } from "../../lib/spread";
+import { fitTicks, packLanes, tagsBeside, twoLines, type Dot, type Tick } from "../../lib/spread";
 import { useSize } from "./useSize";
 import "./spread.css";
 
@@ -8,21 +8,21 @@ export type SpreadTone = "up" | "down" | "flat" | "blue" | "orange" | "gold" | "
 export interface SpreadItem extends Dot {
   /** what a press or the pointer says: the name, then its figures, a line each */ name: string; facts: ReactNode[];
   tone: SpreadTone; /** the words inside the circle, when they fit */ short?: string; /** the words over a circle worth naming even when it is small */ call?: string;
-  href?: string; row?: string;
+  href?: string; row?: string; /** its name, written beside a circle too small to hold it, where there is room (web246) */ tag?: string;
 }
-export interface SpreadRow { id: string; name: string; note?: string; height: number }
+export interface SpreadRow { id: string; name: string; note?: string; height: number; /** the row's own middle, a white line across it */ mid?: number | null }
 const FOOT = 26, GUTTER = 132, HEAD = 40;
 
 /** Every company, fund or issue as one circle along a scale: the picture of a whole list at a glance. One row, or several (`rows`), each with its name at the
  * left (over it on a phone). The pointer or a press says a circle's figures; a click opens its page (on a touch screen, a second press). The list itself is
  * the page's table. */
-export function Spread({ items, label, min, max, ticks, mark, rows, height = 210, big = 46, small = 4, testId = "spread" }: { items: SpreadItem[]; label: string; min: number; max: number; ticks: Tick[];
-  /** a line the circles are held against */ mark?: { at: number; text?: string } | null; rows?: SpreadRow[]; height?: number; big?: number; small?: number; testId?: string }) {
+export function Spread({ items, label, min, max, ticks, mark, rows, height = 210, big = 46, small = 4, gutter = GUTTER, testId = "spread" }: { items: SpreadItem[]; label: string; min: number; max: number; ticks: Tick[];
+  /** a line the circles are held against */ mark?: { at: number; text?: string } | null; rows?: SpreadRow[]; height?: number; big?: number; small?: number; /** the room at the left for the rows' names */ gutter?: number; testId?: string }) {
   const [box, { w }] = useSize<HTMLDivElement>();
   const [on, setOn] = useState<string | null>(null);
   const was = useRef(false), touch = useRef(false);
   const nav = useNavigate();
-  const beside = !!rows && w >= 620, left = beside ? GUTTER : 0, cw = Math.max(0, w - left);
+  const beside = !!rows && w >= 620, left = beside ? gutter : 0, cw = Math.max(0, w - left);
   const lanes = useMemo(() => {
     let top = 0;
     return (rows ?? [{ id: "", name: "", height }]).map((r) => {
@@ -33,8 +33,11 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
   }, [rows, beside, height]);
   const deep = lanes.length ? lanes[lanes.length - 1].top + lanes[lanes.length - 1].height : 0;
   const X = (v: number) => (Math.max(min, Math.min(max, v)) - min) / (max - min) * cw;
-  const put = useMemo(() => (cw > 60 ? lanes.flatMap((r) => packRow(items.filter((d) => (rows ? d.row === r.id : true)), cw, r.height - 4, { min, max, big: Math.min(big, cw * 0.14), small })
-    .map((p) => ({ ...p, x: p.x + left, y: p.y + r.top + 2 }))) : []), [items, lanes, rows, cw, left, min, max, big, small]);
+  const put = useMemo(() => (cw > 60 ? packLanes(lanes.map((r) => ({ items: items.filter((d) => (rows ? d.row === r.id : true)), h: r.height - 4 })), cw, { min, max, big: Math.min(big, cw * 0.14), small })
+    .flatMap((ps, i) => ps.map((p) => ({ ...p, x: p.x + left, y: p.y + lanes[i].top + 2 }))) : []), [items, lanes, rows, cw, left, min, max, big, small]);
+  const holds = (p: { r: number; short?: string }) => !!p.short && Math.min(13.5, (p.r * 2 - 7) / p.short.length / 0.6) >= 10.5;
+  const tags = useMemo(() => (items.some((d) => d.tag) ? lanes.flatMap((r) => tagsBeside(put.filter((p) => !rows || p.row === r.id).map((p) => ({ id: p.id, x: p.x, y: p.y, r: p.r, tag: holds(p) ? undefined : p.tag })),
+    { left, right: w, top: r.top - 1, bottom: r.top + r.height, lines: r.mid != null ? [left + X(r.mid)] : [] })) : []), [put, items, lanes, rows, left, w]); // eslint-disable-line react-hooks/exhaustive-deps
   const hit = put.find((p) => p.id === on) ?? null;
   const enter = (id: string) => (e: PointerEvent) => { if (e.pointerType === "mouse") setOn(id); };
   const down = (id: string) => (e: PointerEvent) => { touch.current = e.pointerType !== "mouse"; was.current = !touch.current || on === id; setOn(id); };
@@ -48,8 +51,9 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
           {rows && lanes.map((r, i) => (
             <g key={r.id}>
               {i > 0 && <line className="viz-spread-rule" x1={0} x2={w} y1={r.head} y2={r.head} />}
-              <text className="viz-strong" x={0} y={beside ? r.top + r.height / 2 - 2 : r.head + 18}>{r.name}</text>
-              {r.note && <text x={0} y={beside ? r.top + r.height / 2 + 15 : r.head + 34}>{r.note}</text>}
+              {twoLines(r.name, beside ? left - 12 : w).slice(0, beside ? 2 : 1).map((t, k, all) => <text key={k} className="viz-strong" x={0} y={beside ? r.top + r.height / 2 - 2 + (k - (all.length - 1)) * 15 + (all.length - 1) * 6 : r.head + 18}>{t}</text>)}
+              {r.note && <text x={0} y={beside ? r.top + r.height / 2 + 15 + (twoLines(r.name, left - 12).length - 1) * 6 : r.head + 34}>{r.note}</text>}
+              {r.mid != null && <line className="viz-spread-mid" x1={left + X(r.mid)} x2={left + X(r.mid)} y1={r.top + 5} y2={r.top + r.height - 5} />}
             </g>))}
           <line className="viz-spread-rule" x1={left} x2={w} y1={deep} y2={deep} />
           {put.map((p) => {
@@ -66,6 +70,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
               </g>
             );
           })}
+          {tags.map((t) => <text key={`t-${t.id}`} className="tag" x={t.x} y={t.y} textAnchor={t.anchor}>{t.text}</text>)}
           {put.filter((p) => p.call).map((p) => { const half = p.call!.length * 4.3, x = Math.max(half, Math.min(w - half, p.x)); return <text key={`c-${p.id}`} className="viz-strong call" x={x} y={Math.max(11, p.y - p.r - 6)} textAnchor="middle">{p.call}</text>; })}
           {fitTicks(ticks, X, cw).map((t) => <text key={t.text} x={left + t.x} y={deep + 19} textAnchor={t.anchor}>{t.text}</text>)}
         </svg>
