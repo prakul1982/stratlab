@@ -601,7 +601,7 @@ class Runner:
             if mine:                    # the trend scans' presets, from the candles just read (no second request)
                 began = time.perf_counter()
                 try:
-                    res = scan_presets.evaluate(bars, through)
+                    res = scan_presets.whole(bars, through)
                 except Exception as e:  # a scan problem never costs the breadth counts
                     res = None
                     print("breadth scans:", sym, str(e)[:120])

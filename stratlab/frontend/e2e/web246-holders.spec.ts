@@ -41,6 +41,25 @@ test("before a search: the names most companies name, a press away", async ({ pa
   expect(errors).toEqual([]);
 });
 
+test("a long name is whole: two funds of one house never read the same", async ({ page }) => {
+  const names = ["Nippon Life India Trustee Ltd-A/C Nippon India Small Cap Fund", "Nippon Life India Trustee Ltd-A/C Nippon India Multi Cap Fund"];
+  await page.route((u) => u.href.startsWith(API) && u.pathname.startsWith("/invest/holders"), async (r) => {
+    const res = await r.fetch(), body = await res.json();
+    if (Array.isArray(body.popular)) body.popular = names.map((label, i) => ({ ...body.popular[0], label, companies: 315 - i }));
+    await r.fulfill({ response: res, json: body });
+  });
+  const errors = await open(page, "/invest/holders");
+  const rows = page.getByTestId("holder-popular").getByRole("button");
+  await expect(rows).toHaveCount(2);
+  for (const [i, name] of names.entries()) {
+    const label = rows.nth(i).locator("span");
+    await expect(label).toHaveText(name);
+    expect(await label.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && getComputedStyle(e).whiteSpace !== "nowrap"), name).toBe(true);
+  }
+  await fits(page);
+  expect(errors).toEqual([]);
+});
+
 test("a holder's companies: the filters act on the picture and the table, a stake typed by hand too", async ({ page }) => {
   await more(page);
   const errors = await open(page, "/invest/holders?q=kacholia");

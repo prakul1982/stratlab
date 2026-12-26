@@ -12,7 +12,7 @@ import { ThemeLinksCard } from "../components/ThemeLinks";
 import { ChainCard, ClaimsCard, isV2, KnownIssuesNote, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads, ThemeV2, V2_LATER, V2LiveCards, v2Nav } from "../components/ThemeDive";
 import { HeatmapLink, ThemeCard } from "../components/theme/ThemeCard";
 import { PartByPart } from "../components/theme/PartByPart";
-import { countedPrices } from "../lib/themeCard";
+import { countedPrices, members as countedOf } from "../lib/themeCard";
 import { AskDeck } from "../components/AskDeck";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { themeReady, themeSnap } from "../lib/savedSnap";
@@ -26,7 +26,7 @@ import { emptyLayerLines, fundName, themeFunds } from "../lib/themeFormat";
  * from other industries checked company by company (THEMES); then the numbers worked out from the figures the app already
  * holds: the whole chain in one table, margins by layer, the sub-themes' companies, the latest news and the theme as a whole. The AI writes
  * no figure; a company is shown only where its own description says it does the work. */
-const PRICE_TRIES = 6;
+const PRICE_TRIES = 12;      // 20 companies are read a minute: a theme that counts 30 is whole before the page stops asking
 const PRICE_EVERY_MS = 8000;
 const LISTING_TRIES = 8;
 const DIVE_TRIES = 6;              // LIVE10A-008: asks for a dive being read again behind the page, 20 s apart
@@ -176,13 +176,14 @@ export function ThemesPage() {
   useEffect(() => {
     if (!dive || !q || dive.members === 0) { setPrices(null); setPricesBusy(false); if (dive) came("prices"); return; }
     let live = true, tries = 0, timer: ReturnType<typeof setTimeout> | undefined;
+    const asked = countedOf(dive).sort((a, b) => (b.cap ?? 0) - (a.cap ?? 0)).slice(0, 100).map((c) => c.symbol);
     // busy while a read is out or another is coming: the bar stops when the page stops asking, even with some prices still not read
     // (owner, 7 Nov: "after finishing it's still loading")
     // LIVE10A-008: the bar shows for the first read only; the companies still waiting are asked for again quietly and the note under the
     // table says how many are not read yet ("Reading the rest of the companies' price histories…" stayed on Semiconductors and Automotive)
     const go = () => {
       if (!tries) setPricesBusy(true);
-      themeApi.prices(region, q).then((p) => {
+      themeApi.prices(region, q, asked).then((p) => {
         if (!live) return;
         came("prices");
         setPrices(p);

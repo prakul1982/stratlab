@@ -651,6 +651,7 @@ def closing_auction(mp):
     from datetime import date, timezone
     from app import closing_auction as CA
     from tests import fake_cas
+    fake_cas.WIDE = True
     # read just after the latest auction that has ended (today's once it is 15:35, else the trading day before's), so a page
     # opened through the day's continuous trading shows that earlier auction, labelled with its day, never a "final" price
     # from an auction that has not happened yet

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // FIX-1A: the live-site review LIVE-1A, proved on the pages as drawn: the notebook's Lab notes tab clear of the cards, the verdict's
 // headline, numbers and next steps, the compare pages, the instrument search's groups, the options summary's breakevens and the
@@ -77,7 +78,7 @@ test("the verdict page: the loudest line is the verdict, the numbers and costs a
   const nb = await made(request, `Fix1a verdict ${info.project.name}`);
   const e = (await (await request.get(`${API}/notebooks/${nb.id}`, { headers: admin })).json()).experiments[0];
   const errors = await open(page, `/n/${nb.id}/e/1`);
-  const head = page.locator(".verdict-head");
+  const head = page.locator(".calm-head h1");
   await expect(head).toBeVisible({ timeout: 30_000 });
   const text = (await head.innerText()).replace(/\s+/g, " ");
   if (e.verdict.verdict === "not_enough") expect(text).toMatch(/^Only \d+ trades?|^No (closed )?trades/i);
@@ -102,12 +103,13 @@ test("the verdict page: the loudest line is the verdict, the numbers and costs a
     return Object.values(lines);
   });
   for (const l of lede) expect(l.trim().startsWith("·"), `a line of the header starts with a dot: ${l}`).toBeFalsy();
-  // the numbers and the costs: two cards of one width, one over the other
-  const numbers = page.getByRole("region", { name: "The numbers", exact: true }), keep = page.getByRole("region", { name: "What you'd keep", exact: true });
-  const [bn, bk] = [(await numbers.boundingBox())!, (await keep.boundingBox())!];
-  expect(Math.abs(bn.x - bk.x), "the two cards share their left edge").toBeLessThan(2);
-  expect(Math.abs(bn.width - bk.width), "and their width").toBeLessThan(2);
-  expect(bk.y).toBeGreaterThan(bn.y + bn.height - 2);
+  // (updated on purpose, web249) the rules beside the numbers on a computer, one over the other on a phone, with no empty block under either; the costs line by line are a tab
+  const rules = page.getByRole("region", { name: "Rules tested", exact: true }), numbers = page.getByRole("region", { name: "The numbers", exact: true });
+  const [br, bn] = [(await rules.boundingBox())!, (await numbers.boundingBox())!];
+  if (info.project.name === "phone") expect(bn.y).toBeGreaterThan(br.y + br.height - 2);
+  else { expect(Math.abs(bn.y - br.y)).toBeLessThan(2); expect(Math.abs(bn.height - br.height), "cards of one height").toBeLessThan(2); }
+  await openRow(page, "keep");
+  await expect(page.getByRole("tabpanel", { name: "What you'd keep" })).toContainText("Profit before costs");
   // the next steps: on a phone one column of full-width buttons of at least 44px
   const steps = page.getByRole("toolbar", { name: "Next step" });
   if (info.project.name === "phone") {

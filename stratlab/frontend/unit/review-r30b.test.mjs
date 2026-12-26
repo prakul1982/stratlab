@@ -58,8 +58,8 @@ test("R30-010: on a phone the paper session cards stack inside the page", () => 
   // (UI-FIX-1: the sessions are rows across the card on every screen; on a phone a row's parts stack)
   const css = read("src/pages/trade/paper.css");
   assert.match(css, /\.k-sessions \{ display: flex; flex-direction: column;/);
-  assert.match(css, /\.k-sess \{ width: 100%; box-sizing: border-box;/);
-  assert.match(css, /max-width: 640px\) \{\s*\.k-sess \{ flex-direction: column;/);
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  assert.match(read("src/components/paper/PaperList.tsx"), /<DataTable stack label="Your sessions"/);          // each session a card on a phone
 });
 
 test("R30-013: the scan line names the number of stocks from the first render", async () => {

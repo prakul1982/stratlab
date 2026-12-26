@@ -7,6 +7,7 @@ RELIANCE's IEP 0.50% above its reference price, TCS 1.20% below, INFY at its ref
 NIFTY 50 at 25,000 with an indicative close of 25,075 (0.30% above). The browser tests' world (answer, seed) puts the
 same gaps at the demo world's own closes (fake_prices), so the auction agrees with every other page."""
 import json
+import zlib
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -40,6 +41,30 @@ def _row(sym, ref, iep, ieq, final=None, final_qty=None, imb=0):
 
 # each stock's indicative price against its reference price in the auction: RELIANCE 0.50% above, TCS 1.20% below
 GAPS = {"RELIANCE": 0.005, "TCS": -0.012, "INFY": 0.0}
+
+
+WIDE = False       # the browser tests' world (visual_server.py): every Indian company of the demo world's price table is in the auction, as a real one has them all
+
+
+def _seed(name: str, n: int) -> int:
+    return zlib.crc32(f"{name}{n}".encode()) % 1000
+
+
+def wide(when, back: int = 0) -> list[dict]:
+    """The rest of the demo world's Indian companies at the auction that ended at `when`: each final price is its close there, its reference price and its two sides of
+    orders are made up from its name and how many days back it is, so they stand still from one read to the next."""
+    from tests import fake_prices as P
+    out = []
+    for s in P.SHARES:
+        if s in GAPS or P.market_of(s) != "IN" or s == "ORIONPOLY":
+            continue
+        close = P.price(s, when)
+        gap = ((_seed(s, back) - 480) / 1000) ** 3 * 7 + ((_seed(s, back + 50) - 500) / 2500)
+        qty = round((2e7 + _seed(s, back + 90) * 4e5) / close)
+        row = _row(s, round(close / (1 + gap / 100), 2), close, qty, close, qty)
+        want = qty * (12 + _seed(s, back + 7) % 9)
+        out.append({**row, "totalBuyQuantity": round(want * (0.32 + _seed(s, back + 3) / 2700)), "totalSellQuantity": round(want * (0.68 - _seed(s, back + 3) / 2700))})
+    return out
 
 
 def _levels(levels: dict | None) -> dict:
@@ -101,7 +126,9 @@ def answer(path: str, params) -> dict | list | None:
     from tests import fake_prices as P
     close = last_auction_close()
     if params.get("functionName") == "getCASData":
-        return auction_stocks(True, {s: P.price(s, close) for s in GAPS})
+        got = auction_stocks(True, {s: P.price(s, close) for s in GAPS})
+        more = wide(close) if WIDE else []
+        return {**got, "data": got["data"] + more, "symbols": sorted(got["symbols"] + [r["symbol"] for r in more])}
     before = P.previous_close("IN", close + timedelta(hours=1))
     return auction_indices(True, {n: (P.price(n, close), P.price(n, before)) for n in ("NIFTY 50", "NIFTY BANK")})
 
@@ -133,6 +160,8 @@ def seed(today: date):
         close = {s: P.price(s, datetime(d.year, d.month, d.day, 15, 30, tzinfo=P.IST)) for s in ("RELIANCE", "TCS", "INFY", "NIFTY 50")}
         db.set_setting(CA.DAY_KEY + d.isoformat(), _j.dumps({
             "stocks": {"RELIANCE": [round(close["RELIANCE"] / (1 + k / 100), 2), close["RELIANCE"], 200000],
-                       "TCS": [round(close["TCS"] / (1 - k / 100), 2), close["TCS"], 80000], "INFY": [close["INFY"], close["INFY"], 100000]},
+                       "TCS": [round(close["TCS"] / (1 - k / 100), 2), close["TCS"], 80000], "INFY": [close["INFY"], close["INFY"], 100000],
+                       **{r["symbol"]: [r["refrencePrice"], r["finalPrice"], r["finalQuantity"], r["totalBuyQuantity"], r["totalSellQuantity"]]
+                          for r in (wide(datetime(d.year, d.month, d.day, 15, 30, tzinfo=P.IST), n) if WIDE else [])}},
             "indices": {"NIFTY 50": [round(close["NIFTY 50"] / (1 + k / 200), 2), close["NIFTY 50"]]}}))
     CA.forget()

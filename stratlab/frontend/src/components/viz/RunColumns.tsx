@@ -11,11 +11,11 @@ export function RunColumns({ parts, lead = 5, marks = [1, 5, 10], fmt, label, te
   let run = 0;
   const cols = parts.map((p, i) => ({ ...p, place: i + 1, before: run, sum: (run += p.share) })), top = Math.max(1e-9, run);
   return (
-    <ul className="viz-run" aria-label={label} data-testid={testId}>
+    <ul className="viz-runc" aria-label={label} data-testid={testId}>
       {cols.map((c) => (
         <li key={c.id} title={`${c.name}: ${c.text}. The largest ${c.place === 1 ? "one" : c.place} together: ${fmt(c.sum)}`} data-lead={c.place <= lead ? "" : undefined}>
-          <span className="viz-run-w" aria-hidden="true"><i className="own" style={tall(c.share / top * 100)} /><i className="run" style={tall(c.before / top * 100)} />{(marks.includes(c.place) || c.place === cols.length) && <b>{fmt(c.sum)}</b>}</span>
-          <span className="viz-run-n" aria-hidden="true">{c.place}</span>
+          <span className="viz-runc-w" aria-hidden="true"><i className="own" style={tall(c.share / top * 100)} /><i className="run" style={tall(c.before / top * 100)} />{(marks.includes(c.place) || c.place === cols.length) && <b>{fmt(c.sum)}</b>}</span>
+          <span className="viz-runc-n" aria-hidden="true">{c.place}</span>
           <span className="sr-only">{c.name}: {c.text}, {fmt(c.sum)} with those before it</span>
         </li>))}
     </ul>

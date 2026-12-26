@@ -258,6 +258,15 @@ def _banned() -> set[str]:
         return set()
 
 
+def month_changes(r: dict, was: dict | None) -> list[float | None]:
+    """web249: how the open interest of the near, the next and the later months moved on the day, in percent, against the stored day before (the same
+    contracts: once the near one has expired, yesterday's next month is today's near one). None for a contract that wasn't open the day before."""
+    if not was:
+        return [None, None, None]
+    before = [was.get("n"), was.get("x"), was.get("f")] if was.get("e") == r.get("e") else [was.get("x"), was.get("f"), None]
+    return [round(100 * (now - b) / b, 2) if b and now is not None else None for now, b in zip((r.get("n"), r.get("x"), r.get("f")), before)]
+
+
 def table() -> dict:
     """Every F&O stock's newest day, alphabetical (the page sorts and filters it)."""
     got = DESK.store.latest()
@@ -272,6 +281,9 @@ def table() -> dict:
     out["rows"] = [_view(s, r, [p for p in sers.get(s, []) if p[0] <= day], banned) for s, r in sorted((rec.get("rows") or {}).items())]
     out["as_of"] = day
     prev = DESK.store.latest(before=day)
+    before = (prev[1].get("rows") or {}) if prev else {}
+    for v, r in zip(out["rows"], (r for _s, r in sorted((rec.get("rows") or {}).items()))):
+        v["nc"], v["xc"], v["fc"] = month_changes(r, before.get(v["symbol"]))
     out["prev"] = prev[0] if prev else None
     out["mwpl_file"] = bool((rec.get("meta") or {}).get("mwpl"))
     return out
@@ -310,7 +322,11 @@ router = APIRouter(prefix="/trade/stock-futures", tags=["trade"])
 def stock_futures(profile=Depends(current_profile)):
     """Every F&O stock's newest day: price and OI change, buildup, OI by expiry, rollover, basis and MWPL use."""
     full = allows(profile["_plan"], "stock_futures")
-    return ok({**table(), "full": full, "plan_needed": PLANS[FEATURE_PLAN["stock_futures"]]["name"]})
+    from . import results
+    got, facts = table(), results.Context("IN")
+    for r in got["rows"]:
+        r["sector"] = facts.facts(r["symbol"])["sector"]          # web249: the page's Sector filter
+    return ok({**got, "full": full, "plan_needed": PLANS[FEATURE_PLAN["stock_futures"]]["name"]})
 
 
 @router.get("/{symbol}")

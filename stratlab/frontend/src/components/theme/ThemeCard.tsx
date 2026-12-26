@@ -32,6 +32,8 @@ export function ThemeCard({ dive, prices, busy, region, files, more }: { dive: D
   const yr = prices?.median["1Y"] ? "1Y" as const : prices?.median["3M"] ? "3M" as const : "1M" as const;
   const main = prices?.median[yr] ?? null, bench = prices?.returns?.[yr]?.bench ?? null;
   const had = all.map((c) => px.get(c.symbol)?.ret[yr]).filter((v): v is number => v != null), beat = bench == null ? null : had.filter((v) => v > bench).length;
+  // a middle company of 3 in 23 speaks for nobody: no headline until half the companies' prices are in (the live US Gold miners, 27 Dec: −3.8% on 3, −31.5% on 13)
+  const priced = all.filter((c) => px.has(c.symbol)).length, early = !!prices && prices.pending > 0 && priced * 2 < all.length;
   const made = parts(dive, (c) => shortCo(filerName(c.name))), g = s.growth.aggregate.revenue_1y, rev = all.reduce((a, c) => a + (c.revenue ?? 0), 0);
   const figures: Figure[] = [
     s.size.total_cap ? { label: "Market value", value: amount(s.size.total_cap, region), note: s.size.top3_share ? `Top 3 hold ${Math.round(s.size.top3_share)}%` : undefined } : null,
@@ -49,11 +51,12 @@ export function ThemeCard({ dive, prices, busy, region, files, more }: { dive: D
           <div className="viz-hero-side">
             <div>
               <span className="k-stat-k">The middle company, {PERIOD[yr]}</span>
-              <p className={`viz-big ${signCls(main?.median)}`} data-testid="theme-middle">{main ? pct(main.median) : "–"}</p>
-              {beat != null && had.length > 0 && <p className="k-small"><b>{beat} of {had.length}</b> beat the {index}</p>}
+              <p className={`viz-big ${early ? "" : signCls(main?.median)}`} data-testid="theme-middle">{main && !early ? pct(main.median) : "–"}</p>
+              {early ? <p className="k-small" data-testid="theme-reading">Reading share prices: <b>{priced} of {all.length}</b> companies so far</p>
+                : beat != null && had.length > 0 && <p className="k-small"><b>{beat} of {had.length}</b> beat the {index}{had.length < all.length ? `. ${had.length} of the theme's ${all.length} companies have a price that far back` : ""}</p>}
             </div>
             <ReturnsBeside label={`The theme's middle company against the ${index}`} a="Theme" b={index}
-              rows={(["1M", "3M", "1Y", "3Y"] as const).map((k) => ({ label: PERIOD[k], a: prices?.median[k]?.median ?? null, b: prices?.returns?.[k]?.bench ?? null }))} />
+              rows={(["1M", "3M", "1Y", "3Y"] as const).map((k) => ({ label: PERIOD[k], a: early ? null : prices?.median[k]?.median ?? null, b: prices?.returns?.[k]?.bench ?? null }))} />
           </div>
           <div className="viz-hero-main">
             <div className="viz-headline">

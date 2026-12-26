@@ -112,6 +112,7 @@ def test_what_cant_be_kept_is_refused_in_words(w, body):
 
 def test_unknown_params_are_dropped_and_ai_reads_open_their_own_page():
     # web246: words searched for inside the filings
+    assert S.clean_params("futures", {"b": "SB", "m": "c:80..", "across": "r", "q": ""}) == {"b": "SB", "m": "c:80.."}          # web249: the stock futures desk's filters
     assert S.clean_params("docs", {"region": "in", "q": " data  centre", "kind": "transcript", "match": "phrase", "page": "3"}) == {"region": "IN", "q": "data centre", "kind": "transcript", "match": "phrase"}
     with pytest.raises(S.SavedError):
         S.clean_params("docs", {"region": "IN", "q": "data centre", "match": "zz"})

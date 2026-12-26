@@ -184,6 +184,7 @@ class NotebookReq(BaseModel):
     instrument: Optional[str] = Field(None, max_length=60)
     currency: Optional[str] = Field(None, pattern=r"^[A-Za-z]{0,8}$")    # an uploaded CSV's currency, as picked for it
     pinned: Optional[bool] = None
+    folder: Optional[str] = Field(None, max_length=40)       # the person's own name for a set of notebooks; "" takes it out of its folder
     group: Optional[GroupReq] = None
     clearGroup: bool = False
 
@@ -322,6 +323,7 @@ class CustomScanReq(BaseModel):
 
 class ScanAlertReq(BaseModel):
     on: bool
+    rule: str = Field("st_s2", max_length=24)          # which of the ready-made rules (scan_presets)
 
 
 class StockAlertReq(BaseModel):

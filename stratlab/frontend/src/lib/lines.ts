@@ -38,13 +38,15 @@ export function labelSpots(asks: LabelAsk[], w: number, h: number, keep: { x0: n
   return out;
 }
 
-/** The marks under a line of days: months ("Oct"), or years once it is longer than about two, as many as fit. */
-export function dayMarks(days: string[], w: number, wide?: number): { i: number; text: string }[] {
+/** The marks under a line of days: months ("Oct"), or years once it is longer than about two, as many as fit. A line of moments (candles) is marked at the first one of each
+ * day, and one within a single day by the clock of `tz`. */
+export function dayMarks(days: string[], w: number, wide?: number, tz?: string): { i: number; text: string }[] {
   const n = days.length;
   if (n < 2) return [];
   const span = (Date.parse(days[n - 1]) - Date.parse(days[0])) / 86400_000;
   const cut = span > 800 ? 4 : 7, gap = wide ?? (cut === 4 ? 56 : 84), all: { i: number; text: string }[] = [];
-  if (span < 45) for (let i = 0; i < n; i++) all.push({ i, text: new Date(`${days[i].slice(0, 10)}T00:00:00Z`).toLocaleString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) });
+  if (days[0].length > 10 && span < 1) for (let i = 0; i < n; i++) all.push({ i, text: new Date(days[i]).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz }) });
+  else if (span < 45) { for (let i = 0; i < n; i++) if (!i || days[i].slice(0, 10) !== days[i - 1].slice(0, 10)) all.push({ i, text: new Date(`${days[i].slice(0, 10)}T00:00:00Z`).toLocaleString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) }); }
   else for (let i = 1; i < n; i++) if (days[i].slice(0, cut) !== days[i - 1].slice(0, cut))
     all.push({ i, text: cut === 4 ? days[i].slice(0, 4) : new Date(`${days[i].slice(0, 10)}T00:00:00Z`).toLocaleString("en", { month: "short", timeZone: "UTC" }) });
   const every = Math.max(1, Math.ceil(all.length / Math.max(2, Math.floor(w / gap))));

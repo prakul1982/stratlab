@@ -54,12 +54,12 @@ test("DC-004, DB-011: the chain is in contracts once the lot is known", async ()
 
 test("DC-009: stock futures list every row, open interest in lots, the days to expiry said once", () => {
   const src = read("src/pages/trade/StockFuturesPage.tsx");
-  // (changed on purpose, site87, owner: no "Show more": every stock, the table a block sized to the screen that scrolls inside itself)
-  assert.match(src, /const shown = rows;/);
+  // (changed on purpose, web249: the desk is a picture over the table; every stock the filters leave is in it, days to expiry said once under the picture)
+  assert.match(src, /columns=\{shownColumns\(cols, f\.cols, EXTRA\)\} rows=\{rows\}/);
   assert.doesNotMatch(src, /data-testid="sf-more"/);
   assert.match(src, /export const oiLots = \(r: Pick<FutRow, "oi" \| "lot">\) => \(r\.oi != null && r\.lot \? Math\.round\(r\.oi \/ r\.lot\) : null\);/);
-  assert.match(src, /f !== "roll" \|\| \(count\(f\) > 0 && count\(f\) < \(t\?\.rows\.length \?\? 0\)\)/);   // a chip that filters nothing is left out
-  assert.match(src, /r\.td != null && !same \? `\$\{r\.td\}d to expiry`/);
+  assert.match(read("src/lib/futView.ts"), /week && week < rows\.length \? \[o\("week"/);   // a choice that filters nothing is left out
+  assert.match(src, /r\.td != null && !same && <span className="k-sub-line">\{r\.td\} days to expiry/);
   assert.match(src, /data-testid="sf-expiry"/);
 });
 
@@ -72,8 +72,9 @@ test("DC-010, DC-011, DC-012: the closing auction's numbers in one form, empty c
   assert.equal(anyValue([{ x: 0 }, { x: 0 }], (r) => r.x, false), false);
   assert.equal(anyValue([{ x: null }, { x: 3 }], (r) => r.x), true);
   const page = read("src/pages/trade/ClosingAuctionPage.tsx");
-  assert.match(page, /title=\{v\.trading_day \? "Today's timetable" : "The auction's timetable, each trading day"\}/);
-  assert.match(page, /\{LIVE_PHASES\.includes\(v\.phase\) && <Timeline v=\{v\} \/>\}\n {10}<Stocks v=\{v\} \/>/);
+  assert.match(page, /name: v\.trading_day \? "Today's timetable" : "The auction's timetable"/);
+  // (changed on purpose, Release 249: the picture and the shares come first in every phase, the timetable beside the past auctions)
+  assert.ok(page.indexOf('id: "cas-shares"') < page.indexOf('id: "cas-past"') && page.indexOf('id: "cas-past"') < page.indexOf('id: "cas-times"'));
   assert.doesNotMatch(page, /More F&O stocks in the closing auction/);           // one table, not two of different widths
   assert.match(page, /Kept from \{asOf\(h\.days\[h\.days\.length - 1\]\.day\)\}/);
 });
@@ -104,9 +105,9 @@ test("DC-016: the list opens at today, a day's kind is in words, and a kind with
 
 test("DC-017 to DC-021: F&O changes have a name-change kind, the old symbol and a warning when a source failed", async () => {
   const page = read("src/pages/trade/FoChangesPage.tsx");
-  assert.match(page, /\["rename", "Name changes"\]/);
-  assert.match(page, /rename: "Name change"/);
-  assert.match(page, /\{e\.was_symbol && <span className="k-note">was \{e\.was_symbol\}<\/span>\}/);
+  // (updated on purpose, web249: the old symbol and the new are the Was and Now columns)
+  assert.match(read("src/lib/foView.ts"), /rename: "New name"/);
+  assert.match(page, /const was = \(e: FoEvent\) => \(e\.was_symbol \? e\.was_symbol : num\(e\.was\)\)/);
   assert.match(page, /data-testid="fo-failed"/);
   assert.match(read("src/lib/foChanges.ts"), /export type FoKind = "exit" \| "entry" \| "lot" \| "rename" \| "expiry" \| "circular";/);
 });

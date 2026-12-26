@@ -283,12 +283,12 @@ function TaxReportPageInner() {
       <><span className="tax-name" title={name(r.key)}><b>{name(r.key)}</b></span>{rep?.kinds?.[r.key] && <> <span className="badge kind-etf">{rep.kinds[r.key]}</span></>}{r.bonus && <span className="k-note"> bonus</span>}
         {r.gf === "applied" && <span className="k-note"> grandfathered</span>}{r.gf === "missing" && <span className="k-note k-down"> 31 Jan 2018 price missing</span>}</>) },
     { key: "bought", header: "Bought", numeric: true, tight: false, sortValue: (r) => r.bought, csv: (r) => r.bought, cell: (r) => dateOnly(r.bought) },
-    { key: "sold", header: "Sold", numeric: true, sortValue: (r) => r.sold, csv: (r) => r.sold, cell: (r) => dateOnly(r.sold) },
+    { key: "sold", header: "Sold", numeric: true, line: true, sortValue: (r) => r.sold, csv: (r) => r.sold, cell: (r) => dateOnly(r.sold) },
     { key: "qty", header: "Quantity", numeric: true, narrow: false, sortValue: (r) => r.qty, csv: (r) => r.qty, cell: (r) => qtyText(r.qty) },
     { key: "each", header: "Cost a share", numeric: true, sortValue: (r) => r.cost / (r.qty || 1), csvHeader: "Cost a share (₹)", csv: (r) => Math.round(r.cost / (r.qty || 1) * 100) / 100, cell: (r) => <>{price(r.cost / (r.qty || 1), "INR")}<span className="k-sub-line">{inr(r.cost)} in all</span></> },
     { key: "price", header: "Sale price", numeric: true, tight: false, sortValue: (r) => r.sale / (r.qty || 1), csvHeader: "Sale price a share (₹)", csv: (r) => Math.round(r.sale / (r.qty || 1) * 100) / 100, cell: (r) => <>{price(r.sale / (r.qty || 1), "INR")}<span className="k-sub-line">{inr(r.sale)} in all</span></> },
-    { key: "gain", header: "Gain or loss", numeric: true, up: true, sortValue: (r) => r.gain, csvHeader: "Gain or loss (₹)", csv: (r) => r.gain, cell: (r) => <span className={tone(r.gain)}>{inr(r.gain)}</span> },
-    { key: "term", header: "Term", csv: (r) => (r.term === "LT" ? "Long-term" : "Short-term"), cell: (r) => <><span className="nowrap">{r.term === "LT" ? "Long-term" : "Short-term"}</span><span className="k-sub-line">{rate(r.rate)}{r.rate == null ? " rate" : ""}</span></> },
+    { key: "gain", header: "Gain or loss", numeric: true, up: true, brief: true, sortValue: (r) => r.gain, csvHeader: "Gain or loss (₹)", csv: (r) => r.gain, cell: (r) => <span className={tone(r.gain)}>{inr(r.gain)}</span> },
+    { key: "term", header: "Term", line: true, csv: (r) => (r.term === "LT" ? "Long-term" : "Short-term"), cell: (r) => <><span className="nowrap">{r.term === "LT" ? "Long-term" : "Short-term"}</span><span className="k-sub-line">{rate(r.rate)}{r.rate == null ? " rate" : ""}</span></> },
     { key: "days", header: "Days held", numeric: true, narrow: false, sortValue: daysHeld, csv: daysHeld, cell: (r) => daysHeld(r).toLocaleString("en-IN") },
     ...(brokers.length ? [{ key: "broker", header: "Broker", csv: (r: Sale) => r.broker ?? "", cell: (r: Sale) => r.broker ?? "–" }] : []),
     { key: "cost", header: "Cost", csvOnly: true, csvHeader: "Cost with charges (₹)", csv: (r) => r.cost, cell: (r) => inr(r.cost) },
@@ -347,7 +347,8 @@ function TaxReportPageInner() {
         lede="Every sale matched to its cost, for the tax year you pick. An estimate, not advice."
         info="Each sale is matched to the shares bought first (first in, first out). Worked out from the files you uploaded and the income you entered, with the exemption and set-off. Add F&O and your other income for the year's total tax. Only you can see your trades." infoLabel="About the tax report">
         {/* the report on screen is for everyone; what a Free account can't do is one link, not three dead buttons */}
-        {(has && y || !rep && !error && hold.head) && (!canExport ? <Link className="viz-pick pop-btn" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free.">🔒 Downloads: on Basic</Link> : (
+        {/* (Release 251: the lock stays when there are no trades yet; going away once they were read, it pulled the page up) */}
+        {(has && y || !error && (!canExport || !rep && hold.head)) && (!canExport ? <Link className="viz-pick pop-btn" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free.">🔒 Downloads: on Basic</Link> : (
           <PopButton label="Download the year" text="Download" icon={<Download size={16} />} testId="tax-download" disabled={!y} at={[saving, setSaving]}>
             <span className="k-small k-muted">{y?.label}: every sale with the year's figures, or a summary to print.</span>
             <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => download("xlsx")}><Download size={16} />{getting === "xlsx" ? "Making the Excel file…" : "Download Excel"}</button>
@@ -369,10 +370,10 @@ function TaxReportPageInner() {
             <Pick label="Days held" testId="tax-days" value={f.days} fallback="" options={TAX_DAYS} onChange={(days) => set({ days })} custom={{ kind: "range", unit: "days", step: 1, ...holdsOf(rows.map(daysHeld)) }} /></> }] : undefined}>
           {(filters || !rep) && <FindBox label="Find a stock" value={f.q} onChange={(q) => set({ q })} />}
           <Pick label="Tax year" testId="tax-year" value={String(fy ?? "")} options={years.length ? years : [{ value: "", label: "…" }]} disabled={!rep} onChange={(x) => { setFy(Number(x)); setMovedFrom(null); }} />
+          {(what?.both || !rep) && <Pick label="Regime" testId="tax-regime" value={what?.regime ?? "new"} fallback={y?.total.regime ?? "new"} options={[{ value: "new", label: "New" }, { value: "old", label: "Old" }]} disabled={!rep} onChange={(regime) => set({ regime: regime === y?.total.regime ? "" : regime })} />}
           {filters && brokers.length > 0 && <Pick label="Broker" testId="tax-broker" value={f.broker} fallback="" options={brokers} onChange={(broker) => set({ broker })} />}
           {filters && kinds.length > 0 && <Pick label="Kind" testId="tax-kind" value={f.kind} fallback="" options={kinds} onChange={(kind) => set({ kind })} />}
           {(filters || !rep) && <Pick label="Term" value={f.term} fallback="" options={TAX_TERMS} onChange={(term) => set({ term })} disabled={!rep} />}
-          {(what?.both || !rep) && <Pick label="Regime" testId="tax-regime" value={what?.regime ?? "new"} fallback={y?.total.regime ?? "new"} options={[{ value: "new", label: "New" }, { value: "old", label: "Old" }]} disabled={!rep} onChange={(regime) => set({ regime: regime === y?.total.regime ? "" : regime })} />}
         </FilterBar>)}
 
       {rep && has && y && !hasTrades(y) && (() => {
@@ -456,7 +457,7 @@ function TaxReportPageInner() {
             <BehindPart label="Each sale" tools={<ColumnPick all={allSaleCols} value={f.cols} extra={SALE_EXTRA} onChange={(cols) => set({ cols })} />}
               info="Cost includes brokerage and charges from your files; sale is after them. STT isn't deductible, so it isn't included. Each figure is rounded to the rupee and the gain is worked out from the exact amounts, so a line or a total can differ by ₹1 from subtracting the rounded figures.">
               {/* site87 (owner: no "Show all N"): every sale, the table a block sized to the screen that scrolls inside itself past that */}
-              <DataTable label="Realised sales" columns={saleCols} rows={listed} rowKey={(r) => String(r.i)} stack empty="No sale matches these filters." />
+              <DataTable label="Realised sales" columns={saleCols} rows={listed} rowKey={(r) => String(r.i)} stack tap empty="No sale matches these filters." />
             </BehindPart>) },
           !taxYearEmpty(y) && { id: "tax-total", open: "main", name: `Total tax estimate, ${y.label}`, what: "the whole year's tax, where it comes from, and the gains it is on", body: () => (
             <BehindPart label="Total tax estimate">

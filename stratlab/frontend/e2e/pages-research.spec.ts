@@ -1,6 +1,6 @@
 import { worldDate, expect, test } from "@playwright/test";
 import { sessionAs, open, sane, touchable, seeUnfolded, barsAroundZero, API, settle, answerLevel, watchSharing, sharedLink, screenGroup, screenLimit, screenList } from "./pages-kit";
-import { holdingsList, openRow } from "./calm-kit";
+import { holdingsList, tapRows, openRow } from "./calm-kit";
 
 // The company pages, the deep dive, the public company pages, fact cards, screens, deals, surveillance flags and corporate
 // actions, drawn against the fake world.
@@ -369,6 +369,7 @@ test("corporate actions: the calendar, a company's actions, and a bonus applied 
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("TCS: quantity 24, average price ₹1,760.00.")).toBeVisible();
   await holdingsList(page);
+  await tapRows(page, "Positions", "TCS");
   const positions = page.getByRole("table", { name: "Positions" });
   await expect(positions.getByRole("row").filter({ hasText: "TCS" }).getByRole("cell", { name: /^24 ₹1,760\.00 → / })).toBeVisible();   // the one "Qty · avg → last" cell
   await expect(notice).toHaveCount(0);

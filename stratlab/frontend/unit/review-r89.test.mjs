@@ -39,10 +39,10 @@ test("R86-015: a company's price move keeps its decimals, as the price beside it
 });
 
 test("R86-005: a scan running a few seconds says the day's first scan is the slow one", () => {
-  const src = read("src/pages/ResearchScans.tsx");
-  assert.match(src, /setTimeout\(\(\) => setShow\(true\), 3000\)/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
+  const src = read("src/pages/TrendScanPage.tsx");
+  assert.match(src, /sec >= 3 && <span data-testid="scan-first-slow">/);
   assert.match(src, /The day's first scan of a list reads each stock's daily chart, so a long list can take 20 seconds or more\. Scans after that take a second or two\./);
-  assert.match(src, /<ScanElapsed count=\{cur\?\.count\} \/><\/p><SlowFirstScan \/>/);
 });
 
 test("R86-004: in a phone-wide window the filter chips and the chart's tool buttons are 44px, as on a touch screen", () => {
@@ -119,9 +119,10 @@ test("R90-008/010/012: a US company's move says its day after the close; Pulse a
 });
 
 test("R90-011: a running paper session's card says Market closed when its market is shut", () => {
-  const src = read("src/pages/PaperPage.tsx");
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  const src = read("src/components/paper/PaperList.tsx");
   assert.match(src, /markets\.find\(\(x\) => x\.id === r\.instrument\.market\) \?\? optionsMarket\(markets, r\.instrument\.exchange\); return !!m && !marketState\(m\)\.open;/);
-  assert.match(src, /\{r\.status === "running" && shut\(r\) && <span className="k-note" data-testid="sess-market-shut">Market closed<\/span>\}/);
+  assert.match(src, /\{r\.status === "running" && shut\(r\) && <span className="k-sub-line" data-testid="sess-market-shut">Market closed<\/span>\}/);
 });
 
 test("R90-014/R91-006: the feature check says when it ran; the library says what its dates are", () => {

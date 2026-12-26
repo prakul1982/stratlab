@@ -7,7 +7,7 @@ import uuid
 from types import SimpleNamespace
 
 USERS = {
-    **{f"load-{i}": (f"u-load-{i}", f"load{i}@example.com", ("free", "basic", "pro")[i % 3]) for i in range(300)},
+    **{f"load-{i}": (f"u-load-{i}", f"load{i}@example.com", ("free", "basic", "pro")[i % 3]) for i in range(340)},
     # lane ops49's e2e (e2e/review-di1.spec.ts, My space's order): its own accounts, one per project and repeat (Basic on a desktop and
     # Pro on a phone, as the load accounts it used), so a repeat or a second run on a server kept running never starts from another's layout
     **{f"ops49-{i}": (f"u-ops49-{i}", f"ops49{i}@example.com", ("basic", "pro")[i % 2]) for i in range(40)},
@@ -85,10 +85,14 @@ def _get(row: dict, path: str):
     """'body->>kind' or 'body->instrument' or a plain column."""
     if "->" not in path:
         return row.get(path)
-    col, _, rest = path.partition("->")
-    rest = rest.lstrip(">")
+    col, *steps = [x.lstrip(">") for x in path.split("->")]
     v = row.get(col)
-    return v.get(rest) if isinstance(v, dict) else None
+    for key in steps:                       # 'body->experiments->-1->stats': a place in a list may count from its end
+        if isinstance(v, list) and key.lstrip("-").isdigit():
+            v = v[int(key)] if -len(v) <= int(key) < len(v) else None
+        else:
+            v = v.get(key) if isinstance(v, dict) else None
+    return v
 
 
 def _project(row: dict, cols: str) -> dict:

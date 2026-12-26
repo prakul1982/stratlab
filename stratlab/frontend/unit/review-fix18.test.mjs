@@ -114,7 +114,8 @@ test("LIVE13A-020: a theme's central point follows a colon, so its own capital r
 
 test("LIVE13A-019: on a phone a wrapped card title keeps its (i) after its last word, a lone CSV stays on the title's line, Movers' lists are rows of two", () => {
   const css = read("src/styles.css");
-  assert.match(css, /\.k-card-titlerow \{ display: block; \}\n  \.k-card-titlerow > \.k-card-title \{ display: inline; \}/);
+  // (updated on purpose, Release 250: the title holds the (i)'s room at its end, so the two wrap together)
+  assert.match(css, /\.k-card-titlerow \{ display: block; \}\n[^\n]*\n  \.k-card-titlerow > \.k-card-title \{ display: inline; padding-right: 28px; \}/);
   assert.match(css, /\.k-card-head:has\(> \.k-card-actions > \[data-csv\]:only-child\) \{ flex-wrap: nowrap; align-items: flex-start; \}/);
   assert.match(read("src/pages/movers.css"), /\.mv-page \.k-chiprow\.wrap \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
 });

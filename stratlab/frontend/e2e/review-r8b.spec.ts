@@ -50,7 +50,7 @@ test("the paper overview gives the worst day and the deepest fall from the whole
     sessions: [{ id: "s1", name: "Iron fly", kind: "options", currency: "INR", open_value: 0, today: 42608, pnl: -168677, capital: 5000000 }] };
   const running = [{ id: "s1", name: "Iron fly", status: "running", started_at: "2026-10-05T03:50:00+00:00", stopped_at: null, stop_reason: null,
     instrument: { id: "NSE:NIFTY 50", symbol: "NIFTY 50", exchange: "NSE", market: "IN", currency: "INR", type: "INDEX" } }];
-  const errors = await open(page, "/paper", [[/\/live\/overview$/, overview], [/\/live\/sessions$/, running]]);
+  const errors = await open(page, "/paper", [[/\/live\/overview(\?rows=true)?$/, overview], [/\/live\/sessions$/, running]]);
   const strip = page.getByRole("list", { name: "Totals in INR" });
   await expect(strip).toContainText("Worst day", { timeout: 30_000 });
   await expect(strip).toContainText("5 Oct");
@@ -109,12 +109,14 @@ test("the Invest card and the screener say it too (R8B-008)", async ({ page }) =
 test("at 400 px the closing auction shows each stock's final price and gap without scrolling sideways (R8B-010)", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 860 });
   const errors = await open(page, "/trade/closing-auction", [], null);
-  const stocks = page.getByRole("region", { name: /F&O stocks/ });
-  const head = stocks.locator("thead th");
+  // (updated on purpose, Release 249: a phone shows each stock as a card, its figures named, so nothing of a stock is past the screen's edge)
+  const stocks = page.getByTestId("cas-shares"), head = stocks.locator("thead th"), first = stocks.locator("tr[data-cas-stock]").first();
   await expect(head.nth(0)).toHaveText("Stock", { timeout: 30_000 });
-  await expect(head.nth(1)).toHaveText(/Final price|IEP/);
-  await expect(head.nth(2)).toHaveText("Gap to reference");
-  const box = await head.nth(2).boundingBox();
-  expect(box && box.x + box.width).toBeLessThanOrEqual(400);
+  await expect(head.nth(1)).toHaveText(/Final price|Indicative price/);
+  await expect(head.nth(2)).toHaveText(/^Gap/);
+  for (const n of [0, 1, 2, 7]) {
+    const box = await first.locator("th, td").nth(n).boundingBox();
+    expect(box && box.x + box.width).toBeLessThanOrEqual(400);
+  }
   expect(errors).toEqual([]);
 });

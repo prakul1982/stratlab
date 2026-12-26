@@ -46,7 +46,7 @@ test("the picture leads: each company by two periods or a bar each for one, any 
   expect(await names(page)).toEqual(WATCH_IN);
   const first = table(page).locator("tbody tr").first();
   await expect(first).toContainText("Reliance Industries");
-  if (phone) { await first.getByRole("button", { name: /More/ }).click(); await expect(table(page)).toContainText("Market value"); await expect(page.getByRole("button", { name: "Remove RELIANCE from your watchlist" })).toBeVisible(); await touchable(page); }
+  if (phone) { await first.getByRole("button", { name: /^Every figure of / }).click(); await expect(table(page)).toContainText("Market value"); await expect(page.getByRole("button", { name: "Remove RELIANCE from your watchlist" })).toBeVisible(); await touchable(page); }
   else {
     await expect(table(page).locator("thead")).toContainText("52-week range");
     await expect(table(page).locator("thead")).not.toContainText("P/E");
@@ -96,7 +96,7 @@ test("a company added from the row, one removed with Undo, and a list made in th
   await add.fill("INFY");
   await page.getByRole("option").filter({ hasText: "INFY" }).first().click();
   await expect.poll(() => names(page)).toEqual(["RELIANCE", "TCS", "INFY"]);
-  const remove = async (s: string, from = "your watchlist") => { if (info.project.name === "phone") await table(page).locator("tbody tr").filter({ hasText: s }).first().getByRole("button", { name: /More/ }).click(); await page.getByRole("button", { name: `Remove ${s} from ${from}` }).click(); };
+  const remove = async (s: string, from = "your watchlist") => { if (info.project.name === "phone") await table(page).locator("tbody tr").filter({ hasText: s }).first().getByRole("button", { name: /^Every figure of / }).click(); await page.getByRole("button", { name: `Remove ${s} from ${from}` }).click(); };
   await remove("TCS");
   await expect.poll(() => names(page)).toEqual(["RELIANCE", "INFY"]);
   await page.locator(".toast").getByRole("button", { name: "Undo" }).click();
@@ -125,7 +125,7 @@ test("an alert on a company from its own row; the US list; At a glance keeps its
   await expect.poll(() => names(page), { timeout: 30_000 }).toEqual(["AAPL", "MSFT"]);
   await expect(page.getByRole("combobox", { name: "Filings", exact: true })).toHaveCount(0);                 // no US feed of red-flag filings
   await expect(table(page)).toContainText("$183.00");
-  if (phone) await table(page).locator("tbody tr").first().getByRole("button", { name: /More/ }).click();
+  if (phone) await table(page).locator("tbody tr").first().getByRole("button", { name: /^Every figure of / }).click();
   await page.getByRole("button", { name: "Set an alert on AAPL" }).click();
   await expect(page.getByRole("dialog", { name: "Alert on AAPL" })).toBeVisible();
   await page.keyboard.press("Escape");

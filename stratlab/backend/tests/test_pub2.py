@@ -28,7 +28,7 @@ def test_the_page_runs_price_chart_figures_then_sections_then_about_then_the_fol
     for url in ("/stocks/in/RELIANCE", "/stocks/us/AAPL"):
         t = w["client"].get(url).text
         marks = ["<b data-price>", "<h2>Share price</h2>", "<h2>Key figures</h2>", "<h2>Price trend</h2>", "<h2>Revenue and profit</h2>", "data-faq",
-                 "Go further with", "<h2>Browse companies</h2>", "data-how"]
+                 "data-how", "Go further with", "<h2>Browse companies</h2>"]          # (web249, picture 83: the explanations are the last folded part under the card)
         at = [t.index(m) for m in marks if m in t]
         assert len(at) >= 8 and at == sorted(at), (url, [m for m in marks if m in t])
         assert t.count("<h1>") == 1 and t.count("<details class=\"card how\" data-how>") == 1
@@ -36,7 +36,7 @@ def test_the_page_runs_price_chart_figures_then_sections_then_about_then_the_fol
         how = t[t.index("data-how"):]
         assert "P/E: the last close divided by earnings per share" in how and "<summary>How these figures are worked out</summary>" in how
     reliance = w["client"].get("/stocks/in/RELIANCE").text
-    assert reliance.index("data-pe-basis") > reliance.index("Go further with")          # the P/E against the profit shown: with the explanations, not under the figures
+    assert reliance.index("data-pe-basis") > reliance.index("data-behind")          # the P/E against the profit shown: with the explanations, not under the figures
 
 
 def test_the_header_is_the_name_one_quiet_line_the_price_and_one_short_advice_line(w):
@@ -92,7 +92,7 @@ def test_the_tiles_fill_their_rows_so_no_place_is_empty():
         cols = int(re.search(r'class="tiles c(\d)"', t).group(1))
         n = len(re.findall(r'<div class="stat', t))
         rest = (-n) % cols
-        assert cols in (2, 3, 4) and rest <= (-n) % 4 and rest <= (-n) % 3 or cols == min(n, 4)          # the column count that leaves the fewest empty places
+        assert cols in (2, 3, 4, 5) and rest <= (-n) % 4 and rest <= (-n) % 3 or cols == min(n, 4)          # the column count that leaves the fewest empty places
         # a short last row's last tile takes the places that are left (fillN spans N columns); otherwise the rows are whole
         assert (f"fill{rest + 1}" in t) == bool(rest), (n, cols)
 
@@ -124,3 +124,23 @@ def test_there_is_no_about_section_saying_the_figures_again_and_the_us_page_has_
     assert "data-about" not in t and "<h2>About Apple Inc.</h2>" not in t                       # (LIVE2-018) the figures are in the tiles, the table and the questions
     assert re.search(r'<b data-price>\$[\d,.]+</b>', t) and "<h2>Key figures</h2>" in t and "$" in re.search(r'class="range-ends".*?</p>', t, re.S).group(0)
     assert "Its last close was" not in t and "Its market value is" not in t
+
+
+def test_picture_83_one_card_then_every_part_folded_with_its_file(w):
+    t = w["client"].get("/stocks/in/RELIANCE").text
+    card, rest = t[t.index("data-company"):t.index("data-behind")], t[t.index("data-behind"):]
+    assert "data-cta-top" in card and "Share price</h2>" in card and "Key figures</h2>" in card and 'class="by"' in card
+    for part in ("trend", "years", "closes", "questions"):
+        assert f'data-part="{part}"' in rest, part
+    assert "<details open" not in rest and "EBITDA margin" in rest                      # closed, and still in the page's own HTML
+    href = re.search(r'download="RELIANCE-years.csv" href="data:text/csv;charset=utf-8,([^"]+)"', rest).group(1)
+    from urllib.parse import unquote
+    rows = unquote(href).strip().splitlines()
+    assert rows[0].startswith("Year,Revenue,Net profit") and len(rows) == 1 + len(re.findall(r'class="by-col"', card))
+    assert t.count('class="btn"') == 1                                                 # one filled button on the page
+
+
+def test_the_peers_picture_needs_three_and_keeps_names_apart():
+    assert stock_pages.peer_picture_html([("A", 10.0, 5.0, True), ("B", 5.0, 9.0, False)]) == ""
+    html = stock_pages.peer_picture_html([("AAAA", 100.0, 17.0, True), ("BBBB", 50.0, 17.2, False), ("CCCC", 20.0, 43.0, False)])
+    assert html.count('class="pp-lane"') == 2 and html.count("<i></i>") == 3 and "AAAA 17.0" in html

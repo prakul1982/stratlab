@@ -231,7 +231,7 @@ a.link { margin-inline: -2px; }
 /* inv96: the Invest home's Coming up: "What" takes the room the date and the symbol leave, with no 160px floor (in the 382px column at 1280
    the floor pushed the table past its box) */
 .coming-mine .k-table td.k-wrap, .coming-mine .k-table th.k-wrap { min-width: 0; }
-.space-switch { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 8px; background: var(--chip); }
+.space-switch { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.1fr); gap: 2px; padding: 2px; border-radius: 8px; background: var(--chip); }
 .space-switch button { height: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font: 500 13px var(--sans); color: var(--ink-2); }
 .space-switch button:hover { color: var(--ink); }
 .space-switch button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
@@ -293,7 +293,7 @@ a.link { margin-inline: -2px; }
 /* the space's home on the menu's first row; Themes is Invest's first entry below it (owner, 18 Nov), no pill beside the home link */
 .side-home { flex-direction: row; align-items: center; gap: 6px; }
 /* the home link stays on one line (owner, 7 Nov: "Invest home" broke onto two lines in its 32px row) */
-.side-home > a:first-child { flex: 1; gap: 8px; white-space: nowrap; }
+.side-home > a:first-child { flex: 1; gap: 10px; white-space: nowrap; }
 .side-home-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .nb-dot { width: 16px; display: grid; place-items: center; flex: none; }
 .nb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; }   /* its hidden verdict words stay inside it (a long name put them 84px past the menu's edge) */
@@ -1587,8 +1587,7 @@ table:has(td.num:nth-child(2)) th:nth-child(2) { text-align: right; }
 .cas-steps li.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-ink); font-weight: 600; }
 .cas-step-time { font-variant-numeric: tabular-nums; }
 
-.cas-search { max-width: 220px; }
-@media (max-width: 640px) { .cas-search { max-width: none; width: 100%; } .cas-steps li { grid-template-columns: 96px minmax(0, 1fr); } }
+@media (max-width: 640px) { .cas-steps li { grid-template-columns: 96px minmax(0, 1fr); } }
 /* Options strike rules (the legs editor and the order log) */
 ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 
@@ -1643,11 +1642,6 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 
 .sf-search { max-width: 220px; }
 
-.sf-buildup { display: inline-flex; flex-direction: column; gap: 2px; }
-.sf-tag { font-size: 0.82rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip); white-space: nowrap; }
-.sf-mwpl { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-.sf-ban { font-size: 0.75rem; font-weight: 600; padding: 0 6px; border-radius: 4px; border: 1px solid var(--muted); white-space: nowrap; }
 .sf-days { display: flex; flex-wrap: wrap; gap: 4px; }
 .sf-day { display: inline-flex; flex-direction: column; align-items: center; font-size: 0.72rem; color: var(--muted); padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; min-width: 44px; }
 .sf-day b { color: var(--ink); font-size: 0.8rem; }
@@ -1703,8 +1697,9 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
    box; a card whose only control is its CSV button keeps it on the title's line, not alone on a row under it */
 @media (max-width: 640px) {
   .k-card-titlerow { display: block; }
-  .k-card-titlerow > .k-card-title { display: inline; }
-  .k-card-titlerow > .info { margin-left: var(--s2); }
+  /* the (i)'s own room is held at the end of the title's last word, so the two wrap together: never the (i) alone on a line under the title */
+  .k-card-titlerow > .k-card-title { display: inline; padding-right: 28px; }
+  .k-card-titlerow > .info { margin-left: -20px; }
   .k-card-head:has(> .k-card-actions > [data-csv]:only-child) { flex-wrap: nowrap; align-items: flex-start; }
   .k-card-head:has(> .k-card-actions > [data-csv]:only-child) > .k-card-actions { flex: none; height: calc(var(--t-card) * 1.5); }
 }
@@ -1895,12 +1890,13 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
   background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .18); font-size: 14px; }
 .k-dp.flip { left: auto; right: 0; }
 .k-dp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.k-dp-title { font-weight: 600; color: var(--ink); }
+.k-dp-title { flex: 1; text-align: center; font-weight: 600; color: var(--ink); }
 .k-dp-nav { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
 .k-dp-nav:hover:not(:disabled), .k-dp-nav:focus-visible { background: var(--chip); outline: none; }
 .k-dp-nav:disabled { color: var(--muted); opacity: .4; cursor: default; }
 .k-dp-arrow { width: 8px; height: 8px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; }
 .k-dp-arrow.prev { transform: translateX(1px) rotate(45deg); }
+.k-dp-arrow.two { position: relative; } .k-dp-arrow.two::after { content: ""; position: absolute; left: 3px; bottom: 3px; width: 8px; height: 8px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; }
 .k-dp-arrow.next { transform: translateX(-1px) rotate(-135deg); }
 .k-dp-grid { display: flex; flex-direction: column; gap: 2px; }
 .k-dp-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
@@ -1965,9 +1961,9 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .k-tap.k-th-check { margin: -9px -1px -9px -9px; vertical-align: middle; }   /* the header text then starts where the rows' names do (.rot-name: the box, then 8px) */
 .k-tbl-tools .k-select-all { margin-right: auto; min-height: 40px; flex: 1 1 auto; min-width: 0; }
 /* SORT EVERYWHERE (site88): a phone's cards sort by a small "Sort by" select over them, at the left of the tools row */
-.k-sort-by { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; min-width: 0; max-width: 22rem; font-size: 13px; color: var(--muted); }
-.k-tbl-tools > label.k-sort-by { flex: 1 1 0; white-space: normal; }
-.k-sort-by select.k-input { flex: 1 1 auto; width: 100%; height: 40px; min-width: 0; font-size: 16px; color: var(--ink); padding: 0 8px; text-overflow: ellipsis; }
+.k-sort-by { position: relative; display: inline-flex; align-items: center; margin-right: auto; padding-left: 11px; min-width: 0; max-width: 22rem; border: 1px solid var(--field-line); border-radius: 9px; font-size: 13.5px; color: var(--muted); }
+.k-tbl-tools > label.k-sort-by { flex: 0 1 auto; white-space: nowrap; }   /* one small drop-down like the filters' (Release 249), not a wide box beside two lines of words */
+.k-sort-by select.k-input { flex: 0 1 auto; width: auto; height: 40px; min-width: 0; max-width: 100%; border: 0; background-color: transparent; font-size: 16px; color: var(--ink); padding: 0 30px 0 7px; text-overflow: ellipsis; }
 .k-select-all + .k-sort-by { margin-right: 0; }
 .k-tbl-tools > :not(.k-select-all) { flex: none; white-space: nowrap; }   /* the CSV button keeps its one line beside a long "select all" */   /* its own row above the table: at -4px it sat on the table's top edge (owner, 5 Nov) */
 .k-tbl-wrap { position: relative; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 12px;   /* overflow-y: with overflow-x auto it computed to auto too, and a 1px spill drew a vertical scrollbar beside the screener's filters (owner, 5 Nov) */
@@ -2116,6 +2112,22 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
   .k-tbl-wrap.stack.compact .k-table td.k-phone-off { display: none; }
   .k-tbl-wrap.stack.compact .k-table td.k-wrap { flex: 1 1 auto; min-width: 0; white-space: normal; }   /* a column of words (an event's details) may wrap, and takes the rest of its line */
   .k-tbl-wrap.stack.compact .k-table td.k-act, .k-tbl-wrap.stack.compact .k-table td.k-row-note, .k-tbl-wrap.stack.compact .k-table td.k-empty-row { flex: 1 1 100%; white-space: normal; }
+  /* `tap` (DataTable): the row keeps its two lines until it is pressed, with room at its end for the mark that says so */
+  .k-tbl-wrap.stack.tap .k-table tbody tr:not(.k-detail-row) { position: relative; padding-right: 26px; cursor: pointer; }
+  .k-tbl-wrap.stack.tap .k-table tr[data-shut] > td:not(.k-brief, .k-line) { display: none; }
+  .k-tbl-wrap.stack.tap .k-table tr.k-open > td.k-phone-off:not([data-blank]) { display: block; }
+  .k-tbl-wrap.stack.tap .k-table tr.k-open::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
+  .k-tbl-wrap.stack.tap .k-table tr.k-open > td:not(.k-brief, .k-line) { order: 2; }
+  .k-tbl-wrap.stack.tap .k-table tr.k-open { border-bottom: 1px solid var(--line); }
+  .k-tbl-wrap.stack.tap .k-table td .k-sub-line { display: inline-block; margin-left: 5px; }   /* not inline: a screen reader joined "24" and "₹1,760.00" */
+  .k-tbl-wrap.stack.tap .k-table td.k-brief .k-sub-line { display: block; margin-left: 0; }
+  .k-tbl-wrap.stack.tap .k-table tr.k-detail-row > td .k-sub-line { display: block; margin-left: 0; }
+  .k-tap-btn { position: absolute; top: 0; right: -10px; display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .k-tap-btn > i { width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+  .k-tap-btn[aria-expanded="true"] > i { margin-top: 4px; transform: rotate(225deg); }
+  .k-tbl-wrap.stack.tap .k-table tbody th { position: static; } .k-tbl-wrap.stack.tap .k-table tbody th .k-clip { white-space: normal; overflow: visible; }
+  .k-tbl-wrap.stack.tap .k-table tbody th > a > .k-sub-line { display: block; }
+  .k-tap-note { margin-top: 0; }
   /* a heat cell fills a table cell edge to edge; on a card it is a chip that stays inside its figure (R88-003) */
   .k-tbl-wrap.stack .inv-heat-cell { display: inline-block; margin: 0; padding: 2px 8px; border-radius: 6px; }
 }
@@ -2451,7 +2463,7 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 .k-code { margin: 0; padding: var(--s3); background: var(--paper-2); color: var(--ink); border-radius: var(--s2); overflow-x: auto; white-space: pre; max-width: 100%; font: 13px/1.5 var(--mono); }
 .k-mono { font-family: var(--mono); }
 .k-check-note { display: block; font-weight: 400; color: var(--muted); font-size: var(--t-note); }
-.k-check.top { align-items: flex-start; }
+.k-check.top { align-items: flex-start; } .k-check > input { flex: none; }
 .k-section-nav { display: flex; min-width: 0; }
 @media (max-width: 640px) { .k-section-nav .k-seg { width: 100%; } }
 .k-hint-line { margin: 0; }

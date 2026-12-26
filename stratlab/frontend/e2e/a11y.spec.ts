@@ -153,12 +153,16 @@ test("removing a holding moves focus to the next row's Edit button, not the top 
   const edits = page.locator("[data-row-edit]");
   await expect(edits).toHaveCount(3, { timeout: 30_000 });
   const third = (await edits.nth(2).getAttribute("aria-label"))!;
+  // on a phone Edit comes with a tap on the row, so the focus after a removal is on the next row's own button (Release 251)
+  const rowOf = (n: number) => page.locator("tr", { has: page.locator("[data-row-edit]") }).nth(n).getByRole("button", { name: /^Every figure of / });
+  const phone = info.project.name === "phone", next = phone ? await rowOf(2).getAttribute("aria-label") : third;
+  if (phone) await rowOf(1).click();
   await edits.nth(1).click();
   await page.getByRole("dialog").getByRole("button", { name: /Remove from holdings/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: /Yes, remove/ }).click();      // asks first (LIVE1B-048)
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(edits).toHaveCount(2);
-  await expect(page.getByRole("button", { name: third })).toBeFocused();
+  await expect(page.getByRole("button", { name: next!, exact: true })).toBeFocused();
   await request.put(`${api}/holdings`, { headers, data: { items: [] } });
 });
 
@@ -267,15 +271,17 @@ test("a link inside an (i) box is readable on it", async ({ page }) => {
   test.setTimeout(120_000);
   let links = 0;
   const bad: string[] = [];
-  for (const path of ["/holdings", "/research/IN/RELIANCE"]) {
+  for (const path of ["/holdings", "/research/IN/RELIANCE", "/money/tax-tools"]) {
     await open(page, path);
     await page.waitForLoadState("networkidle").catch(() => undefined);
+    await expect(page.locator(".info-btn").first()).toBeAttached({ timeout: 30_000 });
     const n = Math.min(await page.locator(".info-btn").count(), 40);
     for (let i = 0; i < n; i++) {
       const b = page.locator(".info-btn").nth(i);
       if (!(await b.isVisible())) continue;
       await b.focus();
       await page.keyboard.press("Enter");
+      await expect(page.locator(".info-pop")).toBeVisible();
       const r = await page.evaluate(() => {
         const a = document.querySelector<HTMLElement>(".info-pop a");
         if (!a) return null;
@@ -288,6 +294,7 @@ test("a link inside an (i) box is readable on it", async ({ page }) => {
       });
       if (r) { links++; if (r.ratio < 4.5) bad.push(`${path}: "${r.text}" is ${r.ratio.toFixed(2)}:1`); }
       await page.keyboard.press("Escape");
+      await expect(page.locator(".info-pop")).toHaveCount(0);
     }
   }
   expect(links, "no (i) box with a link was found to check").toBeGreaterThan(0);
@@ -430,9 +437,9 @@ test("a company page's chart is a slider over the closes: the arrow keys say the
   await expect(card.locator("[data-live]")).toContainText(/^(Up|Down) \d+\.\d%|^Unchanged/);
   await expect(card.locator('.seg [data-r="6m"]')).toBeFocused();
   // the table of the same closes opens from the keyboard
-  await card.locator("details[data-table] summary").focus();
+  await page.locator("details[data-table] summary").focus();                        // (Release 251: under the card, with the page's other tables)
   await page.keyboard.press("Enter");
-  expect(await card.locator("[data-table] tbody tr").count()).toBeGreaterThan(5);
+  expect(await page.locator("details[data-table] tbody tr").count()).toBeGreaterThan(5);
 });
 
 test("a number that refreshes by itself is not in a live region, and what has focus keeps it", async ({ page }, info) => {

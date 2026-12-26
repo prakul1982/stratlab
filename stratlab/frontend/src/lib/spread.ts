@@ -64,6 +64,24 @@ export function fitTicks(ticks: Tick[], X: (v: number) => number, w: number, cha
   return out.sort((p, q) => p.i - q.i).map(({ x, text, anchor }) => ({ x, text, anchor }));
 }
 
+/** Where the names beside small circles stand: over the circle, else at its right, its left or under it, clear of every circle and of the other names. One
+ * with no clear place is left out (the pointer still says it, and the page's list has it). */
+export function placeCalls<T extends Put & { call?: string }>(put: T[], w: number, h: number, char = 8.2): { item: T; x: number; y: number }[] {
+  const out: { item: T; x: number; y: number; a: number; b: number }[] = [];
+  for (const p of put) {
+    if (!p.call) continue;
+    const half = (p.call.length * char) / 2, mid = Math.max(half, Math.min(w - half, p.x));
+    for (const [x, y] of [[mid, Math.max(11, p.y - p.r - 6)], [p.x + p.r + 5 + half, p.y + 4], [p.x - p.r - 5 - half, p.y + 4], [mid, p.y + p.r + 14]]) {
+      const a = x - half, b = x + half;
+      if (a < 0 || b > w || y > h || put.some((c) => { const dx = Math.max(a - c.x, 0, c.x - b), dy = Math.max(y - 10 - c.y, 0, c.y - y - 2); return dx * dx + dy * dy < c.r * c.r; })
+        || out.some((k) => a < k.b + 4 && b > k.a - 4 && Math.abs(k.y - y) < 14)) continue;
+      out.push({ item: p, x, y, a, b });
+      break;
+    }
+  }
+  return out.map(({ item, x, y }) => ({ item, x, y }));
+}
+
 /** The middle of a set of figures (the average of the two middle ones for an even count). */
 export function middle(values: (number | null | undefined)[]): number | null {
   const v = values.filter((x): x is number => x != null && Number.isFinite(x)).sort((a, b) => a - b);

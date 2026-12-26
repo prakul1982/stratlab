@@ -36,3 +36,11 @@ export function toggled(open: ReadonlySet<string>, id: string): string {
   if (n.has(id)) n.delete(id); else n.add(id);
   return [...n].join(",");
 }
+
+/** From how many lines a part is a long list: on a phone, where a list runs down the page, the foot's links stand over the first of these. */
+export const LONG_LIST = 20;
+/** The ids of the first long list among the parts shown and of what follows it. */
+export function afterFoot(shown: readonly { id: string; count?: number | null }[]): string[] {
+  const at = shown.findIndex((r) => (r.count ?? 0) > LONG_LIST);
+  return at < 0 ? [] : shown.slice(at).map((r) => r.id);
+}

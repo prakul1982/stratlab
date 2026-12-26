@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // Round 3, builder B: what a person sees on Settings > Connection check, weekend events, My space's one name, the library's
 // groups and titles, toasts on a phone, tap targets, the notebook's name box, the heatmap's key. Signed in as the owner
@@ -185,7 +186,8 @@ test("the notebook's name box fits its name, and the heatmap has a key (R3-012)"
   expect(run.ok(), await run.text()).toBeTruthy();
   {
     await page.goto(`/n/${nb.id}/e/1`);
-    await expect(page.locator(".verdict-head, .k-verdict-hero").first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("run-picture")).toBeVisible({ timeout: 30_000 });
+    await openRow(page, "checks");                 // (updated on purpose, web249: the checks in full are a tab, the money as bars is in the picture)
     const grid = page.getByRole("grid", { name: /nearby settings/ });
     await expect(grid).toBeVisible();
     {
@@ -195,8 +197,7 @@ test("the notebook's name box fits its name, and the heatmap has a key (R3-012)"
       await expect(grid.getByRole("gridcell").first()).toHaveAttribute("title", /%/);
     }
     const { box, card } = await page.evaluate(() => {
-      const c = document.querySelector(".k-money > section, .k-money > div") as HTMLElement | null;
-      const chart = c?.querySelector("svg") as SVGElement | null;
+      const chart = document.querySelector("[data-testid=cost-bars]") as HTMLElement | null, c = chart?.closest("section");
       return { box: chart ? c!.getBoundingClientRect().bottom - chart.getBoundingClientRect().bottom : 0, card: !!c };
     });
     expect(card).toBe(true);

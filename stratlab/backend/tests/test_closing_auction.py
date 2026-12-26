@@ -118,7 +118,7 @@ def test_job_reads_in_the_window_and_stores_the_day(w, monkeypatch):
     assert job.tick(datetime(2026, 10, 5, 10, 6, tzinfo=timezone.utc)) == "read"          # 15:36
     assert job.tick(datetime(2026, 10, 5, 10, 11, tzinfo=timezone.utc)) == "recorded"     # 15:41
     got = json.loads(db.get_setting(CA.DAY_KEY + "2026-10-05"))
-    assert got["stocks"]["RELIANCE"] == [1400.0, 1407.0, 260000] and got["indices"]["NIFTY 50"] == [25000.0, 25075.0]
+    assert got["stocks"]["RELIANCE"] == [1400.0, 1407.0, 260000, 250000, 250000] and got["indices"]["NIFTY 50"] == [25000.0, 25075.0]
     assert job.tick(datetime(2026, 10, 5, 10, 20, tzinfo=timezone.utc)) is None           # once
     h = CA.history()
     assert h["days"][0]["day"] == "2026-10-05" and h["days"][0]["widest"] == {"symbol": "TCS", "gap": -1.2}
@@ -165,6 +165,34 @@ def test_routes_and_gate(w, monkeypatch):
     assert c.get("/trade/closing-auction/history?symbol=A;B", headers=headers("basic-token")).status_code == 422
     assert c.get(f"/trade/closing-auction/history?symbol={'X' * 40}", headers=headers("basic-token")).status_code == 422
     assert "TCS" in text
+
+
+def test_an_earlier_day_and_what_the_shares_are_placed_by(w, monkeypatch):
+    """Release 249: a kept day's auction in place of the latest (Basic), when that day's auction began, and each share's name, sector and worth as the screener has them."""
+    c = w["client"]
+    CA.refresh(main.filings_feed)
+    FC.seed(date.today())
+    db.set_setting(CA.DAY_KEY + "2026-10-05", json.dumps({"stocks": {"TCS": [3000.0, 2964.0, 1000, 60, 40], "INFY": [1500.0, 1503.0, 10]}, "indices": {"NIFTY 50": [25000.0, 25075.0]}}))
+    db.set_setting(CA.DAY_KEY + "2026-12-08", json.dumps({"stocks": {"TCS": [3000.0, 3003.0, 5]}, "indices": {}}))
+    CA.forget()
+    from app import breadth, screens
+    monkeypatch.setattr(screens, "load_index", lambda region: {"rows": [{"symbol": "TCS", "name": "TCS Ltd", "sector": "IT", "industry": "Software", "market_cap": 11.0}, {"symbol": "ZZZ", "name": "Not in it"}]})
+    monkeypatch.setattr(breadth, "members", lambda group, *a: ["TCS", "ZZZ"])
+    payments_live(monkeypatch)
+    now = c.get("/trade/closing-auction", headers=headers("free-token")).json()
+    assert now["day"] == now["latest"] and now["about"] == {"TCS": {"name": "TCS Ltd", "sector": "IT", "industry": "Software", "market_cap": 11.0}} and now["nifty50"] == ["TCS"]
+    assert c.get(f"/trade/closing-auction?day={now['latest']}", headers=headers("free-token")).status_code == 200       # the latest one is everybody's
+    assert c.get("/trade/closing-auction?day=2026-10-05", headers=headers("free-token")).status_code == 402
+    got = c.get("/trade/closing-auction?day=2026-10-05", headers=headers("basic-token")).json()
+    assert (got["day"], got["latest"], got["from_stored"], got["fresh"], got["auction_start"]) == ("2026-10-05", now["latest"], True, False, "15:15")
+    assert [(s["symbol"], s["gap"], s["buy_qty"], s["sell_qty"]) for s in got["stocks"]] == [("TCS", -1.2, 60, 40), ("INFY", 0.2, None, None)]
+    assert got["indices"][0]["close_gap"] == 0.3 and "15:00-15:15" in got["note"] and got["phase"] == now["phase"]
+    after = c.get("/trade/closing-auction?day=2026-12-08", headers=headers("basic-token")).json()
+    assert after["auction_start"] == "15:30" and "15:15-15:30" in after["note"]                # each day by its own timetable
+    assert c.get("/trade/closing-auction?day=2026-10-04", headers=headers("basic-token")).status_code == 404
+    assert c.get("/trade/closing-auction?day=yesterday", headers=headers("basic-token")).status_code == 422
+    day = next(d for d in CA.history()["days"] if d["day"] == "2026-10-05")
+    assert day["start_at"] == "15:15" and day["value"] == round(2964.0 * 1000 + 1503.0 * 10)
 
 
 def test_positions_at_the_indicative_settlement(monkeypatch):

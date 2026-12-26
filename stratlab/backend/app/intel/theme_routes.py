@@ -29,7 +29,7 @@ from ..auth import current_profile
 from ..guard import Window
 from ..responses import err
 from . import ai as A
-from . import grounding, theme_base, theme_changes, theme_check, theme_data, theme_identity, theme_library, theme_prices
+from . import grounding, theme_base, theme_changes, theme_check, theme_data, theme_identity, theme_library, theme_metal, theme_prices
 from . import sector_metrics, sector_ops
 from .net import SourceError, TTLCache
 from .news import aggregator_url, company_headline, company_text, fits_company, plain_headline, publisher_url
@@ -2086,7 +2086,8 @@ def dive_key(r: str, theme: str, m: dict) -> list:
     said = sum(1 for v in m.get("value_chain") or [] if v.get("official") for c in v.get("companies") or [] if c.get("what"))
     return [r, m.get("_library") or theme_library.normalise(theme, r), int(float(m.get("generated_at") or 0)),
             (m.get("placements") or {}).get("placed"), said, theme_base.RULES, f"sm{sector_metrics.VERSION}", f"td{theme_data.DIVE_TEXT}"] \
-        + ([f"rp{(m.get('placements') or {})['replaced']}"] if (m.get("placements") or {}).get("replaced") else [])     # r572
+        + ([f"rp{(m.get('placements') or {})['replaced']}"] if (m.get("placements") or {}).get("replaced") else []) \
+        + theme_metal.mark(m.get("sector") or theme)     # r572; metal250
 
 
 def requeue(r: str, dive: dict) -> None:
@@ -3759,8 +3760,22 @@ def gather_prices(region: str, members: list[tuple[str, str]], load, bench, budg
     return theme_prices.compute(members, reduced, bred, bname or "", pending)
 
 
+def price_order(m: dict, placed: dict, counted: str = "") -> list[tuple[str, str]]:
+    """Whose prices are read, in the order they are read in: the companies the page counts in the theme's totals (`counted`, the symbols the page holds;
+    only ones of this theme's own map are taken), then the rest, each largest first. r250 (the live US Gold miners, 27 Dec): read from A to Z, 20 a
+    minute, the page's headline stood on the 3 companies read by "CLF", and 10 of the 23 it counts were outside the 100 largest and never read."""
+    names, cap = _map_names(m), {}
+    for grp in (m.get("value_chain") or []) + (m.get("sub_themes") or []):
+        for c in grp.get("companies") or []:
+            cap[c["ticker"]] = max(cap.get(c["ticker"], 0), c.get("cap") or 0)
+    first = [s for s in dict.fromkeys(counted.upper().split(",")[:theme_base.FIGURES_MAX]) if s in names]
+    size = lambda s: (-cap.get(s, 0), s)      # noqa: E731
+    head = sorted(first, key=size)
+    return [(s, placed.get(s) or names.get(s) or s) for s in head + sorted((s for s in placed if s not in set(first)), key=size)]
+
+
 @router.get("/theme-dive/prices")
-def theme_dive_prices(q: str, region: str = "IN", profile=Depends(current_profile)):
+def theme_dive_prices(q: str, region: str = "IN", counted: str = "", profile=Depends(current_profile)):
     R = _routes()
     r, theme, m, _ = R.theme_map(profile, region, q)
     m_ = checked(r, theme, m)
@@ -3769,7 +3784,7 @@ def theme_dive_prices(q: str, region: str = "IN", profile=Depends(current_profil
     names = _map_names(m)
     placed = {c["ticker"]: names.get(c["ticker"]) for grp in (m.get("value_chain") or []) + (m.get("sub_themes") or []) for c in grp.get("companies") or []
               if c["ticker"] not in apart}
-    members = sorted(placed.items())
+    members = price_order(m_, placed, counted)
     if not members:
         return R.ok({"companies": [], "pending": 0, "line": None, "returns": None, "median": {}, "benchmark": ""})
     # S9 (Release 225; Biotech's prices answered in 5.5 s, the request reading candles for its time limit): once the day's stored rows have most

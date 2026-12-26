@@ -1,0 +1,11 @@
+/* The trend scan (TrendScanPage.tsx, Release 249) */
+.ts-busy { opacity: 0.55; }
+.ts-wait { position: relative; } .ts-wait > .k-note { position: absolute; left: 0; bottom: 0; margin: 0; }
+.ts-key { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; } .ts-key > .k-note { margin: 0; }
+.ts-alert { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 20px; padding-block: 14px; } .ts-alert p { margin: 0; } .ts-alert > .k-note { grid-column: 1 / -1; }
+.ts-alert-set { display: flex; align-items: center; gap: 8px; }
+.ts-met { display: block; max-width: 300px; }
+.ts-own { display: grid; gap: var(--s3); } .ts-own > p { margin: 0; }
+.ts-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); align-items: start; }
+.ts-run { justify-self: start; }
+@media (max-width: 640px) { .ts-alert, .ts-two { grid-template-columns: minmax(0, 1fr); } .ts-alert-set { flex-wrap: wrap; } .ts-met { max-width: none; } .ts-run { justify-self: stretch; } }

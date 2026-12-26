@@ -139,7 +139,7 @@ export function DocSearchPage() {
   const read = cov ? `Read so far: ${num(cov.documents)} documents of ${num(cov.companies)} companies${cov.newest ? `, the newest filed ${fmtDate(cov.newest)}` : ""}.` : "";
   const how = 'Quotes find the exact phrase; -word leaves a word out; "or" finds either word.';
   const filed = filedValue(query.from, query.to, today, cov?.oldest ?? "");
-  const said = IN ? "call transcripts and presentations" : "annual reports and earnings releases";
+  const said = IN ? "call transcripts, presentations and annual reports" : "annual reports and earnings releases";
   const clear = { symbols: [], kinds: [], sectors: [], theme: "", from: "", to: "", match: "" };
   const chips = filterChips([{ label: "Match", value: query.match, options: MATCHES, onRemove: () => go({ match: "" }) },
     ...(filters ? [{ label: "Kind", value: query.kinds.map(kindName), onRemove: () => go({ kinds: [] }) }, { label: "Sector", value: query.sectors, onRemove: () => go({ sectors: [] }) },

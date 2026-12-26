@@ -6,40 +6,31 @@ import { ET, IST, dayIn, istToday, marketTz, money, fmtDate, tzLabel, dateOnceIn
 import { track } from "../../lib/analytics";
 import { CHECKS, checksLine, heroSummary, upDown } from "../../lib/tradeUi";
 import { Info, STATUS_NAME } from "../../components/ui";
-import { DrawdownBand, XYChart } from "../../components/Charts";
+import { DrawdownBand } from "../../components/Charts";
 import { Pencil, Plus, Trash } from "../../components/Icons";
 import { journalEmpty } from "../../lib/journalEmpty";
 import { JOURNAL_COVERS, JOURNAL_LEDE, journalSavedNote, journalVsTax } from "../../lib/journalTax";
-import { Badge, Card, CardHead, ChipBar, ChipSet, ConfirmDialog, CsvButton, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, Notice, PageHeader, PlanNote, Seg, Select, Signed, Skeleton, Stat, StatRow, TimeInput, UploadButton, type Column, UploadProblem, useUploadProblem, ScrollList } from "../../components/kit";
+import { breakBy, HELD, JOURNAL_FILTERS, JOURNAL_VIEW, narrow, narrowed, periodDays, periods, PLANNED, SIDES, sumUp, TRADES, type JRow, type JSummary, type JTrade } from "../../lib/journalView";
+import { TYPED, useViewState } from "../../lib/viewState";
+import { Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, holdsOf, Pick, PictureWait, PopButton, shownColumns } from "../../components/viz";
+import { JournalPicture, signedMoney } from "../../components/journal/JournalPicture";
+import { Badge, Card, CardHead, ChipSet, ConfirmDialog, CsvButton, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, Notice, PlanNote, Seg, Select, Signed, Stat, StatRow, TimeInput, UploadButton, type Column, UploadProblem, useUploadProblem, usePhone, ScrollList } from "../../components/kit";
 import { Modal } from "../../components/ui";
 import type { CheckStatus, VerdictKind } from "../../lib/types";
-import { moneyCompact } from "../../lib/chartFormat";
 import "./trade.css";
 import "./journal.css";
 import { PlanActions } from "../../components/PlanInterest";
 
 /* The real-trade journal (Trade space): import a tradebook or tax P&L, see every round trip with its charges, keep a
- * note on each, and see the stats and the backtest verdict's honesty checks run on the real trades. Each market (India,
+ * note on each, and see the running result with every trade under it, the stats and the backtest verdict's honesty checks run on the real trades. Each market (India,
  * US stocks, crypto) is worked out on its own, in its own currency; within India a segment (equity delivery or
  * intraday, futures, options, commodity, currency) can be picked. The tax report's F&O, commodity and currency totals
  * show beside the trades. Facts about past trades only. Built from the kit (components/kit). */
 
-type Note = { tag?: string; notes?: string; links?: string[]; emotions?: string[]; mistakes?: string[]; stop?: number; target?: number; side?: "long" | "short" };
-type Trade = {
-  id: string; symbol: string; u: string; segment: string; segment_label: string; currency: string; side: "long" | "short" | null; entry_t: string; exit_t: string;
-  qty: number; entry: number; exit: number; gross: number; charges: number; net: number; r: number | null; hold_s: number | null; hold_days: number;
-  fills: number; src: "tradebook" | "pnl" | "manual" | "practice"; expired: boolean; charges_from: string; note: Note;
-  /** a delivery trade whose file's charges are less than its STT alone: the file left STT out (LIVE10B-039) */
-  no_stt?: boolean;
-};
-type Row = { key: string; label?: string; n: number; win_rate: number; net: number; avg: number; gross: number; charges: number };
+type Trade = JTrade;
+type Row = JRow;
 type Check = { id: string; title: string; status: CheckStatus; detail: string; data: any };
-type Summary = {
-  n: number; wins: number; losses: number; win_rate: number | null; avg_win: number | null; avg_loss: number | null; expectancy: number | null;
-  profit_factor: number | null; gross: number; charges: number; net: number; charges_pct: number | null; max_dd: number; max_dd_pct: number | null;
-  best: number | null; worst: number | null; avg_hold_days: number | null; first: string | null; last: string | null;
-  streaks: { longest_win: number; longest_loss: number; current: { kind: "win" | "loss" | null; n: number } }; equity: { t: string; v: number }[];
-};
+type Summary = JSummary;
 type Open = { symbol: string; side: string; qty: number; since: string; avg: number; realised: number };
 type TaxTotal = { fy: number; seg: string; label: string; trades: number; pnl: number; charges: number; net: number; turnover: number; first: string; last: string };
 type Journal = {
@@ -50,7 +41,7 @@ type Journal = {
   r: { n: number; of: number; avg: number | null; buckets: { label: string; n: number }[]; planned_rr: number | null; planned_n: number; hit_target: number } | null;
   files: { name: string; broker: string; trades: number; at: string }[];
   settings: { capital: number | null; brokerage_delivery: number; brokerage_other: number; show?: Show };
-  practice_count: number; real_count: number; show: Show;
+  practice_count: number; real_count: number; show: Show; /** how many the plan keeps, before a period is picked, and the days they span */ kept: number; first: string | null; last: string | null;
   market: string; markets: { id: string; label: string; currency: string; symbol: string; n: number }[]; currency: string; segment: string;
   segment_counts: Record<string, number>; tax_totals: TaxTotal[];
   /** tax report trade lines not in the journal yet (LIVE10B-011): the newer ones are offered only while there are some */
@@ -70,7 +61,7 @@ function useMoney() {
   const cur = useContext(CurrencyCtx);
   return useMemo(() => {
     const m = (v: number | null | undefined, dp = 0) => money(v, cur, dp);
-    return { cur, m, signed: (v: number | null | undefined) => { if (v == null) return "–"; const s = m(v); return v > 0 && /[1-9]/.test(s) ? `+${s}` : s; }, compact: (v: number) => moneyCompact(v, cur) };
+    return { cur, m, signed: (v: number | null | undefined) => signedMoney(v, cur) };
   }, [cur]);
 }
 const tone = (v: number | null | undefined): "up" | "down" | undefined => (v == null || v === 0 ? undefined : v > 0 ? "up" : "down");
@@ -93,6 +84,9 @@ function holdText(t: Trade) {
   return t.hold_days === 0 ? "Same day" : `${t.hold_days.toLocaleString("en-IN")} day${t.hold_days === 1 ? "" : "s"}`;      // "2,744 days" (LIVE9B-024)
 }
 
+/** A trade's day, with its time under it when the file has one. */
+const DayCell = ({ iso }: { iso: string }) => <>{day(iso)}{iso.length > 10 && <span className="k-sub-line">{iso.slice(11, 16)}</span>}</>;
+const HAD = "stratlab.journal.had";
 const VIEWS: [string, string][] = [["weekday", "Day of week (entry day)"], ["hour", "Time of day"], ["tag", "Setup"], ["instrument", "Instrument"], ["hold", "Holding time"],
   ["segment", "Segment"], ["side", "Long or short"], ["mistake", "Mistakes"], ["emotion", "Feelings"]];
 const SEGMENT_ORDER = ["eq_delivery", "eq_intraday", "fut", "opt", "com", "cur"];
@@ -108,8 +102,8 @@ export function JournalPage() {
   const [setup, setSetup] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
   const [mode, setMode] = useState<"add" | "replace">("add");
-  const [market, setMarket] = useState("");
-  const [segment, setSegment] = useState("all");
+  const { view: f, set, reset } = useViewState("journal", JOURNAL_VIEW, { market: undefined, segment: undefined, won: TRADES.map((x) => x.value), side: SIDES.map((x) => x.value), held: [...HELD.map((x) => x.value), TYPED], plan: PLANNED.map((x) => x.value) }, ["q"]), phone = usePhone();
+  const { market, segment } = f, { start, end } = periodDays(f.period);
   // trades the tax report already has from the person's tradebooks: offered here, so an empty journal says so
   const [taxTrades, setTaxTrades] = useState(0);
   const [taxLast, setTaxLast] = useState<string | null>(null);
@@ -117,14 +111,20 @@ export function JournalPage() {
   useEffect(() => { api<{ trades: number; last_trade?: string | null }>("/tax").then((t) => { setTaxTrades(t.trades ?? 0); setTaxLast(t.last_trade ?? null); }).catch(() => undefined); }, []);
 
   const load = useCallback(() => {
-    const q = new URLSearchParams({ segment, market });
+    const q = new URLSearchParams({ segment, market, ...(start ? { start } : {}), ...(end ? { end } : {}) });
     const n = ++seq.current;     // the answer to the last filter picked is the one shown, whatever order they come in
     return api<Journal>(`/trade/journal?${q}`).then((x) => { if (n === seq.current) { setJ(x); setError(null); } })
       .catch((e) => { if (n !== seq.current) return; setJ(null); setError("Your journal couldn't be opened just now. Try again in a minute."); fail(e); });     // not the last filter's trades under this one's chips
-  }, [fail, market, segment]);
+  }, [fail, market, segment, start, end]);
   useEffect(() => { load(); }, [load]);
-  /** What the server sends after a change is its default view; with a market or segment picked, the page asks again. */
-  const adopt = (x: Journal) => { if (market || segment !== "all") load(); else setJ(x); };
+  // a market whose last trade has gone (or an old address of one) opens the market that has trades, never an empty page with no way back
+  useEffect(() => { if (j && market && j.market === market && !j.markets.some((x) => x.id === market && x.n > 0) && j.markets.some((x) => x.n > 0)) set({ market: "" }); }, [j, market, set]);
+
+  /** What the server sends after a change is its default view; with a market, a segment or a period picked, the page asks again. */
+  const adopt = (x: Journal) => { if (market || segment !== "all" || start || end) load(); else setJ(x); };
+  // the bar and the page's buttons stand from the first frame, so nothing under the title moves when the trades arrive; a browser that found the journal empty starts without them
+  const [hinted] = useState(() => { try { return localStorage.getItem(HAD) !== "0"; } catch { return true; } });
+  useEffect(() => { if (j) try { localStorage.setItem(HAD, j.total > 0 ? "1" : "0"); } catch { /* storage is off: the bar stands anyway */ } }, [j]);
 
   const { problem, clear: clearProblem, refused } = useUploadProblem();     // a refused file's reason stays beside the upload (RC6-010)
   const pick = async (files: FileList | null, reset: () => void) => {
@@ -163,7 +163,7 @@ export function JournalPage() {
     setAskDelete(false);
     if (busy) return;
     setBusy(true);
-    api("/trade/journal", { method: "DELETE" }).then(() => { setResult(null); setMarket(""); setSegment("all"); return load(); })
+    api("/trade/journal", { method: "DELETE" }).then(() => { setResult(null); if (market || segment !== "all" || start || end) { reset(); return undefined; } return load(); })
       .then(() => notify("Your journal is deleted.")).catch(fail).finally(() => setBusy(false));
   };
 
@@ -172,76 +172,65 @@ export function JournalPage() {
     try { adopt(await api<Journal>("/trade/journal/settings", { method: "PUT", body: { ...j.settings, show } })); } catch (e) { fail(e); }
   };
 
+  const has = !!j && j.total > 0, bar = j ? has : hinted;
+  const every = useMemo(() => [...(j?.trades ?? [])].reverse(), [j]), cut = narrowed(f);
+  const shown = useMemo(() => (cut ? narrow(every, f) : every), [every, cut, f]);
+  const s = useMemo(() => (!j ? null : cut ? sumUp(shown, j.settings.capital) : j.summary), [j, cut, shown]);
+  const others = (j?.markets ?? []).filter((x) => x.n > 0), segs = SEGMENT_ORDER.filter((k) => j?.segment_counts[k]);
+  const practice = j?.practice_count ?? 0, whose = j ? whoseTrades(j.show, practice) : "";
+  const span = periods(j?.first ?? null, j?.last ?? null, (j?.market ?? "in") === "in");
   // the date of the newest trade in the list, not today's date: "Data up to 15 Oct" over trades that end 4 Oct (R20-012)
-  const header = <PageHeader eyebrow="Trade · My trades" title="Trade journal" asOf={dateOnceIn(j ?? error, j?.trades.map((t) => t.exit_t.slice(0, 10)).sort().pop())} asOfLabel="Trades up to"
-    asOfPending={!j} infoRow
-    lede={JOURNAL_LEDE} info={JOURNAL_COVERS} infoLabel="Where the trades come from" />;
-  if (error && !j) return <div className="k-page j-page">{header}<ErrorState title="Your journal couldn't be opened" action={{ label: "Try again", onClick: () => { setError(null); load(); } }}>{error}</ErrorState></div>;
-  if (!j) return <div className="k-page j-page">{header}<Card><Skeleton label="Opening your journal" /></Card></div>;
-  const s = j.summary;
-  const has = j.total > 0;
+  const header = (
+    <CalmHead eyebrow="Trade · My trades" title="Trade journal" asOf={dateOnceIn(j ?? error, j?.trades.map((t) => t.exit_t.slice(0, 10)).sort().pop())} asOfLabel="Trades up to"
+      asOfPending={!j} infoRow
+      lede={has && j ? <>{j.count.toLocaleString("en-IN")} round trip{j.count === 1 ? "" : "s"}{f.period ? ` ${/^\d/.test(f.period) ? "in" : "over"} ${span.find((x) => x.value === f.period)?.label ?? "the days picked"}` : ""}, after charges. Checked the way a backtest is.</> : JOURNAL_LEDE} info={JOURNAL_COVERS} infoLabel="Where the trades come from">
+      {bar && <>
+        <PopButton filled wide text="Upload files" label="Upload your trades" testId="j-upload">{j && <Bring j={j} busy={busy} mode={mode} setMode={setMode} pick={pick} fromTax={fromTax} problem={problem} />}</PopButton>
+        <button type="button" className="viz-pick pop-btn" aria-label="Add a trade by hand" onClick={() => setAdding(true)}><Plus size={16} />Add a trade</button>
+        <button type="button" className="viz-pick pop-btn" onClick={() => setSetup(true)}>Capital and brokerage</button>
+      </>}
+    </CalmHead>);
+  const clearAll = () => reset([...JOURNAL_FILTERS]), off = (k: (typeof JOURNAL_FILTERS)[number]) => () => set({ [k]: JOURNAL_VIEW[k] });
+  const P = { market: others.map((x) => ({ value: x.id, label: `${x.label} (${x.n})` })), segment: [{ value: "all", label: "All" }, ...segs.map((k) => ({ value: k, label: `${j!.segments[k]} (${j!.segment_counts[k]})` }))],
+    tag: [{ value: "", label: "Any" }, ...(j?.tags ?? []).map((t) => ({ value: t, label: t }))] };
+  const chips = filterChips([{ label: "Find", value: f.q, onRemove: off("q") }, others.length > 1 && { label: "Market", value: f.market, options: P.market, onRemove: () => set({ market: "", segment: "all" }) }, { label: "Segment", value: f.segment, fallback: "all", options: P.segment, onRemove: off("segment") },
+    { label: "Period", value: f.period, options: span, onRemove: off("period") }, { label: "Trades", value: f.won, options: TRADES, onRemove: off("won") }, { label: "Long or short", value: f.side, options: SIDES, onRemove: off("side") }, { label: "Setup", value: f.tag, options: P.tag, onRemove: off("tag") },
+    { label: "Days held", value: f.held, options: HELD, unit: "days", onRemove: off("held") }, { label: "Planned stop", value: f.plan, options: PLANNED, onRemove: off("plan") }]);
+  const filters = bar && (
+    <FilterBar onReset={clearAll} chips={chips} moreSet={[f.side, f.tag, f.held, f.plan].filter(Boolean).length} more={[
+      { name: "The trade", children: <><Pick label="Long or short" value={f.side} fallback="" onChange={(x) => set({ side: x })} options={SIDES} />
+        <Pick label="Days held" value={f.held} fallback="" onChange={(x) => set({ held: x })} options={HELD} custom={{ kind: "range", unit: "days", ...holdsOf(every.map((t) => t.hold_days)) }} testId="j-held" /></> },
+      { name: "Your notes on it", children: <><Pick label="Setup" value={f.tag} fallback="" onChange={(x) => set({ tag: x })} options={P.tag} /><Pick label="Planned stop" value={f.plan} fallback="" onChange={(x) => set({ plan: x })} options={PLANNED} /></> }]}>
+      <FindBox label="Find a trade" value={f.q} onChange={(q) => set({ q })} />
+      {practice > 0 && <Pick label="Account" value={j!.show} fallback="real" onChange={(v) => void showOnly(v as Show)} options={[{ value: "real", label: `Real trades (${j!.real_count})` }, { value: "practice", label: `Practice (${practice})` }, { value: "all", label: "Both" }]} />}
+      {others.length > 1 && <Pick label="Market" value={j!.market} fallback={others[0].id} onChange={(v) => set({ market: v, segment: "all" })} options={P.market} />}
+      {(!j || j.market === "in") && <Pick label="Segment" value={j?.segment ?? "all"} fallback="all" onChange={(x) => set({ segment: x })} options={P.segment} />}
+      <Pick label="Period" value={f.period} fallback="" onChange={(x) => set({ period: x })} options={span} custom={{ kind: "dates", min: j?.first ?? undefined, max: j?.last ?? undefined }} testId="j-period" />
+      <Pick label="Trades" value={f.won} fallback="" onChange={(x) => set({ won: x })} options={TRADES} />
+    </FilterBar>);
+  if (error && !j) return <div className="k-page j-page">{header}{filters}<ErrorState title="Your journal couldn't be opened" action={{ label: "Try again", onClick: () => { setError(null); load(); } }}>{error}</ErrorState></div>;
+  if (!j || !s) return <div className="k-page j-page">{header}{filters}<Card key="wait" className="viz-card"><div className="viz-part"><PictureWait high={phone ? 700 : 760} label="Opening your journal" /></div></Card></div>;
   // the newest real (not chart-replay) trade's exit day, beside the tax report's newest (R81-020)
-  const newestReal = j.trades.filter((t) => t.src !== "practice").map((t) => t.exit_t.slice(0, 10)).sort().pop() ?? null;
-  const anyTrades = j.markets.some((x) => x.n > 0);
-  const others = j.markets.filter((x) => x.n > 0);
-  const segs = SEGMENT_ORDER.filter((k) => j.segment_counts[k]);
+  const newestReal = f.period ? null : j.trades.filter((t) => t.src !== "practice").map((t) => t.exit_t.slice(0, 10)).sort().pop() ?? null;
+  const n = s.n, tax = j.tax_totals.length > 0;
 
   return (
     <CurrencyCtx.Provider value={j.currency}>
       <div className="k-page j-page">
         {header}
-
-        <Card label="Bring in your trades" className="j-bring">
-          <CardHead title="Bring in your trades"
-            actions={<>
-              {/* LIVE1B-056: the choice is the same two-button control as on Holdings, the tax report and Mutual funds (it was a select as wide as the card) */}
-              {anyTrades && <Seg label="What the file does" options={[{ value: "add", label: "Add to my trades" }, { value: "replace", label: "Replace imported trades" }]} value={mode} onChange={(v) => setMode(v as "add" | "replace")} />}
-              <button type="button" className="btn quiet sm" onClick={() => setSetup(true)}>Capital and brokerage</button>
-              <button type="button" className="btn quiet sm" onClick={() => setAdding(true)}><Plus size={16} />Add a trade by hand</button>
-            </>} />
-          <p className="k-small k-muted">Upload your broker's tradebook or tax P&amp;L file, or any CSV with the columns Date, Symbol, Type (B or S), Quantity and Price. Add US stocks and crypto by hand.</p>
-          <div className="k-row">
-            <UploadButton label="Upload files" busy={busy} multiple accept=".csv,.txt,.tsv,.xlsx,.xls,.zip" ariaLabel="Tradebook or tax P&L files" onFiles={pick} />
-            {/* with trades waiting in the tax report and none here, the card below offers them as its one button: a second one here said the same (VR1-094) */}
-            {!(!has && taxTrades > 0 && j.show !== "practice") && <button type="button" className="btn outline" disabled={busy} onClick={fromTax}>Use my tax report's trades</button>}
-          </div>
-          <UploadProblem problem={problem} />
-          {result && (
-            <div className="k-stack k-tight" role="status">
-              <p className="k-small"><b>{result.added.toLocaleString("en-IN")} trade line{result.added === 1 ? "" : "s"} added</b>{result.duplicates > 0 && `, ${result.duplicates.toLocaleString("en-IN")} already in the journal (skipped)`}{result.broker !== "CSV" ? ` from a ${result.broker} file` : ""}.</p>
-              {result.problem_count > 0 && (
-                <Disclosure summary={`${result.problem_count} line${result.problem_count === 1 ? "" : "s"} couldn't be read`}>
-                  <ScrollList label="Lines that couldn't be read"><ul className="k-list">{result.problems.map((p, i) => <li key={i}>Line {p.line} · {p.text}: {p.reason}</li>)}</ul></ScrollList>
-                </Disclosure>
-              )}
-              {result.skipped.length > 0 && (
-                <Disclosure summary={`${result.skipped.length} file${result.skipped.length === 1 ? "" : "s"} left out`}>
-                  <ul className="k-list">{result.skipped.map((p, i) => <li key={i}>{p.name}: {p.reason}</li>)}</ul>
-                </Disclosure>
-              )}
-            </div>
-          )}
-        </Card>
-
-        {(others.length > 1 || (j.practice_count ?? 0) > 0 || segs.length > 1) && (
-          <div className="k-stack k-tight j-filters">
-            {others.length > 1 && (
-              <Seg label="Market" value={j.market} onChange={(v) => { setMarket(v); setSegment("all"); }}
-                options={others.map((x) => ({ value: x.id, label: `${x.label} (${x.n})` }))} />
-            )}
-            {j.market === "in" && segs.length > 1 && (
-              <ChipBar label="Segment" value={j.segment} onChange={setSegment}
-                options={[{ value: "all", label: "All" }, ...segs.map((k) => ({ value: k, label: `${j.segments[k]} (${j.segment_counts[k]})` }))]} />
-            )}
-            {(j.practice_count ?? 0) > 0 && (
-              <div className="k-row j-show">
-                <Seg label="Which trades" value={j.show} onChange={(v) => showOnly(v as Show)}
-                  options={[{ value: "real", label: `Real trades (${j.real_count})` }, { value: "practice", label: `Practice (${j.practice_count})` }, { value: "all", label: "Both" }]} />
-                <span className="k-note">Practice trades come from <Link className="link" to="/trade/replay">chart replay</Link>: a simulation on past candles, not real trades.</span>
-              </div>
-            )}
-          </div>
+        {!has && (
+          <Card label="Bring in your trades" className="j-bring">
+            <CardHead title="Bring in your trades"
+              actions={<>
+                <button type="button" className="btn quiet sm" onClick={() => setSetup(true)}>Capital and brokerage</button>
+                <button type="button" className="btn quiet sm" onClick={() => setAdding(true)}><Plus size={16} />Add a trade by hand</button>
+              </>} />
+            <Bring j={j} busy={busy} mode={mode} setMode={setMode} pick={pick} fromTax={fromTax} problem={problem} waiting={!has && taxTrades > 0 && j.show !== "practice"} />
+          </Card>
         )}
+        {result && <Brought r={result} onClose={() => setResult(null)} />}
+        {has ? filters : practice > 0 && (
+          <FilterBar><Pick label="Account" value={j.show} fallback="real" onChange={(v) => void showOnly(v as Show)} options={[{ value: "real", label: `Real trades (${j.real_count})` }, { value: "practice", label: `Practice (${practice})` }, { value: "all", label: "Both" }]} /></FilterBar>)}
 
         {!has ? (
           <Card>
@@ -251,7 +240,7 @@ export function JournalPage() {
                 The tradebooks you uploaded for tax hold your real trades. Bring them in to see them as round trips with their charges and the checks.
               </EmptyState>
             ) : (
-              <EmptyState title={(j.practice_count ?? 0) > 0 ? (j.show === "practice" ? "No practice trades yet" : "No real trades yet") : "No trades yet"}>
+              <EmptyState title={practice > 0 ? (j.show === "practice" ? "No practice trades yet" : "No real trades yet") : "No trades yet"}>
                 Upload a tradebook or tax P&amp;L above, or add a trade by hand. Once trades close, the stats and the checks appear here.
               </EmptyState>
             )}
@@ -263,38 +252,43 @@ export function JournalPage() {
                 Your plan keeps the last {j.limit} trades, so {j.beyond_limit.toLocaleString("en-IN")} older one{j.beyond_limit === 1 ? " isn't" : "s aren't"} counted. {j.plan_name} counts every trade.
               </Notice>
             )}
-            {j.verdict ? <VerdictView v={j.verdict} n={s.n} totals={j.tax_totals.length > 0} whose={whoseTrades(j.show, j.practice_count)} /> : <Locked plan={j.plan_name} what={`The honesty checks on ${whoseTrades(j.show, j.practice_count)} (enough trades, luck or edge, bad-luck drawdown, charges)`} />}
-            <Stats s={s} />
-            <Card label="Running P&L after charges">
-              <CardHead title="Running P&L after charges" />
-              <Curve s={s} />
-              <p className="k-note">Each point is a trade's exit, adding up from {money(0, j.currency)}. {s.first && s.last ? `${day(s.first)} to ${day(s.last)}.` : ""}</p>
-            </Card>
-            {j.breakdowns ? <Breakdowns b={j.breakdowns} r={j.r} market={j.market} /> : <Locked plan={j.plan_name} what="Breakdowns by day, time of day, setup, instrument and holding time, and R-multiples" />}
-            {j.full && <PaperVsReal j={j} />}
-            <Trades j={j} onEdit={setEditing} />
+            {/* the tax report has trades past the journal's newest (R81-020: "Trades up to 27 Jun 2025" here, "trades up to
+                16 Mar 2026" on Money, and nothing said why): the newer ones are one press away; ones already here are skipped */}
+            {/* LIVE10B-011: only while bringing them in would add something (a report whose newest line is a buy, or F&O the journal
+                doesn't take line by line, kept the offer up after the press, and the press changed nothing) */}
+            {(!market || market === "in") && taxLast && newestReal && taxLast.slice(0, 10) > newestReal && (j.tax_new ?? 1) > 0 && (
+              <p className="banner" data-testid="j-tax-newer">
+                Your tax report has trades up to {fmtDate(taxLast, { tz: "Asia/Kolkata" })}; this journal's go up to {fmtDate(newestReal, { tz: "Asia/Kolkata" })}.{" "}
+                <button type="button" className="btn sm" disabled={busy} onClick={() => { if (!busy) void fromTax(); }}>{busy ? "Bringing them in…" : "Bring in the newer ones"}</button>
+              </p>
+            )}
+            {!n ? <Card><EmptyState title="No trade matches these filters" action={{ label: "Clear filters", onClick: clearAll }}>{j.kept.toLocaleString("en-IN")} closed trade{j.kept === 1 ? " is" : "s are"} in this journal. Try a longer period, or fewer filters.</EmptyState></Card> : (
+              <JournalPicture ts={shown} s={s} cur={j.currency} view={f} set={set} rows={cut ? null : j.breakdowns}
+                locked={j.full ? null : <Locked plan={j.plan_name} what="Breakdowns by day, time of day, setup, instrument and holding time, and R-multiples" />}
+                foot={<>{s.gross <= 0 && <><span>Before charges the trades came to {signedMoney(s.gross, j.currency)}; the charges were on top of that.</span> </>}
+                  {j.show !== "real" && practice > 0 && <span>Practice trades come from <Link className="link" to="/trade/replay">chart replay</Link>: a simulation on past candles, not real trades.</span>}</>} />)}
+            <Behind page="journal" rows={[
+              n > 0 && { id: "trades", open: "wide" as const, name: `${n.toLocaleString("en-IN")} closed trade${n === 1 ? "" : "s"}`, tab: "Trades", what: "Every round trip, with your note on it", body: () => <Trades j={j} ts={shown} cut={cut} by={f.by} setBy={(by) => set({ by })} picked={f.cols} setCols={(cols) => set({ cols })} onEdit={setEditing} />, testId: "j-trades" },
+              n > 0 && { id: "checks", open: "wide" as const, name: "The checks of a backtest", tab: "Checks", what: "Enough trades, luck or edge, bad luck and charges", body: () => (
+                j.verdict ? <VerdictView v={j.verdict} n={j.summary.n} totals={tax} whose={whose} part={cut} /> : <Locked plan={j.plan_name} what={`The honesty checks on ${whose} (enough trades, luck or edge, bad-luck drawdown, charges)`} />) },
+              n > 0 && { id: "figures", name: "Every figure", body: () => <Stats s={s} /> },
+              n > 0 && j.r && { id: "risk", name: "Against the risk", body: () => <RChart r={j.r!} /> },
+              j.full && { id: "paper", name: "Paper vs real", body: () => <PaperVsReal j={j} /> },
+              (tax || taxTrades > 0) && { id: "tax", name: "From your tax report", tab: "Tax report", count: tax ? j.tax_totals.length : undefined, body: () => (
+                <BehindPart label="From your tax report">
+                  {tax && <TaxTotals rows={j.tax_totals} />}
+                  <Disclosure summary="Why these numbers differ from your tax report" testId="j-vs-tax">
+                    <div className="k-stack k-tight">
+                      {journalVsTax(tax).map((t) => <p key={t} className="k-small">{t}</p>)}
+                      <p className="k-small">Here: {j.summary.n.toLocaleString("en-IN")} closed round trip{j.summary.n === 1 ? "" : "s"}. Your <Link className="link" to="/tax-report">tax report</Link> has the sale lines and the yearly totals.</p>
+                    </div>
+                  </Disclosure>
+                </BehindPart>) },
+              (j.open.length > 0 || j.unmatched.length > 0) && { id: "waiting", name: "Not counted yet", count: j.open.length + j.unmatched.length, body: () => <OpenList j={j} /> },
+            ]} />
           </>
         )}
-        {/* the tax report has trades past the journal's newest (R81-020: "Trades up to 27 Jun 2025" here, "trades up to
-            16 Mar 2026" on Money, and nothing said why): the newer ones are one press away; ones already here are skipped */}
-        {/* LIVE10B-011: only while bringing them in would add something (a report whose newest line is a buy, or F&O the journal
-            doesn't take line by line, kept the offer up after the press, and the press changed nothing) */}
-        {has && (!market || market === "in") && taxLast && newestReal && taxLast.slice(0, 10) > newestReal && (j.tax_new ?? 1) > 0 && (
-          <p className="banner" data-testid="j-tax-newer">
-            Your tax report has trades up to {fmtDate(taxLast, { tz: "Asia/Kolkata" })}; this journal's go up to {fmtDate(newestReal, { tz: "Asia/Kolkata" })}.{" "}
-            <button type="button" className="btn sm" disabled={busy} onClick={() => { if (!busy) void fromTax(); }}>{busy ? "Bringing them in…" : "Bring in the newer ones"}</button>
-          </p>
-        )}
-        {j.tax_totals.length > 0 && <TaxTotals rows={j.tax_totals} />}
-        {has && (taxTrades > 0 || j.tax_totals.length > 0) && (
-          <Disclosure summary="Why these numbers differ from your tax report" testId="j-vs-tax">
-            <div className="k-stack k-tight">
-              {journalVsTax(j.tax_totals.length > 0).map((t) => <p key={t} className="k-small">{t}</p>)}
-              <p className="k-small">Here: {s.n.toLocaleString("en-IN")} closed round trip{s.n === 1 ? "" : "s"}. Your <Link className="link" to="/tax-report">tax report</Link> has the sale lines and the yearly totals.</p>
-            </div>
-          </Disclosure>
-        )}
-        {has && (j.open.length > 0 || j.unmatched.length > 0) && <OpenList j={j} />}
+        {!has && tax && <Card label="From your tax report"><CardHead title="From your tax report" /><TaxTotals rows={j.tax_totals} /></Card>}
 
         <section className="k-stack k-tight" aria-label="About these numbers">
           {has && <p className="k-note">{journalSavedNote(j.as_of, j.updated_at, day)}</p>}
@@ -316,7 +310,7 @@ export function JournalPage() {
         {adding && <AddTrade onClose={() => setAdding(false)} onSaved={(x, seg) => {
           const to = seg === "us" || seg === "crypto" ? seg : "in";
           const label = j.markets.find((m) => m.id === to)?.label ?? x.markets.find((m) => m.id === to)?.label ?? "India";
-          if (to !== j.market) { setMarket(to); setSegment("all"); } else adopt(x);
+          if (to !== j.market) set({ market: to, segment: "all" }); else adopt(x);
           setAdding(false); notify(to !== j.market ? `Trade added to ${label}; showing ${label}.` : "Trade added.");
         }} />}
         {setup && <Settings j={j} onClose={() => setSetup(false)} onSaved={(x) => { adopt(x); setSetup(false); notify("Saved. Charges and drawdowns are worked out again."); }} />}
@@ -330,22 +324,45 @@ export function JournalPage() {
   );
 }
 
-function Locked({ plan, what }: { plan: string; what: string }) {
-  return <PlanNote><b>{what}</b> are on the {plan} plan. The trade list, your notes and the basic stats below are for everyone.</PlanNote>;
+/** Bringing trades in: which files, whether they add to or replace what is here, and the tax report's own. In the small box under "Upload files", and open on an empty journal. */
+function Bring({ j, busy, mode, setMode, pick, fromTax, problem, waiting }: { j: Journal; busy: boolean; mode: "add" | "replace"; setMode: (m: "add" | "replace") => void; pick: (files: FileList | null, reset: () => void) => void; fromTax: () => void;
+  problem: ReturnType<typeof useUploadProblem>["problem"]; /** the card below offers the tax report's trades as its one button: a second one here said the same (VR1-094) */ waiting?: boolean }) {
+  const anyTrades = j.markets.some((x) => x.n > 0);
+  return (
+    <>
+      <p className="k-small k-muted">Upload your broker's tradebook or tax P&amp;L file, or any CSV with the columns Date, Symbol, Type (B or S), Quantity and Price. Add US stocks and crypto by hand.</p>
+      {/* LIVE1B-056: the choice is the same two-button control as on Holdings, the tax report and Mutual funds (it was a select as wide as the card) */}
+      {anyTrades && <Seg label="What the file does" options={[{ value: "add", label: "Add to my trades" }, { value: "replace", label: "Replace imported trades" }]} value={mode} onChange={(v) => setMode(v as "add" | "replace")} />}
+      <div className="k-row j-bring-row">
+        <UploadButton label={anyTrades ? "Choose files" : "Upload files"} busy={busy} multiple accept=".csv,.txt,.tsv,.xlsx,.xls,.zip" ariaLabel="Tradebook or tax P&L files" onFiles={pick} />
+        {!waiting && <button type="button" className="btn outline" disabled={busy} onClick={fromTax}>Use my tax report's trades</button>}
+      </div>
+      <UploadProblem problem={problem} />
+    </>
+  );
 }
 
-function Curve({ s }: { s: Summary }) {
-  const { m, compact } = useMoney();
-  // the line starts at 0 on the first trade's entry, so one trade is a line from 0 to its result, not a lone point the
-  // axis left off (DB-042: one +₹566 trade drew a flat line at ₹0 under an axis to ₹400)
-  const first = s.first && s.equity.length && s.first < s.equity[0].t ? [{ t: s.first, v: 0 }] : [];
-  const pts = [...first, ...s.equity];
+/** What the last upload brought in, and what it left out. */
+function Brought({ r, onClose }: { r: Imported; onClose: () => void }) {
   return (
-    <XYChart series={[{ values: pts.map((p) => p.v), color: "var(--series-1)", label: "P&L after charges", area: { base: 0, pos: "var(--series-1)", neg: "var(--series-2)" } }]}
-      // placed by date, so the days on the axis are evenly spaced however the trades bunch (LIVE1B-058: "16 Sep · 21 Oct · 5 Nov · 20 Nov ...")
-      times={pts.map((p) => p.t)} x={pts.map((p) => Date.parse(p.t))} format={(v) => m(v)} signedTip axisFormat={compact} testId="journal-curve"
-      refs={[{ v: 0, strong: true }]} ariaLabel={`Running P&L after charges over ${s.n} trades, ending at ${m(s.net)}`} />
+    <div className="k-stack k-tight j-brought" role="status">
+      <p className="k-small"><b>{r.added.toLocaleString("en-IN")} trade line{r.added === 1 ? "" : "s"} added</b>{r.duplicates > 0 && `, ${r.duplicates.toLocaleString("en-IN")} already in the journal (skipped)`}{r.broker !== "CSV" ? ` from a ${r.broker} file` : ""}. <button type="button" className="link" onClick={onClose}>Close</button></p>
+      {r.problem_count > 0 && (
+        <Disclosure summary={`${r.problem_count} line${r.problem_count === 1 ? "" : "s"} couldn't be read`}>
+          <ScrollList label="Lines that couldn't be read"><ul className="k-list">{r.problems.map((p, i) => <li key={i}>Line {p.line} · {p.text}: {p.reason}</li>)}</ul></ScrollList>
+        </Disclosure>
+      )}
+      {r.skipped.length > 0 && (
+        <Disclosure summary={`${r.skipped.length} file${r.skipped.length === 1 ? "" : "s"} left out`}>
+          <ul className="k-list">{r.skipped.map((p, i) => <li key={i}>{p.name}: {p.reason}</li>)}</ul>
+        </Disclosure>
+      )}
+    </div>
   );
+}
+
+function Locked({ plan, what }: { plan: string; what: string }) {
+  return <PlanNote><b>{what}</b> are on the {plan} plan. The trade list, your notes and the basic stats below are for everyone.</PlanNote>;
 }
 
 function Stats({ s }: { s: Summary }) {
@@ -353,8 +370,7 @@ function Stats({ s }: { s: Summary }) {
   const st = s.streaks;
   const k = (label: string, help: string) => <>{label}<Info>{help}</Info></>;
   return (
-    <Card label={`${s.n} closed trades`}>
-      <CardHead title={`${s.n} closed trade${s.n === 1 ? "" : "s"}`} />
+    <BehindPart label="Every figure">
       <StatRow label="Stats">
         <Stat item label="P&L after charges" value={signed(s.net)} tone={tone(s.net)} />
         <Stat item label="Win rate" value={s.win_rate == null ? "–" : `${s.win_rate}%`} note={`${s.wins}W · ${s.losses}L`} />
@@ -371,7 +387,7 @@ function Stats({ s }: { s: Summary }) {
           value={m(s.charges)} note={s.charges_pct != null ? `${s.charges_pct}% of gross` : undefined} />
       </StatRow>
       {s.gross <= 0 && s.n > 0 && <p className="k-small k-muted">Before charges the trades came to <Signed value={s.gross}>{signed(s.gross)}</Signed>; charges of {m(s.charges)} were on top of that.</p>}
-    </Card>
+    </BehindPart>
   );
 }
 
@@ -386,29 +402,30 @@ const CHECK_HELP: Record<string, string> = {
  * Both tab, whose one trade was a practice trade). */
 const whoseTrades = (show: Show, practice: number) => (show === "practice" ? "your practice trades" : show === "all" && practice > 0 ? "your trades" : "your real trades");
 
-function VerdictView({ v, n, totals, whose }: { v: NonNullable<Journal["verdict"]>; n: number; totals: boolean; whose: string }) {
+function VerdictView({ v, n, totals, whose, part }: { v: NonNullable<Journal["verdict"]>; n: number; totals: boolean; whose: string; /** the page's own filters leave some of these trades out of the picture */ part: boolean }) {
   return (
-    <>
+    <BehindPart label="The checks of a backtest">
       <section className="j-verdict" aria-label={`Verdict on ${whose}`}>
         <div className="k-stack j-verdict-main">
           <span className="k-eyebrow">Verdict on {whose}</span>
           {/* "too few to judge" isn't a verdict: it's said in smaller type (DB-044: about 100px) */}
-          <h2 className={`verdict-head j-verdict-head ${v.verdict}`}>{v.headline}</h2>
+          <h3 className={`verdict-head j-verdict-head ${v.verdict}`}>{v.headline}</h3>
           <p className="j-verdict-sum">{heroSummary(v.summary, `${v.headline}`).join(" ")}</p>
           {/* the tax report's yearly F&O totals aren't trades it can judge: say what the verdict covers (R61-004: "Only 11
               trades: too few to judge" over a page with 1,11,201 F&O trades in its totals) */}
           {totals && <p className="k-small k-muted">Judged on the {n.toLocaleString("en-IN")} round trip{n === 1 ? "" : "s"} listed here. The F&amp;O, commodity and currency totals from your tax report aren't trade by trade, so they aren't part of this verdict.</p>}
+          {part && <p className="k-small k-muted">The checks are of all {trades(n)} of this period, not only the ones the filters keep.</p>}
         </div>
-        <Card>
+        <div className="j-strength">
           <span className="k-small k-muted"><b>Strength of evidence</b></span>
           <div className="dots" role="img" aria-label={checksLine(v.passed, v.total)}>
             {Array.from({ length: CHECKS }, (_, k) => <span key={k} className={k < v.passed ? "on" : k >= v.total ? "skip" : ""} />)}
           </div>
           <span className="k-small">{checksLine(v.passed, v.total)}</span>
-        </Card>
+        </div>
       </section>
       <div className="j-checks">{v.checks.map((c) => <CheckCard key={c.id} c={c} />)}</div>
-    </>
+    </BehindPart>
   );
 }
 
@@ -432,8 +449,7 @@ function CheckCard({ c }: { c: Check }) {
   const { m, signed } = useMoney();
   const d = c.data;
   return (
-    <div data-check={c.id} className="j-check">
-      <Card label={c.title}>
+    <section data-check={c.id} className="j-check" aria-label={c.title}>
         <div className="k-card-head">
           <div className="k-card-titlerow"><h3 className="k-card-title">{c.title}</h3><Info label={`About ${c.title}`}>{CHECK_HELP[c.id]}</Info></div>
           <span className={`badge ${c.status}`}>{STATUS_NAME[c.status]}</span>
@@ -449,8 +465,7 @@ function CheckCard({ c }: { c: Check }) {
         {/* LIVE20B-005: "too few" was said three times (headline, summary, this card): the card says what makes a fair sample instead */}
         <p className="k-small k-muted">{c.id === "sample" && c.status === "fail" ? "Under 15 trades, luck can decide the result; 30 or more make a fair sample." : c.detail}</p>
         {c.id === "shuffle" && d?.unit === "rupees" && <span className="k-note">Enter your trading capital (Capital and brokerage) to see this as a %.</span>}
-      </Card>
-    </div>
+    </section>
   );
 }
 
@@ -475,24 +490,10 @@ function BreakdownTable({ rows, label }: { rows: Row[]; label: string }) {
     rowAttrs={(r) => ({ title: `${r.label ?? r.key}: ${trades(r.n)}, ${signed(r.net)} after ${m(r.charges)} of charges` })} />;
 }
 
-function Breakdowns({ b, r, market }: { b: Record<string, Row[]>; r: Journal["r"]; market: string }) {
-  const [view, setView] = useState("weekday");
-  const label = VIEWS.find(([k]) => k === view)?.[1] ?? "";
-  return (
-    <Card label="Where the P&L came from">
-      <CardHead title="Where the P&L came from"
-        actions={<Select label="Break the P&L down by" value={view} onChange={setView} options={VIEWS.map(([k, l]) => ({ value: k, label: `By ${l.toLowerCase()}` }))} />} />
-      <BreakdownTable rows={b[view] ?? []} label={label} />
-      {view === "hour" && <p className="k-note">Same-day trades with times in the file, by the hour they were entered ({tzLabel(marketTz(market.toUpperCase()))}).</p>}
-      {r && <RChart r={r} />}
-    </Card>
-  );
-}
-
 function RChart({ r }: { r: NonNullable<Journal["r"]> }) {
   const max = Math.max(1, ...r.buckets.map((x) => x.n));
   return (
-    <div className="k-stack j-rbox">
+    <BehindPart label="Against the risk">
       <div className="k-card-titlerow"><h3 className="k-sub">R-multiples</h3><Info label="About R-multiples">R is a trade's result divided by the risk you planned: the distance from the entry to your planned stop, times the quantity. A trade that lost exactly what you planned to risk is −1R. Set a stop in a trade's journal entry to include it.</Info></div>
       {r.n === 0 ? <p className="k-small k-muted">No trade has a planned stop yet. Open a trade's journal entry and set its stop to see its R.</p> : (
         <>
@@ -510,7 +511,7 @@ function RChart({ r }: { r: NonNullable<Journal["r"]> }) {
           <p className="k-small k-muted">{r.n} of {trades(r.of)} {r.n === 1 ? "has" : "have"} a planned stop; average {r.avg != null ? rText(r.avg) : "–"}.{r.planned_rr != null ? ` Planned reward to risk from your targets: ${r.planned_rr} to 1 (${trades(r.planned_n)}); ${r.hit_target} reached the target.` : ""}</p>
         </>
       )}
-    </div>
+    </BehindPart>
   );
 }
 
@@ -539,8 +540,7 @@ function PaperVsReal({ j }: { j: Journal }) {
     { key: "paper", header: `Paper: ${got.session.name}`, numeric: true, cell: (c) => c[2](got.paper[c[0]] as number | null) },
   ] : [];
   return (
-    <Card label="Paper vs real">
-      <CardHead title="Paper vs real" />
+    <BehindPart label="Paper vs real">
       {!j.tags.length || !j.paper.length ? (
         <p className="k-small k-muted">{!j.paper.length ? <>You have no paper sessions yet. <Link className="link" to="/paper">Paper trade a strategy</Link>, then tag</> : "Tag"} your real trades of the same setup in their journal entry to compare the two side by side.</p>
       ) : (
@@ -555,53 +555,60 @@ function PaperVsReal({ j }: { j: Journal }) {
           {got && <p className="k-note">{got.note}</p>}
         </>
       )}
-    </Card>
+    </BehindPart>
   );
 }
 
-function Trades({ j, onEdit }: { j: Journal; onEdit: (t: Trade) => void }) {
-  const { m, signed } = useMoney();
-  const [q, setQ] = useState("");
-  const rows = useMemo(() => {
-    const k = q.trim().toLowerCase();
-    return k ? j.trades.filter((t) => t.symbol.toLowerCase().includes(k) || (t.note.tag ?? "").toLowerCase().includes(k)) : j.trades;
-  }, [j.trades, q]);
-  const cols: Column<Trade>[] = [
-    { key: "trade", header: "Trade", rowHeader: true, wrap: true, cell: (t) => (
-      <div className="k-stack k-tight">
-        <div className="k-row">
-          <b>{t.symbol}</b>
-          <button type="button" className="btn quiet sm" onClick={() => onEdit(t)} aria-label={`Journal: ${t.symbol} ${when(t.exit_t)}`}><Pencil size={15} />{Object.keys(t.note).length ? "Edit" : "Note"}</button>
-        </div>
+/** Columns the trades' table can add. */
+const MORE = ["gross", "pct", "seg", "side", "tag", "feel", "slip", "stop", "target", "fills"];
+/** Every trade, with its note a press away; or, broken down, a line for each day, setup, company or kind. */
+function Trades({ j, ts, cut, by, setBy, picked, setCols, onEdit }: { j: Journal; /** the trades the filters keep, oldest sale first */ ts: Trade[]; cut: boolean; by: string; setBy: (v: string) => void; picked: string; setCols: (v: string) => void; onEdit: (t: Trade) => void }) {
+  const phone = usePhone(), { m, signed } = useMoney(), market = j.market;
+  const rows = useMemo(() => [...ts].reverse(), [ts]);
+  const px = (v: number | null | undefined) => (v == null ? "–" : v.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+  const cost = (t: Trade) => (t.entry && t.qty ? t.net / (t.entry * t.qty) * 100 : null);
+  const all: Column<Trade>[] = [
+    { key: "trade", header: "Trade", rowHeader: true, wrap: true, csv: (t) => t.symbol, sortValue: (t) => t.symbol, cell: (t) => (
+      <><b>{t.symbol}</b>
         {/* a side the file doesn't give is said once over the table, not on every row (LIVE9B-024: the same "not in the file" on all nine rows) */}
-        <span className="k-note">{t.side === "long" ? "Long · " : t.side === "short" ? "Short · " : ""}{t.segment_label}</span>
-        {(t.note.tag || t.src === "practice") && <div className="k-row">
-          {t.src === "practice" && <Badge dot={false}>Chart replay</Badge>}
-          {t.note.tag && <Badge tone="ok" dot={false}>{t.note.tag}</Badge>}</div>}
-        {t.expired && <span className="k-note">Expired: counted at {money(0, t.currency)}</span>}
-      </div>) },
-    { key: "net", header: "Net", numeric: true, cell: (t) => <span className={upDown(t.net)}>{signed(t.net)}</span> },
-    { key: "r", header: "R", numeric: true, cell: (t) => (t.r == null ? "–" : <Signed value={t.r}>{rText(t.r)}</Signed>) },
-    { key: "exit", header: "Exit", numeric: true, cell: (t) => <>{when(t.exit_t)}<span className="k-sub-line">{holdText(t)}</span></> },
-    { key: "qty", header: "Qty", numeric: true, cell: (t) => qtyText(t.qty) },
-    { key: "px", header: "Entry → exit", numeric: true, cell: (t) => `${t.entry.toLocaleString("en-IN", { maximumFractionDigits: 2 })} → ${t.exit.toLocaleString("en-IN", { maximumFractionDigits: 2 })}` },
-    { key: "ch", header: "Charges", numeric: true, cell: (t) => (
+        <span className="k-sub-line">{t.side === "long" ? "Long · " : t.side === "short" ? "Short · " : ""}{t.segment_label}{t.note.tag && <> · <b className="j-tag">{t.note.tag}</b></>}</span>
+        {t.src === "practice" && <Badge dot={false}>Chart replay</Badge>}
+        {t.expired && <span className="k-sub-line">Expired: counted at {money(0, t.currency)}</span>}</>) },
+    { key: "in", header: "Bought", numeric: true, csv: (t) => t.entry_t, sortValue: (t) => t.entry_t, cell: (t) => <DayCell iso={t.entry_t} /> },
+    { key: "exit", header: "Sold", numeric: true, csv: (t) => t.exit_t, sortValue: (t) => t.exit_t, cell: (t) => <DayCell iso={t.exit_t} /> },
+    { key: "held", header: "Held", numeric: true, csv: (t) => t.hold_days, csvHeader: "Days held", sortValue: (t) => t.hold_s ?? t.hold_days * 86400, cell: (t) => holdText(t) },
+    { key: "qty", header: "Quantity", numeric: true, csv: (t) => t.qty, sortValue: (t) => t.qty, cell: (t) => qtyText(t.qty) },
+    { key: "px", header: "In", numeric: true, csv: (t) => t.entry, sortValue: (t) => t.entry, cell: (t) => px(t.entry) },
+    { key: "out", header: "Out", numeric: true, csv: (t) => t.exit, sortValue: (t) => t.exit, cell: (t) => px(t.exit) },
+    { key: "gross", header: "Before charges", numeric: true, csv: (t) => t.gross, sortValue: (t) => t.gross, cell: (t) => <span className={upDown(t.gross)}>{signed(t.gross)}</span> },
+    { key: "ch", header: "Charges", numeric: true, csv: (t) => t.charges, sortValue: (t) => t.charges, cell: (t) => (
       <span title={t.charges_from === "file" ? "As your broker listed them" : t.charges_from === "mixed" ? "As your broker listed them where the file had them, else worked out at the published rates" : t.charges_from === "you" ? "As you entered them" : t.charges_from === "none" ? "None entered" : t.charges_from === "replay" ? "Worked out at the published rates when the replay was played" : "Worked out at the published rates"}>{m(t.charges, 2)}{t.no_stt && <sup aria-label="leaves STT out">*</sup>}</span>) },
+    { key: "net", header: "Net", numeric: true, brief: phone, up: !phone, csv: (t) => t.net, sortValue: (t) => t.net, cell: (t) => <span className={upDown(t.net)}>{signed(t.net)}</span> },
+    { key: "pct", header: "Net, % of the cost", numeric: true, csv: (t) => cost(t), sortValue: cost, cell: (t) => { const v = cost(t); return v == null ? "–" : <Signed value={v}>{`${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`}</Signed>; } },
+    { key: "r", header: "Against the risk", numeric: true, csv: (t) => t.r, sortValue: (t) => t.r, cell: (t) => (t.r == null ? "–" : <Signed value={t.r}>{rText(t.r)}</Signed>) },
+    { key: "seg", header: "Segment", cell: (t) => t.segment_label }, { key: "side", header: "Long or short", cell: (t) => (t.side === "long" ? "Long" : t.side === "short" ? "Short" : "–") },
+    { key: "tag", header: "Setup", cell: (t) => t.note.tag || "–" }, { key: "feel", header: "How you felt", wrap: true, cell: (t) => t.note.emotions?.join(", ") || "–" }, { key: "slip", header: "Mistakes", wrap: true, cell: (t) => t.note.mistakes?.join(", ") || "–" },
+    { key: "stop", header: "Planned stop", numeric: true, csv: (t) => t.note.stop ?? null, sortValue: (t) => t.note.stop ?? null, cell: (t) => px(t.note.stop) }, { key: "target", header: "Planned target", numeric: true, csv: (t) => t.note.target ?? null, sortValue: (t) => t.note.target ?? null, cell: (t) => px(t.note.target) },
+    { key: "fills", header: "Fills", numeric: true, csv: (t) => t.fills, sortValue: (t) => t.fills, cell: (t) => t.fills },
+    { key: "note", header: "", action: true, cell: (t) => <button type="button" className="btn quiet sm" onClick={() => onEdit(t)} aria-label={`Journal: ${t.symbol} ${when(t.exit_t)}`}><Pencil size={15} />{Object.keys(t.note).length ? "Edit" : "Note"}</button> },
   ];
-  const noStt = rows.filter((t) => t.no_stt).length;
+  const cols = shownColumns(all, picked, MORE), noStt = rows.filter((t) => t.no_stt).length, view = VIEWS.find(([k]) => k === by), label = view?.[1] ?? "";
+  const breakPick = <Pick label="Break the P&L down by" value={view ? by : ""} fallback="" onChange={setBy} options={[{ value: "", label: "Nothing" }, ...VIEWS.map(([k, l]) => ({ value: k, label: l }))]} />;
+  if (view) return (
+    <BehindPart label="Trades" tools={breakPick}>
+      {!j.breakdowns ? <Locked plan={j.plan_name} what="Breakdowns by day, time of day, setup, instrument and holding time, and R-multiples" /> : <BreakdownTable rows={cut ? breakBy(ts, by) : j.breakdowns[by] ?? []} label={label} />}
+      {by === "hour" && j.breakdowns && <p className="k-note">Same-day trades with times in the file, by the hour they were entered ({tzLabel(marketTz(market.toUpperCase()))}).</p>}
+    </BehindPart>
+  );
   return (
-    <Card label="Trades">
-      {/* LIVE14B-013: the CSV button in the card's head beside the search, not alone on a right-aligned row under it */}
-      <CardHead title="Trades" actions={<>
-        <label className="k-search j-search"><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a symbol or setup" aria-label="Find a symbol or setup" /></label>
-        {rows.length > 0 && <CsvButton name="journal trades" label="Trades" columns={cols} rows={rows} />}</>} />
+    <BehindPart label="Trades" tools={<>{breakPick}<ColumnPick all={all} value={picked} onChange={setCols} extra={MORE} /><CsvButton name="journal trades" label="Trades" columns={cols} rows={rows} /></>}>
       {rows.some((t) => t.side !== "long" && t.side !== "short") && <p className="k-note" data-testid="j-no-side">{rows.every((t) => t.side !== "long" && t.side !== "short") ? "Your files don't say whether these trades were long or short" : "Trades with no Long or Short under them: your file doesn't say which they were"}. Add it with Note on a trade.</p>}
       {/* site87 (owner: no "Show more"): every trade, the table a block sized to the screen that scrolls inside itself */}
-      <DataTable stack label="Trades" columns={cols} rows={rows} rowKey={(t) => t.id} empty="No trade matches that." />
+      <DataTable stack compact={phone} label="Trades" columns={cols} rows={rows} rowKey={(t) => t.id} empty="No trade matches that." />
       {noStt > 0 && <p className="k-note" data-testid="j-no-stt">* {noStt === 1 ? "1 delivery trade has" : `${noStt.toLocaleString("en-IN")} delivery trades have`} charges, as your broker's file listed them, below the STT alone (0.1% of the purchase and of the sale): the file leaves STT out, so {noStt === 1 ? "its charges are" : "their charges are"} understated here and in the charges check.</p>}
       {j.overlap > 0 && <p className="k-note">{j.overlap} tax P&amp;L line{j.overlap === 1 ? " is" : "s are"} left out: your tradebook has the same trades, with their times.</p>}
-      {j.count > j.trades.length && <p className="k-note">The latest {j.trades.length.toLocaleString("en-IN")} trades are listed; the stats count all {j.count.toLocaleString("en-IN")}.</p>}
-    </Card>
+      {j.count > j.trades.length && <p className="k-note">The latest {j.trades.length.toLocaleString("en-IN")} trades are listed; {cut ? "the filters look through these" : `the stats count all ${j.count.toLocaleString("en-IN")}`}.</p>}
+    </BehindPart>
   );
 }
 
@@ -618,22 +625,20 @@ function TaxTotals({ rows }: { rows: TaxTotal[] }) {
     { key: "to", header: "Turnover", numeric: true, cell: (r) => m(r.turnover) },
   ];
   return (
-    <Card label="From your tax report">
-      <CardHead title="From your tax report" info="Your tax report keeps F&O, commodity and currency as totals for each financial year, not trade by trade, so they can't be paired into round trips here. They are shown as they are in the report, and are not counted in the stats above. Upload the tax P&L's trade-by-trade files to count them." infoLabel="About these totals" />
+    <div className="k-stack k-tight">
       <DataTable stack label="Totals from your tax report" columns={cols} rows={rows} rowKey={(r) => `${r.fy}-${r.seg}`} />
-      <p className="k-note">Totals per year as in your <Link className="link" to="/tax-report">tax report</Link>.</p>
-    </Card>
+      <p className="k-note">Totals per year as in your <Link className="link" to="/tax-report">tax report</Link>, which keeps F&amp;O, commodity and currency as one figure for each financial year, not trade by trade: they can't be paired into round trips here, so they aren't counted in the stats above. Upload the tax P&amp;L's trade-by-trade files to count them.</p>
+    </div>
   );
 }
 
 function OpenList({ j }: { j: Journal }) {
   const { signed } = useMoney();
   return (
-    <Card label="Not counted yet">
-      <CardHead title="Not counted yet" />
+    <BehindPart label="Not counted yet">
       {j.open.length > 0 && <p className="k-small k-muted">Still open in your files, so not a closed trade yet: {j.open.slice(0, 20).map((o) => `${o.symbol} (${o.side} ${qtyText(o.qty)} since ${day(o.since)}${o.realised ? `, ${signed(o.realised)} on the part closed` : ""})`).join("; ")}.</p>}
       {j.unmatched.length > 0 && <p className="k-small k-muted">Sold with no purchase in your files (bought before the earliest file, or moved in from another account): {j.unmatched.slice(0, 20).map((o) => o.symbol).join(", ")}. Upload the older tradebook to pair them.</p>}
-    </Card>
+    </BehindPart>
   );
 }
 

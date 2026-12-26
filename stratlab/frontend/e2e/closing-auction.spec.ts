@@ -1,77 +1,98 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openAll, openRow, typeCustom } from "./calm-kit";
+import { open, sane, sessionAs, settle, touchable } from "./pages-kit";
 
-// The closing auction desk (Trade space): today's auction as the fake exchange publishes it just after it ended
-// (RELIANCE 0.50% above its reference price, TCS 1.20% below, INFY at it; NIFTY 50 and NIFTY BANK), the timetable,
-// the stock search, and the 60-day history on Basic (8 stored days). Each project signs in as its own Basic account.
-const SHOTS = process.env.CAS_SHOTS ?? "/tmp/claude-0/-home-user-stratlab/336f6e68-98b8-5cb9-ae6f-089a8eabd8fc/scratchpad/feat-closing-auction";
+// The closing auction (Release 249, page 69): every F&O share by how far its price landed from its reference, then the figures, the indices, the shares, the timetable and the
+// past auctions. The fake exchange's auction has just ended (RELIANCE 0.50% above its reference, TCS 1.20% below, INFY at it, the demo world's other companies made up).
+const as = (n: number) => sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`);
+const shares = (page: Page) => page.getByTestId("cas-shares").locator("tr[data-cas-stock]");
 
-function sessionFor(n: number) {
-  return { access_token: `load-${n}`, token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "r",
-    user: { id: `u-load-${n}`, aud: "authenticated", email: `load${n}@example.com`, role: "authenticated", app_metadata: {}, user_metadata: {} } };
-}
-
-async function open(page: Page, where: string, ready: string, who: ReturnType<typeof sessionFor>) {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.route("**/*", (r) => {
-    const host = new URL(r.request().url()).hostname;
-    return host === "127.0.0.1" || host === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" });
-  });
-  await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, who);
-  await page.goto(where);
-  const welcome = page.getByRole("dialog", { name: "What brings you here?" });
-  const answered = await welcome.waitFor({ timeout: 4000 }).then(async () => {
-    await welcome.getByRole("button", { name: /^All of it/ }).click();
-    await expect(welcome).toHaveCount(0);
-    return true;
-  }).catch(() => false);
-  if (answered) await page.goto(where);
-  await expect(page.getByText(ready, { exact: false }).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
-  return errors;
-}
-
-async function sane(page: Page, errors: string[]) {
-  expect(errors, "uncaught errors in the page").toEqual([]);
-  const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: document.documentElement.clientWidth }));
-  expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
-  const text = await page.locator("main").innerText();
-  for (const bad of [/\bNaN\b/, /\bundefined\b/, /\[object Object\]/, /\bInfinity\b/, /nseindia|yahoo|finnhub|screener\.in|kite connect/i]) expect(text, `"${bad}" on the page`).not.toMatch(bad);
-  expect(text).not.toMatch(/\b(you should|buy|accumulate|avoid|squeeze)\b/i);
-}
-
-test("Closing auction: stocks by gap, indices, timetable, search and the history", async ({ page }, info) => {
+test("Closing auction: the picture, the filters, the shares, the indices and the timetable", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const n = phone ? 280 : 277;                   // Basic accounts in the fake world
-  const errors = await open(page, "/trade/closing-auction", "F&O stocks", sessionFor(n));
+  const errors = await open(page, "/trade/closing-auction", "Final price against the reference", as(phone ? 280 : 277));
   await expect(page.getByRole("heading", { name: "Closing auction", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("cas-next")).toContainText(/Next one: .+, 15:\d\d to 15:\d\d IST/);
+  await expect(page.getByTestId("cas-swarm").getByRole("img")).toHaveAttribute("aria-label", /^26 shares by how far the final price is from the reference/);
+  await expect(page.getByTestId("cas-up")).toContainText(/\d+/);
+  await expect(page.getByTestId("cas-index-NIFTY-50")).toContainText(/25,000\.00/);
+  // every share, the widest gap first; the list and the picture take the same filters
+  await expect(shares(page)).toHaveCount(26);
+  await expect(shares(page).first()).toHaveAttribute("data-cas-stock", "TCS");
+  await expect(shares(page).first()).toContainText("−1.20%");
+  const reliance = page.locator("tr[data-cas-stock=RELIANCE]");
+  await expect(reliance).toContainText("+0.50%");
+  await expect(reliance).toContainText("50% buy");
+  await expect(page.getByTestId("cas-shares").locator("th", { hasText: "Final price" })).toBeAttached();
+  await expect(reliance).not.toContainText("final");           // LIVE19B: the column's head says it
+  await page.getByLabel("Find a stock").fill("inf");
+  await expect(shares(page)).toHaveCount(1);
+  await expect(shares(page).first()).toContainText("0.00%");
+  await page.getByLabel("Find a stock").fill("");
+  await typeCustom(page, "cas-gap", "0.4", "0.6");
+  await expect(page).toHaveURL(/gap=c%3A0\.4\.\.0\.6/);
+  await expect(reliance).toBeVisible();
+  await expect(page.locator("tr[data-cas-stock=TCS]")).toHaveCount(0);
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear", exact: true }).click();
+  await page.getByLabel("Buyers or sellers", { exact: true }).selectOption("sell");
+  await expect.poll(() => shares(page).count()).toBeLessThan(20);
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear", exact: true }).click();
+  // drawn another way
+  await page.getByLabel("Group by", { exact: true }).selectOption("sector");
+  await expect(page.getByTestId("cas-swarm")).toContainText(/Financial\s*Services/);
+  await page.getByLabel("Place by", { exact: true }).selectOption("buy");
+  await expect(page.getByRole("heading", { name: "How much of what was wanted was to buy" })).toBeVisible();
+  await page.goto("/trade/closing-auction?grp=&at=gap");
+  await expect(page.getByTestId("cas-times")).toContainText("futures and options to");
   await expect(page.getByTestId("cas-phase")).not.toBeEmpty();
-  await expect(page.getByRole("region", { name: "Status" })).toBeVisible();
-  const coming = page.getByRole("region", { name: "Rule changes coming" });          // proposals only, with the source
-  await expect(coming).toContainText("consultation paper");
-  await expect(coming.getByRole("link", { name: /consultation paper/ })).toHaveAttribute("href", /^https:/);
-
-  const stocks = page.getByRole("region", { name: /F&O stocks/ });
-  const rows = stocks.locator("tr[data-cas-stock]");
-  await expect(rows).toHaveCount(3);
-  await expect(rows.first()).toHaveAttribute("data-cas-stock", "TCS");        // the widest gap first
-  await expect(stocks.locator("tr[data-cas-stock=TCS]")).toContainText("−1.20%");
-  await expect(stocks.locator("tr[data-cas-stock=RELIANCE]")).toContainText("+0.50%");
-  // (updated on purpose, LIVE19B: the column's head says the prices are final; a row says "final" or "indicative" only where it differs from it)
-  await expect(stocks.getByRole("columnheader", { name: "Final price" })).toBeVisible();
-  await expect(stocks.locator("tr[data-cas-stock=RELIANCE]")).not.toContainText("final");
-  await stocks.getByLabel("Find a stock").fill("inf");
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText("0.00%");
-  await stocks.getByLabel("Find a stock").fill("");
-
-  const idx = page.getByRole("region", { name: "Indices" });
-  await expect(idx.locator("tr[data-cas-index='NIFTY 50']")).toBeVisible();
-  await expect(page.getByRole("region", { name: /timetable/ })).toContainText("futures and options to");   // DC-010: "today's" only on a trading day
-
-  const hist = page.getByRole("region", { name: "Past auctions" });
-  await expect(hist.locator("tr[data-cas-day]")).toHaveCount(5);
-  await hist.getByText("Earlier auctions").click();
-  await expect(hist.locator("tr[data-cas-day]")).toHaveCount(8);
+  const rules = await openRow(page, "cas-rules");           // proposals only, with the source
+  await expect(rules).toContainText("consultation paper");
+  await expect(rules.getByRole("link", { name: /consultation paper/ })).toHaveAttribute("href", /^https:/);
+  await openAll(page);
+  await expect(page.getByTestId("behind")).toContainText("a square-off after that fills at the auction's closing price");
+  if (phone) await touchable(page);
+  await settle(page);
   await sane(page, errors);
-  await page.screenshot({ path: `${SHOTS}/closing-auction-${info.project.name}.png`, fullPage: true });
+});
+
+test("Basic: a past auction's own day opens in the picture, by the filter or from the list", async ({ page }, info) => {
+  const phone = info.project.name === "phone";
+  const errors = await open(page, "/trade/closing-auction", "Final price against the reference", as(phone ? 280 : 277));
+  const days = page.getByTestId("cas-past").locator("tr[data-cas-day]");
+  await expect(days).toHaveCount(8);                        // every kept day in one list (Release 249: no "Earlier auctions" to open)
+  const day = await days.nth(2).getAttribute("data-cas-day");
+  await days.nth(2).getByRole("button").click();
+  await expect(page).toHaveURL(new RegExp(`day=${day}`));
+  await expect(page.locator("tr[data-cas-stock=TCS]")).toContainText("−0.30%");       // the third day back stands 0.3% off
+  await expect(page.locator("tr[data-cas-stock=TCS]")).toContainText("80,000");
+  await page.getByTestId("cas-day").selectOption({ index: 0 });
+  await expect(page.locator("tr[data-cas-stock=TCS]")).toContainText("−1.20%");
+  await sane(page, errors);
+});
+
+test("Free: today's auction whole, and the past ones named as the Basic plan's", async ({ page }, info) => {
+  const errors = await open(page, "/trade/closing-auction", "Final price against the reference", as(info.project.name === "phone" ? 129 : 126));
+  await expect(shares(page)).toHaveCount(26);
+  await expect(page.getByTestId("cas-past")).toContainText(/on the Basic plan/);
+  await expect(page.getByTestId("cas-day")).toBeDisabled();
+  await sane(page, errors);
+});
+
+test("through the auction the prices are said to be indicative, and before any there is a word for it", async ({ page }, info) => {
+  let empty = false;
+  await page.route((u) => u.pathname === "/trade/closing-auction", async (r) => {
+    if (r.request().resourceType() === "document") return r.fallback();
+    const got = await (await r.fetch()).json();
+    const stocks = got.stocks.map((s: { price: number; final_qty: number }) => ({ ...s, final: null, final_out: false, iep: empty ? null : s.price, price: empty ? null : s.price, gap: empty ? null : (s as { gap?: number }).gap, ieq: empty ? 0 : s.final_qty, imbalance: 900 }));
+    return r.fulfill({ json: { ...got, phase: empty ? "transition" : "entry", fresh: true, day: got.today, from_stored: false, as_of: `${got.today}T15:26:10+05:30`, stocks, indices: got.indices.map((i: { value: number }) => ({ ...i, indicative: i.value * 1.001, gap: 0.1 })) } });
+  });
+  const errors = await open(page, "/trade/closing-auction", "Indicative price against the reference", as(info.project.name === "phone" ? 280 : 277));
+  await expect(page.locator(".k-lede")).toContainText("as of 15:26:10 IST");
+  await expect(page.locator(".cas-now")).toContainText("Auction session");
+  await expect(page.getByTestId("cas-index-NIFTY-50")).toContainText("indicative close");
+  await expect(page.getByTestId("cas-shares").locator("th", { hasText: "Unmatched" })).toBeAttached();
+  await expect(page.getByTestId("cas-times").locator("[aria-current=step]")).toHaveCount(1);
+  empty = true;
+  await page.reload();
+  await expect(page.getByText("No price yet")).toBeVisible({ timeout: 30_000 });
+  await sane(page, errors);
 });

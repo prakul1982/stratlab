@@ -10,9 +10,10 @@ export interface LineOf { id: string; /** its name in the card that follows the 
 
 /** Several lines over the same days, each named on itself. `base`: a level drawn across ("Half bought, half sold"). The box's height is the page's; pointing or pressing
  * shows a day's figures. */
-export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade, under, testId = "lines", dayText = fmtDate }: { days: string[]; lines: LineOf[]; base?: { value: number; label?: string }; fmt: (v: number) => string;
+export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade, under, dots, testId = "lines", dayText = fmtDate, tz }: { days: string[]; lines: LineOf[]; base?: { value: number; label?: string }; fmt: (v: number) => string;
   /** the scale's own marks, when they aren't `fmt` */ mark?: (v: number) => string; label: string; /** the scale always holds zero */ zero?: boolean; /** a strip of its own under the lines, on the same days and drawn from nothing: how far under the best, how far ahead */ under?: { name: string; values: (number | null)[]; fmt: (v: number) => string; tone: string } | null;
-  /** more of a day's facts for the card */ facts?: (i: number) => ReactNode; /** the days from here on stand on a tint, named at its top ("Unseen part") */ shade?: { from: number; label: string }; testId?: string; dayText?: (d: string) => string }) {
+  /** more of a day's facts for the card */ facts?: (i: number) => ReactNode; /** the days from here on stand on a tint, named at its top ("Unseen part") */ shade?: { from: number; label: string; /** its name where the tint is too narrow for the whole one */ short?: string }; /** marks on one of the lines (where a trade closed), coloured by their tone */ dots?: { line: string; at: { i: number; tone: string }[] };
+  testId?: string; dayText?: (d: string) => string; /** the clock a line within one day is marked by */ tz?: string }) {
   const [box, { w, h }] = useSize<HTMLDivElement>();
   const [at, setAt] = useState<number | null>(null);
   const uid = useId();
@@ -37,7 +38,7 @@ export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade,
     const uy = under ? under.values.map((v) => (v == null ? null : U(v))) : null, ends = uy ? [uhi, ulo].filter((v) => v !== 0) : [];
     const words = base?.label ? base.label.length * 6.9 : 0;
     const named = labelSpots(lines.flatMap((l, k) => (l.text ? [{ id: l.id, ys: ys[k], width: l.text.length * 7.3 }] : [])), iw, ih, words ? [{ x0: 0, x1: words, y0: Y(base!.value) - 18, y1: Y(base!.value) }] : []);
-    return { left, foot, X, Y, ys, ticks, say, path, fill, under: uy && { y: uy, zero: U(0), ends: ends.map((v) => ({ v, y: v > 0 ? U(v) + 9 : U(v) })), path: path(uy), fill: (() => { const a = uy.findIndex((y) => y != null), z = uy.length - 1 - [...uy].reverse().findIndex((y) => y != null); return a < 0 ? "" : `${path(uy)}L${X(z).toFixed(1)},${U(0)}L${X(a).toFixed(1)},${U(0)}Z`; })() }, named: new Map(named.map((s) => [s.id, s])), marks: dayMarks(days, iw) };
+    return { left, foot, X, Y, ys, ticks, say, path, fill, under: uy && { y: uy, zero: U(0), ends: ends.map((v) => ({ v, y: v > 0 ? U(v) + 9 : U(v) })), path: path(uy), fill: (() => { const a = uy.findIndex((y) => y != null), z = uy.length - 1 - [...uy].reverse().findIndex((y) => y != null); return a < 0 ? "" : `${path(uy)}L${X(z).toFixed(1)},${U(0)}L${X(a).toFixed(1)},${U(0)}Z`; })() }, named: new Map(named.map((s) => [s.id, s])), marks: dayMarks(days, iw, undefined, tz) };
   }, [days, lines, base, zero, under, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
   const move = (e: PointerEvent) => {
     if (!d) return;
@@ -52,12 +53,13 @@ export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade,
         {d && (
           <svg width={w} height={h} role="img" aria-label={`${label}, ${dayText(days[0])} to ${dayText(days[last])}. ${lines.map((l) => { const v = [...l.values].reverse().find((x) => x != null); return `${l.name}: ${v == null ? "no figure" : fmt(v)}`; }).join(". ")}.${under ? ` ${under.name}: ${under.values[last] == null ? "no figure" : under.fmt(under.values[last]!)}.` : ""}`}
             onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)}>
-            {shade && shade.from > 0 && shade.from < last && <g className="viz-shade"><rect x={d.X(shade.from)} y={0} width={Math.max(0, d.X(last) - d.X(shade.from))} height={h - d.foot} />{d.X(last) - d.X(shade.from) > shade.label.length * 7 + 8 && <text x={d.X(shade.from) + 8} y={15}>{shade.label}</text>}</g>}
+            {shade && shade.from > 0 && shade.from < last && <g className="viz-shade"><rect x={d.X(shade.from)} y={0} width={Math.max(0, d.X(last) - d.X(shade.from))} height={h - d.foot} />{(() => { const room = d.X(last) - d.X(shade.from) - 8, say = [shade.label, shade.short].find((t) => t && t.length * 7 < room); return say && <text x={d.X(shade.from) + 8} y={15}>{say}</text>; })()}</g>}
             {d.ticks.map((t) => <g key={t}><line className="viz-grid" x1={d.left} x2={w} y1={d.Y(t)} y2={d.Y(t)} /><text x={d.left - 8} y={d.Y(t) + 4} textAnchor="end">{d.say(t)}</text></g>)}
             {base && <><line className="viz-avg" x1={d.left} x2={w} y1={d.Y(base.value)} y2={d.Y(base.value)} />{base.label && <text x={d.left} y={d.Y(base.value) - 6}>{base.label}</text>}</>}
             {lines.map((l, k) => l.fill && <path key={`${uid}${l.id}`} className={`viz-lfill ${l.tone}`} d={d.fill(d.ys[k])} />)}
             {lines.map((l, k) => <path key={l.id} className={`viz-l ${l.tone}${l.dash ? " dash" : ""}`} d={d.path(d.ys[k])} />)}
             {lines.map((l, k) => { const y = d.ys[k][last]; return y == null ? null : <circle key={l.id} className={`viz-lend ${l.tone}`} cx={d.X(last)} cy={y} r="4" />; })}
+            {dots && (() => { const row = d.ys[lines.findIndex((l) => l.id === dots.line)], small = dots.at.length > w / 14; return row && <g className="viz-ldots">{dots.at.map((x) => row[x.i] != null && <circle key={x.i} className={x.tone} cx={d.X(x.i)} cy={row[x.i]!} r={small ? 3 : 4.5} />)}</g>; })()}
             {lines.map((l) => { const s = d.named.get(l.id); return s && <text key={l.id} className={`viz-ltext ${l.tone}`} x={d.left + s.x} y={s.y} textAnchor="middle">{l.text}</text>; })}
             {d.under && under && <g data-under=""><line className="viz-grid" x1={d.left} x2={w} y1={d.under.zero} y2={d.under.zero} /><path className={`viz-lfill strong ${under.tone}`} d={d.under.fill} /><path className={`viz-l thin ${under.tone}`} d={d.under.path} />
               {d.under.ends.map((t) => <text key={t.v} x={d.left - 8} y={t.y} textAnchor="end">{under.fmt(t.v)}</text>)}</g>}

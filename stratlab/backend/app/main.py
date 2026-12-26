@@ -44,7 +44,7 @@ from pydantic import BaseModel, Field, ValidationError
 from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
-from . import closes, holdings, holdings_file, holdings_history, instrument_kinds, money_calendar, quote_share, tax_brokers, tax_export, tax_lots, tax_total
+from . import closes, holdings, holdings_file, holdings_history, instrument_kinds, money_calendar, paper_view, quote_share, tax_brokers, tax_export, tax_lots, tax_total
 from . import autofix, daily_reads, job_status, job_watch, source_health, typed_tables
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
@@ -124,7 +124,7 @@ from .options.data import NO_LIVE, OptionsData, freeze as freeze_limit, no_live_
 from .options.engine import fill_price, from_last, tick_for, margin_units as opt_margin_units
 from .options.session import stopped_snapshot as options_stopped
 from .options.recorder import Recorder, parse_targets
-from . import breadth, breadth_live, build_info, redflags, redflags_routes, scan_presets
+from . import breadth, breadth_live, build_info, redflags, redflags_routes, scan_grid, scan_presets
 from . import plan_interest
 from . import email_kit
 from . import mail_pages
@@ -2352,7 +2352,7 @@ def get_notebook(profile, nid: str) -> dict:
 
 
 def save_notebook(profile, nb: dict) -> dict:
-    body = {k: nb.get(k) for k in ("kind", "question", "notes", "strategy", "instrument", "experiments", "summary", "pinned", "group", "gaps", "next_v")}
+    body = {k: nb.get(k) for k in ("kind", "question", "notes", "strategy", "instrument", "experiments", "summary", "pinned", "group", "gaps", "next_v", "folder")}
     body["kind"] = "notebook"
     body["tf"] = (nb.get("strategy") or {}).get("tf")
     inst = nb.get("instrument") or {}
@@ -2389,13 +2389,19 @@ def list_notebooks(profile=Depends(current_profile)):
             r.update({"question": r.get("name"), "summary": research.summary([]),
                       "instrument": {"id": f"IN:{r['instrument_token']}"} if r.get("instrument_token") else None})
         row = {**{k: r.get(k) for k in ("id", "name", "question", "instrument", "summary", "updated_at", "tf")},
-               "pinned": r.get("pinned") in (True, "true")}
+               "pinned": r.get("pinned") in (True, "true"), "folder": r.get("folder") or None}
         g = r.get("group")
         if isinstance(g, dict) and g.get("members"):
             row["instrument"] = {"id": f"GROUP:{g.get('id')}", "symbol": f"{g.get('name')} ({len(g['members'])})", "market": g.get("market"), "type": "GROUP"}
         out.append(row)
     out.sort(key=lambda n: not n["pinned"])      # pinned first, most recent first within each group
     return out
+
+
+@app.get("/notebooks/lines")
+def notebook_lines(profile=Depends(current_profile)):
+    """Each notebook's last run drawn small: its line and buying and holding's in percent, its figures and its four checks (GET /notebooks has the rest)."""
+    return {"runs": {r["id"]: x for r in db.list_notebook_runs(profile["id"]) if (x := research.small_run(r))}}
 
 
 def unique_name(profile, name: str) -> str:
@@ -2480,6 +2486,8 @@ def update_notebook(nid: str, req: NotebookReq, profile=Depends(current_profile)
         nb["instrument"] = instrument_summary(req.instrument or None, req.currency)
     if req.pinned is not None:
         nb["pinned"] = req.pinned
+    if req.folder is not None:
+        nb["folder"] = " ".join(req.folder.split()) or None
     if req.instrument is not None or req.clearGroup:
         nb.pop("group", None)                 # picking one instrument replaces a group
     if req.group is not None:
@@ -2511,7 +2519,7 @@ def duplicate_notebook(nid: str, profile=Depends(current_profile)):
     copy = {"name": f"{nb.get('name') or 'Notebook'} (copy)"[:80], "question": nb.get("question") or "",
             "notes": nb.get("notes") or "", "strategy": nb.get("strategy"), "instrument": nb.get("instrument"),
             "experiments": [], "summary": research.summary([])}
-    for k in ("group", "gaps"):
+    for k in ("group", "gaps", "folder"):
         if nb.get(k):
             copy[k] = nb[k]
     return ok(save_notebook(profile, copy))
@@ -2696,7 +2704,7 @@ def scan_sets(region: str = "IN", profile=Depends(current_profile)):
         big.append({"id": b["id"], "name": b["name"], "count": (doc or {}).get("checked", 0), "stored": True, "as_of": (doc or {}).get("as_of")})
     return {"sets": [{"id": "watchlist", "name": "Your watchlist", "count": len(scan.watchlist_members(profile["id"], region))}]
             + [{"id": p["id"], "name": p["name"], "count": p["count"], "as_of": p.get("as_of")} for p in universes.presets(region)] + big,
-            "alerts": scan.alert_on(profile["id"]), "channels": stock_alerts.channels(profile), "template": scan.ST_S2, "fresh_days": scan.FRESH,
+            "alerts": scan.alert_on(profile["id"]), "alert_rules": scan.alert_rules(profile["id"]), "channels": stock_alerts.channels(profile), "template": scan.ST_S2, "fresh_days": scan.FRESH,
             "scans": scan_presets.listing(),
             "rotation_sets": [{"id": k, "name": v["name"]} for k, v in rotation.index_sets(region).items()]}
 
@@ -2877,6 +2885,74 @@ def run_scan(req: ScanReq, profile=Depends(current_profile)):
     out["settling"] = bool(out["price_day"]) and stock_pages.settling(req.region) == out["price_day"]
     out["last_close"] = offline          # read from the last close while the live data is offline (DE-001)
     return ok({"name": name, "market": req.region, **out})
+
+
+@app.get("/research/scan/grid")
+def scan_grid_read(region: str = "IN", set: str = "", now: bool = False, profile=Depends(current_profile)):
+    """The trend scan's page: every ready-made rule for every company of a group (scan_grid). From the daily run's stored answers, which cover a ready-made group
+    whole and most of a watchlist; a stock they don't cover has its chart read to the same day. `now`: a group of up to 100 has every chart read as it stands."""
+    heavy_read_throttle(profile)
+    need(profile, "scans", "Trend scans")
+    region = "US" if region.upper() == "US" else "IN"
+    big = next((b for b in universes.BIG[region] if b["id"] == set), None)
+    doc = scan_presets.load(scan_presets.STORED[region])
+    missing: list[str] = []
+    problems: list[str] = []
+    names: dict = {}
+    live = offline = False
+    if big:
+        if not doc or not doc.get("checked"):
+            err(404, "not_stored", f"{big['name']} hasn't been checked yet: it is read once a day after the market closes. Try a smaller group for now.")
+        name, per, asked, stored = big["name"], scan_presets.read_doc(doc), doc["checked"], True
+        checked = doc["checked"]
+    else:
+        name, members = scan_members(profile, region, set or "watchlist")
+        if not members:
+            err(400, "empty", "Your watchlist has no stocks in this market yet. Star a few companies in Research first.")
+        held = scan_presets.read_doc(doc) if doc and doc.get("all") and not now else {}
+        per = {m["symbol"]: held[m["symbol"]] for m in members if m["symbol"] in held}
+        rest = [m for m in members if m["symbol"] not in per]
+        asked, stored = len(members), not rest
+        if rest:
+            prov = markets.provider(region)
+            registry = markets
+            if prov is None or not prov.ready():
+                if region != "IN" and not per:
+                    raise KiteNotReady("Market data for this market is offline right now.")
+                registry, offline = (scan.LastCloseIndia(research_hub.yahoo), True) if region == "IN" else (None, True)
+            live = now and not offline and research_routes.market_open(region)
+            if registry is None:
+                problems = [f"{m['symbol']}: the live data is offline" for m in rest]
+            else:
+                key = ("scan-grid", region, tuple(m["symbol"] for m in rest), doc.get("as_of") if held else "", scan.settled_at(region), offline, live)
+                got = _results.get(key)
+                if got is None:
+                    got = scan.read_all(registry, region, rest, session=scan.session_day(region), live=live, through=doc.get("as_of") if held else None)
+                    if offline and not got["per"] and not per:
+                        raise KiteNotReady("Market data for this market is offline right now.")
+                    _results.set(key, got, 300)
+                per = {**per, **got["per"]}
+                missing, problems = got["missing"], [public_text(x) for x in got["problems"]]
+                names = {s: {"name": n} for s, n in got["names"].items()}
+        checked = len(per)
+    matched = {s for s, r in per.items() if r["matches"]}
+    known = scan_grid.facts(region, list(per), matched)
+    names = {**_scan_names(region, [s for s in per if not (known.get(s) or {}).get("name") and s not in names]), **names}
+    if region == "US":
+        names = {s: {**(names.get(s) or {}), "currency": "USD"} for s in per}
+    rows = scan_grid.rows_of(per, known, names)
+    if not live:                       # the page's price is the company page's; a match read before the official close says which price it matched on (R11C-008)
+        read_at = {r["symbol"]: r["price"] for r in rows}
+        rows = with_nse_close(region, rows, "as_of", "chg")
+        for r in rows:
+            was = read_at.get(r["symbol"])
+            if r.get("price_source") and was is not None and abs(float(was) - float(r["price"])) >= 0.005:
+                r["matches"] = {k: [m[0], m[1], scan_presets.on_last_trade(m[2] or "", was, r["price"]) if m[0] == 0 else m[2]] for k, m in r["matches"].items()}
+    days = sorted(str(r["as_of"])[:10] for r in rows if r.get("as_of"))
+    day = days[-1] if days else None
+    return ok({"set": set or "watchlist", "name": name, "market": region, "rows": rows, "counts": scan_grid.counts(rows), "checked": checked, "asked": asked, "as_of": day,
+               "updated_at": doc.get("at") if stored and doc else None, "stored": stored, "live": live, "last_close": offline, "whole_session": live,
+               "settling": bool(day) and stock_pages.settling(region) == day, "missing": missing, "problems": problems})
 
 
 _results = TTLCache(max_items=300)        # scan and rotation answers, shared: weekly and daily charts move slowly
@@ -3063,9 +3139,11 @@ def sector_rotation(region: str = "IN", set: str = "sectors", interval: str = "w
 def scan_alerts(req: ScanAlertReq, profile=Depends(current_profile)):
     if req.on:
         need(profile, "scans", "ST S2 watchlist alerts")
-    scan.set_alert(profile["id"], req.on)
+    if req.rule not in scan_presets.BY_ID:
+        err(404, "not_found", "That scan isn't available.")
+    scan.set_alert(profile["id"], req.on, req.rule)
     # where the alert would go, so the page can say when nothing is set up to reach the person (DE-008)
-    return {"alerts": req.on, "channels": stock_alerts.channels(profile)}
+    return {"alerts": scan.alert_on(profile["id"]), "alert_rules": scan.alert_rules(profile["id"]), "channels": stock_alerts.channels(profile)}
 
 
 # ---------- stock alerts people set (price, day move, moving average, RSI, Stage, 52-week high or low) ----------
@@ -7688,23 +7766,32 @@ def start_live_group(req: GroupLiveReq, profile=Depends(current_profile)):
 
 
 @app.get("/live/overview")
-def live_overview(profile=Depends(current_profile)):
-    """Every running paper session together: open value, today, total P&L, worst day, deepest fall."""
-    snaps = []
+def live_overview(rows: bool = False, profile=Depends(current_profile)):
+    """Every running paper session together: open value, today, total P&L, worst day, deepest fall. `rows`: with every session of the person's, the stopped ones
+    too, as a row with its value at each day's close and what holding the share would have been worth (the page's picture, paper_view.py)."""
+    snaps, live = [], []
     for s in manager.user_running(profile["id"]):
         try:
             snaps.append(s.snapshot())
+            live.append((snaps[-1], list(getattr(s, "bars", None) or [])))
         except Exception as e:
             print("overview: snapshot failed:", s.id, e)
+    listed = db.user_sessions(profile["id"]) if rows or not leader.leading() else []
     if not leader.leading():      # another container runs the sessions: their last saved state
-        for r in db.user_sessions(profile["id"]):
+        for r in listed:
             row = db.get_session_row(profile["id"], r["id"]) if r["status"] == "running" else None
             if row and row.get("status") == "running":
                 try:
                     snaps.append(stored_snapshot(row))
+                    live.append((snaps[-1], snaps[-1].get("bars")))
                 except Exception as e:
                     print("overview: stored snapshot failed:", r["id"], e)
-    return risk.summary(snaps, datetime.now(IST).date().isoformat())
+    today = datetime.now(IST).date().isoformat()
+    out = risk.summary(snaps, today)
+    if rows:
+        ended = [(r["id"], r.get("stopped_at")) for r in listed if r["status"] not in ("running", "paused")]
+        out["rows"] = paper_view.rows(live, ended, lambda ids: db.session_rows(profile["id"], ids), stored_snapshot, today)
+    return out
 
 
 @app.get("/live/sessions")

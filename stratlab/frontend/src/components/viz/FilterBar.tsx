@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { customLabel, moreFiltersLabel, parseCustom, type CustomSpec, type FilterChip } from "./chips";
 import { CustomBox } from "./Custom";
 
@@ -38,6 +38,29 @@ export function Pick({ label, value, options, onChange, fallback, testId, disabl
 /** The filters behind "More filters", under the subject they belong to. */
 export interface MoreGroup { name: string; children: ReactNode }
 
+/** On a phone a page's row of filters is one line (Release 249, pictures 76 to 78): its first two drop-downs, and "Filters", which opens all the others in place. A row of
+ * three things or fewer stays whole. Someone who opens them finds them open on the next page too, until they shut them. The two in view are marked `data-keep`
+ * before the first paint, so nothing moves. */
+const SHOWN_KEY = "stratlab.filters", PICKS = ".viz-pick, .viz-pick-box, .viz-many, .viz-menu, .pop, .co-pop";
+function useFold(row: { current: HTMLDivElement | null }) {
+  const [need, setNeed] = useState(false);
+  const [shown, setShown] = useState(() => { try { return localStorage.getItem(SHOWN_KEY) === "shown"; } catch { return false; } });
+  const look = () => {
+    const phone = !!window.matchMedia?.("(max-width: 640px)").matches, things = [...(row.current?.children ?? [])].filter((c) => !c.matches(".viz-fold, .viz-filters-end, .viz-act, .viz-reset, .viz-find"));
+    const picks = things.filter((c) => c.matches(PICKS));
+    things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < 2));
+    setNeed(phone && things.length > 3 && picks.length > 0);
+  };
+  useLayoutEffect(look);
+  useEffect(() => {
+    const m = window.matchMedia?.("(max-width: 640px)");
+    m?.addEventListener?.("change", look);
+    return () => m?.removeEventListener?.("change", look);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const flip = () => { try { localStorage.setItem(SHOWN_KEY, shown ? "" : "shown"); } catch { /* a private window: this page only */ } setShown(!shown); };
+  return { need, shown, flip };
+}
+
 /** A page's filters in one row over its picture: they act on the picture and the table together. `count`: how much is left ("84 of 500 companies"). `end`: what
  * the page does with the result (save, alert, download).
  * The calm rule: the row holds at most five drop-downs, the ones used most; `more` is the rest, by subject, in a panel one press opens in place under the row, and
@@ -45,7 +68,8 @@ export interface MoreGroup { name: string; children: ReactNode }
 export function FilterBar({ label = "Filters", children, count, changed = 0, onReset, end, more, moreSet, moreName, act, chips }: { label?: string; children: ReactNode; count?: ReactNode; changed?: number; onReset?: () => void; end?: ReactNode;
   more?: MoreGroup[]; moreSet?: number; /** the panel's name when it holds settings, not filters */ moreName?: string; /** what the settings are for (Run again, Reset), right after the last of them */ act?: ReactNode; chips?: FilterChip[] }) {
   const [open, setOpen] = useState(false);
-  const id = useId(), btn = useRef<HTMLButtonElement>(null), bar = useRef<HTMLDivElement>(null);
+  const id = useId(), btn = useRef<HTMLButtonElement>(null), bar = useRef<HTMLDivElement>(null), line = useRef<HTMLDivElement>(null);
+  const fold = useFold(line);
   useEffect(() => {
     if (!open) return;
     // first in line for Esc, so one press shuts a list that is open in the bar and the next one shuts the panel; another part's Esc is left alone
@@ -62,7 +86,7 @@ export function FilterBar({ label = "Filters", children, count, changed = 0, onR
     <>
       {children}
       {more && more.length > 0 && <button ref={btn} type="button" className="viz-more" aria-expanded={open} aria-controls={open ? id : undefined} data-on={moreSet ? "" : undefined} onClick={() => setOpen(!open)}>{moreFiltersLabel(moreSet, moreName)}</button>}
-      {act}
+      {act && <span className="viz-act">{act}</span>}
       {!chips && onReset && changed > 0 && <button type="button" className="viz-reset" onClick={onReset}>Reset</button>}
       {(count || end) && <span className="viz-filters-end">{count && <span className="k-note" role="status">{count}</span>}{end}</span>}
     </>
@@ -70,8 +94,11 @@ export function FilterBar({ label = "Filters", children, count, changed = 0, onR
   if (!more && !chips) return <div className="viz-filters" role="group" aria-label={label} data-testid="filter-bar">{row}</div>;
   return (
     <div ref={bar} className="viz-bar" role="group" aria-label={label} data-testid="filter-bar">
-      <div className="viz-filters">{row}</div>
-      {open && more && (
+      <div ref={line} className="viz-filters" data-fold={fold.need ? (fold.shown ? "open" : "shut") : undefined}>
+        {/* first in line for the keyboard, third on the row for the eye */}
+        {fold.need && <button type="button" className="viz-more viz-fold" aria-expanded={fold.shown} data-testid="filters-fold" onClick={fold.flip}>Filters</button>}
+        {row}</div>
+      {open && more && (!fold.need || fold.shown) && (
         <div id={id} className="viz-more-panel" role="group" aria-label={moreName ?? "More filters"} data-testid="more-filters">
           {more.map((g) => <div key={g.name} role="group" aria-label={g.name}><span className="viz-more-n" aria-hidden="true">{g.name}</span><div className="viz-filters">{g.children}</div></div>)}
         </div>)}

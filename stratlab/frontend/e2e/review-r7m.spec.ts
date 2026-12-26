@@ -1,4 +1,5 @@
 import path from "node:path";
+import { openRow } from "./calm-kit";
 import { worldDate, expect, test, type Page } from "@playwright/test";
 
 // Round 7, mail, payments, broker and reliability (9 Oct 2026): the Plans page that says nothing of GST while the invoice
@@ -261,6 +262,7 @@ test("Trade journal: it says why its numbers differ from the tax report, and no 
   await expect(page.getByRole("note")).toContainText("F&O, commodity and currency from a tradebook or the tax P&L's trade-by-trade files");
   await page.getByLabel("Tradebook or tax P&L files").setInputFiles(ZIP);
   await expect(page.getByText("16 trade lines added")).toBeVisible({ timeout: 30_000 });
+  await openRow(page, "tax");                                      // (updated on purpose, web249: a tab under the picture)
   const why = page.getByTestId("j-vs-tax");
   await expect(why.locator("summary")).toHaveText("Why these numbers differ from your tax report");
   await why.locator("summary").click();

@@ -26,8 +26,9 @@ test("a gain or loss that rounds to zero prints no sign", () => {
 });
 
 test("the journal's signed money has no '+' on a zero that rounds off", () => {
-  const src = read("src/pages/trade/JournalPage.tsx");
-  assert.match(src, /const s = m\(v\); return v > 0 && \/\[1-9\]\/\.test\(s\) \? `\+\$\{s\}` : s;/);
+  const src = read("src/components/journal/JournalPicture.tsx");      // (web249: said once, for the picture and the page)
+  assert.match(src, /const s = money\(v, cur, dp\); return v > 0 && \/\[1-9\]\/\.test\(s\) \? `\+\$\{s\}` : s;/);
+  assert.match(read("src/pages/trade/JournalPage.tsx"), /signed: \(v: number \| null \| undefined\) => signedMoney\(v, cur\)/);
 });
 
 test("fractional quantities are grouped like whole ones", () => {
@@ -132,10 +133,10 @@ test("a deep-dive read or check that finishes for another company is ignored", (
 test("Screens clears the result on a market change and scans drop a late answer", () => {
   const screens = read("src/pages/Screens.tsx");
   assert.match(screens, /seq\.current\+\+; setOut\(null\); setRows\(\[\]\);\s*\n\s*setMeta\(null\);/);
-  const scans = read("src/pages/ResearchScans.tsx");
+  const scans = read("src/pages/TrendScanPage.tsx");      // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
   assert.match(scans, /const n = \+\+seq\.current;\s*\n\s*setBusy\(true\);/);
-  assert.match(scans, /if \(n === seq\.current\) setOut\(r\);/);
-  assert.match(scans, /finally \{ if \(n === seq\.current\) setBusy\(false\); \}/);
+  assert.match(scans, /if \(n === seq\.current\) setOut\(x\);/);
+  assert.match(scans, /finally\(\(\) => \{ if \(n === seq\.current\) setBusy\(false\); \}\)/);
 });
 
 test("the Account page says what Download gives, not that there is no download", () => {
@@ -169,7 +170,7 @@ test("Admin: users search drops a late answer; first-load failures offer Try aga
 test("the journal's hour breakdown names the market's zone, and 'today' follows the market's day", () => {
   const j = read("src/pages/trade/JournalPage.tsx");
   assert.match(j, /by the hour they were entered \(\{tzLabel\(marketTz\(market\.toUpperCase\(\)\)\)\}\)/);
-  assert.match(j, /<Breakdowns b=\{j\.breakdowns\} r=\{j\.r\} market=\{j\.market\} \/>/);
+  assert.match(j, /market = j\.market;/);                   // (web249: the breakdowns stand in the trades' own table)
   assert.match(j, /const today = \[istToday\(\), local\]\.sort\(\)\[0\];/);      // India's day, never ahead of the reader's (DB-044)
   assert.doesNotMatch(j, /toISOString\(\)\.slice\(0, 10\)/);
   assert.match(read("src/pages/money/NetWorthPage.tsx"), /const today = \(\) => istToday\(\);/);

@@ -47,6 +47,9 @@ KINDS: dict[str, dict] = {
     "docs": {"label": "Words in filings", "path": "/research/search", "required": ("q", "region"),
              "params": {"q": (200, None), "region": (2, REGION), "symbols": (400, None), "sector": (300, None), "kind": (80, None), "theme": (80, None),
                         "from": (10, None), "to": (10, None), "match": (6, ("phrase", "any"))}},
+    # web249: the stock futures desk with its filters (its own words, each checked by the page)
+    "futures": {"label": "Stock futures", "path": "/trade/positioning/stocks", "required": (),
+                "params": {k: (n, None) for k, n in (("b", 8), ("m", 24), ("sector", 80), ("month", 8), ("ban", 4), ("q", 40), ("pc", 24), ("oc", 24), ("r", 24), ("ba", 24), ("days", 24))}},
     # AI reads (owner, 7 Nov: "they can also save their ai reads"): the read itself stays in the app's shared store; a saved one keeps where
     # it is and when it was written, and opens the stored read
     "company_ai": {"label": "Company AI read", "path": "/research/{region}/{symbol}", "required": ("region", "symbol"), "ai": True,

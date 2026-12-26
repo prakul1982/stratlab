@@ -38,12 +38,12 @@ test("VR6-002: the exchange flag comes after the key figures, not between the pr
   const order = await page.evaluate(() => {
     const y = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().top ?? -1;
     const h2 = (t: string) => Array.from(document.querySelectorAll("h2")).find((e) => e.textContent === t)?.getBoundingClientRect().top ?? -1;
-    return { chart: h2("Share price"), figures: h2("Key figures"), flag: h2("Exchange surveillance"), trend: h2("Price trend"), box: y("[data-surveillance]") };
+    return { chart: h2("Share price"), figures: h2("Key figures"), flag: h2("Exchange surveillance"), trend: h2("The figures behind it"), box: y("[data-surveillance]") };
   });
   expect(order.chart).toBeGreaterThan(0);
   expect(order.figures, "key figures after the chart").toBeGreaterThan(order.chart);
   expect(order.flag, "the flag after the key figures").toBeGreaterThan(order.figures);
-  expect(order.trend, "and before the price trend").toBeGreaterThan(order.flag);
+  expect(order.trend, "and before the folded parts, the price trend first (web249, picture 83)").toBeGreaterThan(order.flag);
   await expect(page.locator("[data-surveillance] > p")).toHaveCount(0);
 });
 

@@ -402,6 +402,25 @@ def summary(experiments: list[dict]) -> dict:
             "last_legacy": legacy}
 
 
+def small_run(run: dict, most: int = 160) -> dict | None:
+    """A stored run as a small picture: at most `most` points of the account and of buying and holding, each in percent of its own start, the point the unseen
+    part begins at, the figures beside them and each check's result. None for a notebook with no run, or whose last run's figures contradict each other."""
+    s, st, v = run.get("series") or {}, run.get("stats") or {}, run.get("verdict") or {}
+    rows = [(t, a, b) for t, a, b in zip(s.get("t") or [], s.get("equity") or [], s.get("buy_hold") or []) if a is not None and b is not None]
+    if len(rows) < 2 or not rows[0][1] or not rows[0][2]:
+        return None
+    if min(st.get("ret") or 0, st.get("mdd") or 0) < -100 or min(a for _, a, _ in rows) < 0:       # saved before accounts stopped at zero (restate_empty)
+        return None
+    n = min(most, len(rows))
+    at = [round(i * (len(rows) - 1) / (n - 1)) for i in range(n)]
+    split = s.get("split")
+    pct = lambda x, start: round((x / start - 1) * 100, 2)      # noqa: E731
+    return {"v": run.get("v"), "t": [str(rows[i][0])[:10] for i in at], "own": [pct(rows[i][1], rows[0][1]) for i in at], "hold": [pct(rows[i][2], rows[0][2]) for i in at],
+            "split": None if split is None else min(range(n), key=lambda k: abs(at[k] - split)),
+            **{k: round(st[k], 4) if isinstance(st.get(k), (int, float)) else None for k in ("ret", "buy_hold_ret", "n", "win", "mdd", "buy_hold_mdd")},
+            "checks": [{"id": c.get("id"), "status": c.get("status")} for c in v.get("checks") or []]}
+
+
 def run_group(datasets: list[dict], strategy, group: dict, days: int, max_days: int) -> dict:
     """A portfolio backtest over a group of instruments, with its verdict."""
     from .engine import portfolio

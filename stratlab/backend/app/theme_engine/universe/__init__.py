@@ -285,6 +285,7 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
             if to := CL.settled_part(cands[s], ctx, v.layer, mapped=CL.mapped_layer(cands[s], ctx) is not None):
                 v.layer = to[0]
                 v.reasons = list(v.reasons) + [to[1]]
+    CL.producers_home(verdicts, cands, ctx)                      # metal250: a producing miner is never left among the explorers
     # rel236: a size word in a part's name holds for each company in it: the halves cut again by the latest year's revenue
     CL.size_halves(verdicts, cands, ctx)
     # 6. decisions
@@ -313,10 +314,12 @@ def build_membership(region: str, theme: str, m: dict, src=None, **readers) -> t
     if live:
         from datetime import datetime, timezone
 
+        from ...intel import theme_metal
         from ..store import Store
         st = Store()
         mm = {k: v for k, v in (m or {}).items() if k not in ("generated_at", "refresh_state", "ai")}
         key = ["membership-build", region, theme_id(theme, m), hashing.content_hash(mm), datetime.now(timezone.utc).date().isoformat()]
+        key += theme_metal.mark(str((m or {}).get("sector") or theme))          # metal250: none kept from before its rules is read
         got = st.get("membership", key)
         if isinstance(got, dict) and got.get("membership"):
             return (Membership.model_validate(got["membership"]), {s: Company.model_validate(c) for s, c in (got.get("companies") or {}).items()})

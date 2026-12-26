@@ -134,13 +134,14 @@ test("item 10, 13 (LIVE2-032, LIVE2-030): the tables fit a phone's card (no side
 });
 
 test("item 14: Trend scan has Build your own: the notebook's rule sentences, the notebook's words builder, a check under the box, a limit on rules and groups", () => {
-  const s = read("src/pages/ResearchScans.tsx");
-  assert.match(s, /const CUSTOM_SCAN: ScanInfo = \{ id: CUSTOM_ID, name: "Build your own"/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture): the builder is a box under its button
+  const s = read("src/pages/TrendScanPage.tsx");
+  assert.match(s, /text="Build your own rule"/);
   assert.match(s, /<ConditionList conds=\{conds\}/);
   assert.match(s, /import \{ buildIdea \} from "\.\.\/components\/IdeaComposer"/);                           // the existing parser of words into rules
   assert.match(s, /data-testid="custom-error"/);
-  assert.match(s, /ready-made scans only/);
-  assert.match(s, /body: \{ region, set: setId, scan: scan\.id, \.\.\.\(custom \? \{ rules: conds, within \} : \{\}\) \}/);
+  assert.match(s, /ready-made rules only/);
+  assert.match(s, /body: \{ region, set: on\.id, scan: OWN, rules: conds, within \}/);
   const rules = read("src/components/Rules.tsx");
   assert.match(rules, /export function ConditionList\(/);
   assert.match(rules, /<CondSentence key=\{i\}/);                                                           // the very sentence the notebook edits

@@ -280,8 +280,8 @@ test("R5B-015: a stopped or paused session's day figure is never labelled Today"
   assert.equal(gone.text, "None today: the session is stopped");
   assert.doesNotMatch(gone.label, /Today/);
   assert.doesNotMatch(tradeUi.dayStat(false, "paused", 40, 0).label, /^Today/);
-  assert.match(read("src/pages/OptionsSession.tsx"), /const d = dayStat\(running, snap\.status, a\.today, p \? p\.net : 0\);/);
-  assert.match(read("src/components/GroupSession.tsx"), /const d = dayStat\(running, snap\.status, running \? a\.today : null, 0\);/);
+  assert.match(read("src/pages/OptionsSession.tsx"), /dayStat\(running, snap\.status, a\.today, p \? p\.net : 0\);/);
+  assert.match(read("src/components/GroupSession.tsx"), /const d = dayStat\(running, snap\.status, running \? a\.today : null, 0\)/);
   assert.match(backend("options/session.py"), /if e\.day != today:\s*acct\["today"\] = None/);
 });
 
@@ -310,14 +310,15 @@ test("an options stop switched between ₹ and % of premium is converted at the 
 });
 
 test("signal rows on the risk overview are named and open their own page", () => {
-  assert.match(read("src/components/RiskOverview.tsx"), /signal: "Signals"/);
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  assert.match(read("src/lib/paperView.ts"), /signal: "Signals"/);
   assert.equal(tradeUi.sessionPath({ id: "s1", kind: "signal" }), "/trade/signals/s1");
-  assert.match(read("src/pages/PaperPage.tsx"), /<RiskOverview onOpen=\{\(id, kind\) => nav\(sessionPath\(\{ id, kind \}\)\)\} \/>/);
+  assert.match(read("src/components/paper/PaperList.tsx"), /<Link className="link" to=\{pathOf\(r\)\}>/);
 });
 
 test("the group paper dialog's price floor has its currency; session lists write starts in the market's zone, labelled", () => {
   assert.match(read("src/pages/NotebookPage.tsx"), /label="Skip anything cheaper than" unit=\{currencySymbol\(currency\) \|\| undefined\}/);
-  assert.match(read("src/pages/PaperPage.tsx"), /started \{fmtDateTime\(r\.started_at, \{ tz: tzOf\(r\.instrument\), year: false, zone: true \}\)\}/);
+  assert.match(read("src/components/paper/PaperList.tsx"), /started \{fmtDateTime\(r\.started_at, \{ tz: tzOf\(r\.instrument\), year: false, zone: true \}\)\}/);
   assert.match(read("src/pages/OptionsPage.tsx"), /started \{fmtDateTime\(x\.started_at, \{ tz: IST, year: false, zone: true \}\)\}/);
   assert.match(read("src/pages/trade/SignalsPage.tsx"), /started \$\{fmtDateTime\(r\.started_at, \{ tz: tzOf\(\{ market: r\.market \?\? undefined, tz: r\.tz \?\? undefined \}\), year: false, zone: true \}\)\}/);
 });

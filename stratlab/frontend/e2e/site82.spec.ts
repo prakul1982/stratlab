@@ -85,13 +85,15 @@ test("trade journal on a phone: the as-of row is there from the first frame and 
   await held(page, /\/trade\/journal\?/, 2500);
   await page.goto("/trade/journal");
   await expect(page.getByText(/^Trades up to /)).toBeVisible({ timeout: 30_000 });
-  const switchBox = (await box(page, ".j-bring .k-card-actions > .k-seg"))[0];
-  const card = (await box(page, ".j-bring"))[0];
-  expect(switchBox.w, "the switch is the card's width less its padding").toBeGreaterThan(card.w - 70);
-  const btns = await box(page, ".j-bring .k-card-actions > .btn");
-  expect(new Set(btns.map((b) => b.w)).size, "the buttons are one width").toBe(1);
+  await expect(page.getByTestId("journal-curve")).toBeVisible();
   await page.waitForTimeout(600);
   expect(await shifts(page), "nothing moved when the trades came").toBeLessThan(0.01);
+  // (updated on purpose, web249: with trades here the upload's settings are in the small box its button opens, the width of the page's own controls)
+  await page.getByTestId("j-upload").click();
+  const switchBox = (await box(page, ".pop-box .k-seg"))[0], card = (await box(page, ".pop-box"))[0];
+  expect(switchBox.w, "the switch is the box's width less its padding").toBeGreaterThan(card.w - 70);
+  const btns = await box(page, ".pop-box .j-bring-row > *");
+  expect(new Set(btns.map((b) => b.w)).size, "the buttons are one width").toBe(1);
 });
 
 // LIVE19B-006: the options builder on a phone: "Other underlyings (238)…" was inserted under the index chips at 5.1 s and the expiry switch

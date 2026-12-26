@@ -34,27 +34,17 @@ const filled = (group: ReturnType<Page["getByRole"]>) => group.evaluate((g) => {
 const box = (page: Page, sel: string) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
 
 test("FORMS: Chart rules has the market, the group and Scan on one line inside its form, their boxes level", async ({ page }, info) => {
+  // (updated on purpose, web249 page 70: all eight rules are one picture, read at once; a rule and the group are drop-downs): no form with a Scan button; the market and the two buttons are in the title row, level, the filters under them
   await signIn(page);
   await page.goto("/research/scan");
-  const form = page.getByRole("form", { name: "Scan a group" });
-  await expect(form.getByRole("button", { name: "Scan", exact: true })).toBeVisible({ timeout: 20_000 });
-  // the market toggle is in the form, not floating above the card
-  await expect(form.getByRole("radiogroup", { name: "Market" }).or(form.getByRole("group", { name: "Market" })).first()).toBeVisible();
-  const select = await form.getByLabel("Group to scan").evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
-  const go = await form.getByRole("button", { name: "Scan", exact: true }).evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, w: r.width }; });
-  if (info.project.name === "desktop") {
-    expect(Math.abs(go.bottom - select.bottom), "Scan level with the group's box").toBeLessThanOrEqual(2);
-    expect(Math.abs(go.top - select.top)).toBeLessThanOrEqual(2);
-  } else {
-    expect(go.top, "on a phone Scan is under the group's box").toBeGreaterThan(select.bottom - 1);
-    const card = await box(page, "form.k-sform");
-    expect(go.w, "a full-width Scan on a phone").toBeGreaterThan(card.right - card.left - 4);
-    // the chart rules fill each line edge to edge, each on one line
-    const f = await filled(form.getByRole("group", { name: "Scan rule sets" }));
-    expect(f.lines).toBeGreaterThan(1);
-    expect(f, "every line of chart rules filled, none on two lines").toMatchObject({ ragged: 0, tall: 0 });
-  }
-  await expect(form.getByText("Chart rule", { exact: true })).toBeVisible();
+  const now = page.getByRole("button", { name: "Scan now" }), own = page.getByTestId("scan-build");
+  await expect(now).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("radiogroup", { name: "Market" })).toBeVisible();
+  const at = (l: typeof now) => l.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
+  const [a, b, group] = [await at(now), await at(own), await at(page.getByTestId("scan-group"))];
+  expect(Math.abs(a.top - b.top)).toBeLessThanOrEqual(2); expect(Math.abs(a.bottom - b.bottom)).toBeLessThanOrEqual(2);
+  expect(group.top, "the filters are under the buttons").toBeGreaterThan(a.bottom);
+  if (info.project.name === "desktop") { const f = await at(page.getByRole("searchbox", { name: "Find a company" })); expect(Math.abs((f.top + f.bottom) - (group.top + group.bottom)), "the filters on one line").toBeLessThanOrEqual(6); }
 });
 
 test("FORMS: Business updates' choices are in one card, each under its label, the kinds filling each line on a phone", async ({ page }, info) => {

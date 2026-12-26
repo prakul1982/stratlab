@@ -12,35 +12,36 @@ globalThis.window ??= { STRATLAB_CONFIG: { API_BASE: "", SUPABASE_URL: "", SUPAB
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("DE-001/DE-002: a scan read on the last close says so, and an offline answer offers no pointless Try again", () => {
-  const s = read("src/pages/ResearchScans.tsx");
-  assert.match(s, /st2\.last_close && <p className="k-note" data-testid="scan-last-close">/);
-  assert.match(s, /setScanOffline\(\(err as Error & \{ code\?: string \}\)\.code === "data_offline"\)/);
-  assert.match(s, /action=\{scanOffline \? undefined : \{ label: "Try again"/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
+  const s = read("src/pages/TrendScanPage.tsx");
+  assert.match(s, /out\.last_close && <p className="k-note" data-testid="scan-last-close">/);
+  assert.match(s, /action=\{err\.code === "data_offline" \? undefined : \{ label: "Try again"/);
 });
 
 test("DE-003: every group's Stage 2 + Supertrend scan shows the same stats, with the stocks checked", () => {
-  const s = read("src/pages/ResearchScans.tsx");
-  assert.match(s, /<Stat label="Stocks checked"/);
-  assert.match(s, /st2\.counts\.stage2 != null && <Stat label="In Stage 2 only"/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
+  const s = read("src/pages/TrendScanPage.tsx");
+  assert.match(s, /`of \$\{out\.checked\.toLocaleString\("en-IN"\)\}/);
+  assert.match(s, /label: "In Stage 2 only"/);
 });
 
 test("DE-004/DE-035: on a phone the scan's and the red flags' rows are cards that lead with the signal or the flag", () => {
   const s = read("src/pages/ResearchScans.tsx");
-  assert.match(s, /\{ key: "sg", header: "Signal", lead: true,/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture): its cards lead with the rules met
+  assert.match(read("src/pages/TrendScanPage.tsx"), /\{ key: "r", header: "Rules met", wrap: true, lead: true,/);
   const f = read("src/pages/FilingsPage.tsx");          // (web246: the filings page has its own file)
   assert.match(f, /\{ key: "f", header: "Flag", wrap: true, lead: true,/);
   assert.match(f, /<DataTable stack label="Red-flag filings, newest first"/);
-  assert.match(s, /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?stack label=\{`\$\{st2\.name\}: stage and Supertrend`\}/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
+  assert.match(read("src/pages/TrendScanPage.tsx"), /<DataTable stack label=\{`\$\{out\.name\}: /);
   const css = read("src/styles.css");
   assert.match(css, /\.k-tbl-wrap\.stack\.has-lead \.k-table td\.k-lead \{ order: -1; grid-column: 1 \/ -1; \}/);
   assert.match(read("src/components/kit/DataTable.tsx"), /c\.lead && "k-lead"/);
 });
 
 test("DE-007/DE-008: the group picker spans the row; the alert switch confirms and warns when nothing reaches you", () => {
-  const s = read("src/pages/ResearchScans.tsx");
-  // (changed on purpose, site89b forms sweep: the group picker takes the top row's whole width between the market and Scan)
-  assert.match(s, /<div className="k-sform-row k-sform-top">\n\s+<div className="k-sform-market">.*\n\s+<Field label="Group to scan">/);
-  assert.match(read("src/styles.css"), /\.k-sform-top \{ grid-template-columns: auto minmax\(0, 1fr\) auto; \}/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture): the group is the first of the page's filters
+  const s = read("src/pages/TrendScanPage.tsx");
+  assert.match(s, /<FilterBar onReset=\{clear\} chips=\{chips\}>\n\s+<Pick label="Group"/);
   assert.match(s, /Set up a phone, Telegram or a confirmed email in Settings for it to reach you/);
   assert.match(s, /data-testid="scan-alert-nowhere"/);
 });

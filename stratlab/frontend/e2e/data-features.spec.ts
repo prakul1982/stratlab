@@ -51,70 +51,53 @@ const user = (info: { project: { name: string } }) => (info.project.name === "ph
 const shot = async (page: Page, name: string, info: { project: { name: string } }) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${info.project.name}.png`, fullPage: true }); };
 
 test("trend scan: pick a preset rule set, scan NIFTY 500 and the S&P 500, each match a dated fact", async ({ page }, info) => {
+  // (updated on purpose, web249 page 70: all eight rules are one picture, read at once; a rule and the group are drop-downs)
   const errors = await open(page, "/research/scan?region=IN", "Trend scan", user(info));
-  const chips = page.getByRole("group", { name: "Scan rule sets", exact: true });
-  for (const name of ["Stage 2 + Supertrend", "52-week high breakout", "Golden cross (50/200)", "RSI oversold bounce", "Volume surge", "Bollinger squeeze breakout", "Near 52-week low", "Pullback in an uptrend"]) {
-    await expect(chips.getByRole("button", { name, exact: true })).toBeVisible();
-  }
-  await chips.getByRole("button", { name: "52-week high breakout", exact: true }).click();
+  const rule = page.getByTestId("scan-rule-pick"), group = page.getByTestId("scan-group");
+  await expect(rule.locator("option")).toHaveText(["All eight", "Stage 2 + Supertrend", "52-week high breakout", "Golden cross (50/200)", "RSI oversold bounce", "Volume surge", "Bollinger squeeze breakout", "Near 52-week low", "Pullback in an uptrend", "Your own rules"]);
+  await rule.selectOption("high52");
   await expect(page).toHaveURL(/scan=high52/);
   await expect(page.getByTestId("scan-rule")).toContainText("highest high of the previous 252 trading days");
-  await expect(page.getByTestId("scan-rule")).toContainText("Counts as a match when it held on any of the last 3 candles");
-  const group = page.getByLabel("Group to scan");
+  await expect(page.getByTestId("scan-rule")).toContainText("Counts as a match when it held on any of the last 3 closes");
   await group.selectOption("nifty500");
-  const checked = Number(((await group.locator("option:checked").innerText()).match(/\((\d+)\)/) ?? [])[1]);
+  const checked = Number(((await group.locator("option:checked").innerText()).match(/, (\d+)$/) ?? [])[1]);
   expect(checked, "the group says how many stocks the daily read checked").toBeGreaterThan(5);
+  await expect(page.getByTestId("scan-any")).toContainText(`of ${checked} read`);
   let found = 0;
-  let shotTaken = false;
-  for (const name of ["52-week high breakout", "Golden cross (50/200)", "RSI oversold bounce", "Near 52-week low", "Pullback in an uptrend", "Stage 2 + Supertrend"]) {
-    await chips.getByRole("button", { name, exact: true }).click();
-    await page.getByRole("button", { name: "Scan", exact: true }).click();
-    const st2 = name === "Stage 2 + Supertrend";
-    if (st2) {                       // the same stored answer, in the layout every group's Stage 2 + Supertrend scan has (DE-003)
-      await expect(page.getByRole("heading", { name: "NIFTY 500", exact: true })).toBeVisible();
-    } else {
-      await expect(page.getByRole("heading", { name: new RegExp(`${name.replace(/[()/]/g, ".")}: NIFTY 500`) })).toBeVisible();
-    }
-    await expect(page.getByText("Stocks checked").first().locator("xpath=..")).toContainText(String(checked));
-    const table = page.getByRole("table", { name: st2 ? "NIFTY 500: stage and Supertrend" : new RegExp(`NIFTY 500: ${name.slice(0, 6)}`) });
-    const rows = await table.locator("tbody tr").count();
-    const none = await table.getByText(/No stock matches this rule right now\.|Nothing matches right now\./).count();
-    found += none ? 0 : rows;
-    if (!none && rows && !shotTaken) { shotTaken = true; await shot(page, "scan-india", info); }
+  for (const [id, name] of [["high52", "52-week high breakout"], ["golden_cross", "Golden cross"], ["rsi_bounce", "RSI oversold bounce"], ["near_low52", "Near 52-week low"], ["pullback", "Pullback in an uptrend"], ["st_s2", "Stage 2 + Supertrend"]]) {
+    await rule.selectOption(id);
+    await expect(page.getByTestId("scan-picture").getByRole("heading", { level: 2 })).toContainText(`${name}`);
+    await expect(page.getByTestId("scan-picture").getByRole("heading", { level: 2 })).toContainText(": NIFTY 500");
+    found += await page.locator("tr[data-scan-stock]").count();
   }
   expect(found, "some rule matches some stock").toBeGreaterThan(0);
+  await shot(page, "scan-india", info);
   await sane(page, errors);
 
   // the S&P 500, from the committed list, on the same page
-  await page.getByRole("radio", { name: "$ United States" }).click();
-  await expect(page.getByLabel("Group to scan")).toContainText("S&P 500");
-  await page.getByLabel("Group to scan").selectOption("sp500");
-  await chips.getByRole("button", { name: "Volume surge", exact: true }).click();
+  await page.getByRole("radio", { name: "US", exact: true }).click();
+  await expect(group).toContainText("S&P 500");
+  await group.selectOption("sp500");
+  await rule.selectOption("volume_surge");
   await expect(page.getByTestId("scan-rule")).toContainText("2 times");
-  await chips.getByRole("button", { name: "Pullback in an uptrend", exact: true }).click();
-  await page.getByRole("button", { name: "Scan", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /Pullback in an uptrend: S&P 500/ })).toBeVisible();
-  const us = page.getByRole("table", { name: /S&P 500: Pullback/ });
-  await expect(us).toBeVisible();
-  if (await us.locator("tbody tr").count() > 0 && !(await us.getByText("No stock matches").count())) {
-    await expect(us.locator("tbody tr").first()).toContainText(/\$/);                      // dollars, with the date it matched on
-    await expect(us.locator("tbody tr").first()).toContainText(/\d{4}/);
-  }
+  await rule.selectOption("");
+  const us = page.locator("tr[data-scan-stock]");
+  await expect(us.first()).toContainText(/\$/);                      // dollars, and the rules it meets
   await shot(page, "scan-us", info);
   await sane(page, errors);
 });
 
 test("trend scan: the Stage 2 + Supertrend scan of a small group keeps its columns and its alert", async ({ page }, info) => {
-  const errors = await open(page, "/research/scan?region=US&set=us_mega", "Trend scan", user(info));
-  await page.getByRole("button", { name: "Scan", exact: true }).click();
-  await expect(page.getByRole("table", { name: /stage and Supertrend/ })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Supertrend" })).toBeVisible();
-  await expect(page.getByText("Alert me after each close")).toBeVisible();
-  await page.getByRole("group", { name: "Scan rule sets", exact: true }).getByRole("button", { name: "Golden cross (50/200)", exact: true }).click();
-  await expect(page.getByText("Alert me after each close")).toHaveCount(0);                  // the alert belongs to ST S2 only
-  await page.getByRole("button", { name: "Scan", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /Golden cross \(50\/200\): 20 of the largest US companies/ })).toBeVisible();
-  await expect(page.getByText("Stocks checked").first()).toBeVisible();
+  // (updated on purpose, web249 page 70: all eight rules are one picture, read at once; a rule and the group are drop-downs); the alert is on any of the rules now
+  const errors = await open(page, "/research/scan?region=US&set=us_mega&scan=st_s2", "Trend scan", user(info));
+  const list = page.getByTestId("scan-companies");
+  await expect(list.locator("tr[data-scan-stock]").first()).toBeVisible();
+  for (const h of ["Stage", "Supertrend", "Signal"]) await expect(list.locator("th", { hasText: h }).first()).toBeAttached();
+  await expect(page.getByRole("group", { name: "The watchlist alert" })).toBeVisible();
+  await expect(page.getByTestId("scan-any")).toContainText("of 20 read");
+  await page.getByTestId("scan-rule-pick").selectOption("golden_cross");
+  await expect(page.getByTestId("scan-picture").getByRole("heading", { name: "Golden cross (50/200): 20 of the largest US companies" })).toBeVisible();
+  await expect(page.getByTestId("scan-any")).toContainText("of 20 read");
   await sane(page, errors);
 });
 
