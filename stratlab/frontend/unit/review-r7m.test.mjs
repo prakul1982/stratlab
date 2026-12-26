@@ -123,7 +123,7 @@ test("Zerodha connected with nothing: Holdings says so with the time, and the ca
   assert.equal(zerodhaLine({ live: false, refreshed_label: "08 Oct 09:12", count: 4 }), "Today's login has ended · last read 08 Oct 09:12 IST · log in again to read your holdings");
   for (const s of [zerodhaLine({ live: true, refreshed_label: "x", count: 0 }), zerodhaLine({ live: false, refreshed_label: null, count: null })]) assert.doesNotMatch(s, /tap to refresh|refreshed/);
   const page = read("src/pages/HoldingsPage.tsx");
-  assert.match(page, /<EmptyState title=\{zerodhaEmpty\(view\.zerodha\) \?\? "Zerodha is connected; it returned 0 holdings"\}>/);
+  assert.match(page, /<EmptyState title=\{zerodhaEmpty\(view!\.zerodha\) \?\? "Zerodha is connected; it returned 0 holdings"\}>/);
   // R15 #4 (changed on purpose): a connected Zerodha is a chip beside the upload button, "● Zerodha · 13 h ago ↻" (its title says connected)
   assert.match(page, /<SourceChip testId="zerodha-refresh" name="Zerodha"/);
   assert.match(page, /title=\{`Zerodha is connected/);        // not "Connect Zerodha once" to someone who has

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { worldDate, expect, test, type Page } from "@playwright/test";
+import { holdingsList } from "./calm-kit";
 
 // ETF price against NAV: the list (widest gap first, filters, one ETF's own view with its 30-day history) and the badge
 // on an ETF in My Holdings, on desktop and phone. The fake world's ETFs and numbers are made up (tests/fake_etf.py):
@@ -166,6 +167,8 @@ test("my holdings: an ETF shows its gap to NAV, and it opens the ETF's view", as
   expect((await request.post(`${API}/holdings/import`, { headers: { Authorization: `Bearer load-${n}` },
     data: { filename: file, data: readFileSync(HOLDINGS_FILES + file).toString("base64"), mode: "replace" } })).ok()).toBeTruthy();
   const errors = await open(page, "/holdings", "By sector", n);
+  // (changed on purpose, Release 246, the calm rule: the picture leads, and the positions are behind Picture | List)
+  await holdingsList(page);
   const table = page.getByRole("table", { name: "Positions" });
   const row = (s: string) => table.getByRole("row").filter({ has: page.getByText(s, { exact: true }) });
   const badge = row("NIFTYBEES").locator("[data-etf-gap='NIFTYBEES']");

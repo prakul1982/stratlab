@@ -91,7 +91,8 @@ test("a card's method and source notes are one closed fold at its foot (kit/Card
     ["src/components/BizUpdates.tsx", /<CardNote><p>\{v\.note\}<\/p><\/CardNote>/], ["src/components/NamedHolders.tsx", /<CardNote><p>\{v\.note\}/],
     ["src/components/CompanyLinks.tsx", /<CardNote><p>\{v\.note\}<\/p><\/CardNote>/], ["src/components/ShareholdingHistory.tsx", /<CardNote><p>\{v\.pledge_note\}<\/p><\/CardNote>/],
     ["src/components/CompanyPeers.tsx", /<CardNote summary="About this list">/], ["src/pages/DeepDive.tsx", /<CardNote summary="How each target is checked">/],
-    ["src/pages/HoldingsPage.tsx", /<CardNote summary="How your holdings are kept">/], ["src/pages/ThemesPage.tsx", /<CardNote summary="About this page">/]]) assert.match(read(f), re, f);
+    ["src/pages/HoldingsPage.tsx", /<HowMade>\s*<p>Your holdings are stored with your account only/], ["src/pages/ThemesPage.tsx", /<CardNote summary="About this page">/]]) assert.match(read(f), re, f);
+  // (My Holdings, updated on purpose in Release 246: its notes are the closed card's last row, "How these figures are made, and kept")
   // the deep dive's valuation note no longer repeats its (i)
   assert.doesNotMatch(read("src/pages/DeepDive.tsx"), /<p className="k-note">\{v\.valuation\.why\}/);
 });

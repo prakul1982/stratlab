@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { holdingsBox, openRow } from "./calm-kit";
 
 // Round 4, builder A: the sidebar's lock and scroll, one financial year across the Money pages and the links between them,
 // public pages' tab titles and addresses, page widths, Settings' wording, form hints and chips, and who is asked "What brings
@@ -52,6 +53,7 @@ test("R4-006: the menu locks only a page that is locked whole; a part-paid page 
 
 test("R4-007: the year follows one rule, and 'as in tax tools' lands on the same year and number", async ({ page }) => {
   const errors = await open(page, "/holdings");
+  await openRow(page, "holdings-dividends");       // (changed on purpose, Release 246: a page's tables start closed under its picture)
   // (a row of the dividends table, UI-CO: the year, its amount, and the link in the note beside it)
   const row = page.getByRole("table", { name: "Dividends in total" }).getByRole("row").filter({ hasText: "FY 2026-27 (estimated)" });
   await expect(row).toBeVisible({ timeout: 30_000 });
@@ -196,6 +198,7 @@ test("R4-020: Settings names only what is on the page, and a disabled test says 
 test("R4-021: the symbol box is full width, and a rule shows once the person has been in the box", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "the width is checked on a laptop screen");
   const errors = await open(page, "/holdings");
+  await holdingsBox(page, "add");                  // (changed on purpose, Release 246: the form is a box under its button in the title row)
   const card = page.locator("form", { has: page.getByLabel("Quantity") });
   await expect(card).toBeVisible({ timeout: 30_000 });
   const symbol = await card.getByRole("combobox").first().boundingBox();

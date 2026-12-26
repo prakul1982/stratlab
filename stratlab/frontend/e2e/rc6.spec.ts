@@ -112,7 +112,7 @@ test("RC6-010: a holdings file that can't be read keeps its reason on the page b
   await page.getByLabel("Holdings file").setInputFiles({ name: "paytm_style.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await expect(page.getByText("2 stocks saved.")).toBeVisible({ timeout: 30_000 });
   await expect(why).toHaveCount(0);
-  await expect(page.getByRole("cell", { name: /TCS/ }).first()).toBeVisible();
+  await expect(page.getByTestId("holdings-map").locator("[data-block=\"IN:TCS\"]")).toBeVisible();      // (changed on purpose, Release 246: the picture first)
   expect(errors).toEqual([]);
 });
 

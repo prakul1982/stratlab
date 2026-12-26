@@ -39,3 +39,17 @@ export async function typeHeld(page: Page, testId: string): Promise<[string, str
   await expect(box).toHaveCount(0);
   return [held[1], held[2]];
 }
+// My Holdings (Release 246): the picture first, the positions behind the switch, and with holdings the import and the add by hand are boxes
+// under their buttons in the title row (an empty account has both forms on the page itself).
+export const holdingsList = async (page: Page) => {
+  const list = page.getByRole("radiogroup", { name: "Show my holdings as" }).getByRole("radio", { name: "List" });
+  await list.click({ timeout: 30_000 });
+  await expect(page.getByRole("table", { name: "Positions" })).toBeVisible();
+};
+/** Opens "Import a file" (or "Add a stock") if it is shut, and gives the box. */
+export const holdingsBox = async (page: Page, which: "import" | "add") => {
+  const box = page.getByRole("group", { name: which === "import" ? "Import from your broker" : "Add a stock by hand" });
+  if (!(await box.count())) await page.getByTestId(`holdings-${which}`).click();
+  await expect(box).toBeVisible();
+  return box;
+};

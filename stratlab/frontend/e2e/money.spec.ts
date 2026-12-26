@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { worldDate, expect, test, type Page } from "@playwright/test";
+import { holdingsList } from "./calm-kit";
 
 // The Money space: the money calendar (list, month, own dates, the private feed) and the instrument badges in My
 // Holdings, on desktop and phone. Each project signs in as its own fake user, so the two runs never share data.
@@ -152,13 +153,15 @@ test("my holdings: ETFs, REITs and gold bonds get a type badge", async ({ page, 
   expect((await request.post(`${API}/holdings/import`, { headers: { Authorization: `Bearer load-${n}` },
     data: { filename: "more.csv", data: Buffer.from(csv).toString("base64"), mode: "add" } })).ok()).toBeTruthy();
   const errors = await open(page, "/holdings", "By sector", n);
+  await expect(page.getByText("Sovereign Gold Bonds").first()).toBeVisible();                     // grouped, not "Not classified"
+  // (changed on purpose, Release 246, the calm rule: the picture leads, and the positions are behind Picture | List)
+  await holdingsList(page);
   const table = page.getByRole("table", { name: "Positions" });
   const row = (s: string) => table.getByRole("row").filter({ has: page.getByText(s, { exact: true }) });
   await expect(row("NIFTYBEES").locator(".badge", { hasText: "Equity ETF" })).toBeVisible();
   await expect(row("SGBMAY29I-GB").locator(".badge", { hasText: "Gold bond" })).toBeVisible();
   await expect(row("EMBASSY").locator(".badge", { hasText: "REIT" })).toBeVisible();
   await expect(row("RELIANCE").locator(".badge[class*='kind-']")).toHaveCount(0);
-  await expect(page.getByText("Sovereign Gold Bonds").first()).toBeVisible();                     // grouped, not "Not classified"
   await sane(page, errors);
   if (info.project.name === "phone") await touchable(page);
 });

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { worldDate, expect, test } from "@playwright/test";
 import { sessionAs, open, sane, touchable, openWorking, API, HOLDINGS_FILES, settle, TRADEBOOKS, TAXPNL, MF } from "./pages-kit";
+import { holdingsBox, holdingsList, openRow } from "./calm-kit";
 
 // My Holdings, the tax report, mutual funds and Tax tools, each driven from a file to its figures and back out.
 
@@ -11,6 +12,8 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
     data: { filename: zerodha, data: readFileSync(HOLDINGS_FILES + zerodha).toString("base64"), mode: "replace" } })).ok()).toBeTruthy();
   const errors = await open(page, "/holdings", "By sector");
   await settle(page);
+  // (changed on purpose, Release 246, the calm rule: the picture leads, and the positions are behind Picture | List)
+  await holdingsList(page);
   const table = page.getByRole("table", { name: "Positions" });
   await expect(table.getByText("RELIANCE", { exact: true })).toBeVisible();
   await expect(table.getByText("TINYCO", { exact: true })).toBeVisible();            // listed only on BSE
@@ -23,15 +26,21 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
     expect(wrap.scroll, "the positions table needs a sideways swipe at 1280px").toBeLessThanOrEqual(wrap.width + 1);
     await page.setViewportSize({ width: 1440, height: 1000 });
   }
-  await page.getByRole("button", { name: /More columns/ }).click();
+  // (changed on purpose, Release 246: "Columns" names each extra one, in place of one button for all of them)
+  await page.getByRole("button", { name: /^Columns/ }).click();
+  for (const c of ["Trend", "Filings, 3 months"]) await page.getByRole("dialog", { name: "Columns" }).getByRole("checkbox", { name: c }).check();
+  await page.keyboard.press("Escape");
   await expect(table.getByText(/red flag/).first()).toBeVisible({ timeout: 30_000 });  // the QIP filing, once the facts arrive
   await expect(table.getByText(/Stage \d/).first()).toBeVisible();
   await page.reload();                                                                           // remembered on this device
   await expect(table.getByRole("columnheader", { name: "Trend", exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Recent filings")).toBeVisible();
+  await openRow(page, "h-filings");
+  await expect(page.getByTestId("behind").getByText("Recent filings")).toBeVisible();
   expect(await page.locator("main").innerText()).not.toMatch(/\b(buy|sell|accumulate|avoid)\b/i);
   // R15 #4: Add or Start again once the file is picked, then Read this file
-  await page.locator("input[type=file]").setInputFiles(HOLDINGS_FILES + "groww_holdings_statement.xlsx");
+  // (changed on purpose, Release 246, the calm rule: with holdings the import is a box under its button in the title row)
+  await holdingsBox(page, "import");
+  await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "groww_holdings_statement.xlsx");
   await page.getByRole("radio", { name: "Add to my holdings" }).click();
   await page.getByRole("button", { name: "Read this file" }).click();
   await expect(page.getByText("Read as a Groww file")).toBeVisible({ timeout: 30_000 });   // matching a first file reads the stock lists
@@ -48,6 +57,8 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
 test("my holdings: edit by hand and delete them all", async ({ page }, info) => {
   const errors = await open(page, "/holdings", "By sector");
   await settle(page);
+  // (changed on purpose, Release 246, the calm rule: the picture leads, and the positions are behind Picture | List)
+  await holdingsList(page);
   await page.getByRole("button", { name: "Edit RELIANCE" }).click();
   const dialog = page.getByRole("dialog", { name: "Edit RELIANCE" });
   await expect(dialog.getByRole("button", { name: "Save" })).toBeVisible();
@@ -58,6 +69,7 @@ test("my holdings: edit by hand and delete them all", async ({ page }, info) => 
     source: null, updated_at: null, prices: true, limit: 300, facts_max: 40 };
   await page.route("**/holdings", (r) => r.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify(r.request().method() === "DELETE" ? { deleted: true } : empty) }));
+  await openRow(page, "h-made");                       // the last closed row: how the holdings are kept, and deleting them
   await page.getByRole("button", { name: "Delete my holdings" }).click();
   await page.getByRole("dialog", { name: "Delete my holdings?" }).getByRole("button", { name: "Delete my holdings" }).click();
   await expect(page.getByText("No holdings yet")).toBeVisible();
@@ -98,9 +110,12 @@ test("my holdings: add by hand from suggestions, an Indian stock with the keyboa
   await page.getByLabel(/Average price/).fill("2400");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("RELIANCE added.")).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, Release 246, the calm rule: the picture leads, and the positions are behind Picture | List)
+  await holdingsList(page);
   const table = page.getByRole("table", { name: "Positions" });
   await expect(table.getByText("RELIANCE", { exact: true })).toBeVisible();
   // a US stock: found by its name, valued in dollars
+  await holdingsBox(page, "add");
   await page.getByRole("radio", { name: "United States" }).click();
   const us = page.getByRole("combobox", { name: "US ticker" });
   await us.fill("apple");
@@ -121,6 +136,7 @@ test("my holdings: add by hand from suggestions, an Indian stock with the keyboa
   await expect(usLine).toContainText("Sales of US stocks come from the trades");
   await expect(usLine, "RC2B-045: one US stock's dollar value is its row's, not said again in the line above").not.toContainText("invested $");
   // an exact symbol typed without picking still works
+  await holdingsBox(page, "add");
   await page.getByRole("radio", { name: "India (NSE/BSE)" }).click();
   await box.fill("INFY");
   await page.getByLabel("Quantity").fill("2");

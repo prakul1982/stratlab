@@ -40,17 +40,19 @@ export function focusAfterAnswer(doc: Document = document) {
   el.focus();
 }
 
-export function HoldingsActionsPanel<V>({ onHoldings, version, onLoaded }: { onHoldings: (v: V) => void; version: number; onLoaded?: () => void }) {
+/** The read, and what a press on a notice does: the page draws the notices above its picture and the dividends in a closed row under it (Release 246). */
+export function useHoldingsActions<V>({ onHoldings, version, held, onLoaded }: { onHoldings: (v: V) => void; version: number; /** something is held: nothing is read for an empty account */ held: boolean; onLoaded?: () => void }) {
   const { fail, notify } = useApp();
   const [data, setData] = useState<HoldingsActions | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [again, setAgain] = useState(0);              // how many times the page has asked again while some stocks were still being read
   useEffect(() => {
+    if (!held) { setData(null); return; }
     let live = true;
     // onLoaded: the page keeps the cards below this one waiting until it knows its size, so nothing jumps when it arrives
     api<HoldingsActions>("/holdings/corp-actions").then((x) => live && setData(x)).catch(() => live && setData(null)).finally(() => live && onLoaded?.());
     return () => { live = false; };
-  }, [version, again]);
+  }, [version, again, held]); // eslint-disable-line react-hooks/exhaustive-deps
   // stocks whose dividends are still being read: the page asks again by itself every half minute (six times at most), so nobody has to reload (LIVE2-033)
   useEffect(() => {
     if (!data || data.checking <= 0 || again >= 6) return;
@@ -69,10 +71,13 @@ export function HoldingsActionsPanel<V>({ onHoldings, version, onLoaded }: { onH
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
 
-  if (!data) return null;
-  // SCROLL (owner, 21 Nov: "add a scroll, don't extend it"): every row, scrolling inside the card past six (it was the first six and "Show all")
-  const received = data.received;
-  const key = (d: IncomeLine) => `${d.symbol}-${d.ex_date}-${d.label}`;
+  return { data, busy, act };
+}
+export type HoldingsActionsOf = ReturnType<typeof useHoldingsActions>;
+
+/** Bonuses and splits since the holdings were saved, each waiting for an answer, and the ones answered with an Undo. */
+export function HoldingsNotices({ data, busy, act }: HoldingsActionsOf) {
+  if (!data || (!data.notices.length && !data.undo.length)) return null;
   return (
     <>
       {data.notices.map((n) => (
@@ -91,8 +96,20 @@ export function HoldingsActionsPanel<V>({ onHoldings, version, onLoaded }: { onH
           ))}
         </p>
       )}
-      {(data.ahead.length > 0 || data.received.length > 0) && (
-        <Card id="holdings-dividends">
+    </>
+  );
+}
+
+/** How many dividend lines there are to list: none, and the row isn't drawn. */
+export const dividendLines = (d: HoldingsActions | null): number => (d ? d.ahead.length + d.received.length : 0);
+
+/** The dividends of what is held: announced, and paid in the last 12 months. */
+export function HoldingsDividends({ data }: { data: HoldingsActions }) {
+  // SCROLL (owner, 21 Nov: "add a scroll, don't extend it"): every row, scrolling inside the card past six (it was the first six and "Show all")
+  const received = data.received;
+  const key = (d: IncomeLine) => `${d.symbol}-${d.ex_date}-${d.label}`;
+  return (
+    <Card label="Dividends">
           <CardHead title="Dividends" info="Amount a share as the company announced it, times the shares you'd hold on the ex-date. The last 12 months assume you held today's quantity throughout (worked back through any bonus or split), so they're an estimate; amounts are before tax. Every total here places a dividend by its record date (the ex-date where none is given), as Tax tools and the ITR export do by financial year (April to March): the financial-year rows below are their figures, and the twelve months are the same payments over a rolling year."
             actions={<Link className="link k-small" to="/research/corporate-actions?region=IN">Corporate actions calendar →</Link>} />
           {/* a financial year with the same total as the last twelve months is that figure said twice (LIVE1C-058: ₹49,724 twice): one row, which says it is both */}
@@ -113,7 +130,5 @@ export function HoldingsActionsPanel<V>({ onHoldings, version, onLoaded }: { onH
           {received.length > 0 && <><h3 className="k-sub">Paid in the last 12 months, by company</h3><DataTable label="Dividends in the last 12 months" columns={incomeCols} rows={received} rowKey={key} stack /></>}
           {data.checking > 0 && <div data-testid="ha-checking"><Working small label="Collecting the rest of your stocks' dividends…" /></div>}
         </Card>
-      )}
-    </>
   );
 }

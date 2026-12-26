@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { HOLDINGS_FILES, MF, open, sane, sessionAs } from "./pages-kit";
+import { holdingsBox } from "./calm-kit";
 
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 
@@ -191,8 +192,9 @@ test("R15 #4: Holdings' import is one row, the upload and a chip a connected bro
   let release: () => void = () => undefined;
   const held = new Promise<void>((ok) => { release = ok; });
   await page.route((u) => u.href.startsWith(API) && u.pathname === "/connect/upstox/refresh", async (r) => { await held; await r.fulfill({ json: { count: 3 } }); });
-  const errors = await open(page, "/holdings", "Import from your broker");
-  const card = page.locator("section.k-card").filter({ has: page.getByRole("heading", { name: "Import from your broker" }) });
+  const errors = await open(page, "/holdings", "What you own");
+  // (changed on purpose, Release 246, the calm rule: with holdings the import is a box under its button in the title row)
+  const card = await holdingsBox(page, "import");
   const upload = card.locator("label.k-upload");
   const up = card.getByTestId("upstox-refresh");
   await expect(up).toContainText("Upstox");

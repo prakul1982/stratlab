@@ -44,7 +44,7 @@ from pydantic import BaseModel, Field, ValidationError
 from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
-from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
+from . import closes, holdings, holdings_file, holdings_history, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
 from . import autofix, daily_reads, job_status, job_watch, source_health, typed_tables
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
@@ -4624,6 +4624,14 @@ def holdings_xray(profile=Depends(family.family_profile)):
         while len(_XRAY_CACHE) > _XRAY_MAX:
             _XRAY_CACHE.popitem(last=False)
     return ok(got)
+
+
+@app.get("/holdings/history")
+def holdings_history_days(profile=Depends(family.family_profile)):
+    """Each held stock's daily closes of the last year and a bit, with the days its uploaded trades bought and sold it, for My Holdings' value against
+    the money put in (Release 241). From the closes the server keeps; a stock not in them reads its price chart (holdings_history.CHARTS at most)."""
+    return ok(holdings_history.answer(profile["id"], holdings_view(profile)["rows"], usd_inr(), tax_lots.load(profile["id"])["trades"], closes.lines,
+                                      lambda region, sym: research_hub.chart(region, sym, "1y")))
 
 
 @app.post("/holdings/import")

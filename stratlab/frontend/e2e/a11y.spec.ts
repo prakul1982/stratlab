@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { worldDate, expect, test } from "@playwright/test";
 import { session, open, focusIn, staysIn, API, viewFor, MY_ADS, FREE } from "./a11y-kit";
+import { holdingsList } from "./calm-kit";
 
 // Accessibility: axe-core on the main pages (fails on serious or critical problems), and the keyboard behaviour axe
 // can't see: every dialog keeps focus inside and hands it back to what opened it, the phone menu is a modal, pop-ups
@@ -148,6 +149,7 @@ test("removing a holding moves focus to the next row's Edit button, not the top 
   await page.addInitScript(([t, i, e]) => localStorage.setItem("sb-demo-auth-token", JSON.stringify({ access_token: t, token_type: "bearer", expires_in: 86400,
     expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "r", user: { id: i, aud: "authenticated", email: e, role: "authenticated", app_metadata: {}, user_metadata: {} } })), [token, id, email]);
   await open(page, "/holdings", { as: true });
+  await holdingsList(page);                       // (changed on purpose, Release 246: the positions are behind Picture | List)
   const edits = page.locator("[data-row-edit]");
   await expect(edits).toHaveCount(3, { timeout: 30_000 });
   const third = (await edits.nth(2).getAttribute("aria-label"))!;

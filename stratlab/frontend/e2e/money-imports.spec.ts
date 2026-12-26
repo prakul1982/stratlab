@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { sessionAs, open, sane, settle, API, HOLDINGS_FILES, TRADEBOOKS } from "./pages-kit";
+import { holdingsBox, holdingsList } from "./calm-kit";
 
 // The MONEY lane (Instinct deep QA, 1–2 Nov): what a file upload does to what's saved, said plainly, and the first click
 // on a money form doing what it says. Each test signs in as its own fake Pro account per project (money-N in
@@ -28,10 +29,14 @@ test("MONEY-2: a holdings file adds by default; Start again asks first, naming w
   const imports = counter(page, "/holdings/import");
   const errors = await open(page, "/holdings", "By sector", sessionAs(u.token, u.id, u.email));
   await settle(page);
+  // (changed on purpose, Release 246, the calm rule: the picture leads, and the positions are behind Picture | List)
+  await holdingsList(page);
   const table = page.getByRole("table", { name: "Positions" });
   // R15 #4 (changed on purpose): Add or Start again shows only once a file is picked
   await expect(page.getByRole("radio", { name: "Add to my holdings" })).toHaveCount(0);
 
+  // (and the import is a box under its button in the title row)
+  await holdingsBox(page, "import");
   // Start again: the dialog names the count, and Cancel sends nothing
   await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
   await expect(page.getByRole("radio", { name: "Add to my holdings" })).toBeChecked();
@@ -46,6 +51,7 @@ test("MONEY-2: a holdings file adds by default; Start again asks first, naming w
   await expect(table.getByText("SBIN", { exact: true })).toBeVisible();
 
   // the same file again, confirmed: the old stocks go
+  await holdingsBox(page, "import");
   await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
   await page.getByRole("radio", { name: "Start again with this file" }).click();
   await page.getByRole("button", { name: "Read this file" }).click();
@@ -57,6 +63,7 @@ test("MONEY-2: a holdings file adds by default; Start again asks first, naming w
   // back to Add (the default after a reload too): no question, the file's stocks join the others
   await page.reload();
   await expect(table.getByText("BHARTIARTL", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await holdingsBox(page, "import");
   await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + kite);
   await expect(page.getByRole("radio", { name: "Add to my holdings" })).toBeChecked();
   await page.getByRole("button", { name: "Read this file" }).click();
@@ -66,6 +73,7 @@ test("MONEY-2: a holdings file adds by default; Start again asks first, naming w
   await expect(table.getByText("BHARTIARTL", { exact: true })).toBeVisible();
 
   // LIVE10B-024: a file naming stocks already held adds nothing until the user says these are more shares
+  await holdingsBox(page, "import");
   await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "icici_direct_portfolio.csv");
   await expect(page.getByTestId("holdings-mode-note")).toContainText("you're asked before anything is added");
   const before = imports();
@@ -96,6 +104,7 @@ test("MONEY-6a/1: a file with good and bad lines says exactly what was saved and
   await expect(saved.getByText("INFY", { exact: true })).toBeVisible();
   await expect(page.getByTestId("upload-problem")).toHaveCount(0);
   await expect(page.getByText(/couldn't be read|could not be read/)).toHaveCount(0);
+  await holdingsList(page);
   await expect(page.getByRole("table", { name: "Positions" }).getByText("INFY", { exact: true })).toBeVisible();
   await sane(page, errors);
 });
@@ -213,6 +222,7 @@ test("MONEY-4: the first stock added by hand replaces 'No holdings yet' at once;
   const errors = await open(page, "/holdings", "No holdings yet", sessionAs(u.token, u.id, u.email));
   await settle(page);
   const add = async (qty: string, avg: string) => {
+    if (!(await page.getByLabel("Quantity").count())) await holdingsBox(page, "add");      // (changed on purpose, Release 246: with holdings the form is a box under its button)
     await page.getByRole("combobox", { name: "NSE symbol or BSE code" }).fill("TCS");
     await page.getByRole("listbox", { name: "Suggestions" }).getByRole("option", { name: /TCS/ }).first().click();
     await page.getByLabel("Quantity").fill(qty);
@@ -222,6 +232,7 @@ test("MONEY-4: the first stock added by hand replaces 'No holdings yet' at once;
   await add("5", "3000");
   await expect(page.getByText("TCS added.")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("No holdings yet")).toHaveCount(0);
+  await holdingsList(page);
   const table = page.getByRole("table", { name: "Positions" });
   await expect(table.getByText("TCS", { exact: true })).toBeVisible();
   await add("10", "3300");
