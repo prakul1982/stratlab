@@ -8,10 +8,10 @@ import "./viz/scatter.css";
 import "./moneypic.css";
 
 interface Ran { start: string; end: string; instalments: number; invested: number; value: number; gain: number; gain_pct: number; xirr: number | null; charges: number; days?: number; days_below?: number; deepest_fall_pct: number; series?: SipPoint[] }
-export interface SipDrawn { ask: SipAsk; legs: { symbol: string; weight: number }[]; result: Ran; lump: { value: number; gain: number; series: { d: string; value: number }[] } | null }
+export interface SipDrawn { /** the last day, when the window ends before the prices do */ until?: string; ask: SipAsk; legs: { symbol: string; weight: number }[]; result: Ran; lump: { value: number; gain: number; series: { d: string; value: number }[] } | null }
 
 /** Test a SIP's first card: the money put in, and what it was worth every day, with the figures of the test under it. */
-export function SipPicture({ drawn, also, unit, controls, note }: { drawn: SipDrawn | null; also: string; unit: string; controls: ReactNode; /** what is happening, in place of a picture */ note: ReactNode }) {
+export function SipPicture({ drawn, also, unit, controls, note }: { drawn: SipDrawn | null; also: string; unit: string; controls: ReactNode; /** what is happening, in place of a picture; over it, what to know about the result drawn */ note: ReactNode }) {
   const r = drawn?.result, gain = unit === "gain";
   const d = useMemo(() => (r?.series ? sipDays(r.series, also === "lump" ? drawn?.lump?.series : undefined, r.invested, unit) : null), [r, drawn, also, unit]);
   if (!drawn || !r || !d || d.days.length < 2) return <Card label="Your money in, and what it was worth" className="viz-hero" testId="sip-picture"><section className="mp-pic mp-wait">{note ?? <Skeleton label="Working out the SIP" lines={8} />}</section></Card>;
@@ -32,7 +32,7 @@ export function SipPicture({ drawn, also, unit, controls, note }: { drawn: SipDr
   return (
     <Card label="Your money in, and what it was worth" className="viz-hero" testId="sip-picture">
       <section className="mp-pic">
-        <div className="mp-head"><h2 data-testid="sip-title">{sipTitle(drawn.ask, r.value)}</h2><p>{sipWords(drawn.ask, drawn.legs, r.start, r.invested)}</p></div>
+        <div className="mp-head"><h2 data-testid="sip-title">{sipTitle(drawn.ask, r.value)}</h2><p>{sipWords(drawn.ask, drawn.legs, r.start, r.invested, drawn.until)}</p>{note}</div>
         <div className="viz-headline"><h3>{gain ? "Gain or loss on the money in so far" : "Your money in, and what it was worth"}</h3>{controls}</div>
         <Lines days={d.days} lines={lines} fmt={say} mark={gain ? (v) => pct(v, 0) : inrCompact} zero label="The SIP's value and the money put in, over time" dayText={(x) => fmtDate(x)} testId="sip-lines"
           facts={(i) => { const p = r.series![i], g = p.value - p.invested; return <span>{g < 0 ? "Behind" : "Ahead"} by {inr(Math.abs(g))}{p.invested ? ` (${pct((p.value / p.invested - 1) * 100)})` : ""}</span>; }} />

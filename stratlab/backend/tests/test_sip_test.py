@@ -218,7 +218,9 @@ def test_bad_input_is_a_4xx(w):
     assert post({"legs": [{"inst_id": a, "weight": 50}, {"inst_id": b, "weight": 20}]}).status_code == 400
     assert post({"legs": [{"inst_id": a}], "amount": -5}).status_code == 422
     assert post({"legs": [{"inst_id": a}], "freq": "yearly"}).status_code == 422
-    assert post({"legs": [{"inst_id": a}], "lookback": 7, "rule": "only_dips"}).status_code == 400
+    assert post({"legs": [{"inst_id": a}], "lookback": 4, "rule": "only_dips"}).status_code == 400     # (Release 241: any 5 to 1,000 days; it was one of four)
+    assert post({"legs": [{"inst_id": a}], "lookback": 1001, "rule": "only_dips"}).status_code == 400
+    assert post({"legs": [{"inst_id": a}], "lookback": 45, "rule": "only_dips"}).status_code == 200
     assert post({"legs": [{"inst_id": a}], "mode": "qty", "rule": "only_dips"}).status_code == 400
     assert post({"legs": [{"inst_id": "IN:999999999"}]}).status_code == 404
     assert post({"legs": [{"inst_id": a}], "start": "2099-01-01"}).status_code == 400

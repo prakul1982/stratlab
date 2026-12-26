@@ -67,3 +67,18 @@ test("rates: a range typed under Custom keeps the rates inside it, both ends in"
   const f = { kind: "all", treat: "any", least: "c:7..7.5" };
   assert.deepEqual(ROWS.filter((r) => R.rateFits(r, r.kind, f)).map((r) => r.key), ["gs2036", "td5"]);
 });
+
+test("SIP: a kept setting out of its bounds is the page's default, and the closed form's line says the rest", () => {
+  assert.equal(S.sipKept("high", "45"), "45");
+  assert.equal(S.sipKept("high", "4"), "252");
+  assert.equal(S.sipKept("dom", "29"), "1");
+  assert.equal(S.sipKept("amount", "abc"), "10000");
+  const s = { rule: "plain", dip: "10", high: "252", extra: "50", fee: "0", freq: "monthly", dom: "1", day: "0" };
+  assert.equal(S.sipSettings(s), "day 1 of the month, no dip rule, ₹0 brokerage an order");
+  assert.equal(S.sipSettings({ ...s, rule: "extra_on_dips", freq: "weekly", day: "2", fee: "20" }), "Wednesday, 50% extra when 10% below its 252-day high, ₹20 brokerage an order");
+});
+
+test("SIP: a window that ends before the prices do says both months", () => {
+  const ask = { mode: "amount", amount: 10000, qty: 1, freq: "monthly", dom: 1, weekday: 0, step: 0 };
+  assert.match(S.sipWords(ask, [{ symbol: "NIFTYBEES", weight: 100 }], "2021-03-01", 420000, "2024-09-30"), /from Mar(ch)? 2021 to Sept? ?(ember)? ?2024/);
+});

@@ -1,9 +1,21 @@
 /* Test a SIP's picture (Release 241): the pot against the money put in, day by day, and the line over it. Pure, with unit tests. */
-import { inr, inrCompact, monthLong } from "./format";
+import { inr, inrCompact, monthLong, pctPlain } from "./format";
+import { numberProblem, type Limits } from "./validate";
 
 export interface SipAsk { mode: "amount" | "qty"; amount: number; qty: number; freq: "daily" | "weekly" | "monthly"; dom: number; weekday: number; step: number }
 export interface SipPoint { d: string; invested: number; value: number }
-export const SIP_VIEW = { symbol: "", amount: "10000", freq: "monthly", years: "5", step: "0", also: "none", unit: "money" };
+/** Every setting of the test, as it is kept in the address and on this device: `years` is 1 to 10, or two days typed ("c:2021-03-01..2024-09-30"). */
+export const SIP_VIEW = { symbol: "", mode: "amount", amount: "10000", qty: "1", freq: "monthly", dom: "1", day: "0", years: "5", start: "", step: "0", fee: "0", rule: "plain", dip: "10", high: "252", extra: "50", also: "none", unit: "money" };
+/** What each typed setting may hold: the server's own bounds. */
+export const SIP_LIMITS: Record<"amount" | "qty" | "dom" | "step" | "fee" | "dip" | "high" | "extra", Limits> = { amount: { min: 1, max: 1e8 }, qty: { min: 1, max: 100000, whole: true }, dom: { min: 1, max: 28, whole: true },
+  step: { min: 0, max: 50 }, fee: { min: 0, max: 1000 }, dip: { min: 1, max: 60 }, high: { min: 5, max: 1000, whole: true }, extra: { min: 1, max: 500 } };
+/** A setting from an address or this device; one that is out of bounds is the page's default. */
+export const sipKept = (key: keyof typeof SIP_LIMITS, v: string): string => (numberProblem(v, SIP_LIMITS[key]) ? SIP_VIEW[key] : v);
+/** The closed form's line: what the drop-downs over the picture don't say. */
+export function sipSettings(s: { rule: string; dip: string; high: string; extra: string; fee: string; freq: string; dom: string; day: string }): string {
+  const when = s.freq === "monthly" ? `day ${s.dom} of the month` : s.freq === "weekly" ? DAYS[Number(s.day)] ?? "" : "", fall = `${pctPlain(Number(s.dip), 1).replace(".0%", "%")} below its ${s.high}-day high`;
+  return [when, s.rule === "plain" ? "no dip rule" : s.rule === "only_dips" ? `only when ${fall}` : `${s.extra}% extra when ${fall}`, `${inr(Number(s.fee) || 0)} brokerage an order`].filter(Boolean).join(", ");
+}
 export const EACH: Record<SipAsk["freq"], string> = { daily: "trading day", weekly: "week", monthly: "month" };
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
@@ -13,10 +25,10 @@ export function sipTitle(ask: SipAsk, value: number): string {
   return `${what} a ${EACH[ask.freq]}${ask.step ? `, raised ${ask.step}% a year,` : ""} became ${inrCompact(value)}`;
 }
 /** Where it went, when, and how much was put in. */
-export function sipWords(ask: SipAsk, legs: { symbol: string; weight: number }[], start: string, invested: number): string {
+export function sipWords(ask: SipAsk, legs: { symbol: string; weight: number }[], start: string, invested: number, until?: string): string {
   const into = legs.length > 1 ? legs.map((l) => `${l.weight}% ${l.symbol}`).join(", ") : legs[0]?.symbol ?? "";
   const when = ask.freq === "daily" ? "every trading day" : ask.freq === "weekly" ? `every ${DAYS[ask.weekday] ?? "week"}` : ask.dom === 1 ? "the first trading day of each month" : `day ${ask.dom} of each month`;
-  return `${into}, ${when} since ${monthLong(start.slice(0, 7))}. You would have put in ${inrCompact(invested)}.`;
+  return `${into}, ${when} ${until ? `from ${monthLong(start.slice(0, 7))} to ${monthLong(until.slice(0, 7))}` : `since ${monthLong(start.slice(0, 7))}`}. You would have put in ${inrCompact(invested)}.`;
 }
 
 /** Each day of the picture: what was put in, what it was worth, and what another way of putting the same money in was worth by then. */
