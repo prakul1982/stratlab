@@ -342,6 +342,22 @@ file's git history before clean225.
 - v2 sample decks: `scratchpad/v2deck/round6/` (fmcg, it-services, private-banks), built from live captures.
 
 ### 0e. Release 241, the graphics round (owner, 26 Dec 2026, about 1:30 am IST)
+
+**ORDER OF WORK (owner, 26 Dec, about 3:45 am IST: "segment all this work and do it one by one. Don't do everything together, else it will just fuck the limits"). At most two builders at once.**
+1. Release 240 (PR 597, branch rel240, worktree /home/user/wt240): green, merge, check live.
+2. Automation and weak spots (branch auto242, worktree /home/user/wt242): every row of the data list's "Weak spots" and "Needs a person" the code can do; own release, before 241.
+3. Pages already started, one builder at a time, to the calm rule + "Custom…": web241a (1-5, 14), web241b (6, 7, 23, 8, 9, 10, 19, 25, 20), web241c (12, 15, 24, 17, 11, 18, 21, 22, 16), web241d (53 half done, then 55 + email, 71, 73).
+4. Admin (drawings 79-81 approved: "nice work… just give me as many data points in admin as you can, every data point of everything").
+5. Remaining approved pages 42-52, 54, 56-70, 72, 74-78, public company page 83 (approved).
+6. Decks: deck241theme (3 red tests, tables right behind their slide, 13 themes' quality check left), then deck241company (done, 1,664 passed; conflicts in 5 files with the theme branch).
+7. The final numbered set of photos of the real build for the owner's yes; only then Release 241 merges.
+
+**Owner, 26 Dec, about 3:55 am IST, before going to sleep:** no small questions ("don't ask me for small things like custom button… go ahead, do it"); pictures wait for tomorrow; "finish the work… majorly, you know what I want. If you want, you can implement it also. We can change it again tomorrow. Up to you." So finished and fully checked redesign pages may go live without waiting for the picture set; the picture set is still sent to the owner afterwards. Prices: find free second sources for the US and for India's major prices (Yahoo is fine for major Indian prices; look at what NSE and BSE offer, including any MCP server). There is no alternative to the Zerodha account for now.
+
+**Price sources, looked up 26 Dec:** NSE has official MCP servers (daily prices, and live 1 to 3 minutes late, no key), but two write-ups say its terms exclude commercial products; NSE's own page answered 503, so read its terms before any use. No official BSE one found. No free US source found whose own page clearly allows display on a commercial site. Finnhub's terms (read on its page) say its plans are for personal use unless stated otherwise, and we use it today for US company data: the owner must be told and decide. Building instead: Yahoo behind Zerodha for major Indian prices on read-only pages; our own last kept price with its date behind Yahoo.
+
+**The calm rule (owner, 26 Dec, after the first real builds):** tables start closed in one card "The figures behind it" (components/viz/Behind.tsx); one row of at most five drop-downs + "More filters" and chips (FilterBar); one button per job, page buttons top right (CalmHead, PopButton); no lone or doubled buttons on any page. **Custom everywhere:** every filter with fixed steps of a number, date or period ends with "Custom…", worked out exactly. **IPOs:** split by stage (upcoming, open, closed, listed), every name opens its own page. Approved: screener, IPOs, dividends, Admin, public company page.
+
 The owner's picks, from pictures shown first: **company first card** = price and returns on the left, the year's line on the right, six figures,
 the downloads row; **theme first card** = the middle company's year and its returns against the index on the left, every company as a circle
 (size = market value, place = 1-year move, line = the index) on the right, "What it's made of" band, six figures, the downloads row.
