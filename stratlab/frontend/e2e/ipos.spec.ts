@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRow } from "./calm-kit";
+import { cardOf, openAll, openRow } from "./calm-kit";
 
 // IPOs (Invest → IPOs): India's and the US's issues in the fake world (tests/fake_ipo.py seed: the real exchange pages' terms and bids
 // and two real offer documents' facts, dated around today). The lists and their tabs per market, an open issue's bids, an issue's
@@ -73,7 +73,7 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
   const stage = phone ? page.getByRole("combobox", { name: "Stage" }).locator("option") : page.getByRole("radiogroup", { name: "Stage" }).getByRole("radio");
   await expect(stage).toHaveCount(5);                                                                     // all, upcoming, open, closed, listed
   await show("open");
-  await expect(page.getByTestId("ipo-tab-line")).toContainText("closing time on its last day is the one its exchange page gives");
+  await expect(table("open").getByTestId("ipo-tab-line")).toContainText("closing time on its last day is the one its exchange page gives");
   const open1 = table("open").locator("[data-ipo=in-bonfig]").filter({ visible: true }).first();
   await expect(open1).toContainText("Bonfiglioli Transmissions Limited");
   await expect(open1).toContainText("5 PM IST");          // the time the issue's own page gives (RC2A-004)
@@ -120,9 +120,9 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
   await page.getByRole("radiogroup", { name: "Market" }).getByRole("radio", { name: "US" }).click();
   await expect(stage).toHaveCount(4);
   await expect(stage.filter({ hasText: /^Open/ })).toHaveCount(0);
-  await show("made");
+  await openAll(page);
   await expect(page.getByTestId("ipo-us-note")).toContainText("no public bidding window");
-  await expect(page.locator("[data-ipo=us-1100000-1]").filter({ visible: true }).first()).toContainText("$14.00 to $16.00");      // the rows opened for India stay open
+  await expect(page.locator("[data-ipo=us-1100000-1]").filter({ visible: true }).first()).toContainText("$14.00 to $16.00");      
   await expect(page.locator("[data-ipo=us-1273626-119431]").filter({ visible: true }).first()).toContainText("$19.50");
   await expect(page.locator("[data-ipo=us-1403574-119467]").filter({ visible: true }).first()).toContainText("City Therapeutics");
   await sane(page, errors);
@@ -150,7 +150,7 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
 });
 
 /** The issue page's rows of "The figures behind it", opened (changed on purpose, Release 241, picture 71: the page is a picture and its tables are the parts under it). */
-async function rows(page: Page, ...ids: string[]) { for (const id of ids) await openRow(page, id); }
+async function rows(page: Page, ...ids: string[]) { await openAll(page); for (const id of ids) await openRow(page, id); }
 
 test("An IPO's page: terms, bids, the offer document's facts and its summary (Basic), documents", async ({ page }, info) => {
   const phone = info.project.name === "phone";
@@ -172,7 +172,7 @@ test("An IPO's page: terms, bids, the offer document's facts and its summary (Ba
   await expect(bids).toContainText("Non-institutional, bids over ₹10 lakh");
   await expect(bids).toContainText("Retail individual investors");
   await expect(bids).toContainText("46.06 times");
-  await expect(bids.locator(".k-badge.live")).toBeVisible();
+  await expect(cardOf(page, "bids").locator(".k-badge.live")).toBeVisible();
 
   // the document's facts are tables (O7): the promoters with who sells, the objects, revenue and profit with the change on the year before
   await expect(page.getByTestId("ipo-promoters").getByRole("row", { name: /Bonfiglioli S\.p\.A.*Promoter.*Yes/ })).toBeVisible();

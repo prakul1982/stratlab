@@ -340,6 +340,14 @@ class Peers(Contract):
         return self
 
 
+class LeftOut(Contract):
+    """rel247: a run of month ends left out of a multiple's history, by its first and last month ("Jun 2022"), and why: "nil" (no profit, book value or
+    EBITDA to set the price against) or "far" (far beyond the rest: model/valuation.far_from)."""
+    first: str
+    last: str
+    why: str
+
+
 class ValuationBand(Contract):
     series: list[FigureValue] = []       # the multiple at each month end
     median: FigureValue | None = None
@@ -356,6 +364,7 @@ class ValuationBand(Contract):
     current: FigureValue | None = None
     excluded: int = 0
     note: str = ""
+    left_out: list[LeftOut] = []         # rel247 (additive): the months not in `series`, nor in the median and the percentiles
 
 
 class AssumeRow(Contract):

@@ -944,6 +944,8 @@ ul.orders li { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseli
 .dl-formats > .btn { flex: 1 1 0; width: auto; min-width: max-content; min-height: 34px; padding: 0 6px; gap: 5px; justify-content: center; border: 1px solid var(--line-2); border-radius: 8px; background: var(--chip); font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--ink); }
 .dl-formats > .btn svg { width: 13px; height: 13px; color: var(--muted); }
 .dl-formats > .btn:hover:not(:disabled) { border-color: var(--ink); }
+/* what a file says while it is made: a line of its own under the row of cards */
+.dl-note { min-width: 0; display: grid; gap: 6px; } .dl-note:empty { display: none; }
 /* a wide box (a company's two) and a phone's: one row, the picture, the words and the buttons all centred on one line */
 @container dl (min-width: 460px) and (max-width: 899px) { .dl-row { grid-template-columns: 1fr 1fr; } }
 @container dl (min-width: 900px) { .dl-row:not(:has(> :nth-child(3))) { & > .dl-card { grid-template: auto / 18px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 12px; text-align: left; } & .dl-formats { width: auto; margin: 0; } & .dl-formats > .btn { flex: none; width: 102px; } } }
@@ -1406,8 +1408,8 @@ a.explore-card, a.explore-card:hover { text-decoration: none; color: var(--ink);
 @media (max-width: 640px) {
   .pos-split { display: flex; flex-wrap: wrap; row-gap: 4px; max-width: 100%; }
   .pos-split > .pos-bar { flex: 1 1 100%; }
-  #pos-part .k-card-head > .k-card-actions { flex: 1 1 100%; }
-  #pos-part .k-card-head > .k-card-actions > .k-seg, #pos-part .k-card-head > .k-card-actions > .btn { width: 100%; box-sizing: border-box; }
+  #pos-part .behind-slot { flex: 1 1 100%; } #pos-part .behind-slot .k-card-actions { flex: 1 1 100%; }
+  #pos-part .behind-slot .k-card-actions > .k-seg, #pos-part .behind-slot .k-card-actions > .btn { width: 100%; box-sizing: border-box; }
 }
 
 /* ---------- trade journal ---------- */
@@ -1525,6 +1527,8 @@ table:has(td.num:nth-child(2)) th:nth-child(2) { text-align: right; }
 :root[data-theme="dark"] { --series-1: #6A8EE4; --series-2: #D9773A; --series-3: #2FA877; --series-4: #9479E0; --heat-floor: 50%; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --series-1: #6A8EE4; --series-2: #D9773A; --series-3: #2FA877; --series-4: #9479E0; --heat-floor: 50%; } }
 .ch { position: relative; min-width: 0; max-width: 100%; }
+/* a picture drawn at its box's own width (useSize, useWidth): the moment the box gets narrower than the drawing, the drawing gives way, not the page */
+[data-sized] svg { max-width: 100%; }
 .ch-plot { position: relative; border-radius: 6px; }
 .ch-plot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .ch-svg { display: block; overflow: visible; user-select: none; -webkit-user-select: none; }
@@ -1633,7 +1637,6 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 /* site88: the spellings counted as a holder, a compact table under a one-line fold: the tick box column narrow, each spelling on one line cut with … */
 .holder-spellings .k-table th:first-child, .holder-spellings .k-table td:first-child { width: 44px; }
 .holder-spelling { display: block; max-width: min(56ch, 60vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.holder-spellings-review { color: var(--blue); }
 .holder-tick { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
 
 /* the per-stock desks: stock futures (a Positioning tab), stock lending fees, margin funding */
@@ -3258,9 +3261,6 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 @media (max-width: 640px) { .k-swipe-hint { display: block; } }
 
 /* Named holders: the name box with its button beside it, so an open list of names never hides the button (DF-019) */
-.holder-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2, 8px); margin: 0 0 var(--s2, 8px); }
-.holder-search > .k-field { flex: 1 1 260px; min-width: 0; }
-.holder-popular { flex-wrap: wrap; margin-top: var(--s2, 8px); }
 
 /* Invest home: the breadth and red-flag cards side by side at one height (DF-023) */
 .space-panels.even { align-items: stretch; }

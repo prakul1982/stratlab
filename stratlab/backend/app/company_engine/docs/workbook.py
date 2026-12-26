@@ -21,6 +21,9 @@ Sheets (a sheet with nothing to hold is left out, and the cover says why):
   for the readers the deck's page 13 is drawn for (COMPANY_ASSUMES_AUDIENCE, assumes.allowed), the deck's grid as formulas: the growth a year
   over ten years today's multiple needs at each discount rate and exit multiple.
 - DCF (basic), DCF (full) and Workings (workbook_dcf.py): in every reader's copy, filled in and live, opening on today's price.
+- Football field, Model inputs, Peers, Own multiples, Cash to shareholders, Dividend discount, Residual income, Assets and no growth, Sum of the parts,
+  Buyout, Scenarios, Health checks (workbook_models.py, val248): the other models analysts use, each on the company's own figures, summed up on the
+  football field right after Valuation. A sheet that does not apply to the company is left out and the football field says why.
 - Sources: a row a line of a sheet: its periods, the kind of source, the line as filed and the day it was read.
 
 rel217 (the owner, 24 Dec: "all sheets in it are empty and its all not that properly formatted"): a line no year of which is stored is left
@@ -45,11 +48,12 @@ from ...xlsx_styles import (DAYS, INPUT_BLUE, INPUT_FILL, MISSING_FILL, MONEY, M
 from ..contracts import CompanyModel
 from . import refs as R
 from . import workbook_dcf as D
+from . import workbook_models as V
 from .sections import assumes as A_SEC
 from .sections import lens as L_SEC
 from .sections.base import DISCLAIMER, Ctx
 
-VERSION = 3                        # part of the kept file's key (serve.v2_workbook): raised when what a workbook holds or looks like changes
+VERSION = 4                        # part of the kept file's key (serve.v2_workbook): raised when what a workbook holds or looks like changes
 YEARS_MAX = 11                     # ten years of change and the year before the first (the model keeps eleven: figures/long.YEARS_KEPT)
 QUARTERS_MAX = 13
 GAPS_MOST = 8                      # the data gaps the cover lists
@@ -168,6 +172,7 @@ class _Builder:
         self.same: dict[str, list[tuple[int, int]]] = {}      # a sheet's runs of columns kept one width (widen)
         self.grid_cells: list[tuple[int, int]] = []           # the deck's grid on the Valuation sheet (row, col), for the tests
         self.input_rows: list[tuple[str, int]] = []           # (sheet, row) of each input (the input in column B)
+        self.pb_of = ""                                      # the date of the book value a share today's P/B stands on, where it is known
         self.market: dict[str, str] = {}                      # the Valuation sheet's market cells the DCF sheets read, by name
         self.left_out: list[str] = []                         # the sheets this company has nothing for, and why (the cover)
 
@@ -839,6 +844,13 @@ class _Builder:
                 rate = line("Rupees a dollar", self.usd_inr, None, "0.00", "₹ a $", _day(self.usd_at))
                 self.sources.append([sh.name, "Rupees a dollar", _day(self.usd_at), self.usd_inr, "₹ a $", "the day's stored rupee-dollar reference rate", "", _day(self.usd_at), ""])
                 line("Market value in dollars", None, f'IF(AND(ISNUMBER({at["cap"]}),ISNUMBER({rate}),{rate}>0),{at["cap"]}*10/{rate},"")', MONEY, "$ million")
+        elif (worked := self.market_value(at.get("close"))) is not None:
+            at["cap"] = line("Market value: price times shares", None, worked, MONEY, self.unit, f"Shares of {self.years[-1]}", True)
+        year = self.m.price.range_52w
+        for name, label, val in (("low_52", "Lowest price, last 52 weeks", year.low), ("high_52", "Highest price, last 52 weeks", year.high)) if year is not None else ():
+            if val:
+                at[name] = line(label, val, None, PRICE, self.px, _day(cl.date))
+                self.sources.append([sh.name, label, _day(cl.date), val, self.px, "the exchange's prices, stored", "", _day(cl.date), ""])
         missing = [w for w, k in (("last close", "close"), ("market value", "cap")) if k not in at]
         if missing:
             self.para(sh, row, 1, last, f"Its {' and '.join(missing)} {'is' if len(missing) == 1 else 'are'}n't stored just now. Type {'it' if len(missing) == 1 else 'them'} on the DCF "
@@ -859,6 +871,11 @@ class _Builder:
         # rel225: the newest figures filed after the year, for the DCF sheets to start from (app/latest_figures.py)
         n = self.m.newest
         newest = {}
+        if (got := self.book_now(at.get("close"), at.get("cap"))) is not None:
+            newest["book_now"] = line("Book value, newest balance sheet", n.equity, None, MONEY, self.unit, n.at)
+            self.sources.append([sh.name, "Book value, newest balance sheet", n.at, n.equity, self.unit, source_words(self.m.statements.source.kind if self.m.statements.source else ""), "", n.at, ""])
+            if got:
+                line("Book value a share, newest", None, f'IF(AND(ISNUMBER({at["cap"]}),ISNUMBER({at["close"]})),{newest["book_now"]}*{at["close"]}/{at["cap"]},"")', PRICE, self.px, n.at)
         if not self.lender:
             for name, label, val, when in (("ttm_sales", "Sales, last four quarters", n.sales, n.to), ("ttm_ebitda", "EBITDA, last four quarters", n.ebitda, n.to),
                                            ("debt_now", "Borrowings, newest balance sheet", n.debt, n.at), ("cash_now", "Cash, newest balance sheet", n.cash, n.at),
@@ -872,6 +889,7 @@ class _Builder:
         rows = [(k, now if now is not None and now.usable() else None, b) for k, now, b in metrics
                 if (now is not None and now.usable()) or (b is not None and b.state == "ok")]
         mult_at: dict[str, tuple[str, str | None]] = {}
+        tenths: dict[str, str] = {}
         notes: list[str] = []
         if rows:
             banded = any(b is not None and b.state == "ok" for _k, _n, b in rows)
@@ -900,13 +918,17 @@ class _Builder:
                     sh.set(row, 7, f"{_month(b.since)} to {_month(b.until)}" if b.since and b.until else None, S_UNIT)
                     basis = BAND_SOURCES.sub("", b.basis or "")
                     if basis:
-                        notes.append(f"{names[metric]}: {basis[:1].lower() + basis[1:]}.")
+                        notes.append(f"{names[metric]}{', past month ends' if metric == 'pb' else ''}: {basis[:1].lower() + basis[1:]}.")
                 else:
                     if banded:
                         sh.set(row, 3, "Too few month ends are stored for a history yet", S_NOTE.but(size=10, wrap=False, valign="center"))
                         sh.merges.append(f"C{row}:G{row}")
                 mult_at[metric] = (X.ref(row, 2, True) if now is not None else None, X.ref(row, 3, True) if ok else None)
+                if ok:
+                    tenths.update({f"{metric}_{k}": X.ref(row, c, True) for k, c in (("low", 4), ("high", 5)) if (row, c) in sh.cells})
                 row += 1
+            if v.pb is not None and v.pb.usable():
+                notes.insert(0, self.pb_rests_on(at.get("close"), at.get("cap")))
             if not banded:
                 notes.append("Too few month ends are stored for a history of these yet: a median needs 36.")
             if any(b is not None and b.state == "ok" for _k, _n, b in rows):
@@ -917,8 +939,8 @@ class _Builder:
         if self.assumes:
             row = self.assumes_block(sh, row + 1, mult_at)
         here = X.quoted(sh.name)
-        self.market = {k: f"{here}!{x}" for k, x in at.items() if k in ("close", "cap", "net_debt")}
-        self.market.update({k: f"{here}!{x}" for k, x in newest.items()})
+        self.market = {k: f"{here}!{x}" for k, x in at.items() if k in ("close", "cap", "net_debt", "low_52", "high_52")}
+        self.market.update({k: f"{here}!{x}" for k, x in {**newest, **tenths}.items()})
         for k, (now, med) in mult_at.items():
             if now:
                 self.market[k] = f"{here}!{now}"
@@ -928,6 +950,46 @@ class _Builder:
             self.book.sheets.remove(sh)
             self.market = {}
             self.left_out.append("Valuation: no price, market value or multiple is stored for the company yet.")
+
+    def market_value(self, close: str | None) -> str | None:
+        """val248: the market value where none is stored: today's price times the shares of the latest filed year, as a formula (rupees times crore shares is
+        rupees crore; dollars times million shares, $ million). None where either is missing, or where its accounts are in another currency than its
+        price (a share listed abroad may stand for several, or for part of one). The one place it is worked out: every sheet reads this cell."""
+        filed = str(self.h.currency or "")
+        if not close or not self.years or (filed and filed != ("USD" if self.region == "US" else "INR")):
+            return None
+        shares = self.a("bs", "shares", C0 + len(self.years) - 1, True)
+        got = X.Evaluator(self.book).ev(X.parse(shares), "Valuation") if shares else None
+        return f"{close}*{shares}" if isinstance(got, (int, float)) and got > 0 else None
+
+    def book_now(self, close: str | None, cap: str | None) -> float | None:
+        """val248: whether the newest balance sheet's book value is the one the company page's P/B stands on (the page's book value a share is of its latest
+        balance sheet, half a year after the last filed year for an Indian company): its book value a share, 0.0 where no price or market value is there to
+        work one out, None where none is stored, where it is the filed year's own, or where the page's P/B is plainly of another book."""
+        n, v = self.m.newest, self.m.valuation
+        filed = str(self.h.currency or "")
+        if not n.at or not (n.equity or 0) > 0 or n.at == (self.years[-1] if self.years else "") or (filed and filed != ("USD" if self.region == "US" else "INR")):
+            return None
+        ev = X.Evaluator(self.book)
+        c, m = (ev.ev(X.parse(x), "Valuation") if x else None for x in (close, cap))
+        if not all(isinstance(x, (int, float)) and x > 0 for x in (c, m)):
+            return 0.0
+        a_share = n.equity * c / m
+        return a_share if v.pb is None or not v.pb.usable() or same_multiple(v.pb.value, c / a_share) else None
+
+    def pb_rests_on(self, close: str | None, cap: str | None) -> str:
+        """The book value a share today's P/B stands on and its date, in a sentence; sets `self.pb_of`, that date, where it is known."""
+        n, now, c = self.m.newest, self.m.valuation.pb.value, self.m.valuation.close.price
+        got = self.book_now(close, cap)
+        if got:
+            self.pb_of = n.at
+            return f"P/B today: the price over the book value a share of the newest balance sheet, {self.px}{got:,.2f} at {n.at}."
+        src = self.a("bs", "bvps", C0 + len(self.years) - 1, True) if self.years else None
+        year = X.Evaluator(self.book).ev(X.parse(src), "Valuation") if src else None
+        if c and isinstance(year, (int, float)) and year > 0 and same_multiple(now, c / year):
+            self.pb_of = self.years[-1]
+            return f"P/B today: the price over the book value a share of {self.years[-1]}, {self.px}{year:,.2f}."
+        return (f"P/B today: the price over a book value of about {self.px}{c / now:,.2f} a share, the one on the company's page. " if c and now > 0 else "P/B today is the company page's own. ") + "The date of that balance sheet isn't stored here."
 
     def assumes_block(self, sh: X.Sheet, row: int, mult_at: dict) -> int:
         a = self.m.valuation.assumes
@@ -1085,14 +1147,21 @@ class _Builder:
                 D.BASIC: "Value it yourself on one page: " + ("book value" if self.book_based else "cash flow") + " for ten years and after. " + ("Filled in, opening on today's price." if self.years else "It waits for the figures you type."),
                 D.FULL: "The same built from its parts, a year at a time: " + ("return on equity, growth and the cost of equity." if self.book_based
                                                                               else "growth, margin, tax, capital spending, working capital and the discount rate."),
-                D.WORK: "How the DCF sheets find the growth today's price needs.", "Sources": "Where each figure comes from and when it was read."}
+                **V.what(self.models),
+                D.WORK: "How the DCF sheets find the growth today's price needs, and the charts' own figures. Nothing to change.", "Sources": "Where each figure comes from and when it was read."}
         for name in made:
             sh.set(row, 1, name, S_LINK.but(valign="top"))
             sh.links.append((f"A{row}", f"{X.quoted(name)}!A1", f"Go to {name}"))
             self.para(sh, row, 2, last, what.get(name, ""), S_TEXT.but(valign="top"))
             row += 1
+        if self.models.kinds:
+            row = self.part(sh, row + 1, "Which models suit this company", last)
+            for k, t in self.models.kinds:
+                sh.set(row, 1, k, S_LABEL_B.but(valign="top"))
+                self.para(sh, row, 2, last, t, S_TEXT.but(valign="top"))
+                row += 1
         row = self.part(sh, row + 1, "How to read it", last)
-        for k, v, st in (("Blue on yellow", "Yours to change (the DCF sheets" + (" and Valuation" if self.assumes else "") + "). Everything else follows.", X.Style(bold=True, color=INPUT_BLUE, fill=INPUT_FILL)),
+        for k, v, st in (("Blue on yellow", "Yours to change (the model sheets" + (" and Valuation" if self.assumes else "") + "). Everything else follows.", X.Style(bold=True, color=INPUT_BLUE, fill=INPUT_FILL)),
                          ("Black", "Filed figures and formulas over them.", S_LABEL_B), ("Red", "A figure below nil.", S_LABEL_B.but(color="C00000")),
                          ("Grey cell", "Not in the stored filings for that year, or does not apply. Never a nil.", S_LABEL_B.but(fill=MISSING_FILL)),
                          ("n.m.", "Not meaningful: a ratio over a nil or negative figure, or growth from a loss or a tiny first year.", S_LABEL_B)):
@@ -1108,7 +1177,7 @@ class _Builder:
             if len(gaps) > GAPS_MOST:
                 self.para(sh, row, 1, last, f"And {len(gaps) - GAPS_MOST} more: the deck's method page lists them.", S_NOTE)
                 row += 1
-        self.para(sh, row + 1, 1, last, DISCLAIMER + " The DCF sheets are arithmetic on inputs you can change: not a forecast.", S_NOTE)
+        self.para(sh, row + 1, 1, last, DISCLAIMER + " The model sheets are arithmetic on inputs you can change: not a forecast.", S_NOTE)
 
     def key_figures(self, sh: X.Sheet, row: int, last: int) -> int:
         """The latest year at a glance, each a link to its cell."""
@@ -1116,7 +1185,7 @@ class _Builder:
         c = C0 + len(self.years) - 1
         y = self.years[-1] if self.years else ""
         items = [("Last close", self.market.get("close"), PRICE, f"{self.px}, {_day(self.m.valuation.close.date)}"), ("Market value", self.market.get("cap"), MONEY, self.unit),
-                 ("P/E", self.market.get("pe"), TIMES, ""), ("P/B", self.market.get("pb"), TIMES, "")]
+                 ("P/E", self.market.get("pe"), TIMES, ""), ("P/B", self.market.get("pb"), TIMES, f"book value of {self.pb_of}" if self.pb_of else "")]
         if self.years:
             items += [("Revenue" if self.lender else "Sales", self.a("pl", "sales", c), MONEY, f"{self.unit}, {y}"), ("Net profit", self.a("pl", "profit", c), MONEY, f"{self.unit}, {y}"),
                       ("EBITDA margin", self.a("rt", "ebitda_margin", c), PCT, y), ("Return on equity", self.a("rt", "roe", c), PCT, y),
@@ -1170,6 +1239,8 @@ class _Builder:
         self.valuation_sheet()
         self.dcf = D.Sheets(self)
         self.dcf.build()
+        self.models = V.Models(self.dcf)
+        self.models.build()
         self.sources_sheet()
         self.cover_sheet()
         self.widen()
@@ -1189,13 +1260,18 @@ class _Builder:
                 v = ev.cell(sh.name, r, c) if cell.formula is not None else cell.value
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
                     need[c] = max(need.get(c, 0), figure_width(v, cell.style))
-            room = 1.5 if sh.name in (D.BASIC, D.FULL) else 0
+            room = 1.5 if sh.name in V.ORDER and sh.name not in (V.INPUTS, D.WORK) else 0
             for c, w in need.items():
                 sh.widths[c] = max(sh.widths.get(c, 9), round(w + room, 1))
             for c1, c2 in self.same.get(sh.name, []):
                 w = max(sh.widths.get(c, 9) for c in range(c1, c2 + 1))
                 for c in range(c1, c2 + 1):
                     sh.widths[c] = w
+
+
+def same_multiple(shown: float, worked: float) -> bool:
+    """Whether a multiple printed to one decimal is the one worked out: its rounding, and a fiftieth for a rounded share count or market value."""
+    return abs(shown - worked) <= 0.05 + 0.02 * abs(worked)
 
 
 def figure_width(v: float, style: X.Style) -> float:

@@ -1,7 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Scroller } from "./Scroller";
 import type { SpreadTone } from "./Spread";
-import "./lanes.css";
+import "./laneBars.css";
 
 export interface Lane { id: string; name: string; note?: ReactNode; from: string; to: string; /** a day in between that means something: a notch in the bar */ mark?: string | null; tone: SpreadTone | "ink";
   /** the figure at the end of its line */ text: string; textTone?: "up" | "down"; /** the whole of it in words, on hover and for a screen reader */ say: string; /** the group it stands under */ group?: string }
@@ -16,30 +16,30 @@ const across = (a: number, b: number): CSSProperties => ({ left: `${a}%`, width:
 export function Lanes({ rows, start, end, ticks, band, label, testId = "lanes", high = 620 }: { rows: Lane[]; start: string; end: string; ticks: LaneTick[]; band?: [string, string]; label: string; testId?: string; high?: number }) {
   const a = ms(start), whole = ms(end) - a || 1, X = (d: string) => Math.min(100, Math.max(0, (ms(d) - a) / whole * 100));
   return (
-    <div className="viz-lanes" data-testid={testId}>
+    <div className="viz-lanebars" data-testid={testId}>
       <Scroller high={high} label={label}>
         <ul aria-label={label}>
           {rows.map((r, i) => {
             const x = X(r.from), y = X(r.to);
             return (
               <Fragment key={r.id}>
-                {r.group && r.group !== rows[i - 1]?.group && <li className="viz-lanes-g">{r.group}</li>}
+                {r.group && r.group !== rows[i - 1]?.group && <li className="viz-lanebars-g">{r.group}</li>}
                 <li title={r.say}>
-                  <span className="viz-lanes-n" aria-hidden="true"><b>{r.name}</b>{r.note && <small>{r.note}</small>}</span>
-                  <span className="viz-lanes-w" aria-hidden="true">
+                  <span className="viz-lanebars-n" aria-hidden="true"><b>{r.name}</b>{r.note && <small>{r.note}</small>}</span>
+                  <span className="viz-lanebars-w" aria-hidden="true">
                     {band && <i className="band" style={across(X(band[0]), X(band[1]))} />}
                     {ticks.map((t) => <i key={t.at} className="grid" style={from(X(t.at))} />)}
                     <i className="bar" data-tone={r.tone} style={across(x, y)} />
                     {r.mark && <i className="mark" style={from(X(r.mark))} />}
                   </span>
-                  <span className="viz-lanes-v" aria-hidden="true" data-dir={r.textTone}>{r.text}</span>
+                  <span className="viz-lanebars-v" aria-hidden="true" data-dir={r.textTone}>{r.text}</span>
                   <span className="sr-only">{r.say}</span>
                 </li>
               </Fragment>);
           })}
         </ul>
       </Scroller>
-      <div className="viz-lanes-foot" aria-hidden="true"><span className="viz-lanes-w">{ticks.map((t, i) => t.label && <span key={t.at} data-minor={t.minor ? "" : undefined} data-last={i === ticks.length - 1 ? "" : undefined} style={from(X(t.at))}>{t.label}</span>)}</span></div>
+      <div className="viz-lanebars-foot" aria-hidden="true"><span className="viz-lanebars-w">{ticks.map((t, i) => t.label && <span key={t.at} data-minor={t.minor ? "" : undefined} data-last={i === ticks.length - 1 ? "" : undefined} style={from(X(t.at))}>{t.label}</span>)}</span></div>
     </div>
   );
 }

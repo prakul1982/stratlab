@@ -129,9 +129,9 @@ export function TradeHome() {
       <ToolStrip label="Trade tools" tools={tools} />
       {/* cal94: the dates a trader needs next (F&O expiries, the RBI and the Fed, data releases), and the Calendar on them */}
       <Behind page="trade" rows={[
-        { id: "dates", open: "side", name: "Coming up", count: ahead?.length, what: ahead?.length ? `next: ${ahead[0].title}, ${evWhen(ahead[0])}` : "F&O expiries, the RBI and the Fed, data releases and holidays", body: () => <BehindPart label="Coming up"><NextEvents testId="trade-coming" region="IN" calendar="/trade/events" /></BehindPart> },
-        dots.length > 0 && { id: "rules", open: "main", name: "The rules we tested", count: dots.length, what: "each one's return after costs, holding, worst fall and trades", csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
-          body: () => <BehindPart label="The rules we tested"><DataTable grid label="The rules StratLab tested" columns={DOT_COLS} rows={dots} rowKey={(d) => d.id} /></BehindPart> },
+        { id: "dates", open: "wide", name: "Coming up", count: ahead?.length, what: ahead?.length ? `next: ${ahead[0].title}, ${evWhen(ahead[0])}` : "F&O expiries, the RBI and the Fed, data releases and holidays", body: () => <BehindPart label="Coming up"><NextEvents testId="trade-coming" region="IN" calendar="/trade/events" /></BehindPart> },
+        dots.length > 0 && { id: "rules", open: "wide", name: "The rules we tested", count: dots.length, what: "each one's return after costs, holding, worst fall and trades", csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
+          body: () => <BehindPart label="The rules we tested"><DataTable grid compact label="The rules StratLab tested" columns={DOT_COLS} rows={dots} rowKey={(d) => d.id} /></BehindPart> },
       ]} />
       <p className="k-small k-muted" data-testid="positioning-link">FII and DII flows, futures positions, PCR and India VIX are on <Link className="link tap-link" to="/trade/positioning">Positioning</Link>. Fake money, never real orders.</p>
     </div>

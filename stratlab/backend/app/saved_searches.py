@@ -38,10 +38,15 @@ REGION = ("IN", "US")
 # kind -> {param: (max length, allowed values or None)}; "required": params a search of the kind can't be without
 KINDS: dict[str, dict] = {
     "theme": {"label": "Theme", "path": "/research/themes", "required": ("q", "region"),
-              "params": {"q": (80, None), "region": (2, REGION)}},
+              "params": {"q": (80, None), "region": (2, REGION), "view": (400, None)}},
     "filings": {"label": "Red-flag filings", "path": "/research/filings", "required": ("region",),
                 "params": {"region": (2, REGION), "view": (4, ("all", "mine")), "flag": (200, None), "range": (6, None),
-                           "frm": (10, None), "to": (10, None), "q": (60, None)}},
+                           "frm": (10, None), "to": (10, None), "q": (60, None),
+                           "sev": (5, ("red", "amber")), "band": (24, None), "sector": (80, None)}},
+    # web246: words searched for inside the filings, with the filters they were searched by
+    "docs": {"label": "Words in filings", "path": "/research/search", "required": ("q", "region"),
+             "params": {"q": (200, None), "region": (2, REGION), "symbols": (400, None), "sector": (300, None), "kind": (80, None), "theme": (80, None),
+                        "from": (10, None), "to": (10, None), "match": (6, ("phrase", "any"))}},
     # AI reads (owner, 7 Nov: "they can also save their ai reads"): the read itself stays in the app's shared store; a saved one keeps where
     # it is and when it was written, and opens the stored read
     "company_ai": {"label": "Company AI read", "path": "/research/{region}/{symbol}", "required": ("region", "symbol"), "ai": True,
@@ -52,6 +57,8 @@ KINDS: dict[str, dict] = {
     "deep_dive": {"label": "Company analysis", "path": "/research/{region}/{symbol}/deep", "required": ("region", "symbol"), "ai": True, "open_only": True,
                   "params": {"region": (2, REGION), "symbol": (24, None)}},
 }
+# a theme's "view": the choices of its picture part by part, as its address writes them (web246); its own keys only, so a saved link can never carry another page's
+VIEW = re.compile(r"^p[a-z]{1,8}=[A-Za-z0-9%+_.,:*~\-]*(?:&p[a-z]{1,8}=[A-Za-z0-9%+_.,:*~\-]*)*\Z")
 SYMBOL = re.compile(r"^[A-Z0-9][A-Z0-9&._\-]{0,23}\Z")
 SYMBOLS = ("symbol", "a", "b")
 
@@ -120,7 +127,7 @@ def clean_params(kind: str, params) -> dict:
             v = v.upper()
         if not v:
             continue
-        if len(v) > most or (allowed and v not in allowed) or (k in SYMBOLS and not SYMBOL.match(v)):
+        if len(v) > most or (allowed and v not in allowed) or (k in SYMBOLS and not SYMBOL.match(v)) or (kind == "theme" and k == "view" and not VIEW.match(v)):
             raise SavedError("The search's filters aren't ones the page uses.")
         out[k] = v
     for k in spec["required"]:

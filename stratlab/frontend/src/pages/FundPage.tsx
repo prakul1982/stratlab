@@ -36,7 +36,7 @@ export function FundPage() {
   const [v, setV] = useState<Fund | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  const [side, setSide] = useState<"direct" | "regular">("direct");
+  const [picked, setSide] = useState<"direct" | "regular">("direct");
 
   useEffect(() => { setV(null); }, [id, tries]);
   useEffect(() => {
@@ -52,6 +52,7 @@ export function FundPage() {
   if (error) return <div className="k-page fund-page"><p className="k-small">{back}</p><ErrorState title="This fund couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState></div>;
   if (!v) return <div className="k-page fund-page"><p className="k-small">{back}</p><Card><Skeleton label="Reading the fund" lines={12} /></Card></div>;
 
+  const side = v.one_plan ? "regular" : picked;          // a fund with no direct plan (every ETF) has one set of figures, listed under "regular"
   const rate = v.usd_inr?.rate ?? null, aum = fromCrore(v.aum_cr), h = v.holdings, b = v.book ?? null, ter = v.ter;
   const lead = leadPlan(v.plans, side) ?? leadPlan(v.plans, side === "direct" ? "regular" : "direct");
   const launch = v.plans.map((p) => p.launch).filter(Boolean).sort()[0] ?? null;
@@ -59,8 +60,9 @@ export function FundPage() {
   const setMonth = (m: string) => setParams((p) => { const q = new URLSearchParams(p); if (m === v.months?.[0]) q.delete("month"); else q.set("month", m); return q; }, { replace: true, preventScrollReset: true });
   const figures = [
     { label: "Size", value: aum == null ? "–" : bigMoney(aum, "INR"), note: aum != null && rate ? `${aboutUsdBig(aum, rate)}, on ${fmtDate(v.perf_date)}` : v.perf_date ? `on ${fmtDate(v.perf_date)}` : "not in AMFI's table" },
-    { label: "Yearly cost, direct", value: per(ter?.direct), note: ter ? `regular ${per(ter.regular)}` : "not matched in the TER disclosure" },
-    { label: `NAV, ${lead?.plan || side}${lead && /growth/i.test(lead.option) ? " growth" : lead?.option ? ` ${lead.option.toLowerCase()}` : ""}`, value: lead ? price(lead.nav, "INR") : "–", note: lead?.date ? `on ${fmtDate(lead.date)}` : undefined },
+    v.one_plan ? { label: "Yearly cost", value: per(ter?.regular), note: ter ? "its one plan" : "not matched in the TER disclosure" }
+      : { label: "Yearly cost, direct", value: per(ter?.direct), note: ter ? `regular ${per(ter.regular)}` : "not matched in the TER disclosure" },
+    { label: v.one_plan ? "NAV" : `NAV, ${lead?.plan || side}${lead && /growth/i.test(lead.option) ? " growth" : lead?.option ? ` ${lead.option.toLowerCase()}` : ""}`, value: lead ? price(lead.nav, "INR") : "–", note: lead?.date ? `on ${fmtDate(lead.date)}` : undefined },
     { label: "Risk", value: v.risk || "–", note: v.risk_benchmark ? `benchmark: ${v.risk_benchmark}` : undefined },
     ...(h ? [{ label: "Listed Indian shares", value: per(h.equity_pct), note: `${h.total_rows} ${h.total_rows === 1 ? "company" : "companies"}, ${fmtDate(h.as_of)}` }]
       : b?.groups[0] ? [{ label: "Its largest part", value: per([...b.groups].sort((x, y) => y.pct - x.pct)[0].pct), note: [...b.groups].sort((x, y) => y.pct - x.pct)[0].label.toLowerCase() }] : []),
@@ -164,7 +166,7 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
                 <header><h2>{view.period === "each" ? "Return a year" : "Return between two days"}</h2>
                   <div className="fund-tools">{lead && <Pick label="Period" value={view.period} fallback="each" onChange={(x) => set({ period: x })} custom={{ kind: "dates", min: lead.launch ?? undefined, max: lead.date ?? undefined }}
                     options={[{ value: "each", label: "Each one" }, ...["1y", "3y", "5y", "10y"].filter((p) => !lead.launch || !lead.date || (periodDays(p, lead.date, null)?.start ?? "") >= lead.launch).map((p) => ({ value: p, label: periodName(p) })), ...(lead.launch ? [{ value: "since", label: "Since launch" }] : [])]} />}
-                  <Seg label="Plan" value={side} onChange={(x) => setSide(x as "direct" | "regular")} options={[{ value: "direct", label: "Direct plan" }, { value: "regular", label: "Regular plan" }]} /></div></header>
+                  {!v.one_plan && <Seg label="Plan" value={side} onChange={(x) => setSide(x as "direct" | "regular")} options={[{ value: "direct", label: "Direct plan" }, { value: "regular", label: "Regular plan" }]} />}</div></header>
                 {view.period !== "each" && lead ? <ReturnLine fund={v.id} plan={lead} period={view.period} /> : <ReturnBars names={{ bench: v.benchmark || "Its benchmark", cat: v.sub ? `Other ${v.sub.name.toLowerCase()} funds` : "Its category" }}
                   rows={v.returns.map((r) => ({ period: periodName(r.period), fund: side === "direct" ? r.direct : r.regular, bench: bench(r, side), cat: (side === "direct" ? r.cat_direct : r.cat_regular) ?? null, n: (side === "direct" ? r.cat_direct_n : r.cat_regular_n) ?? null }))} />}
               </section>
@@ -208,7 +210,7 @@ function tables(v: Fund, list: Held[], side: "direct" | "regular", launch: strin
     { key: "n", header: "Underlying", rowHeader: true, wrap: true, cell: (x) => <>{x[1]}{(x[2] || x[0]) && <span className="k-sub-line">{[x[2], x[0]].filter(Boolean).join(", ")}</span>}</> }, { key: "s", header: "Side", cell: (x) => x[3] || "–" },
     { key: "o", header: "Price when opened", numeric: true, cell: (x) => price(x[4], "INR") }, { key: "w", header: "Price now", numeric: true, cell: (x) => price(x[5], "INR") }, { key: "m", header: "Margin", numeric: true, csvHeader: "Margin (₹ lakh)", csv: (x) => x[6], cell: (x) => lakhs(x[6]) }];
   const terCols: Column<(typeof hist)[number]>[] = [
-    { key: "d", header: "In force from", rowHeader: true, sortValue: (x) => x.date, csv: (x) => x.date, cell: (x) => fmtDate(x.date) }, { key: "x", header: "Direct plan", numeric: true, cell: (x) => per(x.direct) }, { key: "r", header: "Regular plan", numeric: true, cell: (x) => per(x.regular) }];
+    { key: "d", header: "In force from", rowHeader: true, sortValue: (x) => x.date, csv: (x) => x.date, cell: (x) => fmtDate(x.date) }, ...(v.one_plan ? [] : [{ key: "x", header: "Direct plan", numeric: true, cell: (x: (typeof hist)[number]) => per(x.direct) }]), { key: "r", header: v.one_plan ? "Its one plan" : "Regular plan", numeric: true, cell: (x) => per(x.regular) }];
   const left = h?.exited ?? [], leftCols: Column<(typeof left)[number]>[] = [
     { key: "n", header: "Company", rowHeader: true, wrap: true, cell: (x) => <>{x.symbol ? <Link className="link" to={`/research/IN/${encodeURIComponent(x.symbol)}`}>{x.name}</Link> : x.name}</> }, { key: "i", header: "Industry", wrap: true, cell: (x) => x.industry || "–" },
     { key: "p", header: "Share of the fund then", numeric: true, cell: (x) => per(x.prev_pct) }, { key: "q", header: "Shares then", numeric: true, cell: (x) => whole(x.prev_qty) }];
@@ -233,7 +235,7 @@ function tables(v: Fund, list: Held[], side: "direct" | "regular", launch: strin
       body: () => <DataTable label="NAVs over the month" rows={b.navs} rowKey={(x) => x[0]} columns={navCols} /> },
     b && b.positions.length > 0 && { id: "fund-positions", tab: "Futures and options", name: "Futures and options, contract by contract", count: b.positions.length, what: "price when opened, price now, margin", csv: { name: `${v.name} futures and options`, columns: posCols, rows: b.positions },
       body: () => <DataTable label="Futures and options" rows={b.positions} rowKey={(x, i) => `${i}-${x[1]}`} columns={posCols} stack /> },
-    v.returns.length > 0 && { id: "fund-returns", open: "wide", name: "Returns by period", count: v.returns.length, what: `${side} plan, beside the benchmark and the category's average`, csv: { name: `${v.name} returns`, columns: rc, rows: v.returns },
+    v.returns.length > 0 && { id: "fund-returns", open: "wide", name: "Returns by period", count: v.returns.length, what: `${v.one_plan ? "its one plan" : `${side} plan`}, beside the benchmark and the category's average`, csv: { name: `${v.name} returns`, columns: rc, rows: v.returns },
       body: () => <DataTable label="Returns by period" rows={v.returns} rowKey={(r) => r.period} columns={rc} sort={false} grid /> },
     { id: "fund-plans", tab: "Plans", name: "Plans and options", count: v.plans.length, what: "NAV, scheme code, launch day", csv: { name: `${v.name} plans`, columns: pc, rows: v.plans },
       body: () => <DataTable label="Plans and options" rows={v.plans} rowKey={(p) => p.code} columns={pc} stack /> },
@@ -246,7 +248,7 @@ function tables(v: Fund, list: Held[], side: "direct" | "regular", launch: strin
         <p>{v.method}</p>
         {h && <p>Holdings are from the fund house's monthly portfolio, each as a share of the fund's net assets. A change is in shares, not in share of the fund, since that moves with the price.</p>}
         {b && <p>Everything beside the listed shares is from the same file, put in groups by each line's own security code. The lines are held to the file's own totals; a group that doesn't add up is named and not shown.{b.deriv_in ? "" : " This house counts its futures outside the 100%."}</p>}
-        <p>The category average is the plain average of the {v.sub?.funds ?? ""} {v.sub?.name ?? ""} funds in AMFI's table with a figure for that period. The regular plan's return is lower than the direct plan's by about the gap in their expense ratios.</p>
+        <p>The category average is the plain average of the {v.sub?.funds ?? ""} {v.sub?.name ?? ""} funds in AMFI's table with a figure for that period. {v.one_plan ? "It has one plan and no direct plan, as every ETF does." : "The regular plan's return is lower than the direct plan's by about the gap in their expense ratios."}</p>
         {v.ter && <p>Expense ratios are from the TER disclosure, listed there as “{v.ter.matched}”, in force from {fmtDate(v.ter.date)}.</p>}
         <p>{launch ? `The oldest plan was launched on ${fmtDate(launch)}. ` : ""}{v.nav_read ? `NAVs read ${fmtDate(v.nav_read)}. ` : ""}<a className="link" href={safeHref(v.source)} target="_blank" rel="noopener noreferrer">AMFI fund performance</a></p>
         <p>{v.coverage.note}</p><p>{v.disclaimer}</p>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // India VIX: the panel on Positioning (value and change, the day's range, where it sits in the past year, NIFTY ATM IV,
 // today's line and the year's closes), on desktop and phone; the Trade home only links to it. The fake
@@ -81,7 +82,7 @@ test("the Trade home has no positioning card, only a link to the Positioning pag
   await expect(page).toHaveURL(/\/trade\/positioning$/);
   await expect(page.getByRole("heading", { name: "Positioning", level: 1 })).toBeVisible();
   await expect(page.getByTestId("pos-picture")).toContainText("India VIX", { timeout: 30_000 });      // (Release 241: its figure is in the picture, the panel a part)
-  await page.getByRole("button", { name: /^India VIX/ }).click();
+  await openRow(page, "india-vix");
   await expect(page.getByTestId("vix-figs")).toBeVisible({ timeout: 30_000 });
   await sane(page, errors);
 });

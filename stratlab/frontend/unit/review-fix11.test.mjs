@@ -70,9 +70,9 @@ test("CX2: /home opens My space, sent to the app by every web server (it was \"P
 });
 
 test("CX2 / LIVE10A-020: the calendars say how many companies no size counts, whenever there are some", () => {
-  const f = read("src/components/CalendarFilters.tsx");
-  assert.match(f, /\{unknownSize > 0 && <span className="k-note k-muted" data-testid="cal-unsized">/);
-  assert.doesNotMatch(f, /filters\.size\.length > 0 && unknownSize > 0/);
+  // (changed on purpose, web246: the results calendar says it in its opening line)
+  const f = read("src/pages/ResultsPage.tsx");
+  assert.match(f, /\{data\.unknown_size > 0 && <span data-testid="cal-unsized">/);
 });
 
 test("LIVE10A-004: a company checked against its own description whose passage isn't quoted never reads 'No description in its own words yet'", async () => {

@@ -56,7 +56,7 @@ test("the scroll's look: whole rows, a thin themed scrollbar, the fade, the focu
   assert.match(css, /\.k-scroll-box\[data-over\] \{ flex: 1 0 auto; height: var\(--k-scroll-in, auto\); \}/);
   assert.match(css, /\.k-tbl-wrap\[data-over\]:not\(\.stack\) \.k-table thead th, \.k-tbl-wrap\.pinhead\[data-over\] \.k-table thead th \{ position: sticky; top: 0;/);
   // in the public kit's file (DataTable is there), not a chunk of its own or boot.js (review-r5's budgets)
-  assert.match(read("vite.config.ts"), /ReportFigure\|ScrollList\|FilterSheet\)\\\.tsx\|lib\[\\\\\/\]\(noOrphan\|lede\|sections\|persist\|lockSlot\|resize\|scrollRows\)\\\.ts\)\$\//);          // (Release 241: noOrphan and lede join it, small words its own files use, each a file of its own before)
+  assert.match(read("vite.config.ts"), /ReportFigure\|ScrollList\|FilterSheet\)\\\.tsx\|components\[\\\\\/\]kit\[\\\\\/\]barSlot\\\.ts\|lib\[\\\\\/\]\(noOrphan\|lede\|sections\|persist\|lockSlot\|resize\|scrollRows\)\\\.ts\)\$\//);          // (Release 241: noOrphan and lede join it, small words its own files use, each a file of its own before)
   assert.doesNotMatch(read("public/boot.js"), /k-scroll|ScrollList/);
 });
 

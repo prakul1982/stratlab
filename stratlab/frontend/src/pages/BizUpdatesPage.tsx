@@ -232,7 +232,7 @@ function monthColumns(c: Compare): Column<string>[] {
       return <>{periodName(oldest, "month")} to {periodName(newest, "month")}<span className="k-sub-line">{n} months with no figures filed</span></>;
     } },
     ...c.companies.map((co): Column<string> => ({
-      key: co.symbol, numeric: true, header: <>{co.name}<span className="k-sub-line">{co.metric}{co.unit ? ` · ${co.unit}` : ""}</span></>, csvHeader: `${co.name}: ${co.metric ?? "figure"}${co.unit ? ` (${co.unit})` : ""}`, csv: (p) => co.points[p]?.value,
+      key: co.symbol, numeric: true, header: <>{co.name}{" "}<span className="k-sub-line">{co.metric}{co.unit ? ` · ${co.unit}` : ""}</span></>, csvHeader: `${co.name}: ${co.metric ?? "figure"}${co.unit ? ` (${co.unit})` : ""}`, csv: (p) => co.points[p]?.value,
       cell: (p) => {
         const x = co.points[p];
         if (!x) return <span className="k-muted">–</span>;

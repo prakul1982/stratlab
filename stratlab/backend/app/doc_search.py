@@ -197,8 +197,10 @@ def _query(q: str) -> str:
 
 
 def run_search(profile: dict, q: str, region: str, symbols: str = "", sector: str = "", theme: str = "", kind: str = "",
-               frm: str = "", to: str = "", page: int = 1, size: int = PAGE) -> dict:
-    """The search behind both routes: the plan's limits applied, the best passage per document, one page of hits."""
+               frm: str = "", to: str = "", page: int = 1, size: int = PAGE, sort: str = "", picture: bool = False) -> dict:
+    """The search behind both routes: the plan's limits applied, the best passage per document, one page of hits.
+    web246: `sort` "new" puts the newest filed first (else the best matches); `picture` adds where the words stand (`_picture`), on a plan
+    with every filter."""
     plan = plan_of(profile)
     lim = limits(plan)
     q = _query(q)
@@ -223,12 +225,14 @@ def run_search(profile: dict, q: str, region: str, symbols: str = "", sector: st
     store = doc_store.store()
     if store is None:
         return {**base, "ready": False, "hits": [], "total": 0, "page": 1, "pages": 1, "more": False, "by_date": False, "locked": 0,
-                "facets": {"kinds": {}, "years": {}}}
+                "facets": {"kinds": {}, "years": {}}, "picture": None}
     found = store.search(q, region, syms or None, kinds or None, sectors or None, frm_d, to_d)
     best: dict[int, tuple] = {}
     for row in found["rows"]:                       # the rows come best first: the first passage of each document is its best
         best.setdefault(row[0], row)
     ordered = list(best.values())
+    if sort == "new":
+        ordered.sort(key=lambda r: (str(r[4] or ""), r[0]), reverse=True)
     total = len(ordered)
     facets: dict = {"kinds": {}, "years": {}}
     if lim["hits"] is not None:
@@ -258,7 +262,31 @@ def run_search(profile: dict, q: str, region: str, symbols: str = "", sector: st
                      "page": page_no, "pages": d.get("pages"), "url": link_of(d, page_no), "source": source_of(d.get("host")),
                      "ocr": bool(d.get("ocr")), "snippet": snippet(heads.get((doc_id, n)))})
     return {**base, "ready": True, "hits": hits, "total": total, "page": page, "pages": pages, "more": len(found["rows"]) >= doc_store.QUERY_ROWS,
-            "by_date": found["by_date"], "locked": max(0, total - len(hits)) if lim["hits"] is not None else 0, "facets": facets}
+            "by_date": found["by_date"], "locked": max(0, total - len(hits)) if lim["hits"] is not None else 0, "facets": facets,
+            "picture": _picture(found["rows"], meta) if picture and lim["filters"] and total else None}
+
+
+def _picture(rows: list[tuple], meta: dict[int, dict]) -> dict:
+    """Where the words were found, for the page to draw by quarter, kind, sector and company: the companies and sectors named once, and a line a
+    document, [filed, kind, sector's place, company's place, how many of its passages hold the words]. Counts and names, never any text."""
+    places: dict[int, int] = {}
+    for r in rows:
+        places[r[0]] = places.get(r[0], 0) + 1
+    companies: dict[str, int] = {}
+    names: list[list[str]] = []
+    sectors: dict[str, int] = {}
+    docs = []
+    for doc_id, n in places.items():
+        d = meta.get(doc_id)
+        if not d or not d.get("filed_at"):
+            continue
+        sym = d["symbol"]
+        if sym not in companies:
+            companies[sym] = len(names)
+            names.append([sym, d.get("company") or sym])
+        sec = d.get("sector")
+        docs.append([str(d["filed_at"])[:10], d["kind"], sectors.setdefault(sec, len(sectors)) if sec else -1, companies[sym], n])
+    return {"companies": names, "sectors": list(sectors), "docs": sorted(docs, key=lambda x: x[0]), "places": len(rows)}
 
 
 # ---------- routes ----------
@@ -267,9 +295,9 @@ _NOINDEX = {"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-s
 
 @router.get("/research/docs/search")
 def search(q: str = "", region: str = "IN", symbols: str = "", sector: str = "", theme: str = "", kind: str = "",
-           frm: str = "", to: str = "", page: int = 1, profile=Depends(current_profile)):
+           frm: str = "", to: str = "", page: int = 1, sort: str = "", picture: bool = False, profile=Depends(current_profile)):
     """Search inside the companies' filed documents. Signed-in only; the plan decides how many hits and which filters."""
-    res = ok(run_search(profile, q, region, symbols, sector, theme, kind, frm, to, page))
+    res = ok(run_search(profile, q, region, symbols, sector, theme, kind, frm, to, page, sort=sort, picture=picture))
     res.headers.update(_NOINDEX)
     return res
 
@@ -296,13 +324,13 @@ def search_status(profile=Depends(current_profile)):
 
 @router.get("/research/docs/export")
 def search_export(q: str = "", region: str = "IN", symbols: str = "", sector: str = "", theme: str = "", kind: str = "",
-                  frm: str = "", to: str = "", profile=Depends(current_profile)):
+                  frm: str = "", to: str = "", sort: str = "", profile=Depends(current_profile)):
     """The hits as a CSV (company, document, date, page, the short extracts and the link; never the documents' text). Pro."""
     if not allows(plan_of(profile), "doc_search_all"):
         err(402, "upgrade_required", "Downloading the hits as a CSV is on the Pro plan.")
     rows = []
     for p in range(1, EXPORT_HITS // PAGE + 1):
-        got = run_search(profile, q, region, symbols, sector, theme, kind, frm, to, p)
+        got = run_search(profile, q, region, symbols, sector, theme, kind, frm, to, p, sort=sort)
         rows += got["hits"]
         if p >= got["pages"]:
             break

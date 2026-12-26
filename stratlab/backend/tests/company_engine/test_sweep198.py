@@ -161,8 +161,10 @@ def test_the_cash_page_of_a_loss_maker_leads_with_its_lines():
         y.update(profit=-2800.0 + 100 * i, cfo=1700.0 + 50 * i, sales=4000.0 + 100 * i)
     b, r = _grade(inp)
     cash = next(s for s in b.spec.sections if s.kind == "cash")
-    assert cash.blocks[0].visual and cash.blocks[0].id == "cash_lines"
-    assert [g["name"] for g in cash.blocks[0].meta["groups"]][:2] == ["Cash from operations", "Net profit"]
+    # (changed on purpose, rel247: the deck leads with the year's cash as a flow; the lines still lead the web page)
+    web = [b for b in cash.blocks if not b.meta.get("deck_only")]
+    assert cash.blocks[0].kind == "cash_flow" and web[0].visual and web[0].id == "cash_lines"
+    assert [g["name"] for g in web[0].meta["groups"]][:2] == ["Cash from operations", "Net profit"]
     assert not [f for f in r.findings if f.code == "L6"]
 
 
@@ -170,7 +172,7 @@ def test_the_cash_page_of_a_profitable_company_still_leads_with_cash_to_profit()
     inp = FX.capture()
     b = serve.build("IN", "EXAMPLE", built_at=BUILT_AT, inputs=inp, readers=MB.Readers())
     cash = next(s for s in b.spec.sections if s.kind == "cash")
-    assert cash.blocks[0].id == "cfo_to_profit"
+    assert cash.blocks[0].kind == "cash_flow" and next(b for b in cash.blocks if not b.meta.get("deck_only")).id == "cfo_to_profit"
 
 
 # ---------- a company named with a digit ----------

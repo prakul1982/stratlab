@@ -1,0 +1,5 @@
+/* the theme "part by part" (PartByPart.tsx) */
+.theme-parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; }
+.theme-parts-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px var(--s4); }
+.theme-parts-head h2 { font-size: 26px; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .theme-parts-head h2 { font-size: 21px; } }

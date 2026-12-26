@@ -4,5 +4,3 @@
 .mood-pic .viz-axis.dot { --viz-val: 138px; } .mood-level { font-weight: 500; color: var(--ink); }
 @media (max-width: 900px) { .mood-pic .viz-sides.even { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .mood-days { height: 170px; } .mood-pic .viz-axis { --viz-name: 128px; } .mood-pic .viz-axis.dot { --viz-name: 112px; --viz-val: 122px; } .mood-pic .viz-axis li { gap: 8px; } }
-/* the sectors' table names what moved each: it needs the width, the movers' three short columns do not */
-@media (min-width: 1081px) { #sectors.behind-card[data-at="main"] { grid-column: span 8; } #movers.behind-card[data-at="side"] { grid-column: span 4; } }

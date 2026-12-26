@@ -134,7 +134,7 @@ test("R5C-005: the US red flags card says where US red flags are and links there
   assert.match(src, /<Panel title="Red flags" right=\{<Link to="\/research\/filings\?region=US" className="link">US filings →<\/Link>\}>/);
   assert.match(src, /US red flags are read from the Form 8-K items S&P 500 companies file with the SEC/);
   // ...which the filings page's US tab is
-  assert.match(read("src/pages/ResearchScans.tsx"), /What S&P 500 companies told the SEC in a Form 8-K/);
+  assert.match(read("src/pages/FilingsPage.tsx"), /What S&P 500 companies told the SEC in a Form 8-K/);
   assert.match(read("e2e/review-r9r.spec.ts"), /toHaveAttribute\("href", "\/research\/filings\?region=US"\)/);
 });
 
@@ -165,8 +165,9 @@ test("R5C-006: every Invest home link opens its page on the market picked there"
   const glance = read("src/pages/InvestorHome.tsx");
   assert.match(glance, /const \[region, pick\] = useRegion\(\);/);
   assert.doesNotMatch(glance, /useState<Region>\(savedRegion\)/);
-  for (const p of ["src/pages/Screens.tsx", "src/pages/ResultsPage.tsx"]) assert.match(read(p), /= useRegion\(\);/, p);
+  assert.match(read("src/pages/Screens.tsx"), /= useRegion\(\);/);
   assert.match(read("src/pages/CorpActionsPage.tsx"), /const fromUrl = params\.get\("region"\)\?\.toUpperCase\(\);/);
+  assert.match(read("src/pages/ResultsPage.tsx"), /said = params\.get\("region"\)\?\.toUpperCase\(\);/);
 });
 
 /* ---------- 7. search races ---------- */
@@ -228,7 +229,7 @@ test("R5C-010: Find stocks keeps its conditions and sort in the address, and how
   assert.equal(ui.withParams(p, { f: null }).toString(), "region=IN");
   const page = read("src/pages/Screens.tsx");
   assert.match(page, /const \[start\] = useState\(\(\) => screenFromQuery\(params, NO_FILTERS\)\);/);
-  assert.match(page, /const next = withParams\(params, query\);\n    if \(next !== params\) setParams\(next, \{ replace: true \}\);/);
+  assert.match(page, /const next = withParams\(params, query\);\n    if \(next !== params\) write\(\(\) => setParams\(next, \{ replace: true \}\)\); else write\.stop\(\);/);       // rel247: paced, or a slider wrote the address on every notch and Safari took the page down
   assert.match(page, /const LOADED_KEY = "stratlab\.screens\.loaded";/);
   assert.match(page, /if \(restore\.current > shown && shown < r\.total && r\.rows\.length\) \{ runRef\.current\(shown\); return; \}/);
   assert.match(page, /rememberLoaded\(screenKey, shown\);/);
@@ -290,8 +291,10 @@ test("R5C-015: a failed news read says the news couldn't be loaded, not that the
 
 test("R5C-016: India's panels and the results line use the page's own symbol (ZOMATO's page is ETERNAL's)", () => {
   const page = read("src/pages/Research.tsx");
-  for (const p of ["<FilingsPanel symbol={c.symbol} />", "<BizUpdatesPanel symbol={c.symbol}", "<NamedHoldersPanel symbol={c.symbol}", "<DealsPanel symbol={c.symbol} />"]) assert.ok(page.includes(p), p);
-  assert.doesNotMatch(page, /Panel symbol=\{sym\}/);
+  const files = read("src/components/company/CompanyFilings.tsx");      // (web246: the filings view has a file of its own)
+  for (const p of ["<BizUpdatesPanel symbol={c.symbol}", "<NamedHoldersPanel symbol={c.symbol}", "<DealsPanel symbol={c.symbol} />"]) assert.ok(files.includes(p), p);
+  assert.match(files, /sym = encodeURIComponent\(c\.symbol\)/);
+  assert.doesNotMatch(page + files, /Panel symbol=\{sym\}/);
   assert.match(page, /`\/research\/results\/\$\{region\}\/\$\{encodeURIComponent\(x\.symbol \|\| sym\)\}`/);
 });
 
@@ -317,6 +320,6 @@ test("R5C-018: \"Find a company by name\" is said only where there is a box to f
     // (changed on purpose, site89b: the corporate actions list comes a page at a time and the rest load as you scroll; no "And N more" cut)
     else { assert.doesNotMatch(src, /And \{data\.more\} more/, p); assert.match(src, /noun: "actions"/, p); }
     // (Release 241: the corporate actions page has the shared box of the filter row)
-    assert.match(src, p.endsWith("ResultsPage.tsx") ? /\{scope === "all" && \(\n\s*<Field key=\{region\} label="Find a company">/ : /\{scope === "all" && <FindBox key=\{region\} label="Find a company"/, p);
+    assert.match(src, /\{scope === "all" && <FindBox key=\{region\} label="Find a company"/, p);
   }
 });

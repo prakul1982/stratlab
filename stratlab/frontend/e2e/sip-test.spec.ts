@@ -106,7 +106,7 @@ test("test a SIP: from a company page, a split, the spread over start months and
     await page.emulateMedia({ colorScheme: "light" });
   }
   // a dip rule: the plain SIP beside it and how often it beat it
-  await page.getByLabel("Dip rule").selectOption("only_dips");
+  await page.getByLabel("Dip rule", { exact: true }).selectOption("only_dips");
   await page.getByLabel("Fall from the recent high (%)").fill("5");
   await page.getByLabel("Recent high over (days)").fill("60");         // (any number of days since Release 241; it was one of four)
   await page.getByRole("button", { name: "Run the test" }).click();

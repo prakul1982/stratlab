@@ -49,6 +49,8 @@ test("R211: a theme's page is one bar until its map, figures, news, listings and
 test("R217: a theme's sections are a bar of groups, each name once, never a block of links", async () => {
   const { themeNav } = await import("../src/lib/themeNav.ts");
   assert.deepEqual(themeNav([{ id: "sector_lens", title: "Sector lens: Automobiles" }, { id: "lens_season", title: "Sector lens: Automobiles" }]).map((x) => x.id), ["te-sector_lens"]);
-  assert.match(read("src/components/ThemeDive.tsx"), /\.\.\.themeNav\(dive\.docspec_web\.sections\)/);
+  // (changed on purpose, web246: "Part by part" stands first in the bar's first group, then the page's own sections)
+  assert.match(read("src/components/ThemeDive.tsx"), /const own = themeNav\(dive\.docspec_web\.sections\);/);
+  assert.match(read("src/components/ThemeDive.tsx"), /label: "Part by part", group: own\[0\]\?\.group \?\? "Overview" \}\] : \[\]\), \.\.\.own,/);
   assert.doesNotMatch(read("src/components/kit/PageNav.tsx") + read("src/styles.css"), /k-toc/);
 });

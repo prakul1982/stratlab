@@ -68,8 +68,8 @@ test("LIVE13A-005: Results' Usual move column needs three rows with a move; a US
   assert.equal(purposeShown("US", "Quarterly results (fiscal Q3 2027)"), "Quarterly results");
   assert.equal(purposeShown("US", "Quarterly results (quarter ended Oct 2026)"), "Quarterly results");
   assert.equal(purposeShown("IN", "Financial results (quarter ended Sep 2026)"), "Financial results (quarter ended Sep 2026)");
-  assert.match(read("src/components/CalendarFilters.tsx"), /<div className="res-sort">\s*<Field label="Sort by">/);
-  assert.match(read("src/styles-invest.css"), /@media \(min-width: 900px\) \{ \.res-filter-grid > \.res-sort \{ grid-column: span 2;/);
+  // (changed on purpose, web246: the order is a drop-down over the picture, as wide as its words, so its longest choice is never cut)
+  assert.match(read("src/pages/ResultsPage.tsx"), /<Pick label="Order" value=\{f\.sort\}/);
 });
 
 test("LIVE13A-015: Mood's Coming up says the price band in rupees (or dollars)", () => {
@@ -101,7 +101,9 @@ test("LIVE13A-027: earnings calls show one link per document, say a missing zone
   assert.match(src, /\{oneEach\(r\.links\)\.map\(/);
   // (updated on purpose, site78 LIVE15A-024: an Indian notice with no zone is IST by the owner's default, said as assumed; others as before)
   assert.match(src, /if \(r\.time\) return `\$\{r\.time\}\$\{r\.tz \? ` \$\{r\.tz\}` : india \? " IST \(assumed: the notice gives no zone\)" : ", zone not given"\}`;/);
-  assert.match(src, /<CardHead title=\{when === "past" \? "Held" : "Coming up"\} actions=\{data\.rows\.length \? <CsvButton name="earnings calls"/);
+  // (changed on purpose, web246: the list is a row under the picture, its file on the row, every page of it)
+  assert.match(src, /name: past \? "Held" : "Coming up", count: data\.matching/);
+  assert.match(src, /csv: data\.rows\.length \? \{ name: "earnings calls", label: tableName, columns: cols, rows: data\.rows, all: every \} : null/);
   assert.doesNotMatch(src, /<DataTable csv="earnings calls"/);
 });
 

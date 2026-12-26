@@ -84,6 +84,7 @@ export function HomePage() {
   const act = (x: Attention) => (x.label === "Broker login" ? "Log in" : "Open");
   const stamp = new Date().toLocaleString("en-GB", { timeZone: IST, weekday: "long", day: "numeric", month: "long" });
   const time = new Date().toLocaleString("en-US", { timeZone: IST, hour: "numeric", minute: "2-digit" }).replace(" AM", " am").replace(" PM", " pm");
+  const counted = [st.counted_at ? `Counted ${fmtDateTime(st.counted_at, { tz: IST, zone: true, year: false })}` : "", tested].filter(Boolean).join(", ");
   return (
     <>
       <CalmHead title={needsTitle(todo.length)} label="Admin home" lede={`${stamp}, ${time}. ${todo.length ? (auto.length ? `${auto.length} more ${auto.length === 1 ? "is" : "are"} being handled by StratLab itself.` : "Everything else runs by itself.") : "Everything runs by itself."}`}><RefreshButton /></CalmHead>
@@ -115,7 +116,7 @@ export function HomePage() {
           <ul>{placesOf(g.id).map((p) => <li key={p.path}><Link to={placePath(p)} title={p.lede}>{p.label}</Link></li>)}</ul></section>)}</div>
       </section>
       <Behind page="admin-home" title="The rest of the numbers" rows={[
-        { id: "numbers", name: "Today and this month", what: [st.counted_at ? `counted ${fmtDateTime(st.counted_at, { tz: IST, zone: true, year: false })}` : "", tested].filter(Boolean).join(", "), body: () => <FigureTable label="Today and this month" rows={[
+        { id: "numbers", name: "Today and this month", body: () => <>{counted && <p className="k-note">{counted}</p>}<FigureTable label="Today and this month" rows={[
           { key: "revenue", label: "Money today", value: invoices ? inr(rupees, "INR") : "–", note: invoices ? `${todays.length} invoice${todays.length === 1 ? "" : "s"}${others.length ? `, also in ${others.join(", ")}` : ""}` : undefined },
           { key: "signups", label: "Joined today", value: st.signups_today, note: `${st.new_7d} in 7 days` },
           ...(weeks ? [{ key: "weeks", label: "Joined this week", value: weeks.value, note: weeks.note }] : []),
@@ -129,8 +130,8 @@ export function HomePage() {
           { key: "live", label: "Paper trading sessions now", value: sv.live_sessions, note: <Link className="link" to="/admin/people/live">See them</Link> },
           { key: "errors", label: "Server errors since the restart", value: errors.since, note: <Link className="link" to="/admin/system/errors">{errors.before ? `${errors.before} kept from before it` : "See them"}</Link> },
           ...(fresh ? [{ key: "fresh", label: "Jobs and sources that are fine", value: fresh.value, note: fresh.note }] : []), ...(failing ? [{ key: "failing", label: "Jobs failing", value: failing.value, note: failing.note }] : []),
-          { key: "spend", label: "AI spend", value: spend?.value ?? "–", note: spend?.note ?? "Not read" }]} /> },
-        { id: "handled", name: "Being handled by itself", count: auto.length, what: "nothing for you to do", testId: "self-fixing", body: () => (auto.length ? <ul className="k-small adm-list" aria-label="Handled by StratLab">{auto.map((x, i) => <li key={i}><span title={x.full}>{x.text}</span> <Link className="link" to={x.to}>{x.label}</Link></li>)}</ul> : <p className="k-small k-muted">Nothing now.</p>) },
+          { key: "spend", label: "AI spend", value: spend?.value ?? "–", note: spend?.note ?? "Not read" }]} /></> },
+        { id: "handled", name: "Being handled by itself", count: auto.length, what: "nothing for you to do", testId: "self-fixing", body: () => (auto.length ? <><p className="k-note">Nothing for you to do.</p><ul className="k-small adm-list" aria-label="Handled by StratLab">{auto.map((x, i) => <li key={i}><span title={x.full}>{x.text}</span> <Link className="link" to={x.to}>{x.label}</Link></li>)}</ul></> : <p className="k-small k-muted">Nothing now.</p>) },
         { id: "services", name: "Services", count: services.length, what: "the broker, AI, email, payments and holidays, each with its light", body: () => <HealthGrid label="Services">{services.map((l) => <HealthTile key={l.key} state={l.state} label={l.label} detail={l.detail} to={l.to} />)}</HealthGrid> },
         { id: "feeds", name: "Every job's light", count: feeds.length, what: "when each last ran, trouble first", body: () => <ScrollList label="Every job"><StatusList label="Every job">{[...feeds].sort((a, b) => Number(a.state === "ok") - Number(b.state === "ok")).map((l) => <StatusRow key={l.key} state={l.state} label={l.label} detail={l.detail} actions={<Link className="btn quiet sm" to={l.to ?? "/admin/data/jobs"} aria-label={`Open ${l.label}`}>Open</Link>} />)}</StatusList></ScrollList> },
         { id: "fixes", name: "Fixed by itself", count: fixes.length, what: "the last 7 days", csv: { name: "admin-fixes", columns: FIX_COLUMNS, rows: fixes }, body: () => <FixesTable rows={fixes} /> },

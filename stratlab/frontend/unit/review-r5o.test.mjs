@@ -45,10 +45,10 @@ test("AAPL's page: no unsourced segment split, an insider net that matches its r
   assert.equal(signed(-139005), "−1,39,005");                 // India keeps its grouping
   assert.equal(grouped(4753636, 0, "US"), "4,753,636");
   assert.equal(grouped(4753636), "47,53,636");
-  const research = read("src/pages/Research.tsx");
-  assert.match(research, /signed\(Math\.round\(v\), 0, region\)/);
+  const research = read("src/pages/Research.tsx"), files = read("src/components/company/CompanyFilings.tsx");      // (web246: the filings view has a file of its own)
+  assert.match(files, /signed\(Math\.round\(v\), 0, region\)/);
   // (changed on purpose, Release 225: the net is of the market purchases and sales among the rows, and says how many they are)
-  assert.match(research, /market purchase\$\{c\.insider\.trades === 1 \? "" : "s"\} or sale/);
+  assert.match(files, /market purchase\$\{ins\.trades === 1 \? "" : "s"\} or sale/);
   assert.doesNotMatch(research + read("src/components/Research.tsx"), /Revenue by segment|<Donut/);
 });
 

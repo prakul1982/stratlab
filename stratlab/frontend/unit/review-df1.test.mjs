@@ -63,11 +63,11 @@ test("DF-016/017/019: renamed holders said so, the Search button beside its box,
   assert.match(page, /filed under another name in \{hold\.renamed\}/);
   assert.match(page, /filed as \{r\.names\.join\(", "\)\}; last quarter as/);
   assert.match(page, /className="holder-search"/);
-  assert.match(page, /Named in the most companies:/);
+  assert.match(page, /Named in the most companies<\/h2>/);                      // (web246: drawn as bars before a search, chips beside one)
   assert.match(page, />Stop following<\/button>/);
   assert.doesNotMatch(page, />Following · stop</);
   assert.match(read("src/components/NamedHolders.tsx"), /filed last quarter as \{h\.was_named\}/);
-  assert.match(read("src/styles.css"), /\.holder-search \{ display: flex;/);
+  assert.match(read("src/pages/holders.css"), /\.holder-search \{ display: grid; grid-template-columns: minmax\(0, 1fr\) auto;/);
 });
 
 test("DF-018: the US tab's heading says what it is, and a holder can be searched", () => {

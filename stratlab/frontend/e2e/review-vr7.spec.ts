@@ -34,7 +34,7 @@ const small = (page: Page, sel: string) => page.locator(sel).evaluateAll((els) =
   .map((e) => `${e.tagName.toLowerCase()} "${(e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 20)}" ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
 
 test("VR7-001: the chart's range and scale buttons are 44px each way on a phone, and every range is still there", async ({ page }) => {
-  await open(page, "/research/IN/RELIANCE", ADMIN, 390);
+  await open(page, "/research/IN/RELIANCE?part=chart", ADMIN, 390);
   const chart = page.getByTestId("price-chart");
   await expect(chart).toBeVisible({ timeout: 30_000 });
   expect(await small(page, ".pc-foot button")).toEqual([]);

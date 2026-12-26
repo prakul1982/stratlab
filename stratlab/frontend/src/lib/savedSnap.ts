@@ -5,7 +5,7 @@ import { asOf, writtenAt, marketTz } from "./format";
 import { amount } from "./themeFormat";
 import type { Region, SectorAI } from "./research";
 
-export type SavedKind = "theme" | "filings" | "company_ai" | "compare" | "deep_dive";
+export type SavedKind = "theme" | "filings" | "company_ai" | "compare" | "deep_dive" | "docs";
 export interface Snap { rows: Record<string, [string, number | null]>; figures: Record<string, number | null> }
 export interface SavedItem {
   id: string; kind: SavedKind; kind_label: string; name: string; params: Record<string, string>;
@@ -29,8 +29,9 @@ export function savedUrl(item: Pick<SavedItem, "kind" | "params">): string {
   const q = (keys: string[]) => { const s = new URLSearchParams(); for (const k of keys) if (p[k]) s.set(k, p[k]); const t = s.toString(); return t ? `?${t}` : ""; };
   const seg = (s: string | undefined) => encodeURIComponent(s ?? "");
   switch (item.kind) {
-    case "theme": return `/research/themes${q(["region", "q"])}`;
-    case "filings": return `/research/filings${q(["region", "view", "flag", "range", "frm", "to", "q"])}`;
+    case "theme": return `/research/themes${q(["region", "q"])}${p.view ? `&${p.view}` : ""}`;      // web246: a saved view of the theme opens as it was set
+    case "filings": return `/research/filings${q(["region", "view", "flag", "range", "frm", "to", "q", "sev", "band", "sector"])}`;
+    case "docs": return `/research/search${q(["q", "region", "symbols", "sector", "kind", "theme", "from", "to", "match"])}`;
     case "company_ai": return `/research/${seg(p.region)}/${seg(p.symbol)}`;
     case "deep_dive": return `/research/${seg(p.region)}/${seg(p.symbol)}/deep`;
     case "compare": return `/research/compare${q(["region", "a", "b"])}`;
@@ -73,12 +74,15 @@ export function filingsSnap(out: FilingsOut): Snap {
   return { rows, figures: { filings: out.total ?? 0, companies: out.companies ?? 0 } };
 }
 
+/** A search inside the filings, as how many documents hold the words (their list runs to hundreds, so it is not kept: an Update says how many more there are now). */
+export const docsSnap = (out: { total?: number }): Snap => ({ rows: {}, figures: { documents: out.total ?? 0 } });
+
 /** An AI read's snapshot: when it was written (the read itself stays in the shared store). */
 export const readSnap = (writtenSeconds: number | null | undefined): Snap => ({ rows: {}, figures: { written: writtenSeconds ?? null } });
 
 const FIGURE_NAMES: Record<string, string> = {
   companies: "Companies", market_value: "Market value of the companies", added: "Companies added from other industries",
-  filings: "Filings", written: "Read written",
+  filings: "Filings", documents: "Documents with the words", written: "Read written",
 };
 export const figureName = (name: string) => FIGURE_NAMES[name] ?? name.replace(/_/g, " ");
 
@@ -101,7 +105,7 @@ export function lastUpdated(item: Pick<SavedItem, "read_at" | "figures" | "param
 export function savedWhat(item: Pick<SavedItem, "kind" | "params"> & { name?: string }): string {
   const p = item.params ?? {};
   const market = p.region === "US" ? "US" : "India";
-  const bits = item.kind === "theme" ? [p.q] : item.kind === "compare" ? [`${p.a} vs ${p.b}`] : item.kind === "filings" ? [p.view === "mine" ? "Your stocks" : "Every company", p.flag ? p.flag.split(",").join(", ") : null, p.q] : [p.symbol];
+  const bits = item.kind === "theme" ? [p.q, p.view ? "your view of its companies" : null] : item.kind === "compare" ? [`${p.a} vs ${p.b}`] : item.kind === "filings" ? [p.view === "mine" ? "Your stocks" : "Every company", p.flag ? p.flag.split(",").join(", ") : null, p.q] : item.kind === "docs" ? [p.q, p.symbols, p.kind ? "some kinds of document" : null, p.sector, p.theme] : [p.symbol];
   const same = (b: string | null | undefined) => !!item.name && String(b).toLowerCase() === item.name.toLowerCase();     // the name says it already
   return [market, ...bits.filter((b) => b && !same(b))].join(" · ");
 }
@@ -117,6 +121,8 @@ export function changeLine(c: Changes | null, kind: SavedKind): string {
   if (c.removed_count) parts.push(kind === "filings" ? `${n(c.removed_count)} no longer in the list` : `${n(c.removed_count)} removed`);
   const w = c.figures.find((f) => f.name === "written");
   if (w && w.change) parts.push("the read was written again");
+  const dn = c.figures.find((f) => f.name === "documents");
+  if (dn && dn.change) parts.push(`${Math.abs(dn.change)} ${dn.change > 0 ? "more" : "fewer"} document${Math.abs(dn.change) === 1 ? "" : "s"} with the words`);
   const mv = c.figures.find((f) => f.name === "market_value");
   if (mv && mv.pct != null && mv.pct !== 0) parts.push(`market value ${mv.pct > 0 ? "+" : "−"}${Math.abs(mv.pct).toFixed(1)}%`);
   return parts.length ? parts.join("; ").replace(/^./, (s) => s.toUpperCase()) + "." : "Some figures moved since the saved read.";

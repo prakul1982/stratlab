@@ -280,6 +280,7 @@ class Sheets:
         sales0, since = self.start()
         B["s0"] = self.put_input(sh, 6, f"Sales, {since}" if since else "Sales, latest year", MONEY, "As filed" if self.val(sales0) else "Type its yearly sales here",
                                  formula=link(sales0) if self.val(sales0) else None)
+        self.margin_filed, self.margin_below = bool(used) and f_sum > 0, bool(used) and f_sum <= 0          # val248: the other models start from it too
         if used and f_sum > 0:
             words = f"As filed, {span}"
         elif used:

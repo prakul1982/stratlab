@@ -9,23 +9,33 @@ h2.behind-name { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
 /* a part's (i) beside its name, its own controls at the right */
 .behind-i { display: inline-flex; } .behind-i:empty { display: none; } .behind-i .info { margin-left: 0; }
 .behind-slot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; min-width: 0; margin-left: auto; } .behind-slot:empty { display: none; }
-/* a table of many columns: its headers take two lines before a column runs off the edge */
-@media (min-width: 641px) { .behind-body .k-tbl-wrap.stack.compact :is(th[scope="col"], th[scope="col"] button) { white-space: normal; text-align: inherit; } }
+/* the card is the frame: a table in it has no box of its own, and its first and last columns stand on the card's own edges */
+@media (min-width: 641px) {
+  .behind-body .k-act > .chip-x { margin-right: -4px; }          /* press areas end inside the table */ .behind-body .k-table td:last-child .link { margin-right: 0; }
+  .behind-body .k-tbl-wrap:not(.pinhead) { border: 0; border-radius: 0; background: none; }
+  .behind-card .behind-body .k-tbl-wrap.k-tbl-wrap.k-tbl-wrap .k-table :is(th, td):first-child { padding-left: 0; } .behind-card .behind-body .k-tbl-wrap.k-tbl-wrap.k-tbl-wrap .k-table :is(th, td):last-child:not(.k-act) { padding-right: 0; } .behind-body .k-tbl-wrap th:first-child .k-th-hit { left: 0; } .behind-body .k-tbl-wrap th:last-child .k-th-hit { right: 0; }
+}
+/* a table of many columns: its headers take two lines and its cells stand closer before a column runs off the edge */
+@media (min-width: 641px) { .behind-body .k-tbl-wrap.stack.compact .k-table :is(th, td) { padding-inline: 8px; } .behind-body .k-tbl-wrap.stack.compact th[scope="col"] { white-space: normal; }
+  /* a company's name wraps under its symbol, and a name with its move takes two lines */
+  .behind-body .k-tbl-wrap.stack.compact .k-table tbody th.k-wrap > a:first-child { white-space: normal; } .behind-body .k-tbl-wrap.stack.compact .k-table tbody th.k-wrap > a > b { white-space: nowrap; } }
 /* the CSV of what shows: its icon alone at the right, named for a screen reader and on hover */
 .behind-bar > .btn { flex: none; margin: 0 -8px 0 auto; min-height: 34px; width: 34px; padding: 0; justify-content: center; border-color: transparent; background: none; color: var(--muted); }
 .behind-bar > .behind-slot:not(:empty) ~ .btn { margin-left: 0; }
 .behind-bar > .btn:hover { color: var(--ink); border-color: var(--line-2); } .behind-bar > .btn > span { display: none; }
 .behind-more > .behind-bar { flex-wrap: nowrap; align-items: flex-start; padding: 0 24px; border-bottom: 1px solid var(--line); }
-.behind-more > .behind-bar > .btn { margin-top: 8px; } .behind-more > .behind-bar > .behind-i { height: 50px; align-items: center; margin-left: auto; } .behind-more > .behind-bar > .behind-i:not(:empty) ~ .btn { margin-left: 0; }
+.behind-more > .behind-bar > .btn { min-height: 50px; } .behind-more > .behind-bar > .behind-i { height: 50px; align-items: center; margin-left: auto; } .behind-more > .behind-bar > .behind-i:not(:empty) ~ .btn { margin-left: 0; }
 .behind-tabs { position: relative; display: flex; flex-wrap: wrap; gap: 0 26px; min-width: 0; margin-bottom: -1px; }
 .behind-tab { display: inline-flex; align-items: center; gap: 7px; min-height: 50px; padding: 2px 0 0; border: 0; border-bottom: 2px solid transparent; background: none; font: 500 14.5px/1.4 var(--sans); color: var(--muted); white-space: nowrap; cursor: pointer; }
 .behind-tab:hover { color: var(--ink); } .behind-tab[aria-selected="true"] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
 .behind-tab:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; border-radius: 6px; }
 .behind-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; padding: 6px 24px 20px; }
 .behind-more .behind-body { padding-top: 16px; }
+.behind-now { margin: 0; }
 .behind-pick { display: none; }
 .behind-foot { grid-column: 1 / -1; display: grid; gap: var(--s3); min-width: 0; } .behind-foot > div { display: flex; flex-wrap: wrap; gap: 4px 22px; } .behind-foot .link { font-size: 14px; color: var(--muted); } .behind-foot .link:hover { color: var(--ink); }
 .behind-foot .behind-body { padding-top: 18px; }
+@media (max-width: 1360px) { .behind-body { padding-inline: 20px; } .behind-body .k-tbl-wrap.stack.compact.k-fit .k-table :is(th, td) { padding-inline: 6px; } .k-tbl-wrap.k-fit .move-under { display: block; } .behind-bar, .behind-more > .behind-bar { padding-inline: 20px; } }
 @media (max-width: 1080px) { .behind-card[data-at="main"], .behind-card[data-at="side"] { grid-column: 1 / -1; } }
 @media (max-width: 640px) {
   .behind-bar { padding: 8px 16px 2px; } .behind-body { padding: 6px 16px 16px; } .behind-more > .behind-bar { padding: 0 16px; } .behind-bar > .btn { min-height: 44px; width: 44px; margin-right: -12px; } .behind-bar > .behind-slot:not(:empty) ~ .btn { margin-left: auto; }
@@ -34,7 +44,7 @@ h2.behind-name { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
   .behind-bar > .behind-slot:has(> .k-card-actions > a:only-child) { order: 0; flex: 0 1 auto; margin-left: auto; }
   /* four tabs or fewer stand on one or two lines; more are one drop-down */
   .behind-tabs { gap: 0 20px; } .behind-tab { min-height: 44px; }
-  .behind-bar[data-many] > .behind-tabs { display: none; } .behind-more > .behind-bar > .btn { margin-top: 0; } .behind-bar[data-many] > .btn { margin-top: 10px; } .behind-bar[data-many] > .behind-i { height: 64px; }
+  .behind-bar[data-many] > .behind-tabs { display: none; } .behind-more > .behind-bar > .btn { min-height: 44px; } .behind-bar[data-many] > .btn { margin-top: 10px; } .behind-bar[data-many] > .behind-i { height: 64px; }
   .behind-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--muted); font-size: 14px; } .behind-pick select { flex: 1 1 0; width: 0; min-width: 0; min-height: 44px; font-weight: 600; }
   .behind-foot .link { min-height: 44px; }
 }

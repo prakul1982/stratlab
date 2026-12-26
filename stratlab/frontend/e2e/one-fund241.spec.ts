@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clearFilters, moreFilters, openRow } from "./calm-kit";
+import { cardOf, clearFilters, moreFilters, openRow } from "./calm-kit";
 
 // Release 241, picture 53: one fund's page. Everything the fund house's monthly file gives is drawn and is in a table, every filter moves the picture and the tables
 // together, every table the page had is under the picture, and the return line takes any two days. The files are made up (backend/tests/fake_book241.py).
@@ -81,7 +81,8 @@ test("every table the page had is shown, with the file's own facts and each mont
   await expect(page.locator("#fund-map h2")).toContainText("Oct 2026");
   await expect(page.getByRole("link", { name: "PPFAS's own file" })).toHaveAttribute("href", /October_31_2026\.xlsx/);
   if (!phone) {
-    const [file] = await Promise.all([page.waitForEvent("download"), (await openRow(page, "fund-other")).getByRole("button", { name: /CSV|Download/ }).click()]);
+    await openRow(page, "fund-other");
+    const [file] = await Promise.all([page.waitForEvent("download"), cardOf(page, "fund-other").getByRole("button", { name: /CSV|Download/ }).click()]);
     expect(file.suggestedFilename()).toMatch(/other holdings|other-holdings/i);
   }
   expect(await sideways(page)).toBeLessThanOrEqual(1);
@@ -116,5 +117,22 @@ test("on Free the whole fund is still drawn: five shares by name, the rest and e
   await expect(page.locator("main").getByText("Basic plan")).toHaveCount(1);
   await expect(page.getByTestId("made-of")).toContainText("Bonds and debentures");
   expect(await sideways(page)).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});
+
+test("a fund with no direct plan (an ETF) shows its one plan's returns, never a blank plan's", async ({ page }, info) => {
+  await page.route((u) => u.pathname === "/invest/funds/parag-parikh-flexi-cap-fund", async (r) => {
+    if (r.request().resourceType() === "document") return r.continue();
+    const res = await r.fetch(), d = await res.json();
+    await r.fulfill({ response: res, json: { ...d, one_plan: true, plans: d.plans.filter((p: { plan: string }) => p.plan === "regular"),
+      returns: d.returns.map((x: object) => ({ ...x, direct: null, vs_bench_direct: null, vs_cat_direct: null })) } });
+  });
+  const errors = await open(page, PRO + 40 + (info.project.name === "phone" ? PHONE : 0));
+  const drawn = page.locator("#fund-returns-picture");
+  await expect(drawn).toBeVisible();
+  await expect(drawn).not.toContainText("No figure");
+  await expect(drawn.getByText("Direct plan")).toHaveCount(0);
+  await expect(page.locator(".viz-figures").first()).toContainText("Yearly cost");
+  await expect(page.locator(".viz-figures").first()).not.toContainText(/Yearly cost, direct|NAV, /);
   expect(errors).toEqual([]);
 });

@@ -257,6 +257,9 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         raise UnknownRef(ref)
     if ref.endswith(SIZE):
         r = resolve(model, ref[:-len(SIZE)])
+        # rel247: money below nil, or the net margin of a loss, after the word that says so ("lost ₹2,394 cr", "a net loss of 2.8% of sales")
+        if (r.kind == "amt" or ref.startswith("rs:net_margin@")) and isinstance(r.value, (int, float)) and r.value < 0:
+            return Resolved(-r.value, r.kind, r.state, r.unit, r.whole)
         if r.kind != "chg":
             raise UnknownRef(ref)
         return Resolved(r.value, "size", r.state, r.unit, r.whole)
@@ -459,13 +462,16 @@ def _segment(model: CompanyModel, ref: str) -> Resolved:
 
 def _band(model: CompanyModel, ref: str) -> Resolved:
     """"val:<metric>@<month label>": the multiple at a month end (model.valuation.history[metric].series); "val:<metric>:median" | ":p10" |
-    ":p90": its band over the years shown; "val:<metric>:current": its latest month end (the chart's last point)."""
+    ":p90": its band over the years shown; "val:<metric>:current": its latest month end. rel247: "val:<metric>@close": the cover's own multiple at its dated
+    close ("co:<SYM>:<metric>"), the last point of the same line."""
     body = ref[4:]
     if "@" in body:
         metric, _, lab = body.partition("@")
         band = model.valuation.history.get(metric)
         if band is None:
             raise UnknownRef(ref)
+        if lab == "close":
+            return resolve(model, f"co:{model.header.symbol}:{metric}")
         fv = next((x for x in band.series if period_label(x) == lab), None)
         if fv is None:
             raise UnknownRef(ref)
@@ -928,7 +934,38 @@ def _per100(model: CompanyModel, ref: str) -> Resolved:
     return Resolved(v, "price", "ok", price_unit(model), whole=key == per100.ALL)
 
 
-PHASE4 = (("chg:", _changes), ("chgn:", _changes_count), ("per100:", _per100))
+def _year_cash(model: CompanyModel, ref: str) -> Resolved:
+    """rel247: "yc:<part>@<year label>": a year's cash by where it came from and where it went (docs/year_cash)."""
+    from . import year_cash
+    key, _, year = ref[len("yc:"):].partition("@")
+    v = year_cash.value(model, key, year)
+    if v is None:
+        raise UnknownRef(ref)
+    return Resolved(v, "amt", "ok", amount_unit(model))
+
+
+def _rest_held(model: CompanyModel, ref: str) -> Resolved:
+    """rel247: "ownrest:<n>": what the holders past the first n named hold together, a hundred less the n stakes filed."""
+    n = ref[len("ownrest:"):]
+    got = [h.pct for h in model.ownership.named[:int(n)]] if n.isdigit() else []
+    if not got or len(got) != int(n) or any(p is None or p < 0 for p in got) or sum(got) >= 100:
+        raise UnknownRef(ref)
+    return Resolved(100.0 - sum(got), "pct")
+
+
+def _years_sum(model: CompanyModel, ref: str) -> Resolved:
+    """rel247: "sum:<line>@<n>y": a statement line's last n years added up (n of model/ratios.CUMULATIVE_YEARS); unavailable when a year is not stated."""
+    from ..model.ratios import CUMULATIVE_YEARS
+    line, _, span = ref[len("sum:"):].partition("@")
+    fvs = model.statements.lines.get(line) or []
+    n = next((y for y in CUMULATIVE_YEARS if span == f"{y}y"), 0)
+    if line not in AMOUNT_LINES or not n or len(fvs) < n:
+        raise UnknownRef(ref)
+    got = [fv.value if fv.usable() else None for fv in fvs[-n:]]
+    return Resolved(None if None in got else sum(got), "amt", "unavailable" if None in got else "ok", amount_unit(model))
+
+
+PHASE4 = (("chg:", _changes), ("chgn:", _changes_count), ("per100:", _per100), ("yc:", _year_cash), ("ownrest:", _rest_held), ("sum:", _years_sum))
 
 
 def display(model: CompanyModel, ref: str) -> str:

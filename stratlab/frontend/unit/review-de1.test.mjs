@@ -27,8 +27,9 @@ test("DE-003: every group's Stage 2 + Supertrend scan shows the same stats, with
 test("DE-004/DE-035: on a phone the scan's and the red flags' rows are cards that lead with the signal or the flag", () => {
   const s = read("src/pages/ResearchScans.tsx");
   assert.match(s, /\{ key: "sg", header: "Signal", lead: true,/);
-  assert.match(s, /\{ key: "f", header: "Flag", wrap: true, lead: true,/);
-  assert.match(s, /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?stack label="Red-flag filings, newest first"/);
+  const f = read("src/pages/FilingsPage.tsx");          // (web246: the filings page has its own file)
+  assert.match(f, /\{ key: "f", header: "Flag", wrap: true, lead: true,/);
+  assert.match(f, /<DataTable stack label="Red-flag filings, newest first"/);
   assert.match(s, /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?stack label=\{`\$\{st2\.name\}: stage and Supertrend`\}/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
   const css = read("src/styles.css");
   assert.match(css, /\.k-tbl-wrap\.stack\.has-lead \.k-table td\.k-lead \{ order: -1; grid-column: 1 \/ -1; \}/);
@@ -127,11 +128,11 @@ test("DE-028/DE-029/DE-031: dividends ahead in the US, a distribution's parts, t
 });
 
 test("DE-032/DE-036: red flags from the evening's read for a company that didn't answer, one tab name in both markets", () => {
-  const s = read("src/pages/ResearchScans.tsx");
+  const s = read("src/pages/FilingsPage.tsx");
   assert.match(s, /r\.stored && <Badge tone="plain">From the evening's read/);
   assert.match(s, /window\.setTimeout\(\(\) => setTries\(\(n\) => n \+ 1\), FILINGS_REREAD_MS\)/);
   // one switch for every page that picks companies (lib/companyScope, owner 5 Nov): every company first, then "My stocks"
-  assert.match(s, /<Seg label="Which companies" value=\{view\} onChange=\{pickView\} options=\{SCOPE_OPTIONS\} \/>/);
+  assert.match(s, /<Seg label="Which companies" value=\{scope\} [^\n]*options=\{SCOPE_OPTIONS\} \/>/);
   assert.match(read("src/lib/companyScope.ts"), /\[\{ value: "all", label: "All companies" \}, \{ value: "mine", label: "My stocks" \}\]/);
   assert.match(read("src/components/Filings.tsx"), /from the evening's read of every company's filings/);
 });

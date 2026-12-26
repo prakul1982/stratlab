@@ -22,8 +22,7 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
   expect(await y("flows-picture")).toBeLessThan(await y("flows-latest"));
   expect(await y("flows-picture")).toBeLessThan(await y("flows-days"));
-  await expect(page.getByTestId("flows-days").locator("table")).toHaveCount(0);              // closed until opened
-  await openRow(page, "days"); await openRow(page, "latest");
+  for (const id of ["latest", "days"]) await expect(page.locator(`#${id}`)).toHaveAttribute("data-open", "");              // both always open
   const latest = page.getByTestId("flows-latest");
   for (const w of ["FII/FPI", "DII", "Bought", "Sold", "Net"]) await expect(latest.getByText(w, { exact: true }).first()).toBeVisible();
   const days = page.getByTestId("flows-days");

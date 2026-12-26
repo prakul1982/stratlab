@@ -109,7 +109,8 @@ test("the audit as a class: every page whose main content is a table offers its 
     "src/pages/trade/StockFuturesPage.tsx": 1, "src/pages/CorpActionsPage.tsx": 1, "src/pages/ResultsPage.tsx": 1, "src/pages/CalendarPage.tsx": 1,
     "src/pages/trade/EventsPage.tsx": 1, "src/pages/OptionsSession.tsx": 1, "src/components/GroupSession.tsx": 2, "src/pages/EtfGapsPage.tsx": 1,
     "src/pages/FlowsPage.tsx": 1, "src/pages/HoldersPage.tsx": 2, "src/pages/BizUpdatesPage.tsx": 1, "src/pages/MarginFundingPage.tsx": 1,
-    "src/pages/StockLendingPage.tsx": 1, "src/pages/trade/ClosingAuctionPage.tsx": 1, "src/pages/ResearchScans.tsx": 4, "src/pages/CompareExperiments.tsx": 1,
+    "src/pages/StockLendingPage.tsx": 1, "src/pages/trade/ClosingAuctionPage.tsx": 1, "src/pages/ResearchScans.tsx": 3, "src/pages/FilingsPage.tsx": 1, "src/pages/DocSearchPage.tsx": 1,      /* (web246: the red flags are a page of their own; the words of a search have the companies that say them) */
+     "src/pages/CompareExperiments.tsx": 1,
     "src/pages/trade/JournalPage.tsx": 1, "src/pages/money/MutualFundsPage.tsx": 3, "src/pages/money/TaxToolsPage.tsx": 2, "src/pages/HoldingsPage.tsx": 1,
     /* (updated on purpose, Release 241: Mood's sectors CSV is on the table's part, in Research.tsx) */ "src/pages/money/UsTaxPage.tsx": 1, "src/pages/DeepDive.tsx": 3,      /* (updated on purpose, owner 18 Nov: the last eight quarters are the company page's) */ "src/pages/Research.tsx": 2, "src/components/Research.tsx": 1,      /* (updated on purpose, Release 241: the watchlist's CSV is on its row of the Invest home, checked in site87) */
     "src/components/watch/WatchPanel.tsx": 1,
@@ -119,7 +120,7 @@ test("the audit as a class: every page whose main content is a table offers its 
     const s = read(f);
     const got = (s.match(/<(DataTable|FoldTable) csv=/g) ?? []).length + (s.match(/<CsvButton /g) ?? []).length + (s.match(/downloadCsv\(/g) ?? []).length
       // (updated on purpose, Release 241, the owner's calm rule: a closed table's CSV is on its own row of "The figures behind it", drawn by Behind's one CsvButton)
-      + (s.match(/\bcsv: (?:locked \? null : )?\{ name:/g) ?? []).length;
+      + (s.match(/\bcsv: (?:locked \? null : |[\w.]+ \? )?\{ name:/g) ?? []).length;
     assert.ok(got >= n, `${f}: ${got} CSV downloads, expected ${n}`);
   }
   // the downloads that were there before keep their own server files, each saved through lib/share.ts

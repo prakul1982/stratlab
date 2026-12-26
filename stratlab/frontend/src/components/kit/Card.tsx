@@ -1,6 +1,6 @@
-import { isValidElement, useEffect, useId, useRef, type ReactNode } from "react";
+import { isValidElement, useContext, useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useCardBar } from "./barSlot";
+import { PartBar, useCardBar } from "./barSlot";
 import { Info } from "../ui";
 import { SectionControls, SectionCtx, useSection, useSectionFrame } from "./Section";
 
@@ -11,8 +11,9 @@ export function Card({ id, children, compact, label, testId, className }: { id?:
   const el = useRef<HTMLElement>(null);
   const frame = useSectionFrame(el, { id, allowed: !compact });
   const folded = frame.on && !frame.open;
+  const part = useContext(PartBar);          // in a part of the same name, the part is the landmark, not both
   return (
-    <section ref={el} id={id} className={`k-card${compact ? " compact" : ""}${folded ? " k-folded" : ""}${className ? ` ${className}` : ""}`} aria-label={label}
+    <section ref={el} id={id} className={`k-card${compact ? " compact" : ""}${folded ? " k-folded" : ""}${className ? ` ${className}` : ""}`} aria-label={label && part?.head === label ? undefined : label}
       data-testid={testId} data-section={frame.on ? frame.key ?? undefined : undefined}>
       <SectionCtx.Provider value={frame}>{children}</SectionCtx.Provider>
     </section>
@@ -57,7 +58,7 @@ export function CardHead({ title, info, infoLabel, actions, sub, level = 2 }: { 
   // a part of Behind has its name on its own title line: the card's (i) and controls join it there, and the card's title is for a screen reader
   if (bar) return (
     <>
-      <H className="sr-only" id={mine ? hid : undefined}>{text}</H>
+      {bar.head === words ? <span className="sr-only" id={mine ? hid : undefined}>{text}</span> : <H className="sr-only" id={mine ? hid : undefined}>{text}</H>}
       {info && bar.info && createPortal(<Info label={infoLabel ?? (words ? `About ${words}` : "About this card")}>{info}</Info>, bar.info)}
       {actions && bar.tools && createPortal(<div className="k-card-actions">{actions}</div>, bar.tools)}
       {sub != null && <span className="k-small k-muted">{sub}</span>}

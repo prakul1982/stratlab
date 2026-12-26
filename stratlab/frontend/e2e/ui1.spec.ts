@@ -57,7 +57,7 @@ test("item 3: a company's update filings are one clean list, repeats folded (own
       f("a8", "2026-01-04", "Business update for the quarter ended December 31, 2025"), f("a9", "2025-10-04", "Business update for the quarter ended September 30, 2025")];
     await r.fulfill({ response: res, json: d });
   });
-  const errors = await open(page, "/research/IN/RELIANCE?view=filings", "Filings and red flags");      // (changed on purpose, rel219: its own view)
+  const errors = await open(page, "/research/IN/RELIANCE?view=filings&files=business-updates", "Business updates");      // (changed on purpose, rel219: its own view)
   const list = page.getByRole("list", { name: "Business update filings" });
   await expect(list).toBeVisible({ timeout: 30_000 });
   const rows = list.locator("li");
@@ -101,7 +101,7 @@ test("item 2: a long intro is one sentence with More, and a card's notes are a c
   await lede.getByRole("button", { name: "More" }).click();
   await expect(rest).toBeVisible();
   await expect(lede.getByRole("button", { name: "Less" })).toHaveAttribute("aria-expanded", "true");
-  await page.goto("/research/IN/RELIANCE?view=filings");
+  await page.goto("/research/IN/RELIANCE?view=filings&files=deals");
   const deals = page.locator(".k-card", { has: page.getByRole("heading", { name: "Deals and insider trades" }) });
   await deals.scrollIntoViewIfNeeded();
   const fold = deals.locator(".k-cardnote");

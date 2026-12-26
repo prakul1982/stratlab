@@ -48,14 +48,14 @@ const shot = async (page: Page, name: string, sel?: string) => {
 const investWatch = (page: Page) => page.evaluate(() => {
   const row = document.querySelector('[data-testid="invest-watch-row"]')!, body = row.querySelector(".behind-body")!.getBoundingClientRect();
   const card = row.querySelector(".k-card")!, r = card.getBoundingClientRect(), wrap = card.querySelector<HTMLElement>(".k-tbl-wrap");
-  return { left: r.left - body.left, right: body.right - r.right, width: r.width, page: document.querySelector('[data-testid="behind"]')!.getBoundingClientRect().width,
+  return { left: r.left - body.left, right: body.right - r.right, width: r.width, both: (() => { const all = document.querySelector('[data-testid="behind"]')!.getBoundingClientRect(), beside = document.getElementById("coming")!.getBoundingClientRect(); return Math.abs(all.right - beside.right) + Math.abs(all.left - row.getBoundingClientRect().left); })(),
     rows: card.querySelectorAll("tbody tr").length, over: !!wrap?.hasAttribute("data-over"), boxH: wrap?.clientHeight ?? 0, boxSh: wrap?.scrollHeight ?? 0,
     csvInBody: !!card.querySelector(".k-tbl-tools [data-csv]"), border: wrap ? getComputedStyle(wrap).borderTopWidth : "", seeAll: !!card.querySelector('[data-testid="watch-see-all"]') };
 });
 
 for (const width of [1280, 1440, 1700]) {
   for (const watch of [4, 12]) {
-    test(`LEVEL: Invest home at ${width} with ${watch} stocks: the watchlist opens over the page's width, every stock in the card`, async ({ page }, info) => {
+    test(`LEVEL: Invest home at ${width} with ${watch} stocks: the watchlist and what is coming fill the page's width, every stock in the card`, async ({ page }, info) => {
       test.skip(info.project.name !== "desktop", "a desktop width");
       await page.setViewportSize({ width, height: 900 });
       await watchWorld(page, watch);
@@ -67,7 +67,7 @@ for (const width of [1280, 1440, 1700]) {
       const m = await investWatch(page);
       await shot(page, `invest-${width}-${watch}`, '[data-testid="invest-watch-row"]');
       expect(Math.abs(m.left - m.right), "the same room at both sides").toBeLessThanOrEqual(2);
-      expect(m.width / m.page, "the card fills the page's width").toBeGreaterThan(0.9);
+      expect(m.both, "with what is coming beside it, the page's width is used").toBeLessThanOrEqual(2);
       expect(m.rows).toBe(watch);
       expect(m.csvInBody, "no Download CSV button in the card's body").toBe(false);
       expect(m.seeAll, "no See all: every stock is in the card").toBe(false);
@@ -158,7 +158,7 @@ test("AUTO-LOAD: Filings is one block the screen's height, its rows scroll insid
     await r.fulfill({ response: res, json: { ...body, items, total: TOTAL, page: pg, pages: Math.ceil(TOTAL / SIZE), companies: 20 } });
   });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/research/filings?region=IN&view=all");
+  await page.goto("/research/filings?region=IN&view=all&open=filings");          // (web246: the list is a row under the picture)
   const sel = '[aria-label="Red-flag filings, newest first, scrolls sideways"]';
   await expect(page.locator(sel).locator("tbody tr")).toHaveCount(SIZE, { timeout: 30_000 });
   await page.waitForTimeout(500);
@@ -280,32 +280,22 @@ test("THEMES BUG: India's \"India defence\" open, then \"$ United States\": neve
 });
 
 // ---------- Search filings form ----------
-test("FORM: Search filings is one compact form: the market inside its top row with Search, even columns, solid choices, no e.g. in the date boxes", async ({ page }, info) => {
+// (changed on purpose, web246, the owner's pick 51: the words and Search on one line, the market by the title, and the filters in the row every page has)
+test("FORM: Search inside filings is one line of words and Search, the filters in one row under it, no dashed chips, no e.g. in a box", async ({ page }, info) => {
   await signIn(page);
   await page.goto("/research/search");
   const form = page.locator("form.ds-form");
   await expect(form).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);
   await shot(page, `filings-form-${info.project.name}`, "form.ds-form");
-  // the market toggle and Search are inside the form, on the phrase's row
-  const top = form.locator(".ds-top");
-  await expect(top.getByRole("radiogroup").or(top.locator(".k-seg")).first()).toBeVisible();
-  await expect(top.locator("button.ds-go")).toHaveText("Search");
-  const level = await top.evaluate((row) => {
-    const box = (sel: string) => row.querySelector(sel)!.getBoundingClientRect();
-    return { input: box("input").bottom, go: box(".ds-go").bottom, seg: box(".k-seg").bottom, phone: innerWidth <= 640 };
-  });
-  if (!level.phone) {
-    expect(Math.abs(level.input - level.go), "Search is level with the phrase box").toBeLessThanOrEqual(2);
-    expect(Math.abs(level.input - level.seg), "the market is level with the phrase box").toBeLessThanOrEqual(4);
-  }
-  // no form row whose columns differ in height by more than one control row
-  const ragged = await form.evaluate((f) => Array.from(f.querySelectorAll(".ds-row")).map((row) => {
-    const hs = Array.from(row.children).map((c) => c.getBoundingClientRect().height);
-    return Math.max(...hs) - Math.min(...hs);
-  }));
-  for (const d of ragged) expect(d, "columns of a row differ by at most one control row").toBeLessThanOrEqual(44);
-  // no dashed chip, no "e.g." in a box
-  expect(await form.evaluate((f) => Array.from(f.querySelectorAll("*")).some((e) => getComputedStyle(e).borderTopStyle === "dashed"))).toBe(false);
-  expect(await form.locator("input[placeholder^='e.g.']").count()).toBe(0);
+  await expect(form.locator("button.ds-go")).toHaveText("Search");
+  await expect(page.locator(".calm-actions").getByRole("radiogroup").or(page.locator(".calm-actions .k-seg")).first()).toBeVisible();
+  const level = await form.evaluate((f) => { const box = (sel: string) => f.querySelector(sel)!.getBoundingClientRect(), a = box(".ds-words"), b = box(".ds-go"); return { top: a.top - b.top, bottom: a.bottom - b.bottom }; });
+  expect(Math.abs(level.top), "Search is level with the words, on a phone too").toBeLessThanOrEqual(2);
+  expect(Math.abs(level.bottom), "Search is level with the words, on a phone too").toBeLessThanOrEqual(2);
+  const row = page.getByTestId("filter-bar");
+  for (const name of ["Companies", "Kind", "Sector", "Filed", "Match"]) await expect(row.locator(".viz-pick-k", { hasText: new RegExp(`^${name}$`) })).toBeVisible();
+  const main = page.locator("main").first();
+  expect(await row.evaluate((f) => Array.from(f.querySelectorAll("*")).some((e) => getComputedStyle(e).borderTopStyle === "dashed"))).toBe(false);
+  expect(await main.locator("input[placeholder^='e.g.']").count()).toBe(0);
 });

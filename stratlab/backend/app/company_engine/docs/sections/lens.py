@@ -18,6 +18,7 @@ import re
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from ....data_rules import NOT_FOUND, NOT_FOUND_IN
+from .. import drawn as DR
 from .base import Ctx, cell, raw, section, text, usable
 
 TILES_MOST = 6
@@ -255,6 +256,9 @@ def line_group(ctx: Ctx, m: dict) -> dict:
 HISTORY_WORDS = {0: "No", 1: "One", 2: "Two"}
 
 
+NOT_DRAWN = ", so none of them is drawn over time here; "        # (rel247: the drawn cards show the periods held)
+
+
 def history_note(ms: list[dict]) -> str:
     """hist201: with no measure over LINE_MIN periods or more, a plain sentence that the history fills as quarters are read (how many
     periods the deepest measure holds, in words: no digit that is not a figure, C1), the note line under the page's tiles or table (never a
@@ -265,8 +269,8 @@ def history_note(ms: list[dict]) -> str:
         return ""
     # web205 (owner: "'One period of these measures is stored so far…' shows while a chart with several periods is drawn"): the note says
     # only what this block holds, the latest period of each measure, and that none of these is drawn over time here
-    return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of these measures {'has' if most == 1 else 'have'} been read so far, so "
-            "none of them is drawn over time here; the history fills as quarters are read.")
+    return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of these measures {'has' if most == 1 else 'have'} been read so far"
+            f"{NOT_DRAWN}the history fills as quarters are read.")
 
 
 WORKED_LINE = "How the figures worked out here were reached is in the appendix."
@@ -277,6 +281,22 @@ def _said_on_tile(ctx: Ctx, m: dict, lined: bool) -> bool:
     tiles two rows and sent the charts to a page of their own: Tata Steel's, JPMorgan's); else it is in the appendix, the tile says it is worked out and the line under the tiles where (WORKED_LINE)."""
     how = arithmetic(ctx, m)
     return bool(how) and (not lined or len(period_words(m["labels"][-1])) + 2 + sum(len(x["text"]) for x in how) <= TILE_HOW)
+
+
+def is_share(m: dict) -> bool:
+    """Whether a measure is a share of a whole (a per cent, never a change)."""
+    return m["unit"] == "%"
+
+
+def card(ctx: Ctx, m: dict, t: dict, lined: bool = False) -> dict:
+    """rel247: a measure's tile as a card of the drawn page: its figure, its period, its industry's median, and its periods when no chart
+    under it draws them; a worked-out measure keeps the words its tile says it with."""
+    kid, last = m["id"], m["labels"][-1]
+    how = any(x.get("ref") and x.get("ref") != m["median_ref"] for x in t["sub"])
+    return {"name": {"text": _label(m), "name": kid}, "cell": cell(ctx, f"kpi:{kid}@{last}"), "share": is_share(m), "change": "chg" in m["unit"], "times": m["unit"] == "x",
+            "when": t["sub"] if how else [{"text": period_words(last)}] + ([{"text": ", worked out"}] if arithmetic(ctx, m) else []),
+            "median": cell(ctx, m["median_ref"]) if m["median"] and not how else None,
+            "series": [] if lined else [{"label": period_words(lab), "cell": cell(ctx, f"kpi:{kid}@{lab}")} for lab in m["labels"][-6:]]}
 
 
 def _tile(ctx: Ctx, m: dict, lined: bool = False, in_table: bool = False) -> dict:
@@ -373,6 +393,11 @@ def lens(ctx: Ctx):
                        min_h=1.6 if lined else TALL_H if tall or few else 2.3 if any(len(t["series"]) >= 2 for t in tiles) else 1.9,
                        # deep206deck: one or two tiles sit beside the page's table of every measure, never one tile across the page
                        span=FEW_SPAN if few else 12)]
+    # rel247: the same measures drawn: a share as a hundred seats, any other as its figure with its periods beside it
+    if blocks:
+        cards = [card(ctx, m, t, lined) for m, t in zip(tiled, tiles)]
+        blocks = DR.lead(DR.seats(ctx, "lens_seats", cards, 1.9 if lined or not (tall or few) else TALL_H), blocks,
+                         note=blocks[0].excluded_note.replace(NOT_DRAWN, "; "))
     rest_table = None
     # depth210 (`tall`): over a second row of tiles that draw their last periods there is no room for the table (it went to a page of its own or was dropped, and the measures without a
     # figure with it): they are named in a line, as over the charts

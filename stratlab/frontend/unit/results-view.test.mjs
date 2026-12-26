@@ -1,0 +1,49 @@
+// web246 (47): the results calendar's two weeks, cut to the days chosen and drawn a cell a day.
+import { register } from "node:module";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
+const { cutWeeks, serverDay, tally, weekDays } = await import("../src/lib/resultsView.ts");
+
+const row = (symbol, date, out = null) => ({ symbol, date, out });
+const weeks = [
+  { label: "This week", from: "2026-10-26", to: "2026-11-01", rows: [row("A", "2026-10-26"), row("B", "2026-10-28", {}), row("C", "2026-10-28")], days: [{ date: "2026-10-26", count: 9, shown: 1 }, { date: "2026-10-28", count: 2, shown: 2 }] },
+  { label: "Next week", from: "2026-11-02", to: "2026-11-08", rows: [row("D", "2026-11-03")], days: [{ date: "2026-11-03", count: 1, shown: 1 }] },
+];
+
+test("a day by name or date is asked of the server; a week or two typed days are cut here", () => {
+  for (const d of ["today", "tomorrow", "2026-11-03"]) assert.equal(serverDay(d), d);
+  for (const d of ["", "this", "next", "c:2026-10-28..2026-11-03"]) assert.equal(serverDay(d), "");
+  assert.equal(cutWeeks(weeks, ""), weeks);
+  assert.deepEqual(cutWeeks(weeks, "this").map((w) => w.label), ["This week"]);
+  assert.deepEqual(cutWeeks(weeks, "next").map((w) => w.label), ["Next week"]);
+  const two = cutWeeks(weeks, "c:2026-10-28..2026-11-02");
+  assert.deepEqual(two.map((w) => w.rows.map((r) => r.symbol)), [["B", "C"], []]);
+  assert.deepEqual(two[0].days.map((d) => d.date), ["2026-10-28"]);
+});
+
+test("the opening line counts the companies a long day still holds back, and what has been held", () => {
+  assert.deepEqual(tally(weeks, "2026-10-28"), { all: 12, held: 10, ahead: 2 });           // nine gone by, one filed today
+  assert.deepEqual(tally([{ ...weeks[1], days: undefined }], "2026-10-28"), { all: 1, held: 0, ahead: 1 });
+});
+
+test("the picture has a cell for every day, one nobody reports on too, and says which are weekend days", () => {
+  const cells = weekDays(weeks);
+  assert.equal(cells.length, 14);
+  assert.equal(cells[0].date, "2026-10-26");
+  assert.deepEqual([cells[0].count, cells[0].rows.length], [9, 1]);
+  assert.equal(cells[1].count, 0);
+  assert.deepEqual(cells.filter((c) => c.weekend).map((c) => c.date), ["2026-10-31", "2026-11-01", "2026-11-07", "2026-11-08"]);
+});
+
+test("a day kept from an earlier visit stands only while it is ahead", async () => {
+  const { dayStands } = await import("../src/lib/resultsView.ts");
+  for (const d of ["", "today", "next"]) assert.equal(dayStands(d, null, "2026-10-28"), true);
+  assert.equal(dayStands("2026-10-29", null, "2026-10-28"), true);
+  assert.equal(dayStands("2026-10-27", null, "2026-10-28"), false);
+  assert.equal(dayStands("c:2026-09-01..2026-09-09", "2026-09-09", "2026-10-28"), false);
+  assert.equal(dayStands("c:2026-10-26..2026-10-27", "2026-10-27", "2026-10-28"), true);        // this week's days gone by are on the page
+  assert.equal(dayStands("nonsense", null, "2026-10-28"), false);
+});

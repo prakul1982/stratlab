@@ -103,8 +103,8 @@ test("MO-4a: the notebook is centred like every page, and the Lab notes float, o
 test("MO-4b: Positioning's cash and put-call cards are one under the other, with no empty half-row", async ({ page }) => {
   // (Release 241, the calm rule: the page's tables are under its picture; the address opens them)
   const errors = await open(page, "/trade/positioning?open=all");
-  const cash = page.getByRole("region", { name: "FII and DII cash market" });
-  const pcr = page.getByRole("region", { name: "Put-call ratio by index" });
+  const cash = page.locator("#pos-cash > .behind-body");
+  const pcr = page.locator("#pos-pcr > .behind-body");
   await expect(cash).toBeVisible({ timeout: 30_000 });
   await expect(pcr).toBeVisible();
   const a = (await cash.boundingBox())!, c = (await pcr.boundingBox())!;
@@ -113,8 +113,8 @@ test("MO-4b: Positioning's cash and put-call cards are one under the other, with
   expect(Math.abs(a.width - c.width), "as wide").toBeLessThan(2);
   // (Release 241: each is a row of the page's closed tables; between the two open ones there is the second's own name and nothing else)
   const rows = await page.evaluate(() => ["pos-cash", "pos-pcr"].map((id) => { const r = document.getElementById(id)!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
-  expect(rows[1].top - rows[0].bottom, "one row right under the other").toBeLessThan(2);
-  const head = (await page.locator("#pos-pcr .behind-row").boundingBox())!;
+  expect(rows[1].top - rows[0].bottom, "one card right under the other, the page's own gap between").toBeLessThan(24);
+  const head = (await page.locator("#pos-pcr .behind-bar").boundingBox())!;
   expect(c.y - (a.y + a.height) - head.height, "one gap between them, no dead space").toBeLessThan(48);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);

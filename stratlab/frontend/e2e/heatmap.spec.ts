@@ -96,14 +96,16 @@ test("the heatmap draws a market and every setting changes the picture in place"
   expect(text).not.toMatch(PROVIDERS);
   await sane(page, errors);
 
-  // the list of every company is a closed line under the map: opened, it has every period, and each row is a link to its page
+  // the list of every company is always open under the map: it has the usual columns, every other one a tick away, and each row is a link to its page
   const list = page.getByTestId("hm-list");
-  await expect(list.locator("table, .k-tbl-wrap")).toHaveCount(0);
-  await list.getByRole("button", { expanded: false }).first().click();
   await expect(list.locator("table, .k-tbl-wrap").first()).toBeVisible();
   await expect(list.locator('a[href^="/research/IN/"]').first()).toBeVisible();
+  if (!phone) {
+    await page.getByTestId("hm-cols").locator("summary").click();
+    for (const box of await page.getByTestId("hm-cols").getByRole("checkbox", { checked: false }).all()) { void box; await page.getByTestId("hm-cols").getByRole("checkbox", { checked: false }).first().check(); }
+    await page.keyboard.press("Escape");
+  }
   if (!phone) for (const h of ["1 day", "1 week", "1 month", "3 months", "Year to date", "1 year", "Value traded", "Industry"]) await expect(list.getByRole("columnheader", { name: h, exact: true })).toHaveCount(1);
-  await expect(page).toHaveURL(/open=companies/);
   await sane(page, errors);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/heatmap-table-${info.project.name}.png`, fullPage: true });
 
