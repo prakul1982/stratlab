@@ -67,8 +67,9 @@ test("with no connection the idea box says so, not that the AI builder is away (
 });
 
 test("Paper trading starts a second session from its own page: an options strategy or a notebook (owner, 28 Oct)", () => {
-  const src = read("src/pages/PaperPage.tsx");
-  assert.match(src, /<CardHead title="Your sessions" actions=\{<NewSessionButtons \/>\} \/>/);
-  assert.match(src, /<Link className="btn sm" to="\/options">Build an options strategy<\/Link>/);
-  assert.match(src, /<Link className="btn quiet sm" to="\/notebooks">Paper trade a notebook<\/Link>/);
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  const src = read("src/components/paper/PaperList.tsx");
+  assert.match(src, /<NewSessionButtons \/>/);
+  assert.match(src, /<Link className="btn quiet" to="\/options">Build an options strategy<\/Link>/);
+  assert.match(src, /<Link className="btn sm" to="\/notebooks">Paper trade a notebook<\/Link>/);
 });

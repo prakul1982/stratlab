@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { clearFilters, typeCustom } from "./calm-kit";
 
 // F&O contract changes (Trade space): the dated list from the exchange's contract file and circulars (the fake world's,
 // made up around today's month: EXIDEIND and NUVAMA leave, NIFTY's lot goes 75 → 65, RELIANCE's 500 → 250), its
@@ -64,34 +65,51 @@ test("F&O contract changes: the dated list, filters, only mine, the alert and a 
   await expect(page.getByRole("heading", { name: "F&O changes", level: 1 })).toBeVisible();
   await page.getByRole("button", { name: "Where this comes from" }).click();
   await expect(page.getByTestId("fo-asof")).toContainText(/Contract file as of .*Circulars as of/);
-  const coming = page.getByRole("region", { name: "Every change" });      // one dated list: what is coming up is at its top
-  await expect(coming.getByText(/EXIDEIND leaves F&O\. The .* series, expiring .*, is the last one the contract file lists\./)).toBeVisible();
-  await expect(coming.getByText(/NIFTY's lot size goes from 75 to 65/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  // (updated on purpose, web249: a picture of the dates first, then the same changes as one table; the kinds, the reader's own stocks and the search are the page's drop-downs)
+  const all = page.getByRole("region", { name: "Every change" }), rows = all.locator("tbody tr[data-kind]");
+  await expect(all.getByText(/EXIDEIND leaves F&O\. The .* series, expiring .*, is the last one the contract file lists\./)).toBeVisible();
+  await expect(all.getByText(/NIFTY's lot size goes from 75 to 65/)).toBeVisible();
+  await expect(page.getByTestId("fo-line")).toContainText(/changes are still ahead/);
   if (phone) await touchable(page);
 
-  const all = page.getByRole("region", { name: "Every change" });
-  await all.getByRole("group", { name: "Kind of change" }).getByRole("button", { name: "Leaving" }).click();
-  await expect(all.locator(".fo-day .fo-row[data-kind=exit]").first()).toBeVisible();
-  await expect(all.locator(".fo-day .fo-row:not([data-kind=exit])")).toHaveCount(0);
-  // the exclusion circular is the source under each leaving line, as a link
-  const src = all.locator(".fo-row[data-symbol=EXIDEIND] .fo-sources").getByRole("link", { name: /Circular FAOP\/71001: Exclusion of EXIDEIND and NUVAMA from F&O segment/ });
-  await expect(src).toHaveAttribute("href", /FAOP71001\.pdf/);
-  await all.getByRole("button", { name: "All", exact: true }).click();
+  const lanes = page.getByTestId("fo-lanes");
+  await expect(lanes.locator("[data-lane=exit]")).toContainText("EXIDEIND");
+  await expect(lanes.locator("text.now")).toHaveText("Today");
+  await page.getByTestId("fo-kind").selectOption({ label: "Leaving" });
+  await expect(rows.first()).toHaveAttribute("data-kind", "exit");
+  await expect(all.locator("tbody tr[data-kind]:not([data-kind=exit])")).toHaveCount(0);
+  await expect(lanes.locator("[data-lane]")).toHaveCount(1);
+  // the exclusion circular is the source of each leaving line, as a link
+  await expect(all.locator("tr[data-symbol=EXIDEIND] .fo-sources").getByRole("link", { name: /Circular FAOP\/71001: Exclusion of EXIDEIND and NUVAMA from F&O segment/ })).toHaveAttribute("href", /FAOP71001\.pdf/);
+  await clearFilters(page);
 
-  await all.getByLabel("Find a symbol").fill("nifty");
-  await expect(all.locator(".fo-day .fo-row[data-symbol=NIFTY][data-kind=lot]")).toContainText("NIFTY's lot size goes from 75 to 65");
-  await expect(all.locator(".fo-day .fo-row[data-symbol=RELIANCE]")).toHaveCount(0);
-  await all.getByLabel("Find a symbol").fill("");
+  const find = page.getByLabel("Find a change");
+  await find.fill("nifty");
+  await expect(all.locator("tr[data-symbol=NIFTY][data-kind=lot]")).toContainText("NIFTY's lot size goes from 75 to 65");
+  await expect(all.locator("tr[data-symbol=RELIANCE]")).toHaveCount(0);
+  await clearFilters(page);
 
-  await all.getByLabel("Only my watchlist and sessions").check();
-  const rel = all.locator(".fo-day .fo-row[data-symbol=RELIANCE]");
+  // a mark pressed says its changes and shows them in the list
+  await lanes.locator("[data-lane=exit] .m", { hasText: "EXIDEIND" }).locator("circle:not(.hit)").click();
+  await lanes.getByRole("button", { name: "Show it in the list" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-symbol", "EXIDEIND");
+  await clearFilters(page);
+  await typeCustom(page, "fo-when", "2026-11-24", "2026-11-25");
+  await expect(all.locator("tbody tr[data-kind]:not([data-kind=lot])")).toHaveCount(0);
+  await clearFilters(page);
+
+  await page.getByTestId("fo-stock").selectOption("mine");
+  const rel = all.locator("tr[data-symbol=RELIANCE]");
   await expect(rel).toContainText("RELIANCE's lot size goes from 500 to 250");
   await expect(rel.getByText("Your watchlist or sessions")).toBeVisible();
-  await expect(all.locator(".fo-day .fo-row[data-symbol=NIFTY]")).toHaveCount(0);
+  await expect(all.locator("tr[data-symbol=NIFTY]")).toHaveCount(0);
   await sane(page, errors);
   await page.screenshot({ path: `${SHOTS}/fo-changes-${info.project.name}.png`, fullPage: true });
 
-  const alert = page.getByRole("region", { name: "Alert" }).getByRole("checkbox");
+  await page.getByTestId("fo-alert").click();
+  const alert = page.getByRole("checkbox", { name: /Tell me when a change touches/ });
   await expect(alert).not.toBeChecked();
   const saved = page.waitForResponse((r) => r.url().endsWith("/trade/fo-changes/alerts") && r.request().method() === "PUT");
   await alert.click();                            // saved first, then shown checked

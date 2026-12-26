@@ -2,19 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { fmtDate, money, price, tzLabel, when } from "../lib/format";
+import { fmtDate, money, pct, price, tzLabel, when } from "../lib/format";
 import { dayStat, upDown } from "../lib/tradeUi";
 import { HELP } from "../lib/help";
 import type { HeldGreeks, OptionSnapshot } from "../lib/types";
 import { OPTIONS_STOP_DIALOG } from "../lib/paperText";
 import { atExpiry, costsLine, flatLine, STT_NOTE, legName, legWords, levelText, priceGrid, type HeldLeg } from "../lib/options";
 import { ModelPanel, RollPreview, type ModelRow } from "../components/OptionModel";
-import { ChartEmpty, LineChart } from "../components/Charts";
+import { SessionPicture, usePaperFacts } from "../components/paper/SessionPicture";
+import { gainText } from "../lib/paperView";
 import { Info } from "../components/ui";
-import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, ErrorState, Notice, PageHeader, Skeleton, Stat, StatRow, type Column } from "../components/kit";
+import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, ErrorState, FactTable, Notice, PageHeader, Skeleton, type Column } from "../components/kit";
 import { Earlier, splitToday } from "../components/Earlier";
 import { contract, OrderList, ordersBetween, ordersSince } from "../components/OrderList";
-import { moneyCompact } from "../lib/chartFormat";
 import "./trade/trade.css";
 import "./trade/options.css";
 import "./trade/paper.css";
@@ -23,7 +23,6 @@ import { optionsMarket, sessionFeed } from "../lib/marketHours";
 const TZ = "Asia/Kolkata";
 const inr = (v: number | null | undefined) => money(v, "INR");
 const t = (iso: string) => when(iso, TZ, true);
-const tone = (n: number | null) => (n == null || n === 0 ? undefined : n > 0 ? ("up" as const) : ("down" as const));
 
 /* /options/s/:sid: one options paper session: its rules, the open trade, today's closed trades, the earlier ones, the model's
  * Greeks and payoff for what is open, and the account's curve. Built from the kit (components/kit). */
@@ -34,6 +33,7 @@ export function OptionsSession() {
   const nav = useNavigate();
   const [snap, setSnap] = useState<OptionSnapshot | null>(null);
   const [ask, setAsk] = useState<"stop" | "delete" | null>(null);
+  const facts = usePaperFacts();
   const [shown, setShown] = useState<Set<string>>(new Set());     // closed trades whose orders are open
   const toggle = (k: string) => setShown((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
@@ -81,8 +81,6 @@ export function OptionsSession() {
       // fills are in, so prices have been read: not "waiting for the first" (RC2A-032, the page opened before the first tick settled)
       : orders.length > 0 || p ? { text: "Reading the latest prices", tone: "plain" as const } : { text: "Waiting for the first prices", tone: "plain" as const };
 
-  // a few thousand rupees of movement on lakhs reads as one "₹5L" label on every tick: whole rupees then (RC2A-037, as Paper trading's chart does)
-  const eqSpan = snap.equity_curve.length ? Math.max(...snap.equity_curve.map((x) => x.eq), a.capital) - Math.min(...snap.equity_curve.map((x) => x.eq), a.capital) : 0;
   const stop = async () => {
     setAsk(null);
     try { await api(`/live/sessions/${sid}/stop`, { method: "POST" }); await load(); refreshMe(); } catch (e) { fail(e); }
@@ -91,6 +89,11 @@ export function OptionsSession() {
     setAsk(null);
     try { await api(`/live/sessions/${sid}`, { method: "DELETE" }); nav("/options"); } catch (e) { fail(e); }
   };
+
+  // today's result is the open trade alone before any trade has closed: one figure, not the same one twice (RC2A-037)
+  const day = running && p && !(a.today ?? 0) && !today.length ? null : dayStat(running, snap.status, a.today, p ? p.net : 0);
+  const fig = (k: string, v: number | null, text?: string | null) => ({ id: k, k, v: <span className={upDown(v ?? 0)}>{text ?? inr(v)}</span> });
+  const results = [fig("Open trade, after costs", p ? p.net : null, p ? null : "No open trade"), ...(day ? [fig(day.label, day.value ?? null, day.text)] : []), fig("All closed trades", a.realised)];
 
   type Leg = OptionSnapshot["legs"][number];
   const legCols: Column<Leg>[] = [
@@ -132,17 +135,11 @@ export function OptionsSession() {
         </Card>
       )}
 
-      <Card label="The account">
-        <StatRow label="Session results">
-          <Stat item label="Open trade, after costs" value={p ? inr(p.net) : "No open trade"} tone={tone(p ? p.net : null)} />
-          {/* today's result is the open trade alone before any trade has closed: one figure, not the same one twice (RC2A-037) */}
-          {(() => { const d = dayStat(running, snap.status, a.today, p ? p.net : 0);
-            if (running && p && !(a.today ?? 0) && !today.length) return null;
-            return <Stat item label={d.label} value={d.text ?? inr(d.value)} tone={tone(d.value)} />; })()}
-          <Stat item label="All closed trades" value={inr(a.realised)} tone={tone(a.realised)} />
-          <Stat item label="Paper account" value={inr(a.equity)} tone={tone(a.equity - a.capital)} />
-        </StatRow>
-      </Card>
+      <SessionPicture sid={sid} facts={facts} capital={a.capital} curve={snap.equity_curve} cur="INR" tz={TZ} intraday step="minute" info={`From the starting ${money(a.capital, "INR", 0)} of fake money, after costs.`}>
+        <div data-testid="opt-account"><p className="pp-k">Paper account</p><p className="pp-big">{inr(a.equity)}</p>
+          <p className={`pp-ch ${upDown(a.equity - a.capital)}`}>{gainText(a.equity - a.capital, "INR")} ({pct((a.equity / a.capital - 1) * 100, 2)})</p></div>
+        <FactTable label="Session results" itemHead="Item" figureHead="Figure" numeric rows={results} />
+      </SessionPicture>
 
       <section className="k-card rules-strip" aria-label="Rules">
         <CardHead title="Rules" level={3} />
@@ -200,14 +197,6 @@ export function OptionsSession() {
         </Card>
       )}
 
-      <Card label="Paper equity">
-        <CardHead level={3} title="Paper equity" />
-        {snap.equity_curve.length > 1 ? (
-          <LineChart ariaLabel="Paper account value" labels={snap.equity_curve.map((x) => t(x.t))} height={170} times={snap.equity_curve.map((x) => x.t)} tz={TZ}
-            format={(v) => inr(v)} axisFormat={(v) => (eqSpan < a.capital * 0.05 ? inr(v) : moneyCompact(v, "INR"))} baseline={a.capital}
-            lines={[{ label: "Account", values: snap.equity_curve.map((x) => x.eq), color: "var(--series-1)", width: 2 }]} />
-        ) : <ChartEmpty height={170}>Fills in minute by minute while the market is open.</ChartEmpty>}
-      </Card>
       {ask === "stop" && <ConfirmDialog title="Stop this session?" confirmLabel="Stop session" onConfirm={stop} onClose={() => setAsk(null)}>
         {OPTIONS_STOP_DIALOG}</ConfirmDialog>}
       {ask === "delete" && <ConfirmDialog title={`Delete "${snap.name}"?`} confirmLabel="Delete session" onConfirm={remove} onClose={() => setAsk(null)}>

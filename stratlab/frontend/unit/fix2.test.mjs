@@ -145,8 +145,9 @@ test("LIVE2-013: Free is priced in the money the paid cards are charged in", () 
 });
 
 test("LIVE2-014, 027, 033: no flat equity line for a session with no trades, the whole-market audit above the form, the dividends list asks again by itself", () => {
-  assert.match(read("src/pages/PaperPage.tsx"), /curve\.length > 1 && span > 0 \?/);
-  assert.match(read("src/pages/PaperPage.tsx"), /No trades yet: the account is still at the starting/);
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  assert.match(read("src/components/paper/SessionPicture.tsx"), /curve\.length > 1 && span > 0 \?/);
+  assert.match(read("src/components/paper/SessionPicture.tsx"), /No trades yet: the account is still at the starting/);
   const q = read("src/pages/admin/QualitySection.tsx");
   assert.ok(q.indexOf("<MarketAuditPanel") < q.indexOf("<AuditPanel"), "the whole-market result first");
   assert.doesNotMatch(read("src/pages/admin/AuditPanel.tsx"), /Running · up to date/);

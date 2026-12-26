@@ -82,8 +82,8 @@ test("LIVE10B-034: the tax report's sources line names the fund sales it counts 
 });
 
 test("LIVE10B-029: Open value says a sold position is a minus and keeps a decimal under 1% of the capital", () => {
-  const src = read("src/components/RiskOverview.tsx");
-  const body = src.slice(src.indexOf("function openNote("), src.indexOf("/** Every running paper session together"));
+  const src = read("src/components/paper/PaperPicture.tsx");
+  const body = src.slice(src.indexOf("function openNote("), src.indexOf("/** The figures under the picture"));
   const openNote = new Function(`return ${body.replace("function openNote(open: number, capital: number, fmt: (v: number) => string): string", "function (open, capital, fmt)")}`)();
   const fmt = (v) => `₹${v.toLocaleString("en-IN")}`;
   assert.equal(openNote(-4420, 1000000, fmt), "0.4% of ₹10,00,000: sold positions, what buying them back would cost now");

@@ -105,7 +105,7 @@ test("R13S-013: the axe items listed in the review", () => {
   assert.match(read("src/pages/ResearchScans.tsx"), /<div className="rot-legend" role="group" aria-label="Legend">/);
   const draw = read("src/charts/price/DrawToolbar.tsx");
   assert.doesNotMatch(draw, /Show all drawings" : "Hide all drawings"\} [^>]*pressed=/);          // a label that flips is not also a toggle
-  assert.match(read("src/pages/trade/FoChangesPage.tsx"), /<CardHead title="Alert" \/>/);
+  assert.match(read("src/pages/trade/FoChangesPage.tsx"), /<AlertPop [^\n]* label="Alert" /);       // (updated on purpose, web249: the alert is a button that opens a named box)
   assert.match(read("src/pages/trade/ReplayPage.tsx"), /<CardHead title="Unfinished" \/>/);
   assert.match(read("src/pages/trade/SignalsPage.tsx"), /<CardHead level=\{2\} title="Your webhook URL"/);
   assert.match(read("src/pages/admin/AuditPanel.tsx"), /"Whole-market findings by area" : "Data audit findings by area"/);

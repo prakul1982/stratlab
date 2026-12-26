@@ -46,7 +46,8 @@ test("MONEY-3: files are saved by one helper (in the page while clicked, address
 
 test("MONEY-4: a fold asked open later opens, and the stopped sessions are open when none is running", () => {
   assert.match(read("src/components/Earlier.tsx"), /useEffect\(\(\) => \{ if \(open\) setShown\(true\); \}, \[open\]\);/);
-  assert.match(read("src/pages/PaperPage.tsx"), /<Earlier label="Stopped sessions" count=\{stopped\.length\} open=\{!current\.length \|\| /);
+  // (updated on purpose, web249: the page lists the stopped ones when none runs; unit/paper-view.test.mjs runs that choice)
+  assert.match(read("src/components/paper/PaperList.tsx"), /pickSessions\(/);
 });
 
 test("MONEY-5: money forms say what is needed up front; funds at cost wait for a NAV; dividends on one date basis; Schedule FA says its rate and dividend source", () => {

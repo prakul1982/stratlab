@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { clearFilters, typeCustom } from "./calm-kit";
 
 // The per-stock desks on desktop and phone: stock futures (a Positioning tab), stock lending fees and margin funding
 // (with the MTF cost calculator). The fake world's exchange files are made up (backend/tests/fake_stock_desks.py):
@@ -66,13 +67,32 @@ test("stock futures: every F&O stock's buildup, rollover, basis and MWPL use, an
   await expect(page.getByRole("radiogroup", { name: "Positioning view" }).getByRole("radio", { name: "Index and participants" })).toBeVisible();
   await expect(page.getByTestId("sf-status")).toContainText("trading days of history");
 
-  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: /^MWPL 80%\+/ }).click();
+  // (updated on purpose, web249: the six groups are the Buildup, Limit used and Expiry drop-downs, and any column sorts by its header)
+  await page.getByTestId("sf-m").selectOption("80");
   await expect(table.locator("tr[data-stock=SAIL], tr[data-stock=AMBUJACEM]")).not.toHaveCount(0);
   await expect(table.locator("tr[data-stock=RELIANCE]")).toHaveCount(0);
-  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: /^All/ }).click();
-  await page.getByLabel("Sort by").selectOption("m");
-  await expect(rows.first()).toHaveAttribute("data-stock", "AMBUJACEM");
+  await page.getByTestId("sf-m").selectOption("");
+  await page.getByTestId("sf-b").selectOption("LB");
+  await expect(table.locator("tr[data-stock=RELIANCE]")).toBeVisible();
+  await expect(table.locator("tr[data-stock=AMBUJACEM]")).toHaveCount(0);
+  await clearFilters(page);
+  await expect(rows).toHaveCount(9);
+  if (!phone) { await table.getByRole("button", { name: "Sort Limit used" }).click(); await expect(rows.first()).toHaveAttribute("data-stock", "AMBUJACEM"); }
 
+  // the picture: a circle a stock, its axes the reader's, one month's open interest instead of all, and a filter set saved
+  const dots = page.getByTestId("sf-scatter");
+  await expect(dots).toHaveAttribute("data-n", "9");
+  await page.getByTestId("sf-across").selectOption("r");
+  await expect(page.getByRole("heading", { name: "Later months against open interest change" })).toBeVisible();
+  await page.getByTestId("sf-across").selectOption("pc");
+  await typeCustom(page, "sf-m", "95", "");
+  await expect(rows).toHaveCount(1);
+  await page.getByTestId("save-search").click();
+  await expect(page.getByTestId("saved-mark")).toBeVisible();
+  await clearFilters(page);
+  await page.getByTestId("sf-month").selectOption("next");
+  await expect(page.getByTestId("sf-picture")).toContainText("Open interest in the next month");
+  await clearFilters(page);
   await table.getByRole("link", { name: "RELIANCE" }).click();
   await expect(page).toHaveURL(/s=RELIANCE/);
   const panel = page.locator("#sf-detail");
@@ -140,4 +160,17 @@ test("margin funding: the market's book, your stocks, one stock and your own MTF
   await expect(out).toContainText("₹1,018.49");               // the price that covers the interest
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/margin-funding-${info.project.name}.png`, fullPage: true });
   await sane(page, errors);
+});
+
+// web249: on a Free account the plan's note widens the heading, and the sentence under the title moved up beside it
+test("a Free account's page has its title and the line under it as every other plan has them, and the plan's note under both", async ({ page }, info) => {
+  test.skip(info.project.name.includes("phone"), "one column on a phone");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.addInitScript(() => { localStorage.setItem("sb-demo-auth-token", JSON.stringify({ access_token: "free-token", token_type: "bearer", expires_in: 86400, expires_at: 4102444800, refresh_token: "r", user: { id: "u-free", aud: "authenticated", email: "free@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } })); localStorage.setItem("stratlab.tour.v1", "1"); });
+  await page.goto("/trade/positioning/stocks");
+  await expect(page.getByText(/Part of this page is on the Basic plan/)).toBeVisible({ timeout: 30_000 });
+  const head = page.locator(".calm-head"), at = async (s: string) => (await head.locator(s).first().boundingBox())!;
+  const title = await at("h1"), line = await at(".k-lede"), note = await at(".page-lock-slot");
+  expect(line.y).toBeGreaterThanOrEqual(title.y + title.height - 4);
+  expect(note.y).toBeGreaterThanOrEqual(line.y + line.height);
 });

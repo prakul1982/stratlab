@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { Card, EmptyState } from "../../components/kit";
-import { Dumbbells, FigureStrip, Key, MadeOf, Pick, ViewControls, type Pair } from "../../components/viz";
+import { Dumbbells, FigureStrip, Key, MadeOf, Pick, ViewControls, type DumbbellPair } from "../../components/viz";
 import { dateOnly, inr, pct, pctPlain, signTone } from "../../lib/format";
 import { aheadOf, besideOf, FUND_SIZES, FUND_SORTS, FUND_VS, FUND_YEARS, fundName, kinds, sums, type Benches, type FundLine, type FundView } from "../../lib/myFunds";
 
@@ -14,7 +14,7 @@ export function FundsPicture({ rows, whole, xirr, navWhen, bench, failed, view: 
   const t = whole ?? sums(rows), of = (key: string) => bench?.schemes[key], wait = !bench && !failed, period = FUND_YEARS.find((y) => y.value === f.years)!.label, own = f.vs !== "kind";
   const n = aheadOf(rows, f, of), top = Math.max(0, ...rows.map((s) => (f.size === "invested" ? s.invested : s.value) ?? 0));
   const share = kinds(rows), a = own ? "its index" : "funds of its kind";
-  const pairs: Pair[] = rows.map((s) => {
+  const pairs: DumbbellPair[] = rows.map((s) => {
     const b = of(s.key), g = besideOf(b, f.years, f.vs), mark = own ? b?.index : b ? `The average of ${s.sub || "its kind"}` : null, big = (f.size === "invested" ? s.invested : s.value) ?? 0;
     return { id: s.key, name: fundName(s.name), note: wait ? "Its index is being read" : mark ?? "No index published for it", value: g?.back ?? null, mark: g?.mark ?? null, size: f.size === "same" || !top ? 0.4 : Math.sqrt(big / top),
       text: g ? `${pct(g.gap, 1)}${f.years === "1" ? "" : " a year"}` : "", none: b?.returns && Object.keys(b.returns).length ? `No figure for ${period}` : "Not in the published table",

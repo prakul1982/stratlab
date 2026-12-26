@@ -53,7 +53,7 @@ test("R11P-007: a long link in a provider's error is cut to its address on Syste
 
 test("R11P-009: the journal's strength-of-evidence dots are an image with its label", () => {
   assert.match(read("src/pages/trade/JournalPage.tsx"), /<div className="dots" role="img" aria-label=\{checksLine\(v\.passed, v\.total\)\}>/);
-  assert.match(read("src/pages/ExperimentPage.tsx"), /<div className="dots" role="img" aria-label=/);       // the other use of the same dots
+  assert.match(read("src/components/test/FourChecks.tsx"), /<span className="dots" role="img" aria-label=/);       // the other use of the same dots
 });
 
 test("R11P-010: a change that rounds to zero is flat, not up", async () => {

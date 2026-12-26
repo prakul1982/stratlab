@@ -173,7 +173,7 @@ class OptionSession:
                 "legs": e.legs_view(q), "position": _position(e, q),
                 "events": e.events[-200:], "trades": e.trades[-100:], "equity_curve": self.equity_curve,
                 "day_equity": risk.note_days(self.day_equity, self.equity_curve), "closed": risk.closed_list(e.trades),
-                "account": account(e, q),
+                "account": account(e, q), "charges": paid(e),
                 "signal": None if not self.signal else {**self.signal.view(), "name": self.strategy.signal.name,
                                                         "short": self.strategy.signal.short},
             }
@@ -188,6 +188,13 @@ def _position(e: OptionsEngine, q: dict) -> dict | None:
             "mtm": round(m, 2), "costs": round(p["costs"], 2), "net": round(m - p["costs"], 2),
             "best": p["peak"], "worst": p["low"], "rolls": p["rolls"], "units": p["units"], "orders": p["orders"],
             "expiry": p["expiry"], "dir": p.get("dir"), "held": p.get("held")}
+
+
+def paid(e: OptionsEngine) -> float | None:
+    """The charges of every trade closed and of the one open; None once the trades kept (the newest 500) aren't all of them."""
+    if e.trade_count > len(e.trades):
+        return None
+    return round(sum(float(t.get("costs") or 0) for t in e.trades) + (e.pos["costs"] if e.pos else 0.0), 2)
 
 
 def account(e: OptionsEngine, q: dict | None) -> dict:
@@ -216,4 +223,5 @@ def stopped_snapshot(row: dict, now: datetime | None = None) -> dict:
             "stop_reason": row.get("stop_reason"), "instrument": row["instrument"], "strategy": row["strategy"],
             "started_at": row["started_at"], "stopped_at": row.get("stopped_at"), "spot": None, "fresh": False,
             "legs": e.legs_view({}), "position": _position(e, {}), "events": e.events[-200:], "trades": e.trades[-100:],
-            "equity_curve": st.get("equity_curve", []), "account": acct, "note": ""}
+            "equity_curve": st.get("equity_curve", []), "account": acct, "note": "", "charges": paid(e), "day_equity": st.get("day_equity") or {},
+            "closed": risk.closed_list(e.trades)}

@@ -4,6 +4,7 @@
 .viz-scatter text { fill: var(--muted); font: 400 12.5px var(--sans); }
 .viz-scatter text.viz-name { fill: var(--ink); font-weight: 500; font-size: 12px; pointer-events: none; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 .viz-scatter text.viz-strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
+.viz-scatter text.viz-corner { fill: var(--ink-2); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; pointer-events: none; }
 .viz-scatter .viz-tip strong { font-weight: 600; color: var(--ink); }
 .viz-grid { stroke: var(--line); } .viz-zero { stroke: var(--line-2); }
 .viz-pt { fill: var(--blue); fill-opacity: .72; cursor: pointer; }
@@ -54,6 +55,7 @@ button.viz-pick { font-family: var(--sans); }
 .viz-lfill { fill: var(--series-1); fill-opacity: .14; } .viz-lfill.s2 { fill: var(--series-2); } .viz-lfill.s3 { fill: var(--series-3); } .viz-lfill.s4 { fill: var(--series-4); } .viz-lfill.up { fill: var(--up); } .viz-lfill.down { fill: var(--down); }
 .viz-lfill.strong { fill-opacity: .45; } .viz-l.thin { stroke-width: 1; }
 .viz-lend { fill: var(--series-1); stroke: var(--card); stroke-width: 1.5; } .viz-lend.s2 { fill: var(--series-2); } .viz-lend.s3 { fill: var(--series-3); } .viz-lend.s4 { fill: var(--series-4); } .viz-lend.up { fill: var(--up); } .viz-lend.down { fill: var(--down); } .viz-lend.ink { fill: var(--ink); } .viz-lend.muted { fill: var(--dash); }
+.viz-ldots > circle { fill: var(--muted); stroke: var(--card); stroke-width: 1.5; } .viz-ldots > .up { fill: var(--up); } .viz-ldots > .down { fill: var(--down); }
 .viz-lines text.viz-ltext { font-weight: 600; fill: var(--series-1); paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
 .viz-lines text.viz-ltext.s2 { fill: var(--series-2); } .viz-lines text.viz-ltext.s3 { fill: var(--series-3); } .viz-lines text.viz-ltext.s4 { fill: var(--series-4); } .viz-lines text.viz-ltext.up { fill: var(--up); } .viz-lines text.viz-ltext.down { fill: var(--down); } .viz-lines text.viz-ltext:is(.ink, .muted) { fill: var(--ink); }
 .viz-keys i.ink { background: var(--ink); } .viz-keys i.muted { background: var(--dash); }

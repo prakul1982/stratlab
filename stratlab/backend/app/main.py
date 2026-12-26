@@ -44,7 +44,7 @@ from pydantic import BaseModel, Field, ValidationError
 from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
-from . import closes, holdings, holdings_file, holdings_history, instrument_kinds, money_calendar, quote_share, tax_brokers, tax_export, tax_lots, tax_total
+from . import closes, holdings, holdings_file, holdings_history, instrument_kinds, money_calendar, paper_view, quote_share, tax_brokers, tax_export, tax_lots, tax_total
 from . import autofix, daily_reads, job_status, job_watch, source_health, typed_tables
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
@@ -2352,7 +2352,7 @@ def get_notebook(profile, nid: str) -> dict:
 
 
 def save_notebook(profile, nb: dict) -> dict:
-    body = {k: nb.get(k) for k in ("kind", "question", "notes", "strategy", "instrument", "experiments", "summary", "pinned", "group", "gaps", "next_v")}
+    body = {k: nb.get(k) for k in ("kind", "question", "notes", "strategy", "instrument", "experiments", "summary", "pinned", "group", "gaps", "next_v", "folder")}
     body["kind"] = "notebook"
     body["tf"] = (nb.get("strategy") or {}).get("tf")
     inst = nb.get("instrument") or {}
@@ -2389,13 +2389,19 @@ def list_notebooks(profile=Depends(current_profile)):
             r.update({"question": r.get("name"), "summary": research.summary([]),
                       "instrument": {"id": f"IN:{r['instrument_token']}"} if r.get("instrument_token") else None})
         row = {**{k: r.get(k) for k in ("id", "name", "question", "instrument", "summary", "updated_at", "tf")},
-               "pinned": r.get("pinned") in (True, "true")}
+               "pinned": r.get("pinned") in (True, "true"), "folder": r.get("folder") or None}
         g = r.get("group")
         if isinstance(g, dict) and g.get("members"):
             row["instrument"] = {"id": f"GROUP:{g.get('id')}", "symbol": f"{g.get('name')} ({len(g['members'])})", "market": g.get("market"), "type": "GROUP"}
         out.append(row)
     out.sort(key=lambda n: not n["pinned"])      # pinned first, most recent first within each group
     return out
+
+
+@app.get("/notebooks/lines")
+def notebook_lines(profile=Depends(current_profile)):
+    """Each notebook's last run drawn small: its line and buying and holding's in percent, its figures and its four checks (GET /notebooks has the rest)."""
+    return {"runs": {r["id"]: x for r in db.list_notebook_runs(profile["id"]) if (x := research.small_run(r))}}
 
 
 def unique_name(profile, name: str) -> str:
@@ -2480,6 +2486,8 @@ def update_notebook(nid: str, req: NotebookReq, profile=Depends(current_profile)
         nb["instrument"] = instrument_summary(req.instrument or None, req.currency)
     if req.pinned is not None:
         nb["pinned"] = req.pinned
+    if req.folder is not None:
+        nb["folder"] = " ".join(req.folder.split()) or None
     if req.instrument is not None or req.clearGroup:
         nb.pop("group", None)                 # picking one instrument replaces a group
     if req.group is not None:
@@ -2511,7 +2519,7 @@ def duplicate_notebook(nid: str, profile=Depends(current_profile)):
     copy = {"name": f"{nb.get('name') or 'Notebook'} (copy)"[:80], "question": nb.get("question") or "",
             "notes": nb.get("notes") or "", "strategy": nb.get("strategy"), "instrument": nb.get("instrument"),
             "experiments": [], "summary": research.summary([])}
-    for k in ("group", "gaps"):
+    for k in ("group", "gaps", "folder"):
         if nb.get(k):
             copy[k] = nb[k]
     return ok(save_notebook(profile, copy))
@@ -7688,23 +7696,32 @@ def start_live_group(req: GroupLiveReq, profile=Depends(current_profile)):
 
 
 @app.get("/live/overview")
-def live_overview(profile=Depends(current_profile)):
-    """Every running paper session together: open value, today, total P&L, worst day, deepest fall."""
-    snaps = []
+def live_overview(rows: bool = False, profile=Depends(current_profile)):
+    """Every running paper session together: open value, today, total P&L, worst day, deepest fall. `rows`: with every session of the person's, the stopped ones
+    too, as a row with its value at each day's close and what holding the share would have been worth (the page's picture, paper_view.py)."""
+    snaps, live = [], []
     for s in manager.user_running(profile["id"]):
         try:
             snaps.append(s.snapshot())
+            live.append((snaps[-1], list(getattr(s, "bars", None) or [])))
         except Exception as e:
             print("overview: snapshot failed:", s.id, e)
+    listed = db.user_sessions(profile["id"]) if rows or not leader.leading() else []
     if not leader.leading():      # another container runs the sessions: their last saved state
-        for r in db.user_sessions(profile["id"]):
+        for r in listed:
             row = db.get_session_row(profile["id"], r["id"]) if r["status"] == "running" else None
             if row and row.get("status") == "running":
                 try:
                     snaps.append(stored_snapshot(row))
+                    live.append((snaps[-1], snaps[-1].get("bars")))
                 except Exception as e:
                     print("overview: stored snapshot failed:", r["id"], e)
-    return risk.summary(snaps, datetime.now(IST).date().isoformat())
+    today = datetime.now(IST).date().isoformat()
+    out = risk.summary(snaps, today)
+    if rows:
+        ended = [(r["id"], r.get("stopped_at")) for r in listed if r["status"] not in ("running", "paused")]
+        out["rows"] = paper_view.rows(live, ended, lambda ids: db.session_rows(profile["id"], ids), stored_snapshot, today)
+    return out
 
 
 @app.get("/live/sessions")

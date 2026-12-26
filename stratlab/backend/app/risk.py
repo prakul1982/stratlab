@@ -22,6 +22,9 @@ def _currency(snap: dict) -> str:
     return inst.get("currency") or ("INR" if inst.get("market", "IN") == "IN" else "USD")
 
 
+currency_of = _currency
+
+
 def open_value(snap: dict) -> float:
     """What the open positions are worth now: shares or coins at the last price, option legs at their marks. A sold option
     or a short position counts as minus, what buying it back would cost (LIVE10B-029: a short straddle's ₹4,420 read as
@@ -96,6 +99,19 @@ def _series(s: dict, cap: float, eq: float, today: str) -> tuple[dict[str, float
         closes[today] = eq - cap
     points += [(d + END, v) for d, v in closes.items()]
     return closes, sorted(points), complete
+
+
+def day_values(snap: dict, today: str) -> list[list]:
+    """[[day, the account's value at its close]] from a session's first day, oldest first (the page's lines); the latest day is its value now."""
+    acct = snap.get("account") or {}
+    cap = float(acct.get("capital") or 0)
+    eq = float(acct["equity"]) if acct.get("equity") is not None else cap
+    closes, _, complete = _series(snap, cap, eq, today)
+    start = str(snap.get("started_at") or "")[:10]
+    out = [[d, round(cap + v, 2)] for d, v in sorted(closes.items())]
+    if complete and start and (not out or out[0][0] > start):
+        out.insert(0, [start, round(cap, 2)])
+    return out
 
 
 def _carry(series: dict[str, float] | list[tuple[str, float]], at: str, seed: float) -> float:

@@ -428,7 +428,7 @@ class SignalSession:
                     "feed_connected": self.feed_ok if self.polled else self.mgr.hub.connected,
                     "market_open": market_open(self.inst, datetime.now(timezone.utc), self.session_kind),
                     "events": self.events[-200:], "signals": self.signals[-200:], "equity_curve": self.equity_curve,
-                    "trade_list": self.trades[-200:], "costs": C.breakdown(self.cost_items),
+                    "trade_list": self.trades[-200:], "costs": C.breakdown(self.cost_items), "charges": C.charges(self.cost_items),
                     "account": {"capital": self.capital, "equity": eq, "cash": self.cash, "qty": abs(self.pos),
                                 "entry": self.avg if self.pos else None, "side": "short" if self.pos < 0 else "long",
                                 "unrealised": self.pos * ((px or self.avg) - self.avg) - self.entry_cost if self.pos else 0.0,    # net of the entry's costs, as equity is
@@ -452,7 +452,7 @@ def stopped_snapshot(row: dict) -> dict:
             "instrument": inst, "settings": settings, "started_at": row.get("started_at"), "stopped_at": row.get("stopped_at"),
             "last_price": st.get("last_price"), "last_tick_at": None, "feed_connected": False, "market_open": False,
             "events": (st.get("events") or [])[-200:], "signals": (st.get("signals") or [])[-200:],
-            "equity_curve": st.get("equity_curve") or [], "trade_list": trades[-200:], "costs": C.breakdown(st.get("cost_items") or {}),
+            "equity_curve": st.get("equity_curve") or [], "trade_list": trades[-200:], "costs": C.breakdown(st.get("cost_items") or {}), "charges": C.charges(st.get("cost_items")),
             "account": {"capital": cap, "equity": cash + pos * last, "cash": cash, "qty": abs(pos), "entry": avg if pos else None,
                         "side": "short" if pos < 0 else "long",
                         "unrealised": pos * (last - avg) - float(st.get("entry_cost") or 0.0) if pos else 0.0,

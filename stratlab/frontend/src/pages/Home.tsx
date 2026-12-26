@@ -1,10 +1,9 @@
 import { Explore } from "../components/Explore";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { findPrefill, type Prefill } from "../lib/prefill";
 import { useApp } from "../lib/app";
-import { ago } from "../lib/format";
 import { blankStrategy, parseStrategyText, riskForCurrency, followNames, STARTERS } from "../lib/rules";
 import type { Instrument, Notebook } from "../lib/types";
 import { HELP } from "../lib/help";
@@ -12,9 +11,8 @@ import { sipTestLink } from "../lib/sip";
 import { InstrumentSearch } from "../components/InstrumentSearch";
 import { IdeaComposer, type Built } from "../components/IdeaComposer";
 import { ImportStrategy } from "../components/ImportStrategy";
-import { Pin, Search, Upload } from "../components/Icons";
-import { VerdictBadge } from "../components/ui";
-import { Badge, Card, CardHead, ChipBar, DataTable, EmptyState, ErrorState, Notice, PageHeader, Seg, Skeleton, type Column } from "../components/kit";
+import { Upload } from "../components/Icons";
+import { Badge, Card, CardHead, ChipBar, Notice, PageHeader } from "../components/kit";
 import "./trade/trade.css";
 import { scrollBehavior } from "../lib/motion";
 import { offlineTail, searchableNow, storedDailyLine } from "../lib/dataBack";
@@ -248,83 +246,6 @@ export function NewNotebook({ hide = [] }: { hide?: string[] }) {
       </section>
       {/* the import button is in the header and the library is in the menu: each is offered once here (LIVE1A-003) */}
       <Explore title="More you can do" hide={[...hide, "/import", "/library"]} space="trade" />
-    </div>
-  );
-}
-
-const VERDICT_RANK: Record<string, number> = { edge: 0, mixed: 1, not_enough: 2, luck: 3, no_edge: 4 };
-type Sort = "recent" | "name" | "verdict";
-
-export function NotebooksHome() {
-  const { notebooks, notebooksFailed, refreshNotebooks, fail } = useApp();
-  const nav = useNavigate();
-  const [q, setQ] = useState("");
-  const [sort, setSort] = useState<Sort>(() => { try { return (localStorage.getItem("stratlab.nbSort") as Sort) || "recent"; } catch { return "recent"; } });
-  useEffect(() => { try { localStorage.setItem("stratlab.nbSort", sort); } catch { /* private mode */ } }, [sort]);
-  const shown = useMemo(() => {
-    const words = q.trim().toLowerCase();
-    const rows = (notebooks ?? []).filter((n) => !words || [n.name, n.question, n.instrument && "symbol" in n.instrument ? n.instrument.symbol : ""]
-      .join(" ").toLowerCase().includes(words));
-    const key = (n: (typeof rows)[number]) => sort === "name" ? n.name.toLowerCase()
-      : sort === "verdict" ? String(VERDICT_RANK[n.summary?.last_verdict ?? ""] ?? 9) : "";
-    // pinned first; within each group keep the server's most-recent-first order unless sorting by name or verdict
-    return [...rows].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (sort === "recent" ? 0 : key(a).localeCompare(key(b))));
-  }, [notebooks, q, sort]);
-  if (notebooks === null) return <div className="k-page"><PageHeader eyebrow="Trade · Strategies" title="Your notebooks" /><Card><Skeleton label="Opening your notebooks" onRetry={() => { void refreshNotebooks(); }} /></Card></div>;
-  if (notebooksFailed && notebooks.length === 0) return (
-    <div className="k-page"><PageHeader eyebrow="Trade · Strategies" title="Your notebooks" />
-      <ErrorState title="Your notebooks couldn't be read" action={{ label: "Try again", onClick: () => { void refreshNotebooks(); } }}>Nothing was changed. Check your connection and try again.</ErrorState></div>
-  );
-  // /notebooks is always the list (the menu's "Notebooks"); with none yet it says so and offers the first, on /new
-  if (notebooks.length === 0) return (
-    <div className="k-page">
-      <PageHeader eyebrow="Trade · Strategies" title="Your notebooks" lede="Each notebook holds one idea: its rules, every test run on real prices after costs, and the verdict." />
-      <EmptyState title="No notebooks yet" action={{ label: "Test your first idea", to: "/new" }}>
-        Describe a trading idea in plain words; StratLab turns it into rules and tests it on years of real prices.
-      </EmptyState>
-    </div>
-  );
-
-  const togglePin = async (id: string, pinned: boolean) => {
-    try { await api(`/notebooks/${id}`, { method: "PUT", body: { pinned } }); await refreshNotebooks(); } catch (e) { fail(e); }
-  };
-
-  return (
-    <div className="k-page">
-      <PageHeader eyebrow="Trade · Strategies" title="Your notebooks"
-        lede="Each notebook holds one idea: its rules, every test run on real prices after costs, and the verdict."
-        actions={<button type="button" className="btn" onClick={() => nav("/new")}>Test a new idea</button>} />
-      {notebooks.length > 3 && (
-        <div className="k-toolbar">
-          <label className="k-search">
-            <Search size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a notebook: name, stock or question" aria-label="Search notebooks" />
-          </label>
-          <Seg label="Sort notebooks" options={[{ value: "recent", label: "Recent" }, { value: "name", label: "Name" }, { value: "verdict", label: "Best verdict" }]} value={sort} onChange={(v) => setSort(v as Sort)} />
-        </div>
-      )}
-      {shown.length === 0 && <EmptyState title={`No notebooks match "${q}"`}>Try a stock symbol or a word from the question.</EmptyState>}
-      {/* one table, a row a notebook (TABLES EVERYWHERE, owner 4 Nov: the notebooks were a grid of cards): its name and question,
-          what it was last tested on, its last verdict, how many experiments and when, and the pin; a phone stacks each row as a card */}
-      {shown.length > 0 && (
-        <Card label="Notebooks">
-          <DataTable label="Your notebooks" rows={shown} rowKey={(n) => n.id} stack columns={([
-            { key: "name", header: "Notebook", rowHeader: true, wrap: true, cell: (n) => {
-              const question = n.question && n.question.trim() !== n.name.trim() ? n.question : "";
-              return <span className="k-stack k-tight"><Link to={`/n/${n.id}`} className="k-title-link nb-name">{n.name}</Link>
-                {question && <span className="k-note nb-question" title={question}>{question}</span>}</span>;
-            } },
-            { key: "inst", header: "Tested on", cell: (n) => (n.instrument && "symbol" in n.instrument ? n.instrument.symbol : <span className="k-muted">Not picked yet</span>) },
-            { key: "verdict", header: "Last verdict", wrap: true, cell: (n) => <VerdictBadge v={n.summary?.last_verdict} /> },
-            { key: "exp", header: "Experiments", numeric: true, cell: (n) => n.summary?.experiments ?? 0 },
-            { key: "upd", header: "Updated", cell: (n) => ago(n.updated_at) },
-            { key: "pin", header: "", action: true, corner: true, cell: (n) => (
-              <button type="button" className={`k-pin${n.pinned ? " on" : ""}`} aria-pressed={!!n.pinned} aria-label={n.pinned ? `Unpin ${n.name}` : `Pin ${n.name} to the top`}
-                title={n.pinned ? "Unpin it" : "Keep it at the top of the list"} onClick={() => togglePin(n.id, !n.pinned)}><Pin size={16} filled={!!n.pinned} /></button>) },
-          ] as Column<(typeof shown)[number]>[])} />
-        </Card>
-      )}
-      {/* LIVE7B-014: no "19 tools" table under the list: it was the side menu again */}
     </div>
   );
 }

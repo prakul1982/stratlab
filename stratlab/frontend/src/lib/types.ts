@@ -125,7 +125,7 @@ export interface NotebookSummary { experiments: number; last_verdict: VerdictKin
   /** the last run was saved by an older version and its figures contradict each other, so none are shown (R38-001) */ last_legacy?: boolean }
 export interface NotebookItem {
   id: string; name: string; question: string | null; instrument: Instrument | { id: string } | null;
-  summary: NotebookSummary | null; updated_at: string; tf?: Tf | null; pinned?: boolean;
+  summary: NotebookSummary | null; updated_at: string; tf?: Tf | null; pinned?: boolean; /** the person's own name for a set of notebooks */ folder?: string | null;
 }
 export interface Notebook extends NotebookItem {
   kind: "notebook"; notes: string; strategy: Strategy; instrument: Instrument | null; experiments: Experiment[];
@@ -247,7 +247,7 @@ export interface LiveSnapshot {
   instrument: Instrument; strategy: Strategy; started_at: string; stopped_at?: string | null;
   last_price?: number | null; last_tick_at?: string | null; feed_connected?: boolean;
   bars: { t: string; o: number; h: number; l: number; c: number }[]; forming?: { t: string; o?: number; h?: number; l?: number; c: number } | null;
-  overlays: Record<string, (number | null)[]>; events: LiveEvent[]; equity_curve: { t: string; eq: number }[];
+  overlays: Record<string, (number | null)[]>; events: LiveEvent[]; equity_curve: { t: string; eq: number }[]; /** brokerage, taxes and fees paid so far; an older server sends none */ charges?: number | null;
   account: { capital: number; equity: number; cash: number; qty: number; entry?: number | null; stop?: number | null;
     target?: number | null; unrealised: number; realised: number; trades: number; wins: number;
     side?: "long" | "short"; valued_at?: number | null; emptied_on?: string | null };
@@ -360,7 +360,9 @@ export interface OptionSnapshot {
 /** feat109: an options backtest on end-of-day prices (backend/app/options/backtest.py). */
 export interface OptBtTrade {
   entry_t: string; exit_t: string | null; expiry: string; held: number; premium: number; gross: number; costs: number; pnl: number;
-  why: string; part: "built" | "unseen"; lot: number; atm: number | null; settle?: number | null;
+  why: string; part: "built" | "unseen"; lot: number; atm: number | null; settle?: number | null; forward?: number | null;
+  /** how far the underlying went while it was held, in percent; missing on the sample, read off `settle` and `forward` */ move?: number | null;
+  legs?: { side: "buy" | "sell"; opt: "CE" | "PE"; strike: number; qty: number; lots: number; entry: number; exit: number | null }[];
 }
 export interface OptBtCycle { expiry: string; trades: number; premium: number; gross: number; costs: number; pnl: number; open: boolean; first: string; last: string | null }
 export interface OptBtResult {

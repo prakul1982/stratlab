@@ -34,7 +34,7 @@ test("USD/INR and Gold say 'today' beside the indices' labels (R77-006)", () => 
 });
 
 test("a paper fall that held to the close is said once (R77-007)", () => {
-  const src = read("src/components/RiskOverview.tsx");
-  assert.match(src, /c\.deepest_fall\.day_close === c\.deepest_fall\.pnl/);
+  const src = read("src/components/paper/PaperPicture.tsx");
+  assert.match(src, /f\.day_close === f\.pnl/);
   assert.match(src, /and held to the close`/);
 });

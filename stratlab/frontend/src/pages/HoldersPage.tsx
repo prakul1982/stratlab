@@ -203,7 +203,7 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
         <>
           {/* the button beside the box, so the open list of names never covers it (DF-019) */}
           <form className="holder-search" role="search" aria-label="Search a holder" onSubmit={search}>
-            <Suggest label="Holder's name" value={q} placeholder="A fund or a person, three letters in" load={holderNames} onText={setText} onPick={(s) => seek(s.label)} />
+            <Suggest label="Holder's name" value={q} placeholder="A fund or a person" load={holderNames} onText={setText} onPick={(s) => seek(s.label)} />
             <button className="btn" type="submit" disabled={busy}>Search</button>
           </form>
           {asks && <FilterBar onReset={clear} chips={chips}>

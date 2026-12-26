@@ -120,7 +120,8 @@ test("a note column only some rows fill goes under the items, on every screen (L
 
 test("an empty state's second way to start is a quiet button beside the first, not a link in the sentence (LIVE3-022)", () => {
   assert.match(read("src/components/kit/States.tsx"), /\{action && also \? <div className="k-row k-state-acts"><Action a=\{action\} \/><Action a=\{also\} quiet \/><\/div>/);
-  const paper = read("src/pages/PaperPage.tsx");
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  const paper = read("src/components/paper/PaperList.tsx");
   assert.match(paper, /action=\{\{ label: "Go to your notebooks", to: "\/notebooks" \}\} also=\{\{ label: "Build an options strategy", to: "\/options" \}\}/);
   // no empty state in the app keeps a starting route as a link inside its sentence while it has a button
   const fs2 = fs.readdirSync(new URL("../src/pages", import.meta.url), { recursive: true }).filter((f) => f.endsWith(".tsx"));

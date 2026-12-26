@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // An experiment's page tells one consistent story: one block of next steps, the open trade counted the same way in the
 // header and the trade list, the unseen-data parts adding up to the trades, forex quoted to 5 decimals without a volume
@@ -33,16 +34,18 @@ test("experiment page: one next-step block, counts that add up, forex decimals a
   // no weekend candles for a weekday market
   for (const t of exp.trades) expect(new Date(`${t.entry_t.slice(0, 10)}T12:00:00Z`).getUTCDay() % 6, `${t.entry_t} is a weekend`).not.toBe(0);
   const errors = await open(page, `/n/${nb.id}/e/1`);
-  await expect(page.locator(".verdict-head")).toBeVisible({ timeout: 30_000 });
+  // (updated on purpose, web249: the verdict is the page's title)
+  await expect(page.getByTestId("run-picture")).toBeVisible({ timeout: 30_000 });
 
   // one place for what to do next
-  await expect(page.getByRole("region", { name: "Next step", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("toolbar", { name: "Next step" })).toHaveCount(1);
   await expect(page.getByText("What to try next")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Next experiment →" })).toHaveCount(0);
 
   // the verdict states the comparison with buying and holding once, in its headline (VR1-062: the sentence under it said it again), and The numbers give both figures
-  await expect(page.locator(".k-verdict-hero")).toContainText(/buy and hold/i);
-  await expect(page.locator(".k-verdict-hero")).not.toContainText("buying and holding over the same period");
+  // (a run that lost money says that in the title and the comparison on the line under it)
+  await expect(page.getByTestId("verdict-line").or(page.getByRole("heading", { level: 1 })).filter({ hasText: /buy and hold/i })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "The verdict", exact: true })).not.toContainText("buying and holding over the same period");
   await expect(page.getByRole("region", { name: "The numbers", exact: true })).toContainText("Buy and hold");
 
   // the open trade is counted the same way in the header and the trade list
@@ -65,6 +68,7 @@ test("experiment page: one next-step block, counts that add up, forex decimals a
   const full = trades.getByRole("radio", { name: "Every detail" });
   if (await full.isVisible()) await full.click();
   await expect(trades.locator("td").filter({ hasText: /^\$\d\.\d{5}$/ }).first()).toBeVisible();
+  await openRow(page, "chart");
   const chart = page.locator(".pc-foot").first();
   await expect(chart.getByRole("button", { name: "Vol" })).toHaveCount(0);
 

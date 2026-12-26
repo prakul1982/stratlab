@@ -92,6 +92,15 @@ def test_buildup_words_cover_the_four_cases_and_no_move():
         assert not ADVICE.search(label + text)
 
 
+def test_each_months_open_interest_is_measured_against_the_same_contracts_the_day_before():
+    """web249: one month's change on the day; once the near contract has expired, yesterday's next month is today's near one."""
+    now = {"e": "2026-12-29", "n": 90, "x": 330, "f": 11}
+    assert F.month_changes(now, {"e": "2026-12-29", "n": 100, "x": 300, "f": 10}) == [-10.0, 10.0, 10.0]
+    assert F.month_changes(now, {"e": "2026-11-24", "n": 7, "x": 100, "f": 300}) == [-10.0, 10.0, None]
+    assert F.month_changes(now, {"e": "2026-12-29", "n": 0, "x": None, "f": 10}) == [None, None, 10.0]
+    assert F.month_changes(now, None) == [None, None, None]
+
+
 def test_expiry_day_reads_the_basis_off_the_next_contract():
     cs = [{"expiry": "2026-10-27", "close": 100.0, "prev": 99.0, "under": 100.0, "oi": 10, "oi_chg": 0, "vol": 1, "lot": 1},
           {"expiry": "2026-11-24", "close": 101.0, "prev": 100.0, "under": 100.0, "oi": 90, "oi_chg": 5, "vol": 1, "lot": 1}]
@@ -339,6 +348,8 @@ def test_the_stock_futures_table_and_one_stocks_history(w):
     assert [r["symbol"] for r in t["rows"]] == sorted(rows)                 # alphabetical: no ranking
     assert set(rows) == set(FS.STOCKS)
     rel = rows["RELIANCE"]
+    assert rel["nc"] is not None                              # web249: each month's change; the page's answer has the sector for its filter
+    assert '"sector"' in str(getattr(F.stock_futures(profile={"_plan": "free"}), "body", b"").decode())
     assert rel["b"] == "LB" and rel["streak"] == len(F.DESK.store.days())   # rose with OI every stored day
     assert rows["AMBUJACEM"]["ban_next"] is True and rows["AMBUJACEM"]["m"] > 95
     assert t["status"]["status"] in ("ok", "pending") and t["labels"]["LB"] == "Long buildup"

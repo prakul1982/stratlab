@@ -2,16 +2,17 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, CFG } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { money, price, fmtDateTime, tzOf } from "../../lib/format";
+import { money, pct, price, fmtDateTime, tzOf } from "../../lib/format";
 import type { Instrument } from "../../lib/types";
 import { InstrumentSearch } from "../../components/InstrumentSearch";
 import { STATUS_NAME } from "../../components/ui";
 import { Earlier } from "../../components/Earlier";
 import { capitalField, stoppable, testQty, testSignalId, upDown } from "../../lib/tradeUi";
-import { Badge, Card, CardHead, CheckField, ConfirmDialog, DataTable, EmptyState, ErrorState, Field, FormActions, FormGrid, Notice, PageHeader, Select, Skeleton, Stat, StatRow, type Column } from "../../components/kit";
+import { Badge, Card, CardHead, CheckField, ConfirmDialog, DataTable, EmptyState, ErrorState, FactTable, Field, FormActions, FormGrid, Notice, PageHeader, Select, Skeleton, type Column } from "../../components/kit";
 import { LockedPreview } from "../../components/LockedPreview";
 import { INDIA_FEED, offlineLine } from "../../lib/dataBack";
 import "./trade.css";
+import { SessionPicture, usePaperFacts } from "../../components/paper/SessionPicture";
 import "./paper.css";
 
 /* /trade/signals: forward-test outside signals (Trade, Pro). A secret webhook URL for TradingView or Chartink alerts;
@@ -35,7 +36,7 @@ type Snap = {
   last_price: number | null; market_open: boolean; signals: Sig[];
   trade_list: { entry_t: string | null; exit_t: string; entry: number; exit: number; qty: number; pnl: number; costs: number; side: string }[];
   account: { capital: number; equity: number; cash: number; qty: number; entry: number | null; side: string; unrealised: number; realised: number; trades: number; wins: number };
-  costs: { label: string; amount: number }[];
+  costs: { label: string; amount: number }[]; equity_curve?: { t: string; eq: number }[];
   verdict: { ready: boolean; trades: number; need: number; headline?: string; summary?: string; checks?: Check[] };
   format: Record<string, unknown>;
 };
@@ -46,7 +47,6 @@ const at = (iso: string) => fmtDateTime(iso, { year: false, seconds: true, zone:
 const signed = (v: number, cur: string) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${money(Math.abs(v), cur, 2)}`;
 const curOf = (i: Instrument) => i.currency || "INR";
 
-const tone = (n: number) => (n === 0 ? undefined : n > 0 ? ("up" as const) : ("down" as const));
 const statusTone = (s: string) => (s === "running" ? "ok" : s === "paused" ? "warn" : "plain") as "ok" | "warn" | "plain";
 
 function UrlCard({ ov, reload, children }: { ov: Overview; reload: () => void; children?: ReactNode }) {
@@ -201,6 +201,7 @@ function SessionView({ sid, onGone }: { sid: string; onGone: () => void }) {
   const { fail, notify, refreshMe } = useApp();
   const [snap, setSnap] = useState<Snap | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const facts = usePaperFacts();
   const [qty, setQty] = useState("1");
   const [qtyNote, setQtyNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -277,18 +278,19 @@ function SessionView({ sid, onGone }: { sid: string; onGone: () => void }) {
       {!running && snap.stop_reason && <Notice>Stopped: {snap.stop_reason}</Notice>}
       {snap.status === "paused" && <Notice tone="warn" role="status">Paused: the session is saved as running, but nothing is running it right now, so signals sent to it are refused. Stop it to delete it.</Notice>}
       {problem && <Notice tone="warn" role="status">{problem} Showing the last figures read; trying again.</Notice>}
-      <Card label="Paper account">
-        <CardHead level={3} title="Paper account" actions={<span className="k-note">Fake money</span>} />
-        <StatRow label="Paper account">
-          <Stat item label="Equity" value={<span data-testid="sg-equity">{money(a.equity, cur, 2)}</span>} />
-          <Stat item label="Position" value={<span data-testid="sg-position">{a.qty ? `${a.side === "short" ? "Short" : "Long"} ${a.qty.toLocaleString("en-IN", { maximumFractionDigits: 6 })} at ${price(a.entry ?? 0, cur)}` : "None"}</span>} />
-          <Stat item label="Open P&L" value={signed(a.unrealised, cur)} tone={tone(a.unrealised)} />
-          <Stat item label="Closed P&L after charges" value={signed(a.realised, cur)} tone={tone(a.realised)} />
-          <Stat item label="Closed trades" value={`${a.trades} (${a.wins} won)`} />
-          <Stat item label="Last price" value={snap.last_price != null ? price(snap.last_price, cur) : "–"} />
-        </StatRow>
-        {running && (
-          <FormGrid label="Send a test signal">
+      <SessionPicture sid={sid} facts={facts} capital={a.capital} curve={snap.equity_curve ?? []} cur={cur} tz={tzOf(snap.instrument)} intraday step="signal" info={`From the starting ${money(a.capital, cur, 0)} of fake money.`}>
+        <div><p className="pp-k">Equity</p><p className="pp-big" data-testid="sg-equity">{money(a.equity, cur, 2)}</p>
+          <p className={`pp-ch ${upDown(a.equity - a.capital)}`}>{signed(a.equity - a.capital, cur)} ({pct((a.equity / a.capital - 1) * 100, 2)})</p></div>
+        <FactTable label="Paper account" itemHead="Item" figureHead="Figure" numeric rows={[
+          { id: "pos", k: "Position", v: <span data-testid="sg-position">{a.qty ? `${a.side === "short" ? "Short" : "Long"} ${a.qty.toLocaleString("en-IN", { maximumFractionDigits: 6 })} at ${price(a.entry ?? 0, cur)}` : "None"}</span> },
+          { id: "open", k: "Open P&L", v: <span className={upDown(a.unrealised)}>{signed(a.unrealised, cur)}</span> },
+          { id: "shut", k: "Closed P&L after charges", v: <span className={upDown(a.realised)}>{signed(a.realised, cur)}</span> },
+          { id: "n", k: "Closed trades", v: `${a.trades} (${a.wins} won)` },
+          { id: "last", k: "Last price", v: snap.last_price != null ? price(snap.last_price, cur) : "–" }]} />
+      </SessionPicture>
+      {running && <Card label="Send a test signal">
+        <CardHead level={3} title="Send a test signal" />
+          <FormGrid label="A test signal">
             <Field label="Test qty" aria-label="Test quantity" inputMode="decimal" value={qty} onChange={(e) => { setQty(e.target.value); setQtyNote(null); }}
               error={qtyNote ?? undefined}
               info="A test signal goes through every check a real alert does, and fills on paper the same way. It's marked as a test in the log." />
@@ -297,8 +299,7 @@ function SessionView({ sid, onGone }: { sid: string; onGone: () => void }) {
               {sending && <span className="k-note" role="status">Sending…</span>}
             </FormActions>
           </FormGrid>
-        )}
-      </Card>
+      </Card>}
       <Card label="The verdict's checks on this forward test">
         <CardHead level={3} title="The verdict's checks on this forward test" />
         {!v.ready ? <p className="k-small k-muted" data-testid="sg-verdict-wait">{v.trades} of {v.need} closed trades: the luck checks run once there are {v.need}.</p> : (

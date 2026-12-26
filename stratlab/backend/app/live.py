@@ -565,7 +565,7 @@ class LiveSession:
                                                      "l": forming["l"], "c": forming["c"]},
                 "overlays": overlays, "oscillators": osc,
                 "events": e.events[-200:],
-                "equity_curve": self.equity_curve,
+                "equity_curve": self.equity_curve, "charges": C.charges(e.cost_items), "entered": e.entry_t if e.qty else None,
                 "day_equity": risk.note_days(self.day_equity, self.equity_curve), "closed": risk.closed_list(e.trades),
                 "account": {
                     "capital": self.strategy.risk.capital, "equity": e.equity(px), "cash": e.cash,
@@ -652,7 +652,8 @@ def stopped_snapshot(row: dict) -> dict:
             "instrument": row["instrument"], "strategy": strategy, "started_at": row["started_at"],
             "stopped_at": row.get("stopped_at"), "bars": bars, "overlays": overlays, "oscillators": osc,
             "last_price": px if held else (bars[-1]["c"] if bars else None),
-            "events": st.get("events", []), "equity_curve": curve,
+            "events": st.get("events", []), "equity_curve": curve, "day_equity": st.get("day_equity") or {}, "closed": risk.closed_list(st.get("trades") or []),
+            "charges": C.charges(st.get("cost_items")), "entered": st.get("entry_t") if held else None,
             "account": {"capital": cap, "equity": cash + d * qty * px if held else cash, "cash": cash,
                         "qty": qty if held else 0, "entry": entry if held else None,
                         "stop": st.get("sl") if held and (st.get("sl") or 0) > 0 else None,

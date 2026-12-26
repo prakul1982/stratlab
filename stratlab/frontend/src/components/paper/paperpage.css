@@ -1,0 +1,14 @@
+/* paper trading (page 62): the value and what stands behind it beside the line, each session in a small box, the list */
+.pp-side { gap: 14px; } .pp-side > div:first-child { display: grid; gap: 2px; min-width: 0; }
+.pp-k { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.pp-big { margin: 0; font-size: 34px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pp-ch { margin: 0; font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pp-facts { margin: 0; display: grid; } .pp-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.4; }
+.pp-facts dt { color: var(--muted); } .pp-facts dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.pp .viz-hero-main > .viz-lines-box { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); } .pp .viz-hero-main .viz-lines { height: auto; min-height: 270px; }
+.pp-none { display: grid; place-items: center; flex: 1 1 auto; min-height: 120px; margin: 0; }
+.pp-card > .viz-part { border-top: 1px solid var(--line); }
+@media (max-width: 640px) { .pp .viz-hero-main .viz-lines { min-height: 220px; } }
+@media (min-width: 900px) { .pp [data-session] > :first-child { min-width: 236px; } }
+/* the account's figures down the side: a line each, its (i) beside its name */
+.pp-side .k-tbl-wrap { border: 0; border-radius: 0; background: none; } .pp-side .k-table.k-table :is(th, td) { padding-inline: 0; background: none; white-space: nowrap; font-size: 13.5px; } .pp-side .k-table thead { display: none; } .pp-side .k-table tbody tr:first-child > * { border-top: 1px solid var(--line); }
