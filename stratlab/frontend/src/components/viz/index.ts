@@ -40,5 +40,6 @@ export { Columns, type ColumnBar } from "./Columns";
 export { ShareBars, type ShareBar } from "./ShareBars";
 export { DateLine, type DateDot } from "./DateLine";
 export { Dumbbells, type Pair } from "./Dumbbells";
+export { FillColumns, type FillColumn } from "./FillColumns";
 export { SplitBars, type SplitBar } from "./SplitBars";
 export { Lanes, type Lane, type LaneTick } from "./Lanes";

@@ -29,7 +29,7 @@ test("MONEY-6b/6c: the dividends tab opens its year once per reply (no state set
   assert.match(p, /show\(r\.dividends, true\)/);
   assert.match(p, /rowKey=\{\(c, i\) => `\$\{c\.country\}:\$\{c\.symbol\}:\$\{i\}`\}/);
   assert.match(p, /setNote\(`\$\{f\.name\}: \$\{r\.added\} dividend/);
-  assert.match(p, /const savedFrom = `Saved from \$\{v\.files\.map\(\(f\) => f\.name\)\.join\(", "\)\}\.`/);
+  assert.match(p, /const savedFrom = v \? `Saved from \$\{v\.files\.map\(\(f\) => f\.name\)\.join\(", "\)\}\.` : "";/);          // (Release 246: said in the Upload box, which is there while the page reads)
 });
 
 test("MONEY-3: files are saved by one helper (in the page while clicked, address kept, an empty file an error), and Enter on a picked stock sends its form", () => {

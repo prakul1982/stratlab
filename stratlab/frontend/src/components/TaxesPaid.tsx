@@ -72,8 +72,8 @@ export function TdsAsk({ ask, label, busy, onCut, onNone }: { ask: { salary: num
   );
 }
 
-/** The year's taxes paid: two tables and a form for each, saved at once; the AIS or Form 26AS read first, then used. */
-export function TaxesPaid({ v, onSaved }: { v: PaidView; onSaved: (next: PaidView) => void }) {
+/** The year's TDS and TCS lines and its payments, and what saves them, at once. */
+export function usePaid(v: PaidView, onSaved: (next: PaidView) => void) {
   const { fail, notify } = useApp();
   const fy = v.fy;
   const [lines, setLines] = useState<TdsLine[]>(() => editorLines(v.inputs));
@@ -91,15 +91,21 @@ export function TaxesPaid({ v, onSaved }: { v: PaidView; onSaved: (next: PaidVie
       return true;
     } catch (e) { fail(e); return false; } finally { setSaving(false); }
   };
+  return { lines, paid, saving, save };
+}
 
+/** The year's taxes paid: two tables and a form for each, saved at once; the AIS or Form 26AS read first, then used. `apart`: the page has the two tables in
+ * boxes of their own (Tax tools: under TDS and TCS, and Tax already paid). */
+export function TaxesPaid({ v, onSaved, apart }: { v: PaidView; onSaved: (next: PaidView) => void; apart?: boolean }) {
+  const { lines, paid, saving, save } = usePaid(v, onSaved), fy = v.fy;
   return (
     <>
       {v.tds_ask && <TdsAsk ask={v.tds_ask} label={v.label} busy={saving}
         onCut={() => void save([...lines, { kind: "TDS", section: fy >= 2026 ? "392" : "192", who: "Employer, tax on salary", amount: v.tds_ask!.tax, src: "manual" }], paid, "TDS on your salary added. Still to pay is updated.")}
         onNone={() => void save(lines, paid, "Noted: no TDS on your salary.", true)} />}
       {v.standing ? <StandingBlock st={v.standing} label={v.label} /> : <Skeleton label="Working out still to pay" lines={3} />}
-      <PaymentsTable fy={fy} rows={paid} busy={saving} onChange={(next, said) => save(lines, next, said)} />
-      <LinesTable rows={lines} busy={saving} dividendTds={v.dividend_tds} onChange={(next, said) => save(next, paid, said)} />
+      {!apart && <PaymentsTable fy={fy} rows={paid} busy={saving} onChange={(next, said) => save(lines, next, said)} />}
+      {!apart && <LinesTable rows={lines} busy={saving} dividendTds={v.dividend_tds} onChange={(next, said) => save(next, paid, said)} />}
       <StatementRead fy={fy} label={v.label} onUse={(r) => save(mergeRead(lines, r.lines.map(({ entries: _e, ...x }) => ({ ...x, src: r.source }))),
         mergeRead(paid, r.paid.map((p) => ({ ...p, src: r.source }))), `Used what was read from your ${r.source === "ais" ? "AIS" : "Form 26AS"}. Still to pay is updated.`)} />
     </>
@@ -109,7 +115,7 @@ export function TaxesPaid({ v, onSaved }: { v: PaidView; onSaved: (next: PaidVie
 type PayDraft = { i: number | null; d: string; amount: string; kind: "advance" | "self"; bsr: string; challan: string };
 const emptyPay: PayDraft = { i: null, d: "", amount: "", kind: "advance", bsr: "", challan: "" };
 
-function PaymentsTable({ fy, rows, busy, onChange }: { fy: number; rows: PaidRow[]; busy: boolean; onChange: (rows: PaidRow[], said: string) => Promise<boolean> }) {
+export function PaymentsTable({ fy, rows, busy, onChange }: { fy: number; rows: PaidRow[]; busy: boolean; onChange: (rows: PaidRow[], said: string) => Promise<boolean> }) {
   const [draft, setDraft] = useState<PayDraft>(emptyPay);
   const amount = num(draft.amount);
   const late = draft.kind === "advance" && draft.d > `${fy + 1}-03-31`;
@@ -163,7 +169,7 @@ function PaymentsTable({ fy, rows, busy, onChange }: { fy: number; rows: PaidRow
 type LineDraft = { i: number | null; kind: "TDS" | "TCS"; section: string; who: string; tan: string; amount: string };
 const emptyLine: LineDraft = { i: null, kind: "TDS", section: "", who: "", tan: "", amount: "" };
 
-function LinesTable({ rows, busy, dividendTds, onChange }: { rows: TdsLine[]; busy: boolean; dividendTds?: number; onChange: (rows: TdsLine[], said: string) => Promise<boolean> }) {
+export function LinesTable({ rows, busy, dividendTds, onChange }: { rows: TdsLine[]; busy: boolean; dividendTds?: number; onChange: (rows: TdsLine[], said: string) => Promise<boolean> }) {
   const [draft, setDraft] = useState<LineDraft>(emptyLine);
   const amount = num(draft.amount);
   const ok = amount > 0;

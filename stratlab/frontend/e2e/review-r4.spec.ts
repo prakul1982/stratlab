@@ -84,7 +84,7 @@ test("R4-007, RC2B-002: a year asked for is that page's own; the other Money pag
   await expect(page.getByRole("heading", { name: /Total tax estimate, FY 2024-25/ }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tax-moved-year")).toHaveCount(0);                 // asked for, not moved
   // Tax tools has dividends in the year being filed, so it opens there, not on the year the tax report was asked for
-  await page.goto("/money/tax-tools");
+  await page.goto("/money/tax-tools?tab=dividends");          // (changed on purpose, web246: the page opens on advance tax, always this year's)
   await expect(page.getByRole("heading", { name: "Dividends, FY 2025-26" })).toBeVisible({ timeout: 30_000 });
   // a link that names the year still lands on it
   await page.goto("/money/itr?fy=2024");

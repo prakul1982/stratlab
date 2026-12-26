@@ -1,7 +1,7 @@
 /* My Holdings' picture (HoldingsPicture.tsx) */
 .hold-side > div > p { margin: 0; } .hold-side > div > .viz-big { margin: 6px 0 4px; font-size: clamp(30px, 2.7vw, 40px); overflow-wrap: anywhere; }
 .hold-side { gap: 14px; } .hold-gain { font-size: 15px; font-variant-numeric: tabular-nums; } .hold-gain b { font-weight: 600; } .hold-side .viz-returns small { font-size: 12.5px; font-weight: 400; }
-.hold-side .viz-returns th { padding-right: 10px; } .hold-side .k-note { margin: 0; }
+.hold-side .viz-returns th { padding-right: 10px; white-space: normal; } .hold-side .k-note { margin: 0; }
 .hold-lines { flex: 1 1 auto; display: grid; min-height: 300px; min-width: 0; } .hold-lines > .viz-lines-box { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; } .hold-lines .viz-lines { height: 100%; min-height: 290px; }
 .hold-made { margin: 0; min-height: 3em; }
 .hold-result { display: grid; gap: var(--s3); }

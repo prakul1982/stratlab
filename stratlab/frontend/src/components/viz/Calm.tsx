@@ -9,9 +9,10 @@ export function CalmHead({ children, label, ...head }: ComponentProps<typeof Pag
 }
 
 /** A button that opens a small box right under it: an alert's settings, a name to save under. Escape or a press outside closes it. */
-export function PopButton({ label, text, icon, on, children, wide, testId, filled, disabled, at }: { /** the button's words */ text: ReactNode; /** the box's own name */ label: string; icon?: ReactNode;
+export function PopButton({ label, text, icon, on, children, wide, testId, filled, disabled, at, value }: { /** the button's words */ text: ReactNode; /** the box's own name */ label: string; icon?: ReactNode;
   /** something in it is set */ on?: boolean; children: ReactNode; wide?: boolean | "form"; /* a form of three fields a line */ testId?: string; /** the page's one filled button (Save) */ filled?: boolean;
-  /** the page isn't ready for it yet */ disabled?: boolean; /** the page opens and shuts it itself (a file was read: shut) */ at?: [boolean, (open: boolean) => void] }) {
+  /** the page isn't ready for it yet */ disabled?: boolean; /** the page opens and shuts it itself (a file was read: shut) */ at?: [boolean, (open: boolean) => void];
+  /** in a row of filters: what it stands at, said beside its name as a drop-down does ("Tax already paid ₹86,273") */ value?: ReactNode }) {
   const own = useState(false), [open, setOpen] = at ?? own, root = useRef<HTMLDivElement>(null), id = useId();
   useEffect(() => {
     if (!open) return;
@@ -22,7 +23,8 @@ export function PopButton({ label, text, icon, on, children, wide, testId, fille
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="pop" ref={root}>
-      <button type="button" className="viz-pick pop-btn" aria-expanded={open} aria-controls={id} data-on={on ? "" : undefined} data-filled={filled ? "" : undefined} data-testid={testId} disabled={disabled} onClick={() => setOpen(!open)}>{icon}{text}</button>
+      <button type="button" className="viz-pick pop-btn" aria-expanded={open} aria-controls={id} data-on={on ? "" : undefined} data-filled={filled ? "" : undefined} data-testid={testId} disabled={disabled} onClick={() => setOpen(!open)}>{value == null ? <>{icon}{text}</> : <><span className="viz-pick-k">{text}</span><span className="viz-pick-v">{value}</span>
+        <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></>}</button>
       {open && <div className="pop-box" id={id} role="group" aria-label={label} data-wide={wide === true ? "" : wide || undefined}>{children}</div>}
     </div>
   );

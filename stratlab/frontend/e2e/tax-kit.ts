@@ -58,3 +58,30 @@ export async function download(page: Page, name: string) {
   await page.getByRole("group", { name: "Download the year" }).getByRole("button", { name }).click();
   return (await got).suggestedFilename();
 }
+
+/** Tax tools' own year (web246): the trades above and a few holdings still short-term, a salary with no TDS, two payments of advance tax and dividends over three years. */
+const HELD = [["WIPRO", "INE075A01022", "2025-11-07", 200, 238], ["SBIN", "INE062A01020", "2025-12-22", 60, 980], ["HDFCBANK", "INE040A01034", "2026-02-16", 40, 921], ["RELIANCE", "INE002A01018", "2026-08-03", 15, 1512]] as const;
+export const DIVIDENDS = ["Date,Symbol,Amount", "2024-08-12,ITC,2025", "2025-06-06,ITC,2355", "2025-06-27,INFY,660", "2025-08-14,RELIANCE,66", "2026-05-27,ITC,2400", "2026-06-05,INDIGO,1000", "2026-07-10,TCS,220", "2026-07-17,BHARTIARTL,480",
+  "2026-08-10,RELIANCE,72", "2026-08-21,HAL,12600"].join("\n");
+export async function giveTools(request: APIRequestContext, token: string) {
+  await giveTrades(request, token, { ...BOOKS, "held.csv": ["symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time",
+    ...HELD.map(([s, isin, d, q, p], i) => `${s},${isin},${d},NSE,EQ,EQ,buy,false,${q}.000000,${p}.000000,${50012231 + i},${1400000004785512 + i},${d}T10:05:11`)].join("\n") }, 1600000);
+  // free and Basic accounts have no amounts of their own: the payments are the Pro plan's
+  await request.put(`${API}/money/advance-tax`, { headers: auth(token), data: { fy: 2026, tds: 0, lines: [], tds_none: true, paid: [{ d: "2026-06-12", amount: 20000, kind: "advance" }, { d: "2026-09-14", amount: 25000, kind: "advance" }] } });
+  const r = await request.post(`${API}/money/dividends/import?filename=dividends.csv`, { headers: { ...auth(token), "Content-Type": "application/octet-stream" }, data: Buffer.from(DIVIDENDS) });
+  expect(r.ok(), await r.text()).toBeTruthy();
+}
+/** Tax tools' "Upload dividends" box, opened (web246: under its button in the title row). */
+export async function dividendBox(page: Page) {
+  const box = page.getByRole("group", { name: "Upload dividends", exact: true });
+  if (!(await box.count())) await page.getByTestId("tools-upload").click();
+  await expect(box).toBeVisible();
+  return box;
+}
+/** Tax tools' "Remind me" box, opened. */
+export async function remindBox(page: Page) {
+  const box = page.getByRole("group", { name: "Advance tax reminders", exact: true });
+  if (!(await box.count())) await page.getByTestId("tools-remind").click();
+  await expect(box).toBeVisible();
+  return box;
+}

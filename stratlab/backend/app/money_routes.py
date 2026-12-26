@@ -222,26 +222,34 @@ def tax_computed(profile, i: dict) -> tuple[dict, list[dict], list[dict]]:
     return c, equity, units
 
 
-def advance_view(profile, fy: int | None = None, i: dict | None = None) -> dict:
+def advance_view(profile, fy: int | None = None, i: dict | None = None, regime: str | None = None) -> dict:
     """The year's instalments: dates for everyone, amounts on Pro. With no year asked for, Pro opens on the year before
     when its tax is still unpaid (DH-020: it opened on FY 2026-27's "None due" while FY 2025-26 had ₹77.6 lakh to pay);
-    a year still owing beside the one shown is named in `owed`. `i`: the tax report's inputs, when already read."""
+    a year still owing beside the one shown is named in `owed`. `i`: the tax report's inputs, when already read. `regime` (Release 246, Tax tools'
+    Regime pick): the same year worked out on the other regime, from the same figures; nothing is saved, and which year opens stays as it was."""
     t = today()
     cur = tax_lots.fy_of(t.isoformat())
     full = tax_pass.allows(profile, "tax_tools")
     i = i or _m().tax_inputs(profile)
     if not full:
-        return _advance_year(profile, fy or cur, None, i)
+        return _advance_year(profile, fy or cur, None, _on_regime(i, fy or cur, regime))
     last = _advance_year(profile, cur - 1, i)
     # Release 225: a salary with no TDS entered isn't tax owed yet (tds_ask): the year opens as before once that is answered
     owing = (last.get("payable") or {}).get("total", 0) > 0.5 and not last.get("tds_ask") and t <= tax_due.revise_by(cur - 1)
     if fy is None and owing:
-        return {**last, "opened_on_owed": True}
-    out = last if fy == cur - 1 else _advance_year(profile, fy or cur, i)
+        return {**(_advance_year(profile, cur - 1, _on_regime(i, cur - 1, regime)) if regime else last), "opened_on_owed": True}
+    out = last if fy == cur - 1 and not regime else _advance_year(profile, fy or cur, _on_regime(i, fy or cur, regime))
     if owing and out["fy"] != cur - 1:
         p = last["payable"]
         out["owed"] = {"fy": p["fy"], "label": p["label"], "total": p["total"], "balance": p["balance"], "due": p["due"]}
     return out
+
+
+def _on_regime(i: dict, fy: int, regime: str | None) -> dict:
+    """The tax report's inputs with one year put on another regime, for a look at it; the rest of the year's entries as saved."""
+    if not regime:
+        return i
+    return {**i, "income": {**i["income"], fy: {**(i["income"].get(fy) or tax_total.default_inputs()), "regime": regime}}}
 
 
 def _exemption(fy: int, whole: dict) -> float | None:
@@ -274,7 +282,9 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
     out = {"fy": fy, "label": tax_lots.fy_label(fy), "dates": adv.due_dates(fy), "remind": saved["remind"] and can_remind,
            "remind_locked": not can_remind, "remind_plan": PLANS[FEATURE_PLAN["money_reminders"]]["name"],
            "locked": not full, "as_of": t.isoformat(), "assumptions": adv.ASSUMPTIONS, "threshold": adv.THRESHOLD,
-           "current_fy": tax_lots.fy_of(t.isoformat())}
+           "current_fy": tax_lots.fy_of(t.isoformat()),
+           # Release 246: what the year is worked out on, beside its figures: the regime and the other income as entered (the tax report's own boxes)
+           "income": (i or plain or {}).get("income", {}).get(fy) or tax_total.default_inputs()}
     if not full:
         if plain is not None:
             try:
@@ -293,6 +303,7 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
     dv = divs.view(stored, est, ahead, rate, t)
     div_events = divs.events(dv, stored, est, rate, fy)
     inputs = i["income"].get(fy)
+    inputs = None if inputs and inputs.get("saved") is False else inputs          # a look at the other regime enters nothing
 
     earlier = divs.for_total(dv)
 
@@ -336,6 +347,7 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
                 "return_due": tax_due.due(fy, tax_due.return_kind(business, audit))["date"].isoformat(), "audit": audit,
                 "dividends_in_estimate": round(sum(a for _, a in div_events), 2),
                 "dividend_tds": next((y["tds"]["expected"] for y in dv["years"] if y["fy"] == fy), 0.0),
+                "parts": whole.get("parts") if whole.get("available") else None,          # the year's tax by what it is on, as the tax report splits it
                 "income_saved": bool(inputs)})
     return out
 
@@ -484,10 +496,12 @@ def marginal_rate(profile, fy: int, income_for=None) -> dict | None:
 
 
 @router.get("/advance-tax")
-def advance_tax(fy: int | None = Query(None, ge=2020, le=2100), profile=Depends(family.person_profile)):
+def advance_tax(fy: int | None = Query(None, ge=2020, le=2100), regime: str | None = Query(None, pattern="^(new|old)$"),
+                profile=Depends(family.person_profile)):
     """The year's advance tax instalments: the due dates, and (Pro) the cumulative amounts due by each from the total
-    tax estimate, less the TDS and advance tax entered, with section 234C and 234B interest."""
-    return _m().ok(advance_view(profile, fy))
+    tax estimate, less the TDS and advance tax entered, with section 234C and 234B interest. `regime`: the same year on the
+    other regime, for a look at it; the saved choice stays."""
+    return _m().ok(advance_view(profile, fy, regime=regime))
 
 
 @router.put("/advance-tax")

@@ -259,7 +259,7 @@ test("LIVE1B-029: dividends left out of the total are said beside it", () => {
 });
 
 test("LIVE1B-030: the Tax tools page is titled Tax tools", () => {
-  assert.match(read("src/pages/money/TaxToolsPage.tsx"), /<PageHeader eyebrow="Money · Tax" title="Tax tools"/);
+  assert.match(read("src/pages/money/TaxToolsPage.tsx"), /<CalmHead eyebrow="Money · Tax" title="Tax tools"/);          // (changed on purpose, Release 246: the calm head)
 });
 
 test("LIVE1B-031, 072: the form for your own dates takes the row; the feed's four buttons are one height", () => {

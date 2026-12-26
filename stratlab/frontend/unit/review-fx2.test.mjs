@@ -94,7 +94,7 @@ test("RC2B-017, RC2B-048: the ITR page says the lock once and the year is not a 
 });
 
 test("RC2B-018: a saved amount is written 20,00,000 in its box", () => {
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = read("src/components/TaxIncome.tsx");          // (moved on purpose, Release 246: one form for the report and Tax tools)
   assert.match(src, /toLocaleString\("en-IN", \{ maximumFractionDigits: 2 \}\)/);
   assert.match(src, /useState\(v\.saved && v\.other \? grouped\(v\.other\) : ""\)/);
   assert.match(src, /onBlur=\{\(\) => setOther\(regroup\)\}/);

@@ -155,8 +155,9 @@ test("VR1-144, VR1-145, VR1-146, VR1-148: tax report, dividends and US tax contr
   assert.doesNotMatch(t, /<b className="k-big" aria-label="Estimated total tax">/);
   assert.match(css, /\.k-card\.compact > \.k-card-head:has\(> \.k-card-actions\) \{ flex: 1 1 100%; \}/);
   const d = read("src/pages/money/TaxToolsPage.tsx");
-  assert.match(d, /\{!y && \(\s*<Card compact=/);
-  assert.match(d, /info=\{DIVIDEND_INFO\} infoLabel="About your dividends" actions=\{<>[\s\S]*\{uploadBtn\}/);
+  // (changed on purpose, Release 246: the upload is one filled button in the title row, whose box says what it reads; it is there with no dividend yet too)
+  assert.match(d, /<PopButton label="Upload dividends"[^\n]* filled [\s\S]*info=\{DIVIDEND_INFO\} infoLabel="About your dividends" \/>[\s\S]*\{uploadBtn\}/);
+  assert.match(d, /\{\(!y \|\| y\.source === "none"\) && <Card label="Dividends for the year"><EmptyState/);
   const u = read("src/pages/money/UsTaxPage.tsx");
   assert.doesNotMatch(u, /<FormGrid label="Choose the year">/);
   assert.match(u, /<CardHead title="Financial year" actions=\{<Select small label="Financial year"/);

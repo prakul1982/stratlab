@@ -16,7 +16,8 @@ test("a rupee amount as people type it", () => {
 });
 
 test("every rupee box of the tax and money pages uses the one reader", () => {
-  for (const f of ["src/pages/TaxLanding.tsx", "src/pages/TaxReportPage.tsx", "src/components/TaxesPaid.tsx", "src/components/FiledReturn.tsx", "src/pages/money/MoneyCalendarPage.tsx",
+  // (Release 246: the report's income boxes are components/TaxIncome.tsx, one form for the report and Tax tools)
+  for (const f of ["src/pages/TaxLanding.tsx", "src/components/TaxIncome.tsx", "src/components/TaxesPaid.tsx", "src/components/FiledReturn.tsx", "src/pages/money/MoneyCalendarPage.tsx",
     "src/pages/money/NetWorthPage.tsx"]) {
     const s = read(f);
     assert.match(s, /from "(\.\.\/)+lib\/rupees"/, f);

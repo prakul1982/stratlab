@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { worldDate, expect, test } from "@playwright/test";
 import { sessionAs, open, sane, touchable, openWorking, API, HOLDINGS_FILES, settle, TRADEBOOKS, TAXPNL, MF } from "./pages-kit";
-import { download, incomeBox, REPORT, TITLE, uploadTrades, yearTotal } from "./tax-kit";
+import { dividendBox, download, incomeBox, remindBox, REPORT, TITLE, uploadTrades, yearTotal } from "./tax-kit";
 import { holdingsBox, holdingsList, openRow } from "./calm-kit";
 
 // My Holdings, the tax report, mutual funds and Tax tools, each driven from a file to its figures and back out.
@@ -405,19 +405,19 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
   const fy = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
   expect((await request.put(`${API}/tax/inputs`, { headers: auth, data: { fy, regime: "new", other: 2000000, salary: 2000000, deductions: 0 } })).ok()).toBeTruthy();
 
-  const errors = await open(page, "/money/tax-tools", "Tax tools", sessionAs(token, id, email));
+  const errors = await open(page, "/money/tax-tools?tab=dividends", "Tax tools", sessionAs(token, id, email));          // (changed on purpose, web246: the page opens on what is due; the uploads and forms are boxes under their buttons)
   await settle(page);
   await expect(page.getByText(/not tax advice/).first()).toBeVisible();
   if (info.project.name === "phone") await touchable(page);
 
   // dividends: a CSV of this year's, by company with the TDS the rule gives
   const csv = `Date,Symbol,Amount\n${fy}-04-06,INFY,12000\n${fy}-04-06,TCS,3000\n`;
-  await page.getByLabel("Dividend file").setInputFiles({ name: "dividends.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await (await dividendBox(page)).getByLabel("Dividend file").setInputFiles({ name: "dividends.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await expect(page.getByText("2 dividends added.")).toBeVisible({ timeout: 30_000 });
-  const year = page.getByRole("region", { name: "Dividends for the year" });
+  const year = page.locator("main");
   // the page opens on the year being filed now (the one before this year) when it has dividends; these are this year's
-  await year.getByLabel("Financial year").selectOption(String(fy));
-  await expect(year.getByText("From your files")).toBeVisible();
+  await page.getByTestId("tools-year").selectOption(String(fy));
+  await expect(page.getByTestId("tools-picture").getByText("From your files")).toBeVisible();
   await expect(year.getByLabel("Dividend income")).toHaveText("₹15,000");
   const byCompany = year.getByRole("table", { name: "Dividends by company" });
   await expect(byCompany.getByRole("row").filter({ hasText: "INFY" })).toContainText("₹1,200");        // 10% once over the threshold
@@ -435,33 +435,41 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
   await expect(page.getByRole("table", { name: "Due dates" }).locator("tbody tr")).toHaveCount(4);          // TABLE-SWEEP: the four dates are a table
   await expect(page.getByLabel("Tax for the year", { exact: true })).toBeVisible();
   // (changed on purpose, tax106: TDS is a line with its section and deductor, and each payment is added on its own and saved at once)
-  const paidCard = page.getByRole("region", { name: "Taxes paid" });
+  await page.getByTestId("tools-tds").click();          // (web246: each under its own figure in the row over the picture)
+  const paidCard = page.getByRole("group", { name: "TDS and TCS", exact: true });
   await paidCard.getByLabel("TDS or TCS amount").fill("50000");
   await paidCard.getByRole("button", { name: "Add line" }).click();
   await expect(page.getByText("Line added. Still to pay is updated.")).toBeVisible();
-  await paidCard.getByRole("textbox", { name: "Date paid" }).fill(`${fy}-06-15`);
-  await paidCard.getByLabel("Amount paid").fill("20000");
-  await paidCard.getByRole("button", { name: "Add payment" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("tools-paid").click();
+  const paidOn = page.getByRole("group", { name: "Tax already paid", exact: true });
+  await paidOn.getByRole("textbox", { name: "Date paid" }).fill(`${fy}-06-15`);
+  await paidOn.getByLabel("Amount paid").fill("20000");
+  await paidOn.getByRole("button", { name: "Add payment" }).click();
   await expect(page.getByText("Payment added. Still to pay is updated.")).toBeVisible();
   const instalments = page.getByRole("table", { name: "Instalments" });
   await expect(instalments.getByRole("row")).toHaveCount(5);
   await expect(instalments.getByRole("row").nth(1)).toContainText("₹20,000");
-  const reminders = page.getByRole("radiogroup", { name: "Advance tax reminders" });
+  await page.keyboard.press("Escape");
+  const reminders = (await remindBox(page)).getByRole("radiogroup", { name: "Advance tax reminders" });
   await reminders.getByRole("radio", { name: "On" }).click();
   await expect(page.getByText(/Reminders on: 7 days and 1 day before each date/)).toBeVisible();
   if (info.project.name === "phone") await touchable(page);
   await page.reload();
   await settle(page);
-  await expect(page.getByRole("radiogroup", { name: "Advance tax reminders" }).getByRole("radio", { name: "On" })).toHaveAttribute("aria-checked", "true");
+  await expect((await remindBox(page)).getByRole("radiogroup", { name: "Advance tax reminders" }).getByRole("radio", { name: "On" })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await page.getByTestId("tools-tds").click();
   await expect(page.getByRole("table", { name: "TDS and TCS lines" }).getByRole("row").filter({ hasText: "₹50,000" }).first()).toBeVisible();   // (changed on purpose, tax106)
 
   // the long-term exemption, with the lots below cost next to it
+  await page.keyboard.press("Escape");
   await page.getByRole("radio", { name: "Long-term exemption" }).click();
-  const ex = page.getByRole("region", { name: "Long-term exemption" });
+  const ex = await openRow(page, "lots-year");
   await expect(ex.getByText(/doesn't carry forward/)).toBeVisible();
   await expect(ex.getByLabel("Exemption used")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Open lots below cost" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Turning long-term" })).toBeVisible();
+  await expect(await openRow(page, "lots-below")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Turning long-term" }).first()).toBeVisible();
   const text = await page.locator("main").innerText();
   expect(text).not.toMatch(/you should|we suggest|recommend|book (your )?gains|sell to|harvest/i);
   await sane(page, errors);
