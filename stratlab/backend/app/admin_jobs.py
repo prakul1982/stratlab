@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends
 
-from . import admin, autofix, job_status, job_watch, leader
+from . import admin, autofix, job_clock, job_runs, job_status, job_watch, leader
 from .connect.redact import redact_ids
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -77,53 +77,13 @@ def missing_words(problem: str, effects: dict[str, str] | None, next_run: str | 
     return f" {effect}.{fault}{f'; it is tried again at {next_run}' if next_run else ''}."
 
 
-_CLOCK = re.compile(r"(\d{1,2}):(\d{2})(?:\s*(AM|PM))?\s*(IST|New York(?: time)?|ET)?", re.I)
-
-
 def next_run_label(schedule: str | None, now: datetime | None = None) -> str | None:
-    """The next time a job's schedule sentence names, as "Thu 29 Oct, 7:15 AM IST" (LIVE1C-014: "Next run" was a seven-line
-    sentence). The clocks in it are read with their zone ("US 8:30 AM" and "New York time" are New York; the rest India), a
-    clause about something that happens "every" so often is left out, and nothing is said when no clock is named, so the page
-    keeps the sentence. Days off (weekends, holidays) are not known here: the label says when the clock next strikes."""
-    from datetime import timedelta
-    from zoneinfo import ZoneInfo
-    full = schedule or ""
-    text = re.sub(r"\bevery\b[^;]*", "", full, flags=re.I)
-    if re.search(r"\b(?:off|never)\b", text, re.I) and not _CLOCK.search(text):
-        return None
-    ist, ny = ZoneInfo("Asia/Kolkata"), ZoneInfo("America/New_York")
-    now = now or datetime.now(timezone.utc)
-    best = None
-    # a clock written without AM/PM after one with it is in the same half of the day ("from 3:14 to 3:40 PM IST; the day is stored
-    # after 3:40" is 3:40 PM: Admin said "Next run: Thu 5 Nov, 3:40 AM IST", owner 4 Nov): the meridiem carries over from the clock
-    # before it in the whole sentence, the "every" clause included
-    skip = [m.span() for m in re.finditer(r"\bevery\b[^;]*", full, flags=re.I)]
-    last_ap = ""
-    for m in _CLOCK.finditer(full):
-        last_ap = (m.group(3) or "").upper() or last_ap
-        if any(a <= m.start() < b for a, b in skip):
-            continue
-        h, mi = int(m.group(1)), int(m.group(2))
-        ap = (m.group(3) or "").upper() or (last_ap if h <= 12 and not m.group(1).startswith("0") else "")
-        if ap == "PM" and h < 12:
-            h += 12
-        elif ap == "AM" and h == 12:
-            h = 0
-        if h > 23 or mi > 59:
-            continue
-        # the zone named after the time, else the market word before it ("US 8:30 AM"), else India's
-        zone_word = (m.group(4) or "").lower()
-        before = full[max(0, m.start() - 24):m.start()]
-        tz = ny if zone_word.startswith(("new york", "et")) else ist if zone_word == "ist" else ny if re.search(r"\bUS\b[^,;]*$", before) else ist
-        local = now.astimezone(tz)
-        t = local.replace(hour=h, minute=mi, second=0, microsecond=0)
-        if t <= local:
-            t += timedelta(days=1)
-        if best is None or t < best:
-            best = t
+    """The next time a job's schedule sentence names, as "Thu 29 Oct, 7:15 AM IST" (LIVE1C-014: "Next run" was a seven-line sentence), on the days the sentence says
+    (job_clock: a job of trading days said "Sat 26 Dec" over Christmas). Nothing is said when no clock is named, so the page keeps the sentence."""
+    best = job_clock.next_run(schedule, now)
     if best is None:
         return None
-    t = best.astimezone(ist)
+    t = best.astimezone(IST)
     return f"{t:%a} {t.day} {t:%b}, {clock(t.strftime('%H:%M'))} IST"
 
 
@@ -156,7 +116,7 @@ def _row(id: str, name: str, schedule: str, last_run: str | None, error: str | N
         error = (f"Stuck: running for {_span(time.time() - since)} (since {datetime.fromtimestamp(since, IST):%d %b %H:%M} IST), longer than any "
                  "run takes. A new run takes over from it at the job's next turn.")
     # a provider's own error text can carry an account identifier: Admin shows it hidden (R29B-022)
-    return {"id": id, "name": name, "schedule": schedule, "next": next_run_label(schedule), "last_run": last_run, "error": redact_ids(error), "state": state,
+    return {"id": id, "name": name, "schedule": schedule, "next": next_run_label(schedule), "plan": job_clock.day_plan(schedule), "last_run": last_run, "error": redact_ids(error), "state": state,
             "running": bool(running), "running_since": datetime.fromtimestamp(since, timezone.utc).isoformat(timespec="seconds") if since else None, "log": [redact_ids(str(x)[:240]) for x in (log or []) if x][:8], "run": run or [], "note": note}
 
 
@@ -698,7 +658,15 @@ def admin_jobs(_=Depends(admin.admin_profile)):
     """Every background job: when it last ran, its schedule, how the last run went, and the routes that run it now."""
     # which container runs the jobs (a deploy overlaps two for a minute) and until when its lease holds; each row with what the
     # self-healing is doing about it (being retried: a Check; tries used up: a Problem)
-    return {"jobs": autofix.annotate(rows(), unwatched=OWN_CHECK), "leader": leader.current.status()}
+    got = rows()
+    job_runs.note(got)
+    return {"jobs": autofix.annotate(got, unwatched=OWN_CHECK), "leader": leader.current.status()}
+
+
+@router.get("/admin/jobs/runs")
+def admin_job_runs(_=Depends(admin.admin_profile)):
+    """When each job ran in the last two weeks, and what went wrong (job_runs): what Admin's day of jobs is drawn from."""
+    return job_runs.view()
 
 
 @router.get("/admin/stock-pages/rebuild")
@@ -745,8 +713,9 @@ def _job_action(row: dict) -> str:
 @autofix.source
 def job_checks() -> list[autofix.Check]:
     """A check per job: its problem when it failed, is stuck, or read only some of its sources; the remedy re-runs it."""
-    out = []
-    for r in rows():
+    out, got = [], rows()
+    job_runs.note(got)
+    for r in got:
         if r["id"] in OWN_CHECK and not r.get("loop"):
             continue
         if r.get("loop"):              # the job itself stopped, whatever it does: its loop is started again, and the owner told when that fails
