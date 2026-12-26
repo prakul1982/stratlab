@@ -119,7 +119,9 @@ test("R15 #16, #17: Market today's mood: the headlines read sits under the mood;
   const flows = order.findIndex((t) => t.startsWith("FII and DII"));
   // (changed on purpose, Release 246, owner: the important parts are always open and the rest are tabs; the day in words is the first part, the headlines read a tab)
   expect(said, order.join(" | ")).toBeGreaterThan(-1);
-  expect(order.findIndex((t) => t.startsWith("The mood")), order.join(" | ")).toBeLessThan(Math.min(said, flows));
+  expect(order.findIndex((t) => t.startsWith("The mood")), order.join(" | ")).toBeLessThan(said);
+  expect(said).toBeLessThan(flows);
+  expect(said).toBeLessThan(order.findIndex((t) => t.startsWith("Volatility")));
   // #16: no pills, coloured figures, a bold total, and the two cards one height side by side
   for (const id of ["pulse-flows", "pulse-risk"]) {
     await expect(page.getByTestId(id).locator(".k-delta")).toHaveCount(0);
