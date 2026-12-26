@@ -223,6 +223,19 @@ def scorecard(ctx: Ctx) -> DocSection | None:
 
 
 # ---------- five years ----------
+SPEAKS_FOR = 0.5          # a part's five years are drawn when the companies in them have at least this share of the part's latest revenue
+
+
+def _speaks(ctx: Ctx, lid: str) -> bool:
+    """Whether the companies that report every year stand for the part. Release 246 (the US Semiconductors: "Memory chip makers" ended five
+    years at $244 m, its one long-listed small company, while Micron's $133 bn was in the part's total): a series of the part's lesser half
+    is not the part's story, and its margin is not the part's either."""
+    m = ctx.model
+    now, s = m.aggregates.get(f"layer:{lid}:revenue:sum"), m.series.get(f"layer:{lid}:sales:series")
+    last = next((p.value for p in reversed(s.points if s else []) if p.value is not None), None)
+    return now is None or not now.value or last is None or last >= SPEAKS_FOR * now.value
+
+
 def _groups(ctx: Ctx, metric: str) -> tuple[list[dict], list[dict]]:
     m = ctx.model
     groups, gone = [], []
@@ -232,6 +245,9 @@ def _groups(ctx: Ctx, metric: str) -> tuple[list[dict], list[dict]]:
         pts = [p for p in (s.points if s else []) if p.value is not None]
         if len(pts) < 3:
             gone.append({"member": x.def_.id, "why": "fewer than three years of the same companies' figures"})
+            continue
+        if not _speaks(ctx, x.def_.id):
+            gone.append({"member": x.def_.id, "why": "its companies that report every year have less than half its revenue"})
             continue
         groups.append({"key": x.def_.id, "name": x.def_.name, "points": [{"label": p.label, "value": p.value, "cell": S.ref_cell(m, f"{sid}@{p.label}")}
                                                                        for p in pts]})

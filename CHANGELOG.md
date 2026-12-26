@@ -6,6 +6,7 @@ What shipped, newest first, grouped by month.
 
 One line per release, newest first, from each release's merge.
 
+- **Release 246** (26 Dec): the decks' new pictures: a skyline cover, where the value sits, who earns the profit, the past year, each part and its largest company, and new openings for company and comparison decks and the industry guide, with every figure kept.
 - **Release 245** (26 Dec): nineteen more pages redesigned, a picture first and every table kept in a closed row: IPOs by stage, Calendar, Dividends and splits, Mutual funds, Business updates, Heatmap, Business groups, ETF prices, Stock lending fees, Margin funding, Screener, Compare, Positioning, Strategy library, Options builder, Trade home, Rates, Test a SIP and Net worth, with "Custom…" on numbers, dates and periods; Admin in seven groups with a page for each job, a search box and every figure it holds; the US IPO list read in small steps so it never stops; a US market value says when the newest report could not be read, and is tried again within the hour.
 - **Release 244** (26 Dec): the first redesigned pages, a picture first and every table kept in a closed row: the company and theme cards, Invest home, Movers, Breadth, Sector rotation, Flows and Market mood, with "Custom…" dates and numbers.
 - **Release 243** (26 Dec): one IPO is one row however the regulator's list writes its name.

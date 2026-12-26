@@ -371,3 +371,26 @@ def test_a_blocks_words_stand_inside_it_or_over_it():
             assert clean(sc) == []
             whole = words(sc)
             assert all(p["name"] in whole and p["margin"]["text"] in whole and p["sales"]["text"] in whole for p in parts)
+
+
+# ---------- what the figures say ----------
+@pytest.mark.parametrize("slug", ["us-semiconductors", "defence", "us-software"])
+def test_five_years_are_drawn_only_for_companies_that_stand_for_their_part(slug):
+    """Release 246: "Memory chip makers" ended five years at $244 m, one small company's, with Micron's $133 bn in the part's total."""
+    model = theme(slug)[0]
+    doc = made(slug, "analysis", "plain")[0]
+    drawn = {b["id"]: b["meta"] for b in blocks(doc, "small_multiples") if b["id"] in ("trend_revenue", "trend_margin")}
+    parts = {x.def_.id for x in model.layers}
+    for meta in drawn.values():
+        for g in meta["groups"]:
+            if g["key"] in parts:
+                last = [p.value for p in model.series[f"layer:{g['key']}:sales:series"].points if p.value is not None][-1]
+                assert last >= 0.5 * model.aggregates[f"layer:{g['key']}:revenue:sum"].value, g["name"]
+    if slug == "us-semiconductors":
+        assert all("Memory chip makers" not in [g["name"] for g in meta["groups"]] for meta in drawn.values())
+        assert any("less than half its revenue" in d["why"] for d in drawn["trend_revenue"]["dropped"])
+
+
+def test_the_smaller_parts_lane_never_says_there_is_no_revenue_when_its_parts_have_one():
+    text = printed(made("us-semiconductors", "guide", "plain")[1])
+    assert "The smaller parts" in text and "no revenue total" not in text

@@ -13,6 +13,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   the filed years) or, where a table does not fill a page or is longer than one, in the full lists at the back; a part's page also carries the
   measures its old chart set against one another. The page of size and valuation has a title of its own where the map already says how much the
   three largest hold. A picture whose figures are missing leaves the page as it was. The web's document is unchanged.
+- 2026-12-26 (docspec 21 as well): a part's five years are drawn only when the companies that report every year have at least half of the part's
+  latest revenue (US Memory chip makers ended at $244 m, without Micron); the guide's lane of the smaller parts no longer says they have no revenue.
 - 2026-12-25: layout 16. Eight new visuals (viz/bold.py) with their shades in tokens.json's "picture", and a cover per kind of deck (files.COVERS): a
   city with a building a company for the analysis and the guide. A table may open the page behind its section's picture (LayoutBlock.own_page), with
   its own small line over the title. In PowerPoint no shape or line carries the template's shadow (render/pptx.flat).

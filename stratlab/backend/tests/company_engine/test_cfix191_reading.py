@@ -324,3 +324,12 @@ def test_the_live_defects_grade_the_deck_under_a(maruti, specs):
     _times(bad)
     r = run.docs(maruti, bad)
     assert "W1" in {f.code for f in r.findings} and r.grade != "A"
+
+
+def test_a_source_of_many_filings_is_said_in_its_own_number():
+    """Release 246: "The SEC filings is not stored for the company"."""
+    from app.company_engine.figures import sector
+    assert sector.not_kept("sec_filing") == "the SEC filings are not stored for the company"
+    assert sector.not_kept("annual_report") == "the annual report is not stored for the company"
+    assert sector.not_held("results") == "the quarterly results do not hold it" and sector.not_held("page") == "the stored page does not hold it"
+    assert sector.SEVERAL <= set(sector.SOURCE_WORDS)

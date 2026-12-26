@@ -212,8 +212,9 @@ def lanes(ctx: Ctx) -> DocSection | None:
                        **({"revenue": S.ref_cell(m, rref)} if usable(ctx, rref) else {"why": S.text_cell(size_why(ctx, x.def_.id))})})
     if rest:                # the smaller parts as one last lane: each named, with its count
         lanes_.append({"key": "rest", "name": "The smaller parts", "text": S.text_cell(""),
-                       "items": [[S.layer_cell(m, x.def_.id), {"text": " ("}] + count_spans(ctx, f"layer:{x.def_.id}:members:count", "company",
-                                                                                            "companies") + [{"text": ")"}] for x in rest],
+                       "items": [[S.layer_cell(m, x.def_.id), {"text": " ("}] + count_spans(ctx, f"layer:{x.def_.id}:members:count", "company", "companies") + [{"text": ")"}] for x in rest],
+                       # Release 246: the lane said "no revenue total" beside parts that each have one
+                       "why": S.text_cell("each smaller than the parts above"),
                        "sub": []})
     if not lanes_:
         ctx.omit("lanes", "the model has no layer with a member")
