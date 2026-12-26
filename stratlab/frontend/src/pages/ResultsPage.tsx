@@ -1,19 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { SCOPE_OPTIONS } from "../lib/companyScope";
 import { useCompanyScope } from "../lib/useCompanyScope";
 import { ago, arrowOf, dayIn, fmtTime, marketTz, pct, price, safeHref } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
+import { sizeChoices } from "../lib/calendarWeeks";
+import { cutWeeks, dayStands, isDay, MEETINGS, ON_DAYS, RESULT_SIZES, RESULT_TINTS, RESULTS_FILTERS, RESULTS_VIEW, serverDay, tally, weekDays } from "../lib/resultsView";
+import { useViewState } from "../lib/viewState";
 import { LIVE_ROWS, useRowQuotes } from "../lib/rowQuotes";
 import { READ_UNTIL_MS, pricesNote, quoteDelayed, readRows, sessionDayOf, shownOrder } from "../lib/rowReads";
-import { REGION_NAME, screenCap, useRegion, type Region } from "../lib/research";
+import { REGION_NAME, saveRegion, savedRegion, screenCap, type Region } from "../lib/research";
 import { RegionSwitch } from "../components/Research";
-import { CalendarFilters, NO_CAL, SIZE_NAME, calCount, keepFilters, keptFilters, type CalFilters, type Facets } from "../components/CalendarFilters";
-import { Info } from "../components/ui";
+import { SIZE_NAME, indexChoices, type CalFilters, type Facets } from "../components/CalendarFilters";
 import { Earlier } from "../components/Earlier";
-import { Card, CardHead, CheckField, DataTable, EmptyState, ErrorState, Field, PageHeader, Seg, Select, Signed, Skeleton, StockPicker, Working, type Column } from "../components/kit";
+import { AlertPop, Behind, BehindPart, CalmHead, filterChips, FilterBar, FindBox, HowMade, Key, Lead, Pick, PictureWait, ViewControls, WeekCircles, type CircleDay } from "../components/viz";
+import { Card, CheckField, DataTable, EmptyState, ErrorState, Seg, Signed, Working, type Column } from "../components/kit";
+import { usePhone } from "../components/kit";
+import { parseCustom } from "../components/viz/chips";
 import { ReportScope } from "../components/kit/ReportFigure";
 import { capAt, laterDays, movesEmpty, purposeShown, quarterLabel, reportedQuarter, whenShort } from "../lib/resultsRows";
 import { usualTitle } from "../lib/usualMove";
@@ -34,7 +39,9 @@ function capCell(r: ResultRow, live: number | null | undefined, fmt: (v: number)
  * their quarterly results), week by week, for your stocks or every company, narrowed by company size, sector, index, F&O and the
  * meeting's purpose, one table a day with the figures a person looks at on a results day (market value, the price now, the
  * latest quarter against a year before, what the price did over earlier results days, the move the options price in), and the
- * figures once they are filed. */
+ * figures once they are filed.
+ * web246 (the owner's pick 47): the two weeks stand first as a calendar, a circle a company; the tables are a closed row a week under it, a table a day in each as
+ * before, and a week's prices, usual moves and option prices are read once it is opened. */
 
 /** `currency`: a foreign filer's figure, in the currency it reports in with its dollar figure beside it (LIVE16A-005) */
 interface ResultNumber { label: string; value: string; currency?: string }
@@ -63,9 +70,7 @@ interface Since { date: string; pct: number }
 interface MovesAnswer { moves: Moves | null; since: Since | null }
 interface Implied { pct: number; strike: number; expiry: string; straddle: number }
 
-const KEEP = "stratlab.results.filters.v1";
 const MORE_ROWS = 50;                // rows a day reads on its own each time the reader nears its end
-export const NO_FILTERS: Filters = { ...NO_CAL, sort: "cap", purpose: "" };
 const SORT_NAME: Record<string, string> = {
   cap: "Market value, largest first", name: "Company name", move: "Usual move on a results day", sales: "Revenue growth, a year on", profit: "Profit growth, a year on",
 };
@@ -78,8 +83,6 @@ export function dayHeading(iso: string, count: number, today: string) {
 /** "Thu 15 Oct", from an ISO date, without the browser's time zone moving it a day. */
 export { resultDay };
 
-export const filterCount = (f: Filters) => calCount(f, "cap") + (f.purpose ? 1 : 0);
-
 /** A change as ▲4.0% or ▼5.0%, in the kit's colours: the arrow and the sign both say the direction. */
 function Move({ v, bare = false }: { v: number; /** without the % (a row of them under a heading that says percent) */ bare?: boolean }) {
   const t = `${Math.abs(v).toFixed(1)}${bare ? "" : "%"}`;
@@ -90,58 +93,14 @@ function Growth({ v, of }: { v: number | null | undefined; of?: string | null })
   return v == null ? <span className="k-muted">–</span> : <span title={of ? `${of}` : undefined}><Signed value={v}>{pct(v)}</Signed></span>;
 }
 
-export function ResultsPage() {
-  const [region, setRegion] = useRegion();
-  const [scope, setScope] = useCompanyScope();
-  const { fail, notify } = useApp();
-    const [q, setQ] = useState("");
-  const [data, setData] = useState<ResultsView | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [tries, setTries] = useState(0);
-  const [filters, setFilters] = useState<Filters>(() => keptFilters(KEEP, NO_FILTERS));
-  // AUTO-LOAD (site87, owner: no "Show 50 more"): a day of "All companies" with more rows than the first answer holds reads its next 50 on
-  // its own as the reader nears the end of that day's block (DE-026; never a 200-company day in one go: owner, 5 Nov, the page was slow)
-  const [dayMore, setDayMore] = useState<Record<string, ResultRow[]>>({});
-  const [dayBusy, setDayBusy] = useState("");
-  const [dayEnd, setDayEnd] = useState<Record<string, boolean>>({});        // a day whose last read brought nothing new: never asked again
-  // another market or another set of companies is a different list: the find-a-company text and the old list don't carry over
-  const [shownFor, setShownFor] = useState(`${region}|${scope}`);
-  if (shownFor !== `${region}|${scope}`) { setShownFor(`${region}|${scope}`); setQ(""); setData(null); setDayMore({}); setDayEnd({}); }
-  // a sector or an index of one market is not the other's
-  const [filtersFor, setFiltersFor] = useState(region);
-  if (filtersFor !== region) { setFiltersFor(region); setFilters((f) => ({ ...f, sector: "", index: "", fo: false })); }
-  useEffect(() => { keepFilters(KEEP, filters); }, [filters]);
-  const set = (p: Partial<Filters>) => { setDayMore({}); setFilters((f) => ({ ...f, ...p })); };
-  const sortName = filters.sort || "cap";
-
-  useEffect(() => {
-    let live = true;
-    setError(null);
-    const t = setTimeout(() => {
-      setDayMore({}); setDayEnd({});
-      api<ResultsView>(`/research/results?${ask()}`).then((x) => live && setData(x)).catch((e) => live && setError((e as Error).message));
-    }, q ? 300 : 0);
-    return () => { live = false; clearTimeout(t); };
-  }, [region, scope, q, tries, filters]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /** The calendar's address: the filters, and one day's next rows when `day` is given. */
-  function ask(day = "", dayRows = 0) {
-    const qs = new URLSearchParams({ region, scope, q: scope === "all" ? q : "", day: scope === "all" ? day : "", size: filters.size.join(","),
-      sector: filters.sector, index: filters.index, fo: filters.fo ? "true" : "", purpose: filters.purpose, on: filters.on, sort: sortName,
-      day_rows: scope === "all" && day && dayRows ? String(dayRows) : "" });
-    for (const [k, v] of [...qs]) if (v === "") qs.delete(k);
-    return qs.toString();
-  }
-  const loadDay = (d: string, have: number) => {
-    if (dayBusy) return;
-    setDayBusy(d);
-    api<ResultsView>(`/research/results?${ask(d, have + MORE_ROWS)}`)
-      .then((x) => { const got = x.weeks.flatMap((w) => w.rows).filter((r) => r.date === d); if (got.length <= have) setDayEnd((e) => ({ ...e, [d]: true })); setDayMore((cur) => ({ ...cur, [d]: got })); })
-      .catch(() => undefined).finally(() => setDayBusy(""));
-  };
-
+/** One week's tables, a day each, with what is read for its rows: the price now, the moves over earlier results days, and what the options price in. Drawn when its row
+ * under the picture is opened, so a closed week reads nothing. */
+function WeekTables({ w, today, region, scope, n, dayMore, dayEnd, dayBusy, loadDay, onMoves }: { w: ResultsView["weeks"][number]; today: string; region: Region; scope: string; /** how many filters are set */ n: number;
+  dayMore: Record<string, ResultRow[]>; dayEnd: Record<string, boolean>; dayBusy: string; loadDay: (d: string, have: number) => void; /** no row of the week has a usual move */ onMoves: (none: boolean) => void }) {
+  const weeks = useMemo(() => [w], [w]), cur = region === "IN" ? "INR" : "USD";
   // ---- what is read for the rows on the page, in the order a person sees them (LIVE4-001: the first 48 in the list's order were read, which
   // were often the folded days gone by, so today's rows and every row "Show 50 more" added sat on "Reading" for good) ----
-  const shown = useMemo(() => (data ? shownOrder(data.weeks, data.today) : []), [data]);
+  const shown = useMemo(() => shownOrder(weeks, today), [weeks, today]);
   const symbols = useMemo(() => [...new Set(shown.map((r) => r.symbol))], [shown]);
   const quoted = useMemo(() => symbols.slice(0, LIVE_ROWS), [symbols]);
   const { quotes, quoteAt, live: isLive, reading: quotesReading, open: marketOn } = useRowQuotes(region, quoted);
@@ -197,18 +156,7 @@ export function ResultsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbols.join(","), region]);
 
-  const toggleAlerts = async () => {
-    if (!data) return;
-    try {
-      const r = await api<{ alerts: boolean }>("/research/results/alerts", { method: "PUT", body: { on: !data.alerts } });
-      setData({ ...data, alerts: r.alerts });
-      notify(r.alerts ? "You'll get a message on the morning of each results day for your stocks, and when the results are filed." : "Results messages off.");
-    } catch (e) { fail(e); }
-  };
-  const empty = data && data.weeks.every((w) => w.rows.length === 0);
-  const n = filterCount(filters);
-  const cur = region === "IN" ? "INR" : "USD";
-  const anyFo = region === "IN" && !!data?.weeks.some((w) => w.rows.some((r) => r.fo));
+  const anyFo = region === "IN" && weeks.some((w) => w.rows.some((r) => r.fo));
   const showImplied = anyFo && optionsOn;
 
   // the line under the tables: the session the prices read are of, and the rows still on an older stored close (LIVE5-001: the
@@ -222,6 +170,7 @@ export function ResultsPage() {
     open: marketOn, behind: !!quoteDelayed(quoteAt, marketOn, String) }, resultDay);
 
   const mvEmpty = movesEmpty(shown, moves);
+  useEffect(() => { onMoves(mvEmpty); }, [mvEmpty]);   // eslint-disable-line react-hooks/exhaustive-deps
   const columns: Column<ResultRow>[] = [
     // two lines a row (owner, 5 Nov: "still shit ui", rows stacked company, name, purpose and filing link four lines high): the symbol and
     // its tags with the name beside it, then the meeting and a small link to the filing; a long line ends in "…" with the whole of it on hover
@@ -313,59 +262,8 @@ export function ResultsPage() {
   // (R15 #11). It is the last column, so a day without it keeps the first five columns' fixed widths and the tables still line up
   const pageColumns = columns;
 
-  return (
-    <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research/results")} title="Results this week and next"
-        lede={region === "IN" ? "Board meetings companies have called to consider their financial results, from their filings with the exchange."
-          : "The dates US companies have set for their quarterly results, and the earnings release once it's filed."}
-        asOf={data?.updated_at} asOfPending={!data && !error} asOfLabel="Updated" asOfTz={marketTz(region)} />
-      <div className="k-toolbar">
-        <RegionSwitch region={region} setRegion={setRegion} />
-        <Seg label="Which companies" value={scope} onChange={setScope} options={SCOPE_OPTIONS} />
-      </div>
-      {(scope === "all" || data) && (
-        <CalendarFilters region={region} facets={data?.facets ?? null} filters={filters} set={set} firstSort="cap" sorts={mvEmpty && filters.sort !== "move" ? Object.fromEntries(Object.entries(SORT_NAME).filter(([k]) => k !== "move")) : SORT_NAME} active={n}
-          total={data?.total ?? null} matching={data?.matching ?? null} unknownSize={data?.unknown_size ?? 0} onClear={() => set(NO_FILTERS)} testId="results-count"
-          days={[{ value: "", label: "Every day" }, { value: "today", label: "Today" }, { value: "tomorrow", label: "Tomorrow" },
-            // today is the "Today" chip above, not again by its date (LIVE8A-025: "Today" and "Sat 14 Nov" both)
-            // one chip per later day with companies on it: no day gone by, no "Tomorrow" again by its date, no empty holiday (LIVE9A-014)
-            ...laterDays((data?.weeks ?? []).flatMap((w) => w.days ?? []), todayIn(region), region).map((d) => ({ value: d, label: resultDay(d) }))]}
-          search={<>
-            {scope === "all" && (
-              <Field key={region} label="Find a company">
-                {(id) => <StockPicker id={id} market={region} onText={setQ} onPick={(s) => setQ(s)} placeholder={region === "IN" ? "Like TCS or Infosys" : "Like AAPL or Apple"} />}
-              </Field>
-            )}
-            {data && (
-              <CheckField checked={data.alerts} onChange={toggleAlerts}
-                label={<>Message me on the morning of a results day for my stocks, and when the results are filed
-                  <Info>Sent by phone notification or Telegram, whichever you set up in Settings. If you get the My Stocks newsletter, it lists the week's results dates too.</Info></>} />
-            )}
-          </>}>
-          <Field label="Meeting">
-            {(id) => <Select id={id} value={filters.purpose || "any"} onChange={(v) => set({ purpose: v === "any" ? "" : v })}
-              options={[{ value: "any", label: "All meetings" }, { value: "results", label: "Results only" }, { value: "more", label: "With other business" }]} />}
-          </Field>
-        </CalendarFilters>
-      )}
-      {error && <ErrorState title="The results calendar couldn't be opened" action={{ label: "Try again", onClick: () => setTries((x) => x + 1) }}>{error}</ErrorState>}
-      {!data && !error && <Card><Skeleton label="Opening the results calendar" lines={4} /></Card>}
-      {data && empty && (
-        <Card>
-          <EmptyState title={n ? "No company matches these filters" : scope === "mine" ? (data.mine_count ? "None of your stocks has a results date in these two weeks" : "No stocks to show results dates for yet") : "No results dates found"}
-            action={n ? { label: "Clear filters", onClick: () => set(NO_FILTERS) } : scope === "mine" ? { label: "See all companies", onClick: () => setScope("all") } : undefined}>
-            {n ? `${data.total.toLocaleString("en-IN")} ${data.total === 1 ? "company has" : "companies have"} a results date in these two weeks; none meets every filter.`
-              : scope === "mine"
-              ? (data.mine_count ? `${data.later?.rows.length ? "Later dates already announced are listed below." : "None has announced a later date either."}` : `You have no ${REGION_NAME[region]} stocks yet: they come from your watchlist, notebooks and paper sessions.`)
-              : q ? "No company by that name has a results date in these two weeks." : "No results dates announced for these two weeks yet."}
-          </EmptyState>
-        </Card>
-      )}
-      {/* one table a day, each week under its heading, the weeks one above the other (a table of this width has no room beside another card, which
-          is also what left a short week as a tall empty card beside a full one: ui-lint R1, 29 Oct); the days gone by this week fold away */}
-      {data && !empty && data.weeks.map((w) => {
         const days = [...new Set(w.rows.map((r) => r.date))];
-        const ahead = days.filter((d) => d >= data.today), past = days.filter((d) => d < data.today);
+        const ahead = days.filter((d) => d >= today), past = days.filter((d) => d < today);
         const about = (d: string) => w.days?.find((x) => x.date === d);
         const day = (d: string) => {
           const on = dayMore[d] ?? w.rows.filter((r) => r.date === d);
@@ -373,7 +271,7 @@ export function ResultsPage() {
           const total = dayEnd[d] ? on.length : Math.max(info.count, on.length);
           return (
             <div key={d} className="inv-day res-days" data-testid="results-day">
-              <span className="k-eyebrow">{dayHeading(d, info.count, data.today)}</span>
+              <span className="k-eyebrow">{dayHeading(d, info.count, today)}</span>
               <ReportScope section={`Results on ${resultDay(d)}`} source="Results filed with the exchange and the day's prices">
               {/* LIVE19A-011: one column set for every day's table, fixed widths (styles-invest .res-days), so the stacked tables line up: each
                   day's own set and widths put Market value at x 780, 870 and 755 on three days. "Usual move" is the page's (movesEmpty over every
@@ -386,36 +284,195 @@ export function ResultsPage() {
           );
         };
         return (
-          <Card key={w.label}>
-            <CardHead title={w.label} actions={<span className="k-note">{resultDay(w.from)} to {resultDay(w.to)}</span>} />
+          <BehindPart label={`${w.label}, ${resultDay(w.from)} to ${resultDay(w.to)}`}>
             {days.length === 0 ? <span className="k-small k-muted">{n ? "No company that meets the filters this week." : "Nothing announced for this week yet."}</span>
               : ahead.length ? ahead.map(day) : <span className="k-small k-muted">Nothing left this week.</span>}
-            <Earlier label="Earlier this week" count={w.rows.filter((r) => r.date < data.today).length} className="in-card">
+            <Earlier label="Earlier this week" count={tally([w], today).all - ahead.reduce((k, d) => k + (about(d)?.count ?? w.rows.filter((r) => r.date === d).length), 0)} className="in-card">
               {past.map(day)}
             </Earlier>
-          </Card>
+            {days.length > 0 && (
+              <p className="k-note" data-testid="results-prices">
+                {pricesLine}
+                {" "}Past results-day moves are from the app's own daily prices{showImplied ? `; "Options imply" is the at-the-money straddle over the price` : ""}.
+                {anyFo && !optionsOn ? " Option prices can't be read right now, so the move they imply is not shown." : ""} Facts, not a forecast.
+              </p>)}
+          </BehindPart>
         );
-      })}
-      {data?.later && data.later.rows.length > 0 && (
+}
+
+/** Growth the picture colours by, and its words. */
+const grew = (v: number | null | undefined) => (v == null ? "sand" : v > 0 ? "up" : v < 0 ? "down" : "sand") as "up" | "down" | "sand";
+
+export function ResultsPage() {
+  const [params] = useSearchParams(), said = params.get("region")?.toUpperCase();
+  const [region, setRegionState] = useState<Region>(said === "US" || said === "IN" ? said : savedRegion());
+  const [scope, setScope] = useCompanyScope();
+  const { fail, notify } = useApp();
+  const phone = usePhone();
+  const { view: f, set, reset } = useViewState("results", RESULTS_VIEW, { fo: ["", "1"], purpose: MEETINGS.map((o) => o.value), sort: Object.keys(SORT_NAME), big: RESULT_SIZES.map((o) => o.value), tint: RESULT_TINTS.map((o) => o.value) });
+  const [q, setQ] = useState("");
+  const [data, setData] = useState<ResultsView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
+  const [mvNone, setMvNone] = useState(false);
+  // AUTO-LOAD (site87, owner: no "Show 50 more"): a day of "All companies" with more rows than the first answer holds reads its next 50 on
+  // its own as the reader nears the end of that day's block (DE-026; never a 200-company day in one go: owner, 5 Nov, the page was slow)
+  const [dayMore, setDayMore] = useState<Record<string, ResultRow[]>>({});
+  const [dayBusy, setDayBusy] = useState("");
+  const [dayEnd, setDayEnd] = useState<Record<string, boolean>>({});        // a day whose last read brought nothing new: never asked again
+  // another market or another set of companies is a different list: the find-a-company text and the old list don't carry over
+  const [shownFor, setShownFor] = useState(`${region}|${scope}`);
+  if (shownFor !== `${region}|${scope}`) { setShownFor(`${region}|${scope}`); setQ(""); setData(null); setDayMore({}); setDayEnd({}); }
+  const setRegion = (r: Region) => {
+    setRegionState(r); saveRegion(r);
+    // a sector or an index of one market is not the other's; one write of the address, the market with it
+    set({ sector: "", index: "", fo: "", on: "", region: r } as Partial<typeof RESULTS_VIEW>);
+  };
+  const two = parseCustom(f.on), on = dayStands(f.on, two?.kind === "dates" ? two.to : null, todayIn(region)) ? f.on : "", asked = serverDay(on);
+
+  useEffect(() => {
+    let live = true;
+    setError(null);
+    const t = setTimeout(() => {
+      setDayMore({}); setDayEnd({});
+      api<ResultsView>(`/research/results?${ask()}`).then((x) => live && setData(x)).catch((e) => live && setError((e as Error).message));
+    }, q ? 300 : 0);
+    return () => { live = false; clearTimeout(t); };
+  }, [region, scope, q, tries, f.size, f.sector, f.index, f.fo, f.purpose, f.sort, asked]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /** The calendar's address: the filters, and one day's next rows when `day` is given. */
+  function ask(day = "", dayRows = 0) {
+    const qs = new URLSearchParams({ region, scope, q: scope === "all" ? q : "", day: scope === "all" ? day : "", size: f.size,
+      sector: f.sector, index: f.index, fo: f.fo && region === "IN" ? "true" : "", purpose: f.purpose, on: asked, sort: f.sort,
+      day_rows: scope === "all" && day && dayRows ? String(dayRows) : "" });
+    for (const [k, v] of [...qs]) if (v === "") qs.delete(k);
+    return qs.toString();
+  }
+  const loadDay = (d: string, have: number) => {
+    if (dayBusy) return;
+    setDayBusy(d);
+    api<ResultsView>(`/research/results?${ask(d, have + MORE_ROWS)}`)
+      .then((x) => { const got = x.weeks.flatMap((w) => w.rows).filter((r) => r.date === d); if (got.length <= have) setDayEnd((e) => ({ ...e, [d]: true })); setDayMore((cur) => ({ ...cur, [d]: got })); })
+      .catch(() => undefined).finally(() => setDayBusy(""));
+  };
+
+  const toggleAlerts = async () => {
+    if (!data) return;
+    try {
+      const r = await api<{ alerts: boolean }>("/research/results/alerts", { method: "PUT", body: { on: !data.alerts } });
+      setData({ ...data, alerts: r.alerts });
+      notify(r.alerts ? "You'll get a message on the morning of each results day for your stocks, and when the results are filed." : "Results messages off.");
+    } catch (e) { fail(e); }
+  };
+
+  const today = data?.today ?? "", cur = region === "IN" ? "INR" : "USD";
+  const weeks = useMemo(() => cutWeeks(data?.weeks ?? [], on), [data, on]), sum = useMemo(() => tally(weeks, today), [weeks, today]);
+  const n = RESULTS_FILTERS.filter((k) => (k === "on" ? on : f[k])).length + (q && scope === "all" ? 1 : 0);
+  // an answer kept from before the counts came is counted here
+  const matching = data ? (on !== asked ? sum.all : data.matching ?? sum.all) : 0, listed = data?.total ?? sum.all;
+  const empty = data && weeks.every((w) => w.rows.length === 0);
+  // the picture: the day's rows as they came, with the rest of a long day once it has been read
+  const cells: CircleDay[] = useMemo(() => weekDays(weeks.map((w) => ({ ...w, rows: [...w.rows.filter((r) => !dayMore[r.date]), ...Object.entries(dayMore).filter(([d]) => d >= w.from && d <= w.to).flatMap(([, x]) => x)] }))).map((d) => ({
+    date: d.date, weekend: d.weekend, count: dayEnd[d.date] ? d.rows.length : d.count, rows: d.rows.map((r) => {
+      const held = r.date < today || !!r.out, cap = r.cap != null ? screenCap(r.cap, region) : null;
+      return { id: r.symbol, name: r.symbol, sub: cap, size: f.big === "same" ? null : r.cap ?? null, mine: scope === "all" && r.mine, href: `/research/${region}/${encodeURIComponent(r.symbol)}`,
+        tone: f.tint === "state" ? (held ? "sand" : "blue") : grew(r.q?.unreported ? null : f.tint === "profit" ? r.q?.profit : r.q?.sales),
+        facts: [r.name ?? r.symbol, [purposeShown(region, r.purpose), r.when ? whenShort(r.when) : null].filter(Boolean).join(", "), ...(r.out ? [`Filed ${resultDay(r.out.at)}`] : held ? ["The day has gone by"] : []), ...(cap ? [`Worth ${cap}`] : []), ...(r.last != null ? [`Last close ${price(r.last, cur, region === "IN" ? 2 : undefined)}`] : []),
+          ...(r.q && !r.q.unreported && (r.q.sales != null || r.q.profit != null) ? [`Revenue ${r.q.sales == null ? "–" : pct(r.q.sales)}, profit ${r.q.profit == null ? "–" : pct(r.q.profit)}${r.q.of ? ` (${r.q.of})` : ""}`] : []), ...(r.moves ? [`Usual move on a results day ±${r.moves.avg.toFixed(1)}%`] : []), ...(r.sector ? [r.sector] : [])] };
+    }) })), [weeks, dayMore, dayEnd, today, f.big, f.tint, region, scope]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const facets = data?.facets ?? null, has = (id: string) => n > 0 || !facets || (facets.sizes.find((x) => x.id === id)?.count ?? 0) > 0 || f.size.split(",").includes(id);
+  // LIVE12A-008: with no filter on, a size no company has is not offered; once the table is narrowed every size is
+  const sizes = sizeChoices(SIZE_NAME).filter((o) => o.value === f.size || o.value.split(",").every((id) => !id || has(id)))
+    .map((o) => (o.value && !o.value.includes(",") && facets ? { ...o, label: `${o.label} (${facets.sizes.find((x) => x.id === o.value)?.count ?? 0})` } : o));
+  const sectorName = region === "IN" ? "Sector" : "Industry division";
+  const sectors = [{ value: "", label: "All" }, ...(facets?.sectors ?? []).map((x) => ({ value: x.name, label: `${x.name} (${x.count})` })), ...(f.sector && !facets?.sectors.some((x) => x.name === f.sector) ? [{ value: f.sector, label: f.sector }] : [])];
+  // LIVE11A-019: an index no company of these days is in is no choice; the one picked stays
+  const indices = [{ value: "", label: "Any" }, ...indexChoices(facets?.indices ?? [], f.index).map((i) => ({ value: i.id, label: `${i.name} (${i.count})` }))];
+  const fos = [{ value: "", label: "All stocks" }, { value: "1", label: `F&O stocks only${facets?.fo != null ? ` (${facets.fo})` : ""}` }];
+  // one choice per later day with companies on it: no day gone by, no "Tomorrow" again by its date, no empty holiday (LIVE9A-014)
+  const later = laterDays((data?.weeks ?? []).flatMap((w) => w.days ?? []), todayIn(region), region);
+  const daysList = [...ON_DAYS, ...[...later, ...(isDay(on) && !later.includes(on) ? [on] : [])].sort().map((d) => ({ value: d, label: resultDay(d) }))];
+  // the order by a column no row has is not offered (LIVE19A-011)
+  const sorts = Object.entries(SORT_NAME).filter(([k]) => k !== "move" || !mvNone || f.sort === "move").map(([value, label]) => ({ value, label }));
+  const off = (k: (typeof RESULTS_FILTERS)[number]) => () => set({ [k]: "" }), clear = () => { setQ(""); reset([...RESULTS_FILTERS]); };
+  const chips = filterChips([scope === "all" && { label: "Find", value: q, onRemove: () => setQ("") }, { label: "Company size", value: f.size, options: sizes, onRemove: off("size") }, { label: sectorName, value: f.sector, options: sectors, onRemove: off("sector") },
+    { label: "Index", value: f.index, options: indices, onRemove: off("index") }, region === "IN" && { label: "F&O", value: f.fo, options: fos, onRemove: off("fo") }, { label: "Day", value: on, options: daysList, onRemove: off("on") }, { label: "Meeting", value: f.purpose, options: MEETINGS, onRemove: off("purpose") }]);
+  const companies = (k: number) => `${k.toLocaleString("en-IN")} compan${k === 1 ? "y" : "ies"}`, alertsOn = data?.alerts ?? true;
+  const tones = (f.tint === "state" ? [{ tone: "sand" as const, text: region === "US" ? "Reported" : "Meeting was held" }, { tone: "blue" as const, text: "Coming up" }]
+    : [{ tone: "up" as const, text: `${f.tint === "profit" ? "Profit" : "Revenue"} grew on a year before` }, { tone: "down" as const, text: "It fell" }, { tone: "sand" as const, text: "No figure" }]).filter((k) => cells.some((d) => d.rows.some((r) => r.tone === k.tone)));
+  const LEDE = region === "IN" ? "Board meetings companies have called to consider their financial results, from their filings with the exchange." : "The dates US companies have set for their quarterly results, and the earnings release once it's filed.";
+
+  return (
+    <div className="k-page">
+      <CalmHead eyebrow={eyebrowOf("/research/results")} title="Results this week and next" label="Results calendar"
+        asOf={data?.updated_at} asOfPending={!data && !error} asOfLabel="Updated" asOfTz={marketTz(region)} info={LEDE} infoLabel="About these dates">
+        <RegionSwitch region={region} setRegion={setRegion} short />
+        <Seg label="Which companies" value={scope} onChange={setScope} options={SCOPE_OPTIONS} />
+        <AlertPop text={alertsOn ? "Messages on" : "Message me"} on={alertsOn} label="Results messages" testId="results-alert">
+          <CheckField checked={alertsOn} onChange={toggleAlerts} label="Message me on the morning of a results day for my stocks, and when the results are filed" />
+          <p className="k-note">Sent by phone notification or Telegram, whichever you set up in Settings. If you get the My Stocks newsletter, it lists the week's results dates too.</p>
+        </AlertPop>
+      </CalmHead>
+      <Lead ready={!!data || !!error}>{data ? <><b data-testid="results-count">{n || matching !== listed ? `${companies(listed)} · ${matching.toLocaleString("en-IN")} shown` : companies(listed)}</b>
+        {!empty && (!sum.held ? ", all ahead." : !sum.ahead ? `, ${region === "US" ? "all reported" : "all held"}.` : `: ${sum.held.toLocaleString("en-IN")} ${region === "US" ? (sum.held === 1 ? "has reported" : "have reported") : `${sum.held === 1 ? "was" : "were"} held`}, ${sum.ahead.toLocaleString("en-IN")} ${sum.ahead === 1 ? "is" : "are"} ahead.`)}
+        {/* said whenever the size counts fall short of the total, not only once a size is picked (CX2 / LIVE10A-020) */}
+        {data.unknown_size > 0 && <span data-testid="cal-unsized"> {data.unknown_size} {data.unknown_size === 1 ? "company has" : "companies have"} no market value kept yet, so a size can't place {data.unknown_size === 1 ? "it" : "them"}.</span>}</> : !error ? "Reading the results calendar…" : null}</Lead>
+      <FilterBar onReset={clear} chips={chips} moreSet={[f.index, f.fo].filter(Boolean).length} more={[{ name: "The company", children: <>
+        <Pick label="Index" value={f.index} fallback="" onChange={(v) => set({ index: v })} options={indices} />
+        {region === "IN" && <Pick label="F&O" value={f.fo} fallback="" onChange={(v) => set({ fo: v })} options={fos} />}</> }]}>
+        {scope === "all" && <FindBox key={region} label="Find a company" value={q} onChange={setQ} testId="results-find" />}
+        <Pick label="Company size" value={f.size} fallback="" onChange={(v) => set({ size: v })} options={sizes} />
+        <Pick label={sectorName} value={f.sector} fallback="" onChange={(v) => set({ sector: v })} options={sectors} />
+        <Pick label="Day" value={on} fallback="" onChange={(v) => set({ on: v })} options={daysList} custom={{ kind: "dates", min: data?.weeks[0]?.from, max: data?.weeks[data.weeks.length - 1]?.to }} />
+        <Pick label="Meeting" value={f.purpose} fallback="" onChange={(v) => set({ purpose: v })} options={MEETINGS} />
+      </FilterBar>
+      {error && <ErrorState title="The results calendar couldn't be opened" action={{ label: "Try again", onClick: () => setTries((x) => x + 1) }}>{error}</ErrorState>}
+      {!data && !error && <Card className="viz-card"><PictureWait high={phone ? 900 : 460} label="Opening the results calendar" /></Card>}
+      {data && empty && (
         <Card>
-          <CardHead title="Announced for later" actions={<span className="k-note">after {resultDay(data.weeks[data.weeks.length - 1]?.to ?? data.today)}</span>} />
-          <DataTable label="Results dates announced for later" csv="results-later" rows={data.later.rows} rowKey={(r) => `${r.symbol}-${r.date}`} columns={[
-            { key: "d", header: "Date", cell: (r) => resultDay(r.date), csv: (r) => r.date },
-            { key: "co", header: "Company", rowHeader: true, cell: (r) => <Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}>{r.name ?? r.symbol}</Link>, csv: (r) => r.name ?? r.symbol },
-            { key: "for", header: "For", cell: (r) => r.purpose, csv: (r) => r.purpose },
-          ] as Column<LaterRow>[]} />
-          {data.later.total > data.later.rows.length && <p className="k-note">The nearest {data.later.rows.length} of {data.later.total.toLocaleString("en-IN")}. Find a company by name to see its date.</p>}
+          <EmptyState title={n ? "No company matches these filters" : scope === "mine" ? (data.mine_count ? "None of your stocks has a results date in these two weeks" : "No stocks to show results dates for yet") : "No results dates found"}
+            action={n ? { label: "Clear filters", onClick: clear } : scope === "mine" ? { label: "See all companies", onClick: () => setScope("all") } : undefined}>
+            {n ? `${data.total.toLocaleString("en-IN")} ${data.total === 1 ? "company has" : "companies have"} a results date in these two weeks; none meets every filter.`
+              : scope === "mine"
+              ? (data.mine_count ? `${data.later?.rows.length ? "Later dates already announced are listed below." : "None has announced a later date either."}` : `You have no ${REGION_NAME[region]} stocks yet: they come from your watchlist, notebooks and paper sessions.`)
+              : q ? "No company by that name has a results date in these two weeks." : "No results dates announced for these two weeks yet."}
+          </EmptyState>
         </Card>
       )}
       {data && !empty && (
-        <p className="k-note" data-testid="results-prices">
-          {pricesLine}
-          {" "}Past results-day moves are from the app's own daily prices{showImplied ? `; "Options imply" is the at-the-money straddle over the price` : ""}.
-          {anyFo && !optionsOn ? " Option prices can't be read right now, so the move they imply is not shown." : ""} Facts, not a forecast.
-        </p>
-      )}
-      {data && data.more > 0 && <p className="k-note">Each day shows its first {data.day_rows ?? 25} companies, yours first; {data.more.toLocaleString("en-IN")} more load on their own as you scroll each day's list, or find a company by name.</p>}
-      {data && <p className="k-note inv-text">{data.note}{data.updated_at ? ` Updated ${ago(data.updated_at)}.` : ""}</p>}
+        <Card className="viz-card" label="Results days, a circle a company" testId="results-picture">
+          <div className="viz-part">
+            <div className="viz-headline"><h2>{cells.length > 7 ? "Two weeks" : "One week"}, one circle a company</h2>
+              <ViewControls label="How the companies are drawn">
+                <Pick label="Size by" value={f.big} fallback="cap" onChange={(v) => set({ big: v })} options={RESULT_SIZES} />
+                <Pick label="Colour by" value={f.tint} fallback="state" onChange={(v) => set({ tint: v })} options={RESULT_TINTS} />
+                <Pick label="Order" value={f.sort} fallback="cap" onChange={(v) => set({ sort: v })} options={sorts} />
+              </ViewControls></div>
+            <Key items={tones}>{f.big === "cap" ? "A bigger circle is worth more. " : ""}{scope === "all" && cells.some((d) => d.rows.some((r) => r.mine)) ? "A ring is one of your stocks." : ""}</Key>
+          </div>
+          <WeekCircles days={cells} today={today} label="Results days, Monday to Sunday" onNear={(d) => loadDay(d, cells.find((c) => c.date === d)?.rows.length ?? 0)} />
+        </Card>)}
+      {data && <Behind page="results" rows={[
+        ...(empty ? [] : weeks.map((w) => ({ id: w.label === "This week" ? "this-week" : w.label === "Next week" ? "next-week" : `week-${w.from}`, testId: "results-week", name: w.label, count: tally([w], today).all,
+          what: `${resultDay(w.from)} to ${resultDay(w.to)}: a table a day with the price now, the latest quarter and the usual move`, body: () => <WeekTables key={region} w={w} today={today} region={region} scope={scope} n={n} dayMore={dayMore} dayEnd={dayEnd} dayBusy={dayBusy} loadDay={loadDay} onMoves={setMvNone} /> }))),
+        data.later && data.later.rows.length > 0 && { id: "later", testId: "results-later", name: "Announced for later", count: data.later.total, what: `after ${resultDay(data.weeks[data.weeks.length - 1]?.to ?? data.today)}`, csv: { name: "results-later", label: "Results dates announced for later", columns: LATER(region), rows: data.later.rows },
+          body: () => <BehindPart label="Announced for later">
+            <DataTable label="Results dates announced for later" rows={data.later!.rows} rowKey={(r) => `${r.symbol}-${r.date}`} columns={LATER(region)} />
+            {data.later!.total > data.later!.rows.length && <p className="k-note">The nearest {data.later!.rows.length} of {data.later!.total.toLocaleString("en-IN")}. Find a company by name to see its date.</p>}
+          </BehindPart> },
+        { id: "made", name: "How these dates are made", what: "where they come from, the sizes, and what the figures are", body: () => <HowMade>
+          <p className="k-note">{LEDE} {data.note}{data.updated_at ? ` Updated ${ago(data.updated_at)}.` : ""}</p>
+          {data.more > 0 && <p className="k-note">Each day shows its first {data.day_rows ?? 25} companies, yours first; {data.more.toLocaleString("en-IN")} more load on their own as you scroll each day's list, or find a company by name.</p>}
+          <p className="k-note">{region === "IN" ? "Company size is by rank in market value among the listed companies the app keeps, as for the screener: large is the 100 largest, mid the 101st to 250th, small the 251st to 500th, micro the rest. F&O stocks are those the exchange trades futures and options in, from its lot-size file."
+            : "Company size is by market value: large $10 billion and up, mid $2 to 10 billion, small $300 million to 2 billion, micro under $300 million."} Market values on the calendar are at the last close.</p>
+          <p className="k-note">Past results-day moves are from the app's own daily prices. Facts, not a forecast.</p></HowMade> },
+      ]} />}
     </div>
   );
 }
+
+const LATER = (region: Region): Column<LaterRow>[] => [
+  { key: "d", header: "Date", cell: (r) => resultDay(r.date), csv: (r) => r.date },
+  { key: "co", header: "Company", rowHeader: true, cell: (r) => <Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}>{r.name ?? r.symbol}</Link>, csv: (r) => r.name ?? r.symbol },
+  { key: "for", header: "For", cell: (r) => r.purpose, csv: (r) => r.purpose },
+];

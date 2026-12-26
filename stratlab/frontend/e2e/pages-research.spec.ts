@@ -5,7 +5,7 @@ import { sessionAs, open, sane, touchable, seeUnfolded, barsAroundZero, API, set
 // actions, drawn against the fake world.
 
 test("results calendar: every company's dates, and the company page links to it", async ({ page }, info) => {
-  await sane(page, await open(page, "/research/results?region=IN&scope=all", "Board meetings companies have called"));
+  await sane(page, await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next"));
   // results days earlier this week sit folded in their week
   await seeUnfolded(page, page.getByRole("link", { name: "RELIANCE" }).first());
   await expect(page.getByText("Financial Results").first()).toBeVisible();

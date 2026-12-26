@@ -33,7 +33,8 @@ test("LIVE11A-019: the Usual move column goes when no answered row has one; zero
   assert.equal(movesEmpty([{ symbol: "A", moves: { avg: 1 } }], {}), false);
   const f = read("src/components/CalendarFilters.tsx");
   assert.match(f, /export const indexChoices = \(indices: Facets\["indices"\], picked: string\) => indices\.filter\(\(i\) => i\.count > 0 \|\| i\.id === picked\);/);
-  assert.match(f, /facets\.fo != null && \(facets\.fo > 0 \|\| filters\.fo\)/);
+  // (changed on purpose, web246: F&O is a drop-down of the shared filter row, India's alone, with its count)
+  assert.match(read("src/pages/ResultsPage.tsx"), /label: `F&O stocks only\$\{facets\?\.fo != null \? ` \(\$\{facets\.fo\}\)` : ""\}`/);
   assert.match(read("src/pages/ResultsPage.tsx"), /const mvEmpty = movesEmpty\(shown, moves\);/);
 });
 

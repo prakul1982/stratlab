@@ -75,7 +75,7 @@ test("LIVE19A-011: every results row names its quarter, and the day tables share
   const inv = read("src/styles-invest.css");
   assert.match(inv, /\.res-days \.k-table \{ table-layout: fixed; width: 100%; \}/);
   // the sort by a column the page doesn't show is not offered
-  assert.match(page, /sorts=\{mvEmpty && filters\.sort !== "move" \?/);
+  assert.match(page, /k !== "move" \|\| !mvNone \|\| f\.sort === "move"/);
 });
 
 test("LIVE19B-003: early.js asks nothing once the app's code is running (it arrived late on a cold launch and asked every read twice)", () => {
@@ -120,7 +120,8 @@ test("LIVE19B: the closing auction's rows say final or indicative only where it 
 });
 
 test("LIVE19A-011: the calendars' search is drawn above the filters, which come with the figures (it moved 265px down when they came)", () => {
-  const f = read("src/components/CalendarFilters.tsx");
-  assert.ok(f.indexOf("{search}") < f.indexOf('<div className="res-filter-grid">'));
-  assert.equal((f.match(/\{search\}/g) ?? []).length, 1);
+  // (changed on purpose, web246: the shared filter row, the search first in it, on the page from its first frame, whatever has come)
+  const f = read("src/pages/ResultsPage.tsx");
+  assert.ok(f.indexOf("<FindBox") > f.indexOf("<FilterBar onReset") && f.indexOf("<FindBox") < f.indexOf('<Pick label="Company size"'));
+  assert.doesNotMatch(f, /\{data && <FilterBar/);
 });

@@ -68,8 +68,8 @@ test("LIVE13A-005: Results' Usual move column needs three rows with a move; a US
   assert.equal(purposeShown("US", "Quarterly results (fiscal Q3 2027)"), "Quarterly results");
   assert.equal(purposeShown("US", "Quarterly results (quarter ended Oct 2026)"), "Quarterly results");
   assert.equal(purposeShown("IN", "Financial results (quarter ended Sep 2026)"), "Financial results (quarter ended Sep 2026)");
-  assert.match(read("src/components/CalendarFilters.tsx"), /<div className="res-sort">\s*<Field label="Sort by">/);
-  assert.match(read("src/styles-invest.css"), /@media \(min-width: 900px\) \{ \.res-filter-grid > \.res-sort \{ grid-column: span 2;/);
+  // (changed on purpose, web246: the order is a drop-down over the picture, as wide as its words, so its longest choice is never cut)
+  assert.match(read("src/pages/ResultsPage.tsx"), /<Pick label="Order" value=\{f\.sort\}/);
 });
 
 test("LIVE13A-015: Mood's Coming up says the price band in rupees (or dollars)", () => {

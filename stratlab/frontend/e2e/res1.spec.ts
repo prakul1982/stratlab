@@ -63,8 +63,15 @@ async function shot(page: Page, name: string, info: { project: { name: string } 
 
 test("results calendar: a table a day with live prices, the latest quarter, earlier results-day moves and the options' implied move", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/results?region=IN&scope=all", "Board meetings companies have called");
+  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next");
   await expect(page.getByTestId("results-count")).toHaveText("20 companies", { timeout: 30_000 });
+  // the picture first (web246): a cell a day, today marked, the world's four in it, each a link to its company; what sizes a circle is said
+  const cells = page.getByTestId("week-circles").locator(".viz-week-day");
+  await expect(cells).toHaveCount(14);
+  const now = page.locator(".viz-week-day[data-today]");
+  await expect(now.getByRole("link")).toHaveCount(4);
+  await expect(now.getByRole("link", { name: /RELIANCE/ })).toHaveAttribute("href", "/research/IN/RELIANCE");
+  await expect(now.getByRole("link", { name: /RELIANCE/ })).toContainText(/₹1\d\.\d\d lakh cr/);
   const today = page.getByRole("table", { name: /^Results on .*/ }).first();
   await expect(today).toBeVisible();
   const days = page.getByTestId("results-day");
@@ -99,12 +106,11 @@ test("results calendar: a table a day with live prices, the latest quarter, earl
 });
 
 test("results calendar: size, sector, index, F&O and purpose narrow the table, the count says how many, and the choice is kept", async ({ page }, info) => {
-  const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/results?region=IN&scope=all", "Board meetings companies have called");
+  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next");
   const count = page.getByTestId("results-count");
   await expect(count).toHaveText("20 companies", { timeout: 30_000 });
-  if (phone) await page.getByRole("button", { name: /^Filters/ }).click();
-  const filters = page.getByRole("region", { name: "Filters" });
+  // (changed on purpose, web246: the shared filter row, a drop-down each, on a phone too)
+  const filters = page.getByTestId("filter-bar");
   await filters.getByLabel("Sector", { exact: true }).selectOption("Information Technology");
   await expect(count).toHaveText("20 companies · 4 shown");
   await expect(page.getByRole("button", { name: "Clear filters" })).toBeVisible();
@@ -112,12 +118,13 @@ test("results calendar: size, sector, index, F&O and purpose narrow the table, t
   await expect(links.first()).toBeVisible();
   for (const sym of await links.allInnerTexts()) expect(["TCS", "INFY", "WIPRO", "HCLTECH"]).toContain(sym);
   // F&O only, on top of the sector
-  await filters.getByLabel(/^F&O stocks only/).check();
+  await filters.getByRole("button", { name: /^More filters/ }).click();
+  await page.getByLabel("F&O", { exact: true }).selectOption("1");
   await expect(count).toHaveText("20 companies · 1 shown");               // INFY: the one of the four with futures and options
   await expect(page.getByRole("table", { name: /^Results on/ })).toHaveCount(1);
   await shot(page, "res1-filtered", info);
   // a size none of them is: nothing matches, in words, with the way out
-  await filters.getByRole("button", { name: /^Micro/ }).click();
+  await filters.getByLabel("Company size", { exact: true }).selectOption("micro");
   await expect(page.getByText("No company matches these filters")).toBeVisible();
   await expect(count).toHaveText("20 companies · 0 shown");
   // kept for the next visit on this device
@@ -126,20 +133,19 @@ test("results calendar: size, sector, index, F&O and purpose narrow the table, t
   await page.getByRole("button", { name: "Clear filters" }).first().click();
   await expect(page.getByTestId("results-count")).toHaveText("20 companies", { timeout: 30_000 });
   // the day and the meeting's purpose
-  if (phone && (await page.getByRole("button", { name: /^Filters/ }).getAttribute("aria-expanded")) !== "true") await page.getByRole("button", { name: /^Filters/ }).click();
   await filters.getByLabel("Day", { exact: true }).selectOption("today");        // today's four
   await expect(count).toHaveText("20 companies · 4 shown");
   await filters.getByLabel("Meeting", { exact: true }).selectOption("more");
   await expect(page.getByTestId("results-count")).toContainText("20 companies ·");
-  await filters.getByLabel("Meeting", { exact: true }).selectOption("any");
-  await filters.getByLabel("Sort by").selectOption("name");
+  await filters.getByLabel("Meeting", { exact: true }).selectOption("");
+  await page.getByLabel("Order", { exact: true }).selectOption("name");
   // by name: the owner's own stock first (RELIANCE), then ICICI Bank, ITC and Oil and Natural Gas
   await expect(page.getByTestId("results-day").first().locator("tbody th a")).toHaveText(["RELIANCE", "ICICIBANK", "ITC", "ONGC"]);
   await sane(page, errors);
 });
 
 test("results calendar: the US has its own table without the options column", async ({ page }, info) => {
-  const errors = await open(page, "/research/results?region=US&scope=all", "dates US companies have set");
+  const errors = await open(page, "/research/results?region=US&scope=all&open=this-week,next-week", "Results this week and next");
   await expect(page.getByTestId("results-count")).toContainText("compan", { timeout: 30_000 });
   await expect(page.getByRole("columnheader", { name: /^Options imply/ })).toHaveCount(0);
   await sane(page, errors);
@@ -190,19 +196,17 @@ test.describe("with the market shut", () => {
   test.use({ moment: "closed" });
 
   test("results calendar and corporate actions on a shut day: the next session first, the last session's actions under the earlier weeks", async ({ page, request, api }, info) => {
-    const phone = info.project.name === "phone";
     const cal = await firstDay(request, api);
     expect(cal.open, "the closed moment is not a trading day").toBeFalsy();
     expect(cal.first > cal.today, "a shut day's calendar opens on a later session").toBeTruthy();
-    let errors = await open(page, "/research/results?region=IN&scope=all", "Board meetings companies have called");
+    let errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next");
     const count = page.getByTestId("results-count");
     await expect(count).toHaveText("20 companies", { timeout: 30_000 });
     await expect(page.getByTestId("results-day").first().locator(".k-eyebrow")).toHaveText(/^[A-Z][a-z]{2},? \d{1,2} [A-Z][a-z]{2} · 4 companies$/);
     await expect(page.getByText("today ·")).toHaveCount(0);
     // the page's own clock is the closed world's (e2e/fixtures.ts), not the machine's
     expect(await page.evaluate(() => new Date().toISOString().slice(0, 10))).toBe(E2E_NOW_CLOSED.slice(0, 10));
-    const filters = page.getByRole("region", { name: "Filters" });
-    if (phone && (await page.getByRole("button", { name: /^Filters/ }).getAttribute("aria-expanded")) !== "true") await page.getByRole("button", { name: /^Filters/ }).click();
+    const filters = page.getByTestId("filter-bar");
     // (updated on purpose, rel1 LIVE9A-014: the day after today is the "Tomorrow" chip only, never again by its date, so the first
     // session on the day after a Sunday is picked as "tomorrow")
     const tomorrow = new Date(Date.parse(`${cal.today}T12:00:00Z`) + 86400_000).toISOString().slice(0, 10);

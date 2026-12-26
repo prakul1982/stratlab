@@ -167,7 +167,7 @@ test("results: nothing moves when the figures come, and the day tables' columns 
   await signedIn(page, "site82-3");
   await countShifts(page);
   await held(page, /\/research\/results\?/, 2000);
-  await page.goto("/research/results?region=US");
+  await page.goto("/research/results?region=US&open=this-week,next-week");      // (web246: the day tables are in the weeks' rows, open here)
   const days = page.getByTestId("results-day");
   await expect(days.first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(600);

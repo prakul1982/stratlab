@@ -28,9 +28,8 @@ test("LIVE12A-008: the Usual move column goes when no row has a usual move (a 's
   assert.equal(movesEmpty(rows, back), true);
   // (updated on purpose, fix18 LIVE13A-005: one row's move among 30 no longer keeps the column; three do)
   assert.equal(movesEmpty(rows, { ...back, S1: { moves: { avg: 3, last: [1] } }, S2: { moves: { avg: 2, last: [1] } }, S4: { moves: { avg: 1, last: [1] } } }), false);
-  const f = read("src/components/CalendarFilters.tsx");
-  assert.match(f, /export const sizeChoices = \(sizes: Facets\["sizes"\], picked: string\[\], narrowed = false\) => sizes\.filter\(\(s\) => narrowed \|\| s\.count > 0 \|\| picked\.includes\(s\.id\)\);/);
-  assert.match(f, /options=\{sizeChoices\(facets\.sizes, filters\.size, active > 0\)\.map/);
+  // (changed on purpose, web246: the sizes are a drop-down; one no company has is left out until something is narrowed)
+  assert.match(read("src/pages/ResultsPage.tsx"), /has = \(id: string\) => n > 0 \|\| !facets \|\| \(facets\.sizes\.find\(\(x\) => x\.id === id\)\?\.count \?\? 0\) > 0 \|\| f\.size\.split\(","\)\.includes\(id\)/);
 });
 
 test("LIVE12A-005: Movers on a phone: the Stocks field is drawn while the lists load, the loading card holds the list's place, the CSV is in the card's head, and a symbol never runs into its name", () => {

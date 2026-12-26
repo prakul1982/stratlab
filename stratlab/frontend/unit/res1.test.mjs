@@ -19,28 +19,25 @@ test("RES-1: one table a day with the figures a person looks at on a results day
   assert.doesNotMatch(page, /k-cols/);
 });
 
-const filters = read("src/components/CalendarFilters.tsx");
+const view = read("src/lib/resultsView.ts");
 const quotes = read("src/lib/rowQuotes.ts");
 const corp = read("src/pages/CorpActionsPage.tsx");
 
 test("RES-1: the filters are size, sector, index, day, purpose, sort and F&O, with counts, kept on this device", () => {
-  for (const label of ['label="Company size"', 'label="Index"', 'label="Day"', 'label="Sort by"', "F&amp;O stocks only"]) assert.ok(filters.includes(label), label);
-  for (const label of ["Results only", "With other business", 'label="Meeting"']) assert.ok(page.includes(label), label);
-  assert.match(page, /<CalendarFilters region=\{region\}/);
-  assert.match(page, /keptFilters\(KEEP, NO_FILTERS\)/);
-  assert.match(page, /keepFilters\(KEEP, filters\)/);
-  assert.match(filters, /localStorage\.getItem\(key\)/);
-  assert.match(filters, /localStorage\.setItem\(key, JSON\.stringify\(f\)\)/);
-  assert.match(filters, /\$\{total\.toLocaleString\("en-IN"\)\} \$\{plural\(total\)\} · \$\{matching\.toLocaleString\("en-IN"\)\} shown/);
-  assert.match(filters, /"Filters"\}\{active \? ` \(\$\{active\}\)` : ""\}/);          // a phone's "Filters (n)"
-  assert.match(filters, /\{phone && <button/);
-  assert.match(filters, /no market value kept yet, so a size can't place/);
+  // (changed on purpose, web246: the shared filter row, a drop-down each, kept in the address and on this device by useViewState)
+  for (const label of ["Company size", "Index", "Day", "Meeting", "F&O", "Order"]) assert.ok(page.includes(`<Pick label="${label}"`), label);
+  assert.match(page, /<Pick label=\{sectorName\}/);
+  for (const words of ["All meetings", "Results only", "With other business"]) assert.ok(view.includes(words), words);
+  assert.match(page, /useViewState\("results", RESULTS_VIEW,/);
+  assert.match(page, /custom=\{\{ kind: "dates"/);                                    // two days typed
+  assert.match(page, /\$\{companies\(listed\)\} · \$\{matching\.toLocaleString\("en-IN"\)\} shown/);
+  assert.match(page, /no market value kept yet, so a size can't place/);
 });
 
 test("RES-1: live prices, earlier moves and implied moves are read for every row shown, in the order shown, a few calls at a time", () => {
   // LIVE4-001 (behaviour changed on purpose): every row the page shows, not the first 48 in the list's order (often the folded days gone by)
   assert.match(quotes, /export const LIVE_ROWS = 1000;/);                         // LIVE5-001: a day opened in full ran past 240
-  assert.match(page, /shownOrder\(data\.weeks, data\.today\)/);
+  assert.match(page, /shownOrder\(weeks, today\)/);           // (web246: of the week whose row is open)
   assert.match(page, /const quoted = useMemo\(\(\) => symbols\.slice\(0, LIVE_ROWS\), \[symbols\]\)/);
   assert.match(quotes, /useMarketRefresh\(\[region\], read, symbols\.length > 0\)/);          // each minute while the market trades, never otherwise
   assert.match(quotes, /quoteAsk\(\(part\) => researchApi\.quotesPending\(region, part\)\)/);   // LIVE5-001: busy rows are asked again

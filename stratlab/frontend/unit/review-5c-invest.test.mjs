@@ -166,8 +166,9 @@ test("R5C-006: every Invest home link opens its page on the market picked there"
   const glance = read("src/pages/InvestorHome.tsx");
   assert.match(glance, /const \[region, pick\] = useRegion\(\);/);
   assert.doesNotMatch(glance, /useState<Region>\(savedRegion\)/);
-  for (const p of ["src/pages/Screens.tsx", "src/pages/ResultsPage.tsx"]) assert.match(read(p), /= useRegion\(\);/, p);
+  assert.match(read("src/pages/Screens.tsx"), /= useRegion\(\);/);
   assert.match(read("src/pages/CorpActionsPage.tsx"), /const fromUrl = params\.get\("region"\)\?\.toUpperCase\(\);/);
+  assert.match(read("src/pages/ResultsPage.tsx"), /said = params\.get\("region"\)\?\.toUpperCase\(\);/);
 });
 
 /* ---------- 7. search races ---------- */
@@ -320,6 +321,6 @@ test("R5C-018: \"Find a company by name\" is said only where there is a box to f
     // (changed on purpose, site89b: the corporate actions list comes a page at a time and the rest load as you scroll; no "And N more" cut)
     else { assert.doesNotMatch(src, /And \{data\.more\} more/, p); assert.match(src, /noun: "actions"/, p); }
     // (Release 241: the corporate actions page has the shared box of the filter row)
-    assert.match(src, p.endsWith("ResultsPage.tsx") ? /\{scope === "all" && \(\n\s*<Field key=\{region\} label="Find a company">/ : /\{scope === "all" && <FindBox key=\{region\} label="Find a company"/, p);
+    assert.match(src, /\{scope === "all" && <FindBox key=\{region\} label="Find a company"/, p);
   }
 });
