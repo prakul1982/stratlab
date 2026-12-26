@@ -462,13 +462,16 @@ def _segment(model: CompanyModel, ref: str) -> Resolved:
 
 def _band(model: CompanyModel, ref: str) -> Resolved:
     """"val:<metric>@<month label>": the multiple at a month end (model.valuation.history[metric].series); "val:<metric>:median" | ":p10" |
-    ":p90": its band over the years shown; "val:<metric>:current": its latest month end (the chart's last point)."""
+    ":p90": its band over the years shown; "val:<metric>:current": its latest month end. rel247: "val:<metric>@close": the cover's own multiple at its dated
+    close ("co:<SYM>:<metric>"), the last point of the same line."""
     body = ref[4:]
     if "@" in body:
         metric, _, lab = body.partition("@")
         band = model.valuation.history.get(metric)
         if band is None:
             raise UnknownRef(ref)
+        if lab == "close":
+            return resolve(model, f"co:{model.header.symbol}:{metric}")
         fv = next((x for x in band.series if period_label(x) == lab), None)
         if fv is None:
             raise UnknownRef(ref)
@@ -950,7 +953,19 @@ def _rest_held(model: CompanyModel, ref: str) -> Resolved:
     return Resolved(100.0 - sum(got), "pct")
 
 
-PHASE4 = (("chg:", _changes), ("chgn:", _changes_count), ("per100:", _per100), ("yc:", _year_cash), ("ownrest:", _rest_held))
+def _years_sum(model: CompanyModel, ref: str) -> Resolved:
+    """rel247: "sum:<line>@<n>y": a statement line's last n years added up (n of model/ratios.CUMULATIVE_YEARS); unavailable when a year is not stated."""
+    from ..model.ratios import CUMULATIVE_YEARS
+    line, _, span = ref[len("sum:"):].partition("@")
+    fvs = model.statements.lines.get(line) or []
+    n = next((y for y in CUMULATIVE_YEARS if span == f"{y}y"), 0)
+    if line not in AMOUNT_LINES or not n or len(fvs) < n:
+        raise UnknownRef(ref)
+    got = [fv.value if fv.usable() else None for fv in fvs[-n:]]
+    return Resolved(None if None in got else sum(got), "amt", "unavailable" if None in got else "ok", amount_unit(model))
+
+
+PHASE4 = (("chg:", _changes), ("chgn:", _changes_count), ("per100:", _per100), ("yc:", _year_cash), ("ownrest:", _rest_held), ("sum:", _years_sum))
 
 
 def display(model: CompanyModel, ref: str) -> str:

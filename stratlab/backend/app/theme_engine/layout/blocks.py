@@ -201,7 +201,7 @@ def _events(rows, meta, b):
             band[k] = {"value": val, "display": disp}
     return events.price_events, ([flat(r) for r in rows],), {"index": [flat(r) for r in meta.get("index") or []], "band": band,
                                                              "markers": list(meta.get("markers") or []),
-                                                             **_opts(meta, "unit", "dp", "line_name", "index_name")}
+                                                             **_opts(meta, "unit", "dp", "line_name", "index_name", "monthly")}
 
 
 def _scorecard(rows, meta, b):

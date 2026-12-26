@@ -222,7 +222,8 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         marks = [{"date": x.get("date"), "key": txt(x.get("key")), "name": txt(x.get("name"))} for x in meta.get("markers") or []]
         # drawn through the time lines' entry (layout/blocks._lines reads "events"): the registry of visual kinds is unchanged
         return "time_lines", pts(meta.get("line")), {**m, "events": True, "index": pts(meta.get("index")), "band": band, "markers": marks,
-                                             **{k: txt(meta[k]) for k in ("line_name", "index_name") if meta.get(k)}}
+                                             **{k: txt(meta[k]) for k in ("line_name", "index_name") if meta.get(k)},
+                                             **({"monthly": True} if meta.get("monthly") else {})}
     if kind == "flag_strip":            # cdeck3b (company plan section 4, page 19, additive): drawn through the dots' entry
         def cv(c):
             return num((c or {}).get("value"), c) if isinstance(c, dict) else {"value": None}

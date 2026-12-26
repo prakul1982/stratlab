@@ -114,6 +114,12 @@ def margins(ctx: Ctx):
     return section("margins", "margins", "Margins and returns", H.margins(ctx.model, ctx.sym, ctx.Y, ctx.lender or ctx.insurer), blocks)
 
 
+def only_owed(ctx: Ctx) -> bool:
+    """rel247 (IndiGo's working capital: one row of three squares on a page of its own): customers' days are filed and neither stock's nor suppliers'."""
+    has = lambda k: any(usable(ctx, f"st:{k}@{y}") for y in ctx.years)            # noqa: E731
+    return has("receivable_days") and not has("inventory_days") and not has("payable_days")
+
+
 def cash(ctx: Ctx):
     if ctx.lender or ctx.insurer:
         ctx.defer("cash", DEFERRED_WHY)
@@ -142,16 +148,17 @@ def cash(ctx: Ctx):
                                    {"groups": groups, "shared": False, "cols": 2},
                                    "A small chart a line, each on its own scale, a point a year: with a loss in a year, the cash it brought "
                                    "in is set beside the loss, as their ratio means nothing then.", min_h=3.4))
+    owed = [("Days customers take to pay", "st:receivable_days")] if only_owed(ctx) else []          # the working-capital page's one measure
     t = year_table(ctx, "cash_years", "Profit into cash by year", labels,
                    [("Net profit", "st:profit"), ("Cash from operations", "st:cfo"), ("Capex", "st:capex"), ("Depreciation", "st:dep"),
-                    ("Free cash flow", "st:fcf")],
+                    ("Free cash flow", "st:fcf"), *owed],
                    "Capex is the cash spent on fixed assets as filed" + ("" if all(ctx.model.statements.capex_reported or [True]) else
                                                                         "; a year with none in the filings we hold shows none, and no free cash flow")
                    + ". Free cash flow is cash from operations less capex.")
     if t is not None and pts:                  # rel247: the ratio the old chart drew, a row of the year's table under the drawing
         t = year_table(ctx, "cash_years", t.title, labels, [("Net profit", "st:profit"), ("Cash from operations", "st:cfo"),
                                                             ("Cash from operations to net profit", "rs:cfo_to_profit"), ("Capex", "st:capex"),
-                                                            ("Depreciation", "st:dep"), ("Free cash flow", "st:fcf")], t.how_to_read)
+                                                            ("Depreciation", "st:dep"), ("Free cash flow", "st:fcf"), *owed], t.how_to_read)
     blocks.append(t)
     if not blocks or blocks[0] is None:
         ctx.omit("cash", "no year has both cash from operations and net profit")
@@ -166,6 +173,14 @@ def cash(ctx: Ctx):
 def working_capital(ctx: Ctx):
     if ctx.lender or ctx.insurer:
         ctx.defer("working_capital", DEFERRED_WHY)
+        return None
+    if only_owed(ctx):
+        ys = [y for y in ctx.years[-10:] if usable(ctx, f"st:receivable_days@{y}")]
+        said = [{"text": "Customers paid after "}, cell(ctx, f"st:receivable_days@{ys[-1]}"), {"text": f" days of sales in the year to {ys[-1]}"}]
+        if len(ys) >= 2:
+            said += [{"text": ", against "}, cell(ctx, f"st:receivable_days@{ys[0]}"), {"text": f" in the year to {ys[0]}"}]
+        ctx.join("working_capital", ("cash", "balance"), S.words("wc_owed", [*said, {"text": "."}]),
+                 "only the days customers take to pay are filed, not stock's or suppliers'")
         return None
     lab = ctx.years[-10:]
     want = [("Receivable days", "st:receivable_days"), ("Inventory days", "st:inventory_days"), ("Payable days", "st:payable_days"),

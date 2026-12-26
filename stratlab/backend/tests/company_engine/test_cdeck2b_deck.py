@@ -158,11 +158,12 @@ def test_valuation_over_time_is_the_multiple_with_its_band_and_dated(built):
     _m, spec, _r = built["cement"]
     sec = section(spec, "valuation")
     lead = sec.blocks[0]
-    assert lead.kind == "price_events" and len(lead.meta["line"]) == 60
+    assert lead.kind == "price_events" and len(lead.meta["line"]) == 61          # the month ends and, rel247, the cover's own multiple at its close
+    assert lead.meta["line"][-1]["cell"]["ref"] == "val:ev_ebitda@close"
     assert {k: v["cell"]["ref"] for k, v in lead.meta["band"].items()} == {"lo": "val:ev_ebitda:p10", "hi": "val:ev_ebitda:p90",
                                                                            "median": "val:ev_ebitda:median"}
     head = "".join(x["text"] for x in sec.headline_spans)
-    assert head == "The EV/EBITDA was 22.6x at the end of Nov 2026, against a median of 18.6x since Dec 2021"
+    assert head == "The EV/EBITDA was 21.3x at the close of 15 Dec 2026, against a median of 18.6x since Dec 2021"
     assert advice.s2(to_json(spec)) == [] and advice.s4(to_json(spec)) == []
 
 

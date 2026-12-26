@@ -62,9 +62,10 @@ def test_every_main_page_leads_with_a_drawing(key):
 
 
 def test_the_airlines_deck_has_the_whole_set():
-    _m, d, _p = made("indigo")
-    kinds = {b.kind for s in d.sections for b in s.blocks if not b.meta.get("web_only")}
-    assert {"coins_over", "seats", "ground", "tracks", "cash_flow", "day_squares", "towers", "year_dial", "hundred_shares", "dated_line"} <= kinds
+    kinds = lambda key: {b.kind for s in made(key)[1].sections for b in s.blocks if not b.meta.get("web_only")}            # noqa: E731
+    assert {"coins_over", "seats", "ground", "tracks", "cash_flow", "towers", "year_dial", "hundred_shares", "dated_line"} <= kinds("indigo")
+    # changed on purpose, rel247's follow-ups: an airline files its customers' days alone, a line of its cash page; a company with more keeps the squares
+    assert "day_squares" not in kinds("indigo") and "day_squares" in kinds("holding")
 
 
 @pytest.mark.parametrize("key", list(MODELS))
@@ -242,7 +243,11 @@ def test_the_bridges_two_line_label_stays_over_the_foot():
 def test_days_of_three_and_five_have_a_whole_axis_from_nil():
     from app.theme_engine.bridge import any_block
     from app.theme_engine.layout import blocks as LB
-    d = made("indigo")[1]
+    from app.company_engine.model import build as MB
+    inp = I.inputs(True, 10)                    # with its suppliers' days filed too, so the days have a page
+    t = inp["long_piece"]["tables"]["ratios_table"]
+    t["rows"]["Days Payable"] = [float(3 + i % 3) for i in range(len(t["cols"]))]
+    d = deck.build(MB.build(inp, "x", MB.Readers()))
     b = next(b for s in d.sections if s.id == "working_capital" for b in s.blocks if b.kind == "small_multiples")
     sc = LB.to_layout_block(any_block(to_json(b))).build(w=12.1, h=4.5)
     ticks = [" ".join(t.lines) for t, *_ in sc.walk() if isinstance(t, Text) and t.role == "tick"]

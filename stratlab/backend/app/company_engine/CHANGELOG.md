@@ -5,6 +5,19 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## rel247 (the owner, 26 Dec: "the changes we made in illustration and everything, you're just doing it in themes, not in companies?")
 
+- 2026-12-26: figures 20. A year's share count is the shareholders' part of a group's net profit over its earnings a share (it was the whole group's
+  profit, minorities included: Tata Power had 436 crore shares for its 320), and a year whose shareholders' part is not known has the count midway between
+  the years either side, so a share's book value and the market value of a past month are right.
+- 2026-12-26: model 18. The months since the newest balance sheet stand on it (its book value a share, its borrowings less cash), so the latest P/B and
+  EV/EBITDA of the history agree with the cover's. Months with a multiple over five times the median and far above every other month are left out beside
+  the ones with nothing to set the price against; `left_out` names both, and the median and the percentiles are of the months kept. Cash from
+  operations over net profit, five and ten years added up, is n.m. with a loss in the years.
+- 2026-12-26: flags 9. With a loss in the years, cash and profit added up are said as two amounts, not a percentage.
+- 2026-12-26: narrative 13. "Cash from operations was ₹83,658 cr against a net profit of ₹6,568 cr over five years" where it was 1,273.7% of net profit.
+- 2026-12-26: docspec 32. The valuation page's line ends at the cover's multiple at its dated close, and its title and first tile say that one; the line
+  stops where months are left out, and the page names them. A company with only its customers' days filed has them on the cash page, not on a page of
+  their own. A comparison never says a company with a loss earned more on its equity, or kept more of its sales, than another. New ids:
+  "val:<metric>@close" and "sum:<line>@5y".
 - 2026-12-26: docspec 31. Every main page of the company deck leads with a drawing of its own figures (docs/drawn.py, one rule: `lead`): a loss year's
   hundred coins and the ones spent past them, the industry's measures as cards of a hundred seats or columns, the years as a stair with losses under the
   ground, margins on tracks beside the peers', the year's cash as a flow (docs/year_cash.py), days as squares, the balance sheet as two towers, the quarters,
