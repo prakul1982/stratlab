@@ -57,7 +57,7 @@ span.viz-key.blue::before { background: var(--blue); } span.viz-key.orange::befo
   .viz-sides > .viz-part + .viz-part { border-left: 0; border-top: 1px solid var(--line); }
   .viz-part { padding: 16px; }
 }
-@media (max-width: 640px) { .viz-lead { min-height: 4.5em; font-size: 16px; } .viz-find { min-height: 40px; flex: 1 1 100%; } .viz-find input { flex: 1; width: 100%; min-height: 38px; font-size: 16px; } }
+@media (max-width: 640px) { .viz-lead { min-height: 4.5em; font-size: 16px; } .viz-find { min-height: 44px; flex: 1 1 100%; } .viz-find input { flex: 1; width: 100%; min-height: 44px; font-size: 16px; } }
 @media (pointer: coarse) { .viz-find { min-height: 44px; } .viz-find input { min-height: 44px; } .viz-many-pop .k-check { min-height: 44px; } }
 
 /* a row of days: lines, bars up and down */

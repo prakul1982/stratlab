@@ -1,6 +1,7 @@
 // Release 241: the sums behind the new pictures of Sector rotation, Flows, Market mood and the Invest home. Run: npm run test:unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { register } from "node:module";
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
@@ -87,4 +88,17 @@ test("counts are said of their own day only: one of 27 Oct never stands in a sen
 test("a net figure's word says the way, so it carries no sign", async () => {
   const { netWords } = await import("../src/lib/positioning.ts");
   assert.deepEqual([-2810, 1234.4, 0].map(netWords), ["net sold ₹2,810 cr", "net bought ₹1,234 cr", "net ₹0 cr"]);
+});
+
+test("foreign funds are orange and Indian funds blue on Flows and on Positioning alike, from one shared pair", async () => {
+  const { WHO_COLOUR, whoColour } = await import("../src/lib/positioning.ts");
+  assert.deepEqual([WHO_COLOUR.fii.tone, WHO_COLOUR.fii.line, whoColour("fii")], ["orange", "s2", "var(--series-2)"]);
+  assert.deepEqual([WHO_COLOUR.dii.tone, WHO_COLOUR.dii.line, whoColour("dii")], ["blue", "s1", "var(--series-1)"]);
+  assert.equal(new Set(Object.values(WHO_COLOUR).map((w) => w.line)).size, 4);                 // four groups, four colours
+  const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  // no page picks a colour of its own for either
+  for (const f of ["pages/FlowsPage.tsx", "pages/FlowsPicture.tsx", "pages/PositioningPage.tsx", "components/PositionPicture.tsx"]) {
+    assert.match(src(f), /WHO_COLOUR|whoColour/, f);
+    assert.doesNotMatch(src(f), /p\.(fii|dii)\)?, color: "|r\.(fii|dii)\)?, tone: "|(Foreign|Indian|Domestic) funds", tone: "|(Foreign|Indian) funds", "(orange|blue)"/, f);
+  }
 });

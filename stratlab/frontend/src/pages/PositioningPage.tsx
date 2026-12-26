@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import {
   atmIvLabel, chainUnit, chainWithTime, contracts, contractsShort, crore, dayName, historyBasis, istTime, ivWait, NEAR_STRIKES, oiBasis, PARTICIPANTS, pct, ratio, shortDay, sides, signed, spanLine, statusLine, strike, strikesRead, unitLine,
-  chainCounts, pcrNote, pcrStrikes, type CashPoint, type ChainFacts, type ChainPoint, type Coverage, type PartPoint, type PcrRow, type PRow, type Span, type Summary,
+  chainCounts, pcrNote, pcrStrikes, type CashPoint, type ChainFacts, type ChainPoint, type Coverage, type PartPoint, type PcrRow, type PRow, type Span, type Summary, whoColour,
 } from "../lib/positioning";
 import { offeredRanges } from "../lib/range";
 import { istToday, signTone } from "../lib/format";
@@ -430,7 +430,7 @@ function History({ names, coverage, partsH, index }: { names: string[]; coverage
               <div className="k-stack">
                 <Field label="Measure">{(id) => <Select id={id} value={measure} onChange={setMeasure} options={MEASURES.map(([value, label]) => ({ value, label }))} />}</Field>
                 <ChartBox title={`${whoName}: ${mlabel.toLowerCase()} (contracts)`} empty={parts.length < 2}>
-                  <LineChart lines={[{ values: parts.map((p) => p[who as "fii"]?.[measure] ?? null), color: "var(--pos-call)", width: 2, label: mlabel }]}
+                  <LineChart lines={[{ values: parts.map((p) => p[who as "fii"]?.[measure] ?? null), color: whoColour(who), width: 2, label: mlabel }]}
                     labels={label(parts)} times={days(parts)} sync="pos-history" ranges={false} format={signed} signedTip axisFormat={contractsShort} baseline={0} height={220}
                     ariaLabel={`${whoName} ${mlabel} by day`} />
                 </ChartBox>
@@ -438,7 +438,7 @@ function History({ names, coverage, partsH, index }: { names: string[]; coverage
               <div className="k-stack">
                 <FieldGroup label="Long share of"><Seg label="Long share of" value={share} onChange={setShare} options={SHARES.map(([value, label]) => ({ value, label }))} /></FieldGroup>
                 <ChartBox title={`${whoName}: ${slabel.toLowerCase()}, long share (% of long + short)`} empty={parts.length < 2}>
-                  <LineChart lines={[{ values: parts.map((p) => p[who as "fii"]?.[share] ?? null), color: "var(--pos-call)", width: 2, label: "Long share" }]}
+                  <LineChart lines={[{ values: parts.map((p) => p[who as "fii"]?.[share] ?? null), color: whoColour(who), width: 2, label: "Long share" }]}
                     labels={label(parts)} times={days(parts)} sync="pos-history" ranges={false} format={(v) => `${v.toFixed(1)}% long · ${(100 - v).toFixed(1)}% short`}
                     axisFormat={(v) => `${v.toFixed(0)}%`} height={220} ariaLabel={`${whoName} ${slabel} long share by day`} />
                 </ChartBox>
@@ -446,8 +446,8 @@ function History({ names, coverage, partsH, index }: { names: string[]; coverage
             </div>
             <ChartBox title="Cash market, net (₹ cr)" empty={cash.length < 2}
               emptyText={`${cash.length ? "One day" : "No days"} so far: the exchange shows only its latest day, so this chart grows a day at a time from when StratLab started reading the numbers.`}>
-              <LineChart lines={[{ values: cash.map((p) => p.fii), color: "var(--pos-call)", width: 2, label: "FII/FPI" },
-                { values: cash.map((p) => p.dii), color: "var(--pos-put)", width: 2, label: "DII" }]}
+              <LineChart lines={[{ values: cash.map((p) => p.fii), color: whoColour("fii"), width: 2, label: "FII/FPI" },
+                { values: cash.map((p) => p.dii), color: whoColour("dii"), width: 2, label: "DII" }]}
                 labels={label(cash)} times={days(cash)} sync="pos-history" ranges={false} legend format={(v) => crore(v, true)} signedTip axisFormat={(v) => crore(v)} baseline={0} height={200}
                 ariaLabel="FII and DII net cash market flows by day" />
             </ChartBox>

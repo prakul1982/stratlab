@@ -279,3 +279,11 @@ export function posHeadline(rows: PRow[], seg: "idx" | "stk", of: PosOf): { titl
   const other = c == null ? "" : (f < 50) !== (c < 50) ? ` Ordinary clients are the other way round: ${most(c).replace(" are", "")}.` : ` Of the ordinary clients', ${most(c)}.`;
   return { title: `Foreign funds: ${lean(f)}`, sub: `Of the ${what} foreign funds have open, ${most(f)}.${other}` };
 }
+
+/** Whose money a line or a bar is, in one colour wherever it is drawn (Flows, Positioning): foreign funds orange, Indian funds blue; ordinary clients and brokers'
+ * own desks take the two colours left. `tone`: a bar's or a day line's; `line`: a line picture's (viz Lines); `color`: a chart's. */
+export const WHO_COLOUR = {
+  fii: { tone: "orange", line: "s2", color: "var(--series-2)" }, dii: { tone: "blue", line: "s1", color: "var(--series-1)" },
+  client: { tone: null, line: "s4", color: "var(--series-4)" }, pro: { tone: null, line: "s3", color: "var(--series-3)" },
+} as const;
+export const whoColour = (id: string): string => (WHO_COLOUR as Record<string, { color: string }>)[id]?.color ?? "var(--ink)";

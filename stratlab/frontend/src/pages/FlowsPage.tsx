@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { arrowOf } from "../lib/format";
 import { FLOW_KINDS, flowMatch, flowRows, type FlowKind, type FlowRow, type FlowStep } from "../lib/flows";
-import { crore, dayName, spanLine, statusLine, type CashPoint, type Summary } from "../lib/positioning";
+import { crore, dayName, spanLine, statusLine, whoColour, type CashPoint, type Summary } from "../lib/positioning";
 import { TYPED, useViewState } from "../lib/viewState";
 import { LineChart } from "../components/Charts";
 import { Behind, BehindPart, CalmHead, cutSpan, filterChips, FilterBar, holdsOf, HowMade, isSpan, Lead, Pick, spanName, SpanPick } from "../components/viz";
@@ -107,8 +107,8 @@ export function FlowsPage() {
                       : (
                         <>
                           {shown.length >= 2 && (
-                            <LineChart lines={[{ values: shown.map((p) => p.fii), color: "var(--pos-put)", width: 2, label: "FII/FPI" },
-                              { values: shown.map((p) => p.dii), color: "var(--pos-call)", width: 2, label: "DII" }]}
+                            <LineChart lines={[{ values: shown.map((p) => p.fii), color: whoColour("fii"), width: 2, label: "FII/FPI" },
+                              { values: shown.map((p) => p.dii), color: whoColour("dii"), width: 2, label: "DII" }]}
                               labels={shown.map((p) => dayName(p.day))} times={shown.map((p) => p.day.slice(0, 10))} x={shown.map((p) => Date.parse(`${p.day.slice(0, 10)}T00:00:00Z`))} ranges={false} legend format={(v) => crore(v, true)} signedTip
                               axisFormat={(v) => crore(v)} baseline={0} height={220} ariaLabel="FII and DII net cash market flows by day" />
                           )}

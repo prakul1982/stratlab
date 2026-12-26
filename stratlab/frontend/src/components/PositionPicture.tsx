@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { TYPED } from "../lib/viewState";
 import { beside } from "./viz/Scatter";
-import { contracts, contractsShort, crore, dayName, OF_WORD, PARTICIPANTS, pct, posHeadline, posKey, ratio, shortDay, signed, strike, type ChainFacts, type PartPoint, type PosOf, type PRow, type StrikeRow, type Summary } from "../lib/positioning";
+import { contracts, contractsShort, crore, dayName, OF_WORD, PARTICIPANTS, pct, posHeadline, posKey, ratio, shortDay, signed, strike, WHO_COLOUR, type ChainFacts, type PartPoint, type PosOf, type PRow, type StrikeRow, type Summary } from "../lib/positioning";
 import { signTone } from "../lib/format";
 import { vixNum, vixPercentileLine, type Vix } from "../lib/vix";
 import { Card, Signed, Skeleton, type Column } from "./kit";
@@ -16,7 +16,7 @@ export const POS_DEFAULT = { seg: "idx", kind: "oi", index: "NIFTY", expiry: "cu
 export type PosView = typeof POS_DEFAULT;
 export const POS_ALLOWED = { seg: ["idx", "stk"], kind: ["oi", "vol"], expiry: ["current", "next"], at: ["oi", "chg", "vol"], of: ["fut", "call", "put"], show: ["share", "net"], since: ["1w", "1m", "3m", "6m", "ytd", "1y", "2y", "3y", "5y", "all", TYPED] } as const;
 /** The participants as the picture names them, each with its own colour wherever it is drawn. */
-const NAMES: Record<string, { name: string; tone: string }> = { fii: { name: "Foreign funds", tone: "s2" }, client: { name: "Ordinary clients", tone: "s1" }, dii: { name: "Domestic funds", tone: "s3" }, pro: { name: "Brokers' own desks", tone: "s4" } };
+const NAMES: Record<string, { name: string; tone: string }> = { fii: { name: "Foreign funds", tone: WHO_COLOUR.fii.line }, client: { name: "Ordinary clients", tone: WHO_COLOUR.client.line }, dii: { name: "Domestic funds", tone: WHO_COLOUR.dii.line }, pro: { name: "Brokers' own desks", tone: WHO_COLOUR.pro.line } };
 const ORDER = ["fii", "client", "dii", "pro"];
 export const posWho = (v: string) => ORDER.filter((id) => v.split(",").includes(id));
 
