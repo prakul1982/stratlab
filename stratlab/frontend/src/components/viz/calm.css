@@ -28,5 +28,5 @@
 @media (max-width: 640px) { .viz-filters:has(> .co-pop) { position: relative; } .co-pop > .pop { position: static; } }
 /* a title a little wider than its side runs on over the page's buttons, which stand level with the line under it (web249: a US verdict broke in two); that line is always under the
    title, never beside it, and a plan's note goes under both, so a Free account's page starts as every other's */
-@media (min-width: 1200px) { .calm-head:has(> .calm-actions) > .k-page-head > .k-h1:has(~ .k-lede) { margin-right: -160px; }
+@media (min-width: 1200px) { .calm-head:has(> .calm-actions) > .k-page-head > .k-h1:has(~ .k-lede) { flex: none; max-width: calc(100% + 160px); }
   .calm-head > .k-page-head > .k-lede { box-sizing: border-box; max-width: none; padding-right: max(0px, 100% - 64ch); } .calm-head > .page-lock-slot { grid-row: 2; } }
