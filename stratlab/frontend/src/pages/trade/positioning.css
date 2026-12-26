@@ -9,6 +9,7 @@
 .k-table tr[data-atm] td, .k-table tr[data-atm] th { background: var(--chip); }
 .sf-mwpl { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; }
 .sf-meter { width: 44px; height: 8px; flex: none; }
+@media (min-width: 641px) and (max-width: 1380px) { .sf-meter { display: none; } }   /* a laptop: every column fits, the figure says it without its bar */
 .sf-meter .bg { fill: var(--line-2); }
 .sf-meter .fg { fill: var(--ink-2); }
 .sf-mwpl[data-at="near"] .fg { fill: var(--series-2); } .sf-mwpl[data-at="ban"] .fg { fill: var(--down); }

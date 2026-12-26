@@ -181,6 +181,7 @@ function SessionView({ sid }: { sid: string }) {
   const away = (x: number) => (snap.last_price ? `${pct((x / snap.last_price - 1) * 100, 1)} from the price` : undefined);
   const figures = a.qty ? [{ label: "Stop", value: a.stop ? price(a.stop, cur) : "None", note: a.stop ? away(a.stop) : undefined }, { label: "Target", value: a.target ? price(a.target, cur) : "None", note: a.target ? away(a.target) : undefined }] : [];
 
+  const pair = snap.events.length > 0;            // with no order yet its one line is a short card of its own, not a hole beside the rules
   return (
     <div className="k-page">
       <CalmHead eyebrow="Trade · Paper trading" title={snap.name} label="Paper trading"
@@ -212,7 +213,7 @@ function SessionView({ sid }: { sid: string }) {
           <BehindPart label={running ? "Live chart" : "Chart"} info={<span data-testid="sess-fills">{fillsLine(s.risk, market?.costs, money(s.risk.brokerage, cur, 2))}</span>}>
             <div className="sess-chart">{snap.bars.length ? <LiveChart snap={snap} cur={cur} note={chartNote} /> : <p className="k-small k-muted">The chart fills in as candles close.</p>}</div>
           </BehindPart>) },
-        { id: "orders", name: "Orders", testId: "sess-orders", open: "main", count: orders.length, body: () => (
+        { id: "orders", name: "Orders", testId: "sess-orders", open: pair ? "main" : "wide", count: orders.length, body: () => (
           <BehindPart label="Orders">
             {today.length ? <OrderList events={today} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={marketClose} />
               : <p className="k-small k-muted">{!snap.events.length ? "No orders yet. They appear when your rules fire on a closed candle." : "No orders today."}</p>}
@@ -223,7 +224,7 @@ function SessionView({ sid }: { sid: string }) {
               <OrderList events={earlier} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={marketClose} />
             </Earlier>
           </BehindPart>) },
-        { id: "rules", name: "Rules", open: "side", testId: "sess-rules-card", body: () => (
+        { id: "rules", name: "Rules", open: pair ? "side" : "wide", testId: "sess-rules-card", body: () => (
           <BehindPart label="Rules">
             <ul className="k-list" data-testid="sess-rules">
               {rulesLines(s, cond).map((x) => <li key={x}>{x}</li>)}
