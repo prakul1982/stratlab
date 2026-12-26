@@ -16,7 +16,7 @@ for (const width of [1280, 1440]) test(`results by day at ${width}: the quarter 
   await open(page, "/research/results?region=IN");
   const day = page.getByTestId("results-day").first(), cell = day.locator(".res-q").first();
   await expect(cell).toContainText("previous quarter, to Jun 2026", { timeout: 60_000 });
-  const lines = await cell.evaluate((e) => new Set([...e.querySelectorAll(":scope > span")].flatMap((s) => [...s.getClientRects(), ...[...s.childNodes].flatMap((n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()]; })]).map((r) => Math.round(r.bottom / 8))).size);
+  const lines = await cell.evaluate((e) => [...e.querySelectorAll(":scope > span")].flatMap((s) => [...s.getClientRects(), ...[...s.childNodes].flatMap((n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()]; })]).map((r) => r.bottom).sort((a, b) => a - b).filter((b, i, all) => !i || b - all[i - 1] > 9).length);     // feet more than half a line apart
   expect(lines, "lines in the quarter's cell").toBeLessThanOrEqual(2);
   for (const h of ["Quarter", "Usual move", "Implied"]) {
     const head = day.getByRole("columnheader").filter({ hasText: h }), i = head.getByRole("button").last();
