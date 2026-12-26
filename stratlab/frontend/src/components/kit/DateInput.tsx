@@ -103,6 +103,9 @@ export function DateInput({ id, value, onChange, min, max, ariaLabel, onProblem,
     onProblem?.(problem && t.trim().length >= 6 ? problem : null);       // no complaint while the first characters go in
     if (iso !== sent.current) { sent.current = iso; onChange(iso); }
   };
+  // days the page holds can come, or grow, after the day was typed (its data was still being read): a day refused then and fine now is passed on
+  // at once, else the box shows a day its form never got ("Give both days" under two days, 26 Dec). A day already passed on is left as it is.
+  useEffect(() => { if (text.trim() && !sent.current) take(text); }, [min, max]);   // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (iso: string) => {
     sent.current = iso; setText(showDay(iso)); onProblem?.(null); onChange(iso);
     setCal(null);

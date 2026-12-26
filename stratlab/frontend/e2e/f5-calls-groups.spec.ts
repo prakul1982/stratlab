@@ -92,6 +92,22 @@ for (const dark of [false, true]) {
   });
 }
 
+test("a day typed before the page's days have come is taken once they have", async ({ page }, info) => {
+  await open(page, "/research/earnings-calls?region=IN&scope=all&when=past&open=calls", "calls", who(info.project.name === "phone", "basic"));
+  await expect(page.getByTestId("calls-count")).toContainText("27 Oct");
+  // "Coming up" is asked for, and its answer is held back: until it comes the page knows only the days of "Held", which end yesterday
+  let come = () => {}; const typed = new Promise<void>((r) => { come = r; });
+  await page.route(/\/research\/earnings-calls\?.*when=upcoming/, async (r) => { await typed; await r.continue(); });
+  await page.getByRole("radio", { name: "Coming up" }).click();
+  await page.getByRole("combobox", { name: "Days" }).selectOption({ label: "Custom…" });
+  await page.getByRole("textbox", { name: /^Days, from/ }).fill("29 Oct 2026");
+  come();
+  await expect(page.getByTestId("calls-count")).toContainText("27 Nov");
+  await page.getByRole("textbox", { name: /^Days, to/ }).fill("30 Oct 2026");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("calls-count")).toHaveText("3 calls and meetings from Thu 29 Oct to Fri 30 Oct.");
+});
+
 test("earnings calls on Free: this week's calls, their notice and webcast link, and the lock on the rest", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/research/earnings-calls?region=IN&open=calls", "Tata Consultancy Services Limited", who(phone, "free"));
