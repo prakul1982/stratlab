@@ -371,6 +371,9 @@ service, memory given back when it has grown (`memguard.deep_due`). Order from h
 Admin, the remaining pages, decks (deck241company + deck241theme), then the numbered picture set for the owner. Finished, fully checked pages may go live before the pictures
 (owner, 26 Dec). Finnhub's terms say personal use only: the owner decides (analyst ratings, estimates, surprises and logos have no other source).
 
+Reviewed 26 Dec, 7:15 am IST: deck241company's gate changes (L6 lets a table open the page behind its own section's picture; P1 reads what is missing from the deck's shared blocks;
+N3 reads a block's page title whole) are narrow and its moved tests guard the same faults. It merges together with deck241theme, not before.
+
 **Release 240 (26 Dec, about 3:20 am IST):** draft PR 597, on its own branch (`cat /tmp/b240`, `claude/release-240-...`), because the shared branch holds the 241 work.
 Phone lists, no default stop, and "Alert me" on a notebook's own rules (`backend/app/rule_alerts.py`, `components/RuleAlertButton.tsx`). Pictures of
 the alert box were sent to the owner; it stays a draft until his yes, then mark it ready (it merges itself when green) and check it live. `rel240` is merged
