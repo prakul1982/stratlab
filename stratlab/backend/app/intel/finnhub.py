@@ -6,8 +6,14 @@ from datetime import date, timedelta
 
 import httpx
 
+from .. import news_links
 from ..config import settings
 from .net import Source, SourceError
+
+
+def _links(rows) -> list:
+    """The feed's headlines, each address that goes through the supplier's own site turned into one of ours (news_links)."""
+    return [{**n, "url": news_links.ours(n.get("url"))} if isinstance(n, dict) else n for n in rows or []]
 
 
 class Finnhub(Source):
@@ -41,8 +47,8 @@ class Finnhub(Source):
 
     def news(self, sym: str, days: int = 30) -> list:
         today = date.today()
-        return self.get("/company-news", ttl=1800, symbol=sym, **{"from": (today - timedelta(days=days)).isoformat(),
-                                                                 "to": today.isoformat()}) or []
+        return _links(self.get("/company-news", ttl=1800, symbol=sym, **{"from": (today - timedelta(days=days)).isoformat(),
+                                                                        "to": today.isoformat()}))
 
     def peers(self, sym: str) -> list:
         return self.get("/stock/peers", ttl=24 * 3600, symbol=sym) or []
@@ -75,4 +81,4 @@ class Finnhub(Source):
         return (self.get("/search", ttl=24 * 3600, q=q) or {}).get("result") or []
 
     def market_news(self) -> list:
-        return self.get("/news", ttl=900, category="general") or []
+        return _links(self.get("/news", ttl=900, category="general"))
