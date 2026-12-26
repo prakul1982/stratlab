@@ -43,9 +43,9 @@ export function weeksGrid(rows: CalRow[], today: string, span: number | string, 
   const { from, to } = windowOf(today, span), first = dayNo(from), last = dayNo(to);
   const all = Array.from({ length: last - first + 1 }, (_, i) => cell(first + i));
   const cols = Array.from({ length: 7 }, (_, i) => i).filter((i) => all.some((c, k) => k % 7 === i && (!c.weekend || c.count > 0)));
-  // past two months an empty week is a line of nothing: the weeks with a date are drawn, and the page says so
-  const days = all.filter((_, k) => cols.includes(k % 7)), long = all.length > 63, week = (i: number) => Math.floor(i / 7);
-  const full = new Set(all.flatMap((c, k) => (c.count > 0 ? [week(k)] : []))), cells = long ? all.filter((_, k) => cols.includes(k % 7) && full.has(week(k))) : days;
+  // past two weeks an empty week is a line of nothing: the weeks with a date are drawn, and the page says so
+  const days = all.filter((_, k) => cols.includes(k % 7)), week = (i: number) => Math.floor(i / 7);
+  const full = new Set(all.flatMap((c, k) => (c.count > 0 ? [week(k)] : []))), long = all.length > 14 && full.size > 0, cells = long ? all.filter((_, k) => cols.includes(k % 7) && full.has(week(k))) : days;
   const lead = parseCustom(String(span)) ? [] : Array.from({ length: first - dayNo(today) }, (_, i) => cell(dayNo(today) + i)).filter((c) => c.count > 0);
   return { lead, cols: cols.length, cells, left: long ? Math.ceil(all.length / 7) - full.size : 0 };
 }

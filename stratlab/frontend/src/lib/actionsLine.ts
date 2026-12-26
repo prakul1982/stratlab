@@ -3,7 +3,9 @@ import { dayNo } from "./ipoView";
 import type { ActionKind } from "../components/CorpActions";
 
 export interface ActionMark { id: string; symbol: string; name: string | null; kind: ActionKind; text: string; ex_date: string; record_date?: string | null; mine?: boolean }
-export const CORP_VIEW = { size: "", sector: "", index: "", fo: "", on: "", sort: "date", kind: "", least: "", cols: "" };
+export const CORP_VIEW = { size: "", sector: "", index: "", fo: "", on: "", sort: "date", kind: "", least: "", cols: "", co: "", yr: "", rk: "" };
+/** The choices that narrow the page: not the order, the columns, or the company whose whole record is open. */
+export const CORP_FILTERS = ["size", "sector", "index", "fo", "on", "kind", "least"] as const;
 
 export interface Line { from: number; to: number; /** a circle's width */ d: number; put: { m: ActionMark; x: number; y: number }[]; mondays: number[]; weekends: [number, number][]; tall: number }
 /** The circles on their days: one column where they fit, else as many across as the day is wide, each as large as the busiest day allows (`most` at the
@@ -26,8 +28,11 @@ export function actionsLine(marks: ActionMark[], today: string, w: number, high:
   for (let k = from; k <= to; k++) { const wd = ((k + 4) % 7 + 7) % 7; if (wd === 1) mondays.push(k); if (wd === 6) weekends.push([k, Math.min(to, k + 1)]); else if (wd === 0 && k === from) weekends.push([k, k]); }
   return { from, to, d, put, mondays, weekends, tall: Math.max(...put.map((p) => p.y)) + d / 2 };
 }
-/** "Can Fin Homes" ahead and gone, counted. */
-export const aheadGone = (marks: ActionMark[], today: string) => ({ ahead: marks.filter((m) => m.ex_date >= today).length, gone: marks.filter((m) => m.ex_date < today).length });
+/** "3 ex-dates ahead, 6 just gone": what the page has, counted, in its title. */
+export function actionsHeadline(ahead: number, gone: number, typed = false): string {
+  const n = (k: number) => k.toLocaleString("en-IN"), days = (k: number) => `${n(k)} ex-date${k === 1 ? "" : "s"}`, back = typed ? "gone by" : "just gone";
+  return ahead ? `${days(ahead)} ahead, ${gone ? n(gone) : "none"} ${back}` : gone ? `Nothing ahead, ${days(gone)} ${back}` : "No ex-dates in these days";
+}
 
 /** What an action does to a holder, as a fact in a line: a dividend says its share of the price (`pct`, already in words). */
 export function means(kind: ActionKind, pct: string | null): string {

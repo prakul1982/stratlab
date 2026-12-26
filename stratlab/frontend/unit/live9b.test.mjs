@@ -86,7 +86,7 @@ test("LIVE9B-013: late answers hold their place: plan notes' price line, the cor
   assert.match(note, /\{waiting && <span className="k-meta-wait" aria-hidden="true" data-price-wait>/);
   const ca = read("src/pages/CorpActionsPage.tsx");
   assert.match(ca, /asOfPending=\{!data && !error\}/);
-  assert.match(ca, /\{!data && !error && <span className="k-meta-wait" aria-hidden="true"><CheckField/);
+  assert.match(ca, /<AlertPop text=\{alertsOn \? "Alerts on" : "Set an alert"\}/);      // (changed on purpose, Release 241, the calm rule: the alert is a button beside the title, there from the first paint)
   const dd = read("src/pages/DeepDive.tsx");
   assert.match(dd, /\{!v && !error && <Card>/);      // (changed on purpose, rel219: it has no page header of its own)
   assert.match(dd, /className="k-row dd-tools"/);

@@ -21,7 +21,7 @@ export function WeeksPicture({ rows, today, span, order, onOrder, types, waiting
       <div className="cal-top"><Key items={KIND.filter((k) => types.includes(k)).map((k) => ({ tone: KIND_TONE[k], text: KIND_KEY[k] }))} />
         <Pick label="Order in a day" value={order} fallback="kind" onChange={onOrder} options={CAL_ORDER} /></div>
       {grid.lead.length > 0 && <ol className="cal-lead">{grid.lead.map((c) => <Day key={c.date} c={c} today={today} onNear={onNear} />)}</ol>}
-      <ol className="cal-grid" style={{ ["--cols" as string]: grid.cols }}>{grid.cells.map((c) => <Day key={c.date} c={c} today={today} onNear={onNear} />)}</ol>
+      <ol className="cal-grid" data-long={grid.cells.length > grid.cols * 2 ? "" : undefined} style={{ ["--cols" as string]: grid.cols }}>{grid.cells.map((c) => <Day key={c.date} c={c} today={today} onNear={onNear} />)}</ol>
       {grid.left > 0 && <p className="k-note cal-left">{grid.left} week{grid.left === 1 ? "" : "s"} with nothing on file {grid.left === 1 ? "is" : "are"} left out.</p>}
     </div>
   );

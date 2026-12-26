@@ -214,61 +214,100 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   await expect(page.locator("#feed")).toBeInViewport({ timeout: 30_000 });
   // the US
   await page.goto("/calendar?show=all");
-  await page.getByRole("button", { name: /United States/ }).or(page.getByRole("radio", { name: /United States/ })).first().click();
+  await page.getByRole("radio", { name: "US", exact: true }).click();
   await expect(pic).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("viz-key")).not.toContainText("calls");
   await sane(page, errors);
 });
 
-test("23 Dividends and splits: every action on its ex-date with its exact terms, the filters on the picture and the tables, columns and one file of everything", async ({ page, request }, info) => {
-  test.setTimeout(120_000);
-  const phone = info.project.name === "phone", who = basic(phone);
+test("23 Dividends and splits: every action on its ex-date with its exact terms, the tables closed with whole files, any two days, one company's whole record", async ({ page, request }, info) => {
+  test.setTimeout(150_000);
+  const phone = info.project.name === "phone", who = basic(phone), headers = { Authorization: `Bearer load-${who}` };
   const errors = await open(page, "/research/corporate-actions?region=IN&scope=all", who);
-  const pic = page.getByTestId("actions-picture"), line = page.getByTestId("actions-line");
+  const pic = page.getByTestId("actions-picture"), line = page.getByTestId("actions-line"), title = page.getByRole("heading", { level: 1 });
   await expect(pic).toBeVisible({ timeout: 30_000 });
-  const truth = await (await request.get(`${API}/research/corp-actions?region=IN&scope=all`, { headers: { Authorization: `Bearer load-${who}` } })).json();
+  const truth = await (await request.get(`${API}/research/corp-actions?region=IN&scope=all`, { headers })).json();
+  await expect(title).toHaveText(`${truth.ahead_total} ex-date${truth.ahead_total === 1 ? "" : "s"} ahead, ${truth.recent_total || "none"} just gone`);
   await expect(line).toHaveAttribute("data-n", String(truth.ahead_total + truth.recent_total));
   await expect(line.locator("circle")).toHaveCount(truth.ahead_total + truth.recent_total);
   await expect(page.getByTestId("act-cards").getByRole("listitem")).toHaveCount(truth.ahead.length);
-  await expect(page.getByTestId("act-gone").getByRole("listitem")).toHaveCount(truth.recent_total);
   for (const r of truth.ahead.slice(0, 4)) await expect(page.getByTestId("act-cards")).toContainText(r.text);       // the terms in the server's own words, never rounded
-  for (const r of truth.recent.slice(0, 4)) await expect(page.getByTestId("act-gone")).toContainText(r.text);
-  // what the page had: the tables, their files, the fold, the alert, both notes
-  await expect(page.getByTestId("actions-day").first().getByRole("table")).toBeVisible();
-  await expect(page.locator("details.earlier summary").first()).toContainText(/Last two weeks/);
-  await expect(page.getByRole("checkbox", { name: /Message me when my stocks announce/ })).toBeVisible();
+  // the tables start closed, each with its count; opened, each row has the exact figure
+  const ahead = page.getByTestId("behind-ahead"), gone = page.getByTestId("behind-gone");
+  await expect(ahead.locator(".behind-n")).toHaveText(String(truth.ahead_total));
+  await expect(gone.locator(".behind-n")).toHaveText(String(truth.recent_total));
+  await expect(page.locator("main").getByRole("table")).toHaveCount(0);
+  await ahead.locator(".behind-open").click(); await gone.locator(".behind-open").click();
+  await expect(gone).toContainText("Last two weeks");
+  for (const [box, rows] of [[ahead, truth.ahead], [gone, truth.recent]] as const) for (const r of rows.slice(0, 4)) await expect(box).toContainText(r.amount ? (Number.isInteger(r.amount) ? String(r.amount) : r.amount.toFixed(2)) : r.symbol);
   await expect(page.getByTestId("actions-prices")).toContainText("The yield is one payment over the price now");
+  await page.getByRole("button", { name: /^How these figures are made/ }).click();
   await expect(page.getByText(/The ex-date is the first day the shares trade without the entitlement/)).toBeVisible();
-  for (const f of ["Kind of action", "Day", "Company size", "Sector", "Index", "F&O", "This payment's yield", "Sort by"]) await expect(pick(page, f)).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Find a company" })).toBeVisible();
-  // a filter moves the picture and the tables together, stands in the address, and Reset clears it
-  await pick(page, "Kind of action").selectOption("bonus");
+  // the alert's setting is in the box under its button
+  await page.getByTestId("corp-alert").click();
+  await expect(page.getByRole("checkbox", { name: /Message me when my stocks announce/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  for (const f of ["Kind", "Day", "Company size", "Sector"]) await expect(pick(page, f, bar(page))).toBeVisible();
+  await expect(pick(page, "Order by")).toBeVisible();
+  await page.getByRole("button", { name: "More filters" }).click();
+  for (const f of ["Index", "F&O", "This payment's yield"]) await expect(pick(page, f)).toBeVisible();
+  await page.keyboard.press("Escape");
+  // a filter moves the picture and the tables together, stands in the address and as a chip, and Clear takes it off
+  await pick(page, "Kind").selectOption("bonus");
   await expect(page).toHaveURL(/kind=bonus/);
   const n = [...truth.ahead, ...truth.recent].filter((r: { kind: string }) => r.kind === "bonus").length;
   await expect(line).toHaveAttribute("data-n", String(n));
-  await expect(page.getByTestId("actions-count")).toContainText(`${n} shown`);
-  await bar(page).getByRole("button", { name: "Reset" }).click();
+  await expect(page.getByTestId("actions-count")).toContainText(`${n} of ${truth.total} actions shown`);
+  await expect(page.getByTestId("filter-chips")).toContainText("Bonus issues");
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
   await expect(line).toHaveAttribute("data-n", String(truth.ahead_total + truth.recent_total));
+  // any two days: the server keeps those and no others
+  await page.goto(`/research/corporate-actions?region=IN&scope=all&open=ahead&on=c:${truth.today}..${truth.holds.to}`);
+  await expect(line).toHaveAttribute("data-n", String(truth.ahead_total), { timeout: 30_000 });
+  await expect(page.getByTestId("filter-chips")).toContainText("Day");
+  await page.goto("/research/corporate-actions?region=IN&scope=all&open=ahead&on=");
+  await expect(pic).toBeVisible({ timeout: 30_000 });
   // the columns a person picks are the columns shown
-  await page.getByTestId("column-pick").click();
+  await page.getByTestId("column-pick").first().locator("summary").click();
   await page.getByRole("checkbox", { name: "As filed" }).check();
   await page.getByRole("checkbox", { name: "Market value" }).uncheck();
   await page.keyboard.press("Escape");
   if (!phone) {
-    const table = page.getByTestId("actions-day").first().getByRole("table");
+    const table = ahead.getByRole("table");
     await expect(table.getByRole("columnheader").filter({ hasText: "As filed" })).toBeVisible();
     await expect(table.getByRole("columnheader").filter({ hasText: "Market value" })).toHaveCount(0);
   }
-  // one file with every action, ahead and gone, each with its symbol and ex-date
-  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("actions-all-csv").click()]);
-  const text = readFileSync(await file.path(), "utf8").replace(/^\uFEFF/, "").trim().split(/\r?\n/);
-  expect(text[0]).toContain("Ex-date");
+  // one file with every action, ahead and gone, each with its symbol, ex-date and amount as a number
+  const lines = async (press: () => Promise<void>) => { const [file] = await Promise.all([page.waitForEvent("download"), press()]); return readFileSync(await file.path(), "utf8").replace(/^\uFEFF/, "").trim().split(/\r?\n/); };
+  const text = await lines(() => page.getByTestId("actions-all-csv").click());
+  expect(text[0]).toContain("Ex-date"); expect(text[0]).toContain("Amount a share");
   expect(text.length - 1).toBe(truth.ahead_total + truth.recent_total);
-  for (const r of truth.ahead.slice(0, 5)) expect(text.some((l) => l.includes(r.ex_date) && l.includes(r.symbol)), r.id).toBeTruthy();
-  await bar(page).getByRole("button", { name: "Reset" }).click();
+  for (const r of truth.ahead.slice(0, 5)) expect(text.some((l) => l.includes(r.ex_date) && l.includes(r.symbol) && (!r.amount || l.includes(`,${r.amount},`))), r.id).toBeTruthy();
+  expect((await lines(() => ahead.getByRole("button", { name: /Download CSV/ }).click())).length - 1).toBe(truth.ahead_total);
   await sane(page, errors);
-  await page.getByRole("radio", { name: "$ United States" }).click();
+  // one company's whole record: the server's own list, a financial year of it, and its file
+  await page.goto("/research/corporate-actions?region=IN&scope=all&open=record");
+  const box = page.getByTestId("behind-record");
+  await expect(box).toContainText("Pick a company", { timeout: 30_000 });
+  const typed = box.getByRole("combobox", { name: "Company" });
+  await typed.fill("TCS"); await page.getByRole("option", { name: /TCS/ }).first().click();
+  await expect(page).toHaveURL(/co=TCS/);
+  const one = await (await request.get(`${API}/research/corp-actions/IN/TCS?whole=true`, { headers })).json(), all = [...one.ahead, ...one.past];
+  await expect(box.locator(".behind-n")).toHaveText(String(all.length), { timeout: 30_000 });
+  const paid = all.filter((r: { kind: string; amount: number }) => r.kind === "dividend" && r.amount), sum = paid.reduce((t: number, r: { amount: number }) => t + r.amount, 0);
+  await expect(page.getByTestId("record-sum")).toContainText(`${paid.length} dividend`);
+  await expect(page.getByTestId("record-sum")).toContainText(`₹${sum.toFixed(2)}`);
+  const file = await lines(() => box.getByRole("button", { name: /Download CSV/ }).click());
+  expect(file.length - 1).toBe(all.length);
+  for (const r of all.slice(0, 5)) expect(file.some((l) => l.startsWith(r.ex_date) && l.includes("TCS")), r.id).toBeTruthy();
+  const year = pick(page, "Financial year"), newest = await year.locator("option").nth(1).getAttribute("value");
+  await year.selectOption(newest!);
+  await expect(page.getByTestId("record-sum")).toContainText(`of ${all.length} actions shown`);
+  await sane(page, errors);
+  await page.goto("/research/corporate-actions?scope=all");
+  await page.getByRole("radio", { name: "US", exact: true }).click();
   await expect(pic).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "More filters" }).click();
   await expect(pick(page, "F&O")).toHaveCount(0);
   await sane(page, errors);
 });

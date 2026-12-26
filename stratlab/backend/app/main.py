@@ -3404,16 +3404,18 @@ def corp_ready(region: str):
 @app.get("/research/corp-actions")
 def corp_actions_page(region: str = "IN", scope: str = "mine", q: str = "", kind: str = "", size: str = "", sector: str = "", index: str = "",
                       fo: bool = False, on: str = "", sort: str = "date", desc: bool | None = None, part: str = "",
-                      offset: int = Query(0, ge=0, le=20000), yield_min: float = Query(0, ge=0, le=100), profile=Depends(current_profile)):
+                      offset: int = Query(0, ge=0, le=20000), yield_min: float = Query(0, ge=0, le=100),
+                      yield_max: float | None = Query(None, ge=0, le=100), frm: str = Query("", alias="from"), to: str = "", profile=Depends(current_profile)):
     """Dividends, bonus issues, splits, buybacks and rights issues by ex-date: the user's stocks or every company, narrowed by the kind
     of action, company size (`size`: large, mid, small, micro, comma-separated), `sector`, `index`, `fo` (stocks with futures and options)
-    and `on` (today, tomorrow or an ex-date), and sorted within each day (`sort`: date, cap, yield, name). site89b: a page of each list
+    and `on` (today, tomorrow or an ex-date) or `from` and `to` (two days), and sorted within each day (`sort`: date, cap, yield, name). site89b: a page of each list
     (corp_actions.PAGE rows); `part` (ahead or recent) with `offset` is the next page of that list, asked for as the reader scrolls."""
     r = research_routes.region_of(region)
     corp_ready(r)
     return research_routes.ok(corp_actions.view(r, profile["id"], "all" if scope == "all" else "mine", q[:30], kind[:20], limit=corp_actions.PAGE,
                                                 size=[x for x in size.split(",") if x][:4], sector=sector[:80], index=index[:20], fo=fo, on=on[:10],
-                                                sort=sort[:10], desc=desc, part=part[:10], offset=offset, yield_min=yield_min))
+                                                sort=sort[:10], desc=desc, part=part[:10], offset=offset, yield_min=yield_min,
+                                                yield_max=yield_max, frm=frm[:10], to=to[:10]))
 
 
 @app.get("/research/corp-actions/{region}/{symbol}/unadjusted")
@@ -3430,10 +3432,10 @@ def corp_actions_unadjusted(region: str, symbol: str, start: str, end: str, prof
 
 
 @app.get("/research/corp-actions/{region}/{symbol}")
-def corp_actions_company(region: str, symbol: str, profile=Depends(current_profile)):
-    """One company's corporate actions: those ahead and the last three years'."""
+def corp_actions_company(region: str, symbol: str, whole: bool = False, profile=Depends(current_profile)):
+    """One company's corporate actions: those ahead and the last three years'; `whole`: every one the exchange lists (Release 241)."""
     r, s = research_routes.region_of(region), research_routes.symbol_of(symbol)
-    return research_routes.ok(corp_actions.company(r, s, corp_job.sources()))
+    return research_routes.ok(corp_actions.company(r, s, corp_job.sources(), whole=whole))
 
 
 @app.put("/research/corp-actions/alerts")

@@ -58,15 +58,16 @@ test("RES-1: live prices, earlier moves and implied moves are read for every row
   assert.match(page, /pricesNote\(\{ live: isLive/);                                // LIVE5-001: the footer names the session the prices are of
 });
 
-test("RES-1: the corporate actions calendar is a table a day with the same filters and live prices", () => {
-  assert.match(corp, /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label=\{`Corporate actions going ex on \$\{exDay\(d\)\}`\} rows=\{on\} rowKey=\{\(r\) => r\.id\} columns=\{columns\} stack\n\s+more=\{last && paged\[part\] \? \{ total, loaded: rows\.length, load: \(\) => loadPart\(part\), busy: busy === part, noun: "actions" \} : undefined\} \/>/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen) (changed on purpose, site89b: the list comes a page at a time from the server, its last day's table asking for the next as the reader nears its end)
-  for (const h of ["Company", "Action", "Amount or ratio", "Record date", "Price now", "Yield of this payment", "Market value"]) assert.ok(corp.includes(`header: "${h}"`), h);
+test("RES-1: the corporate actions calendar is a table a list with the same filters and live prices", () => {
+  // (changed on purpose, Release 241, the calm rule: one table a list, ahead and gone by, each with its ex-dates in a column, never one a day)
+  assert.match(corp, /<DataTable label=\{`Corporate actions, \$\{name\.toLowerCase\(\)\}`\} rows=\{rows\} rowKey=\{\(r\) => r\.id\} columns=\{columns\} stack/);
+  assert.match(corp, /more=\{paged\[part\] \? \{ total: totalOf\(part\), loaded: rows\.length, load: \(\) => loadPart\(part\), busy: busy === part, noun: "actions" \} : undefined\} \/>/);   // site89b: a page at a time from the server
+  for (const h of ["Ex-date", "Company", "Action", "Amount or ratio", "Record date", "Price now", "Yield of this payment", "Market value"]) assert.ok(corp.includes(`header: "${h}"`), h);
   // (changed on purpose, Release 241, owner: every filter a drop-down on show over the picture): the shared filter row, with every filter the card had
-  assert.match(corp, /<FilterBar changed=/);
-  for (const f of ["Day", "Company size", "Index", "F&O"]) assert.ok(corp.includes(`<Pick label="${f}"`), f);
-  assert.match(corp, /<Pick label=\{region === "IN" \? "Sector" : "Industry division"\}/);
+  assert.match(corp, /<FilterBar onReset=/);
+  for (const f of ["Kind", "Day", "Company size", "Index", "F&O", "This payment's yield", "Order by"]) assert.ok(corp.includes(`<Pick label="${f}"`), f);
+  assert.match(corp, /<Pick label=\{sectorName\}/);
   assert.match(corp, /useRowQuotes\(region, symbols\)/);
-  assert.match(corp, /Kind of action/);
   for (const sort of ["Ex-date, soonest first", "Market value, largest first", "Yield of the payment, highest first", "Company name"]) assert.ok(corp.includes(sort), sort);
   assert.doesNotMatch(corp, /inv-row|ActionLine/);
   assert.match(corp, /\(r\.amount \/ x\) \* 100/);          // a dividend's amount over the price now

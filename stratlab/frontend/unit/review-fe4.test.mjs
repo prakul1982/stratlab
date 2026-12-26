@@ -117,7 +117,7 @@ test("Results and Corporate actions drop the search text and the list when the m
     const src = read(f);
     // (the results page also closes the day it had opened further, DE-026, and how far: 5 Nov, 50 more at a time)
     assert.match(src, /if \(shownFor !== `\$\{region\}\|\$\{scope\}`\) \{ setShownFor\(`\$\{region\}\|\$\{scope\}`\); setQ\(""\); setData\(null\);( setDayMore\(\{\}\); setDayEnd\(\{\}\);)? \}/, f);      // (changed on purpose, site87: the days read further are dropped too)
-    assert.match(src, /<Field key=\{region\} label="Find a company">/, f);
+    assert.match(src, /<(Field|FindBox) key=\{region\} label="Find a company"/, f);      // (Release 241: the corporate actions page has the filter row's own box)
   }
 });
 

@@ -236,7 +236,7 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
   return (
     <div className="k-page">
       <CalmHead eyebrow={eyebrow} title={title} label="Calendar" info={view.lede} infoLabel="What these dates are">
-        <RegionSwitch region={region} setRegion={setRegion} />
+        <RegionSwitch region={region} setRegion={setRegion} short />
         <Link className="btn quiet sm" to="/money/calendar#feed" data-testid="cal-phone">Add to my phone's calendar</Link>
       </CalmHead>
       <Lead ready={!loading}><span data-testid="cal-count">

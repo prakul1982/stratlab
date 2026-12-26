@@ -445,12 +445,15 @@ def hist_load(region: str, symbol: str) -> dict:
 def _hist_of(raw: str | None) -> dict:
     got = db.json_value(raw, {})
     got = got if isinstance(got, dict) else {}
-    return {"at": got.get("at"), "v": got.get("v"), "rows": restated([r for r in got.get("rows") or [] if isinstance(r, dict) and r.get("ex_date") and r.get("id")])}
+    return {"at": got.get("at"), "v": got.get("v"), "rows": restated([r for r in got.get("rows") or [] if isinstance(r, dict) and r.get("ex_date") and r.get("id")]),
+            # Release 241: the rest of the exchange's list (older than HIST_DAYS), for one company's whole record alone; None: a history stored before it was kept
+            "older": [r for r in got["older"] if isinstance(r, dict) and r.get("ex_date") and r.get("id")] if isinstance(got.get("older"), list) else None}
 
 
-def hist_save(region: str, symbol: str, rows: list[dict]):
+def hist_save(region: str, symbol: str, rows: list[dict], older: list[dict] | None = None):
     db.set_setting(f"{HIST}{region}:{symbol.upper()}", json.dumps({"at": datetime.now(timezone.utc).isoformat(timespec="minutes"), "v": HIST_V,
-                                                                  "rows": sorted(rows, key=lambda r: r["ex_date"])[-200:]}))
+                                                                  "rows": sorted(rows, key=lambda r: r["ex_date"])[-200:],
+                                                                  **({} if older is None else {"older": sorted(older, key=lambda r: r["ex_date"])[-400:]})}))
 
 
 def _stale(at: str | None) -> bool:
@@ -473,10 +476,11 @@ def hist_stale(region: str, got: dict) -> bool:
     return _stale(got.get("at")) or (region == "IN" and got.get("v") != HIST_V)
 
 
-def fetch_history(region: str, symbol: str, sources: dict, today: date) -> list[dict]:
+def fetch_history(region: str, symbol: str, sources: dict, today: date, older: list | None = None) -> list[dict]:
     """One company's actions over the last three years (and any ahead), straight from the feed, and every bonus and split of
     any age: the tax report counts a lot bought before one in the shares of the day it was sold, so a 2021 bonus matters to a
-    2026 sale (RC3M-001: they stopped at three years, and the sale of 200 shares of a lot of 100 had 100 left unmatched)."""
+    2026 sale (RC3M-001: they stopped at three years, and the sale of 200 shares of a lot of 100 had 100 left unmatched). `older`: a list to put the rest of what the feed answered in (India's list holds every action, so a
+    company's whole record needs no read of its own: Release 241)."""
     symbol = symbol.upper()
     if region == "IN":
         where, raw = sources["in"].actions_of(symbol)
@@ -484,6 +488,8 @@ def fetch_history(region: str, symbol: str, sources: dict, today: date) -> list[
     else:
         rows = us_rows(symbol, sources["us"].events(symbol))
     frm = (today - timedelta(days=HIST_DAYS)).isoformat()
+    if older is not None:
+        older[:] = list({r["id"]: r for r in rows if r["ex_date"] < frm and not adjusts(r)}.values())
     return list({r["id"]: r for r in rows if r["ex_date"] >= frm or adjusts(r)}.values())
 
 
@@ -498,15 +504,33 @@ def history(region: str, symbol: str, sources: dict | None, today: date | None =
         if not keep_empty and not got["at"] and _empty.get((region, symbol.upper())):
             return []
         try:
-            rows = fetch_history(region, symbol, sources, today)
-            if rows or keep_empty or got["at"]:
-                hist_save(region, symbol, rows)
+            older: list[dict] = []
+            rows = fetch_history(region, symbol, sources, today, older)
+            if rows or older or keep_empty or got["at"]:
+                hist_save(region, symbol, rows, older)
             else:
                 _empty.set((region, symbol.upper()), True, HIST_MAX_AGE)
             return rows
         except (SourceError, AttributeError, KeyError, TypeError) as e:
             print("corporate actions history:", symbol, str(e)[:120])
     return got["rows"]
+
+
+def older_of(region: str, symbol: str, sources: dict | None, today: date) -> list[dict] | None:
+    """What a company's list holds beyond the last three years (its bonuses and splits are in the history already): India's exchanges list
+    every action, so this is the rest of the record. None when it isn't kept and can't be read now, and for the US, whose read goes back
+    three years."""
+    if region != "IN":
+        return None
+    kept = hist_load(region, symbol)
+    if kept["at"] and kept["older"] is None and sources is not None:        # stored before the rest was kept: read once more
+        try:
+            older: list[dict] = []
+            hist_save(region, symbol, fetch_history(region, symbol, sources, today, older), older)
+            return older
+        except (SourceError, AttributeError, KeyError, TypeError) as e:
+            print("corporate actions record:", symbol, str(e)[:120])
+    return kept["older"]
 
 
 def actions_for(region: str, symbol: str, sources: dict | None = None, today: date | None = None, fetch: bool = True,
@@ -558,8 +582,9 @@ def refresh(region: str, sources: dict, tracked: set[str] | None = None, today: 
     else:
         for sym in sorted(tracked)[:MAX_LOOKUPS]:
             try:
-                got = fetch_history(region, sym, sources, today)
-                hist_save(region, sym, got)
+                older: list[dict] = []
+                got = fetch_history(region, sym, sources, today, older)
+                hist_save(region, sym, got, older)
                 rows += [r for r in got if in_window(r)]
             except (SourceError, AttributeError, KeyError, TypeError) as e:
                 problems.append(f"{sym}: {str(e)[:120]}")
@@ -659,7 +684,9 @@ def refresh_histories(region: str, sources: dict, symbols: set[str], today: date
         n += 1
         try:
             with memguard.heavy("corp-actions"):
-                hist_save(region, sym, fetch_history(region, sym, sources, today or local_today(region)))
+                older: list[dict] = []
+                got = fetch_history(region, sym, sources, today or local_today(region), older)
+                hist_save(region, sym, got, older)
         except (SourceError, AttributeError, KeyError, TypeError) as e:
             if getattr(e, "busy", False):
                 break
@@ -1111,7 +1138,7 @@ MARK = ("id", "symbol", "name", "kind", "text", "ex_date", "record_date", "mine"
 
 def view(region: str, uid: str, scope: str = "mine", q: str = "", kind: str = "", today: date | None = None, limit: int = 400, *,
          size=(), sector: str = "", index: str = "", fo: bool = False, on: str = "", sort: str = "date", desc: bool | None = None,
-         part: str = "", offset: int = 0, yield_min: float = 0) -> dict:
+         part: str = "", offset: int = 0, yield_min: float = 0, yield_max: float | None = None, frm: str = "", to: str = "") -> dict:
     """Ex-dates from today on, and the last two weeks: the user's own stocks, or every company in the calendar, narrowed by the kind of
     action, company size, sector, index, F&O and an ex-date, and sorted within each day. Each row carries what the app keeps about the
     company (market value, sector, last close, F&O, indices) and, for a dividend, its yield at that close.
@@ -1120,7 +1147,8 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", kind: str = ""
     the next page of that list alone (the other comes back empty). `ahead_total` and `recent_total` count each list's rows, and `days`
     lists every ex-date of the rows that match (for the day filter), so the page never needs every row to say them. Release 241: `marks`, on the first page
     only, is every matching action in a few words (the page's timeline draws them all), and `yield_min` keeps the dividends that pay at
-    least this share of the last close."""
+    least this share of the last close (`yield_max`: at most). `frm` and `to` keep the ex-dates between two days, which may reach back as
+    far as the calendar is kept (KEEP_DAYS); `holds` says the first and last day it has."""
     today = today or local_today(region)
     part = part if part in ("ahead", "recent") else ""
     offset = max(0, int(offset or 0)) if part else 0
@@ -1142,10 +1170,14 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", kind: str = ""
         return out
 
     window = [rich(r) for r in cal["rows"] if (scope == "all" or r["symbol"] in mine) and (not q or q in r["symbol"] or q in str(r.get("name") or "").upper())]
-    fits = [r for r in window if (not kind or r["kind"] == kind) and ctx.passes(r, size, sector, index, fo) and (not yield_min or (r["yield_pct"] or 0) >= yield_min)]
-    rows = [r for r in fits if not only or r["ex_date"] == only]
+    fits = [r for r in window if (not kind or r["kind"] == kind) and ctx.passes(r, size, sector, index, fo) and (not yield_min or (r["yield_pct"] or 0) >= yield_min)
+            and (yield_max is None or (r["yield_pct"] is not None and r["yield_pct"] <= yield_max))]
+    frm, to = (results._today_dates(d, today) or "" for d in (frm, to))
+    rows = [r for r in fits if (not only or r["ex_date"] == only) and (not frm or r["ex_date"] >= frm) and (not to or r["ex_date"] <= to)]
     recent_days = KEEP_DAYS if region == "US" else RECENT_DAYS      # the US list's past ex-dates are its fullest part: it reaches back further
-    t, back = today.isoformat(), (today - timedelta(days=recent_days)).isoformat()
+    t, usual = today.isoformat(), (today - timedelta(days=recent_days)).isoformat()
+    back = max(min(frm, usual), (today - timedelta(days=KEEP_DAYS)).isoformat()) if frm else usual
+    held = sorted(r["ex_date"] for r in cal["rows"] if r["ex_date"] >= (today - timedelta(days=KEEP_DAYS)).isoformat())
     val = {"cap": lambda r: r["cap"], "yield": lambda r: r["yield_pct"], "name": lambda r: str(r.get("name") or r["symbol"]).lower(), "date": lambda r: None}[sort]
 
     def ordered(rs: list[dict], newest_first: bool) -> list[dict]:
@@ -1165,8 +1197,9 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", kind: str = ""
     page_a = ahead[offset:offset + limit] if part in ("", "ahead") else []
     page_r = recent[offset:offset + limit] if part in ("", "recent") else []
     days = sorted({r["ex_date"] for r in fits if r["ex_date"] >= back})
+    holds = {"from": min(held[0], t), "to": max(held[-1], t)} if held else None
     return {"region": region, "scope": scope, "kind": kind, "today": t, "updated_at": cal["at"], "ahead": page_a, "recent": page_r,
-            "ahead_total": len(ahead), "recent_total": len(recent), "part": part, "offset": offset, "days": days,
+            "ahead_total": len(ahead), "recent_total": len(recent), "part": part, "offset": offset, "days": days, "holds": holds,
             **({} if part else {"marks": [{k: r.get(k) for k in MARK} for r in [*recent[::-1], *ahead]]}),
             "more": max(0, len(ahead) - limit) + max(0, len(recent) - limit), "mine_count": len(mine), "alerts": alerts_on(uid),
             "kinds": list(KINDS), "ahead_known": ahead_known(region, cal["rows"], cal.get("declared_at")), "note": NOTE, "recent_days": recent_days,
@@ -1328,15 +1361,17 @@ def _home_missing(symbol: str, rows: list[dict], yahoo, today: date) -> list[dic
 
 
 def company(region: str, symbol: str, sources: dict | None, today: date | None = None, fetch: bool = True,
-            fetch_history: bool | None = None) -> dict:
+            fetch_history: bool | None = None, whole: bool = False) -> dict:
     """One company's actions: those ahead, and the past ones (newest first), with the dividends a share of the
     last twelve months added up. A US depositary share's missing payments come from its home listing. `fetch_history`
-    False: the stored history as it is, however old (the rest as `fetch` says)."""
+    False: the stored history as it is, however old (the rest as `fetch` says). `whole`: the company's whole record, for a person filing
+    their tax: every action the exchange lists, however old, none cut off; `record` says how far back it goes."""
     today = today or local_today(region)
     rows = actions_for(region, symbol, sources, today, fetch if fetch_history is None else fetch_history, keep_empty=False)
     # the card is of the last three years: the older bonuses and splits the history keeps are for the tax report (RC3M-001)
     first = (today - timedelta(days=HIST_DAYS)).isoformat()
-    rows = [r for r in rows if r["ex_date"] >= first]
+    older = older_of(region, symbol, sources if fetch else None, today) if whole else None
+    rows = sorted({r["id"]: r for r in [*(older or []), *rows]}.values(), key=lambda r: r["ex_date"]) if whole else [r for r in rows if r["ex_date"] >= first]
     if region == "US" and fetch and sources and sources.get("us") is not None:
         rows = sorted(rows + home_listing_dividends(symbol, rows, sources["us"], today), key=lambda r: r["ex_date"])
     t = today.isoformat()
@@ -1349,7 +1384,8 @@ def company(region: str, symbol: str, sources: dict | None, today: date | None =
     from . import dividends, stock_pages
     year = dividends.year(stock_pages.dividend_list(rows, restate=region == "IN"), t)
     return {"region": region, "symbol": symbol.upper(), "today": t, "ahead": [strip(r) for r in rows if r["ex_date"] > t],
-            "past": [strip(r) for r in sorted((r for r in rows if r["ex_date"] <= t), key=lambda r: r["ex_date"], reverse=True)[:30]],
+            "past": [strip(r) for r in sorted((r for r in rows if r["ex_date"] <= t), key=lambda r: r["ex_date"], reverse=True)[:None if whole else 30]],
+            **({"record": {"all": older is not None, "first": first if older is None else None}} if whole else {}),
             "dividends_12m": {"amount": round(total, 4), "count": len(divs), "currency": CUR[region],
                               # invest236: the special dividends in that total, said apart: the yield is of the regular ones
                               **({"special": round(year["special"], 4), "regular": round(year["regular"], 4),

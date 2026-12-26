@@ -115,7 +115,7 @@ test("PAGING: the earnings calls list asks the server for its next page as the r
   expect(asked).toEqual([0, 50, 100]);
 });
 
-test("PAGING: the corporate actions list loads its next page from its last day's table, the day filter knowing every ex-date", async ({ page }, info) => {
+test("PAGING: the corporate actions list loads its next page as its table's end nears, the day filter knowing every ex-date", async ({ page }, info) => {
   await signIn(page);
   const act = (i: number, day: string) => ({ id: `CO${i}|dividend|${day}|`, region: "IN", symbol: `CO${i}`, name: `Company ${i}`, kind: "dividend", sub: "", label: "Dividend",
     text: "Dividend ₹1 a share", short: "Dividend", amount: 1, ratio: null, factor: null, premium: null, currency: "INR", ex_date: day, record_date: null, purpose: "", src: "exchange",
@@ -131,17 +131,18 @@ test("PAGING: the corporate actions list loads its next page from its last day's
       ahead_note: null, universe: null, total: ahead.length, matching: ahead.length, unknown_size: 0, filters: { size: [], sector: "", index: "", fo: false, on: "", sort: "date" },
       facets: { sizes: [], sectors: [], indices: [], fo: null } } });
   });
-  await page.goto("/research/corporate-actions?region=IN");
+  // (Release 241, the calm rule: one table a list, in a row that starts closed; the picture's cards load by the same pages)
+  await page.goto("/research/corporate-actions?region=IN&open=ahead");
   await expect(page.getByTestId("k-loaded")).toContainText("Loaded 50 of 120", { timeout: 20_000 });
   // the day filter lists every ex-date, not only those of the first page (a phone folds the filters)
   if (info.project.name === "desktop") await expect(page.getByLabel("Day").locator("option", { hasText: "7 Dec" })).toHaveCount(1);
   for (let i = 0; i < 12 && !(await page.getByTestId("k-loaded").textContent())?.includes("Loaded 120 of 120"); i++) {
-    await page.evaluate(() => { document.querySelectorAll(".k-tbl-wrap").forEach((el) => { el.scrollTop = el.scrollHeight; }); window.scrollTo(0, document.body.scrollHeight); });
+    await page.evaluate(() => { document.querySelectorAll(".k-tbl-wrap, .k-tbl-scroll, .viz-scroll").forEach((el) => { el.scrollTop = el.scrollHeight; }); window.scrollTo(0, document.body.scrollHeight); });
     await page.waitForTimeout(400);
   }
   await expect(page.getByTestId("k-loaded")).toContainText("Loaded 120 of 120");
   expect(asked).toEqual([":0", "ahead:50", "ahead:100"]);
-  await expect(page.getByTestId("actions-day")).toHaveCount(5);
+  await expect(page.getByTestId("actions-ahead").getByRole("table").locator("tbody tr")).toHaveCount(120);
 });
 
 test("USUAL MOVE: the figure says how many earlier results days it stands on, and which ones on hover", async ({ page }, info) => {

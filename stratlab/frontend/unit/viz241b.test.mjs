@@ -9,7 +9,7 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 
 const spread = await import("../src/lib/spread.ts");
 const ipo = await import("../src/lib/ipoView.ts");
-const { actionsLine, aheadGone, means } = await import("../src/lib/actionsLine.ts");
+const { actionsHeadline, actionsLine, means } = await import("../src/lib/actionsLine.ts");
 
 const apart = (ps) => ps.every((p, i) => ps.every((q, j) => j <= i || Math.hypot(p.x - q.x, p.y - q.y) >= p.r + q.r));
 
@@ -104,7 +104,7 @@ test("the Calendar covers two or four full weeks from today, and from Monday whe
   assert.deepEqual(W.windowOf("2026-12-28", 2), { from: "2026-12-28", to: "2027-01-10" });        // that Monday
   assert.deepEqual(W.windowOf("2026-12-30", 4), { from: "2026-12-30", to: "2027-01-26" });
 });
-test("two days typed are covered as typed, and a run past two months leaves out the weeks with nothing on file", () => {
+test("two days typed are covered as typed, and a run past two weeks leaves out the weeks with nothing on file", () => {
   assert.deepEqual(W.windowOf("2026-12-26", "c:2026-12-30..2027-01-14"), { from: "2026-12-30", to: "2027-01-14" });
   assert.deepEqual(W.windowOf("2026-12-31", "c:2026-12-30..2027-01-14"), { from: "2026-12-31", to: "2027-01-14" });      // a kept day gone by is today
   assert.equal(W.spanTitle("2026-12-26", "2"), "The next two weeks");
@@ -153,9 +153,26 @@ test("the corporate actions line: every action drawn once on its ex-date, none o
     }
   }
   assert.equal(actionsLine([], "2026-12-25", 900, 150), null);
-  assert.deepEqual(aheadGone(marks, "2026-12-25"), { ahead: 2, gone: 24 });                 // today's ex-date is ahead, as in the lists
+  assert.equal(actionsHeadline(3, 6), "3 ex-dates ahead, 6 just gone");
+  assert.equal(actionsHeadline(1, 0), "1 ex-date ahead, none just gone");
+  assert.equal(actionsHeadline(0, 212), "Nothing ahead, 212 ex-dates just gone");
+  assert.equal(actionsHeadline(2, 40, true), "2 ex-dates ahead, 40 gone by");
+  assert.equal(actionsHeadline(0, 0), "No ex-dates in these days");
   assert.equal(means("dividend", "1.12%"), "1.12% of the price now");
   assert.equal(means("dividend", null), "No price to hold it against");
+});
+
+const rec = await import("../src/lib/actionsRecord.ts");
+test("a company's record: India's year runs April to March, two typed days cover both ends, and dividends add up to the last digit", () => {
+  assert.equal(rec.yearOf("IN", "2026-03-31"), "2025"); assert.equal(rec.yearOf("IN", "2026-04-01"), "2026"); assert.equal(rec.yearOf("US", "2026-03-31"), "2026");
+  assert.equal(rec.yearName("IN", "2025"), "2025-26 (Apr to Mar)"); assert.equal(rec.yearName("IN", "1999"), "1999-00 (Apr to Mar)"); assert.equal(rec.yearName("US", "2025"), "2025");
+  assert.deepEqual(rec.yearsIn("IN", ["2026-04-01", "2026-03-31", "2024-01-05", "2025-04-02"]), ["2026", "2025", "2023"]);
+  const rows = [["dividend", 0.1, "2026-03-31"], ["dividend", 0.2, "2026-04-01"], ["dividend", null, "2026-05-01"], ["buyback", 900, "2026-05-02"], ["bonus", null, "2020-01-01"]].map(([kind, amount, ex_date]) => ({ kind, amount, ex_date }));
+  assert.deepEqual(rec.dividendsOf(rows), { n: 2, sum: 0.3, unstated: 1 });              // 0.1 + 0.2 is 0.3, a buyback's price is no dividend, and one with no amount is said
+  assert.deepEqual(rec.recordRows(rows, "IN", "2026").map((r) => r.ex_date), ["2026-04-01", "2026-05-01", "2026-05-02"]);
+  assert.deepEqual(rec.recordRows(rows, "IN", "c:2026-03-31..2026-04-01").length, 2);
+  assert.deepEqual(rec.recordRows(rows, "IN", "", "bonus").length, 1);
+  assert.equal(rec.recordRows(rows, "IN", "").length, 5);
 });
 
 const funds = await import("../src/lib/fundsView.ts");
