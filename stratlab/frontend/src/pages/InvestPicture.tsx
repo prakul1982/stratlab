@@ -51,15 +51,17 @@ export function useInvestPicture(region: Region) {
 export type InvestState = ReturnType<typeof useInvestPicture>;
 
 /** The market's index levels, again each minute while they are live. */
+/** The indices' levels; null only while they are still being read, none once a read ends without them. */
 function useLevels(region: Region): IndexLevel[] | null {
   const [got, setGot] = useState<{ region: Region; v: IndexLevel[] } | null>(null);
   const read = useCallback(() => researchApi.pulse(region).then((d) => { if (d.indices.length) setGot({ region, v: d.indices }); return !!d.pending; }).catch(() => false), [region]);
+  const none = useCallback(() => setGot((cur) => (cur?.region === region ? cur : { region, v: [] })), [region]);
   useEffect(() => {
     let live = true, n = 0, t = 0;
-    const ask = () => void read().then((pending) => { if (live && pending && n++ < 6) t = window.setTimeout(ask, 3000); });
+    const ask = () => void read().then((pending) => { if (!live) return; if (pending && n++ < 6) t = window.setTimeout(ask, 3000); else none(); });
     ask();
     return () => { live = false; window.clearTimeout(t); };
-  }, [read]);
+  }, [read, none]);
   const v = got?.region === region ? got.v : null;
   useLiveRefresh(!!v?.some((i) => i.live || i.delayed), () => void read());
   return v;
@@ -141,7 +143,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
             : heat && !drawn.length ? <p className="k-note home-swarm">No company matches these filters.</p>
             : <Plot testId="home-swarm" className="home-swarm" draw={heat ? draw : null} tip={tip} label={`${heat ? groupName(heat) : "The market"}: ${drawn.length} companies by their move ${on}. ${fell} fell and ${rose} rose.`} />}
         </div>
-        <FigureStrip figures={figures} label="The day's figures" wait={mood || moodOff ? 0 : 6} />
+        <FigureStrip figures={figures} label="The day's figures" wait={(mood || moodOff) && levels ? 0 : 6} />
         <div className="viz-sides even home-two">
           <div className="viz-part">
             <div className="viz-headline"><h2>What moved the {mv?.index ?? (region === "IN" ? "NIFTY 50" : "S&P 500")}</h2><span className="k-note">{mv ? `Points${mv.actual != null ? `, out of ${signedPoints(mv.actual)}` : ""}` : ""}</span>
