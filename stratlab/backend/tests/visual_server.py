@@ -770,9 +770,21 @@ def screen_index():
         from app import heatmap
         have = heatmap.load(region)["stocks"]
         mv = random.Random(241)
+        # ...and the daily closes behind them, for a price change over any days a reader types
+        from app import closes
+        walk, keep = random.Random(2410), closes.Keeper(end.date().isoformat())
+        for i, r in enumerate(rows):
+            level, bars = float(r["price"] or 100), []
+            for n in range(closes.KEEP_DAYS if i != 3 else 120):          # one was listed four months ago
+                day = end.date() - timedelta(days=n)
+                if day.weekday() < 5:
+                    bars.append({"t": day.isoformat(), "c": round(level, 2)})
+                    level /= 1 + walk.gauss(0.0004, 0.017)
+            keep.add(r["symbol"], bars)
+        held = closes.save(region, keep, end.date().isoformat())
         heatmap.save(region, end.date().isoformat(), {**{r["symbol"]: [r["price"], round(mv.uniform(-3, 3), 2), round(mv.uniform(-6, 6), 2), round(mv.uniform(-12, 14), 2), round(mv.uniform(-20, 28), 2),
                                                                          round(mv.uniform(-30, 40), 2), None if i == 3 else round(mv.uniform(-35, 70), 2), round(mv.uniform(2e5, 9e6)), 2e6]
-                                                         for i, r in enumerate(rows)}, **have})
+                                                         for i, r in enumerate(rows)}, **have}, held=held)
 
 
 def company_tables_world(mp):

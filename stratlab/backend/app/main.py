@@ -6999,16 +6999,20 @@ def screens_meta(region: str = "IN", profile=Depends(current_profile)):
 
 
 @app.get("/research/screens/spread")
-def screens_spread(region: str = "IN", profile=Depends(current_profile)):
-    """Release 241: where every company sits on each number filter (the bars behind the sliders), from the stored index."""
-    return ok(screens.spread(region))
+def screens_spread(region: str = "IN", periods: str = "", profile=Depends(current_profile)):
+    """Release 241: where every company sits on each number filter (the bars behind the sliders), from the stored index. `periods`: price changes over
+    the reader's own periods too (screens.PERIOD), from the stored daily closes."""
+    try:
+        return ok(screens.spread(region, [p for p in periods[:200].split(",") if p]))
+    except screens.ScreenError as e:
+        err(400, "bad_screen", str(e))
 
 
 @app.post("/research/screens/run")
 def screens_run(req: ScreenRunReq, profile=Depends(current_profile)):
     """The companies that meet the filters, from the stored index (never a data source or AI per request)."""
     try:
-        got = screens.run(req.region, req.filters or {}, req.sort, req.desc, req.limit, req.offset, points=req.points)
+        got = screens.run(req.region, req.filters or {}, req.sort, req.desc, req.limit, req.offset, points=req.points, periods=req.periods)
         got["rows"] = with_nse_close(got["region"], got["rows"], "price_at")      # the company page's close (R6O-009)
         # the evening of a session whose closes aren't in the list yet: "Latest 8 Oct · 9 Oct due about 18:30 IST" (R8B-008)
         got["pending"] = stock_pages.day_due(got["region"], got.get("as_of_newest") or got.get("as_of"))

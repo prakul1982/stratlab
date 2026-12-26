@@ -113,6 +113,11 @@ SPREAD_BINS = 36
 LOG_SPREAD = {"market_cap", "vol_x", "pe"}          # a few are hundreds of times the middle one: drawn on a scale of multiples
 MAX_POINTS = 500                                    # circles one picture draws: the largest matches, and the page says so
 PLOTS = tuple(RANGES) + ("price", "red_flags", "stage")
+# The price change over a period the reader types ("Custom…"; the owner: "people can input whatever they want to"): a number filter, a column and a measure
+# of the picture like the others, worked out from the stored daily closes (closes.py). chg_d90: the last 90 days, moving on with each session;
+# chg_20260303_20261119: between two days.
+PERIOD = re.compile(r"chg_(?:d(\d{1,3})|(\d{8})_(\d{8}))")
+MAX_PERIODS = 6                                     # of them in one screen
 
 
 class ScreenError(ValueError):
@@ -123,6 +128,59 @@ class LimitReached(Exception):
     def __init__(self, limit: int):
         super().__init__(limit)
         self.limit = limit
+
+
+def period(k) -> tuple[str, str] | int | None:
+    """What a measure's id says of its period: a number of days, two days (the first, the last), or None for one that isn't a period."""
+    m = PERIOD.fullmatch(k) if isinstance(k, str) else None
+    if not m:
+        return None
+    if m[1]:
+        return int(m[1]) or None
+    try:
+        a, b = (date.fromisoformat(f"{d[:4]}-{d[4:6]}-{d[6:]}").isoformat() for d in (m[2], m[3]))
+    except ValueError:
+        return None
+    return (a, b) if a < b else None
+
+
+def measure(k: str) -> tuple[str, str, str] | None:
+    """A number filter's label, unit and help: one of RANGES, or a price change over the reader's own period."""
+    if k in RANGES:
+        return RANGES[k]
+    p = period(k)
+    if p is None:
+        return None
+    if isinstance(p, int):
+        return (f"Price change, last {p} day{'' if p == 1 else 's'}", "%", f"The last close against the close {p} day{'' if p == 1 else 's'} earlier." + NO_MOVE)
+    a, b = (fmt_day(d) for d in p)
+    return (f"Price change, {a[:-5] if a[-4:] == b[-4:] else a} to {b}", "%", f"The last close by {b} against the last close by {a}." + NO_MOVE)
+
+
+def own_moves(region: str, ids) -> dict[str, dict]:
+    """{measure id: {"from", "to", "stocks"}} for each of `ids` that is a price change over the reader's own period, from the stored daily closes.
+    Raises ScreenError in plain words when its days aren't held."""
+    from . import closes
+    out = {}
+    for k in dict.fromkeys(ids):
+        p = period(k)
+        if p is None:
+            continue
+        if len(out) == MAX_PERIODS:
+            raise ScreenError(f"A screen takes up to {MAX_PERIODS} periods of your own.")
+        try:
+            if isinstance(p, int):
+                end = (closes.load(region).get("days") or [date.today().isoformat()])[-1]
+                p = ((date.fromisoformat(end) - timedelta(days=p)).isoformat(), end)
+            out[k] = closes.moves(region, *p)
+        except closes.Unheld as e:
+            raise ScreenError(f"{measure(k)[0]}: {e}") from None
+    return out
+
+
+def with_own(rows: list[dict], own: dict[str, dict]) -> list[dict]:
+    """The index's rows with the reader's own price changes beside their other figures; the index itself is left as it is."""
+    return [{**r, **{k: m["stocks"].get(r["symbol"]) for k, m in own.items()}} for r in rows] if own else rows
 
 
 def _num(v):
@@ -617,8 +675,8 @@ def clean(region, filters) -> dict:
     bought, days = filters.get("insider_buy"), filters.get("insider_days")
     if bought not in (None, "", "any", "yes", "no"):
         raise ScreenError("Promoter or insider bought: choose yes, no or either.")
-    if days not in (None, "") and (isinstance(days, bool) or days not in deals.SCREEN_DAYS):
-        raise ScreenError(f"Promoter or insider bought: pick the last {', '.join(map(str, deals.SCREEN_DAYS))} days.")
+    if days not in (None, "") and (isinstance(days, bool) or not isinstance(days, (int, float)) or not 1 <= days <= max(deals.SCREEN_DAYS) or int(days) != days):
+        raise ScreenError(f"Promoter or insider bought: give a whole number of days, 1 to {max(deals.SCREEN_DAYS)}.")
     out["insider_buy"] = bought if bought in ("yes", "no") and region == "IN" else None
     out["insider_days"] = int(days) if days not in (None, "") else INSIDER_DAYS
     surv, lists = filters.get("surveillance"), filters.get("surv_lists")
@@ -633,10 +691,10 @@ def clean(region, filters) -> dict:
     if not isinstance(ranges, dict):
         raise ScreenError("Those number filters didn't arrive in a form StratLab can read.")
     for k, v in ranges.items():
-        if k not in RANGES:
+        if not measure(k):
             raise ScreenError("One of the number filters isn't one StratLab knows.")
         if not isinstance(v, dict):
-            raise ScreenError(f"{RANGES[k][0]}: enter a lowest and highest value, or leave them empty.")
+            raise ScreenError(f"{measure(k)[0]}: enter a lowest and highest value, or leave them empty.")
         lo, hi = v.get("min"), v.get("max")
         bounds = []
         for b in (lo, hi):
@@ -645,10 +703,10 @@ def clean(region, filters) -> dict:
                 continue
             n = _num(b)
             if n is None or isinstance(b, str) or abs(n) > LIMIT_NUM:
-                raise ScreenError(f"{RANGES[k][0]}: enter plain numbers.")
+                raise ScreenError(f"{measure(k)[0]}: enter plain numbers.")
             bounds.append(n)
         if bounds[0] is not None and bounds[1] is not None and bounds[0] > bounds[1]:
-            raise ScreenError(f"{RANGES[k][0]}: the lowest value is above the highest.")
+            raise ScreenError(f"{measure(k)[0]}: the lowest value is above the highest.")
         if bounds != [None, None] and (region == "IN" or k not in INDIA_RANGES):
             out["ranges"][k] = {"min": bounds[0], "max": bounds[1]}
     return out
@@ -764,18 +822,21 @@ def matches(region: str, r: dict, f: dict, cover=_LIVE) -> bool:
 
 
 def run(region: str, filters: dict, sort: str = "market_cap", desc: bool | None = None, limit: int = 100, offset: int = 0,
-        index: dict | None = None, points: list[str] | None = None) -> dict:
+        index: dict | None = None, points: list[str] | None = None, periods: list[str] | None = None) -> dict:
     """The companies that meet the conditions, sorted by the column picked (the largest market value first by
-    default). Companies without a value in the sort column come last, whichever way it's sorted."""
+    default). Companies without a value in the sort column come last, whichever way it's sorted. `periods`: price changes
+    over the reader's own periods to show as columns too, whether or not a condition is set on them."""
     f = clean(region, filters)
     region = region.upper()
     if desc is None:                     # unsaid: market value from the largest, anything else from the lowest or A
         desc = sort == "market_cap"
-    if sort not in COLUMNS:
+    if sort not in COLUMNS and not period(sort):
         raise ScreenError("Sort by one of the table's columns.")
     index = index or load_index(region)
     cover = insider_cover(region, index)
-    hit = [r for r in index["rows"] if matches(region, r, f, cover)]
+    own = own_moves(region, [*f["ranges"], sort, *(points or []), *(periods or [])])
+    every = with_own(index["rows"], own)
+    hit = [r for r in every if matches(region, r, f, cover)]
     flags = surveillance.snapshot()["flags"] if region == "IN" else {}
     text = sort in ("name", "symbol", "sector")
     have = [r for r in hit if r.get(sort) is not None]
@@ -788,13 +849,14 @@ def run(region: str, filters: dict, sort: str = "market_cap", desc: bool | None 
     oldest, newest = rows_as_of(page, as_of(index))
     return {"region": region, "filters": f, "sort": sort, "desc": bool(desc), "total": len(rows), "offset": offset,
             "rows": page, "indexed": len(index["rows"]), "as_of": oldest, "as_of_newest": newest, "stale": stale_rows(page), "index_at": index.get("at"),
-            "no_value": no_value(region, index["rows"], f, cover) if offset == 0 else {}, "insider_note": insider_note(f, cover), **({"points": plotted(rows, points)} if points and offset == 0 else {})}
+            "no_value": no_value(region, every, f, cover) if offset == 0 else {}, "insider_note": insider_note(f, cover),
+            **({"periods": {k: [m["from"], m["to"]] for k, m in own.items()}} if own else {}), **({"points": plotted(rows, points)} if points and offset == 0 else {})}
 
 
 def plotted(rows: list[dict], points: list[str]) -> dict:
     """Release 241: the matches as the picture draws them, the largest MAX_POINTS by market value: {"columns", "rows": [[symbol, name, sector,
     market value, one value a column asked for]], "of"}: every match, not only the table's page of them, in one short list."""
-    cols = [c for c in dict.fromkeys(points) if c in PLOTS][:4]
+    cols = [c for c in dict.fromkeys(points) if c in PLOTS or period(c)][:4]
     if not cols:
         raise ScreenError("Pick what the picture shows from its lists.")
     big = sorted(rows, key=lambda r: (-(_num(r.get("market_cap")) or 0.0), r["name"].lower()))[:MAX_POINTS]
@@ -812,33 +874,41 @@ def _nice(v: float, up: bool) -> float:
     return float(f"{(math.ceil if up else math.floor)(round(v / step, 6)) * step:.6g}")
 
 
-def spread(region: str) -> dict:
-    """Release 241: where every company sits on each number filter, for the sliders: {"measures": {id: {"lo", "hi", "log", "bins", "n"}}}. The ends are
-    round figures outside the middle 96% of companies; one past an end is counted in the bar at it. Worked out once for each state of the index."""
+def _bins(vals: list[float], log: bool) -> dict | None:
+    """One measure's bars, from its values in order: round ends outside the middle 96% of them, one past an end counted in the bar at it."""
+    if len(vals) < 2:
+        return None
+    lo, hi = _nice(vals[int(0.02 * (len(vals) - 1))], False), _nice(vals[math.ceil(0.98 * (len(vals) - 1))], True)
+    if hi <= lo:
+        return None
+    g = math.log if log else float
+    a, z, bins = g(lo), g(hi), [0] * SPREAD_BINS
+    for v in vals:
+        bins[max(0, min(SPREAD_BINS - 1, int((g(min(max(v, lo), hi)) - a) / (z - a) * SPREAD_BINS)))] += 1
+    return {"lo": lo, "hi": hi, "log": log, "bins": bins, "n": len(vals)}
+
+
+def spread(region: str, periods: list[str] | None = None) -> dict:
+    """Release 241: where every company sits on each number filter, for the sliders: {"measures": {id: {"lo", "hi", "log", "bins", "n"}}}, worked out
+    once for each state of the index; with the reader's own `periods` beside them."""
     region = region.upper() if str(region).upper() in REGIONS else "IN"
     index, at = load_index(region), version(region)
     hit = _spreads.get(region)
-    if hit and hit[0] == at:
+    if not hit or hit[0] != at:
+        out = {}
+        for k in RANGES:
+            if region != "IN" and k in INDIA_RANGES:
+                continue
+            log = k in LOG_SPREAD
+            if got := _bins(sorted(v for v in (_num(r.get(k)) for r in index["rows"]) if v is not None and (v > 0 or not log)), log):
+                out[k] = got
+        hit = _spreads[region] = (at, {"region": region, "indexed": len(index["rows"]), "measures": out})
+    own = own_moves(region, periods or [])
+    if not own:
         return hit[1]
-    out = {}
-    for k in RANGES:
-        if region != "IN" and k in INDIA_RANGES:
-            continue
-        log = k in LOG_SPREAD
-        vals = sorted(v for v in (_num(r.get(k)) for r in index["rows"]) if v is not None and (v > 0 or not log))
-        if len(vals) < 2:
-            continue
-        lo, hi = _nice(vals[int(0.02 * (len(vals) - 1))], False), _nice(vals[math.ceil(0.98 * (len(vals) - 1))], True)
-        if hi <= lo:
-            continue
-        g = math.log if log else float
-        a, z, bins = g(lo), g(hi), [0] * SPREAD_BINS
-        for v in vals:
-            bins[max(0, min(SPREAD_BINS - 1, int((g(min(max(v, lo), hi)) - a) / (z - a) * SPREAD_BINS)))] += 1
-        out[k] = {"lo": lo, "hi": hi, "log": log, "bins": bins, "n": len(vals)}
-    got = {"region": region, "indexed": len(index["rows"]), "measures": out}
-    _spreads[region] = (at, got)
-    return got
+    here = [r["symbol"] for r in index["rows"]]
+    more = {k: _bins(sorted(v for s in here if (v := m["stocks"].get(s)) is not None), False) for k, m in own.items()}
+    return {**hit[1], "measures": {**hit[1]["measures"], **{k: b for k, b in more.items() if b}}}
 
 
 def no_value(region: str, rows: list[dict], f: dict, cover=_LIVE) -> dict[str, int]:
@@ -865,12 +935,14 @@ def _shown(region: str, r: dict, flags: dict) -> dict:
 def meta(region: str) -> dict:
     """What the filters offer in a market: the sectors in the index, the size bands and every label's help."""
     region = region.upper() if str(region).upper() in REGIONS else "IN"
+    from . import heatmap
     index = load_index(region)
     return {"region": region, "sectors": sorted({r["sector"] for r in index["rows"] if r.get("sector")}),
             "cap": [{"id": k, "label": v[0]} for k, v in CAP_BANDS[region].items()],
             "stages": [{"id": k, "label": v} for k, v in STAGES.items()],
             "ranges": [{"id": k, "label": v[0], "unit": v[1], "help": v[2]} for k, v in RANGES.items() if region == "IN" or k not in INDIA_RANGES],
             "help": {**HELP, "sector": SECTOR_HELP_US} if region == "US" else HELP, "red_flags": True, "columns": list(COLUMNS),
+            "periods": heatmap.load(region).get("held"),
             "insider": {"days": list(deals.SCREEN_DAYS), "default": INSIDER_DAYS, "from": deals.buys().get("from")} if region == "IN" else None,
             "surveillance": {"lists": [{"id": k, "label": v} for k, v in surveillance.FAMILY_NAME.items()]} if region == "IN" else None,
             "indexed": len(index["rows"]), "as_of": as_of(index), "index_at": index.get("at")}
@@ -884,7 +956,7 @@ def describe(region: str, f: dict) -> list[str]:
     if f["cap"]:
         out.append("Size: " + ", ".join(CAP_BANDS[region][c][0].split(" (")[0] for c in f["cap"]))
     for k, b in f["ranges"].items():
-        label, unit = RANGES[k][0], RANGES[k][1]
+        label, unit, _ = measure(k)
         def n(x, unit=unit):
             if unit == "cap":                # Release 241: "Market value at least ₹20,000 crore"
                 return f"₹{x:,.0f} crore" if region == "IN" else f"${x:,.0f} million"
@@ -945,7 +1017,7 @@ def _clean_saved(req: dict) -> dict:
     region = str(req.get("region") or "").upper()
     f = clean(region, req.get("filters"))
     sort = req.get("sort") or "name"
-    if sort not in COLUMNS:
+    if sort not in COLUMNS and not period(sort):
         raise ScreenError("Sort by one of the table's columns.")
     return {"name": name, "region": region, "filters": f, "sort": sort, "desc": bool(req.get("desc")), "notify": bool(req.get("notify"))}
 
@@ -953,7 +1025,7 @@ def _clean_saved(req: dict) -> dict:
 def _symbols(region: str, f: dict) -> list[str]:
     index = load_index(region)
     cover = insider_cover(region, index)
-    return sorted(r["symbol"] for r in index["rows"] if matches(region, r, f, cover))
+    return sorted(r["symbol"] for r in with_own(index["rows"], own_moves(region, f["ranges"])) if matches(region, r, f, cover))
 
 
 def save(uid: str, req: dict, limit: int, sid: str | None = None) -> dict | None:
@@ -1135,7 +1207,11 @@ def _weekly_one(uid: str, now: datetime, profile_fn, limit_fn, send, known: dict
             if not index["rows"]:
                 continue
             cover = insider_cover(s["region"], index)
-            now_match = [r for r in index["rows"] if matches(s["region"], r, f, cover)]
+            try:
+                rows = with_own(index["rows"], own_moves(s["region"], f["ranges"]))
+            except ScreenError:              # its days have passed out of those held: nothing to say of it, and what matched stays
+                continue
+            now_match = [r for r in rows if matches(s["region"], r, f, cover)]
             before, seen = set(s.get("matched") or []), known.get(s["region"])
             matched[s["id"]] = sorted(r["symbol"] for r in now_match)
             new = [r for r in now_match if r["symbol"] not in before and (seen is None or r["symbol"] in seen)]
