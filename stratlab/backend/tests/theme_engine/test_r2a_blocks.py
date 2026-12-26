@@ -111,6 +111,39 @@ def _picture(kind: str) -> Block:
 BLOCKS |= {k: _picture(k) for k in ("value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial")}
 
 
+def _c(v, d):
+    return {"value": v, "text": d}
+
+
+# rel247: the company deck's drawings (viz/bold_account): the rows and the words they read, each with a loss or a missing figure among them
+_DAYS = [{"label": f"Mar {y}", "cell": _c(float(d), str(d))} for y, d in ((2024, 40), (2025, 32), (2026, 25))]
+ACCOUNT = {
+    "parts_map": ([{"name": "Grey cement", "cell": _c(78.0, "78.0%")}, {"name": "Putty", "cell": _c(13.0, "13.0%")}, {"name": "Others", "cell": _c(9.0, "9.0%"), "rest": True}], {}),
+    "coins_over": ([{"key": "costs", "name": "Running costs", "cell": _c(82.59, "₹82.59")}, {"key": "wear", "name": "Wear of equipment", "cell": _c(20.23, "₹20.23")}],
+                   {"sign": "₹", "total": _c(102.82, "₹102.82"), "count": "Spent for every ₹100 billed", "under": "₹2.82 more than comes in", "beyond": "beyond it"}),
+    "ground": ([{"label": f"Mar {y}", "top": _c(s_, f"₹{s_} cr"), "mid": None, "low": _c(p_, f"₹{p_} cr")} for y, s_, p_ in ((2024, 900, 40), (2025, 700, -60), (2026, 1100, 85))],
+               {"names": ["Sales", "", "Net profit"], "style": "steps"}),
+    "tracks": ([{"name": "Net margin", "own": _c(-2.8, "−2.8%"), "peer": _c(11.6, "11.6%"), "series": [8.9, 4.0, -2.8], "best": _c(8.9, "8.9%"), "best_on": "Mar 2024"},
+                {"name": "ROCE", "own": _c(5.2, "5.2%"), "peer": None, "series": [], "best": None, "best_on": ""}],
+               {"who": "Alpha", "peer": "The middle one of its peers", "span": "Mar 2024 to Mar 2026"}),
+    "cash_flow": ([{"side": "in", "key": "cfo", "name": "Made by the business", "text": "cash from operations", "cell": _c(120.0, "₹120 cr")},
+                   {"side": "out", "key": "capex", "name": "Equipment", "text": "capital spending", "cell": _c(70.0, "₹70 cr")},
+                   {"side": "out", "key": "kept", "name": "Added to its cash", "text": "held at the year's end", "cell": _c(50.0, "₹50 cr")}],
+                  {"total": _c(120.0, "₹120 cr"), "count": "Cash that came in", "under": "in the year to Mar 2026"}),
+    "towers": ([{"side": "own", "key": "fixed_assets", "name": "Fixed assets", "text": "land and machines", "cell": _c(80.0, "₹80 cr")},
+                {"side": "own", "key": "other_assets", "name": "Other assets", "text": "cash and dues", "cell": _c(20.0, "₹20 cr")},
+                {"side": "paid", "key": "net_worth", "name": "Net worth", "text": "the shareholders' money", "cell": _c(100.0, "₹100 cr")}], {}),
+    "day_squares": ([{"name": "Customers pay after", "text": "in days of sales", "cell": _c(25.0, "25"), "was": _c(40.0, "40"), "was_on": "Mar 2024", "series": _DAYS}], {}),
+    "seats": ([{"name": "Load factor", "cell": _c(80.3, "80.3%"), "when": "Sep 2026", "share": True}, {"name": "Yield", "cell": _c(6.3, "6.3"), "when": "Sep 2026", "series": _DAYS}], {}),
+    "hundred_shares": ([{"name": "Promoters", "cell": _c(60.0, "60.0%"), "was": _c(65.0, "65.0%"), "was_on": "Dec 2024", "series": [65.0, 60.0], "hot": True},
+                        {"name": "Public", "cell": _c(40.0, "40.0%"), "was": None, "was_on": "", "series": [40.0]}], {}),
+    "dated_line": ([{"on": f"2026-{m:02d}-10", "date": f"10 {n} 2026", "name": "Results", "text": "Results filed", "key": "results" if m % 2 else ""}
+                    for m, n in ((5, "May"), (8, "Aug"), (11, "Nov"))], {}),
+}
+BLOCKS |= {k: Block(kind=k, id=f"account_{k}", priority=1, how_to_read="How the picture reads.", rows=rows, meta={"lead": "What the picture shows, in a line.", **meta})
+           for k, (rows, meta) in ACCOUNT.items()}
+
+
 def test_every_visual_kind_is_mapped():
     assert {k for k in BLOCKS if k not in ("table", "text")} == set(bl.VISUALS)
 

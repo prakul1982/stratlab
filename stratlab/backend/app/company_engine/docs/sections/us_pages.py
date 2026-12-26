@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
+from .. import drawn as DR
 from .base import CARDS_MIN, Ctx, cell, group, quoted, raw, section, text, usable
 
 OTHER_WORDS = {"grant": "Shares granted by the company", "exercise": "Options exercised or share units settled", "tax": "Shares withheld for tax",
@@ -41,6 +42,8 @@ def ownership(ctx: Ctx):
         blocks.append(S.visual("share_bars", "named_bars", "Holders of five per cent or more, share of the company", {"items": items, "top_n": len(items)},
                                "A bar a holder: the share of the company's stock it said it held in its latest filing.",
                                min_h=max(1.2, min(2.8, 0.42 * len(items) + 0.4))))
+    if held:                       # rel247: the company as a hundred shares; what else its filings say of them is on the page behind
+        blocks = DR.lead(DR.named(ctx, [i for i, _h in held]), blocks, whole=len(held) <= DR.HOLDERS_MOST, behind=[{"text": "The holders its filings name"}])
     if officers:
         o = [S.row(f"officer:{i}", {"who": quoted(us.officers[i].name, "holder"), "n": cell(ctx, f"officer:{i}:shares"), "pct": _pct(ctx, i, us.officers[i])})
              for i in officers[:OFFICERS]]
@@ -70,6 +73,10 @@ def ownership(ctx: Ctx):
                               "a short one for a passive stake. A holder files again when its stake moves, so an older filing still stands; the change is on its filing before."
                               + (" One marked an older filing was made over fifteen months ago." if any(h.stale for _i, h in held) else "")
                               + (" Shares stated before a split are restated for it." if any(h.split for _i, h in held) else ""), priority=2))
+    if blocks[0].id == "drawn_owners" and not any(b.meta.get("own_page") for b in blocks):
+        i = next((i for i, b in enumerate(blocks) if b.kind == "table"), None)
+        if i is not None:
+            blocks[i] = DR.own_page(blocks[i], [{"text": "Its owners, as their filings give them"}])
     if held:
         i0, h0 = max([x for x in held if not x[1].stale] or held, key=lambda x: raw(ctx, f"named:{x[0]}:pct") or 0)
         head = H.first(m, [H.Quote(h0.holder), " held ", H.Ref(f"named:{i0}:pct"), " of the company at its latest filing, the largest stake filed"])

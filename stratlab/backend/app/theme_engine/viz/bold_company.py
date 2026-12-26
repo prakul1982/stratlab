@@ -518,6 +518,11 @@ def _block(spec: dict, bid: str) -> dict | None:
     return next((b for s in spec.get("sections") or [] for b in s.get("blocks") or [] if b.get("id") == bid), None)
 
 
+def ended(paras: list[str]) -> list[str]:
+    """rel247 ("... in the year to Mar 2026 Below, ten years of its share price"): each paragraph with its full stop, so another may follow it."""
+    return [p if p[-1:] in ".!?" else p + "." for p in paras]
+
+
 def price_line(spec: dict) -> list[tuple[date, float, str]]:
     """(day, close, its printed text) of the deck's own price line, oldest first."""
     out = []
@@ -547,7 +552,8 @@ LINE_BASE, YEARS_H, STATS_Y = 5.32, 0.05, 5.78
 def company_cover(spec: dict, facts: dict) -> Scene | None:
     pts = price_line(spec)
     if len(pts) < COVER_POINTS or pts[-1][0] <= pts[0][0] or max(p[1] for p in pts) <= 0:
-        return None
+        from .bold_account import years_skyline
+        return years_skyline(spec, facts)             # rel247: no price history: a building a year, as tall as the year's sales
     W, M, CW = tk.PAGE_W, tk.MARGIN, tk.CONTENT_W
     sc = Scene(tk.PAGE_W, tk.PAGE_H, kind="page", id="cover", bg=C["dark"])
     stars = [((i * 197) % 1120 * P, (i * 83) % 220 * P, ((i * 7) % 3 * 0.35 + 0.5) * P) for i in range(60)]
@@ -564,7 +570,7 @@ def company_cover(spec: dict, facts: dict) -> Scene | None:
     peak = max(pts, key=lambda p: p[1])
     from ..files import _sentences
     tail = f"Below, {span_words(first[0], last[0])}."
-    paras = _sentences(facts["about"])
+    paras = ended(_sentences(facts["about"]))
     aw = min(CW, 10.4)
     while True:                               # whole sentences only, as the plain cover: at most three lines
         said = " ".join([*paras, tail])

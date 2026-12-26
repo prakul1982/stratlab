@@ -201,7 +201,7 @@ def _events(rows, meta, b):
             band[k] = {"value": val, "display": disp}
     return events.price_events, ([flat(r) for r in rows],), {"index": [flat(r) for r in meta.get("index") or []], "band": band,
                                                              "markers": list(meta.get("markers") or []),
-                                                             **_opts(meta, "unit", "dp", "line_name", "index_name")}
+                                                             **_opts(meta, "unit", "dp", "line_name", "index_name", "monthly")}
 
 
 def _scorecard(rows, meta, b):
@@ -241,6 +241,8 @@ def _bold(name: str, *names: str) -> Callable:
     def adapter(rows, meta, b):
         from ..viz import bold
         kw = _opts(meta, "lead", *names)
+        if name == "price_profit" and meta.get("years"):
+            return _drawn("ground", "names", "style")(rows, meta, b)
         if name == "price_profit":
             return bold.price_profit, (list(meta.get("line") or []), [dict(r) for r in rows]), kw
         return getattr(bold, name), ([dict(r) for r in rows],), kw
@@ -249,6 +251,14 @@ def _bold(name: str, *names: str) -> Callable:
 
 def _coins(rows, meta, b):
     return bold_company.hundred_coins, ([flat(r) for r in rows],), _opts(meta, "sign", "sub", "kept", "peer", "peers")
+
+
+def _drawn(name: str, *names: str) -> Callable:
+    """rel247: one of the company deck's large pictures (viz/bold_account), its rows and words as the document gives them."""
+    def adapter(rows, meta, b):
+        from ..viz import bold_account
+        return bold_account.KINDS[name], ([dict(r) for r in rows],), _opts(meta, "lead", "foot", *names)
+    return adapter
 
 
 def _circles(rows, meta, b):
@@ -297,6 +307,17 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "coins": (_coins, "visual", 4.2, 0.0, 5.2, 5.28),
     "peer_circles": (_circles, "visual", 4.4, 0.0, 5.2, 5.28),
     "face_bars": (_faces, "visual", 2.6, 0.45, 5.2, 5.28),
+    # rel247 (viz/bold_account): the company deck's pages; each leaves room for a table or a row of tiles under it
+    "parts_map": (_drawn("parts_map"), "visual", 2.4, 0.0, 3.6, 4.6),
+    "coins_over": (_drawn("coins_over", "sign", "total", "count", "under", "beyond"), "visual", 4.2, 0.0, 5.2, 5.28),
+    "ground": (_drawn("ground", "names", "style"), "visual", 2.9, 0.0, 3.7, 5.2),
+    "tracks": (_drawn("tracks", "who", "peer", "span"), "visual", 1.6, 0.62, 4.6, 5.2),
+    "cash_flow": (_drawn("cash_flow", "total", "count", "under"), "visual", 2.7, 0.0, 3.2, 5.0),
+    "towers": (_drawn("towers", "own_name", "paid_name"), "visual", 2.8, 0.0, 3.6, 5.2),
+    "day_squares": (_drawn("day_squares"), "visual", 2.4, 0.4, 4.6, 5.2),
+    "seats": (_drawn("seats"), "visual", 1.9, 0.0, 4.2, 5.2),
+    "hundred_shares": (_drawn("hundred_shares", "unit"), "visual", 3.0, 0.2, 4.7, 5.2),
+    "dated_line": (_drawn("dated_line"), "visual", 2.6, 0.0, 4.6, 5.2),
 }
 ALIASES = {"tiles": "kpi_tiles", "kpis": "kpi_tiles", "waterfall": "margin_waterfall", "valuation": "valuation_dots", "scatter": "margin_growth",
            "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "chain": "value_chain",

@@ -46,9 +46,9 @@ def compare_of(key: str):
     return _specs[key]
 
 
-def words_of(pages) -> str:
-    """Every word drawn, one line."""
-    return " ".join(" ".join(" ".join(t.lines).split()) for p in pages for t, *_ in p.walk() if isinstance(t, Text))
+def words_of(pages, ticks: bool = True) -> str:
+    """Every word drawn, one line; without `ticks`, an axis's own marks (rel247: they are a scale, not a figure of the company)."""
+    return " ".join(" ".join(" ".join(t.lines).split()) for p in pages for t, *_ in p.walk() if isinstance(t, Text) and (ticks or t.role != "tick"))
 
 
 def clean(pages) -> list:
@@ -78,7 +78,7 @@ def test_company_deck_prints_every_figure_it_printed(key, monkeypatch):
     m, d = spec_of(key)
     now = files.pages_of(to_json(d))
     assert clean(now) == []
-    before = set(FIGURE.findall(words_of(plain(monkeypatch, lambda: d))))
+    before = set(FIGURE.findall(words_of(plain(monkeypatch, lambda: d), ticks=False)))
     # the page numbers of the foot ("3 / 28") are the only figures that may differ
     gone = {x for x in before - set(FIGURE.findall(words_of(now))) if not re.fullmatch(r"\d{1,2}", x)}
     assert not gone, gone
@@ -153,17 +153,18 @@ def _with_line(m, line, value):
     return m.model_copy(update={"statements": st})
 
 
-def test_a_loss_has_no_coins_and_keeps_its_bridge():
+def test_a_loss_keeps_no_coins_and_keeps_its_bridge():
+    """(changed on purpose, rel247: a loss year has the coins it spends past the hundred it takes in, test_rel247_drawn.py; none is ever "kept")"""
     m = F.cement()
     Y = Ctx(m).Y
     assert per100.parts(m, Y)
     import unittest.mock as um
     real = per100._line
     with um.patch.object(per100, "_line", lambda mm, k, y: -50.0 if k == "profit" else real(mm, k, y)):
-        assert per100.parts(m, Y) == []
-        d = deck.build(m)
-    biz = next(s for s in d.sections if s.id == "business")
-    assert biz.blocks[0].id != "coins" and "keeps" not in biz.headline
+        assert per100.parts(m, Y) == [] and all(p["key"] != "profit" for p in per100.spent(m, Y))
+    from tests.company_engine import rel247_fixtures as I
+    biz = next(s for s in deck.build(I.indigo()).sections if s.id == "business")
+    assert biz.blocks[0].kind == "coins_over" and "keeps" not in biz.headline and any(b.kind == "waterfall" for b in biz.blocks)
 
 
 def test_the_coins_page_is_followed_by_the_bridge_under_its_own_title():
@@ -231,11 +232,15 @@ def test_the_company_cover_draws_its_price_and_keeps_every_word(key):
     assert max(pts, key=lambda p: p[1])[2] in said and pts[-1][2] in said
 
 
-def test_a_company_with_no_price_line_keeps_the_plain_cover():
+def test_a_company_with_no_price_line_and_no_years_keeps_the_plain_cover():
+    """(changed on purpose, rel247: with no closes the cover draws its yearly sales, else its quarters or its net worth)"""
     _m, d = spec_of("cement")
     j = to_json(d)
     for s in j["sections"]:
         s["blocks"] = [b for b in s["blocks"] if b["id"] != "price_line"]
+    assert "a building a year" in words_of([files.cover_page(j)])
+    for s in j["sections"]:
+        s["blocks"] = [b for b in s["blocks"] if b["kind"] != "ground"]
     assert B.company_cover(j, files.cover_facts(j)) is None
     assert files.cover_facts(j)["name"] in words_of([files.cover_page(j)])
 
