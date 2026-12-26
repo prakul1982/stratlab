@@ -11,6 +11,8 @@ export interface FundRow {
   id: string; name: string; amc: string; category: string; sub: string | null; aum_cr: number | null; benchmark: string | null;
   risk: string | null; nav_date: string | null; r1y: number | null; r3y: number | null; r5y: number | null;
   r1y_bm: number | null; r3y_bm: number | null; r5y_bm: number | null; plans: number;
+  /** no direct plan (every ETF): the returns are its only plan's */
+  one_plan?: boolean;
 }
 export interface Coverage {
   houses: { source: string; name: string; month: string | null; prev_month: string | null; funds: number }[];
@@ -63,7 +65,7 @@ export interface FundPage {
   benchmark: string | null; risk: string | null; risk_benchmark: string | null; aum_cr: number | null; perf_date: string | null;
   plans: FundPlan[]; returns: ReturnRow[];
   ter: { regular: number | null; direct: number | null; date: string; matched: string; history: { date: string; regular: number | null; direct: number | null }[] } | null;
-  report: string | null; nav_read: string | null; in_table: boolean; reading: boolean; source: string; method: string; disclaimer: string;
+  report: string | null; nav_read: string | null; in_table: boolean; one_plan?: boolean; reading: boolean; source: string; method: string; disclaimer: string;
   holdings: FundHoldings | null; book?: FundBook | null; months?: string[]; files?: FundFile[]; page?: string | null; coverage: Coverage; full: boolean; plan_name: string; free_rows: number;
   usd_inr?: { rate: number; fallback: boolean } | null;
 }
