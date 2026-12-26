@@ -29,7 +29,7 @@ test("on a phone the foot's links stand over the first long list, and at the foo
   await page.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" })));
   await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
   let long = 0;
-  for (const path of ["/market/movers", "/research/ipos", "/research/scans", "/market/heatmap", "/research/etf-gaps", "/research/corporate-actions", "/research/sectors"]) {
+  for (const path of ["/invest/movers", "/invest/heatmap", "/invest/breadth", "/invest/etf-gaps", "/research/corporate-actions", "/invest/ipos", "/invest/margin-funding"]) {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto(path);
     const behind = page.getByTestId("behind").first();
@@ -40,5 +40,5 @@ test("on a phone the foot's links stand over the first long list, and at the foo
     long += at.late.length;
     expect([...at.late, ...at.early], path).not.toContain(false);
   }
-  console.log(`long lists seen: ${long}`);
+  expect(long, "no page with a long list was read").toBeGreaterThan(0);
 });
