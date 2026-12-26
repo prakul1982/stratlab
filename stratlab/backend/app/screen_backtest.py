@@ -3,7 +3,7 @@ Facts only: it says what a rule would have done, never what to buy. Nothing here
 
 What the run does
 - The screen is a formula (formula_screen.py: a saved one, a typed one or a ready-made scan). At each rebalance (the first trading day of
-  every month, or of every quarter) the screen is read again over the universe as it stood on the day BEFORE, from what was known then:
+  every week, month, quarter, half-year or year, or every so many days, and a typed number of trading days later) the screen is read again over the universe as it stood on the day BEFORE, from what was known then:
   the price indicators from prices up to that close, the annual-statement fields from the annual reports already filed.
   The basket is the matches, equal weight, at most `cap` of them (the top `cap` by a chosen field; by default the most traded). Orders are
   filled at that day's open, with slippage, and every order pays the Indian cost model (engine/costs.py: brokerage, STT, stamp duty,
@@ -42,7 +42,7 @@ from .engine import costs as C, verdict as V
 from .engine.indicators import rsi as _rsi, supertrend as _supertrend
 
 MAX_UNIVERSE = 150          # companies read: the largest by market value today
-DEFAULT_CAP, MAX_CAP = 30, 50
+DEFAULT_CAP, MAX_CAP = 30, MAX_UNIVERSE   # Release 241: any number held, up to every company read
 LAG_DAYS = 120              # an annual report with no stored filing date counts as filed this long after its year ended (the legal limits are 60-90)
 STALE_DAYS = 460            # an annual report older than this on the day isn't used (the company pages' own 15-month rule)
 FRESH_DAYS = 7              # a price older than this on a day means the company wasn't trading then
@@ -54,8 +54,13 @@ FETCH_BUDGET = 150.0        # seconds a job spends reading prices
 FETCH_WORKERS = 3
 SERIES_POINTS = 700
 SPLIT = 0.7                 # the unseen part is the last 30% of the test (engine/core.py SPLIT)
-EVERY = {"month": (1,) * 12, "quarter": (1, 0, 0) * 4}
+EVERY = {"month": (1,) * 12, "quarter": (1, 0, 0) * 4, "half": (1, 0, 0, 0, 0, 0) * 2, "year": (1,) + (0,) * 11}
+GAPS = ("week", "days")       # Release 241 (the owner: "there should be a custom option everywhere"): every week, or any number of days
+MAX_GAP, MAX_SHIFT = 3650, 15  # days between two rebalances; trading days after the period's first one
+MIN_DAYS = 30                 # the shortest typed period
+MAX_ROWS = 36_000             # rebalances times companies held that one answer lists (ten years of weekly changes of 50 and more)
 MAX_YEARS = 20
+MAX_DAYS = {"IN": 3650, "US": 7300}      # how far back the daily prices go
 BENCH = {"IN": ("^NSEI", "NIFTY 50", "price index"), "US": ("^GSPC", "S&P 500", "price index")}
 KIND = {"IN": "in_eq", "US": "us"}
 
@@ -325,15 +330,24 @@ def fund_at(rows: list[dict], bank: bool, day: str, price: float | None = None) 
 
 
 # ---------- the plan of a run ----------
-def month_starts(days: list[str], start: int, every: str) -> list[int]:
-    """The calendar index of the first trading day of each month (each quarter: January, April, July, October) from `start` on."""
+def month_starts(days: list[str], start: int, every: str, gap: int | None = None) -> list[int]:
+    """The calendar index of each rebalance day from `start` on, the first day of the test always among them: the first trading day of each
+    month (each quarter: January, April, July, October; each half-year; each year; each week), or with `days` the first trading day at
+    least `gap` days after the one before."""
+    if every in GAPS:
+        dates = [date.fromisoformat(d) for d in days[start:]]
+        out = []
+        for i, d in enumerate(dates):
+            if not out or (d.isocalendar()[:2] != dates[out[-1]].isocalendar()[:2] if every == "week" else (d - dates[out[-1]]).days >= gap):
+                out.append(i)
+        return [start + i for i in out]
     pattern = EVERY[every]
     out, seen = [], set()
     for i in range(start, len(days)):
         y, m = int(days[i][:4]), int(days[i][5:7])
         if (y, m) not in seen:
             seen.add((y, m))
-            if pattern[m - 1]:
+            if pattern[m - 1] or not out:
                 out.append(i)
     return out
 
@@ -350,6 +364,7 @@ class World:
         self.cal = np.array(days, dtype="datetime64[D]")
         self.syms: dict[str, dict] = {}
         self.demergers: dict[str, list] = {}         # the demergers each company's prices were adjusted for
+        self.unread: list[str] = []                  # the companies whose prices could not be read this time
         self._match: dict[tuple, list] = {}
 
     def add(self, sym: str, aligned: dict, rows: list[dict], bank: bool) -> None:
@@ -402,7 +417,8 @@ def simulate(world: World, spec: dict, fills: list[int], cap: int) -> dict:
     bought = sold = 0.0
     eq = np.full(n_days, np.nan)
     first = fills[0] if fills else n_days
-    est = slip + (0.0045 if kind == "in_eq" else 0.001)
+    free = bool(spec.get("free"))                 # the same trades with nothing taken out: the chart's "before costs" line
+    est = 0.0 if free else slip + (0.0045 if kind == "in_eq" else 0.001)
 
     def mark(a: int, b: int) -> None:
         if a >= b:
@@ -413,6 +429,8 @@ def simulate(world: World, spec: dict, fills: list[int], cap: int) -> dict:
         eq[a:b] = v
 
     def charge(side: str, q: float, fp: float) -> float:
+        if free:
+            return 0.0
         parts = C.order_costs(kind, side, q, fp, brokerage)
         if side == "sell" and kind in C.DP_KINDS:
             parts["dp"] = C.dp_charge()
@@ -430,7 +448,7 @@ def simulate(world: World, spec: dict, fills: list[int], cap: int) -> dict:
         total = cash + sum(q * opens[s] for s, q in pos.items())
         target = total / len(picks) if picks else 0.0
         day = world.days[fill]
-        before = set(pos)
+        before, paid = set(pos), sum(items.values())
         sells = []
         for sym in list(pos):
             cur = pos[sym] * opens[sym]
@@ -476,6 +494,7 @@ def simulate(world: World, spec: dict, fills: list[int], cap: int) -> dict:
                 pos[sym] = pos.get(sym, 0.0) + q
                 lots.setdefault(sym, []).append({"t": day, "qty": q, "price": fp, "cost": cost})
         history.append({"date": day, "signal": world.days[fill - 1], "matches": len(matched), "cash": round(cash, 2),
+                        "value": round(total, 2), "cost": round(sum(items.values()) - paid, 2),
                         "holdings": [[s, round(pos[s] * float(world.syms[s]["c"][fill]) / max(total, 1e-9) * 100, 2)] for s in sorted(pos)],
                         "entered": sorted(set(pos) - before), "exited": sorted(before - set(pos))})
     mark(prev, n_days)
@@ -515,11 +534,16 @@ def year_returns(days: list[str], v: np.ndarray, first: int) -> dict[str, float]
     return out
 
 
-def thin(days: list[str], *series: np.ndarray, points: int = SERIES_POINTS):
+def falls(v: np.ndarray) -> np.ndarray:
+    """How far below its highest value so far each day is, in % (0 or less)."""
+    peak = np.maximum.accumulate(v)
+    return (v / peak - 1) * 100
+
+
+def thin(days: list[str], *series: np.ndarray, points: int = SERIES_POINTS, also: tuple = ()):
+    """At most `points` of the days, evenly, with the last one and the days in `also` (a line's lowest day is never left out)."""
     step = max(1, math.ceil(len(days) / points))
-    keep = list(range(0, len(days), step))
-    if keep[-1] != len(days) - 1:
-        keep.append(len(days) - 1)
+    keep = sorted({*range(0, len(days), step), len(days) - 1, *(int(i) for i in also)})
     return [days[i] for i in keep], [[round(float(s[i]), 2) for i in keep] for s in series]
 
 
@@ -530,7 +554,8 @@ def bench_series(world: World, first: int, capital: float) -> np.ndarray:
 
 
 def run_once(world: World, spec: dict, every: str, cap: int, start: int, shift: int = 0) -> tuple[dict, list[int]]:
-    fills = [min(i + shift, len(world.days) - 2) for i in month_starts(world.days, start, every)]
+    shift += spec.get("shift") or 0
+    fills = [min(i + shift, len(world.days) - 2) for i in month_starts(world.days, start, every, spec.get("gap"))]
     fills = sorted({f for f in fills if f >= 1 and f < len(world.days) - 1})
     return simulate(world, spec, fills, cap), fills
 
@@ -631,7 +656,40 @@ def verdict_of(checks: list[dict], n_trades: int, ret: float, years: float) -> d
 
 
 # ---------- one whole run ----------
-def clean(req: dict, limits: dict) -> dict:
+def first_day(region: str, today: date) -> date:
+    """The oldest day a test can start on: as far back as the daily prices go."""
+    return today - timedelta(days=MAX_DAYS[region])
+
+
+def _day(x) -> str:
+    return f"{x.day} {x:%b %Y}"
+
+
+def period(req: dict, limits: dict, region: str, today: date) -> tuple[str | None, str | None]:
+    """The two typed days of a test, or (None, None) when it asks for a number of years back. Nothing typed is changed: a day that isn't held,
+    or that the plan doesn't reach, is refused in plain words."""
+    a, b = req.get("from_day"), req.get("to_day")
+    if not a and not b:
+        return None, None
+    try:
+        a, b = date.fromisoformat(str(a or "")), date.fromisoformat(str(b or today))
+    except ValueError:
+        raise BacktestError("Give the period's first and last day.") from None
+    if a >= b:
+        raise BacktestError("The first day is after the last one: put the earlier day first.")
+    if b > today:
+        raise BacktestError(f"The newest day held is {_day(today)}: give that day or an earlier one.")
+    if (b - a).days < MIN_DAYS:
+        raise BacktestError(f"A test needs at least {MIN_DAYS} days between its first and last day.")
+    top = limits.get("years")
+    if top and a < today - timedelta(days=int(top * 365.25) + 1):
+        raise PlanError(f"Your plan tests the last {top} years. Basic goes to 10 and Pro to the full history.")
+    if a < first_day(region, today):
+        raise BacktestError(f"The days held start on {_day(first_day(region, today))}: give that day or a later one.")
+    return a.isoformat(), b.isoformat()
+
+
+def clean(req: dict, limits: dict, today: date | None = None) -> dict:
     """The request as a spec, refusing what can't be tested or what the plan doesn't include."""
     region = str(req.get("region") or "IN").upper()
     if region not in FS.REGIONS:
@@ -646,10 +704,16 @@ def clean(req: dict, limits: dict) -> dict:
         raise BacktestError(f"Past values of {names} aren't kept, so this screen can't be tested without looking ahead (using today's value on a past day). "
                             "A screen of price indicators, sales growth 3Y, net margin and EBITDA margin can be tested.")
     every = req.get("every") or "month"
-    if every not in EVERY:
-        raise BacktestError("Rebalance monthly or quarterly.")
-    if every == "quarter" and not limits.get("quarterly"):
-        raise PlanError("Quarterly rebalancing is on Basic and Pro. Free rebalances monthly.")
+    if every not in EVERY and every not in GAPS:
+        raise BacktestError("Rebalance every week, month, quarter, half-year or year, or every so many days.")
+    if every != "month" and not limits.get("quarterly"):
+        raise PlanError(("Quarterly rebalancing is" if every == "quarter" else "Rebalancing at another gap is") + " on Basic and Pro. Free rebalances monthly.")
+    gap = req.get("gap") if every == "days" else None
+    if every == "days" and (not isinstance(gap, int) or not 1 <= gap <= MAX_GAP):
+        raise BacktestError(f"Give the days between two rebalances: 1 to {MAX_GAP:,}.")
+    shift = req.get("shift") or 0
+    if not isinstance(shift, int) or not 0 <= shift <= MAX_SHIFT:
+        raise BacktestError(f"The rebalance can be up to {MAX_SHIFT} trading days after the period's first one.")
     try:
         cap = int(req.get("cap") or DEFAULT_CAP)
         years = int(req.get("years") or (limits.get("years") or 10))
@@ -661,6 +725,7 @@ def clean(req: dict, limits: dict) -> dict:
         raise BacktestError(f"Test between 1 and {MAX_YEARS} years.")
     if top and years > top:
         raise PlanError(f"Your plan tests the last {top} years. Basic goes to 10 and Pro to the full history.")
+    start, end = period(req, limits, region, today or date.today())
     rank_by = req.get("rank_by") or "traded_value"
     if rank_by not in RANK_EXTRA and rank_by not in [r["id"] for r in rank_fields(got["fields"])]:
         raise BacktestError("Rank by one of the screen's own fields, or traded value.")
@@ -672,7 +737,7 @@ def clean(req: dict, limits: dict) -> dict:
         raise BacktestError("Capital, brokerage and slippage are numbers.") from None
     if not 10_000 <= capital <= 1e9 or not 0 <= brokerage <= 1000 or not 0 <= slip <= 5:
         raise BacktestError("Capital 10,000 to 1,000,000,000, brokerage 0 to 1,000 an order and slippage 0 to 5%.")
-    return {"region": region, "formula": got["formula"], "fields": got["fields"], "tree": got["tree"], "every": every, "cap": cap, "years": years,
+    return {"region": region, "formula": got["formula"], "fields": got["fields"], "tree": got["tree"], "every": every, "gap": gap, "shift": shift, "from": start, "to": end, "cap": cap, "years": years,
             "rank_by": rank_by, "rank_desc": req.get("rank_desc", True) is not False, "capital": capital, "brokerage": brokerage, "slip": slip,
             "kind": KIND[region], "bench": BENCH[region], "name": str(req.get("name") or "")[:60]}
 
@@ -690,19 +755,28 @@ def run(spec: dict, deps, progress=None) -> dict:
     say = progress or (lambda *_: None)
     region, years = spec["region"], spec["years"]
     today = deps.today()
-    start_day = (today - timedelta(days=int(years * 365.25))).isoformat()
-    days_needed = min(int(years * 366) + 480, 3650 if region == "IN" else 7300)
+    asked_from, to = spec.get("from"), spec.get("to")
+    start_day = asked_from or (today - timedelta(days=int(years * 365.25))).isoformat()
+    # (the prices are read a year and more before the first day, for the averages of its first screen)
+    days_needed = min((today - date.fromisoformat(asked_from)).days + 480 if asked_from else int(years * 366) + 480, MAX_DAYS[region])
     b = compact(deps.bench(region, days_needed))
     if b is None:
         raise BacktestError(f"The {spec['bench'][1]} prices could not be read just now. Try again in a minute.")
     cut = (date.fromisoformat(start_day) - timedelta(days=10)).isoformat()
     cal_all = b["t"].astype("datetime64[D]")
+    if asked_from and str(cal_all[0]) > (date.fromisoformat(asked_from) + timedelta(days=10)).isoformat():
+        raise BacktestError(f"The days held start on {_day(date.fromisoformat(str(cal_all[0])))}: give that day or a later one.")
     sel = cal_all >= np.datetime64(cut)
+    if to:
+        sel &= cal_all <= np.datetime64(to)
     cal = cal_all[sel]
     days = [str(d) for d in cal]
-    if len(days) < 260:
+    start = next((i for i, d in enumerate(days) if d >= start_day), len(days))
+    if len(days) < 260 if not asked_from else len(days) - start < 10:
         raise BacktestError("Not enough index history to test over.")
-    start = next(i for i, d in enumerate(days) if d >= start_day)
+    changes = len(month_starts(days, start, spec["every"], spec.get("gap")))
+    if changes * spec["cap"] > MAX_ROWS:
+        raise BacktestError(f"That is {changes:,} rebalances of up to {spec['cap']} companies, more than one test lists. Take a longer gap, fewer companies or a shorter period.")
     bench = align(b, cal)
     uni = universe(region, deps.rows(region))
     if not uni:
@@ -732,6 +806,7 @@ def run(spec: dict, deps, progress=None) -> dict:
                 done += 1
                 if got is None:
                     missed += 1
+                    world.unread.append(sym)
                     continue
                 world.add(sym, got[0], *got[1])
             say("prices", done, len(uni))
@@ -748,6 +823,37 @@ def _safe(fn, item):
     except Exception as e:                      # one company's read never stops the run
         print("screen backtest:", item[0], str(e)[:120])
         return item[0], None
+
+
+def months_of(days: list[str], v: np.ndarray, bench: np.ndarray) -> list[list]:
+    """[month, the basket's change in %, the benchmark's] for each calendar month, the first from the first day of the test."""
+    out, at = [], 0
+    for i in range(len(days)):
+        if i == len(days) - 1 or days[i + 1][:7] != days[i][:7]:
+            out.append([days[i][:7], round(float(v[i] / v[at] - 1) * 100, 2), round(float(bench[i] / bench[at] - 1) * 100, 2)])
+            at = i
+    return out
+
+
+def by_company(world: World, base: dict, rebalances: int) -> list[dict]:
+    """Each company the basket ever held: at how many rebalances, its average share of the account, the first and last of them, and what it
+    made or lost after its own costs (a holding still open at the last close)."""
+    out: dict[str, dict] = {}
+    for h in base["history"]:
+        for s, w in h["holdings"]:
+            c = out.setdefault(s, {"symbol": s, "name": world.names.get(s, s), "times": 0, "weight": 0.0, "first": h["date"], "last": h["date"], "pnl": 0.0, "costs": 0.0, "held": False})
+            c["times"] += 1
+            c["weight"] += w
+            c["last"] = h["date"]
+    for t in [*base["trades"], *base["open"]]:
+        c = out.get(t["symbol"])
+        if c:
+            c["pnl"] += t["pnl"]
+            c["costs"] += t["costs"]
+            c["held"] = c["held"] or t["exit_t"] is None
+    for c in out.values():
+        c.update(weight=round(c["weight"] / c["times"], 2), share=round(c["times"] / rebalances * 100, 1), pnl=round(c["pnl"], 2), costs=round(c["costs"], 2))
+    return sorted(out.values(), key=lambda c: (-c["times"], c["symbol"]))
 
 
 def finish(world: World, spec: dict, start: int, read: int, asked: int, t0: float) -> dict:
@@ -777,12 +883,26 @@ def finish(world: World, spec: dict, start: int, read: int, asked: int, t0: floa
              "empty": sum(1 for h in base["history"] if not h["holdings"])}
     checks = checks_of(world, spec, base, spec["every"], spec["cap"], start)
     v = verdict_of(checks, len(base["trades"]), ret, years)
-    dates, (e_s, b_s) = thin(days[f:], eq[f:], bench[f:])
+    # Release 241 (picture 73): owning every company in equal amounts, bought once on the first day; and the same trades before costs
+    there = [s for s, w in world.syms.items() if w["fresh"][f] and w["o"][f] > 0]
+    every_one = np.mean([world.syms[s]["c"][f:].astype("float64") / float(world.syms[s]["o"][f]) for s in there], axis=0) * capital if there else None
+    gross = simulate(world, {**spec, "free": True, "brokerage": 0.0, "slip": 0.0}, fills, spec["cap"])["equity"][f:]
+    lines = {"equity": eq[f:], "bench": bench[f:], "gross": gross, **({"all": every_one} if every_one is not None else {})}
+    lows = {k: falls(x) for k, x in lines.items()}
+    dates, rows = thin(days[f:], *lines.values(), *lows.values(), also=tuple(int(np.argmin(x)) for x in lows.values()))
+    drawn = {**dict(zip(lines, rows)), **dict(zip((f"{k}_low" for k in lines), rows[len(lines):]))}
+    stats.update(all_n=len(there), gross_ret=round((float(gross[-1]) / capital - 1) * 100, 2),
+                 changed=_round(float(np.mean([len(h["entered"]) for h in base["history"][1:]]))) if len(base["history"]) > 1 else None)
+    if every_one is not None:
+        stats.update(all_ret=round((float(every_one[-1]) / capital - 1) * 100, 2), all_cagr=_round(cagr(capital, float(every_one[-1]), years)),
+                     all_mdd=round(drawdown(every_one), 2), all_vol=_round(vol(every_one)))
     used = sorted({s for h in base["history"] for s, _ in h["holdings"]})
     unseen_from = days[f + int((len(days) - f) * SPLIT)]
-    return {"spec": {k: spec[k] for k in ("region", "formula", "every", "cap", "years", "rank_by", "rank_desc", "capital", "brokerage", "slip", "name")},
+    return {"spec": {k: spec[k] for k in ("region", "formula", "every", "cap", "years", "rank_by", "rank_desc", "capital", "brokerage", "slip", "name", "gap", "shift", "from", "to")},
             "range": {"from": days[f], "to": days[-1], "unseen_from": unseen_from},
-            "stats": stats, "series": {"t": dates, "equity": e_s, "bench": b_s},
+            "stats": stats, "series": {"t": dates, **drawn}, "months": months_of(days[f:], eq[f:], bench[f:]), "companies": by_company(world, base, len(fills)),
+            "no_price": {"unread": [world.names.get(s, s) for s in world.unread],
+                         "later": [[s, world.names.get(s, s), days[w["first"]] if w["first"] < len(days) else None] for s, w in world.syms.items() if not w["fresh"][f]]},
             "bench": {"name": spec["bench"][1], "kind": spec["bench"][2]},
             "costs": [{"key": k, "label": C.LABELS.get(k, k), "amount": round(x, 2)} for k, x in sorted(items.items(), key=lambda kv: -kv[1])],
             "tax": {"amount": tax["amount"], "note": tax["note"], "steps": tax["steps"], "years": tax["years"]},
@@ -800,7 +920,7 @@ def _round(x, n=2):
 # ---------- jobs and answers (request-scoped; nothing always on) ----------
 def spec_key(spec: dict, stamp: str) -> str:
     return json.dumps([spec["region"], spec["formula"], spec["every"], spec["cap"], spec["years"], spec["rank_by"], spec["rank_desc"], spec["capital"],
-                       spec["brokerage"], spec["slip"], stamp], separators=(",", ":"))
+                       spec["brokerage"], spec["slip"], spec.get("gap"), spec.get("shift"), spec.get("from"), spec.get("to"), stamp], separators=(",", ":"))
 
 
 def cached(key: str) -> dict | None:

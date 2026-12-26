@@ -7203,10 +7203,12 @@ def screen_backtest_plan(profile=Depends(current_profile)):
     """The plan's limits for backtesting a screen, today's count, which fields can be tested, and the caveats the page shows."""
     lim = screen_bt_limits(profile)
     used = screen_bt_used(profile)
+    today = screen_bt_deps().today()
     return ok({"limits": lim, "used": used, "left": None if lim["per_day"] is None else max(0, lim["per_day"] - used),
                "plan": PLANS[profile["_plan"]]["name"], "testable": screen_backtest.testable_ids(),
                "rank_extra": screen_backtest.RANK_EXTRA, "universe": screen_backtest.MAX_UNIVERSE, "default_cap": screen_backtest.DEFAULT_CAP,
-               "max_cap": screen_backtest.MAX_CAP, "caveats": screen_backtest.CAVEATS, "lag_days": screen_backtest.LAG_DAYS,
+               "max_cap": screen_backtest.MAX_CAP, "max_gap": screen_backtest.MAX_GAP, "max_shift": screen_backtest.MAX_SHIFT,
+               "days": {r: {"from": screen_backtest.first_day(r, today).isoformat(), "to": today.isoformat()} for r in screen_backtest.MAX_DAYS}, "caveats": screen_backtest.CAVEATS, "lag_days": screen_backtest.LAG_DAYS,
                "benchmarks": {r: {"name": b[1], "kind": b[2]} for r, b in screen_backtest.BENCH.items()}})
 
 
@@ -7217,7 +7219,7 @@ def screen_backtest_start(req: ScreenBacktestReq, profile=Depends(current_profil
     throttle(profile, "screen_backtest", 12, 60, "You're starting screen backtests very quickly. Wait a minute, then try again.")
     lim = screen_bt_limits(profile)
     try:
-        spec = screen_backtest.clean(req.model_dump(), lim)
+        spec = screen_backtest.clean(req.model_dump(), lim, screen_bt_deps().today())
     except screen_backtest.PlanError as e:
         upgrade(str(e))
     except screen_backtest.BacktestError as e:

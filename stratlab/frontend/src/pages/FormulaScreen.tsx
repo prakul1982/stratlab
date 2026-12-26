@@ -1,19 +1,19 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { fmtDate, marketTz, price } from "../lib/format";
 import { REGION_NAME, screenCap, screenNum, type Region } from "../lib/research";
 import { FORMULA_SCREENS } from "../lib/planFeatures";
 import "./formula.css";
-import { CalmHead, PopButton } from "../components/viz";
+import { CalmHead, PictureWait, PopButton } from "../components/viz";
 import { Star, Trash } from "../components/Icons";
 import {
   Card, CardHead, CheckField, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, Notice, PlanNote, Select, Skeleton,
   type Column,
 } from "../components/kit";
 
-// feat118: "Backtest this screen" is its own chunk, fetched when the button is pressed
+// feat118: "Backtest this screen" is its own chunk, fetched when the Backtest view is opened
 const ScreenBacktest = lazy(() => import("./ScreenBacktest"));
 
 /* feat108: a screen written as a formula ("ROCE > 20 AND Close > SMA(200)") over the stored fundamentals and the price indicators worked out
@@ -45,13 +45,15 @@ function cellOf(c: ColumnInfo, v: number | string | null, region: Region): React
   return Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-IN") : screenNum(v, v % 1 === 0 ? 0 : 1);
 }
 
-export function FormulaScreen({ region, switches }: { region: Region; switches: ReactNode }) {
+export function FormulaScreen({ region, switches, view = "formula" }: { region: Region; switches: ReactNode; /** the formula itself, or what it would have done (picture 73) */ view?: "formula" | "backtest" }) {
   const { fail, notify, me } = useApp();
-  // Release 241: "Backtest it" on the filters arrives with them written as a formula, and with the ones a formula has no field for
-  const came = useLocation().state as { formula?: string; left?: string[]; backtest?: boolean } | null;
+  // Release 241: Backtest on the filters arrives with them written as a formula, and with the ones a formula has no field for; ?f= is a link's own formula
+  const came = useLocation().state as { formula?: string; left?: string[] } | null;
+  const [params, setParams] = useSearchParams(), testing = view === "backtest";
+  const [left] = useState(came?.left);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [metaError, setMetaError] = useState<string | null>(null);
-  const [formula, setFormula] = useState(came?.formula || START);
+  const [formula, setFormula] = useState(came?.formula || params.get("f")?.slice(0, 2000) || START);
   const [problem, setProblem] = useState<string | null>(null);
   const [out, setOut] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,8 +67,6 @@ export function FormulaScreen({ region, switches }: { region: Region; switches: 
   const [saving, setSaving] = useState(false);
   const [saves, setSaves] = useState(0);                        // one more with each save: the small box shuts
   const [dropping, setDropping] = useState<Saved | null>(null);
-  const [backtest, setBacktest] = useState(!!came?.backtest);
-  const testing = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -89,6 +89,10 @@ export function FormulaScreen({ region, switches }: { region: Region; switches: 
   // the market switched: the same formula over the other market's companies
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { run(); }, [region]);
+  // the backtest runs the formula as it stands in the box, and its address holds it, so a link opens the same screen's test
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (testing && out && formula !== out.formula && !busy) run(); }, [testing]);
+  useEffect(() => { if (testing && out && params.get("f") !== out.formula) setParams((p) => { const q = new URLSearchParams(p); q.set("f", out.formula); return q; }, { replace: true, preventScrollReset: true }); }, [testing, out, params, setParams]);
 
   const describe = async () => {
     if (words.trim().length < 3) { setDescribed({ formula: "", notes: [], used_ai: false, error: "Describe the screen in a few words first." }); return; }
@@ -142,6 +146,19 @@ export function FormulaScreen({ region, switches }: { region: Region; switches: 
   const csvOn = !!saved?.alerts;
   const prices = meta?.prices?.[region];
 
+  if (testing) return (
+    <>
+      <CalmHead eyebrow="Invest · Screener" title="What this screen would have done"
+        lede={<span className="bt-formula">{open && <b>{open.name}</b>}<code data-testid="bt-formula">{out?.formula ?? formula}</code><Link className="link" to="/research/screens?view=formula">Change the formula</Link></span>}>{switches}</CalmHead>
+      {problem ? <Notice tone="warn" label="The formula doesn't read">{problem} <Link className="link" to="/research/screens?view=formula">Correct it in the Formula view.</Link></Notice>
+        : out ? (
+          <Suspense fallback={<section className="k-card"><PictureWait high={420} label="Opening the backtest" /></section>}>
+            <ScreenBacktest key={`${out.region}|${out.formula}`} region={out.region} formula={out.formula} fields={out.fields}
+              labels={Object.fromEntries(out.columns.map((c) => [c.id, c.label]))} name={open?.name} left={left} />
+          </Suspense>)
+          : <section className="k-card"><PictureWait high={420} label="Reading the formula" /></section>}
+    </>
+  );
   return (
     <>
       <CalmHead eyebrow="Invest · Screener" title="Screen with a formula" info={<>Write the conditions as a formula, or describe them in words; see every company that meets them. Nothing here scores companies.
@@ -158,8 +175,6 @@ export function FormulaScreen({ region, switches }: { region: Region; switches: 
                 </div>
               ))}
             </PopButton>)}
-          <button type="button" className="btn quiet" data-testid="screen-bt-open" disabled={!out} aria-expanded={backtest}
-            onClick={() => { setBacktest(true); requestAnimationFrame(() => testing.current?.scrollIntoView({ block: "start", behavior: "smooth" })); }}>Backtest it</button>
           <PopButton key={`save${saves}`} icon={<Star size={17} />} text="Save" label={open ? `Formula screen: ${open.name}` : "Save this formula"} testId="formula-save">
             <h3>{open ? `Formula screen: ${open.name}` : "Save this formula"}</h3>
             <form className="k-stack" aria-label="Save this formula" onSubmit={(e) => { e.preventDefault(); void save(!open); }}>
@@ -236,16 +251,6 @@ export function FormulaScreen({ region, switches }: { region: Region; switches: 
         {out && out.rows.length > 0 && !csvOn && <p className="k-small k-muted" data-testid="formula-csv-lock">The results as a CSV are on the {saved?.alerts_plan ?? "Basic"} plan.</p>}
       </Card>
 
-      {out && backtest && (
-        <div ref={testing}><Card label="Backtest this screen">
-          <CardHead title="Backtest this screen" sub="Monthly or quarterly, equal weight, from what was known on each day. Past results of a rule, after costs; not a recommendation." info="Runs this formula through past years as a rebalanced equal-weight basket, after Indian costs, with a tax estimate and the skill-or-luck checks. Past results of a rule; not a recommendation." infoLabel="About backtesting a screen" />
-          {came?.left && came.left.length > 0 && <p className="k-note" data-testid="formula-left-out">Not in this test, as a formula has no field for {came.left.length === 1 ? "it" : "them"}: {came.left.join(", ")}.</p>}
-          <Suspense fallback={<Skeleton label="Opening the backtest" lines={4} />}>
-            <ScreenBacktest key={`${out.region}|${out.formula}`} region={out.region} formula={out.formula} fields={out.fields}
-              labels={Object.fromEntries(out.columns.map((c) => [c.id, c.label]))} name={open?.name} />
-          </Suspense>
-        </Card></div>
-      )}
       <p className="k-note inv-text">A formula keeps the companies that meet your own conditions; nothing here ranks or scores them. Not investment advice.</p>
       {dropping && <ConfirmDialog title={`Delete “${dropping.name}”?`} confirmLabel="Delete this formula screen" onConfirm={() => void remove(dropping)} onClose={() => setDropping(null)}>
         The saved formula{dropping.notify ? " and its daily message" : ""} go. Your other screens aren't touched.</ConfirmDialog>}
