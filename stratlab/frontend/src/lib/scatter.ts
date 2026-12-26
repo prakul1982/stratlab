@@ -13,10 +13,10 @@ const at = (sorted: number[], q: number) => sorted[Math.max(0, Math.min(sorted.l
 
 /** An axis for these values with round marks. It holds the middle of them (2% to 97%): a few far ones are drawn at its end rather than pressing the rest
  * into a corner. A short list (under 25) is held whole. `log`: a scale of multiples (market values), only where every value is above zero. */
-export function axisScale(values: number[], o: { log?: boolean; n?: number; zero?: boolean } = {}): Scale {
+export function axisScale(values: number[], o: { log?: boolean; n?: number; zero?: boolean; /** every value inside, however far one is */ whole?: boolean } = {}): Scale {
   const v = values.filter((x) => Number.isFinite(x) && (!o.log || x > 0)).sort((a, b) => a - b);
   if (!v.length) return { min: 0, max: 1, ticks: [0, 1], log: false, over: false, under: false };
-  const few = v.length < 25;
+  const few = o.whole || v.length < 25;
   let lo = few ? v[0] : at(v, 0.02), hi = few ? v[v.length - 1] : at(v, 0.97);
   if (o.log) {
     if (hi / lo < 1.5) { lo /= 1.5; hi *= 1.5; }

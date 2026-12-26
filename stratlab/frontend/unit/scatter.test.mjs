@@ -53,3 +53,10 @@ test("a handle walked one key press at a time always moves, both ways, on a plai
     }
   }
 });
+
+test("a picture that must show its far ones asks for the whole range: none is drawn at an edge it is past", () => {
+  const v = [...Array.from({ length: 40 }, (_, i) => -200 + i * 5), 49, 100.4];
+  assert.equal(axisScale(v, { zero: true }).over, true);
+  const w = axisScale(v, { zero: true, whole: true });
+  assert.ok(!w.over && !w.under && w.max >= 100.4 && w.min <= -200);
+});

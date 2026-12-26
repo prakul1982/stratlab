@@ -4,6 +4,8 @@
 .calm-head > .k-page-head { flex-flow: row wrap; align-items: center; gap: var(--s2) var(--s3); }
 .calm-head > .k-page-head > .k-eyebrow, .calm-head > .k-page-head > .k-lede { flex: 1 0 100%; }
 .calm-head > .k-page-head > .k-h1 { min-width: 0; } .calm-head > .k-page-head > .k-meta { padding-top: 4px; }
+/* a title of two lines on a phone keeps a lone (i) at its end, never on a line by itself */
+.calm-head > .k-page-head > .k-h1:has(+ .k-meta > :only-child:not(.k-badge, .k-meta-wait)) { max-width: calc(100% - 40px); }
 /* while the day is read its place is as wide as the day itself, so it doesn't drop to a second line and move the page when it comes (LIVE3-012, a phone) */
 .calm-head .k-meta-wait > .k-badge { min-width: 200px; }
 /* one row of filters: the search box gives way first */

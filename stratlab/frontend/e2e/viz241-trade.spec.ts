@@ -30,7 +30,14 @@ test("the rules already tested are dots, and the tools, dates and notebooks are 
   // what the page had: the four market figures, the four tools, the dates ahead, the way to Positioning
   await expect(page.getByTestId("trade-market").getByRole("link")).toHaveCount(4);
   await expect(page.getByRole("navigation", { name: "Trade tools" }).getByRole("link")).toHaveCount(4);
-  await expect(page.getByTestId("trade-coming")).toBeVisible();
+  await expect(page.locator("#dates .behind-what")).toContainText("next:");
+  await page.locator("#dates .behind-open").click();
+  await expect(page.getByTestId("trade-coming").getByRole("table").locator("tbody tr").first()).toBeVisible();
+  // every dot's figures as a table, and one button to test an idea
+  await page.locator("#rules .behind-open").click();
+  await expect(page.getByRole("table", { name: "The rules StratLab tested" }).locator("tbody tr").first()).toBeVisible();
+  await expect(page.locator("#rules").getByRole("button", { name: /CSV/ })).toBeVisible();
+  await expect(page.locator("main").getByRole("link", { name: "Test a new idea" })).toHaveCount(0);
   await expect(page.getByTestId("positioning-link")).toBeVisible();
   await sane(page, errors);
 });
