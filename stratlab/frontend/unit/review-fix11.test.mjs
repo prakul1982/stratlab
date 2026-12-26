@@ -123,11 +123,10 @@ test("LIVE10B-043: Settings says a holdings import's day once, in India's time",
   assert.match(page, /on \$\{fmtDate\(h\.updated_at, \{ year: false, tz: "Asia\/Kolkata" \}\)\}/);
 });
 
-test("LIVE10B-031: the Enough trades card says what its count means when the run kept no words for it", () => {
+test("LIVE10B-031: the Enough trades card says what its count means when the run kept no words for it", async () => {
   const page = read("src/pages/ExperimentPage.tsx");
   assert.match(page, /\{\(c\.detail \|\| \(c\.id === "sample" && d\)\) && <p className="k-small k-muted">\{c\.detail \|\| sampleWords\(d!\.trades\)\}<\/p>\}/);
-  const fn = page.slice(page.indexOf("export function sampleWords"));
-  const sampleWords = new Function("n", fn.slice(fn.indexOf("{") + 1, fn.lastIndexOf("}")));
+  const { sampleWords } = await import("../src/lib/runView.ts");
   assert.equal(sampleWords(16), "16 trades, a small sample: a few lucky trades could decide the result.");
   assert.equal(sampleWords(9), "9 trades, too few to tell skill from luck.");
   assert.equal(sampleWords(40), "40 trades, enough to judge.");

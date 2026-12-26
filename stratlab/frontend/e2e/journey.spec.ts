@@ -76,7 +76,7 @@ test("a new user's first session, from the invite link to the plans", async ({ p
     data: { name: "My first idea", question: "Does the cross work?", strategy: EMA, instrument: "CRYPTO:BTC-USD" } })).json();
   await page.goto(`/n/${nb.id}`);
   await page.getByRole("button", { name: /Run experiment v1/ }).click();
-  await expect(page.locator(".verdict-head")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("run-picture")).toBeVisible({ timeout: 60_000 });
   await check(page, errors, phone);
   await page.goto(`/n/${nb.id}`);
   await page.getByRole("button", { name: "Paper trade" }).click();

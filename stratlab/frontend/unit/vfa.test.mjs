@@ -130,17 +130,15 @@ test("VR1-050, VR1-051, VR1-052, VR1-053, VR1-054: the notebook page", () => {
 
 test("VR1-060, VR1-061, VR1-063, VR1-064, VR1-065: the experiment page's layout", () => {
   const page = read("src/pages/ExperimentPage.tsx");
-  // the chart across the page, then the numbers beside what you'd keep
-  assert.ok(page.indexOf('title="Where the money came from, and went"') < page.indexOf('<Card label="The numbers" className="k-numbers">'));
-  assert.ok(page.indexOf('<Card label="The numbers" className="k-numbers">') < page.indexOf('<Card label="What you\'d keep">'));
-  assert.ok(page.indexOf('<Card label="What you\'d keep">') < page.indexOf('<Card label="Price and trades">'));
+  // (updated on purpose, web249: the picture first, then every trade, then the rules beside the numbers; the chart of the price and what is kept line by line are tabs)
+  const order = ["<RunPicture", 'id: "trades"', 'id: "rules"', 'id: "numbers"', 'id: "chart"', 'id: "keep"'].map((x) => page.indexOf(x));
+  assert.ok(order.every((x) => x > 0) && order.join() === [...order].sort((x, y) => x - y).join(), order.join());
   // (updated on purpose, Release 226: a run between two dates gives its months)
   assert.match(page, /\["Period", e\.req_range \? `[^`]+` : periodName\(e\.days\), null, `\$\{HELP\.period\} This run used \$\{e\.candles\.toLocaleString\("en-IN"\)\} candles\.`\]/);   // VR2-014: no note under one stat
-  assert.match(page, /className="unseen-mark split"/);
+  assert.match(page, /header: "Part", cell: \(t: Trade\) => \(t\.part === "unseen" \? "Unseen" : "Built on"\)/);     // in words, a column of its own
   assert.match(page, /data-testid="unseen-legend"/);
   assert.doesNotMatch(page, /<span className="k-sub-line">Unseen part<\/span>/);
   const tcss = read("src/pages/trade/trade.css");
-  assert.match(tcss, /\.k-numbers \.k-stats \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
   assert.match(tcss, /\.k-verdict-hero > \.k-card \{ flex: none; width: 290px;/);
   assert.match(tcss, /\.k-verdict-hero \.k-card-titlerow > \.verdict-head \{ display: inline;/);
   const cmp = read("src/pages/CompareExperiments.tsx");

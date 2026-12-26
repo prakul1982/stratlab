@@ -176,8 +176,8 @@ test("DA-020/DA-028: the verdict headline is one sentence with the checks under 
   assert.deepEqual(summaryLines("Only 3 trades in this period. 62.5 points behind."), ["Only 3 trades in this period.", "62.5 points behind."]);
   assert.deepEqual(summaryLines(""), []);
   const page = read("src/pages/ExperimentPage.tsx");
-  assert.match(page, /\{head\.main\}<\/h2>/);
-  assert.match(page, /data-testid="verdict-checks"/);
+  assert.match(page, /title=\{legacy \? nb\.name : head\.main\}/);                          // (updated on purpose, web249: the verdict is the page's title)
+  assert.match(read("src/components/test/FourChecks.tsx"), /checksLine\(v\.passed, v\.total\)\}<\/span>/);     // and the count of the checks is over the four of them
 });
 
 test("DA-023/DA-024/DA-025: one count of nearby settings, the built and unseen periods named, and an open trade explained", () => {
@@ -186,8 +186,8 @@ test("DA-023/DA-024/DA-025: one count of nearby settings, the built and unseen p
   assert.match(page, /<p className="k-small k-muted">Yours is outlined\.<\/p>/);
   assert.doesNotMatch(page, /Spans the split|before the split and closed after it|tuned on these years/);
   assert.match(page, /opened in the built period and closed in the unseen one/);
-  assert.match(page, /Closed in the unseen period: counts as built/);
-  assert.match(page, /built part: \$\{pct\(unseen\.built_ret\)\}/);
+  assert.match(page, /opened in the built part and closed in the unseen one counts as built on/);     // (web249: the part each trade counts in is a column in words)
+  assert.match(read("src/components/test/RunPicture.tsx"), /The part it was built on made \{pct\(unseen\.built_ret\)\}/);
   assert.match(page, /valued at the last close in the return/);
   assert.match(page, /Average trade, win rate and profit factor count closed trades only/);
 });

@@ -45,12 +45,13 @@ test("4, 5, 8, 12 and 18: an old verdict shows its own rules, and its buttons br
   test.setTimeout(120_000);
   const id = await movedOn(request);
   const errors = await open(page, `/n/${id}/e/1`);
-  await expect(page.locator(".verdict-head")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(NAME(40, "BTC/USD"));             // the name it ran under
+  await expect(page.getByTestId("run-picture")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".calm-head .k-lede")).toContainText(NAME(40, "BTC/USD"));             // the name it ran under (web249: under the verdict, which is the title)
   const rules = page.getByRole("region", { name: "Rules tested", exact: true }).first();
   await expect(rules).toContainText("RSI 14 is below 40");
   await expect(rules).toContainText("BTC/USD, daily candles");
   await expect(page.getByTestId("old-run-note")).toContainText("These buttons use v1's own rules on BTC/USD");
+  await openRow(page, "checks");
   await expect(page.getByTestId("unseen-basis")).toContainText("as a share of the starting $10,000");
   await expect(page.getByTestId("unseen-account")).toContainText("the account itself went from $");
   await expect(page.getByRole("listitem").filter({ hasText: "Buy and hold's worst fall" })).toContainText("−");
@@ -73,14 +74,14 @@ test("4, 5, 8, 12 and 18: an old verdict shows its own rules, and its buttons br
 
   // a button on v1 acts on v1's rules and market, not on what the notebook holds now
   await page.goto(`/n/${id}/e/1`);
-  await page.getByRole("toolbar", { name: "Next step" }).getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Try another market" }).click();
+  await page.getByRole("toolbar", { name: "Next step" }).getByRole("button", { name: "Try another market" }).click();
   await expect(page).toHaveURL(new RegExp(`/n/${id}/market$`), { timeout: 20_000 });
   nb = await saved(request, id);
   expect([nb.strategy.entry[0].r.v, nb.instrument.id]).toEqual([40, "CRYPTO:BTC-USD"]);
   // now v1 is what the notebook holds: its page says so and offers to change them
   await page.goto(`/n/${id}/e/1`);
-  await expect(page.getByRole("link", { name: "Change these rules" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("The notebook still holds these rules.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: "Change the rules" })).toBeVisible();
   await expect(page.getByTestId("old-run-note")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
