@@ -264,8 +264,8 @@ test("R15 #7 (item 5): Your schemes: one-line names, one muted note each, Downlo
   const flexi = card.getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
   const name = flexi.locator(".mf-name");
   await expect(name).toHaveAttribute("title", "Example Flexi Cap Fund - Direct Plan - Growth");
-  // (changed on purpose, web246: a phone's card has the room for the whole name, so nothing is cut there)
-  expect(await name.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe(info.project.name === "phone" ? "normal" : "nowrap");
+  // (changed on purpose, Release 249: the name is read whole on a computer too, on a second line when it needs one, and never more than two)
+  expect(await name.evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth + 1 || getComputedStyle(el).textOverflow === "ellipsis", lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) <= 2 }))).toEqual({ cut: false, lines: true });
   // the category and anything to look at: one muted line, not a stack of lines
   await expect(flexi.locator(".k-fold-name .k-sub-line")).toHaveCount(1);
   await expect(flexi.locator(".k-fold-name .k-down")).toHaveCount(0);

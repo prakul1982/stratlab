@@ -100,6 +100,16 @@ def family_word(fam: str, region: str | None = "") -> str:
     return name if name[:2].isupper() or name[1:2] == "&" else name[:1].lower() + name[1:]
 
 
+LEASES_OUT = "leases left out"
+
+
+def said_name(name: str, k) -> str:
+    """The measure's name as printed: a net debt worked out without the leases (figures/worked.net_debt) says so in its name, not only in the
+    appendix (IndiGo's live deck, 26 Dec: "Net debt −₹49,769 cr" on one page, borrowings of ₹77,749 cr, mostly aircraft leases, on another)."""
+    out = k is not None and k.worked is not None and any(LEASES_OUT in w for w in k.worked.words)
+    return f"{name}, {LEASES_OUT}" if out and LEASES_OUT not in name else name
+
+
 def measures(ctx: Ctx) -> list[dict]:
     """The page's measures in order: the family's, each with the model's KPI (or None), then the model's others. A measure is "shown"
     when the model has at least one period of it with a plain value."""
@@ -115,11 +125,11 @@ def measures(ctx: Ctx) -> list[dict]:
         # int199: the unit as the company's market says it (a US company's rupee units in dollars), the lens file's when the model has none
         from ....theme_engine.lens.library import local_unit
         unit = k.unit if k and k.unit else local_unit(m["unit"], ctx.model.header.region)
-        out.append({**m, "name": (k.name if k and k.name else m["name"]), "unit": unit, "kpi": k})
+        out.append({**m, "name": said_name(k.name if k and k.name else m["name"], k), "unit": unit, "kpi": k})
     for kid, k in held.items():
         if k.source_kind in STATEMENT_SOURCES:            # a statements figure (EBITDA margin, ROCE, P/B): on its own page already
             continue
-        name = k.name or kid.replace("_", " ").capitalize()
+        name = said_name(k.name or kid.replace("_", " ").capitalize(), k)
         # depth210: a measure of another reported business says whose it is ("Retail: Stores")
         out.append({"id": kid, "name": f"{k.part}: {name}" if k.part else name, "unit": k.unit, "definition": k.definition if k.part else "",
                     "period": "", "source_kind": "", "kpi": k})

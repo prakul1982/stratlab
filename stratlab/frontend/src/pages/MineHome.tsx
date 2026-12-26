@@ -150,7 +150,7 @@ export function MineHome() {
         // the first visit in this browser: the board waits for the holdings, so nothing under them moves when they turn out to be many or none
         <Card className="mine-first"><Skeleton label="Opening My space" lines={6} /></Card>
       ) : (
-        <div className="mine-grid" data-arrange="off">
+        <div className="mine-grid mine-card" data-arrange="off">
           {shown.map((id) => <div key={id} className="mine-slot" data-card={id} data-span={spans[id]}>{cardFor(id)}</div>)}
         </div>
       )}

@@ -131,7 +131,8 @@ test("a click on a page whose code is still on its way shows its loading bar at 
   await open(page, "/money/tax-tools");
   await expect(page.locator("main h1").first()).toHaveText("Tax tools", { timeout: 30_000 });
   await page.route(/\/assets\/.*\.js$/, async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.fallback(); });
-  await page.locator('main a[href="/tax-report"]').filter({ visible: true }).first().click();
+  // (changed on purpose, Release 249: with nothing entered the page's one link there is "Add them in the tax report", which opens its income boxes)
+  await page.locator('main a[href^="/tax-report"]').filter({ visible: true }).first().click();
   await expect(page.locator(".k-loading").filter({ hasText: "Opening" })).toBeVisible({ timeout: 700 });
   await expect(page.locator("main h1").filter({ visible: true }).first()).toHaveText("Capital gains tax", { timeout: 30_000 });
 });

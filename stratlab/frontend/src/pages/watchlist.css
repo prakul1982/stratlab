@@ -10,4 +10,4 @@
 .watch-name { max-width: 190px; } .glance-cards .k-card-head > .k-card-actions { flex: 1 1 100%; }
 @media (min-width: 641px) { #list .k-table td .viz-range { width: 112px; } #list .k-table td :is(.viz-range + .k-sub-line, .k-sub-line) { white-space: nowrap; } #list .k-table :is(th, td) { padding-inline: 9px; } #list .k-table th button.k-th-sort { white-space: nowrap; } }
 @container (max-width: 719px) { #list .k-table :is(th, td) { padding-inline: 6px; } #list .watch-name { max-width: 130px; } }
-@media (max-width: 640px) { .watch-name { max-width: 100%; } .watch-flags .surv-badge { white-space: normal; max-width: 100%; text-align: left; height: auto; } .watch-what { display: inline-block; max-width: 120px; white-space: normal; } .watch-acts .btn { min-width: 44px; min-height: 44px; border-color: var(--field-line); } }
+@media (max-width: 640px) { .watch-name { max-width: 100%; } .watch-flags .surv-badge { max-width: none; overflow: visible; } .watch-what { display: inline-block; max-width: 120px; white-space: normal; } .watch-acts .btn { min-width: 44px; min-height: 44px; border-color: var(--field-line); } }

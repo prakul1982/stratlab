@@ -179,7 +179,7 @@ function MutualFundsPageInner() {
   // one row for a scheme: what it is worth and returns, its cost and how it did against the fund; the rest is folded under it
   const allSchemeCols: Column<Scheme>[] = [
     { key: "scheme", header: "Scheme", rowHeader: true, cell: (s) => {
-      // R15 #7 (owner, 7 Nov: "this whole thing has a weird ui"): the name on one line (the whole of it on hover), and its category and
+      // R15 #7 (owner, 7 Nov: "this whole thing has a weird ui"): the name whole, and its category and
       // anything to look at as one small muted line under it; the scheme opens on its own when there is something to do
       const note = [s.category || "No category in the statement", ...flagsOf(s, missing.has(s.key))].join(" · ");
       return (
@@ -194,7 +194,7 @@ function MutualFundsPageInner() {
     // DG-026: a yearly rate of a few months' holding (137 days to −25.8%) isn't shown as one
     { key: "xirr", header: "XIRR", numeric: true, info: "The yearly rate of return that counts every purchase, redemption and dividend paid out in the scheme, with today's value as the last amount. It isn't shown for less than a year of holding, or when the cost of some units isn't known.",
       cell: (s) => (s.held_days != null && s.held_days < 365 && s.units > 0
-        ? <>–<span className="k-sub-line">under a year</span></> : <><span className={tone(s.xirr)}>{xirrText(s.xirr)}</span>{behaviourOf(habits, s.key)?.fund != null && <span className="k-sub-line">fund {xirrText(behaviourOf(habits, s.key)!.fund)}</span>}</>) },
+        ? <>–<span className="k-sub-line">under a year</span></> : <><span className={tone(s.xirr)}>{xirrText(s.xirr)}</span>{behaviourOf(habits, s.key)?.fund != null && <span className="k-sub-line mf-fund">fund {xirrText(behaviourOf(habits, s.key)!.fund)}</span>}</>) },
     { key: "index", header: f.vs === "kind" ? "Against its kind" : "Against its index", numeric: true, wrap: true, info: `The published yearly return of the scheme's own plan over ${period}, less ${f.vs === "kind" ? "the average fund of its kind" : "that of the index its fund house reports against"}. Both are the fund's record, whatever day you bought.`,
       cell: (s) => { const g = beside(s); return !bench && !noBench ? "…" : g ? <><span className={signCls(g.gap, pct(g.gap, 1)) || undefined}>{pct(g.gap, 1)}</span><span className="k-sub-line">{pctPlain(g.back, 1).replace("-", "−")}, {f.vs === "kind" ? "kind" : "index"} {pctPlain(g.mark, 1).replace("-", "−")}</span></> : <span className="k-none">–</span>; }, csv: (s) => beside(s)?.gap ?? "" },
     { key: "c-kind", header: "Kind", csvOnly: true, cell: (s) => kindName(s), csv: (s) => kindName(s) },

@@ -36,6 +36,8 @@ test("each scheme is beside its own index, from the published table, and nothing
   await page.getByLabel("Kind", { exact: true }).selectOption("Small Cap Fund");
   await expect(rows).toHaveCount(3);
   await expect(list.locator(".behind-n")).toHaveText("3");
+  // a scheme's name is read whole, never cut with "…"
+  expect(await list.locator(".mf-name").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === "ellipsis").map((e) => e.textContent))).toEqual([]);
   await expect(strip).not.toContainText(rupees(mine.total.value));
   await clearFilters(page);
   await moreFilters(page);

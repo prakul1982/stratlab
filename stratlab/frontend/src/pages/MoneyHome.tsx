@@ -188,8 +188,8 @@ function Owned({ h, history, failed, f, set }: { h: Read<Holdings>; history: Hol
   const drawn = useMemo(() => (d ? drawnOf(d, f.line, f.line === "value" ? d.cost : null) : null), [d, f.line]);
   const lines = useMemo((): LineOf[] => (!drawn ? [] : [{ id: "value", name: f.line === "value" ? "Worth" : "Gain", text: f.line === "value" ? "Value" : "Gain", values: drawn.mine, tone: "s1", fill: true }, ...(drawn.other ? [{ id: "cost", name: "Money put in", text: "Money put in", values: drawn.other, tone: "muted", dash: true }] : [])]), [drawn, f.line]);
   return (
-    <section className="viz-part money-side" aria-labelledby="money-own">
-      <div className="viz-headline"><h2 id="money-own">My Holdings</h2>
+    <section className="viz-part money-side" aria-label="What your holdings are worth">
+      <div className="viz-headline"><h2>My Holdings</h2>
         <ViewControls><SpanPick label="Period" times={times} options={offeredRanges(times)} value={span === "all" && !all ? f.p : span} fallback="1y" onChange={(p) => set({ p })} disabled={!all} testId="money-period" />
           <Pick label="Show" value={f.line} fallback="value" onChange={(line) => set({ line })} options={HOLD_LINES} disabled={!all} /></ViewControls></div>
       {h === null ? <PictureWait high={230} label="Adding up your holdings" />
