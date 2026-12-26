@@ -2119,7 +2119,7 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
   .k-tbl-wrap.stack.tap .k-table tr.k-open::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
   .k-tbl-wrap.stack.tap .k-table tr.k-open > td:not(.k-brief, .k-line) { order: 2; }
   .k-tbl-wrap.stack.tap .k-table tr.k-open { border-bottom: 1px solid var(--line); }
-  .k-tbl-wrap.stack.tap .k-table td .k-sub-line { display: inline; margin-left: 5px; }
+  .k-tbl-wrap.stack.tap .k-table td .k-sub-line { display: inline-block; margin-left: 5px; }   /* not inline: a screen reader joined "24" and "₹1,760.00" */
   .k-tbl-wrap.stack.tap .k-table td.k-brief .k-sub-line { display: block; margin-left: 0; }
   .k-tbl-wrap.stack.tap .k-table tr.k-detail-row > td .k-sub-line { display: block; margin-left: 0; }
   .k-tap-btn { position: absolute; top: 0; right: -10px; display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }

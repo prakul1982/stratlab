@@ -347,7 +347,8 @@ function TaxReportPageInner() {
         lede="Every sale matched to its cost, for the tax year you pick. An estimate, not advice."
         info="Each sale is matched to the shares bought first (first in, first out). Worked out from the files you uploaded and the income you entered, with the exemption and set-off. Add F&O and your other income for the year's total tax. Only you can see your trades." infoLabel="About the tax report">
         {/* the report on screen is for everyone; what a Free account can't do is one link, not three dead buttons */}
-        {(has && y || !rep && !error && hold.head) && (!canExport ? <Link className="viz-pick pop-btn" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free.">🔒 Downloads: on Basic</Link> : (
+        {/* (Release 251: the lock stays when there are no trades yet; going away once they were read, it pulled the page up) */}
+        {(has && y || !error && (!canExport || !rep && hold.head)) && (!canExport ? <Link className="viz-pick pop-btn" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free.">🔒 Downloads: on Basic</Link> : (
           <PopButton label="Download the year" text="Download" icon={<Download size={16} />} testId="tax-download" disabled={!y} at={[saving, setSaving]}>
             <span className="k-small k-muted">{y?.label}: every sale with the year's figures, or a summary to print.</span>
             <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => download("xlsx")}><Download size={16} />{getting === "xlsx" ? "Making the Excel file…" : "Download Excel"}</button>

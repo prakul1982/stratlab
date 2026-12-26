@@ -681,11 +681,14 @@ function HoldingsPageInner() {
   );
 }
 
-/** Where focus goes once a removed row's dialog closes: the next row's Edit button (the last one if it was last), else the
+/** Where focus goes once a removed row's dialog closes: the next row's Edit button (the last one if it was last; on a phone its row's own button), else the
  * Positions heading, else the page's heading. */
 function afterRemove(at: number): HTMLElement | null {
   const edits = document.querySelectorAll<HTMLElement>("[data-row-edit]");
-  if (edits.length) return edits[Math.min(at, edits.length - 1)];
+  if (edits.length) {
+    const next = edits[Math.min(at, edits.length - 1)];        // on a phone it is inside a shut row: the row's own button, which opens it
+    return next.checkVisibility?.() === false ? next.closest("tr")?.querySelector<HTMLElement>(".k-tap-btn") ?? next : next;
+  }
   const h = document.querySelector<HTMLElement>('section[aria-label="Positions"] h2') ?? document.querySelector<HTMLElement>("main h1");
   h?.setAttribute("tabindex", "-1");
   return h;

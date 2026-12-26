@@ -99,7 +99,7 @@ export function cellText(node: ReactNode, depth = 0, ask = true): string {
   if (!isValidElement<{ children?: ReactNode; className?: string }>(node) || depth > 12) return "";
   const { type, props } = node;
   if (props.className?.split(" ").some((c) => c === "sr-only")) return "";
-  const sub = props.className?.split(" ").includes("k-sub-line");
+  const sub = props.className?.split(" ").some((c) => c === "k-sub-line" || (!ask && c === "k-note"));      // (a row's button says "TCS", not "TCSTata Consultancy")
   let inner: string;
   if (props.children !== undefined) inner = cellText(props.children, depth + 1, ask);
   else if (!ask) return "";

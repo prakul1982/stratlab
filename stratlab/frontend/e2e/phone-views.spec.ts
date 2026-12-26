@@ -47,6 +47,7 @@ for (const p of PAGES) test(`${p.name}: nothing off the edge, two filters in vie
     await expect(more).toHaveAttribute("aria-expanded", "false");
     if (p.hidden) await expect(row.locator(`td[data-label="${p.hidden}"]`)).toBeHidden();
     await expect(more).not.toHaveAccessibleName(/this row/);
+    if (p.name === "holdings") await expect(more).toHaveAccessibleName(/^Every figure of [A-Z0-9&-]+$/);      // the symbol alone, not joined to the company's name
     await row.scrollIntoViewIfNeeded();
     await more.click();
     await expect(more).toHaveAttribute("aria-expanded", "true");

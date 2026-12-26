@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { worldDate, expect, test } from "@playwright/test";
 import { sessionAs, open, sane, touchable, openWorking, API, HOLDINGS_FILES, settle, TRADEBOOKS, TAXPNL, MF } from "./pages-kit";
 import { dividendBox, download, incomeBox, remindBox, REPORT, TITLE, uploadTrades, yearTotal } from "./tax-kit";
-import { holdingsBox, holdingsList, openRow } from "./calm-kit";
+import { holdingsBox, holdingsList, tapRows, openRow } from "./calm-kit";
 
 // My Holdings, the tax report, mutual funds and Tax tools, each driven from a file to its figures and back out.
 
@@ -32,6 +32,7 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   await page.getByTestId("column-pick").locator("summary").click();
   for (const c of ["Trend", "Filings, 3 months"]) await page.getByRole("group", { name: "Columns" }).getByRole("checkbox", { name: c }).check();
   await page.getByTestId("column-pick").locator("summary").click();
+  await tapRows(page, "Positions");
   await expect(table.getByText(/red flag/).first()).toBeVisible({ timeout: 30_000 });  // the QIP filing, once the facts arrive
   await expect(table.getByText(/Stage \d/).first()).toBeVisible();
   await page.reload();                                                                           // remembered on this device
@@ -61,6 +62,7 @@ test("my holdings: edit by hand and delete them all", async ({ page }, info) => 
   await settle(page);
   // (changed on purpose, Release 246, the calm rule: the picture leads, and the positions are behind Picture | List)
   await holdingsList(page);
+  await tapRows(page, "Positions", "RELIANCE");
   await page.getByRole("button", { name: "Edit RELIANCE" }).click();
   const dialog = page.getByRole("dialog", { name: "Edit RELIANCE" });
   await expect(dialog.getByRole("button", { name: "Save" })).toBeVisible();

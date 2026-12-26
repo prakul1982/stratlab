@@ -42,6 +42,7 @@ test("a public company page wears the site's header, footer and type, and dates 
   expect(await page.evaluate(() => getComputedStyle(document.querySelector("h1")!).fontFamily)).toMatch(/Fraunces/);
   // the newest year is in view on a phone, with a cue that earlier years are to the left
   // (scrolled to vertically only: scrolling the cell itself into view would also scroll the table sideways)
+  await page.locator("details", { has: page.locator(".scroll-cue") }).locator("summary").first().click();      // (Release 251: every table is folded under the one card)
   await page.evaluate(() => window.scrollTo(0, document.querySelector(".tbl")!.getBoundingClientRect().top + window.scrollY - 100));
   const [box, tbl] = [await page.locator(".tbl").first().locator("th").last().boundingBox(), await page.locator(".tbl").first().boundingBox()]  // (changed on purpose, ux128 C21-6: the page has a quarters table and a peers table too: the yearly one is the first);
   expect(box!.x, "the newest year starts inside the table's view").toBeGreaterThanOrEqual(tbl!.x - 1);

@@ -64,6 +64,11 @@ export const holdingsList = async (page: Page) => {
   await list.click();
   await expect(page.getByRole("table", { name: "Positions" })).toBeVisible();
 };
+/** A phone's row keeps its first figures and opens with a tap (Release 251): opens the row of `name`, or every row; nothing to do on a computer. */
+export const tapRows = async (page: Page, table: string, name?: string) => {
+  const rows = page.getByRole("table", { name: table }).getByRole("button", { name: name ? new RegExp(`^Every figure of .*${name}`, "i") : /^Every figure of / });
+  for (const b of await rows.all()) if (await b.getAttribute("aria-expanded") === "false") await b.click();
+};
 /** Opens "Import a file" (or "Add a stock") if it is shut, and gives the box. */
 export const holdingsBox = async (page: Page, which: "import" | "add") => {
   const box = page.getByRole("group", { name: which === "import" ? "Import from your broker" : "Add a stock by hand" });
