@@ -14,5 +14,5 @@
   .co-keys .k-tbl-wrap.stack .k-table td[data-label]::before { display: none; }
   .co-keys .k-tbl-wrap.stack .k-table td[data-label="Lower to higher"] { grid-column: 1 / -1; } .co-keys .k-tbl-wrap.stack .k-table td[data-label="As of"], .co-keys .k-tbl-wrap.stack .k-table td[data-label="Among them"] { grid-column: 1; grid-row: 3; font-size: 13px; text-align: left; }
   .co-keys .k-tbl-wrap.stack .k-table td[data-label="Usual range"], .co-keys .k-tbl-wrap.stack .k-table td[data-label="Lowest to highest"] { grid-column: 2; grid-row: 3; font-size: 13px; text-align: right; }
-  .co-keys .k-tbl-wrap.stack .k-table td[data-label="Value"] { text-align: right; } .co-keys .k-tbl-wrap.stack .k-table td:empty { display: none; }
+  .co-keys .k-tbl-wrap.stack .k-table tr > th[scope="row"] { grid-column: 1; grid-row: 1; padding-right: 34px; } .co-keys .k-tbl-wrap.stack .k-table td[data-label="Value"] { grid-column: 2; grid-row: 1; align-self: center; text-align: right; } .co-keys .k-tbl-wrap.stack .k-table td:empty { display: none; }
 }
