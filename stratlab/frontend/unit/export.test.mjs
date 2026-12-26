@@ -119,7 +119,7 @@ test("the audit as a class: every page whose main content is a table offers its 
     const s = read(f);
     const got = (s.match(/<(DataTable|FoldTable) csv=/g) ?? []).length + (s.match(/<CsvButton /g) ?? []).length + (s.match(/downloadCsv\(/g) ?? []).length
       // (updated on purpose, Release 241, the owner's calm rule: a closed table's CSV is on its own row of "The figures behind it", drawn by Behind's one CsvButton)
-      + (s.match(/\bcsv: (?:locked \? null : )?\{ name:/g) ?? []).length;
+      + (s.match(/\bcsv: (?:locked \? null : |out && )?\{ name:/g) ?? []).length;
     assert.ok(got >= n, `${f}: ${got} CSV downloads, expected ${n}`);
   }
   // the downloads that were there before keep their own server files, each saved through lib/share.ts
