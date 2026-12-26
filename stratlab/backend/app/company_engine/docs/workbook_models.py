@@ -22,11 +22,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import datetime
 
 from ... import xlsx_book as X
 from ...branding import public_text
-from ...xlsx_styles import (DAYS, FACTOR, INK, MONEY, MUTED, NUM2, PCT, PRICE, S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_LINK, S_NOTE, S_OUT, S_SECTION, S_SHARE,
-                            S_SUBTOTAL, S_TEXT, S_TOTAL, S_UNIT, S_YOURS, TIMES)
+from ...xlsx_styles import (FACTOR, INK, MONEY, MUTED, NUM2, PCT, PRICE, S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_LINK, S_NOTE, S_OUT, S_SECTION, S_SHARE,
+                            S_SUBTOTAL, S_TEXT, S_TOTAL, S_YOURS, TIMES)
 from . import workbook_dcf as D
 from .workbook_dcf import AMBER, FOREVER_STEPS, GREEN, N, RATE_STEPS, next_years, num, signed, when
 
@@ -43,7 +44,7 @@ MIN_PEERS = 3                          # model/peers.MIN_PEERS: a quartile of fe
 DEALS = 5
 YES, NO = "Yes", "No"
 PASS, FAIL, NONE = "Pass", "Fail", "Not filed"
-LIGHT, DARK, LINE, GREY = "9DB7DD", "2F5597", "C00000", "A5A5A5"
+LIGHT, DARK, LINE = "9DB7DD", "2F5597", "C00000"        # a bar from low to middle, from middle to high; today's price
 MAKERS = frozenset(("autos", "auto_components", "capital_goods", "cement", "chemicals", "durables", "fmcg", "metals", "paper", "pharma", "medtech", "semiconductors", "textiles",
                     "tech_hardware", "electronic_components", "defense", "refiners", "life_science_tools"))       # Altman's version for makers of goods
 CYCLICAL = frozenset(("airlines", "autos", "auto_components", "capital_goods", "cement", "chemicals", "metals", "oil_gas", "oil_majors", "oil_services", "refiners", "paper",
@@ -445,19 +446,25 @@ class Models:
             for k in ("pe", "ev_ebitda", "ev_sales", "pb"):
                 if k in col and self.ok(S.there(PEERS, X.ref(row - 2, col[k], True))):
                     self.quart[k] = tuple(X.ref(row - 3 + q, col[k], True) for q in range(3))
-            sh.set(row, 1, f"{self.b.h.name}, today", S_LABEL_B)
-            mk = S.market
-            own = {"cap": P["cap"], "ev": f"{P['cap']}+{P['nd']}" if "nd" in P else None, "rev": P.get("sales"), "pe": mk.get("pe"), "ev_ebitda": mk.get("ev_ebitda"), "pb": mk.get("pb"), "roe": P.get("roe"),
-                   "ev_sales": f"({P['cap']}+{P['nd']})/{P['sales']}" if "nd" in P and self.pos(P.get("sales")) else None, "g": (self.b.at_growth.get(("sales", 3)) or (None,))[0]}
-            for k in ("ebitda_margin", "net_margin"):
-                own[k] = S.a("rt", k) if self.full else None
-            for k, _t, f_ in cols:
-                src = own.get(k)
-                if src and (self.ok(src) if "!" in src and not any(x in src for x in "+/") else S.priced):
-                    parts = [P["cap"], *([P["nd"]] if k in ("ev", "ev_sales") else [])] if k in ("ev", "ev_sales") else [src]
-                    sh.set(row, col[k], None, X.Style(fmt=f_, bold=True, align="right"), formula=when(num(*parts), src, '"–"'))
-            row += 1
-        else:
+        sh.set(row, 1, f"{self.b.h.name}, today", S_LABEL_B)
+        mk = S.market
+        own = {"cap": P["cap"], "ev": f"{P['cap']}+{P['nd']}" if "nd" in P else None, "rev": P.get("sales"), "pe": mk.get("pe"), "ev_ebitda": mk.get("ev_ebitda"), "pb": mk.get("pb"), "roe": P.get("roe"),
+               "ev_sales": f"({P['cap']}+{P['nd']})/{P['sales']}" if "nd" in P and self.pos(P.get("sales")) else None, "g": (self.b.at_growth.get(("sales", 3)) or (None,))[0]}
+        for k in ("ebitda_margin", "net_margin"):
+            own[k] = S.a("rt", k) if self.full else None
+        # a multiple that isn't stored is worked out from the figures the models start from
+        if not self.ok(own["pe"]) and self.pos(P.get("profit")):
+            own["pe"] = f"{P['cap']}/{P['profit']}"
+        if not self.ok(own["ev_ebitda"]) and "nd" in P and self.pos(P.get("ebitda")):
+            own["ev_ebitda"] = f"({P['cap']}+{P['nd']})/{P['ebitda']}"
+        for k, _t, f_ in cols:
+            src = own.get(k)
+            sh.set(row, col[k], "–", X.Style(bold=True, align="right"))
+            if src and (self.ok(src) if "!" in src and not any(x in src for x in "+/") else S.priced):
+                parts = [P["cap"], *([P["nd"]] if k != "pe" else [])] if "+" in src or "/" in src else [src]
+                sh.set(row, col[k], None, X.Style(fmt=f_, bold=True, align="right"), formula=when(num(*parts), src, '"–"'))
+        row += 1
+        if not members:
             names = ", ".join(public_text(p.name or p.symbol) for p in m.peers.members[:8])
             row = S.words(sh, row, 1, last, (f"Its peers here are {names}: none has stored multiples just now." if names else "No peers are stored for it yet.")
                           + " The table of past deals below still works.", style=S_FOOT)
@@ -481,7 +488,7 @@ class Models:
                 self.put(PEERS, **{k: X.ref(row, 8, True)})
                 loss = k in ("pe",)
                 self.add(f"Peers' {name}", PEERS, tuple(X.ref(row, 7 + j, True) for j in range(3)), on=k != "ev_sales" or not self.earns(), what=f"Its {words.lower() if words != 'EBITDA' else words} at the peers' multiples",
-                         off="Used for a company with no profit yet" if k == "ev_sales" else "Switched off", nil=("Its profit is nil or below" if loss else f"Its {words.lower() if words != 'EBITDA' else words} less net debt comes to nil or below"))
+                         off="Used for a company with no profit yet" if k == "ev_sales" else "Switched off", nil=("Its profit is nil or below" if loss else f"Its {words.lower() if words != 'EBITDA' else words}{' less net debt' if ev else ''} comes to nil or below"))
                 row += 1
         have = {x.label for x in self.methods}
         for k, name, base, _e, _w in self.multiple_rows():
@@ -489,7 +496,7 @@ class Models:
                 self.methods.append(Method(f"Peers' {name}", PEERS, dead=dead if k not in self.quart else "Its own figure isn't stored"))
         row = self.deals(sh, row + 1, last)
         self.notes(sh, row + 1, [
-            "EV is what the whole business costs: market value plus borrowings less cash. A peer's is worked back from its EV/EBITDA, sales and EBITDA margin.",
+            "P/E and P/B only: a lender's borrowings are its raw material, so EV says nothing here." if self.lender else "EV is what the whole business costs: market value plus borrowings less cash. A peer's is worked back from its EV/EBITDA, sales and EBITDA margin.",
             f"A quartile needs {MIN_PEERS} peers with the figure. Multiples of a company with no profit are not stored, so they are not counted.",
             "Peers differ in growth, returns and debt: the columns on the right show how much."], last)
 
@@ -539,7 +546,7 @@ class Models:
         why = "Fewer than 36 month ends of it are stored"
         for k, name, *_r in named:
             if k not in {r[0] for r in rows}:
-                self.methods.append(Method(f"Its own past {name}", OWN, dead=("Its price and its accounts are in two currencies" if S.mixed else "Its profit is nil or below, or none is stored" if k == "pe" and not self.earns()
+                self.methods.append(Method(f"Its own past {name}", OWN, dead=("Its price and its accounts are in two currencies" if S.mixed else "Its profit is nil or below, or none is stored" if k == "pe" and not self.earns() else "Its own figure isn't stored" if not self.pos(_r[0])
                                                                               else why)))
         if not rows and not self.full:
             self.methods.append(Method("Multiples its return can justify", OWN, dead="No yearly figures are stored yet"))
@@ -556,8 +563,8 @@ class Models:
             sh.heights[row] = 30
             row += 1
         shown = [*rows]
-        if self.pos(mk.get("div_yield")) and self.ok(mk.get("div_yield_median")) and self.pos(mk.get("div_yield_low")):
-            shown.append(("div_yield", "Dividend yield", P.get("div"), False, "Dividends"))
+        if P.get("div") and self.pos(mk.get("div_yield")) and self.ok(mk.get("div_yield_median")) and self.pos(mk.get("div_yield_low")):
+            shown.append(("div_yield", "Dividend yield", P["div"], False, "Dividends"))
         for k, name, base, ev, words in shown:
             sh.set(row, 1, f"{name}, on its {words.lower() if words != 'EBITDA' else words}", S_LABEL_B)
             sh.set(row, 2, None, X.Style(fmt=MONEY), formula=when(num(base), base, '"–"'))
@@ -901,7 +908,7 @@ class Models:
             "Goodwill (what it paid for companies above their own books) and other intangibles are not in the stored filings, so tangible book equals book until you type them.",
             f"Other assets start at a round {MARK_DOWN['book' if self.lender else 'cash']:.0%} of their book figure" + (": a small loss on its loans and investments." if self.lender else ": a quick sale rarely fetches the full figure.")
             + ("" if has else " Its total assets are not in the stored filings, so no mark-down is taken."),
-            "0.00 means its lenders would take all of it first. No growth is a thought test, not a forecast: capital spending is taken as equal to depreciation."])
+            "0.00 means those it owes would take all of it first. No growth is a thought test, not a forecast" + (": all its profit is taken as free to pay out." if self.lender else ": capital spending is taken as equal to depreciation.")])
 
     # ---------- Sum of the parts ----------
     def parts_filed(self) -> tuple[list[tuple], str]:
@@ -978,7 +985,6 @@ class Models:
         sh = self.frame(name, "806000", "sum of the parts",
                         "Each business it reports on its own is given its own multiple, and the parts are added up. Used for groups whose businesses are unlike each other, where one multiple for the whole "
                         "hides the mix.", last, 44, 14)
-        word = "P/E" if L else "EV/EBITDA"
         heads = ["Part", "Revenue" if L else "Sales", "Of the total", "Result, as filed", "Less tax" if L else "Plus depreciation, by sales", "Profit after tax" if L else "EBITDA, estimated", "Set the multiple on",
                  "Multiple", "Worth"]
         row = S.sec(sh, 5, f"The parts: {'shares of sales, of ' + S.start()[1] if by_share else period}", 1, last)
@@ -1013,8 +1019,9 @@ class Models:
             self.b.sources.append([PARTS, public_text(part)[:60], "" if by_share else period, rev, "%" if by_share else self.unit, "its results as filed with the exchange" if self.region_in() else "its filed report", "", "", ""])
         q = z + 1
         for c in range(1, last + 1):
-            sh.set(q, c, "All the parts" if c == 1 else None, S_TOTAL.but(fmt=MONEY if c not in (3,) else PCT, align="right" if c > 1 else None),
-                   formula=f"SUM({X.ref(a, c)}:{X.ref(z, c)})" if c in (2, 3, 4, 5, 6, 9) else None)
+            none = c in (4, 6) and all(x[2] is None for x in got)            # no part's result is filed: no total of nothing
+            sh.set(q, c, "All the parts" if c == 1 else "–" if none else None, S_TOTAL.but(fmt=MONEY if c not in (3,) else PCT, align="right" if c > 1 else None),
+                   formula=f"SUM({X.ref(a, c)}:{X.ref(z, c)})" if c in (2, 3, 4, 5, 6, 9) and not none else None)
         total = X.ref(q, 9, True)
         q += 2
         V = lambda i, *x, **k: S.pair(sh, q + i, 1, 2, *x, **k)  # noqa: E731
@@ -1055,11 +1062,11 @@ class Models:
                                                                             "Tax is taken at one rate."),
                  "Sales between the parts are inside their figures, so the parts can add up to more than the company's own sales. A stake in a listed company is worth what the market says: type it in as a part's multiple if you know it."]
         self.notes(sh, max(q + i + 5, q + 7), items, last)
-        self.add(label, name, tuple(cells), what="Each business at its own multiple, added up", nil="The parts less net debt come to nil or below")
+        self.add(label, name, tuple(cells), on=L or bool([x for x in got if x[2] is not None]) or not self.earns(), what="Each business at its own multiple, added up",
+                 off="Off at the start: no part's profit is filed, so it rests on sales alone", nil="The parts less net debt come to nil or below")
 
     def region_in(self) -> bool:
         return self.s.region == "IN"
-
 
     # ---------- Buyout ----------
     def lbo(self) -> None:
@@ -1134,6 +1141,7 @@ class Models:
         for c in (6, 7):
             sh.set(6, c, None, S_HEAD)
         base_m = P["roe"] if L else S.there(D.FULL, X.ref(F["m_row"], F["P0"], True))
+        sh.merges += ["E6:G6", "H6:I6"]
         rows = [("g", "Book value growth a year" if L else "Sales growth a year", PCT, "{b}-3%", P["g1"], "{b}+3%", "Model inputs; 3 points each way"),
                 ("m", "Return on equity" if L else "EBITDA margin", PCT, "{b}*0.9", base_m, "{b}*1.1", "As filed; a tenth each way")]
         if not L:
@@ -1247,7 +1255,8 @@ class Models:
         most = None
         if words:                                            # one far bar must not squeeze the rest: it is cut short, its name still says the whole range
             e = f"{X.quoted(home)}!{rows[0][3]}:{rows[-1][3]}"
-            wk.set(top + 2, 4, None, look, formula=f"IF(COUNT({e})>0,MAX(3*{p},2*MEDIAN({e})),0)")
+            f = f"{X.quoted(home)}!{rows[0][1]}:{rows[-1][1]}"
+            wk.set(top + 2, 4, None, look, formula=f"IF(COUNT({e})>0,MAX(3*{p},2*MEDIAN({e}),1.1*MAX({f})),0)")
             most = f"$D${top + 2}"
         qual = lambda f: re.sub(r"(?<![!A-Za-z$'])\$([A-Z]+)\$(\d+)", lambda m: f"{X.quoted(home)}!${m.group(1)}${m.group(2)}", f)  # noqa: E731
         fmt = "#,##0" if (self.s.val(P) or 0) >= 100 else "0.00"
@@ -1260,10 +1269,11 @@ class Models:
             wk.set(r, 1, None, S_LABEL, formula=(f'{name}&IF({there},": "&TEXT({lo},"{fmt}")&" to "&TEXT({hi},"{fmt}"),"")' if words else name))
             for c, x in ((2, lo), (3, mid), (4, hi)):
                 wk.set(r, c, None, look, formula=f"IF({there},{f'MIN({x},{most})' if most else x},0)")
-            below, first, second, over = f"{p}<{L_}", f"AND({p}>={L_},{p}<{M_})", f"AND({p}>={M_},{p}<={H_})", f"{p}>{H_}"
+            q = lambda x: f"ROUND({p}-{x},4)"  # noqa: E731  (a price that is a bar's own end, but for the last binary digit, is on it)
+            below, first, second, over = f"{q(L_)}<0", f"AND({q(L_)}>=0,{q(M_)}<0)", f"AND({q(M_)}>=0,{q(H_)}<=0)", f"{q(H_)}>0"
             pieces = [f"IF({there},MIN({L_},{p}),{p})", f"IF(OR(NOT({there}),{below}),{w},0)", f"IF(AND({there},{below}),MAX(0,{L_}-{p}-{w}),0)",
-                      f"IF({there},IF({first},{p}-{L_},{M_}-{L_}),0)", f"IF(AND({there},{first}),{w},0)", f"IF(AND({there},{first}),MAX(0,{M_}-{p}-{w}),0)",
-                      f"IF({there},IF({second},{p}-{M_},{H_}-{M_}),0)", f"IF(AND({there},{second}),{w},0)", f"IF(AND({there},{second}),MAX(0,{H_}-{p}-{w}),0)",
+                      f"IF({there},IF({first},MAX(0,{p}-{L_}),{M_}-{L_}),0)", f"IF(AND({there},{first}),{w},0)", f"IF(AND({there},{first}),MAX(0,{M_}-{p}-{w}),0)",
+                      f"IF({there},IF({second},MAX(0,{p}-{M_}),{H_}-{M_}),0)", f"IF(AND({there},{second}),{w},0)", f"IF(AND({there},{second}),MAX(0,{H_}-{p}-{w}),0)",
                       f"IF(AND({there},{over}),{p}-{H_},0)"]
             for c, f in enumerate(pieces, 5):
                 wk.set(r, c, None, look, formula=f)
@@ -1284,18 +1294,20 @@ class Models:
         if not self.full:
             self.b.left_out.append("Health checks: no yearly figures are stored yet.")
             return
-        S, a, L, ok = self.s, self.s.a, self.lender, self.ok
+        S, L = self.s, self.lender
         last = 8
-        sh = S.open_sheet(HEALTH, "2E7D32", "health checks", f"{self.unit} unless a row says otherwise. Four checks analysts run on filed accounts, each with the figures behind it. Arithmetic, not an opinion.", last)
+        sh = S.open_sheet(HEALTH, "2E7D32", "health checks", f"{self.unit} unless a row says otherwise. The checks analysts run on filed accounts, each with the figures behind it. Arithmetic, not an opinion.", last)
         for c, w in zip(range(1, last + 1), (46, 13, 13, 13, 13, 13, 3, 68)):
             sh.width(c, w)
         self.b.same.setdefault(HEALTH, []).append((2, 7))
         self.at[HEALTH] = {}
         S.words(sh, 3, 1, last, "They ask whether profit is backed by cash, where the return comes from, and how much strain the balance sheet is under. They say nothing about the share's price.")
-        row, blocks = 5, 0
+        row, blocks, out = 5, 0, []
         for make in (self.dupont, self.roic, self.piotroski, self.altman):
             got = make(sh, row, last)
             blocks += got > row
+            if got == row and not (L and make == self.altman):
+                out.append({self.dupont: "DuPont", self.roic: "return against cost", self.piotroski: "the Piotroski score", self.altman: "the Altman Z score"}[make])
             row = got
         if not blocks:
             self.book.sheets.remove(sh)
@@ -1303,7 +1315,8 @@ class Models:
             self.at.pop(HEALTH)
             return
         self.notes(sh, row, ["A check that needs a line the stored filings do not hold says so and is not counted. One year can mislead: look at the run of years.",
-                             "None of the four was made for every kind of company: each says whom it suits."], last)
+                             "None of them was made for every kind of company: each says whom it suits.",
+                             f"Left out, as the lines they need are not in the stored filings: {', '.join(out)}." if out else ""], last)
 
     def year_rows(self, sh: X.Sheet, row: int, title: str, last: int, rows: list[tuple]) -> tuple[int, dict[str, int]]:
         """Lines a year for the last filed years: (key, label, format, look, make(position) -> a formula or None, what it says)."""
@@ -1471,7 +1484,7 @@ class Models:
             sh.set(q, c, "Passed" if c == 1 else "Of" if c == 3 else None, S_TOTAL.but(align="right" if c == 3 else None))
         sh.set(q, 2, None, S_TOTAL.but(fmt="0", align="right"), formula=f'COUNTIFS({r_},"{PASS}")')
         sh.set(q, 4, None, S_TOTAL.but(fmt="0", align="center"), formula=f'COUNTIFS({r_},"{PASS}")+COUNTIFS({r_},"{FAIL}")')
-        sh.set(q, last, "Of the tests that could be run. The published score: 8 or 9 is strong, 0 to 2 weak", S_TOTAL.but(size=10, bold=False, color=MUTED))
+        sh.set(q, last, "Of the tests that apply. The published lines are set on all nine, so they do not fit here" if L else "Of the tests that could be run. The published score: 8 or 9 is strong, 0 to 2 weak", S_TOTAL.but(size=10, bold=False, color=MUTED))
         sh.flags += [(f"D{row + 2}:D{q - 1}", PASS, GREEN), (f"D{row + 2}:D{q - 1}", FAIL, AMBER)]
         self.put(HEALTH, score=X.ref(q, 2, True), of=X.ref(q, 4, True))
         return q + 2
@@ -1523,7 +1536,7 @@ class Models:
         sh.set(q, 6, None, S_TOTAL.but(fmt=NUM2, align="right"), formula=f"SUM({X.ref(head + 1, 6)}:{X.ref(q - 1, 6)})")
         z = X.ref(q, 6, True)
         sh.set(q, last, None, S_TOTAL.but(size=10), formula=f'IF({z}>IF({is_maker},2.99,2.6),"Above the line of the formula\'s safe group",IF({z}<IF({is_maker},1.81,1.1),"In the formula\'s strained group","In between the formula\'s two groups"))')
-        sh.set(q + 1, 1, None, S_FOOT, formula=f'IF({is_maker},"Its lines: above 2.99 safe, below 1.81 strained, from companies of the 1960s.","Its lines: above 2.6 safe, below 1.1 strained.")')
+        S.words(sh, q + 1, 1, last, style=S_FOOT, formula=f'IF({is_maker},"Its lines: above 2.99 safe, below 1.81 strained, from companies of the 1960s.","Its lines: above 2.6 safe, below 1.1 strained.")', longest="Its lines: above 2.99 safe")
         self.put(HEALTH, z=z, wc=wc)
         return q + 3
 
@@ -1538,18 +1551,20 @@ class Models:
         ready = {id(m): good(m) for m in live}
         # on the chart first; then those switched off, then those with no figure yet
         live.sort(key=lambda m: (not ready[id(m)], not m.on))
-        if not any(ready.values()):
+        if not any(ready.values()) and not (live and self.full):
             self.b.left_out.append("Football field: " + ("its accounts and its share price are in two currencies, so no method gives a price a share until you type its market value and price on the DCF sheets."
                                                          if S.mixed else "no method has a price a share yet: type its market value and price on the DCF sheets."))
-            if not live or not self.full:
-                return
+            return
         day = self.b.day(self.m.valuation.close.date)
         sh = S.open_sheet(FIELD, "C00000", "the football field: every method on one page",
                           f"A share, in {self.px}. What each method gives at these inputs, beside today's price. Arithmetic, not a forecast, not a view and not advice.", last)
         for c, w in zip(range(1, last + 1), (36, 10, 13, 13, 13, 13, 58, 22)):
             sh.width(c, w)
-        S.words(sh, 3, 1, last, "How to read it: each bar runs from a method's low to its high; the colour changes at its middle. The red marks are today's price. Methods disagree because each looks at something "
-                                "different: a wide spread is normal. Set a yellow cell to No to take a method off; open its sheet to change what it starts from.")
+        old = self.stale()
+        say = (f"Its last filed year here is {old}, long before today's price: a method on its yearly figures reads an older company. " if old else "") + (
+            "How to read it: each bar runs from a method's low to its high; the colour changes at its middle. The red marks are today's price. Methods disagree because each looks at "
+            "something different: a wide spread is normal. Set a yellow cell to No to take a method off; open its sheet to change what it starts from.")
+        S.words(sh, 3, 1, last, say)
         n = len(live)
         high = max(300, 90 + 26 * n)
         rows_high = -(-high // 20) + 1
@@ -1561,6 +1576,7 @@ class Models:
             sh.set(row + 1, c, t, S_HEAD_L.but(align="left", indent=1 if c == 7 else None) if c in (1, 7, 8) else S_HEAD.but(align="center" if c == 2 else "right"))
         sh.heights[row + 1] = 30
         a = row + 2
+        have = num(P["close"], P["n"])
         for i, m in enumerate(live):
             r = a + i
             sh.set(r, 1, m.label, S_LABEL_B)
@@ -1576,14 +1592,13 @@ class Models:
             sh.set(r, 3, None, X.Style(fmt=PRICE, align="right"), formula=f'IF({m.low}="n.m.",IF(ISNUMBER({D_}),0,"–"),{lohi("MIN")})')
             sh.set(r, 5, None, X.Style(fmt=PRICE, align="right"), formula=lohi("MAX"))
             sh.set(r, 6, None, X.Style(fmt=PCT, align="right"), formula=when(num(D_, P["close"]), f"ROUND({D_}/{P['close']}-1,3)", '"–"'))
-            sh.set(r, 7, None, S_NOTE.but(size=10, wrap=False, valign="center", align="left", indent=1), formula=f'IF(NOT(ISNUMBER({D_})),"{quote(m.nil)}",IF($B{r}="{NO}","{quote(m.off)}","{quote(m.what)}"))')
+            sh.set(r, 7, None, S_NOTE.but(size=10, wrap=False, valign="center", align="left", indent=1), formula=f'IF(NOT(ISNUMBER({D_})),IF({have},"{quote(m.nil)}","Needs a price and a market value: type them on the DCF sheets"),IF($B{r}="{NO}","{quote(m.off)}","{quote(m.what)}"))')
             self.to(sh, r, m.sheet)
         z = a + n - 1
         r = z + 1
         for c in range(1, last + 1):
             sh.set(r, c, f"Today's price{', ' + day if day and S.priced else ''}" if c == 1 else None, S_TOTAL.but(fmt=PRICE, align="right" if c == 4 else None))
         sh.cells[(r, 4)].formula = when(num(P["close"]), P["close"], '"–"')
-        on = lambda q: f'IF(AND($B{q}="{YES}",ISNUMBER($D{q})),1,0)'  # noqa: E731
         sh.set(r, 7, None, S_TOTAL.but(size=10, bold=False, color=MUTED, align="left", indent=1),
                formula=f'COUNTIFS($B${a}:$B${z},"{YES}",$C${a}:$C${z},"<="&$D${r},$E${a}:$E${z},">="&$D${r})&" of the "&COUNTIFS($B${a}:$B${z},"{YES}",$D${a}:$D${z},">0")&" bars on the chart hold today\'s price"' if S.priced else '"Type its market value and price on the DCF sheets"')
         self.at[FIELD] = {"rows": f"{a}:{z}", "price": X.ref(r, 4, True)}
@@ -1603,15 +1618,27 @@ class Models:
         bars = [(f"$A${q}", f"$C${q}", shown(q, "D"), f"$E${q}") for q in range(a, z + 1)]
         self.floating(sh, "field", f"What each method gives a share ({self.px}): low, middle and high at these inputs. Red: today's price" + (f", {S.val(P['close']):,.2f}" if S.priced else ""), bars, FIELD,
                       (4, 1), (1240, high), True)
-        S.sec(sh, r, "Which methods suit this kind of company", 1, last)
-        r += 1
+        if self.kinds:
+            S.sec(sh, r, "Which methods suit this kind of company", 1, last)
+            r += 1
         for k, t in self.kinds:
             sh.set(r, 1, k, S_LABEL_B.but(valign="top"))
             S.b.para(sh, r, 2, last, t, S_TEXT)
             r += 1
         self.notes(sh, r + 1, ["The low and high of a multiple are the peers' quartiles, or a tenth from either end of its own past. Of a DCF-like method, one point more and one point less on the rate. The sheets say how each is set.",
-                               "The DCF opens at the growth today's price needs, so its middle starts on the price: it is there to be moved, not to agree.",
+                               "The DCF opens at the growth today's price needs, so its middle starts on the price: it is there to be moved, not to agree." if S.found.get(D.FULL if self.full else D.BASIC) else "",
                                "A method that comes to nil or less gives no price a share and leaves the chart. A bar far longer than the rest is cut short on the chart; its label has the whole range."], last)
+
+    def stale(self) -> str:
+        """The last filed year in words, where it closed more than eighteen months before the price's day; else nothing."""
+        day, years = str(self.m.valuation.close.date or ""), self.b.years
+        if not years or len(day) < 7:
+            return ""
+        try:
+            end = datetime.strptime(years[-1], "%b %Y")
+        except ValueError:
+            return ""
+        return years[-1] if (int(day[:4]) - end.year) * 12 + int(day[5:7]) - end.month > 18 else ""
 
     def to(self, sh: X.Sheet, r: int, name: str) -> None:
         there = any(s.name == name for s in self.book.sheets)
