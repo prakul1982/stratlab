@@ -1005,7 +1005,7 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
     x = left
     windows = 0
     fifth = sorted((i["v"] for s in streets for i in s["items"]), reverse=True)[:5][-1]
-    tall: list[tuple[dict, float, float]] = []         # each street's largest and the five largest of all: the middle and the top
+    tall: list[tuple[dict, float, float, float]] = []  # each street's largest and the five largest of all: the left edge, the width and the top
     for st in order:
         its = sorted(st["items"], key=lambda i: -i["v"])
         row: list[dict] = []
@@ -1030,14 +1030,15 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
                             sc.rect(x + ox + a * stp, base - bh + 8 * U + b * stp * 1.25, cw, cw * 1.3, PIC["window"], role="window")
                             windows += 1
             if it["v"] >= fifth or it is its[0] and big:
-                tall.append((it, x + bw / 2, base - bh))
+                tall.append((it, x, bw, base - bh))
             x += bw + (gc if i < len(row) - 1 else 0)
         st["x1"] = x
         x += gp
     names: list[Box] = []
-    for it, cx, top in sorted(tall, key=lambda q: q[2]):          # named once every building stands, so no name goes behind one
+    for it, bx, bw, top in sorted(tall, key=lambda q: q[3]):          # named once every building stands, so no name goes behind one
         nw = max(ms.width(it["name"], SMALL, True), ms.width(it["display"], SMALL)) + 0.04
-        for aside in (0.0, -nw / 4, nw / 4, -nw / 2.2, nw / 2.2):
+        cx, edge = bx + bw / 2, abs(nw - bw) / 2                  # in the middle, else level with one of its building's sides
+        for aside in (0.0, -nw / 4, nw / 4, -edge, edge, -nw / 2.2, nw / 2.2):
             box = Box(min(max(cx + aside - nw / 2, M), tk.PAGE_W - M - nw), top - 2 * lab - 0.06, nw, 2 * lab)
             if not any(box.overlaps(o) for o in names) and not _behind(sc, box):
                 names.append(box)
