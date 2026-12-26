@@ -128,6 +128,8 @@ test("Admin: empty invoice seller details are a warning on Home and Payments, un
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/things? needs? you$/);
   await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Nothing needs you");
   await todo.getByRole("listitem").filter({ hasText: "invoice seller details" }).getByRole("link").click();
+  await expect(page.getByRole("heading", { name: "Invoice details" })).toBeVisible({ timeout: 30_000 });      // (changed on purpose, admin245: Home's link opens the form itself)
+  await page.goto("/admin/money/payments");
   await expect(page.getByRole("status", { name: "Invoice seller details" })).toContainText("The invoice seller details are empty", { timeout: 30_000 });
   await page.getByRole("status", { name: "Invoice seller details" }).getByRole("button", { name: "Fill them in" }).click();
   await expect(page.getByRole("heading", { name: "Invoice details" })).toBeInViewport();
