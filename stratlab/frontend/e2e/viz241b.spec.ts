@@ -387,7 +387,7 @@ test("8 Mutual funds: each fund against its own index, the list closed until ope
 test("8 Mutual funds: a list the server sends in pages is drawn whole, and its file has every fund", async ({ page }, info) => {
   const who = basic(info.project.name === "phone"), all = Array.from({ length: 700 }, (_, i) => ({ id: `f${i}`, name: `Fund ${i} Liquid Fund`, amc: `House ${i % 7} Mutual Fund`, category: "Debt", sub: "Liquid", aum_cr: 9000 - i * 10, benchmark: "Index",
     risk: "Low", nav_date: "2026-10-27", r1y: 6 + (i % 9) / 4, r3y: 6, r5y: 5 + (i % 11) / 3, r1y_bm: 7, r3y_bm: 6, r5y_bm: 6.5, plans: 2 }));
-  await page.route(/\/invest\/funds\?/, (r) => {
+  await page.route((u) => u.href.startsWith(`${API}/invest/funds?`), (r) => {
     const at = Number(new URL(r.request().url()).searchParams.get("offset") ?? 0), ahead = (k: "r1y" | "r3y" | "r5y") => ({ ahead: all.filter((x) => x[k] > x[`${k}_bm`]).length, of: all.length });
     return r.fulfill({ json: { rows: all.slice(at, at + 300), total: all.length, shown: 300, offset: at, subs: [{ category: "Debt", name: "Liquid", funds: all.length }], houses: [], risks: [], against: { 1: ahead("r1y"), 3: ahead("r3y"), 5: ahead("r5y") },
       report: "2026-10-27", nav_read: "2026-10-28", reading: false, source: "", disclaimer: "", coverage: {} } });
