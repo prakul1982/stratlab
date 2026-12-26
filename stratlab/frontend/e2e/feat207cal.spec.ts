@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { remindBox } from "./tax-kit";
 
 // feat207cal: "Add to my calendar" on the tax pages (the tax landing, Tax tools' advance-tax tab) and the exit survey ("What stopped you?") after a
 // cancel, after deleting the account and on leaving Plans, with Admin's counts. The fake world stands at Wed 28 Oct 2026 (e2e/fixtures.ts), so the
@@ -90,6 +91,7 @@ test("tax calendar: the tax landing's Add to my calendar gives the five dates, a
 test("tax calendar: in Tax tools' advance-tax tab, for a Free account too", async ({ page, request }, info) => {
   const phone = info.project.name === "phone";
   const errors = await signIn(page, request, who(0, phone, info.repeatEachIndex), "/money/tax-tools?tab=advance");
+  await remindBox(page);          // (changed on purpose, web246: under "Remind me" in the title row)
   await expect(page.getByTestId("tax-cal-tools")).toBeVisible({ timeout: 30_000 });
   await checkPanel(page, "tax-cal-tools");
   await noSideScroll(page);
@@ -263,6 +265,7 @@ test("feat207cal screenshots at 390, 1280 and 1440, light and dark", async ({ pa
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((t) => localStorage.setItem("stratlab-theme", t), theme);
     await page.goto("/money/tax-tools?tab=advance");
+    await remindBox(page);
     const tools = page.getByTestId("tax-cal-tools");
     await tools.getByTestId("tax-cal-open").click({ timeout: 30_000 });
     await expect(tools.getByTestId("tax-cal-row")).toHaveCount(5, { timeout: 30_000 });

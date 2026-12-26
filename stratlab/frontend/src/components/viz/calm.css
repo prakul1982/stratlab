@@ -18,12 +18,15 @@
 /* a plain button beside one that opens a box: the same letters, edge and height */
 .calm-actions > .btn.quiet { padding: 0 12px; border-color: var(--field-line); border-radius: 9px; font: 600 13.5px var(--sans); }
 .pop { position: relative; min-width: 0; }
-.pop-btn { font: 600 13.5px var(--sans); white-space: nowrap; } .pop-btn > svg { color: var(--ink); }
+.pop-btn { font: 600 13.5px var(--sans); white-space: nowrap; } .pop-btn > svg { color: var(--ink); } a.pop-btn { text-decoration: none; color: var(--ink); }
 .pop-btn[data-filled] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); } .pop-btn[data-filled] > svg { color: inherit; }
 .pop-box { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: grid; gap: var(--s3); width: max-content; min-width: 260px; max-width: min(420px, calc(100vw - 32px)); padding: 16px 18px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 14px; }
-.pop-box[data-wide] { max-width: min(560px, calc(100vw - 32px)); }
+.pop-box[data-wide] { max-width: min(560px, calc(100vw - 32px)); } .pop-box[data-wide="form"] { width: 760px; max-width: calc(100vw - 32px); }
+/* one in the row of filters opens under the row, from its left edge, so a wide form never leaves the screen */
+.viz-filters:has(> .pop) { position: relative; } .viz-filters > .pop { position: static; } .viz-filters > .pop > .pop-btn { font-weight: 400; } .viz-filters > .pop > .pop-box { left: 0; right: auto; max-width: min(760px, 100%); }
+.calm-slot { display: contents; }
 @media (max-width: 900px) { .calm-head { grid-template-columns: minmax(0, 1fr); } .calm-actions { justify-content: flex-start; } .calm-actions .pop-box { right: auto; left: 0; } }
-@media (max-width: 640px) { .calm-actions { position: relative; } .calm-actions > .pop { position: static; } .calm-actions .pop-box { width: auto; max-width: none; right: 0; }
+@media (max-width: 640px) { .calm-actions { position: relative; } .calm-actions > .pop, .calm-slot > .pop { position: static; } .calm-actions .pop-box { width: auto; max-width: none; right: 0; }
   .viz-bar .viz-find { flex-basis: 100%; max-width: none; } .calm-actions > .btn, .calm-actions .viz-pick { min-height: 44px; } }
 /* a filter that opens a box under it (CompanyPop): the box starts at the filter's left edge; on a phone it is as wide as the row */
 .co-pop { display: contents; } .co-pop .pop-box { left: 0; right: auto; width: min(360px, calc(100vw - 32px)); } .co-pop .viz-pick.pop-btn { font-weight: 400; }

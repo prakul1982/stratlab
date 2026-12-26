@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { holdingsBox } from "./calm-kit";
 
 // Settings -> Connected accounts: the statement inbox (address, filter steps, statement password, last received, upload by
 // hand), the broker logins (Zerodha, Upstox, Dhan: closed to users until each is opened; open to the owner), US stocks through Interactive Brokers,
@@ -226,6 +227,9 @@ test("Upstox and Dhan are open to the owner: log in to each, holdings read, refr
 
   // My Holdings reads each again from there
   await page.goto("/holdings");
+  // (changed on purpose, Release 246, the calm rule: with holdings the import is a box under its button in the title row)
+  await expect(page.getByTestId("holdings-picture")).toBeVisible({ timeout: 30_000 });
+  await holdingsBox(page, "import");
   // R15 #4 (changed on purpose): each connected broker is a small chip, "● Dhan · 10 h ago ↻", whose tap reads it now
   await expect(main.getByTestId("dhan-refresh")).toContainText("Dhan", { timeout: 30_000 });
   await main.getByTestId("upstox-refresh").getByRole("button", { name: "Read from Upstox now" }).click();

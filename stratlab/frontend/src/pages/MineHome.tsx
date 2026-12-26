@@ -20,7 +20,14 @@ import { researchApi, savedRegion, useWatchlist, type Quote, type Region } from 
 import { greetingAt, greetingZone, hourIn } from "../lib/greeting";
 import type { LiveRow } from "../lib/types";
 import { SeeCalendar } from "./SpaceHomes";
-import { Badge, Card, CardHead, Delta, EmptyState, ErrorState, PageHeader, ScrollList, Signed, Skeleton, Spark, Stat } from "../components/kit";
+import { Card, CardHead, Delta, EmptyState, ErrorState, ScrollList, Skeleton, Spark, Stat, usePhone } from "../components/kit";
+import { CalmHead, cutSpan, isSpan, Lines, PictureWait, PopButton, SpanPick } from "../components/viz";
+import { Lens } from "../components/Icons";
+import { between, daysOf, rateOf, type HoldHistory, type HoldRow } from "../lib/holdingsPicture";
+import { offeredRanges } from "../lib/range";
+import { moveOf, rowOf, type WatchFacts } from "../lib/watchPage";
+import { AlertsCard, FundsCard, MovedCard, PaperFigures } from "./MineCells";
+import "./minehome.css";
 import { FirstSteps } from "../components/FirstSteps";
 import { PromoCountdown } from "../components/PromoCountdown";
 import { FreeChangeNotice } from "../components/FreeChangeNotice";
@@ -32,8 +39,8 @@ import { useSaved } from "../lib/saved";
 
 /* /mine: "My space", the person's own home. Every figure is read from what the app already has (net worth, holdings, paper
  * sessions, the markets, the calendars, the watchlist); a card with nothing to show says so and offers the next step.
- * Cards can be hidden and reordered with "Customise"; the choice is kept on the account, so a phone and a laptop show the
- * same My space (DI-006), and the cards are drawn in that order (DI-005). */
+ * Cards can be hidden, reordered and given a whole row with "Arrange"; the choice is kept on the account, so a phone and a laptop show the
+ * same My space (DI-006), and the cards are drawn in that order (DI-005). Release 246: one board, a line between its cards, under the day's own name. */
 
 const LAYOUT_KEY = "stratlab.mine.cards";
 
@@ -43,8 +50,8 @@ const greeting = () => greetingAt(hourIn(zone()));
 const ownZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } };
 // the day in India for someone who follows the Indian market says so when their own clock is elsewhere, beside the banner's
 // "your time" (DI-011: "Sunday, 25 October" over "Sat 21:00 your time")
-const dateLine = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: zone() }).replace(/^(\w+) /, "$1, ")
-  + (zone() === "Asia/Kolkata" && ownZone() && ownZone() !== "Asia/Kolkata" && ownZone() !== "Asia/Calcutta" ? " in India" : "");
+const dateLine = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: zone() }).replace(",", "");
+const abroad = () => (zone() === "Asia/Kolkata" && ownZone() && ownZone() !== "Asia/Kolkata" && ownZone() !== "Asia/Calcutta" ? " in India" : "");
 /** A long explanation shows its first sentence whole (the rest is in the tooltip and the calendar), not cut mid-sentence with "…" (VR1-003). */
 const firstSentence = (t: string) => { const m = t.length > 110 ? t.match(/^.{20,}?[.!?](?=\s)/) : null; return m ? m[0] : t; };
 const dayNum = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(y, m - 1, d); return { d: t.getDate(), m: monthShort(t), w: t.toLocaleDateString("en-GB", { weekday: "short" }) }; };
@@ -75,7 +82,7 @@ export function MineHome() {
   useEffect(() => {
     if (pending && me && !resent.current) { resent.current = true; sendLayout(cleanLayout(raw)); }
   }, [pending, me]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const [customise, setCustomise] = useState(false);
+  const [customise, setCustomise] = useState(false), phone = usePhone();
   // the calendars (the money calendar, market events, results) are below the first screen: they are read once the page has
   // painted, so the net worth, holdings and prices at the top get the connections first (R9R-010)
   const later = useAfterPaint();
@@ -84,7 +91,12 @@ export function MineHome() {
   const first = firstName(session?.user?.user_metadata as Record<string, unknown> | undefined);
   let shown = layout.order.filter((id) => !layout.hidden.includes(id));
 
+  // the holdings are read once for the card, for what moved them and for the line under the date
+  const holds = useHoldings(shown.includes("pnl") || shown.includes("moved"), me?.id), h = holds.h !== "failed" ? holds.h : null;
+
   const now = useMinute();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setSlow(true), 4000); return () => window.clearTimeout(t); }, []);       // a watchlist or the markets that can't be read don't hold the page back
   // one line: when the market opens or closes. The next dates are the first rows of "Coming up" right below, so they are not said twice
   // (VR1-003: the heading line repeated the first two rows)
   const lede = useMemo(() => {
@@ -96,42 +108,49 @@ export function MineHome() {
       if (st.closedFor) return `Indian markets are closed ${st.closedFor === "weekend" ? "for the weekend" : "today for a holiday"}${mins !== null ? `, and open in ${inWords(mins)}` : ""}.`;
       if (mins !== null) return `Indian markets open in ${inWords(mins)}.`;
     }
-    return "Your money, the markets and what is coming up, in one place.";
-  }, [markets, now]);
+    return markets.length || slow ? "Your money, the markets and what is coming up, in one place." : "Reading the markets…";       // one line, as what follows
+  }, [markets, now, slow]);
 
   const change = (next: Layout) => { setRaw(next); sendLayout(next); };
   const cardFor = (id: CardId) => ({
-    networth: <NetWorthCard />, pnl: <PnlCard />, paper: <PaperCard />, markets: <MarketsCard later={later} />, coming: <ComingCard rows={coming} retry={comingAgain} />, watch: <WatchCard />,
+    networth: <NetWorthCard />, pnl: <PnlCard {...holds} later={later} />, moved: <MovedCard h={holds.h} tall={!!holds.tall} />, alerts: <AlertsCard later={later} />, funds: <FundsCard />, paper: <PaperCard />, markets: <MarketsCard later={later} />, coming: <ComingCard rows={coming} retry={comingAgain} />, watch: <WatchCard later={later} />,
     saved: <SavedList id="mine-saved" title="Saved searches and reads" />,
   })[id];
   // each card's width from its place in the chosen order, so the grid keeps that order with no gaps (DI-005)
   // VR6-010: an empty watchlist is one short message: it takes its own row (Coming up widens to fill the one before), instead of standing
   // beside six dated rows with 230px of nothing under it. Until the list is read the two keep sharing the row.
   const { items: watchItems } = useWatchlist();
+  // whether it was empty when last seen here, so the board opens in its own shape while the list is read; the first visit in a browser waits for it
+  const uid = me?.id, noWatch = watchItems ? !watchItems.length : watchBefore(uid);
+  useEffect(() => { if (watchItems && uid) try { localStorage.setItem(WATCH_KEY, `${uid}:${watchItems.length ? 1 : 0}`); } catch { /* private mode: asked again next time */ } }, [watchItems, uid]);
   // SCROLL (owner, 21 Nov): Coming up and the watchlist side by side are the same height whatever their lengths: each list scrolls inside its
   // card, and a long one gives way to a neighbour that fits (kit ScrollList). This replaces LIVE1C-091 / LIVE21B-003's "as many dated rows as
   // watchlist rows".
   // R19: the saved searches and reads take their place only once there is one (no empty card for everyone else)
   const { items: savedItems } = useSaved();
   if (!savedItems?.length) shown = shown.filter((id) => id !== "saved");
-  const spans = slotSpans(shown, watchItems !== null && watchItems.length === 0 ? ["watch"] : []);
+  const spans = slotSpans(shown, noWatch ? ["watch", "coming", ...(layout.wide ?? [])] : layout.wide);
+  const day = h?.rows.length ? h.totals.day : null;
 
   return (
     <div className="space-home mine" data-testid="mine-home">
-      <PageHeader eyebrow={dateLine()} title={`${greeting()}${first ? `, ${first}` : ""}`} lede={lede}
-        actions={<button type="button" className="btn quiet sm" aria-expanded={customise} aria-controls="mine-customise" onClick={() => setCustomise(!customise)}>Customise</button>} />
-      {/* right under the button that opens it, not below the first steps and out of sight on a laptop (DI-012) */}
-      {customise && <CustomisePanel layout={layout} onChange={change} onDone={() => {
-        // closed with Done or Escape: focus goes back to the Customise button, not to the top of the page
-        setCustomise(false);
-        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[aria-controls="mine-customise"]')?.focus());
-      }} />}
+      <CalmHead eyebrow={`${greeting()}${first ? `, ${first}` : ""}${abroad() && ` · the date${abroad()}`}`} title={dateLine()} lede={`${lede}${!phone && day && markets.length ? ` Your shares ${day > 0 ? "rose" : "fell"} ${inr(Math.abs(day))} ${isFresh(h!) ? "today" : "in the last session"}.` : ""}`}>
+        <PopButton label="Arrange My space" text="Arrange" wide testId="mine-arrange" at={[customise, setCustomise]}><CustomisePanel layout={layout} onChange={change} onDone={() => {
+          // closed with Done: focus goes back to the Arrange button, not to the top of the page
+          setCustomise(false);
+          requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-testid="mine-arrange"]')?.focus());
+        }} /></PopButton>
+        <Link className="viz-pick pop-btn" data-filled="" to="/research"><Lens size={16} />Look up a company</Link>
+      </CalmHead>
       {/* one line with the next step, so the first screen holds the person's own numbers (LIVE1B-086: a 375px checklist came first); the whole list is on each space's home */}
       <FreeChangeNotice line /><PromoCountdown /><FirstSteps compact />
       {shown.length === 0 ? (
-        <EmptyState title="Every card is hidden" action={{ label: "Show the cards", onClick: () => { change(DEFAULT_LAYOUT); } }}>Use Customise to choose what My space shows.</EmptyState>
+        <EmptyState title="Every card is hidden" action={{ label: "Show the cards", onClick: () => { change(DEFAULT_LAYOUT); } }}>Use Arrange to choose what My space shows.</EmptyState>
+      ) : holds.tall === null || (noWatch === null && shown.includes("watch") && !slow) ? (
+        // the first visit in this browser: the board waits for the holdings, so nothing under them moves when they turn out to be many or none
+        <Card className="mine-first"><Skeleton label="Opening My space" lines={6} /></Card>
       ) : (
-        <div className="mine-grid">
+        <div className="mine-grid mine-card" data-arrange="off">
           {shown.map((id) => <div key={id} className="mine-slot" data-card={id} data-span={spans[id]}>{cardFor(id)}</div>)}
         </div>
       )}
@@ -150,33 +169,30 @@ function CustomisePanel({ layout, onChange, onDone }: { layout: Layout; onChange
     onChange({ ...layout, order });
   };
   const toggle = (id: CardId) => onChange({ ...layout, hidden: layout.hidden.includes(id) ? layout.hidden.filter((x) => x !== id) : [...layout.hidden, id] });
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) onDone(); };
-    document.addEventListener("keydown", esc);
-    return () => document.removeEventListener("keydown", esc);
-  }, [onDone]);
+  const larger = (id: CardId) => onChange({ ...layout, wide: layout.wide?.includes(id) ? layout.wide.filter((x) => x !== id) : [...(layout.wide ?? []), id] });
   return (
-    <Card id="mine-customise" label="Customise My space">
-      <CardHead title="Customise My space" info="Choose which cards show and put them in your order. It is kept with your account, so your phone and laptop show the same My space. On a wide screen, cards share a row when they fit."
-        actions={<><button type="button" className="btn quiet sm" onClick={() => onChange(DEFAULT_LAYOUT)}>Reset</button><button type="button" className="btn sm" onClick={onDone}>Done</button></>} />
+    <div id="mine-customise">
+      <p className="k-note">Choose which cards show, in your order, and which take a whole row on a wide screen. It is kept with your account, so your phone and laptop show the same My space.</p>
       <ul className="mine-custom">
         {layout.order.map((id, i) => (
           <li key={id}>
             <label className="k-check"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={() => toggle(id)} /> {label(id)}</label>
             <span className="mine-move">
+              {id !== "markets" && id !== "saved" && <button type="button" className="btn quiet sm mine-larger" aria-pressed={!!layout.wide?.includes(id)} aria-label={`${label(id)} on a whole row`} onClick={() => larger(id)}>Larger</button>}
               <button type="button" className="btn quiet sm" aria-label={`Move ${label(id)} up`} disabled={i === 0} onClick={() => move(id, -1)}>↑</button>
               <button type="button" className="btn quiet sm" aria-label={`Move ${label(id)} down`} disabled={i === layout.order.length - 1} onClick={() => move(id, 1)}>↓</button>
             </span>
           </li>
         ))}
       </ul>
-    </Card>
+      <div className="mine-custom-end"><button type="button" className="btn quiet sm" onClick={() => onChange(DEFAULT_LAYOUT)}>Reset</button><button type="button" className="btn sm" onClick={onDone}>Done</button></div>
+    </div>
   );
 }
 
 /** Release 225: a card whose read failed says so and offers it again. It said "Nothing added yet", "No holdings yet" or "None running" to people
  * who had them, for the seconds a release or a busy source answered with an error. */
-function CardFailed({ testId, title, what, retry }: { testId: string; title: string; what: string; retry: () => void }) {
+export function CardFailed({ testId, title, what, retry }: { testId: string; title: string; what: string; retry: () => void }) {
   return (
     <Card testId={testId}>
       <CardHead title={title} />
@@ -186,10 +202,11 @@ function CardFailed({ testId, title, what, retry }: { testId: string; title: str
 }
 
 /** One read for a card: null while it is on its way, "failed" when it didn't come back, with a way to ask again. */
-function useCardRead<T>(path: string): [T | null | "failed", (f: (cur: T | null | "failed") => T | null | "failed") => void, () => void] {
+export function useCardRead<T>(path: string | null): [T | null | "failed", (f: (cur: T | null | "failed") => T | null | "failed") => void, () => void] {
   const [v, setV] = useState<T | null | "failed">(null);
   const [tries, setTries] = useState(0);
   useEffect(() => {
+    if (!path) return;
     let live = true;
     api<T>(path).then((x) => { if (live) setV(x as never); }).catch(() => { if (live) setV("failed"); });
     return () => { live = false; };
@@ -251,37 +268,63 @@ function HistoryPlaceholder() {
   return <p className="k-note k-muted" data-testid="mine-nw-placeholder">The history chart is on the Basic plan. <PlanInline /></p>;
 }
 
-/* ---------- today's P&L ---------- */
-type Holdings = { rows: unknown[]; totals: { value: number; day: number | null; day_pct: number | null; count: number; no_cost?: { count: number; symbols: string[] } | null }; prices_at?: string | null; updated_at: string | null;
+/* ---------- your holdings ---------- */
+const HELD_KEY = "stratlab.mine.held";       // whether this account had holdings when last seen here, for the room the card takes while they are read
+const kept = (key: string, uid: string | undefined): boolean | null => { try { const v = localStorage.getItem(key); return uid && v?.startsWith(`${uid}:`) ? v.endsWith(":1") : null; } catch { return null; } };
+const heldBefore = (uid: string | undefined) => kept(HELD_KEY, uid);
+const WATCH_KEY = "stratlab.mine.watched";       // the same of the watchlist: an empty one takes a whole row
+const watchBefore = (uid: string | undefined) => { const had = kept(WATCH_KEY, uid); return had === null ? null : !had; };
+export type Holdings = { rows: HoldRow[]; totals: { value: number; pnl?: number | null; pnl_pct?: number | null; day: number | null; day_pct: number | null; count: number; session?: string | null; no_cost?: { count: number; symbols: string[] } | null }; prices_at?: string | null; updated_at: string | null;
   us?: { day: number | null; in_total?: boolean } | null; usd_inr?: number | null };
 
-function PnlCard() {
-  const { markets } = useApp();
-  const [h, setH, again] = useCardRead<Holdings>("/holdings");
+/** Data from an earlier day is never said as today's: out of hours the change is the last session's. */
+export const isFresh = (h: Holdings) => !h.prices_at || dayIn(h.prices_at) === dayIn(new Date());
+
+/** The holdings, read once for the page. `tall`: the card needs room for its chart (null: not known yet). */
+function useHoldings(on: boolean, uid: string | undefined) {
+  const [h, setH, again] = useCardRead<Holdings>(on ? "/holdings" : null);
   // the day's change and the prices' time again each minute while the stocks' markets trade; a read that fails keeps the last (LIVE-1)
   const live = useMarketsLive(["IN", "US"]);
   useLiveRefresh(live && h !== null && h !== "failed" && h.rows.length > 0, () => { api<Holdings>("/holdings").then((x) => setH(() => x)).catch(() => undefined); });
-  if (h === null) return <Card testId="mine-pnl"><Skeleton label="Reading your holdings" lines={5} /></Card>;
-  if (h === "failed") return <CardFailed testId="mine-pnl" title="Your P&L" what="Your holdings" retry={again} />;
+  useEffect(() => { if (h && h !== "failed" && uid) try { localStorage.setItem(HELD_KEY, `${uid}:${h.rows.length ? 1 : 0}`); } catch { /* private mode: asked again next time */ } }, [h, uid]);
+  const tall = !on ? false : h === null ? heldBefore(uid) : h !== "failed" && h.rows.length > 0;
+  return { h, again, tall };
+}
+
+const tone = (v: number | null) => (v ? (v > 0 ? "k-up" : "k-down") : undefined);
+const signedInr = (v: number) => (v > 0 ? "+" : "") + inr(v);
+
+function PnlCard({ h, again, tall, later }: ReturnType<typeof useHoldings> & { later: boolean }) {
+  const { markets } = useApp();
+  const [history, setHistory] = useState<HoldHistory | null>(null), [noDays, setNoDays] = useState(false), [p, setP] = usePersisted("stratlab.mine.span", "ytd");
+  const some = !!h && h !== "failed" && h.rows.length > 0;
+  useEffect(() => { if (later && some) api<HoldHistory>("/holdings/history").then(setHistory).catch(() => setNoDays(true)); }, [later, some]);
+  const all = useMemo(() => (some ? daysOf(history, h.rows, rateOf(h.usd_inr), h.totals.session) : null), [history, h, some]);
+  const times = all?.days ?? [], span = !times.length || isSpan(p, times) ? p : "all";       // until the days are read the pick says the one kept
+  const d = useMemo(() => { if (!all) return null; const c = cutSpan(all.days.map((day) => ({ day })), span); return c.length > 1 ? between(all, c[0].day, c[c.length - 1].day) : all; }, [all, span]);
+  if (h === null) return <Card testId="mine-pnl" className={tall ? undefined : "mine-none"}><Skeleton label="Reading your holdings" lines={5} />{tall && <div className="mine-chart" />}</Card>;
+  if (h === "failed") return <CardFailed testId="mine-pnl" title="Your holdings" what="Your holdings" retry={again} />;
   if (!h.rows.length) {
     return (
       <Card testId="mine-pnl">
-        <CardHead title="Your P&L" />
-        <Stat label="Today" value="No holdings yet" note="How your stocks moved today shows here once you bring in your holdings file." />
+        <CardHead title="Your holdings" />
+        <Stat label="Worth now" value="No holdings yet" note="What your stocks are worth and how they moved today show here once you bring in your holdings file." />
         <div><Link className="btn sm" to="/holdings">Add your holdings</Link></div>
       </Card>
     );
   }
-  const day = h.totals.day;
-  // data from an earlier day is never titled "Today": out of hours the change is the last session's
-  const fresh = !h.prices_at || dayIn(h.prices_at) === dayIn(new Date());
+  const day = h.totals.day, gain = h.totals.pnl;
   return (
     <Card testId="mine-pnl">
-      {/* one short title, the day in the figure's label, as Net worth ("What you own…") and Paper sessions ("Running now") beside it: "Last
-          session's P&L" wrapped at 1280 and pushed Open onto a line of its own, so this card stood 77px taller than both (CI UI checker R13) */}
-      <CardHead title="Your P&L" actions={<Link className="btn quiet sm" to="/holdings" aria-label="Open holdings">Open</Link>} />
-      <Stat label={`${fresh ? "Today" : "Last session"} · ${h.totals.count} stock${h.totals.count === 1 ? "" : "s"}`} value={day == null ? "–" : signedInrCompact(day)} tone={day == null || day === 0 ? undefined : day > 0 ? "up" : "down"}
-        note={day == null ? "The day's change needs prices, which are not in yet." : h.totals.day_pct != null ? <>Holdings <Signed value={day}>{pct(h.totals.day_pct, 2)}</Signed></> : undefined} />
+      <CardHead title="Your holdings" actions={<><SpanPick label="Period" times={times} options={offeredRanges(times)} value={span} fallback="ytd" onChange={setP} testId="mine-period" /><Link className="btn quiet sm" to="/holdings" aria-label="Open holdings">Open</Link></>} />
+      <Stat label={`Worth now · ${h.totals.count} stock${h.totals.count === 1 ? "" : "s"}`} value={inr(h.totals.value)}
+        note={<>{gain != null && <><b className={tone(gain)}>{signedInr(gain)}{h.totals.pnl_pct != null && ` (${pct(h.totals.pnl_pct, 1)})`}</b> since bought, </>}
+          {day == null ? "The day's change needs prices, which are not in yet." : <b className={tone(day)}>{signedInr(day)}{h.totals.day_pct != null && ` (${pct(h.totals.day_pct, 2)})`} {isFresh(h) ? "today" : "in the last session"}</b>}</>} />
+      <div className="mine-chart">
+        {d ? <Lines days={d.days} fmt={(v) => inr(v)} mark={(v) => inrCompact(v)} testId="mine-lines" label="What your holdings are worth, day by day, against the money put in"
+          lines={[{ id: "value", name: "Worth", text: "Worth", values: d.value, tone: "s1", fill: true }, { id: "cost", name: "Money put in", text: "Put in", values: d.cost, tone: "muted", dash: true }]} />
+          : history || noDays ? <p className="k-note k-muted">{noDays ? "The past days couldn't be read just now." : "No past days to draw yet: daily closes are stored after each session."}</p> : <PictureWait high={180} label="Reading the past days" />}
+      </div>
       {/* the US part of the day named, live or at its close, as Holdings and Money say it (R7O-012) */}
       {(() => { const note = usTodayNote(markets, h.us, h.usd_inr); return note && <p className="k-note" data-testid="mine-us-today"><NoBreak text={note} /></p>; })()}
       {/* a stock with a price but no buy price is in the day's change, not in the value and gain or loss (R3D) */}
@@ -315,8 +358,8 @@ function PaperCard() {
       {/* the title alone on its line, as in the no-sessions card, with Open under the figure: "Paper sessions" wrapped beside Open at 1440
           (LIVE10A-026) and, kept on one line, ran 20px into it at 1280 (CI UI checker, Release 63) */}
       <CardHead title="Paper sessions" />
-      <Stat label="Running now" value={running.length ? `${running.length} running` : "None running"}
-        note={[names, ...notRunning(rows)].filter(Boolean).join(" · ") || undefined} />
+      {running.length ? <PaperFigures running={running} note={[names, ...notRunning(rows)].filter(Boolean).join(" · ")} />
+        : <Stat label="Running now" value="None running" note={notRunning(rows).join(" · ") || undefined} />}
       <div><Link className="btn quiet sm" to="/paper">Open paper sessions</Link></div>
     </Card>
   );
@@ -403,10 +446,10 @@ function ComingCard({ rows, retry }: { rows: Up[] | null | "failed"; retry: () =
               return (
                 <li key={u.key} className="mine-tl-i">
                   {/* the day and its weekday are read together, ahead of the title (LIVE1C-091: "Fri 3 Nov NIFTY weekly expiry" with the chip's "Tue" read after it) */}
-                  <span className="dt" aria-hidden="true"><b>{d.d}</b>{d.m}</span>
+                  <span className={`dt${u.tone === "warn" ? " warn" : ""}`} aria-hidden="true"><b>{d.w} {d.d}</b>{d.m}</span>
                   <span className="body"><span className="sr-only">{d.w} {d.d} {d.m}: </span>{u.to ? <Link to={u.to}><b>{u.title}</b></Link> : <b>{u.title}</b>}{u.detail && <span className="k-stat-d" title={u.detail}>{firstSentence(u.detail)}</span>}</span>
-                  {/* every row gives its weekday; a tax date keeps its colour (and says so to a screen reader) (R48-011) */}
-                  <Badge tone={u.tone === "warn" ? "warn" : "plain"} dot={false}><span aria-hidden="true">{d.w}</span>{u.tone === "warn" && <span className="sr-only"> · {u.tag} date</span>}</Badge>
+                  {/* a tax date keeps its colour, and says so to a screen reader (R48-011) */}
+                  {u.tone === "warn" && <span className="sr-only"> · {u.tag} date</span>}
                 </li>
               );
             })}
@@ -421,7 +464,7 @@ function ComingCard({ rows, retry }: { rows: Up[] | null | "failed"; retry: () =
 /* ---------- the watchlist today ---------- */
 type Mover = { region: Region; symbol: string; name: string | null; q: Quote | null };
 
-function WatchCard() {
+function WatchCard({ later }: { later: boolean }) {
   const { items, failed, retry } = useWatchlist();
   const { markets, me } = useApp();
   // the last rows this card showed for this account: painted at once, said as the earlier read, until today's arrive (LIVE9B-010)
@@ -449,6 +492,18 @@ function WatchCard() {
     read(items).then((m) => { if (live) { setMovers(m); keepMovers(me?.id, m); } });
     return () => { live = false; };
   }, [items, read]);
+  // the past year of each, from the stored daily closes, after the page has painted
+  const [facts, setFacts] = useState<Partial<Record<Region, WatchFacts | null>>>({});
+  useEffect(() => {
+    if (!later || !items?.length) return;
+    let live = true;
+    for (const r of ["IN", "US"] as Region[]) {
+      const syms = items.filter((w) => w.region === r).map((w) => w.symbol);
+      if (syms.length) api<WatchFacts>(`/research/watchlist/facts?region=${r}&symbols=${encodeURIComponent(syms.join(","))}`).then((x) => { if (live) setFacts((f) => ({ ...f, [r]: x })); }).catch(() => { if (live) setFacts((f) => ({ ...f, [r]: null })); });
+    }
+    return () => { live = false; };
+  }, [items, later]);
+  const past = (m: Mover) => { const f = facts[m.region]; if (f === undefined) return undefined; const r = f ? rowOf(m, f, m.q) : null; return r && r.line.length > 20 ? { name: r.name, line: r.line, year: moveOf(r, "y1", f!.days) } : null; };
   const on = useRef(true);
   useEffect(() => { on.current = true; return () => { on.current = false; }; }, []);
   const trading = useMarketsLive(["IN", "US"]);
@@ -471,12 +526,16 @@ function WatchCard() {
         ) : (
           <>
           {earlier && <p className="k-note k-muted" role="status" data-testid="mine-movers-earlier">As read {asOf(earlier.at, { year: false })}; today's prices are on their way.</p>}
+          <p className="mine-mv-head" aria-hidden="true"><span /><span className="sp" /><span>Price</span><span>Day</span><span>Year</span></p>
           <ScrollList label="Your watchlist, every stock" testId="mine-watch-list"><ul className={`mine-movers${earlier ? " k-muted" : ""}`}>
             {rows.map((m) => (
               <li key={`${m.region}-${m.symbol}`}>
-                <Link to={`/research/${m.region}/${encodeURIComponent(m.symbol)}`}><b>{m.symbol}</b>{m.name && <span className="k-stat-d">{m.name}</span>}</Link>
+                <Link to={`/research/${m.region}/${encodeURIComponent(m.symbol)}`}><b>{m.symbol}</b>{(m.name || past(m)?.name) && <span className="k-stat-d">{m.name || past(m)?.name}</span>}</Link>
+                {(() => { const y = past(m); return <>
+                <span className="sp">{y && <Spark values={y.line} height={24} tone={(y.year ?? 0) < 0 ? "down" : "up"} label={`${m.symbol}, the past year`} />}</span>
                 <span className="px">{m.q ? price(m.q.price, m.region === "US" ? "USD" : "INR") : <span className="k-muted" title="No price yet">–</span>}</span>
-                {m.q ? <Delta value={m.q.change_pct}>{pct(m.q.change_pct, 2)}</Delta> : <span className="k-note k-muted">No price yet</span>}
+                {m.q ? <span className={`mv ${tone(m.q.change_pct ?? 0) ?? ""}`}><span className="sr-only">On the day </span>{pct(m.q.change_pct, 2)}</span> : <span className="k-note k-muted">No price yet</span>}
+                <span className={`mv ${tone(y?.year ?? 0) ?? ""}`}>{y === undefined ? "…" : y?.year == null ? "–" : <><span className="sr-only">Over a year </span>{pct(y.year, 1)}</>}</span></>; })()}
                 {/* VR2-004: a row names its day only when the rows' days differ (India and the US can be on different sessions) */}
                 {!sameDay && (() => { const d = day(m); return d && <span className="k-note" data-testid="mine-mover-day"> {fmtDate(d, { weekday: true, year: false })}</span>; })()}
               </li>

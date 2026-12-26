@@ -154,7 +154,7 @@ class DocStore:
     def search(self, q: str, region: str, symbols: list[str] | None = None, kinds: list[str] | None = None,
                sectors: list[str] | None = None, frm: str | None = None, to: str | None = None, limit: int = QUERY_ROWS) -> dict:
         """The best-matching passages: {"rows": [(doc_id, n, page, rank, filed_at ISO)], "by_date": the query matches so much
-        that it was ordered by date (newest first) instead of by rank}. One statement, at most TIMEOUT_MS."""
+        that it was ordered by date (newest first) instead of by rank, or that ranking them took longer than TIMEOUT_MS}."""
         where, args = ["c.tsv @@ q.tq", "c.region = %(region)s"], {"q": q, "region": region, "limit": limit}
         if symbols:
             where.append("c.symbol = any(%(symbols)s)")
@@ -172,15 +172,25 @@ class DocStore:
             where.append("c.filed_at <= %(to)s")
             args["to"] = to
         body = f"from doc_chunks c, (select websearch_to_tsquery('english', %(q)s) tq) q where {' and '.join(where)}"
+        from psycopg.errors import QueryCanceled
         with self._conn() as c, c.transaction():
             c.execute(f"set local statement_timeout = {int(TIMEOUT_MS)}")
             plan = c.execute(f"explain (format json) select 1 {body}", args).fetchone()[0]
             estimate = _plan_rows(plan)
-            by_date = estimate > COMMON
-            order = "c.filed_at desc, c.doc_id desc, c.n" if by_date else "r desc, c.filed_at desc, c.doc_id desc, c.n"
-            rank = "0.0" if by_date else "ts_rank_cd(c.tsv, q.tq)"
-            rows = c.execute(f"select c.doc_id, c.n, c.page, {rank} r, c.filed_at {body} order by {order} limit %(limit)s", args).fetchall()
+            by_date, rows = estimate > COMMON, None
+            if not by_date:
+                try:
+                    with c.transaction():           # a savepoint: a ranking that ran out of time leaves the connection fit to ask again
+                        rows = self._matches(c, "ts_rank_cd(c.tsv, q.tq)", body, "r desc, c.filed_at desc, c.doc_id desc, c.n", args)
+                except QueryCanceled:
+                    by_date = True                  # 26 Dec ("capacity" alone, live): too many matches to rank in the time a search has
+            if rows is None:
+                rows = self._matches(c, "0.0", body, "c.filed_at desc, c.doc_id desc, c.n", args)
         return {"rows": [(int(d), int(n), p, float(r), _iso(f)) for d, n, p, r, f in rows], "by_date": by_date}
+
+    @staticmethod
+    def _matches(c, rank: str, body: str, order: str, args: dict) -> list[tuple]:
+        return c.execute(f"select c.doc_id, c.n, c.page, {rank} r, c.filed_at {body} order by {order} limit %(limit)s", args).fetchall()
 
     def headlines(self, q: str, keys: list[tuple[int, int]]) -> dict[tuple[int, int], str]:
         """Each passage's short extract around the match (ts_headline: at most 2 fragments of up to 35 words, the matched

@@ -1,0 +1,13 @@
+/* the Alerts page (AlertsPage.tsx) and its picture */
+.alert-pic .viz-axis, .alert-pic .viz-axis-zero { --viz-name: 190px; --viz-val: 230px; } .alert-pic .viz-axis li { min-height: 30px; }
+.alert-pic .viz-axis-v { font-weight: 500; } .alert-pic .viz-axis-v .alert-what { color: var(--muted); font-weight: 400; }
+.alert-group + .alert-group { margin-top: var(--s3); } .alert-none { min-height: 90px; display: grid; align-content: center; }
+.alert-opening { display: grid; align-content: center; min-height: 380px; }
+.alert-foot { padding: 14px 24px 18px; border-top: 1px solid var(--line); display: grid; gap: 4px; } .alert-foot > p { margin: 0; }
+.alert-tags { display: inline-flex; gap: 4px; flex-wrap: wrap; vertical-align: middle; } .alert-name { max-width: 200px; }
+.alert-words { display: inline-block; max-width: 42ch; white-space: normal; } .alert-words .k-sub-line { white-space: normal; }
+.alert-near { font-weight: 650; color: var(--blue); }
+.alert-acts { display: inline-flex; gap: 2px; } .alert-acts .btn { border-color: transparent; background: none; }
+@media (max-width: 640px) { .alert-foot { padding: 12px 16px 14px; } .alert-pic .viz-axis, .alert-pic .viz-axis-zero { --viz-name: 88px; --viz-val: 128px; } .alert-pic .viz-axis li { gap: 8px; min-height: 32px; } .alert-words { max-width: none; } .alert-acts .btn { border-color: var(--field-line); } .alert-acts { gap: 8px; } }
+@container (max-width: 719px) { #list .alert-acts .btn { padding-inline: 6px; } #list .has-narrow .k-table :is(th, td), #fired .has-narrow .k-table :is(th, td), #list .k-table :is(th, td) { padding-inline: 6px; } #list .alert-name { max-width: 130px; } }
+.alert-held tbody { visibility: hidden; }

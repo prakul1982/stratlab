@@ -1,0 +1,13 @@
+/* columns filled from the foot (FillColumns.tsx) */
+.viz-fill { flex: 1 1 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px 16px; min-height: 260px; margin: 0; padding: 0; list-style: none; }
+/* a word under one name lifts every column alike */
+.viz-fill > li { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+.viz-fill-w { position: relative; margin-top: 26px; } .viz-fill-w > * { position: absolute; left: 0; right: 0; bottom: 0; }
+.viz-fill-w .whole { border-radius: 5px; background: var(--dash); opacity: .55; }
+.viz-fill-w .part { border-radius: 5px; background: var(--blue); } .viz-fill-w .line { border-top: 2px solid var(--ink); }
+.viz-fill-w b { font-size: 13px; font-style: normal; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.viz-fill-w .part b { display: block; padding-top: 9px; text-align: center; color: var(--on-ink); }
+.viz-fill-w .part[data-low] b { position: absolute; left: 0; right: 0; bottom: 100%; padding: 0 0 5px; color: var(--ink); }
+.viz-fill-w .top b { position: absolute; left: 0; right: 0; bottom: calc(100% + 7px); text-align: center; color: var(--ink); }
+.viz-fill-n { display: grid; align-content: start; justify-items: center; text-align: center; gap: 2px; font-size: 13px; color: var(--muted); } .viz-fill-n small { font-size: 12.5px; }
+@media (max-width: 640px) { .viz-fill { gap: 8px; min-height: 220px; } .viz-fill-w b { font-size: 12px; letter-spacing: -.02em; } }

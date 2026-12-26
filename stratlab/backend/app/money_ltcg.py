@@ -1,6 +1,6 @@
 """The long-term gains exemption on listed shares (section 112A): how much of this financial year's ₹1.25 lakh has
 been used by the long-term gains already realised, what is left, the unrealised long-term gain on each open lot at the
-latest price, and the open lots that turn long-term in the next 30, 60 or 90 days.
+latest price, and every open short-term lot with the day it turns long-term (counted for the next 30, 60 and 90 days).
 
 Worked out from the same open lots and realised sales as the tax report (tax_lots.compute), with grandfathering for
 shares held on 31 Jan 2018 and the capital losses brought forward from earlier years in the files, as the report sets
@@ -64,8 +64,6 @@ def tracker(c: dict, quotes: dict[str, dict], today: str, full: bool = True) -> 
         lt = T.long_term(lot["d"], today)
         start = T.long_from(lot["d"])
         days_left = (date.fromisoformat(start) - t).days
-        if not lt and days_left > WINDOWS[-1]:
-            continue
         if not price:
             unpriced += 1
             continue
@@ -76,7 +74,7 @@ def tracker(c: dict, quotes: dict[str, dict], today: str, full: bool = True) -> 
             row["text"] = f"If sold today, the long-term {'gain' if gain >= 0 else 'loss'} would be {T.money(abs(gain))}."
             long_rows.append(row)
         else:
-            window = next(w for w in WINDOWS if days_left <= w)
+            window = next((w for w in WINDOWS if days_left <= w), 366)          # Release 246: every short-term lot, each with its days; the page picks how far ahead
             soon.append({**row, "long_from": start, "days_left": days_left, "window": window,
                          "text": (f"Long-term from {date.fromisoformat(start).strftime('%-d %b %Y')}. At today's price the "
                                   f"{'gain' if gain >= 0 else 'loss'} is {T.money(abs(gain))}, which would be short-term if sold before then.")})

@@ -117,14 +117,13 @@ test.describe("centre alignment", () => {
     const [token, id, email] = phone ? ["site83-1", "u-site83-1", "site831@example.com"] : ["site83-0", "u-site83-0", "site830@example.com"];
     expect((await request.delete(`${API}/money/mutual-funds`, { headers: { Authorization: `Bearer ${token}` } })).ok()).toBeTruthy();
     if (!phone) await page.setViewportSize({ width: 1000, height: 900 });        // the owner's Safari window
-    await open(page, "/money/mutual-funds", "Your mutual funds, in one place", sessionAs(token, id, email));
+    await open(page, "/money/mutual-funds", "Your mutual funds", sessionAs(token, id, email));
     await settle(page);
     await page.locator("input[type=file]").setInputFiles(MF + "synthetic_cas.pdf");
     await page.getByLabel("PDF password").fill("ABCDE1234F");
     await page.getByRole("button", { name: "Read my funds" }).click();
     await expect(page.getByText(/transactions and .* stamp duty or tax lines added/)).toBeVisible({ timeout: 60_000 });
-    const fold = page.getByRole("button", { name: /^Your schemes/ });
-    if ((await fold.getAttribute("aria-expanded")) === "false") await fold.click();
+    // (changed on purpose, web246: the list of schemes is always open under the picture)
     const flexi = page.getByRole("list", { name: "Schemes" }).getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
     await flexi.locator("summary").click();
     await expect(flexi.getByText("What you hold")).toBeVisible();
@@ -158,12 +157,11 @@ test.describe("centre alignment", () => {
     const r = await request.post(`${API}/tax/import?filename=trades.csv`, { headers: { ...h, "Content-Type": "application/octet-stream" }, data: Buffer.from(csv) });
     expect(r.ok()).toBeTruthy();
     await page.setViewportSize({ width: 1000, height: 900 });
-    await open(page, "/tax-report", "Capital gains on your shares", sessionAs(token, "u-site85-0", "site850@example.com"));
+    await open(page, "/tax-report", "Capital gains tax", sessionAs(token, "u-site85-0", "site850@example.com"));
     await settle(page);
-    await page.getByRole("combobox", { name: "Financial year" }).selectOption("2025");
+    await page.getByRole("combobox", { name: "Tax year" }).selectOption("2025");
     const sales = page.locator(".k-tbl-wrap").filter({ has: page.getByRole("table", { name: "Realised sales" }) });
     await expect(sales.getByText(/PARAG PARIKH/)).toBeVisible();
-    const more = page.getByTestId("cols-tax-sales");
     const cut = () => sales.evaluate((w) => {
       const box = w.getBoundingClientRect(), out: string[] = [];
       if (w.scrollWidth > w.clientWidth + 1) out.push(`table ${w.scrollWidth} px in its ${w.clientWidth} px box`);
@@ -179,21 +177,19 @@ test.describe("centre alignment", () => {
     });
     for (const w of [1000, 1280, 1600]) {
       await page.setViewportSize({ width: w, height: 900 });
-      for (const on of [false, true]) {
-        if ((await more.getAttribute("aria-pressed")) !== String(on)) await more.click();
-        await page.waitForTimeout(400);
-        await sales.scrollIntoViewIfNeeded();
-        await shot(page, `tax-sales-${w}-${on ? "more" : "fewer"}`);
-        expect(await cut(), `at ${w}px, More columns ${on ? "on" : "off"}`).toEqual([]);
-        expect(await misaligned(page), `at ${w}px, More columns ${on ? "on" : "off"}`).toEqual([]);
-      }
+      // (changed on purpose, web246: the redesigned page, every column at once, two of them left out where the table is under 900 px, and no More columns)
+      await page.waitForTimeout(400);
+      await sales.scrollIntoViewIfNeeded();
+      await shot(page, `tax-sales-${w}`);
+      expect(await cut(), `at ${w}px`).toEqual([]);
+      expect(await misaligned(page), `at ${w}px`).toEqual([]);
     }
-    // every figure still there: the purchase day under the sale's with More columns on, the cost under the sale amount
-    await expect(sales.getByText("bought 10 Apr 2023")).toBeVisible();
-    await expect(sales.getByText(/^cost ₹65,4\d\d/)).toBeVisible();
+    // every figure still there: the purchase day in its own column, the cost under the cost a share
+    await expect(sales.getByText("10 Apr 2023")).toBeVisible();
+    await expect(sales.getByText(/^₹65,4\d\d in all/)).toBeVisible();
   });
 
-  for (const [path, ready, file] of [["/holdings", "My Holdings", "holdings"], ["/money/net-worth?open=all", "Net worth", "net-worth"], ["/tax-report", "Capital gains on your shares", "tax-report"]] as const) {
+  for (const [path, ready, file] of [["/holdings", "My Holdings", "holdings"], ["/money/net-worth?open=all", "Net worth", "net-worth"], ["/tax-report?open=all", "Capital gains tax", "tax-report"]] as const) {
     test(`${file}: every table row and fold row centred`, async ({ page }, info) => {
       if (info.project.name !== "phone") await page.setViewportSize({ width: 1280, height: 900 });
       await open(page, path, ready, session);

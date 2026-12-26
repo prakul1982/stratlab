@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // VR-5 (28 Oct 2026): what a harsh phone-first visual review found, checked on the drawn pages. Each test sets its own width (390 or 360),
 // so it is the same on the desktop and phone projects.
@@ -24,6 +25,7 @@ const noSideways = async (page: Page) => {
 test("VR5-006: Holdings' four totals are one table on a phone, and the breadth card's three go 2 + 1, not one under another", async ({ page }) => {
   await open(page, "/holdings", ADMIN, 390);
   // TABLE-SWEEP (owner, 29 Oct): the four totals are rows of one table now (they were four tiles, two across on a phone)
+  await openRow(page, "h-summary");               // (changed on purpose, Release 246: a page's tables start closed under its picture)
   const totals = page.locator("#h-summary").getByRole("table", { name: "Where your stocks stand" });
   await expect(totals).toBeVisible({ timeout: 30_000 });
   await expect(totals.locator("tbody tr")).toHaveCount(4);
@@ -182,6 +184,7 @@ test("VR5-owner-1: a list of six or fewer has no See all", async ({ page, reques
 // its change under it), not a half-width table of four rows with an empty half beside it
 test("Holdings' totals on a laptop are one row across the card, nothing empty beside them", async ({ page }) => {
   await open(page, "/holdings", ADMIN, 1280);
+  await openRow(page, "h-summary");               // (changed on purpose, Release 246: a page's tables start closed under its picture)
   const totals = page.locator("#h-summary").getByRole("table", { name: "Where your stocks stand" });
   await expect(totals).toBeVisible({ timeout: 30_000 });
   await expect(totals.locator("tbody tr")).toHaveCount(1);

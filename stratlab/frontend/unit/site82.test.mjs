@@ -43,7 +43,10 @@ test("LIVE19B-006: the options builder draws its controls from the first frame a
 });
 
 test("LIVE19B-007: holdings' import card waits for the sectors and positions, so nothing under the second loading card moves", () => {
-  assert.match(read("src/pages/HoldingsPage.tsx"), /\{view && rows\.length > 0 && actionsReady && importPart\}/);
+  // (updated on purpose, Release 246, the calm rule: with holdings the import is a box under its button in the title row, so it can move nothing; only an empty account has it on the page)
+  const page = read("src/pages/HoldingsPage.tsx");
+  assert.match(page, /\{empty && \(<>\s*<Card id="h-import">/);
+  assert.match(page, /const ready = !!view && !!t && some && actionsReady;/);
 });
 
 test("LIVE19B-009: a whole page's plan note waits for the page's title, so the scan page draws one lock message once", () => {

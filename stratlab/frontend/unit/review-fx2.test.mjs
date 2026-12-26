@@ -39,7 +39,7 @@ test("RC2B-002: no Money page opens on a year another page remembered", async ()
   assert.doesNotMatch(fy, /localStorage|savedFy|rememberFy/);
   assert.doesNotMatch(read("src/lib/useFy.ts"), /rememberFy|useEffect/);
   for (const f of ["src/pages/TaxReportPage.tsx", "src/pages/money/TaxToolsPage.tsx", "src/pages/money/ItrExportPage.tsx", "src/pages/money/UsTaxPage.tsx",
-    "src/pages/money/MutualFundsPage.tsx", "src/pages/SpaceHomes.tsx"]) assert.doesNotMatch(read(f), /rememberFy|savedFy/, f);
+    "src/pages/money/MutualFundsPage.tsx", "src/pages/MoneyHome.tsx"]) assert.doesNotMatch(read(f), /rememberFy|savedFy/, f);
   const { pickFy, openFy } = await import("../src/lib/fy.ts");
   const years = [2026, 2025, 2024];
   // 26 Oct 2026: the tax is in FY 2025-26 (the year being filed); FY 2024-25 was picked elsewhere and is not carried here
@@ -55,7 +55,7 @@ test("RC2B-003, RC2B-004: no late fee for a year with no return; one headline fi
   // (changed on purpose, Release 225: never "no return is needed" from the income alone; the law's other tests are backend app/return_duty.py, section 139(1)'s provisos and rule 12AB)
   assert.match(src, /payable\.return\.text/); assert.doesNotMatch(src, /No return is needed/);
   assert.match(src, /plus 234A, 234B and 234C\{payable\.fee_234f \? " and the 234F late fee" : ""\}/);
-  assert.match(src, /const rounds = t\.rounded != null && t\.rounded\.tax !== Math\.round\(t\.total\);/);
+  assert.match(src, /rounds = t\.rounded != null && t\.rounded\.tax !== Math\.round\(t\.total\)/);
   assert.doesNotMatch(src, /value=\{<a className="link" href="#tax-total">\{inr\(t\.total\)\}<\/a>\}/);
   const tools = read("src/pages/money/TaxToolsPage.tsx");
   assert.match(tools, /data-testid="payable-return"/);
@@ -94,7 +94,7 @@ test("RC2B-017, RC2B-048: the ITR page says the lock once and the year is not a 
 });
 
 test("RC2B-018: a saved amount is written 20,00,000 in its box", () => {
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = read("src/components/TaxIncome.tsx");          // (moved on purpose, Release 246: one form for the report and Tax tools)
   assert.match(src, /toLocaleString\("en-IN", \{ maximumFractionDigits: 2 \}\)/);
   assert.match(src, /useState\(v\.saved && v\.other \? grouped\(v\.other\) : ""\)/);
   assert.match(src, /onBlur=\{\(\) => setOther\(regroup\)\}/);
@@ -123,7 +123,8 @@ test("RC2B-024: the floating rate bond is a row of the small savings table", () 
 });
 
 test("RC2B-040, RC2B-041, RC2B-043, RC2B-044: the cards of Money home and the calendar end together, and the add forms use the row", () => {
-  assert.match(read("src/pages/SpaceHomes.tsx"), /className="grid2 space-panels money-panels">\s*<HoldingsSummary \/>/);
+  // (changed on purpose, Release 246: the two are halves of one picture card, so they end together)
+  assert.match(read("src/pages/MoneyHome.tsx"), /className="viz-sides even">\{r\.map/);
   const css = read("src/styles.css");
   assert.match(css, /\.mc-grid \{ align-items: stretch; \}/);
   assert.match(css, /\.us-add > \.k-form \{ grid-template-columns: repeat\(6, minmax\(0, 1fr\)\); \}/);

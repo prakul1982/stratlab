@@ -47,7 +47,8 @@ test("VR3-005: a long label wraps beside its value in a list of rows, the value 
 });
 
 test("VR3-006: the watchlist's Remove sits at the top right of a phone card, not alone on a last row", () => {
-  assert.match(read("src/pages/Research.tsx"), /\{ key: "r", header: "", action: true, corner: true, cell: \(w\) => <button className="btn quiet sm icon-only" aria-label=\{`Remove \$\{w\.symbol\} from your watchlist`\}/);
+  // (updated on purpose, Release 246: a phone's row opens with More, and Set an alert and Remove stand under its figures)
+  assert.match(read("src/pages/WatchlistPage.tsx"), /\{ key: "act", header: "", action: true, phone: false, cell: \(r\) =>[\s\S]*aria-label=\{`Remove \$\{r\.symbol\} from \$\{other \? other\.name : "your watchlist"\}`\}/);
 });
 
 test("VR3-007: the saved-screen email box is level with the name box, its group named for assistive tools only", () => {

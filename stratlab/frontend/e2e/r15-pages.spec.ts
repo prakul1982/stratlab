@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { HOLDINGS_FILES, MF, open, sane, sessionAs } from "./pages-kit";
-import { openRow, rowCount } from "./calm-kit";
+import { holdingsBox, openRow, rowCount } from "./calm-kit";
 
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 
@@ -191,15 +191,17 @@ test("R15 #4: Holdings' import is one row, the upload and a chip a connected bro
   let release: () => void = () => undefined;
   const held = new Promise<void>((ok) => { release = ok; });
   await page.route((u) => u.href.startsWith(API) && u.pathname === "/connect/upstox/refresh", async (r) => { await held; await r.fulfill({ json: { count: 3 } }); });
-  const errors = await open(page, "/holdings", "Import from your broker");
-  const card = page.locator("section.k-card").filter({ has: page.getByRole("heading", { name: "Import from your broker" }) });
+  const errors = await open(page, "/holdings", "What you own");
+  // (changed on purpose, Release 246, the calm rule: with holdings the import is a box under its button in the title row)
+  const card = await holdingsBox(page, "import");
   const upload = card.locator("label.k-upload");
   const up = card.getByTestId("upstox-refresh");
   await expect(up).toContainText("Upstox");
   await expect(card.getByTestId("zerodha-refresh")).toContainText("Zerodha");
   await expect(card.getByTestId("dhan-refresh")).toContainText("Dhan");
   if (info.project.name === "desktop") {
-    const [a, b] = [await upload.boundingBox(), await up.boundingBox()];
+    // (the box is narrower than the page: the first chip is beside the button, the others may wrap under it)
+    const [a, b] = [await upload.boundingBox(), await card.getByTestId("zerodha-refresh").boundingBox()];
     expect(Math.abs((a!.y + a!.height / 2) - (b!.y + b!.height / 2)), "the chips sit on the upload button's row").toBeLessThan(6);
   }
   // no Add / Start again before a file is picked
@@ -251,22 +253,23 @@ test("R15 #7 (item 5): Your schemes: one-line names, one muted note each, Downlo
   expect(added.ok(), await added.text()).toBeTruthy();
   const errors = await open(page, "/money/mutual-funds", "Your schemes", sessionAs(who.token, who.id, who.email));
   const card = page.getByTestId("mf-schemes");
-  const fold = card.getByRole("button", { name: /^Your schemes/ });
+  // (changed on purpose, web246: the list is a card that is always open, its name and its CSV on one line)
+  const fold = card.getByRole("heading", { name: "Your schemes" });
   const csv = card.getByRole("button", { name: /^Download CSV/ });
   await expect(csv).toBeVisible();
   if (info.project.name === "desktop") {
     const [a, b] = [await fold.boundingBox(), await csv.boundingBox()];
     expect(Math.abs((a!.y + a!.height / 2) - (b!.y + b!.height / 2)), "the CSV button is on the head row").toBeLessThan(8);
   }
-  if ((await fold.getAttribute("aria-expanded")) !== "true") await fold.click();
   const flexi = card.getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
   const name = flexi.locator(".mf-name");
   await expect(name).toHaveAttribute("title", "Example Flexi Cap Fund - Direct Plan - Growth");
-  expect(await name.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe("nowrap");
+  // (changed on purpose, Release 249: the name is read whole on a computer too, on a second line when it needs one, and never more than two)
+  expect(await name.evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth + 1 || getComputedStyle(el).textOverflow === "ellipsis", lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) <= 2 }))).toEqual({ cut: false, lines: true });
   // the category and anything to look at: one muted line, not a stack of lines
   await expect(flexi.locator(".k-fold-name .k-sub-line")).toHaveCount(1);
   await expect(flexi.locator(".k-fold-name .k-down")).toHaveCount(0);
-  await expect(card.getByText("What each tax kind means")).toBeVisible();
+  await expect((await openRow(page, "mf-made")).getByRole("list", { name: "What each tax kind means" })).toBeVisible();
   await sane(page, errors);
   await request.delete(`${API}/money/mutual-funds`, { headers: auth });
 });

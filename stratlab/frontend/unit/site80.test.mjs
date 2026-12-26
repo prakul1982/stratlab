@@ -88,11 +88,9 @@ test("LIVE17B-006: with scripts off the sign-in page says its sentence once", as
 test("LIVE17B-004: the tax report on a phone: one width of controls, the year unbroken, one figure as a line", () => {
   const src = read("src/pages/TaxReportPage.tsx"), css = read("src/styles.css");
   assert.match(src, /\{ value: "replace", label: "Start again with this file", short: "Start again" \}/);
-  assert.equal((src.match(/className="tax-controls"/g) ?? []).length, 2);
   assert.match(src, /<CardHead title=\{<>Total tax estimate, <span className="nowrap">\{y\.label\}<\/span><\/>\}/);
-  assert.match(src, /if \(phone && one\) return \(/);
-  assert.match(src, /<Card compact label="The year's tax" className="tax-head-hold">/);      // the placeholder's height: nothing moves
-  assert.match(css, /\.tax-controls > \.k-card-head > \.k-card-actions > \.k-seg, .*\.tax-controls \.k-row > \.k-upload \{ width: 100%; box-sizing: border-box; \}/s);
+  // (changed on purpose, web246: the redesigned page, its controls are the shared filter bar and the title row's buttons, one height at every width)
+  assert.match(src, /<FilterBar label="Which sales"/); assert.doesNotMatch(css, /\.tax-controls/);
 });
 
 test("LIVE17A-010 / LIVE17B-007 / LIVE17B-005: Movers' settings, Positioning's shares and switches, Money's card titles on a phone", () => {

@@ -32,10 +32,11 @@ test("DP2-001, DG-002: holdings at the last close say so, and what is still at c
 });
 
 test("DG-001, DG-050: a gain of one line of nine is labelled as such, on Holdings and Money home", () => {
+  // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   assert.equal(H.pnlLabel("Unrealised P&L", { priced: 1, lines: 9 }), "Unrealised P&L · 1 of 9 lines");
   assert.equal(H.pnlLabel("Gain or loss", null), "Gain or loss");
   assert.match(read("src/pages/HoldingsPage.tsx"), /pnlLabel\("Unrealised P&L", t\.pnl_partial\)/);
-  assert.match(read("src/pages/SpaceHomes.tsx"), /pnlLabel\("Gain or loss", h\.totals\.pnl_partial\)/);
+  assert.match(read("src/pages/MoneyHome.tsx"), /pnlLabel\("Gain or loss", h\.totals\.pnl_partial\)/);
 });
 
 test("DG-005: Friday's move on a Sunday is the last session's, and the US line reads plainly", async () => {

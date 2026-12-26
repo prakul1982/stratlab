@@ -1,18 +1,14 @@
-import { openMarkets } from "../components/watch/Launcher";
-import { getLists } from "../lib/watchApi";
-import { labelOf, type WatchList } from "../lib/watch";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, type ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { addRecent, readRecent } from "../lib/recent";
-import { asOf, dayIn, fmtDate, fmtTime, marketTz, pct, price, quoteAt, safeHref } from "../lib/format";
+import { asOf, dayIn, fmtDate, fmtTime, marketTz, pct, price, safeHref } from "../lib/format";
 import { HELP } from "../lib/help";
-import { marketState } from "../lib/marketHours";
 import { eyebrowOf } from "../lib/eyebrow";
 import {
-  REGION_NAME, SETTLING, atPrice, holderRowName, STARTER_TICKERS, bigMoney, canonTicker, linkLabel, settlingNow, indexWhen, metricText, monthsOld, priceLabel, pulseClosedDay, pulseDelayedAt, pulseLede, researchApi, resultsFiled, scaleFor, staleQuarter, trendValue, useRegion, useWatchlist, watchNote, withMore,
-  type Company, type CompareAI, type Idea, type IndexLevel, type PulseAI, type PulseData, type Quote, type Region, type WatchItem,
+  REGION_NAME, atPrice, holderRowName, STARTER_TICKERS, bigMoney, canonTicker, linkLabel, indexWhen, metricText, monthsOld, priceLabel, pulseClosedDay, pulseDelayedAt, pulseLede, researchApi, resultsFiled, scaleFor, staleQuarter, trendValue, useRegion, withMore,
+  type Company, type CompareAI, type Idea, type IndexLevel, type PulseAI, type PulseData, type Quote, type Region,
 } from "../lib/research";
 import { askAgain, PULSE_PENDING_EVERY_MS, PULSE_SLOW_MS, pulseLoad } from "../lib/pulseLoad";
 import { bseTwinMoved, delistedLine, regionOf } from "../lib/researchFormat";
@@ -31,8 +27,7 @@ import { comparePage } from "../lib/compareDeck";
 import { CompanyCard } from "../components/company/CompanyCard";
 import { CompanyWebPage } from "../components/company/CompanyWebPage";
 import { DcfCard } from "../components/company/DcfCard";
-import { alertsApi } from "../lib/alerts";
-import { Layers, Trash } from "../components/Icons";
+import { Layers } from "../components/Icons";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
 import { useShareCompany } from "../components/ShareCompany";
 import type { WebState } from "../lib/companyPage";
@@ -60,17 +55,14 @@ import { FoBadges } from "../components/FoBadges";
 import { IndexBadges } from "../components/IndexBadges";
 import { CompanyFilings } from "../components/company/CompanyFilings";
 import { CompanyYears } from "../components/company/CompanyYears";
-import { RouteSeg, WATCH_VIEWS } from "../components/RouteSeg";
 import {
-  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, PlanNote, Seg, Skeleton, StockPicker,
+  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, Seg, Skeleton, StockPicker,
 } from "../components/kit";
 import { ReportScope } from "../components/kit/ReportFigure";
 import { importWithRetry } from "../lib/lazyRetry";
-import { FILE_LOCK } from "../lib/watchImport";
 // Import a watchlist (owner, 12 Nov): downloaded only when it is opened
-const ImportWatchlist = lazy(() => importWithRetry(() => import("../components/watch/ImportWatchlist")));
 import { resultDay, type ResultRow } from "./ResultsPage";
-import { pairKey, quotesInBatches } from "../lib/investUi";
+import { pairKey } from "../lib/investUi";
 
 export { ResultsPage, resultDay, type ResultRow } from "./ResultsPage";
 export { ScanPage, RotationPage } from "./ResearchScans";
@@ -85,15 +77,6 @@ function useTestOnStratLab() {
 
 /** The day's index levels: a figure for each, with its change (today's only when it is today's, R7T-003) and where it sits
  * against its 52-week high. */
-
-/** The day a quote's change is of when it isn't today in the market's time zone: the server's `change_day`, else the
- *  quote's own session day. Null for today's. */
-function sessionOf(q: { change_day?: string | null; at?: string | null } | null | undefined, tz: string): string | null {
-  if (!q) return null;
-  if (q.change_day) return q.change_day;
-  const d = q.at ? dayIn(q.at, tz) : null, today = dayIn(new Date(), tz);
-  return d && today && d < today ? d : null;
-}
 
 /** An index's market zone, from its name (India's are NIFTY and SENSEX), for the time of a delayed level. */
 const indexTz = (name: string) => marketTz(/NIFTY|SENSEX/.test(name) ? "IN" : "US");
@@ -920,154 +903,6 @@ export function ComparePage() {
             )}
           </Card>
         </>
-      )}
-    </div>
-  );
-}
-
-/* ================= Watchlist ================= */
-export function WatchlistPage() {
-  const [region, setRegion] = useRegion();
-  const { items, toggle, has, failed, retry, save } = useWatchlist();
-  const { fail, notify, markets } = useApp();
-  const [importing, setImporting] = useState(false);
-  const [quotes, setQuotes] = useState<Record<string, Quote | null> | null>(null);
-  // LIVE10A-014: the lists made in the Markets panel are named here too, each opening there (they were nowhere on this page)
-  const [others, setOthers] = useState<WatchList[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    getLists().then((a) => { if (live) setOthers(a.lists.filter((l) => !l.default)); }).catch(() => undefined);
-    return () => { live = false; };
-  }, []);
-  // between the US close and its settle point the prices are the day's last prints, said as the company header says it (R13-005)
-  const settling = settlingNow(markets.find((m) => m.id === region));
-  // the market closed (a weekend, a holiday, after the bell): its prices are the last session's, whatever the date is in
-  // its own time zone (R90-005: the US tab said "Price · today" on an Indian Saturday morning, still Friday in New York)
-  const shut = (() => { const m = markets.find((x) => x.id === region); return m ? !marketState(m).open : false; })();
-  const mine = (items ?? []).filter((w) => w.region === region);
-  const key = mine.map((w) => w.symbol).join(",");
-  useEffect(() => {
-    let live = true;
-    setQuotes(null);
-    if (!mine.length) return;
-    // the server answers 24 symbols a request (each is a price read): a longer list is asked for 24 at a time, in turn,
-    // and each batch's rows fill in as it comes (review 5c: every stock after the 24th showed "–")
-    void quotesInBatches((syms) => researchApi.quotes(region, syms), mine.map((w) => w.symbol), (soFar) => setQuotes(soFar), () => live);
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [region, key]);
-  // beside each price: its P/E and where it sits under its 52-week high (the screener's daily figures), and how many of
-  // your alerts watch it, so the list says more than the day's move (DD-072)
-  const [facts, setFacts] = useState<Record<string, { pe: number | null; from_high: number | null }> | null>(null);
-  const [alertCount, setAlertCount] = useState<Record<string, number>>({});
-  useEffect(() => {
-    let live = true;
-    setFacts(null);
-    if (!mine.length) return;
-    api<{ facts: Record<string, { pe: number | null; from_high: number | null }> }>(`/research/watchlist/facts?region=${region}&symbols=${encodeURIComponent(mine.map((w) => w.symbol).join(","))}`)
-      .then((r) => live && setFacts(r.facts)).catch(() => live && setFacts({}));
-    alertsApi.list().then((r) => {
-      if (!live) return;
-      const n: Record<string, number> = {};
-      for (const x of r.active) if (x.region === region) n[x.symbol] = (n[x.symbol] ?? 0) + 1;
-      setAlertCount(n);
-    }).catch(() => undefined);
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [region, key]);
-  const factText = (sym: string) => {
-    const f = facts?.[sym];
-    if (!f) return null;
-    const parts = [f.pe != null ? `P/E ${f.pe.toFixed(2)}` : null,
-      f.from_high != null ? (f.from_high > -0.5 ? "near its 52-week high" : `${Math.abs(f.from_high).toFixed(1)}% below its 52-week high`) : null].filter(Boolean);
-    return parts.length ? parts.join(" · ") : null;
-  };
-  // read again each minute while the prices are live, each row kept until its new price comes
-  useLiveRefresh(!!quotes && Object.values(quotes).some((q) => liveQuote(q?.at)), () => {
-    void quotesInBatches((syms) => researchApi.quotes(region, syms), mine.map((w) => w.symbol),
-      (soFar) => setQuotes((cur) => ({ ...cur, ...Object.fromEntries(Object.entries(soFar).filter(([, q]) => q?.price != null)) })), () => true);
-  });
-  const add = (symbol: string, r: Region, name?: string) => {
-    if (has(r, symbol)) { notify(watchNote(symbol, true, false)); return; }
-    toggle({ region: r, symbol, name: name?.slice(0, 120) ?? null }, true).then((changed) => notify(watchNote(symbol, true, changed))).catch(fail);
-  };
-  // a removal takes effect at once, with Undo in its message: it puts the company back where it was (DD-025)
-  const remove = (w: WatchItem) => {
-    const same = (x: WatchItem) => x.region === w.region && x.symbol === w.symbol;
-    const at = Math.max(0, (items ?? []).findIndex(same));
-    toggle(w, false).then((changed) => {
-      if (!changed) return;
-      notify(`${w.symbol} removed from your watchlist.`, { label: "Undo", run: () => {
-        save((cur) => (cur.some(same) ? cur : [...cur.slice(0, at), w, ...cur.slice(at)])).then(() => notify(`${w.symbol} is back on your watchlist.`)).catch(fail);
-      } });
-    }).catch(fail);
-  };
-  return (
-    <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research/watchlist")} title="Companies you're watching"
-        lede="Press Watch on any company page to add it, or add one here. Saved to your account, so it's here on every device." />
-      <div className="k-toolbar"><RegionSwitch region={region} setRegion={setRegion} /><RouteSeg label="Watchlist view" views={WATCH_VIEWS} /></div>
-      {/* one field across the card, its title as its label: a card with a heading above a 40%-wide box was mostly empty (RC2A-039) */}
-      <Card compact className="watch-add">
-        <Field label="Add a company" wide>{(id) => <StockPicker id={id} market={region} clearOnPick listedOnly onPick={add} placeholder="Search by name or symbol, like RELIANCE" />}</Field>
-        <p className="k-small k-muted" data-testid="watch-import-line">Have a list in another app or a spreadsheet?{" "}
-          <button type="button" className="link" onClick={() => setImporting(true)}>Import a watchlist</button></p>
-      </Card>
-      {importing && <Suspense fallback={null}><ImportWatchlist onClose={() => setImporting(false)} lock={<PlanNote plan="basic">{FILE_LOCK}</PlanNote>} /></Suspense>}
-      {items === null ? (failed
-        ? <Card><ErrorState title="Your watchlist couldn't be opened" action={{ label: "Try again", onClick: retry }}>Nothing was changed. Adding or removing a company waits until it opens.</ErrorState></Card>
-        : <Card><Skeleton label="Opening your watchlist" lines={3} /></Card>) : mine.length === 0 ? (
-        <Card><EmptyState title={`Nothing in your ${REGION_NAME[region]} watchlist yet`}>Add a company above, or press Watch on a company page.</EmptyState></Card>
-      ) : (
-        <Card>
-          <CardHead title={`Your ${REGION_NAME[region]} watchlist`} actions={<AlertButton region={region} choices={mine.map((w) => ({ region: w.region, symbol: w.symbol }))} />} />
-          {/* cards on a phone from the start: the badges under a name arrive after the first draw, so the overflow check alone
-              could still leave Actions past the edge (UI checker R18) */}
-          <DataTable label="Your watchlist" stack rows={mine} rowKey={(w) => `${w.region}:${w.symbol}`}
-            columns={[
-              { key: "s", header: "Company", rowHeader: true, wrap: true, cell: (w) => (
-                // the flags sit under the name, not in a column of their own, so a phone fits the row and its Remove (R63-003)
-                <><Link className="link" to={`/research/${w.region}/${encodeURIComponent(w.symbol)}`}><b>{w.symbol}</b></Link>
-                  {w.name && <span className="k-sub-line">{w.name}</span>}
-                  {factText(w.symbol) && <span className="k-sub-line k-muted" data-testid="watch-facts">{factText(w.symbol)}</span>}
-                  {alertCount[w.symbol] ? <span className="k-sub-line"><Link className="link" to="/alerts">{alertCount[w.symbol]} alert{alertCount[w.symbol] === 1 ? "" : "s"} on</Link></span> : null}
-                  <span className="k-sub-line"><SurvBadges region={region} symbol={w.symbol} /><FoBadges region={region} symbol={w.symbol} plain /></span></>) },
-              // the day's change sits under the price, not in a column of its own, so a 400px phone fits the row with its
-              // Remove (R64-001: 440px of table in a 334px box, Remove and "Today" cut off)
-              { key: "p", header: `Price · ${shut || Object.values(quotes ?? {}).some((q) => sessionOf(q, marketTz(region))) ? "last session" : "today"}`, numeric: true, cell: (w) => {
-                const q = quotes?.[w.symbol];
-                if (quotes == null || !(w.symbol in quotes)) return "…";       // its batch hasn't come yet
-                if (q?.price == null) return "–";
-                // LIVE20B-006: once the market has shut the price is the session's close: "Close", not the time it was last read ("15:59 IST"
-                // under a close made at 15:30); its day is on the change's line
-                const at = shut ? "Close" : quoteAt(q.at, marketTz(region));
-                const kept = q.kept ? `Last price we have, ${q.at ? fmtDate(q.at, { year: false }) : "no date"}` : null;       // Release 242: its source isn't answering
-                // out of hours the change is the last completed session's, and says its day (R41A): "today" only of today's
-                // a quote from an earlier day in the market's own time zone (a US quote on a Saturday) is that session's
-                // too, though the server needn't say so: its change is already the session's (R42-004: "Today" over Friday)
-                const x = q.change_pct, d = sessionOf(q, marketTz(region));
-                return <>{price(q.price, region === "IN" ? "INR" : "USD")}
-                  {x != null && <span className="k-sub-line"><Delta value={x}>{pct(x, 2)}</Delta>{d && <span data-testid="watch-change-day"> · {fmtDate(d, { weekday: true, year: false })}</span>}</span>}
-                  {(kept ?? at) && <span className="k-sub-line">{kept ?? at}</span>}{settling && <span className="k-sub-line" data-testid="watch-settling">{SETTLING}</span>}</>;
-              } },
-              // on a phone card Remove sits at the card's top right, not alone on a last row of its own (VR3-006)
-              { key: "r", header: "", action: true, corner: true, cell: (w) => <button className="btn quiet sm icon-only" aria-label={`Remove ${w.symbol} from your watchlist`} title="Remove" onClick={() => remove(w)}><Trash size={16} /></button> },
-            ]} />
-        </Card>
-      )}
-      {others && others.length > 0 && (
-        <Card testId="watch-other-lists">
-          <CardHead title="Your other lists" info="The lists made in the Markets panel. Each opens there, with its prices and charts." />
-          <ul className="watch-lists">
-            {others.map((l) => (
-              <li key={l.id}>
-                <b>{l.name}</b>
-                <span className="k-small k-muted"> · {l.items.length} symbol{l.items.length === 1 ? "" : "s"}{l.items.length ? `: ${l.items.slice(0, 6).map(labelOf).join(", ")}${l.items.length > 6 ? ", …" : ""}` : ""}</span>
-                {" "}<button type="button" className="link" onClick={() => openMarkets({ open: true, list: l.id })}>Open in the Markets panel</button>
-              </li>
-            ))}
-          </ul>
-        </Card>
       )}
     </div>
   );

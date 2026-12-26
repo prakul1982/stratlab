@@ -1,9 +1,9 @@
 /* a few names with their one figure (Tiles.tsx), each a press away from its own view */
 .viz-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px var(--s4); margin: 0; padding: 0; list-style: none; }
 /* a name on two lines moves every tile of its row alike */
-.viz-tiles li, .viz-tiles button { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
-.viz-tiles button { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.viz-tiles b { font-weight: 600; } .viz-tiles button:hover b:first-child { color: var(--blue); text-decoration: underline; }
+.viz-tiles li, .viz-tiles :is(button, a) { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
+.viz-tiles :is(button, a) { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.viz-tiles b { font-weight: 600; } .viz-tiles :is(button, a):hover b:first-child { color: var(--blue); text-decoration: underline; }
 .viz-tiles span { font-size: var(--t-note); color: var(--muted); overflow-wrap: anywhere; }
 .viz-tiles span i { font-style: normal; color: var(--ink); }
 .viz-tiles .viz-tile-g { font: 600 22px/1.3 var(--serif); color: var(--ink); grid-row: 4; }

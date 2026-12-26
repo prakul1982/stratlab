@@ -51,7 +51,7 @@ export const TOURS: Record<TourId, IntroTour> = {
     id: "mine", name: "Getting around", line: "My space, the four spaces, search, Market Watch, the daily brief and your account.",
     steps: [
       { id: "mine-home", title: "My space is yours", go: "/mine", at: ["main .mine-slot"], or: "main h1",
-        body: "Your net worth, today's gain or loss on your holdings, paper sessions, the markets and what is coming up, on one page. Customise hides cards and sets their order." },
+        body: "Your holdings, what moved them today, the markets, your watchlist, the dates ahead and your alerts, on one page. Arrange hides cards, makes them larger and sets their order." },
       { id: "spaces", title: "Four spaces", at: [".sidebar .space-switch"], menu: true,
         body: "Trade is for testing trading ideas on past prices and paper trading them. Invest is for researching companies and the market. Money is what you own and the tax on it. Each has its own menu and home page." },
       { id: "ask", title: "Ask or do anything", at: [".sidebar .search-btn", ".topbar [aria-label='Search or ask anything']"],

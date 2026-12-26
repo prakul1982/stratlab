@@ -16,7 +16,8 @@ test("a rupee amount as people type it", () => {
 });
 
 test("every rupee box of the tax and money pages uses the one reader", () => {
-  for (const f of ["src/pages/TaxLanding.tsx", "src/pages/TaxReportPage.tsx", "src/components/TaxesPaid.tsx", "src/components/FiledReturn.tsx", "src/pages/money/MoneyCalendarPage.tsx",
+  // (Release 246: the report's income boxes are components/TaxIncome.tsx, one form for the report and Tax tools)
+  for (const f of ["src/pages/TaxLanding.tsx", "src/components/TaxIncome.tsx", "src/components/TaxesPaid.tsx", "src/components/FiledReturn.tsx", "src/pages/money/MoneyCalendarPage.tsx",
     "src/pages/money/NetWorthPage.tsx"]) {
     const s = read(f);
     assert.match(s, /from "(\.\.\/)+lib\/rupees"/, f);
@@ -51,7 +52,7 @@ test("the tax report: still to pay is read again when the estimate changes; what
   const p = read("src/pages/TaxReportPage.tsx");
   assert.match(p, /<TaxesPaidCard key=\{y\.fy\} fy=\{y\.fy\} stamp=\{taxStamp\(y\)\}/);
   assert.match(read("src/components/TaxesPaid.tsx"), /\}, \[fy, stamp, fail\]\);/);
-  assert.equal((p.match(/<Missing y=\{y\} \/>/g) ?? []).length, 2, "on a phone and on a wide screen");
+  assert.equal((p.match(/<Missing y=\{y\} onIncome=\{onIncome\} \/>/g) ?? []).length, 1, "beside the figure");      // (changed on purpose, web246: the redesigned page, one row of figures at every width)
   for (const f of ["src/pages/TaxReportPage.tsx", "src/pages/money/TaxToolsPage.tsx"]) assert.doesNotMatch(read(f), /No return is needed/, f);
   const { yearHasTrades, openFy } = await import("../src/lib/fy.ts");
   assert.ok(yearHasTrades({ count: 0, not_counted: { sales: 1 } }) && !yearHasTrades({ count: 0, not_counted: null }));

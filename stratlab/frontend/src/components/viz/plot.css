@@ -87,6 +87,8 @@ span.viz-key.blue::before { background: var(--blue); } span.viz-key.orange::befo
 .viz-axis-w i.up, .viz-axis-w i.down, .viz-axis-w i.flat { top: calc(50% - 6px); height: 12px; min-width: 2px; border-radius: 2px; } .viz-axis-w i.up { background: var(--up); } .viz-axis-w i.down { background: var(--down); } .viz-axis-w i.flat { background: var(--dash); }
 .viz-axis.dot .viz-axis-w { margin: 0 6px; } .viz-axis.dot .viz-axis-w i.up, .viz-axis.dot .viz-axis-w i.down, .viz-axis.dot .viz-axis-w i.flat { top: calc(50% - 1px); height: 2px; min-width: 0; }
 .viz-axis.dot .viz-axis-w i:not(.zero)::after { content: ""; position: absolute; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: inherit; } .viz-axis.dot .viz-axis-w i[data-end="r"]::after { right: -5px; } .viz-axis.dot .viz-axis-w i[data-end="l"]::after { left: -5px; }
+.viz-axis-w i.near { top: calc(50% - 6px); height: 12px; min-width: 2px; border-radius: 2px; background: var(--blue); } .viz-axis.dot .viz-axis-w i.near { top: calc(50% - 1px); height: 2px; min-width: 0; }
+.viz-axis-zero { display: grid; grid-template-columns: var(--viz-name, 150px) minmax(0, 1fr) var(--viz-val, 64px); gap: 12px; margin: 0 0 2px; font-size: 12.5px; color: var(--muted); } .viz-axis-zero > span { position: relative; min-height: 1.5em; margin: 0 6px; } .viz-axis-zero i { position: absolute; font-style: normal; white-space: nowrap; transform: translateX(-50%); }
 .viz-axis-v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .viz-axis-tip.viz-tip { top: 100%; left: 40%; z-index: 6; } .viz-axis li:nth-last-child(-n+5) .viz-axis-tip { top: auto; bottom: 100%; }
 @media (pointer: coarse) { .viz-axis li { min-height: 32px; } }

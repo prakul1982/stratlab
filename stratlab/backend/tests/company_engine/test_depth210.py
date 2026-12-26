@@ -504,6 +504,17 @@ def test_a_stated_figure_stands_against_a_later_one_worked_out_for_half_a_year()
     assert W.applied(at("2025-12-31"), work).ops.kpis["net_debt"].value == -3652.0
 
 
+def test_a_net_debt_without_the_leases_says_so_in_its_name():
+    """26 Dec, IndiGo's live deck: "Net debt" of net cash on one page beside borrowings that are mostly aircraft leases on another."""
+    from app.company_engine.contracts import LensKpi, WorkedOut
+    from app.company_engine.docs.sections.lens import said_name
+    work = W.worked(inputs([filing(basis="consolidated", balance={"borrowings_long": 200.0, "borrowings_short": 114.0, "cash": 3966.0})]), "airlines",
+                    CompanyFigures(symbol="INDIGO", region="IN"))
+    k = LensKpi(id="net_debt", name="Net debt", worked=WorkedOut(words=list(work["net_debt"].points[-1].words)))
+    assert said_name("Net debt", k) == "Net debt, leases left out" and said_name(said_name("Net debt", k), k) == "Net debt, leases left out"
+    assert said_name("Net debt", LensKpi(id="net_debt")) == said_name("Net debt", None) == "Net debt"      # the company's own figure, its own words
+
+
 def test_a_general_insurer_is_not_asked_a_life_insurer_s_measures():
     off = S.other_kind({"sector_metrics": {"kind": "GI"}}, "insurance")
     assert "vnb_margin" in off and "combined_ratio" not in off and "solvency" not in off

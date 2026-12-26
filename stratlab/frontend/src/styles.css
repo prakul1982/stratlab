@@ -1178,9 +1178,6 @@ body:has(.k-coach) .consent { visibility: hidden; }
 /* Money: mutual funds upload (file, password, button) */
 
 label.btn.disabled { opacity: .5; }
-/* ---------- stock alerts ---------- */
-.alert-row { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; padding: 16px 20px; }
-.alert-row > .stack { flex: 1 1 280px; }
 
 /* ---------- "as of" lines and stock screens ---------- */
 .as-of { margin: 0; }
@@ -1728,20 +1725,8 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 /* MO-3b: figures in a compact card spread over its width (they sat in its left two thirds, sized to their text), each in an equal column */
 .k-card.compact > .k-stats { flex: 1 1 100%; }
 .k-card.compact .k-card-title { font-size: 17px; }
-/* LIVE14B-008: the year's tax figure's place, held while the tax report loads (its one-row table's height), so the upload card doesn't move */
-.tax-head-hold { min-height: 85px; }
-@media (max-width: 640px) { .tax-head-hold { min-height: 145px; } }
-/* LIVE17B-004: the tax report on a phone: its controls one width, the card's (a switch, the upload button, the year, the downloads), not four */
-.tax-head-one { display: flex; flex-direction: column; gap: 2px; }
-.tax-head-fig { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
-  .tax-controls > .k-card-head > .k-card-actions { flex: 1 1 100%; }
-  .tax-controls > .k-card-head > .k-card-actions > .k-seg, .tax-controls > .k-card-head > .k-card-actions > select.k-input,
-  .tax-controls > .k-card-head > .k-card-actions > .btn, .tax-controls .k-row > .k-upload { width: 100%; box-sizing: border-box; }
-  /* LIVE18B-004: on its own row under the title the switch takes the card's width too: the head's room for its move and fold buttons (top
-     right, on the title's row only) left it 248px against 324px for everything under it */
-  .tax-controls > .k-card-head:has(> .k-sec) > .k-card-actions { margin-right: -76px; max-width: none; }
-  /* LIVE19B-008: the journal's upload card the same as the tax report's (its switch was 248px and stacked, its buttons three widths) */
+  /* LIVE19B-008: the journal's upload card: one width of controls (its switch was 248px and stacked, its buttons three widths) */
   .j-bring > .k-card-head > .k-card-actions { flex: 1 1 100%; }
   .j-bring > .k-card-head > .k-card-actions > .k-seg, .j-bring > .k-card-head > .k-card-actions > .btn, .j-bring .k-row > .k-upload,
   .j-bring .k-row > .btn { width: 100%; box-sizing: border-box; }
@@ -3203,8 +3188,9 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 .k-fold-name, .k-fold-cell { min-width: 0; overflow-wrap: anywhere; }
 .k-fold-cell, .k-fold-head > span { overflow-wrap: normal; }   /* a figure breaks between its words only (its column is as wide as its longest) */
 .k-fold-name b { display: block; font-weight: 600; }
-/* R15 #7: a scheme's name and its note one line each, cut with … (the whole on hover); a figure with nothing to show is a muted dash */
-.k-fold-name .mf-name, .k-fold-name .mf-name-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a scheme's name whole, on a second line when it needs one (249: "Sample Short Duration Fun…"); its note on one line, cut with … (the whole on hover); a figure with nothing to show is a muted dash */
+.k-fold-name .mf-name { overflow-wrap: break-word; } .mf-fund { white-space: nowrap; }
+.k-fold-name .mf-name-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .k-fold-v .k-none, .k-fold-v.k-none { color: var(--muted); }
 .k-fold-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* the column's name: the header row's on a wide screen, spoken here */
 .k-fold-v { display: block; font-variant-numeric: tabular-nums; }
@@ -3212,11 +3198,14 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 .k-fold-body > section { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
 .k-fold-body h3 { margin: 0; font-size: var(--t-body); font-weight: 600; }
 .k-fold-body .k-dl { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* a scheme's facts are five at most: one row, never 4 + 1 */
+@media (min-width: 721px) and (max-width: 1240px) { .k-fold-head, .k-fold-sum { grid-template-columns: var(--fold-less) 10px; } .k-fold-off { display: none; } }
+@media (min-width: 721px) and (max-width: 1140px) { .k-fold-head, .k-fold-sum { grid-template-columns: var(--fold-least) 10px; } .k-fold-off2 { display: none; } }   /* web246: the columns a page can spare (`narrow: false`) */
 @media (max-width: 720px) {
   .k-fold-head { display: none; }
   .k-fold-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s2); padding-inline: var(--s2) var(--s6); }
   .k-fold-sum::after { position: absolute; right: var(--s4); top: calc(50% - 5px); margin: 0; }   /* a phone's card: the chevron on its centre */
   .k-fold-name, .k-fold-wide { grid-column: 1 / -1; }
+  .k-fold-name .mf-name-note { white-space: normal; }
   .k-fold-cell.k-num { text-align: left; }
   .k-fold-k { position: static; display: block; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; font-size: var(--t-note); color: var(--muted); }
   .k-fold-cell:has(.k-none) { display: none; }   /* a figure it has none of takes no line on a phone */
@@ -3320,10 +3309,6 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
    and the pill takes the next line whole when it does not (the date keeps its 7.5em, so the pills of the rows that share a line still start together) */
 @media (max-width: 420px) { .h-filing { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s3); } .h-filing > :first-child { min-width: 7.5em; } .h-filing > :nth-child(3) { flex: 1 1 100%; } }
 
-.watch-add .k-field, .watch-add .k-field > * { max-width: none; width: 100%; }
-/* LIVE10A-014: the Markets panel's other lists, one line each */
-.watch-lists { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-
 /* RC2B-043: the add-a-trade form's six boxes in one row where the page is wide (they wrapped 4 + 2, or 5 + 1 with "Fees" alone),
    three and three on a tablet, two on a phone */
 .us-add > .k-form { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -3411,6 +3396,8 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 @media (max-width: 640px) {
   .k-page a.link, a.link.k-small, a.link.k-any, .k-spread > a.link, .h-filing a.link { padding-block: 12px; margin-block: -4px; }
   .k-stat-d a.link { padding-block: 14px; margin-block: -8px; }
+  /* two links on two lines of one figure's note: each takes the taps of its own line only ("How it is worked out" took "add it"'s) */
+  .k-page .viz-figures .k-stat-d a.link { padding-block: 2px; margin-block: 0; }
   a.tap-link, .mine-tl-i .body a { min-height: 44px; margin-block: -6px; padding-block: 6px; }   /* the padding gives back what the margin takes: words on two lines touched the line under them (Release 236) */
   body .k-search input { min-height: 44px; }
   .nw-snaps .btn.quiet.sm { min-width: 44px; }
@@ -3536,6 +3523,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 @media (min-width: 641px) {
   .tax-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 16ch; white-space: normal; }
 }
+@media (min-width: 901px) and (max-width: 960px) { [id="tax-sales"] .k-tbl-wrap.k-fit .k-table :is(th, td) { padding-left: 5px; padding-right: 5px; } }
 
 /* R15 #3 (owner, 7 Nov): Net worth's "Where you stand": the headline (figure large, its change beside it) on the left half, what you own,
    owe and are worth as a small table on the right; one under the other on a phone */

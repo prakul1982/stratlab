@@ -91,7 +91,7 @@ test("R13-005: a US price between the close and its settle point says it is stil
   assert.equal(closeLabel("2026-10-09", { settling: true, dayText }), "Latest, closing prints still settling · 9 Oct");
   assert.match(read("src/components/Research.tsx"), /\{settling && <span className="k-stat-k">\{SETTLING\}<\/span>\}/);
   assert.match(read("src/components/company/CompanyCard.tsx"), /settling=\{c\.phase === "settling"\}/);
-  assert.match(read("src/pages/Research.tsx"), /data-testid="watch-settling">\{SETTLING\}/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /data-testid="watch-settling">\{SETTLING\}/);
 });
 
 test("R13-007: after the close every price says 'Last close, 9 Oct', and the alert says when it is next checked", async () => {

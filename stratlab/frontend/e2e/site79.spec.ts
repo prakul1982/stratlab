@@ -174,17 +174,17 @@ test("Money home: the cards keep their place while the figures load on a later v
     }).observe({ type: "layout-shift", buffered: true });
   });
   await page.route(`${API}/me`, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), established: true } }); });
-  await page.goto("/money");
+  await page.goto("/money");          // (the figure read is the picture's own since Release 246: the table is a row under it)
   const tax = page.getByRole("heading", { name: /^Tax, FY \d{4}-\d{2}$/ });
   await expect(tax).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Upload your broker's tradebooks").or(page.getByTestId("tax-summary"))).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Upload your broker's tradebooks").or(page.getByTestId("money-tax-total"))).toBeVisible({ timeout: 30_000 });
   // the year on one line
   const lines = await tax.evaluate((h) => { const s = h.querySelector(".nowrap")!; return s.getClientRects().length; });
   expect(lines).toBe(1);
   // the answers slowed on the second visit, so the cards are drawn loading first, then filled
   await page.route(/\/(holdings|tax)(\?|$)/, async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
   await page.reload();
-  await expect(page.getByText("Upload your broker's tradebooks").or(page.getByTestId("tax-summary"))).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Upload your broker's tradebooks").or(page.getByTestId("money-tax-total"))).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => (window as unknown as { __moves: number }).__moves)).toBeLessThan(0.002);
 });

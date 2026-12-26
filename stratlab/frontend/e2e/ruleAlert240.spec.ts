@@ -45,7 +45,7 @@ test("an alert on a notebook's own rules: set, seen on the Alerts page, said whe
 
   // on the Alerts page: counted, each rule as it reads, and its button opens the notebook
   await page.goto("/alerts");
-  const row = page.locator(".inv-alert").filter({ hasText: "RELIANCE" });
+  const row = page.locator(".alert-row").filter({ hasText: "RELIANCE" });
   await expect(row).toContainText('The buy or sell rule of "Above its 50-day average"', { timeout: 20_000 });
   await expect(row).toContainText("Buy when Price crosses above SMA 50");
   await expect(row.getByRole("button", { name: /Edit/ })).toHaveCount(0);

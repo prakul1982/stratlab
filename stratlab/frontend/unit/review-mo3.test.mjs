@@ -8,7 +8,7 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const css = read("src/styles.css");
 
 test("MO-3a: the tax inputs are a three-column form, its switches sized to their choices and as tall as the boxes", () => {
-  assert.match(read("src/pages/TaxReportPage.tsx"), /<FormGrid trio onSubmit/);
+  assert.match(read("src/components/TaxIncome.tsx"), /<FormGrid trio onSubmit/);
   assert.match(read("src/components/kit/Form.tsx"), /k-form-trio/);
   // owner, 5 Nov ("fix ui"): three equal columns across the card, each switch as wide as its column, the button in the next free cell
   assert.match(css, /\.k-form\.k-form-trio \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
@@ -23,7 +23,7 @@ test("MO-3a: the tax inputs are a three-column form, its switches sized to their
   assert.match(css, /\.k-form > \.k-field > \.k-seg button \{ flex: 1 1 auto; min-width: max-content;[^}]*white-space: nowrap/);
   assert.match(css, /\.k-form > \.k-field:has\(> \.k-seg\) \{ grid-column: span 2; \}/);
   assert.match(css, /@media \(max-width: 640px\), \(pointer: coarse\) \{ \.k-form > \.k-field > \.k-seg \{ padding: 0;/);   // 44px buttons in a 44px track
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = read("src/components/TaxIncome.tsx");          // (moved on purpose, Release 246: one form for the report and Tax tools)
   assert.match(src, /label: "New \(default\)"/);                         // the words are kept
   // other income and its salary part come one after the other, inside the same grid
   assert.ok(src.indexOf('label="Other income"') < src.indexOf('label="Of which salary"'));

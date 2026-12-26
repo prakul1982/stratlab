@@ -63,7 +63,7 @@ const MineHome = page(FILES.mineHome, "MineHome");
 const GroupPage = page(FILES.navPages, "GroupPage");
 const FeaturesPage = page(FILES.navPages, "FeaturesPage");
 const InvestHome = page(FILES.spaceHomes, "InvestHome");
-const MoneyHome = page(FILES.spaceHomes, "MoneyHome");
+const MoneyHome = page(FILES.moneyHome, "MoneyHome");
 const NotebooksHome = page(FILES.home, "NotebooksHome");
 const NewNotebook = page(FILES.home, "NewNotebook");
 // signed in but not allowed (Admin for someone else) and Help; the pages for a visitor are in visitor/VisitorApp.tsx
@@ -96,7 +96,7 @@ const ThemesPage = page(FILES.research, "ThemesPage");
 const PulsePage = page(FILES.research, "PulsePage");
 const ComparePage = page(FILES.research, "ComparePage");
 const CompareDeckPage = page(FILES.compareDeck, "CompareDeckPage");
-const WatchlistPage = page(FILES.research, "WatchlistPage");
+const WatchlistPage = page(FILES.watchlistPage, "WatchlistPage");
 const ScanPage = page(FILES.research, "ScanPage");
 const DeepDivePage = page(FILES.deepDive, "DeepDivePage");
 const InvestorHomePage = page(FILES.investorHome, "InvestorHomePage");

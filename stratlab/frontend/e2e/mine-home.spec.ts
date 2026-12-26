@@ -3,7 +3,8 @@ import { CARDS } from "../src/lib/mineLayout";
 
 // R19: the saved searches and reads card is in the layout (and in Customise) but takes its place only once something is saved, so an account
 // with nothing saved shows the other six
-const SHOWN = CARDS.filter((c) => c.id !== "saved").map((c) => c.id);
+// (changed on purpose, Release 246: the mutual funds start switched off too)
+const SHOWN = CARDS.filter((c) => c.id !== "saved" && c.id !== "funds").map((c) => c.id);
 
 // "My space" (/mine, was "All"): a greeting with the date and one line on what is coming up, hero tiles (net worth, today's
 // P&L, paper sessions), a strip of six markets, the dates ahead and the watchlist's movers. Every figure is from data the
@@ -54,10 +55,11 @@ test("my space: opens from / for 'all of it', with a greeting, six cards and a f
   const errors = await signIn(page, u, "/");
   await expect(page).toHaveURL(/\/mine$/, { timeout: 30_000 });
   const home = page.getByTestId("mine-home");
-  await expect(home.getByRole("heading", { level: 1 })).toContainText(/^(Good (morning|afternoon|evening)|Hello)/);
+  // (changed on purpose, Release 246: the day is the title and the greeting stands over it; they were the other way round)
+  await expect(home.locator(".k-eyebrow")).toContainText(/^(Good (morning|afternoon|evening)|Hello)/);
   // the date is India's (the test browser runs in UTC, which the page treats as no real zone), so it is right after midnight IST too
   const ist = (o: Intl.DateTimeFormatOptions) => worldDate().toLocaleDateString("en-GB", { ...o, timeZone: "Asia/Kolkata" });
-  await expect(home.locator(".k-eyebrow")).toContainText(new RegExp(`^${ist({ weekday: "long" })}, ${ist({ day: "numeric" })} ${ist({ month: "long" })}( in India)?$`));     // "in India" when the reader's clock is elsewhere (DI-011)
+  await expect(home.getByRole("heading", { level: 1 })).toHaveText(`${ist({ weekday: "long" })} ${ist({ day: "numeric" })} ${ist({ month: "long" })}`);     // "in India" when the reader's clock is elsewhere (DI-011)
   await expect(home.locator(".k-lede")).not.toBeEmpty();
   expect(await order(page)).toEqual(SHOWN);
 
@@ -112,13 +114,14 @@ test("my space: the owner's net worth, holdings and sessions fill the tiles", as
   }
 });
 
-test("my space: Customise hides, shows and reorders the cards, and remembers it", async ({ page, request }, info) => {
+// (changed on purpose, Release 246: Customise is called Arrange and opens as a box under its button)
+test("my space: Arrange hides, shows and reorders the cards, and remembers it", async ({ page, request }, info) => {
   const phone = info.project.name === "phone";
   const u = who(252, phone);
   await answer(request, u, "both");
   const errors = await signIn(page, u, "/mine");
   await expect(page.getByTestId("mine-home")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Customise" }).click();
+  await page.getByRole("button", { name: "Arrange", exact: true }).click();
   const panel = page.locator("#mine-customise");
   await expect(panel.getByRole("checkbox")).toHaveCount(CARDS.length);       // R19: seven, the saved card's included
   // hide Markets and move Coming up to the top
@@ -132,22 +135,25 @@ test("my space: Customise hides, shows and reorders the cards, and remembers it"
   // kept: after a reload the cards are as left
   await page.reload();
   await expect(page.getByTestId("mine-home")).toBeVisible({ timeout: 30_000 });
-  expect(await order(page)).toEqual(["coming", "networth", "pnl", "paper", "watch"]);
+  expect(await order(page)).toEqual(["coming", "pnl", "moved", "watch", "alerts", "paper", "networth"]);
   await expect(page.getByTestId("mine-markets")).toHaveCount(0);
   // reset puts everything back
-  await page.getByRole("button", { name: "Customise" }).click();
+  await page.getByRole("button", { name: "Arrange", exact: true }).click();
   await page.locator("#mine-customise").getByRole("button", { name: "Reset" }).click();
   expect(await order(page)).toEqual(SHOWN);
   // hiding every card leaves one calm message and a way back
   for (const c of CARDS) await page.locator("#mine-customise").getByRole("checkbox", { name: c.label }).uncheck();
   await expect(page.getByText("Every card is hidden")).toBeVisible();
+  // (changed on purpose, Release 246: the box stands over the page, so it is shut first; Reset in it does the same)
+  await page.locator("#mine-customise").getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Show the cards" }).click();
   expect(await order(page)).toEqual(SHOWN);
-  // the panel is still open: Escape closes it too, and focus goes back to its button (R86-010)
+  // Escape closes it too, and focus goes back to its button (R86-010)
+  await page.getByRole("button", { name: "Arrange", exact: true }).click();
   await expect(page.locator("#mine-customise")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#mine-customise")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Customise", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Arrange", exact: true })).toBeFocused();
   await sane(page, errors, phone);
 });
 
@@ -219,7 +225,7 @@ test("my space: greets by first name, writes the dollar rate without a rupee sig
   await page.getByRole("button", { name: /All of it/ }).click({ timeout: 2000 }).catch(() => undefined);
   await page.goto("/mine");
   const home = page.getByTestId("mine-home");
-  await expect(home.getByRole("heading", { level: 1 })).toHaveText(/^(Good (morning|afternoon|evening)|Hello), Owner$/);
+  await expect(home.locator(".k-eyebrow")).toHaveText(/^(Good (morning|afternoon|evening)|Hello), Owner( · the date in India)?$/);       // (Release 246: the greeting stands over the day)
   await expect(page.locator(".k-skel-box")).toHaveCount(0, { timeout: 30_000 });
   // USD/INR is a rate, not an amount of rupees; gold says what it is priced in
   const fx = page.locator('.mine-mkt[data-market="usdinr"]');

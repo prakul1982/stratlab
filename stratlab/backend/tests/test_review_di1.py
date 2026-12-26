@@ -63,12 +63,15 @@ def test_my_space_layout_is_kept_on_the_account(w):
     c = w["client"]
     h = headers("free-token")
     assert "mine" not in c.get("/me", headers=h).json()["prefs"]                                # none saved: nothing to read
-    lay = {"order": ["networth", "markets", "pnl", "paper", "coming", "watch"], "hidden": ["paper"]}
+    lay = {"order": ["networth", "markets", "pnl", "paper", "coming", "watch"], "hidden": ["paper"], "wide": []}        # (Release 246: wide, the cards on a whole row)
     r = c.put("/me/prefs", headers=h, json={"mine": lay})
     assert r.status_code == 200 and r.json()["prefs"]["mine"] == lay
     assert c.get("/me", headers=h).json()["prefs"]["mine"] == lay                               # another device reads the same
     c.put("/me/prefs", headers=h, json={"level": "new"})
     assert c.get("/me", headers=h).json()["prefs"]["mine"] == lay                               # other choices leave it alone
+    larger = {**lay, "wide": ["pnl", "watch"]}                                                  # the cards given a whole row (Release 246)
+    assert c.put("/me/prefs", headers=h, json={"mine": larger}).json()["prefs"]["mine"] == larger
+    assert c.put("/me/prefs", headers=h, json={"mine": {"order": [], "wide": ["a"] * 30}}).status_code == 422
     assert c.put("/me/prefs", headers=h, json={"mine": {"order": ["x" * 40]}}).status_code == 422
     assert c.put("/me/prefs", headers=h, json={"mine": {"order": ["a"] * 30}}).status_code == 422
 

@@ -47,10 +47,9 @@ test("R5C-001: the watchlist asks for its quotes 24 at a time, in turn, so every
   let live = true;
   const stopped = await ui.quotesInBatches(async (p) => { live = false; return Object.fromEntries(p.map((s) => [s, { price: 1 }])); }, syms, () => {}, () => live);
   assert.equal(Object.keys(stopped).length, 0, "a page that moved on takes nothing");
-  const page = read("src/pages/Research.tsx");
-  const watch = page.slice(page.indexOf("export function WatchlistPage"));
-  assert.match(watch, /void quotesInBatches\(\(syms\) => researchApi\.quotes\(region, syms\), mine\.map\(\(w\) => w\.symbol\), \(soFar\) => setQuotes\(soFar\), \(\) => live\);/);
-  assert.match(watch, /if \(quotes == null \|\| !\(w\.symbol in quotes\)\) return "…";/);
+  const watch = read("src/pages/WatchlistPage.tsx");   // (updated on purpose, Release 246: the watchlist page is its own file, the picture first)
+  assert.match(watch, /void quotesInBatches\(\(s\) => researchApi\.quotes\(region, s\), syms, \(soFar\) => setQuotes\(\(now\) => \(\{ \.\.\.now, \.\.\.soFar \}\)\), \(\) => live\);/);
+  assert.match(watch, /if \(quotes == null \|\| !\(r\.symbol in quotes\)\) return "…";/);
   assert.doesNotMatch(watch, /researchApi\.quotes\(region, mine\.map/);
 });
 

@@ -152,23 +152,24 @@ test("DI-005, DI-006: My space keeps the chosen order, and the layout is kept on
   expect((await prefs(request, u)).mine?.order ?? []).toEqual([]);
   const errors = await signIn(page, u, "/mine");
   await expect(page.getByTestId("mine-home")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Customise", exact: true }).click();
+  // (changed on purpose, Release 246: Customise is called Arrange; the holdings lead, and what moved them stands beside them)
+  await page.getByRole("button", { name: "Arrange", exact: true }).click();
   await page.getByRole("button", { name: "Move Markets up" }).click();
   await page.getByRole("button", { name: "Move Markets up" }).click();
-  await expect.poll(async () => (await prefs(request, u)).mine?.order?.slice(0, 3)).toEqual(["networth", "markets", "pnl"]);
+  await expect.poll(async () => (await prefs(request, u)).mine?.order?.slice(0, 3)).toEqual(["markets", "pnl", "moved"]);
   await page.getByRole("button", { name: "Done" }).click();
   const slots = page.locator(".mine-slot");
-  await expect(slots.nth(1)).toHaveAttribute("data-card", "markets");
+  await expect(slots.first()).toHaveAttribute("data-card", "markets");
   if (!phone) {
-    // drawn in that order: Markets is under Net worth, not beside Today's P&L with a gap above it
-    const [nw, mk, pnl] = await Promise.all(["networth", "markets", "pnl"].map((c) => page.locator(`.mine-slot[data-card="${c}"]`).boundingBox()));
-    expect(mk!.y).toBeGreaterThan(nw!.y + nw!.height - 2);
+    // drawn in that order: Markets on a row of its own, the two after it side by side under it, no gap
+    const [mk, pnl, mv] = await Promise.all(["markets", "pnl", "moved"].map((c) => page.locator(`.mine-slot[data-card="${c}"]`).boundingBox()));
     expect(pnl!.y).toBeGreaterThan(mk!.y + mk!.height - 2);
+    expect(Math.abs(mv!.y - pnl!.y)).toBeLessThan(2);
   }
   // another browser (nothing in its storage) shows the same order
   await page.evaluate(() => localStorage.removeItem("stratlab.mine.cards"));
   await page.reload();
-  await expect(page.locator(".mine-slot").nth(1)).toHaveAttribute("data-card", "markets", { timeout: 30_000 });
+  await expect(page.locator(".mine-slot").first()).toHaveAttribute("data-card", "markets", { timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 

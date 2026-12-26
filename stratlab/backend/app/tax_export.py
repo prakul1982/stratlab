@@ -3,6 +3,7 @@
 disclaimer as the page."""
 import csv
 import io
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -176,6 +177,21 @@ def to_csv(y: dict, rows: list[dict], names: dict, paid: dict | None = None) -> 
             w.writerow([_safe(_name(names, r["key"])), r["label"], r["bought"], r["sold"], f"{r['qty']:g}", f"{r['cost']:.2f}",
                         f"{r['sale']:.2f}", f"{r['gain']:.2f}", heads[r["head"]], _safe(r["why"])])
     return out.getvalue()
+
+
+def to_xlsx(y: dict, rows: list[dict], names: dict, paid: dict | None = None) -> bytes:
+    """The same file as an Excel workbook (web246): line for line the CSV, its numbers as numbers and its headings bold."""
+    from .xlsx_write import workbook
+    lines = [[_num(c) for c in ln] for ln in csv.reader(io.StringIO(to_csv(y, rows, names, paid)))]
+    heads = {i for i, ln in enumerate(lines) if ln and (len(ln) == 1 and i != 1 or ln[0] in ("Stock", "Unit") and len(ln) > 5)}
+    return workbook([(f"Tax {y['label']}", lines, heads)])
+
+
+def _num(v: str):
+    """A CSV cell as a workbook holds it: a plain number as a number, and text without the mark that keeps a spreadsheet from running it."""
+    if re.fullmatch(r"-?\d+(\.\d+)?", v):
+        return float(v) if "." in v else int(v)
+    return v[1:] if re.match(r"'[=+\-@\t\r]", v) else v
 
 
 def to_pdf(y: dict, names: dict, below: dict | None = None, paid: dict | None = None) -> bytes:

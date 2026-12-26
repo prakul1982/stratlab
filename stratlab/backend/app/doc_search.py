@@ -226,7 +226,12 @@ def run_search(profile: dict, q: str, region: str, symbols: str = "", sector: st
     if store is None:
         return {**base, "ready": False, "hits": [], "total": 0, "page": 1, "pages": 1, "more": False, "by_date": False, "locked": 0,
                 "facets": {"kinds": {}, "years": {}}, "picture": None}
-    found = store.search(q, region, syms or None, kinds or None, sectors or None, frm_d, to_d)
+    try:
+        found = store.search(q, region, syms or None, kinds or None, sectors or None, frm_d, to_d)
+    except Exception as e:
+        if type(e).__name__ != "QueryCanceled":     # the database's own time limit (doc_store.TIMEOUT_MS)
+            raise
+        err(503, "too_many", "Too many documents hold these words to search in time. Add another word, a company or a date.")
     best: dict[int, tuple] = {}
     for row in found["rows"]:                       # the rows come best first: the first passage of each document is its best
         best.setdefault(row[0], row)

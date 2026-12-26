@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, dataUrl, type ApiError } from "../lib/api";
 import { numberProblem, problems, qtyProblem, type Limits } from "../lib/validate";
@@ -8,13 +8,16 @@ import { usTodayNote } from "../lib/marketHours";
 import { aFile, ago, asOf as asOfText, dateOnly, daysOld, fmtDate, HOLDINGS_OLD_DAYS, inr, IST, istToday, marketTz, money, pct, price, qty as qtyText, safeHref, signTone, sourceWords, dateOnceIn } from "../lib/format";
 import { Modal } from "../components/ui";
 import { NoBreak } from "../components/NoBreak";
-import { Trash } from "../components/Icons";
+import { Download, Plus, Trash, Upload } from "../components/Icons";
 import { track } from "../lib/analytics";
-import { HoldingsActionsPanel } from "../components/HoldingsActions";
+import { dividendLines, HoldingsDividends, HoldingsNotices, useHoldingsActions } from "../components/HoldingsActions";
+import { HoldingsPicture } from "../components/HoldingsPicture";
+import { accountOf, filterHoldings, HOLD_ALLOWED, HOLD_FILINGS, HOLD_FILTERS, HOLD_GAINS, HOLD_KINDS, HOLD_MARKETS, HOLD_MOVES, HOLD_RESULTS, HOLD_TRENDS, HOLD_VIEW, HOLD_WEIGHTS, HOLD_WORTH, marketOf, rateOf, worthOf, type HoldHistory } from "../lib/holdingsPicture";
+import { useViewState } from "../lib/viewState";
+import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns } from "../components/viz";
 import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge } from "../components/EtfGap";
-import { useMoreColumns } from "../components/MoreColumns";
-import { Badge, CardNote, Card, CardHead, CsvButton, ConfirmDialog, DataTable, Delta, Disclosure, EmptyState, ErrorState, Field, FigureTable, FormActions, FormGrid, PageHeader, PageNav, PlanNote, Seg, ShareTable, Signed, Skeleton, StockPicker, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
+import { Badge, Card, CardHead, CsvButton, ConfirmDialog, DataTable, Delta, Disclosure, EmptyState, ErrorState, Field, FigureTable, FormActions, FormGrid, PlanNote, Seg, ShareTable, Signed, Spark, StockPicker, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
 import { PlanInline } from "../components/PlanInterest";
 import { zerodhaEmpty, type ZerodhaRead } from "../lib/zerodha";
 import { orList } from "../lib/brokers";
@@ -22,10 +25,13 @@ import { BrokerGuide } from "../components/BrokerGuide";
 import { SourceChip } from "../components/kit/SourceChip";
 import { dayLabel, dollarRate, editChange, importedLine, oldPart, pnlLabel, priceNote, syncedNote, type Change, type Closes, type HoldingSource, type Mkt } from "../lib/holdingsEdit";
 import { MemberScope } from "../components/MemberScope";
+import { tableCsv } from "../components/kit/DataTable";
+import { csvName } from "../lib/csv";
+import { downloadCsv } from "../lib/csvDownload";
 
 /* /holdings: the stocks you hold, valued at today's prices: each one's value, gain or loss, trend and filings, the sector
- * mix, dividends and corporate actions, from a broker file or typed in. Facts, not advice. Built from the kit
- * (components/kit), amounts from lib/format. */
+ * mix, dividends and corporate actions, from a broker file or typed in. Facts, not advice. Since Release 246 the picture leads
+ * (HoldingsPicture: the value against the money put in, what it is made of, the sectors), with the list one press away and the other tables closed under it. */
 
 type Row = {
   symbol: string; exchange: string; name: string; sector: string; qty: number; avg: number | null; price: number | null;
@@ -55,6 +61,11 @@ type Facts = {
   stage: number | null; st_up: boolean | null; signal: string | null; red: number | null; amber: number | null; flags: string[];
   recent: { at: string; label: string; severity: string; subject: string; url: string | null }[]; results: { date: string; subject: string; url: string | null } | null;
 };
+type Hold = typeof HOLD_VIEW & { p: string };
+const VIEW: Hold = { ...HOLD_VIEW, p: "1y" };
+const SHOW = [{ value: "picture", label: "Picture" }, { value: "list", label: "List" }];
+/** the columns there to be added, off until picked */
+const EXTRA = ["sector", "acct", "kind", "trend", "filings", "results"];
 type FactsReply = { rows: Record<string, Facts>; filings: boolean; filings_plan: string; checked: number; count: number };
 type Unmatched = { line: number | null; text: string; reason: string };
 type Saved = { symbol: string; exchange?: string | null; qty: number; avg: number | null };
@@ -88,15 +99,24 @@ const AVG: Limits = { min: 0, max: 1e8, optional: true };
 // feat110: the Portfolio X-ray tab is its own chunk, fetched only when the tab opens
 const XrayTab = lazy(() => import("./XrayTab"));
 
+type XrayReport = { parts: { name: string; columns: Column<never>[]; rows: never[] }[]; day: string };
+/** The X-ray's tables in one file, each under its own name. */
+function saveReport({ parts, day }: XrayReport) {
+  downloadCsv(csvName("X-ray of your holdings", day), ["X-ray of your holdings", day], parts.flatMap((p) => { const t = tableCsv(p.columns, p.rows); return [[], [p.name], t.head, ...t.rows]; }));
+}
+
 function HoldingsPageInner() {
   const phone = usePhone();
+  const { view: f, set, reset } = useViewState<Hold>("holdings", VIEW, HOLD_ALLOWED, ["q"]);
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
+  const [report, setReport] = useState<XrayReport | null>(null), onReport = useCallback((parts: XrayReport["parts"], day: string) => setReport({ parts, day }), []);
   const { fail, notify, markets } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [facts, setFacts] = useState<FactsReply | null>(null);
-  const more = useMoreColumns("holdings", 4);     // sector, trend, filings and results: one click away, so the table fits a laptop
+  const [history, setHistory] = useState<HoldHistory | null>(null), [noDays, setNoDays] = useState(false);
+  const [importing, setImporting] = useState(params.get("do") === "import"), [adding, setAdding] = useState(params.get("do") === "add");      // the title row's two boxes
   // MONEY-2: a file adds to what's held unless "Start again" is chosen, and that asks first, naming what it replaces
   const [mode, setMode] = useState<"replace" | "add">("add");
   const [replacing, setReplacing] = useState<File | null>(null);
@@ -121,8 +141,8 @@ function HoldingsPageInner() {
     if (v.rows.length) api<FactsReply>("/holdings/facts").then((f) => n === factsSeq.current && setFacts(f)).catch(() => n === factsSeq.current && setFacts({ rows: {}, filings: true, filings_plan: "Basic", checked: 0, count: 0 }));
   }, []);
   const [actionsAt, setActionsAt] = useState(0);         // reload the corporate actions whenever the holdings change
-  // the dividends card arrives a moment after the holdings: the cards below it wait for it (a few seconds at most), so
-  // it doesn't push them down the screen as it lands
+  // a bonus or split waiting for an answer stands over the picture, and is read a moment after the holdings: the picture waits for that read
+  // (a few seconds at most), so a notice doesn't push it down the screen as it lands
   const [actionsReady, setActionsReady] = useState(false);
   useEffect(() => {
     if (!view || actionsReady) return;
@@ -132,7 +152,14 @@ function HoldingsPageInner() {
   }, [view, actionsReady]);
   const readSeq = useRef(0);                       // one more with every full reading, so a price update begun before it is dropped
   const put = useCallback((v: View) => { readSeq.current++; setView(v); }, []);
-  const show = useCallback((v: View) => { put(v); loadFacts(v); setActionsAt((n) => n + 1); }, [put, loadFacts]);
+  const daysSeq = useRef(0);
+  const loadDays = useCallback((v: View) => {
+    const n = ++daysSeq.current;
+    setNoDays(false);
+    if (v.rows.length) api<HoldHistory>("/holdings/history").then((h) => n === daysSeq.current && setHistory(h)).catch(() => n === daysSeq.current && setNoDays(true));
+    else setHistory(null);
+  }, []);
+  const show = useCallback((v: View) => { put(v); loadFacts(v); loadDays(v); setActionsAt((n) => n + 1); }, [put, loadFacts, loadDays]);
   const load = useCallback(() => {
     setError(null);
     api<View>("/holdings").then(show).catch((e) => { setError(e instanceof Error ? e.message : "Your holdings couldn't be read."); fail(e); });
@@ -208,6 +235,7 @@ function HoldingsPageInner() {
       if (r.overlap?.length) setOverlapFile(f);
       track("holdings imported", { rows: r.imported, method: how });
       setResult({ ...r, replaced: how === "replace", usKept: r.holdings.us?.count ?? 0 });
+      setImporting(false);                          // what it read is said on the page itself
       show(r.holdings);
     } catch (e) {
       // a failure after the file was sent may have come after it was saved: the holdings are read again, so the page
@@ -252,6 +280,7 @@ function HoldingsPageInner() {
     const q = Number(add.qty.replace(/,/g, "")), a = add.avg.trim() ? Number(add.avg) : null;
     if (await save([{ op: "add", symbol: add.symbol.trim(), qty: q, avg: a, market: add.market }], `${add.symbol.trim().toUpperCase()} added.`,
       (msg) => setAddErr({ symbol: msg }))) {
+      if (!rows.length) setAdding(true);            // the first one: the form goes from the page into its button's box, still open for the next
       setAdd({ symbol: "", qty: "", avg: "", market: add.market }); setPicked(""); setBoxes((n) => n + 1); setAddErr({});
     }
   };
@@ -266,9 +295,15 @@ function HoldingsPageInner() {
     } catch (e) { fail(e); } finally { setBusy(false); setAsking(false); }
   };
 
-  const rows = view?.rows ?? [];
+  const rows = useMemo(() => view?.rows ?? [], [view]), some = rows.length > 0;
   const t = view?.totals;
+  const actions = useHoldingsActions<View>({ version: actionsAt, held: some, onHoldings: put, onLoaded: () => setActionsReady(true) });
   const withFilings = facts ? rows.filter((r) => (facts.rows[r.symbol]?.recent.length ?? 0) > 0) : [];
+  const rate = useMemo(() => rateOf(view?.usd_inr), [view?.usd_inr]);
+  // a filter on what the exchange filings or the price trend say waits for them, rather than leaving nothing
+  const left = useMemo(() => filterHoldings(rows, facts ? f : { ...f, trend: "", fil: "", res: "" }, facts?.rows ?? null, rate, istToday()), [rows, facts, f, rate]);
+  const narrowed = left.length < rows.length;
+  const year = (r: Row) => { const c = history?.stocks[`${marketOf(r)}:${r.symbol}`]?.c.filter((x): x is number => x != null).slice(-250) ?? []; return c.length > 20 ? c : null; };
 
   const cols: Column<Row>[] = [
     { key: "stock", header: "Stock", rowHeader: true, cell: (r) => (
@@ -288,15 +323,17 @@ function HoldingsPageInner() {
     // the column says whose move it is in a word (the totals above name the day), so the table still fits a laptop
     { key: "day", header: t?.session && t.session < istToday() ? "Last session" : "Today", numeric: true, cell: (r) => (r.day == null ? "–" : <><span className={tone(r.day)}>{money(r.day, cur(r), 0)}</span><span className="k-sub-line"><Signed value={r.day}>{pct(r.day_pct, 2)}</Signed></span>
       {r.session && t?.session && r.session !== t.session && <span className="k-sub-line">{fmtDate(r.session, { year: false })} session</span>}</>) },
-    { key: "weight", header: "Weight", numeric: true, cell: (r) => (r.weight == null ? "–" : `${r.weight.toFixed(1)}%`) },
+    { key: "weight", header: "Weight", numeric: true, tight: false, cell: (r) => (r.weight == null ? "–" : `${r.weight.toFixed(1)}%`) },
     // what a broker's holdings page shows first: the quantity with its average cost and the last price under it
-    { key: "qty", header: "Qty · avg → last", numeric: true, cell: (r) => <>{qtyText(r.qty)}<span className="k-sub-line">{price(r.avg, cur(r))} → {price(r.price, cur(r))}</span></> },
-    ...(more.on ? [
+    { key: "qty", header: "Qty · avg → last", numeric: true, tight: false, cell: (r) => <>{qtyText(r.qty)}<span className="k-sub-line">{price(r.avg, cur(r))} → {price(r.price, cur(r))}</span></> },
+    { key: "year", header: "Past year", sortable: true, narrow: false, sortValue: (r) => { const c = year(r); return c && (c[c.length - 1] / c[0] - 1) * 100; }, csvHeader: "Past year (%)", csv: (r) => { const c = year(r); return c ? Math.round((c[c.length - 1] / c[0] - 1) * 1000) / 10 : ""; },
+      cell: (r) => { const c = year(r); return c ? <span className="hold-year"><Spark values={c} height={24} tone={c[c.length - 1] >= c[0] ? "up" : "down"} label={`${r.symbol}, the past year: ${pct((c[c.length - 1] / c[0] - 1) * 100)}`} /></span> : <span className="k-muted">–</span>; } },
       { key: "sector", header: "Sector", cell: (r: Row) => r.sector },
+      { key: "acct", header: "Account", cell: (r: Row) => accountOf(r) },
+      { key: "kind", header: "Kind", cell: (r: Row) => r.kind_label ?? "Shares" },
       { key: "trend", header: "Trend", cell: (r: Row) => <Trend f={facts?.rows[r.symbol]} /> },
       { key: "filings", header: "Filings, 3 months", cell: (r: Row) => <FilingsCell f={facts?.rows[r.symbol]} allowed={facts?.filings !== false} plan={facts?.filings_plan} /> },
       { key: "results", header: "Results meeting", cell: (r: Row) => { const f = facts?.rows[r.symbol]; return f?.results ? <a className="link" href={safeHref(f.results.url)} target="_blank" rel="noreferrer">{dateOnly(f.results.date)}</a> : <span className="k-muted">–</span>; } },
-    ] : []),
     { key: "edit", header: "", action: true, corner: true, cell: (r) => <button type="button" className="btn quiet sm" data-row-edit onClick={() => { editAt.current = rows.indexOf(r); setEdit(r); }} aria-label={`Edit ${r.symbol}`}>Edit</button> },
   ];
   const savedCols: Column<Saved>[] = [
@@ -312,10 +349,9 @@ function HoldingsPageInner() {
 
   // the Zerodha chip, unless the empty state below already says Zerodha is connected and returned nothing (R35: said twice)
   const zerodhaChip = !!view?.zerodha && !(rows.length === 0 && zerodhaEmpty(view.zerodha));
-  const importPart = (
+  const importInfo = <>Download your holdings as Excel or CSV from {BROKERS} (usually Portfolio › Holdings › Download), then upload it here (up to {MAX_MB} MB). Any other CSV works too with columns for Symbol (or ISIN), Quantity and Average price. A connected broker is read again with a tap on its chip.</>;
+  const importForm = (
     <>
-      <Card id="h-import">
-        <CardHead title="Import from your broker" info={<>Download your holdings as Excel or CSV from {BROKERS} (usually Portfolio › Holdings › Download), then upload it here (up to {MAX_MB} MB). Any other CSV works too with columns for Symbol (or ISIN), Quantity and Average price. A connected broker is read again with a tap on its chip.</>} />
         {/* R15 #4 (owner, 7 Nov: "make this whole thing small buttons and like tickers"): one row, the upload button and a chip for each
             connected broker ("● Zerodha · 13 h ago ↻", a tap reads it now, the loading bar in the chip meanwhile); wraps on a phone */}
         <div className="k-source-row" data-main-action="">
@@ -351,7 +387,12 @@ function HoldingsPageInner() {
           // the brokers named are the ones this account may log in to (LIVE1B-042: none offered where it isn't there)
           <p className="k-note" data-testid="connect-offer">Prefer not to upload each time? <Link to="/settings#accounts">{connectOffer(view)}</Link> and this stays up to date by itself.</p>
         )}
-        {result && (
+    </>
+  );
+  const guide = <BrokerGuide where="holdings" onUpload={() => document.querySelector<HTMLInputElement>('main input[aria-label="Holdings file"]')?.click()} />;
+  // what a file held, on the page itself (Release 246): the box it was picked in shuts, and an empty account's form has gone by then
+  const resultCard = result && (
+      <Card label="The file you added" className="hold-result" testId="holdings-result">
           <div className="k-stack" role="status">
             <p className="k-small">
               <b>Read as {aFile(result.broker)}:</b>{" "}
@@ -376,58 +417,32 @@ function HoldingsPageInner() {
               <p className="k-small">Your plan keeps {result.limit} stocks, so {result.over_limit.length} were left out: {result.over_limit.join(", ")}. <PlanInline /></p>
             )}
             {result.unmatched.length > 0 && <DataTable label="Lines that couldn't be matched" columns={unmatchedCols} rows={result.unmatched.map((u, i) => ({ ...u, i }))} rowKey={(u) => String(u.i)} />}
-            {result.unmatched.length > 0 && <p className="k-note">Add any of these by hand below with its NSE symbol or BSE code.</p>}
+            {result.unmatched.length > 0 && <p className="k-note">Add any of these by hand (Add a stock) with its NSE symbol or BSE code.</p>}
           </div>
-        )}
       </Card>
-
-      <BrokerGuide where="holdings" onUpload={() => document.querySelector<HTMLInputElement>('main input[aria-label="Holdings file"]')?.click()} />
-
+  );
+  const addForm = (
+    <>
+          <div className="k-source-row"><Seg label="Where it's listed" options={[{ value: "IN", label: "India (NSE/BSE)" }, { value: "US", label: "United States" }]} value={add.market}
+              onChange={(m) => { setAdd({ ...add, market: m as Mkt, symbol: add.market === m ? add.symbol : "" }); if (add.market !== m) { setPicked(""); setBoxes((n) => n + 1); } }} /></div>
+          <div className="hold-add"><FormGrid onSubmit={(e) => { e.preventDefault(); void addOne(); }}>
+            <Field label={add.market === "IN" ? "NSE symbol or BSE code" : "US ticker"} info="Type a name or a symbol and pick from the suggestions, or type an exact symbol." error={addErr.symbol}>
+              {(id, tie) => <StockPicker key={`${add.market}-${boxes}`} id={id} tie={tie} market={add.market} value={picked} placeholder={add.market === "IN" ? "Name or symbol, e.g. Reliance" : "Name or ticker, e.g. Apple"}
+                onText={(text) => { setAdd((x) => ({ ...x, symbol: text })); setAddErr((x) => ({ ...x, symbol: undefined })); }}
+                onPick={(s, region) => { setPicked(s); setAdd((x) => ({ ...x, symbol: s, market: region })); setAddErr((x) => ({ ...x, symbol: undefined })); }} />}
+            </Field>
+            {/* each number is checked as it's typed, with its limit named (lib/validate) */}
+            <Field label="Quantity" inputMode="decimal" placeholder="10" value={add.qty} error={addErr.qty} rule={add.market === "US" ? "More than 0; fractions are fine" : "Whole shares, 1 or more"}
+              onChange={(e) => { setAdd({ ...add, qty: e.target.value }); setAddErr((x) => ({ ...x, qty: e.target.value.trim() ? qtyProblem(e.target.value, add.market, QTY) ?? undefined : undefined })); }} />
+            <Field label="Average price" optional unit={add.market === "US" ? "$" : "₹"} inputMode="decimal" placeholder={add.market === "US" ? "180" : "2,450"} value={add.avg} error={addErr.avg}
+              onChange={(e) => { const v = e.target.value.replace(/,/g, ""); setAdd({ ...add, avg: v }); setAddErr((x) => ({ ...x, avg: numberProblem(v, { ...AVG, unit: add.market === "US" ? "$" : "₹" }) ?? undefined })); }} />
+            <FormActions><button type="submit" className="btn" disabled={busy} aria-busy={busy || undefined}>{busy ? "Adding…" : "Add"}</button></FormActions>
+          </FormGrid></div>
+          {add.market === "US" && <p className="k-note">US stocks are valued in dollars, and added to your totals in rupees at the day's exchange rate. Sales of them are worked out from the trades on the <Link className="link" to="/money/us-tax">US stocks tax page</Link>, not from this list.</p>}
     </>
   );
-  const head = (
-      <PageHeader eyebrow="Money · Portfolio" title="My Holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined}
-        asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
-        actions={view?.us_prices_at ? <Badge>US prices as of {asOfText(view.us_prices_at, { tz: marketTz("US") })}</Badge> : undefined}
-        lede="Your broker's holdings file, valued at the latest prices (the last close when the market is shut): each stock's value, gain or loss, and your sector mix."
-        info="Facts, not advice. Only you can see your holdings." infoLabel="About your holdings" />
-  );
-  const tabs = view && rows.length > 0 && (
-    <Seg label="My Holdings view" value={tab} onChange={(v) => { const n = new URLSearchParams(params); if (v === "xray") n.set("tab", "xray"); else n.delete("tab"); setParams(n, { replace: true }); }}
-      options={[{ value: "positions", label: "Positions" }, { value: "xray", label: "X-ray" }]} />
-  );
-  if (tab === "xray" && view && rows.length > 0) return (
-    <div className="k-page">
-      {head}
-      {tabs}
-      <Suspense fallback={<Card><Skeleton label="Opening the X-ray" /></Card>}><XrayTab /></Suspense>
-    </div>
-  );
-  return (
-    <div className="k-page">
-      {head}
-      {tabs}
-
-      {/* LIVE7B-013: someone with holdings sees their own figures first; the import and the broker guide (about 420px) come after them.
-          With none yet, the import is the page's first card. Placed once the holdings are read, so it never jumps from top to bottom */}
-      {view && rows.length === 0 && importPart}
-      {!view && (error
-        ? <ErrorState title="Your holdings couldn't be read" action={{ label: "Try again", onClick: load }}>{error}</ErrorState>
-        : <Card><Skeleton label="Opening your holdings" /></Card>)}
-      {view && rows.length === 0 && (zerodhaEmpty(view.zerodha) ? (
-        // Zerodha was asked and had nothing: say so, instead of "connect Zerodha" to someone who has (R7M-009)
-        <EmptyState title={zerodhaEmpty(view.zerodha) ?? "Zerodha is connected; it returned 0 holdings"}>
-          If you hold shares at Zerodha, check that the right account is connected in <Link className="link" to="/settings#accounts">Settings</Link>. You can also upload your broker's holdings file above, or add stocks one at a time below. The tax report doesn't use this connection; it is built from the statements you upload there.
-        </EmptyState>
-      ) : (
-        <EmptyState title="No holdings yet">Upload your broker's holdings file above, or add stocks one at a time below.</EmptyState>
-      ))}
-
-      {view && t && rows.length > 0 && (
-        <>
-          <PageNav items={[{ id: "h-summary", label: "Where you stand" }, { id: "h-positions", label: "Positions" }, { id: "h-import", label: "Import a file" }, { id: "h-add", label: "Add a stock" }, ...(withFilings.length > 0 ? [{ id: "h-filings", label: "Filings" }] : [])]} />
-          <Card id="h-summary">
-            <CardHead title="Where your stocks stand" />
+  const stand = () => { if (!view || !t) return null; return (
+          <BehindPart label="Where your stocks stand">
             {/* TABLE-SWEEP: the totals as a table (the figure, the amount and its change), not four tiles.
                 Owner (18 Nov, "what ui is this"): on a laptop the four totals are one row across the card, each amount under its own
                 heading with its change under it, and the notes under the table; the half-width table with an empty half beside it is gone.
@@ -489,71 +504,128 @@ function HoldingsPageInner() {
               {notes}
             </div>);
             })()}
-          </Card>
-          <HoldingsActionsPanel<View> version={actionsAt} onHoldings={put} onLoaded={() => setActionsReady(true)} />
-          {!actionsReady && <Card><Skeleton label="Opening your sectors and positions" /></Card>}
-        </>
+          </BehindPart>); };
+  const xray = tab === "xray" && (some || (!view && !error));
+  const toTab = (v: string) => { const n = new URLSearchParams(params); if (v === "xray") n.set("tab", "xray"); else n.delete("tab"); setParams(n, { replace: true }); };
+  // the title row stands from the first frame: the buttons open their boxes, or with nothing held yet lead to the same forms on the page itself
+  const empty = !!view && !some;
+  // (a file box itself is hidden behind its button and can't take the focus: it is opened, as a press on its button would)
+  const goTo = (sel: string) => { const el = document.querySelector<HTMLInputElement>(sel); (el?.closest("label") ?? el)?.scrollIntoView({ block: "center" }); if (el?.type === "file") el.click(); else el?.focus({ preventScroll: true }); };
+  const seg = <Seg label="My Holdings view" value={xray ? "xray" : "positions"} onChange={toTab} options={[{ value: "positions", label: "Positions" }, { value: "xray", label: "X-ray", disabled: !some }]} />;
+  const head = xray ? (
+      <CalmHead eyebrow="Money · Portfolio" title="X-ray of your holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined} asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
+        lede="Against the index, what a few holdings carry, and how far they fell." info="Worked from your own stored holdings, trades and funds. Facts, not advice, and only you can see them." infoLabel="About the X-ray">
+        {seg}
+        <button type="button" className="viz-pick pop-btn" disabled={!report} title="Every table of the X-ray in one file, to open in a spreadsheet" onClick={() => report && saveReport(report)}><Download size={16} />Report</button>
+      </CalmHead>
+  ) : (
+      <CalmHead eyebrow="Money · Portfolio" title="My Holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined}
+        asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
+        actions={view?.us_prices_at ? <Badge>US prices as of {asOfText(view.us_prices_at, { tz: marketTz("US") })}</Badge> : undefined}
+        lede="Each stock at its latest price: the last close when the market is shut."
+        info="Your broker's holdings file, valued at the latest prices: each stock's value, gain or loss, and your sector mix. Facts, not advice. Only you can see your holdings." infoLabel="About your holdings">
+        {seg}
+        {empty ? <button type="button" className="viz-pick pop-btn" onClick={() => goTo('main input[aria-label="Holdings file"]')}><Upload size={16} />Import a file</button>
+          : <PopButton label="Import from your broker" text="Import a file" icon={<Upload size={16} />} wide disabled={!view} at={[importing, setImporting]} testId="holdings-import">
+              <div className="hold-box" data-arrange="off"><CardHead title="Import from your broker" info={importInfo} />{importForm}{guide}</div></PopButton>}
+        {empty ? <button type="button" className="viz-pick pop-btn" data-filled="" onClick={() => goTo("#h-add input")}><Plus size={16} />Add a stock</button>
+          : <PopButton label="Add a stock by hand" text="Add a stock" icon={<Plus size={16} />} wide filled disabled={!view} at={[adding, setAdding]} testId="holdings-add"><div className="hold-box" data-arrange="off"><CardHead title="Add a stock by hand" />{addForm}</div></PopButton>}
+      </CalmHead>
+  );
+  const accounts = useMemo(() => [{ value: "", label: "All" }, ...[...new Set(rows.map(accountOf))].sort().map((x) => ({ value: x, label: x }))], [rows]);
+  const sectors = useMemo(() => [{ value: "", label: "All" }, ...[...new Set(rows.map((r) => r.sector))].sort().map((x) => ({ value: x, label: x }))], [rows]);
+  const off = (k: (typeof HOLD_FILTERS)[number]) => () => set({ [k]: "" });
+  const noFilings = facts?.filings === false;
+  const filters = (
+    <FilterBar label="Which holdings" end={<Seg label="Show my holdings as" value={f.show} options={SHOW} onChange={(show) => set({ show })} />} onReset={() => reset([...HOLD_FILTERS])} count={narrowed ? `${left.length} of ${rows.length} holdings` : undefined} moreSet={[f.worth, f.wt, f.mv, f.kind, f.fil, f.res].filter(Boolean).length}
+      chips={filterChips([{ label: "Account", value: f.acct, onRemove: off("acct") }, { label: "Market", value: f.mkt, options: HOLD_MARKETS, onRemove: off("mkt") }, { label: "Sector", value: f.sec, onRemove: off("sec") }, { label: "Gain or loss", value: f.gain, options: HOLD_GAINS, unit: "%", onRemove: off("gain") },
+        { label: "Trend", value: f.trend, options: HOLD_TRENDS, onRemove: off("trend") }, { label: "Holding", value: f.q, onRemove: off("q") }, { label: "Worth", value: f.worth, options: HOLD_WORTH, unit: "₹", onRemove: off("worth") }, { label: "Weight", value: f.wt, options: HOLD_WEIGHTS, unit: "%", onRemove: off("wt") },
+        { label: "Last session", value: f.mv, options: HOLD_MOVES, unit: "%", onRemove: off("mv") }, { label: "Kind", value: f.kind, options: HOLD_KINDS, onRemove: off("kind") }, { label: "Filings", value: f.fil, options: HOLD_FILINGS, onRemove: off("fil") }, { label: "Results meeting", value: f.res, options: HOLD_RESULTS, unit: "days", onRemove: off("res") }])}
+      more={[{ name: "Its size", children: <><Pick label="Worth" value={f.worth} fallback="" onChange={(worth) => set({ worth })} options={HOLD_WORTH} custom={{ kind: "range", unit: "₹", ...holdsOf(rows.map((r) => worthOf(r, rate))) }} />
+          <Pick label="Weight" value={f.wt} fallback="" onChange={(wt) => set({ wt })} options={HOLD_WEIGHTS} custom={{ kind: "range", unit: "%", ...holdsOf(rows.map((r) => r.weight)) }} />
+          <Pick label="Kind" value={f.kind} fallback="" onChange={(kind) => set({ kind })} options={HOLD_KINDS} /></> },
+        { name: "What has happened", children: <><Pick label="Last session" value={f.mv} fallback="" onChange={(mv) => set({ mv })} options={HOLD_MOVES} custom={{ kind: "range", unit: "%", ...holdsOf(rows.map((r) => r.day_pct)) }} />
+          <Pick label="Filings" value={f.fil} fallback="" disabled={noFilings} onChange={(fil) => set({ fil })} options={HOLD_FILINGS} />
+          <Pick label="Results meeting" value={f.res} fallback="" disabled={noFilings} onChange={(res) => set({ res })} options={HOLD_RESULTS} custom={{ kind: "days", unit: "days", min: 1, max: 365 }} />
+          {noFilings && <PlanNote>Each holding's red flags, recent filings and results date are on the {facts!.filings_plan} plan, with red flags across your watchlist.</PlanNote>}</> }]}>
+      <FindBox label="Find a holding" value={f.q} onChange={(q) => set({ q })} />
+      <Pick label="Account" value={f.acct} fallback="" onChange={(acct) => set({ acct })} options={accounts} disabled={!some} />
+      <Pick label="Market" value={f.mkt} fallback="" onChange={(mkt) => set({ mkt })} options={HOLD_MARKETS} disabled={!some} />
+      <Pick label="Sector" value={f.sec} fallback="" onChange={(sec) => set({ sec })} options={sectors} disabled={!some} />
+      <Pick label="Gain or loss" value={f.gain} fallback="" onChange={(gain) => set({ gain })} options={HOLD_GAINS} disabled={!some} custom={{ kind: "range", unit: "%", ...holdsOf(rows.map((r) => r.pnl_pct)) }} />
+      <Pick label="Trend" value={f.trend} fallback="" onChange={(trend) => set({ trend })} options={HOLD_TRENDS} disabled={!some} />
+    </FilterBar>
+  );
+  const list = f.show === "list";
+  const old = view && t && oldPart(view.sources, view.updated_at, t.count, (d) => daysOld(d), HOLDINGS_OLD_DAYS);
+  const said = t && { value: t.value, invested: t.invested, pnl: t.pnl, pnl_pct: t.pnl_pct, day: t.day, day_pct: t.day_pct, dayName: dayLabel(t.session, istToday(), (d) => fmtDate(d, { weekday: true, year: false })),
+    pnlNote: t.pnl != null && t.pnl_partial ? `On the ${t.pnl_partial.priced} of ${t.pnl_partial.lines} with a price; the rest are at cost.` : null };
+  const nothing = <EmptyState title="No holding matches these filters" action={{ label: "Clear filters", onClick: () => reset([...HOLD_FILTERS]) }}>Try a wider range, or another word.</EmptyState>;
+  type Filing = { symbol: string; at: string; label: string; subject: string; url: string | null };
+  const allFilings: Filing[] = withFilings.flatMap((r) => facts!.rows[r.symbol].recent.map((x) => ({ symbol: r.symbol, at: x.at, label: x.label, subject: x.subject, url: x.url })));
+  const filingCols: Column<Filing>[] = [{ key: "s", header: "Stock", cell: (x) => x.symbol }, { key: "d", header: "Date", cell: (x) => dateOnly(x.at), csv: (x) => x.at }, { key: "l", header: "Kind", cell: (x) => x.label }, { key: "t", header: "Subject", cell: (x) => x.subject }, { key: "u", header: "Link", cell: (x) => x.url, csv: (x) => x.url ?? "" }];
+  const share = view?.allocation ?? [], shareCols: Column<(typeof share)[number]>[] = [{ key: "s", header: "Sector", cell: (a) => a.sector }, { key: "n", header: "Holdings", cell: (a) => a.count, csv: (a) => a.count }, { key: "v", header: "Value (₹)", cell: (a) => inr(a.value), csv: (a) => a.value }, { key: "p", header: "Share (%)", cell: (a) => a.pct, csv: (a) => a.pct }];
+  const totalCols: Column<NonNullable<typeof t>>[] = [["Current value (₹)", "value"], ["Invested (₹)", "invested"], ["Unrealised P&L (₹)", "pnl"], ["Unrealised P&L (%)", "pnl_pct"], ["Last session (₹)", "day"], ["Last session (%)", "day_pct"]].map(([header, k]) => ({ key: k, header, cell: (x) => x[k as "value"], csv: (x) => x[k as "value"] }));
+  const income = actions.data ? [...actions.data.ahead.map((d) => ({ ...d, when: "ahead" })), ...actions.data.received.map((d) => ({ ...d, when: "last 12 months" }))] : [];
+  const incomeCols: Column<(typeof income)[number]>[] = [["Stock", "symbol"], ["Dividend", "label"], ["Ex-date", "ex_date"], ["When", "when"], ["A share (₹)", "amount"], ["Shares", "qty"], ["Amount (₹)", "total"]].map(([header, k]) => ({ key: k, header, cell: (x) => x[k as "label"], csv: (x) => x[k as "label"] }));
+  const ready = !!view && !!t && some && actionsReady;
+  return (
+    <div className="k-page">
+      {head}
+      {xray && !view ? <Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card> : xray ? <Suspense fallback={<Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card>}><XrayTab rows={rows} onReport={onReport} /></Suspense> : (<>
+      {!empty && !error && filters}
+      {resultCard}
+
+      {empty && (<>
+        <Card id="h-import"><CardHead title="Import from your broker" info={importInfo} />{importForm}</Card>
+        {guide}
+        {zerodhaEmpty(view!.zerodha) ? (
+        // Zerodha was asked and had nothing: say so, instead of "connect Zerodha" to someone who has (R7M-009)
+        <EmptyState title={zerodhaEmpty(view!.zerodha) ?? "Zerodha is connected; it returned 0 holdings"}>
+          If you hold shares at Zerodha, check that the right account is connected in <Link className="link" to="/settings#accounts">Settings</Link>. You can also upload your broker's holdings file above, or add stocks one at a time below. The tax report doesn't use this connection; it is built from the statements you upload there.
+        </EmptyState>
+      ) : (
+        <EmptyState title="No holdings yet">Upload your broker's holdings file above, or add stocks one at a time below. Their value against what you paid, your sectors, dividends and filings are then drawn here.</EmptyState>
       )}
+        <Card id="h-add"><CardHead title="Add a stock by hand" />{addForm}</Card>
+      </>)}
+      {!view && error && <ErrorState title="Your holdings couldn't be read" action={{ label: "Try again", onClick: load }}>{error}</ErrorState>}
+      {!ready && !empty && !error && <Card key="wait" className="viz-card"><div className="viz-part"><PictureWait high={phone ? 1500 : 1020} label="Opening your holdings" /></div></Card>}
 
-      {view && t && rows.length > 0 && actionsReady && (
-        <>
-          <Card>
-            <CardHead title="By sector" />
-            {/* a fund's line is what it holds (DG-003), so a count is of holdings, not "stocks"; a line with no price is at cost */}
-            <ShareTable label="Holdings by sector" head="Sector" countHead="Holdings" footnote={`Share of the current value${rows.some((r) => r.value == null) ? " (at cost where there's no price)" : ""}, by the exchange's sector for each company and by what each fund holds.`}
-              rows={view.allocation.map((a) => ({ key: a.sector, name: a.sector, count: a.count, value: inr(a.value), pct: a.pct }))} />
-          </Card>
-
-          <Card id="h-positions" label="Positions">
-            <CardHead title="Positions" actions={<>
+      {ready && said && (<>
+        <HoldingsNotices {...actions} />
+        {list ? (
+          <Card id="h-positions" label="Positions" testId="holdings-list">
+            <CardHead title="Positions" actions={<div className="viz-controls">
               {!facts && <span className="k-note">Checking each stock's trend and filings…</span>}
               {/* LIVE8B-008: the count against the plan's limit where it bites (at 80% of it or more) */}
-              {view && view.limit > 0 && rows.length >= Math.ceil(view.limit * 0.8) && <span className="k-note" data-testid="holdings-count">{rows.length} of {view.limit} kept</span>}
-              {more.toggle}
-              {/* LIVE7B-013: the CSV with the table's other controls in its header, not alone on a line under them */}
-              <CsvButton name="holdings positions" label="Positions" columns={cols} rows={rows} />
-            </>} />
-            <DataTable label="Positions" columns={cols} rows={rows} rowKey={(r) => `${r.exchange}:${r.symbol}`} stack />
+              {view!.limit > 0 && rows.length >= Math.ceil(view!.limit * 0.8) && <span className="k-note" data-testid="holdings-count">{rows.length} of {view!.limit} kept</span>}
+              <ColumnPick all={cols} value={f.cols} extra={EXTRA} onChange={(x) => set({ cols: x })} />
+              <CsvButton name="holdings positions" label="Positions" columns={shownColumns(cols, f.cols, EXTRA)} rows={left} /></div>} />
+            {left.length ? <DataTable label="Positions" columns={shownColumns(cols, f.cols, EXTRA)} rows={left} rowKey={(r) => `${r.exchange}:${r.symbol}`} stack /> : nothing}
             {facts && facts.count > facts.checked && <p className="k-note">Trend and filings are shown for the {facts.checked} largest positions.</p>}
             {/* the words Plans uses for the filings feature (DP2-009) */}
             {facts && !facts.filings && <PlanNote>Each holding's red flags, recent filings and results date are on the {facts.filings_plan} plan, with red flags across your watchlist.</PlanNote>}
           </Card>
-
-        </>
-      )}
-
-      {/* LIVE19B-007: under the holdings once their sectors and positions are in, never before: drawn under the second loading card, it was
-          pushed down when that card gave way to By sector and Positions (1440 CLS 0.052) */}
-      {view && rows.length > 0 && actionsReady && importPart}
-
-      {view && actionsReady && (
-        <Card id="h-add">
-          <CardHead title="Add a stock by hand" actions={
-            <Seg label="Where it's listed" options={[{ value: "IN", label: "India (NSE/BSE)" }, { value: "US", label: "United States" }]} value={add.market}
-              onChange={(m) => { setAdd({ ...add, market: m as Mkt, symbol: add.market === m ? add.symbol : "" }); if (add.market !== m) { setPicked(""); setBoxes((n) => n + 1); } }} />} />
-          <div className="hold-add"><FormGrid onSubmit={(e) => { e.preventDefault(); void addOne(); }}>
-            <Field label={add.market === "IN" ? "NSE symbol or BSE code" : "US ticker"} info="Type a name or a symbol and pick from the suggestions, or type an exact symbol." error={addErr.symbol}>
-              {(id, tie) => <StockPicker key={`${add.market}-${boxes}`} id={id} tie={tie} market={add.market} value={picked} placeholder={add.market === "IN" ? "Name or symbol, e.g. Reliance" : "Name or ticker, e.g. Apple"}
-                onText={(text) => { setAdd((x) => ({ ...x, symbol: text })); setAddErr((x) => ({ ...x, symbol: undefined })); }}
-                onPick={(s, region) => { setPicked(s); setAdd((x) => ({ ...x, symbol: s, market: region })); setAddErr((x) => ({ ...x, symbol: undefined })); }} />}
-            </Field>
-            {/* each number is checked as it's typed, with its limit named (lib/validate) */}
-            <Field label="Quantity" inputMode="decimal" placeholder="10" value={add.qty} error={addErr.qty} rule={add.market === "US" ? "More than 0; fractions are fine" : "Whole shares, 1 or more"}
-              onChange={(e) => { setAdd({ ...add, qty: e.target.value }); setAddErr((x) => ({ ...x, qty: e.target.value.trim() ? qtyProblem(e.target.value, add.market, QTY) ?? undefined : undefined })); }} />
-            <Field label="Average price" optional unit={add.market === "US" ? "$" : "₹"} inputMode="decimal" placeholder={add.market === "US" ? "180" : "2,450"} value={add.avg} error={addErr.avg}
-              onChange={(e) => { const v = e.target.value.replace(/,/g, ""); setAdd({ ...add, avg: v }); setAddErr((x) => ({ ...x, avg: numberProblem(v, { ...AVG, unit: add.market === "US" ? "$" : "₹" }) ?? undefined })); }} />
-            <FormActions><button type="submit" className="btn" disabled={busy} aria-busy={busy || undefined}>{busy ? "Adding…" : "Add"}</button></FormActions>
-          </FormGrid></div>
-          {add.market === "US" && <p className="k-note">US stocks are valued in dollars, and added to your totals in rupees at the day's exchange rate. Sales of them are worked out from the trades on the <Link className="link" to="/money/us-tax">US stocks tax page</Link>, not from this list.</p>}
-        </Card>
-      )}
-
-      {view && t && rows.length > 0 && actionsReady && (
-        <>
-          {withFilings.length > 0 && (
-            <Card id="h-filings">
-              <CardHead title="Recent filings" info={<>From the companies' own exchange filings, sorted by fixed rules you can read on the <Link className="link" to="/research/filings">Red flags</Link> page.</>} />
-              <Disclosure summary={`Show the filings of ${withFilings.length} stock${withFilings.length === 1 ? "" : "s"}`}>
+        ) : left.length ? (
+          <HoldingsPicture rows={left} narrowed={narrowed} said={said} session={t!.session} rate={rate} history={history} failed={noDays} view={f} set={set} phone={phone}
+            notes={<>
+              {old && <p className="k-note" data-testid="holdings-old">{old.words} {old.days} days old: the prices are today's, the shares and quantities as imported. Import again to bring in any trades since.</p>}
+              {t!.no_cost && <p className="k-note" data-testid="holdings-nocost">{t!.no_cost.count} with no buy price {t!.no_cost.count === 1 ? "isn't" : "aren't"} counted, worth {inr(t!.no_cost.value)} now.</p>}
+            </>} />
+        ) : <Card className="viz-card"><div className="viz-part">{nothing}</div></Card>}
+        <Behind page="holdings" rows={[
+          { id: "h-summary", open: "wide", name: "Where your stocks stand", count: t!.count, what: "the totals, where they were imported from, and what is left out of them", csv: { name: "holdings totals", columns: totalCols, rows: [t!] }, body: stand },
+          { id: "h-sectors", name: "By sector", count: share.length, what: "each sector's value, share and holdings", csv: { name: "holdings by sector", columns: shareCols, rows: share }, body: () => (
+            <BehindPart label="By sector">
+            {/* a fund's line is what it holds (DG-003), so a count is of holdings, not "stocks"; a line with no price is at cost */}
+            <ShareTable label="Holdings by sector" head="Sector" countHead="Holdings" footnote={`Share of the current value${rows.some((r) => r.value == null) ? " (at cost where there's no price)" : ""}, by the exchange's sector for each company and by what each fund holds.`}
+              rows={share.map((a) => ({ key: a.sector, name: a.sector, count: a.count, value: inr(a.value), pct: a.pct }))} />
+            </BehindPart>) },
+          dividendLines(actions.data) > 0 && { id: "holdings-dividends", name: "Dividends", count: dividendLines(actions.data), what: `${inr(actions.data!.ahead_total)} announced, ${inr(actions.data!.received_total)} in the last 12 months (estimated)`, csv: { name: "holdings dividends", columns: incomeCols, rows: income },
+            body: () => <BehindPart label="Dividends"><HoldingsDividends data={actions.data!} /></BehindPart> },
+          withFilings.length > 0 && { id: "h-filings", name: "Recent filings", count: allFilings.length, what: `from the companies' own exchange filings, for ${withFilings.length} stock${withFilings.length === 1 ? "" : "s"}`, csv: { name: "holdings filings", columns: filingCols, rows: allFilings },
+            body: () => (<BehindPart label="Recent filings" info={<>From the companies' own exchange filings, sorted by fixed rules you can read on the <Link className="link" to="/research/filings">Red flags</Link> page.</>}>
               <div className="h-filings">
                 {withFilings.map((r) => {
                   const f = facts!.rows[r.symbol];
@@ -573,18 +645,18 @@ function HoldingsPageInner() {
                   );
                 })}
               </div>
-              </Disclosure>
-            </Card>
-          )}
-        </>
-      )}
-
-      {view && rows.length > 0 && actionsReady && (
-        <section className="k-stack">
-          <CardNote summary="How your holdings are kept"><p>Your holdings are stored with your account only, used for this page and your My Stocks newsletter, and never shared. Values use the latest prices; P&amp;L is before charges and taxes. Nothing here is investment advice.</p></CardNote>
-          <button type="button" className="btn danger k-btn-end" onClick={() => setAsking(true)}><Trash size={16} />Delete my holdings</button>
-        </section>
-      )}
+            </BehindPart>) },
+          { id: "h-made", name: "How these figures are made, and kept", what: "the days drawn, the prices, and who sees them", body: () => (
+            <HowMade>
+              <p>Your holdings are stored with your account only, used for this page and your My Stocks newsletter, and never shared. Values use the latest prices; P&amp;L is before charges and taxes. Nothing here is investment advice.</p>
+              <p>The line through the past is worked from each stock's daily closes{history?.days.length ? ` since ${fmtDate(history.days[0])}` : ""}. A holdings file says what you hold and what it cost, not when you bought it, so a stock is drawn at today's shares and cost on every day, unless the trades you uploaded for <Link className="link" to="/tax-report">Capital gains tax</Link> add up to exactly what you hold: then its shares and cost step on the days of those trades.</p>
+              <p>"Over the period" and "Deepest fall" leave aside money put in or taken out. The index line puts the same money in the index: what your holdings were worth on the first day drawn, and each rupee put in or taken out since. US stocks are in rupees at today's rate on every day. On a phone the smallest blocks are drawn a little larger than their share, so that each can be pressed.</p>
+              {(history?.left_out.length ?? 0) > 0 && <p>Not in the line: {history!.left_out.join(", ")}, with no buy price or no past prices.</p>}
+              <p><button type="button" className="btn danger sm" onClick={() => setAsking(true)}><Trash size={16} />Delete my holdings</button></p>
+            </HowMade>) },
+        ]} />
+      </>)}
+      </>)}
 
       {edit && (
         <EditHolding row={edit} busy={busy} onClose={() => setEdit(null)} fallback={() => afterRemove(editAt.current)}

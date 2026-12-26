@@ -31,8 +31,9 @@ test("a year with nothing entered is told apart from a year with no tax", async 
   assert.equal(taxYearEmpty({ ...y, inputs: { saved: true } }), false, "an income saved, even one with no tax, is an answer");
   assert.equal(taxYearEmpty({ ...y, total: { available: true, total: 10 } }), false);
   const page = read("src/pages/TaxReportPage.tsx");
-  assert.match(page, /if \(taxYearEmpty\(y\)\) return \(\s*<Card compact label="The year's tax" className="tax-head-hold">/);
-  assert.match(page, /\{rep && !has && y && \(\s*<>[\s\S]{0,600}<TotalCard y=\{y\}/, "the income form is there with no trade file");
+  // (changed on purpose, web246: the redesigned page, the picture for a year with something in it, the line for one with nothing; the income boxes are under Your income in the title row)
+  assert.match(page, /\{rep && y && taxYearEmpty\(y\) && <Headline y=\{y\}/);
+  assert.match(page, /<PopButton label="Your income"[^\n]*disabled=\{!y\}/, "the income form is there with no trade file");
 });
 
 test("a link to a part of a page lands on it: one rule in the app and for a visitor, no page's own copy", () => {

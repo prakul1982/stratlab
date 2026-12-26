@@ -174,9 +174,9 @@ test("one row of tabs, the entry's (IA-1): the old rows are gone, and Watchlist 
   // the market switch is a kit switch now, and keeps working
   await page.goto("/research/watchlist");
   const market = page.getByRole("radiogroup", { name: "Market" });
-  await market.getByRole("radio", { name: "$ United States" }).click();
-  await expect(market.getByRole("radio", { name: "$ United States" })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByText(/United States/).first()).toBeVisible();
+  await market.getByRole("radio", { name: "US" }).click();
+  await expect(market.getByRole("radio", { name: "US" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText(/United States watchlist/).first()).toBeVisible({ timeout: 30_000 });        // (updated on purpose, Release 246: the switch in the title row says India or US, the list under it the whole name)
   expect(errors).toEqual([]);
 });
 

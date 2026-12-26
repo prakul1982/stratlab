@@ -268,7 +268,8 @@ def test_exemption_used_left_and_lots_turning_long_term():
     assert longs["A"]["gain"] == 1000 and longs["A"]["text"] == "If sold today, the long-term gain would be ₹1,000."
     assert longs["G"]["cost"] == 1500 and longs["G"]["gain"] == 1500 and longs["G"]["grandfathered"]
     soon = {r["key"]: r for r in t["soon"]}
-    assert set(soon) == {"B", "C", "D"}
+    # (changed on purpose, Release 246: every short-term lot is there with its days, and the page picks how far ahead; the three counts stay)
+    assert set(soon) == {"B", "C", "D", "E"} and (soon["E"]["long_from"], soon["E"]["days_left"]) == ("2027-03-02", 149)
     assert (soon["B"]["long_from"], soon["B"]["days_left"], soon["B"]["window"], soon["B"]["gain"]) == ("2026-10-21", 17, 30, 500)
     assert soon["C"]["window"] == 60 and soon["C"]["gain"] == -250 and "loss is ₹250" in soon["C"]["text"]
     assert soon["D"]["window"] == 90
@@ -393,6 +394,21 @@ def test_advance_tax_api_dates_for_free_amounts_for_pro(w, paid):
     assert s["due"] and s["tds"] == 50000 and s["net"] == round(s["tax"] - 50000, 2)
     assert s["instalments"][0]["paid"] == 10000 and r.json()["inputs"]["paid"] == [{"d": f"{fy}-06-15", "amount": 10000.0}]
     assert c.put("/money/advance-tax", headers=PRO, json={"fy": fy, "tds": -1}).status_code == 422
+    # Release 246: what the year is worked out on comes with it, and its tax split by what it is on
+    v = c.get("/money/advance-tax", headers=PRO, params={"fy": fy}).json()
+    assert (v["income"]["regime"], v["income"]["other"], v["income"]["saved"]) == ("new", 2000000, True)
+    assert abs(sum(v["parts"].values()) - v["schedule"]["tax"]) < 1
+    # a look at the other regime: the report's own figure for it, from the same entries, and nothing saved
+    rep = next(y for y in c.get("/tax", headers=PRO).json()["years"] if y["fy"] == fy)
+    old = c.get("/money/advance-tax", headers=PRO, params={"fy": fy, "regime": "old"}).json()
+    assert old["income"]["regime"] == "old" and rep["other_regime"]["regime"] == "old" and abs(old["schedule"]["tax"] - rep["other_regime"]["total"]) < 1
+    assert old["schedule"]["tax"] > v["schedule"]["tax"] and old["schedule"]["instalments"][0]["paid"] == 10000
+    assert c.get("/money/advance-tax", headers=PRO, params={"fy": fy}).json()["schedule"] == v["schedule"]
+    assert c.get("/money/advance-tax", headers=PRO, params={"regime": "flat"}).status_code == 422
+    # on a plan without the amounts, the dates' shares follow the same look; an account with nothing entered stays empty on either
+    assert c.get("/money/advance-tax", headers=FREE, params={"regime": "old"}).json()["income"] == {**free["income"], "regime": "old"}
+    c.delete("/tax", headers=PRO)
+    assert c.get("/money/advance-tax", headers=PRO, params={"fy": fy, "regime": "old"}).json()["empty"]
 
 
 @time_machine.travel(datetime(2025, 10, 14, 5, 0, tzinfo=ZoneInfo("UTC")))

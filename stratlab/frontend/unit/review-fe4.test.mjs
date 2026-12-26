@@ -70,7 +70,7 @@ test("the watchlist is never saved over a list that was not read", () => {
   assert.match(src, /const toggle = async \(item: WatchItem, want: boolean\): Promise<boolean> => \{\s*let changed = false;\s*await save\(\(cur\) =>/);
   assert.doesNotMatch(src, /\(items \?\? \[\]\)/);
   assert.match(src, /return \{ items, has, toggle, save, failed: failed && items === null, retry:/);
-  for (const f of ["src/pages/Research.tsx", "src/pages/MineHome.tsx", "src/pages/SpaceHomes.tsx"]) {
+  for (const f of ["src/pages/WatchlistPage.tsx", "src/pages/MineHome.tsx", "src/pages/SpaceHomes.tsx"]) {
     const page = read(f);
     assert.match(page, /useWatchlist\(\);/);
     assert.match(page, /Try again/, `${f} offers Try again when the watchlist can't be opened`);
@@ -189,7 +189,8 @@ test("answering a holdings notice puts focus on the next thing, not the top of t
   assert.match(src, /notify\(done\);\s*\n\s*requestAnimationFrame\(\(\) => focusAfterAnswer\(\)\);/);
   assert.match(src, /className="ha-notice"/);
   assert.match(src, /className="k-note ha-undo"/);
-  assert.match(src, /<Card id="holdings-dividends">/);
+  // (updated on purpose, Release 246, the calm rule: the dividends are a closed row of "The figures behind it", which keeps the id the focus goes to)
+  assert.match(read("src/pages/HoldingsPage.tsx"), /id: "holdings-dividends", name: "Dividends"/);
 });
 
 test("lot tables key each row by its place too, so equal lots don't share a key", () => {

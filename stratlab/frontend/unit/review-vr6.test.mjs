@@ -14,7 +14,7 @@ const { usageSpans } = await import("../src/lib/account.ts");
 
 test("VR6-010: an empty watchlist takes a row of its own on My space, and Coming up widens to fill the row before it", () => {
   const all = ["networth", "pnl", "paper", "markets", "coming", "watch"];
-  assert.deepEqual([slotSpans(all).coming, slotSpans(all).watch], [7, 5]);                       // beside each other as before
+  assert.deepEqual([slotSpans(all).coming, slotSpans(all).watch], [6, 6]);                       // beside each other (Release 246: in halves)
   const alone = slotSpans(all, ["watch"]);
   assert.deepEqual([alone.coming, alone.watch], [12, 12]);
   assert.deepEqual([alone.networth, alone.pnl, alone.paper, alone.markets], [slotSpans(all).networth, slotSpans(all).pnl, slotSpans(all).paper, 12]);
@@ -22,7 +22,8 @@ test("VR6-010: an empty watchlist takes a row of its own on My space, and Coming
   const first = slotSpans(["watch", "coming", "markets"], ["watch"]);
   assert.deepEqual([first.watch, first.coming, first.markets], [12, 12, 12]);
   const src = read("src/pages/MineHome.tsx");
-  assert.match(src, /slotSpans\(shown, watchItems !== null && watchItems\.length === 0 \? \["watch"\] : \[\]\)/);
+  assert.match(src, /slotSpans\(shown, noWatch \? \["watch", "coming", \.\.\.\(layout\.wide \?\? \[\]\)\] : layout\.wide\)/);       // (Release 246: and the cards made larger)
+  assert.match(src, /noWatch = watchItems \? !watchItems\.length : watchBefore\(uid\)/, "while the list is read, the shape it had when last seen here");
 });
 
 test("VR6-011: the Invest home stacks its three cards when nothing is watched, instead of a one-line card beside two tall ones", () => {

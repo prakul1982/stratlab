@@ -13,8 +13,9 @@ const css = read("src/styles.css");
 
 test("RC2B-047: one list of schemes, no second, third or fourth table of them", () => {
   // the schemes are one fold list (held, and the ones no longer held under it); the old tables of them are gone
-  assert.equal((page.match(/<FoldTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label="Schemes"/g) ?? []).length, 1);
-  assert.match(page, /<FoldTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label="Schemes you no longer hold"/);
+  // (updated on purpose, web246: one list for both, picked by the "Show" filter, under the name of what it shows)
+  assert.equal((page.match(/<FoldTable /g) ?? []).length, 1);
+  assert.match(page, /<FoldTable label=\{filters\.show === "past" \? "Schemes you no longer hold" : "Schemes"\}/);
   assert.doesNotMatch(page, /<DataTable label="Schemes"/);
   assert.doesNotMatch(costs, /<DataTable label="Fund costs"/);
   assert.doesNotMatch(behaviour, /<DataTable label="Your return against each fund's"/);

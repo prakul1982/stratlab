@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // Your SIP and fund behaviour, on the Mutual funds page: your XIRR beside each fund's NAV return, the gap in rupees,
 // the SIP record and a redemption after a fall from the high, on desktop and phone. The statement is synthetic
@@ -64,11 +65,11 @@ test("fund behaviour: your return against the fund's, the SIP record and a redem
   const raw = readFileSync(MF + "synthetic_cas.pdf").toString("base64");
   expect((await request.post(`${API}/money/mutual-funds/import`, { headers: auth, data: { filename: "cas.pdf", data: raw, password: "ABCDE1234F", mode: "replace" } })).ok()).toBeTruthy();
 
-  const errors = await open(page, "/money/mutual-funds", "Your mutual funds, in one place", n);
+  const errors = await open(page, "/money/mutual-funds", "Your mutual funds", n);
   // MF-1: the totals in one card, each fund's own return, SIP record and falls folded under its row
-  const card = page.getByRole("region", { name: "Costs and how you invested" });
+  // (changed on purpose, web246: the totals are a tab under the picture, and the list of schemes is always open)
+  const card = await openRow(page, "mf-costs");
   await expect(card.getByText("Gap in rupees, all funds")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: /^Your schemes/ }).click();         // closed until asked for (owner, 5 Nov)
   const flexi = page.getByRole("list", { name: "Schemes" }).getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund - Direct Plan - Growth" });
   await expect(flexi).toHaveCount(1);
   await flexi.locator("summary").click();

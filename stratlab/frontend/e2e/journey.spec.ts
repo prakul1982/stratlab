@@ -104,7 +104,7 @@ test("a new user's first session, from the invite link to the plans", async ({ p
     buffer: Buffer.from("Symbol,Quantity,Average price\nTCS,12,3520\nRELIANCE,50,2400\n") });
   const notice = page.getByText(/TCS had a 1:1 bonus on .*: your quantity is now 24/);
   await expect(notice).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Dividends" })).toBeVisible();
+  await expect(page.locator('#holdings-dividends, [data-row="holdings-dividends"]').first()).toContainText("Dividends");       // (changed on purpose, Release 246: a tab under the picture)
   await check(page, errors, phone);
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText(/TCS: quantity 24/)).toBeVisible();

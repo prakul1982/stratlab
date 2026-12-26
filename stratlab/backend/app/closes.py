@@ -170,3 +170,20 @@ def moves(region: str, start: str, end: str) -> dict:
     out = {"from": days[ends[0]], "to": days[ends[1]], "stocks": over(doc.get("s")), "index": over(doc.get("i"))}
     _moves.set(key, out, MOVES_FOR)
     return out
+
+
+def lines(region: str, symbols: list[str], groups: list[str] = ()) -> dict:
+    """The stored closes themselves, for the few stocks a person holds: {"days": [...], "s": {symbol: [close or None, a place a day]}, "i": {group: the same}}.
+    A stock that isn't held (an ETF, one listed on BSE alone) is left out."""
+    doc = load(region)
+    days = doc.get("days") or []
+
+    def spread(line: str) -> list[float | None]:
+        scale, _, text = line.partition("|")
+        was, out = 0, []
+        for part in text.split(",") if text else []:
+            was += int(part) if part else 0
+            out.append(round(was / int(scale), 4) if part else None)
+        return out + [None] * (len(days) - len(out))
+    return {"days": days, "s": {s: spread(doc["s"][s]) for s in symbols if s in (doc.get("s") or {})},
+            "i": {g: spread(doc["i"][g]) for g in groups if g in (doc.get("i") or {})}}

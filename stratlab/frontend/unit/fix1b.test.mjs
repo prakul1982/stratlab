@@ -103,12 +103,12 @@ test("LIVE1B-019: a figure never breaks inside its digits; ₹100 crore and more
 test("LIVE1B-009, 010, 011: one tax figure beside the total; the notes said once; the workings folded; no card for one link", () => {
   const t = read("src/pages/TaxReportPage.tsx");
   assert.doesNotMatch(t, /<Stat label=\{<>Tax on share gains/);                                      // 009: no second tax figure in the gains card
-  assert.match(t, /\{ id: "est", k: `Estimated tax for \$\{y\.label\}`/);                            // 010: the top figure is not the next card's heading again (a table row since RC2B-042)
+  assert.match(t, /`Estimated tax for \$\{y\.label\}`/);                            // 010: the top figure is not the next card's heading again (changed on purpose, web246: the redesigned page, a figure over the picture)
   // (updated on purpose, site80 LIVE17B-004: the year is one unbroken phrase, "Total tax estimate, FY" / "2026-27" broke it on a phone)
   assert.match(t, /<CardHead title=\{<>Total tax estimate, <span className="nowrap">\{y\.label\}<\/span><\/>\}/);
   assert.doesNotMatch(t, /rep\?\.disclaimer/);                                                      // the long note was the "Covers only..." paragraph twice
   assert.match(t, /for an individual of the age band and residency you choose\. House property, foreign income[^"]*advance tax and TDS already paid aren't included\./);
-  assert.match(t, /<Disclosure summary="How we got here" open>/);                                   // a fold, open to start with (R15 #6, owner 7 Nov)
+  assert.match(t, /\{ id: "tax-steps", open: "side", name: "How we got here"/);                      // open to start with (R15 #6, owner 7 Nov); (changed on purpose, web246: the redesigned page, a card of its own beside the total, always open)
   assert.doesNotMatch(t, /<Card label="Tax tools">/);                                              // 011
   assert.match(t, /are in <Link className="link" to=\{fyLink\("\/money\/tax-tools", y\.fy\)\}>Tax tools<\/Link>\./);
 });
@@ -117,9 +117,11 @@ test("LIVE1B-012: the sales table opens with every column from 1280px up", () =>
   const m = read("src/components/MoreColumns.tsx");
   assert.match(m, /export const WIDE_FROM = 1280;/);
   assert.match(m, /stored\(key\) \?\? \(wide && typeof window !== "undefined" && window\.innerWidth >= WIDE_FROM\)/);
+  // (changed on purpose, web246: the redesigned page, the columns are picked under Columns, and all are shown to start with but the broker)
   const t = read("src/pages/TaxReportPage.tsx");
-  assert.match(t, /useMoreColumns\("tax-sales", 3, true\)/);
-  assert.match(t, /useMoreColumns\("tax-below", 3, true\)/);
+  assert.match(t, /const SALE_EXTRA = \["broker"\];/);
+  assert.match(t, /<ColumnPick all=\{allSaleCols\} value=\{f\.cols\} extra=\{SALE_EXTRA\}/);
+  assert.doesNotMatch(t, /useMoreColumns/);
 });
 
 test("LIVE1B-013: the tax upload says 'an Angel One tradebook'", () => {
@@ -132,10 +134,10 @@ test("LIVE1B-014: a year with no trades says so in the year list", () => {
 
 test("LIVE1B-068, 069: a year with no trades says so above the figure; the note comes after it; the two downloads are one pair", () => {
   const t = read("src/pages/TaxReportPage.tsx");
-  const hint = t.indexOf('label="A year with trades"'), head = t.indexOf("<Headline y={y}"), note = t.indexOf('<Notice label="Estimate only">');
+  const hint = t.indexOf('label="A year with trades"'), head = t.indexOf("<Headline y={y}"), note = t.indexOf("<b>Estimate only.</b>");      // (changed on purpose, web246: the redesigned page, the note is a line under the figures)
   assert.ok(hint > 0 && hint < head && head < note, "hint, then the figure, then the estimate note");
   assert.equal(t.split('label="A year with trades"').length - 1, 1);                                // said once
-  assert.match(t, /<span className="k-btn-pair">/);
+  assert.match(t, /<PopButton label="Download the year"/);            // (changed on purpose, web246: the redesigned page, Excel, CSV and PDF under one Download)
   assert.match(read("src/styles.css"), /@media \(max-width: 640px\) \{ \.k-btn-pair \{ display: grid; grid-template-columns: 1fr; width: 100%; \} \.k-btn-pair \.btn \{ width: 100%; \} \}/);
 });
 
@@ -143,8 +145,12 @@ test("LIVE1B-068, 069: a year with no trades says so above the figure; the note 
 test("LIVE1B-015: nothing held says so first; no empty tiles or table", () => {
   const p = read("src/pages/money/MutualFundsPage.tsx");
   assert.match(p, /<EmptyState title="Every scheme in your files has been fully redeemed">/);
-  assert.match(p, /\{held\.length > 0 && <Card className="mf-stats">/);
-  assert.match(p, /\{held\.length > 0 && <FoldTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label="Schemes" columns=\{schemeCols\} rows=\{held\}/);
+  // (updated on purpose, web246: the picture leads and the totals are a part under it; both are drawn only while something is held, and with nothing
+  // held the list opens on what was held, not on a table with only its headers)
+  assert.match(p, /\{held\.length > 0 && <FundsPicture /);
+  assert.match(p, /held\.length > 0 && \{ id: "mf-totals"/);
+  assert.match(p, /show: f\.show === "held" && view && !held\.length \? "past" : f\.show/);
+  assert.match(p, /\{left\.length > 0 \? <FoldTable /);
   assert.doesNotMatch(p, /<p className="k-note">Every scheme in your files has been fully redeemed\.<\/p>/);
 });
 
@@ -177,8 +183,8 @@ test("LIVE1B-020: a signed US figure is one unbreakable piece; the US tile's lab
   assert.match(nb, /text\.split\(\/\(\[−\+-\]\?\[\$₹\]\[\\d,\]\+\(\?:\\\.\\d\+\)\?\)\/\)/);
   assert.match(nb, /className="k-nb"/);
   assert.match(read("src/styles.css"), /\.k-nb \{ white-space: nowrap; \}/);
-  for (const f of ["src/pages/HoldingsPage.tsx", "src/pages/MineHome.tsx", "src/pages/SpaceHomes.tsx"]) assert.match(read(f), /<NoBreak text=/, f);
-  assert.match(read("src/pages/SpaceHomes.tsx"), /label: "US stocks", value: money\(h\.us\.value, "USD"\)/);       // a row of the holdings table (RES-1), still the short label
+  for (const f of ["src/pages/HoldingsPage.tsx", "src/pages/MineHome.tsx", "src/pages/MoneyHome.tsx"]) assert.match(read(f), /<NoBreak text=/, f);
+  assert.match(read("src/pages/MoneyHome.tsx"), /label: "US stocks", value: money\(h\.us\.value, "USD"\)/);       // a row of the holdings table (RES-1), still the short label
 });
 
 test("LIVE1B-021: Money home's two summary cards are one height", () => {
@@ -253,7 +259,7 @@ test("LIVE1B-029: dividends left out of the total are said beside it", () => {
 });
 
 test("LIVE1B-030: the Tax tools page is titled Tax tools", () => {
-  assert.match(read("src/pages/money/TaxToolsPage.tsx"), /<PageHeader eyebrow="Money · Tax" title="Tax tools"/);
+  assert.match(read("src/pages/money/TaxToolsPage.tsx"), /<CalmHead eyebrow="Money · Tax" title="Tax tools"/);          // (changed on purpose, Release 246: the calm head)
 });
 
 test("LIVE1B-031, 072: the form for your own dates takes the row; the feed's four buttons are one height", () => {

@@ -104,9 +104,9 @@ test("R89-006: a price scale whose margin reaches under zero labels no gridline 
 });
 
 test("R90-005: the watchlist's price column says last session whenever the tab's market is shut, not only when a quote is dated", () => {
-  const src = read("src/pages/Research.tsx");
+  const src = read("src/pages/WatchlistPage.tsx");   // (updated on purpose, Release 246: the watchlist page is its own file, the picture first)
   assert.match(src, /const shut = \(\(\) => \{ const m = markets\.find\(\(x\) => x\.id === region\); return m \? !marketState\(m\)\.open : false; \}\)\(\);/);
-  assert.match(src, /header: `Price · \$\{shut \|\| Object\.values\(quotes \?\? \{\}\)\.some\(\(q\) => sessionOf\(q, marketTz\(region\)\)\) \? "last session" : "today"\}`/);
+  assert.match(src, /old = shut \|\| Object\.values\(quotes \?\? \{\}\)\.some\(\(q\) => sessionOf\(q, tz\)\), dayName = old \? "Last session" : "Today"/);
 });
 
 test("R90-008/010/012: a US company's move says its day after the close; Pulse and the money calendar say what their dates are", () => {

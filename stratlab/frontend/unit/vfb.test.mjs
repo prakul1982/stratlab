@@ -123,11 +123,12 @@ test("VR1-130: the alerts summary is one sentence row with the settings link in 
 });
 
 test("VR1-140, VR1-149, VR1-150, VR1-151: Money home's figures and tiles, label baselines, a disabled main button, the rates table", () => {
-  assert.match(read("src/pages/SpaceHomes.tsx"), /grid2 space-panels money-panels/);
+  // (changed on purpose, Release 246: Money home's figures are the picture's own, pages/MoneyHome.tsx)
+  assert.match(read("src/pages/MoneyHome.tsx"), /<p className="viz-big" data-testid="money-value">/);
   assert.match(css, /\.money-panels \.k-stats \{ grid-template-columns: repeat\(auto-fit, minmax\(96px, 1fr\)\);/);
   // Money's other tools are rows of one table in a fold since 5 Nov (owner), not tiles in rows of four
   // (updated on purpose, LIVE7B-014: no "More in Money" table: it was the side menu's Money entries again)
-  assert.doesNotMatch(read("src/pages/SpaceHomes.tsx"), /More in Money/);
+  assert.doesNotMatch(read("src/pages/MoneyHome.tsx"), /More in Money/);
   assert.match(css, /\.k-stat-k \.info \{ margin-block: -4px; \}/);
   // R15 #19 (owner, 7 Nov, changed on purpose): a solid muted button, not a dashed ghost
   assert.match(css, /\.btn:disabled:not\(\.quiet\):not\(\.blue\):not\(\.outline\) \{ opacity: 1; background: var\(--chip\); border: 1px solid var\(--line-2\); color: var\(--muted\); \}/);
@@ -154,8 +155,9 @@ test("VR1-144, VR1-145, VR1-146, VR1-148: tax report, dividends and US tax contr
   assert.doesNotMatch(t, /<b className="k-big" aria-label="Estimated total tax">/);
   assert.match(css, /\.k-card\.compact > \.k-card-head:has\(> \.k-card-actions\) \{ flex: 1 1 100%; \}/);
   const d = read("src/pages/money/TaxToolsPage.tsx");
-  assert.match(d, /\{!y && \(\s*<Card compact=/);
-  assert.match(d, /info=\{DIVIDEND_INFO\} infoLabel="About your dividends" actions=\{<>[\s\S]*\{uploadBtn\}/);
+  // (changed on purpose, Release 246: the upload is one filled button in the title row, whose box says what it reads; it is there with no dividend yet too)
+  assert.match(d, /<PopButton label="Upload dividends"[^\n]* filled [\s\S]*info=\{DIVIDEND_INFO\} infoLabel="About your dividends" \/>[\s\S]*\{uploadBtn\}/);
+  assert.match(d, /\{\(!y \|\| y\.source === "none"\) && <Card label="Dividends for the year"><EmptyState/);
   const u = read("src/pages/money/UsTaxPage.tsx");
   assert.doesNotMatch(u, /<FormGrid label="Choose the year">/);
   assert.match(u, /<CardHead title="Financial year" actions=\{<Select small label="Financial year"/);

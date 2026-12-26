@@ -631,6 +631,11 @@ def test_downloads(w):
     assert csv_.status_code == 200 and "attachment" in csv_.headers["content-disposition"] and "FY-2024-25" in csv_.headers["content-disposition"]
     text = csv_.text
     assert "not tax advice" in text and "RELIANCE,INE002A01018,2023-05-10,2024-06-14,8" in text
+    book = c.get("/tax/export?fy=2024&format=xlsx", headers=PRO)                # web246: the same lines as an Excel file, numbers as numbers
+    assert book.status_code == 200 and book.content[:2] == b"PK" and 'FY-2024-25.xlsx' in book.headers["content-disposition"]
+    import zipfile
+    sheet = zipfile.ZipFile(__import__("io").BytesIO(book.content)).read("xl/worksheets/sheet1.xml").decode()
+    assert "INE002A01018" in sheet and "<v>8</v>" in sheet and "not tax advice" in sheet
     pdf = c.get("/tax/export?fy=2024&format=pdf", headers=PRO)
     assert pdf.status_code == 200 and pdf.content[:5] == b"%PDF-"
     from pypdf import PdfReader
@@ -667,3 +672,23 @@ def test_no_provider_names_or_advice_words(w):
     text = json.dumps(c.get("/tax", headers=PRO).json()).lower()
     for bad in ("yahoo", "kite", "screener", "finnhub", "you should", "harvest now", "recommend"):
         assert bad not in text, bad
+
+
+# ---------- web246: the sales' broker, and the year as an Excel file ----------
+def test_a_sale_says_its_broker_and_nothing_else_changes():
+    from app import tax_brokers, tax_lots
+    t = lambda side, d, sym, bk=None: {"side": side, "d": d, "sym": sym, "qty": 1, "price": 10, **({"bk": bk} if bk else {})}
+    years = lambda: [{"rows": [{"key": "TCS", "sold": "2025-06-02", "gain": 5}, {"key": "INFY", "sold": "2025-06-02", "gain": 1},
+                               {"key": "TCS", "sold": "2025-07-01", "gain": 2}, {"key": "MF:1", "sold": "2025-06-02", "gain": 3, "mf": True}]}]
+    rows = lambda y: [r.get("broker") for r in y[0]["rows"]]
+    trades = [t("B", "2025-01-01", "TCS", "Zerodha"), t("S", "2025-06-02", "TCS", "Zerodha"), t("S", "2025-06-02", "TCS", "Upstox"), t("S", "2025-07-01", "TCS", "Upstox"),
+              t("S", "2025-06-02", "INFY")]
+    y = years()
+    tax_brokers.name_sales(y, trades, [{"broker": "Zerodha"}, {"broker": "Upstox"}], tax_lots.lot_key)
+    assert rows(y) == [tax_brokers.SEVERAL, None, "Upstox", None]           # INFY's trade was saved before brokers were kept, with two in the files
+    assert [r["gain"] for r in y[0]["rows"]] == [5, 1, 2, 3]
+    y = years()
+    tax_brokers.name_sales(y, [t("S", "2025-06-02", "INFY")], [{"broker": "Zerodha"}], tax_lots.lot_key)
+    assert rows(y) == [None, "Zerodha", None, None]                         # one broker's files alone: it is theirs
+    assert tax_brokers.stamp([{"side": "S"}], "Groww") == [{"side": "S", "bk": "Groww"}] and tax_brokers.stamp([{"side": "S"}], "") == [{"side": "S"}]
+    assert [tax_brokers.plain(b) for b in ("Zerodha Console", "Zerodha", "CSV", None)] == ["Zerodha", "Zerodha", "A plain CSV", None]

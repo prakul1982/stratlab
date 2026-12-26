@@ -73,13 +73,14 @@ test("CK-2 (R1, R13, R2): no card is stretched beside a taller one with its note
   assert.match(read("src/components/Explore.tsx"), /<MoreTools id="explore" title=\{title\} rows=\{rows\}>/);
   assert.match(read("src/components/MoreTools.tsx"), /<DataTable stack label=\{title\} columns=\{cols\} rows=\{rows\}/);
   assert.doesNotMatch(css, /\.k-explore \.explore-grid/);
-  // Money home: the tax card's explanation is behind its (i); each card its own height
-  const home = read("src/pages/SpaceHomes.tsx");
+  // Money home (changed on purpose, Release 246, the calm rule: one picture card, pages/MoneyHome.tsx; the tax's explanation is in the last closed row)
+  const home = read("src/pages/MoneyHome.tsx");
   // (updated on purpose, LIVE16B-004: one title from the first paint, "Tax, FY 2026-27" with the year unbroken, never "Tax this year" first)
-  assert.match(home, /<Panel title=\{taxTitle\(year \? year\.fy : thisFy\(\)\)\} info=\{how\}/);
+  assert.match(home, /<h2 id="money-tax">\{taxTitle\(year \? year\.fy : thisFy\(\)\)\}<\/h2>/);
   assert.match(home, /<p className="tiny muted">\{year\?\.count \?/);
   assert.match(home, /An estimate to check with your CA\.<\/p>/);
-  assert.match(home, /className="grid2 space-panels money-panels"/);
+  assert.match(home, /<HowMade>[\s\S]*as the tax report works it out[\s\S]*assumes only the sales in the tradebooks you uploaded/);
+  assert.match(home, /className="viz-sides even"/);
   // /trade/events: the week card full width (events side by side, the count lines beside them), the reminders card in two columns under it
   const ev = read("src/pages/trade/EventsPage.tsx");
   assert.match(ev, /<div className="ev-weekgrid">/);

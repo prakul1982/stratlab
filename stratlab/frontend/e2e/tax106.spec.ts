@@ -24,7 +24,7 @@ async function seed(request: APIRequestContext, token: string) {
 test("tax106: taxes paid typed in on the Tax report change still to pay, step by step", async ({ page, request }, info) => {
   const [token, id, email] = who(info.project.name);
   await seed(request, token);
-  const errors = await open(page, "/tax-report", "Taxes paid and still to pay", sessionAs(token, id, email));
+  const errors = await open(page, "/tax-report?open=all", "Taxes paid and still to pay", sessionAs(token, id, email));
   const card = page.getByRole("region", { name: "Taxes paid" });
   await expect(card.getByRole("heading", { name: "Taxes paid and still to pay, FY 2025-26" })).toBeVisible({ timeout: 30_000 });
   const figure = card.getByLabel("Still to pay", { exact: true });
@@ -78,7 +78,7 @@ test("tax106: taxes paid typed in on the Tax report change still to pay, step by
 test("tax106: a filed ITR's JSON shows what was read, and once confirmed its losses change the set-off", async ({ page, request }, info) => {
   const [token, id, email] = who(info.project.name);
   await seed(request, token);
-  const errors = await open(page, "/tax-report", "Losses brought forward from your filed return", sessionAs(token, id, email));
+  const errors = await open(page, "/tax-report?open=all", "Losses brought forward from your filed return", sessionAs(token, id, email));
   await expect(page.getByRole("heading", { name: "How FY 2025-26 adds up" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tax-filed-used")).toHaveCount(0);
 

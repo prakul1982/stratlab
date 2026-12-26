@@ -44,7 +44,7 @@ from pydantic import BaseModel, Field, ValidationError
 from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
-from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
+from . import closes, holdings, holdings_file, holdings_history, instrument_kinds, money_calendar, quote_share, tax_brokers, tax_export, tax_lots, tax_total
 from . import autofix, daily_reads, job_status, job_watch, source_health, typed_tables
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
@@ -61,7 +61,8 @@ from . import growth, pro_pass, pro_trial, share_card  # noqa: E402  (auto105: h
 from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
-from . import money_dividends, xray
+from . import money_mf_index
+from . import money_dividends, xray, xray_line
 from . import mf_portfolio, mf_routes  # noqa: E402  (feat207mf: mutual fund schemes, their monthly portfolios and the company block)
 from . import engine_mail  # noqa: E402  (mail188: the company engine's results-day note and weekly X-ray emails)
 from . import sip_test
@@ -609,6 +610,7 @@ app.include_router(exit_survey.router)       # feat207cal: /me/exit-survey, /pub
 app.include_router(money_mf_ter.router)      # /money/mutual-funds/costs
 app.include_router(money_mf_ter.admin_router)  # /admin/ter
 app.include_router(money_mf_behaviour.router)  # /money/mutual-funds/behaviour
+app.include_router(money_mf_index.router)      # /money/mutual-funds/benchmarks
 app.include_router(sip_test.router)            # /invest/sip-test
 app.include_router(blog_pages.router)          # /blog, /blog/<post>, /blog/feed.xml: the public blog's pages (BLOG-1)
 app.include_router(blog_pages.admin_router)    # /admin/blog: its posts and the research generator
@@ -3163,6 +3165,14 @@ def list_stock_alerts(profile=Depends(current_profile)):
     return ok(alerts_page(profile))
 
 
+@app.get("/alerts/levels")
+def stock_alert_levels(profile=Depends(current_profile)):
+    """What the page needs to say how far each price is from its alert's level: stored closes and 52-week ranges of the companies a person's own alerts
+    watch (alert_levels.py). No price source is asked."""
+    from . import alert_levels
+    return ok(alert_levels.levels(stock_alerts.items(profile["id"]), stock_page_store.peek))
+
+
 @app.get("/alerts/fits")
 def stock_alert_fits(region: str = "IN", symbol: str = "", profile=Depends(current_profile)):
     """Whether a symbol is an ETF and whether it has stock futures: the alert form offers only the kinds that fit (DD-024)."""
@@ -4583,7 +4593,7 @@ def holdings_facts(profile=Depends(family.family_profile)):
 
 _XRAY_CACHE: "OrderedDict[tuple, tuple[float, dict]]" = OrderedDict()
 _XRAY_LOCK = threading.Lock()
-_XRAY_TTL, _XRAY_MAX = 600.0, 32      # an answer is reused for 10 minutes; at most 32 are kept (the oldest goes first)
+_XRAY_TTL, _XRAY_MAX = 600.0, 64      # an answer is reused for 10 minutes; at most 64 are kept (the oldest goes first)
 
 
 def xray_flags_themes(view: dict, audience: str) -> dict | None:
@@ -4626,6 +4636,38 @@ def holdings_xray(profile=Depends(family.family_profile)):
         while len(_XRAY_CACHE) > _XRAY_MAX:
             _XRAY_CACHE.popitem(last=False)
     return ok(got)
+
+
+@app.get("/holdings/xray/line")
+def holdings_xray_line(market: str = Query("IN", pattern="^(IN|US)$"), acct: str | None = Query(None, max_length=20), funds: bool = True, divs: bool = True,
+                       start: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), end: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), profile=Depends(family.family_profile)):
+    """The X-ray's picture (Release 246, xray_line.py): your shares and funds day by day since the first buy beside the same money in the index, for every plan;
+    how far they stood under their best is Pro's, as the drawdown history is. Kept ten minutes, as the X-ray is."""
+    uid = profile["id"]
+    level = "pro" if allows(profile["_plan"], "xray_pro") else "basic" if allows(profile["_plan"], "xray_lookthrough") else "free"
+    view, items, mfd, trades, divs_kept = holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"], money_dividends.load(uid)["rows"]
+    asked = [market, acct, funds, divs, start, end]
+    key = (uid, level, "line", hashlib.sha1(json.dumps([asked, view.get("rows"), items, mfd, trades, divs_kept], sort_keys=True, default=str).encode()).hexdigest())
+    with _XRAY_LOCK:
+        hit = _XRAY_CACHE.get(key)
+        if hit and time.time() - hit[0] < _XRAY_TTL:
+            _XRAY_CACHE.move_to_end(key)
+            return ok(hit[1])
+    got = xray_line.against(level, view, items, mfd, trades, divs_kept, research_hub.chart, market=market, acct=acct, funds=funds, divs=divs, start=start, end=end,
+                            pool_map=_investor_pool.map)
+    with _XRAY_LOCK:
+        _XRAY_CACHE[key] = (time.time(), got)
+        while len(_XRAY_CACHE) > _XRAY_MAX:
+            _XRAY_CACHE.popitem(last=False)
+    return ok(got)
+
+
+@app.get("/holdings/history")
+def holdings_history_days(profile=Depends(family.family_profile)):
+    """Each held stock's daily closes of the last year and a bit, with the days its uploaded trades bought and sold it, for My Holdings' value against
+    the money put in (Release 241). From the closes the server keeps; a stock not in them reads its price chart (holdings_history.CHARTS at most)."""
+    return ok(holdings_history.answer(profile["id"], holdings_view(profile)["rows"], usd_inr(), tax_lots.load(profile["id"])["trades"], closes.lines,
+                                      lambda region, sym: research_hub.chart(region, sym, "1y")))
 
 
 @app.post("/holdings/import")
@@ -5179,6 +5221,7 @@ def tax_view(profile) -> dict:
                           extra=mf["rows"] + usr["rows"], dividends=div_in, more_years=set(usr["years"]), filed=i["filed"])
     rep["names"].update(mf["names"])
     rep["names"].update(usr["names"])
+    tax_brokers.name_sales(rep["years"], i["trades"], i["data"]["files"], tax_lots.lot_key)
     # RC2B-005: the 31 Jan 2018 price is asked for shares only. A fund's sale carries its own grandfathered NAV (the Money
     # page for funds asks for a missing one), so it isn't listed here as "price not known" beside its grandfathered line
     rep["pre_2018"] = [k for k in rep["pre_2018"] if k in set(i["pre"])]
@@ -5246,6 +5289,7 @@ def tax_import_file(profile, data: bytes, filename: str, mode: str) -> dict:
     except holdings_file.FileError as e:
         err(400, "bad_file", str(e))
     trades, missed = tax_match(parsed["trades"])
+    trades = tax_brokers.stamp(trades, parsed["broker"])
     try:
         div_added = money_routes.import_from_tax_file(profile, data, filename)     # a tax P&L's dividend sheet, if it has one
     except holdings_file.FileError as e:
@@ -5311,9 +5355,9 @@ def tax_delete(profile=Depends(family.person_profile)):
 
 
 @app.get("/tax/export")
-def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query("csv", pattern="^(csv|pdf)$"),
+def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query("csv", pattern="^(csv|xlsx|pdf)$"),
                     profile=Depends(family.person_profile)):
-    """One financial year's report as a CSV (every realised line) or a PDF summary. Basic and up (FREE-TIER: the report on screen is
+    """One financial year's report as a CSV or an Excel file (every realised line) or a PDF summary. Basic and up (FREE-TIER: the report on screen is
     for everyone; a Free account in the grace still downloads, plans.allows_for)."""
     if not allows_for(profile, "tax_export"):
         upgrade(f"The tax report's CSV and PDF downloads are on the {PLANS[FEATURE_PLAN['tax_export']]['name']} plan. The report on "
@@ -5335,6 +5379,9 @@ def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query(
         below = tax_lots.below_cost(c["open"], i["quotes"], i["today"]) if fy == tax_lots.fy_of(i["today"]) else None
         return Response(tax_export.to_pdf(y, c["names"], below, paid), media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'})
+    if format == "xlsx":
+        return Response(tax_export.to_xlsx(y, y["rows"], c["names"], paid), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": f'attachment; filename="{name}.xlsx"'})
     return Response(tax_export.to_csv(y, y["rows"], c["names"], paid), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 

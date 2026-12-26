@@ -19,7 +19,7 @@ test("each watchlist price carries the time it was traded, in the market's zone 
   assert.equal(quoteAt("2026-10-08", IST, now), "8 Oct");              // a daily candle: its day only
   assert.equal(quoteAt(null, IST, now), "");
   // both tabs show it, from the same quotes
-  assert.match(read("src/pages/Research.tsx"), /quoteAt\(q\.at, marketTz\(region\)\)/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /tz = marketTz\(region\)[\s\S]*quoteAt\(q\.at, tz\)/);
   assert.match(read("src/pages/InvestorHome.tsx"), /quoteAt\(r\.price_at, marketTz\(region\)\)/);
 });
 
@@ -83,7 +83,8 @@ test("whole-number growth rates stay whole, and the compare page names each sect
 });
 
 test("the Money card's tax is the tax report's total, with the audit fact (R5O-022)", () => {
-  const card = read("src/pages/SpaceHomes.tsx");
+  // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
+  const card = read("src/pages/MoneyHome.tsx");
   assert.match(card, /year\?\.total\?\.available \? year\.total\.total/);
   assert.match(card, /label: "Total tax estimate"/);           // the card heading carries the year; the figures are a table (RES-1)
   assert.match(card, /\{year\?\.audit && <Disclosure summary="Tax audit \(section 44AB\)" testId="tax-audit"><p className="small">\{year\.audit\}<\/p><\/Disclosure>\}/);   // (behind a fold, LIVE1C-051)
@@ -117,13 +118,14 @@ test("rupees in Indian grouping, dollars in international, whatever the reader's
 });
 
 test("holdings name what is left out of the totals and of Today (R5O-004)", () => {
+  // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const page = read("src/pages/HoldingsPage.tsx");
   assert.match(page, /Not in these totals: \{t\.no_cost\.symbols\.join/);
   assert.match(page, /last change is left out of Today/);
   assert.match(page, /r\.session !== t\.session/);
   assert.match(page, /view\.us && view\.us\.count > 0/);
   // the Money home's holdings panel reads the same totals and says the same: what is left out, and the one dollar rate
-  const money = read("src/pages/SpaceHomes.tsx");
+  const money = read("src/pages/MoneyHome.tsx");
   assert.match(money, /Not in these totals: \{h\.totals\.no_cost\.symbols\.join/);
   assert.match(money, /h\.totals\.count - \(h\.totals\.no_cost\?\.count \?\? 0\)/);
   assert.match(money, /at ₹\$\{h\.usd_inr\.toFixed\(2\)\} a dollar/);

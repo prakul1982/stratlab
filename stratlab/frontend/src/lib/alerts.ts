@@ -1,6 +1,7 @@
 import { api } from "./api";
 import type { Region } from "./research";
 import { track } from "./analytics";
+import type { Levels } from "./alertPage";
 import type { AlertRule, RuleOn } from "./ruleAlert";
 
 /** Stock alerts the user sets: a price level, a day's move, a moving average, RSI, Stage, a 52-week high or low, and
@@ -115,6 +116,8 @@ export function fittingConditions(region: Region, fits: AlertFits | null, keep?:
 
 export const alertsApi = {
   list: () => api<AlertsPage>("/alerts"),
+  /** The stored closes and 52-week ranges behind each alert's level (Release 246, backend alert_levels.py). */
+  levels: () => api<Levels>("/alerts/levels"),
   fits: (region: Region, symbol: string) => api<AlertFits>(`/alerts/fits?region=${region}&symbol=${encodeURIComponent(symbol)}`),
   create: (b: AlertBody) => api<AlertsPage & { alert: StockAlert; note: string | null }>("/alerts", { method: "POST", body: b })
     .then((r) => { track("alert created", { region: b.region, kind: b.kind }); return r; }),

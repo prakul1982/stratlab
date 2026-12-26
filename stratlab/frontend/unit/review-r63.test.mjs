@@ -39,13 +39,13 @@ test("R63-002: prices on an open page are read again each minute while they're l
   // (updated on purpose, site76 LIVE14A-001: a delayed level is asked for again too)
   assert.match(src, /useLiveRefresh\(!!data\?\.indices\.some\(\(i\) => i\.live \|\| i\.delayed\)/);
   assert.match(src, /useLiveRefresh\(!!c\?\.market_open && \(c\.quote\?\.at == null \|\| liveQuote\(c\.quote\.at\)\)/);
-  assert.match(src, /useLiveRefresh\(!!quotes && Object\.values\(quotes\)\.some\(\(q\) => liveQuote\(q\?\.at\)\)/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /useLiveRefresh\(!!quotes && Object\.values\(quotes\)\.some\(\(q\) => liveQuote\(q\?\.at\)\)/);
 });
 
 test("R63-003, R63-008, R63-009: the watchlist fits a phone; breadth's range names what it moves; margin funding says its lag", () => {
-  const src = read("src/pages/Research.tsx");
+  const src = read("src/pages/WatchlistPage.tsx");   // (updated on purpose, Release 246: the watchlist page is its own file, the picture first)
   assert.doesNotMatch(src, /header: "Flags"/);
-  assert.match(src, /<span className="k-sub-line"><SurvBadges region=\{region\} symbol=\{w\.symbol\} \/>/);
+  assert.match(src, /<span className="k-sub-line watch-flags"><SurvBadges region=\{region\} symbol=\{r\.symbol\} \/>/);
   assert.match(read("src/pages/BreadthPage.tsx"), /<SpanPick label="History charts' range"/);
   assert.match(read("src/pages/MarginFundingPage.tsx"), /publishes each trading day's figures on the next trading day/);
 });

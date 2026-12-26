@@ -27,9 +27,11 @@ const section = (page: Page, key: string) => page.locator(`main [data-section="$
 const top = async (l: Locator) => (await l.boundingBox())!.y;
 
 // ---------- 1: every section closes to its header, and stays closed ----------
+// (changed on purpose, web246: the tax report and Tax tools are pages with a picture now, whose parts are cards and tabs, so these two are done on
+// pages that keep sections: US stocks tax and ITR export)
 test("a section closes to its header row with one click and stays closed after a reload; it opens again the same way", async ({ page }) => {
-  const errors = await open(page, "/money/tax-tools");
-  const card = section(page, "how-these-are-worked-out");
+  const errors = await open(page, "/money/us-tax");
+  const card = section(page, "deadlines-and-rules");
   await expect(card).toBeVisible({ timeout: 30_000 });
   const fold = card.getByRole("button", { name: "Close section" });
   await expect(fold).toHaveAttribute("aria-expanded", "true");
@@ -40,58 +42,53 @@ test("a section closes to its header row with one click and stays closed after a
   expect((await card.boundingBox())!.height).toBeLessThan(Math.min(tall, 90));
   await expect(card.getByRole("heading", { level: 2 })).toBeVisible();          // the header row stays
   await page.reload();
-  await expect(section(page, "how-these-are-worked-out")).toHaveClass(/k-folded/, { timeout: 30_000 });
+  await expect(section(page, "deadlines-and-rules")).toHaveClass(/k-folded/, { timeout: 30_000 });
   // another page's sections are its own
-  await page.goto("/tax-report");
-  await expect(section(page, "tax-total")).toBeVisible({ timeout: 30_000 });
+  await page.goto("/money/itr");
+  await expect(section(page, "schedules")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("main .k-folded")).toHaveCount(0);
-  await page.goto("/money/tax-tools");
-  const again = section(page, "how-these-are-worked-out");
+  await page.goto("/money/us-tax");
+  const again = section(page, "deadlines-and-rules");
   await again.getByRole("button", { name: "Open section" }).click();
   await expect(again).not.toHaveClass(/k-folded/);
   await page.reload();
-  await expect(section(page, "how-these-are-worked-out").getByRole("button", { name: "Close section" })).toBeVisible({ timeout: 30_000 });
+  await expect(section(page, "deadlines-and-rules").getByRole("button", { name: "Close section" })).toBeVisible({ timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 
 // ---------- 2: sections move up and down, and keep their place ----------
-test("Move up puts a section above its neighbour, kept after a reload; On this page follows; Reset order puts it back", async ({ page }, info) => {
-  // (changed on purpose, rel105 tax106: "Taxes paid" now sits between "Total tax" and "Gains", so Gains' neighbour above is Taxes paid; `total` below is that neighbour)
-  const errors = await open(page, "/tax-report");
-  const total = section(page, "tax-paid"), gains = section(page, "tax-gains");
-  await expect(gains).toBeVisible({ timeout: 30_000 });
-  expect(await top(gains)).toBeGreaterThan(await top(total));
-  const menu = gains.getByRole("button", { name: "Move section" });
-  await menu.click();
+// (no page has both movable sections and "On this page" any more: a company's sections stand in fixed places since it was redesigned)
+test("Move up puts a section above its neighbour, kept after a reload; Reset order puts it back", async ({ page }) => {
+  const errors = await open(page, "/money/us-tax");
+  const up = "your-us-trades", low = "deadlines-and-rules";
+  // the section that starts first among the two, and the order a screen reader meets them in
+  const first = async () => ((await top(section(page, low))) < (await top(section(page, up))) ? low : up);
+  await expect(section(page, low)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(first).toBe(up);
+  await section(page, low).getByRole("button", { name: "Move section" }).click();
   await expect(page.getByRole("menu", { name: "Move section" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Reset order" })).toHaveAttribute("aria-disabled", "true");
-  await page.getByRole("menuitem", { name: "Move up" }).click();
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  await expect.poll(async () => (await top(gains)) < (await top(total))).toBe(true);
-  // "On this page" lists them where they now are
-  // (changed on purpose, R217: a phone's bar is one button, and its list a sheet; what doesn't fit a laptop's line is behind More)
-  const nav = page.getByRole("navigation", { name: "On this page" });
-  if (info.project.name === "phone") {
-    await nav.getByRole("button").click();
-    const sheet = page.getByRole("dialog", { name: "On this page" });
-    await expect(sheet.getByRole("link").nth(1)).toHaveText("Gains");
-    await page.keyboard.press("Escape");
-    await expect(sheet).toHaveCount(0);
-  } else await expect(nav.getByRole("link").nth(1)).toHaveText("Gains");
+  // a year's cards may stand between the two: one step up at a time
+  for (let i = 0; i < 8 && (await first()) === up; i++) {
+    if (!(await page.getByRole("menu").count())) await section(page, low).getByRole("button", { name: "Move section" }).click();
+    await page.getByRole("menuitem", { name: "Move up" }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  }
+  await expect.poll(first).toBe(low);
   await page.reload();
-  await expect(section(page, "tax-gains")).toBeVisible({ timeout: 30_000 });
-  await expect.poll(async () => (await top(section(page, "tax-gains"))) < (await top(section(page, "tax-paid")))).toBe(true);
+  await expect(section(page, low)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(first).toBe(low);
   // by keyboard: Enter opens the menu on its first item, the arrows move, Enter chooses
-  await section(page, "tax-gains").getByRole("button", { name: "Move section" }).focus();
+  await section(page, low).getByRole("button", { name: "Move section" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menuitem", { name: "Move up" })).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("menuitem", { name: "Reset order" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect.poll(async () => (await top(section(page, "tax-gains"))) > (await top(section(page, "tax-paid")))).toBe(true);
+  await expect.poll(first).toBe(up);
   await page.reload();
-  await expect(section(page, "tax-gains")).toBeVisible({ timeout: 30_000 });
-  expect(await top(section(page, "tax-gains"))).toBeGreaterThan(await top(section(page, "tax-paid")));
+  await expect(section(page, low)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(first).toBe(up);
   expect(errors).toEqual([]);
 });
 
@@ -113,8 +110,9 @@ test("the company page has no Show all and no Show less: every list is whole, ea
 });
 
 // ---------- 4: the standing note at the top ----------
+// (changed on purpose, web246: the tax report says it in its title line and under the picture, unit/tax60; the pages still in the old frame keep the box)
 test("the Estimate only note sits at the top of the page under its title, above every section", async ({ page }) => {
-  for (const [path, first] of [["/tax-report", "upload-your-trades"], ["/money/tax-tools", "dividends-fy-2025-26"]] as const) {
+  for (const [path, first] of [["/money/us-tax", "your-us-trades"]] as const) {
     await open(page, path);
     const note = page.getByRole("note", { name: "Estimate only" });
     await expect(note).toBeVisible({ timeout: 30_000 });
@@ -133,14 +131,15 @@ test("a click on a page whose code is still on its way shows its loading bar at 
   await open(page, "/money/tax-tools");
   await expect(page.locator("main h1").first()).toHaveText("Tax tools", { timeout: 30_000 });
   await page.route(/\/assets\/.*\.js$/, async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.fallback(); });
-  await page.locator('main a[href="/tax-report"]').filter({ visible: true }).first().click();
+  // (changed on purpose, Release 249: with nothing entered the page's one link there is "Add them in the tax report", which opens its income boxes)
+  await page.locator('main a[href^="/tax-report"]').filter({ visible: true }).first().click();
   await expect(page.locator(".k-loading").filter({ hasText: "Opening" })).toBeVisible({ timeout: 700 });
-  await expect(page.locator("main h1").filter({ visible: true }).first()).toHaveText("Capital gains on your shares", { timeout: 30_000 });
+  await expect(page.locator("main h1").filter({ visible: true }).first()).toHaveText("Capital gains tax", { timeout: 30_000 });
 });
 
 test("with a menu open, a click on something else both closes the menu and acts, the page not jumping back to the menu", async ({ page }) => {
-  const errors = await open(page, "/tax-report");
-  const low = section(page, "tax-below"), up = section(page, "upload-your-trades");
+  const errors = await open(page, "/money/us-tax");          // (changed on purpose, web246: a page that keeps sections)
+  const low = section(page, "deadlines-and-rules"), up = section(page, "your-us-trades");
   await expect(low).toBeVisible({ timeout: 30_000 });
   await low.getByRole("button", { name: "Move section" }).click();
   await expect(page.getByRole("menu")).toBeVisible();

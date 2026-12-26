@@ -1,6 +1,6 @@
 import { worldDate, expect, test } from "@playwright/test";
 import { sessionAs, open, sane, touchable, seeUnfolded, barsAroundZero, API, settle, answerLevel, watchSharing, sharedLink, screenGroup, screenLimit, screenList } from "./pages-kit";
-import { openRow } from "./calm-kit";
+import { holdingsList, openRow } from "./calm-kit";
 
 // The company pages, the deep dive, the public company pages, fact cards, screens, deals, surveillance flags and corporate
 // actions, drawn against the fake world.
@@ -284,6 +284,8 @@ test("surveillance flags: badges with what each measure is on the company page, 
   await sane(page, errors);
 
   errors = await open(page, "/holdings", "By sector");
+  // (changed on purpose, Release 246, the calm rule: the picture leads, and the positions are behind Picture | List)
+  await holdingsList(page);
   const table = page.getByRole("table", { name: "Positions" });
   await expect(table.locator("[data-surveillance=RELIANCE]").getByText("LT-ASM 2")).toBeVisible({ timeout: 30_000 });
   await sane(page, errors);
@@ -360,12 +362,13 @@ test("corporate actions: the calendar, a company's actions, and a bonus applied 
   await settle(page);
   const notice = page.getByText(/TCS had a 1:1 bonus on .*: your quantity is now 24, average price ₹1,760/);
   await expect(notice).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Dividends" })).toBeVisible();
+  await openRow(page, "holdings-dividends");       // (changed on purpose, Release 246: a closed row under the picture)
   // TCS can have two dividends ahead in the window (around midnight IST the seeded dates shift a day): one or more rows is the point
   await expect(page.getByRole("table", { name: "Dividends ahead" })).toContainText("TCS");
   if (info.project.name === "phone") await touchable(page);
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("TCS: quantity 24, average price ₹1,760.00.")).toBeVisible();
+  await holdingsList(page);
   const positions = page.getByRole("table", { name: "Positions" });
   await expect(positions.getByRole("row").filter({ hasText: "TCS" }).getByRole("cell", { name: /^24 ₹1,760\.00 → / })).toBeVisible();   // the one "Qty · avg → last" cell
   await expect(notice).toHaveCount(0);

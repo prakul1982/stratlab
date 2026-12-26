@@ -1,0 +1,4 @@
+/* DateLine.tsx: the dates ahead, on one line */
+.viz-dateline { height: 64px; min-width: 0; } .viz-dateline svg { display: block; }
+.viz-dateline line { stroke: var(--line-2, var(--line)); stroke-width: 3; stroke-linecap: round; } .viz-dateline circle { fill: var(--c, var(--ink)); stroke: var(--card); stroke-width: 2; }
+.viz-dateline text { fill: var(--ink); font: 600 12.5px var(--sans); }

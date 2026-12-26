@@ -1,4 +1,5 @@
 import { expect, test, worldDate, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // LIVE3 (live review of production, Wed 4 Nov), the FIXB lane. Each test sets its own width, so it is the same on the desktop and
 // phone projects; signed-in tests only read.
@@ -250,6 +251,9 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
     }
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await open(page, "/holdings", ADMIN, w);
+    // (changed on purpose, Release 246: the totals lead the picture; their table is a closed row, opened by the address)
+    await expect(page.getByTestId("holdings-lines").getByRole("img")).toBeVisible({ timeout: 30_000 });
+    await openRow(page, "h-summary");
     await expect(page.getByRole("table", { name: "Where your stocks stand" })).toBeVisible({ timeout: 30_000 });
     expect(await halfEmpty(), `/holdings ${w}`).toEqual([]);
   }

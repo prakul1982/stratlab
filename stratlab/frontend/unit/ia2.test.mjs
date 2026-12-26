@@ -147,7 +147,7 @@ test("item 44: each plan card takes its rows from the plans' grid (subgrid), and
 
 // Item 43's narrower page column on a 1280 laptop: the two layouts the layout checker found pinched are fixed, not allowed.
 test("item 43: a tile's F&O note fits one line and the Money calendar's two cards stack up to 1360px", () => {
-  assert.match(read("src/pages/Research.tsx"), /<FoBadges region=\{region\} symbol=\{w\.symbol\} plain \/>/);          // the F&O note is the watchlist page's since LIVE3-015
+  assert.match(read("src/pages/WatchlistPage.tsx"), /<FoBadges region=\{region\} symbol=\{r\.symbol\} plain \/>/);          // the F&O note is the watchlist page's since LIVE3-015
   assert.match(read("src/styles.css"), /@media \(max-width: 1360px\) \{ \.k-two\.mc-grid \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
   const allow = JSON.parse(read("e2e/ui-lint.allow.json")).allow;
   // (changed on purpose, site87: plus the screener's filters beside its screen-sized results, R30, with its reason)

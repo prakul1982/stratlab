@@ -64,7 +64,7 @@ test("search finds a page by its everyday words", () => {
 test("a saved My space layout is made safe", () => {
   const l = cleanLayout({ order: ["coming", "nope", "coming", "markets"], hidden: ["paper", "x"] });
   assert.deepEqual(l.order.slice(0, 2), ["coming", "markets"]);
-  assert.equal(l.order.length, 7);          // R19: the saved searches and reads card is the seventh (shown once something is saved)
-  assert.deepEqual(l.hidden, ["paper"]);
-  assert.equal(cleanLayout(null).order.length, 7);
+  assert.equal(l.order.length, 10);         // (changed on purpose, Release 246: what moved your money, the alerts and the mutual funds joined the seven)
+  assert.deepEqual(l.hidden, ["paper", "funds"]);          // the funds start switched off
+  assert.equal(cleanLayout(null).order.length, 10);
 });
