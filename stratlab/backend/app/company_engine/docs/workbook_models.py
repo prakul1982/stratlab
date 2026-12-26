@@ -293,7 +293,7 @@ class Models:
             hc = S.holds(cash)
             yellow("cash", "Cash" + (" and short-term investments" if hc and cash.startswith("(") else ""), MONEY, f"As filed, {held or yr}" if hc else "Not filed here: nil until you type it",
                    (cash.strip("()") if cash.startswith("(") else link(cash)) if hc else None, None if hc else 0)
-            black("nd", "Borrowings less cash (net debt)", MONEY, "Below nil: more cash than borrowings", when(num(P["debt"], P["cash"]), f"{P['debt']}-{P['cash']}"))
+            black("nd", "Borrowings less cash (net debt)", MONEY, "A figure below nil means more cash than borrowings", when(num(P["debt"], P["cash"]), f"{P['debt']}-{P['cash']}"))
             F = S.full
             m1 = S.there(D.FULL, X.ref(F["m_row"], F["P0"], True))
             fm = S.there(D.BASIC, S.basic["m"])
@@ -470,7 +470,7 @@ class Models:
                           + " The table of past deals below still works.", style=S_FOOT)
         if self.quart:
             row = S.sec(sh, row + 1, "What the peers' multiples give on its own figures", 1, last)
-            heads = ["Multiple", "Its own figure", "Low", "Middle", "High", "Less net debt", f"Low, a share ({self.px})", "Middle, a share", "High, a share"]
+            heads = ["Multiple", "Its own figure", "Low", "Middle", "High", "Less net debt", f"A share ({self.px}), at the low", f"A share ({self.px}), at the middle", f"A share ({self.px}), at the high"]
             for c in range(1, last + 1):
                 sh.set(row, c, heads[c - 1] if c <= len(heads) else None, S_HEAD_L if c == 1 else S_HEAD.but(align="right", size=10))
             sh.heights[row] = 30
@@ -508,8 +508,8 @@ class Models:
         S, P = self.s, self.P
         row = S.sec(sh, row, "Past deals (precedent transactions): yours to type", 1, last)
         row = S.words(sh, row, 1, last, "StratLab holds no figures of company takeovers, so none is shown. If you know what was paid for companies like this one, type them here: the football field picks them up.", style=S_FOOT)
-        heads = ["The company bought", "Year", "Paid for all its shares", "Its net profit", "Its book value", "P/E paid", "P/B paid"] if self.lender else \
-            ["The company bought", "Year", "Paid, with its net debt", "Its sales", "Its EBITDA", "EV/sales paid", "EV/EBITDA paid"]
+        heads = ["The company bought", "Year", "Paid for all its shares", "Its net profit", "Its book value", "P/E the deal paid", "P/B the deal paid"] if self.lender else \
+            ["The company bought", "Year", "Paid, with its net debt", "Its sales", "Its EBITDA", "EV/sales the deal paid", "EV/EBITDA the deal paid"]
         for c in range(1, last + 1):
             sh.set(row, c, heads[c - 1] if c <= len(heads) else None, S_HEAD_L if c == 1 else S_HEAD.but(align="right", size=10))
         sh.heights[row] = 30
