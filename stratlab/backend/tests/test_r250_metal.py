@@ -82,3 +82,29 @@ def test_a_kept_page_from_before_the_rules_is_never_the_metal_themes_page():
     assert R.dive_key("US", "gold miners", {**m, "sector": "Gold miners"})[-1] == "metal1"
     assert "metal1" not in R.dive_key("US", "software", {**m, "sector": "Software"})
     assert D.theme_metal is T
+
+
+# ---------- word250: one wide word is no membership (the live Utilities counted Havells, a dye maker and a gearbox maker for the word "power") ----------
+POWER = {"NTPC": ("Power Generation", "NTPC Ltd is primarily involved in generation and sale of bulk power to state power utilities."),
+         "TORNTPOWER": ("Integrated Power Utilities", "Torrent Power Ltd is an integrated power utility with presence across generation, transmission and distribution of power."),
+         "HAVELLS": ("Consumer Electronics", "Havells India Ltd is a power distribution equipment and consumer durables company making fans, lights and switches."),
+         "BHAGERIA": ("Dyes And Pigments", "Bhageria Industries Ltd is in the business of dyes, dye intermediates and solar power."),
+         "ATGL": ("LPG/CNG/PNG/LNG Supplier", "Adani Total Gas is engaged in city gas distribution business and supplies natural gas.")}
+
+
+def test_one_wide_word_of_its_description_makes_no_company_of_another_industry_the_themes():
+    from app.theme_engine.contracts import LayerDef
+    from app.theme_engine.universe import classify as CL
+    from app.theme_engine.universe.candidates import Cand
+    phrases = [{"said": p, "norm": p, "of": "theme"} for p in ("power", "city gas distribution")]
+    ctx = CL.Ctx(region="IN", theme="Utilities", theme_id="utilities", layers=[LayerDef(id="generation", name="Power generation", family="", order=0)], phrases=phrases,
+                 theme_industries=["Power Generation", "Integrated Power Utilities"])
+
+    def only(sym, hit, **kw):
+        c = Cand(symbol=sym, name=sym, industry=[POWER[sym][0]], about=POWER[sym][1])
+        f = {"hit": hit, "industry_theme": POWER[sym][0] in ctx.theme_industries, "map_placed": False, "seg": None, **kw}
+        return CL.one_word_only(c, f, ctx)
+    assert only("HAVELLS", "power") and only("BHAGERIA", "power")
+    assert not only("NTPC", "power") and not only("TORNTPOWER", "power")                  # of the theme's own industries
+    assert not only("ATGL", "city gas distribution")                                      # a whole phrase says its business
+    assert not only("HAVELLS", "utilities") and not only("HAVELLS", "power", map_placed=True) and not only("HAVELLS", "power", seg={"pct": 80})

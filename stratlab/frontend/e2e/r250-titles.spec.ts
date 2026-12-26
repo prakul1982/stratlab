@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 // 27 Dec 2026, seen on the live site on a phone: the (i) of "Import from your broker" sat alone on a line under the title. A title and its (i) wrap together, at any width.
-const session = { access_token: "basic-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
-  refresh_token: "r", user: { id: "u-basic", aud: "authenticated", email: "basic@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } };
+// An account no other spec uses, so its pages are as a new customer's.
+const session = { access_token: "load-331", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
+  refresh_token: "r", user: { id: "u-load-331", aud: "authenticated", email: "load331@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } };
 
 test("a card's (i) is on the line of its title's last word, at every phone width", async ({ page }) => {
   await page.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" })));

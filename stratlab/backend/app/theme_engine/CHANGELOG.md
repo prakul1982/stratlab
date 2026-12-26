@@ -3,6 +3,12 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel250 (the owner, 27 Dec: the Gold miners deck counted steel and coal companies, "this issue must be in many places")
+
+- 2026-12-26: membership 16. A metal theme counts only its own miners (intel/theme_metal.py): a miner of another metal is out, one that mines both is listed
+  apart. In every theme, one wide word of a company's description ("power" in Utilities) no longer makes a company of another official industry the theme's: it is
+  listed apart, in no total (Havells, a dye maker). A whole phrase, the theme's own name, an official industry, a main segment and the map's own part still do.
+
 ## rel247 (the owner, 26 Dec: the Private banks deck's IndusInd Bank and IDFC First Bank slides on old small charts)
 
 - 2026-12-26: membership 15. A bank whose official industry is the theme's own is counted whole: retail, corporate, treasury and insurance are how a bank

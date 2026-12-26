@@ -60,7 +60,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
           {rows && lanes.map((r, i) => (
             <g key={r.id}>
               {i > 0 && <line className="viz-spread-rule" x1={0} x2={w} y1={r.head} y2={r.head} />}
-              {twoLines(r.name, beside ? left - 12 : w).slice(0, beside ? 2 : 1).map((t, k, all) => <text key={k} className="viz-strong" x={0} y={beside ? r.top + r.height / 2 - 2 + (k - (all.length - 1)) * 15 + (all.length - 1) * 6 : r.head + 18}>{t}</text>)}
+              {twoLines(r.name, beside ? left - 12 : w).slice(0, beside ? 2 : 1).map((t, k, all) => <text key={k} className="viz-strong" x={0} y={beside ? r.top + r.height / 2 - 2 + (k - (all.length - 1)) * 15 + (all.length - 1) * 6 : r.head + 18}>{k < all.length - 1 ? `${t} ` : t}</text>)}
               {r.note && <text x={0} y={beside ? r.top + r.height / 2 + 15 + (twoLines(r.name, left - 12).length - 1) * 6 : r.head + 34}>{r.note}</text>}
               {r.mid != null && <line className="viz-spread-mid" x1={left + X(r.mid)} x2={left + X(r.mid)} y1={r.top + 5} y2={r.top + r.height - 5} />}
             </g>))}

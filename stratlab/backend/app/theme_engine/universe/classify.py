@@ -1050,6 +1050,14 @@ def own_work(said: str, ctx: Ctx) -> bool:
     return bool(key) and any(x.role == "core" and key in x.name.lower() for x in ctx.layers)
 
 
+def one_word_only(c: Cand, f: dict, ctx: Ctx) -> bool:
+    """word250: whether all that makes a company of the theme is one wide word of its description that isn't the theme's name ("power" in Utilities), when it is of
+    another official industry and the theme's map never placed it."""
+    hit = T.norm(f["hit"])
+    return (len(hit.split()) == 1 and hit not in T.norm(ctx.theme.split("(")[0]).split() and bool(ctx.theme_industries) and bool(c.industry) and not f["industry_theme"]
+            and not f["map_placed"] and not (f["seg"] and (f["seg"]["pct"] or 0) >= SEGMENT_MAIN) and "must_list" not in c.sources)
+
+
 # ---------- the rule verdict ----------
 def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
     v = Verdict(symbol=c.symbol, role="unconfirmed", by="rule")
@@ -1081,6 +1089,11 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
     if (cust or shop) and not f["term_only"] and not own_work((cust or shop).group(0), ctx):
         v.role, v.confidence, v.quote = "customer", "medium", f["quote"]
         v.reasons.append(f"its own words say it sells others' “{f['hit']}” (a retailer or distributor): a customer of the theme's makers")
+    elif f["hit"] and f["principal"] and not f["term_only"] and one_word_only(c, f, ctx):
+        # word250 (the live Utilities, 27 Dec: Havells, a dye maker and a gearbox maker counted as utilities for the one word "power")
+        v.role, v.confidence, v.quote = "adjacent", "medium", f["quote"]
+        v.reasons.append(f"its own words name only the one word “{f['hit']}”, and its official industry (“{c.industry[-1]}”) is none of the theme's: an adjacent "
+                         "participant, in no total")
     elif f["hit"] and f["principal"] and not f["term_only"]:
         v.role, v.confidence, v.quote = "core", "high", f["quote"]
         v.layer = best_layer(c, ctx, f["quote"])
