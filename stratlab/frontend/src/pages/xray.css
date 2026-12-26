@@ -1,0 +1,8 @@
+/* The X-ray of your holdings (XrayTab.tsx) */
+.xr-lines .viz-lines { height: 380px; }
+.xr-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--line); } .xr-two > .viz-part { border-top: 0; } .xr-two > .viz-part + .viz-part { border-left: 1px solid var(--line); }
+.xr-ends { list-style: none; margin: 0; padding: 0; } .xr-ends li { display: flex; justify-content: space-between; gap: var(--s3); align-items: center; min-height: 34px; border-top: 1px solid var(--line); } .xr-ends li:first-child { border-top: 0; }
+.xr-ends a { color: inherit; text-decoration: none; min-width: 0; } .xr-ends a:hover { text-decoration: underline; } .xr-ends b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.xr-block { display: grid; gap: var(--s2); min-width: 0; } .xr-block + .xr-block { margin-top: var(--s4); } .xr-block > p { margin: 0; }
+@media (max-width: 900px) { .xr-two { grid-template-columns: minmax(0, 1fr); } .xr-two > .viz-part + .viz-part { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 640px) { .xr-lines .viz-lines { height: 300px; } .xr-ends li { min-height: 44px; } }

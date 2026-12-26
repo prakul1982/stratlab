@@ -10,10 +10,11 @@ const ADVICE = /\b(sell|buy|avoid|exit now|target price|undervalued|overvalued|r
 
 test("the X-ray tab draws the themes, the checks and the cards from flags_themes", () => {
   const tab = read("src/pages/XrayTab.tsx");
-  assert.match(tab, /import \{ XrayThemes, type FlagsThemes \} from "\.\/XrayThemes";/);
-  assert.match(tab, /\{x\.flags_themes && <XrayThemes ft=\{x\.flags_themes\} \/>\}/);
+  // (changed on purpose, Release 246: the three are parts under the picture, one tab each)
+  assert.match(tab, /import \{ themeRows, type FlagsThemes \} from "\.\/XrayThemes";/);
+  assert.match(tab, /x\.flags_themes \? themeRows\(x\.flags_themes\) : \[\]/);
   const s = read("src/pages/XrayThemes.tsx");
-  assert.match(s, /\{ft\.flags && <FlagsCard f=\{ft\.flags\} \/>\}/);          // the checks only when the server sends them
+  assert.match(s, /\.\.\.\(f \? \[\{ id: "x-checks"/);          // the checks only when the server sends them
   assert.match(s, /Your stocks by theme/);
   assert.match(s, /What changed since the last deck/);
   assert.ok(!ADVICE.test(s.replace(/\/\/.*$/gm, "")));

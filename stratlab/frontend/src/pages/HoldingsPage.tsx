@@ -8,7 +8,7 @@ import { usTodayNote } from "../lib/marketHours";
 import { aFile, ago, asOf as asOfText, dateOnly, daysOld, fmtDate, HOLDINGS_OLD_DAYS, inr, IST, istToday, marketTz, money, pct, price, qty as qtyText, safeHref, signTone, sourceWords, dateOnceIn } from "../lib/format";
 import { Modal } from "../components/ui";
 import { NoBreak } from "../components/NoBreak";
-import { Plus, Trash, Upload } from "../components/Icons";
+import { Download, Plus, Trash, Upload } from "../components/Icons";
 import { track } from "../lib/analytics";
 import { dividendLines, HoldingsDividends, HoldingsNotices, useHoldingsActions } from "../components/HoldingsActions";
 import { HoldingsPicture } from "../components/HoldingsPicture";
@@ -17,7 +17,7 @@ import { useViewState } from "../lib/viewState";
 import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns } from "../components/viz";
 import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge } from "../components/EtfGap";
-import { Badge, Card, CardHead, CsvButton, ConfirmDialog, DataTable, Delta, Disclosure, EmptyState, ErrorState, Field, FigureTable, FormActions, FormGrid, PlanNote, Seg, ShareTable, Signed, Skeleton, Spark, StockPicker, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
+import { Badge, Card, CardHead, CsvButton, ConfirmDialog, DataTable, Delta, Disclosure, EmptyState, ErrorState, Field, FigureTable, FormActions, FormGrid, PlanNote, Seg, ShareTable, Signed, Spark, StockPicker, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
 import { PlanInline } from "../components/PlanInterest";
 import { zerodhaEmpty, type ZerodhaRead } from "../lib/zerodha";
 import { orList } from "../lib/brokers";
@@ -25,6 +25,9 @@ import { BrokerGuide } from "../components/BrokerGuide";
 import { SourceChip } from "../components/kit/SourceChip";
 import { dayLabel, dollarRate, editChange, importedLine, oldPart, pnlLabel, priceNote, syncedNote, type Change, type Closes, type HoldingSource, type Mkt } from "../lib/holdingsEdit";
 import { MemberScope } from "../components/MemberScope";
+import { tableCsv } from "../components/kit/DataTable";
+import { csvName } from "../lib/csv";
+import { downloadCsv } from "../lib/csvDownload";
 
 /* /holdings: the stocks you hold, valued at today's prices: each one's value, gain or loss, trend and filings, the sector
  * mix, dividends and corporate actions, from a broker file or typed in. Facts, not advice. Since Release 246 the picture leads
@@ -96,11 +99,18 @@ const AVG: Limits = { min: 0, max: 1e8, optional: true };
 // feat110: the Portfolio X-ray tab is its own chunk, fetched only when the tab opens
 const XrayTab = lazy(() => import("./XrayTab"));
 
+type XrayReport = { parts: { name: string; columns: Column<never>[]; rows: never[] }[]; day: string };
+/** The X-ray's tables in one file, each under its own name. */
+function saveReport({ parts, day }: XrayReport) {
+  downloadCsv(csvName("X-ray of your holdings", day), ["X-ray of your holdings", day], parts.flatMap((p) => { const t = tableCsv(p.columns, p.rows); return [[], [p.name], t.head, ...t.rows]; }));
+}
+
 function HoldingsPageInner() {
   const phone = usePhone();
   const { view: f, set, reset } = useViewState<Hold>("holdings", VIEW, HOLD_ALLOWED, ["q"]);
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
+  const [report, setReport] = useState<XrayReport | null>(null), onReport = useCallback((parts: XrayReport["parts"], day: string) => setReport({ parts, day }), []);
   const { fail, notify, markets } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -495,19 +505,26 @@ function HoldingsPageInner() {
             </div>);
             })()}
           </BehindPart>); };
-  const xray = tab === "xray" && some;
+  const xray = tab === "xray" && (some || (!view && !error));
   const toTab = (v: string) => { const n = new URLSearchParams(params); if (v === "xray") n.set("tab", "xray"); else n.delete("tab"); setParams(n, { replace: true }); };
   // the title row stands from the first frame: the buttons open their boxes, or with nothing held yet lead to the same forms on the page itself
   const empty = !!view && !some;
   // (a file box itself is hidden behind its button and can't take the focus: it is opened, as a press on its button would)
   const goTo = (sel: string) => { const el = document.querySelector<HTMLInputElement>(sel); (el?.closest("label") ?? el)?.scrollIntoView({ block: "center" }); if (el?.type === "file") el.click(); else el?.focus({ preventScroll: true }); };
-  const head = (
+  const seg = <Seg label="My Holdings view" value={xray ? "xray" : "positions"} onChange={toTab} options={[{ value: "positions", label: "Positions" }, { value: "xray", label: "X-ray", disabled: !some }]} />;
+  const head = xray ? (
+      <CalmHead eyebrow="Money · Portfolio" title="X-ray of your holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined} asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
+        lede="Against the index, what a few holdings carry, and how far they fell." info="Worked from your own stored holdings, trades and funds. Facts, not advice, and only you can see them." infoLabel="About the X-ray">
+        {seg}
+        <button type="button" className="viz-pick pop-btn" disabled={!report} title="Every table of the X-ray in one file, to open in a spreadsheet" onClick={() => report && saveReport(report)}><Download size={16} />Report</button>
+      </CalmHead>
+  ) : (
       <CalmHead eyebrow="Money · Portfolio" title="My Holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined}
         asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
         actions={view?.us_prices_at ? <Badge>US prices as of {asOfText(view.us_prices_at, { tz: marketTz("US") })}</Badge> : undefined}
         lede="Each stock at its latest price: the last close when the market is shut."
         info="Your broker's holdings file, valued at the latest prices: each stock's value, gain or loss, and your sector mix. Facts, not advice. Only you can see your holdings." infoLabel="About your holdings">
-        <Seg label="My Holdings view" value={xray ? "xray" : "positions"} onChange={toTab} options={[{ value: "positions", label: "Positions" }, { value: "xray", label: "X-ray", disabled: !some }]} />
+        {seg}
         {empty ? <button type="button" className="viz-pick pop-btn" onClick={() => goTo('main input[aria-label="Holdings file"]')}><Upload size={16} />Import a file</button>
           : <PopButton label="Import from your broker" text="Import a file" icon={<Upload size={16} />} wide disabled={!view} at={[importing, setImporting]} testId="holdings-import">
               <div className="hold-box" data-arrange="off"><CardHead title="Import from your broker" info={importInfo} />{importForm}{guide}</div></PopButton>}
@@ -555,7 +572,7 @@ function HoldingsPageInner() {
   return (
     <div className="k-page">
       {head}
-      {xray ? <Suspense fallback={<Card><Skeleton label="Opening the X-ray" /></Card>}><XrayTab /></Suspense> : (<>
+      {xray && !view ? <Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card> : xray ? <Suspense fallback={<Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card>}><XrayTab rows={rows} onReport={onReport} /></Suspense> : (<>
       {!empty && !error && filters}
       {resultCard}
 

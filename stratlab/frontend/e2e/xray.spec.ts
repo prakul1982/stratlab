@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // feat110: the Portfolio X-ray tab on My Holdings. A Basic account with holdings sees every card; a Free account sees its XIRR card and the
 // standard plan lock where the rest would be. The server answers the same split, and the owner's own trades give a real XIRR.
@@ -27,6 +28,8 @@ const openXray = async (page: Page) => {
   await expect(main.getByRole("heading", { level: 1, name: "My Holdings" })).toBeVisible({ timeout: 30_000 });
   await main.getByRole("radio", { name: "X-ray" }).click();
   await expect(main.getByTestId("xray")).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, Release 246: the tab has a title of its own, and its cards are parts under the picture)
+  await expect(main.getByRole("heading", { level: 1, name: "X-ray of your holdings" })).toBeVisible();
   return main;
 };
 
@@ -34,11 +37,12 @@ test("X-ray: a Basic account with holdings sees every card", async ({ page }, in
   const errors = await signIn(page, who("basic", info.project.name === "phone"));
   const main = await openXray(page);
   await expect(main.getByRole("heading", { name: "Your XIRR against the index" })).toBeVisible();
-  await expect(main.getByRole("heading", { name: "Concentration" })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByRole("heading", { name: "Your largest holdings" })).toBeVisible({ timeout: 30_000 });
   await expect(main.getByText("Top 5 holdings")).toBeVisible();
   await expect(main.getByText("Top 10 holdings")).toBeVisible();
-  await expect(main.getByRole("heading", { name: "Mix" })).toBeVisible();
-  await expect(main.getByText("Largest stock")).toBeVisible();
+  await expect(await openRow(page, "x-sectors")).toContainText("Stocks and ETFs, by value.");
+  await openRow(page, "x-size");
+  await expect(main.getByText("Largest stock").first()).toBeVisible();
   // (changed on purpose, xray120: overlap and the drawdown history are Pro's; Basic sees a plan note in their place)
   await expect(main.getByRole("heading", { name: "Fund overlap" })).toHaveCount(0);
   await expect(main.getByRole("heading", { name: /Deepest fall/ })).toHaveCount(0);
@@ -58,8 +62,8 @@ test("X-ray: a Free account sees its XIRR card and the plan lock", async ({ page
   const main = await openXray(page);
   await expect(main.getByRole("heading", { name: "Your XIRR against the index" })).toBeVisible();
   // (changed on purpose, xray120: Free keeps the concentration; the look-through is Basic's, overlap and drawdown history Pro's)
-  await expect(main.getByRole("heading", { name: "Concentration" })).toBeVisible({ timeout: 30_000 });
-  await expect(main.getByText("Largest stock")).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Your largest holdings" })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByText("Largest stock").first()).toBeVisible();
   await expect(main.locator(".plan-note").first()).toContainText(/inside your funds[^.]*on the Basic plan/);
   await expect(main.getByRole("heading", { name: "Fund overlap" })).toHaveCount(0);
   await expect(main.getByRole("heading", { name: /Deepest fall/ })).toHaveCount(0);

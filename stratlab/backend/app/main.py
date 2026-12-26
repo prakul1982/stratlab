@@ -62,7 +62,7 @@ from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
 from . import money_mf_index
-from . import money_dividends, xray
+from . import money_dividends, xray, xray_line
 from . import mf_portfolio, mf_routes  # noqa: E402  (feat207mf: mutual fund schemes, their monthly portfolios and the company block)
 from . import engine_mail  # noqa: E402  (mail188: the company engine's results-day note and weekly X-ray emails)
 from . import sip_test
@@ -4593,7 +4593,7 @@ def holdings_facts(profile=Depends(family.family_profile)):
 
 _XRAY_CACHE: "OrderedDict[tuple, tuple[float, dict]]" = OrderedDict()
 _XRAY_LOCK = threading.Lock()
-_XRAY_TTL, _XRAY_MAX = 600.0, 32      # an answer is reused for 10 minutes; at most 32 are kept (the oldest goes first)
+_XRAY_TTL, _XRAY_MAX = 600.0, 64      # an answer is reused for 10 minutes; at most 64 are kept (the oldest goes first)
 
 
 def xray_flags_themes(view: dict, audience: str) -> dict | None:
@@ -4631,6 +4631,30 @@ def holdings_xray(profile=Depends(family.family_profile)):
     got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, disclosures=disclosures or None, pool_map=_investor_pool.map)
     got["flags_themes"] = xray_flags_themes(view, audience)
     got = {**got, "plan": PLANS[FEATURE_PLAN["xray_lookthrough"]]["name"], "plan_pro": PLANS[FEATURE_PLAN["xray_pro"]]["name"]}
+    with _XRAY_LOCK:
+        _XRAY_CACHE[key] = (time.time(), got)
+        while len(_XRAY_CACHE) > _XRAY_MAX:
+            _XRAY_CACHE.popitem(last=False)
+    return ok(got)
+
+
+@app.get("/holdings/xray/line")
+def holdings_xray_line(market: str = Query("IN", pattern="^(IN|US)$"), acct: str | None = Query(None, max_length=20), funds: bool = True, divs: bool = True,
+                       start: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), end: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), profile=Depends(family.family_profile)):
+    """The X-ray's picture (Release 246, xray_line.py): your shares and funds day by day since the first buy beside the same money in the index, for every plan;
+    how far they stood under their best is Pro's, as the drawdown history is. Kept ten minutes, as the X-ray is."""
+    uid = profile["id"]
+    level = "pro" if allows(profile["_plan"], "xray_pro") else "basic" if allows(profile["_plan"], "xray_lookthrough") else "free"
+    view, items, mfd, trades, divs_kept = holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"], money_dividends.load(uid)["rows"]
+    asked = [market, acct, funds, divs, start, end]
+    key = (uid, level, "line", hashlib.sha1(json.dumps([asked, view.get("rows"), items, mfd, trades, divs_kept], sort_keys=True, default=str).encode()).hexdigest())
+    with _XRAY_LOCK:
+        hit = _XRAY_CACHE.get(key)
+        if hit and time.time() - hit[0] < _XRAY_TTL:
+            _XRAY_CACHE.move_to_end(key)
+            return ok(hit[1])
+    got = xray_line.against(level, view, items, mfd, trades, divs_kept, research_hub.chart, market=market, acct=acct, funds=funds, divs=divs, start=start, end=end,
+                            pool_map=_investor_pool.map)
     with _XRAY_LOCK:
         _XRAY_CACHE[key] = (time.time(), got)
         while len(_XRAY_CACHE) > _XRAY_MAX:

@@ -122,6 +122,8 @@ export async function seedWorld(request: APIRequestContext): Promise<World> {
     "/invest/ipos/in-bonfig", "/invest/ipos/in-sfctech", "/invest/ipos/us-1273626-119431",
     // feat207mf: a fund's own page (the funds list is in the menu)
     "/invest/funds/parag-parikh-flexi-cap-fund", "/invest/funds/hdfc-flexi-cap-fund",
+    // Release 246: the X-ray of the holdings has a page of its own under the switch
+    "/holdings?tab=xray&open=all",
     "/plans", "/account", "/settings", "/settings#experience", "/settings#accounts", "/settings#check", "/settings#usage", "/assistant", "/invite",
     "/admin", ...PLACES.map(placePath), "/admin?open=all", "/admin/data/jobs?open=all", "/admin/money/payments?open=all", "/help#feedback"];
   if (nb?.id) app.push(`/n/${nb.id}`, `/n/${nb.id}/market`, `/n/${nb.id}/compare`, `/n/${nb.id}/e/1`);
