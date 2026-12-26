@@ -54,7 +54,7 @@ test("R8B-008: yesterday's numbers on the evening of today say when today's are 
 
 test("R8B-010: the closing auction's final price and gap come right after the stock", () => {
   const all = read("src/pages/trade/ClosingAuctionPage.tsx");
-  const src = all.slice(all.indexOf("const cols: Column<CasStock>[] = ["));
+  const src = all.slice(all.indexOf("const cols: Column<Share>[] = ["));
   const at = (k) => src.indexOf(`{ key: "${k}", header:`);
   assert.ok(at("stock") < at("price") && at("price") < at("gap") && at("gap") < at("ref"), "stock, final price, gap, then the reference");
 });

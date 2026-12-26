@@ -36,7 +36,8 @@ test("R25-002: on a phone every field is 16px, and the rule outweighs a single-c
   // the fields the reviewer found: the question textarea (.k-textarea), the chart pickers (.pc-sel), the three "Find a …" boxes (.k-search input)
   const own = (file, sel) => read(file).match(new RegExp(`^${sel.replace(/[.]/g, "\\.")}[^{]*\\{[^}]*font-size: ([\\d.]+)px`, "m"));
   assert.equal(own("src/charts/price/priceChart.css", ".pc-btn, .pc-sel")[1], "13.5");   // 13.5px by itself: only the global rule fixes it
-  for (const f of ["src/pages/NotebookPage.tsx", "src/pages/trade/ClosingAuctionPage.tsx", "src/pages/trade/JournalPage.tsx"]) {
+  // (Release 249: the closing auction finds a stock in the shared find box, an input under the same global rule)
+  for (const f of ["src/pages/NotebookPage.tsx", "src/pages/trade/JournalPage.tsx"]) {
     assert.match(read(f), /k-textarea|k-search/);
   }
   assert.match(read("src/pages/trade/trade.css"), /\.k-search input \{[^}]*font-size: var\(--t-body\)/);

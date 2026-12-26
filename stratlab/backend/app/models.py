@@ -323,6 +323,7 @@ class CustomScanReq(BaseModel):
 
 class ScanAlertReq(BaseModel):
     on: bool
+    rule: str = Field("st_s2", max_length=24)          # which of the ready-made rules (scan_presets)
 
 
 class StockAlertReq(BaseModel):

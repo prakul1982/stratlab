@@ -1,0 +1,7 @@
+/* which rule each company meets (RuleGrid.tsx, Release 249) */
+.viz-rulegrid .rg-band { fill: var(--ink); fill-opacity: .035; }
+.viz-rulegrid .rg-at { fill: var(--ink); fill-opacity: .1; }
+.viz-rulegrid .rg-touch { fill: transparent; }
+.viz-rulegrid g[data-id] { cursor: pointer; }
+.viz-rulegrid [data-tone] { fill: var(--c); cursor: pointer; }
+.viz-rulegrid text { pointer-events: none; }

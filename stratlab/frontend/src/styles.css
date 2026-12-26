@@ -1587,8 +1587,7 @@ table:has(td.num:nth-child(2)) th:nth-child(2) { text-align: right; }
 .cas-steps li.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-ink); font-weight: 600; }
 .cas-step-time { font-variant-numeric: tabular-nums; }
 
-.cas-search { max-width: 220px; }
-@media (max-width: 640px) { .cas-search { max-width: none; width: 100%; } .cas-steps li { grid-template-columns: 96px minmax(0, 1fr); } }
+@media (max-width: 640px) { .cas-steps li { grid-template-columns: 96px minmax(0, 1fr); } }
 /* Options strike rules (the legs editor and the order log) */
 ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 

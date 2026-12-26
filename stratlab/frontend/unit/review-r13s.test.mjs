@@ -32,7 +32,9 @@ test("R13S-002: a feed that fails is said so, naming the companies, and never as
 });
 
 test("R13S-003: a plan note waits for the plan to be known", () => {
-  for (const f of ["src/pages/InvestorHome.tsx", "src/pages/ResearchScans.tsx", "src/pages/FilingsPage.tsx"]) {
+  // (updated on purpose, web249: the scans moved out of ResearchScans, and TrendScanPage waits on `known`, which is false only for a plan that is known)
+  assert.match(read("src/pages/TrendScanPage.tsx"), /\{known === false && <PlanNote>/);
+  for (const f of ["src/pages/InvestorHome.tsx", "src/pages/FilingsPage.tsx"]) {
     const src = read(f);
     assert.doesNotMatch(src, /\{!pro && <PlanNote>/, f);
     assert.match(src, /\{!pro && me && <PlanNote>/, f);

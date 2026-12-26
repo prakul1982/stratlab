@@ -355,21 +355,82 @@ def run_preset(registry, market: str, members: list[dict], preset: str, session:
             "problems": problems, **({"basis": "whole_session"} if whole_day else {})}
 
 
+def read_all(registry, market: str, members: list[dict], session: str | None = None, live: bool = False, through: str | None = None) -> dict:
+    """Every rule's answer for each stock of a small group, from its daily candles: {"per": {symbol: scan_presets.whole's answer}, "names", "missing", "problems",
+    "asked"}. `through`: up to that day only, so the answer stands beside the stored run's. While the market trades (`live`) the newest candle is still
+    forming, and a rule on a whole day's volume is judged on the last whole session, as run_preset does."""
+    ids, missing = universes.resolve(registry, market, members[:MAX])
+    over = [str(m.get("symbol") or m.get("id") or "") for m in members[MAX:]]
+    prov = registry.provider(market)
+    busy: set = set()
+    before = None
+    if live:
+        from .intel.company import market_today
+        before = (date.fromisoformat(market_today(market)) - timedelta(days=1)).isoformat()
+
+    def one(iid):
+        try:
+            bars = _bars(registry, iid)
+            if live:
+                res = scan_presets.whole(bars, live=True, only=[p["id"] for p in scan_presets.PRESETS if p["id"] not in scan_presets.WHOLE_DAY], market=market)
+                day = scan_presets.evaluate(bars, through=before, only=list(scan_presets.WHOLE_DAY), market=market)
+                if res and day:
+                    res["matches"].update(day["matches"])
+            else:
+                res = scan_presets.whole(bars, through=through, market=market)
+            return iid, res, (prov.instrument(iid.split(":", 1)[1]) if prov else None) or {}, None
+        except Exception as e:             # one member's data problem mustn't sink the rest
+            if _busy(e):
+                busy.add(iid)
+            return iid, None, {}, f"{_label(prov, iid)}: {_why(e)}"
+
+    done = _again(list(_pool.map(one, ids)), one, busy)
+    newest = max([res["as_of"] for _, res, _, _ in done if res] + [through or session or ""], default=None) or None
+    per, problems, insts = {}, [], []
+    for iid, res, inst, problem in done:
+        if res is None:
+            problems.append(problem or f"{_label(prov, iid)}: not enough daily prices yet")
+            continue
+        if scan_presets.is_stale(res["as_of"], newest):
+            problems.append(f"{_label(prov, iid)}: no recent daily prices")
+            continue
+        sym = inst.get("symbol") or iid.split(":", 1)[-1]
+        found = {pid: scan_presets.lagged(m, res["as_of"], newest, pid) for pid, m in res["matches"].items()}
+        per[sym] = {**res, "matches": {pid: m for pid, m in found.items() if m}}
+        insts.append((sym, iid, inst))
+    names = dict(zip([s for s, _, _ in insts], _pool.map(lambda x: company_name(market, x[2], x[1]), insts)))
+    problems += [f"{x}: past the {MAX} stocks a scan reads" for x in over if x]
+    return {"per": per, "names": names, "missing": missing, "problems": problems, "asked": len(ids) + len(missing) + len(over)}
+
+
 # ---------- the daily watchlist alert ----------
 TOLD_KEY = "scantold:"            # app_settings: scantold:<uid>:<market> = {symbol: the Supertrend flip day already alerted}
 ALERT_KEY = "scanalert:"          # app_settings: scanalert:<uid> = {"uid", "on"}
 SEND_AT = {"IN": ("Asia/Kolkata", "16:05"), "US": ("America/New_York", "16:50")}
 
 
-def alert_on(uid: str) -> bool:
+def alert_rules(uid: str) -> list[str]:
+    """The rules a person is told about, in the page's order (Release 249: any of the eight; an alert kept before that is the Stage 2 + Supertrend one)."""
     try:
-        return bool(json.loads(db.get_setting(ALERT_KEY + uid) or "{}").get("on"))
+        return rules_of(json.loads(db.get_setting(ALERT_KEY + uid) or "{}"))
     except (ValueError, TypeError):
-        return False
+        return []
 
 
-def set_alert(uid: str, on: bool):
-    db.set_setting(ALERT_KEY + uid, json.dumps({"uid": uid, "on": bool(on)}))
+def rules_of(sub: dict) -> list[str]:
+    if not isinstance(sub, dict) or not sub.get("on"):
+        return []
+    want = sub.get("rules")
+    return [p["id"] for p in scan_presets.PRESETS if p["id"] in (want if isinstance(want, list) else ["st_s2"])]
+
+
+def alert_on(uid: str) -> bool:
+    return "st_s2" in alert_rules(uid)
+
+
+def set_alert(uid: str, on: bool, rule: str = "st_s2"):
+    rules = [r for r in alert_rules(uid) if r != rule] + ([rule] if on else [])
+    db.set_setting(ALERT_KEY + uid, json.dumps({"uid": uid, "on": bool(rules), "rules": rules}))
 
 
 def watchlist_members(uid: str, region: str) -> list[dict]:
@@ -397,6 +458,36 @@ def alert_text(market: str, fresh: list[dict]) -> str:
     names = ", ".join(r["symbol"] for r in fresh[:8]) + (f" and {len(fresh) - 8} more" if len(fresh) > 8 else "")
     return (f"Stage 2 + Supertrend on your {'India' if market == 'IN' else 'US'} watchlist: {names} "
             f"{'is' if len(fresh) == 1 else 'are'} in Stage 2 with the Supertrend turning up. Your rules, not advice.")
+
+
+def newly(registry, market: str, members: list[dict], rules: list[str], session: str | None) -> dict[str, list[str]]:
+    """{rule: the watchlist stocks that match it on the latest close and didn't on the one before}: each is told about once, the day it starts to match."""
+    ids, _ = universes.resolve(registry, market, members[:MAX])
+    prov = registry.provider(market)
+
+    def one(iid):
+        try:
+            bars = _bars(registry, iid)
+            now, was = scan_presets.evaluate(bars, only=rules, market=market), scan_presets.evaluate(bars[:-1], only=rules, market=market)
+            if not now or (session and now["as_of"] < session):
+                return None
+            held = {r for r, m in now["matches"].items() if m["days_ago"] == 0} - {r for r, m in ((was or {}).get("matches") or {}).items() if m["days_ago"] == 0}
+            return ((prov.instrument(iid.split(":", 1)[1]) if prov else None) or {}).get("symbol") or iid.split(":", 1)[-1], held
+        except Exception as e:             # one stock that can't be read is left out of today's message
+            print("scan alert:", iid, str(e)[:100])
+            return None
+    out: dict[str, list[str]] = {}
+    for got in _pool.map(one, ids):
+        for r in rules if got else ():
+            if r in got[1]:
+                out.setdefault(r, []).append(got[0])
+    return out
+
+
+def rule_text(market: str, rule: str, symbols: list[str]) -> str:
+    names = ", ".join(symbols[:8]) + (f" and {len(symbols) - 8} more" if len(symbols) > 8 else "")
+    p = scan_presets.BY_ID[rule]
+    return f"{p['name']} on your {'India' if market == 'IN' else 'US'} watchlist: {names}. {p['text']} A fact about the chart at the close, not advice."
 
 
 def check_key(check) -> str:
@@ -456,7 +547,8 @@ class Alerts:
                     sub = json.loads(raw)
                 except (ValueError, TypeError):
                     continue
-                if not sub.get("on") or marks.seen(sub["uid"]):
+                rules = rules_of(sub)
+                if not rules or marks.seen(sub["uid"]):
                     continue
                 marks.beat()
                 try:
@@ -466,13 +558,17 @@ class Alerts:
                         continue
                     # the page's "fresh": the first day a stock is in Stage 2 with the Supertrend up within FRESH candles of its
                     # flip; one alert per flip, so the stocks told about already (same flip date) aren't told again
-                    told = _told(sub["uid"], market)
-                    fresh = [r for r in run(self.registry, market, members, session=session_day(market, now))["rows"]
-                             if r["signal"] == "fresh" and told.get(r["symbol"]) != r["st_since"]]
-                    if fresh:
+                    told, session = _told(sub["uid"], market), session_day(market, now)
+                    fresh = [r for r in run(self.registry, market, members, session=session)["rows"]
+                             if r["signal"] == "fresh" and told.get(r["symbol"]) != r["st_since"]] if "st_s2" in rules else []
+                    others = [r for r in rules if r != "st_s2"]
+                    more = newly(self.registry, market, members, others, session) if others else {}
+                    if fresh or more:
                         marks.record(sub["uid"])         # before the send: a kill in between drops one, never doubles
-                        _remember(sub["uid"], market, {**told, **{r["symbol"]: r["st_since"] for r in fresh}})
-                        self.notify(profile, "StratLab: Stage 2 + Supertrend signals", alert_text(market, fresh), url="/research/scan")
+                        if fresh:
+                            _remember(sub["uid"], market, {**told, **{r["symbol"]: r["st_since"] for r in fresh}})
+                        text = " ".join(([alert_text(market, fresh)] if fresh else []) + [rule_text(market, r, more[r]) for r in others if more.get(r)])
+                        self.notify(profile, "StratLab: Stage 2 + Supertrend signals" if fresh and not more else "StratLab: trend scan matches", text, url="/research/scan")
                         sent += 1
                 except Exception as e:             # one user's trouble must not stop the others' alerts
                     print("scan alert failed:", sub.get("uid"), str(e)[:120])

@@ -104,12 +104,13 @@ test("/research/scan: every scan's chip is drawn at once, and the form holds sti
   await countShifts(page);
   await page.route(/\/research\/scan\/sets/, async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
   await page.goto("/research/scan");
-  const chips = page.getByRole("group", { name: "Scan rule sets" }).getByRole("button");
+  // (updated on purpose, web249 page 70: all eight rules are one picture, read at once; a rule and the group are drop-downs); the rules are said in the part of that name, drawn before the groups come
+  const rules = page.getByTestId("scan-rules").locator("tr[data-rule]");
   await expect(page.getByRole("heading", { name: "Trend scan", level: 1 })).toBeVisible({ timeout: 30_000 });
-  await expect(chips).toHaveCount(9);
-  await expect(page.getByTestId("scan-rule")).toContainText("Supertrend");
+  await expect(rules).toHaveCount(8);
+  await expect(page.getByTestId("scan-rules")).toContainText("Supertrend");
   await page.waitForTimeout(2000);
-  await expect(chips).toHaveCount(9);
+  await expect(rules).toHaveCount(8);
   expect(await shifts(page)).toBeLessThan(0.01);
 });
 

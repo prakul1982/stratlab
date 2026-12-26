@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 const page = readFileSync(new URL("../src/pages/trade/ClosingAuctionPage.tsx", import.meta.url), "utf8");
 
 test("the indices' and stocks' headers say Close / Final price for a read that isn't from today", () => {
-  assert.match(page, /const done = v\.phase === "closed" \|\| !!v\.from_stored \|\| !v\.fresh;/);
-  assert.match(page, /const final = v\.phase === "closed" \|\| !!v\.from_stored \|\| !v\.fresh \|\|/);
+  // (changed on purpose, Release 249: one rule for the page, in lib/auctionPage.ts; unit/auction69.test.mjs runs it)
+  assert.match(page, /const final = !!v && isFinal\(v\)/);
+  assert.match(page, /lands = final \? "Final price" : "Indicative price"/);
 });

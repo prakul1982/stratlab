@@ -124,7 +124,7 @@ from .options.data import NO_LIVE, OptionsData, freeze as freeze_limit, no_live_
 from .options.engine import fill_price, from_last, tick_for, margin_units as opt_margin_units
 from .options.session import stopped_snapshot as options_stopped
 from .options.recorder import Recorder, parse_targets
-from . import breadth, breadth_live, build_info, redflags, redflags_routes, scan_presets
+from . import breadth, breadth_live, build_info, redflags, redflags_routes, scan_grid, scan_presets
 from . import plan_interest
 from . import email_kit
 from . import mail_pages
@@ -2704,7 +2704,7 @@ def scan_sets(region: str = "IN", profile=Depends(current_profile)):
         big.append({"id": b["id"], "name": b["name"], "count": (doc or {}).get("checked", 0), "stored": True, "as_of": (doc or {}).get("as_of")})
     return {"sets": [{"id": "watchlist", "name": "Your watchlist", "count": len(scan.watchlist_members(profile["id"], region))}]
             + [{"id": p["id"], "name": p["name"], "count": p["count"], "as_of": p.get("as_of")} for p in universes.presets(region)] + big,
-            "alerts": scan.alert_on(profile["id"]), "channels": stock_alerts.channels(profile), "template": scan.ST_S2, "fresh_days": scan.FRESH,
+            "alerts": scan.alert_on(profile["id"]), "alert_rules": scan.alert_rules(profile["id"]), "channels": stock_alerts.channels(profile), "template": scan.ST_S2, "fresh_days": scan.FRESH,
             "scans": scan_presets.listing(),
             "rotation_sets": [{"id": k, "name": v["name"]} for k, v in rotation.index_sets(region).items()]}
 
@@ -2885,6 +2885,74 @@ def run_scan(req: ScanReq, profile=Depends(current_profile)):
     out["settling"] = bool(out["price_day"]) and stock_pages.settling(req.region) == out["price_day"]
     out["last_close"] = offline          # read from the last close while the live data is offline (DE-001)
     return ok({"name": name, "market": req.region, **out})
+
+
+@app.get("/research/scan/grid")
+def scan_grid_read(region: str = "IN", set: str = "", now: bool = False, profile=Depends(current_profile)):
+    """The trend scan's page: every ready-made rule for every company of a group (scan_grid). From the daily run's stored answers, which cover a ready-made group
+    whole and most of a watchlist; a stock they don't cover has its chart read to the same day. `now`: a group of up to 100 has every chart read as it stands."""
+    heavy_read_throttle(profile)
+    need(profile, "scans", "Trend scans")
+    region = "US" if region.upper() == "US" else "IN"
+    big = next((b for b in universes.BIG[region] if b["id"] == set), None)
+    doc = scan_presets.load(scan_presets.STORED[region])
+    missing: list[str] = []
+    problems: list[str] = []
+    names: dict = {}
+    live = offline = False
+    if big:
+        if not doc or not doc.get("checked"):
+            err(404, "not_stored", f"{big['name']} hasn't been checked yet: it is read once a day after the market closes. Try a smaller group for now.")
+        name, per, asked, stored = big["name"], scan_presets.read_doc(doc), doc["checked"], True
+        checked = doc["checked"]
+    else:
+        name, members = scan_members(profile, region, set or "watchlist")
+        if not members:
+            err(400, "empty", "Your watchlist has no stocks in this market yet. Star a few companies in Research first.")
+        held = scan_presets.read_doc(doc) if doc and doc.get("all") and not now else {}
+        per = {m["symbol"]: held[m["symbol"]] for m in members if m["symbol"] in held}
+        rest = [m for m in members if m["symbol"] not in per]
+        asked, stored = len(members), not rest
+        if rest:
+            prov = markets.provider(region)
+            registry = markets
+            if prov is None or not prov.ready():
+                if region != "IN" and not per:
+                    raise KiteNotReady("Market data for this market is offline right now.")
+                registry, offline = (scan.LastCloseIndia(research_hub.yahoo), True) if region == "IN" else (None, True)
+            live = now and not offline and research_routes.market_open(region)
+            if registry is None:
+                problems = [f"{m['symbol']}: the live data is offline" for m in rest]
+            else:
+                key = ("scan-grid", region, tuple(m["symbol"] for m in rest), doc.get("as_of") if held else "", scan.settled_at(region), offline, live)
+                got = _results.get(key)
+                if got is None:
+                    got = scan.read_all(registry, region, rest, session=scan.session_day(region), live=live, through=doc.get("as_of") if held else None)
+                    if offline and not got["per"] and not per:
+                        raise KiteNotReady("Market data for this market is offline right now.")
+                    _results.set(key, got, 300)
+                per = {**per, **got["per"]}
+                missing, problems = got["missing"], [public_text(x) for x in got["problems"]]
+                names = {s: {"name": n} for s, n in got["names"].items()}
+        checked = len(per)
+    matched = {s for s, r in per.items() if r["matches"]}
+    known = scan_grid.facts(region, list(per), matched)
+    names = {**_scan_names(region, [s for s in per if not (known.get(s) or {}).get("name") and s not in names]), **names}
+    if region == "US":
+        names = {s: {**(names.get(s) or {}), "currency": "USD"} for s in per}
+    rows = scan_grid.rows_of(per, known, names)
+    if not live:                       # the page's price is the company page's; a match read before the official close says which price it matched on (R11C-008)
+        read_at = {r["symbol"]: r["price"] for r in rows}
+        rows = with_nse_close(region, rows, "as_of", "chg")
+        for r in rows:
+            was = read_at.get(r["symbol"])
+            if r.get("price_source") and was is not None and abs(float(was) - float(r["price"])) >= 0.005:
+                r["matches"] = {k: [m[0], m[1], scan_presets.on_last_trade(m[2] or "", was, r["price"]) if m[0] == 0 else m[2]] for k, m in r["matches"].items()}
+    days = sorted(str(r["as_of"])[:10] for r in rows if r.get("as_of"))
+    day = days[-1] if days else None
+    return ok({"set": set or "watchlist", "name": name, "market": region, "rows": rows, "counts": scan_grid.counts(rows), "checked": checked, "asked": asked, "as_of": day,
+               "updated_at": doc.get("at") if stored and doc else None, "stored": stored, "live": live, "last_close": offline, "whole_session": live,
+               "settling": bool(day) and stock_pages.settling(region) == day, "missing": missing, "problems": problems})
 
 
 _results = TTLCache(max_items=300)        # scan and rotation answers, shared: weekly and daily charts move slowly
@@ -3071,9 +3139,11 @@ def sector_rotation(region: str = "IN", set: str = "sectors", interval: str = "w
 def scan_alerts(req: ScanAlertReq, profile=Depends(current_profile)):
     if req.on:
         need(profile, "scans", "ST S2 watchlist alerts")
-    scan.set_alert(profile["id"], req.on)
+    if req.rule not in scan_presets.BY_ID:
+        err(404, "not_found", "That scan isn't available.")
+    scan.set_alert(profile["id"], req.on, req.rule)
     # where the alert would go, so the page can say when nothing is set up to reach the person (DE-008)
-    return {"alerts": req.on, "channels": stock_alerts.channels(profile)}
+    return {"alerts": scan.alert_on(profile["id"]), "alert_rules": scan.alert_rules(profile["id"]), "channels": stock_alerts.channels(profile)}
 
 
 # ---------- stock alerts people set (price, day move, moving average, RSI, Stage, 52-week high or low) ----------

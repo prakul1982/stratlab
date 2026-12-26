@@ -210,26 +210,28 @@ test("screener: when the filters can't load, there is a Try again", async ({ pag
 
 test("trend scan: build your own rules, run them over a group, and keep the scan", async ({ page }, info) => {
   const errors = await open(page, "/research/scan?region=US&set=us_mega", "Trend scan", LOAD(info.project.name === "phone" ? 286 : 283));
-  const chips = page.getByRole("group", { name: "Scan rule sets", exact: true });
-  await chips.getByRole("button", { name: "Build your own", exact: true }).click();
-  await expect(page).toHaveURL(/scan=custom/);
+  // (updated on purpose, web249 page 70: all eight rules are one picture, read at once; a rule and the group are drop-downs); the builder is a box under its button, which shuts on a run
+  await page.getByTestId("scan-build").click();
   const build = page.getByTestId("scan-custom");
   await expect(build).toBeVisible();
   await expect(build.getByTestId("condition-list")).toContainText("Price");
   // the rule is a sentence of the notebook's own: change its right side to an indicator, then run it
-  await page.getByLabel("Group to scan").selectOption("us_mega");
+  await build.getByRole("combobox", { name: /Run them on/ }).selectOption("us_mega");
   await build.getByRole("combobox", { name: /Counts as a match/ }).selectOption({ label: "any of the last 3 candles" });
-  await page.getByRole("button", { name: "Scan", exact: true }).click();
+  await build.getByRole("button", { name: "Run these rules" }).click();
   await expect(page.getByRole("heading", { name: /Your own rules: 20 of the largest US companies/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page).toHaveURL(/scan=custom/);
   await expect(page.getByTestId("custom-rules-said")).toContainText("any of the last 3 candles");
   const table = page.getByRole("table", { name: /Your own rules/ });
   await expect(table).toBeVisible();
-  await expect(table.getByRole("columnheader", { name: "Matches your rules" })).toBeVisible();
+  await expect(table.locator("th", { hasText: "Matched on" })).toBeAttached();
   // the stored 500-stock groups can't hold one's own rules: they are named as ready-made only
-  await expect(page.getByLabel("Group to scan").locator("option", { hasText: "S&P 500" })).toContainText("ready-made scans only");
+  await page.getByTestId("scan-build").click();
+  await expect(build.getByRole("combobox", { name: /Run them on/ }).locator("option", { hasText: "S&P 500" })).toHaveCount(0);
+  await expect(build).toContainText("ready-made rules only");
   // no rule at all: said under the box
   await build.getByRole("button", { name: "Remove this rule" }).click();
-  await page.getByRole("button", { name: "Scan", exact: true }).click();
+  await build.getByRole("button", { name: "Run these rules" }).click();
   await expect(page.getByTestId("custom-error")).toHaveText("Add at least one rule.");
   // keep it on the account, and it is still there after a reload
   await build.getByRole("button", { name: "+ Add a rule" }).click();
@@ -238,7 +240,7 @@ test("trend scan: build your own rules, run them over a group, and keep the scan
   await build.getByRole("button", { name: "Keep it" }).click();
   await expect(page.getByRole("table", { name: "Your scans" })).toContainText(name, { timeout: 15_000 });
   await page.reload();
-  await page.getByRole("group", { name: "Scan rule sets", exact: true }).getByRole("button", { name: "Build your own", exact: true }).click();
+  await expect(build).toBeVisible({ timeout: 30_000 });         // an address of one's own rules opens the box by itself
   const mine = page.getByRole("table", { name: "Your scans" });
   await expect(mine).toContainText(name);
   await mine.getByRole("row").filter({ hasText: name }).getByRole("button", { name: `Delete ${name}` }).click();

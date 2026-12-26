@@ -356,6 +356,25 @@ def evaluate(bars: list[dict], through: str | None = None, only: list[str] | Non
     return out
 
 
+def whole(bars: list[dict], through: str | None = None, live: bool = False, only: list[str] | None = None, market: str | None = None) -> dict | None:
+    """Every rule's answer for one stock, with where its trend stands ("state": its Stage and Supertrend, and for how many days), as the scan of a small group
+    counts them (scan.analyse): what the trend scan's page draws, one read of the stock's candles for all of it."""
+    from . import scan
+    out = evaluate(bars, through, only=only, live=live, market=market)
+    if out is None:
+        return None
+    rows = [b for b in bars if isinstance(b, dict) and (through is None or str(b.get("t"))[:10] <= through)][-MAX_BARS:]
+    try:
+        a = scan.analyse(rows) or {}
+    except Exception as e:             # the state left out, never the rules' answers
+        print("scan state:", str(e)[:100])
+        a = {}
+    return {**out, "state": {k: a.get(k) for k in STATE}}
+
+
+STATE = ("stage", "stage_days", "stage_capped", "st_up", "st_days", "signal")
+
+
 def on_last_trade(detail: str, read_px: float, close: float) -> str:
     """A stored match's numbers when the day's official close differs from the price it was read on: the price named as the
     last trade it was, and the official close beside it, so the row's price and its numbers agree (R11C-008)."""
@@ -407,8 +426,27 @@ def build(per_stock: dict[str, dict], now: datetime | None = None) -> dict:
                          "m": {pid: [m["days_ago"], m["day"], m["detail"]] + ([{k: m[k] for k in ("st_days", "stage_days", "stage_capped")}]
                                                                                  if "st_days" in m else []) for pid, m in found.items()}})
     checked = [r for r in per_stock.values() if r]
+    # Release 249: every stock that was read, a match or not, with where its trend stands, so the page can show a whole group and a small group's
+    # answer comes from this one read too
     return {"as_of": max((r["as_of"] for r in checked), default=None), "at": (now or datetime.now(ZoneInfo("UTC"))).isoformat(timespec="seconds"),
-            "checked": len(checked), "counts": counts, "rows": rows}
+            "checked": len(checked), "counts": counts, "rows": rows,
+            "all": {sym: [round(r["price"], 4), None if r["chg"] is None else round(r["chg"], 2), r["as_of"], *((r.get("state") or {}).get(k) for k in STATE)] for sym, r in per_stock.items()}}
+
+
+def read_doc(doc: dict | None) -> dict[str, dict]:
+    """The stored run as {symbol: {"price", "chg", "as_of", "matches", "state"}}: every stock it read, or its matches alone for one kept before Release 249."""
+    out: dict[str, dict] = {}
+    for sym, v in ((doc or {}).get("all") or {}).items():
+        out[sym] = {"price": v[0], "chg": v[1], "as_of": v[2], "matches": {}, "state": dict(zip(STATE, v[3:]))}
+    for r in (doc or {}).get("rows") or []:
+        got = out.setdefault(r["s"], {"price": r.get("p"), "chg": r.get("c"), "as_of": r.get("d"), "matches": {}, "state": {}})
+        for pid, m in (r.get("m") or {}).items():
+            if pid not in BY_ID:
+                continue
+            got["matches"][pid] = {"days_ago": m[0], "day": m[1], "detail": m[2]}
+            if len(m) > 3 and isinstance(m[3], dict) and got["state"].get("stage") is None:
+                got["state"] = {"stage": 2, "stage_days": m[3].get("stage_days"), "stage_capped": bool(m[3].get("stage_capped")), "st_up": True, "st_days": m[3].get("st_days"), "signal": None}
+    return out
 
 
 def save(group: str, doc: dict):

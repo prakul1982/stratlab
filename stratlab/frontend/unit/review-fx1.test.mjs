@@ -65,11 +65,12 @@ test("RC2A-010: a lock names the rupee price a plan is charged, the local amount
 });
 
 test("RC2A-021, 022: a scan says which price its rows hold", () => {
-  const scans = read("src/pages/ResearchScans.tsx");
-  assert.match(scans, /On today's last price, session still going/);
-  assert.match(scans, /On the last whole session/);
-  assert.match(scans, /data-testid="scan-whole-session"/);
-  assert.match(scans, /list of \$\{s\.as_of\}/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
+  const scans = read("src/pages/TrendScanPage.tsx");
+  assert.match(scans, /on today's last price/);
+  assert.match(scans, /on the last whole session/);
+  assert.match(scans, /data-testid="scan-live-note">The session is still going/);
+  assert.match(scans, /the list of \{cur\.as_of\}/);
 });
 
 test("RC2A-024 (MOOD-1): the mood never quotes a level, so the cards and the sentences cannot be of two moments; the tables are read again each minute", () => {

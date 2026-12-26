@@ -121,7 +121,7 @@ test("LIVE10B-032: replacing the tax report's trades with a file is asked first,
 });
 
 test("LIVE10B-021: deleting a kept scan is asked first, as a screen's is", () => {
-  const page = read("src/pages/ResearchScans.tsx");
-  assert.match(page, /onClick=\{\(\) => setDropping\(m\)\}>Delete<\/button>/);
+  const page = read("src/pages/TrendScanPage.tsx");      // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
+  assert.match(page, /onClick=\{\(\) => setDropping\(x\)\}>Delete<\/button>/);
   assert.match(page, /<ConfirmDialog title=\{`Delete "\$\{dropping\.name\}"\?`\} confirmLabel="Delete scan"/);
 });

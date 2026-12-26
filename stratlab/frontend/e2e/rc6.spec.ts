@@ -53,7 +53,7 @@ test("RC6-002: a US company typed under India is offered under the United States
 });
 
 test("RC6-005: the trend scan whose groups can't be read says so and Try again loads them", async ({ page, request }, info) => {
-  const u = who(144, info.project.name === "phone");
+  const u = who(157, info.project.name === "phone");      // (updated on purpose, web249 page 70: a person whose plan has the scans; Free sees the rules, which need no groups)
   await answer(request, u);
   const errors = await signIn(page, u, "/mine");
   await expect(page.locator("main h1")).toBeVisible({ timeout: 30_000 });
@@ -63,11 +63,11 @@ test("RC6-005: the trend scan whose groups can't be read says so and Try again l
   await page.goto("/research/scan");
   const state = page.getByText("The groups to scan couldn't be loaded");
   await expect(state).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("button", { name: "Scan", exact: true })).toHaveCount(0);       // no Scan button to press on an empty box
+  await expect(page.getByRole("button", { name: "Scan now" })).toHaveCount(0);       // no scan to press for with no groups (updated on purpose, web249 page 70)
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(state).toHaveCount(0);
-  await expect(page.getByLabel("Group to scan")).toBeVisible();
+  await expect(page.getByTestId("scan-group")).toBeVisible();
   expect(errors.filter((e) => !/Internal Server Error|500/.test(e))).toEqual([]);
 });
 

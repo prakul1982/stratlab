@@ -133,10 +133,10 @@ test("a deep-dive read or check that finishes for another company is ignored", (
 test("Screens clears the result on a market change and scans drop a late answer", () => {
   const screens = read("src/pages/Screens.tsx");
   assert.match(screens, /seq\.current\+\+; setOut\(null\); setRows\(\[\]\);\s*\n\s*setMeta\(null\);/);
-  const scans = read("src/pages/ResearchScans.tsx");
+  const scans = read("src/pages/TrendScanPage.tsx");      // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
   assert.match(scans, /const n = \+\+seq\.current;\s*\n\s*setBusy\(true\);/);
-  assert.match(scans, /if \(n === seq\.current\) setOut\(r\);/);
-  assert.match(scans, /finally \{ if \(n === seq\.current\) setBusy\(false\); \}/);
+  assert.match(scans, /if \(n === seq\.current\) setOut\(x\);/);
+  assert.match(scans, /finally\(\(\) => \{ if \(n === seq\.current\) setBusy\(false\); \}\)/);
 });
 
 test("the Account page says what Download gives, not that there is no download", () => {

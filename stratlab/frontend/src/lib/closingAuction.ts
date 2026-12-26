@@ -8,6 +8,8 @@ export type CasStock = {
   imbalance: number | null; imbalance_market: number | null; bid: number | null; bid_qty: number | null; ask: number | null;
   ask_qty: number | null; buy_qty: number | null; sell_qty: number | null; text: string | null;
 };
+/** What the screener holds about a share: its name, sector and worth. */
+export type CasAbout = { name: string | null; sector: string | null; industry: string | null; market_cap: number | null };
 export type CasIndex = { name: string; value: number | null; prev_close: number | null; indicative: number | null; status: string | null;
   start: number | null; gap: number | null; close_gap: number | null };
 export type CasLeg = { sym: string; side: "buy" | "sell"; opt: "CE" | "PE"; strike: number; qty: number; entry: number; value: number | null; pnl: number | null };
@@ -16,12 +18,13 @@ export type CasPosition = { session: string; name: string; underlying: string; s
 export type Timetable = { since: string; open: string; cas_stocks_continuous_end: string; other_continuous_end: string;
   auction: [string, string] | null; order_entry: [string, string] | null; derivatives_close: string; settlement_fixed_by: string; source: string };
 export type CasView = {
-  phase: Phase; today: string; trading_day: boolean; timetable: Timetable; day: string | null; fresh: boolean; read: string | null;
+  phase: Phase; today: string; trading_day: boolean; timetable: Timetable; day: string | null; /** the latest day there is, whichever is shown */ latest?: string | null;
+  /** when the shown day's auction began */ auction_start?: string | null; about?: Record<string, CasAbout>; nifty50?: string[]; fresh: boolean; read: string | null;
   as_of: string | null; from_stored?: boolean; next: { day: string; today: boolean; from: string; to: string } | null; status: string | null; message: string | null; eligible: number; stocks: CasStock[]; indices: CasIndex[];
   expiry: { series: string[]; settlement: string; /** a rule change proposed and not yet in force, when there is one */ proposal: string | null; positions: CasPosition[] };
   history: { allowed: boolean; plan: string; days: number }; sources: Record<string, string>; note: string;
 };
-export type CasDay = { day: string; stocks: number; compared?: number; avg_abs_gap: number | null; up: number; down: number;
+export type CasDay = { day: string; start_at?: string | null; value?: number; stocks: number; compared?: number; avg_abs_gap: number | null; up: number; down: number;
   widest?: { symbol: string; gap: number | null }; indices: { name: string; start: number | null; close: number | null; gap: number | null }[];
   stock?: { ref: number | null; final: number | null; qty: number | null; gap: number | null } | null };
 export type CasHistory = { days: CasDay[]; symbol: string | null; note: string };

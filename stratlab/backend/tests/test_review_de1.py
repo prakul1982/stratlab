@@ -402,7 +402,8 @@ def test_the_pullback_rule_says_ema():
 
 def test_the_scan_alert_answer_says_where_it_goes():
     src = Path(main.__file__).read_text()
-    assert 'return {"alerts": req.on, "channels": stock_alerts.channels(profile)}' in src
+    # (updated on purpose, Release 249: the alert can be on any of the ready-made rules, so the answer names the ones that are on)
+    assert 'return {"alerts": scan.alert_on(profile["id"]), "alert_rules": scan.alert_rules(profile["id"]), "channels": stock_alerts.channels(profile)}' in src
 
 
 # ---------- DE-009, DE-010: the screener ----------
