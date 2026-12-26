@@ -194,7 +194,8 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
         first = b0.excluded_note.strip()
         first = first + "." if first and first[-1] not in ".!?" else first        # round 4: "no median P/E The market value ..." ran on
         blocks[0] = b0.model_copy(update={"excluded_note": (first + " " + note).strip()})
-    return S.section("size_valuation", "size_valuation", "Size and valuation", H.for_section("size_valuation", m), blocks)
+    return S.section("size_valuation", "size_valuation", "Size and valuation",
+                     H.for_section("size_valuation_mapped" if ctx.mapped else "size_valuation", m), blocks)
 
 
 def balance(ctx: Ctx) -> DocSection | None:

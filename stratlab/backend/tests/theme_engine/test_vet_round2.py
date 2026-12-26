@@ -78,10 +78,16 @@ def test_d12_fires_on_two_titles_of_one_finding_and_not_on_the_golden_documents(
     model, docs = _docs("it-services")
     spec = docs["analysis"]
     assert not D.repeat_findings("analysis", spec)
-    econ = next(s for s in spec["sections"] if s["id"] == "economics")
-    broken = {**spec, "sections": [dict(s, headline_spans=econ["headline_spans"]) if s["id"] == "scorecard" else s for s in spec["sections"]]}
+    # (changed on purpose, deck241: "How the parts earn" is titled with one figure now, the share of the profit its largest parts make, and a
+    # title of one figure is never compared; the margin bridge's title cites three)
+    bridge = next(s for s in spec["sections"] if s["id"] == "bridge")
+    broken = {**spec, "sections": [dict(s, headline_spans=bridge["headline_spans"]) if s["id"] == "scorecard" else s for s in spec["sections"]]}
     got = D.repeat_findings("analysis", broken)
     assert got and got[0].code == "D12"
+    # deck241: the map's title says who holds most of the market value, so the valuation's no longer does (one figure: the check is blind to it)
+    for slug in ("it-services", "us-software"):
+        secs = _docs(slug)[1]["analysis"]["sections"]
+        assert [s["id"] for s in secs if any(x.get("ref") == "theme:cap:top3" for x in s["headline_spans"])] == ["cover"]
 
 
 # ---------- d. an adjacent layer's own-word members ----------

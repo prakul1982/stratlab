@@ -178,7 +178,10 @@ def test_the_cement_guide_tells_a_beginner_how_cement_is_made_and_what_moves_it(
     assert any("OPC" in t for t in types) and any("PPC" in t for t in types) and any("slag" in t for t in types)
     assert [b.id for b in sec["costs"].blocks] == ["costs_bridge", "costs"]
     assert sec["costs"].title == "Where each rupee of revenue goes"
-    assert [st["name"] for st in sec["costs"].blocks[0].meta["steps"]][-1] == "Profit kept"
+    # (changed on purpose, deck241: the steps of the bridge are the cuts of a note of a hundred)
+    cuts = sec["costs"].blocks[0].meta["cuts"]
+    assert [c["name"] for c in cuts][-1] == "Profit kept" and [c["cell"]["ref"] for c in cuts] == [
+        "pic:of100:bridge_costs", "pic:of100:bridge_below", "pic:of100:bridge_net"]
     assert 3 <= len(sec["why"].blocks[0].meta["items"]) <= 5
     words = sec["glossary"].blocks[0].meta["items"]
     assert 10 <= len(words) <= 15
