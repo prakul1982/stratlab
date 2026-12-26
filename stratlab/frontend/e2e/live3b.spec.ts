@@ -93,6 +93,33 @@ test("pages hold still while they load: layout shift under 0.1 on every page the
   expect(over, over.join("\n")).toEqual([]);
 });
 
+// Release 245: the index levels came before the mood, so three figures were drawn wide and then moved to make room for three more (0.105 in
+// CI, on a slow run only). Whichever read lands first, no figure changes its place.
+for (const late of ["pulse", "pulse/mood"]) test(`the day's figures keep their places when ${late} is read last (Market mood and Invest home)`, async ({ page }) => {
+  for (const path of ["/research/pulse", "/invest"]) for (const w of [1440, 390]) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await open(page, path, ADMIN, w, {});
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.route((u) => u.pathname === `/research/${late}`, async (r) => { await new Promise((done) => setTimeout(done, 2500)); await r.fallback().catch(() => undefined); });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __cells: string[] };
+      w.__cells = [];
+      const tick = () => {
+        const s = document.querySelector('[data-testid="figure-strip"]');
+        if (s) { const b = s.getBoundingClientRect(), now = `${s.children.length} ${Math.round(b.height)} ${[...s.children].map((e) => Math.round(e.getBoundingClientRect().left)).join(",")}`; if (now !== w.__cells[w.__cells.length - 1]) w.__cells.push(now); }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/pulse|mood/i.test(k)) localStorage.removeItem(k); for (const k of Object.keys(sessionStorage)) if (/pulse|mood/i.test(k)) sessionStorage.removeItem(k); });
+    await page.reload();
+    await expect(page.getByTestId("figure-strip"), path).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(3500);
+    const seen = await page.evaluate(() => (window as unknown as { __cells: string[] }).__cells);
+    expect(new Set(seen.map((x) => x.split(" ").filter((_, i) => i !== 1).join(" "))).size, `${path} ${w}: ${seen.join(" | ")}`).toBe(1);
+  }
+});
+
 // LIVE3-014: on a phone the tour's first step ("Four spaces") ringed a thin strip half under its own note: the four spaces are in the
 // menu, which the step opens. Every step that points into the menu rings the real thing, whole, on screen and clear of the note.
 test("the phone tour's menu steps ring the thing they describe, on screen and clear of the note (LIVE3-014)", async ({ page }) => {
