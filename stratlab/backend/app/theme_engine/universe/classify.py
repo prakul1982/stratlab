@@ -610,6 +610,11 @@ def features(c: Cand, ctx: Ctx) -> dict:
     c.abroad = abroad_why(c.symbol, {**(c.facts or {}), "annual_form": c.annual_form}) if ctx.region == "US" else ""
     f["foreign"] = bool(c.abroad)
     f["conglomerate"] = conglomerate_of(c, ctx)
+    if f["industry_theme"] and WHOLE_BANK.search(ind):
+        # rel247: a bank of the theme's own official industry is counted whole. Every bank reports retail, corporate, treasury and often insurance or
+        # broking as segments: they are how a bank runs, not other businesses, and splitting them left Kotak Mahindra Bank out of every Private banks total
+        f["seg"] = f["largest"] = None
+        f["conglomerate"] = ""
     f["v1_adjacent"] = v1_adjacency(c, ctx)
     # the map layer's work said in its own words: a word (four letters or more, generic words aside) of the layer's name, definition or
     # includes in the opening of its description
@@ -981,6 +986,9 @@ def other_way(c: Cand, ctx: Ctx, f: dict) -> dict | None:
     return {"model": md, "family": fam, "quote": quote,
             "why": (f"its own words say it earns as one of “{what}” (“{quote[:140]}”), not as the theme's companies do, and name none of the "
                     f"theme's own work: its official industry (“{(c.industry or [''])[-1]}”) alone never makes it the theme's")}
+
+
+WHOLE_BANK = re.compile(r"\bbanks?\b", re.I)
 
 
 def conglomerate_of(c: Cand, ctx: Ctx) -> str:

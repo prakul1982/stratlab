@@ -6,7 +6,7 @@ import { deckWhenReady, DeckNotReady } from "../lib/deckReady";
 import { companyWorkbookLock } from "../lib/account";
 import { companyDeckOpen, passAnswers } from "../lib/deckPass";
 import { download } from "../lib/share";
-import { Working } from "./kit";
+import { DownloadNote, Working } from "./kit";
 import { DeckPassDialog, useDeckPass } from "./DeckPass";
 import { Download } from "./Icons";
 
@@ -49,8 +49,8 @@ export function CompanyWorkbookButton({ region, symbol, name, lead }: { region: 
         <Download size={16} />{lead ? (making ? "Making the model…" : "Download the Excel model") : making ? "Making…" : "Excel"}
       </button>
       {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_workbook" why={offer} onClose={() => setOffer(null)} />}
-      {preparing && <Working small label={preparing} />}
-      {error && <span id={`wb-note-${symbol}`} className="k-small k-muted" role="status" data-testid="company-workbook-note">{error}</span>}
+      {(preparing || error) && <DownloadNote>{preparing && <Working small label={preparing} />}
+      {error && <span id={`wb-note-${symbol}`} className="k-small k-muted" role="status" data-testid="company-workbook-note">{error}</span>}</DownloadNote>}
     </>
   );
 }

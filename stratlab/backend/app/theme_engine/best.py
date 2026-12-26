@@ -7,7 +7,9 @@ chosen among candidates graded with the same checks (the switch's: switch.summar
 
 (rm199: v1's deck is gone, and with it the third candidate, "v1", and the earlier rule, `legacy`, that could fall back to it.)
 
-- The candidate with no P0 and the highest score is served; on equal scores the newer build.
+- The new build is served whenever it has no P0 (rel247, the owner: "I want everything to be new"). Until then the higher score won, so a
+  build kept before a fix was served over every fresh one a point under it (the owner's IndiGo deck and Excel model of 26 Dec: the copy of
+  25 Dec, with no market value, a day after the value was put right). The last good build is served only where the new one has a P0 or crashed.
 - depth210: a grade carries the version of the checks that made it (switch.summary's "gates_v"): grades of two versions are not compared
   (a build kept as A 100 before a check existed would be served for good over every newer build the check marks), the newer checks' first;
   a kept grade of an earlier version is worked out again when its build is the one being served.
@@ -185,10 +187,11 @@ def choose(cands: list[dict]) -> dict:
         return {"served": None, "urgent": True, "legacy": False, "why": "no build has a grade yet"}
     clean = [c for c in cands if not p0(c)]
     if clean:
-        best = max(clean, key=lambda c: (gates_v(c), score(c), PRIO[c["id"]]))
+        new = next((c for c in clean if c["id"] == "new"), None)
+        best = new or max(clean, key=lambda c: (gates_v(c), score(c), PRIO[c["id"]]))
         others = [c for c in cands if c is not best]
         beat = "; ".join(f"{WORDS[c['id']]} {c.get('grade') or '?'} ({score(c)}{', ' + str(p0(c)) + ' P0' if p0(c) else ''})" for c in others)
-        by = "the newest checks' grade" if any(gates_v(c) < gates_v(best) and score(c) > score(best) for c in clean) else "the highest score"
+        by = "is the newest data" if new else "the highest score of those kept"
         why = f"{WORDS[best['id']]} has no P0 and {by} ({best.get('grade') or '?'}, {score(best)})" + (f"; against {beat}" if beat else "")
         return {"served": best["id"], "urgent": False, "legacy": False, "why": why}
     least = min(cands, key=lambda c: (p0(c), -score(c), -PRIO[c["id"]]))
