@@ -1,0 +1,11 @@
+/* value it yourself (DcfCard.tsx): the answer and its inputs down one side, what they give beside them */
+.dcf { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); scroll-margin-top: 90px; }
+.dcf-top { display: grid; grid-template-columns: minmax(290px, 340px) minmax(0, 1fr); } .dcf-side { border-right: 1px solid var(--line); } .dcf-main { gap: 22px; position: sticky; top: 8px; align-self: start; }
+.dcf-out { display: grid; gap: 2px; } .dcf-out > strong { font-size: 34px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; } .dcf-out > p { margin: 2px 0 0; }
+.dcf-side .cw-tool-inputs { gap: 0; } .dcf-side .cw-input { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 11px 0 9px; border-top: 1px solid var(--line); } .dcf-side .cw-input > .k-range-row { grid-column: 1 / -1; }
+.dcf-side .cw-tool-inputs > :is(h3, .k-seg, details) { margin-top: 14px; } .dcf-side .cw-tool-inputs > h3 { margin-bottom: 6px; } .dcf-side .cw-tool-inputs > .k-seg { margin-bottom: 12px; justify-self: start; align-self: flex-start; }
+.dcf-cash, .dcf-near { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .dcf-wait { min-height: 120px; }
+.dcf-grid { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; font-size: 13.5px; font-variant-numeric: tabular-nums; } .dcf-grid th, .dcf-grid td { border: 0; } .dcf-grid th { background: none; padding: 6px 4px; font-weight: 400; color: var(--muted); text-align: center; } .dcf-grid tr > th:first-child { text-align: left; }
+.dcf-grid td { height: 32px; padding: 0 4px; border-radius: 4px; text-align: center; color: var(--ink); background: color-mix(in oklab, var(--tone, var(--card)) calc(var(--k, 0%) * .62), var(--card)); } .dcf-grid td[data-way="up"] { --tone: var(--up); } .dcf-grid td[data-way="down"] { --tone: var(--down); }
+.dcf-grid td[data-yours] { font-weight: 600; background: none; outline: 1.5px solid var(--ink); outline-offset: -1px; }
+@media (max-width: 860px) { .dcf-top { grid-template-columns: minmax(0, 1fr); } .dcf-side { border-right: 0; } .dcf-main { position: static; border-top: 1px solid var(--line); } .dcf-grid { font-size: 13px; border-spacing: 2px; } .dcf-grid td { height: 36px; } }
