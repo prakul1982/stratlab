@@ -24,7 +24,7 @@ import time
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
-from . import autofix, db, leader
+from . import autofix, db, job_status, leader
 
 # market -> (its time zone, when the read is first tried, when the day is given up), local times
 TIMES = {"IN": ("Asia/Kolkata", "15:45", "21:00"), "US": ("America/New_York", "16:40", "21:30")}
@@ -59,12 +59,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("mood read job:", e)
+            if leader.leading():
+                job_status.one_pass("mood-read", lambda: self.tick(datetime.now(timezone.utc)), self.status, "mood read job")
             time.sleep(300)
 
     def due(self, region: str, now: datetime) -> date | None:

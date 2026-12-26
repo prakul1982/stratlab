@@ -46,3 +46,24 @@ def test_deep_dive_text_for_a_failed_scan_names_no_provider(monkeypatch):
         d._ocr(b"%PDF")
     assert "Mistral" not in str(e.value) and "Gemini" not in str(e.value) and "busy" in str(e.value)
     assert "Mistral" not in public_text("(Mistral OCR: 429; Gemini: 429)") and "Gemini" not in public_text("Gemini: 429")
+
+
+def test_a_reader_that_keeps_failing_is_seen_in_admin_and_a_good_read_clears_it():
+    # Release 242: scans have one reader on the live server, and its failures were only printed in the log
+    from app import docs, source_health as SH
+    SH.reset()
+
+    def refuse(data):
+        raise ocr.OCRError("Gemini: 429")
+    try:
+        d = docs.Docs(ocr=refuse)
+        for _ in range(3):
+            with pytest.raises(Exception):
+                d._ocr(b"%PDF")
+        row = next(r for r in SH.rows() if r["key"] == "scans")
+        assert row["label"] == "Scanned PDF reader" and "429" in json.dumps(row)
+        d.ocr = lambda data: "The text"
+        assert d._ocr(b"%PDF") == "The text"
+        assert SH._st["scans"]["fails"] == 0
+    finally:
+        SH.reset()

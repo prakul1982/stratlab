@@ -21,7 +21,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
 
-from . import db, leader
+from . import db, job_status, leader
 from .auth import current_profile
 from .data import sessions as S
 from .data.calendar import is_trading_day
@@ -468,11 +468,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("closing-auction", lambda: self.tick(datetime.now(timezone.utc)), self.status, "closing auction")
             time.sleep(10)
 
     def tick(self, now: datetime) -> str | None:

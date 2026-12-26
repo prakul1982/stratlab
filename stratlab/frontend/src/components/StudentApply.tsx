@@ -43,7 +43,8 @@ export function StudentApply() {
       const out = await api<{ student: StudentState | null }>("/student/apply", { method: "POST", body: { college, college_email: email, note } });
       setSent(out.student);
       setOpen(false);
-      notify("Request sent. We check it by hand and tell you when it's approved.");
+      // Release 242: signed in with a proved college address, it is approved at once
+      notify(out.student?.status === "approved" ? "Approved: the student price is yours." : "Request sent. We check it by hand and tell you when it's approved.");
       await refreshMe();
     } catch (x) { setError((x as Error).message || "The request couldn't be sent. Try again."); }
     finally { setBusy(false); }

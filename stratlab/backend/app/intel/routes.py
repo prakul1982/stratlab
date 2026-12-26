@@ -745,8 +745,9 @@ def quotes(region: str = "IN", symbols: str = "", pending: bool = False, profile
     r = region_of(region)
     asked = [s.strip().upper() for s in symbols.split(",") if s.strip()][:24]
     syms = [symbol_of(s, r) for s in asked]
-    if hasattr(hub, "quotes_pending"):
-        got, busy = source_call(lambda: hub.quotes_pending(r, syms))
+    read = getattr(hub, "page_quotes_pending", None) or getattr(hub, "quotes_pending", None)
+    if read:
+        got, busy = source_call(lambda: read(r, syms))
     else:
         got, busy = source_call(lambda: hub.quotes(r, syms)), []
     back = {s: a for a, s in zip(asked, syms)}

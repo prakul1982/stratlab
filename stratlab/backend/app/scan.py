@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from . import db, leader, run_marks, scan_presets, universes
+from . import db, job_status, leader, run_marks, scan_presets, universes
 from .engine.indicators import stage, supertrend
 from .intel.net import TTLCache
 
@@ -399,6 +399,13 @@ def alert_text(market: str, fresh: list[dict]) -> str:
             f"{'is' if len(fresh) == 1 else 'are'} in Stage 2 with the Supertrend turning up. Your rules, not advice.")
 
 
+def check_key(check) -> str:
+    """The name a check run inside this loop is known by in Admin: the object whose tick it calls (`lambda now: stock_checker.tick(now)`
+    is "tick:stock_checker"), as job_watch lists it."""
+    names = getattr(getattr(check, "__code__", None), "co_names", ()) or ()
+    return "tick:" + (names[0] if names else getattr(check, "__name__", "check"))
+
+
 class Alerts:
     """Once a day after the close, tell each subscriber which watchlist stocks just gave an ST S2 signal. Each minute
     it also runs `checks` (each fn(now)): the stock alerts people set, checked while their market is open."""
@@ -417,16 +424,9 @@ class Alerts:
                 time.sleep(60)
                 continue
             now = datetime.now(ZoneInfo("UTC"))
-            for check in self.checks:
-                try:
-                    check(now)
-                except Exception as e:      # the stock alerts failing mustn't stop the daily one
-                    print("stock alerts:", e)
-            try:
-                self.tick(now)
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("scan alerts:", e)
+            for check in self.checks:       # each on its own: one failing never stops the others or the daily one, and Admin's row says it
+                job_status.one_pass(check_key(check), lambda: check(now))
+            job_status.one_pass("scan-alerts", lambda: self.tick(now), self.status, "scan alerts")
             time.sleep(60)
 
     def due(self, market: str, now: datetime) -> str | None:

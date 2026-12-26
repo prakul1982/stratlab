@@ -359,11 +359,8 @@ class Job:
     def _loop(self):
         time.sleep(900)
         while True:
-            try:
-                if leader.leading():
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
+            if leader.leading():
+                job_status.one_pass("supply-links", lambda: self.tick(datetime.now(timezone.utc)), self.status, "supply links")
             time.sleep(300)
 
     def tick(self, now: datetime) -> dict | None:

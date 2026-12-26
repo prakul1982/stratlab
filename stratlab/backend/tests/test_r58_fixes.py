@@ -214,6 +214,33 @@ def test_p17_a_theme_s_data_gaps_are_tried_before_they_escalate_and_each_left_sa
     assert "Ccc Inc (figures: its company page could not be built now (the pages' per-minute ration was taken))" in left.problem
 
 
+def test_a_gap_the_sources_have_nothing_for_closes_by_itself_and_stays_closed_for_a_while(monkeypatch):
+    # Release 242: "read again, none found on its own pages" stood in Needs your attention with nothing for anybody to do
+    kept = {}
+    monkeypatch.setattr(TR.db, "get_setting", lambda k: kept.get(k))
+    monkeypatch.setattr(TR.db, "update_setting", lambda k, fn: (lambda v: kept.__setitem__(k, v) if v is not None else None)(fn(kept.get(k))))
+    gaps = [{"ticker": "AAA", "name": "Aaa", "cap": 9.0, "lacks": ["description"]}, {"ticker": "BBB", "name": "Bbb", "cap": 8.0, "lacks": ["figures"]},
+            {"ticker": "CCC", "name": "Ccc", "cap": 7.0, "lacks": ["figures"]}]
+    for region in ("IN", "US"):
+        TR.flag_gaps(region, "Software", gaps)
+    monkeypatch.setattr(TR, "evidence_reader", lambda *a, **k: lambda syms: None)
+    monkeypatch.setattr(TR, "_stored_evidence", lambda region, s_: {})
+    monkeypatch.setattr(TR._routes(), "build_page", lambda region, s_: {"years": []} if s_ == "BBB" else 1 / 0, raising=False)
+    for check in TR.data_gap_checks():
+        assert check.fix() == {"tried": 3, "filled": 0, "left": 1, "nothing_to_find": 2}
+    for region in ("IN", "US"):
+        TR.flag_gaps(region, "Software", gaps)               # the theme is built again: the same gaps are found again
+    for check in TR.data_gap_checks():
+        assert "Ccc" in check.problem and "Aaa" not in check.problem and "Bbb" not in check.problem
+    monkeypatch.setattr(TR._routes(), "build_page", lambda region, s_: {"years": []}, raising=False)
+    assert all(c.fix()["left"] == 0 for c in TR.data_gap_checks()) and all(c.problem is None for c in TR.data_gap_checks())
+    TR.flag_gaps("US", "Software", [{**gaps[0], "lacks": ["description", "figures"]}])          # something new is missing
+    assert "Aaa" in "".join(c.problem or "" for c in TR.data_gap_checks())
+    monkeypatch.setattr(TR, "SETTLED_DAYS", 0)
+    TR.flag_gaps("IN", "Software", gaps)                     # and after the wait it is looked for again
+    assert all(n in next(c.problem for c in TR.data_gap_checks() if "(IN)" in c.name) for n in ("Aaa", "Bbb", "Ccc"))
+
+
 # ---------- P1-6: the owner's open items ----------
 from app.intel import theme_changes as TCH       # noqa: E402
 

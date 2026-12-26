@@ -40,6 +40,7 @@ _mem: dict = {"at": 0.0, "rates": None, "tried": 0.0}
 
 
 def forget():
+    _tbill.update(at=0.0, rate=None)
     with _lock:
         _mem.update(at=0.0, rates=None, tried=0.0)
 
@@ -139,6 +140,30 @@ def current() -> dict:
     except Exception as e:
         print("RBI rates not saved:", type(e).__name__)
     return {"rates": rates, "read_at": _iso(now)}
+
+
+TBILL_DAYS = 30                    # a cut-off older than this is no rate for today
+_tbill: dict = {"at": 0.0, "rate": None}
+
+
+def tbill_91() -> float | None:
+    """The newest 91-day T-bill cut-off yield kept (per cent a year), read from the store at most every 10 minutes and never fetched here;
+    None when there is none, it is over TBILL_DAYS old, or it can't be a yield."""
+    now = time.time()
+    if now - _tbill["at"] < 600:
+        return _tbill["rate"]
+    got = db.json_value(db.get_setting(KEY), {})
+    rates = got.get("rates") if isinstance(got, dict) and isinstance(got.get("rates"), dict) else {}
+    last = {"rates": rates["tbills"], "at": rates.get("tbills_at") or _iso(float(got.get("at") or 0))} if rates.get("tbills") else rates.get("tbills_last") or {}
+    rate = None
+    try:
+        v = float((last.get("rates") or {}).get("91"))
+        age = now - datetime.fromisoformat(str(last["at"])).timestamp()
+        rate = v if 2 <= v <= 12 and age <= TBILL_DAYS * 86400 else None
+    except (TypeError, ValueError, KeyError):
+        pass
+    _tbill.update(at=now, rate=rate)
+    return rate
 
 
 def _with_last_tbills(rates: dict, now: float) -> dict:

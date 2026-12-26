@@ -560,12 +560,8 @@ class Job:
     def _loop(self):
         time.sleep(600)                       # after startup traffic
         while True:
-            try:
-                if leader.leading():
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("doc index:", str(e)[:200])
+            if leader.leading():
+                job_status.one_pass("doc-index", lambda: self.tick(datetime.now(timezone.utc)), self.status, "doc index")
             time.sleep(300)
 
     def due_day(self, now: datetime) -> str | None:

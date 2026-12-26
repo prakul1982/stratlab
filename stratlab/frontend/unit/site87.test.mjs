@@ -38,7 +38,7 @@ test("AUTO-LOAD: the next rows are asked for near the end of the rows drawn", ()
 
 test("the one scroll: every table and list block uses it; no phone paging, no row counts, no show-more anywhere", () => {
   const dt = read("src/components/kit/DataTable.tsx");
-  assert.match(dt, /useScrollRows\(box, \{ items: bodyRows, onEnd: loadMore, pending: /);
+  assert.match(dt, /useScrollRows\(box, \{ items: bodyRows, shape: phone && stack, onEnd: loadMore, pending: /);
   assert.doesNotMatch(dt, /phonePage \* pages|Show \{Math\.min|<ShowLess /);
   // (changed on purpose, site89b: a list drawn a table a day says the whole list's rows loaded, `more.loaded`, the table's own otherwise)
   assert.match(dt, /const loaded = more\?\.loaded \?\? allRows\.length;/);
@@ -136,6 +136,6 @@ test("Release 240: a phone's list moves with the page unless it would bury the r
   const src = read("src/components/kit/ScrollList.tsx");
   // the one hook decides it, so every list and every table follow
   assert.match(src, /phoneFlows\(bottoms\[bottoms\.length - 1\], document\.documentElement\.clientHeight, last, still\.current\)/);
-  assert.match(read("src/components/kit/DataTable.tsx"), /useScrollRows\(box, \{ items: bodyRows, onEnd: loadMore, pending: !!more && loaded < more\.total \}\)/);
+  assert.match(read("src/components/kit/DataTable.tsx"), /useScrollRows\(box, \{ items: bodyRows, shape: phone && stack, onEnd: loadMore, pending: !!more && loaded < more\.total \}\)/);
   assert.match(read("e2e/ui-lint-rules.ts"), /\(e\) a list of/);
 });

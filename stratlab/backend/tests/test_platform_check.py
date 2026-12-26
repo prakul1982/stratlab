@@ -305,3 +305,31 @@ def test_r23_008_spy_and_usdinr_a_day_behind_were_the_check_time_not_the_feed(mo
     assert pc.check_market(Reg(), "US")["state"] == "pass" and pc.check_market(Reg(), "CDS")["state"] == "pass"
     clock["now"] = datetime(2026, 10, 15, 2, 30, tzinfo=timezone.utc)      # after both closes and their grace
     assert pc.check_market(Reg(), "US")["state"] == "warn" and pc.check_market(Reg(), "CDS")["state"] == "fail"
+
+
+# ---------- Release 242: the one source of Indian companies' figures ----------
+def _figures(**without):
+    t = lambda *rows: {"cols": ["Mar 2025", "Mar 2026"], "rows": {r: [1.0, 2.0] for r in rows}}  # noqa: E731
+    p = {"ratios": {"Market Cap": "₹1", "Stock P/E": "20", "Book Value": "5"}, "pl": t("Sales", "Net Profit", "EPS in Rs"), "quarters": t("Revenue", "Net Profit"),
+         "balance": t("Total Liabilities"), "cashflow": t("Cash from Operating Activity"), "shareholding": t("Promoters", "Public")}
+    return {**p, **without}
+
+
+def test_key_figures_gone_from_most_companies_is_the_page_changed_and_from_one_is_that_company():
+    from types import SimpleNamespace as NS
+
+    from app import platform_check as pc
+    whole = _figures()
+    assert pc.missing_figures(whole) == []
+    assert pc.check_key_figures(NS(company=lambda s: whole))["state"] == "pass"
+    one = pc.check_key_figures(NS(company=lambda s: _figures(cashflow=None) if s == "TCS" else whole))
+    assert one["state"] == "warn" and "TCS without cash flow" in one["detail"]
+    pl = {"cols": ["Mar 2026"], "rows": {"Sales": [1.0], "Net Profit": [None], "EPS in Rs": [2.0]}}
+    most = pc.check_key_figures(NS(company=lambda s: whole if s == "TCS" else _figures(pl=pl)))
+    assert most["state"] == "fail" and "yearly results: Net Profit" in most["detail"]
+
+    def busy(s):
+        raise RuntimeError("isn't answering")
+    assert pc.check_key_figures(NS(company=busy))["state"] == "fail"
+    some = pc.check_key_figures(NS(company=lambda s: whole if s != "ITC" else busy(s)))
+    assert some["state"] == "warn" and "not answering for 1 of 5" in some["detail"]

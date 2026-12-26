@@ -354,3 +354,25 @@ def test_basic_a_year_is_never_sold_at_the_old_price(store, rz, time_machine):
             billing.create_subscription({"id": "u1"}, "basic", "year", "INR")
         assert not any(m["plan_id"] == "plan_BY" for m in rz.made)
     assert billing.price_of({"plan_id": "plan_BY", "notes": {"plan": "basic", "period": "year", "currency": "INR"}})["amount"] == 6999.0
+
+
+@pytest.mark.parametrize("email,typed,proof,status", [
+    ("f2025@pilani.bits-pilani.ac.in", "F2025@pilani.bits-pilani.ac.in", {"_email_proven": True}, "approved"),
+    ("jo@mit.edu", "jo@mit.edu", {"_email_verified": True}, "approved"),
+    ("jo@mit.edu", "jo@mit.edu", {}, "pending"),                                      # the address isn't proved at this sign-in
+    ("someone@example.com", "jo@mit.edu", {"_email_verified": True}, "pending"),      # a college address merely typed
+    ("jo@mit.edu.example.com", "jo@mit.edu.example.com", {"_email_verified": True}, "pending"),
+    ("jo@fakeac.in", "jo@fakeac.in", {"_email_verified": True}, "pending")])
+def test_a_student_signed_in_with_a_college_address_is_approved_at_once(store, email, typed, proof, status):
+    # Release 242: only a proved address on a domain colleges alone get; everything else waits for the owner as before
+    store.rows[offers.PLANS_KEY] = json.dumps(IDS)
+    row = offers.apply({"id": "s9", "email": email, **proof}, "A college", typed, "")
+    assert row["status"] == offers.student_of("s9")["status"] == status
+    assert offers.student_public("s9")["price"] == (2499 if status == "approved" else None)
+    if status == "approved":
+        assert row["decided_by"].startswith("automatic") and offers.requests()[0]["mode"] == "price"
+
+
+def test_without_the_student_plan_even_a_proved_student_waits(store):
+    store.rows[offers.PLANS_KEY] = json.dumps({k: v for k, v in IDS.items() if k != "student_basic_year"})
+    assert offers.apply({"id": "s9", "email": "jo@mit.edu", "_email_verified": True}, "MIT", "jo@mit.edu", "")["status"] == "pending"

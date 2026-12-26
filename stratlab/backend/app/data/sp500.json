@@ -2,7 +2,7 @@
  "name": "S&P 500",
  "source": "The public constituents list kept at github.com/datasets/s-and-p-500-companies (data/constituents.csv), which follows the index's published members",
  "as_of": "2026-12-25",
- "note": "Committed as a file on purpose: the app never reads the list at run time. Tickers use a dash for share classes (BRK-B). To refresh, replace this file with a newer copy of the list and update as_of.",
+ "note": "The app's starting copy: the same list is read weekly and kept when it looks right (universes.refresh_sp500). Tickers use a dash for share classes (BRK-B). To refresh, replace this file with a newer copy of the list and update as_of.",
  "columns": [
   "symbol",
   "name",

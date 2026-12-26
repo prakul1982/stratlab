@@ -15,7 +15,7 @@ export interface RowProps {
   /** The day's change in price terms. */
   changeAbs: number | null;
   /** Why the price may not be the market's now: "Delayed" (a source behind it) or "Closed" (the market is shut). */
-  note: "Delayed" | "Closed" | null;
+  note: "Delayed" | "Closed" | `Last read${string}` | null;
   canMove: boolean; dragging: boolean;
   /** Added a moment ago: marked so the eye finds it. */
   fresh?: boolean;
@@ -46,7 +46,7 @@ export const WatchRow = forwardRef<HTMLLIElement, RowProps>(function WatchRow(p,
         ? <button type="button" className="mw-grip" aria-label={`Move ${label}. Drag, or press the up or down arrow.`} title="Drag to reorder" onPointerDown={p.onGrip} onKeyDown={key}><i aria-hidden="true" /></button>
         : <span className="mw-grip off" aria-hidden="true" />}
       <button type="button" className="mw-open" onClick={p.onOpen} aria-label={`Open the chart of ${label}`} title={sub === label ? label : `${label}: ${sub}`}>
-        <span className="mw-name"><b>{label}</b>{p.note && <em className={p.note === "Delayed" ? "delayed" : undefined} title={p.note === "Delayed" ? "This price can be up to 15 minutes behind the market." : "The market is shut: this is its last price."}>{p.note}</em>}<small className="mw-sub">{sub}</small></span>
+        <span className="mw-name"><b>{label}</b>{p.note && <em className={p.note === "Closed" ? undefined : "delayed"} title={p.note === "Delayed" ? "This price can be up to 15 minutes behind the market." : p.note === "Closed" ? "The market is shut: this is its last price." : `Its price isn't coming just now: this is the last one we read${p.note.slice(9) ? `, on${p.note.slice(9)}` : ""}.`}>{p.note}</em>}<small className="mw-sub">{sub}</small></span>
         <span className="mw-spark mw-c-spark" aria-hidden="true">{p.spark && p.spark.length > 1 ? <Spark values={p.spark} tone="neutral" label={`${label}, recent closes`} height={20} /> : null}</span>
         <b className="mw-num mw-price">{price == null ? "–" : <>{cur}{priceText(price, quote?.currency ?? null, item.market, item.symbol)}</>}</b>
         <span className={`mw-num mw-abs mw-c-abs ${signCls(change, text)}`}>{changeAbsText(p.changeAbs, price, quote?.currency ?? null, item.market, item.symbol)}</span>
