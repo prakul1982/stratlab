@@ -560,7 +560,7 @@ function PaperVsReal({ j }: { j: Journal }) {
 const MORE = ["gross", "pct", "seg", "side", "tag", "feel", "slip", "stop", "target", "fills"];
 /** Every trade, with its note a press away; or, broken down, a line for each day, setup, company or kind. */
 function Trades({ j, ts, cut, by, setBy, picked, setCols, onEdit }: { j: Journal; /** the trades the filters keep, oldest sale first */ ts: Trade[]; cut: boolean; by: string; setBy: (v: string) => void; picked: string; setCols: (v: string) => void; onEdit: (t: Trade) => void }) {
-  const { m, signed } = useMoney(), market = j.market;
+  const phone = usePhone(), { m, signed } = useMoney(), market = j.market;
   const rows = useMemo(() => [...ts].reverse(), [ts]);
   const px = (v: number | null | undefined) => (v == null ? "–" : v.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
   const cost = (t: Trade) => (t.entry && t.qty ? t.net / (t.entry * t.qty) * 100 : null);
@@ -580,7 +580,7 @@ function Trades({ j, ts, cut, by, setBy, picked, setCols, onEdit }: { j: Journal
     { key: "gross", header: "Before charges", numeric: true, csv: (t) => t.gross, sortValue: (t) => t.gross, cell: (t) => <span className={upDown(t.gross)}>{signed(t.gross)}</span> },
     { key: "ch", header: "Charges", numeric: true, csv: (t) => t.charges, sortValue: (t) => t.charges, cell: (t) => (
       <span title={t.charges_from === "file" ? "As your broker listed them" : t.charges_from === "mixed" ? "As your broker listed them where the file had them, else worked out at the published rates" : t.charges_from === "you" ? "As you entered them" : t.charges_from === "none" ? "None entered" : t.charges_from === "replay" ? "Worked out at the published rates when the replay was played" : "Worked out at the published rates"}>{m(t.charges, 2)}{t.no_stt && <sup aria-label="leaves STT out">*</sup>}</span>) },
-    { key: "net", header: "Net", numeric: true, up: true, csv: (t) => t.net, sortValue: (t) => t.net, cell: (t) => <span className={upDown(t.net)}>{signed(t.net)}</span> },
+    { key: "net", header: "Net", numeric: true, brief: phone, up: !phone, csv: (t) => t.net, sortValue: (t) => t.net, cell: (t) => <span className={upDown(t.net)}>{signed(t.net)}</span> },
     { key: "pct", header: "Net, % of the cost", numeric: true, csv: (t) => cost(t), sortValue: cost, cell: (t) => { const v = cost(t); return v == null ? "–" : <Signed value={v}>{`${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`}</Signed>; } },
     { key: "r", header: "Against the risk", numeric: true, csv: (t) => t.r, sortValue: (t) => t.r, cell: (t) => (t.r == null ? "–" : <Signed value={t.r}>{rText(t.r)}</Signed>) },
     { key: "seg", header: "Segment", cell: (t) => t.segment_label }, { key: "side", header: "Long or short", cell: (t) => (t.side === "long" ? "Long" : t.side === "short" ? "Short" : "–") },
@@ -601,7 +601,7 @@ function Trades({ j, ts, cut, by, setBy, picked, setCols, onEdit }: { j: Journal
     <BehindPart label="Trades" tools={<>{breakPick}<ColumnPick all={all} value={picked} onChange={setCols} extra={MORE} /><CsvButton name="journal trades" label="Trades" columns={cols} rows={rows} /></>}>
       {rows.some((t) => t.side !== "long" && t.side !== "short") && <p className="k-note" data-testid="j-no-side">{rows.every((t) => t.side !== "long" && t.side !== "short") ? "Your files don't say whether these trades were long or short" : "Trades with no Long or Short under them: your file doesn't say which they were"}. Add it with Note on a trade.</p>}
       {/* site87 (owner: no "Show more"): every trade, the table a block sized to the screen that scrolls inside itself */}
-      <DataTable stack label="Trades" columns={cols} rows={rows} rowKey={(t) => t.id} empty="No trade matches that." />
+      <DataTable stack compact={phone} label="Trades" columns={cols} rows={rows} rowKey={(t) => t.id} empty="No trade matches that." />
       {noStt > 0 && <p className="k-note" data-testid="j-no-stt">* {noStt === 1 ? "1 delivery trade has" : `${noStt.toLocaleString("en-IN")} delivery trades have`} charges, as your broker's file listed them, below the STT alone (0.1% of the purchase and of the sale): the file leaves STT out, so {noStt === 1 ? "its charges are" : "their charges are"} understated here and in the charges check.</p>}
       {j.overlap > 0 && <p className="k-note">{j.overlap} tax P&amp;L line{j.overlap === 1 ? " is" : "s are"} left out: your tradebook has the same trades, with their times.</p>}
       {j.count > j.trades.length && <p className="k-note">The latest {j.trades.length.toLocaleString("en-IN")} trades are listed; {cut ? "the filters look through these" : `the stats count all ${j.count.toLocaleString("en-IN")}`}.</p>}
