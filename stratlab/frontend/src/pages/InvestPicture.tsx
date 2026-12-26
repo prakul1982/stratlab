@@ -6,8 +6,9 @@ import { dayLine, type HeatView } from "../lib/heatmap";
 import { overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf } from "../lib/periods";
 import { useTilesOver } from "../lib/ownPeriod";
 import { homeDays, homeLead, type DayLine, type DaySources } from "../lib/homeDays";
-import { indexFigures } from "../lib/moodDays";
-import { crore, signedPoints } from "../lib/pulseMood";
+import { countsFigure, countsOn, half50Figure, indexFigures } from "../lib/moodDays";
+import { crore } from "../lib/positioning";
+import { signedPoints } from "../lib/pulseMood";
 import { comingMarketEvents, istHm, useEventsRead } from "../lib/marketEvents";
 import { addDaysIso } from "../lib/mine";
 import { calHref } from "../lib/calendarShow";
@@ -17,7 +18,7 @@ import { useLiveRefresh } from "../lib/liveRefresh";
 import { sectorsOf, tileSector } from "../lib/tiles";
 import { evenScale, swarmSpots } from "../lib/vizMarks";
 import { useViewState } from "../lib/viewState";
-import type { Figure } from "../lib/viz";
+import { shortCo, type Figure } from "../lib/viz";
 import { Card } from "../components/kit";
 import { AxisBars, circleName, Facts, FigureStrip, filterChips, FilterBar, FindBox, fits, holdsOf, Lead, parseCustom, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type Drawn, type Mark } from "../components/viz";
 import { moodOldTime, usePulseMood } from "./PulseMood";
@@ -87,7 +88,7 @@ function useDays(region: Region): DayLine[] | null {
 
 export function InvestPicture({ region, st }: { region: Region; st: InvestState }) {
   const { view, set, reset, heat, kept, p, picked, sectors, min, names, why } = st;
-  const { mood } = usePulseMood(region), levels = useLevels(region), days = useDays(region);
+  const { mood, error: moodOff } = usePulseMood(region), levels = useLevels(region), days = useDays(region);
   const ccy = region === "IN" ? "INR" : "USD", unit = region === "IN" ? 1e7 : 1e6;
   const drawn = useMemo(() => kept.filter((t) => t.r[p] != null), [kept, p]);
   const rose = drawn.filter((t) => t.r[p]! > 0).length, fell = drawn.filter((t) => t.r[p]! < 0).length;
@@ -104,14 +105,15 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
     return t ? <Facts name={<>{t.s} <span className="k-muted">{t.n}</span></>} rows={[["Sector", tileSector(t)], ["Price", t.px == null ? "–" : price(t.px, ccy)], ...names.map((k, i): [string, string] => [k, pct(t.r[i], i ? 1 : 2)]), ["Volume against its average", t.vx == null ? "–" : `${t.vx.toFixed(1)}×`], ["Market value", t.cap == null ? "–" : bigMoney(t.cap * unit, ccy)]]} /> : null;
   }, [drawn, ccy, unit, names.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const oldAt = moodOldTime(mood, region), all = heat?.tiles.filter((t) => t.r[0] != null) ?? [];
-  const lead = mood && heat ? homeLead({ when: oldAt ? `At ${oldAt}` : mood.session ? `${mood.is_open ? "So far on" : "On"} ${day(mood.session)}` : "At the last close", index: mood.compare?.index ?? null, usual: mood.compare?.avg_abs ?? null,
-    move: mood.moves?.find((m) => m.name === mood.compare?.index)?.change_pct ?? null, of: all.length, rose: all.filter((t) => t.r[0]! > 0).length, fell: all.filter((t) => t.r[0]! < 0).length, group: groupName(heat) }) : null;
+  const oldAt = moodOldTime(mood, region);
+  const lead = mood ? homeLead({ when: oldAt ? `At ${oldAt}` : mood.session ? `${mood.is_open ? "So far on" : "On"} ${day(mood.session)}` : "At the last close", index: mood.compare?.index ?? null, usual: mood.compare?.avg_abs ?? null,
+    move: mood.moves?.find((m) => m.name === mood.compare?.index)?.change_pct ?? null, counts: countsOn(mood.breadth, mood.session) }) : null;
   const flow = mood?.flows?.rows.find((r) => r.day === mood.flows?.as_of) ?? mood?.flows?.rows[mood.flows.rows.length - 1], b = mood?.breadth;
-  const net = (label: string, v: number): Figure => ({ label, value: crore(v), note: `net ${v < 0 ? "sold" : "bought"} on ${day(flow!.day)}`, tone: v > 0 ? "up" : v < 0 ? "down" : undefined });
+  const counts = mood && countsFigure(b, mood.today), half = mood && half50Figure(b, mood.session);
+  const net = (label: string, v: number): Figure => ({ label, value: crore(Math.abs(v)), note: `net ${v < 0 ? "sold" : "bought"} on ${day(flow!.day)}`, tone: v > 0 ? "up" : v < 0 ? "down" : undefined });
   const figures: Figure[] = [...indexFigures(levels, region),
-    ...(b?.adv != null && b.dec != null ? [{ label: "Rose, fell", value: `${b.adv.toLocaleString("en-IN")}, ${b.dec.toLocaleString("en-IN")}`, note: `of ${b.stocks?.toLocaleString("en-IN")} in the ${b.group}` }] : []),
-    ...(flow ? [net("Foreign funds", flow.fii), net("Indian funds", flow.dii)] : [...(b?.pct50 != null ? [{ label: "Above 50-day average", value: `${b.pct50.toFixed(1)}%`, note: `of the ${b.group}` }] : []),
+    ...(counts ? [counts] : []),
+    ...(flow ? [net("Foreign funds", flow.fii), net("Indian funds", flow.dii)] : [...(half ? [half] : []),
       ...(mood?.compare ? [{ label: `${mood.compare.index}'s usual day`, value: `${mood.compare.avg_abs.toFixed(2)}%`, note: `up or down, over ${mood.compare.days} sessions` }] : [])])];
   const lists = mood?.movers ?? [], mv = lists.find((m) => m.index === view.mv) ?? lists[0];
   const pts = mv ? [...[...mv.taking].sort((x, y) => (x.points ?? 0) - (y.points ?? 0)), ...[...mv.adding].sort((x, y) => (x.points ?? 0) - (y.points ?? 0))] : [];
@@ -122,7 +124,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
   const caps = useMemo(() => holdsOf((heat?.tiles ?? []).map((t) => t.cap)), [heat]);
   return (
     <>
-      <Lead testId="home-lead">{lead}</Lead>
+      <Lead testId="home-lead" ready={!!mood || !!moodOff}>{lead}</Lead>
       <FilterBar label="What to show" onReset={() => reset([...FILTERS])} chips={chips}>
         <FindBox value={view.q} onChange={(q) => set({ q })} testId="home-find" />
         <Pick label="Period" value={view.p} fallback="1d" options={PERIOD_OPTIONS} custom={periodCustom(heat?.held)} onChange={(x) => set({ p: x })} testId="home-period" />
@@ -144,7 +146,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
           <div className="viz-part">
             <div className="viz-headline"><h2>What moved the {mv?.index ?? (region === "IN" ? "NIFTY 50" : "S&P 500")}</h2><span className="k-note">{mv ? `Points${mv.actual != null ? `, out of ${signedPoints(mv.actual)}` : ""}` : ""}</span>
               {lists.length > 1 && <ViewControls><Pick label="Index" value={mv!.index} fallback={lists[0].index} options={lists.map((m) => ({ value: m.index, label: m.index }))} onChange={(x) => set({ mv: x === lists[0].index ? "" : x })} testId="home-mv" /></ViewControls>}</div>
-            {!mv ? <p className="k-note home-wait">{mood ? "Which companies moved the index comes with the day's own read." : ""}</p> : <AxisBars testId="home-movers" label={`Points each company added to or took from the ${mv.index}`} rows={pts.map((m) => ({ id: m.symbol, name: m.name ?? m.symbol, value: m.points ?? null, text: signedPoints(m.points) }))}
+            {!mv ? <p className="k-note home-wait">{mood ? "Which companies moved the index comes with the day's own read." : ""}</p> : <AxisBars testId="home-movers" label={`Points each company added to or took from the ${mv.index}`} rows={pts.map((m) => ({ id: m.symbol, name: shortCo(m.name ?? m.symbol), value: m.points ?? null, text: signedPoints(m.points) }))}
               tip={(id) => { const m = pts.find((x) => x.symbol === id)!; return <Facts name={m.name ?? m.symbol} rows={[["Points", signedPoints(m.points)], ["Its own move", pct(m.change_pct, 2)], ["Symbol", m.symbol]]} />; }} />}
           </div>
           <div className="viz-part">

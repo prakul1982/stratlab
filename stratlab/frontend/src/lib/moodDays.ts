@@ -1,4 +1,4 @@
-import { pct } from "./format";
+import { fmtDate, pct } from "./format";
 import { fromHighText } from "./pulseMood";
 import type { IndexLevel, PulseMood } from "./research";
 import type { Figure } from "./viz";
@@ -72,4 +72,21 @@ export function indexFigures(indices: IndexLevel[] | null | undefined, region: "
     const i = (indices ?? []).find((q) => x.match.test(q.name)), high = i?.from_high_pct;
     return i ? [{ label: x.name, value: levelText(i), note: `${pct(i.change_pct, 2)}${high == null ? "" : high < -0.05 ? `, ${fromHighText(high)} its high` : ", at its high"}`, tone: !i.change_pct ? undefined : i.change_pct > 0 ? "up" : "down" }] : [];
   });
+}
+
+/** A market's risers and fallers, only when they are of the day asked for: a count of 27 Oct never stands in a sentence, or under a word, about 28 Oct. */
+export function countsOn(b: PulseMood["breadth"] | undefined, day: string | null | undefined): { adv: number; dec: number; group: string } | null {
+  return b?.adv != null && b.dec != null && day && b.day?.slice(0, 10) === day.slice(0, 10) ? { adv: b.adv, dec: b.dec, group: b.group } : null;
+}
+/** The share above the 50-day average, with the day before's beside it; a count of an earlier day than the session's says its own day instead. */
+export function half50Figure(b: PulseMood["breadth"] | undefined, session: string | null | undefined): { label: string; value: string; note?: string } | null {
+  if (b?.pct50 == null) return null;
+  const before = b.rows.find((r) => r.key === "pct50")?.before, same = !!countsOn(b, session);
+  return { label: "Above 50-day average", value: `${b.pct50.toFixed(1)}%`, note: `${same ? "" : b.day ? `on ${fmtDate(b.day.slice(0, 10), { year: false })}, ` : ""}${same && before != null ? `${before.toFixed(1)}% the day before` : `of ${b.group} stocks`}` };
+}
+/** The figure "147 up, 35 down" under whose and when it is: "NIFTY 500 today", "NIFTY 500 on 27 Oct". No-break spaces: the figure is fitted to its box, never broken. */
+export function countsFigure(b: PulseMood["breadth"] | undefined, today: string): { label: string; value: string; note?: string } | null {
+  if (b?.adv == null || b.dec == null) return null;
+  const n = (v: number) => v.toLocaleString("en-IN"), when = !b.day ? "at the last close" : b.day.slice(0, 10) === today ? "today" : `on ${fmtDate(b.day.slice(0, 10), { year: false })}`;
+  return { label: `${b.group} ${when}`, value: `${n(b.adv)} up, ${n(b.dec)} down`.replace(/ /g, "\u00a0"), note: b.stocks == null ? undefined : `of ${n(b.stocks)} companies` };
 }

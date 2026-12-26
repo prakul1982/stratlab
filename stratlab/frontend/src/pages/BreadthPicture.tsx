@@ -136,7 +136,7 @@ function EachDay({ h, d, set }: { h: History; d: string; set: (v: Partial<Breadt
   const words = d === "hl" ? "Above the line: more new highs. Below: more new lows" : d === "m4" ? "Above the line: more rose 4% or more. Below: more fell that much" : "Above the line: more stocks rose. Below: more fell";
   return (
     <div className="viz-part">
-      <div className="viz-headline"><h2>Every day, {shortDay(h.days[0])} to {shortDay(h.days[h.days.length - 1])}</h2>
+      <div className="viz-headline"><h2>Every day, {fmtDate(h.days[0])} to {fmtDate(h.days[h.days.length - 1])}</h2>
         <ViewControls label="What each day shows"><Pick label="Show" value={d} fallback="net" options={EACH_DAY} onChange={(x) => set({ d: x })} testId="bx-each" /></ViewControls></div>
       <p className="k-note bx-how">{words}.</p>
       <DayPlot className="bx-days" testId="bx-days" days={h.days} bars={bars} clip={d !== "net"} label={`${words}, each day from ${shortDay(h.days[0])} to ${shortDay(h.days[h.days.length - 1])}`}

@@ -68,6 +68,23 @@ test("home: a line a day, in order, nothing before today, names behind each coun
   assert.equal(d.find((x) => x.date === "2026-12-31").events[0].title, "A and B, C"); assert.equal(d[0].parts[0].names, "X, Y");
 });
 test("home: the day in a sentence", () => {
-  assert.equal(homeLead({ when: "On 24 Dec", index: "NIFTY 50", move: -0.96, usual: 0.59, of: 500, rose: 124, fell: 376, group: "NIFTY 500" }), "On 24 Dec, the NIFTY 50 lost 0.96%, a bigger move than its usual 0.59%. 376 of the NIFTY 500's companies fell and 124 rose.");
-  assert.equal(homeLead({ when: "x", index: null, move: null, usual: null, of: 0, rose: 0, fell: 0, group: "" }), null);
+  assert.equal(homeLead({ when: "On 24 Dec", index: "NIFTY 50", move: -0.96, usual: 0.59, counts: { adv: 124, dec: 376, group: "NIFTY 500" } }), "On 24 Dec, the NIFTY 50 lost 0.96%, a bigger move than its usual 0.59%. 376 of the NIFTY 500's companies fell and 124 rose.");
+  assert.equal(homeLead({ when: "x", index: null, move: null, usual: null, counts: null }), null);
+});
+test("counts are said of their own day only: one of 27 Oct never stands in a sentence about 28 Oct", async () => {
+  const { countsOn, countsFigure, half50Figure } = await import("../src/lib/moodDays.ts");
+  for (const group of ["NIFTY 500", "US large caps"]) {
+    const b = { group, live: false, day: "2026-10-27", adv: 93, dec: 103, stocks: 196, pct50: 56.1, rows: [{ key: "pct50", before: 60 }] };
+    assert.equal(countsOn(b, "2026-10-28"), null); assert.equal(countsOn(b, null), null); assert.equal(countsOn({ ...b, day: null }, "2026-10-28"), null);
+    assert.deepEqual(countsOn({ ...b, day: "2026-10-28" }, "2026-10-28"), { adv: 93, dec: 103, group });
+    assert.deepEqual(countsFigure(b, "2026-10-28"), { label: `${group} on 27 Oct`, value: "93\u00a0up,\u00a0103\u00a0down", note: "of 196 companies" });
+    assert.equal(countsFigure({ ...b, day: "2026-10-28" }, "2026-10-28").label, `${group} today`); assert.equal(countsFigure({ ...b, day: null }, "2026-10-28").label, `${group} at the last close`);
+    assert.equal(half50Figure(b, "2026-10-28").note, `on 27 Oct, of ${group} stocks`); assert.equal(half50Figure({ ...b, day: "2026-10-28" }, "2026-10-28").note, "60.0% the day before");
+    assert.equal(homeLead({ when: "So far on 28 Oct", index: "X", move: 0.39, usual: null, counts: countsOn(b, "2026-10-28") }), "So far on 28 Oct, the X gained 0.39%.");
+    assert.equal(homeLead({ when: "On 27 Oct", index: null, move: null, usual: null, counts: countsOn(b, "2026-10-27") }), `On 27 Oct, 103 of the ${group}'s companies fell and 93 rose.`);
+  }
+});
+test("a net figure's word says the way, so it carries no sign", async () => {
+  const { netWords } = await import("../src/lib/positioning.ts");
+  assert.deepEqual([-2810, 1234.4, 0].map(netWords), ["net sold ₹2,810 cr", "net bought ₹1,234 cr", "net ₹0 cr"]);
 });

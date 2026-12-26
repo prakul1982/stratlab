@@ -123,7 +123,7 @@ export function BreadthPage() {
         {data?.today && !data.locked && <BreadthAlertButton group={data.group} />}
       </CalmHead>
 
-      <Lead testId="bx-lead">{breadthLead(data)}</Lead>
+      <Lead testId="bx-lead" ready={!loading}>{breadthLead(data)}</Lead>
       {data?.today && data.live && !isLive(data.live) && (
         <p className="k-note" role="status" data-testid="breadth-live-off">{data.live.message ?? "Live prices aren't available right now. The numbers below are the last close."}</p>)}
       {data?.today && data.live && isLive(data.live) && data.live.late && (

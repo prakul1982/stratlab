@@ -168,6 +168,8 @@ export const signed = (v: number | null | undefined) => (v == null ? "–" : `${
 /** ₹ crore, signed for a net figure. */
 export const crore = (v: number | null | undefined, sign = false) =>
   v == null ? "–" : `${sign && v > 0 ? "+" : v < 0 ? "−" : ""}₹${Math.abs(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })} cr`;
+/** A net figure in words, for a note or a sentence: "net sold ₹2,810 cr". The word says the way, so the figure carries no sign. */
+export const netWords = (v: number): string => (v ? `net ${v < 0 ? "sold" : "bought"} ${crore(Math.abs(v))}` : `net ${crore(0)}`);
 /** A share in percent: 21.8%. */
 // one precision for every share: "61.0% / 39.0%" beside "65.9% / 34.1%", never "61% / 39%" (LIVE8B-021)
 export const pct = (v: number | null | undefined) => (v == null ? "–" : `${v.toFixed(1)}%`);

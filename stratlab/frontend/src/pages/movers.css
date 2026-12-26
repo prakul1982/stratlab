@@ -1,6 +1,6 @@
 /* Market movers (/invest/movers): the picture's heights and the facts line over the list. Loaded with the page only, never with the first download. */
 .mv-plot { height: 430px; }
-.mv-how { margin: 0; }
+.mv-how { margin: 0; } .mv-how b { white-space: nowrap; }
 .mv-most { gap: 6px; } .mv-most h3 { margin: 0; font-size: var(--t-body); font-weight: 600; } .mv-most ul + h3 { margin-top: 14px; }
 /* the figures' own place while the first read is out, so the lists under them don't move when it comes */
 .mv-strip { min-height: 95px; }

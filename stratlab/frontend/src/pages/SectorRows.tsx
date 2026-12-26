@@ -87,7 +87,7 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
   const n = rows.reduce((x, r) => x + r.tiles.length, 0), all = heatmap?.tiles.length ?? 0;
   return (
     <>
-      <Lead testId="sr-lead">{lead}</Lead>
+      <Lead testId="sr-lead" ready={got != null}>{lead}</Lead>
       <FilterBar onReset={() => reset([...FILTERS])} chips={chips} moreSet={(v.least !== "10" ? 1 : 0) + (min ? 1 : 0)} more={[
         { name: "Size", children: <Pick label="Market value" value={min} fallback="" options={MINS[region]} custom={{ kind: "range", unit: CAP_IN[region], ...holds.cap }} onChange={(m) => set({ min: m })} testId="sr-min" /> },
         { name: "Small rows", children: <Pick label="A row has at least" value={v.least} fallback="10" options={LEAST} custom={{ kind: "number", unit: "companies", min: 1, max: Math.max(1, all), step: 1 }} onChange={(x) => set({ least: x })} testId="sr-least" /> }]}>

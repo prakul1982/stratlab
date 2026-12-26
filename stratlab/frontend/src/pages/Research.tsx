@@ -707,7 +707,7 @@ export function PulsePage() {
         <RegionSwitch region={region} setRegion={setRegion} />
       </CalmHead>
       {/* Release 241: the day in a picture and its filters; everything the page always had is a closed row under it (the owner's calm rule) */}
-      <Lead testId="mood-lead">{moodSays}</Lead>
+      <Lead testId="mood-lead" ready={!!mood || !!moodErr}>{moodSays}</Lead>
       <FilterBar label="What to show" onReset={() => reset(["over", "ix", "sec", "way", "wo"])} chips={chips}>
         <Pick label="Index" value={ix} fallback="" options={ixes} onChange={(to) => set({ ix: to })} testId="mood-ix" />
         <Pick label="Its days" value={v.over} fallback="12" options={MOOD_OVER} custom={overCustom()} onChange={(over) => set({ over })} testId="mood-over" />

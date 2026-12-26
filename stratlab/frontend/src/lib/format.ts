@@ -407,8 +407,8 @@ export function longRupees(text: string): string | null {
   return Number.isFinite(n) ? inrCompact(n) : null;
 }
 
-/** Whether a figure's text is one unbroken word (no space to wrap at). */
-export const isOneWord = (text: string): boolean => text.length > 0 && !/\s/.test(text.trim());
+/** Whether a figure's text is one unbroken word (no space to wrap at; a no-break space is none). */
+export const isOneWord = (text: string): boolean => text.length > 0 && !/[^\S\u00a0]/.test(text.trim());
 
 /** The same, with a leading + for gains: +₹296 cr, −₹18 cr. */
 export function signedInrCompact(v: number | null | undefined): string {
