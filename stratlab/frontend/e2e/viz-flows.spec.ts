@@ -80,3 +80,14 @@ test("without the recorded days (Free), the latest day is drawn and the lock say
   await expect(page.getByTestId("flows-latest")).toBeVisible();
   await sane(page, errors);
 });
+
+test("a plan without the recorded days still gets the day in a sentence, with no strip of nothing under the title and no minus beside \"sold\"", async ({ page }) => {
+  await page.route("**/trade/positioning?*", async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), full: false } }); });
+  await open(page, "/invest/flows", "FII");
+  await expect(page.getByTestId("fl-lead")).toHaveCount(0);
+  const said = page.getByTestId("fl-day");
+  await expect(said).toContainText(/^On .+ foreign funds (sold|bought) ₹[\d,]+ cr of Indian shares, net, and Indian funds (sold|bought) ₹[\d,]+ cr\.$/);
+  await expect(page.getByTestId("flows-picture")).toContainText(/Net (sold|bought) ₹[\d,]+ cr/);
+  const [a, b] = await Promise.all([said.boundingBox(), page.getByTestId("flows-picture").boundingBox()]);
+  expect(b!.y - (a!.y + a!.height)).toBeLessThan(40);
+});

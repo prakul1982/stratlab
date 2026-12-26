@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fmtDate, pct, signCls } from "../lib/format";
-import { asFar, dayBins, dayMoves, daysBetween, indexFigures, lastMonths, MOOD_INDEX, type Bin, type DayMove } from "../lib/moodDays";
-import { movedBy, quoteMove, riskLevel, whole } from "../lib/pulseMood";
+import { asFar, countsFigure, dayBins, dayMoves, daysBetween, half50Figure, indexFigures, lastMonths, MOOD_INDEX, type Bin, type DayMove } from "../lib/moodDays";
+import { movedBy, quoteMove, riskLevel } from "../lib/pulseMood";
 import { researchApi, type IndexLevel, type PulseMood, type Region } from "../lib/research";
 import type { Figure } from "../lib/viz";
 import { customLabel, fits, type CustomSpec } from "../components/viz";
@@ -80,11 +80,11 @@ export function MoodPicture({ mood, sectors, indices, region, view, set, off }: 
     return <Facts name={`${b.open && b.lo < 0 ? `${s(b.hi)} or lower` : b.open ? `${s(b.lo)} or higher` : `${s(b.lo)} to ${s(b.hi)}`}: ${b.days.length} ${b.days.length === 1 ? "day" : "days"}`} rows={[...shown.map((m): [string, string] => [fmtDate(m.day), pct(m.v, 2)]), ...(b.days.length > shown.length ? [["Earlier days", String(b.days.length - shown.length)] as [string, string]] : [])]} />;
   }, []);
 
-  const b = mood?.breadth, before = (k: string) => b?.rows.find((r) => r.key === k)?.before;
+  const counts = mood && countsFigure(mood.breadth, mood.today), half = mood && half50Figure(mood.breadth, mood.session);
   const figures: Figure[] = [
     ...indexFigures(indices, region),
-    ...(b?.dec != null ? [{ label: "Stocks that fell", value: whole(b.dec), note: `of ${whole(b.stocks)} in the ${b.group}` }] : []),
-    ...(b?.pct50 != null ? [{ label: "Above 50-day average", value: `${b.pct50.toFixed(1)}%`, note: before("pct50") != null ? `${before("pct50")!.toFixed(1)}% the day before` : `of ${b.group} stocks` }] : []),
+    ...(counts ? [counts] : []),
+    ...(half ? [half] : []),
     ...(mood?.compare ? [{ label: `${mood.compare.index}'s usual day`, value: `${mood.compare.avg_abs.toFixed(2)}%`, note: `up or down, over ${mood.compare.days} sessions` }] : []),
   ];
 

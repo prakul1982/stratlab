@@ -37,13 +37,14 @@ export function homeDays(s: DaySources, o: { today: string; most: number; region
   return [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, o.most);
 }
 
-/** The day in a sentence, under the home's title. */
-export function homeLead(o: { when: string; index: string | null; move: number | null; usual: number | null; of: number; rose: number; fell: number; group: string }): string | null {
+/** The day in a sentence, under the home's title. `counts`: the risers and fallers of that same day (countsOn), else none are said. */
+export function homeLead(o: { when: string; index: string | null; move: number | null; usual: number | null; counts: { adv: number; dec: number; group: string } | null }): string | null {
   const parts: string[] = [];
   if (o.index && o.move != null) {
     const r = o.usual ? Math.abs(o.move) / o.usual : null;
     parts.push(`${o.when}, the ${o.index} ${o.move < 0 ? "lost" : o.move > 0 ? "gained" : "didn't move"}${o.move ? ` ${Math.abs(o.move).toFixed(2)}%` : ""}${r == null || !o.move ? "" : `, ${r >= 1.2 ? "a bigger move than" : r <= 0.8 ? "a smaller move than" : "about"} its usual ${o.usual!.toFixed(2)}%`}.`);
   }
-  if (o.of) parts.push(`${o.fell >= o.rose ? `${o.fell} of the ${o.group}'s companies fell and ${o.rose} rose` : `${o.rose} of the ${o.group}'s companies rose and ${o.fell} fell`}.`);
+  const c = o.counts;
+  if (c) parts.push(`${parts.length ? "" : `${o.when}, `}${c.dec >= c.adv ? `${c.dec} of the ${c.group}'s companies fell and ${c.adv} rose` : `${c.adv} of the ${c.group}'s companies rose and ${c.dec} fell`}.`);
   return parts.length ? parts.join(" ") : null;
 }

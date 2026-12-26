@@ -90,7 +90,9 @@ export function ViewControls({ children, label = "How the picture is drawn" }: {
   return <div className="viz-controls" role="group" aria-label={label}>{children}</div>;
 }
 
-/** The day in one sentence under a page's title, from its own figures. Its place is held while they load, so nothing under it moves. */
-export function Lead({ children, testId }: { children: ReactNode; testId?: string }) {
+/** The day in one sentence under a page's title, from its own figures. Its place is held while they load, so nothing under it moves;
+ * once they are in (`ready`) and there is nothing to say, it takes no room. */
+export function Lead({ children, testId, ready }: { children: ReactNode; testId?: string; ready?: boolean }) {
+  if (ready && !children) return null;
   return <p className="viz-lead" data-testid={testId}>{children}</p>;
 }

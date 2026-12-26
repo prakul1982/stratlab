@@ -7,7 +7,7 @@ import { crore, dayName, spanLine, statusLine, type CashPoint, type Summary } fr
 import { TYPED, useViewState } from "../lib/viewState";
 import { LineChart } from "../components/Charts";
 import { Behind, BehindPart, CalmHead, cutSpan, filterChips, FilterBar, holdsOf, HowMade, isSpan, Lead, Pick, spanName, SpanPick } from "../components/viz";
-import { FLOWS_ALLOWED, FLOWS_VIEW, FlowsPicture, flowsLead, LatestDay, stepName } from "./FlowsPicture";
+import { FLOWS_ALLOWED, FLOWS_VIEW, FlowsPicture, flowsLead, LatestDay, latestLead, stepName } from "./FlowsPicture";
 import { Card, DataTable, EmptyState, ErrorState, PlanNote, Signed, Skeleton, useRange, type Column } from "../components/kit";
 
 /* /invest/flows (IA-1: Market today's Flows tab): what foreign portfolio investors (FII/FPI) and domestic institutions (DII)
@@ -65,6 +65,8 @@ export function FlowsPage() {
     { key: "si", header: "DII, added up", numeric: true, phone: false, cell: (r) => <Net v={r.sumI} />, sortValue: (r) => r.sumI },
   ];
   const wait = hist === null;
+  // one recorded day is no line yet: the day itself is said and drawn, as for a plan without the days
+  const days = full && !(Array.isArray(hist) && all.length < 2);
   const day = c?.fii && c.dii ? [{ id: "fii", k: "FII/FPI", n: c.fii }, { id: "dii", k: "DII", n: c.dii }] : [];
   const dayCols: Column<(typeof day)[number]>[] = [
     { key: "k", header: "Who", rowHeader: true, cell: (r) => r.k },
@@ -83,15 +85,14 @@ export function FlowsPage() {
         : (
           <>
             {/* Release 241: the picture and its filters first; every table the page has is a closed row under it (the calm rule). Foreign funds are FII/FPI, Indian funds DII */}
-            {full && <Lead testId="fl-lead">{flowsLead(kept, picked)}</Lead>}
+            {days ? <Lead testId="fl-lead" ready={!wait}>{flowsLead(kept, picked)}</Lead> : <Lead testId="fl-day" ready>{latestLead(c)}</Lead>}
             {full && (
               <FilterBar label="What to show" onReset={() => { rng.pick(usual); reset(["kind", "min", "range"]); }} chips={chips}>
                 <SpanPick times={times} options={rng.options} value={range} fallback={usual} onChange={setRange} testId="fl-range" />
                 <Pick label="Days" value={v.kind} fallback="all" options={FLOW_KINDS} onChange={(x) => set({ kind: x })} testId="fl-kind" />
                 <Pick label="Either side's net" value={v.min} fallback="0" options={SIZES} custom={{ kind: "range", unit: "₹ cr", ...holds }} onChange={(x) => set({ min: x })} testId="fl-min" />
               </FilterBar>)}
-            {/* one recorded day is no line yet: the day itself is drawn, as for a plan without the days */}
-            {full && !(Array.isArray(hist) && all.length < 2) ? <FlowsPicture points={Array.isArray(hist) ? kept : wait ? null : []} of={shown.length} rows={steps} latest={c} view={v} set={set} picked={picked} off={hist === "error" ? "The recorded days couldn't be read just now." : undefined} /> : <LatestDay cash={c} />}
+            {days ? <FlowsPicture points={Array.isArray(hist) ? kept : wait ? null : []} of={shown.length} rows={steps} latest={c} view={v} set={set} picked={picked} off={hist === "error" ? "The recorded days couldn't be read just now." : undefined} /> : <LatestDay cash={c} />}
             {/* LIVE9A-018: the lock said once, here, as the page's own plan note (the banner over the page said it a second time and
                 arrived after the figures, moving the page: CLS 0.277) */}
             {!full && <div data-testid="flows-locked"><PlanNote>Each recorded day's FII and DII net buying, as a table and a chart, is on the {s.plan_needed} plan, as on Positioning. The latest day above is on every plan.</PlanNote></div>}

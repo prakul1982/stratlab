@@ -30,7 +30,7 @@
 .viz-find input::placeholder { color: var(--muted); font-weight: 400; opacity: 1; }
 
 /* the day in one sentence, over the filters: its lines are held while the figures load */
-.viz-lead { margin: 0; min-height: 1.5em; font-size: var(--t-lede); line-height: 1.5; color: var(--ink); }
+.viz-lead { margin: 0; text-wrap: pretty; min-height: 1.5em; font-size: var(--t-lede); line-height: 1.5; color: var(--ink); }
 
 /* a picture's card: a wide side, a narrow side, a strip of figures, further pictures under a rule */
 .k-card.viz-card { padding: 0; gap: 0; }
@@ -46,7 +46,7 @@ span.viz-key.blue::before { background: var(--blue); } span.viz-key.orange::befo
 /* names with a bar and a figure: the most up, the most down */
 .viz-bars { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .viz-bars li { display: grid; grid-template-columns: var(--viz-name, 104px) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 33px; font-size: 13.5px; }
-.viz-bars .viz-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ink); text-decoration: none; }
+.viz-bars .viz-bar-name { min-width: 0; line-height: 1.3; overflow-wrap: break-word; font-weight: 600; color: var(--ink); text-decoration: none; }
 .viz-bars a.viz-bar-name:hover { text-decoration: underline; }
 .viz-bars .viz-bar { display: block; height: 9px; min-width: 2px; border-radius: 2px; background: var(--dash); } .viz-bars .viz-bar.up { background: var(--up); } .viz-bars .viz-bar.down { background: var(--down); }   /* inside the list only: FilterBar's own box is a .viz-bar too */
 .viz-bars .viz-bar-v { min-width: 58px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
@@ -76,10 +76,11 @@ span.viz-key.blue::before { background: var(--blue); } span.viz-key.orange::befo
 .viz-count { fill: color-mix(in srgb, var(--dash) 62%, transparent); } .viz-count.on { fill: var(--muted); } .viz-count.up { fill: var(--up); } .viz-count.down { fill: var(--down); } .viz-count.now { fill: var(--blue); }
 
 /* names with a bar, or a line to a dot, either way from nothing: beside a longer list the rows share its height */
-.viz-sides.even > .viz-part:has(> .viz-axis) { grid-template-rows: auto 1fr; align-content: stretch; } .viz-sides.even .viz-axis { grid-auto-rows: 1fr; }
+.viz-sides.even > .viz-part:has(> .viz-axis) { grid-template-rows: auto 1fr; align-content: stretch; } .viz-sides.even .viz-axis { align-content: stretch; }
 .viz-axis { display: grid; margin: 0; padding: 0; list-style: none; }
 .viz-axis li { position: relative; display: grid; grid-template-columns: var(--viz-name, 150px) minmax(0, 1fr) var(--viz-val, 64px); align-items: center; gap: 12px; min-height: 26px; font-size: 13.5px; border-radius: 6px; } .viz-axis li[data-on] { background: color-mix(in srgb, var(--chip) 60%, transparent); }
-.viz-axis-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+/* no name is cut: one longer than its place takes a second line */
+.viz-axis-n { min-width: 0; line-height: 1.3; overflow-wrap: break-word; color: var(--ink); }
 .viz-axis-w { position: relative; align-self: stretch; } .viz-axis-w i { position: absolute; } .viz-axis-w i.zero { top: 0; bottom: 0; width: 1px; background: var(--line-2); }
 .viz-axis-w i.up, .viz-axis-w i.down, .viz-axis-w i.flat { top: calc(50% - 6px); height: 12px; min-width: 2px; border-radius: 2px; } .viz-axis-w i.up { background: var(--up); } .viz-axis-w i.down { background: var(--down); } .viz-axis-w i.flat { background: var(--dash); }
 .viz-axis.dot .viz-axis-w { margin: 0 6px; } .viz-axis.dot .viz-axis-w i.up, .viz-axis.dot .viz-axis-w i.down, .viz-axis.dot .viz-axis-w i.flat { top: calc(50% - 1px); height: 2px; min-width: 0; }

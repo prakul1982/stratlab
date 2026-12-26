@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { flowFacts, flowTurn, type FlowRow, type FlowStep } from "../lib/flows";
-import { crore, dayName, type CashPoint, type Summary } from "../lib/positioning";
+import { crore, dayName, netWords, type CashPoint, type Summary } from "../lib/positioning";
 import { fmtDate } from "../lib/format";
 import { Card, Signed } from "../components/kit";
 import { DayPlot, Facts, FigureStrip, Pick, SideBars, ViewControls } from "../components/viz";
@@ -27,6 +27,13 @@ export function flowsLead(points: CashPoint[], picked: boolean): string | null {
   const x = flowFacts(points), side = (v: number) => `${v < 0 ? "sold" : "bought"} ${crore(Math.abs(v))}`, turn = picked ? null : flowTurn(points);
   const over = picked ? `Over the ${points.length} days that match, foreign funds ${side(x.fii)} of Indian shares, net, and Indian funds ${side(x.dii)}.` : `Since ${short(points[0].day)} they ${side(x.fii)} of Indian shares, net, and Indian funds ${side(x.dii)}.`;
   return turn ? `Foreign funds ${turn}. ${over}` : picked ? over : over.replace(" they ", " foreign funds have ");
+}
+
+/** The latest day in one sentence, when there are too few days to say more: a plan without the recorded days, or the first of them. */
+export function latestLead(c: Cash): string | null {
+  if (c.fii?.net == null || c.dii?.net == null) return null;
+  const f = c.fii.net, d = c.dii.net, did = (v: number) => (v < 0 ? "sold" : "bought");
+  return `${c.as_of ? `On ${short(c.as_of)}` : "On the latest day"} foreign funds ${did(f)} ${crore(Math.abs(f))} of Indian shares, net, and Indian funds ${did(d)} ${crore(Math.abs(d))}.`;
 }
 
 export function FlowsPicture({ points, of, rows, latest, view, set, picked, off }: { /** the days that match, oldest first; null while they load */ points: CashPoint[] | null; /** how many days the time range has */ of: number; rows: FlowRow[]; latest: Cash; view: FlowsChoices; set: (v: Partial<FlowsChoices>) => void;
@@ -66,7 +73,7 @@ export function FlowsPicture({ points, of, rows, latest, view, set, picked, off 
       </div>}
       {!off && <FigureStrip label="The days in figures" figures={[
         { label: "Foreign funds, net", value: wait ? "–" : crore(x.fii, true), note: `over ${x.n} days` }, { label: "Indian funds, net", value: wait ? "–" : crore(x.dii, true), note: `over ${x.n} days` }, { label: "Both, net", value: wait ? "–" : crore(x.fii + x.dii, true), note: `over ${x.n} days` },
-        { label: "Foreign funds' largest day of buying", value: x.most && x.most.fii! > 0 ? crore(x.most.fii, true) : "–", note: x.most && x.most.fii! > 0 ? dayName(x.most.day) : "none in these days" }, { label: "Their largest day of selling", value: x.least && x.least.fii! < 0 ? crore(x.least.fii, true) : "–", note: x.least && x.least.fii! < 0 ? dayName(x.least.day) : "none in these days" },
+        { label: "Foreign funds' largest day of buying", value: x.most && x.most.fii! > 0 ? crore(x.most.fii) : "–", note: x.most && x.most.fii! > 0 ? dayName(x.most.day) : "none in these days" }, { label: "Their largest day of selling", value: x.least && x.least.fii! < 0 ? crore(-x.least.fii!) : "–", note: x.least && x.least.fii! < 0 ? dayName(x.least.day) : "none in these days" },
         { label: "Foreign funds, latest run", value: x.run ? `${x.run.n} ${x.run.n === 1 ? "day" : "days"}` : "–", note: x.run ? `of ${x.run.sold ? "selling" : "buying"}${picked ? ", of these days" : " in a row"}` : "" },
       ]} />}
     </Card>
@@ -76,7 +83,7 @@ export function FlowsPicture({ points, of, rows, latest, view, set, picked, off 
 /** The latest day alone, for a plan without the recorded days: what each side bought and sold, as bars on one scale. */
 export function LatestDay({ cash }: { cash: Cash }) {
   if (!cash.fii || !cash.dii) return null;
-  const side = (name: string, tone: "orange" | "blue", n: NonNullable<Cash["fii"]>) => ({ name, tone, note: <>{(n.net ?? 0) < 0 ? "Net sold" : "Net bought"} <Signed value={n.net}>{crore(n.net, true)}</Signed></>,
+  const side = (name: string, tone: "orange" | "blue", n: NonNullable<Cash["fii"]>) => ({ name, tone, note: n.net == null ? "" : <Signed value={n.net}>{netWords(n.net).replace(/^n/, "N")}</Signed>,
     bars: [{ name: "Bought", value: n.buy, text: crore(n.buy) }, { name: "Sold", value: n.sell, text: crore(n.sell), light: true }] });
   return (
     <Card label="The latest day, drawn" testId="flows-picture" className="viz-card">
