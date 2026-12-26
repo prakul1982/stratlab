@@ -9,7 +9,7 @@ export const FEEDBACK_TYPES: [FeedbackType, string, string][] = [
   ["idea", "Idea for a new feature", "Idea"],
 ];
 
-/** Admin → Feedback's types: the form's three and the data errors sent from a figure's own flag (backend feedback.TYPES "data_error"). */
+/** Admin → People → Feedback's types: the form's three and the data errors sent from a figure's own flag (backend feedback.TYPES "data_error"). */
 export const ADMIN_TYPES: [string, string][] = [...FEEDBACK_TYPES.map(([v, l]): [string, string] => [v, l]), ["data_error", "Data error"]];
 
 /** The words' limit, the server's own (feedback.MAX_TEXT). */

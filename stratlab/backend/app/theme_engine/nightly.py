@@ -3,7 +3,7 @@
 No thread of its own: the theme re-check job (intel/theme_recheck.Job.tick) calls `due` on its idle look (every IDLE seconds, on the leader
 only) and, when it says so, `tick` in the memory guard's turn. A night's run is claimed once (run_marks), reads stored descriptions only
 (at most recall.DESCRIBED_SCAN a market) and keeps one index a market in the store.
-Admin -> Data and jobs shows it (`admin_row`); POST /admin/theme-engine/index runs it now."""
+Admin -> Data -> Jobs shows it (`admin_row`); POST /admin/theme-engine/index runs it now."""
 from __future__ import annotations
 
 import json
@@ -80,7 +80,7 @@ def status() -> dict:
 
 
 def admin_row() -> dict:
-    """The job's row on Admin -> Data and jobs (admin_jobs.rows)."""
+    """The job's row on Admin -> Data -> Jobs (admin_jobs.rows)."""
     from ..admin_jobs import _row, clock
     st = status()
     regs = regions()

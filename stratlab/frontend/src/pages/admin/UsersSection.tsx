@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { ago, dateOnly, money } from "../../lib/format";
+import { ago, dateOnly } from "../../lib/format";
 import { useMoreColumns } from "../../components/MoreColumns";
 import { Badge, Card, CardHead, CheckField, ConfirmDialog, DataTable, EmptyState, ErrorState, Field, FormActions, FormGrid, Seg, Skeleton, type Column } from "../../components/kit";
-import { endsAt } from "../../lib/offer";
 import { useAdmin, type Plan } from "./AdminContext";
 import { UserDialog } from "./UserDialog";
-import { StudentRequests } from "./OffersPanel";
-import { GrowthPanel } from "./GrowthPanel";
-import { MakerPanel } from "./MakerPanel";
 import { PLAN_FILTERS, PLAN_NAME, PLAN_RANK, monthShort, planNote, trialNote, untilWords, usersPath, type PlanFilter, type UserRow } from "./users";
 
 /** An address that breaks after its "@" when its column is narrow, never inside a word ("load59@example .com", admin90). */
@@ -19,8 +15,6 @@ export function Email({ value }: { value: string | null | undefined }) {
   return <span className="adm-email">{at > 0 ? <>{value.slice(0, at)}<wbr />{value.slice(at)}</> : value}</span>;
 }
 
-interface SessionRow { id: string; name: string; email: string | null; symbol: string; market: string; started_at: string; capital: number | null; equity: number | null; trades: number | null; currency?: string | null }
-
 
 type AccountsView = { orphans: { id: string; email: string | null; created_at: string | null; last_sign_in: string | null }[];
   ending: { id: string; email: string | null; plan: "basic" | "pro"; until: string; ended: boolean; plan_now: string }[];
@@ -28,7 +22,7 @@ type AccountsView = { orphans: { id: string; email: string | null; created_at: s
 
 /** Beside the users (DJ-010, DJ-011): accounts that signed in but have no profile here, so they appear nowhere else, and
  * plans given by hand that end within a week or ended in the last one. Read only. */
-function AccountsCard({ test }: { test: boolean }) {
+export function AccountsCard({ test }: { test: boolean }) {
   const { fail, notify } = useApp();
   const { ov, reload } = useAdmin();
   const [v, setV] = useState<AccountsView | null>(null);
@@ -77,7 +71,7 @@ type TestAccount = { email: string; label: string; plan: string; at: string | nu
 /** owner, 26 Nov ("make a button"): test accounts were only reachable through the API. Each is a "+" alias of the admin's own address on
  * the plan picked here; the server emails that alias (your own inbox) a one-time sign-in link that expires in an hour. Re-using a label
  * sends a fresh link and sets that account's plan again. */
-function TestAccountsCard() {
+export function TestAccountsCard() {
   const { fail, notify } = useApp();
   const [v, setV] = useState<{ accounts: Record<string, TestAccount>; max: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -126,7 +120,7 @@ type RewardsView = { review: RewardRow[]; given: RewardRow[]; months_given: numb
 
 /** Rewards waiting for review (a link that brought more than 5 sign-ups in a day), and the newest given. Approved, a
  * reward is given once the friend is active; rejected, nothing is given. */
-function InviteRewards({ onChanged }: { onChanged: () => void }) {
+export function InviteRewards({ onChanged }: { onChanged: () => void }) {
   const { notify, fail } = useApp();
   const [v, setV] = useState<RewardsView | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -183,22 +177,15 @@ function InviteRewards({ onChanged }: { onChanged: () => void }) {
   );
 }
 
-/** Admin → Users and growth: the users (search by email, change a plan), invite rewards, the launch offer, and the paper
- * trading sessions running now. */
+/** Admin → People → Users: everyone with an account; search by email, filter by plan, change a plan or delete the user. */
 export function UsersSection() {
-  const { me, notify, fail } = useApp();
+  const { me, fail } = useApp();
   const { ov, reload, showTest, setShowTest } = useAdmin();
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [q, setQ] = useState("");
   const [plan, setPlan] = useState<PlanFilter>("all");
   const [open, setOpen] = useState<UserRow | null>(null);
-  const [sessions, setSessions] = useState<SessionRow[] | null>(null);
   const [usersFailed, setUsersFailed] = useState(false);
-  const [sessionsFailed, setSessionsFailed] = useState(false);
-  const [stopping, setStopping] = useState<SessionRow | null>(null);
-  const [promo, setPromo] = useState<"start" | "end" | null>(null);
-  const [promoDays, setPromoDays] = useState("10");
-  const [busy, setBusy] = useState(false);
   const more = useMoreColumns("admin-users", 2);      // invite counts: one click away, so the users table fits a laptop
 
   const seq = useRef(0);       // the answer to the last search or filter is the one shown, whatever order they come in
@@ -206,29 +193,11 @@ export function UsersSection() {
     const n = ++seq.current;
     try { const r = await api<UserRow[]>(usersPath(query, on, showTest)); if (n === seq.current) { setUsers(r); setUsersFailed(false); } } catch (e) { if (n === seq.current) { setUsersFailed(true); fail(e); } }
   }, [fail, showTest]);
-  // the test accounts' sessions follow the same switch as the users and every count (LIVE1C-011)
-  const loadSessions = useCallback(async () => { try { setSessions(await api<SessionRow[]>(`/admin/sessions${showTest ? "?test=1" : ""}`)); setSessionsFailed(false); } catch (e) { setSessionsFailed(true); fail(e); } }, [fail, showTest]);
   useEffect(() => {
     if (!me?.is_admin) return;
     const t = window.setTimeout(() => loadUsers(q, plan), q ? 300 : 0);
     return () => window.clearTimeout(t);
   }, [q, plan, me?.is_admin, loadUsers]);
-  useEffect(() => { loadSessions(); }, [loadSessions]);
-
-  const days = Math.max(1, Math.min(90, Number(promoDays) || 1));
-  const doPromo = async () => {
-    setBusy(true);
-    try {
-      if (promo === "start") { await api("/admin/promo", { method: "POST", body: { days } }); notify(`Launch offer on for ${days} ${days === 1 ? "day" : "days"}.`); }
-      else { await api("/admin/promo", { method: "DELETE" }); notify("Launch offer ended."); }
-      setPromo(null); await reload();
-    } catch (e) { fail(e); } finally { setBusy(false); }
-  };
-  const doStop = async () => {
-    if (!stopping) return;
-    setBusy(true);
-    try { await api(`/admin/sessions/${stopping.id}/stop`, { method: "POST" }); notify("Session stopped."); setStopping(null); await loadSessions(); } catch (e) { fail(e); } finally { setBusy(false); }
-  };
 
   const mon = monthShort();
   const cols: Column<UserRow>[] = [
@@ -255,22 +224,11 @@ export function UsersSection() {
       <button type="button" className="btn quiet sm" aria-haspopup="dialog" aria-label={`Actions for ${u.email ?? "this user"}`} title="Change plan, delete data or delete the user"
         onClick={() => setOpen(u)}>⋯</button>) },
   ];
-  const sess: Column<SessionRow>[] = [
-    // long names and addresses break inside the card, so the Stop buttons stay in view (DJ-013)
-    { key: "name", header: "Session", rowHeader: true, wrap: true, cell: (s) => <span className="adm-break">{s.name}</span> },
-    { key: "user", header: "User", wrap: true, cell: (s) => <span className="adm-break">{s.email}</span> },
-    { key: "sym", header: "Instrument", cell: (s) => s.symbol },          // a symbol: no 7rem column of words (site83: the table fits the centred column at 1280)
-    { key: "at", header: "Started", cell: (s) => ago(s.started_at) },
-    { key: "eq", header: "Equity", numeric: true, cell: (s) => (s.equity != null ? money(s.equity, s.currency ?? "INR") : "–") },
-    { key: "tr", header: "Trades", numeric: true, cell: (s) => s.trades ?? 0 },
-    { key: "do", header: <span className="sr-only">Actions</span>, action: true, cell: (s) => <button type="button" className="btn quiet sm" aria-label={`Stop ${s.name} (${s.email ?? "no email"})`} onClick={() => setStopping(s)}>Stop</button> },
-  ];
-  const until = ov?.server.promo_until;
 
   return (
     <>
       <Card label="Users">
-        <CardHead title="Users" info="Experiments and AI builds are for this month; Invited is everyone who signed up through the user's invite link, ever; Free months are the months of Basic they earned from invites. The newest 200 users are loaded; search by email to find others. The … button on a row changes the plan, deletes the user's data or deletes the user. Test accounts (the +sl- addresses made for reviewers) are left out of the list and of every count on Overview unless shown."
+        <CardHead title="Users" info="Experiments and AI builds are for this month; Invited is everyone who signed up through the user's invite link, ever; Free months are the months of Basic they earned from invites. The newest 200 users are loaded; search by email to find others. The … button on a row changes the plan, deletes the user's data or deletes the user. Test accounts (the +sl- addresses made for reviewers) are left out of the list and of every count on Home unless shown."
           actions={<>
             <CheckField label={`Show test accounts${ov?.stats.test_accounts ? ` (${ov.stats.test_accounts})` : ""}`} checked={showTest} onChange={setShowTest} />
             {more.toggle}
@@ -290,46 +248,7 @@ export function UsersSection() {
         )}
       </Card>
 
-      <AccountsCard test={showTest} />
-
-      {/* admin209: what waits for you first (invite rewards and student requests to review), then the growth loops and the offer, then
-          the tools (test accounts, the landing page's maker block) */}
-      <InviteRewards onChanged={() => loadUsers(q, plan)} />
-      <StudentRequests />
-      <GrowthPanel />
-
-      <Card label="Launch offer">
-        {/* nothing until the overview is read: "Off … Start now" flashed for 2 s while the offer was on (R70-009) */}
-        <CardHead title="Launch offer" actions={!ov ? undefined : until ? <Badge tone="ok">On</Badge> : <Badge>Off</Badge>} />
-        {!ov ? <Skeleton label="Reading the launch offer" lines={2} /> : until ? (
-          <div className="k-spread">
-            <span>Every user has every Pro feature free until <b>{endsAt(until)}</b>. Then plans apply again by themselves.</span>
-            <button type="button" className="btn quiet sm danger" onClick={() => setPromo("end")}>End now</button>
-          </div>
-        ) : (
-          <FormGrid label="Start the launch offer" onSubmit={(e) => { e.preventDefault(); setPromo("start"); }}>
-            <p className="k-small k-muted">Start it to give everyone every Pro feature free for a while, e.g. at launch. Payments keep working, so people can still subscribe.</p>
-            <Field label="Days" type="number" min={1} max={90} value={promoDays} onChange={(e) => setPromoDays(e.target.value)} />
-            <FormActions><button type="submit" className="btn outline sm">Start now</button></FormActions>
-          </FormGrid>
-        )}
-      </Card>
-
-      <Card label="Paper trading now">
-        <CardHead title={`Paper trading now (${sessions?.length ?? 0})`} />
-        {/* none running: one line, not a table of headers over nothing (admin90, as LIVE1C-012 did for invite rewards) */}
-        {!sessions ? (sessionsFailed ? <ErrorState title="The sessions couldn't be read" action={{ label: "Try again", onClick: () => void loadSessions() }} /> : <Skeleton label="Loading sessions" lines={2} />)
-          : !sessions.length ? <p className="k-small k-muted" data-testid="sessions-none">No paper trading session is running{showTest ? "" : " (test accounts' sessions are left out unless shown)"}.</p>
-            : <DataTable label="Paper trading sessions" rows={sessions} rowKey={(s) => s.id} columns={sess} stack />}
-      </Card>
-
-      <TestAccountsCard />
-      <MakerPanel />
-
       {open && <UserDialog user={open} onClose={() => setOpen(null)} onChanged={() => { void loadUsers(q, plan); void reload(); }} />}
-      {promo === "start" && <ConfirmDialog title={`Start the launch offer for ${days} days?`} confirmLabel="Start the offer" danger={false} busy={busy} onConfirm={doPromo} onClose={() => setPromo(null)}>Every user gets every Pro feature, free, for {days} days starting now.</ConfirmDialog>}
-      {promo === "end" && <ConfirmDialog title="End the launch offer now?" confirmLabel="End the offer" busy={busy} onConfirm={doPromo} onClose={() => setPromo(null)}>Everyone goes back to their own plan within a minute.</ConfirmDialog>}
-      {stopping && <ConfirmDialog title={`Stop "${stopping.name}"?`} confirmLabel="Stop the session" busy={busy} onConfirm={doStop} onClose={() => setStopping(null)}>This ends {stopping.email}'s paper trading session now.</ConfirmDialog>}
     </>
   );
 }

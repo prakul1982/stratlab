@@ -173,7 +173,7 @@ function Body() {
           <HealthGrid label="Example health">
             <HealthTile state="ok" label="Prices" detail="live · 4s ago" />
             <HealthTile state="ok" label="Broker login" detail="today 08:00" />
-            <HealthTile state="warn" label="ETF NAV" detail="old format · Run now" to="/admin/data" />
+            <HealthTile state="warn" label="ETF NAV" detail="old format · Run now" to="/admin/data/jobs" />
             <HealthTile state="bad" label="Closing auction" detail="read failed 12 min ago" />
           </HealthGrid>
           <StatusList label="Example statuses">

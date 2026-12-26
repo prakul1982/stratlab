@@ -151,8 +151,8 @@ test("while payments are off nothing is offered: the lock reads as before", asyn
   await sane(page, errors);
 });
 
-test("Admin → Money lists the decks sold and how one is refunded", async ({ page }, info) => {
-  const errors = await open(page, "/admin/money", "Company decks sold", session);
+test("Admin → Decks sold lists the decks sold and how one is refunded", async ({ page }, info) => {
+  const errors = await open(page, "/admin/money/decks", "Decks sold", session);
   const panel = page.getByTestId("admin-deck-passes");
   await expect(panel).toContainText("₹99 each, 30 days", { timeout: 30_000 });
   await panel.scrollIntoViewIfNeeded();

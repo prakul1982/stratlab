@@ -40,8 +40,8 @@ CAPTCHA_WAIT_S = 30
 # so it never cuts one in the middle. Neither waits long: a stuck job can't keep the data offline.
 LOGIN_TURN_WAIT_S = 60
 RESTART_TURN_WAIT_S = 90
-# Admin -> Data and jobs, which opens Zerodha's login page at once when it is reached from this link
-LOGIN_LINK = "/admin/data?kite=login"
+# Admin -> Data -> Jobs, which opens Zerodha's login page at once when it is reached from this link
+LOGIN_LINK = "/admin/data/broker?kite=login"
 # a browser's own headers: a login that names itself a script is the kind Zerodha meets with a CAPTCHA
 HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
                          "Chrome/130.0.0.0 Safari/537.36",

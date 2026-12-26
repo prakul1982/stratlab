@@ -356,3 +356,26 @@ def test_a_company_with_no_classification_on_one_exchange_takes_the_others():
     feed = F.IndiaFilings(Nse(), Bse(), lambda s: None, {"NONE": "500001", "DOWN": "500002"}.get)
     assert feed.industry("HAS") == ["Energy"] and feed.industry("NONE") == ["Metals", "500001"] and feed.industry("DOWN") == ["Metals", "500002"]
     assert feed.industry("ALONE") == []
+
+
+def test_every_payment_of_the_last_two_financial_years_is_listed_newest_first(w, monkeypatch):
+    """The Admin redesign (26 Dec 2026): Payments lists each payment itself, with who paid, what for and how much, beside the month totals they add up to."""
+    from app import invoices
+    monkeypatch.setattr(billing, "client", lambda: None)
+    now = datetime.now(timezone.utc)
+    year, last = invoices.fy(now), invoices.fy(now - timedelta(days=365))
+    day = now.date().isoformat()
+    plan = {"kind": "plan", "item": {"description": "StratLab Pro plan, monthly"}}
+    paid = {year: [{"number": "SL-1", "date": day, "buyer": {"email": "a@example.com"}, "total": 1999, "currency": "INR", **plan},
+                   {"number": "SL-3", "date": day, "buyer": {}, "total": 99.0, "kind": "deck_pass"},
+                   {"number": "SL-2", "date": day, "buyer": {"email": "b@example.com"}, "total": 20, "currency": "USD", **plan}],
+            last: [{"number": "OLD-1", "date": f"{int(day[:4]) - 1}{day[4:7]}-01", "buyer": {"email": "c@example.com"}, "total": 499, "currency": "INR", "kind": "tax_pass"}]}
+    monkeypatch.setattr(invoices, "of_year", lambda y: paid.get(y, []))
+    a = w["client"].get("/admin/billing/activity", headers=A).json()
+    assert [p["number"] for p in a["payments"]] == ["SL-3", "SL-2", "SL-1", "OLD-1"]
+    assert a["payments"][0] == {"number": "SL-3", "date": day, "email": None, "bought": "deck_pass", "total": 99.0, "currency": "INR"}
+    assert [(p["bought"], p["currency"]) for p in a["payments"][1:]] == [("pro", "USD"), ("pro", "INR"), ("tax_pass", "INR")]
+    month = a["revenue_by_month"][-1]
+    assert month["month"] == day[:7] and month["by_currency"] == {"INR": 2098.0, "USD": 20.0}
+    assert month["bought"] == {"pro": {"count": 2, "by_currency": {"INR": 1999.0, "USD": 20.0}}, "deck_pass": {"count": 1, "by_currency": {"INR": 99.0}}}
+    assert w["client"].get("/admin/billing/activity").status_code in (401, 403)              # the owner's alone

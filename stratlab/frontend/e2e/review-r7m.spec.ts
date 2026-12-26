@@ -115,18 +115,19 @@ test("Plans: under View as the upgrade buttons are off, with the reason, and not
   expect(errors).toEqual([]);
 });
 
-test("Admin: empty invoice seller details are a warning on Overview and Money, until they are filled in (R7M-001)", async ({ page }) => {
+test("Admin: empty invoice seller details are a warning on Home and Payments, until they are filled in (R7M-001)", async ({ page }) => {
   // the fake world's seller has a GSTIN only: the other three are still said to be missing
-  let errors = await open(page, "/admin/money");
+  let errors = await open(page, "/admin/money/payments");
   const notice = page.getByRole("status", { name: "Invoice seller details" });
   await expect(notice).toContainText("missing the legal name, address, state", { timeout: 30_000 });
   // nothing at all filled in
   await overview(page, (s) => { s.invoice_seller = { complete: false, missing: ["legal name", "address", "state", "GSTIN"], gst: false }; });
   errors = await open(page, "/admin");
   const todo = page.getByRole("region", { name: "Needs your attention" });
-  await expect(todo).toContainText("The invoice seller details are empty. Until the GSTIN is set, every invoice is a plain one", { timeout: 30_000 });
-  await expect(todo).not.toContainText("Nothing needs you");
-  await todo.getByRole("link", { name: "Open Money" }).first().click();
+  await expect(todo).toContainText(/The invoice seller details are empty\s*Until the GSTIN is set, every invoice is a plain one/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/things? needs? you$/);
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Nothing needs you");
+  await todo.getByRole("listitem").filter({ hasText: "invoice seller details" }).getByRole("link").click();
   await expect(page.getByRole("status", { name: "Invoice seller details" })).toContainText("The invoice seller details are empty", { timeout: 30_000 });
   await page.getByRole("status", { name: "Invoice seller details" }).getByRole("button", { name: "Fill them in" }).click();
   await expect(page.getByRole("heading", { name: "Invoice details" })).toBeInViewport();
@@ -140,7 +141,7 @@ test("Admin: the AI providers tile counts what worked last (R7M-008)", async ({ 
     s.ai = [...["Groq", "Gemini", "OpenRouter", "Cloudflare", "NVIDIA"].map((n) => row(n, "working")),
       ...["Cerebras", "SambaNova", "Z.ai", "Vercel AI Gateway", "Hugging Face"].map((n) => row(n, "quota")), row("Mistral", "untested")];
   });
-  const errors = await open(page, "/admin");
+  const errors = await open(page, "/admin?open=services");
   await expect(page.getByText("5 of 11 working · 5 out of credit · 1 not tried yet")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/10 of 11 answering/)).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -151,7 +152,7 @@ test("Admin: while the status loads, Server errors says Loading and not that not
     await new Promise((done) => setTimeout(done, 3000));
     await r.fallback();
   });
-  const errors = await open(page, "/admin/system");
+  const errors = await open(page, "/admin/system/errors");
   await expect(page.getByText("Loading the server errors…")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("No server errors")).toHaveCount(0);
   await expect(page.getByText("Nothing has crashed since the server last started")).toHaveCount(0);
@@ -166,7 +167,7 @@ test("Admin: a currency with no exchange rate is flagged, not shown at a default
   await page.route(`${API}/admin/prices`, (r) => r.fulfill({ json: { rates_at: "2026-10-09T00:00:00+00:00", rate_errors: ["NOK: no rate", "AUD: down"],
     currencies: { INR: row("Indian rupee", 699, {}), NOK: row("Norwegian krone", 64, { no_rate: true }), AUD: row("Australian dollar", 12, { rate: 58, no_rate: false }),
       SAR: row("Saudi riyal", 27, { rate: 25.81, no_rate: false }) } } }));
-  const errors = await open(page, "/admin/money");
+  const errors = await open(page, "/admin/money/prices");
   const note = page.getByText(/^\s*Exchange rates read/);
   await expect(note).toContainText("Couldn't read: AUD (last rate kept).", { timeout: 30_000 });
   await expect(note).toContainText("No exchange rate yet for NOK: it isn't shown to visitors until one is read.");
@@ -182,8 +183,8 @@ test("Admin: a currency with no exchange rate is flagged, not shown at a default
   expect(pricing.invoice).toEqual({ gst: true });
 });
 
-test("Admin: the email previews say the briefs are real, and Data and jobs has a Newsletters row (R7M-004, R7M-005)", async ({ page }) => {
-  let errors = await open(page, "/admin/emails");
+test("Admin: the email previews say the briefs are real, and Jobs has a Newsletters row (R7M-004, R7M-005)", async ({ page }) => {
+  let errors = await open(page, "/admin/posts/emails");
   // owner, 18 Nov (ui1): a long intro shows its first sentence; the rest is one "More" away
   const lede = page.locator(".k-page-head .k-lede");
   await expect(lede).toBeVisible({ timeout: 30_000 });
@@ -191,12 +192,12 @@ test("Admin: the email previews say the briefs are real, and Data and jobs has a
   if (await ledeMore.count()) await ledeMore.click();
   await expect(page.getByText("The market briefs are the newest real issues; the rest use made-up details.")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("with made-up details. Nothing here is sent.")).toHaveCount(0);
-  errors = errors.concat(await open(page, "/admin/data"));
+  errors = errors.concat(await open(page, "/admin/data/jobs?open=all-jobs"));
   // on a phone the jobs table shows a page of rows at a time: open the rest
   const more = page.getByRole("button", { name: /^Show \d+ more$/ });
   await expect(page.getByRole("table", { name: "Background jobs" })).toBeVisible({ timeout: 30_000 });
   for (let i = 0; i < 10 && (await more.count()); i++) await more.first().click();
-  const row = page.locator("main").getByText("Newsletters", { exact: true }).first();
+  const row = page.getByRole("table", { name: "Background jobs" }).getByText("Newsletters", { exact: true }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
   // R13-003 changed this on purpose: the US brief goes once the closing prints have settled, at 16:50 New York time.
   // LIVE1C-014: the row shows the next time; the schedule sentence is behind its (i)

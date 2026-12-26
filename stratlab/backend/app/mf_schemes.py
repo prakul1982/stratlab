@@ -39,7 +39,7 @@ MASTER_URL = "https://portal.amfiindia.com/DownloadSchemeData_Po.aspx?mf=0"
 SOURCE_PAGE = "https://www.amfiindia.com/otherdata/fund-performance"
 PERF_KEY = "mfsch:perf"            # {"at", "report", "subs": [[category, sub-category]], "rows": [compact rows, ROW below]}
 MASTER_KEY = "mfsch:master"        # {"at", "rows": {amfi code: [launch YYYY-MM-DD, minimum amount, "O"|"C"|"I"]}}
-STATUS_KEY = "mfsch:status"        # how the last reads went, for Admin -> Data and jobs
+STATUS_KEY = "mfsch:status"        # how the last reads went, for Admin -> Data -> Jobs
 PERF_MAX_AGE = 20 * 3600           # the table changes each business day
 MASTER_MAX_AGE = 7 * 86400         # launch dates don't change
 RETRY = 3600                       # after a failed read, wait this long before the next

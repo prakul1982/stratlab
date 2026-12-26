@@ -11,38 +11,15 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const k = await import("../src/pages/admin/keyNumbers.ts");
-const { ADMIN_SECTIONS, titleFor } = await import("../src/lib/title.ts");
 
-const ctx = read("src/pages/admin/AdminContext.tsx");
-const sections = [...ctx.matchAll(/\{ path: "([a-z]*)", label: "([^"]+)", title: "[^"]+", tabs: \[[^\]]*\], group: (null|"[^"]+")/g)]
-  .map((m) => ({ path: m[1], label: m[2], group: m[3] === "null" ? null : m[3].slice(1, -1) }));
-
-test("every section has a page, a tab title and a group, in the menu's order", () => {
-  assert.deepEqual(sections.map((s) => s.label), ["Overview", "Users and growth", "Money", "Feedback", "Social", "Emails",
-    "Data and jobs", "Quality", "Library", "Decks and engines", "System"]);
-  const page = read("src/pages/AdminPage.tsx");
-  for (const s of sections) {
-    assert.ok(new RegExp(`(^|\\s)${s.path ? s.path : '""'}: `, "m").test(page), `a page for ${s.label}`);
-    if (s.path) {
-      assert.equal(ADMIN_SECTIONS[s.path], s.label, s.path);
-      assert.ok(titleFor(`/admin/${s.path}`).startsWith(`Admin: ${s.label}`), titleFor(`/admin/${s.path}`));
-    }
+// (changed on purpose, Release 245: Admin is one page per job, its menu, routes and titles made from places.ts; unit/admin245.test.mjs checks that they agree)
+test("each engine panel is a page of its own; the library's pages keep what is stored", () => {
+  const page = read("src/pages/AdminPage.tsx"), eng = read("src/pages/admin/EnginesSection.tsx"), lib = read("src/pages/admin/LibrarySection.tsx");
+  for (const [at, view] of [["decks/themes", "EngineSwitchPanel"], ["decks/companies", "CompanyDeckPanel"], ["decks/ask", "AskDeckPanel"], ["decks/rollup", "RollupPage"], ["decks/month", "DecksMonth"]]) {
+    assert.ok(new RegExp(`"${at}": load\\([^\\n]+"${view}"\\)`).test(page), at);
+    assert.ok(!lib.includes(`<${view}`), `${view} left Library`);
   }
-  // the groups come in one run each (Overview alone at the top), so a group's name is said once in the menu
-  const groups = sections.map((s) => s.group).filter(Boolean);
-  assert.deepEqual([...new Set(groups)], ["Customers", "Outreach", "Data and decks", "Site"]);
-  assert.ok(groups.every((g, i) => i === 0 || g === groups[i - 1] || !groups.slice(0, i).includes(g)), "a group in one run");
-  // the routes are made from the list: no section is routed by hand
-  assert.match(page, /SECTIONS\.filter\(\(s\) => s\.path\)\.flatMap/);
-  assert.doesNotMatch(page, /<Route path="users"/);
-});
-
-test("Decks and engines holds the engines' panels; Library keeps what is stored", () => {
-  const eng = read("src/pages/admin/EnginesSection.tsx"), lib = read("src/pages/admin/LibrarySection.tsx");
-  for (const p of ["<EngineSwitchPanel", "<CompanyDeckPanel", "<ThemeRollupPanel", "<AskDeckPanel", "<DecksMonth"]) {
-    assert.ok(eng.includes(p), p);
-    assert.ok(!lib.includes(p), `${p} left Library`);
-  }
+  assert.ok(eng.includes("<ThemeRollupPanel"));
   for (const card of ["Kept for everyone", "Theme library", "Theme decks", "Other shared data", "Saved searches"]) assert.ok(lib.includes(`"${card}"`), card);
 });
 
@@ -55,13 +32,14 @@ test("the retired parts are gone: the comparison with v1 and the automatic promo
   }
 });
 
-test("Overview opens on what needs you today, then the key numbers", () => {
-  const ov = read("src/pages/admin/OverviewSection.tsx");
-  const key = ov.indexOf('<Card label="Key numbers"'), need = ov.indexOf('<Card label="Needs your attention">');
+test("Home opens on what needs you today, then the key numbers, and keeps every number Overview had", () => {
+  const home = read("src/pages/admin/HomePage.tsx");
+  const key = home.indexOf('<Card label="Key numbers"'), need = home.indexOf('<Card label="Needs your attention"');
   assert.ok(need > 0 && need < key);
-  for (const label of ["Users", "Sign-ups by week", "Active users, last 7 days", "Revenue, last 30 days", "Claude spend", "Data freshness", "Jobs failing"])
-    assert.ok(ov.includes(`label: "${label}"`), label);
-  assert.ok(!ov.includes('<Card label="Today\'s numbers">') && !ov.includes('<Card label="Money, use and limits">'), "one card for today and this month");
+  for (const label of ["People", "Paying", "Money in 30 days", "AI spend this month", "Money today", "Joined today", "Joined this week", "Active in 7 days", "On Free, Basic and Pro", "Waiting for plans",
+    "Experiments this month", "AI builds this month", "AI reads this month", "Emails sent today", "Paper trading sessions now", "Server errors since the restart", "Jobs and sources that are fine", "Jobs failing", "AI spend"])
+    assert.ok(home.includes(`label: "${label}"`), label);
+  for (const row of ["Being handled by itself", "Services", "Every job's light", "Fixed by itself", "Bills StratLab can't read"]) assert.ok(home.includes(`name: "${row}"`), row);
 });
 
 test("sign-ups by week: this week's count, last week's and the weeks' total", () => {

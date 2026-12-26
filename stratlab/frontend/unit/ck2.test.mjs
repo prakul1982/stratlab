@@ -131,7 +131,7 @@ test("CK-2 (R19, R20): tags that fit on a line, actions that follow their text",
   assert.match(css, /@media \(max-width: 520px\) \{ \.lp-illus \{ border-radius: 14px; \} \}/);
   assert.match(css, /\.nw-snaps li \{ justify-content: flex-start;/);
   assert.match(read("src/styles-invest.css"), /\.ai-read-off \{ justify-content: flex-start; \}/);
-  // the admin's rows: the link to get a key ends the line about the variable; "Open Money" ends the sentence it belongs to
+  // the admin's rows: the link to get a key ends the line about the variable; what needs the owner is a name, its words and one button
   assert.match(read("src/pages/admin/AIPanel.tsx"), /<span className="k-row">\s*<span className="k-small k-muted">Set <span className="adm-mono">[^]*<a className="btn quiet sm" href=\{safeHref\(p\.key_url\)\}/);
-  assert.match(read("src/pages/admin/OverviewSection.tsx"), /<span title=\{x\.full\}>\{x\.text\}<\/span><Link className="link" to=\{x\.to\}>Open \{x\.label\} →<\/Link>/);
+  assert.match(read("src/pages/admin/HomePage.tsx"), /<div title=\{x\.full\}><b>\{name\}<\/b>\{rest && <p>\{rest\}<\/p>\}<\/div>\s*<Link className=/);
 });

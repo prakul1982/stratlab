@@ -14,7 +14,7 @@ the date it is "as on", and the line of column names with ISIN, quantity and % t
 is a listed Indian company's equity share (INE, then the issuer, then 01) with a positive quantity is a holding. A sheet is
 used only when it reads cleanly: its date is the month's end being read, and each holding's market value over its % gives
 the same net assets (within NA_TOLERANCE) for every holding of 0.5% or more, so a column read in the wrong place or a
-scaled % can't slip through. A sheet that fails is listed, with why, in Admin -> Data and jobs, and its fund shows no
+scaled % can't slip through. A sheet that fails is listed, with why, in Admin -> Data -> Jobs, and its fund shows no
 holdings rather than wrong ones. The % column is a fraction at some houses (0.0859) and a percentage at others (8.59): the
 workbook's "Grand Total" line says which (1 or 100), else its largest holding does.
 

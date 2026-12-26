@@ -113,7 +113,7 @@ test("rupees in Indian grouping, dollars in international, whatever the reader's
   assert.equal(money(10000, "USD"), "$10,000");
   assert.match(read("src/lib/format.ts"), /Math\.round\(a\)\.toLocaleString\("en-US"\)/);
   assert.equal(bigMoney(999_000, "USD"), "$999,000");
-  assert.match(read("src/pages/admin/UsersSection.tsx"), /money\(s\.equity, s\.currency \?\? "INR"\)/);
+  assert.match(read("src/pages/admin/LivePanel.tsx"), /money\(s\.equity, s\.currency \?\? "INR"\)/);
 });
 
 test("holdings name what is left out of the totals and of Today (R5O-004)", () => {

@@ -1,6 +1,6 @@
 """The daily rules watch: the official sources that publish a rate or rule in a form a program can read, fetched once
 a day and compared with what StratLab uses (rules.py lists them all). A change is emailed to the admins and shown in
-Admin → Quality → Rates and rules until an admin marks it seen. Nothing that would change a tax or money figure is ever applied by itself:
+Admin → Checks → Rates and rules until an admin marks it seen. Nothing that would change a tax or money figure is ever applied by itself:
 the small savings rates, the EPF rate and the SEC's fee can be taken up with "Use this" (owner_rates.py); any other changed rule is changed
 in the code, with a test. Only a new quarter with every small savings rate unchanged moves its dates on alone.
 
@@ -525,7 +525,7 @@ def run(fetch: Fetcher, today: date, now: datetime | None = None) -> list[str]:
             lines.append(f"- {src['name']}: {why}. Source now says {show(_only(value, keys))}"
                          + (f"; StratLab uses {show(expected)} ({src['where']})" if expected is not None else
                             f"; it said {show(_only(was, keys))} before" if was is not None else "")
-                         + (". To take it up, press Use this in Admin → Quality → Rates and rules" if can else "") + f". {src['url']}")
+                         + (". To take it up, press Use this in Admin → Checks → Rates and rules" if can else "") + f". {src['url']}")
         elif expected is not None and not differs and s["pending"] and s["pending"].get("why") == "differs from what StratLab uses":
             s["pending"] = None        # the code was updated to match
         s["value"], s["shown"] = value, show(value)
@@ -548,7 +548,7 @@ def alert_text(lines: list[str]) -> tuple[str, str]:
     n = len(lines)
     return (f"StratLab: {n} rate or rule change{'s' if n > 1 else ''} at the source",
             "Today's rules watch found:\n" + "\n".join(lines) + "\n\nNothing in StratLab changes by itself. Check the source, "
-            "then in Admin → Quality → Rates and rules press Use this where it is offered; any other change is made in the code (with a test). "
+            "then in Admin → Checks → Rates and rules press Use this where it is offered; any other change is made in the code (with a test). "
             "Mark it seen when it needs nothing.")
 
 

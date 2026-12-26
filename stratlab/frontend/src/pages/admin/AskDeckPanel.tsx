@@ -5,7 +5,7 @@ import { fmtDate, fmtDateTime, IST } from "../../lib/format";
 import { capsLine, costLine, leftLine, type AskAdmin, type AskDay, type AskRecent } from "../../lib/askDeck";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Field, FormActions, FormGrid, Select, Skeleton, Stat, StatRow, type Column } from "../../components/kit";
 
-/* feat207ask: Admin → Decks and engines → Ask this analysis (backend app/ask_deck.py). The switch (OFF until the owner turns it on: every question is
+/* feat207ask: Admin → Decks and library → Ask this analysis (backend app/ask_deck.py). The switch (OFF until the owner turns it on: every question is
  * an AI request, paid when Claude answers), each plan's questions a day and the whole site's (both counted on the server from midnight
  * India time, each within its ceiling), today's use and the last two weeks, and the latest questions with what came of them. */
 

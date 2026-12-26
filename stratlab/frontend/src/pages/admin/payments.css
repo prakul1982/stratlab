@@ -1,0 +1,13 @@
+/* Admin → Money → Payments: the months' bars beside the plans, the figures under both */
+.k-card.pay-card { padding: 0; gap: 0; } .pay-card > .k-skeleton, .pay-card > .k-state { margin: 24px; }
+.pay-two { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); } .pay-two > section { display: grid; align-content: start; gap: var(--s3); min-width: 0; padding: 22px 24px; } .pay-two > section + section { border-left: 1px solid var(--line); }
+.pay-two h2 { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); letter-spacing: 0; }
+.pay-bars { position: relative; height: 270px; min-width: 0; } .pay-bars svg { position: absolute; inset: 0; } .pay-bars text { fill: var(--muted); font: 13px var(--sans); } .pay-bars .viz-bold { fill: var(--ink); font-weight: 600; }
+.pay-tip { position: absolute; top: 0; left: 0; margin: 0; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: var(--r-ctl); background: var(--card); font-size: 13px; pointer-events: none; }
+.pay-none { display: grid; align-content: center; justify-items: center; gap: 6px; min-height: 200px; text-align: center; color: var(--muted); font-size: 14px; } .pay-none b { color: var(--ink); font-weight: 600; }
+.pay-c.basic { fill: var(--series-1); } .pay-c.pro { fill: var(--series-3); } .pay-c.deck_pass { fill: var(--orange); } .pay-c.tax_pass { fill: var(--series-4); } .pay-c.other, .pay-c.given { fill: var(--muted); } .pay-c.free { fill: var(--line-2); }
+.pay-legend { display: flex; flex-wrap: wrap; gap: 6px var(--s4); list-style: none; margin: 0; padding: 0; font-size: 13.5px; color: var(--muted); } .pay-legend li { display: flex; align-items: center; gap: 8px; }
+.pay-legend i { width: 11px; height: 11px; border-radius: 3px; background: var(--muted); } .pay-legend i.basic { background: var(--series-1); } .pay-legend i.pro { background: var(--series-3); } .pay-legend i.deck_pass { background: var(--orange); } .pay-legend i.tax_pass { background: var(--series-4); }
+.pay-plans { display: grid; gap: var(--s4); list-style: none; margin: 0; padding: 0; } .pay-plans li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px var(--s3); font-size: 15px; } .pay-plans svg { grid-column: 1 / -1; display: block; }
+@media (max-width: 900px) { .pay-two { grid-template-columns: minmax(0, 1fr); } .pay-two > section + section { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 640px) { .pay-two > section { padding: 16px; } .pay-bars { height: 220px; } }

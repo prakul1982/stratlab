@@ -1,5 +1,5 @@
 """Official rates taken up without a release (Release 242): what the daily rules watch read on an official page, proposed to the owner by
-email and in Admin → Quality → Rates and rules, and used only once the owner presses "Use this".
+email and in Admin → Checks → Rates and rules, and used only once the owner presses "Use this".
 
 A value that would change anybody's tax or money figures is never applied by itself. The one thing done alone is the ordinary quarter: the
 government publishes the next quarter's small savings rates unchanged, no figure changes, and only the quarter's dates move on (`same`).

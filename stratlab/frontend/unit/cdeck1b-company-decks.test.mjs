@@ -18,9 +18,9 @@ test("a company's deck download asks again while the server answers 202, and say
   assert.match(s, /finally \{ setMaking\(false\); setPreparing\(null\); \}/);
 });
 
-// (changed on purpose, admin209: the company decks moved from Library to their own section, Decks and engines)
-test("Admin → Decks and engines carries the company decks' switches, each change through the company engine's admin routes", () => {
-  assert.match(read("src/pages/admin/EnginesSection.tsx"), /<CompanyDeckPanel \/>/);
+// (changed on purpose, Release 245: the company decks' switch is a page of its own)
+test("Admin → Decks and library → Company decks carries the company decks' switches, each change through the company engine's admin routes", () => {
+  assert.match(read("src/pages/AdminPage.tsx"), /"decks\/companies": load\(\(\) => import\("\.\/admin\/CompanyDeckPanel"\), "CompanyDeckPanel"\)/);
   const p = read("src/pages/admin/CompanyDeckPanel.tsx");
   for (const route of ["/admin/company-engine/modes", "/admin/company-engine/known-issues", "/admin/company-engine/mode", "/admin/company-engine/rollback"])
     assert.ok(p.includes(`"${route}"`), route);

@@ -1,7 +1,7 @@
 /* Which currency the plan prices are shown in (owner, 16 Nov: US dollars for US visitors, rupees stay as they are). The visitor's own
  * choice on the "Prices in" switch is kept on this device; with none, the site's region decides (lib/homeMarket: a clock in the
  * Americas is the US), and the page says that is why, so the currency is never a silent guess. The dollar amounts are the /pricing
- * table's USD row (backend pricing.py, changed in Admin → Prices): one config. A dollar price is charged in dollars only when the
+ * table's USD row (backend pricing.py, changed in Admin → Money → Prices outside India): one config. A dollar price is charged in dollars only when the
  * site's config says dollar checkout is on (USD_CHECKOUT) and the server has the USD Razorpay plans; otherwise the card says the
  * rupee amount it is charged, and checkout asks for the rupee plan. Pure (no imports), so the unit tests load it alone. */
 

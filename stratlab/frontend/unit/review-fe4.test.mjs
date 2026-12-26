@@ -157,7 +157,7 @@ test("Admin: users search drops a late answer; first-load failures offer Try aga
   const A = "src/pages/admin/";
   assert.match(read(A + "UsersSection.tsx"), /if \(n === seq\.current\) \{ setUsers\(r\)/);
   assert.match(read(A + "RulesPanel.tsx"), /ErrorState title="The rates and rules couldn't be read" action=\{\{ label: "Try again"/);
-  assert.match(read(A + "OverviewSection.tsx"), /ErrorState title="The server's status couldn't be read" action=\{\{ label: "Try again"/);
+  assert.match(read(A + "HomePage.tsx"), /ErrorState title="The server's status couldn't be read" action=\{\{ label: "Try again"/);
   assert.match(read(A + "PricesPanel.tsx"), /ErrorState title="The prices couldn't be read" action=\{\{ label: "Try again"/);
   assert.match(read(A + "PricesPanel.tsx"), /parsePrice\(v\)/);   // commas are taken by parsePrice (review-5d)
   const inv = read(A + "InvoiceAdminPanel.tsx");

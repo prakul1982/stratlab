@@ -97,8 +97,8 @@ class Job:
         now = now or datetime.now(timezone.utc)
         return [autofix.Check(id=f"job:mood-read:{r}", name=f"Market mood read after the close ({r})", problem=self.late(r, now),
                               fix=lambda: self.tick(datetime.now(timezone.utc)), fix_text="ran the mood read again",
-                              action="Open Admin → Data and jobs and press Log for the mood read: it says what the read waited on.",
-                              to="/admin/data") for r in TIMES]
+                              action="Open Admin → Data → Jobs and press Log for the mood read: it says what the read waited on.",
+                              to="/admin/data/jobs?job=mood-read") for r in TIMES]
 
     def open_due(self, region: str, now: datetime) -> date | None:
         """The trading day whose after-the-open read is due now in `region`, or None."""

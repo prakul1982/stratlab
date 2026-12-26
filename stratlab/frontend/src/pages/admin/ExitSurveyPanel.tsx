@@ -3,7 +3,7 @@ import { api } from "../../lib/api";
 import { fmtDateTime, IST, dateOnly } from "../../lib/format";
 import { Card, CardHead, DataTable, EmptyState, ErrorState, Skeleton, type Column } from "../../components/kit";
 
-/* feat207cal: Admin → Feedback → Exit survey. "What stopped you?" answers (after a cancel, after a delete, on leaving Plans): the count of each
+/* feat207cal: Admin → People → Feedback → Exit survey. "What stopped you?" answers (after a cancel, after a delete, on leaving Plans): the count of each
  * reason by week for the last 12 weeks, where they were asked, and the recent few words people wrote. StratLab's own accounts are left out
  * (and counted apart). Backend: GET /admin/exit-survey (app/exit_survey.py). */
 

@@ -5,7 +5,7 @@ everyone in the shared store (computed.py, kind "theme"), keyed by the market, t
 version (theme_base.RULES). Anyone searching the same theme, however they write it ("EV", "electric vehicles", "Electric Vehicle"),
 gets that read at once: no AI call, no check run again. Market values are put in from the stored index as it is served (with_caps).
 
-A stored read is served until someone presses Refresh (computed.refresh_gate) or the owner refreshes or removes it in Admin → Library;
+A stored read is served until someone presses Refresh (computed.refresh_gate) or the owner refreshes or removes it in Admin → Decks and library;
 nothing expires on its own. A rules change is a new key.
 
 Matching a search to a stored theme (`find`): the normalised name, then the aliases each entry has gathered (every way it was searched
