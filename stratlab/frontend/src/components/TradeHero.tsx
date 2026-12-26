@@ -88,7 +88,7 @@ function RuleDots({ got }: { got: Dot[] | null | "none" }) {
   return (
     <section className="th-sec">
       <div className="viz-headline">
-        <h3>{got === null ? "Rules StratLab tested itself" : `We tested ${rows.length} well-known rule${rows.length === 1 ? "" : "s"}. ${beat || "None"} beat simply holding`}</h3>
+        <h2>{got === null ? "Rules StratLab tested itself" : `We tested ${rows.length} well-known rule${rows.length === 1 ? "" : "s"}. ${beat || "None"} beat simply holding`}</h2>
         <ViewControls label="Which rules are drawn">
           <Pick label="Market" value={market} fallback="all" onChange={(v) => set({ rules: v })} options={[{ value: "all", label: "All markets" }, ...markets.map((m) => ({ value: m, label: marketName(m) }))]} />
           <Pick label="Placed by" value={view.place} fallback="gap" onChange={(v) => set({ place: v })} options={[{ value: "gap", label: "Points against holding" }, { value: "ret", label: "Return after costs" }]} />
