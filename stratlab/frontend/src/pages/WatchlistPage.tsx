@@ -223,8 +223,8 @@ export function WatchlistPage() {
       {alertOn && <AlertDialog region={region} symbol={alertOn} onClose={() => { setAlertOn(null); setSaved((n) => n + 1); }} />}
       <FilterBar chips={chips} onReset={clear} more={[]}>
         <Pick label="List" value={other ? f.list : ""} fallback="" options={lists} onChange={(list) => set({ list, sec: "" })} testId="watch-list" />
-        <Pick label="Sector" value={f.sec} fallback="" options={sectors} onChange={(sec) => set({ sec })} />
         <Pick label="Trend" value={f.trend} fallback="" options={WATCH_TRENDS} onChange={(trend) => set({ trend })} />
+        <Pick label="Sector" value={f.sec} fallback="" options={sectors} onChange={(sec) => set({ sec })} />
         {!us && <Pick label="Filings" value={f.fil} fallback="" options={WATCH_FILINGS} onChange={(fil) => set({ fil })} />}
         <Pick label="Coming up" value={f.next} fallback="" options={WATCH_NEXT} custom={{ kind: "days", min: 1, max: 365 }} onChange={(v) => set({ next: v })} />
         <AddBox key={region} market={region} onAdd={add} placeholder={us ? "Add a company, like AAPL" : undefined} testId="watch-add" />
@@ -239,7 +239,7 @@ export function WatchlistPage() {
         left.length > 0 && { id: "list", testId: "watch-list-row", open: "wide", name: listName, count: left.length, what: "price, changes, the year's range and the next date", csv: { name: "watchlist", label: "Your watchlist", columns: shown, rows: left },
           body: () => <BehindPart label={listName} tools={<ViewControls label="The list's order and columns"><Pick label="Sort" value={f.sort} fallback="list" options={sorts} onChange={(sort) => set({ sort })} testId="watch-sort" />{!phone && <ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} />}</ViewControls>}>
             {/* cards on a phone from the start: the badges under a name arrive after the first draw (UI checker R18) */}
-            <DataTable label="Your watchlist" stack compact rows={left} rowKey={(r) => r.symbol} columns={phone ? cols.filter((c) => c.phone !== false) : shown} detail={phone ? { label: "More", render: rest } : undefined}
+            <DataTable label="Your watchlist" stack compact tap rows={left} rowKey={(r) => r.symbol} columns={phone ? cols.filter((c) => c.phone !== false) : shown} detail={phone ? { label: "More", render: rest } : undefined}
               sort={{ key: f.sort.replace("-", ""), desc: isDown(f.sort), onSort: (k) => set({ sort: nextOrder(f.sort, k) }) }} />
             {!canGlance && me && f.cols.split(",").some((c) => GLANCE.includes(c)) && <PlanNote>The sector's place, the checklist and the report card are on the Basic plan.</PlanNote>}
           </BehindPart> },

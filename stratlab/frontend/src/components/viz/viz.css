@@ -164,3 +164,14 @@
 .viz-chips .viz-reset { min-height: 32px; }
 @media (max-width: 640px) { .viz-more { min-height: 40px; } .viz-more-panel { padding: 12px 12px 14px; } }
 @media (pointer: coarse) { .viz-more { min-height: 44px; } .viz-chips li, .viz-chips .viz-reset { min-height: 40px; border-radius: 20px; } .viz-chips li:not(.viz-chips-end) button { width: 40px; height: 40px; border-radius: 20px; } }
+
+/* a phone's row of filters: two in view and the rest behind "Filters" (FilterBar.tsx useFold) */
+.viz-act { display: contents; }
+@media (max-width: 640px) {
+  .viz-filters[data-fold] > * { order: 2; } .viz-filters[data-fold] > [data-keep] { order: 0; } .viz-filters[data-fold] > .viz-fold { order: 1; margin-left: auto; }
+  .viz-filters[data-fold] > .viz-act > * { order: 3; } .viz-filters[data-fold] > .viz-filters-end { order: 4; }
+  .viz-filters[data-fold="shut"] > :not([data-keep], .viz-fold, .viz-act, .viz-filters-end, .viz-add) { display: none; }
+  .viz-filters[data-fold="shut"] > .viz-filters-end:not(:has(.k-seg, [role="status"], .viz-pick)) { display: none; }   /* a lone "Save" waits with the filters it saves */
+  .viz-filters[data-fold] { gap: 8px 6px; } .viz-filters[data-fold] > [data-keep], .viz-filters[data-fold] > [data-keep] > .viz-pick { gap: 6px; } .viz-filters[data-fold] > .viz-pick[data-keep], .viz-filters[data-fold] > [data-keep] > .viz-pick { padding-inline: 8px; } .viz-fold { padding-inline: 9px; }   /* two long ones and the button still share the line at 390 px */
+  .viz-fold[aria-expanded="true"] { border-color: var(--ink); background: var(--chip); }
+}

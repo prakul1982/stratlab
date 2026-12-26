@@ -19,7 +19,10 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${webPort}`, launchOptions: chromium ? { executablePath: chromium } : {}, screenshot: "only-on-failure" },
   projects: [
     { name: "desktop", testIgnore: /screens\.spec|(ui|busy)-lint\.spec/, use: { viewport: { width: 1440, height: 1000 } } },
-    { name: "phone", testIgnore: /screens\.spec|(ui|busy)-lint\.spec/, use: { ...devices["Pixel 7"], browserName: "chromium" } },
+    // a phone's row of filters shows two and keeps the rest behind "Filters" (FilterBar.tsx), and remembers someone who opened them: these runs are that person, so every
+    // filter is still pressed on a phone. The row as a new visitor meets it has its own test (phone-views.spec.ts) and is what ui-lint measures
+    { name: "phone", testIgnore: /screens\.spec|(ui|busy)-lint\.spec/, use: { ...devices["Pixel 7"], browserName: "chromium",
+      storageState: { cookies: [], origins: [{ origin: `http://127.0.0.1:${webPort}`, localStorage: [{ name: "stratlab.filters", value: "shown" }] }] } } },
     // every route at five screen sizes (each test makes its own browser windows at its size)
     { name: "screens", testMatch: /screens\.spec/ },
     // the layout checker (e2e/ui-lint.spec.ts): measures every route for dead space, floating controls, uneven rows... and writes a report;

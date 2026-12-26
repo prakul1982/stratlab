@@ -40,6 +40,8 @@ export type Column<R> = {
   /** With `brief`: the figure keeps its short label on the phone's first line (a day: "19 Nov 186", LIVE16A-014: Mood's breadth count on a
    *  phone said "186" with no day beside "17 Nov 75"). */
   briefLabel?: boolean;
+  /** With the table's `tap`: this figure stays on the phone row's second line; the others come with a tap on the row. */
+  line?: true;
   /** With the table's `compact`: false leaves this column off a phone's two-line row (a figure the company page has; the desktop table keeps it). */
   phone?: false;
   /** false leaves this column off when the table is narrower than a wide desktop's (under 900 px: a 1280 or 1024 screen with the menu
@@ -56,9 +58,9 @@ export type Column<R> = {
 };
 
 const info = (c: { header?: ReactNode; info?: ReactNode }) => <Info label={`About ${typeof c.header === "string" ? c.header.toLowerCase() : "this column"}`}>{c.info}</Info>;
-const cls = (c: { numeric?: boolean; wrap?: boolean; action?: boolean; lead?: boolean; up?: boolean; corner?: boolean; brief?: boolean; briefLabel?: boolean; phone?: false; narrow?: false; tight?: false }) =>
+const cls = (c: { numeric?: boolean; wrap?: boolean; action?: boolean; lead?: boolean; up?: boolean; corner?: boolean; brief?: boolean; briefLabel?: boolean; line?: true; phone?: false; narrow?: false; tight?: false }) =>
   [c.numeric && "k-num", c.wrap && "k-wrap", c.action && "k-act", c.action && c.corner && "k-corner", c.lead && "k-lead", c.up && "k-first",
-    c.brief && "k-brief", c.brief && c.briefLabel && "k-brief-label", c.phone === false && "k-phone-off", c.narrow === false && "k-narrow-off", c.tight === false && "k-tight-off"].filter(Boolean).join(" ") || undefined;
+    c.brief && "k-brief", c.brief && c.briefLabel && "k-brief-label", c.line && "k-line", c.phone === false && "k-phone-off", c.narrow === false && "k-narrow-off", c.tight === false && "k-tight-off"].filter(Boolean).join(" ") || undefined;
 
 /** A cell that says only "no figure" (a dash, or nothing): a phone card leaves it out instead of a label over a dash (LIVE4-010: every
  * Results card ended "Options imply –"). */
@@ -161,7 +163,7 @@ function markLong(b: HTMLElement) {
   for (const c of b.querySelectorAll<HTMLElement>(":scope > table > tbody > tr > td")) c.toggleAttribute("data-long", (c.textContent ?? "").trim().length > LONG_CELL);
 }
 
-export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey, empty = "Nothing to show yet.", rowAttrs, rowNote, foot, stack: stackProp, grid, pinHead, sort, scrollEnd, csv, csvInMenu, more, detail, selectAll, compact }: {
+export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey, empty = "Nothing to show yet.", rowAttrs, rowNote, foot, stack: stackProp, grid, pinHead, sort, scrollEnd, csv, csvInMenu, more, detail, selectAll, compact: compactProp, tap }: {
   label: string; columns: Column<R>[]; rows: R[]; rowKey: (row: R, index: number) => string; empty?: ReactNode;
   /** EXPORT: a "Download CSV" button over the table, the file named after this (stratlab-<name>-<today>.csv); `rows` when the file
    * holds more than the table shows now (a group showing its first 12). */
@@ -197,6 +199,9 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
    *  2,900 px of cards): the name with the `brief` figures at its right, then the other figures in one line, each after a short label; a
    *  column marked `phone: false` and a cell that is only a dash are left out. Desktop is unchanged. */
   compact?: boolean;
+  /** A phone's row is the name with its `brief` figures and the `line` figures under them (Release 249, pictures 76 to 78); a tap on it, or on the mark at its
+   *  end, opens every other figure in place, those marked `phone: false` too, and its `detail`. Desktop is unchanged. */
+  tap?: boolean;
   /** A row's details one tap away: a button at the end of the row's name opens them in a row of their own right under it, across the
    * whole table (a phone card: under the card). TABLES EVERYWHERE (owner, 4 Nov): the library's "Rules and details" under its row. */
   detail?: { label: string; render: (row: R) => ReactNode };
@@ -205,7 +210,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
    *  box sits over the cards (owner, 5 Nov: sector rotation's "Every stock" had no select all). */
   selectAll?: { on: boolean | "mixed"; set: (on: boolean) => void; label?: string };
 }) {
-  const phone = usePhone();
+  const phone = usePhone(), taps = !!tap && phone, compact = compactProp || taps;
   const columns = allColumns.filter((c) => !c.csvOnly);
   // a table that does not fit the phone is read as cards, however few its columns (a watchlist's Actions column sat off the edge); `spill` is set after
   // a first look at the drawn table
@@ -291,7 +296,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
   const sortCols = phone && !page && rows.length >= 8 ? columns.filter(canSort) : [];
   const sortBy = sortCols.length > 0 && (
     <label className="k-sort-by">
-      <span>Sort the table by</span>
+      <span className="sr-only">Sort the table by</span><span aria-hidden="true">Sort</span>
       <select data-testid="k-sort-by" className="k-input" value={auto && sortCol ? `${auto.key}:${auto.desc ? "d" : "a"}` : ""} onChange={(e) => {
         const [key, d] = e.target.value.split(":");
         setAuto(key ? { key, desc: d === "d" } : null);
@@ -331,7 +336,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
     <>
     {((file && file.rows.length > 0 && !menuCsv) || (cardsNow && selectAll && allRows.length > 0) || sortBy) && (
       <div className="k-tbl-tools">{cardsNow && allBox(true)}{sortBy}{file && file.rows.length > 0 && !menuCsv && <CsvButton name={file.name} label={label} columns={allColumns} rows={file.rows} />}</div>)}
-    <div ref={box} data-grid={grid || scrollEnd ? "" : undefined} className={`k-tbl-wrap${stack ? " stack" : ""}${stack && compact ? " compact" : ""}${stack && columns.some((c) => c.lead) ? " has-lead" : ""}${stack && columns.some((c) => c.up) ? " has-up" : ""}${columns.some((c) => c.narrow === false || c.tight === false) ? " has-narrow" : ""}${fit ? " k-fit" : ""}${pinHead ? " pinhead" : ""}`} role="region" aria-label={stack && phone ? `${label}, as cards` : `${label}, scrolls sideways`} tabIndex={0}
+    <div ref={box} data-grid={grid || scrollEnd ? "" : undefined} className={`k-tbl-wrap${stack ? " stack" : ""}${stack && compact ? " compact" : ""}${taps ? " tap" : ""}${stack && columns.some((c) => c.lead) ? " has-lead" : ""}${stack && columns.some((c) => c.up) ? " has-up" : ""}${columns.some((c) => c.narrow === false || c.tight === false) ? " has-narrow" : ""}${fit ? " k-fit" : ""}${pinHead ? " pinhead" : ""}`} role="region" aria-label={stack && phone ? `${label}, as cards` : `${label}, scrolls sideways`} tabIndex={0}
       onScroll={scrollEnd ? (e) => markScrolled(e.currentTarget) : undefined}>
       <table className="k-table" aria-label={label} role={stack ? "table" : undefined}>
         <thead>
@@ -361,14 +366,16 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
           {rows.length === 0 && <tr><td className="k-empty-row" colSpan={columns.length}>{empty}</td></tr>}
           {shown.map(({ r, i: ri }) => {
             const note = rowNote?.(r);
-            const k = rowKey(r, ri), isOpen = !!detail && openRows.has(k), did = `${uid}-d-${ri}`;
+            const k = rowKey(r, ri), isOpen = (!!detail || taps) && openRows.has(k), plain = taps && note === undefined, did = `${uid}-d-${ri}`;
             const attrs = rowAttrs?.(r) ?? {};
-            const more = detail && (
+            const more = plain ? <button type="button" className="k-tap-btn" aria-expanded={isOpen} aria-controls={isOpen && detail ? did : undefined} aria-label={`Every figure of ${cellText(columns.find((c) => c.rowHeader)?.cell(r)).split(" · ")[0] || "this row"}`} onClick={() => toggle(k)}><i aria-hidden="true" /></button> : detail && (
               <button type="button" className="k-detail-btn" aria-expanded={isOpen} aria-controls={isOpen ? did : undefined} onClick={() => toggle(k)}>
                 {detail.label}<span aria-hidden="true">{isOpen ? " ▴" : " ▾"}</span></button>);
             return (
               <Fragment key={k}>
-              <tr role={stack ? "row" : undefined} {...attrs} className={[attrs.className, isOpen && "k-open"].filter(Boolean).join(" ") || undefined}>
+              <tr role={stack ? "row" : undefined} {...attrs} className={[attrs.className, isOpen && "k-open"].filter(Boolean).join(" ") || undefined} data-shut={plain && !isOpen ? "" : undefined}
+                // the whole row is the target for a finger; its links, buttons and boxes keep their own press (the mark at its end is the keyboard's)
+                onClick={plain ? (e) => { if (!(e.target as Element).closest("a, button, input, select, label, summary, .info") && !window.getSelection()?.toString()) toggle(k); } : undefined}>
                 {columns.map((c, i) => {
                   if (note !== undefined && i > 0) return i === 1 ? <td key={c.key} colSpan={columns.length - 1} className="k-row-note">{note}</td> : null;
                   const label = c.cardLabel ?? (typeof c.header === "string" ? c.header : textOf(c.header).trim() || undefined);
@@ -380,9 +387,9 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
                     : <td key={c.key} role={stack ? "cell" : undefined} data-label={label} data-blank={blank ? "" : undefined} className={cls(c)}>{v}</td>;
                 })}
               </tr>
-              {isOpen && (
+              {isOpen && detail && (
                 <tr id={did} className={["k-detail-row", attrs.className].filter(Boolean).join(" ")} role={stack ? "row" : undefined}>
-                  <td colSpan={columns.length} role={stack ? "cell" : undefined}>{detail!.render(r)}</td>
+                  <td colSpan={columns.length} role={stack ? "cell" : undefined}>{detail.render(r)}</td>
                 </tr>
               )}
               </Fragment>
@@ -398,6 +405,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
         )}
       </table>
     </div>
+    {taps && allRows.length > 0 && <p className="k-note k-tap-note">Tap a row for every other figure.</p>}
     {!more && <ScrollNote cut={cut} />}
     {more && allRows.length > 0 && (
       <p className="k-note k-loaded" aria-live="polite" data-testid="k-loaded">

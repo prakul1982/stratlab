@@ -109,7 +109,7 @@ test("VR6-024: a phone shows twelve strategy cards, ten positions and eight divi
   const bits = read("src/components/LibraryBits.tsx");
   // (changed on purpose, site87, owner: no "Show 12 more": every strategy is drawn, the table a block sized to the screen)
   assert.doesNotMatch(bits, /const extraRow|data-testid="lib-show-more"/);
-  assert.match(read("src/pages/HoldingsPage.tsx"), /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label="Positions".*stack \/>/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
+  assert.match(read("src/pages/HoldingsPage.tsx"), /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label="Positions".*stack tap \/>/ /* (web249: a phone row opens on a tap) */);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
   const act = read("src/components/HoldingsActions.tsx");
   assert.match(act, /rows=\{data\.ahead\} rowKey=\{key\} stack \/>/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
   // (changed on purpose, site86 SCROLL: every dividend received, six rows before the table scrolls inside its card, about eight on a phone)

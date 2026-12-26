@@ -65,6 +65,8 @@ type Hold = typeof HOLD_VIEW & { p: string };
 const VIEW: Hold = { ...HOLD_VIEW, p: "1y" };
 const SHOW = [{ value: "picture", label: "Picture" }, { value: "list", label: "List" }];
 /** the columns there to be added, off until picked */
+/** On a phone the past year's line stands on the row's first line, before its value. */
+const phoneCols = (cols: Column<Row>[]): Column<Row>[] => { const year = cols.find((c) => c.key === "year"); return year ? [cols[0], { ...year, brief: true }, ...cols.slice(1).filter((c) => c !== year)] : cols; };
 const EXTRA = ["sector", "acct", "kind", "trend", "filings", "results"];
 type FactsReply = { rows: Record<string, Facts>; filings: boolean; filings_plan: string; checked: number; count: number };
 type Unmatched = { line: number | null; text: string; reason: string };
@@ -314,9 +316,9 @@ function HoldingsPageInner() {
         <div className="k-note k-clip">{r.name}</div>
         {!isUS(r) && (!r.kind || r.kind === "stock") && <SurvBadges region="IN" symbol={r.symbol} />}{!isUS(r) && r.kind === "etf" && <EtfGapBadge symbol={r.symbol} price={r.price} day={r.session} />}
       </>) },
-    { key: "value", header: "Value", numeric: true, cell: (r) => money(r.value ?? r.invested, cur(r), 0) },
+    { key: "value", header: "Value", numeric: true, brief: true, cell: (r) => money(r.value ?? r.invested, cur(r), 0) },
     // a missing figure says why, so a dash is never a puzzle (R1-053)
-    { key: "pnl", header: "Unrealised P&L", numeric: true, cell: (r) => (r.pnl == null
+    { key: "pnl", header: "Unrealised P&L", numeric: true, line: true, cell: (r) => (r.pnl == null
       ? <>–<span className="k-sub-line">{r.price == null ? "no price yet" : "no average price"}</span></>
       : <><span className={tone(r.pnl)}>{money(r.pnl, cur(r), 0)}</span><span className="k-sub-line"><Signed value={r.pnl}>{pct(r.pnl_pct)}</Signed></span></>) },
     // a price from another session (a US stock's last session, seen during India's) says which day its change is from
@@ -602,7 +604,7 @@ function HoldingsPageInner() {
               {view!.limit > 0 && rows.length >= Math.ceil(view!.limit * 0.8) && <span className="k-note" data-testid="holdings-count">{rows.length} of {view!.limit} kept</span>}
               <ColumnPick all={cols} value={f.cols} extra={EXTRA} onChange={(x) => set({ cols: x })} />
               <CsvButton name="holdings positions" label="Positions" columns={shownColumns(cols, f.cols, EXTRA)} rows={left} /></div>} />
-            {left.length ? <DataTable label="Positions" columns={shownColumns(cols, f.cols, EXTRA)} rows={left} rowKey={(r) => `${r.exchange}:${r.symbol}`} stack /> : nothing}
+            {left.length ? <DataTable label="Positions" columns={phone ? phoneCols(shownColumns(cols, f.cols, EXTRA)) : shownColumns(cols, f.cols, EXTRA)} rows={left} rowKey={(r) => `${r.exchange}:${r.symbol}`} stack tap /> : nothing}
             {facts && facts.count > facts.checked && <p className="k-note">Trend and filings are shown for the {facts.checked} largest positions.</p>}
             {/* the words Plans uses for the filings feature (DP2-009) */}
             {facts && !facts.filings && <PlanNote>Each holding's red flags, recent filings and results date are on the {facts.filings_plan} plan, with red flags across your watchlist.</PlanNote>}

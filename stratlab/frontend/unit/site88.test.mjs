@@ -67,7 +67,7 @@ test("the kit table sorts every column by default: a header button with aria-sor
   assert.match(t, /const autoOn = sort === undefined && !grid && !scrollEnd && rows\.length > 1;/);
   assert.match(t, /aria-sort=\{by \? \(on \? \(by\.desc \? "descending" : "ascending"\) : "none"\) : undefined\}/);
   assert.match(t, /<button type="button" className="k-th-hit" data-sort-key=\{c\.key\} aria-label=\{page \? headText\(c\) : `Sort \$\{headText\(c\)\}`\} onClick=\{\(\) => onSort\(c\)\} \/>/);
-  assert.match(t, /<span>Sort the table by<\/span>/);
+  assert.match(t, /<span className="sr-only">Sort the table by<\/span><span aria-hidden="true">Sort<\/span>/ /* (updated on purpose, web249 pictures 76-78: one small drop-down that says "Sort"; its name is the same) */);
   assert.match(t, /const sortCols = phone && !page && rows\.length >= 8 \? columns\.filter\(canSort\) : \[\];/);      // only a long list, only a phone
   assert.match(t, /import\("\.\.\/\.\.\/lib\/tableSort"\)/);      // loaded on the first sort, not with a page
   assert.match(t, /shown\.map\(\(\{ r, i: ri \}\) =>/);           // a row keeps its index, so its key and its open details go with it

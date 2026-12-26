@@ -1960,9 +1960,9 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .k-tap.k-th-check { margin: -9px -1px -9px -9px; vertical-align: middle; }   /* the header text then starts where the rows' names do (.rot-name: the box, then 8px) */
 .k-tbl-tools .k-select-all { margin-right: auto; min-height: 40px; flex: 1 1 auto; min-width: 0; }
 /* SORT EVERYWHERE (site88): a phone's cards sort by a small "Sort by" select over them, at the left of the tools row */
-.k-sort-by { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; min-width: 0; max-width: 22rem; font-size: 13px; color: var(--muted); }
-.k-tbl-tools > label.k-sort-by { flex: 1 1 0; white-space: normal; }
-.k-sort-by select.k-input { flex: 1 1 auto; width: 100%; height: 40px; min-width: 0; font-size: 16px; color: var(--ink); padding: 0 8px; text-overflow: ellipsis; }
+.k-sort-by { position: relative; display: inline-flex; align-items: center; margin-right: auto; padding-left: 11px; min-width: 0; max-width: 22rem; border: 1px solid var(--field-line); border-radius: 9px; font-size: 13.5px; color: var(--muted); }
+.k-tbl-tools > label.k-sort-by { flex: 0 1 auto; white-space: nowrap; }   /* one small drop-down like the filters' (Release 249), not a wide box beside two lines of words */
+.k-sort-by select.k-input { flex: 0 1 auto; width: auto; height: 40px; min-width: 0; max-width: 100%; border: 0; background-color: transparent; font-size: 16px; color: var(--ink); padding: 0 30px 0 7px; text-overflow: ellipsis; }
 .k-select-all + .k-sort-by { margin-right: 0; }
 .k-tbl-tools > :not(.k-select-all) { flex: none; white-space: nowrap; }   /* the CSV button keeps its one line beside a long "select all" */   /* its own row above the table: at -4px it sat on the table's top edge (owner, 5 Nov) */
 .k-tbl-wrap { position: relative; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 12px;   /* overflow-y: with overflow-x auto it computed to auto too, and a 1px spill drew a vertical scrollbar beside the screener's filters (owner, 5 Nov) */
@@ -2111,6 +2111,22 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
   .k-tbl-wrap.stack.compact .k-table td.k-phone-off { display: none; }
   .k-tbl-wrap.stack.compact .k-table td.k-wrap { flex: 1 1 auto; min-width: 0; white-space: normal; }   /* a column of words (an event's details) may wrap, and takes the rest of its line */
   .k-tbl-wrap.stack.compact .k-table td.k-act, .k-tbl-wrap.stack.compact .k-table td.k-row-note, .k-tbl-wrap.stack.compact .k-table td.k-empty-row { flex: 1 1 100%; white-space: normal; }
+  /* `tap` (DataTable): the row keeps its two lines until it is pressed, with room at its end for the mark that says so */
+  .k-tbl-wrap.stack.tap .k-table tbody tr:not(.k-detail-row) { position: relative; padding-right: 26px; cursor: pointer; }
+  .k-tbl-wrap.stack.tap .k-table tr[data-shut] > td:not(.k-brief, .k-line) { display: none; }
+  .k-tbl-wrap.stack.tap .k-table tr.k-open > td.k-phone-off:not([data-blank]) { display: block; }
+  .k-tbl-wrap.stack.tap .k-table tr.k-open::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
+  .k-tbl-wrap.stack.tap .k-table tr.k-open > td:not(.k-brief, .k-line) { order: 2; }
+  .k-tbl-wrap.stack.tap .k-table tr.k-open { border-bottom: 1px solid var(--line); }
+  .k-tbl-wrap.stack.tap .k-table td .k-sub-line { display: inline; margin-left: 5px; }
+  .k-tbl-wrap.stack.tap .k-table td.k-brief .k-sub-line { display: block; margin-left: 0; }
+  .k-tbl-wrap.stack.tap .k-table tr.k-detail-row > td .k-sub-line { display: block; margin-left: 0; }
+  .k-tap-btn { position: absolute; top: 0; right: -10px; display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .k-tap-btn > i { width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+  .k-tap-btn[aria-expanded="true"] > i { margin-top: 4px; transform: rotate(225deg); }
+  .k-tbl-wrap.stack.tap .k-table tbody th { position: static; } .k-tbl-wrap.stack.tap .k-table tbody th .k-clip { white-space: normal; overflow: visible; }
+  .k-tbl-wrap.stack.tap .k-table tbody th > a > .k-sub-line { display: block; }
+  .k-tap-note { margin-top: 0; }
   /* a heat cell fills a table cell edge to edge; on a card it is a chip that stays inside its figure (R88-003) */
   .k-tbl-wrap.stack .inv-heat-cell { display: inline-block; margin: 0; padding: 2px 8px; border-radius: 6px; }
 }

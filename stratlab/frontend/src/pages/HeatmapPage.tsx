@@ -163,16 +163,16 @@ export function HeatmapPage() {
   const change = (i: number): Col => ({ key: `d${i}`, header: names[i], numeric: true, sortable: true, brief: i === pi, phone: i === pi ? undefined : false, get: (t) => t.r[i] ?? null, cell: (t) => <Signed value={t.r[i] ?? null} fmt={(x) => pct(x, 2)} />,
     csv: (t) => t.r[i] ?? null, csvHeader: `${names[i]} (%)` });
   const cols: Col[] = [
-    { key: "n", header: "Company", rowHeader: true, wrap: true, sortable: true, get: (t) => t.s, csv: (t) => t.n, cell: (t) => <Link className="link" to={href(t)}><b>{t.s}</b> <span className="k-muted">{t.n}</span></Link> },
+    { key: "n", header: "Company", rowHeader: true, wrap: true, sortable: true, get: (t) => t.s, csv: (t) => t.n, cell: (t) => <Link className="link" to={href(t)}><b>{t.s}</b> <span className={phone ? "k-sub-line k-muted" : "k-muted"}>{t.n}</span></Link> },
     { key: "sym", header: "Symbol", csvOnly: true, get: (t) => t.s, cell: (t) => t.s, csv: (t) => t.s },
     ...(cos ? [{ key: "lay", header: "Layer", wrap: true, narrow: false, sortable: true, get: (t: Tile) => t.layer ?? null, csv: (t: Tile) => t.layer ?? null, cell: (t: Tile) => t.layer ?? "–" } as Col] : []),
     { key: "g", header: "Sector", wrap: true, narrow: false, sortable: true, get: (t) => t.sec, csv: (t) => t.sec, cell: (t) => t.sec ?? "–" },
     { key: "ind", header: "Industry", wrap: true, phone: false, sortable: true, get: (t) => t.ind, csv: (t) => t.ind, cell: (t) => t.ind ?? "–" },
-    { key: "px", header: priceLabel, numeric: true, sortable: true, get: (t) => t.px, csv: (t) => t.px, csvHeader: `${priceLabel} (${ccy})`, cell: (t) => (t.px == null ? "–" : price(t.px, ccy)) },
+    { key: "px", header: priceLabel, line: true, numeric: true, sortable: true, get: (t) => t.px, csv: (t) => t.px, csvHeader: `${priceLabel} (${ccy})`, cell: (t) => (t.px == null ? "–" : price(t.px, ccy)) },
     change(pi),
     { key: "vs", header: "Less the index", numeric: true, sortable: true, get: (t) => colorValue(t, "vs", over, index), csv: (t) => colorValue(t, "vs", over, index), csvHeader: `Less the index, ${said} (points)`,
       cell: (t) => { const x = colorValue(t, "vs", over, index); return <Signed value={x}>{figureText(x, "vs")}</Signed>; } },
-    { key: "cap", header: "Market value", numeric: true, sortable: true, get: (t) => t.cap, csv: (t) => t.cap, csvHeader: `Market value (${view?.cap_unit ?? ""})`, cell: (t) => capText(t.cap) },
+    { key: "cap", header: "Market value", line: true, numeric: true, sortable: true, get: (t) => t.cap, csv: (t) => t.cap, csvHeader: `Market value (${view?.cap_unit ?? ""})`, cell: (t) => capText(t.cap) },
     { key: "tv", header: "Value traded", numeric: true, sortable: true, get: (t) => t.tv, csv: (t) => t.tv, csvHeader: `Value traded (${ccy})`, cell: (t) => (t.tv == null ? "–" : bigMoney(t.tv, ccy)) },
     { key: "vol", header: "Volume vs average", numeric: true, sortable: true, get: (t) => t.vx, csv: (t) => t.vx, csvHeader: "Volume vs 20-day average (×)", cell: (t) => figureText(t.vx, "volume") },
     ...names.map((_, i) => i).filter((i) => i !== pi).map(change),
@@ -263,7 +263,7 @@ export function HeatmapPage() {
                     {phone && <div className="viz-filters"><Pick label="Sort by" value={`${by.key}:${sort.desc ? "d" : "a"}`} onChange={(x) => { const [key, d] = x.split(":"); setSort({ key, desc: d === "d" }); }} testId="hm-sort"
                       options={cols.filter((c) => c.sortable).flatMap((c) => [true, false].map((d) => ({ value: `${c.key}:${d ? "d" : "a"}`, label: `${String(c.header)}, ${c.numeric ? (d ? "high to low" : "low to high") : d ? "Z to A" : "A to Z"}` })))} /></div>}
                     <ReportScope section={`Heatmap: ${name}`} source={view.live && line ? `Daily closing prices brought to the ${line.source}` : `Daily closing prices${asOf ? `, the latest ${asOf}` : ""}`}>
-                      <DataTable label={`${name}: every company`} columns={phone ? cols : drawnCols} rows={rows.slice(0, drawn)} rowKey={(t) => t.s} stack compact
+                      <DataTable label={`${name}: every company`} columns={phone ? cols : drawnCols} rows={rows.slice(0, drawn)} rowKey={(t) => t.s} stack compact tap
                         sort={{ key: by.key, desc: sort.desc, onSort: (k) => setSort((s) => ({ key: k, desc: s.key === k ? !s.desc : !!cols.find((c) => c.key === k)?.numeric })) }}
                         more={rows.length > STEP ? { total: rows.length, load: () => setDrawn((n) => n + STEP), noun: "companies" } : undefined}
                         empty="No company matches what you typed." />

@@ -53,13 +53,13 @@ export function PartByPart({ r, dive, prices, region, theme }: { r: SectorAI; di
   const columns: Column<PartRow>[] = [
     { key: "name", header: "Company", rowHeader: true, wrap: true, sortable: true, sortValue: (c) => filerName(c.name), csv: (c) => filerName(c.name), cell: (c) => <Link className="link" to={`/research/${region}/${encodeURIComponent(c.symbol)}`}><b>{filerName(c.name)}</b></Link> },
     { key: "sym", header: "Symbol", csvOnly: true, cell: (c) => c.symbol, csv: (c) => c.symbol },
-    { key: "part", header: "Part", wrap: true, sortable: true, sortValue: (c) => c.part, cell: (c) => c.part },
+    { key: "part", header: "Part", line: true, wrap: true, sortable: true, sortValue: (c) => c.part, cell: (c) => c.part },
     co("rev", "Revenue", (c) => c.revenue, (c) => num(c.revenue, (x) => amount(x, region)), { csvHeader: `Revenue (${unit})`, brief: true }),
     co("ebitda", "EBITDA margin", (c) => valueOf(c, "margin"), (c) => (c.nm?.includes("ebitda") ? "n.m." : num(c.ebitda, (x) => `${x.toFixed(c.ebitda_dp ?? 1)}%`)), { csvHeader: "EBITDA margin (%)" }),
     co("net", "Net margin", (c) => (c.nm?.includes("net") ? null : c.net), (c) => (c.nm?.includes("net") ? "n.m." : num(c.net, (x) => `${x.toFixed(1)}%`)), { csvHeader: "Net margin (%)" }),
     co("roce", "ROCE", (c) => c.roce, (c) => num(c.roce, (x) => `${x.toFixed(1)}%`), { csvHeader: "ROCE (%)" }),
     co("pe", "P/E", (c) => c.pe, (c) => num(c.pe, times)),
-    co("cap", "Market value", (c) => c.cap, (c) => num(c.cap, (x) => amount(x, region)), { csvHeader: `Market value (${unit})` }),
+    co("cap", "Market value", (c) => c.cap, (c) => num(c.cap, (x) => amount(x, region)), { line: true, csvHeader: `Market value (${unit})` }),
     move("y1", "1 year", "1Y", true),
     co("growth", "Revenue growth", (c) => c.sales_1y, (c) => <Signed value={c.sales_1y} fmt={(x) => pct(x, 1)} />, { csvHeader: "Revenue growth (%)" }),
     co("debt", "Debt to equity", (c) => c.debt_equity, (c) => num(c.debt_equity, SAY.debt)),
@@ -108,7 +108,7 @@ export function PartByPart({ r, dive, prices, region, theme }: { r: SectorAI; di
       <Behind page="theme" rows={[
         rows.length > 0 && { id: "theme-companies", testId: "theme-companies", name: listName, count: rows.length, what: "part, revenue, margins, ROCE, P/E, market value, 1 year", csv: file ? { name: `theme ${theme} ${region} companies in this view`, label: "The theme's companies in this view", columns: shown, rows } : null,
           body: () => (<BehindPart label={listName} tools={<ColumnPick all={columns} value={v.pcols} extra={EXTRA} onChange={(pcols) => set({ pcols })} />}>
-            <DataTable label="The theme's companies and their figures" rows={rows} rowKey={(c) => c.symbol} stack empty="No company matches these filters." columns={shown} /></BehindPart>) },
+            <DataTable label="The theme's companies and their figures" rows={rows} rowKey={(c) => c.symbol} stack tap empty="No company matches these filters." columns={shown} /></BehindPart>) },
         { id: "theme-parts-made", name: "How these figures are made", what: "which companies are counted, the year, and what the colours hold them against", body: () => (<HowMade>
           <p className="k-note">Every company the theme counts is drawn once, in the part most of its business is in. Margins, growth, ROCE and debt are from its latest full year filed{year ? `, for most the year to ${year}` : ""}{all.some((c) => c.year !== year) ? "; the Figures for column has each one's own" : ""}. Market value and P/E are at the last close.</p>
           <p className="k-note">The year's price change is held against the {index}. "The latest year only" leaves out a company whose last filed year is a year or more behind the newest here{all.some((c) => isLate(c.year, null)) ? ", or that has no year" : ""}.</p>
