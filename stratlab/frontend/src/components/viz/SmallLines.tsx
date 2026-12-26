@@ -5,6 +5,8 @@ import "./smalllines.css";
 
 export interface LineBox { id: string; name: string; /** what it is doing, under its name */ sub?: ReactNode; to: string; /** its own line, and the one it is set against */ own: number[]; against?: number[] | null;
   /** where its line began: a level drawn across when nothing is set against it */ base?: number; figure: string; tone?: "up" | "down"; /** the other line's figure, or why there is none */ beside?: string; /** both lines in words */ says: string; marks?: ReactNode }
+/** One line against another, as small as its box: what a page's own rows draw beside their words (an idea against holding). `shade`: the point it stands on a tint from. */
+export type PairOf = Pick<LineBox, "own" | "against" | "base" | "says"> & { shade?: number | null };
 
 /** Small boxes side by side, a thing in each: its line in blue against a quiet one (a session against holding its share, an idea against holding), its figure and the other's
  * under it. A box opens the thing. Each box has its own scale, so its two lines fill it. */
@@ -24,7 +26,7 @@ export function SmallLines({ boxes, label, testId = "small-lines" }: { boxes: Li
         </li>))}
     </ul>);
 }
-function Pair({ b }: { b: LineBox }) {
+export function Pair({ b }: { b: PairOf }) {
   const [ref, { w, h }] = useSize<HTMLSpanElement>();
   const d = useMemo(() => {
     const all = [...b.own, ...(b.against ?? []), ...(b.base == null ? [] : [b.base])];
@@ -38,6 +40,7 @@ function Pair({ b }: { b: LineBox }) {
   return (
     <span className="viz-sl-p" ref={ref}>
       {d ? <svg width={w} height={h} role="img" aria-label={b.says}>
+        {b.shade != null && b.shade > 0 && b.shade < b.own.length - 1 && (() => { const x = b.shade / (b.own.length - 1) * (w - 4) + 2; return <rect className="viz-sl-t" x={x} y="0" width={w - x} height={h} />; })()}
         {d.base != null && <line x1="0" x2={w} y1={d.base} y2={d.base} />}
         {d.against && <path className="viz-sl-g" d={d.against} />}
         <path className="viz-sl-l" d={d.own} />

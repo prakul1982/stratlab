@@ -92,10 +92,10 @@ test("owner, 5 Nov / 7 Nov: More you can do is one fold, open by default, that s
 test("VR1-030: the notebooks fill the width as one table, the pin is an icon in the row's corner", () => {
   const tcss = read("src/pages/trade/trade.css");
   assert.doesNotMatch(tcss, /\.nb-cards/);
-  const home = read("src/pages/Home.tsx");
-  assert.match(home, /\{ key: "pin", header: "", action: true, corner: true, cell: \(n\) => \(/);
+  const home = read("src/pages/NotebooksPage.tsx");                      // (web249: the notebooks have a page file of their own)
+  assert.match(home, /\{ key: "pin", header: "", action: true, corner: true, cell: \(x\) => \(/);
   assert.doesNotMatch(home, /<TileGrid className="k-cards nb-cards">/);
-  assert.doesNotMatch(home, /\{n\.pinned \? "Pinned" : "Pin"\}<\/span>/);
+  assert.doesNotMatch(home, /\{x\.pinned \? "Pinned" : "Pin"\}<\/span>/);
 });
 
 test("VR1-040, VR1-041, VR1-042: /new has the app's column, one numbered list, and its hint behind the (i)", () => {
@@ -138,9 +138,9 @@ test("VR1-060, VR1-061, VR1-063, VR1-064, VR1-065: the experiment page's layout"
   assert.match(page, /header: "Part", cell: \(t: Trade\) => \(t\.part === "unseen" \? "Unseen" : "Built on"\)/);     // in words, a column of its own
   assert.match(page, /data-testid="unseen-legend"/);
   assert.doesNotMatch(page, /<span className="k-sub-line">Unseen part<\/span>/);
-  const tcss = read("src/pages/trade/trade.css");
-  assert.match(tcss, /\.k-verdict-hero > \.k-card \{ flex: none; width: 290px;/);
-  assert.match(tcss, /\.k-verdict-hero \.k-card-titlerow > \.verdict-head \{ display: inline;/);
+  // (updated on purpose, web249: the evidence card beside the headline is a line over the four checks, its words on one line with the (i) after them)
+  assert.match(read("src/components/test/FourChecks.tsx"), /<span className="k-note">\{checksLine\(v\.passed, v\.total\)\}<\/span><Info label="About the strength of evidence">/);
+  assert.match(read("src/components/test/runpicture.css"), /\.rp-strength \{ display: inline-flex; align-items: center;/);
   const cmp = read("src/pages/CompareExperiments.tsx");
   assert.match(cmp, /<Card label="Pick two runs">\s*\{selects\}\s*<div className="k-stack k-tight" data-testid="what-changed">/);   // LIVE1A-009: one card
 });

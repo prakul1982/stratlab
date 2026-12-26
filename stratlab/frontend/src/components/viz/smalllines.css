@@ -9,6 +9,7 @@
 .viz-sl-s { font-size: 13px; line-height: 1.4; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viz-sl-p { display: block; position: relative; height: 78px; margin: 9px 0 6px; min-width: 0; }
 .viz-sl-p > svg { position: absolute; inset: 0; display: block; }
+.viz-sl-t { fill: var(--line); opacity: .55; }
 .viz-sl-p line { stroke: var(--dash); stroke-dasharray: 3 4; }
 .viz-sl-l, .viz-sl-g { fill: none; stroke: var(--series-1); stroke-width: 1.9; stroke-linejoin: round; } .viz-sl-g { stroke: var(--dash); stroke-width: 1.5; }
 .viz-sl-w { position: absolute; inset: 0; display: grid; align-items: center; font-size: 13px; line-height: 1.4; color: var(--muted); white-space: normal; }

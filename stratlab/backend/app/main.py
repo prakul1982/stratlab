@@ -2350,7 +2350,7 @@ def get_notebook(profile, nid: str) -> dict:
 
 
 def save_notebook(profile, nb: dict) -> dict:
-    body = {k: nb.get(k) for k in ("kind", "question", "notes", "strategy", "instrument", "experiments", "summary", "pinned", "group", "gaps", "next_v")}
+    body = {k: nb.get(k) for k in ("kind", "question", "notes", "strategy", "instrument", "experiments", "summary", "pinned", "group", "gaps", "next_v", "folder")}
     body["kind"] = "notebook"
     body["tf"] = (nb.get("strategy") or {}).get("tf")
     inst = nb.get("instrument") or {}
@@ -2387,13 +2387,19 @@ def list_notebooks(profile=Depends(current_profile)):
             r.update({"question": r.get("name"), "summary": research.summary([]),
                       "instrument": {"id": f"IN:{r['instrument_token']}"} if r.get("instrument_token") else None})
         row = {**{k: r.get(k) for k in ("id", "name", "question", "instrument", "summary", "updated_at", "tf")},
-               "pinned": r.get("pinned") in (True, "true")}
+               "pinned": r.get("pinned") in (True, "true"), "folder": r.get("folder") or None}
         g = r.get("group")
         if isinstance(g, dict) and g.get("members"):
             row["instrument"] = {"id": f"GROUP:{g.get('id')}", "symbol": f"{g.get('name')} ({len(g['members'])})", "market": g.get("market"), "type": "GROUP"}
         out.append(row)
     out.sort(key=lambda n: not n["pinned"])      # pinned first, most recent first within each group
     return out
+
+
+@app.get("/notebooks/lines")
+def notebook_lines(profile=Depends(current_profile)):
+    """Each notebook's last run drawn small: its line and buying and holding's in percent, its figures and its four checks (GET /notebooks has the rest)."""
+    return {"runs": {r["id"]: x for r in db.list_notebook_runs(profile["id"]) if (x := research.small_run(r))}}
 
 
 def unique_name(profile, name: str) -> str:
@@ -2478,6 +2484,8 @@ def update_notebook(nid: str, req: NotebookReq, profile=Depends(current_profile)
         nb["instrument"] = instrument_summary(req.instrument or None, req.currency)
     if req.pinned is not None:
         nb["pinned"] = req.pinned
+    if req.folder is not None:
+        nb["folder"] = " ".join(req.folder.split()) or None
     if req.instrument is not None or req.clearGroup:
         nb.pop("group", None)                 # picking one instrument replaces a group
     if req.group is not None:
@@ -2509,7 +2517,7 @@ def duplicate_notebook(nid: str, profile=Depends(current_profile)):
     copy = {"name": f"{nb.get('name') or 'Notebook'} (copy)"[:80], "question": nb.get("question") or "",
             "notes": nb.get("notes") or "", "strategy": nb.get("strategy"), "instrument": nb.get("instrument"),
             "experiments": [], "summary": research.summary([])}
-    for k in ("group", "gaps"):
+    for k in ("group", "gaps", "folder"):
         if nb.get(k):
             copy[k] = nb[k]
     return ok(save_notebook(profile, copy))

@@ -350,8 +350,16 @@ def list_notebook_rows(user_id: str) -> list[dict]:
     """Notebook list without the (large) experiment history."""
     return (sb().table("strategies")
             .select("id,name,instrument_token,updated_at,kind:body->>kind,question:body->>question,"
-                    "instrument:body->instrument,summary:body->summary,tf:body->>tf,pinned:body->>pinned,group:body->group")
+                    "instrument:body->instrument,summary:body->summary,tf:body->>tf,pinned:body->>pinned,group:body->group,folder:body->>folder")
             .eq("user_id", user_id).order("updated_at", desc=True).execute().data)
+
+
+def list_notebook_runs(user_id: str) -> list[dict]:
+    """Each notebook's last run as its small picture needs it: the lines, the figures and the checks, without its trades, its costs or the runs before it.
+    The hundred changed last, newest first."""
+    last = "body->experiments->-1->"
+    return (sb().table("strategies").select("id," + ",".join(f"{k}:{last}{k}" for k in ("v", "series", "stats", "verdict")))
+            .eq("user_id", user_id).order("updated_at", desc=True).limit(100).execute().data)
 
 
 def has_strategy(user_id: str) -> bool:
