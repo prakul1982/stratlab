@@ -8,6 +8,10 @@ const admin = { Authorization: "Bearer admin-token" };
 const session = { access_token: "admin-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
   refresh_token: "r", user: { id: "u-admin", aud: "authenticated", email: "owner@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } };
 
+// Admin's pages with a layout of their own; ui-lint reads every one of its pages
+const ADMIN = ["people/users", "people/invites", "people/tests", "money/payments", "money/offers", "money/prices", "posts/signup", "posts/linkedin", "posts/blog", "data/jobs", "data/sources", "data/holidays", "data/updates",
+  "decks/ask", "decks/results", "checks/market", "checks/rules", "system/ai", "system/services", "system/memory"].map((p) => `/admin/${p}`);
+
 const SIZES = [
   { name: "small phone 320x568", width: 320, height: 568, touch: true, theme: "light" },
   { name: "phone 360x780", width: 360, height: 780, touch: true, theme: "dark" },
@@ -44,7 +48,7 @@ async function seed(request: import("@playwright/test").APIRequestContext) {
   const paper = await post("/live/sessions", { strategy: EMA, instrument: "CRYPTO:BTC-USD" });
   const card = await post("/cards/company/IN/RELIANCE", {});
   const app = ["/", "/trade", "/invest", "/money", "/notebooks", "/new", `/n/${nb.id}`, `/n/${nb.id}/market`, `/n/${nb.id}/compare`, `/n/${nb.id}/e/1`, "/import",
-    "/library", "/options", "/trade/positioning", "/paper", `/paper/${paper.id}`, "/plans", "/account", "/settings", "/settings#experience", "/settings#accounts", "/settings#family", "/settings#check", "/assistant", "/app", "/invite", "/admin", "/admin/users", "/admin/money", "/admin/data", "/admin/quality", "/admin/system", "/admin/social", "/admin/emails", "/admin/library", "/admin/engines", "/admin/feedback", "/admin/emails/market_in", "/admin?tab=services", "/news", "/holdings", "/tax-report", "/money/net-worth", "/money/mutual-funds", "/money/tax-tools", "/money/calendar", "/alerts", "/research", "/research/themes", "/research/pulse",
+    "/library", "/options", "/trade/positioning", "/paper", `/paper/${paper.id}`, "/plans", "/account", "/settings", "/settings#experience", "/settings#accounts", "/settings#family", "/settings#check", "/assistant", "/app", "/invite", "/admin", ...ADMIN, "/admin/posts/emails/market_in", "/admin?tab=services", "/news", "/holdings", "/tax-report", "/money/net-worth", "/money/mutual-funds", "/money/tax-tools", "/money/calendar", "/alerts", "/research", "/research/themes", "/research/pulse",
     "/research/compare", "/research/watchlist", "/research/scan", "/research/scan?scan=high52", "/research/filings?view=all", "/research/filings?region=US&view=all", "/invest/holders?region=US", "/research/screens", "/research/screens?view=formula", "/research/rotation", "/research/filings", "/invest/breadth", "/invest/etf-gaps",
     "/invest/funds", "/invest/funds/parag-parikh-flexi-cap-fund",          // feat207mf
     "/research/results", "/research/investor", "/research/IN/RELIANCE", "/research/US/AAPL", "/research/IN/RELIANCE/deep",

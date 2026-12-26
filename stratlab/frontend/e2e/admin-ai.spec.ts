@@ -103,7 +103,7 @@ test("admin: the AI panel shows each provider's models, quota and routing, and p
       : path === "/admin/ai/rerank" ? { ...v, started: ["groq", "mistral"], undo: { groq: { order: ["llama-3.3-70b-versatile"], ranked_at: 1, rank_error: null } } } : v;
     await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(out) });
   });
-  const errors = await open(page, "/admin/system", "Who is asked, in order");
+  const errors = await open(page, "/admin/system/ai", "Who is asked, in order");
   const panel = page.locator("section[aria-label='AI']");
   const groq = panel.locator(".ai-provider", { hasText: "Groq" });
   // each provider is one line until opened (DJ-036)
@@ -184,7 +184,7 @@ test("admin: the AI panel shows each provider's models, quota and routing, and p
 });
 
 test("admin: with no AI keys, the panel says so and lists every free provider with where to get a key", async ({ page }, info) => {
-  const errors = await open(page, "/admin/system", "Quickest to set up");
+  const errors = await open(page, "/admin/system/ai", "Quickest to set up");
   const panel = page.locator("section[aria-label='AI']");
   await expect(panel.getByText("No AI keys yet")).toBeVisible();
   await expect(panel.getByText("GROQ_API_KEY")).toBeVisible();

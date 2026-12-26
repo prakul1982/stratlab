@@ -237,7 +237,7 @@ test("R4-021: a lending title does not repeat its field, the ETF placeholder fit
     await expect(unders.first()).toBeVisible({ timeout: 30_000 });
     for (const b of await unders.all()) { const r = (await b.boundingBox())!; expect(r.x + r.width, "an underlying chip runs off the screen").toBeLessThanOrEqual(vw); }
     await page.goto("/admin");
-    const tabs = page.getByRole("navigation", { name: "Admin sections" }).getByRole("link");
+    const tabs = page.getByRole("navigation", { name: "Admin pages" }).getByRole("link");
     await expect(tabs.first()).toBeVisible({ timeout: 30_000 });
     for (const t of await tabs.all()) { const r = (await t.boundingBox())!; expect(r.x + r.width, "an admin tab runs off the screen").toBeLessThanOrEqual(vw); }
     await noSideways(page);

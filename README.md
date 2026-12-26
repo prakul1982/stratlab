@@ -268,7 +268,7 @@ The tests run on synthetic data only. The layout checker is described in **[docs
 Every pull request runs the backend tests, the frontend build, the browser tests (in six parts) and the layout checker on
 GitHub Actions, and merges once they all pass. The merged build then deploys by itself: the backend is built from its
 `Dockerfile` (Python and PyPI packages only) on Railway, and the frontend is built by Vite and served by Vercel. After a
-deploy, Admin → System → **Check every feature** runs every feature against the live site.
+deploy, Admin → Checks → **Every feature** runs every feature against the live site.
 
 ## What's new
 
