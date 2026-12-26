@@ -5,7 +5,7 @@ import { asOf, writtenAt, marketTz } from "./format";
 import { amount } from "./themeFormat";
 import type { Region, SectorAI } from "./research";
 
-export type SavedKind = "theme" | "filings" | "company_ai" | "compare" | "deep_dive" | "docs";
+export type SavedKind = "theme" | "filings" | "company_ai" | "compare" | "deep_dive" | "docs" | "futures";
 export interface Snap { rows: Record<string, [string, number | null]>; figures: Record<string, number | null> }
 export interface SavedItem {
   id: string; kind: SavedKind; kind_label: string; name: string; params: Record<string, string>;
@@ -32,6 +32,7 @@ export function savedUrl(item: Pick<SavedItem, "kind" | "params">): string {
     case "theme": return `/research/themes${q(["region", "q"])}${p.view ? `&${p.view}` : ""}`;      // web246: a saved view of the theme opens as it was set
     case "filings": return `/research/filings${q(["region", "view", "flag", "range", "frm", "to", "q", "sev", "band", "sector"])}`;
     case "docs": return `/research/search${q(["q", "region", "symbols", "sector", "kind", "theme", "from", "to", "match"])}`;
+    case "futures": return `/trade/positioning/stocks${q(["b", "m", "sector", "month", "ban", "q", "pc", "oc", "r", "ba", "days"])}`;
     case "company_ai": return `/research/${seg(p.region)}/${seg(p.symbol)}`;
     case "deep_dive": return `/research/${seg(p.region)}/${seg(p.symbol)}/deep`;
     case "compare": return `/research/compare${q(["region", "a", "b"])}`;
@@ -82,7 +83,7 @@ export const readSnap = (writtenSeconds: number | null | undefined): Snap => ({ 
 
 const FIGURE_NAMES: Record<string, string> = {
   companies: "Companies", market_value: "Market value of the companies", added: "Companies added from other industries",
-  filings: "Filings", documents: "Documents with the words", written: "Read written",
+  filings: "Filings", documents: "Documents with the words", stocks: "Stocks", written: "Read written",
 };
 export const figureName = (name: string) => FIGURE_NAMES[name] ?? name.replace(/_/g, " ");
 

@@ -4,6 +4,7 @@
 .viz-scatter text { fill: var(--muted); font: 400 12.5px var(--sans); }
 .viz-scatter text.viz-name { fill: var(--ink); font-weight: 500; font-size: 12px; pointer-events: none; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 .viz-scatter text.viz-strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
+.viz-scatter text.viz-corner { fill: var(--ink-2); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; pointer-events: none; }
 .viz-scatter .viz-tip strong { font-weight: 600; color: var(--ink); }
 .viz-grid { stroke: var(--line); } .viz-zero { stroke: var(--line-2); }
 .viz-pt { fill: var(--blue); fill-opacity: .72; cursor: pointer; }

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { clearFilters, typeCustom } from "./calm-kit";
 
 // The per-stock desks on desktop and phone: stock futures (a Positioning tab), stock lending fees and margin funding
 // (with the MTF cost calculator). The fake world's exchange files are made up (backend/tests/fake_stock_desks.py):
@@ -66,13 +67,32 @@ test("stock futures: every F&O stock's buildup, rollover, basis and MWPL use, an
   await expect(page.getByRole("radiogroup", { name: "Positioning view" }).getByRole("radio", { name: "Index and participants" })).toBeVisible();
   await expect(page.getByTestId("sf-status")).toContainText("trading days of history");
 
-  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: /^MWPL 80%\+/ }).click();
+  // (updated on purpose, web249: the six groups are the Buildup, Limit used and Expiry drop-downs, and any column sorts by its header)
+  await page.getByTestId("sf-m").selectOption("80");
   await expect(table.locator("tr[data-stock=SAIL], tr[data-stock=AMBUJACEM]")).not.toHaveCount(0);
   await expect(table.locator("tr[data-stock=RELIANCE]")).toHaveCount(0);
-  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: /^All/ }).click();
-  await page.getByLabel("Sort by").selectOption("m");
-  await expect(rows.first()).toHaveAttribute("data-stock", "AMBUJACEM");
+  await page.getByTestId("sf-m").selectOption("");
+  await page.getByTestId("sf-b").selectOption("LB");
+  await expect(table.locator("tr[data-stock=RELIANCE]")).toBeVisible();
+  await expect(table.locator("tr[data-stock=AMBUJACEM]")).toHaveCount(0);
+  await clearFilters(page);
+  await expect(rows).toHaveCount(9);
+  if (!phone) { await table.getByRole("button", { name: "Sort Limit used" }).click(); await expect(rows.first()).toHaveAttribute("data-stock", "AMBUJACEM"); }
 
+  // the picture: a circle a stock, its axes the reader's, one month's open interest instead of all, and a filter set saved
+  const dots = page.getByTestId("sf-scatter");
+  await expect(dots).toHaveAttribute("data-n", "9");
+  await page.getByTestId("sf-across").selectOption("r");
+  await expect(page.getByRole("heading", { name: "Later months against open interest change" })).toBeVisible();
+  await page.getByTestId("sf-across").selectOption("pc");
+  await typeCustom(page, "sf-m", "95", "");
+  await expect(rows).toHaveCount(1);
+  await page.getByTestId("save-search").click();
+  await expect(page.getByTestId("saved-mark")).toBeVisible();
+  await clearFilters(page);
+  await page.getByTestId("sf-month").selectOption("next");
+  await expect(page.getByTestId("sf-picture")).toContainText("Open interest in the next month");
+  await clearFilters(page);
   await table.getByRole("link", { name: "RELIANCE" }).click();
   await expect(page).toHaveURL(/s=RELIANCE/);
   const panel = page.locator("#sf-detail");

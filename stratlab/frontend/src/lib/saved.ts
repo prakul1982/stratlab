@@ -6,6 +6,8 @@ import { api } from "./api";
 import { useApp } from "./app";
 import { researchApi, type Region } from "./research";
 import { apiPath, readQuery } from "./docSearch";
+import { futFrom, futSnap, inMonth, keptFut } from "./futView";
+import { desksApi } from "./stockDesks";
 import { docsSnap, filingsSnap, readSnap, themeReady, themeSnap, type Changes, type FilingsOut, type SavedItem, type SavedKind, type Snap } from "./savedSnap";
 
 export type { SavedItem, SavedKind, Snap, Changes } from "./savedSnap";
@@ -94,6 +96,7 @@ export async function readSaved(item: Pick<SavedItem, "kind" | "params">, every 
       const free = !(await api<{ limits: { filters: boolean } }>("/research/docs/status")).limits.filters;
       return docsSnap(await api<{ total: number }>(apiPath(readQuery(new URLSearchParams(p)), !free)));
     }
+    case "futures": return futSnap(keptFut(inMonth((await desksApi.futures()).rows, p.month ?? ""), futFrom(p)));
     case "company_ai": return readSnap((await researchApi.companyAI(region, p.symbol)).generated_at);
     case "compare": return readSnap((await researchApi.compare(region, p.a, p.b)).ai?.generated_at ?? null);
     case "deep_dive": return null;
