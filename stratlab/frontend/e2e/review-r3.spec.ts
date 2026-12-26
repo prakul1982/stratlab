@@ -32,7 +32,7 @@ test("a company page is about its own company, in one unit, and says when its pr
   // (changed on purpose, web246: the overview's parts are tabs, so each is opened and read in turn)
   for (const [tab, holds] of [["Key numbers", "Who owns it"], ["Price chart", "Daily"], ["What they do", "What they do"], ["News", "TCS shares"], ["Sales and profit", "Sales and profit, by year"]]) {
     await page.getByRole("tab", { name: tab }).click();
-    await expect(page.getByRole("tabpanel").filter({ visible: true })).toContainText(holds, { timeout: 30_000 });
+    await expect(page.getByRole("tabpanel").filter({ visible: true }).first()).toContainText(holds, { timeout: 30_000 });
     const text = await main.evaluate((m) => { const c = m.cloneNode(true) as HTMLElement; c.querySelector("#customers-suppliers")?.remove(); return c.textContent ?? ""; });
     expect(text, `another company's text on TCS's page (${tab})`).not.toMatch(/Reliance|Jio|hydrocarbon/);
   }

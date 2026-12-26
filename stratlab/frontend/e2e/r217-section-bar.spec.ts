@@ -54,7 +54,8 @@ test("a laptop: one line of groups that stays at the top, opens a menu, goes to 
   await page.evaluate((y) => window.scrollTo(0, y), y0 + 300);
   await expect(bar).toHaveAttribute("data-stuck", "true");
   expect((await box(bar)).y).toBe(0);
-  expect(Math.round((await box(page.locator("#te-cover"))).y + y0 + 300)).toBe(Math.round(before.y));
+  // (web246: against where the page really is scrolled, part pixels and all, so rounding can't make a difference of its own)
+  expect(Math.abs((await box(page.locator("#te-cover"))).y + await page.evaluate(() => window.scrollY) - before.y)).toBeLessThan(1);
   // a menu: open, choose, closed, there
   await menuBtn("Measures and valuation").click();
   await expect(menuBtn("Measures and valuation")).toHaveAttribute("aria-expanded", "true");

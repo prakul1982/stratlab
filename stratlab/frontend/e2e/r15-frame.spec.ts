@@ -99,12 +99,16 @@ test("Move up puts a section above its neighbour, kept after a reload; On this p
 // (changed on purpose, site87, owner: no "Show more", "Show all" or "+N more" on any list, so no "Show less" either: every list shows every
 // item in a block sized to the screen, scrolling inside itself past that)
 test("the company page has no Show all and no Show less: every list is whole, each block no taller than the screen", async ({ page }) => {
+  // (changed on purpose, web246: the page's parts are tabs, so each of them is opened, every part under its picture open too)
   const errors = await open(page, "/research/IN/RELIANCE");
-  await expect(page.locator("main [data-section]").first()).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(800);
-  await expect(page.getByRole("button", { name: /^(Show all \d+|Show less|Show more)$/ })).toHaveCount(0);
-  const tall = await page.locator(".k-tbl-wrap[data-over], .k-scroll[data-over]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height).filter((h) => h > innerHeight + 2));
-  expect(tall, "no scrolling block taller than the screen").toEqual([]);
+  for (const part of ["chart", "numbers", "trend", "about", "news"]) {
+    await page.goto(`/research/IN/RELIANCE?part=${part}&open=all`);
+    await expect(page.getByTestId("co-tabs")).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(800);
+    await expect(page.getByRole("button", { name: /^(Show all \d+|Show less|Show more)$/ })).toHaveCount(0);
+    const tall = await page.locator(".k-tbl-wrap[data-over], .k-scroll[data-over]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height).filter((h) => h > innerHeight + 2));
+    expect(tall, `${part}: no scrolling block taller than the screen`).toEqual([]);
+  }
   expect(errors).toEqual([]);
 });
 

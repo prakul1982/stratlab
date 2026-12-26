@@ -80,8 +80,8 @@ test("an address that names a section opens there, on a theme and on a company",
   await free(page, true);
   await expect(page.locator('[id="te-claims"] h2')).toBeInViewport({ timeout: 20_000 });
   await sane(page, errors);
-  errors = await openPage(page, "/research/IN/TATASTEEL#filings", "The figures behind it");
-  await expect(page.locator("#filings .behind-name")).toBeInViewport({ timeout: 20_000 });
+  errors = await openPage(page, "/research/IN/TATASTEEL#filings", "Tata Steel");
+  await expect(page.locator("#filings .behind-bar")).toBeInViewport({ timeout: 20_000 });
   await openPage(page, "/research/IN/TATASTEEL#co-statements", "Tata Steel");
   await expect(page.locator("#co-statements").first()).toBeInViewport({ timeout: 40_000 });
 });

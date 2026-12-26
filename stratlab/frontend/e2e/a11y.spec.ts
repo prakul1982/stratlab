@@ -293,7 +293,7 @@ test("a link inside an (i) box is readable on it", async ({ page }) => {
 });
 
 test("a chart menu closed with Esc hands focus back to its button", async ({ page }) => {
-  await open(page, "/research/IN/RELIANCE");
+  await open(page, "/research/IN/RELIANCE?part=chart");
   const btn = page.getByRole("button", { name: "Compare", exact: true }).first();
   await expect(btn).toBeVisible({ timeout: 30_000 });
   await btn.click();
