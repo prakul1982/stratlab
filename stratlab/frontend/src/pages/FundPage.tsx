@@ -3,12 +3,13 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { bigMoney, fmtDate, inrCompact, pct, price, safeHref } from "../lib/format";
 import { homeRegion } from "../lib/homeMarket";
-import { useViewState } from "../lib/viewState";
-import { aboutUsdBig, changeSign, changeWords, fromCrore, fromLakh, leadPlan, monthName, periodName, type FundPage as Fund, type FundPlan,
+import { TYPED, useViewState } from "../lib/viewState";
+import { aboutUsdBig, changeSign, changeWords, fromCrore, fromLakh, leadPlan, monthName, periodName, type FundFile, type FundPage as Fund, type FundPlan,
   type Holding, type ReturnRow } from "../lib/funds";
-import { DEBT, EQUITY, SHARES, below, factWords, held, ladder, leadFacts, narrow, ratingOf, sizeOf, sumBy, type Held, type HeldFilter, type SizeBy } from "../lib/fundBook";
+import { DEBT, EQUITY, SHARES, below, factWords, held, ladder, leadFacts, narrow, ratingOf, sizeOf, periodDays, sumBy, type Held, type HeldFilter, type SizeBy } from "../lib/fundBook";
 import { Card, DataTable, ErrorState, PlanNote, Seg, Signed, Skeleton, type Column } from "../components/kit";
-import { Behind, CalmHead, FigureStrip, FilterBar, MadeOf, Pick, filterChips, type BehindRow } from "../components/viz";
+import { Behind, CalmHead, FigureStrip, FilterBar, MadeOf, Pick, filterChips, holdsOf, type BehindRow } from "../components/viz";
+import { ReturnLine } from "../components/fund/ReturnLine";
 import { Bars, HoldMap, ReturnBars, type ColourBy } from "../components/fund/HoldMap";
 
 /* One mutual fund (feat207mf; Release 241, picture 53): its size, cost, NAV and risk; everything it held at a month's end as tiles, from the listed shares to bonds and
@@ -20,10 +21,11 @@ const per = (v: number | null | undefined, d = 2) => (v == null ? "–" : `${v <
 const whole = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(Math.round(v)).toLocaleString("en-IN")}`;
 const lakhs = (v: number | null | undefined) => (v == null ? "–" : `${v < 0 ? "−" : ""}${inrCompact(Math.abs(fromLakh(v) as number))}`);
 
-const DEFAULTS = { show: "all", moved: "any", colour: "moved", group: "none", size: "share", industry: "all", share: "any" };
-const ALLOWED = { moved: ["any", "new", "added", "cut", "same"], colour: ["moved", "kind", "share"], group: ["none", "kind", "note"], size: ["share", "trade", "equal"], share: SHARES.map((s) => s.value) } as const;
+const DEFAULTS = { show: "all", moved: "any", colour: "moved", group: "none", size: "share", industry: "all", share: "any", period: "each" };
+const FILTERS: (keyof typeof DEFAULTS)[] = ["show", "moved", "industry", "share"];
+const ALLOWED = { moved: ["any", "new", "added", "cut", "same"], colour: ["moved", "kind", "share"], group: ["none", "kind", "note"], size: ["share", "trade", "equal"], share: [...SHARES.map((s) => s.value), TYPED], period: ["each", "1y", "3y", "5y", "10y", "since", TYPED] } as const;
 const MOVED = [{ value: "any", label: "Any" }, { value: "new", label: "New" }, { value: "added", label: "Added to" }, { value: "cut", label: "Cut" }, { value: "same", label: "Same" }];
-const COLOUR = [{ value: "moved", label: "Bought or sold in the month" }, { value: "share", label: "Share of the fund, up or down" }, { value: "kind", label: "Kind of holding" }];
+const COLOUR = [{ value: "moved", label: "Bought or sold" }, { value: "share", label: "Share, up or down" }, { value: "kind", label: "Kind of holding" }];
 const GROUP = [{ value: "none", label: "None" }, { value: "kind", label: "Kind of holding" }, { value: "note", label: "Industry or rating" }];
 const SIZE = [{ value: "share", label: "Share of the fund" }, { value: "trade", label: "Bought or sold, in rupees" }, { value: "equal", label: "All the same" }];
 
@@ -89,12 +91,13 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
   const list = useMemo(() => narrow(all, f), [all, f.show, f.moved, f.industry, f.share]); // eslint-disable-line react-hooks/exhaustive-deps
   const step = (g: string) => Math.max(0, kinds.findIndex(([k]) => k === g));
   const size = view.size as SizeBy, colour = view.colour as ColourBy;
+  const lead = leadPlan(v.plans, side);
   const drawn = list.filter((x) => sizeOf(x, size)), as_of = h?.as_of ?? b?.as_of ?? "", now = h?.month ?? b?.month ?? "", before = h?.prev_month ?? b?.prev_month ?? null;
   const chips = filterChips([
     { label: "Show", value: f.show, fallback: "all", options: kinds.map(([value, label]) => ({ value, label })), onRemove: () => set({ show: "all" }) },
     { label: "In the month", value: f.moved, fallback: "any", options: MOVED, onRemove: () => set({ moved: "any" }) },
     { label: "Industry or rating", value: f.industry, fallback: "all", options: notes.map((n) => ({ value: n, label: n })), onRemove: () => set({ industry: "all" }) },
-    { label: "Share of the fund", value: f.share, fallback: "any", options: SHARES, onRemove: () => set({ share: "any" }) },
+    { label: "Share of the fund", value: f.share, fallback: "any", options: SHARES, unit: "%", onRemove: () => set({ share: "any" }) },
   ]);
   const extra = Number(f.industry !== "all") + Number(f.share !== "any") + Number(size !== "share");
   const more = v.full ? list.length : list.reduce((n, x) => n + (x.rest ?? 1), 0), total = all.reduce((n, x) => n + (x.rest ?? 1), 0);
@@ -121,10 +124,10 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
           <section className="fund-part" id="fund-map" aria-label="What it holds">
             <header>
               <h2>{h && !b ? "Stocks it held" : "What it held"} at the end of {monthName(now)}{some ? `: ${more} of ${total}` : ""}</h2>
-              <FilterBar chips={chips} onReset={reset} moreSet={extra} more={[
+              <FilterBar chips={chips} onReset={() => reset(FILTERS)} moreSet={extra} more={[
                 { name: "Narrow it", children: <>
                   {notes.length > 1 && <Pick label="Industry or rating" value={f.industry} fallback="all" onChange={(x) => set({ industry: x })} options={[{ value: "all", label: "All" }, ...notes.map((n) => ({ value: n, label: n }))]} />}
-                  <Pick label="Share of the fund" value={f.share} fallback="any" onChange={(x) => set({ share: x })} options={SHARES} /></> },
+                  <Pick label="Share of the fund" value={f.share} fallback="any" onChange={(x) => set({ share: x })} options={SHARES} custom={{ kind: "range", unit: "%", ...holdsOf(all.map((x) => Math.abs(x.pct))) }} /></> },
                 { name: "Draw it", children: <Pick label="Size by" value={size} fallback="share" onChange={(x) => set({ size: x })} options={v.full ? SIZE : SIZE.filter((s) => s.value !== "trade")} /> }]}>
                 {kinds.length > 1 && <Pick label="Show" value={f.show} fallback="all" onChange={(x) => set({ show: x })} options={[{ value: "all", label: "Everything" }, ...kinds.map(([value, label]) => ({ value, label }))]} />}
                 {v.full && <Pick label="In the month" value={f.moved} fallback="any" onChange={(x) => set({ moved: x })} options={MOVED} />}
@@ -158,9 +161,12 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
           <div className="fund-two">
             {v.returns.length > 0 && (
               <section className="fund-part" id="fund-returns-picture" aria-label="Return a year">
-                <header><h2>Return a year</h2><Seg label="Plan" value={side} onChange={(x) => setSide(x as "direct" | "regular")} options={[{ value: "direct", label: "Direct plan", short: "Direct" }, { value: "regular", label: "Regular plan", short: "Regular" }]} /></header>
-                <ReturnBars names={{ bench: v.benchmark || "Its benchmark", cat: v.sub ? `Other ${v.sub.name.toLowerCase()} funds` : "Its category" }}
-                  rows={v.returns.map((r) => ({ period: periodName(r.period), fund: side === "direct" ? r.direct : r.regular, bench: bench(r, side), cat: (side === "direct" ? r.cat_direct : r.cat_regular) ?? null, n: (side === "direct" ? r.cat_direct_n : r.cat_regular_n) ?? null }))} />
+                <header><h2>{view.period === "each" ? "Return a year" : "Return between two days"}</h2>
+                  <div className="fund-tools">{lead && <Pick label="Period" value={view.period} fallback="each" onChange={(x) => set({ period: x })} custom={{ kind: "dates", min: lead.launch ?? undefined, max: lead.date ?? undefined }}
+                    options={[{ value: "each", label: "Each one" }, ...["1y", "3y", "5y", "10y"].filter((p) => !lead.launch || !lead.date || (periodDays(p, lead.date, null)?.start ?? "") >= lead.launch).map((p) => ({ value: p, label: periodName(p) })), ...(lead.launch ? [{ value: "since", label: "Since launch" }] : [])]} />}
+                  <Seg label="Plan" value={side} onChange={(x) => setSide(x as "direct" | "regular")} options={[{ value: "direct", label: "Direct plan" }, { value: "regular", label: "Regular plan" }]} /></div></header>
+                {view.period !== "each" && lead ? <ReturnLine fund={v.id} plan={lead} period={view.period} /> : <ReturnBars names={{ bench: v.benchmark || "Its benchmark", cat: v.sub ? `Other ${v.sub.name.toLowerCase()} funds` : "Its category" }}
+                  rows={v.returns.map((r) => ({ period: periodName(r.period), fund: side === "direct" ? r.direct : r.regular, bench: bench(r, side), cat: (side === "direct" ? r.cat_direct : r.cat_regular) ?? null, n: (side === "direct" ? r.cat_direct_n : r.cat_regular_n) ?? null }))} />}
               </section>
             )}
             {industries.length > 1 && v.full && (
@@ -178,7 +184,7 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
               <Bars label="By time left" rows={ladder(debt, as_of)} /></section>
           </div>
         )}
-        {facts.length > 1 && <FigureStrip label="What the house's file says of the whole fund" figures={facts.map((x) => ({ label: x[1], value: factWords(x, inrCompact), note: `${b!.house}'s file, ${monthName(b!.month)}` }))} />}
+        {facts.length > 1 && <FigureStrip label="What the house's file says of the whole fund" figures={facts.map((x) => ({ label: x[0] === "turnover_ex" ? "Turnover, no arbitrage" : x[1], value: factWords(x, inrCompact), note: `${b!.house}'s file, ${monthName(b!.month)}` }))} />}
       </Card>
       <Behind page="fund" rows={tables(v, list, side, launch, rate)} />
     </>
@@ -207,6 +213,10 @@ function tables(v: Fund, list: Held[], side: "direct" | "regular", launch: strin
     { key: "n", header: "Company", rowHeader: true, wrap: true, cell: (x) => <>{x.symbol ? <Link className="link" to={`/research/IN/${encodeURIComponent(x.symbol)}`}>{x.name}</Link> : x.name}</> }, { key: "i", header: "Industry", wrap: true, cell: (x) => x.industry || "–" },
     { key: "p", header: "Share of the fund then", numeric: true, cell: (x) => per(x.prev_pct) }, { key: "q", header: "Shares then", numeric: true, cell: (x) => whole(x.prev_qty) }];
   const pc = planColumns();
+  const house = h?.house ?? b?.house ?? "", fileCols: Column<FundFile>[] = [
+    { key: "m", header: "Month's end", rowHeader: true, sortValue: (x) => x.month, csv: (x) => x.month, cell: (x) => fmtDate(x.month) },
+    { key: "f", header: `${house}'s file`, sortValue: (x) => (x.url ? 1 : 0), csv: (x) => x.url ?? v.page ?? "", cell: (x) => <a className="link" href={safeHref(x.url ?? v.page ?? "")} target="_blank" rel="noopener noreferrer">{x.url ? "Open the file" : `One of ${x.files} on the house's page`}</a> },
+    { key: "h", header: "On this page", sortValue: (x) => (x.held ? 1 : 0), csv: (x) => (x.held ? "yes" : "no"), cell: (x) => (x.held ? <Link className="link" to={`?month=${x.month}`} preventScrollReset>See it drawn</Link> : <span className="k-muted">The file only</span>) }];
   return [
     h && { id: "fund-holdings", testId: "row-holdings", name: "Listed Indian shares", count: v.full ? shares.length : h.total_rows, what: v.full ? `share of the fund, value, shares, change since ${monthName(h.prev_month)}` : `the largest ${v.free_rows} on this plan`,
       csv: v.full ? { name: `${v.name} holdings`, columns: hc, rows: shares } : null,
@@ -229,6 +239,8 @@ function tables(v: Fund, list: Held[], side: "direct" | "regular", launch: strin
       body: () => <DataTable label="Plans and options" rows={v.plans} rowKey={(p) => p.code} columns={pc} stack /> },
     hist.length > 0 && { id: "fund-cost", name: "Yearly cost over time", count: hist.length, what: `each expense ratio in force, the last from ${fmtDate(v.ter!.date)}`, csv: { name: `${v.name} expense ratios`, columns: terCols, rows: [...hist].reverse() },
       body: () => <DataTable label="Expense ratios" rows={[...hist].reverse()} rowKey={(x) => x.date} columns={terCols} /> },
+    (v.files?.length ?? 0) > 0 && { id: "fund-files", name: "Every monthly file the house lists", count: v.files!.length, what: "each month's own file, and the ones drawn on this page", csv: { name: `${v.name} monthly files`, columns: fileCols, rows: v.files! },
+      body: () => <DataTable label="Monthly files" rows={v.files!} rowKey={(x) => x.month} columns={fileCols} /> },
     { id: "fund-how", name: "How these figures are made", what: "where each comes from, and what isn't read",
       body: () => <div className="k-small fund-how">
         <p>{v.method}</p>

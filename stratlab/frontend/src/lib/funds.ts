@@ -51,13 +51,16 @@ export interface FundBook {
   positions: [kind: string, name: string, series: string, side: string, opened: number, now: number, margin: number | null][];
   total_lines: number; total_positions: number;
 }
+/** A month-end the house's page lists a file for: its address (none where no one file is known to be this fund's), and whether its holdings are here. */
+export interface FundFile { month: string; url: string | null; files: number; held: boolean }
+export interface FundNavs { points: [string, number][]; start: string; end: string; launch: string | null; latest: string | null; reading: boolean; failed: boolean }
 export interface FundPage {
   id: string; name: string; amc: string; category: string; sub: { category: string; name: string; funds: number } | null;
   benchmark: string | null; risk: string | null; risk_benchmark: string | null; aum_cr: number | null; perf_date: string | null;
   plans: FundPlan[]; returns: ReturnRow[];
   ter: { regular: number | null; direct: number | null; date: string; matched: string; history: { date: string; regular: number | null; direct: number | null }[] } | null;
   report: string | null; nav_read: string | null; in_table: boolean; reading: boolean; source: string; method: string; disclaimer: string;
-  holdings: FundHoldings | null; book?: FundBook | null; months?: string[]; coverage: Coverage; full: boolean; plan_name: string; free_rows: number;
+  holdings: FundHoldings | null; book?: FundBook | null; months?: string[]; files?: FundFile[]; page?: string | null; coverage: Coverage; full: boolean; plan_name: string; free_rows: number;
   usd_inr?: { rate: number; fallback: boolean } | null;
 }
 export interface FundMove {

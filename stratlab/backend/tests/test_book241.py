@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from app import db, mf_book as B, mf_portfolio as P, mf_schemes as M, money_mf_nav as N, money_mf_ter as T
+from app import db, mf_book as B, mf_nav_range as G, mf_portfolio as P, money_mf_behaviour as H, mf_schemes as M, money_mf_nav as N, money_mf_ter as T
 from tests import fake_book241 as F, fake_mf207 as O
 from tests.fake_db import headers
 from tests.test_mf207 import FIX, paid, w  # noqa: F401
@@ -166,3 +166,65 @@ def test_the_page_gives_everyone_the_split_and_paid_plans_the_lines(w, paid, mon
     assert c.get(url, params={"month": "2020-01-31"}, headers=headers("pro-token")).json()["book"]["month"] == NOV
     assert c.get(url, params={"month": "x"}, headers=headers("pro-token")).status_code == 400
     assert c.get("/invest/funds/hdfc-flexi-cap-fund", headers=headers("pro-token")).json()["book"] is None
+
+
+def test_every_month_the_house_lists_is_linked(w, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(P, "fetch", F.fetch)
+    M.refresh(); P.refresh_source("ppfas")
+    url = "https://amc.ppfas.com/downloads/portfolio-disclosure/2026/{}_PPFAS_Monthly_Portfolio_Report_{}_2026.xlsx".format
+    got = P.fund_files("ppfas", FUND, url("PPFCF", "November_30"))
+    assert [(x["month"], x["url"], x["held"]) for x in got] == [(NOV, url("PPFCF", "November_30"), True), (OCT, url("PPFCF", "October_31"), True)]
+    # an older month the page lists, beside another scheme's file: this fund's is known by its name with the date taken out
+    P.keep_files("ppfas", {"2026-09-30": [url("PPLF", "September_30"), url("PPFCF", "September_30")], NOV: [url("PPFCF", "November_30")]})
+    assert [(x["month"], x["url"], x["held"], x["files"]) for x in P.fund_files("ppfas", FUND, url("PPFCF", "November_30"))] == [
+        (NOV, url("PPFCF", "November_30"), True, 1), ("2026-09-30", url("PPFCF", "September_30"), False, 2)]
+    assert P.fund_files("ppfas", FUND, None)[1]["url"] is None                             # two files and no name to go by: none is guessed
+
+
+def test_a_fund_links_its_own_file_not_the_months_first(w, paid, monkeypatch):  # noqa: F811
+    own = "https://amc.ppfas.com/downloads/portfolio-disclosure/2026/PPFCF_PPFAS_Monthly_Portfolio_Report_November_30_2026.xlsx"
+    first = own.replace("PPFCF", "PPCHF")
+    links = P.SOURCES["ppfas"]["links"]
+    monkeypatch.setitem(P.SOURCES["ppfas"], "links", lambda t, p: {NOV: [first, *links(t, p)[NOV]]})
+    monkeypatch.setattr(P, "fetch", lambda url, payload=None: b"no" if url == first else F.fetch(url, payload))
+    c, page = w["client"], "/invest/funds/parag-parikh-flexi-cap-fund"
+    c.get(page, headers=headers("pro-token"))
+    got = c.get(page, headers=headers("pro-token")).json()
+    assert got["holdings"]["url"] == got["book"]["url"] == own and got["files"][0]["url"] == own and got["page"] == P.SOURCES["ppfas"]["page"]
+
+
+def test_the_navs_between_any_two_days(w, monkeypatch):  # noqa: F811
+    asked = []
+    monkeypatch.setattr(H, "fetch_json", lambda code, a, b: (asked.append((a, b)), F.nav_history(code, a, b))[1])
+    monkeypatch.setattr(H, "BACKGROUND", False); monkeypatch.setattr(H, "PAUSE", 0)
+    H.forget()
+    c, url = w["client"], "/invest/funds/parag-parikh-flexi-cap-fund/nav"
+    c.get(url.removesuffix("/nav"), headers=headers("free-token"))                            # AMFI's lists, with the launch days
+    get = lambda **k: c.get(url, params={"code": "122639", **k}, headers=headers("free-token"))     # noqa: E731
+    got = get(start="2024-03-03", end="2026-11-19").json()
+    p = got["points"]
+    # 3 March 2024 is a Sunday: the period opens on Friday's NAV, the last one published by then
+    assert p[0][0] == "2024-03-01" and p[-1][0] == "2026-11-19" and not got["reading"] and len(asked) == 1
+    assert get(start="2025-01-01", end="2026-01-01").json()["points"][0][0] == "2025-01-01" and len(asked) == 1        # inside what is kept: no read
+    old = get(start="2001-01-01", end="2014-01-01").json()
+    assert old["points"][0][0] >= old["launch"] > "2013-05-01"                                # it begins when the plan did
+    assert get(start="2024-03-03", end="2024-03-03").status_code == get(start="x", end="y").status_code == 400
+    assert c.get(url, params={"code": "1", "start": "2024-01-01", "end": "2024-02-01"}, headers=headers("free-token")).status_code == 400
+    assert c.get(url).status_code in (401, 403)
+
+
+def test_only_so_many_histories_are_kept_for_the_page(w, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(H, "fetch_json", F.nav_history); monkeypatch.setattr(H, "BACKGROUND", False); monkeypatch.setattr(H, "PAUSE", 0); monkeypatch.setattr(G, "KEEP", 2)
+    H.forget()
+    H.histories({"555": ("2024-01-01", "2024-02-01")})                                       # here for somebody's own statement: never let go
+    for code in ("555", "101", "102", "103"):
+        G.between(code, "2024-01-01", "2024-02-01")
+    assert H.stored("101") is None and H.stored("555") and H.stored("102") and H.stored("103")
+
+
+def test_a_history_still_being_read_says_so(w, monkeypatch):  # noqa: F811
+    H.forget()
+    monkeypatch.setattr(H, "BACKGROUND", True); monkeypatch.setattr(H, "fetch_json", lambda *a: {})
+    monkeypatch.setattr(H.threading, "Thread", lambda **k: type("T", (), {"start": lambda self: None})())
+    assert G.between("104", "2024-01-01", "2024-02-01")["reading"] is True
+    H.forget()

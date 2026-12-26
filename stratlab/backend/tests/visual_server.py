@@ -131,8 +131,7 @@ def build():
         mp.setattr(money_mf_ter, k, v)
     # a made-up NAV history for the flexi cap fund, for the fund behaviour card's redemption after a fall
     from app import money_mf_behaviour
-    from tests import fake_mf_history
-    mp.setattr(money_mf_behaviour, "fetch_json", fake_mf_history.fetch)
+    mp.setattr(money_mf_behaviour, "fetch_json", fake_book241.nav_history)      # rel241: and the Flexi Cap fund's own, for its return line
     mp.setattr(money_mf_behaviour, "BACKGROUND", False)
     mp.setattr(money_mf_behaviour, "PAUSE", 0)
     # the Reserve Bank's Current Rates panel, from a trimmed real copy, for Money → Rates

@@ -49,8 +49,8 @@
 .viz-made-band span:first-child { border-radius: 8px 3px 3px 8px; } .viz-made-band span:last-child { border-radius: 3px 8px 8px 3px; }
 .viz-made-band b { font-size: 14px; font-weight: 600; color: var(--ink); }
 .viz-made [data-step] { --part: color-mix(in oklab, var(--blue) var(--k, 100%), var(--card)); }
-.viz-made [data-step="0"] { --k: 100%; } .viz-made [data-step="1"] { --k: 86%; } .viz-made [data-step="2"] { --k: 73%; } .viz-made [data-step="3"] { --k: 61%; }
-.viz-made [data-step="4"] { --k: 50%; } .viz-made [data-step="5"] { --k: 41%; } .viz-made [data-step="6"] { --k: 33%; } .viz-made [data-step="7"] { --k: 26%; }
+.viz-made [data-step="0"] { --k: 100%; } .viz-made [data-step="1"] { --k: 93%; } .viz-made [data-step="2"] { --k: 86%; } .viz-made [data-step="3"] { --k: 58%; }   /* 86% and over reads with --on-ink, 58% and under with --ink, at 4.5 to 1 in both themes; between them neither does */
+.viz-made [data-step="4"] { --k: 49%; } .viz-made [data-step="5"] { --k: 41%; } .viz-made [data-step="6"] { --k: 33%; } .viz-made [data-step="7"] { --k: 26%; }
 .viz-made-band [data-step="0"] b, .viz-made-band [data-step="1"] b, .viz-made-band [data-step="2"] b { color: var(--on-ink); }
 .viz-made ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px 28px; margin: 4px 0 0; padding: 0; list-style: none; }
 .viz-made li { display: grid; grid-template-columns: 11px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; align-content: start; }

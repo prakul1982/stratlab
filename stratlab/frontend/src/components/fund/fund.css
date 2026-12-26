@@ -2,7 +2,7 @@
 .hold-map { position: relative; min-width: 0; touch-action: pan-y; }
 .hold-tile { position: absolute; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 4px; overflow: hidden; font-size: 13px; line-height: 1.35; color: var(--ink); background: var(--tile); text-decoration: none; white-space: nowrap; }
 a.hold-tile:hover { color: var(--ink); } .hold-tile:hover { box-shadow: inset 0 0 0 2px var(--ink); }
-.hold-tile b { font-weight: 600; } .hold-tile b[data-short] { font-size: 12.5px; font-weight: 500; } .hold-tile:has(> b[data-short]) { padding: 4px 5px; }
+.hold-tile b { font-weight: 600; } .hold-tile[data-bare] { padding: 0; border-radius: 3px; }
 .hold-tile[data-tone="up"], .hold-key [data-k="up"] { --tile: color-mix(in oklab, var(--up) 52%, var(--card)); } .hold-tile[data-tone="down"], .hold-key [data-k="down"] { --tile: color-mix(in oklab, var(--down) 52%, var(--card)); }
 .hold-tile[data-tone="flat"], .hold-key [data-k="flat"] { --tile: var(--line-2); } .hold-tile[data-tone="none"], .hold-key [data-k="none"] { --tile: var(--chip); }
 .hold-tile[data-tone^="k"], .hold-key [data-k^="k"] { --tile: color-mix(in oklab, var(--blue) var(--k), var(--card)); }
@@ -33,10 +33,13 @@ a.hold-tile:hover { color: var(--ink); } .hold-tile:hover { box-shadow: inset 0 
 .ret-row i { flex: none; height: 12px; min-width: 2px; border-radius: 2px; background: var(--tile); }
 .ret-row b { margin-left: 7px; font-weight: 400; line-height: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; } .ret-row[data-k="fund"] b { font-weight: 600; color: var(--ink); }
 .ret-row em { font-style: normal; color: var(--muted); }
-.hold-bars[data-tall] { max-height: 372px; overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; }
+.hold-bars[data-tall] { position: relative; padding-bottom: 14px; max-height: 372px; overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; }
 .hold-bars > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 32%) 52px; gap: 10px; align-items: center; min-height: 34px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.35; }
 .hold-bars small { margin-left: 8px; font-size: 13px; color: var(--muted); }
 .hold-bars i { height: 9px; min-width: 2px; border-radius: 2px; background: var(--blue); } .hold-bars b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-@media (max-width: 900px) { .fund-two { grid-template-columns: minmax(0, 1fr); } .fund-two > .fund-part + .fund-part { border-left: 0; border-top: 1px solid var(--line); } .hold-bars[data-tall] { max-height: 320px; } }
+@media (max-width: 900px) { .fund-two { grid-template-columns: minmax(0, 1fr); } .fund-two > .fund-part + .fund-part { border-left: 0; border-top: 1px solid var(--line); } .hold-bars[data-tall] { position: relative; padding-bottom: 14px; max-height: 320px; } }
 @media (max-width: 640px) { .fund-part { padding: 16px; } .ret-bars > li { grid-template-columns: 76px minmax(0, 1fr); gap: 8px; } .hold-bars > li { grid-template-columns: minmax(0, 1fr) 26% 50px; } }
 .fund-how { display: grid; gap: 8px; max-width: 100ch; } .fund-how p { margin: 0; }
+.fund-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nav-line { display: grid; gap: 10px; min-width: 0; } .nav-say { min-height: 24px; font-size: 15px; line-height: 1.6; } .nav-box, .nav-box .viz-lines { height: 240px; } .nav-foot { min-height: 42px; }
+.hold-bars[data-tall]::after { content: ""; position: sticky; bottom: 0; height: 44px; margin-top: -44px; background: linear-gradient(transparent, var(--card)); pointer-events: none; }

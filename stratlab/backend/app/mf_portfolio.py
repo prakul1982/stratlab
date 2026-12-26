@@ -36,7 +36,7 @@ import threading
 import time
 import zipfile
 from datetime import date, timedelta
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from xml.parsers import expat
 
 import httpx
@@ -50,6 +50,8 @@ UA = schemes.UA
 KEY = "mfport:"                    # mfport:<source> = {"months": {"YYYY-MM-DD": {"read", "url", "schemes": {fund key: {...}}, "skipped": [...]}}, "names": {isin: [name, industry]}}
 BOOK_KEY = "mfbook:"               # mfbook:<source>:<fund key> = {month: everything else the file gives about the fund (mf_book.py)}, read when its page is opened
 BOOK_TRIES = 3                     # a stored month without it is read again at most this many times
+FILES_KEY = "mfport:files:"          # mfport:files:<source> = {month: [the address of each file the house lists for it]}, every month-end its page lists
+FILES_MONTHS = 36                  # month-ends of file addresses kept a house
 STATUS_KEY = "mfport:status"       # {source: {"try", "ok", "error", "listing"}}
 MAX_AGE = 12 * 3600                # the portfolio page is looked at again after this long
 RETRY = 3600
@@ -538,12 +540,12 @@ def _books(read: list[dict], raw: dict[str, list], scale: float | None, month_en
 
 # ---------- stored copies ----------
 _lock = threading.Lock()
-_mem: dict = {"data": {}, "status": None, "running": False, "tried": 0.0, "index": None, "ikey": None}
+_mem: dict = {"data": {}, "files": {}, "status": None, "running": False, "tried": 0.0, "index": None, "ikey": None}
 
 
 def forget():
     with _lock:
-        _mem.update(data={}, status=None, running=False, tried=0.0, index=None, ikey=None)
+        _mem.update(data={}, files={}, status=None, running=False, tried=0.0, index=None, ikey=None)
 
 
 def _load(src: str) -> dict:
@@ -657,7 +659,7 @@ def store_books(src: str, month_end: str, url: str, books: list[list], complete:
             have.update(db.get_settings(every[i:i + 100]))
         for k, b in mine.items():
             old = db.json_value(have.pop(ids[k], None), {})
-            old[month_end] = {**b, "url": url}
+            old[month_end] = {"url": url, **b}          # its own file, where a house publishes one a scheme
             db.set_setting(ids[k], json.dumps({m: old[m] for m in sorted(old)[-MONTHS:]}, separators=(",", ":")))
             done += 1
     except Exception as e:
@@ -687,6 +689,50 @@ def listing_of(cfg: dict) -> str:
     return LISTING_BREAK.join(parts)
 
 
+def keep_files(src: str, links: dict[str, list[str]]) -> None:
+    """Keep the address of every monthly file the house's page lists, as the page just read gave them (no request of its own)."""
+    new = {m: links[m][:MAX_FILES] for m in sorted(links)[-FILES_MONTHS:]}
+    if new == files_of(src):
+        return
+    with _lock:
+        _mem["files"][src] = new
+    try:
+        db.set_setting(FILES_KEY + src, json.dumps(new, separators=(",", ":")))
+    except Exception as e:
+        print("fund file list not saved:", src, type(e).__name__)
+
+
+def files_of(src: str) -> dict[str, list[str]]:
+    with _lock:
+        if src in _mem["files"]:
+            return _mem["files"][src]
+    got = db.json_value(db.get_setting(FILES_KEY + src), {})
+    with _lock:
+        return _mem["files"].setdefault(src, got if isinstance(got, dict) else {})
+
+
+_WHEN = re.compile(r"jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?|st|nd|rd|th", re.I)
+
+
+def file_words(url: str) -> str:
+    """A file's name with its dates taken out ("PPFCF_PPFAS_..._November_30_2026.xlsx" -> "ppfcf ppfas monthly portfolio report"): the
+    same for one scheme's file in every month."""
+    words = re.split(r"[^a-z]+", unquote(url.rsplit("/", 1)[-1]).lower().removesuffix(".xlsx"))
+    return " ".join(w for w in words if w and not _WHEN.fullmatch(w))
+
+
+def fund_files(src: str, key: str, url: str | None) -> list[dict]:
+    """Every month-end the house's page lists a file for, newest first: that month's file, and whether its holdings are stored here. A
+    house with one file a scheme: the one named as this fund's own file (`url`) is, and none where no name or more than one fits."""
+    held = {m for m, x in _load(src)["months"].items() if key in x["schemes"]}
+    mine = file_words(url) if url else ""
+    out = []
+    for m, urls in sorted(files_of(src).items(), reverse=True):
+        own = urls if len(urls) == 1 else [u for u in urls if u == url] or [u for u in urls if mine and file_words(u) == mine]
+        out.append({"month": m, "url": own[0] if len(own) == 1 else None, "files": len(urls), "held": m in held})
+    return out
+
+
 def refresh_source(src: str, force: bool = False) -> int:
     """Look at a house's portfolio page and read the newest NEW_MONTHS month-ends not yet stored. Returns months read."""
     cfg = SOURCES[src]
@@ -700,6 +746,7 @@ def refresh_source(src: str, force: bool = False) -> int:
         print("fund portfolio page unavailable:", src, type(e).__name__)
         _note(src, **{"try": now, "error": f"{type(e).__name__}: {str(e)[:200]}"})
         return 0
+    keep_files(src, links)
     newest = sorted(links)[-NEW_MONTHS:]
     read = 0
     errors = []
@@ -723,7 +770,7 @@ def refresh_source(src: str, force: bool = False) -> int:
                 continue
             merged["schemes"] += got["schemes"]
             merged["skipped"] += got["skipped"]
-            merged["books"] += got["books"]
+            merged["books"] += [[t, {**b, "url": url}] for t, b in got["books"]]
         if stored:                              # the month's listed shares stay exactly as they were read: only the rest is filled in
             store_books(src, m, links[m][0], merged["books"], not failed)
             _save(src)

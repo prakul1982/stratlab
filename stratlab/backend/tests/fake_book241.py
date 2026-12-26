@@ -77,3 +77,19 @@ def fetch(url: str, payload=None) -> bytes:
     if m:
         return ppfas("2026-10-31" if m.group(1).lower() == "october" else "2026-11-30")
     return fake_mf207.fetch(url, payload)
+
+
+def nav_history(code: str, start: str, end: str) -> dict:
+    """The industry body's NAV history service (money_mf_behaviour.fetch_json): made-up daily NAVs of the Flexi Cap fund's direct growth
+    plan, ending at the NAV the trimmed daily file gives it; every other scheme as fake_mf_history answers it."""
+    from datetime import date, timedelta
+    from tests import fake_mf_history as H
+    if code != "122639":
+        return H.fetch(code, start, end)
+    last, d, out = date(2026, 12, 22), max(date(2013, 5, 28), date.fromisoformat(start)), []
+    while d <= min(last, date.fromisoformat(end)):
+        if d.weekday() < 5:
+            n = (last - d).days
+            out.append((d.isoformat(), round(96.2368 * 0.99955 ** n * (1 + 0.03 * (n % 260) / 260), 4)))
+        d += timedelta(days=1)
+    return H.answer(out, "Parag Parikh Flexi Cap Fund - Direct Plan - Growth")

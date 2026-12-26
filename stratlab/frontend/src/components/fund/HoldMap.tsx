@@ -1,7 +1,7 @@
-import { useMemo, useState, type PointerEvent, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { squarify, type Rect } from "../../lib/heatmap";
-import { shortName, sizeOf, type Held, type SizeBy } from "../../lib/fundBook";
+import { sizeOf, tileWords, type Held, type SizeBy } from "../../lib/fundBook";
 import { useSize } from "../viz";
 import "./fund.css";
 
@@ -16,6 +16,12 @@ export function tone(x: Held, by: ColourBy, step: (group: string) => number): st
 }
 
 const GAP = 3, HEAD = 22, TIP = 260;
+// places and lengths that are the data itself
+const tall = (h: number): CSSProperties => ({ height: h });
+const headAt = (b: Rect): CSSProperties => ({ left: b.x + 2, top: b.y, width: Math.max(0, b.w - 6) });
+const long = (from: number, share: number): CSSProperties => ({ marginLeft: `${from}%`, width: `${share}%` });
+const tipAt = (b: Rect, w: number, h: number): CSSProperties => ({ width: Math.min(TIP, w), left: Math.max(0, Math.min(w - TIP, b.x)),
+  ...(b.y > h / 2 ? { bottom: h - b.y + 6, top: "auto" } : { top: Math.min(h - 40, b.y + b.h + 4) }) });
 let pen: CanvasRenderingContext2D | null | undefined;
 function wide(text: string, px: number, weight: number): number {
   if (pen === undefined) pen = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
@@ -46,21 +52,21 @@ export function HoldMap({ items, size, colour, group, step, label, figure, tip, 
   }, [items, size, group, w, h]);
   const over = (x: Held, box: Rect) => ({ onPointerEnter: () => setAt({ x, box }), onPointerDown: (e: PointerEvent) => { if (e.pointerType !== "mouse") setAt({ x, box }); } });
   return (
-    <div className="hold-map" ref={ref} role="group" aria-label={label} style={{ height: h }} onPointerLeave={() => setAt(null)} data-testid="hold-map">
+    <div className="hold-map" ref={ref} role="group" aria-label={label} style={tall(h)} onPointerLeave={() => setAt(null)} data-testid="hold-map">
       {drawn.map((g) => (
         <div key={g.name || "all"}>
-          {g.head > 0 && <span className="hold-head" style={{ left: g.box.x + 2, top: g.box.y, width: Math.max(0, g.box.w - 6) }}>{g.name}</span>}
+          {g.head > 0 && <span className="hold-head" style={headAt(g.box)}>{g.name}</span>}
           {g.tiles.map(({ x, box }) => {
-            const bw = Math.max(1, box.w - GAP), bh = Math.max(1, box.h - GAP), room = bw - 17, name = shortName(x.name);
-            const says = bh >= 26 && wide(name, 13, 600) <= room ? name : bh >= 24 && x.symbol && wide(x.symbol, 12.5, 500) <= bw - 11 ? x.symbol : null;
-            const f = figure(x), under = says && bh >= 44 && wide(f, 13, 400) <= bw - 11;
-            const look = { className: "hold-tile", "data-tone": tone(x, colour, step), "data-id": x.id, "aria-label": `${x.name}, ${f}`, style: { left: box.x, top: box.y, width: bw, height: bh }, ...over(x, box) };
-            const words = <>{says && <b data-short={says === x.symbol && says !== name ? "" : undefined}>{says}</b>}{under && <span>{f}</span>}</>;
-            return x.symbol ? <Link key={x.id} to={`/research/IN/${encodeURIComponent(x.symbol)}`} tabIndex={-1} {...look}>{words}</Link> : <span key={x.id} role="img" {...look}>{words}</span>;
+            const bw = Math.max(1, box.w - GAP), bh = Math.max(1, box.h - GAP), room = bw - 15;
+            const says = bh >= 26 && room > 18 ? tileWords(x.name, x.symbol, (t) => wide(t, 13, 600) <= room, bh >= 46) : null;
+            const f = figure(x), under = says && bh >= 26 + says.length * 18 && wide(f, 13, 400) <= room;
+            const look = { className: "hold-tile", "data-tone": tone(x, colour, step), "data-id": x.id, "data-bare": says ? undefined : "", "aria-label": `${x.name}, ${f}`, style: { left: box.x, top: box.y, width: bw, height: bh }, ...over(x, box) };
+            const words = <>{says?.map((t) => <b key={t}>{t}</b>)}{under && <span>{f}</span>}</>;
+            return x.symbol && bw >= 26 && bh >= 26 ? <Link key={x.id} to={`/research/IN/${encodeURIComponent(x.symbol)}`} tabIndex={-1} {...look}>{words}</Link> : <span key={x.id} role="img" {...look}>{words}</span>;
           })}
         </div>
       ))}
-      {at && <div className="viz-tip hold-tip" role="status" style={{ width: Math.min(TIP, w), left: Math.max(0, Math.min(w - TIP, at.box.x)), ...(at.box.y > h / 2 ? { bottom: h - at.box.y + 6, top: "auto" } : { top: Math.min(h - 40, at.box.y + at.box.h + 4) }) }}>{tip(at.x)}</div>}
+      {at && <div className="viz-tip hold-tip" role="status" style={tipAt(at.box, w, h)}>{tip(at.x)}</div>}
     </div>
   );
 }
@@ -70,7 +76,7 @@ export function Bars({ rows, label, tall }: { rows: { name: string; pct: number;
   const most = Math.max(0.01, ...rows.map((r) => r.pct));
   return (
     <ul className="hold-bars" aria-label={label} data-tall={tall ? "" : undefined} tabIndex={tall ? 0 : undefined}>
-      {rows.map((r) => <li key={r.name}><span>{r.name}{r.n != null && <small>{r.n}</small>}</span><i style={{ width: `${Math.max(0, (r.pct / most) * 100)}%` }} aria-hidden="true" /><b>{r.pct.toFixed(r.pct && Math.abs(r.pct) < 0.1 ? 2 : 1).replace("-", "−")}%</b></li>)}
+      {rows.map((r) => <li key={r.name}><span>{r.name}{r.n != null && <small>{r.n}</small>}</span><i style={long(0, Math.max(0, (r.pct / most) * 100))} aria-hidden="true" /><b>{r.pct.toFixed(r.pct && Math.abs(r.pct) < 0.1 ? 2 : 1).replace("-", "−")}%</b></li>)}
     </ul>
   );
 }
@@ -80,7 +86,7 @@ export function ReturnBars({ rows, names }: { rows: { period: string; fund: numb
   const all = rows.flatMap((r) => [r.fund, r.bench, r.cat]).filter((v): v is number => v != null), hi = Math.max(0.01, ...all), lo = Math.min(0, ...all), zero = (-lo / (hi - lo)) * 100;
   const say = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
   const bar = (k: "fund" | "bench" | "cat", v: number | null, after = "", none = "") => (
-    <span className="ret-row" data-k={k}>{v == null ? <em>{none}</em> : <><i style={{ marginLeft: `${v < 0 ? zero - (-v / (hi - lo)) * 100 : zero}%`, width: `${(Math.abs(v) / (hi - lo)) * 100}%` }} aria-hidden="true" /><b>{say(v)}{after}</b></>}</span>
+    <span className="ret-row" data-k={k}>{v == null ? <em>{none}</em> : <><i style={long(v < 0 ? zero - (-v / (hi - lo)) * 100 : zero, (Math.abs(v) / (hi - lo)) * 100)} aria-hidden="true" /><b>{say(v)}{after}</b></>}</span>
   );
   return (
     <>

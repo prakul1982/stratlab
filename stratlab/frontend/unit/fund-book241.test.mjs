@@ -1,7 +1,11 @@
 // Release 241: one fund's holdings and its house's file, as the page draws them. Run: npm run test:unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { factWords, held, ladder, leadFacts, narrow, ratingOf, shortName, sizeOf, sumBy } from "../src/lib/fundBook.ts";
+import { register } from "node:module";
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
+const F = await import("../src/lib/fundBook.ts");
+const { factWords, held, ladder, leadFacts, narrow, ratingOf, shortName, sizeOf, sumBy } = F;
 
 const share = (isin, name, pct, x = {}) => ({ isin, name, industry: "Banks", pct, symbol: null, qty: 100, value_lakh: pct * 10, change: "same", qty_change: 0, prev_qty: 100, prev_pct: pct, ...x });
 const h = { rows: [share("INE040A01034", "HDFC Bank Limited", 8.6), share("INE585B01010", "Maruti Suzuki India Limited", 2.7, { change: "cut", qty: 60, qty_change: -40, industry: "Automobiles" })], exited: [], total_rows: 2, equity_pct: 11.3 };
@@ -59,4 +63,33 @@ test("a fact is said in the file's own unit, and none is a word", () => {
 test("short names keep the company", () => {
   assert.equal(shortName("HDFC Bank Limited"), "HDFC Bank");
   assert.equal(shortName("Power Grid Corporation of India Limited"), "Power Grid Corp");
+});
+
+test("a typed share of the fund, and the days a period means", () => {
+  const l = [{ pct: 8.1, group: "equity", moved: "same", note: "" }, { pct: 2.4, group: "equity", moved: "same", note: "" }, { pct: -0.6, group: "deriv", moved: "same", note: "" }];
+  const f = (share) => F.narrow(l, { show: "all", moved: "any", industry: "all", share }).map((x) => x.pct);
+  assert.deepEqual(f("c:0.5..2.4"), [2.4, -0.6]); assert.deepEqual(f("c:2.41.."), [8.1]); assert.deepEqual(f("3"), [8.1]);
+  assert.deepEqual(F.periodDays("3y", "2026-12-22", null), { start: "2023-12-22", end: "2026-12-22" });
+  assert.deepEqual(F.periodDays("1y", "2028-02-29", null), { start: "2027-02-28", end: "2028-02-29" });
+  assert.deepEqual(F.periodDays("c:2024-03-03..2026-11-19", "2026-12-22", null), { start: "2024-03-03", end: "2026-11-19" });
+  assert.equal(F.periodDays("since", "2026-12-22", null), null); assert.equal(F.periodDays("each", "2026-12-22", null), null);
+});
+
+test("what a NAV did between two days", () => {
+  const f = F.navFacts([["2024-01-01", 10], ["2024-06-01", 15], ["2025-01-01", 9], ["2026-01-01", 20]]);
+  assert.equal(Math.round(f.change), 100); assert.ok(Math.abs(f.yearly - 41.4) < 0.2); assert.deepEqual(f.hi, ["2026-01-01", 20]); assert.deepEqual(f.lo, ["2025-01-01", 9]);
+  assert.equal(Math.round(f.fall.pct), -40); assert.equal(f.fall.from, "2024-06-01");
+  assert.equal(F.navFacts([["2024-01-01", 10], ["2024-06-01", 11]]).yearly, null); assert.equal(F.navFacts([["2024-01-01", 10]]), null);
+});
+
+test("a tile's words are whole words: the name, on two lines, its ticker, or its first words", () => {
+  const w = (n, sym, max, two = true) => F.tileWords(n, sym, (t) => t.length <= max, two);
+  assert.deepEqual(w("HDFC Bank Limited", "HDFCBANK", 9), ["HDFC Bank"]);
+  assert.deepEqual(w("Bajaj Holdings & Investment Limited", "BAJAJHLDNG", 16), ["Bajaj Holdings &", "Investment"]);
+  assert.deepEqual(w("Mahindra & Mahindra Limited", "M&M", 8, false), ["M&M"]); assert.deepEqual(w("Alphabet Inc A", null, 9, false), ["Alphabet"]);
+  assert.equal(w("Bank of Baroda", null, 5, false), null); assert.equal(w("7.35% Exim Bank", null, 6, false), null);
+});
+
+test("repo lending with no day comes back overnight", () => {
+  assert.deepEqual(F.ladder([{ group: "money", isin: "", maturity: null, pct: 3 }, { group: "bond", isin: "INE1", maturity: null, pct: 1 }], "2026-11-30"), [{ name: "Overnight", pct: 3, n: 1 }, { name: "No day in the file", pct: 1, n: 1 }]);
 });

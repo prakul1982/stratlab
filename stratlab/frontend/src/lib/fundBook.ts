@@ -1,5 +1,6 @@
 /* One fund's holdings as its page draws them (Release 241): the listed shares and everything else in the fund house's monthly file as one list, the filters over it, and
  * the sums behind the pictures. Pure, so it is tested on its own (unit/fund-book241.test.mjs). Facts as filed. */
+import { inCustom, parseCustom } from "../components/viz/chips";
 import type { BookFact, FundBook, FundHoldings } from "./funds";
 
 export type Moved = "new" | "added" | "cut" | "same" | "unknown";
@@ -17,6 +18,16 @@ export const DEBT = new Set(["bond", "govt", "money"]);
 
 /** "HDFC Bank" for "HDFC Bank Limited": a tile's name. */
 export const shortName = (n: string): string => n.replace(/\s+\(?(?:Limited|Ltd\.?|LTD\.?)\)?$/i, "").replace(/\s+of India$/i, "").replace(/\bCorporation\b/i, "Corp").trim();
+
+/** The words a tile can carry, best first: the name whole, the name on two lines, its ticker, its first words. `fits`: whether a line fits; `two`: whether two lines do. */
+export function tileWords(name: string, symbol: string | null | undefined, fits: (line: string) => boolean, two: boolean): string[] | null {
+  const n = shortName(name), words = n.split(/\s+/);
+  if (fits(n)) return [n];
+  if (two) for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "); if (words[i] !== "&" && fits(a) && fits(b)) return [a, b]; }
+  if (symbol && fits(symbol)) return [symbol];
+  for (let i = words.length - 1; i > 0; i--) { const a = words.slice(0, i).join(" ").replace(/[\s&(,.-]+$/, ""); if (a.length >= 4 && !/^[\d.%]+$/.test(a) && !/^(the|bank|india|indian|state|government|national)$/i.test(a) && fits(a)) return [a]; }
+  return null;
+}
 
 /** Everything the fund held, largest first. On a plan that lists only the largest shares, the rest of them and each other group stand as one line each. */
 export function held(h: FundHoldings | null, b: FundBook | null | undefined, full: boolean): Held[] {
@@ -38,7 +49,7 @@ export function held(h: FundHoldings | null, b: FundBook | null | undefined, ful
       const key = `${x.group}:${x.isin || x.name}`, n = seen.get(key) ?? 0;
       seen.set(key, n + 1);
       const d = x.qty != null && x.prev_qty != null ? x.qty - x.prev_qty : null;
-      out.push({ id: n ? `${key}:${n}` : key, isin: x.isin, name: x.name, symbol: null, group: x.group, kind: b.groups.find((g) => g.key === x.group)?.label ?? x.group, note: x.note, pct: x.pct, qty: x.qty,
+      out.push({ id: n ? `${key}:${n}` : key, isin: x.isin, name: /^TRP[_ ]?\d+$/i.test(x.name) ? `Overnight lending, ${x.name}` : x.name, symbol: null, group: x.group, kind: b.groups.find((g) => g.key === x.group)?.label ?? x.group, note: x.note, pct: x.pct, qty: x.qty,
         value: x.value_lakh, prevPct: x.prev_pct, prevQty: x.prev_qty, moved: x.is_new ? "new" : d == null ? "unknown" : Math.abs(d) <= Math.abs(x.prev_qty as number) * 0.0005 ? "same" : d > 0 ? "added" : "cut",
         qtyChange: d, ytm: x.ytm, ytc: x.ytc, maturity: x.maturity });
     }
@@ -56,7 +67,7 @@ export const SHARES: { value: string; label: string; ok: (p: number) => boolean 
   { value: "small", label: "Under 1%", ok: (p) => p < 1 },
 ];
 export function narrow(list: Held[], f: HeldFilter): Held[] {
-  const share = SHARES.find((s) => s.value === f.share) ?? SHARES[0];
+  const typed = parseCustom(f.share), share = typed ? { ok: (p: number) => inCustom(typed, p) } : SHARES.find((s) => s.value === f.share) ?? SHARES[0];
   return list.filter((x) => (f.show === "all" || x.group === f.show) && (f.moved === "any" || x.moved === f.moved) && (f.industry === "all" || x.note === f.industry) && share.ok(Math.abs(x.pct)));
 }
 
@@ -90,11 +101,12 @@ const DAY = 86_400_000;
 export const LADDER: { name: string; to: number }[] = [
   { name: "Within 3 months", to: 92 }, { name: "3 to 12 months", to: 366 }, { name: "1 to 3 years", to: 1096 }, { name: "3 to 5 years", to: 1827 }, { name: "5 to 10 years", to: 3653 }, { name: "Over 10 years", to: Infinity },
 ];
-/** When what the fund has lent is paid back, as shares of the fund. A line with no day in the file is counted apart. */
+/** When what the fund has lent is paid back, as shares of the fund. Repo lending has no code and no day: it comes back overnight. A bond with no day in the file is counted apart. */
 export function ladder(list: Held[], asOf: string): { name: string; pct: number; n: number }[] {
-  const rows = [...LADDER.map((l) => ({ name: l.name, pct: 0, n: 0 })), { name: "No day in the file", pct: 0, n: 0 }], from = Date.parse(asOf);
+  const rows = [{ name: "Overnight", pct: 0, n: 0 }, ...LADDER.map((l) => ({ name: l.name, pct: 0, n: 0 })), { name: "No day in the file", pct: 0, n: 0 }], from = Date.parse(asOf);
   for (const x of list) {
-    const days = x.maturity ? (Date.parse(x.maturity) - from) / DAY : NaN, i = Number.isNaN(days) ? LADDER.length : LADDER.findIndex((l) => days <= l.to);
+    const days = x.maturity ? (Date.parse(x.maturity) - from) / DAY : NaN;
+    const i = x.group === "money" && !x.isin && !x.maturity ? 0 : 1 + (Number.isNaN(days) ? LADDER.length : LADDER.findIndex((l) => days <= l.to));
     rows[i].pct += x.pct; rows[i].n += 1;
   }
   return rows.filter((r) => r.n).map((r) => ({ ...r, pct: round(r.pct) }));
@@ -122,3 +134,28 @@ export function leadFacts(facts: BookFact[], most = 5): BookFact[] {
 
 /** The groups that can't be drawn as a part of a whole: what is owed or sold short. */
 export const below = (b: FundBook): FundBook["groups"] => b.groups.filter((g) => g.pct < 0);
+
+/** What a line of daily NAVs did between its first and its last day: the change, the same as a yearly rate past a year, its high, its low and its deepest fall. */
+export function navFacts(points: [string, number][]) {
+  if (points.length < 2) return null;
+  const [a, b] = [points[0], points[points.length - 1]], days = (Date.parse(b[0]) - Date.parse(a[0])) / 86_400_000;
+  let hi = a, lo = a, top = a, fall = { pct: 0, from: a[0], to: a[0] };
+  for (const p of points) {
+    if (p[1] > hi[1]) hi = p;
+    if (p[1] < lo[1]) lo = p;
+    if (p[1] > top[1]) top = p;
+    const d = (p[1] / top[1] - 1) * 100;
+    if (d < fall.pct) fall = { pct: d, from: top[0], to: p[0] };
+  }
+  return { change: (b[1] / a[1] - 1) * 100, yearly: days > 366 ? ((b[1] / a[1]) ** (365.25 / days) - 1) * 100 : null, hi, lo, fall, days };
+}
+/** The two days a choice of period means: a number of years back from the latest NAV, the plan's own start, or the days typed. */
+export function periodDays(period: string, latest: string, launch: string | null): { start: string; end: string } | null {
+  const c = parseCustom(period);
+  if (c?.kind === "dates") return { start: c.from, end: c.to };
+  if (period === "since") return launch ? { start: launch, end: latest } : null;
+  const n = /^(\d+)y$/.exec(period)?.[1];
+  if (!n) return null;
+  const y = Number(latest.slice(0, 4)) - Number(n), day = `${y}${latest.slice(4)}`;
+  return { start: Number.isNaN(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day ? `${y}-02-28` : day, end: latest };
+}

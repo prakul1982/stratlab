@@ -10,9 +10,11 @@ company's facts for everyone, the full lists for paid plans."""
 from __future__ import annotations
 
 import re
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query
 
+from . import mf_nav_range as navs
 from . import mf_portfolio as port
 from . import mf_schemes as schemes
 from . import pricing
@@ -83,6 +85,10 @@ def fund_page(fid: str, month: str = Query("", max_length=10), profile=Depends(c
     b = port.fund_book(f["key"], h["month"] if h else month or None) or (None if h else port.fund_book(f["key"]))
     months = port.months_with(f["key"], b)
     symbol_of = _isin_of["symbol_of"]
+    src = (h or b or {}).get("source")
+    if h and b and b.get("url") and b["month"] == h["month"]:
+        h["url"] = b["url"]                    # a house with one file a scheme: this fund's own
+    files = port.fund_files(src, f["key"], (h or b or {}).get("url")) if src else []
     if h:
         for r in h["rows"] + h["exited"]:
             r["symbol"] = symbol_of(r["isin"])
@@ -94,8 +100,27 @@ def fund_page(fid: str, month: str = Query("", max_length=10), profile=Depends(c
         b["total_lines"], b["total_positions"] = len(b["lines"]), len(b["positions"])
         if not full:
             b["lines"], b["positions"] = [], []
-    return ok({**v, "holdings": h, "book": b, "months": months, "coverage": port.coverage(), "full": full, "plan_name": _plan_name(), "free_rows": FREE_ROWS,
+    return ok({**v, "holdings": h, "book": b, "months": months, "files": files, "page": port.SOURCES[src]["page"] if src else None, "coverage": port.coverage(), "full": full, "plan_name": _plan_name(), "free_rows": FREE_ROWS,
                "usd_inr": _rate()})
+
+
+@router.get("/invest/funds/{fid}/nav")
+def fund_nav(fid: str, code: str = Query("", max_length=12), start: str = Query("", max_length=10), end: str = Query("", max_length=10), _=Depends(current_profile)):
+    """One plan's daily NAVs between two days, for the return line (everyone): read from AMFI's public history the first time any page asks
+    for those days, in the background ("reading" until then), and kept."""
+    f = schemes.funds()["by_id"].get(fid) if FUND_ID.match(fid or "") else None
+    if f is None:
+        err(404, "no_fund", "No open-ended fund by that name in AMFI's lists.")
+    plan = next((p for p in f["plans"] if str(p["code"]) == code), None)
+    if plan is None:
+        err(400, "bad_plan", "That isn't one of this fund's plans.")
+    try:
+        a, b = date.fromisoformat(start), date.fromisoformat(end)
+    except ValueError:
+        err(400, "bad_days", "Give both days as year-month-day.")
+    if a >= b:
+        err(400, "bad_days", "The first day has to be before the last one.")
+    return ok(navs.between(code, a.isoformat(), b.isoformat(), plan.get("launch"), plan.get("date")))
 
 
 @router.get("/research/fund-moves/{symbol}")
