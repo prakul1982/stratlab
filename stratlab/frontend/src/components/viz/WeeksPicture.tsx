@@ -1,9 +1,10 @@
-import { useMemo, useState, type UIEvent } from "react";
+import { useEffect, useMemo, useRef, type UIEvent } from "react";
 import { Link } from "react-router-dom";
 import { TYPE_NAME, type CalRow } from "../../lib/calendarRows";
 import { CAL_ORDER, KIND, weeksGrid, type DayCell } from "../../lib/calendarWeeks";
 import { fmtDate } from "../../lib/format";
 import { shortName } from "../../lib/ipoView";
+import { watchSize } from "../../lib/resize";
 import { Key, Pick, type SpreadTone } from "./index";
 import "./weeksPicture.css";
 
@@ -28,9 +29,21 @@ export function WeeksPicture({ rows, today, span, order, onOrder, types, waiting
 }
 
 function Day({ c, today, onNear }: { c: DayCell; today: string; onNear: (day: string) => void }) {
-  const [end, setEnd] = useState(false);
   const unread = c.count - c.rows.length;
-  const near = (e: UIEvent<HTMLUListElement>) => { const b = e.currentTarget, left = b.scrollHeight - b.scrollTop - b.clientHeight; if (left < 80 && unread > 0) onNear(c.date); setEnd(left < 6 && unread <= 0); };
+  const list = useRef<HTMLUListElement>(null);
+  // Measured, since a name of two lines counts for two: the list fades at the foot while there is more below, and one that would hide fewer than three dates shows them all.
+  const look = () => {
+    const b = list.current;
+    if (!b) return;
+    if (b.scrollTop === 0) {
+      b.removeAttribute("data-full");
+      const foot = b.getBoundingClientRect().bottom, under = [...b.children].filter((x) => x.getBoundingClientRect().bottom > foot + 4).length;
+      b.toggleAttribute("data-full", under > 0 && under < 3 && unread <= 0);
+    }
+    b.toggleAttribute("data-cut", b.scrollHeight - b.scrollTop - b.clientHeight > 5);
+  };
+  useEffect(() => { look(); const b = list.current; return b ? watchSize(b, look) : undefined; });
+  const near = (e: UIEvent<HTMLUListElement>) => { const b = e.currentTarget; if (b.scrollHeight - b.scrollTop - b.clientHeight < 80 && unread > 0) onNear(c.date); look(); };
   const dots: { tone: SpreadTone; n: number }[] = KIND.map((k) => ({ tone: KIND_TONE[k], n: c.rows.filter((r) => r.type === k).length + (k === "results" ? unread : 0) })).filter((d) => d.n > 0);
   return (
     <li className="cal-day" data-day={c.date} data-none={c.count ? undefined : ""} data-today={c.date === today ? "" : undefined}>
@@ -39,7 +52,7 @@ function Day({ c, today, onNear }: { c: DayCell; today: string; onNear: (day: st
         ? <div className="cal-dots" aria-hidden="true">{dots.flatMap((d) => Array.from({ length: d.n }, (_, i) => <i key={`${d.tone}${i}`} data-tone={d.tone} />))}</div>
         : <div className="cal-dots bar" aria-hidden="true">{dots.map((d) => <i key={d.tone} data-tone={d.tone} style={{ flexGrow: d.n }} />)}</div>)}
       {c.count > 0 ? (
-        <ul onScroll={near} data-cut={c.count > 7 && !end ? "" : undefined}>
+        <ul ref={list} onScroll={near}>
           {c.rows.map((r) => (
             <li key={r.id} data-tone={KIND_TONE[r.type]} data-mine={r.mine ? "" : undefined}>
               <Link to={r.to} title={`${r.name}${r.mine ? " (yours)" : ""}\n${TYPE_NAME[r.type]}${r.detail ? `: ${r.detail}` : ""}`}>

@@ -153,6 +153,9 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   const first = pic.locator(".cal-day ul > li a").first();
   await expect(first).toHaveAttribute("title", /: /);
   if (phone) await expect(pic.locator(".cal-day small").first()).toBeVisible();
+  // names wrap rather than being cut, and a day's list either shows all its dates or scrolls over three and more
+  expect(await pic.locator(".cal-day ul > li .n").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);
+  await expect.poll(async () => pic.locator(".cal-day ul").evaluateAll((els) => els.filter((b) => { const foot = b.getBoundingClientRect().bottom, n = [...b.children].filter((x) => x.getBoundingClientRect().bottom > foot + 4).length; return n === 1 || n === 2; }).length)).toBe(0);
   // the table is a closed row with its download beside it, and a filter moves both
   await expect(table.getByRole("button", { name: /Download CSV/ })).toBeVisible();
   await expect(table.locator("tbody tr")).toHaveCount(0);

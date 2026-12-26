@@ -232,3 +232,13 @@ test("the updates picture: a slot a month, gaps left empty, any month's figure w
   assert.deepEqual(upd.grewOf([r, { ...r, change_year: null }, { ...r, change_year: -1 }]), { grew: 1, of: 2 });
   assert.deepEqual(upd.orderRows([{ ...r, name: "Z", change_year: null }, { ...r, name: "B", change_year: 1 }, r], "year").map((x) => x.name), ["A", "B", "Z"]);
 });
+
+test("a picture's card and its parts are styled in one place: no second file changes every other page's", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const dir = new URL("../src/components/viz/", import.meta.url), css = readdirSync(dir).filter((f) => f.endsWith(".css")).map((f) => [f, readFileSync(new URL(f, dir), "utf8")]);
+  for (const sel of [".viz-part {", ".k-card.viz-card {", ".viz-headline {"]) {
+    const files = css.filter(([, t]) => t.split("\n").some((l) => l.trim().startsWith(sel))).map(([f]) => f);
+    assert.equal(files.length, 1, `${sel} in ${files.join(", ")}`);
+  }
+  for (const [f, t] of css) if (f !== "viz.css") assert.doesNotMatch(t, /(^|\n)[^\n{]*\.viz-headline h2[^{]*\{[^}]*font/, f);
+});
