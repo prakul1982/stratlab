@@ -366,6 +366,11 @@ Order: the two cards; the decks (theme, company, comparison, guide), drawn by ou
 before each goes live. One shared set of graphics: `frontend/src/components/viz/` on the web, `backend/app/theme_engine/viz/` in the decks.
 Local branch `viz241`, on top of `rel240`.
 
+**Live (26 Dec, 7:05 am IST): Release 242 (PR 598, da1903118):** every job watched (`job_watch.py`), kept last prices, daily official rates with "Use this", second mail
+service, memory given back when it has grown (`memguard.deep_due`). Order from here: pages one builder at a time (web241a merged first, then web241c, web241b, web241d),
+Admin, the remaining pages, decks (deck241company + deck241theme), then the numbered picture set for the owner. Finished, fully checked pages may go live before the pictures
+(owner, 26 Dec). Finnhub's terms say personal use only: the owner decides (analyst ratings, estimates, surprises and logos have no other source).
+
 **Release 240 (26 Dec, about 3:20 am IST):** draft PR 597, on its own branch (`cat /tmp/b240`, `claude/release-240-...`), because the shared branch holds the 241 work.
 Phone lists, no default stop, and "Alert me" on a notebook's own rules (`backend/app/rule_alerts.py`, `components/RuleAlertButton.tsx`). Pictures of
 the alert box were sent to the owner; it stays a draft until his yes, then mark it ready (it merges itself when green) and check it live. `rel240` is merged
