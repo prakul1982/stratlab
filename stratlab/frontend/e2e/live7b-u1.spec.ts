@@ -194,7 +194,7 @@ test("the homes don't repeat the side menu; the first steps are one short line (
   const auth = { Authorization: "Bearer basic-token" };
   await request.put(`${API}/me/prefs`, { headers: auth, data: { level: "some", focus: "both" } });
   await request.put(`${API}/me/first-steps`, { headers: auth, data: { dismissed: false } });
-  for (const [path, ready] of [["/trade", "Test an idea"], ["/invest", "Invest home"], ["/money", "Your money"], ["/notebooks", "Your notebooks"]]) {
+  for (const [path, ready] of [["/trade", "See if it ever worked"], ["/invest", "Invest home"], ["/money", "Your money"], ["/notebooks", "Your notebooks"]]) {
     await open(page, path, ready, BASIC);
     await page.waitForTimeout(800);
     await expect(page.getByTestId("more-tools"), path).toHaveCount(0);

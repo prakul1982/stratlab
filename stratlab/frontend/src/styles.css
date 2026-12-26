@@ -1201,7 +1201,9 @@ label.btn.disabled { opacity: .5; }
 
 /* while the first matches load: the table's own height, so the card below doesn't jump when they arrive */
 .screens-wait { min-height: 70vh; }
-.screens-filters-wait { min-height: min(70vh, 640px); }   /* the filter card keeps its height while it loads, so the page does not jump beside the 70vh results (LIVE1A-035) */
+/* the filter card keeps its height while it loads, so the page does not jump (LIVE1A-035): one line of subjects (four on a phone), or a subject's filters when one was left open */
+.screens-filters-wait { height: 40px; overflow: hidden; } .screens-filters-wait[data-open] { height: min(70vh, 640px); }
+@media (max-width: 640px) { .screens-filters-wait:not([data-open]) { height: 124px; } .scr-tools[data-wait] { min-height: 136px; } }
 /* LIVE2-020: a page showing its own "Try again" for the same failure leaves the account banner's Retry out: one retry, not two */
 body:has(main .k-state.error button, main .k-state.error a.btn) .banner .account-retry { display: none; }
 /* LIVE7B-021: the results table and its Download CSV keep the card's inner padding, as the Filters card beside it does (it ran to the card's

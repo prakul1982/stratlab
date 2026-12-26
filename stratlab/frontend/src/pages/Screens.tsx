@@ -382,7 +382,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
 
       <Card label="Filters" className="screens-filters">
         {!meta && metaError ? <ErrorState title="The filters couldn't be loaded" action={{ label: "Try again", onClick: () => setMetaTries((t) => t + 1) }}>{metaError}</ErrorState>
-          : !meta ? <div className="screens-filters-wait"><Skeleton label="Loading the filters" lines={1} /></div>
+          : !meta ? <div className="screens-filters-wait" data-open={pic.view.group ? "" : undefined}><Skeleton label="Loading the filters" lines={1} /></div>
             : <FilterBar chips={chips} onReset={clear}><FilterGroups open={group?.id ?? ""} onOpen={(id) => pic.set({ group: id })} groups={groups.map((g) => ({ id: g.id, title: g.title, set: g.ranges.filter((id) => ranges[id]).length + g.choices.reduce((n, c) => n + isSet(c), 0) }))}>
               {group && <>
                 {group.choices.some((c) => choices[c]) && <div className="scr-choices">{group.choices.map((c) => <Fragment key={c}>{choices[c]}</Fragment>)}</div>}
@@ -393,7 +393,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
 
       <Card label="Companies that match" className="screens-main">
         <CardHead title="Every match" info={meta && <>Each circle in the picture and each row of the list is a company that meets every filter.</>} />
-        <div className="scr-tools">
+        <div className="scr-tools" data-wait={!list && !meta ? "" : undefined}>
             {!list && meta && <PictureControls meta={meta} view={pic.view} set={pic.set} onOwn={addOwn} />}
             {list && <div className="viz-controls">
               <Pick label="Sort by" value={sort} onChange={(v) => { setSort(v); setDesc(false); }} options={cols.map((c) => ({ value: c.id, label: c.short ?? c.label }))} />
