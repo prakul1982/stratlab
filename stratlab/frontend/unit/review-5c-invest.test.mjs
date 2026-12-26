@@ -229,7 +229,7 @@ test("R5C-010: Find stocks keeps its conditions and sort in the address, and how
   assert.equal(ui.withParams(p, { f: null }).toString(), "region=IN");
   const page = read("src/pages/Screens.tsx");
   assert.match(page, /const \[start\] = useState\(\(\) => screenFromQuery\(params, NO_FILTERS\)\);/);
-  assert.match(page, /const next = withParams\(params, query\);\n    if \(next !== params\) setParams\(next, \{ replace: true \}\);/);
+  assert.match(page, /const next = withParams\(params, query\);\n    if \(next !== params\) write\(\(\) => setParams\(next, \{ replace: true \}\)\); else write\.stop\(\);/);       // rel247: paced, or a slider wrote the address on every notch and Safari took the page down
   assert.match(page, /const LOADED_KEY = "stratlab\.screens\.loaded";/);
   assert.match(page, /if \(restore\.current > shown && shown < r\.total && r\.rows\.length\) \{ runRef\.current\(shown\); return; \}/);
   assert.match(page, /rememberLoaded\(screenKey, shown\);/);

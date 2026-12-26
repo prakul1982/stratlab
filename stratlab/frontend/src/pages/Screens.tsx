@@ -1,3 +1,4 @@
+import { paced } from "../lib/addressGuard";
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useApp } from "../lib/app";
@@ -166,10 +167,13 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
   const { ranges, bad } = useMemo(() => fromDraft(draft), [draft]);
   const current: Filters = useMemo(() => ({ ...filters, ranges }), [filters, ranges]);
   const query = useMemo(() => screenQuery({ filters: current, sort, desc }, NO_FILTERS), [current, sort, desc]);
+  // a slider being pulled changes the screen many times a second: the address follows at most twice a second (Safari refuses more, and the page fell over)
+  const [write] = useState(() => paced());
   useEffect(() => {
     const next = withParams(params, query);
-    if (next !== params) setParams(next, { replace: true });
-  }, [query, params, setParams]);
+    if (next !== params) write(() => setParams(next, { replace: true })); else write.stop();
+    return write.stop;
+  }, [query, params, setParams, write]);
   // the rows a Back should load again: as many as were shown for this same screen (read once, on opening)
   const screenKey = `${region}?${new URLSearchParams(Object.entries(query).filter(([, v]) => v != null) as [string, string][])}`;
   const restore = useRef(loadedFor(screenKey));

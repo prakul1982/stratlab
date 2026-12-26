@@ -111,3 +111,9 @@ The `ui-lint` job in `.github/workflows/tests.yml` runs after the frontend build
 lanes. The report and screenshots are uploaded as the `ui-lint-report` artifact whether it passed or failed, so a failure
 shows what and where. Claude's own pull requests merge themselves only after this job has passed along with the backend,
 frontend and browser jobs.
+
+## While a page is busy (busy-lint)
+
+`e2e/busy-lint.spec.ts` measures what the checker above never sees: it opens every closed tab, presses each kind of button once, and measures the page
+while the answer is awaited and after a refusal. It reports only (`BUSY_STRICT=1` makes it fail) and CI doesn't run it. From `stratlab/frontend`:
+`UI_LINT=1 npx playwright test e2e/busy-lint.spec.ts --project=ui-lint`.

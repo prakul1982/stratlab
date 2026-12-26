@@ -27,12 +27,12 @@ def test_the_kept_kinds_are_listed_in_admins_store():
 @pytest.fixture
 def store(monkeypatch):
     """The settings table and the shared store's index, in memory."""
-    kv, entries = {}, {}
+    kv, entries, closes = {}, {}, {}
     monkeypatch.setattr(upkeep, "_db", lambda: type("D", (), {"get_setting": staticmethod(kv.get),
                                                                "set_setting": staticmethod(lambda k, v: kv.__setitem__(k, v))}))
-    monkeypatch.setattr(computed, "index", lambda kind: {"entries": entries.get(kind, {})})
+    # (rel247: the index lists the closes put in the store too, as the real one does)
+    monkeypatch.setattr(computed, "index", lambda kind: {"entries": {f"{r}:{s}": {"label": f"{r}:{s}"} for r, s in closes} if kind == kept.CLOSES_KIND and closes else entries.get(kind, {})})
     monkeypatch.setattr(computed, "remove", lambda kind, hk: entries.get(kind, {}).pop(hk, None) is not None)
-    closes = {}
     monkeypatch.setattr(kept, "stored", lambda kind, r, s: closes.get((r, s)) if kind == kept.CLOSES_KIND else None)
     monkeypatch.setattr(kept, "_store_get", lambda kind, r, s: closes.get((r, s)))
     monkeypatch.setattr(kept, "_store_put", lambda kind, r, s, v: closes.__setitem__((r, s), v) or True)

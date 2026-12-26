@@ -86,13 +86,21 @@ def fill(region: str, sym: str, nse=None, now: datetime | None = None) -> dict:
         except Exception as e:
             out["results"] = f"not read: {type(e).__name__}: {str(e)[:80]}"
         from . import upkeep                    # R211: and its closes and the S&P 500's, for the multiple over time and the results days
-        out["closes"] = upkeep.fill_now(region, sym, now=now)
+        try:
+            out["closes"] = upkeep.fill_now(region, sym, now=now)
+        except Exception as e:
+            out["closes"] = f"not read: {type(e).__name__}: {str(e)[:80]}"
         from . import us_owners                 # us211: its owners and its insiders' transactions, the SEC's schedules, forms and proxy
         try:
             out["owners"] = us_owners.refresh(sym, now=now) if us_owners.due(sym, now) else "current"
         except Exception as e:
             out["owners"] = f"not read: {type(e).__name__}: {str(e)[:80]}"
         return out
+    from . import upkeep                        # rel247: its closes and its index's here too: only a US company's were read on a click, so an Indian
+    try:                                        # company's deck had no price line until an idle turn reached it
+        out["closes"] = upkeep.fill_now(region, sym, now=now)
+    except Exception as e:                      # prices that couldn't be read never stop the filings
+        out["closes"] = f"not read: {type(e).__name__}: {str(e)[:80]}"
     try:
         shareholders.mark_deck(sym)
         got = shareholders.deck_backfill(sym, nse)

@@ -22,6 +22,7 @@ SWEEP_EVERY_DAYS = 7
 CLOSES_PER_DAY = 20
 WANT_MONTHS = 60                    # five years of month ends: the band's least (model/valuation.BAND_MIN_MONTHS is 36)
 REFILL_DAYS = 30
+EMPTY_AGAIN = timedelta(hours=20)   # rel247: a read that gave no month end is tried again the next day, never taken as a fill
 FILLED_MAX = 600
 SCAN = 200                          # long pieces looked at a turn for one that needs its closes
 
@@ -87,6 +88,40 @@ def _recent(filled_at: str | None, now: datetime) -> bool:
         return False
 
 
+def has_closes(got: dict | None) -> bool:
+    return bool((got or {}).get("rows"))
+
+
+def read_one(region: str, sym: str, chart, now: datetime) -> dict | None:
+    """One fill, and what is held after it: a read that changed nothing writes nothing, and the closes held already still stand."""
+    return fill(region, sym, chart, now) or kept.stored(kept.CLOSES_KIND, region, sym)
+
+
+def note(st: dict, label: str, got: dict | None, now: datetime) -> dict:
+    """rel247: the state with one read noted: "filled" only when month ends came back, else "empty", tried again after EMPTY_AGAIN (IndiGo's
+    first read found nothing, was noted as filled, and its deck had no price history for a month)."""
+    at = now.isoformat(timespec="minutes")
+    filled, empty = dict(st.get("filled") or {}), dict(st.get("empty") or {})
+    (filled if has_closes(got) else empty)[label] = at
+    (empty if has_closes(got) else filled).pop(label, None)
+    newest = lambda d: dict(sorted(d.items(), key=lambda kv: kv[1])[-FILLED_MAX:])
+    return {**st, "filled": newest(filled), "empty": newest(empty)}
+
+
+def waiting(st: dict, label: str, now: datetime) -> bool:
+    """Whether a company's last read gave nothing and it is too soon to try again."""
+    try:
+        at = (st.get("empty") or {}).get(label)
+        return bool(at) and now - datetime.fromisoformat(at) < EMPTY_AGAIN
+    except ValueError:
+        return False
+
+
+def settled(st: dict, label: str, piece: dict | None) -> str | None:
+    """When a company's closes were filled; None when they never were, or the fill noted left no month end (a note made before rel247)."""
+    return (st.get("filled") or {}).get(label) if has_closes(piece) else None
+
+
 def needs_closes(piece: dict | None, filled_at: str | None, now: datetime) -> bool:
     """A company's closes need filling: never filled, or filled over REFILL_DAYS ago with fewer than WANT_MONTHS month ends kept."""
     if _recent(filled_at, now):
@@ -102,17 +137,22 @@ def candidate(now: datetime, st: dict) -> str | None:
                 key=lambda e: -max(float(e.get("at") or 0), float(e.get("last") or 0)))[:SCAN]
     filled = st.get("filled") or {}
     from ...deckkit.market import INDEX
+
+    held = {str(e.get("label") or "") for e in (computed.index(kept.CLOSES_KIND).get("entries") or {}).values()}
+
+    def later(label: str) -> bool:      # rel247: a fill noted that left nothing in the store counts as none (read off the index, no store read)
+        return waiting(st, label, now) or (label in held and _recent(filled.get(label), now))
     for region in sorted({str(e.get("label") or "").split(":", 1)[0] for e in es if ":" in str(e.get("label") or "")}):
         code = INDEX.get(region, ("", ""))[0]
         # the market's index first: every deck's price line is set against it
-        if code and not _recent(filled.get(f"{region}:{code}"), now):
+        if code and not later(f"{region}:{code}"):
             return f"{region}:{code}"
     for e in es:
         label = str(e.get("label") or "")
-        if ":" not in label or _recent(filled.get(label), now):
+        if ":" not in label or later(label):
             continue
         region, sym = label.split(":", 1)
-        if needs_closes(kept.stored(kept.CLOSES_KIND, region, sym), filled.get(label), now):
+        if needs_closes(kept.stored(kept.CLOSES_KIND, region, sym), filled.get(label) if label in held else None, now):
             return label
     return None
 
@@ -153,20 +193,21 @@ def index_daily(region: str, chart=None, now: datetime | None = None) -> dict | 
 
 
 def fill_now(region: str, sym: str, chart=None, now: datetime | None = None) -> list[str]:
-    """R211: a deck's click for a US company: its long closes and its index's read now when they need filling (needs_closes), noted as filled so
+    """R211: a deck's click (both markets since rel247): its long closes and its index's read now when they need filling (needs_closes), noted as filled so
     the idle turn does not read them again. Which were filled."""
     from ...deckkit.market import INDEX
     now, out = _now(now), []
     for s in (INDEX.get(region, ("", ""))[0], sym):
         label = f"{region}:{s}"
-        filled = (_load().get("filled") or {}).get(label)
-        if not s or not needs_closes(kept.stored(kept.CLOSES_KIND, region, s), filled, now):
+        if not s:
             continue
-        fill(region, s, chart, now)
-        st = _load()
-        st["filled"] = dict(sorted({**(st.get("filled") or {}), label: now.isoformat(timespec="minutes")}.items(), key=lambda kv: kv[1])[-FILLED_MAX:])
-        _save(st)
-        out.append(label)
+        st, piece = _load(), kept.stored(kept.CLOSES_KIND, region, s)
+        if waiting(st, label, now) or not needs_closes(piece, settled(st, label, piece), now):
+            continue
+        got = read_one(region, s, chart, now)
+        _save(note(_load(), label, got, now))
+        if has_closes(got):
+            out.append(label)
     return out
 
 
@@ -196,13 +237,10 @@ def tick(now: datetime | None = None, chart=None, keep_set: set[str] | None = No
         if not label:
             return {}
         region, sym = label.split(":", 1)
-        fill(region, sym, chart, now)
-        filled = dict(st.get("filled") or {})
-        filled[label] = now.isoformat(timespec="minutes")
-        st["filled"] = dict(sorted(filled.items(), key=lambda kv: kv[1])[-FILLED_MAX:])
+        st = note(st, label, read_one(region, sym, chart, now), now)
         st["day"] = {day: used + 1}
         _save(st)
-        return {"filled": label}
+        return {"filled": label} if label in st["filled"] else {"empty": label}
     except Exception as e:
         print("company upkeep: not done:", type(e).__name__, str(e)[:100])
         return {}
