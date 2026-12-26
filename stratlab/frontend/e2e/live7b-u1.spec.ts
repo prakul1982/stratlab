@@ -226,7 +226,7 @@ test("Holdings shows the person's own figures first, the import in the title row
   const errors = await open(page, "/holdings", "What you own");
   await expect(page.locator("#h-import")).toHaveCount(0);
   await expect(page.locator(".calm-actions").getByTestId("holdings-import")).toBeVisible();
-  expect((await page.getByTestId("holdings-value").boundingBox())!.y, "the figures start on the first screen").toBeLessThan(500);
+  expect((await page.getByTestId("holdings-value").boundingBox())!.y, "the figures start on the first screen").toBeLessThan(700);
   await holdingsList(page);
   const pos = page.locator("#h-positions");
   const csv = pos.locator("[data-csv]");

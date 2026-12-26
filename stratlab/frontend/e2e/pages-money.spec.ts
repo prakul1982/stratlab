@@ -17,6 +17,7 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   const table = page.getByRole("table", { name: "Positions" });
   await expect(table.getByText("RELIANCE", { exact: true })).toBeVisible();
   await expect(table.getByText("TINYCO", { exact: true })).toBeVisible();            // listed only on BSE
+  await openRow(page, "h-summary");              // where the shares came from is under the totals, a closed row now
   await expect(page.getByText(/your Zerodha Console file/)).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Unrealised P&L", exact: true })).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Trend", exact: true })).toHaveCount(0);                 // the extra columns wait behind a click
@@ -27,9 +28,9 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
     await page.setViewportSize({ width: 1440, height: 1000 });
   }
   // (changed on purpose, Release 246: "Columns" names each extra one, in place of one button for all of them)
-  await page.getByRole("button", { name: /^Columns/ }).click();
-  for (const c of ["Trend", "Filings, 3 months"]) await page.getByRole("dialog", { name: "Columns" }).getByRole("checkbox", { name: c }).check();
-  await page.keyboard.press("Escape");
+  await page.getByTestId("column-pick").locator("summary").click();
+  for (const c of ["Trend", "Filings, 3 months"]) await page.getByRole("group", { name: "Columns" }).getByRole("checkbox", { name: c }).check();
+  await page.getByTestId("column-pick").locator("summary").click();
   await expect(table.getByText(/red flag/).first()).toBeVisible({ timeout: 30_000 });  // the QIP filing, once the facts arrive
   await expect(table.getByText(/Stage \d/).first()).toBeVisible();
   await page.reload();                                                                           // remembered on this device
@@ -132,6 +133,7 @@ test("my holdings: add by hand from suggestions, an Indian stock with the keyboa
   await expect(page.getByText("AAPL added.")).toBeVisible({ timeout: 30_000 });
   await expect(table.getByText("AAPL", { exact: true })).toBeVisible();
   await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("$");
+  await openRow(page, "h-summary");              // the words under the totals are in their closed row
   const usLine = page.getByLabel("US stocks");
   await expect(usLine).toContainText("Sales of US stocks come from the trades");
   await expect(usLine, "RC2B-045: one US stock's dollar value is its row's, not said again in the line above").not.toContainText("invested $");

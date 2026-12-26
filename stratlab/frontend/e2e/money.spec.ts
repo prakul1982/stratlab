@@ -153,7 +153,7 @@ test("my holdings: ETFs, REITs and gold bonds get a type badge", async ({ page, 
   expect((await request.post(`${API}/holdings/import`, { headers: { Authorization: `Bearer load-${n}` },
     data: { filename: "more.csv", data: Buffer.from(csv).toString("base64"), mode: "add" } })).ok()).toBeTruthy();
   const errors = await open(page, "/holdings", "By sector", n);
-  await expect(page.getByText("Sovereign Gold Bonds").first()).toBeVisible();                     // grouped, not "Not classified"
+  await expect(page.getByTestId("holdings-sectors").getByText("Sovereign Gold Bonds").first()).toBeVisible();                     // grouped, not "Not classified"
   // (changed on purpose, Release 246, the calm rule: the picture leads, and the positions are behind Picture | List)
   await holdingsList(page);
   const table = page.getByRole("table", { name: "Positions" });

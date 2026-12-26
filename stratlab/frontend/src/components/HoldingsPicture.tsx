@@ -69,7 +69,7 @@ export function HoldingsPicture({ rows, narrowed, said, session, rate, history, 
           {notes}
         </div>
         <section className="viz-hero-main" aria-label="Value against money put in">
-          <div className="viz-headline"><h3>{view.line === "value" ? (against ? `Value against the ${against.name}` : view.vs === "none" ? "Value" : "Value against money put in") : view.line === "gain" ? "Gain over the money put in" : "Gain on the money put in, in %"}</h3>
+          <div className="viz-headline"><h2>{view.line === "value" ? (against ? `Value against the ${against.name}` : view.vs === "none" ? "Value" : "Value against money put in") : view.line === "gain" ? "Gain over the money put in" : "Gain on the money put in, in %"}</h2>
             <ViewControls>
               <Pick label="Show" value={view.line} fallback="value" onChange={(line) => set({ line })} options={HOLD_LINES} />
               <SpanPick label="Period" times={times} options={offeredRanges(times)} value={span} fallback="1y" onChange={(p) => set({ p })} testId="holdings-period" />
@@ -85,7 +85,7 @@ export function HoldingsPicture({ rows, narrowed, said, session, rate, history, 
         </section>
       </div>
       <section className="viz-part hold-own" aria-label="What you own">
-        <div className="viz-headline"><h3>What you own</h3>
+        <div className="viz-headline"><h2>What you own</h2>
           <ViewControls label="How the blocks are drawn">
             <Pick label="Size by" value={view.size} fallback="value" onChange={(size) => set({ size })} options={HOLD_SIZES} />
             <Pick label="Colour by" value={view.color} fallback="gain" onChange={(color) => set({ color })} options={HOLD_COLORS} />
@@ -95,7 +95,7 @@ export function HoldingsPicture({ rows, narrowed, said, session, rate, history, 
         <TreemapLegend color="change" period={over} title={colour} />
       </section>
       <section className="viz-part" aria-label="Sectors">
-        <div className="viz-headline"><h3>By sector</h3><span className="k-note">Share of the value{phone ? "" : ", at cost where there is no price"}</span></div>
+        <div className="viz-headline"><h2>By sector</h2><span className="k-note">Share of the value{phone ? "" : ", at cost where there is no price"}</span></div>
         <ShareBars label="Your sectors by share of the value" testId="holdings-sectors" rows={sectors.map((s) => ({ id: s.id, name: s.id, share: s.share, text: pctPlain(s.share, 1), facts: `${s.id}: ${inr(s.worth)}, ${s.rows.length} holding${s.rows.length === 1 ? "" : "s"}`, href: `?sec=${encodeURIComponent(s.id)}` }))} />
       </section>
     </Card>

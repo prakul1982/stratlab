@@ -5,12 +5,14 @@
 .hold-lines { flex: 1 1 auto; display: grid; min-height: 300px; min-width: 0; } .hold-lines > .viz-lines-box { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; } .hold-lines .viz-lines { height: 100%; min-height: 290px; }
 .hold-made { margin: 0; min-height: 3em; }
 .hold-result { display: grid; gap: var(--s3); }
+.hold-year { display: block; width: 92px; margin-inline-start: auto; }
 @media (max-width: 640px) { .hold-lines { min-height: 240px; } .hold-lines .viz-lines { min-height: 230px; } .hold-made { min-height: 4.5em; }
   .hold-side .viz-returns tbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; } .hold-side .viz-returns tr { display: grid; padding: 8px 0; } .hold-side .viz-returns :is(th, td) { padding: 0; border: 0; text-align: left; } .hold-side .viz-returns td { font-size: 15.5px; }
+  .hold-year { margin-inline-start: 0; }
   .hold-own .viz-controls > :nth-child(2) { order: 1; } }
 /* the title row's two boxes hold what stood on the page as cards: no card's edge inside a box */
 .hold-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; } .hold-box .k-card { padding: 0; border: 0; background: none; box-shadow: none; } .hold-box .k-card-title { font: 600 15px/1.4 var(--sans); }
 .hold-box .k-card-head { margin: 0; } .hold-box > .k-card { border-top: 1px solid var(--line); border-radius: 0; padding-top: var(--s3); }
-.hold-year { display: block; width: 92px; margin-inline-start: auto; }
 .hold-box .hold-add > .k-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .hold-box .hold-add > .k-form > .k-field:first-child { grid-column: 1 / -1; }
 .behind-part .h-filings { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 560px) { #h-positions .k-table .k-clip { max-width: 140px; } #h-positions .has-narrow .k-table :is(th, td) { padding-inline: 6px; } }      /* a 901 px screen beside the menu: the list keeps the day's change in view */

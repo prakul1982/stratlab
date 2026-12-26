@@ -313,9 +313,9 @@ function HoldingsPageInner() {
     // the column says whose move it is in a word (the totals above name the day), so the table still fits a laptop
     { key: "day", header: t?.session && t.session < istToday() ? "Last session" : "Today", numeric: true, cell: (r) => (r.day == null ? "–" : <><span className={tone(r.day)}>{money(r.day, cur(r), 0)}</span><span className="k-sub-line"><Signed value={r.day}>{pct(r.day_pct, 2)}</Signed></span>
       {r.session && t?.session && r.session !== t.session && <span className="k-sub-line">{fmtDate(r.session, { year: false })} session</span>}</>) },
-    { key: "weight", header: "Weight", numeric: true, cell: (r) => (r.weight == null ? "–" : `${r.weight.toFixed(1)}%`) },
+    { key: "weight", header: "Weight", numeric: true, tight: false, cell: (r) => (r.weight == null ? "–" : `${r.weight.toFixed(1)}%`) },
     // what a broker's holdings page shows first: the quantity with its average cost and the last price under it
-    { key: "qty", header: "Qty · avg → last", numeric: true, cell: (r) => <>{qtyText(r.qty)}<span className="k-sub-line">{price(r.avg, cur(r))} → {price(r.price, cur(r))}</span></> },
+    { key: "qty", header: "Qty · avg → last", numeric: true, tight: false, cell: (r) => <>{qtyText(r.qty)}<span className="k-sub-line">{price(r.avg, cur(r))} → {price(r.price, cur(r))}</span></> },
     { key: "year", header: "Past year", sortable: true, narrow: false, sortValue: (r) => { const c = year(r); return c && (c[c.length - 1] / c[0] - 1) * 100; }, csvHeader: "Past year (%)", csv: (r) => { const c = year(r); return c ? Math.round((c[c.length - 1] / c[0] - 1) * 1000) / 10 : ""; },
       cell: (r) => { const c = year(r); return c ? <span className="hold-year"><Spark values={c} height={24} tone={c[c.length - 1] >= c[0] ? "up" : "down"} label={`${r.symbol}, the past year: ${pct((c[c.length - 1] / c[0] - 1) * 100)}`} /></span> : <span className="k-muted">–</span>; } },
       { key: "sector", header: "Sector", cell: (r: Row) => r.sector },
@@ -632,7 +632,7 @@ function HoldingsPageInner() {
             <HowMade>
               <p>Your holdings are stored with your account only, used for this page and your My Stocks newsletter, and never shared. Values use the latest prices; P&amp;L is before charges and taxes. Nothing here is investment advice.</p>
               <p>The line through the past is worked from each stock's daily closes{history?.days.length ? ` since ${fmtDate(history.days[0])}` : ""}. A holdings file says what you hold and what it cost, not when you bought it, so a stock is drawn at today's shares and cost on every day, unless the trades you uploaded for <Link className="link" to="/tax-report">Capital gains tax</Link> add up to exactly what you hold: then its shares and cost step on the days of those trades.</p>
-              <p>"Over the period" and "Deepest fall" leave aside money put in or taken out. The index line puts the same money in the index: what your holdings were worth on the first day drawn, and each rupee put in or taken out since. US stocks are in rupees at today's rate on every day.</p>
+              <p>"Over the period" and "Deepest fall" leave aside money put in or taken out. The index line puts the same money in the index: what your holdings were worth on the first day drawn, and each rupee put in or taken out since. US stocks are in rupees at today's rate on every day. On a phone the smallest blocks are drawn a little larger than their share, so that each can be pressed.</p>
               {(history?.left_out.length ?? 0) > 0 && <p>Not in the line: {history!.left_out.join(", ")}, with no buy price or no past prices.</p>}
               <p><button type="button" className="btn danger sm" onClick={() => setAsking(true)}><Trash size={16} />Delete my holdings</button></p>
             </HowMade>) },

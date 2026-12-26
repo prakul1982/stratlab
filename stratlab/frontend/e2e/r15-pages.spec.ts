@@ -201,7 +201,8 @@ test("R15 #4: Holdings' import is one row, the upload and a chip a connected bro
   await expect(card.getByTestId("zerodha-refresh")).toContainText("Zerodha");
   await expect(card.getByTestId("dhan-refresh")).toContainText("Dhan");
   if (info.project.name === "desktop") {
-    const [a, b] = [await upload.boundingBox(), await up.boundingBox()];
+    // (the box is narrower than the page: the first chip is beside the button, the others may wrap under it)
+    const [a, b] = [await upload.boundingBox(), await card.getByTestId("zerodha-refresh").boundingBox()];
     expect(Math.abs((a!.y + a!.height / 2) - (b!.y + b!.height / 2)), "the chips sit on the upload button's row").toBeLessThan(6);
   }
   // no Add / Start again before a file is picked

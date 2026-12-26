@@ -17,10 +17,12 @@ export function PickMany({ label, all = "All", options, on, onChange, disabled, 
   }, [open]);
   // the list stays on the screen: one that would pass its right edge is drawn that much further left
   const pop = useRef<HTMLDivElement>(null);
-  const [shift, setShift] = useState(0);
+  const [shift, setShift] = useState<number | null>(null);
   useLayoutEffect(() => {
-    if (!open || !pop.current) { setShift(0); return; }
-    setShift(Math.min(0, document.documentElement.clientWidth - 12 - pop.current.getBoundingClientRect().right));
+    if (!open || !pop.current || !box.current) { setShift(null); return; }
+    // 12px inside the screen on either side: a box lined up with its button's right edge ran off the left of a phone (Release 246)
+    const r = pop.current.getBoundingClientRect(), at = Math.max(12, Math.min(r.left, document.documentElement.clientWidth - 12 - r.width));
+    setShift(Math.abs(at - r.left) < 1 ? null : at - box.current.getBoundingClientRect().left);
   }, [open]);
   const picked = options.filter((o) => on.includes(o.value));
   const said = whole ? `${picked.length} of ${options.length}` : !picked.length ? all : picked.length === 1 ? picked[0].label : String(picked.length);
@@ -33,7 +35,7 @@ export function PickMany({ label, all = "All", options, on, onChange, disabled, 
         <span className="viz-pick-k">{label}</span><span className="viz-pick-v">{said}</span>
         {mark}
       </summary>
-      <div ref={pop} className="viz-many-pop" style={shift ? { left: shift, right: "auto" } : undefined} role="group" aria-label={label}>
+      <div ref={pop} className="viz-many-pop" style={shift != null ? { left: shift, right: "auto" } : undefined} role="group" aria-label={label}>
         {!whole && picked.length > 0 && <button type="button" className="viz-reset" onClick={() => onChange([])}>Show all</button>}
         {options.map((o) => <label key={o.value} className="k-check"><input type="checkbox" checked={on.includes(o.value)} onChange={() => toggle(o.value)} />{o.label}</label>)}
       </div>

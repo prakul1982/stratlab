@@ -12,6 +12,8 @@ export interface Block { id: string; name: string; /** its shorter name ("TATAPO
 const GAP = 3, TIP = 250;
 /** The least of the whole a block is drawn at, so that the smallest can still be seen and pressed. */
 const LEAST = 0.0012;
+/** On a phone a block of a short list has at least a finger's room (px², of a list of 24 or fewer). */
+const FINGER = 2900, SHORT = 24;
 
 /** Whole things drawn by what they are worth and coloured by how they moved (Release 241): business groups, a group's companies. Unlike the heatmap's many tiles
  * each block says its name and its figures in words. The page around it needs `hm-page` for the colours, and TreemapLegend under it says them. */
@@ -24,7 +26,7 @@ export function BlockMap({ blocks, over, label, high, testId }: { blocks: Block[
   const placed = useMemo(() => {
     if (!width) return [];
     const list = blocks.filter((b) => b.size > 0).sort((a, b) => b.size - a.size || a.name.localeCompare(b.name));
-    const least = list.reduce((n, b) => n + b.size, 0) * LEAST;
+    const least = list.reduce((n, b) => n + b.size, 0) * (width < 640 && list.length <= SHORT ? Math.max(LEAST, FINGER / (width * height)) : LEAST);
     return squarify(list.map((b) => Math.max(b.size, least)), { x: 0, y: 0, w: width + GAP, h: height + GAP }).map((r, i) => ({ b: list[i], x: r.x, y: r.y, w: Math.max(2, r.w - GAP), h: Math.max(2, r.h - GAP) }));
   }, [blocks, width, height]);
   const tip = on && placed.find((p) => p.b.id === on.id);

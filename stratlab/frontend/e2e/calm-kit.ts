@@ -43,7 +43,9 @@ export async function typeHeld(page: Page, testId: string): Promise<[string, str
 // under their buttons in the title row (an empty account has both forms on the page itself).
 export const holdingsList = async (page: Page) => {
   const list = page.getByRole("radiogroup", { name: "Show my holdings as" }).getByRole("radio", { name: "List" });
-  await list.click({ timeout: 30_000 });
+  await expect(list).toBeVisible({ timeout: 30_000 });
+  if (await page.locator(".pop-box").count()) await page.keyboard.press("Escape");          // a box still open for the next stock stands over the page
+  await list.click();
   await expect(page.getByRole("table", { name: "Positions" })).toBeVisible();
 };
 /** Opens "Import a file" (or "Add a stock") if it is shut, and gives the box. */
