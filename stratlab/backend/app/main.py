@@ -3165,6 +3165,14 @@ def list_stock_alerts(profile=Depends(current_profile)):
     return ok(alerts_page(profile))
 
 
+@app.get("/alerts/levels")
+def stock_alert_levels(profile=Depends(current_profile)):
+    """What the page needs to say how far each price is from its alert's level: stored closes and 52-week ranges of the companies a person's own alerts
+    watch (alert_levels.py). No price source is asked."""
+    from . import alert_levels
+    return ok(alert_levels.levels(stock_alerts.items(profile["id"]), stock_page_store.peek))
+
+
 @app.get("/alerts/fits")
 def stock_alert_fits(region: str = "IN", symbol: str = "", profile=Depends(current_profile)):
     """Whether a symbol is an ETF and whether it has stock futures: the alert form offers only the kinds that fit (DD-024)."""

@@ -140,7 +140,9 @@ test("DP2-023, DP1-023, DP2-024: plain 'Sent by', no address printed, a far leve
   assert.match(a, /Shown <b>on this page only<\/b>/);
   assert.doesNotMatch(a, /: "Nowhere yet"|confirmed \{page\.email\}/);
   assert.match(a, /<Modal title=\{full \? "Your alerts are full" : "New alert"\}/);
-  assert.match(a, /page\.active\.length > FIND_FROM \?/);
+  // (updated on purpose, Release 246: the page is redrawn, the picture first)
+  assert.match(a, /<FindBox label="Find an alert"/);                    // finding and sorting are always there now, not from nine alerts up
+  assert.match(a, /<Pick label="Sort" value=\{f\.sort\}/);
   assert.equal(farLevel(99999, 1190), "That level is 84 times the last price. Check it before you set the alert.");
   assert.equal(farLevel(1300, 1190), null);
   assert.equal(farLevel(100, 1190), "That level is 92% below the last price. Check it before you set the alert.");

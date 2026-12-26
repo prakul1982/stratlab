@@ -1176,9 +1176,6 @@ body:has(.k-coach) .consent { visibility: hidden; }
 /* Money: mutual funds upload (file, password, button) */
 
 label.btn.disabled { opacity: .5; }
-/* ---------- stock alerts ---------- */
-.alert-row { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; padding: 16px 20px; }
-.alert-row > .stack { flex: 1 1 280px; }
 
 /* ---------- "as of" lines and stock screens ---------- */
 .as-of { margin: 0; }

@@ -112,7 +112,7 @@ test("Instinct #11: the delete-confirm opened in Market Watch's panel is over th
   const id = (made.lists ?? []).find((l: { name: string }) => l.name === "R test layers")?.id ?? made.id;
   expect(id).toBeTruthy();
   await panelOpen(page, u, id);
-  const errors = await signIn(page, u, "/alerts", "Your alerts");
+  const errors = await signIn(page, u, "/alerts", "Your stock alerts");
   // a phone never opens the sheet by itself on a page load: the top bar's Markets button does
   if (info.project.name === "phone") await page.getByRole("button", { name: "Markets", exact: true }).click();
   const mw = page.getByTestId("market-watch");
@@ -135,7 +135,7 @@ test("Instinct #11: with the panel open, New alert and the assistant key's Revok
   for (const k of keys.keys ?? []) if (!k.revoked_at) await request.delete(`${API}/me/assistant/keys/${k.id}`, { headers: auth(u) });
   expect((await request.post(`${API}/me/assistant/keys`, { headers: auth(u), data: { name: "R test layers", paper: false } })).ok()).toBeTruthy();
   await panelOpen(page, u);
-  const errors = await signIn(page, u, "/alerts", "Your alerts");
+  const errors = await signIn(page, u, "/alerts", "Your stock alerts");
   await expect(page.getByTestId("market-watch")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "New alert" }).click();
   const add = page.getByRole("dialog", { name: /New alert|Your alerts are full/ });
