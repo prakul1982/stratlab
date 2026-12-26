@@ -94,7 +94,7 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
             {show && sum && near && <Around f={f} near={near} label="Value a share by discount rate and growth forever" />}
           </div>
         </div>
-        {show && sum && parts && <AddsUp f={f} rows={parts} share={sum.share} />}
+        {show && sum && parts && <AddsUp f={f} rows={parts} />}
       </Card>
       <Behind page="company-dcf" rows={[
         isFull && all && show && { id: "dcf-years", name: "Year by year", count: all.rows.length, what: `From sales to free cash flow, and what it is worth today, ${f.unit}`, csv: { name: `${f.symbol}-dcf-full`, label: "Year by year", columns: fullCols, rows: all.rows }, body: () => (
@@ -153,7 +153,7 @@ function Book({ f, name }: { f: BookFacts; name: string }) {
             {show && out && <Around f={f} near={bookAround(x)} label="Value a share by cost of equity and growth forever" rate="Cost of equity" />}
           </div>
         </div>
-        {show && out && <AddsUp f={f} share={out.share} rows={steps([{ name: `Book value, ${last}`, value: x.book, tone: "up" }, { name: "First ten years", value: first, tone: first < 0 ? "down" : "blue" }, { name: "Every year after", value: out.tail, tone: out.tail < 0 ? "down" : "ink" }], "All the shares")} />}
+        {show && out && <AddsUp f={f} rows={steps([{ name: `Book value, ${last}`, value: x.book, tone: "up" }, { name: "First ten years", value: first, tone: first < 0 ? "down" : "blue" }, { name: "Every year after", value: out.tail, tone: out.tail < 0 ? "down" : "ink" }], "All the shares")} />}
       </Card>
       <Behind page="company-dcf" rows={[
         out && show && { id: "dcf-years", name: "Year by year", count: out.rows.length, what: `Book value, profit and what it earns above the return you want, ${f.unit}`, csv: { name: `${f.symbol}-book-value`, label: "Year by year", columns: cols, rows: out.rows }, body: () => (
@@ -205,13 +205,13 @@ function CashPart({ years, later, waiting, say, name, title }: { years: CashYear
   );
 }
 
-/** How the sum adds up, from the first ten years to one share. */
-function AddsUp({ f, rows, share }: { f: Of; rows: Step[]; share: number }) {
+/** How the sum adds up, from the first ten years to all the shares; one share's part is the page's large figure. */
+function AddsUp({ f, rows }: { f: Of; rows: Step[] }) {
   const say = big(f);
   return (
     <div className="viz-part">
       <div className="viz-headline"><h2>How it adds up</h2></div>
-      <Steps rows={rows} label="How the sum adds up" say={(r) => (r.whole ? `${say(r.value)}, ${count(f)} shares, ${prices(f)(share)} each` : say(r.value))} />
+      <Steps rows={rows} label="How the sum adds up" say={(r) => (r.whole ? `${say(r.value)}, over ${count(f)} shares` : say(r.value))} />
     </div>
   );
 }
@@ -229,7 +229,7 @@ function Around({ f, near, label, rate = "Discount rate" }: { f: Of; near: Retur
         <tbody>{near.rates.map((r, i) => <tr key={r}><th scope="row">{pct(r)}</th>{near.forever.map((g, j) => { const v = near.cells[i][j]; return v == null ? <td key={g}>–</td>
           : <td key={g} data-way={v >= f.price ? "up" : "down"} data-yours={i === at && j === mid ? "" : undefined} style={tint(v, f.price)}>{px(v)}</td>; })}</tr>)}</tbody>
       </table>
-      <p className="k-note">Green is above the price of {px(f.price)}, red below it. The outlined one is yours.</p>
+      <p className="k-note">Green is above the price today, red below it. The outlined one is yours.</p>
     </div>
   );
 }

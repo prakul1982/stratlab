@@ -27,7 +27,7 @@ test("the overview opens on the key numbers: a picture of the quarters, who owns
   await expect(page.getByRole("list", { name: "Each owner's share" })).toContainText("Promoters");
   const table = page.getByRole("table", { name: "Key numbers" });
   await expect(table.getByRole("row").filter({ hasText: "P/E" }).first()).toContainText(/\d+x? to \d+/);
-  // under it the owners and the quarters are always open, and every number and the written read are tabs; the read is asked for only when its tab is
+  // under it the quarters are always open, and the owners, every number and the written read are tabs; the read is asked for only when its tab is
   for (const [id, holds] of [["co-quarters", "Net profit"], ["co-owners", "Promoter"], ["co-every", "10 years in the full analysis"]]) await expect(await openRow(page, id)).toContainText(holds);
   await expect(page.getByTestId("ai-row")).toHaveCount(0);
   // a number of quarters of the reader's own, kept in the address

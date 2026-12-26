@@ -145,7 +145,8 @@ test("a phone: one line with the section's name, held under the header, that ope
   await page.setViewportSize({ width: 390, height: 844 });
   const { errors, bar } = await open(page, true);
   const now = bar.getByRole("button");
-  await expect(now).toHaveText(/On this page\s*At a glance/);
+  // (changed on purpose, web246: the companies part by part are the page's first section, over "At a glance")
+  await expect(now).toHaveText(/On this page\s*Part by part/);
   expect((await box(now)).height).toBeGreaterThanOrEqual(44);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await now.click();

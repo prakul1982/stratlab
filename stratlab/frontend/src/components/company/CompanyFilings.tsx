@@ -257,7 +257,7 @@ function Beside({ hold, funds }: { hold: CompanyHolders | null; funds: FundMoves
   const moves = (funds?.available ? funds.rows : []).filter((r) => r.qty_change).sort((a, b) => Math.abs(b.qty_change!) - Math.abs(a.qty_change!)).slice(0, 8), month = funds?.rows[0]?.month;
   if (!top.length && !funds?.available) return null;
   return (
-    <Sides two={top.length > 0 && !!funds?.available}>
+    <Sides two={top.length > 0 && !!funds?.available && moves.length > 0}>
       {top.length > 0 && <div className="viz-part" data-testid="top-holders">
         <div className="viz-headline"><h2>Named holders</h2><span className="k-note">{isQuarterEnd(hold!.quarter) ? "Quarter to" : "As of"} {quarterEnd(hold!.quarter)}</span></div>
         <ul className="co-holders" aria-label="The largest named holders">

@@ -31,8 +31,8 @@ export function HeatWeeks({ cols, rows, at, onAt, all, label, testId = "heat-wee
     <div className="viz-heatw" ref={box} data-testid={testId} style={{ "--n": cols.length } as CSSProperties}>
       <table aria-label={label} onKeyDown={walk}>
         <thead><tr>
-          <th scope="col"><span>{all}</span></th>
-          {cols.map((c) => <th key={c.id} scope="col" title={`${c.full}\n${c.facts}`}><span className="sr-only">{c.full}: </span><b>{said(c.n)}</b><i aria-hidden="true" style={{ height: `${(c.n / top) * 48}px` }} /></th>)}
+          <th scope="col"><div><span>{all}</span></div></th>
+          {cols.map((c) => <th key={c.id} scope="col" title={`${c.full}\n${c.facts}`}><div><span className="sr-only">{c.full}: </span><b>{said(c.n)}</b><i aria-hidden="true" style={{ height: `${(c.n / top) * 48}px` }} /></div></th>)}
           <th scope="col"><span className="sr-only">In all</span></th>
         </tr></thead>
         <tbody>

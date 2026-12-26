@@ -9,3 +9,5 @@
 .dcf-grid td { height: 32px; padding: 0 4px; border-radius: 4px; text-align: center; color: var(--ink); background: color-mix(in oklab, var(--tone, var(--card)) calc(var(--k, 0%) * .62), var(--card)); } .dcf-grid td[data-way="up"] { --tone: var(--up); } .dcf-grid td[data-way="down"] { --tone: var(--down); }
 .dcf-grid td[data-yours] { font-weight: 600; background: none; outline: 1.5px solid var(--ink); outline-offset: -1px; }
 @media (max-width: 860px) { .dcf-top { grid-template-columns: minmax(0, 1fr); } .dcf-side { border-right: 0; } .dcf-main { position: static; border-top: 1px solid var(--line); } .dcf-grid { font-size: 13px; border-spacing: 2px; } .dcf-grid td { height: 36px; } }
+/* a phone: the year takes only the room a year needs, so the figures of every column are in view */
+@media (max-width: 640px) { #dcf-years .k-tbl-wrap .k-table.k-table :is(th, td) { padding-inline: 5px; white-space: normal; } #dcf-years .k-tbl-wrap:not(.stack):not(.pinhead) .k-table.k-table :is(th, td):first-child { min-width: 2.6rem; } }

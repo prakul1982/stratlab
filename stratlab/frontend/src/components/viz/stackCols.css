@@ -12,3 +12,5 @@
 .viz-namebars b { font-weight: 600; text-align: right; color: var(--ink); }
 @media (max-width: 640px) { .viz-namebars :is(button, div) { min-height: 40px; } .viz-stacks { height: 210px; } }
 @media (max-width: 480px) { .viz-stacks-n { font-size: 11.5px; } .viz-stacks[data-many] > li:nth-last-child(even) .viz-stacks-n { visibility: hidden; } }
+/* beside a taller picture the lines stand further apart, so the list ends nearer to where the picture does */
+@media (min-width: 861px) { .viz-sides > .viz-part:has(> .viz-namebars) { grid-template-rows: auto minmax(0, 1fr); } .viz-sides > .viz-part > .viz-namebars { align-content: stretch; grid-auto-rows: minmax(32px, 56px); } .viz-sides > .viz-part > .viz-namebars li { display: grid; } }

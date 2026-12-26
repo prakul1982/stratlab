@@ -117,12 +117,12 @@ export function OverviewNumbers({ c, region, deepTo, read }: { c: Company; regio
           </div>)}
       </Card>
       <Behind page="company-overview" rows={[
-        !!c.quarters?.cols.length && { id: "co-quarters", open: "main", name: "Last quarters", count: c.quarters.cols.length, what: `${salesWord}, net profit and margin, to ${c.quarters.cols[c.quarters.cols.length - 1]}`, body: () => <BehindPart label="Last quarters"><QuarterTable q={c.quarters!} bank={!!c.bank} /></BehindPart> },
-        !!c.shareholding?.rows.length && { id: "co-owners", open: "side", name: "Who owns it", count: c.shareholding.rows.length, what: `Each holder group's share, and its change in a year, ${c.shareholding.as_of}`, body: () => (
-          <BehindPart label="Who owns it"><Card><CardHead title="Who owns it" info={HELP.researchHolding} /><Shareholding s={c.shareholding!} /></Card></BehindPart>) },
+        !!c.quarters?.cols.length && { id: "co-quarters", open: "wide", name: "Last quarters", count: c.quarters.cols.length, what: `${salesWord}, net profit and margin, to ${c.quarters.cols[c.quarters.cols.length - 1]}`, body: () => <BehindPart label="Last quarters"><QuarterTable q={c.quarters!} bank={!!c.bank} /></BehindPart> },
         { id: "co-every", name: "Every key number", count: rows.length, what: "In groups, with what each is counted over, its notes and what each term means", testId: "every-number", body: () => (
           <BehindPart label="Every key number" tools={<Link className="link k-small" to={deepTo}>10 years in the full analysis</Link>}>
             <ReportScope section="Key numbers" source={`The company's reported figures and the latest price${c.numbers_at ? `, worked out ${fmtDate(c.numbers_at)}` : ""}`}><MetricsGrid groups={c.metrics} currency={ccy} industry={industry} /></ReportScope></BehindPart>) },
+        !!c.shareholding?.rows.length && { id: "co-owners", name: "Who owns it", count: c.shareholding.rows.length, what: `Each holder group's share, and its change in a year, ${c.shareholding.as_of}`, body: () => (
+          <BehindPart label="Who owns it"><Card><CardHead title="Who owns it" info={HELP.researchHolding} /><Shareholding s={c.shareholding!} /></Card></BehindPart>) },
         { id: "co-ai", name: "AI read", what: "What the numbers on this page say, written out, with ideas to test", testId: "ai-row", body: () => <BehindPart label="AI read">{read()}</BehindPart> },
         { id: "co-made", name: "How these figures are made", what: "Where they come from and how to read them", body: () => (
           <HowMade>
