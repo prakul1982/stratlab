@@ -35,7 +35,7 @@ test("a company's page: three views, and the calculator opens on today's price a
   // web246 (the owner's pick 45): the filed cash and the ten years ahead as bars, and how the sum adds up to the shares
   await expect(page.getByTestId("cash-ahead")).toHaveAttribute("data-n", "15");
   await expect(page.getByTestId("cash-ahead").getByRole("img")).toHaveAttribute("aria-label", /Filed: ’22 −₹1,200 cr.*Ahead, worth today: ’27 .*Every year after year ten: ₹/);
-  await expect(page.getByTestId("viz-steps").getByRole("listitem")).toHaveText([/^First ten years₹/, /^Every year after₹/, /^Less borrowings−₹102 cr/, /^Plus cash₹3,200 cr/, /^All the shares₹.* each$/]);
+  await expect(page.getByTestId("viz-steps").getByRole("listitem")).toHaveText([/^First ten years₹/, /^Every year after₹/, /^Less borrowings−₹102 cr/, /^Plus cash₹3,200 cr/, /^All the shares₹.*, over 31.4 crore shares$/]);
   await card.getByRole("combobox", { name: "Years drawn" }).selectOption({ label: "Custom…" });
   await card.getByRole("textbox", { name: /, number/ }).fill("12"); await page.keyboard.press("Enter");
   await expect(page.getByTestId("cash-ahead")).toHaveAttribute("data-n", "12");
