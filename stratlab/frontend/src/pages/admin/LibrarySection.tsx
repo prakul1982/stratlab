@@ -7,7 +7,7 @@ import { deckStaleText, keptSpan } from "./library";
 import { bytesText, hoursText } from "../../lib/usageText";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState, Field, Select, Skeleton, Working, type Column, ScrollList } from "../../components/kit";
 
-/* Admin → Library (R19, owner 7 Nov: "make a tab in admin too where i can see all the data"): everything kept once for every user.
+/* Admin → Decks and library (R19, owner 7 Nov: "make a tab in admin too where i can see all the data"): everything kept once for every user.
  * The shared store's kinds with their counts, sizes, hits, refreshes and the work the hits saved; the theme library row by row with
  * Refresh now and Remove; the other shared data the app keeps (company pages, analyses, results ...); people's saved searches as counts. */
 
@@ -42,7 +42,10 @@ const when = (iso: string | null | undefined) => (iso ? fmtDateTime(iso, { tz: I
 const span = keptSpan;
 const byText = (by: Record<string, number>) => Object.entries(by).filter(([, n]) => n > 0).map(([p, n]) => `${p[0].toUpperCase()}${p.slice(1)} ${n}`).join(", ");
 
-export function LibrarySection() {
+/** Which of the library's cards a page shows: they share one read of what is stored. */
+type Part = "themes" | "decks" | "strangers" | "results";
+
+function Library({ part }: { part: Part }) {
   const { fail, notify } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [q, setQ] = useState("");
@@ -191,6 +194,7 @@ export function LibrarySection() {
   ];
   return (
     <>
+      {part === "results" && (
       <Card label="Kept for everyone">
         <CardHead title="Kept for everyone" info="Results worked out once and served to every user until someone presses Refresh (or you refresh or remove them here), and the builds behind the theme and company decks. Work saved is an estimate: each time one was served instead of worked out again, the time and AI calls that read usually takes." />
         {!view || !total ? <Skeleton label="Reading the library" lines={4} /> : (
@@ -200,6 +204,8 @@ export function LibrarySection() {
           </>
         )}
       </Card>
+      )}
+      {part === "themes" && (
       <Card label="Theme library">
         <CardHead title={`Theme library${view ? ` (${view.themes.length})` : ""}`} info="Every theme read kept for everyone: the AI map, its checked companies and descriptions. A search for the same theme, however it's written, is served from here at once." />
         <div className="k-toolbar">
@@ -210,25 +216,29 @@ export function LibrarySection() {
           : !view.themes.length ? <EmptyState title={q || region ? "No theme matches" : "No theme kept yet"}>A theme is kept here once its read is finished: its map written and every company checked.</EmptyState>
             : <DataTable label="Themes in the library" rows={view.themes} rowKey={(t) => t.id} columns={themeCols} stack />}
       </Card>
-      {/* admin209: how each theme and company is served (the engines' switches, grades and roll-up) moved to Decks and engines */}
-      {!!view?.flagged?.length && (
+      )}
+      {/* admin209: how each theme and company is served (the engines' switches, grades and roll-up) are pages of their own */}
+      {part === "themes" && !!view?.flagged?.length && (
         <Card label="Flagged placements">
           <CardHead title={`Flagged placements (${view.flagged.length})`} info="Companies the AI map placed in a layer whose name the company's own business words don't match (a navigation-device maker as a space launch company). Each is kept out of its layer's figures until the theme is re-mapped. Re-map writes the theme's map again, the same as Refresh now on its row above. Nothing has to be done here: the figures already leave them out." />
           <DataTable label="Placements flagged as not fitting their layer" rows={view.flagged} rowKey={(f) => `${f.theme_id}-${f.symbol}`} columns={flagCols} stack />
         </Card>
       )}
-      {!!view?.missing?.length && (
+      {part === "themes" && !!view?.missing?.length && (
         <Card label="Missing must-consider companies">
           <CardHead title={`Missing must-consider companies (${view.missing.length})`} info="Companies an index or ETF list names for the theme, or that earn a quarter of their revenue in it, that the theme's map does not hold. The theme's next run adds each as a candidate and reads its own words like any other; a company leaves this list once it has been read." />
           <DataTable label="Must-consider companies missing from a theme's map" rows={view.missing} rowKey={(f) => `${f.theme_id}-${f.symbol}`} columns={missCols} stack />
         </Card>
       )}
+      {part === "strangers" && (
       <Card label="Description strangers">
         <CardHead title={`Descriptions of another company${strangers ? ` (${strangers.n})` : ""}`} info="Companies whose stored description opens on a differently named company, with no change of name said (Jupiter Wagons described as CEBBCO). It reads every stored description, so it runs when you press Check, for the market chosen above. A company listed here is read again on its theme's next refresh, and shows no description of its own until then." actions={<button type="button" className="btn quiet sm" disabled={busy === "strangers"} onClick={() => { void checkStrangers(); }} data-testid="check-strangers">{busy === "strangers" ? "Checking…" : strangers ? "Check again" : "Check now"}</button>} />
         {!strangers ? <p className="k-small k-muted">Not checked yet in this visit.</p>
           : !strangers.rows.length ? <EmptyState title="No stored description names another company">Every stored description opens on the company itself.</EmptyState>
             : <DataTable label="Companies whose stored description names another company" rows={strangers.rows} rowKey={(f) => `${f.region}-${f.symbol}`} columns={strangerCols} stack />}
       </Card>
+      )}
+      {part === "decks" && (
       <Card label="Theme decks">
         <CardHead title={`Theme decks${view?.decks ? ` (${view.decks_total != null && view.decks_total > view.decks.length ? `newest ${view.decks.length} of ${view.decks_total}` : view.decks.length})` : ""}`}
           info="Every kept theme deck with its publication check: figures sourced, headlines that reproduce, counts that reconcile, comparable peers, headline samples, clear marks and plain facts. A sentence or figure that fails is dropped before the deck is kept; this shows what was. A deck is kept for the day it was made, so each day's stays behind once the next is made: those, and decks made by older code, are never downloaded again and the storage cleaner removes them at night."
@@ -237,10 +247,14 @@ export function LibrarySection() {
           : !view.decks?.length ? <EmptyState title={q || region ? "No deck matches" : "No deck kept yet"}>A theme's deck is kept here once someone downloads it.</EmptyState>
             : <DataTable label="Theme decks and their publication check" rows={view.decks} rowKey={(d) => d.id} columns={deckCols} stack />}
       </Card>
+      )}
+      {part === "results" && (
       <Card label="Other shared data">
         <CardHead title="Other shared data" info="What the app already keeps in the database for every user: company pages, analyses, results and the rest, worked out by its own jobs." />
         {!view ? <Skeleton label="Counting" lines={3} /> : <DataTable label="Other shared data" rows={view.stored} rowKey={(s) => s.prefix} columns={prefixCols} stack />}
       </Card>
+      )}
+      {part === "results" && (
       <Card label="Saved searches">
         <CardHead title="Saved searches" info="How many searches people have saved, by kind. Counts only: nobody's saved searches are listed." />
         {!view ? <Skeleton label="Counting" lines={2} />
@@ -249,6 +263,7 @@ export function LibrarySection() {
               { key: "k", header: "Kind", rowHeader: true, cell: (s: { kind: string; count: number }) => s.kind[0].toUpperCase() + s.kind.slice(1) },
               { key: "n", header: "Saved", numeric: true, cell: (s) => s.count.toLocaleString("en-IN") }]} />}
       </Card>
+      )}
       {clearing && view?.decks_old ? (
         <ConfirmDialog title={`Remove ${view.decks_old} old deck${view.decks_old === 1 ? "" : "s"}?`} confirmLabel="Remove" busy={busy === "old-decks"} onClose={() => setClearing(false)} onConfirm={() => { void clearOld(); }}>
           Only decks nobody is served any more go: an earlier day's, or one made by older code. Today's decks stay.
@@ -268,3 +283,8 @@ export function LibrarySection() {
     </>
   );
 }
+
+export const KeptThemes = () => <Library part="themes" />;
+export const KeptFiles = () => <Library part="decks" />;
+export const Strangers = () => <Library part="strangers" />;
+export const KeptResults = () => <Library part="results" />;

@@ -13,7 +13,7 @@ Admin's counts) and the account id, nothing else: no email, no name, no address.
 has no account id (the account is gone), and deleting an account or its data removes the id from its earlier answers.
 
 Bounded: MAX_PER_DAY answers a day for the whole site, a few an hour and a day per account, one per delete ticket, and answers
-older than KEEP_DAYS are pruned as new ones come. Admin → Feedback shows the counts by reason by week and the recent words."""
+older than KEEP_DAYS are pruned as new ones come. Admin → People → Feedback shows the counts by reason by week and the recent words."""
 import re
 import threading
 from collections import OrderedDict

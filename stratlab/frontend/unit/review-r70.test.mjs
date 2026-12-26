@@ -30,6 +30,6 @@ test("R70-005: a session at its daily loss cap says so on the paper list; no 'to
 });
 
 test("R70-009: the launch offer card waits for the overview instead of showing 'Off … Start now'", () => {
-  const src = read("src/pages/admin/UsersSection.tsx");
+  const src = read("src/pages/admin/LaunchOfferPanel.tsx");
   assert.match(src, /\{!ov \? <Skeleton label="Reading the launch offer" lines=\{2\} \/> : until \?/);
 });

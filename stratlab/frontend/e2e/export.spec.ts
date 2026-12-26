@@ -154,7 +154,7 @@ test("a Free account's theme deck is a PDF, and its PowerPoint button is locked 
 // (The results calendar and the trend scans are left to unit/export.test.mjs's sweep: the fake world has no results this week by the real
 // clock, and a scan runs only when asked.)
 const PAGES: [string, string][] = [
-  ["/research/screens", "companies match"], ["/invest/breadth", "Breadth"], ["/invest/ipos", "IPO"], ["/invest/ipos/in-bonfig", "Bonfig"],
+  ["/research/screens?show=list", "companies match"], ["/invest/breadth", "Breadth"], ["/invest/ipos", "IPO"], ["/invest/ipos/in-bonfig", "Bonfig"],
   ["/trade/positioning", "Positioning"], ["/trade/positioning/stocks", "Stock futures"], ["/research/corporate-actions?scope=all", "Corporate actions"],
 ["/trade/events", "Index changes"], ["/invest/etf-gaps", "ETF"], ["/invest/flows", "FII"],
   ["/invest/stock-lending", "Lending"], ["/trade/closing-auction", "auction"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"],          // (Release 241: the page has two views, each with its own CSV)

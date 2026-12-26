@@ -90,10 +90,10 @@ export async function barsAroundZero(page: Page) {
 export const PAGES: [string, string][] = [
   ["/", "Net worth"], ["/trade", "Straddles, strangles"], ["/invest", "Invest home"], ["/money", "Your money"], ["/notebooks", "notebook"], ["/library", "librar"], ["/options", "Options"], ["/trade/positioning", "Participant-wise open interest"], ["/paper", "Paper"],
   ["/research", "Companies"], ["/research/IN/RELIANCE", "Reliance"], ["/research/US/AAPL", "AAPL"], ["/research/IN/RELIANCE/deep", "Investor checklist"],
-  ["/research/scan", "Stage 2"], ["/research/screens", "Screener"], ["/alerts", "Your stock alerts"], ["/research/watchlist", "Companies you're watching"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"], ["/invest/breadth?open=today", "Rose / fell"], ["/invest/etf-gaps", "ETF price against NAV"], ["/research/results", "Results this week and next"], ["/research/corporate-actions", "Dividends, bonuses and splits"], ["/research/investor", "Your watchlist, all in one place"], ["/holdings", "By sector"], ["/tax-report", "How FY"], ["/money/tax-tools", "Tax tools"], ["/news", "After each market close"], ["/plans", "Plans"],
+  ["/research/scan", "Stage 2"], ["/research/screens", "Screener"], ["/alerts", "Your stock alerts"], ["/research/watchlist", "Companies you're watching"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"], ["/invest/breadth?open=today", "Rose / fell"], ["/invest/etf-gaps", "Every ETF, by gap to its NAV"], ["/research/results", "Results this week and next"], ["/research/corporate-actions", "ex-date"], ["/research/investor", "Your watchlist, all in one place"], ["/holdings", "By sector"], ["/tax-report", "How FY"], ["/money/tax-tools", "Tax tools"], ["/news", "After each market close"], ["/plans", "Plans"],
   ["/account", "Account"], ["/settings", "Where your alerts and emails go"], ["/assistant", "AI assistant"], ["/app", "Get the app"], ["/invite", "Invite friends"],
-  ["/admin", "Needs your attention"], ["/admin/data", "Background jobs"], ["/admin/system", "Check every feature"], ["/admin/users", "Paper trading now"],
-  ["/admin/money", "Prices outside India"], ["/admin/quality", "Rates and rules"], ["/admin/emails", "Confirm your email"],
+  ["/admin", "Everything in Admin"], ["/admin/data/jobs", "A day of jobs"], ["/admin/checks/features", "Check every feature"], ["/admin/people/users", "Everyone with an account"],
+  ["/admin/money/payments", "Money in, by what was bought"], ["/admin/checks/rules", "Rates and rules"], ["/admin/posts/emails", "Confirm your email"],
 ];
 
 /** Open "The same working in words" under the tax estimate's table, unless it is already open. The workings are folded until asked for
@@ -187,3 +187,17 @@ export async function sharedLink(page: Page, phone: boolean): Promise<string> {
 }
 
 export const MF = new URL("../../backend/tests/fixtures/mf/", import.meta.url).pathname;
+
+/* The Screener (Release 241, the calm rule): its filters by subject, one open at a time; a figure's limits behind the value beside its name; the matches as a
+ * picture or as a list. */
+export async function screenGroup(page: Page, name: string) {
+  const b = page.getByRole("group", { name: "Filters by subject" }).getByRole("button", { name: new RegExp(`^${name}`) });
+  if ((await b.getAttribute("aria-expanded")) !== "true") await b.click();
+  return page.getByRole("region", { name, exact: true });
+}
+export async function screenLimit(page: Page, figure: string, side: "at least" | "at most", value: string) {
+  const box = page.getByLabel(`${figure}: ${side}`, { exact: true });
+  if (!(await box.isVisible())) await page.locator("[data-range]").filter({ hasText: figure }).getByRole("button", { name: /Type the limits$/ }).click();
+  await box.fill(value);
+}
+export const screenList = (page: Page) => page.getByRole("radiogroup", { name: "Show the matches as" }).getByRole("radio", { name: "List" }).click();

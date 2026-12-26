@@ -38,7 +38,7 @@ export async function staysIn(page: Page, sel: string, n = 24) {
 export const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 export const admin = { Authorization: "Bearer admin-token" };
 export const PAGES = ["/mine", "/trade", "/invest", "/money", "/holdings", "/money/net-worth", "/research/IN/RELIANCE", "/research/screens", "/library",
-  "/notebooks", "/options", "/paper", "/trade/positioning", "/alerts", "/settings", "/new", "/admin/emails", "/invest/ipos", "/money/mutual-funds",
+  "/notebooks", "/options", "/paper", "/trade/positioning", "/alerts", "/settings", "/new", "/admin/posts/emails", "/admin", "/admin/data/jobs", "/admin/money/payments", "/admin/data/sources", "/invest/ipos", "/money/mutual-funds",
   "/tax-report", "/money/us-tax", "/account"];
 /** A notebook with one finished experiment, made for this run (the pages of a notebook and of an experiment); the caller deletes it. */
 export async function ownNotebook(request: APIRequestContext, name: string) {

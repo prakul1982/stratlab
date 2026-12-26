@@ -71,15 +71,34 @@ export type GroupBy = "sector" | "industry" | "layer" | "none";
 export const isPeriod = (v: unknown): v is Period => (PERIODS as readonly string[]).includes(v as string);
 const fin = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 
+/** A period the map is drawn over: one of the six, or the reader's own days (lib/periods.ts), whose change stands after the six in a row and
+ *  whose colour is at its strongest at `full` percent. */
+export type Over = Period | { place: number; full: number };
+const placeIn = (p: Over): number => (typeof p === "string" ? PERIODS.indexOf(p) : p.place);
+const fullIn = (p: Over): number => (typeof p === "string" ? FULL[p] : p.full);
+
 /** The figure a tile is coloured by: its change over the period, that change less the index's (percentage points), or the last
  * day's volume as a multiple of its average. null when the tile (or the index) has no figure. */
-export function colorValue(t: Tile, by: ColorBy, period: Period, index: (number | null)[] | null | undefined): number | null {
+export function colorValue(t: Tile, by: ColorBy, period: Over, index: (number | null)[] | null | undefined): number | null {
   if (by === "volume") return fin(t.vx) ? t.vx : null;
-  const i = PERIODS.indexOf(period), v = t.r[i];
+  const i = placeIn(period), v = t.r[i];
   if (!fin(v)) return null;
   if (by === "change") return v;
   const base = index?.[i];
   return fin(base) ? Math.round((v - base) * 100) / 100 : null;
+}
+
+/** The sectors whose companies did best and worst together, each company weighted by its market value; null with fewer than two to compare. */
+export function sectorEnds(tiles: Tile[], place: number): { up: { name: string; r: number }; down: { name: string; r: number } } | null {
+  const by = new Map<string, { r: number; w: number; n: number }>();
+  for (const t of tiles) {
+    const r = t.r[place];
+    if (!t.sec || !fin(r) || !fin(t.cap) || t.cap <= 0) continue;
+    const g = by.get(t.sec) ?? { r: 0, w: 0, n: 0 };
+    by.set(t.sec, { r: g.r + r * t.cap, w: g.w + t.cap, n: g.n + 1 });
+  }
+  const all = [...by].map(([name, g]) => ({ name, r: g.r / g.w })).sort((a, b) => b.r - a.r);
+  return all.length < 2 ? null : { up: all[0], down: all[all.length - 1] };
 }
 
 /** The figure a tile is sized by: market value, one each, or the value traded on the last day. */
@@ -97,10 +116,10 @@ export const VOLUME_STEPS = [0.5, 1, 1.5, 2, 3];
 
 /** The colour step of a figure: for a change, −3 to 3 (0 within a sixth of the period's full change either side of nothing, then
  * ±1 to half of it, ±2 to all of it, ±3 beyond); for volume, 0 to 5 by VOLUME_STEPS. null for no figure. */
-export function step(v: number | null, by: ColorBy, period: Period): number | null {
+export function step(v: number | null, by: ColorBy, period: Over): number | null {
   if (!fin(v)) return null;
   if (by === "volume") return VOLUME_STEPS.filter((s) => v >= s).length;
-  const full = FULL[period], a = Math.abs(v);
+  const full = fullIn(period), a = Math.abs(v);
   const n = a < full / 6 ? 0 : a < full / 2 ? 1 : a < full ? 2 : 3;
   return n === 0 ? 0 : v < 0 ? -n : n;
 }
@@ -115,11 +134,11 @@ export function stepClass(s: number | null, by: ColorBy): string {
 const trim = (n: number) => String(Math.round(n * 100) / 100);
 
 /** The legend: each step with the words under it, weakest change in the middle. */
-export function legend(by: ColorBy, period: Period): { cls: string; label: string }[] {
+export function legend(by: ColorBy, period: Over): { cls: string; label: string }[] {
   if (by === "volume") {
     return [{ cls: "hm-v0", label: `under ${VOLUME_STEPS[0]}×` }, ...VOLUME_STEPS.map((s, i) => ({ cls: `hm-v${i + 1}`, label: `${s}×${i === VOLUME_STEPS.length - 1 ? " and up" : ""}` }))];
   }
-  const full = FULL[period], unit = by === "vs" ? " pts" : "%";
+  const full = fullIn(period), unit = by === "vs" ? " pts" : "%";
   const edge = [full, full / 2, full / 6];
   return [
     ...edge.map((e, i) => ({ cls: `hm-d${3 - i}`, label: `−${trim(e)}${unit}` })),
@@ -192,7 +211,7 @@ export function groupName(t: Tile, by: GroupBy): string {
 
 /** Every tile's place in a `w` × `h` box: the groups squarified by their totals, then each group's tiles squarified inside it under
  * the group's name. Tiles without a size figure are left out and counted (`left_out`). */
-export function layout(tiles: Tile[], o: { size: SizeBy; color: ColorBy; period: Period; group: GroupBy; index?: (number | null)[] | null },
+export function layout(tiles: Tile[], o: { size: SizeBy; color: ColorBy; period: Over; group: GroupBy; index?: (number | null)[] | null },
   w: number, h: number): Layout {
   const by = new Map<string, Placed[]>();
   let left_out = 0;

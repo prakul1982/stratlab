@@ -1,19 +1,25 @@
 /* the calm rule's parts (Calm.tsx): a headline with its buttons at the end, small boxes under a button */
-.calm-head .k-h1 { font-size: clamp(26px, 2.7vw, 36px); text-wrap: balance; }
+.calm-head .k-h1 { font-size: clamp(26px, 2.35vw, 36px); text-wrap: balance; }
 /* the (i) and the day of the figures stand by the title, not on a line of their own; an eyebrow and a line under it keep theirs */
 .calm-head > .k-page-head { flex-flow: row wrap; align-items: center; gap: var(--s2) var(--s3); }
 .calm-head > .k-page-head > .k-eyebrow, .calm-head > .k-page-head > .k-lede { flex: 1 0 100%; }
 .calm-head > .k-page-head > .k-h1 { min-width: 0; } .calm-head > .k-page-head > .k-meta { padding-top: 4px; }
+/* a title of two lines on a phone keeps a lone (i) at its end, never on a line by itself */
+.calm-head > .k-page-head > .k-h1:has(+ .k-meta > :only-child:not(.k-badge, .k-meta-wait)) { max-width: calc(100% - 40px); }
 /* while the day is read its place is as wide as the day itself, so it doesn't drop to a second line and move the page when it comes (LIVE3-012, a phone) */
 .calm-head .k-meta-wait > .k-badge { min-width: 200px; }
 /* one row of filters: the search box gives way first */
-.viz-bar .viz-find { flex: 1 1 170px; max-width: 260px; }
+.viz-bar .viz-find { flex: 1 1 150px; max-width: 260px; min-width: 0; } .viz-bar .viz-find input { flex: 1; width: 100%; }
 .viz-headline > p { flex: 1 1 0; min-width: min(100%, 320px); margin: 0; }
 .calm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); }
 .calm-actions > .btn, .calm-actions .viz-pick { min-height: 38px; }
+/* a plain button beside one that opens a box: the same letters, edge and height */
+.calm-actions > .btn.quiet { padding: 0 12px; border-color: var(--field-line); border-radius: 9px; font: 600 13.5px var(--sans); }
 .pop { position: relative; min-width: 0; }
 .pop-btn { font: 600 13.5px var(--sans); white-space: nowrap; } .pop-btn > svg { color: var(--ink); }
+.pop-btn[data-filled] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); } .pop-btn[data-filled] > svg { color: inherit; }
 .pop-box { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: grid; gap: var(--s3); width: max-content; min-width: 260px; max-width: min(420px, calc(100vw - 32px)); padding: 16px 18px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 14px; }
 .pop-box[data-wide] { max-width: min(560px, calc(100vw - 32px)); }
 @media (max-width: 900px) { .calm-head { grid-template-columns: minmax(0, 1fr); } .calm-actions { justify-content: flex-start; } .calm-actions .pop-box { right: auto; left: 0; } }
-@media (max-width: 640px) { .viz-bar .viz-find { flex-basis: 100%; max-width: none; } .calm-actions .viz-pick { min-height: 44px; } }
+@media (max-width: 640px) { .calm-actions { position: relative; } .calm-actions > .pop { position: static; } .calm-actions .pop-box { width: auto; max-width: none; right: 0; }
+  .viz-bar .viz-find { flex-basis: 100%; max-width: none; } .calm-actions > .btn, .calm-actions .viz-pick { min-height: 44px; } }

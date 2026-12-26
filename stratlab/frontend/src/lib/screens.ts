@@ -3,8 +3,11 @@ import { api } from "./api";
 import { fmtDate } from "./format";
 import type { Region } from "./research";
 import { track } from "./analytics";
+import type { Spread } from "./scatter";
+import type { OwnPeriod } from "./screenPeriod";
 
-export type RangeId = "sales_cagr_3y" | "sales_cagr_5y" | "profit_cagr_3y" | "profit_cagr_5y" | "promoters" | "net_margin" | "opm" | "debt_equity" | "roe" | "roce" | "div_yield" | "pe" | "from_high";
+export type RangeId = "sales_cagr_3y" | "sales_cagr_5y" | "profit_cagr_3y" | "profit_cagr_5y" | "promoters" | "net_margin" | "opm" | "debt_equity" | "roe" | "roce" | "div_yield" | "pe" | "from_high"
+  | "market_cap" | "chg_1m" | "chg_3m" | "chg_1y" | "vol_x" | OwnPeriod;
 export type Bound = { min: number | null; max: number | null };
 export interface Filters {
   sector: string[]; cap: string[]; stage: number[]; red_flags: "yes" | "no" | null; ranges: Partial<Record<RangeId, Bound>>;
@@ -19,8 +22,10 @@ export const NO_FILTERS: Filters = {
 
 export interface ScreenMeta {
   region: Region; sectors: string[]; cap: { id: string; label: string }[]; stages: { id: number; label: string }[];
-  ranges: { id: RangeId; label: string; unit: "%" | "x"; help: string }[]; help: Record<string, string>;
+  ranges: { id: RangeId; label: string; unit: "%" | "x" | "cap"; help: string }[]; help: Record<string, string>;
   red_flags: boolean; columns: string[]; indexed: number; as_of: string | null; index_at: string | null;
+  /** the first and last day of the daily closes held, for a price change over the reader's own days; null before the first evening run has kept them */
+  periods?: [string, string] | null;
   insider: { days: number[]; default: number; from: string | null } | null;
   surveillance?: { lists: { id: string; label: string }[] } | null;
 }
@@ -31,8 +36,12 @@ export interface ScreenRow {
   /** the promoters' share of the company, % (India) */ promoters?: number | null; net_margin: number | null; opm: number | null; debt_equity: number | null;
   roe: number | null; roce: number | null; div_yield: number | null; pe: number | null; stage: number | null; red_flags: number | null;
   price_at: string | null;
+  /** Release 241: the price's change over a month, three months and a year, and the last day's volume against its 20-day average */
+  chg_1m?: number | null; chg_3m?: number | null; chg_1y?: number | null; vol_x?: number | null;
   /** the stock's exchange surveillance flags today (India) */
   surveillance?: string[];
+  /** the price's change over the reader's own periods (lib/screenPeriod.ts) */
+  [own: OwnPeriod]: number | null | undefined;
 }
 
 export interface ScreenResult {
@@ -46,6 +55,8 @@ export interface ScreenResult {
   pending?: { day: string; due: string | null } | null;
   /** companies that meet every other condition but have no value for this one, so it leaves them out (DE-009) */
   no_value?: Record<string, number>;
+  /** Release 241: every match (the largest 500), as the picture places it: [symbol, name, sector, market value, one value a column asked for] */
+  points?: { columns: string[]; of: number; rows: [string, string, string | null, number | null, ...(number | null)[]][] };
   /** Said when the stored promoter and insider purchases don't reach back over the window picked (RC3M-009). */
   insider_note?: string | null;
 }
@@ -58,9 +69,10 @@ export interface SavedPage { items: SavedScreen[]; limit: number; count: number;
 
 export const screensApi = {
   meta: (r: Region) => api<ScreenMeta>(`/research/screens/meta?region=${r}`),
-  run: (r: Region, filters: Filters, sort: string, desc: boolean, offset = 0) =>
-    api<ScreenResult>("/research/screens/run", { method: "POST", body: { region: r, filters, sort, desc, offset, limit: 100 } })
+  run: (r: Region, filters: Filters, sort: string, desc: boolean, offset = 0, points?: string[], periods?: string[]) =>
+    api<ScreenResult>("/research/screens/run", { method: "POST", body: { region: r, filters, sort, desc, offset, limit: 100, ...(points && !offset ? { points } : {}), ...(periods?.length ? { periods } : {}) } })
       .then((out) => { if (!offset) track("screen run", { region: r, filters: conditionCount(filters) }); return out; }),
+  spread: (r: Region, periods: string[] = []) => api<{ region: Region; indexed: number; measures: Partial<Record<RangeId, Spread>> }>(`/research/screens/spread?region=${r}${periods.length ? `&periods=${periods.join(",")}` : ""}`),
   saved: () => api<SavedPage>("/research/screens/saved"),
   save: (body: { name: string; region: Region; filters: Filters; sort: string; desc: boolean; notify: boolean }, id?: string) =>
     api<SavedPage & { screen: SavedScreen }>(id ? `/research/screens/saved/${id}` : "/research/screens/saved", { method: id ? "PUT" : "POST", body })

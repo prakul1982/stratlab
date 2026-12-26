@@ -199,7 +199,7 @@ def test_nothing_read_keeps_what_was_stored_and_a_fact_not_given_this_time_is_ke
 
 def test_us_rows_from_the_calendar_and_the_sec(w):
     rows, problems = I.refresh_us(w["cal"], w["edgar"], TODAY, NOW)
-    assert problems == [] and w["cal"].months == ["2026-08", "2026-09", "2026-10", "2026-11"]
+    assert problems == [] and w["cal"].months == ["2026-10", "2026-11", "2026-09", "2026-08"]    # the coming months first
     ids = {r["id"]: r for r in rows}
     stage = {r["id"]: I.stage_of(r, NOW) for r in rows}
     # (two offerings priced in September that the calendar also lists as filed, and Lycia, "filed" on it with its final prospectus on file
@@ -759,3 +759,13 @@ def test_the_smallest_bid_on_the_sme_board_is_two_lots_and_above_two_lakh():
     assert (small["min_lots"], small["min_amount"]) == (4, 240000.0)                     # Rs 60,000 a lot: three lots are 1.8 lakh
     assert I.public({**base, "segment": "sme", "open": "2025-05-28"}, NOW)["min_lots"] == 1          # before the rule
     assert I.public({**base, "segment": "mainboard", "open": "2026-10-28"}, NOW)["min_amount"] == 133200.0
+
+
+def test_a_tab_holds_every_issue_it_counts(w, monkeypatch):
+    """Release 241: "Recently listed 171" stood over a table of 120. A tab's rows are as many as its count."""
+    rows = [{"id": f"in-l{i}", "market": "IN", "name": f"Listed {i} Limited", "open": "2026-10-01", "close": "2026-10-05", "listing": f"2026-10-{8 + i % 20:02d}", "listed": True, "currency": "INR"} for i in range(171)]
+    real = I.load
+    monkeypatch.setattr(I, "load", lambda market: {**real(market), "rows": rows})
+    monkeypatch.setattr(I, "stage_of", lambda r, now: "listed")
+    d = w["client"].get("/invest/ipos?market=IN", headers=headers("free-token")).json()
+    assert d["counts"]["listed"] == len(d["tabs"]["listed"]) == 171

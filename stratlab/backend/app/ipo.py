@@ -39,6 +39,7 @@ NY = ZoneInfo("America/New_York")
 ROWS_KEY = "ipo:rows:"                # ipo:rows:<IN|US> = {"as_of", "rows": [row], "checked": {...}}
 STATE_KEY = "ipo:state"               # the job's last reads and problems
 USER_KEY = "ipo:user:"                # ipo:user:<uid> = {"on", "events", "markets", "sme", "sent"}
+LIST_MAX = 400                        # the most issues a tab is given with: every one it counts (Release 241: "Recently listed 171" over a table of 120)
 KEEP_LISTED_DAYS = 120                # a listed issue stays on the list this long
 KEEP_FILED_DAYS = 150                 # a filing with no dates yet stays this long after it was filed
 PAST_DAYS = 130                       # how far back NSE's past issues are read
@@ -432,6 +433,8 @@ def _keep_old(old: dict | None, new: dict) -> dict:
     for k, v in new.items():
         if v not in (None, [], {}, ""):
             out[k] = v
+    if new.get("price") and not new.get("price_source"):
+        out.pop("price_source", None)          # a list has published the price: it is no longer the one taken from the listing day's file
     return out
 
 
@@ -469,8 +472,12 @@ def dedupe_india(rows: list[dict]) -> list[dict]:
             keep.append(r)
             continue
         mate["exchanges"] = sorted(set((mate.get("exchanges") or []) + (r.get("exchanges") or [])))
+        if r.get("price") and not r.get("price_source") and mate.get("price_source"):
+            mate["price"] = r["price"]                                  # a published price over one taken from the listing day's file
+            mate.pop("price_source")
+        priced = bool(mate.get("price"))
         for k, v in r.items():
-            if k in ("id", "nkey", "seen", "exchanges", "docs", "issue_status", "social") or v in (None, [], {}, ""):
+            if (k == "price_source" and priced) or k in ("id", "nkey", "seen", "exchanges", "docs", "issue_status", "social") or v in (None, [], {}, ""):
                 continue
             if mate.get(k) in (None, [], {}, ""):
                 mate[k] = v
@@ -545,8 +552,9 @@ def merge_india(old_rows: list[dict], nse: dict, bse: list[dict], bse_perf: list
         p = perf.get(r.get("nkey"))
         if p:
             r["bse_perf"] = {k: p[k] for k in ("issue_price", "listed", "day_close", "latest", "url") if p.get(k) is not None}
-            if not r.get("price") and p.get("issue_price"):
+            if (not r.get("price") or r.get("price_source")) and p.get("issue_price"):
                 r["price"] = p["issue_price"]
+                r.pop("price_source", None)
             if not r.get("listing") and p.get("listed"):
                 r["listing"] = p["listed"]
     # an issue BSE says has listed that no issue list gave (it closed and listed between two reads, or NSE's past list was down): a
@@ -940,7 +948,39 @@ def _calendar_months(today: date) -> list[date]:
     return [date(today.year + (today.month + k - 1) // 12, (today.month + k - 1) % 12 + 1, 1) for k in (-2, -1, 0, 1)]
 
 
-CALENDAR_PAUSE = 5.0                   # seconds before a calendar month that didn't answer is asked once more
+# seconds before the calendar months that didn't answer are asked once more: longer than a source counts as down after three failures in a
+# row (intel.net.Source.BREAK_FOR), or the second try is answered by that rest and never reaches the source
+CALENDAR_PAUSE = 65.0
+
+
+def read_calendar(calendar, today: date, problems: list[str], sleep=time.sleep) -> tuple[list[dict], list[str]]:
+    """The US calendar's months: (offerings, the months that didn't answer). This month and the next are asked first: a calendar that
+    is slow to answer used up its tries on the oldest months, and the ones with the coming offerings were never asked (26 Dec: the live
+    list stood at 17 December). The months that didn't answer are asked once more after a rest, all of it given up at the first that fails again."""
+    said: dict[str, list[str]] = {}
+    read: dict[date, list[dict]] = {}
+
+    def ask(m: date) -> bool:
+        label, why = f"{m:%b %Y}", []
+        got = _try(why, f"{label} calendar", lambda: calendar.ipos(m))
+        if got is None:
+            said[label] = why
+            return False
+        said.pop(label, None)
+        read[m] = got
+        return True
+
+    months = _calendar_months(today)
+    left = [m for m in (*months[2:], *reversed(months[:2])) if not ask(m)]
+    if left:
+        sleep(CALENDAR_PAUSE)
+        for m in left:
+            if not ask(m):
+                break
+    failed = [f"{m:%b %Y}" for m in months if f"{m:%b %Y}" in said]
+    for label in failed:
+        problems += said[label]
+    return [r for m in months for r in read.get(m, [])], failed          # oldest month first, as merge_us reads a deal's stages
 
 
 def refresh_us(calendar, edgar, today: date, now: datetime | None = None, lookups: int = 10, check: list | None = None,
@@ -949,23 +989,14 @@ def refresh_us(calendar, edgar, today: date, now: datetime | None = None, lookup
     final prospectuses the SEC took in over the last 30 days against the rows (see add_final_prospectuses). `check`, a list, is filled
     with the IPOs that have a final prospectus and no row. `pages`, a dict, is filled with the company filing pages looked up ("read")
     and those the SEC didn't answer ("failed"): a page that didn't answer is looked up again at the next run, not two days later."""
-    # `months_failed`, a list, is filled with the calendar months that didn't answer, asked twice.
+    # `months_failed`, a list, is filled with the calendar months that didn't answer, asked twice (read_calendar).
     now = now or _now()
     problems: list[str] = []
     old = load("US")["rows"]
-    cal: list[dict] = []
-    for m in _calendar_months(today):
-        before = len(problems)
-        got = _try(problems, f"{m:%b %Y} calendar", lambda m=m: calendar.ipos(m))
-        if got is None:                     # R210: one more try before a month counts as not read
-            sleep(CALENDAR_PAUSE)
-            del problems[before:]
-            got = _try(problems, f"{m:%b %Y} calendar", lambda m=m: calendar.ipos(m))
-        if got is None and months_failed is not None:
-            months_failed.append(f"{m:%b %Y}")
-        cal += got or []
-    if not cal and len(problems) >= 3:
-        return old, problems
+    cal, failed = read_calendar(calendar, today, problems, sleep)
+    if months_failed is not None:
+        months_failed += failed
+    # with no month read, the rows stay as they were and the SEC's own filings still bring the offerings that priced
     rows = merge_us(old, cal, today)
     finals = _try(problems, "final prospectuses", lambda: edgar.final_prospectuses(today - timedelta(days=FINALS_DAYS), today), [])
     add_final_prospectuses(rows, finals, edgar, today, problems, check)
@@ -1271,18 +1302,19 @@ def listing_day_prices(row: dict, now: datetime, budget: list | None = None) -> 
     if row.get("market") != "IN" or not row.get("symbol") or not row.get("listing"):
         return None
     got = row.get("listing_px")
-    if isinstance(got, dict) and got.get("day") == row["listing"] and got.get("open"):
+    got = got if isinstance(got, dict) and got.get("day") == row["listing"] and got.get("open") else None
+    if got and not wants_base(row, got):
         return got
     today = now.astimezone(IST).date()
     try:
         day = date.fromisoformat(row["listing"])
         if day > today or (day == today and now < official_close.out_at(day.isoformat(), "cash")) or row.get("listing_px_tried") == today.isoformat():
-            return None
+            return got
     except ValueError:
         return None
     files_fn = official_close._src.get("files")
     if not files_fn or (budget is not None and budget[0] <= 0):
-        return None
+        return got
     if budget is not None:
         budget[0] -= 1
     row["listing_px_tried"] = today.isoformat()
@@ -1291,11 +1323,38 @@ def listing_day_prices(row: dict, now: datetime, budget: list | None = None) -> 
         r = (exchange_days.cash_closes(files_fn(), day) or {}).get(str(row["symbol"]).upper())
     except Exception as e:
         print("ipo listing day prices:", row["symbol"], str(e)[:100])
-        return None
+        return got
     if not r or not r.get("open") or not r.get("close"):
-        return None
+        return got
     row["listing_px"] = {"day": day.isoformat(), "open": round(float(r["open"]), 2), "close": round(float(r["close"]), 2)}
+    if offer_price(row) is None:
+        row["listing_px"]["base"] = r.get("prev")                       # kept even when it is no use, so the file is read for it once
+        price = base_as_issue_price(row, r.get("prev"))
+        if price:
+            row["price"], row["price_source"] = price, FROM_LISTING_DAY
     return row["listing_px"]
+
+
+FROM_LISTING_DAY = "listing_day_base"  # row["price_source"] of an issue price no list has published, taken from the exchange's listing-day file
+
+
+def wants_base(row: dict, px: dict) -> bool:
+    """Whether a listing day's stored prices were kept before its base price was, for an issue whose price no list has published."""
+    return "base" not in px and offer_price(row) is None
+
+
+def base_as_issue_price(row: dict, base) -> float | None:
+    """The issue price out of the listing day's NSE cash bhavcopy: on a share's first trading day the file's "previous close" is the base
+    price the exchange starts it from, which is its issue price. (Release 241: the past-issues list gave no final price for the 24 main-board
+    issues listed since 27 Nov 2026. Checked on 26 Dec 2026: of the 82 listed issues with a published price and a row in their day's file,
+    50 main board and 32 SME, all 82 agreed exactly, among them Runwal Enterprises, priced at 305 against a listed band of 290 to 302. BSE's
+    own file gives 0.00 there on a first day, so it can't serve a BSE-only issue.)
+    Taken only when it lies inside the issue's own price band and is a whole rupee, as every one of them was: were the row's listing day
+    wrong, the field would be an ordinary close, which is seldom either. The band's top alone is never used."""
+    lo, hi = row.get("low"), row.get("high")
+    if not all(isinstance(v, (int, float)) and v > 0 for v in (base, lo, hi)):
+        return None
+    return float(base) if lo <= base <= hi and float(base).is_integer() else None
 
 
 def offer_price(row: dict) -> float | None:
@@ -1324,6 +1383,7 @@ def with_issue_price(row: dict, perf: dict | None) -> dict | None:
 def with_listing_day(row: dict, perf: dict | None) -> dict | None:
     """A performance with the listing-day figures the exchange gives (row["listing_px"]) laid in, or, without them, none from a stored
     read whose first candle was not the listing day's (a read kept from before LIVE10A-016: its "listing price" was a later close)."""
+    perf = with_issue_price(row, perf)                                  # its latest close too, once the issue price is known
     px, listed = row.get("listing_px"), row.get("listing") if row.get("market") == "IN" else row.get("priced")
     issue = (perf or {}).get("issue_price") or offer_price(row)
     if isinstance(px, dict) and px.get("day") == listed and px.get("open"):
@@ -1365,7 +1425,7 @@ def wants_listing_day(r: dict, now: datetime) -> bool:
     if r.get("market") != "IN" or not r.get("symbol") or not r.get("listing") or stage_of(r, now) != "listed":
         return False
     px, today = r.get("listing_px"), now.astimezone(IST).date()
-    if isinstance(px, dict) and px.get("day") == r["listing"] and px.get("open"):
+    if isinstance(px, dict) and px.get("day") == r["listing"] and px.get("open") and not wants_base(r, px):
         return False
     try:
         age = (today - date.fromisoformat(r["listing"])).days
@@ -2062,7 +2122,7 @@ def list_row(row: dict, now: datetime) -> dict:
         # (kept 10 minutes for every visitor) once it has opened
         perf = official_perf(row, perf_for(row) or perf, now)
     keys = ("id", "market", "segment", "name", "symbol", "stage", "open", "close", "close_time", "allotment", "allotment_expected", "listing", "listing_expected",
-            "low", "high", "price", "lot", "lot_amount", "min_lots", "min_amount", "min_basis", "size", "size_basis", "size_base", "size_parts", "issue_status", "exchanges", "exchange",
+            "low", "high", "price", "price_source", "lot", "lot_amount", "min_lots", "min_amount", "min_basis", "size", "size_basis", "size_base", "size_parts", "issue_status", "exchanges", "exchange",
             "expected", "priced", "filed", "shares", "currency", "size_was")
     out = {k: pub.get(k) for k in keys if pub.get(k) is not None}
     out["docs"] = sorted({d["kind"] for d in doc_links(row) if d["kind"]})
@@ -2143,7 +2203,7 @@ def ipos_list(market: str = "IN", profile=Depends(current_profile)):
     out = {}
     for k, rows in tabs.items():
         key, rev = ORDER[k]
-        out[k] = [list_row(r, now) for r in sorted(rows, key=key, reverse=rev)][:120]
+        out[k] = [list_row(r, now) for r in sorted(rows, key=key, reverse=rev)][:LIST_MAX]
     # the bids of the open issues are read through the day, the lists twice: when the newest bids were read, and when the lists' problems were noted
     reads = [r.get("sub_read") for r in tabs.get("open", []) if r.get("sub_read")]
     return ok({"market": market, "as_of": got["as_of"], "bids_read": max(reads) if reads else None, "tabs": out, "counts": {k: len(v) for k, v in tabs.items()}, "note": NOTE[market],
@@ -2256,7 +2316,7 @@ def ipo_detail(rid: str, profile=Depends(current_profile)):
         perf = perf_for(row) or row.get("perf")
     perf = official_perf(row, perf, now)
     keys = ("id", "market", "segment", "name", "symbol", "stage", "isin", "industry", "exchanges", "exchange", "open", "close", "close_time", "hours", "allotment", "allotment_expected",
-            "listing", "listing_expected", "low", "high", "price", "lot", "retail_max", "face_value", "lot_amount", "min_lots", "min_amount", "min_basis", "size", "size_basis", "size_base", "size_parts", "issue_status",
+            "listing", "listing_expected", "low", "high", "price", "price_source", "lot", "retail_max", "face_value", "lot_amount", "min_lots", "min_amount", "min_basis", "size", "size_basis", "size_base", "size_parts", "issue_status",
             "fresh", "ofs", "fresh_cr", "ofs_cr", "size_shares", "issue_type", "issue_text", "lead_managers", "registrar", "expected", "priced", "filed",
             "shares", "amount", "currency", "industry", "credit", "credit_expected", "size_in_bids", "anchor_shares", "size_was")
     ipo = {k: pub.get(k) for k in keys if pub.get(k) is not None}

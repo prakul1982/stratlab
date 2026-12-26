@@ -74,7 +74,7 @@ test("the option chain's open interest is in contracts, as the exchange counts i
     pcr: { oi: 0.736, vol: 0.9, call_oi: 366713, put_oi: 160000, call_vol: 36000, put_vol: 32000 }, pcr_all: 0.6, pcr_near: 0.736, pcr_near_vol: 0.9,
     max_pain: 22950, atm_iv: 13.51, atm: 22950, top: { call: { strike: 23000, oi: 216713 }, put: { strike: 22900, oi: 40000 } }, iv: null,
     note: "Facts from the option chain.", plan_needed: "Basic", recorded: { days: 20, first: "2026-09-10", last: "2026-10-08" } };
-  const errors = await open(page, "/trade/positioning", [[/\/trade\/positioning\/chain\?/, chain]]);
+  const errors = await open(page, "/trade/positioning?open=pos-chain", [[/\/trade\/positioning\/chain\?/, chain]]);
   const facts = page.getByTestId("chain-facts");
   await expect(facts).toContainText("2,16,713 contracts", { timeout: 30_000 });
   await expect(page.getByTestId("chain-unit")).toContainText("contracts (lots of 65 shares)");

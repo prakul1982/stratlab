@@ -179,8 +179,9 @@ test("VR1-090, VR1-091, VR1-092, VR1-093, VR1-094, VR1-095: Paper, Options, Jour
   assert.match(paper, /<Badge tone="plain" dot=\{false\}>\{sub\}<\/Badge>\}<Info label="About paper trading">\{HELP\.paper\}<\/Info>/);
   assert.match(paper, /"Your equity curve starts after the first closed candle\."/);
   const o = read("src/pages/trade/options.css");
-  assert.match(o, /\.legs-box > summary > span:first-of-type \{ flex: 1;/);
-  assert.match(o, /\.k-struct \.k-row > select\.k-input \{ width: auto; min-width: 260px;/);
+  // (updated on purpose, Release 241, the calm layout: the legs are a closed row, their sentence right after the name; every underlying is one box of the bar)
+  assert.match(read("src/pages/OptionsPage.tsx"), /id: "opt-legs", name: "Legs", count: s\.legs\.length, what: legsText/);
+  assert.match(o, /\.k-disclosure-body \{ min-width: 0; max-width: 100%; \}/);
   const j = read("src/pages/trade/JournalPage.tsx");
   assert.match(j, /\{!\(!has && taxTrades > 0 && j\.show !== "practice"\) && <button type="button" className="btn outline"/);
   assert.match(read("src/pages/trade/journal.css"), /\[data-testid="j-how"\] \.k-disclosure-body \{ padding-left: 0; max-width: 72ch; \}/);

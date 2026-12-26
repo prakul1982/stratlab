@@ -1,4 +1,4 @@
-/* Admin → Library: how a kept entry's dates and state are said. No React here, so the unit tests read it as it is. */
+/* Admin → Decks and library: how a kept entry's dates and state are said. No React here, so the unit tests read it as it is. */
 import { IST, fmtDate } from "../../lib/format";
 
 /** An entry's day in India ("28 Oct"): the store's times are UTC instants, so the day is the India day, never the UTC date's first ten

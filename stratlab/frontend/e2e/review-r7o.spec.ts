@@ -38,7 +38,7 @@ async function smallTargets(page: Page) {
     .map((b) => `${b.tagName.toLowerCase()}.${String(b.className).split(" ").slice(0, 3).join(".")} "${(b.innerText || b.getAttribute("aria-label") || "").trim().slice(0, 30)}" ${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`));
 }
 
-for (const [path, ready] of [["/features", "h1"], ["/trade/events", "h1"], ["/invest/holders", "h1"], ["/research/rotation", "h1"], ["/admin/quality", "h1"]] as const) {
+for (const [path, ready] of [["/features", "h1"], ["/trade/events", "h1"], ["/invest/holders", "h1"], ["/research/rotation", "h1"], ["/admin", "h1"], ["/admin/checks/market", "h1"], ["/admin/checks/rules", "h1"], ["/admin/data/jobs?open=all-jobs", "h1"], ["/admin/money/payments", "h1"], ["/admin/people/users", "h1"]] as const) {
   test(`phone: every tap target on ${path} is at least 32 px (R7O-010)`, async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "the phone's widths");
     await page.setViewportSize({ width: 400, height: 860 });
@@ -104,8 +104,10 @@ test("Net worth: one snapshot is removed from the history after a confirm; the e
     await welcome.getByRole("button", { name: /^All of it/ }).click();
     await page.goto("/money/net-worth");
   }
-  // R15 #3 (changed on purpose): the snapshots open from the totals card's History button, not a "History: N snapshots" fold at its foot
-  await page.getByRole("button", { name: "History · 1 snapshot" }).click({ timeout: 30_000 });
+  // (changed on purpose, Release 241, the owner's calm rule: the snapshots open from the History row, which says how many there are)
+  const history = page.locator("#history .behind-open");
+  await expect(history).toHaveText(/^History\s*1\D/, { timeout: 30_000 });
+  await history.click();
   const snaps = page.getByTestId("nw-snapshots");
   await expect(snaps).toBeVisible();
   await snaps.getByRole("button", { name: /^Remove the snapshot of/ }).first().click();
@@ -114,6 +116,7 @@ test("Net worth: one snapshot is removed from the history after a confirm; the e
   await dialog.getByRole("button", { name: "Remove this snapshot" }).click();
   await expect(page.getByText("Snapshot removed.")).toBeVisible();
   await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
+  await page.locator("#assets .behind-open").click();
   await expect(page.locator("main")).toContainText("Savings account");
   expect(errors).toEqual([]);
   await request.delete(`${API}/money/net-worth`, { headers: auth });
@@ -137,16 +140,19 @@ test.describe("on a month's first day, the market shut", () => {
       await welcome.getByRole("button", { name: /^All of it/ }).click();
       await page.goto("/money/net-worth");
     }
-    // R15 #3 (changed on purpose): opened from the totals card's History button
-    await page.getByRole("button", { name: "History · 2 snapshots" }).click({ timeout: 30_000 });
+    // (changed on purpose, Release 241, the owner's calm rule: opened from the History row, which says how many there are)
+    const history = page.locator("#history .behind-open");
+    await expect(history).toHaveText(/^History\s*2\D/, { timeout: 30_000 });
+    await history.click();
     const snaps = page.getByTestId("nw-snapshots");
     await expect(snaps.getByRole("row", { name: /1 Nov 2026/ })).toContainText("taken when an entry changed");
     await expect(snaps.getByRole("row", { name: /30 Oct 2026/ })).toContainText("monthly");
     await snaps.getByRole("button", { name: "Remove the snapshot of 30 Oct 2026" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Remove this snapshot" }).click();
     await expect(page.getByText("Snapshot removed.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "History · 1 snapshot" })).toBeVisible();
+    await expect(history).toHaveText(/^History\s*1\D/);
     await expect(page.getByTestId("nw-snapshots").getByRole("row", { name: /1 Nov 2026/ })).toBeVisible();
+    await page.locator("#assets .behind-open").click();
     await expect(page.locator("main")).toContainText("Savings account");
     expect(errors).toEqual([]);
     await request.delete(`${api}/money/net-worth`, { headers: auth });

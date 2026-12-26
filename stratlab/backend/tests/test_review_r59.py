@@ -48,5 +48,5 @@ def test_one_circular_sent_twice_with_different_ids_is_alerted_once(fdb):
     assert len(lines) == 1 and sub in lines[0]
     subject, body = W.alert_text(lines)
     assert subject == "StratLab: 1 rate or rule change at the source"
-    assert "Admin → Quality → Rates and rules" in body and "Data checks" not in body
+    assert "Admin → Checks → Rates and rules" in body and "Data checks" not in body
     assert "(" not in lines[0]                       # the address after a dash, never in brackets

@@ -120,7 +120,9 @@ test("R9R-003: an empty funds page claims no NAV date", async ({ page }) => {
 test("R9R-011: net worth says one thing about stocks in its lede and in its empty state", async ({ page }) => {
   const errors = await open(page, "/money/net-worth", [], fresh(278));
   await expect(page.getByRole("heading", { level: 1, name: "Net worth" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("main .k-lede").first()).toContainText("your stocks from My Holdings and mutual funds from your statement (both added on their own)");
+  // (changed on purpose, Release 241, the owner's calm rule: the words under the title are behind its (i))
+  await page.locator("main .k-page-head").getByRole("button", { name: "How this is worked out" }).click();
+  await expect(page.getByText("What you own minus what you owe:").first()).toContainText("your stocks from My Holdings and mutual funds from your statement (both added on their own)");
   await expect(page.getByText("Nothing added yet")).toBeVisible();
   await expect(page.locator("main")).toContainText("are added to the total on their own once you have some there");
   await expect(page.locator("main")).not.toContainText("are counted on their own");

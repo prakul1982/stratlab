@@ -5,7 +5,7 @@
    rule, over the companies whose segments are stored).
 
 A must-consider company missing from the theme's map is (a) added to the map's candidates on the next run (with_must: the deck pipeline then
-reads its words and checks it like any other candidate) and (b) reported (missing_report: kept with the dive, listed in Admin -> Library).
+reads its words and checks it like any other candidate) and (b) reported (missing_report: kept with the dive, listed in Admin -> Decks and library).
 Facts only: it says a company is on a list or discloses the share, never that it belongs."""
 from __future__ import annotations
 

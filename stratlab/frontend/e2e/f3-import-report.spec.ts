@@ -126,7 +126,7 @@ test("report an error in a Key numbers figure: it reaches Admin → Feedback as 
   // the admin sees it with its figure and marks it fixed
   const ctx = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: page.viewportSize() ?? undefined });
   const admin = await ctx.newPage();
-  await open(admin, ADMIN, "/admin/feedback");
+  await open(admin, ADMIN, "/admin/people/feedback");
   const inbox = admin.getByRole("table", { name: "Feedback reports" }).getByRole("row").filter({ hasText: note });
   await expect(inbox).toBeVisible({ timeout: 30_000 });
   await expect(inbox).toContainText("Data error");

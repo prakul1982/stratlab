@@ -468,8 +468,11 @@ def test_screen_filter_on_promoter_or_insider_buying(w):
     assert "RELIANCE" not in run({"insider_buy": "no"}) and len(run({"insider_buy": "no"})) == 3
     with pytest.raises(screens.ScreenError):
         screens.clean("IN", {"insider_buy": "maybe"})
-    with pytest.raises(screens.ScreenError):
-        screens.clean("IN", {"insider_buy": "yes", "insider_days": 7})
+    # Release 241, on purpose: any whole number of days up to the year stored ("Custom…"), not only the four fixed steps
+    for bad in (0, 366, 7.5, "7", True):
+        with pytest.raises(screens.ScreenError):
+            screens.clean("IN", {"insider_buy": "yes", "insider_days": bad})
+    assert screens.clean("IN", {"insider_buy": "yes", "insider_days": 7})["insider_days"] == 7
     assert screens.clean("US", {"insider_buy": "yes"})["insider_buy"] is None
     f = screens.clean("IN", {"insider_buy": "yes", "insider_days": 180})
     assert screens.describe("IN", f) == ["A promoter or insider bought on the open market in the last 180 days"]

@@ -151,6 +151,13 @@ def test_smallest_market_value_and_the_bound_on_tiles(w, monkeypatch):
     c, h = w["client"], headers("free-token")
     v = c.get("/invest/heatmap?market=IN&universe=nifty500&min_cap=10000", headers=h).json()
     assert [t["s"] for t in v["tiles"]] == ["S000", "S001", "S002"] and v["matching"] == 3 and v["min_cap"] == 10000
+    # Release 241, "Custom…": a range the reader types, both ends counted; an end alone; and what isn't a number of the page
+    get = lambda q: [t["s"] for t in c.get(f"/invest/heatmap?market=IN&universe=nifty500&{q}", headers=h).json()["tiles"]]   # noqa: E731
+    caps = [t["cap"] for t in c.get("/invest/heatmap?market=IN&universe=nifty500", headers=h).json()["tiles"]]
+    assert get(f"min_cap={caps[4]}&max_cap={caps[1]}") == ["S001", "S002", "S003", "S004"]
+    assert get(f"max_cap={caps[10]}") == ["S010", "S011"]
+    assert get(f"symbols=S001,S009&max_cap={caps[5]}") == ["S009"]
+    assert c.get("/invest/heatmap?market=IN&max_cap=-1", headers=h).status_code == 400
     monkeypatch.setattr(heatmap, "MAX_TILES", 5)
     heatmap.clear()
     v = c.get("/invest/heatmap?market=IN&universe=nifty500", headers=h).json()

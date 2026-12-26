@@ -101,7 +101,7 @@ test("LIVE17A-010 / LIVE17B-007 / LIVE17B-005: Movers' settings, Positioning's s
   assert.match(read("src/pages/movers.css"), /\.mv-strip \{ min-height: 95px; \}/);
   const css = read("src/styles.css");
   assert.match(css, /\.pos-split \{ display: flex; flex-wrap: wrap; row-gap: 4px; max-width: 100%; \}/);
-  assert.match(css, /#pos-part > \.k-card-head > \.k-card-actions > \.k-seg, #pos-part > \.k-card-head > \.k-card-actions > \.btn \{ width: 100%;/);
+  assert.match(css, /#pos-part \.k-card-head > \.k-card-actions > \.k-seg, #pos-part \.k-card-head > \.k-card-actions > \.btn \{ width: 100%;/);
   assert.match(css, /\.space-home \.k-card-head:has\(> \.k-card-actions > a\.link\[data-money\]:only-child\) > \.k-card-actions \{ order: 3; flex: 1 1 100%; height: auto; \}/);
   assert.match(css, /\.lp-skel-amount\.lp-skel-amount-one \{ height: calc\(44px \* 1\.05\); \}/);
 });

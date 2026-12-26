@@ -59,9 +59,9 @@ test("options builder on a desktop: the expiry row holds its place while the und
   await held(page, /\/options\/underlyings/, 2500);
   await page.goto("/options");
   await expect(page.getByTestId("opt-expiry-note")).toBeVisible({ timeout: 30_000 });
-  const before = await box(page, ".k-tile-groups");
+  const before = await box(page, ".opt-shapes");
   await page.waitForTimeout(3500);
-  const after = await box(page, ".k-tile-groups");
+  const after = await box(page, ".opt-shapes");
   expect(after[0]?.y, "the Strategy grid stays where it was").toBe(before[0]?.y);
   expect(await shifts(page), "nothing moved when the underlyings came").toBeLessThan(0.01);
 });

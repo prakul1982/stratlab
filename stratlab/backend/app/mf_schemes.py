@@ -39,7 +39,7 @@ MASTER_URL = "https://portal.amfiindia.com/DownloadSchemeData_Po.aspx?mf=0"
 SOURCE_PAGE = "https://www.amfiindia.com/otherdata/fund-performance"
 PERF_KEY = "mfsch:perf"            # {"at", "report", "subs": [[category, sub-category]], "rows": [compact rows, ROW below]}
 MASTER_KEY = "mfsch:master"        # {"at", "rows": {amfi code: [launch YYYY-MM-DD, minimum amount, "O"|"C"|"I"]}}
-STATUS_KEY = "mfsch:status"        # how the last reads went, for Admin -> Data and jobs
+STATUS_KEY = "mfsch:status"        # how the last reads went, for Admin -> Data -> Jobs
 PERF_MAX_AGE = 20 * 3600           # the table changes each business day
 MASTER_MAX_AGE = 7 * 86400         # launch dates don't change
 RETRY = 3600                       # after a failed read, wait this long before the next
@@ -476,8 +476,38 @@ def row_view(f: dict, fs: dict, with_ter: dict | None = None) -> dict:
             **({"ter_direct": with_ter.get("direct"), "ter_regular": with_ter.get("regular")} if with_ter else {})}
 
 
-def search(q: str = "", sub: str = "", limit: int = 300) -> dict:
-    """The funds list: by sub-category (its name) and/or words of the name, largest AUM first; at most `limit` lines."""
+SIZES = {"10000": (10000, None), "1000": (1000, 10000), "100": (100, 1000), "0": (0, 100)}       # a fund's assets, ₹ crore: from, and under
+YEARS = {"1": ("r1y", "r1y_bm"), "3": ("r3y", "r3y_bm"), "5": ("r5y", "r5y_bm")}
+SORTS = ("aum", "name", "r1", "r3", "r5", "d1", "d3", "d5")
+
+
+def ahead_by(r: dict, years: str) -> float | None:
+    """The points a year a fund's direct plan is ahead of its own benchmark over 1, 3 or 5 years; None without both figures."""
+    a, b = (r[k] for k in YEARS[years])
+    return round(a - b, 4) if a is not None and b is not None else None
+
+
+def _reach(values) -> list[float] | None:
+    """The lowest and the highest of the figures there are; None for none."""
+    v = [x for x in values if x is not None]
+    return [min(v), max(v)] if v else None
+
+
+def _tally(values) -> list[dict]:
+    n = {}
+    for v in values:
+        if v:
+            n[v] = n.get(v, 0) + 1
+    return [{"name": k, "funds": n[k]} for k in sorted(n, key=str.lower)]
+
+
+def search(q: str = "", sub: str = "", limit: int = 300, *, house: str = "", risk: str = "", size: str = "", against: str = "", years: str = "5",
+           sort: str = "aum", desc: bool | None = None, offset: int = 0, aum: tuple = (None, None), gap: tuple = (None, None), ret: tuple = (None, None)) -> dict:
+    """The funds list: by sub-category (its name) and/or words of the name, largest AUM first; `limit` lines from `offset`. Release 241: by fund house,
+    riskometer, size of assets and whether the direct plan is ahead of its benchmark over `years`, sorted by any figure over the whole list (a fund without
+    the figure last). `against` in the answer counts, for each period, the funds ahead among those with both figures.
+    What a person types under "Custom": `aum` (₹ crore), `gap` (points against its benchmark) and `ret` (the direct plan's return) are each a lowest and a
+    highest, both counted, over `years` where it matters; `holds` says how far each reaches in the funds it would act on."""
     start()
     fs = funds()
     words = [w for w in re.findall(r"[a-z0-9]+", (q or "").lower()) if w not in _STOP]
@@ -493,13 +523,32 @@ def search(q: str = "", sub: str = "", limit: int = 300) -> dict:
             if not all(w in hay for w in words):
                 continue
         hits.append(f)
-    hits.sort(key=lambda f: (-(f["perf"][7] or 0) if f["perf"] and f["perf"][7] else 0, f["name"]))
-    total = len(hits)
+    rows = [row_view(f, fs) for f in hits]
+    houses, risks = _tally(r["amc"] for r in rows), _tally(r["risk"] for r in rows)       # the choices, before a house or a risk is picked
+    years = years if years in YEARS else "5"
+    lo, hi = SIZES.get(size, (None, None))
+    rows = [r for r in rows if (not house or r["amc"] == house) and (not risk or r["risk"] == risk)
+            and (lo is None or (r["aum_cr"] is not None and r["aum_cr"] >= lo and (hi is None or r["aum_cr"] < hi)))]
+    holds = {"aum": _reach(r["aum_cr"] for r in rows), "gap": {y: _reach(ahead_by(r, y) for r in rows) for y in YEARS}, "ret": {y: _reach(r[k[0]] for r in rows) for y, k in YEARS.items()}}
+    for (least, most), of in ((aum, lambda r: r["aum_cr"]), (gap, lambda r: ahead_by(r, years)), (ret, lambda r: r[YEARS[years][0]])):
+        if least is not None or most is not None:
+            rows = [r for r in rows if (v := of(r)) is not None and (least is None or v >= least) and (most is None or v <= most)]
+    if against in ("ahead", "behind"):
+        rows = [r for r in rows if (d := ahead_by(r, years)) is not None and (d > 0) == (against == "ahead")]
+    sort = sort if sort in SORTS else "aum"
+    desc = sort != "name" if desc is None else bool(desc)
+    figure = {"aum": lambda r: r["aum_cr"] or None, "name": lambda r: r["name"].lower(), **{f"r{y}": lambda r, k=k: r[k[0]] for y, k in YEARS.items()},
+              **{f"d{y}": lambda r, y=y: ahead_by(r, y) for y in YEARS}}[sort]
+    rows.sort(key=lambda r: r["name"])
+    rows = sorted((r for r in rows if figure(r) is not None), key=figure, reverse=desc) + [r for r in rows if figure(r) is None]
+    total, offset = len(rows), max(0, int(offset or 0))
+    both = {y: [d for r in rows if (d := ahead_by(r, y)) is not None] for y in YEARS}
     subs = {}
     for f in fs["by_id"].values():
         if f["sub"] is not None:
             subs[f["sub"]] = subs.get(f["sub"], 0) + 1
-    return {"rows": [row_view(f, fs) for f in hits[:limit]], "total": total, "shown": min(total, limit),
+    return {"rows": rows[offset:offset + limit], "total": total, "shown": min(max(0, total - offset), limit), "offset": offset, "houses": houses, "risks": risks,
+            "holds": holds, "against": {y: {"ahead": sum(d > 0 for d in v), "of": len(v)} for y, v in both.items()},
             "subs": [{"category": s[0], "name": s[1], "funds": subs.get(i, 0)} for i, s in enumerate(fs["subs"]) if subs.get(i)],
             "report": fs["report"], "nav_read": fs["nav_read"], "reading": reading(), "source": SOURCE_PAGE,
             "disclaimer": DISCLAIMER}

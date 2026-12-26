@@ -63,7 +63,8 @@ async function touchable(page: Page) {
 
 test("ETF vs NAV: the widest gap first, filters, and one ETF's own view", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/invest/etf-gaps", "ETF price against NAV", phone ? 265 : 262);
+  // (changed on purpose, Release 241: the picture leads and the list starts closed; a link can open it. The kinds and the order are drop-downs)
+  const errors = await open(page, "/invest/etf-gaps?open=etfs", "trade within 1% of their NAV", phone ? 265 : 262);
   const table = page.getByRole("table", { name: "ETFs by gap to NAV" });
   const rows = table.locator("tbody tr");
   await expect(rows).toHaveCount(5);
@@ -83,12 +84,12 @@ test("ETF vs NAV: the widest gap first, filters, and one ETF's own view", async 
   await expect(page.getByTestId("hub-tabs").locator("a", { hasText: "ETF vs NAV" })).toHaveAttribute("aria-current", "page");
   await expect(crumb.getByRole("button", { name: /ETF vs NAV/ })).toBeVisible();
 
-  await page.getByRole("button", { name: /^Gold/ }).click();
+  await page.getByRole("combobox", { name: "Kind", exact: true }).selectOption("gold");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAttribute("data-etf", "GOLDBEES");
   await expect(rows.first()).toContainText("0.98% below");
-  await page.getByRole("button", { name: /^All/ }).click();
-  await page.getByLabel("Order").selectOption("below");
+  await page.getByRole("combobox", { name: "Kind", exact: true }).selectOption("");
+  await page.getByRole("combobox", { name: "Order", exact: true }).selectOption("below");
   await expect(rows.first()).toHaveAttribute("data-etf", "GOLDBEES");
   await page.getByLabel("Find an ETF").fill("nifty 50");
   await expect(rows).toHaveCount(1);

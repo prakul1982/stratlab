@@ -84,7 +84,10 @@ test("view as: a locked page under Free, unlocked under Pro, banner on every pag
 
   // Admin stays reachable while viewing, and has its own control
   await page.goto("/admin");
-  await expect(page.getByText("Needs your attention", { exact: false }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Everything in Admin")).toBeVisible({ timeout: 30_000 });
+  await expect(banner(page)).toContainText("Viewing as Free");
+  await page.goto("/admin/people/view-as");
+  await expect(page.getByRole("heading", { level: 1, name: "See it as a plan" })).toBeVisible({ timeout: 30_000 });
   await expect(banner(page)).toContainText("Viewing as Free");
   const card = page.getByRole("region", { name: "View as a plan" });
   await expect(card.getByRole("radio", { name: "Free" })).toBeChecked();

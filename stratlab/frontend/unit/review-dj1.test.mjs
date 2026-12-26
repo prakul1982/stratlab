@@ -20,7 +20,7 @@ test("DJ-001: a 'Show test accounts' switch reads Overview and Users with them, 
   const users = read("src/pages/admin/UsersSection.tsx");
   assert.match(users, /<CheckField label=\{`Show test accounts/);
   assert.match(users, /<Badge dot=\{false\}>Test<\/Badge>/);
-  assert.match(read("src/pages/admin/OverviewSection.tsx"), /test accounts left out/);
+  assert.match(read("src/pages/admin/HomePage.tsx"), /test accounts left out/);
 });
 
 test("DJ-011, DJ-014: a given plan says 'ends today' or 'ended' by the India day, its note always under the badge", async () => {
@@ -183,26 +183,26 @@ test("DJ-035: server errors are grouped by kind and place, newest first, with a 
   assert.equal(g[1].plain, null);
 });
 
-test("DJ-004, DJ-005, DJ-006, DJ-008: Overview puts what needs you first, names the restart count, adds money and use, and folds the OK feeds", async () => {
+test("DJ-004, DJ-005, DJ-006, DJ-008: Home puts what needs you first, names the restart count, has money and use, and sorts the OK jobs last", async () => {
   const { revenueText } = await import("../src/pages/admin/attention.ts");
   assert.equal(revenueText({ USD: 16, INR: 6990 }), "INR 6,990 · USD 16");
-  const src = read("src/pages/admin/OverviewSection.tsx");
-  assert.ok(src.indexOf('<Card label="Needs your attention">') < src.indexOf("<ViewAsCard />"));
-  assert.match(src, /label: "Server errors \(since restart\)"/);
-  assert.match(src, /label: "Revenue, last 30 days"/);
-  assert.match(src, /label: "Active users, last 7 days"/);
-  assert.match(src, /Bills StratLab can't read:/);
-  assert.match(src, /<Disclosure summary=\{`Show the \$\{okFeeds\.length\} feeds that are OK`\}/);
+  const src = read("src/pages/admin/HomePage.tsx");
+  assert.ok(src.indexOf('<Card label="Needs your attention"') < src.indexOf('<Card label="Key numbers"'));
+  assert.match(src, /label: "Server errors since the restart"/);
+  assert.match(src, /label: "Money in 30 days"/);
+  assert.match(src, /label: "Active in 7 days"/);
+  assert.match(src, /name: "Bills StratLab can't read"/);
+  assert.match(src, /name: "Every job\'s light", count: feeds\.length, what: "when each last ran, trouble first"/);
 });
 
 test("DJ-016, DJ-017, DJ-018: Money reads Razorpay's lists and facts; the invoice form is one click away", async () => {
-  const money = read("src/pages/admin/MoneySection.tsx");
+  const money = read("src/pages/admin/PaymentsPage.tsx");
   assert.match(money, /api<Activity>\("\/admin\/billing\/activity"\)/);
-  assert.match(money, /Failed payments \(\{act\.failed\.length\}\)/);
+  assert.match(money, /name: "Failed payments", count: failed\.length/);
   assert.match(money, /no webhook received yet/);
   const inv = read("src/pages/admin/InvoiceAdminPanel.tsx");
   assert.match(inv, /<Disclosure summary="Edit the invoice details" testId="invoice-edit">/);
-  assert.match(money, /setAttribute\("open", ""\)/);                               // "Fill them in" opens it
+  assert.match(money, /label: "Fill them in", onClick: \(\) => go\("\/admin\/money\/invoices"\)/);   // "Fill them in" opens the page that holds it
 });
 
 test("DJ-020, DJ-025: storage shows a meter per real database, and the reclaim step in plain words with the SQL folded away", () => {
@@ -218,10 +218,12 @@ test("DJ-020, DJ-025: storage shows a meter per real database, and the reclaim s
 });
 
 test("DJ-013, DJ-023: the job buttons are quiet and the tables are cards on a phone; session cells break inside the card", () => {
-  const data = read("src/pages/admin/DataSection.tsx");
-  assert.match(data, /className="btn quiet sm" disabled=\{j\.running/);
-  assert.match(data, /columns=\{cols\} stack \/>/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
-  const users = read("src/pages/admin/UsersSection.tsx");
+  const data = read("src/pages/admin/JobsPage.tsx");
+  // (changed on purpose, Release 245: only the first button of a job in trouble is filled; every other job button stays quiet)
+  assert.match(data, /className=\{lead && !n \? "btn sm" : "btn quiet sm"\} disabled=\{j\.running/);
+  assert.match(data, /buttons = \(j: JobRow, lead = false\)/);
+  assert.match(data, /<DataTable label="Background jobs"[^\n]*columns=\{cols\} stack/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
+  const users = read("src/pages/admin/LivePanel.tsx");
   assert.match(users, /<DataTable label="Paper trading sessions"[^\n]*stack \/>/);
   assert.match(users, /<span className="adm-break">\{s\.email\}<\/span>/);
 });

@@ -146,18 +146,16 @@ test("results calendar: the US has its own table without the options column", as
   await shot(page, "res1-us", info);
 });
 
-test("corporate actions: a table a day with the price now, the payment's yield and the market value, narrowed like the results", async ({ page }, info) => {
+test("corporate actions: a table a list with the price now, the payment's yield and the market value, narrowed like the results", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/corporate-actions?region=IN&scope=all", "Dividends, bonuses and splits");
-  const count = page.getByTestId("actions-count");
-  await expect(count).toContainText(/\d+ actions?/, { timeout: 30_000 });
-  const day = page.getByTestId("actions-day").first();
-  await expect(day.locator(".k-eyebrow")).toContainText("Ex-date");
-  const table = day.getByRole("table");
-  if (!phone) for (const h of ["Company", "Action", "Amount or ratio", "Record date", "Price now", "Yield of this payment", "Market value"])
+  // (changed on purpose, Release 241, the calm rule: the title counts the ex-dates, and the tables, one a list with the ex-date in a column, start closed)
+  const errors = await open(page, "/research/corporate-actions?region=IN&scope=all&open=ahead,gone", "The figures behind it");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/\d+ ex-dates? ahead|just gone/, { timeout: 30_000 });
+  const table = page.getByRole("table", { name: "Corporate actions, coming up" });
+  if (!phone) for (const h of ["Company", "Ex-date", "Action", "Amount or ratio", "Record date", "Price now", "Yield of this payment", "Market value"])
     await expect(table.getByRole("columnheader").filter({ hasText: h }).first()).toBeVisible();
   // today: TCS's bonus 1:1 (the world's own row) and the dividends the world adds
-  await expect(page.getByRole("table", { name: /^Corporate actions going ex on/ }).first()).toBeVisible();
+  await expect(page.getByRole("table", { name: /^Corporate actions, / }).first()).toBeVisible();
   const tcs = page.getByRole("row", { name: /TCS/ }).filter({ hasText: "Bonus 1:1" }).first();
   await expect(tcs).toContainText("Bonus 1:1");
   await expect(tcs).toContainText("1:1");
@@ -168,19 +166,19 @@ test("corporate actions: a table a day with the price now, the payment's yield a
   await expect(icici).toContainText("lakh cr");                // the market value
   await expect(page.getByTestId("actions-prices")).toContainText(/Prices as of \d|last close/);
   // narrowed by the kind of action, by sector, and the count says how many
-  if (phone) await page.getByRole("button", { name: /^Filters/ }).click();
-  const filters = page.getByRole("region", { name: "Filters" });
+  // (changed on purpose, Release 241: the filters are drop-downs on show over the picture, on a phone too; every one the card had is here)
+  const filters = page.getByTestId("filter-bar");
   // (updated on purpose, fix15 LIVE12A-008: with no filter on, a size no company has is not offered; once the table is narrowed every
   // size is, and picking one with none says so)
-  await expect(filters.getByRole("button", { name: /^Micro 0$/ })).toHaveCount(0);
-  await filters.getByLabel("Kind of action").selectOption("split");
+  await expect(filters.getByLabel("Company size").locator("option", { hasText: /^Micro \(0\)$/ })).toHaveCount(0);
+  await filters.getByLabel("Kind").selectOption("split");
   await expect(page.getByRole("row", { name: /VEDL/ }).first()).toBeVisible();
   await expect(page.getByRole("row", { name: /ICICIBANK/ })).toHaveCount(0);
-  await expect(count).toContainText("shown");
-  await filters.getByRole("button", { name: /^Micro/ }).click();
+  await expect(page.getByTestId("actions-count")).toContainText("shown");
+  await filters.getByLabel("Company size").selectOption("micro");
   await expect(page.getByText("No action matches these filters")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).first().click();
-  await expect(page.getByTestId("actions-day").first()).toBeVisible();
+  await expect(page.getByRole("row", { name: /ICICIBANK/ }).first()).toBeVisible();
   await sane(page, errors);
   await shot(page, "res1-corp-india", info);
 });
@@ -211,9 +209,10 @@ test.describe("with the market shut", () => {
     await filters.getByLabel("Day", { exact: true }).selectOption(cal.first === tomorrow ? "tomorrow" : cal.first);        // the first session's four
     await expect(count).toHaveText("20 companies · 4 shown");
     await sane(page, errors);
-    errors = await open(page, "/research/corporate-actions?region=IN&scope=all", "Dividends, bonuses and splits");
-    await expect(page.getByTestId("actions-count")).toContainText(/\d+ actions?/, { timeout: 30_000 });
-    await page.locator("details.earlier summary").filter({ hasText: /^Last (two|four) weeks/ }).first().click();
+    // (Release 241, the calm rule: what has gone ex is a closed row under the picture)
+    errors = await open(page, "/research/corporate-actions?region=IN&scope=all", "The figures behind it");
+    await expect(page.getByTestId("behind-gone")).toContainText(/^Last (two|four) weeks/, { timeout: 30_000 });
+    await page.getByTestId("behind-gone").locator(".behind-open").click();
     await expect(page.getByRole("row", { name: /TCS/ }).filter({ hasText: "Bonus 1:1" }).first()).toBeVisible();
     await expect(page.getByRole("row", { name: /ICICIBANK/ }).filter({ hasText: "₹11" }).first()).toContainText(/\d\.\d\d%/);
     await sane(page, errors);

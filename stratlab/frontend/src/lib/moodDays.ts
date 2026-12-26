@@ -66,7 +66,7 @@ export const MOOD_INDEX: Record<"IN" | "US", { symbol: string; name: string; mat
   US: [{ symbol: "^GSPC", name: "S&P 500", match: /^S&P 500$/i }, { symbol: "^IXIC", name: "Nasdaq", match: /^NASDAQ/i }, { symbol: "^DJI", name: "Dow Jones", match: /^DOW/i }],
 };
 export const levelText = (i: Pick<IndexLevel, "name" | "price">) => i.price.toLocaleString(/NIFTY|SENSEX/.test(i.name) ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** The market's three indices as figures under a picture: the level, the day's move and how far it stands from its 52-week high. */
+/** The market's three indices as figures under a picture (none read: none; the strip waits for them): the level, the day's move and how far it stands from its 52-week high. */
 export function indexFigures(indices: IndexLevel[] | null | undefined, region: "IN" | "US"): Figure[] {
   return MOOD_INDEX[region].flatMap((x): Figure[] => {
     const i = (indices ?? []).find((q) => x.match.test(q.name)), high = i?.from_high_pct;

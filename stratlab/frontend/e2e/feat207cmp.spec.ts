@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open, sane, sessionAs } from "./pages-kit";
+import { open, sane, sessionAs, screenList } from "./pages-kit";
 
 // feat207cmp: two to four companies of one market side by side (/research/compare/deck), each from its own company-engine model in the
 // fake world: a bank trio, an energy-and-consumer pair and four IT companies (the fake world stores no SEC filings, so a US pair is said
@@ -18,8 +18,10 @@ const SETS = [
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 
 async function compared(page: Page, q: string) {
-  const errors = await open(page, `/research/compare/deck?${q}`, "Compare companies, page by page");
-  await expect(page.getByTestId("compare-v2")).toBeVisible({ timeout: 150_000 });
+  const errors = await open(page, `/research/compare/deck?${q}`, "Compare companies");
+  await expect(page.getByTestId("compare-web")).toBeVisible({ timeout: 150_000 });
+  // (changed on purpose, Release 241, the calm rule: each of the comparison's pages is a closed row under the picture; one press opens them all)
+  await page.getByRole("button", { name: "Open all" }).click();
   return errors;
 }
 
@@ -27,11 +29,11 @@ for (const set of SETS) {
   test(`${set.tag}: compared page by page, every chart a web chart, light and dark`, async ({ page }, info) => {
     test.setTimeout(300_000);
     const errors = await compared(page, set.q);
-    const web = page.getByTestId("compare-v2");
+    const web = page.getByTestId("compare-web");
     for (const title of ["At a glance", "Size and growth", "Margins", "Returns", "Valuation now and against its own history", "Method and sources"]) {
-      await expect(web.getByRole("heading", { name: title, exact: true }).first()).toBeVisible();
+      await expect(web.getByRole("button", { name: new RegExp(`^${title}`), expanded: true })).toBeVisible();        // its row, open
     }
-    const figs = await page.locator("[data-testid=compare-v2] figure.te-visual").evaluateAll((els) => els.map((el) => ({
+    const figs = await page.locator("[data-testid=compare-web] figure.te-visual").evaluateAll((els) => els.map((el) => ({
       id: (el as HTMLElement).dataset.scene ?? "", native: (el as HTMLElement).dataset.native ?? "", fallback: (el as HTMLElement).dataset.fallback != null })));
     expect(figs.length, "the page has charts").toBeGreaterThan(6);
     for (const f of figs) expect(f.fallback, `${f.id} is drawn as a web chart`).toBe(false);
@@ -41,13 +43,13 @@ for (const set of SETS) {
     const sales = page.locator("figure[data-scene=sales_years]");
     for (const co of set.names) await expect(sales).toContainText(co);
     // no empty cell in the scorecard: a figure, or a reason in words
-    const cells = await page.locator("[data-testid=compare-v2] figure[data-scene=glance] td").allInnerTexts();
+    const cells = await page.locator("[data-testid=compare-web] figure[data-scene=glance] td").allInnerTexts();
     for (const t of cells) expect(t.trim(), "a scorecard cell says something").not.toBe("");
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.waitForTimeout(300);
       if (scheme === "dark") {
-        const bg = await page.locator("[data-testid=compare-v2] .wc").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+        const bg = await page.locator("[data-testid=compare-web] .wc").first().evaluate((el) => getComputedStyle(el).backgroundColor);
         expect(bg).not.toMatch(/rgb\(255, 255, 255\)/);
       }
       if (SHOTS) {
@@ -65,9 +67,9 @@ for (const set of SETS) {
 
 test("a company with nothing stored is named, and the deck downloads as a PDF and a PowerPoint", async ({ page }) => {
   test.setTimeout(300_000);
-  const errors = await open(page, "/research/compare/deck?symbols=SIEMENS,ABB", "Compare companies, page by page");
+  const errors = await open(page, "/research/compare/deck?symbols=SIEMENS,ABB", "Compare companies");
   await expect(page.getByText(/figures aren't stored yet, so it can't be compared yet/)).toBeVisible({ timeout: 150_000 });
-  await expect(page.getByTestId("compare-v2")).toHaveCount(0);
+  await expect(page.getByTestId("compare-web")).toHaveCount(0);
   await page.goto("/research/compare/deck?region=US&symbols=AAPL,MSFT");
   await expect(page.getByText(/figures aren't stored yet, so it can't be compared yet/)).toBeVisible({ timeout: 150_000 });
   const headers = { Authorization: "Bearer admin-token" };
@@ -81,9 +83,9 @@ test("a company with nothing stored is named, and the deck downloads as a PDF an
     expect(body!.subarray(0, magic.length).toString("latin1")).toBe(magic);
   }
   await page.goto("/research/compare/deck?symbols=TCS,INFY,WIPRO,HCLTECH");
-  await expect(page.getByTestId("compare-v2")).toBeVisible({ timeout: 150_000 });
+  await expect(page.getByTestId("compare-web")).toBeVisible({ timeout: 150_000 });
   await expect(page.getByLabel("Add a company")).toHaveCount(0);                       // four at most
-  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 150_000 }), page.getByTestId("compare-pdf").click()]);
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 150_000 }), page.getByTestId("compare-download").click().then(() => page.getByTestId("compare-pdf").click())]);
   expect(dl.suggestedFilename()).toMatch(/^StratLab - TCS vs INFY vs WIPRO vs HCLTECH comparison - .+\.pdf$/);
   await page.getByRole("button", { name: /^Remove / }).last().click();
   await expect(page).toHaveURL(/symbols=TCS,INFY,WIPRO$/);
@@ -93,6 +95,7 @@ test("a company with nothing stored is named, and the deck downloads as a PDF an
 test("the company page, the two-company page and the screener open the comparison", async ({ page }) => {
   test.setTimeout(240_000);
   const errors = await open(page, "/research/screens", "Screener");
+  await screenList(page);                                        // (Release 241: the ticks are in the list)
   const ticks = page.getByRole("checkbox", { name: /^Compare / });
   await expect(ticks.first()).toBeVisible({ timeout: 90_000 });
   await ticks.nth(0).check();
@@ -117,8 +120,8 @@ test("the company page, the two-company page and the screener open the compariso
 });
 
 test("a plan without company decks is told where they are, and nothing is drawn", async ({ page }) => {
-  const errors = await open(page, "/research/compare/deck?symbols=RELIANCE,ITC", "Compare companies, page by page", sessionAs("free-token", "u-free", "free@example.com"));
+  const errors = await open(page, "/research/compare/deck?symbols=RELIANCE,ITC", "Compare companies", sessionAs("free-token", "u-free", "free@example.com"));
   await expect(page.getByText(/A company's slide deck is on Basic/).first()).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByTestId("compare-v2")).toHaveCount(0);
+  await expect(page.getByTestId("compare-web")).toHaveCount(0);
   await sane(page, errors);
 });

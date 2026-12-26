@@ -1,5 +1,5 @@
 /* Market mood's picture (Release 241). Loaded with the page only. */
-.mood-days { height: 190px; } .mood-strip { min-height: 92px; } .mood-wait { display: block; position: relative; height: 420px; }
+.mood-days { height: 190px; } .mood-wait { display: block; position: relative; height: 420px; }
 .mood-pic .viz-sides.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mood-pic .viz-sides .viz-part:only-child { grid-column: 1 / -1; }
 .mood-pic .viz-axis.dot { --viz-val: 138px; } .mood-level { font-weight: 500; color: var(--ink); }
 @media (max-width: 900px) { .mood-pic .viz-sides.even { grid-template-columns: minmax(0, 1fr); } }

@@ -67,7 +67,7 @@ const SHIFT_PAGES: [string, boolean, number][] = [
   ["/library", true, 1440], ["/research/pulse", true, 390], ["/research/pulse", true, 1440], ["/research/screens", true, 390], ["/research/screens", true, 1440],
   ["/tour", true, 390], ["/trade", true, 1440], ["/research", true, 390],
   // LIVE5-008: sector rotation moved by 0.25 (the chart and the header's date arriving) and Admin's Data by 0.34 (the jobs' table under a short placeholder)
-  ["/research/rotation", true, 1440], ["/research/rotation?view=map", true, 1440], ["/admin/data", true, 1440], ["/research/results", true, 1440],
+  ["/research/rotation", true, 1440], ["/research/rotation?view=map", true, 1440], ["/admin/data/jobs", true, 1440], ["/research/results", true, 1440],
 ];
 test("pages hold still while they load: layout shift under 0.1 on every page the review measured, phone and desktop (LIVE3-012)", async ({ page }) => {
   test.setTimeout(400_000);
@@ -91,6 +91,35 @@ test("pages hold still while they load: layout shift under 0.1 on every page the
     await p.close();
   }
   expect(over, over.join("\n")).toEqual([]);
+});
+
+// Release 245: the index levels came before the mood, so three figures were drawn wide and then moved to make room for three more (0.105 in
+// CI, on a slow run only). Whichever read lands first, no figure changes its place.
+for (const late of ["pulse", "pulse/mood"]) test(`the day's figures keep their places when ${late} is read last (Market mood and Invest home)`, async ({ page }) => {
+  for (const path of ["/research/pulse", "/invest"]) for (const w of [1440, 390]) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await open(page, path, ADMIN, w, {});
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.route((u) => u.pathname === `/research/${late}`, async (r) => { await new Promise((done) => setTimeout(done, 2500)); await r.fallback().catch(() => undefined); });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __cells: string[]; __dash?: boolean };
+      w.__cells = [];
+      const tick = () => {
+        const s = document.querySelector('[data-testid="figure-strip"]');
+        if ([...document.querySelectorAll(".viz-figures .k-stat-v")].some((v) => /^\s*[-–—]\s*$/.test(v.textContent ?? ""))) w.__dash = true;   // a figure still being read is blank, never a bare dash
+        if (s) { const b = s.getBoundingClientRect(), now = `${s.children.length} ${Math.round(b.height)} ${[...s.children].map((e) => Math.round(e.getBoundingClientRect().left)).join(",")}`; if (now !== w.__cells[w.__cells.length - 1]) w.__cells.push(now); }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/pulse|mood/i.test(k)) localStorage.removeItem(k); for (const k of Object.keys(sessionStorage)) if (/pulse|mood/i.test(k)) sessionStorage.removeItem(k); });
+    await page.reload();
+    await expect(page.getByTestId("figure-strip"), path).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(3500);
+    const seen = await page.evaluate(() => (window as unknown as { __cells: string[] }).__cells);
+    expect(await page.evaluate(() => !!(window as unknown as { __dash?: boolean }).__dash), `${path} ${w}: no bare dash while ${late} is read`).toBe(false);
+    expect(new Set(seen.map((x) => x.split(" ").filter((_, i) => i !== 1).join(" "))).size, `${path} ${w}: ${seen.join(" | ")}`).toBe(1);
+  }
 });
 
 // LIVE3-014: on a phone the tour's first step ("Four spaces") ringed a thin strip half under its own note: the four spaces are in the

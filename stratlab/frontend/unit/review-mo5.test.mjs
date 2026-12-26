@@ -40,7 +40,7 @@ test("MO-5a (as a table): a row says each fact once: one author line, the figure
   assert.match(table, /data-testid="lib-window"[^]*e\.reason[^]*<Rules s=\{e\.strategy\} \/>/);
   assert.match(table, /detail=\{\{ label: "Rules and details", render: details \}\}/);
   // both libraries draw it; the public one has no rules in it (its own page has the rules and the checks)
-  assert.match(read("src/pages/LibraryPage.tsx"), /<LibraryTable key=\{`[^`]*`\} rows=\{rows\}/);
+  assert.match(read("src/pages/LibraryPage.tsx"), /<LibraryTable key=\{`[^`]*`\} rows=\{listed\}/);   // (Release 241: over the rows its filters leave)
   assert.match(read("src/pages/PublicLibrary.tsx"), /<LibraryTable key=\{`[^`]*`\} rows=\{shown\} rules=\{false\}/);
   for (const f of ["src/pages/LibraryPage.tsx", "src/pages/PublicLibrary.tsx"]) assert.doesNotMatch(read(f), /LibraryCard|lib-cards|Rules and all figures|lib-oneline|k-mini-stats/, f);
 });
@@ -69,7 +69,10 @@ test("MO-5b: the market filter offers only markets that have samples, each with 
   assert.deepEqual(marketChoices({ IN: 2 }, [], "UK").map((c) => c.value), ["", "IN", "UK"]);
   assert.deepEqual(marketChoices(undefined, [{ market: "EU" }, { market: "EU" }, { market: "CDS" }], "").map((c) => c.label), ["All markets", "Europe · 2", "Indian currency futures · 1"]);
   assert.equal(marketName("CMDTY"), "Global commodities");
-  for (const f of ["src/pages/LibraryPage.tsx", "src/pages/PublicLibrary.tsx"]) {
+  // Release 241 (owner: "filters look like drop-downs, always on show"): the signed-in library's market choice is a drop-down again, but of the markets that have
+  // strategies, with their counts, never of every market; the public library keeps its chips
+  assert.match(read("src/pages/LibraryPage.tsx"), /<Pick label="Market" value=\{market\} fallback="" onChange=\{\(v\) => set\(\{ market: v \}\)\} options=\{choices\} \/>/);
+  for (const f of ["src/pages/PublicLibrary.tsx"]) {
     const src = read(f);
     assert.match(src, /<ChipBar label="Market" options=\{(choices|markets)\} value=\{market\} onChange=\{setMarket\} wrap \/>/, f);   // (VR1-181: wrapped on a phone too)
     assert.doesNotMatch(src, /label="Market" value=\{market\}/, `${f}: the dropdown of every market is gone`);

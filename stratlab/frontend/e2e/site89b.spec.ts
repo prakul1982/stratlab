@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { screenGroup } from "./pages-kit";
 
 // site89b (Release 89 site items), proved on the fake world:
 // 2. The Results page's "Usual move" says what it stands on: how many earlier results days, and which ones on hover.
@@ -59,32 +60,45 @@ test("FORMS: Chart rules has the market, the group and Scan on one line inside i
 test("FORMS: Business updates' choices are in one card, each under its label, the kinds filling each line on a phone", async ({ page }, info) => {
   await signIn(page);
   await page.goto("/invest/business-updates");
-  const card = page.getByTestId("biz-pick");
-  await expect(card.getByText("Kind of update", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(card.getByText("Small charts", { exact: true })).toBeVisible();
-  await expect(card.getByRole("group", { name: "Sector" })).toBeVisible();
-  await expect(card.getByRole("group", { name: "Range of the small charts" }).or(card.getByRole("radiogroup", { name: "Range of the small charts" })).first()).toBeVisible();
-  if (info.project.name !== "desktop") {
-    expect(await filled(card.getByRole("group", { name: "Sector" })), "every line of kinds filled, none on two lines").toMatchObject({ ragged: 0, tall: 0 });
+  // (updated on purpose, Release 241: the owner, "the kind and the year as drop-downs that look like drop-downs", so the two choices are drop-downs in the page's one
+  //  row of filters, each with its name and what it stands at, instead of a card of pills)
+  const card = page.getByTestId("filter-bar");
+  await expect(card.getByText("Kind", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(card.getByText("Charts", { exact: true })).toBeVisible();
+  await expect(card.getByRole("combobox", { name: "Kind" })).toHaveValue("autos");
+  await expect(card.getByRole("combobox", { name: "Charts" })).toHaveValue("24");
+  if (info.project.name === "desktop") {
+    const tops = await card.locator(".viz-pick, .viz-find").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+    expect(Math.max(...tops) - Math.min(...tops), "every filter on one line").toBeLessThanOrEqual(2);
   }
 });
 
-test("FORMS: Figures' save form has the name, the weekly email and Save screen on one line, their boxes level", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "the save card is under the folded filters on a phone");
+// (changed on purpose, Release 241, the calm rule, owner: "why do we have two buttons? … the box is not even properly aligned": one Save by the title opens a small box)
+test("FORMS: the Screener's one Save opens a small box under it: the name, the weekly email and Save screen under each other, their edges level", async ({ page }) => {
   await signIn(page);
   await page.goto("/research/screens");
+  await page.getByTestId("screens-save").click({ timeout: 30_000 });
   const form = page.getByRole("form", { name: "Save this screen" });
   await expect(form.getByRole("button", { name: "Save screen" })).toBeVisible({ timeout: 20_000 });
-  // measured once the card has settled (its saved count and plan line come after the form)
-  await expect.poll(async () => { const n = await form.getByLabel("Name").boundingBox(), g = await form.getByRole("button", { name: "Save screen" }).boundingBox();
-    return Math.abs(n!.y + n!.height - (g!.y + g!.height)); }, { message: "Save screen level with the name's box" }).toBeLessThanOrEqual(2);
-  const name = await form.getByLabel("Name").boundingBox(), go = await form.getByRole("button", { name: "Save screen" }).boundingBox();
-  const tick = await form.locator(".k-check").first().boundingBox();
-  expect(Math.abs(tick!.y + tick!.height - (name!.y + name!.height)), "the weekly email level with the name's box (VR3-007)").toBeLessThanOrEqual(2);
-  expect(tick!.x, "between the name and Save screen").toBeGreaterThan(name!.x + name!.width - 1);
-  expect(go!.x).toBeGreaterThan(tick!.x + tick!.width - 1);
-  // the size chips fill each line of the filter column, each on one line
-  expect(await filled(page.getByRole("group", { name: "Company size", exact: true }))).toMatchObject({ ragged: 0, tall: 0 });
+  const at = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())!;
+  const name = await at(form.getByLabel("Name")), tick = await at(form.locator(".k-check").first()), go = await at(form.getByRole("button", { name: "Save screen" }));
+  expect(tick.y, "the weekly email under the name").toBeGreaterThan(name.y + name.height - 1);
+  expect(go.y, "Save screen under both").toBeGreaterThan(tick.y + tick.height - 1);
+  expect(Math.abs(go.x - name.x), "one left edge").toBeLessThanOrEqual(2);
+  expect(Math.abs(go.x + go.width - (name.x + name.width)), "one right edge").toBeLessThanOrEqual(2);
+  await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(2);                 // the button and the one in its box
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+  // the page's buttons are one height and end on the card's right edge; the filters' boxes of a subject are one height
+  const btns = await page.locator(".calm-actions > *").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), y: Math.round(r.top + r.height / 2), right: r.right }; }));
+  if (page.viewportSize()!.width > 1080) {
+    expect(Math.max(...btns.map((b) => b.h)) - Math.min(...btns.map((b) => b.h)), "one height").toBeLessThanOrEqual(2);
+    expect(Math.max(...btns.map((b) => b.y)) - Math.min(...btns.map((b) => b.y)), "one line").toBeLessThanOrEqual(1);
+    expect(Math.abs(btns[btns.length - 1].right - (await box(page, ".screens-filters")).right), "the card's right edge").toBeLessThanOrEqual(1);
+  }
+  await screenGroup(page, "Sector, size and price");
+  const tall = await page.getByTestId("filter-bar").locator(".viz-pick").evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))]);
+  expect(tall, "the filters' boxes are one height").toHaveLength(1);
 });
 
 test("PAGING: the earnings calls list asks the server for its next page as the reader scrolls, and says how far it has come", async ({ page }) => {
@@ -112,7 +126,7 @@ test("PAGING: the earnings calls list asks the server for its next page as the r
   expect(asked).toEqual([0, 50, 100]);
 });
 
-test("PAGING: the corporate actions list loads its next page from its last day's table, the day filter knowing every ex-date", async ({ page }, info) => {
+test("PAGING: the corporate actions list loads its next page as its table's end nears, the day filter knowing every ex-date", async ({ page }, info) => {
   await signIn(page);
   const act = (i: number, day: string) => ({ id: `CO${i}|dividend|${day}|`, region: "IN", symbol: `CO${i}`, name: `Company ${i}`, kind: "dividend", sub: "", label: "Dividend",
     text: "Dividend ₹1 a share", short: "Dividend", amount: 1, ratio: null, factor: null, premium: null, currency: "INR", ex_date: day, record_date: null, purpose: "", src: "exchange",
@@ -128,17 +142,18 @@ test("PAGING: the corporate actions list loads its next page from its last day's
       ahead_note: null, universe: null, total: ahead.length, matching: ahead.length, unknown_size: 0, filters: { size: [], sector: "", index: "", fo: false, on: "", sort: "date" },
       facets: { sizes: [], sectors: [], indices: [], fo: null } } });
   });
-  await page.goto("/research/corporate-actions?region=IN");
+  // (Release 241, the calm rule: one table a list, in a row that starts closed; the picture's cards load by the same pages)
+  await page.goto("/research/corporate-actions?region=IN&open=ahead");
   await expect(page.getByTestId("k-loaded")).toContainText("Loaded 50 of 120", { timeout: 20_000 });
   // the day filter lists every ex-date, not only those of the first page (a phone folds the filters)
   if (info.project.name === "desktop") await expect(page.getByLabel("Day").locator("option", { hasText: "7 Dec" })).toHaveCount(1);
   for (let i = 0; i < 12 && !(await page.getByTestId("k-loaded").textContent())?.includes("Loaded 120 of 120"); i++) {
-    await page.evaluate(() => { document.querySelectorAll(".k-tbl-wrap").forEach((el) => { el.scrollTop = el.scrollHeight; }); window.scrollTo(0, document.body.scrollHeight); });
+    await page.evaluate(() => { document.querySelectorAll(".k-tbl-wrap, .k-tbl-scroll, .viz-scroll").forEach((el) => { el.scrollTop = el.scrollHeight; }); window.scrollTo(0, document.body.scrollHeight); });
     await page.waitForTimeout(400);
   }
   await expect(page.getByTestId("k-loaded")).toContainText("Loaded 120 of 120");
   expect(asked).toEqual([":0", "ahead:50", "ahead:100"]);
-  await expect(page.getByTestId("actions-day")).toHaveCount(5);
+  await expect(page.getByTestId("actions-ahead").getByRole("table").locator("tbody tr")).toHaveCount(120);
 });
 
 test("USUAL MOVE: the figure says how many earlier results days it stands on, and which ones on hover", async ({ page }, info) => {

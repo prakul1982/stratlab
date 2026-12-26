@@ -43,7 +43,7 @@ test("LIVE9B-007: business updates in one unit per kind, old figures aged, filin
   assert.equal(monthsBefore("2025-03", new Date(2026, 10, 17)), 20);
   const page = read("src/pages/BizUpdatesPage.tsx");
   assert.match(page, /months old/);
-  assert.match(page, /new Set\(mine\.rows\.map\(\(r\) => r\.kind\)\)\.size > 1 \?/);       // the From column only when holdings and watchlist mix
+  assert.match(page, /const mixed = new Set\(\(mine\?\.rows \?\? \[\]\)\.map\(\(r\) => r\.kind\)\)\.size > 1;/);       // the From column only when holdings and watchlist mix
   assert.doesNotMatch(page, /<Badge tone="plain" dot=\{false\}>\{kindName/);
   assert.match(read("src/components/BizUpdates.tsx"), /thisYear \? \{ year: false \} : \{\}/);
 });
@@ -69,7 +69,7 @@ test("LIVE9B-012: owner patterns: centred sign-in, net worth said once, even hom
   // (changed on purpose, site86 SCROLL: the shorter card no longer spreads its rows; the longer list gives way to it and scrolls, kit ScrollList)
   assert.match(css, /\.k-scroll-box\[data-over\] \{ flex: 1 0 auto; height: var\(--k-scroll-in, auto\); \}/);
   assert.match(css, /@media \(min-width: 900px\) \{ \.h-sum \{ grid-template-columns: minmax\(0, 560px\) minmax\(0, 1fr\); \} \}/);
-  assert.match(css, /\.screens-fname \{ display: block; font-size: 14px; \}/);
+  assert.match(read("src/components/screenpic.css"), /\.screens-fname \{ display: block; font-size: 14px; \}/);          // (moved, Release 241: the Screener's sliders have their own stylesheet)
   const nw = read("src/pages/money/NetWorthPage.tsx");
   assert.doesNotMatch(nw, /\{ id: "net", k: <b>Net worth<\/b>/);
   assert.match(read("src/pages/HoldingsPage.tsx"), /<div className="h-sum">\n\s*<FigureTable label="Where your stocks stand"/);
@@ -87,7 +87,7 @@ test("LIVE9B-013: late answers hold their place: plan notes' price line, the cor
   assert.match(note, /\{waiting && <span className="k-meta-wait" aria-hidden="true" data-price-wait>/);
   const ca = read("src/pages/CorpActionsPage.tsx");
   assert.match(ca, /asOfPending=\{!data && !error\}/);
-  assert.match(ca, /\{!data && !error && <span className="k-meta-wait" aria-hidden="true"><CheckField/);
+  assert.match(ca, /<AlertPop text=\{alertsOn \? "Alerts on" : "Set an alert"\}/);      // (changed on purpose, Release 241, the calm rule: the alert is a button beside the title, there from the first paint)
   const dd = read("src/pages/DeepDive.tsx");
   assert.match(dd, /\{!v && !error && <Card>/);      // (changed on purpose, rel219: it has no page header of its own)
   assert.match(dd, /className="k-row dd-tools"/);
@@ -131,7 +131,7 @@ test("LIVE9B-019: a T-bill cut-off is the last weekly auction's, read on a day, 
 test("LIVE9B-020: net worth shares rounded on their own, the snapshots link on the chart's line, the share beside its bar", () => {
   const n = read("src/pages/money/NetWorthPage.tsx");
   assert.match(n, /pct: view\.totals\.assets > 0 \? \(a\.value \/ view\.totals\.assets\) \* 100 : a\.pct/);
-  assert.match(n, /footer=\{<div className="nw-hist-foot">/);
+  assert.match(n, /<div className="nw-hist-foot"><p className="k-note">All \{hist\.length\} snapshots/);          // (changed on purpose, Release 241, the owner's calm rule: the line stands under the chart inside the History row)
   assert.doesNotMatch(n, /History: \{hist\.length\}/);
   assert.match(read("src/styles.css"), /\.dd-share \{ display: flex; flex-direction: row-reverse;/);
 });

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { screenGroup, screenLimit, screenList } from "./pages-kit";
 
 // UI-CO (29 Oct 2026): the owner's company-page, Compare and Screener fixes: blocks of figures are tables with a header row and aligned columns.
 // Desktop and phone. The fake world holds a deep-dive read and a management report card for RELIANCE (backend/tests/visual_server.py deep_reads):
@@ -143,34 +144,38 @@ test("screener: the numeric filters are one table with equal boxes, and the resu
   const phone = info.project.name === "phone";
   const errors = await open(page, "/research/screens?region=IN", "Screener");
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
-  if (phone) {
-    // folded: the filters are one "Filters" bar, the results are under it, and "Save this screen" isn't in the way
-    await expect(page.getByRole("heading", { name: "Filters", exact: true })).toBeVisible();
-    const results = await page.getByRole("heading", { name: /companies match/ }).boundingBox();
-    const save = page.getByRole("heading", { name: "Save this screen" });
-    await expect(save).toBeHidden();
-    expect(results!.y, "the results start near the top").toBeLessThan(700);
-    await page.getByRole("button", { name: /Show filters/ }).click();
-    await expect(save).toBeVisible();
-  }
+  // (changed again on purpose, the calm rule, owner: "the screener is again very cluttered … why do we have two buttons?": the filters are one row of subjects,
+  // shut until one is pressed, so the matches start on the first screen on a phone too; Save is one button by the title)
+  const results = await page.getByRole("heading", { name: "Every match" }).boundingBox();
+  expect(results!.y, "the matches start on the first screen").toBeLessThan(844);
+  await expect(page.getByTestId("screens-save")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Save this screen" })).toHaveCount(0);
+  await screenList(page);
   if (!phone) {
     // the results fit beside the filters: no sideways scroll in their table at 1440
     const fits = await page.locator(".screens-table .k-tbl-wrap").evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
     expect(fits, "the results table scrolls sideways").toBe(true);
   }
-  const ranges = page.getByRole("table", { name: "Filters on figures: at least and at most" });
-  await expect(ranges.getByRole("columnheader")).toHaveText(["Measure", "At least", "At most"]);
+  // (changed on purpose, Release 241: each measure is a picture of where the companies sit with two handles, over the same two boxes)
   // the names are whole (they wrap, never end in "…"), and every box is the same width whether its unit is % or ×
-  const names = await ranges.locator("tbody th").allInnerTexts();
+  const names: string[] = [], boxes: number[] = [];
+  for (const g of ["Sector, size and price", "Growth", "Profitability", "Valuation", "Debt", "Ownership"]) {
+    await screenGroup(page, g);
+    const ranges = page.getByRole("group", { name: `${g}: at least and at most` });
+    await expect(ranges.locator(".viz-slide, .scr-range-boxes").first()).toBeVisible();
+    names.push(...await ranges.locator(".screens-fname").allInnerTexts());
+    for (const b of await ranges.getByRole("button", { name: /Type the limits$/ }).all()) await b.click();
+    boxes.push(...await ranges.locator("input.k-input").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width))));
+    expect(await overflowing(page, ".screens-ranges"), `${g}: a label running out of its cell`).toBe(0);
+  }
   expect(names.join(" ")).toContain("Revenue growth, 3 years");
   expect(names.join(" ")).toContain("Return on capital employed");
   expect(names.every((x) => !x.includes("…"))).toBe(true);
-  const boxes = await ranges.locator("input").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-  expect(boxes.length).toBeGreaterThanOrEqual(12);
+  expect(boxes.length, "two for each of the 18 figures").toBe(36);
   expect(new Set(boxes).size, `box widths ${boxes}`).toBe(1);
-  expect(await overflowing(page, ".screens-ranges"), "a label running out of its cell").toBe(0);
   // typing still filters, by the box's own label
-  await page.getByLabel("P/E (price to earnings): at most").fill("1");
+  await screenGroup(page, "Valuation");
+  await screenLimit(page, "P/E (price to earnings)", "at most", "1");
   await expect(page.getByText(/ of 20 companies match|No company meets every condition/).first()).toBeVisible();
   await sane(page, errors);
 });
@@ -183,7 +188,7 @@ test("screener: when the filters can't load, there is a Try again", async ({ pag
   await expect(again).toBeVisible({ timeout: 30_000 });
   fail = false;
   await again.click();
-  await expect(page.getByRole("table", { name: "Filters on figures: at least and at most" }).or(page.getByRole("button", { name: /Show filters/ }))).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("group", { name: "Filters by subject" })).toBeVisible({ timeout: 30_000 });
 });
 
 test("trend scan: build your own rules, run them over a group, and keep the scan", async ({ page }, info) => {

@@ -47,6 +47,8 @@ interface AppState {
   /** the last read of the list failed: an empty `notebooks` is then not "no notebooks" */
   notebooksFailed: boolean;
   markets: Market[];
+  /** the markets' hours have answered, or failed to: a page whose words depend on them waits for this, so a line doesn't change length under a drawn picture */
+  marketsRead: boolean;
   dataOffline: boolean;
   /** the offline note (India closed today anyway, when data comes back): /me's, or the public data-status answer's before /me is in */
   dataNote: DataNote;
@@ -107,6 +109,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   const [notebooks, setNotebooks] = useState<NotebookItem[] | null>(null);
   const [notebooksFailed, setNotebooksFailed] = useState(false);
   const [markets, setMarkets] = useState<Market[]>([]);
+  const [marketsRead, setMarketsRead] = useState(false);
   const [dataOffline, setDataOffline] = useState(false);
   const [dataNote, setDataNote] = useState<DataNote>(null);
   const [dataKnown, setDataKnown] = useState(false);
@@ -246,7 +249,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
       .then((a) => { dropPass(); const w = welcomed(a); if (w) setPassWelcome(w); else notify(passLine(a)); return refreshMe(); }).catch(() => undefined);
     refreshMe();
     refreshNotebooks();
-    api<Market[]>("/markets").then(setMarkets).catch(() => {});
+    api<Market[]>("/markets").then(setMarkets).catch(() => {}).finally(() => setMarketsRead(true));
   }, [session?.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the markets' list again each minute while the tab is in view (LIVE-1): the side menu's and the pages' "open / closes in" read the
@@ -321,11 +324,11 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   const space: SpaceView = spaceHere ?? viewFromSaved(me?.prefs?.space) ?? viewForFocus(me?.prefs?.focus) ?? "trade";
 
   const value = useMemo<AppState>(() => ({
-    session, ready, me, meError, notebooks, notebooksFailed, markets, dataOffline, dataNote, dataKnown, toast, notify, fail, refreshMe, refreshNotebooks,
+    session, ready, me, meError, notebooks, notebooksFailed, markets, marketsRead, dataOffline, dataNote, dataKnown, toast, notify, fail, refreshMe, refreshNotebooks,
     allIndicators: !!me?.plan_info.indicators, fno: !!me?.plan_info.fno, level: me?.prefs?.level ?? null, setLevel,
     focus: me?.prefs?.focus ?? null, setFocus, savePrefs, space, setSpace, theme, setTheme,
     viewAs: me?.is_admin ? me.view_as ?? null : null, setViewAs,
-  }), [session, ready, me, meError, notebooks, notebooksFailed, markets, dataOffline, dataNote, dataKnown, toast, notify, fail, refreshMe, refreshNotebooks, setLevel, setFocus, savePrefs, space, setSpace, theme, setTheme, setViewAs]);
+  }), [session, ready, me, meError, notebooks, notebooksFailed, markets, marketsRead, dataOffline, dataNote, dataKnown, toast, notify, fail, refreshMe, refreshNotebooks, setLevel, setFocus, savePrefs, space, setSpace, theme, setTheme, setViewAs]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

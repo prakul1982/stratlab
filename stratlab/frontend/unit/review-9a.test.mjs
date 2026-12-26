@@ -50,6 +50,6 @@ test("sign-out paths call clearLocalData", () => {
 
 test("outside links go through safeHref", () => {
   for (const f of ["src/pages/trade/EventsPage.tsx", "src/pages/trade/ClosingAuctionPage.tsx", "src/pages/admin/RulesPanel.tsx",
-                   "src/pages/admin/AIPanel.tsx", "src/pages/admin/OverviewSection.tsx"])
+                   "src/pages/admin/AIPanel.tsx", "src/pages/admin/HomePage.tsx", "src/pages/admin/PaymentsPage.tsx", "src/pages/admin/SourcesPage.tsx", "src/pages/admin/SystemSection.tsx"])
     assert.doesNotMatch(read(f), /href=\{(?!safeHref|`|")[a-z.]*(url|consultation|dash)/i, f);
 });

@@ -49,7 +49,7 @@ test("R83-001: a recording standing in while the live chain is read says so, and
 
 test("R83-002: the chain panel asks again while a recording stands in for the live chain", () => {
   const s = read("src/pages/PositioningPage.tsx");
-  assert.match(s, /const waiting = !!c && c !== "error" && !!c\.reading;/);
+  assert.match(s, /const waiting = !!name && !!c && c !== "error" && !!c\.reading;/);       // Release 241: the page reads the chain once for the picture and the panel, so it can have no index to read yet
   assert.match(s, /if \(!waiting \|\| tries >= REREAD\) return;[\s\S]*\/trade\/positioning\/chain\?name=\$\{name\}&expiry=\$\{expiry\}/);
 });
 

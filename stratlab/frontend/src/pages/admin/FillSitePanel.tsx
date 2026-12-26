@@ -65,7 +65,7 @@ function CreditRow({ k, onView }: { k: KeyCredit; onView: (v: AIView) => void })
   );
 }
 
-/** Admin → System → AI: the Console's credit per Claude key, and the one-time "Fill the site with AI" run. */
+/** Admin → System → AI and its cost: the Console's credit per Claude key, and the one-time "Fill the site with AI" run. */
 export function FillSitePanel({ keys, onView }: { keys: KeyCredit[]; onView: (v: AIView) => void }) {
   const { notify, fail } = useApp();
   const [v, setV] = useState<FillView | null>(null);
@@ -93,7 +93,7 @@ export function FillSitePanel({ keys, onView }: { keys: KeyCredit[]; onView: (v:
       {on.map((k) => <CreditRow key={k.slot} k={k} onView={onView} />)}
 
       <b>Fill the site with AI</b>
-      <span className="k-muted">A one-time run that spends what is left of the Claude credit on what the site shows: fresh AI reads for the most-visited companies, a checked plain-English intro for every theme, and up to 8 weekly theme article drafts (hidden until you publish them in Admin → Blog). Each key keeps {usd(v?.reserve_usd ?? 3)} for people's own requests.</span>
+      <span className="k-muted">A one-time run that spends what is left of the Claude credit on what the site shows: fresh AI reads for the most-visited companies, a checked plain-English intro for every theme, and up to 8 weekly theme article drafts (hidden until you publish them in Admin → Emails and posts → Blog). Each key keeps {usd(v?.reserve_usd ?? 3)} for people's own requests.</span>
       {!v ? <span className="k-muted">Loading…</span> : (
         <>
           <span><b>{STATE[v.state]}</b>{v.started_at ? <span className="k-muted"> · started {when(v.started_at)}{v.ended_at && !v.running ? `, ended ${when(v.ended_at)}` : ""}</span> : null}

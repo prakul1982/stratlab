@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, type ReactNode } from "react";
+import { memo, useDeferredValue, useMemo, type ReactNode } from "react";
 import { Card, CardHead, usePhone } from "../kit";
 import { composeCheckTables, fillRows, splitEmptyRows, tableName, withoutTablePointer, tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
@@ -96,31 +96,34 @@ const SectionCard = memo(function SectionCard({ s, sc, cls, region, money, sourc
 const NO_SCENES: Record<string, SceneSet> = {};
 export const sectionCardId = (s: { id: string }) => `te-${s.id}`;
 
-export function DocSpecView({ spec: given, scenes, region, subject = "theme", after, later, onWhole }: { spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null;
+/** The day a spec's figures are of, and what was left out of it, in its page's own words. */
+export const asOfLine = (spec: DocSpecWeb, of: string): string | null => (spec.header?.prices_as_of == null ? null : `${of}, prices to the ${cellText(spec.header.prices_as_of)} close.`);
+export const omittedLine = (spec: DocSpecWeb, what: string): string | null => ((spec.omitted ?? []).length ? `Not shown for this ${what}: ${(spec.omitted ?? []).map((o) => `${o.title || o.section || o.id || ""}${o.why ? ` (${o.why})` : ""}`).join("; ")}.` : null);
+
+export function DocSpecView({ spec: given, scenes, region, subject = "theme", only, after, later, onWhole }: { /** one section alone (a closed row of its page); the page says the day and what was left out itself */ only?: string; spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null;
   region?: string; subject?: "theme" | "company" | "compare"; after?: (section: DocSection) => ReactNode;
   /** The ids of what the page draws under the sections once they are all in (their links wait for them), and when they are. */
   later?: string[]; onWhole?: (whole: boolean) => void }) {
   // the same page read again (newer figures) is worked out beside what is on the screen, not in one stop
-  const spec = useDeferredValue(given);
+  const one = useMemo(() => (only ? { ...given, sections: given.sections.filter((s) => s.id === only), omitted: [] } : given), [given, only]);
+  const spec = useDeferredValue(one);
   const sc = useDeferredValue(scenes) ?? NO_SCENES;
   const { has, whole, rest, ctx } = usePieces(spec.sections.map(sectionCardId), { later, onWhole });
   const cls = widthClass(usePhone());
-  const asOf = spec.header?.prices_as_of;
   const source = sourceLine(spec.header);
   const co = subject === "company";
   // feat207cmp: a comparison of companies is drawn as a company's deck is; its test ids and words name it
   const cmp = subject === "compare";
   const tid = cmp ? "compare-v2" : co ? "company-v2" : "theme-v2";
+  const asOf = only ? null : asOfLine(spec, cmp ? "Figures from each company's filings" : co ? "Figures from the company's filings" : "Figures from the theme's model"), left = omittedLine(spec, cmp ? "comparison" : co ? "company" : "theme");
   // (rel225: a page whose header names no unit counts in its own market's money, never rupees on a US page)
   const money = typeof spec.header?.unit === "string" && spec.header.unit ? spec.header.unit : MARKET_MONEY[region ?? ""];
   return (
     <div className="te-page" data-testid={tid} data-theme-id={spec.theme_id}>
-      {asOf != null && <p className="k-note" data-testid={`${tid}-asof`}>{cmp ? "Figures from each company's filings" : co ? "Figures from the company's filings" : "Figures from the theme's model"}, prices to the {cellText(asOf)} close.</p>}
+      {asOf && <p className="k-note" data-testid={`${tid}-asof`}>{asOf}</p>}
       <PiecesCtx.Provider value={ctx}>{spec.sections.map((s) => has(sectionCardId(s)) && <SectionCard key={s.id} s={s} sc={sc} cls={cls} region={region} money={money} source={source} after={after} />)}</PiecesCtx.Provider>
       {rest}
-      {whole && (spec.omitted ?? []).length > 0 && (
-        <p className="k-note" data-testid={`${tid}-omitted`}>Not shown for this {cmp ? "comparison" : co ? "company" : "theme"}: {(spec.omitted ?? []).map((o) => `${o.title || o.section || o.id || ""}${o.why ? ` (${o.why})` : ""}`).join("; ")}.</p>
-      )}
+      {whole && left && <p className="k-note" data-testid={`${tid}-omitted`}>{left}</p>}
     </div>
   );
 }

@@ -63,7 +63,7 @@ test("the paper overview gives the worst day and the deepest fall from the whole
 test("the PCR table has a Strikes read column, not an All strikes read one that repeats the PCR (R8B-005)", async ({ page }) => {
   const pcr = [{ name: "NIFTY", exchange: "NFO", expiry: "2026-10-13", cycle: "weekly", pcr_oi: 1.09, pcr_vol: 0.97, pcr_near: 1.09, pcr_all: 1.09,
     strikes_read: 31, near_strikes: 15, spot: 22520.45, source: "live", at_close: true, as_of: "2026-10-09T15:41:00+05:30" }];
-  const errors = await open(page, "/trade/positioning", [[/\/trade\/positioning\/pcr$/, { pcr }]]);
+  const errors = await open(page, "/trade/positioning?open=pos-pcr", [[/\/trade\/positioning\/pcr$/, { pcr }]]);
   const table = page.locator("#pos-pcr");
   await expect(table.getByRole("columnheader", { name: "Strikes in the PCR" })).toBeVisible({ timeout: 30_000 });     // R24-004: renamed
   await expect(table.getByRole("columnheader", { name: "All strikes read" })).toHaveCount(0);

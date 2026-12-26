@@ -716,7 +716,7 @@ export function PulsePage() {
         <Pick label="Around the world" value={v.wo} fallback="all" options={MOOD_WORLD} onChange={(wo) => set({ wo })} testId="mood-wo" />
       </FilterBar>
       {why && <p className="k-note" role="status">{why}</p>}
-      <MoodPicture mood={mood} sectors={secRows} indices={data?.indices ?? null} region={region} view={v} set={set} off={!!moodErr && !mood} />
+      <MoodPicture mood={mood} sectors={secRows} indices={data?.indices ?? (levels.error || levels.slow ? [] : null)} region={region} view={v} set={set} off={!!moodErr && !mood} />
       {/* the mood and every table under it come from one read of the figures (mood.py): a line and its table cannot disagree (MOOD-1) */}
       {!mood && moodErr && <Card><ErrorState title="The market's figures couldn't be read" action={{ label: "Try again", onClick: moodRetry }}>{moodErr}</ErrorState></Card>}
       <Behind page="mood" rows={[

@@ -16,12 +16,17 @@ def _at(r: list, i: int):
 
 
 def lot_from_oi(rows: list[list]) -> int | None:
-    """Shares in one contract, read off the open interest: every strike's open interest is a whole number of lots, so the
-    greatest common divisor of them all is the lot (NIFTY's 65). None when too few strikes have any to tell."""
+    """Shares in one contract, read off the open interest: nearly every strike's open interest is a whole number of lots, so the
+    largest number that divides them is the lot (NIFTY's 65). A strike or two can hold an odd quantity (a corporate action, a
+    revised lot, a feed's slip), and one alone took NIFTY's lot down to 5 (24 Dec 2026), so a twentieth may miss. None when too
+    few strikes have any to tell."""
     ois = [int(v) for r in rows for v in (_at(r, 4), _at(r, 8)) if isinstance(v, (int, float)) and v > 0 and float(v).is_integer()]
     if len(ois) < 6:
         return None
-    g = reduce(math.gcd, ois)
+    # the lot is the common divisor of some neighbouring strikes: take the largest that nearly all of them are whole multiples of
+    found = {reduce(math.gcd, ois), *(math.gcd(math.gcd(a, b), c) for a, b, c in zip(ois, ois[1:], ois[2:]))}
+    need = len(ois) - len(ois) // 20
+    g = max((d for d in found if sum(v % d == 0 for v in ois) >= need), default=1)
     return g if g > 1 else None
 
 

@@ -195,7 +195,7 @@ def public(profile: dict, now: datetime | None = None) -> dict | None:
 
 
 def admin_note(uid: str, now: datetime | None = None) -> dict | None:
-    """For Admin → Users: the trial's end, and whether it runs, ended by a payment, or is over."""
+    """For Admin → People → Users: the trial's end, and whether it runs, ended by a payment, or is over."""
     r = row(uid)
     if not r:
         return None

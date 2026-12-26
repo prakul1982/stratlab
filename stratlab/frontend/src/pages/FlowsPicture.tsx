@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { flowFacts, flowTurn, type FlowRow, type FlowStep } from "../lib/flows";
-import { crore, dayName, netWords, type CashPoint, type Summary } from "../lib/positioning";
+import { crore, dayName, netWords, WHO_COLOUR, type CashPoint, type Summary } from "../lib/positioning";
 import { fmtDate } from "../lib/format";
 import { Card, Signed } from "../components/kit";
 import { DayPlot, Facts, FigureStrip, Pick, SideBars, ViewControls } from "../components/viz";
@@ -44,8 +44,8 @@ export function FlowsPicture({ points, of, rows, latest, view, set, picked, off 
     let a = 0, b = 0;
     return (points ?? []).map((p) => ({ day: p.day, a: (a += p.fii ?? 0), b: (b += p.dii ?? 0), p }));
   }, [points]);
-  const lines = useMemo(() => [...(f ? [{ values: run.map((r) => r.a), tone: "orange" as const, area: true, end: "Foreign funds", sub: crore(run[run.length - 1]?.a, true) }] : []), ...(i ? [{ values: run.map((r) => r.b), tone: "blue" as const, area: true, end: "Indian funds", sub: crore(run[run.length - 1]?.b, true) }] : [])], [run, f, i]);
-  const bars = useMemo(() => [...(i ? [{ values: rows.map((r) => r.dii), tone: "blue" as const }] : []), ...(f ? [{ values: rows.map((r) => r.fii), tone: "orange" as const }] : [])], [rows, f, i]);
+  const lines = useMemo(() => [...(f ? [{ values: run.map((r) => r.a), tone: WHO_COLOUR.fii.tone, area: true, end: "Foreign funds", sub: crore(run[run.length - 1]?.a, true) }] : []), ...(i ? [{ values: run.map((r) => r.b), tone: WHO_COLOUR.dii.tone, area: true, end: "Indian funds", sub: crore(run[run.length - 1]?.b, true) }] : [])], [run, f, i]);
+  const bars = useMemo(() => [...(i ? [{ values: rows.map((r) => r.dii), tone: WHO_COLOUR.dii.tone }] : []), ...(f ? [{ values: rows.map((r) => r.fii), tone: WHO_COLOUR.fii.tone }] : [])], [rows, f, i]);
   const days = useMemo(() => (points ? run.map((r) => r.day.slice(0, 10)) : null), [points, run]), steps = useMemo(() => (points ? rows.map((r) => r.day.slice(0, 10)) : null), [points, rows]);
   const from = points?.length ? short(points[0].day) : "";
   const net = (v: number | null | undefined) => (v == null ? "–" : <Signed value={v}>{crore(v, true)}</Signed>);
@@ -66,7 +66,7 @@ export function FlowsPicture({ points, of, rows, latest, view, set, picked, off 
         </div>
       </div>
       {!off && <div className="viz-part">
-        <div className="viz-headline"><h2>Every {by}</h2><span className="k-note">{i && <span className="viz-key box blue">Indian funds</span>}{f && <span className="viz-key box orange">Foreign funds</span>}<span className="fl-way">Above the line bought, below sold</span></span>
+        <div className="viz-headline"><h2>Every {by}</h2><span className="k-note">{i && <span className={`viz-key box ${WHO_COLOUR.dii.tone}`}>Indian funds</span>}{f && <span className={`viz-key box ${WHO_COLOUR.fii.tone}`}>Foreign funds</span>}<span className="fl-way">Above the line bought, below sold</span></span>
           <ViewControls label="How the days are added up"><Pick label="A bar for each" value={view.by} fallback="day" options={STEPS} onChange={(v) => set({ by: v })} testId="fl-by" /></ViewControls></div>
         <DayPlot testId="fl-bars" className="fl-bars" days={steps} bars={bars} label={`Net buying for each ${by}: Indian funds and foreign funds, ${rows.length} ${by}s`}
           tip={(n) => <Facts name={stepName(rows[n], by)} rows={[["Foreign funds", crore(rows[n].fii, true)], ["Indian funds", crore(rows[n].dii, true)], ["Both", crore(rows[n].both, true)], ...(by === "day" ? [] : [["Trading days", String(rows[n].days)] as [string, string]])]} />} />
@@ -88,7 +88,7 @@ export function LatestDay({ cash }: { cash: Cash }) {
   return (
     <Card label="The latest day, drawn" testId="flows-picture" className="viz-card">
       <div className="viz-part"><div className="viz-headline"><h2>{dayName(cash.as_of)}: bought and sold</h2></div>
-        <SideBars sides={[side("Foreign funds", "orange", cash.fii), side("Indian funds", "blue", cash.dii)]} />
+        <SideBars sides={[side("Foreign funds", WHO_COLOUR.fii.tone, cash.fii), side("Indian funds", WHO_COLOUR.dii.tone, cash.dii)]} />
       </div>
     </Card>
   );

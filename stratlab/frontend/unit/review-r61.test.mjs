@@ -31,7 +31,7 @@ test("R61-011: a hidden replay's chart names no day or month", () => {
 test("R61-003: legs of your own rename a made-up strategy name", () => {
   const src = read("src/pages/OptionsPage.tsx");
   assert.match(src, /set=\{\(legs\) => patch\(\{ legs, structure: "custom", \.\.\.named\(`\$\{s\.underlying\} options`\) \}\)\}/);
-  assert.match(src, /if \(id === "custom"\) \{ patch\(\{ structure: "custom", \.\.\.named\(`\$\{s\.underlying\} options`\) \}\); return; \}/);
+  assert.match(src, /if \(id === "custom"\) \{ patch\(\{ structure: "custom", \.\.\.named\(`\$\{s\.underlying\} options`\) \}\); openRow\("opt-legs"\); return; \}/);
 });
 
 test("R61-004/005/019: the journal verdict says what it covers; the countdown stays one line; the invite rule has its cap", async () => {

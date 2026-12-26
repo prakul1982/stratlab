@@ -92,6 +92,8 @@ export type JobRow = {
   /** when the current run began (LIVE3-006: "Running · 15 h ago" read as a run going for 15 hours; the 15 h was the last finished run) */
   running_since?: string | null;
   log: string[]; run: { label: string; path: string }[]; note: string | null;
+  /** today's clock for it, in minutes after midnight in India: single times, and [from, to, every] stretches (job_clock.day_plan) */
+  plan?: { times: number[]; spans: number[][] };
 };
 export type ReportedRow = {
   id: string; name: string; author: string; email: string | null; description: string; reports: number;
@@ -150,27 +152,3 @@ export function useAdmin(): Ctx {
   if (!c) throw new Error("useAdmin outside Admin");
   return c;
 }
-
-/** The menu's groups, in order (admin209): a section names its group; Overview stands alone at the top. */
-export const GROUPS = ["Customers", "Outreach", "Data and decks", "Site"] as const;
-export type Group = (typeof GROUPS)[number];
-export type Section = { path: string; label: string; title: string; lede: string; tabs: string[]; group: Group | null;
-  /** a sub-address the section reads itself (Emails' /admin/emails/<kind>) */
-  sub?: string };
-
-/** The sections of Admin, in menu order. `tabs` are the old ?tab= names that now open each one. To add a section: an entry here (its
- * group, path and words), its page in AdminPage's VIEWS, and its name in lib/title.ts ADMIN_SECTIONS (unit/admin209.test.mjs checks the
- * three agree). To add a panel: a card in its section's file. */
-export const SECTIONS: Section[] = [
-  { path: "", label: "Overview", title: "Overview", tabs: ["overview"], group: null, lede: "What needs you today, then the numbers that matter and how every service and data feed is doing." },
-  { path: "users", label: "Users and growth", title: "Users and growth", tabs: ["users"], group: "Customers", lede: "Who is on StratLab and their plans, test accounts, invite rewards, the growth loops and the launch offer." },
-  { path: "money", label: "Money", title: "Money", tabs: ["billing"], group: "Customers", lede: "Payments, subscriptions, company decks sold, the founding and student offers, prices outside India and invoices." },
-  { path: "feedback", label: "Feedback", title: "Feedback", tabs: [], group: "Customers", lede: "What people reported from the Feedback button: something broken, a feature not working, or an idea. Each new one is also emailed to you." },
-  { path: "social", label: "Social", title: "Social", tabs: [], group: "Outreach", lede: "The theme post on LinkedIn, as the StratLab Company Page only: connect the page, switch posting on, see the next post with its image and the last ones." },
-  { path: "emails", label: "Emails", title: "Emails", tabs: [], group: "Outreach", sub: ":kind", lede: "The follow emails' switch and daily cap, and every email StratLab sends as a reader gets it. The market briefs are the newest real issues; the rest use made-up details." },
-  { path: "data", label: "Data and jobs", title: "Data and jobs", tabs: ["checks"], group: "Data and decks", lede: "Every background job with its last and next run and a button to run it now; the broker login, exchange holidays, mutual fund houses, the blog, the reading queues and storage." },
-  { path: "quality", label: "Quality", title: "Quality", tabs: [], group: "Data and decks", lede: "Audits of the company data, the theme engine's notes, strategies users reported, and the rates and rules StratLab uses." },
-  { path: "library", label: "Library", title: "Library", tabs: [], group: "Data and decks", lede: "Everything worked out once and kept for every user, with how often each was served, its size and when it was last read; what is no longer used can be removed." },
-  { path: "engines", label: "Decks and engines", title: "Decks and engines", tabs: [], group: "Data and decks", lede: "Decks people opened this month, how each theme and company is served (grades, known issues, your switches and rollback), and Ask this analysis: its switch, daily limits, use and cost." },
-  { path: "system", label: "System", title: "System", tabs: ["services"], group: "Site", lede: "Server errors, other services, AI providers with their credit left and spend, the daily feature check, the build and real prices for testing." },
-];

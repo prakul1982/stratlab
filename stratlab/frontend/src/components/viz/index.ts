@@ -1,7 +1,7 @@
 /* The site's shared pictures (Release 241). Each takes plain figures and draws them in the page's own colours, light and dark, at any width; the sums are
  * in lib/viz.ts. A page keeps its tables, filters and downloads under its picture: a picture never takes a figure away. */
 import "./viz.css";
-export { Behind, type BehindRow } from "./Behind";
+export { Behind, useOpenRow, type BehindRow } from "./Behind";
 export { AlertPop, CalmHead, PopButton } from "./Calm";
 export { FilterBar, Lead, Pick, ViewControls, type PickOption } from "./FilterBar";
 export { FigureStrip } from "./FigureStrip";
@@ -12,6 +12,17 @@ export { Returns, ReturnsBeside } from "./Returns";
 export { Swarm, swarmHint } from "./Swarm";
 export { YearLine } from "./YearLine";
 export { useSize } from "./useSize";
+export { Lines, type LineOf } from "./Lines";
+export { Scatter, type Axis, type Dot } from "./Scatter";
+export { SpreadSlider } from "./SpreadSlider";
+export { PickMenu } from "./PickMenu";
+export { Spread, type SpreadItem, type SpreadRow, type SpreadTone } from "./Spread";
+export { Key } from "./Key";
+export { ColumnPick, shownColumns } from "./ColumnPick";
+export { Scroller } from "./Scroller";
+export { PictureWait } from "./PictureWait";
+export { VsBar } from "./VsBar";
+export { UpdatesPicture } from "./UpdatesPicture";
 export { Plot, Facts, circleName, nameFits, type Mark, type Drawn, type Tone } from "./Plot";
 export { PickMany, FindBox } from "./PickMany";
 export { MoveBars } from "./MoveBars";
@@ -21,4 +32,7 @@ export { AxisBars, type AxisRow } from "./AxisBars";
 export { DayCounts } from "./DayCounts";
 export { SideBars } from "./SideBars";
 export { BehindPart, HowMade } from "./BehindPart";
+export { BlockMap, type Block } from "./BlockMap";
 export { cutSpan, isSpan, SpanPick, spanName } from "./Span";
+export { Tiles, type Tile } from "./Tiles";
+export { Columns, type ColumnBar } from "./Columns";

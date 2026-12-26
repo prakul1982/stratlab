@@ -1,7 +1,7 @@
 """Prices by currency for visitors outside India. Rupee prices live in plans.py; every other currency follows them
 at a fixed price of its own (set 24 Oct 2026 from the rupee price, rounded; $8 and $20 a month for US dollars), so no
 shown price moves with the exchange rate; the rates are still read daily for "about" notes on what a rupee charge is. The admin can change any price
-in Admin → Prices, and clear it to go back to the default.
+in Admin → Money → Prices outside India, and clear it to go back to the default.
 
 Charging: a currency is charged in that currency when its Razorpay plan IDs are set in Admin (plans are created in
 the Razorpay dashboard, one per currency, plan and period). Until then visitors see the local price for reference
@@ -38,7 +38,7 @@ CURRENCIES = {
 }
 # every currency has its own fixed price (the owner, 24 Oct: "we can't change prices every day"), set from the rupee
 # price at 24 Oct's rates and rounded; dollars, euros and pounds priced like comparable apps abroad. The admin can still
-# change any of them in Admin → Prices. None follows the exchange rate any more.
+# change any of them in Admin → Money → Prices outside India. None follows the exchange rate any more.
 FIXED = set(CURRENCIES) - {"INR"}
 FIXED_ON = "2026-10-24"        # the day those fixed prices were set, for Admin's label "Fixed (set 24 Oct)" (DJ-015)
 

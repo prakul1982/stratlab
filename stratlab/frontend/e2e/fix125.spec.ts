@@ -16,10 +16,10 @@ async function open(page: Page, path: string, ready: string) {
   await expect(page.getByText(ready, { exact: false }).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
 }
 
-test("Admin → Library: Check now lists the descriptions that name another company", async ({ page }) => {
+test("Admin → Wrong descriptions: Check now lists the descriptions that name another company", async ({ page }) => {
   await page.route((u) => u.pathname === "/admin/stored/description-strangers", (r) => r.fulfill({ json: { n: 1, rows: [
     { region: "IN", symbol: "JWL", name: "Jupiter Wagons Limited", names: "Commercial Engineers & Body Builders Company Ltd", opening: "Commercial Engineers & Body Builders Company Ltd (CEBBCO) makes load bodies." }] } }));
-  await open(page, "/admin/library", "Theme library");
+  await open(page, "/admin/decks/strangers", "Wrong descriptions");
   await expect(page.getByText("Not checked yet in this visit.")).toBeVisible();
   await page.getByTestId("check-strangers").click();
   const table = page.getByRole("table", { name: "Companies whose stored description names another company" });

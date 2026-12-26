@@ -59,8 +59,11 @@ test("DP2-006: a new FD isn't a gain; daily snapshots get a day axis; the snapsh
   const two = timeTicks(Date.UTC(2026, 9, 23), Date.UTC(2026, 9, 25), 10, "Asia/Kolkata", true);
   assert.ok(two.length > 0 && two.every((t) => !/^\d\d:\d\d$/.test(t.label)), JSON.stringify(two));
   const page = read("src/pages/money/NetWorthPage.tsx");
-  assert.match(page, /\{snapsList\("nw-snaps"\)\}/);
-  assert.match(page, /<DataTable label="Assets" columns=\{assetCols\} rows=\{view\.assets\} rowKey=\{\(r\) => r\.id\} stack \/>/);    // DP2-007
+  // (changed on purpose, Release 241, the owner's calm rule: the snapshots are a table under the chart in the History row, no longer folded away a second time)
+  assert.match(page, /\{hist\.length > 0 && <div className="nw-snaps" data-testid="nw-snapshots">\{snapsTable\}<\/div>\}/);
+  // DP2-007 (updated on purpose, Release 241: the filters over the picture cut this table too, so its rows are the ones that fit them; still stacked on a phone)
+  assert.match(page, /<DataTable label="Assets" columns=\{assetCols\} rows=\{drawn\} rowKey=\{\(r\) => r\.id\} rowAttrs=[^\n]*stack \/>/);
+  assert.match(page, /const drawn = \(view\?\.assets \?\? \[\]\)\.filter\(\(r\) => assetFits\(r, look\)\);/);
 });
 
 test("DP2-005, DG-014: 1e5 is typed in digits, a zero amount is refused, dates in the wrong order are said under the box", () => {
@@ -100,11 +103,12 @@ test("DG-030 .. DG-034, DP2-002: the SIP test's words, its start date and a resu
 
 test("DG-040 .. DG-042, DP2-015: rates are dated, compounding compared, every slab chip in view", () => {
   const rates = read("src/pages/money/RatesPage.tsx");
-  // (updated on purpose, LIVE9B-019: a T-bill's row says the last weekly auction, read on a day; the others stay "as on")
-  assert.match(rates, /: `as on \$\{dateOnly\(r\.as_of\)\}`\) : null\)\)/);
+  // (updated on purpose, LIVE9B-019: a T-bill's row says the last weekly auction, read on a day; the others stay "as on"; Release 241: named once, for the table and its CSV)
+  assert.match(rates, /: `as on \$\{dateOnly\(r\.as_of\)\}`\) : null\);/);
   assert.match(rates, /a year compounded/);
   assert.match(rates, /data-testid="tbill-note"/);
-  assert.match(rates, /onChange=\{\(v\) => setPick\(v === "mine" \? "mine" : Number\(v\)\)\} wrap \/>/);
+  // (updated on purpose, Release 241, the calm rule: one control for the tax rate, a drop-down that holds every slab and any rate typed; the chips said the same again)
+  assert.match(rates, /<Pick label="Your tax rate" value=\{pickValue\}.*options=\{rateOptions\} custom=\{\{ kind: "number"/);
   assert.match(rates, /That is the highest slab, used until you pick yours above\./);
 });
 

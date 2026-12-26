@@ -22,12 +22,13 @@ export function resolveView<T extends ViewChoices>(defaults: T, url: URLSearchPa
 
 /** A page's filters and view choices (Release 241, the owner: "maximum level a person can personalize how he wants to see it"): one state for the whole
  * page, in its address and kept on this device under `key`, with one reset. The address holds only what differs from the default. */
-export function useViewState<T extends ViewChoices>(key: string, defaults: T, allowed?: { [K in keyof T]?: readonly string[] }) {
+export function useViewState<T extends ViewChoices>(key: string, defaults: T, allowed?: { [K in keyof T]?: readonly string[] },
+  /** choices in the address only, never kept for the next visit (what was typed in a search box) */ passing: readonly (keyof T & string)[] = []) {
   const [params, setParams] = useSearchParams();
   const [kept, setKept] = usePersisted<Partial<ViewChoices> | null>(`stratlab.view.${key}`, null);
   const view = useMemo(() => resolveView(defaults, params, kept, allowed), [params, kept]); // eslint-disable-line react-hooks/exhaustive-deps
   const write = useCallback((next: T) => {
-    setKept(Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== defaults[k])));
+    setKept(Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== defaults[k] && !passing.includes(k))));
     setParams((p) => { const q = new URLSearchParams(p); for (const [k, v] of Object.entries(next)) if (v === defaults[k]) q.delete(k); else q.set(k, v); return q; }, { replace: true, preventScrollReset: true });
   }, [setKept, setParams]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = useCallback((patch: Partial<T>) => write({ ...view, ...patch } as T), [view, write]);

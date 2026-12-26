@@ -193,7 +193,7 @@ test.describe("centre alignment", () => {
     await expect(sales.getByText(/^cost ₹65,4\d\d/)).toBeVisible();
   });
 
-  for (const [path, ready, file] of [["/holdings", "My Holdings", "holdings"], ["/money/net-worth", "Net worth", "net-worth"], ["/tax-report", "Capital gains on your shares", "tax-report"]] as const) {
+  for (const [path, ready, file] of [["/holdings", "My Holdings", "holdings"], ["/money/net-worth?open=stand,class,history,assets,loans,loan-check,policies", "Net worth", "net-worth"], ["/tax-report", "Capital gains on your shares", "tax-report"]] as const) {
     test(`${file}: every table row and fold row centred`, async ({ page }, info) => {
       if (info.project.name !== "phone") await page.setViewportSize({ width: 1280, height: 900 });
       await open(page, path, ready, session);

@@ -48,7 +48,7 @@ test("CX2 #7 (jargon): a strategy's trading terms and the library's columns are 
     assert.doesNotMatch(say, /\b(should|buy now|sell now|recommend|target price|outperform)\b/i, say);   // facts, no advice
   }
   const lib = read("src/components/LibraryBits.tsx");
-  assert.match(read("src/pages/LibraryPage.tsx"), /\{rows\.some\(\(e\) => needs\(e\)\) && <> \{COPY_ANY_PLAN\}<\/>\} \{VS_HOLD_SAID\}/);
+  assert.match(read("src/pages/LibraryPage.tsx"), /\{listed\.some\(\(e\) => needs\(e\)\) && <> \{COPY_ANY_PLAN\}<\/>\} \{VS_HOLD_SAID\}/);
   assert.match(lib, /termMeanings\(strategyName\(e\)\)\.length > 0 && <p className="k-note lib-line" data-testid="lib-terms">\{termMeanings\(strategyName\(e\)\)\.join\(" "\)\}<\/p>/);
 });
 

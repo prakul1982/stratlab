@@ -345,7 +345,8 @@ export function lintPage(opts: LintOpts): LintResult {
     };
     for (const l of all) {
       if (!l.matches("tbody, ul, ol") || !shown(l) || l.closest(OUT) || scrolls(l)) continue;
-      if (l.parentElement?.closest("tbody, ul, ol")) continue;             // a list inside a row is the row's
+      if (l.matches(".behind > ul")) continue;                             // the closed rows are sections, not a list's items; each list inside one is measured as its own
+      if (l.parentElement?.closest("tbody, ul:not(.behind > ul), ol")) continue;             // a list inside a row is the row's
       const rowsL = Array.from(l.children).filter((c) => R(c).height >= 16);
       if (rowsL.length < 4) continue;
       const lr = R(l);

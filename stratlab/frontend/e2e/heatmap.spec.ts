@@ -4,7 +4,7 @@ import { serious } from "./a11y-kit";
 import { open, sane, session } from "./pages-kit";
 
 // The Heatmap (L4), on desktop and phone against the fake world: the daily breadth run there stores each stock's changes, so the page
-// draws real tiles. Every setting changes the picture without leaving the page; a tile opens its company; the Table view lists every
+// draws real tiles. Every setting changes the picture without leaving the page; a tile opens its company; the closed list under the map has every
 // company; a theme opens its own heatmap grouped by layer; before the first daily run the page says so plainly; light and dark.
 const SHOTS = process.env.E2E_SHOTS;
 const ADVICE = /\b(buy|sell|hold|accumulate|avoid|cheap|expensive|bullish|bearish|should)\b/i;
@@ -13,13 +13,7 @@ const THEME = "India steel and mining";
 
 const tiles = (page: Page) => page.locator(".hm-map .hm-tile");
 const controls = (page: Page) => page.getByTestId("hm-controls");
-const seg = (page: Page, group: string, choice: string) => controls(page).getByRole("radiogroup", { name: group }).getByRole("radio", { name: choice, exact: true });
-
-/** On a phone the settings are folded under Options but the period (LIVE6-019): open them. Nothing to do on a wider window. */
-async function unfold(page: Page) {
-  const btn = page.getByTestId("hm-fold").getByRole("button", { name: "Options" });
-  if (await btn.isVisible()) await btn.click();
-}
+const pick = (page: Page, id: string, value: string) => page.getByTestId(id).selectOption(value);
 
 /** Every tile inside the map, none on top of another (the drawing is geometry: check it as drawn). */
 async function tidy(page: Page) {
@@ -56,30 +50,29 @@ test("the heatmap draws a market and every setting changes the picture in place"
   await sane(page, errors);
 
   // period: the title, the legend's steps and the address follow, with no reload
-  await controls(page).getByRole("button", { name: "1M", exact: true }).click();
+  await pick(page, "hm-period", "1m");
   await expect(page.getByTestId("heatmap").getByRole("heading", { name: "NIFTY 500: 1 month" })).toBeVisible();
   await expect(page.locator(".hm-legend-step").first()).toHaveText("−12%");
   expect(new URL(page.url()).searchParams.get("p")).toBe("1m");
 
   // colour by volume: one blue scale, in multiples of the average
-  await unfold(page);
-  await seg(page, "Colour by", "Volume").click();
+  await pick(page, "hm-color", "volume");
   await expect(page.locator(".hm-legend-step").last()).toHaveText("no figure");
   await expect(page.locator(".hm-legend-step").nth(5)).toHaveText("3× and up");
   await expect(page.locator(".hm-map .hm-tile[class*='hm-u'], .hm-map .hm-tile[class*='hm-d']")).toHaveCount(0);
-  await seg(page, "Colour by", "Vs index").click();
+  await pick(page, "hm-color", "vs");
   await expect(page.locator(".hm-legend-step").first()).toHaveText("−12 pts");
 
   // size: equally sized tiles show every company, the ones with no market value on record too
-  await seg(page, "Size by", "Equal").click();
+  await pick(page, "hm-size", "equal");
   await expect.poll(() => tiles(page).count()).toBeGreaterThanOrEqual(first);
   await tidy(page);
 
   // grouping: sector name strips, or none
   await expect(page.locator(".hm-group-head").first()).toBeVisible();
-  await seg(page, "Group by", "None").click();
+  await pick(page, "hm-group", "none");
   await expect(page.locator(".hm-group-head")).toHaveCount(0);
-  await seg(page, "Group by", "Industry").click();
+  await pick(page, "hm-group", "industry");
   await tidy(page);
 
   // search: the matching company stands out, the rest fade
@@ -103,21 +96,60 @@ test("the heatmap draws a market and every setting changes the picture in place"
   expect(text).not.toMatch(PROVIDERS);
   await sane(page, errors);
 
-  // the table lists every company, sorted by a column, each a link to its page
-  await page.getByRole("radiogroup", { name: "Show as" }).getByRole("radio", { name: "Table" }).click();
-  await expect(page.locator(".hm-map")).toHaveCount(0);
-  const table = page.getByTestId("heatmap").locator("table, .k-tbl-wrap").first();
-  await expect(table).toBeVisible();
-  await expect(page.getByTestId("heatmap").getByRole("link").first()).toHaveAttribute("href", /^\/research\/IN\//);
+  // the list of every company is a closed line under the map: opened, it has every period, and each row is a link to its page
+  const list = page.getByTestId("hm-list");
+  await expect(list.locator("table, .k-tbl-wrap")).toHaveCount(0);
+  await list.getByRole("button", { expanded: false }).first().click();
+  await expect(list.locator("table, .k-tbl-wrap").first()).toBeVisible();
+  await expect(list.locator('a[href^="/research/IN/"]').first()).toBeVisible();
+  if (!phone) for (const h of ["1 day", "1 week", "1 month", "3 months", "Year to date", "1 year", "Value traded", "Industry"]) await expect(list.getByRole("columnheader", { name: h, exact: true })).toHaveCount(1);
+  await expect(page).toHaveURL(/open=companies/);
   await sane(page, errors);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/heatmap-table-${info.project.name}.png`, fullPage: true });
 
-  // back to the map: a tile opens its company
-  await page.getByRole("radiogroup", { name: "Show as" }).getByRole("radio", { name: "Map" }).click();
+  // a tile opens its company
   const href = await tiles(page).first().getAttribute("href");
   expect(href).toMatch(/^\/research\/IN\/.+/);
   await tiles(page).first().click();
   await expect(page).toHaveURL(new RegExp(href!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
+});
+
+test("any days and any market value can be typed, and each filter is a chip that comes off", async ({ page }) => {
+  // the world's own closes are kept for the last days only: the server's answer for two typed days stands in, its sums are backend/tests/test_closes.py's
+  let asked = "";
+  await page.route(/\/invest\/heatmap\?market=/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), held: ["2025-09-01", "2026-12-24"] } }); });
+  await page.route("**/invest/moves?*", (r) => { asked = r.request().url(); return r.fulfill({ json: { from: "2026-03-03", to: "2026-11-19", stocks: { RELIANCE: 41.5, TCS: -12.25 }, index: { nifty500: 7.5 } } }); });
+  const errors = await open(page, "/invest/heatmap?region=IN&p=c:2026-03-03..2026-11-19", "3 Mar 2026");
+  await expect(page.getByTestId("heatmap").getByRole("heading", { name: "NIFTY 500: 3 Mar to 19 Nov 2026" })).toBeVisible();
+  expect(asked).toContain("start=2026-03-03&end=2026-11-19");
+  await expect(page.locator('.hm-tile[href="/research/IN/RELIANCE"]')).toHaveAttribute("aria-label", /\+41\.5%/);
+  await expect(page.locator(".hm-legend-step").first()).toHaveText("−36%");
+  // a typed range of moves: only the company inside it is left, and the chip says so
+  await page.getByTestId("hm-move").selectOption("custom");
+  await page.getByLabel("Move, from (%)").fill("40");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(tiles(page)).toHaveCount(1);
+  await expect(page.getByTestId("filter-chips")).toContainText("40% or more");
+  await page.getByRole("button", { name: "Remove Move" }).click();
+  await expect.poll(() => tiles(page).count()).toBeGreaterThan(1);
+  // a typed range of market value is asked of the server, both ends
+  await page.getByTestId("hm-min").selectOption("custom");
+  await page.getByLabel("Market value, from (₹ cr)").fill("1,234");
+  await page.getByLabel("Market value, to (₹ cr)").fill("987654");
+  const read = page.waitForRequest((r) => r.url().includes("min_cap=1234") && r.url().includes("max_cap=987654"));
+  await page.getByRole("button", { name: "Apply" }).click();
+  await read;
+  await expect(page.getByTestId("filter-chips")).toContainText("₹1,234 cr to ₹9,87,654 cr");
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByTestId("filter-chips")).toHaveCount(0);
+  await expect(page.getByTestId("heatmap").getByRole("heading", { name: "NIFTY 500: 1 day" })).toBeVisible();
+  await sane(page, errors);
+});
+
+test("a link from before the list moved under the map opens it", async ({ page }) => {
+  await open(page, "/invest/heatmap?region=IN&view=table", "Closes of");
+  await expect(page.getByTestId("hm-list").locator("table, .k-tbl-wrap").first()).toBeVisible();
+  await expect(page).not.toHaveURL(/view=table/);
 });
 
 test("the US market, the menu entry and the wait before the first daily run", async ({ page }, info) => {
@@ -128,8 +160,7 @@ test("the US market, the menu entry and the wait before the first daily run", as
   await tidy(page);
   await sane(page, errors);
   // switching the market keeps the page and reads the other market's own group
-  await unfold(page);
-  await controls(page).getByRole("radiogroup", { name: "Market" }).getByRole("radio", { name: /India/ }).click();
+  await page.getByRole("radiogroup", { name: "Market" }).getByRole("radio", { name: /India/ }).click();
   await expect(page.getByTestId("heatmap").getByRole("heading", { name: "NIFTY 500: 1 day" })).toBeVisible();
   await expect(tiles(page).first()).toHaveAttribute("href", /^\/research\/IN\//);
   if (info.project.name === "desktop") {
@@ -154,14 +185,13 @@ test("a theme opens its own heatmap, its companies grouped by the layers of its 
   await link.click();
   await expect(page).toHaveURL(/\/invest\/heatmap\?theme=/);
   await expect(page.getByRole("heading", { level: 1, name: /^Heatmap: / })).toBeVisible({ timeout: 30_000 });
-  await unfold(page);
-  await expect(controls(page).getByRole("radiogroup", { name: "Group by" }).getByRole("radio", { name: "Layer" })).toHaveAttribute("aria-checked", "true");
+  await expect(controls(page)).toBeVisible();
   await expect(page.getByText(/Showing the companies of the theme/)).toBeVisible();
   // either the theme's tiles, or the plain line that none of its companies has stored closes
   const drawn = page.locator(".hm-map .hm-tile").first();
   const none = page.getByText("None of this theme's companies has stored closes yet");
   await expect(drawn.or(none).first()).toBeVisible({ timeout: 30_000 });
-  if (await drawn.isVisible()) await tidy(page);
+  if (await drawn.isVisible()) { await tidy(page); await expect(page.getByTestId("hm-group")).toHaveValue("layer"); }
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/heatmap-theme-${info.project.name}.png`, fullPage: true });
   await page.getByRole("link", { name: "See the whole market" }).click();
   await expect(page.getByTestId("heatmap").getByRole("heading", { name: "NIFTY 500: 1 day" })).toBeVisible();

@@ -99,8 +99,11 @@ test("LIVE10A-012: the heatmap reads its width before its first paint, so it is 
 
 test("LIVE10A-012: the heatmap's Stocks box holds its place while the first read is out", () => {
   const page = read("src/pages/HeatmapPage.tsx");
-  assert.match(page, /\{!theme && \(!view \|\| view\.universes\.length > 0\) && \(/);
-  assert.match(page, /<Select id=\{id\} value="" disabled onChange=\{\(\) => undefined\} options=\{\[\{ value: "", label: "Reading the groups…" \}\]\} \/>/);
+  assert.match(page, /\{!theme && \(!view \|\| view\.universes\.length > 0\) && <Pick label="Stocks"[^\n]*disabled=\{!view\}/);
+  // (changed on purpose, Release 245: it waits under the market's own first group, so the row of filters keeps its width when the groups come; and the map waits for the
+  // markets' hours, whose words sit over it)
+  assert.match(page, /\[\{ value: "", label: region === "IN" \? "NIFTY 500" : "S&P 500" \}\]/);
+  assert.match(page, /!view \|\| mine\.wait \|\| !marketsRead \? <Card><Working/);
 });
 
 test("LIVE10B-029/047, LIVE10A-013: a tiny deepest fall keeps its digits; the VIX tile's day never splits; an F&O change chip is in the page's letters", () => {

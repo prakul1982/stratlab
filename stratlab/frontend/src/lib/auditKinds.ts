@@ -1,4 +1,4 @@
-/** Admin → Quality: the audit's findings of one level counted by kind (LIVE4-017: 3,557 document facts were plain rows, one per company,
+/** Admin → Checks: the audit's findings of one level counted by kind (LIVE4-017: 3,557 document facts were plain rows, one per company,
  * and nothing said how many companies had which). A finding's kind is its wording with its own numbers and names taken out: the text
  * before its first ":" (the explanation after it is the same for all), each number made "N". */
 export type KindRow = { area: string; kind: string; companies: number };

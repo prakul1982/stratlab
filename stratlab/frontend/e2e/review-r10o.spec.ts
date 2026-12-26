@@ -38,18 +38,18 @@ const edited = (edit: (j: Record<string, any>) => Record<string, any>) => async 
 };
 
 // ---------- R10O-001: a provider's long error with an unbreakable link doesn't push Admin sideways ----------
-test("a provider's long error with an unbreakable link keeps Admin Overview inside a phone's width (R10O-001)", async ({ page }) => {
+test("a provider's long error with an unbreakable link keeps Admin Home inside a phone's width (R10O-001)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const long = "403: AI Gateway requires a valid credit card on file to service requests. Visit https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai%3Fmodal%3Dadd-credit-card"
     + "%26source%3Dai-gateway-free-credit-exhausted-please-add-a-card-to-continue-using-the-gateway to add one.";
   const errors = await open(page, "/admin", [[/\/admin\/overview$/, edited((j) => ({
     ...j, server: { ...j.server, ai: [{ label: "Vercel AI Gateway", configured: true, in_use: true, model: null, last_error: long, answering: false, state_text: long }] },
   }))]]);
-  const row = page.locator(".adm-todo-t", { hasText: "AI, Vercel AI Gateway" });
+  const row = page.getByRole("region", { name: "Needs your attention" }).getByRole("listitem").filter({ hasText: "AI, Vercel AI Gateway" });
   await expect(row).toBeVisible({ timeout: 30_000 });
-  await expect(row).toContainText("AI, Vercel AI Gateway: 403: AI Gateway requires a valid credit card on file to service requests.");
+  await expect(row).toContainText(/AI, Vercel AI Gateway\s*403: AI Gateway requires a valid credit card on file to service requests/);
   await expect(row).not.toContainText("vercel.com/d?to=");                      // one line; the whole text is in the tooltip
-  await expect(row.locator("span").last()).toHaveAttribute("title", /vercel\.com\/d\?to=/);
+  await expect(row.locator("[title]")).toHaveAttribute("title", /vercel\.com\/d\?to=/);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(wide).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
@@ -59,7 +59,7 @@ test("a provider's long error with an unbreakable link keeps Admin Overview insi
 test("the PCR table says its rows are the last close's recording while the market is shut (R10O-008)", async ({ page }) => {
   const row = (name: string) => ({ name, exchange: "NFO", expiry: "2026-10-13", cycle: "weekly", pcr_oi: 0.84, pcr_vol: 0.91, pcr_near: 0.84, pcr_all: 0.9,
     strikes_read: 31, near_strikes: 15, spot: 22520.45, source: "recorded", at_close: true, as_of: "2026-10-09T15:39:00+05:30" });
-  const errors = await open(page, "/trade/positioning", [[/\/trade\/positioning\/pcr$/, { pcr: ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "SENSEX"].map(row) }]]);
+  const errors = await open(page, "/trade/positioning?open=pos-pcr", [[/\/trade\/positioning\/pcr$/, { pcr: ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "SENSEX"].map(row) }]]);
   const table = page.getByTestId("pcr-table");
   await expect(table).toBeVisible({ timeout: 30_000 });
   await expect(table.getByRole("row")).toHaveCount(6);

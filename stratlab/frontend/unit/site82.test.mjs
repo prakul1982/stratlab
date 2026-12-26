@@ -31,13 +31,15 @@ test("LIVE19B-008: the journal's as-of row from the first frame, and its upload 
   assert.match(css, /\.j-bring > \.k-card-head > \.k-card-actions > \.k-seg, \.j-bring > \.k-card-head > \.k-card-actions > \.btn, \.j-bring \.k-row > \.k-upload,/);
 });
 
-test("LIVE19B-006: the options builder draws its underlyings list from the first frame and keeps the expiry choices on one row", () => {
-  const o = read("src/pages/OptionsPage.tsx");
-  assert.doesNotMatch(o, /\{!!unds\?\.length && \(\s*<Select small label="Other underlyings"/);
-  assert.match(o, /<Select small label="Other underlyings" value=\{onPopular \? "" : `\$\{s\.exchange\}:\$\{s\.underlying\}`\} disabled=\{!unds\?\.length\}/);
+test("LIVE19B-006: the options builder draws its controls from the first frame and holds the room of the expiry's notes", () => {
+  // (updated on purpose, Release 241, one row of controls: every underlying and every expiry is a box of the bar, no chips or switch under it)
+  const o = read("src/pages/OptionsPage.tsx"), pic = read("src/components/optionpic.css");
+  assert.match(o, /<Pick label="Options on"/);
+  assert.match(o, /<Pick label="Ends"/);
+  assert.doesNotMatch(o, /\{!!unds\?\.length && \(?\s*<Pick/);
   assert.match(o, /\{!und && <span className="k-note" aria-hidden="true">&nbsp;<\/span>\}/);
-  assert.match(css, /\.k-expiry \{ display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 174px; \}/);
-  assert.match(css, /\.k-expiry > \.k-seg \{ display: flex; flex-direction: column; width: 100%; \}/);
+  assert.match(pic, /\.opt-expiry-notes \{[^}]*min-height: 20px; \}/);
+  assert.match(pic, /\.opt-pic-head p \{[^}]*min-height: 3em;/);          // and of the sentence the picture is read out as
 });
 
 test("LIVE19B-007: holdings' import card waits for the sectors and positions, so nothing under the second loading card moves", () => {

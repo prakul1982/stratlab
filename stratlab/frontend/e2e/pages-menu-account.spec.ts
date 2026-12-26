@@ -70,7 +70,7 @@ test("invoices: in Account for the customer, with the GST setup in Admin", async
   await expect(page.getByText("Details on your invoices")).toBeVisible();
   await sane(page, errors);
   // the seller form is one click away, its values summed up above it (DJ-018)
-  errors = await open(page, "/admin/money", "Edit the invoice details");
+  errors = await open(page, "/admin/money/invoices", "Edit the invoice details");
   await expect(page.getByTestId("invoice-summary")).toContainText("GSTIN");
   await page.getByTestId("invoice-edit").locator("summary").click();
   await expect(page.getByText("LUT ARN")).toBeVisible();
@@ -481,8 +481,8 @@ test("an invite link is remembered through sign-in, sent once, and taken out of 
   await sane(page, errors);
 });
 
-test("admin: invite counts in Users and growth", async ({ page }, info) => {
-  const errors = await open(page, "/admin/users", "Paper trading now");
+test("admin: invite counts in Users", async ({ page }, info) => {
+  const errors = await open(page, "/admin/people/users", "Everyone with an account");
   await expect(page.getByRole("table", { name: "Users" }).getByRole("columnheader", { name: /Invited/ })).toHaveCount(0);           // a click away, so the table fits a laptop
   await page.getByTestId("cols-admin-users").click();
   await expect(page.getByRole("table", { name: "Users" }).getByRole("columnheader", { name: /Invited/ })).toBeVisible();
@@ -493,7 +493,7 @@ test("admin: invite counts in Users and growth", async ({ page }, info) => {
 
 test("admin: invite rewards waiting for review are approved or rejected", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/admin/users", "Invite rewards");
+  const errors = await open(page, "/admin/people/invites", "Invite rewards");
   const panel = page.getByTestId("invite-rewards");
   await expect(panel.getByText("Waiting for your review")).toBeVisible();
   await expect(panel.locator("tr", { hasText: "load3@example.com" })).toBeVisible();          // given

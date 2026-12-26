@@ -40,9 +40,10 @@ test("R15 #7: US stocks tax's Each sale in rupees shows every sale, with no Show
   await sane(page, errors);
 });
 
-test("R15 #3: Where you stand is the headline figure beside a small own / owe / net worth table; History opens the snapshots", async ({ page }, info) => {
-  const errors = await open(page, "/money/net-worth", "Where you stand");
-  const card = page.getByRole("region", { name: "Totals" });
+test("R15 #3: Where you stand is the headline figure beside a small own / owe / net worth table; the History row opens the snapshots", async ({ page }, info) => {
+  // (changed on purpose, Release 241, the owner's calm rule: the totals and the history are closed rows; the address opens the totals read here)
+  const errors = await open(page, "/money/net-worth?open=stand", "Where you stand");
+  const card = page.getByRole("group", { name: "Totals" });
   const head = card.getByTestId("nw-headline");
   await expect(head.getByTestId("nw-figure")).toHaveText(/^₹[\d,]+$/);
   const table = card.getByRole("table", { name: "Where you stand" });
@@ -56,14 +57,14 @@ test("R15 #3: Where you stand is the headline figure beside a small own / owe / 
     expect(t!.x).toBeGreaterThan(c!.x + c!.width / 2 - 40);
     expect(t!.x + t!.width).toBeGreaterThan(c!.x + c!.width - 60);
   }
-  // no "History: N snapshots" line at the card's foot: the header's History button opens them
-  await expect(card.locator("summary", { hasText: /^History:/ })).toHaveCount(0);
-  const btn = card.getByRole("button", { name: /^History · \d+ snapshots?$/ });
-  await expect(card.getByTestId("nw-snapshots")).toHaveCount(0);
-  await btn.click();
-  await expect(card.getByTestId("nw-snapshots").getByRole("table", { name: "The history's snapshots" })).toBeVisible();
-  await btn.click();
-  await expect(card.getByTestId("nw-snapshots")).toHaveCount(0);
+  // the history has a row of its own: how many snapshots there are, and a press opens and shuts them
+  const history = page.locator("#history");
+  await expect(history.locator(".behind-open")).toHaveText(/^History\s*\d+/);
+  await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
+  await history.locator(".behind-open").click();
+  await expect(history.getByTestId("nw-snapshots").getByRole("table", { name: "The history's snapshots" })).toBeVisible();
+  await history.locator(".behind-open").click();
+  await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
   await sane(page, errors);
 });
 

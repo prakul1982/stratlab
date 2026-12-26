@@ -12,10 +12,13 @@ import { optionsOfflineLine } from "../lib/dataBack";
 import { blankOptions, clampTyped, limitOn, FALLBACK_HOURS, convertOptLimit, expiryChoices, IMPORTED, isAutoName, OPTIONS_DRAFT, OPTIONS_NOTES, legName, legWords, levelText, lotOf, mergeDraft, offsetsIn, optMoney, payoff, pickedExpiry, PICKS, POPULAR_FALLBACK, rangeText, recordedLine, sameExpiryNote, sessionFor, signalFrom, startWhenText, signalLine, spotText, staleQuoteLine, STRUCTURES, STT_NOTE, timingIssues } from "../lib/options";
 import { addedStop } from "../lib/rules";
 import type { LiveRow, Notebook, OptChain, OptCharges, OptionStrategy, OptLeg, OptPreview, StrikePick, Underlying } from "../lib/types";
+import { OPT_VIEW, OPT_VIEW_ALLOWED, OptionPicture, StructureShapes } from "../components/OptionPicture";
+import { onChain, onPreview } from "../lib/optionPicture";
+import { Behind, BehindPart, CalmHead, FilterBar, filterChips, parseCustom, Pick, PopButton, useOpenRow } from "../components/viz";
+import { useViewState } from "../lib/viewState";
 import { PayoffChart, type PayoffCurve, type PayoffMarker } from "../components/Charts";
 import { ModelInputs, ModelPanel, RollPreview, type ModelRow } from "../components/OptionModel";
 import type { OptionGreeks } from "../lib/greeks";
-import { More } from "../components/More";
 import { Info } from "../components/ui";
 import { Lock } from "../components/Icons";
 import { track } from "../lib/analytics";
@@ -23,9 +26,9 @@ import { Earlier } from "../components/Earlier";
 import { FoBadges } from "../components/FoBadges";
 import { foSymbol } from "../lib/foChanges";
 import {
-  Badge, Card, CardHead, CheckField, ChipBar, ConfirmDialog, DataTable, Disclosure, Field, FieldGroup, FormActions, FormGrid, Notice, PageHeader, Seg, Select, Skeleton,
+  Badge, Card, CardHead, CheckField, ConfirmDialog, CsvButton, DataTable, Disclosure, Field, FieldGroup, FormGrid, Notice, Seg, Select, Skeleton,
   TimeInput,
-  Stat, StatRow, TilePicker, type Column, type TileGroup,
+  Stat, StatRow, type Column, type TileGroup,
 } from "../components/kit";
 import "./trade/trade.css";
 import "./trade/options.css";
@@ -314,7 +317,14 @@ function Payoff({ p, s }: { p: OptPreview; s: OptionStrategy }) {
   );
 }
 
-function Chain({ s, offline }: { s: OptionStrategy; offline: boolean }) {
+/** The chain's own CSV: every strike with each side's bid, ask, last trade, open interest and Greeks. */
+type ChainRow = OptChain["rows"][number];
+const CHAIN_CSV: Column<ChainRow>[] = [{ key: "k", header: "Strike", cell: (r) => r.strike, csv: (r) => r.strike }, ...([["Call", "ce", "ce_g"], ["Put", "pe", "pe_g"]] as const).flatMap(([side, q, g]): Column<ChainRow>[] => [
+  ...([["bid", "bid"], ["ask", "ask"], ["last", "ltp"], ["OI (shares)", "oi"]] as const).map(([w, k]) => ({ key: `${q}${k}`, header: `${side} ${w}`, cell: () => null, csv: (r: ChainRow) => r[q]?.[k] ?? "" })),
+  ...(["iv", "delta", "gamma", "theta", "vega"] as const).map((k) => ({ key: `${g}${k}`, header: `${side} ${k === "iv" ? "IV" : k}`, cell: () => null, csv: (r: ChainRow) => r[g]?.[k] ?? "" }))])];
+
+/** The live chain, read once its row is opened. */
+function Chain({ s }: { s: OptionStrategy }) {
   const { fail, markets } = useApp();
   const [chain, setChain] = useState<OptChain | null>(null);
   const [busy, setBusy] = useState(false);
@@ -323,6 +333,7 @@ function Chain({ s, offline }: { s: OptionStrategy; offline: boolean }) {
     try { setChain(await api<OptChain>(`/options/chain?exchange=${s.exchange}&underlying=${encodeURIComponent(s.underlying)}&expiry=${s.expiry}`)); }
     catch (e) { fail(e); } finally { setBusy(false); }
   };
+  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // the open chain again each minute while its exchange trades, in place (no skeleton); a read that fails keeps the chain shown (LIVE-1)
   useMarketRefresh([s.exchange === "NFO" || s.exchange === "BFO" ? "IN" : s.exchange], () => {
     api<OptChain>(`/options/chain?exchange=${s.exchange}&underlying=${encodeURIComponent(s.underlying)}&expiry=${s.expiry}`).then(setChain).catch(() => undefined);
@@ -353,28 +364,31 @@ function Chain({ s, offline }: { s: OptionStrategy; offline: boolean }) {
       times: [chain?.spot_ts, ...(chain?.rows ?? []).flatMap((r) => [r.ce?.ts, r.pe?.ts])] });
   const atm = (r: CRow): Record<string, string> => (r.strike === chain?.atm ? { "data-atm": "1", className: "atm" } : {});
   return (
-    <Card label="Option chain" testId="chain-card">
-      <Disclosure className="chain" summary={<><b>Option chain</b><span className="k-note">bid / ask, IV and Greeks, {chain ? stamp : offline ? "from the last recorded close" : stamp === "live" ? "live" : "market closed"}</span></>} onToggle={(o) => { if (o && !chain) void load(); }}>
-        {busy && <Skeleton label="Loading the chain" />}
-        {chain && (
-          <div className="k-stack">
-            <div className="k-spread k-small">
-              <span>{s.underlying} {chain.spot != null ? (s.exchange === "CDS" ? money(chain.spot, "INR", 4) : price(chain.spot, "INR")) : ""}{chain.spot_from === "spot" ? " (spot rate: the future has no live quote)" : ""} · expiry {chain.expiry && expiryName(chain.expiry)}{chain.lot ? ` · lot ${chain.lot}` : ""}</span>
-              <span className="k-row">
-                {chain.model && <Seg label="Chain columns" value={view} options={[{ value: "quotes", label: "Bid / ask" }, { value: "greeks", label: "IV and Greeks" }]} onChange={(v) => setView(v as "quotes" | "greeks")} />}
-                <button type="button" className="btn quiet sm" onClick={load}>Refresh</button>
-              </span>
-            </div>
-            <div data-testid={greeks ? "chain-greeks" : "chain-quotes"}>
-              <DataTable grid label={greeks ? "Option chain, IV and Greeks" : "Option chain, bid and ask"} columns={greeks ? greekCols : quoteCols} rows={chain.rows} rowKey={(r) => String(r.strike)} rowAttrs={atm} />
-            </div>
-            {greeks && chain.model && <ModelInputs m={chain.model} extra="Per option; an asterisk marks an IV taken from the at-the-money strike." />}
+    <>
+      <p className="k-note">Bid and ask, IV and Greeks{chain ? `, ${stamp}` : ""}.</p>
+      {busy && <Skeleton label="Loading the chain" />}
+      {chain && (
+        <div className="k-stack">
+          <div className="k-spread k-small">
+            <span>{s.underlying} {chain.spot != null ? (s.exchange === "CDS" ? money(chain.spot, "INR", 4) : price(chain.spot, "INR")) : ""}{chain.spot_from === "spot" ? " (spot rate: the future has no live quote)" : ""} · expiry {chain.expiry && expiryName(chain.expiry)}{chain.lot ? ` · lot ${chain.lot}` : ""}</span>
+            <span className="k-row">
+              {chain.model && <Seg label="Chain columns" value={view} options={[{ value: "quotes", label: "Bid / ask" }, { value: "greeks", label: "IV and Greeks" }]} onChange={(v) => setView(v as "quotes" | "greeks")} />}
+              <CsvButton name={`option chain ${s.underlying}`} label="Option chain" columns={CHAIN_CSV} rows={chain.rows} />
+              <button type="button" className="btn quiet sm" onClick={load}>Refresh</button>
+            </span>
           </div>
-        )}
-      </Disclosure>
-    </Card>
+          <div data-testid={greeks ? "chain-greeks" : "chain-quotes"}>
+            <DataTable grid label={greeks ? "Option chain, IV and Greeks" : "Option chain, bid and ask"} columns={greeks ? greekCols : quoteCols} rows={chain.rows} rowKey={(r) => String(r.strike)} rowAttrs={atm} />
+          </div>
+          {greeks && chain.model && <ModelInputs m={chain.model} extra="Per option; an asterisk marks an IV taken from the at-the-money strike." />}
+        </div>
+      )}
+    </>
   );
 }
+
+const LOTS = [...[1, 2, 3, 5, 10, 20, 50].map((n) => ({ value: String(n), label: n === 1 ? "One lot" : `${n} lots` })), { value: "fit", label: "What the capital fits" }];
+const REACH = [{ value: "fit", label: "That matter" }, { value: "5", label: "5% either side" }, { value: "10", label: "10% either side" }], LINE = [{ value: "expiry", label: "At expiry" }, { value: "today", label: "Today too" }];
 
 /** The structures as tiles, in the groups people look for them in. */
 const TILE_GROUPS: { title: string; ids: string[] }[] = [
@@ -431,7 +445,6 @@ export function OptionsPage() {
   const popular = (unds?.length ? unds.filter((u) => u.popular) : POPULAR_FALLBACK.map((u) => ({ ...u, venue: u.exchange === "BFO" ? "BSE" : u.exchange === "MCX" ? "MCX" : u.exchange === "CDS" ? "NSE currency" : "NSE" }))).slice(0, 5);
   // offline, only an index with a recorded chain can be priced (on that recording); the others wait for the live feed
   const recordedUnd = !!offline && !!und?.recorded;
-  const onPopular = popular.some((u) => u.exchange === s.exchange && u.name === s.underlying);
   // a name the person typed stays; one the builder made up follows the strategy, underlying and rules
   const named = (next: string) => (isAutoName(s.name, s.underlying) ? { name: next } : {});
   const pickUnderlying = (exchange: OptionStrategy["exchange"], name: string) => {
@@ -440,9 +453,10 @@ export function OptionsPage() {
     patch({ exchange, underlying: name, expiry: "current", ...(t ? { timing: { ...s.timing, ...t } } : {}),
       ...named(`${name} ${st ? st.name.toLowerCase() : "options"}`) });
   };
+  const openRow = useOpenRow("options");
   const pickStructure = (id: string) => {
     // legs of your own: a made-up name stops naming a structure it no longer is (R61-003: "NIFTY short straddle" over three legs)
-    if (id === "custom") { patch({ structure: "custom", ...named(`${s.underlying} options`) }); return; }
+    if (id === "custom") { patch({ structure: "custom", ...named(`${s.underlying} options`) }); openRow("opt-legs"); return; }
     const st = STRUCTURES.find((x) => x.id === id)!;
     patch({ structure: id, offsetUnit: st.unit, legs: st.legs.map((l) => ({ ...l })), ...named(`${s.underlying} ${st.name.toLowerCase()}`) });
   };
@@ -554,7 +568,22 @@ export function OptionsPage() {
   const legsText = s.legs.map((l) => `${l.side === "sell" ? "Sell" : "Buy"} ${l.lots > 1 ? l.lots + "× " : ""}${legWords(l, s.offsetUnit)}`).join(" · ");
   const vf = s.vix;
   const expiryNames: Record<string, string> = { current: "the nearest expiry", next: "the next expiry", month: "the monthly expiry" };
+  // the picture on top (Release 241): the index's last kept chain, read once per index and expiry, until the structure is priced on real quotes
+  const { view, set: setView, reset: resetView } = useViewState("options", OPT_VIEW, OPT_VIEW_ALLOWED);
+  const keepable = s.exchange === "NFO" || s.exchange === "BFO";
+  const [kept, setKept] = useState<{ key: string; chain: OptChain } | null>(null);
+  const keptKey = `${s.underlying}|${s.expiry}`;
+  useEffect(() => {
+    if (!keepable) return;
+    let on = true;
+    const none: OptChain = { expiry: null, rows: [], spot: null };
+    api<OptChain>(`/options/kept?underlying=${encodeURIComponent(s.underlying)}&expiry=${s.expiry}`).then((chain) => on && setKept({ key: keptKey, chain })).catch(() => on && setKept({ key: keptKey, chain: none }));
+    return () => { on = false; };
+  }, [keptKey, keepable]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chainNow = keepable ? (kept?.key === keptKey ? kept.chain : null) : { expiry: null, rows: [], spot: null };
   const exp = pickedExpiry(und?.expiries, s.expiry), lot = lotOf(und, s.expiry);
+  // the lot is read off the kept chain itself, else the one this page already shows for the expiry
+  const drawn = useMemo(() => (preview ? onPreview(preview) ?? "These legs have no price to draw the picture on; the reason is said below." : chainNow ? onChain(s, chainNow.lot ? chainNow : { ...chainNow, lot }) : null), [preview, chainNow, s, lot]); // eslint-disable-line react-hooks/exhaustive-deps
   // Nearest and Monthly one contract: said from the expiry calendar (monthly-only, or this week's weekly being the month's last, moved
   // for a holiday when it was), never "monthly expiries only" for an index with weeklies (LIVE11B-005)
   const sameExpiry = sameExpiryNote(s.underlying, und?.expiries, optionsMarket(markets, s.exchange)?.holidays, shortDay);
@@ -565,6 +594,20 @@ export function OptionsPage() {
   const stopWord = !limitOn(r.stopType, r.stop) ? "" : `, stopping out if the loss reaches ${r.stopType === "amount" ? inr(r.stop) : `${r.stop}% of the premium`}`;
   const tgtWord = !limitOn(r.tgtType, r.tgt) ? "" : ` and taking profit at ${r.tgtType === "amount" ? inr(r.tgt) : `${r.tgt}% of the premium`}`;
   const words = `${s.name}: ${legsText}, on ${expiryNames[s.expiry] ?? `the ${s.expiry} expiry`}. ${s.signal ? `Enters whenever "${s.signal.name}" signals a trade, from ${t.entry} to ${t.lastEntry} ${ZONE}` : `Enters at ${t.entry} ${ZONE}, no later than ${t.lastEntry} ${ZONE}`}, and exits by ${t.squareoff} ${ZONE}${stopWord}${tgtWord}.`;
+  const blocked = starting || !!offline || !canStart || (ruleMode && (!s.signal || !signalOk)) || timeIssues.length > 0 || notes.length > 0;
+  const moreOn = [t.maxEntries > 1, t.cooldown > 0, r.dailyLoss > 0, hasShort && r.legStopPct > 0, r.trailAfter > 0, hasShort && rc.enabled, z.mode === "margin", c.brokerage > 0 && c.brokerage !== 20].filter(Boolean).length;
+  const whenText = `${ruleMode ? "on a notebook's rules" : `in at ${t.entry}`}, out by ${t.squareoff}, ${limitOn(r.stopType, r.stop) ? `stop at ${r.stopType === "amount" ? inr(r.stop) : `${r.stop}% of the premium`}` : "no stop"}, ${limitOn(r.tgtType, r.tgt) ? `target ${r.tgtType === "amount" ? inr(r.tgt) : `${r.tgt}% of the premium`}` : "no target"}${vf ? ", India VIX filter on" : ""}`;
+  const many = z.mode === "margin" ? "fit" : LOTS.some((o) => o.value === String(z.lots)) ? String(z.lots) : `c:${z.lots}`;
+  // Nearest, Next and Monthly move on by themselves; under them every listed expiry by its own date
+  const rolling = expiryChoices(und?.expiries, s.expiry, shortDay), dated = [...new Set([...(rolling.value === "date" ? [s.expiry] : []), ...(und?.expiries ?? [])])].sort();
+  const ends = { value: rolling.value === "date" ? s.expiry : rolling.value, options: [...rolling.options, ...dated.map((e) => ({ value: e, label: fmtDate(e, { weekday: true }), group: "One expiry, by its date" }))] };
+  const chips = filterChips([
+    { label: "Options on", value: s.exchange === "NFO" && s.underlying === "NIFTY" ? "" : s.underlying, onRemove: () => pickUnderlying("NFO", "NIFTY") },
+    { label: "Ends", value: ends.value, fallback: "current", options: ends.options, onRemove: () => patch({ expiry: "current" }) },
+    { label: "How many", value: many, fallback: "1", options: LOTS, unit: "lots", onRemove: () => setZ({ mode: "lots", lots: 1 }) },
+    { label: "Levels", value: view.reach, fallback: "fit", options: REACH, unit: "% either side", onRemove: () => resetView(["reach"]) },
+    { label: "Line", value: view.line, fallback: "expiry", options: LINE, onRemove: () => resetView(["line"]) },
+  ]);
   const tileGroups: TileGroup[] = [
     ...TILE_GROUPS.map((g) => ({ title: g.title, tiles: g.ids.map((id) => {
       if (id === "custom") return { value: id, title: "Custom legs", sub: "Choose each leg yourself" };
@@ -575,9 +618,18 @@ export function OptionsPage() {
   return (
     <div className="k-page">
       {/* one "i" for the page, holding how options backtests work too: two icons around the chip read as stray (DP1-025) */}
-      <PageHeader eyebrow="Trade · Practise" title="Options builder" info={<>{HELP.options}<br /><br /><b>Backtesting a structure:</b> {HELP.optBacktest}</>} infoLabel="About options"
-        lede={<><b data-testid="opt-same-day">Same-day only: every trade opens and closes on one market day.</b> Paper trade option structures on live NSE, BSE, MCX and NSE currency (USDINR) prices. Fills use the real bid and ask; a contract with none is priced from its last trade, and the page says so. To see how a structure did held for days, use Backtest this structure.</>}
-        actions={<span title={HELP.optBacktest}><Badge tone="plain" dot={false}>Backtest on end-of-day prices (Pro)</Badge></span>} />
+      <CalmHead eyebrow="Trade · Practise" title="Options builder" infoLabel="About options" label="This structure"
+        info={<>{HELP.options}<br /><br />Paper trade option structures on live NSE, BSE, MCX and NSE currency (USDINR) prices. Fills use the real bid and ask; a contract with none is priced from its last trade, and the page says so. To see how a structure did held for days, use Backtest it.<br /><br /><b>Backtesting a structure:</b> {HELP.optBacktest}</>}>
+        <PopButton text="Name and file" label="Name, export and import" testId="opt-file">
+          <Field label="Name" maxLength={80} value={s.name} onChange={(e) => patch({ name: e.target.value })} />
+          <div className="k-row">
+            <button type="button" className="btn quiet sm" onClick={exportIt}>Export</button>
+            <Link to="/import" className="btn quiet sm">Import a structure</Link>
+            <button type="button" className="btn quiet sm" onClick={() => setConfirmReset(true)}>Start over</button>
+          </div>
+        </PopButton>
+        <Link className="btn quiet" to="/options/backtest" title={HELP.optBacktest} data-testid="opt-backtest-link" onClick={() => { try { localStorage.setItem(DRAFT, JSON.stringify(s)); } catch { /* storage off */ } }}>Backtest it (Pro)</Link>
+      </CalmHead>
 
       {/* LIVE18B-008: with Indian data offline (known as the page starts) the note is drawn at once, in the server's words, not inserted above
           "What to trade" when the list answers (a phone's card moved down 187px at 5.3 s) */}
@@ -592,59 +644,74 @@ export function OptionsPage() {
         </Notice>
       )}
 
-      <Card label="Set up the structure" className="opt-setup">
-        <CardHead title="What to trade" actions={<>
-          <button type="button" className="btn quiet sm" onClick={exportIt}>Export</button>
-          <button type="button" className="btn quiet sm" onClick={() => setConfirmReset(true)}>Start over</button>
-          <Link to="/import" className="btn quiet sm">Import a structure</Link>
-        </>} />
-        <div className="k-struct">
-          <FieldGroup label="Underlying" wide>
-            <div className="k-row">
-              <ChipBar wrap label="Underlying" value={onPopular ? `${s.exchange}:${s.underlying}` : ""} onChange={(v) => { const [ex, n] = v.split(":"); pickUnderlying(ex as OptionStrategy["exchange"], n); }}
-                options={popular.map((u) => ({ value: `${u.exchange}:${u.name}`, label: u.name }))} />
-              {/* LIVE19B-006: drawn from the first frame (disabled until the list comes): inserted at 5.1 s, it pushed the page down on a phone */}
-              <Select small label="Other underlyings" value={onPopular ? "" : `${s.exchange}:${s.underlying}`} disabled={!unds?.length}
-                onChange={(v) => { if (v) { const [ex, n] = v.split(":"); pickUnderlying(ex as OptionStrategy["exchange"], n); } }}
-                options={[{ value: "", label: unds?.length ? `Other underlyings (${Math.max(0, unds.length - popular.length)})…` : "Other underlyings…" }, ...(unds ?? []).filter((u) => !popular.some((p) => p.exchange === u.exchange && p.name === u.name)).map((u) => ({ value: `${u.exchange}:${u.name}`, label: `${u.name} (${u.venue})` }))]} />
+      <FilterBar label="What the picture is of" chips={chips} onReset={() => { if (s.underlying !== "NIFTY" || s.exchange !== "NFO") pickUnderlying("NFO", "NIFTY"); patch({ expiry: "current", sizing: { ...z, mode: "lots", lots: 1 } }); resetView(); }}>
+        <Pick label="Options on" value={`${s.exchange}:${s.underlying}`} fallback="NFO:NIFTY" onChange={(v) => { const [ex, n] = v.split(":"); pickUnderlying(ex as OptionStrategy["exchange"], n); }}
+          options={[...(unds ?? popular).some((u) => u.exchange === s.exchange && u.name === s.underlying) ? [] : [{ value: `${s.exchange}:${s.underlying}`, label: s.underlying }], ...popular.map((u) => ({ value: `${u.exchange}:${u.name}`, label: u.name, group: "Indices and the most used" })),
+            ...(unds ?? []).filter((u) => !popular.some((q) => q.exchange === u.exchange && q.name === u.name)).map((u) => ({ value: `${u.exchange}:${u.name}`, label: `${u.name} (${u.venue})`, group: "Every other one" }))]} />
+        <Pick label="Ends" value={ends.value} fallback="current" onChange={(v) => patch({ expiry: v })} options={ends.options} />
+        <Pick label="How many" value={many} fallback="1" onChange={(v) => { const own = parseCustom(v); setZ(v === "fit" ? { mode: "margin" } : { mode: "lots", lots: own?.kind === "number" ? own.n : Number(v) }); }} options={LOTS} custom={{ kind: "number", unit: "lots", min: 1, max: 1000, step: 1 }} />
+        <Pick label="Levels" value={view.reach} fallback="fit" onChange={(v) => setView({ reach: v })} options={REACH} custom={{ kind: "number", unit: "% either side", min: 1, max: 50 }} />
+        <Pick label="Line" value={view.line} fallback="expiry" onChange={(v) => setView({ line: v })} options={LINE} />
+      </FilterBar>
+      <div className="opt-expiry-notes">
+        {/* the expiry priced, once there is a price: the one the pill names is the one the numbers use (R11C-007) */}
+        {!und && <span className="k-note" aria-hidden="true">&nbsp;</span>}
+        {und && <span className="k-note" data-testid="opt-expiry-note">{[preview ? expiryName(preview.expiry) : exp ? expiryName(exp) : "", (preview ? preview.lot : lot) != null ? `lot ${preview ? preview.lot : lot} ${s.underlying}` : ""].filter(Boolean).join(" · ")}</span>}
+        {/* LIVE10B-017: an expiry that is today says so ("Start over" after midday gave today's contract with nothing saying it ends in hours) */}
+        {(preview?.expiry ?? exp)?.slice(0, 10) === dayIn(new Date(), IST) && <span className="k-note" data-testid="opt-expiry-today">This expiry is today{s.exchange === "NFO" || s.exchange === "BFO" ? ": the contracts end at 15:30 IST" : ""}.</span>}
+        {sameExpiry && <span className="k-note" data-testid="opt-expiry-same">Nearest = monthly<Info label="Nearest and Monthly">{sameExpiry}</Info></span>}
+      </div>
+      <Card label="The structure's picture" className="viz-hero" testId="opt-picture">
+        <OptionPicture s={s} p={typeof drawn === "object" ? drawn : null} why={typeof drawn === "string" ? drawn : null} waiting={drawn === null || (typeof drawn === "string" && unds === null)} margin={preview?.margin ?? null} view={view}
+          shapes={<StructureShapes label="Strategy" groups={tileGroups} value={s.structure} onChange={pickStructure} />}
+          actions={<>
+            <p className="k-plain" data-testid="opt-words">{words}</p>
+            <div className="opt-go">
+              <button type="button" className="btn quiet" disabled={pricing || (!!offline && !recordedUnd)} onClick={() => void price_()}>{pricing ? "Pricing…" : offline && recordedUnd ? (preview ? "Price again on the last close" : "Price it on the last close") : preview ? "Price again" : "Price it now"}</button>
+              <button type="button" className="btn" disabled={blocked} onClick={() => setConfirmStart(true)}>{starting ? "Starting…" : !canStart ? <><Lock />Start paper trading (Basic)</> : ruleMode && !signalOk ? <><Lock />Start paper trading (Pro)</> : "Start paper trading"}</button>
             </div>
-          </FieldGroup>
-          <FieldGroup label="Expiry" info="Nearest is the first expiry still to come; Next is the one after; Monthly is the last expiry of the month.">
-            <div className="k-expiry">
-              {/* each choice with the date it picks (DB-008: no date anywhere; for a monthly-only index Nearest and Monthly
-                  are the same day, which the dates now show) */}
-              {/* Next and Monthly as one choice when they are the same contract (LIVE7B-016) */}
-              <Seg label="Expiry" value={expiryChoices(und?.expiries, s.expiry, shortDay).value}
-                options={expiryChoices(und?.expiries, s.expiry, shortDay).options}
-                onChange={(v) => patch({ expiry: v })} />
-              {/* the expiry priced, once there is a price: the one the pill names is the one the numbers use (R11C-007) */}
-              {!und && <span className="k-note" aria-hidden="true">&nbsp;</span>}
-              {und && <span className="k-note" data-testid="opt-expiry-note">{[preview ? expiryName(preview.expiry) : exp ? expiryName(exp) : "", (preview ? preview.lot : lot) != null ? `lot ${preview ? preview.lot : lot} ${s.underlying}` : ""].filter(Boolean).join(" · ")}</span>}
-              {/* LIVE10B-017: an expiry that is today says so ("Start over" after midday gave today's contract with nothing saying it ends in hours) */}
-              {(preview?.expiry ?? exp)?.slice(0, 10) === dayIn(new Date(), IST) && <span className="k-note" data-testid="opt-expiry-today">This expiry is today{s.exchange === "NFO" || s.exchange === "BFO" ? ": the contracts end at 15:30 IST" : ""}.</span>}
-              {sameExpiry && <span className="k-note" data-testid="opt-expiry-same">{sameExpiry}</span>}
-            </div>
-          </FieldGroup>
-          <FieldGroup label="Strategy" wide>
-            <TilePicker label="Strategy" groups={tileGroups} value={s.structure} onChange={pickStructure} />
-          </FieldGroup>
-          <Disclosure className="legs-box" open={s.structure === "custom" || undefined}
-            summary={<><span className="k-small">{legsText}</span><span className="k-small link-ish">Edit legs</span></>}>
-            <div className="k-stack">
+            {/* the Free plan's trial is for strategies: the lock says so, not just "Basic" (R59-005) */}
+            {!canStart && <span className="k-note">Paper trading options is on the Basic plan; the Free plan's 5-market-day trial is for a notebook's strategy, not options. Pricing a structure works on every plan{offline && !recordedUnd ? ", once the live option quotes are back" : ""}. <Link className="link" to="/plans">Plans</Link></span>}
+            {/* greyed out with no reason beside them read as broken (R48-004) */}
+            {offline && <span className="k-note" data-testid="opt-offline-why">{recordedUnd
+              ? <>Live option quotes are offline now (the note at the top says until when), so pricing uses {s.underlying}'s last recorded chain, as of {recordedAt(und?.as_of)}, and says so. Paper trading needs the live feed.</>
+              : <>Pricing and paper trading need live option quotes, which are offline now (the note at the top says until when). {unds?.some((u) => u.recorded) ? <>Offline, only {unds.filter((u) => u.recorded).map((u) => u.name).join(", ")} can be priced, on their last recorded chain.</> : <>The last recorded chain is on <Link to="/trade/positioning">Positioning</Link>.</>}</>}</span>}
+            {/* an import's notes are read before a session can start (DB-002) */}
+            {notes.length > 0 && <span className="k-note" data-testid="opt-import-confirm">Check the import notes at the top and press Got it before you start.</span>}
+            {timeIssues.length > 0 && <span className="k-note">Fix the times under <button type="button" className="link" onClick={() => openRow("opt-when")}>When it trades</button> before you start.</span>}
+            {canStart && ruleMode && !signalOk && <span className="k-note">Entering on a notebook's rules is on the Pro plan; at a set time works on yours. <Link className="link" to="/plans">Plans</Link></span>}
+            {canStart && signalOk && ruleMode && !s.signal && <span className="k-note">Pick the notebook whose rules give the signal first.</span>}
+            {preview && (
+              <p className="k-note" data-testid="opt-spot-line">{spotText(s.underlying, preview.spot, preview.tick, preview.spot_from)} · ATM {preview.atm} · expiry {expiryName(preview.expiry)} · lot {preview.lot} · {preview.units} unit{preview.units === 1 ? "" : "s"}{s.sizing.mode === "margin" && preview.margin_one ? ` (${inr(preview.margin_one)} margin each)` : ""}</p>
+            )}
+            {preview?.sizing_note && preview.units !== 0 && <Notice>{preview.sizing_note}</Notice>}
+            {preview && preview.units === 0 && <Notice tone="warn">Not enough capital for one unit at today's margin.</Notice>}
+          </>} />
+      </Card>
+      {/* no live quote at all (no bid, no ask, nothing traded): said, and nothing priced from a last trade weeks old (R13-002) */}
+      {preview && !!preview.no_live && <Notice tone="warn" role="status" className="opt-no-live">{preview.no_live_text || "No live quote, so the structure isn't priced."}</Notice>}
+      {preview && preview.units !== 0 && !preview.no_live && <Payoff p={preview} s={s} />}
+      {/* broker148: the structure's legs as a Kite basket the person reviews and places (limit at the fill shown; editable in Kite) */}
+      {preview && preview.units > 0 && !preview.no_live && !preview.recorded && (s.exchange === "NFO" || s.exchange === "BFO")
+        && preview.legs.length > 0 && preview.legs.every((l) => l.sym && l.fill != null) && (
+        <SendToZerodha source="options_builder" label="Place these legs on Zerodha" orders={preview.legs.map((l) => ({
+          exchange: s.exchange as "NFO" | "BFO", tradingsymbol: l.sym!, transaction_type: l.side === "sell" ? "SELL" as const : "BUY" as const,
+          quantity: l.lots * preview.lot * preview.units, order_type: "LIMIT" as const, product: "NRML" as const,
+          price: Math.round((l.fill as number) * 20) / 20 }))} />
+      )}
+
+      <Behind page="options" title="Set the rules" rows={[
+        { id: "opt-legs", name: "Legs", count: s.legs.length, what: legsText, testId: "opt-legs-row", body: () => (
+          <BehindPart label="Legs"><div className="k-stack">
               <div className="k-row">
                 <span className="k-small k-muted">Distance in</span>
                 <Seg label="Distance unit" value={s.offsetUnit} options={[{ value: "strikes", label: "Strikes" }, { value: "points", label: "Points" }]}
                   onChange={(v) => void switchUnit(v as "strikes" | "points")} />
               </div>
               <LegsEditor s={s} preview={preview} rules={rulesOk} step={step} set={(legs) => patch({ legs, structure: "custom", ...named(`${s.underlying} options`) })} />
-            </div>
-          </Disclosure>
-        </div>
-      </Card>
-
-      <Card label="When it trades">
-        <CardHead title="When it trades" info={HELP.optRisk} infoLabel="About stops and targets" />
-        <p className="k-plain" data-testid="opt-words">{words}</p>
+          </div></BehindPart>) },
+        { id: "opt-when", name: "When it trades", what: whenText, testId: "opt-when-row", body: () => (
+          <BehindPart label="When it trades" info={HELP.optRisk}>
         <div className="k-stack">
           <p className="k-sentence">
             <b>Enter</b>
@@ -712,8 +779,9 @@ export function OptionsPage() {
             {vf && vf.min > 0 && vf.max > 0 && vf.min >= vf.max && <span className="k-note"> The lowest value has to be below the highest.</span>}
           </div>
         </div>
-        <More id="options" what="entries a day, daily loss cap, trailing, re-centring, sizing, costs"
-          on={[t.maxEntries > 1, t.cooldown > 0, r.dailyLoss > 0, hasShort && r.legStopPct > 0, r.trailAfter > 0, hasShort && rc.enabled, z.mode === "margin", c.brokerage > 0 && c.brokerage !== 20].filter(Boolean).length}>
+          </BehindPart>) },
+        { id: "opt-more", name: "More settings", what: `entries a day, daily loss cap, trailing, re-centring, sizing, costs${moreOn ? `: ${moreOn} on` : ""}`, body: () => (
+          <BehindPart label="More settings">
           <FormGrid label="More settings" quad>
             <NumField label="Entries a day" value={t.maxEntries} min={1} max={20} whole onChange={(v) => setTiming({ maxEntries: Math.round(v) })} />
             <NumField label="Wait after a trade" value={t.cooldown} max={600} whole unit="minutes" onChange={(v) => setTiming({ cooldown: Math.round(v) })} />
@@ -740,61 +808,20 @@ export function OptionsPage() {
             </>}
           </FormGrid>
           {!c.freeze && und?.freeze ? <span className="k-note">Left empty, the freeze limit is the exchange's: {und.freeze.toLocaleString("en-IN")} {und.name} an order.</span> : null}
-        </More>
-      </Card>
-
-      <Card label="Price and start">
-        <CardHead title="Price it, then start" />
-        <FormGrid label="Price and start" onSubmit={(e) => { e.preventDefault(); void price_(); }}>
-          <Field label="Name" wide maxLength={80} value={s.name} onChange={(e) => patch({ name: e.target.value })} />
-          <FormActions>
-            <Link className="btn quiet" to="/options/backtest" data-testid="opt-backtest-link" onClick={() => { try { localStorage.setItem(DRAFT, JSON.stringify(s)); } catch { /* storage off */ } }}>Backtest this structure</Link>
-            <button type="submit" className="btn quiet" disabled={pricing || (!!offline && !recordedUnd)}>{pricing ? "Pricing…" : offline && recordedUnd ? (preview ? "Price again on the last close" : "Price it on the last close") : preview ? "Price again" : "Price it now"}</button>
-            <button type="button" className="btn" disabled={starting || !!offline || !canStart || (ruleMode && (!s.signal || !signalOk)) || timeIssues.length > 0 || notes.length > 0} onClick={() => setConfirmStart(true)}>{starting ? "Starting…" : !canStart ? <><Lock />Start paper trading (Basic)</> : ruleMode && !signalOk ? <><Lock />Start paper trading (Pro)</> : "Start paper trading"}</button>
-            {/* the Free plan's trial is for strategies: the lock says so, not just "Basic" (R59-005) */}
-            {!canStart && <span className="k-note">Paper trading options is on the Basic plan; the Free plan's 5-market-day trial is for a notebook's strategy, not options. Pricing a structure works on every plan{offline && !recordedUnd ? ", once the live option quotes are back" : ""}. <Link className="link" to="/plans">Plans</Link></span>}
-            {/* greyed out with no reason beside them read as broken (R48-004) */}
-            {offline && <span className="k-note" data-testid="opt-offline-why">{recordedUnd
-              ? <>Live option quotes are offline now (the note at the top says until when), so pricing uses {s.underlying}'s last recorded chain, as of {recordedAt(und?.as_of)}, and says so. Paper trading needs the live feed.</>
-              : <>Pricing and paper trading need live option quotes, which are offline now (the note at the top says until when). {unds?.some((u) => u.recorded) ? <>Offline, only {unds.filter((u) => u.recorded).map((u) => u.name).join(", ")} can be priced, on their last recorded chain.</> : <>The last recorded chain is on <Link to="/trade/positioning">Positioning</Link>.</>}</>}</span>}
-            {/* an import's notes are read before a session can start (DB-002) */}
-            {notes.length > 0 && <span className="k-note" data-testid="opt-import-confirm">Check the import notes at the top and press Got it before you start.</span>}
-            {timeIssues.length > 0 && <span className="k-note">Fix the times under When it trades before you start.</span>}
-            {canStart && ruleMode && !signalOk && <span className="k-note">Entering on a notebook's rules is on the Pro plan; at a set time works on yours. <Link className="link" to="/plans">Plans</Link></span>}
-            {canStart && signalOk && ruleMode && !s.signal && <span className="k-note">Pick the notebook whose rules give the signal first.</span>}
-          </FormActions>
-        </FormGrid>
-        {preview && (
-          <p className="k-note" data-testid="opt-spot-line">{spotText(s.underlying, preview.spot, preview.tick, preview.spot_from)} · ATM {preview.atm} · expiry {expiryName(preview.expiry)} · lot {preview.lot} · {preview.units} unit{preview.units === 1 ? "" : "s"}{s.sizing.mode === "margin" && preview.margin_one ? ` (${inr(preview.margin_one)} margin each)` : ""}</p>
-        )}
-        {preview?.sizing_note && preview.units !== 0 && <Notice>{preview.sizing_note}</Notice>}
-        {preview && preview.units === 0 && <Notice tone="warn">Not enough capital for one unit at today's margin.</Notice>}
-      </Card>
-      {/* no live quote at all (no bid, no ask, nothing traded): said, and nothing priced from a last trade weeks old (R13-002) */}
-      {preview && !!preview.no_live && <Notice tone="warn" role="status" className="opt-no-live">{preview.no_live_text || "No live quote, so the structure isn't priced."}</Notice>}
-      {preview && preview.units !== 0 && !preview.no_live && <Payoff p={preview} s={s} />}
-      {/* broker148: the structure's legs as a Kite basket the person reviews and places (limit at the fill shown; editable in Kite) */}
-      {preview && preview.units > 0 && !preview.no_live && !preview.recorded && (s.exchange === "NFO" || s.exchange === "BFO")
-        && preview.legs.length > 0 && preview.legs.every((l) => l.sym && l.fill != null) && (
-        <SendToZerodha source="options_builder" label="Place these legs on Zerodha" orders={preview.legs.map((l) => ({
-          exchange: s.exchange as "NFO" | "BFO", tradingsymbol: l.sym!, transaction_type: l.side === "sell" ? "SELL" as const : "BUY" as const,
-          quantity: l.lots * preview.lot * preview.units, order_type: "LIMIT" as const, product: "NRML" as const,
-          price: Math.round((l.fill as number) * 20) / 20 }))} />
-      )}
-
-      <Chain key={`${s.exchange}${s.underlying}${s.expiry}`} s={s} offline={!!offline} />
-
-      <p className="k-link-line">Where the market is positioned, by participant and strike: <Link className="link" to="/trade/positioning">open Positioning</Link>.</p>
-
-      {rows && rows.length > 0 && (
-        <Card label="Your options sessions">
-          <CardHead title="Your options sessions" />
+          </BehindPart>) },
+      ]} />
+      <Behind page="options" rows={[
+        { id: "opt-chain", name: "Option chain", what: `every strike's bid and ask, open interest, IV and Greeks${offline ? ", from the last recorded close" : ""}`, body: () => <BehindPart label="Option chain" testId="chain-card"><Chain key={`${s.exchange}${s.underlying}${s.expiry}`} s={s} /></BehindPart> },
+        !!rows?.length && { id: "opt-sessions", name: "Your options sessions", count: rows.length, what: live.length ? `${live.length} running` : "none running", body: () => (
+          <BehindPart label="Your options sessions">
           {live.length ? <OptSessionCards rows={live} /> : <p className="k-small k-muted">None running.</p>}
           <Earlier label="Stopped sessions" count={rows.length - live.length}>
             <OptSessionCards rows={rows.filter((x) => !live.includes(x))} />
           </Earlier>
-        </Card>
-      )}
+          </BehindPart>) },
+      ]} />
+
+      <p className="k-link-line">Where the market is positioned, by participant and strike: <Link className="link" to="/trade/positioning">open Positioning</Link>.</p>
 
       {confirmStart && (
         <ConfirmDialog title={`Start paper trading "${s.name}"?`} confirmLabel="Start paper trading" danger={false} onConfirm={start} onClose={() => setConfirmStart(false)}>

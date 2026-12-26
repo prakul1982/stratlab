@@ -1,6 +1,7 @@
 /* a page's tables, closed, a line each (Behind.tsx) */
 .k-card.behind { padding: 0; gap: 0; }
-.behind > h2 { margin: 0; padding: 15px 24px 14px; font: 600 var(--t-body)/1.4 var(--sans); }
+.behind-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 15px 24px 14px; } .behind-head > .link { font-size: 14px; }
+.behind-head > h2 { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
 .behind > ul { margin: 0; padding: 0; list-style: none; }
 .behind > ul > li { border-top: 1px solid var(--line); scroll-margin-top: 80px; }
 .behind-row { position: relative; display: flex; align-items: center; }
@@ -16,7 +17,7 @@
 .behind-row > .btn:hover { color: var(--ink); border-color: var(--line-2); } .behind-row > .btn > span { display: none; }
 .behind-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; padding: 4px 24px 20px; }
 @media (max-width: 640px) {
-  .behind > h2 { padding: 14px 16px 12px; } .behind-body { padding: 4px 16px 16px; }
+  .behind-head { padding: 14px 16px 12px; } .behind-body { padding: 4px 16px 16px; }
   .behind-open { flex-wrap: wrap; gap: 2px 10px; min-height: 52px; padding: 11px 118px 11px 16px; } .behind-name { flex: 0 1 auto; } .behind-what { flex: 1 0 100%; padding: 0; font-size: 13px; }
   .behind-go { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); } .behind-row > .btn { right: 78px; min-height: 40px; width: 36px; }
 }

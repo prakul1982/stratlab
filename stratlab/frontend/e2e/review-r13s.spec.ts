@@ -160,7 +160,7 @@ test("R13S-011: on an iPad the price chart's buttons, the screener's sort header
     .filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.height < 43.5; })
     .map((el) => `${el.className || el.tagName} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24)}" ${Math.round(el.getBoundingClientRect().height)}px`));
   expect(await small(), "chart controls under 44px").toEqual([]);
-  await page.goto("/research/screens");
+  await page.goto("/research/screens?show=list");
   await expect(page.locator(".k-th-sort").first()).toBeVisible({ timeout: 45_000 });
   expect(await small(), "screener controls under 44px").toEqual([]);
   await ctx.close();
@@ -168,7 +168,7 @@ test("R13S-011: on an iPad the price chart's buttons, the screener's sort header
 
 // ---------- R13S-009: dates in words ----------
 test("R13S-009: the screener's 'About this data' writes when the list was gathered in words, in India's time", async ({ page }) => {
-  const errors = await open(page, "/research/screens", [[/\/research\/screens\/(run|meta)/, async (r: Route) => {
+  const errors = await open(page, "/research/screens?show=list", [[/\/research\/screens\/(run|meta)/, async (r: Route) => {
     const res = await r.fetch();
     return r.fulfill({ response: res, json: { ...(await res.json()), index_at: "2026-10-09T20:58:22+00:00" } });
   }]]);

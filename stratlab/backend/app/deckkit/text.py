@@ -109,7 +109,7 @@ def clean_name(name) -> str:
 
 # ---------- R27: the publication gate ----------
 # before a deck is stored, a checklist runs over its slides; a failing sentence or figure is dropped (never shipped) and logged, and the result
-# (pass or fail per item, what was dropped) is stored with the deck and shown in Admin -> Library (the owner's outside review of the R26 decks)
+# (pass or fail per item, what was dropped) is stored with the deck and shown in Admin -> Decks and library (the owner's outside review of the R26 decks)
 CAUSE_WORDS = re.compile(r"\b(?:because|driven by|due to|owing to|thanks to|as a result of|caused by|on the back of|led by|attributable to|"
                          r"explained by|reflects?|reflecting|one-off gains?|boosted by|dragged by|weighed (?:on|down) by)\b", re.I)
 

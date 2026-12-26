@@ -14,13 +14,24 @@ def _mine(uid: str, region: str) -> set[str]:
     return set(results.my_stocks(uid, region)) | {m["symbol"] for m in scan.watchlist_members(uid, region)}
 
 
+def _kept(region: str, size: str, sector: str, index: str, fo: bool):
+    """Whether a company meets the Calendar's size, sector, index and F&O choices, or None when none is set."""
+    if not (size or sector or index or fo):
+        return None
+    ctx = results.Context(region)
+    sizes, sector, index = ctx.clean([x for x in size.split(",") if x][:4], sector, index[:20])
+    return lambda symbol: ctx.passes(ctx.facts(symbol), sizes, sector, index, fo)
+
+
 @router.get("/research/earnings-calls")
 def earnings_calls(region: str = "IN", scope: str = "all", when: str = "upcoming", kind: str = "all", q: str = "",
-                   offset: int = Query(0, ge=0, le=20000), profile=Depends(current_profile)):
+                   offset: int = Query(0, ge=0, le=20000), size: str = "", sector: str = "", index: str = "", fo: bool = False,
+                   profile=Depends(current_profile)):
     """Upcoming (or the last three weeks') earnings calls and meetings with analysts or investors, India from the companies'
     filings and the US from the results calendar, for every company or the person's own stocks. Stored; nothing is
     fetched from a source here. This week's calls, with their notice and webcast or dial-in link, on every plan; the full
-    calendar (every week ahead, the calls held and what was filed after them, the filters) on earnings_calls' plan."""
+    calendar (every week ahead, the calls held and what was filed after them, the filters) on earnings_calls' plan.
+    `size`, `sector`, `index` and `fo` are the one Calendar's own filters (the same facts its results days are narrowed by); they work on every plan."""
     region = "US" if region.upper() == "US" else "IN"
     if when not in ("upcoming", "past"):
         err(400, "bad_when", "Pick coming up or held.")
@@ -32,17 +43,37 @@ def earnings_calls(region: str = "IN", scope: str = "all", when: str = "upcoming
                                      f"{PLANS[FEATURE_PLAN['earnings_calls']]['name']} plan.")
     mine = _mine(profile["id"], region)
     # site89b: a page of PAGE rows from `offset`; the page asks for the next as the reader nears the end of the list
-    return ok({**concalls.view(region, "mine" if scope == "mine" else "all", mine, when, kind, q[:60], full=full, limit=concalls.PAGE, offset=offset),
+    return ok({**concalls.view(region, "mine" if scope == "mine" else "all", mine, when, kind, q[:60], full=full, limit=concalls.PAGE, offset=offset,
+                               keep=_kept(region, size, sector, index, fo)),
                "mine_count": len(mine),
                "plan_needed": None if full else PLANS[FEATURE_PLAN["earnings_calls"]]["name"]})
 
 
+def _own_days(full: bool, start: str, end: str) -> dict | None:
+    """The groups' moves between two days the reader typed (Release 241, "Custom…"), from the stored daily closes; None without both days or the plan."""
+    if not (full and start and end):
+        return None
+    from datetime import date
+
+    from . import closes
+    try:
+        a, b = date.fromisoformat(start).isoformat(), date.fromisoformat(end).isoformat()
+    except ValueError:
+        err(400, "bad_days", "Give two days, the first and the last.")
+    if a >= b:
+        err(400, "bad_days", "The first day has to be before the last one.")
+    try:
+        return groups.own_period(a, b)
+    except closes.Unheld as e:
+        err(400, "not_held", str(e))
+
+
 @router.get("/invest/groups")
-def business_groups(profile=Depends(current_profile)):
+def business_groups(start: str = "", end: str = "", profile=Depends(current_profile)):
     """India's business groups that the promoters named in the companies' shareholding filings make out (groups.py),
     each with its listed companies' combined market value and the day's move; the longer moves on group_figures' plan."""
     full = allows(plan_of(profile), "group_figures")
-    return ok({**groups.index_view(full), "plan_needed": None if full else PLANS[FEATURE_PLAN["group_figures"]]["name"]})
+    return ok({**groups.index_view(full, _own_days(full, start, end)), "plan_needed": None if full else PLANS[FEATURE_PLAN["group_figures"]]["name"]})
 
 
 @router.get("/invest/groups/of/{symbol}")
@@ -52,12 +83,12 @@ def group_of(symbol: str, profile=Depends(current_profile)):
 
 
 @router.get("/invest/groups/{slug}")
-def business_group(slug: str, profile=Depends(current_profile)):
+def business_group(slug: str, start: str = "", end: str = "", profile=Depends(current_profile)):
     """One business group: its listed companies with their last close, moves, market value and promoter holding, and
     the promoter names that tie them together. The members, their market value and the day's change on every plan; the
     longer changes, the promoter holding and the members' heatmap on group_figures' plan."""
     full = allows(plan_of(profile), "group_figures")
-    got = groups.group_view(slug[:60], full)
+    got = groups.group_view(slug[:60], full, _own_days(full, start, end))
     if got is None:
         err(404, "not_found", "That business group isn't one the shareholding filings make out.")
     return ok({**got, "plan_needed": None if full else PLANS[FEATURE_PLAN["group_figures"]]["name"]})

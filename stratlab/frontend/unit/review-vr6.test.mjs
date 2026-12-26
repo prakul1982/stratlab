@@ -37,8 +37,9 @@ test("VR6-011: the Invest home stacks its three cards when nothing is watched, i
 test("VR6-012: with fewer than three snapshots the list sits inside the totals card, not in a card of its own with one line", () => {
   const src = read("src/pages/money/NetWorthPage.tsx");
   assert.doesNotMatch(src, /snapsList\("k-card nw-snaps"\)/);
-  // R15 #3 (changed on purpose): there, opened from the card's History button, with no "History: N snapshots" line at the card's foot
-  assert.match(src, /whole\.length < 3 && \(snapsOpen \|\| empty\) && <div id="nw-snaps-list" className="nw-snaps" data-testid="nw-snapshots">\{snapsTable\}<\/div>\}\n\s*<\/Card>/);
+  // (changed on purpose, Release 241, the owner's calm rule: the list is in the page's History row whatever its length, never in a card of its own)
+  assert.equal((src.match(/<Card\b/g) ?? []).length, 1);          // the one card written here is the picture's place while it loads
+  assert.equal((src.match(/\{snapsTable\}/g) ?? []).length, 2);
   // VR6-015: "My Holdings: Indian stocks · Indian stocks": a kind is not said again when the name ends with it
   assert.match(src, /!r\.name\.endsWith\(r\.label\) && <span className="k-note"> · \{r\.label\}<\/span>/);
 });
