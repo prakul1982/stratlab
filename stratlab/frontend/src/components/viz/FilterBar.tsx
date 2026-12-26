@@ -46,7 +46,7 @@ function useFold(row: { current: HTMLDivElement | null }) {
   const [need, setNeed] = useState(false);
   const [shown, setShown] = useState(() => { try { return localStorage.getItem(SHOWN_KEY) === "shown"; } catch { return false; } });
   const look = () => {
-    const phone = !!window.matchMedia?.("(max-width: 640px)").matches, things = [...(row.current?.children ?? [])].filter((c) => !c.matches(".viz-fold, .viz-filters-end, .viz-act, .viz-reset"));
+    const phone = !!window.matchMedia?.("(max-width: 640px)").matches, things = [...(row.current?.children ?? [])].filter((c) => !c.matches(".viz-fold, .viz-filters-end, .viz-act, .viz-reset, .viz-find"));
     const picks = things.filter((c) => c.matches(PICKS));
     things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < 2));
     setNeed(phone && things.length > 3 && picks.length > 0);
