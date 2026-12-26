@@ -782,7 +782,8 @@ def _all_keys() -> dict[str, dict]:
                 spelt.setdefault(r["key"], {})[r["name"]] = spelt.get(r["key"], {}).get(r["name"], 0) + 1
     for key, k in keys.items():                        # the spelling filed most often names the key ("Corpn" once is not it)
         k["name"] = min(spelt[key].items(), key=lambda kv: (-kv[1], kv[0]))[0]
-    _cache.set("keys", keys, INDEX_TTL)
+    if keys:                                           # a failed read is no list of nobody: read again the next time
+        _cache.set("keys", keys, INDEX_TTL)
     return keys
 
 
@@ -835,7 +836,8 @@ def popular(limit: int = POPULAR, wait: bool = True) -> list[dict]:
     out = [{"label": g["label"], "companies": g["companies"]} for g in _groups(keys)]
     out.sort(key=lambda g: (-g["companies"], g["label"].upper()))
     out = out[:limit]
-    _cache.set("popular", out, INDEX_TTL)
+    if out:
+        _cache.set("popular", out, INDEX_TTL)
     try:
         if out and db.json_value(db.get_setting(POPULAR_KEY), []) != out:
             db.set_setting(POPULAR_KEY, json.dumps(out))
@@ -849,6 +851,11 @@ def _naming(want: set[str]) -> dict[str, dict]:
     index is larger than _cache keeps, so opening one holder read every stored company again, about 3 s live). The whole index when it is
     held, or when the few companies can't be read."""
     if _pinned.get() is None and _cache.get("index") is None:
+        if _cache.get("keys") is None:                 # the names are worked out from the whole index: that one read answers this too
+            whole = _index()
+            with pinned(whole):
+                _all_keys()
+            return whole
         try:
             every = _all_keys()
             return index_of(set().union(*(every[k]["companies"] for k in want if k in every)))
