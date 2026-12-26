@@ -624,15 +624,25 @@ def test_postgres_a_word_too_slow_to_rank_shows_the_newest_first_instead_of_an_e
     put(pg, 1, filed="2026-01-01", pages=[(1, "capacity capacity capacity")])
     put(pg, 2, filed="2026-06-01", pages=[(1, "capacity once")])
     monkeypatch.setattr(doc_store, "TIMEOUT_MS", 300)
-    real = doc_store.DocStore._matches
-
-    def slow(c, rank, body, order, args):
-        return real(c, f"{rank} + length(pg_sleep(2)::text)" if "ts_rank" in rank else rank, body, order, args)
-    monkeypatch.setattr(doc_store.DocStore, "_matches", staticmethod(slow))
+    real = doc_store.DocStore._ranked
+    monkeypatch.setattr(doc_store.DocStore, "_ranked", staticmethod(lambda c, body, args: c.execute("select pg_sleep(2)")))
     got = pg.search(q="capacity", region="IN")
     assert got["by_date"] and [r[4] for r in got["rows"]] == ["2026-06-01", "2026-01-01"]
-    monkeypatch.setattr(doc_store.DocStore, "_matches", staticmethod(real))
+    monkeypatch.setattr(doc_store.DocStore, "_ranked", staticmethod(real))
     assert pg.search(q="capacity", region="IN")["by_date"] is False          # the connection is fit for the next search
+
+
+@needs_pg
+def test_postgres_a_word_in_every_document_reads_the_newest_few_and_stops(pg, monkeypatch):
+    """27 Dec, live: "revenue" alone still ran out of time, sorting every match by date. The newest documents fill the page; the filters hold."""
+    for k in range(9):
+        put(pg, k + 1, filed=f"2026-0{k + 1}-01", symbol="ACME" if k % 2 else "BETA", pages=[(1, "revenue rose"), (2, "revenue again")])
+    monkeypatch.setattr(doc_store, "COMMON", 0)
+    monkeypatch.setattr(doc_store, "WALK_FIRST", 2)
+    got = pg.search(q="revenue", region="IN", limit=5)
+    assert got["by_date"] and [(r[4], r[1]) for r in got["rows"]] == [("2026-09-01", 0), ("2026-09-01", 1), ("2026-08-01", 0), ("2026-08-01", 1), ("2026-07-01", 0)]
+    assert [r[4] for r in pg.search(q="revenue", region="IN", symbols=["ACME"], to="2026-06-30")["rows"]] == ["2026-06-01"] * 2 + ["2026-04-01"] * 2 + ["2026-02-01"] * 2
+    assert pg.search(q="revenue", region="US")["rows"] == []
 
 
 def test_a_search_out_of_time_says_what_to_do(monkeypatch):
@@ -744,3 +754,11 @@ def test_postgres_covers_are_the_short_us_earnings_releases_stored_as_the_8k_its
     got = pg.covers(8000, 20)
     assert [r["symbol"] for r in got] == ["COV"] and got[0]["kind"] == "earnings_release"
     assert pg.covers(8000, 20, [got[0]["url"]]) == []
+
+
+def test_every_kind_an_index_holds_has_a_name_and_a_filter():
+    """27 Dec, live: "5 annual_reports": India's annual reports were indexed, and the page's kinds never listed them."""
+    from app import doc_search
+    assert doc_index.AR_KIND in doc_search.KINDS["IN"] and set(doc_index.US_KINDS) <= set(doc_search.KINDS["US"])
+    for kinds in doc_search.KINDS.values():
+        assert all(k in doc_search.KIND_LABEL and "_" not in doc_search.KIND_LABEL[k] for k in kinds)

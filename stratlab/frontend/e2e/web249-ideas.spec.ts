@@ -34,6 +34,8 @@ test("each tested idea is a line against holding with its figures and four check
   await expect(page.getByTestId("ideas-line")).toContainText(/ideas tested\..*buying and holding/);
   const nb = await (await request.get(`${API}/notebooks/${india}`, { headers: basic })).json(), st = nb.experiments[0].stats;
   for (const id of [india, us]) {
+    const words = (await row(page, id).innerText()).replace(/\s+/g, " "), n = Number(words.match(/(\d) of 4/)?.[1] ?? 4);
+    if (n < 4) expect(words, "never \"Passed the checks\" beside a count under four").not.toContain("Passed the checks");
     const it = idea(page, id);
     await expect(it.locator(".viz-sl-p")).toBeVisible();
     await expect(it.locator(".ib-checks li")).toHaveCount(4);

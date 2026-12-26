@@ -1698,8 +1698,9 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
    box; a card whose only control is its CSV button keeps it on the title's line, not alone on a row under it */
 @media (max-width: 640px) {
   .k-card-titlerow { display: block; }
-  .k-card-titlerow > .k-card-title { display: inline; }
-  .k-card-titlerow > .info { margin-left: var(--s2); }
+  /* the (i)'s own room is held at the end of the title's last word, so the two wrap together: never the (i) alone on a line under the title */
+  .k-card-titlerow > .k-card-title { display: inline; padding-right: 28px; }
+  .k-card-titlerow > .info { margin-left: -20px; }
   .k-card-head:has(> .k-card-actions > [data-csv]:only-child) { flex-wrap: nowrap; align-items: flex-start; }
   .k-card-head:has(> .k-card-actions > [data-csv]:only-child) > .k-card-actions { flex: none; height: calc(var(--t-card) * 1.5); }
 }

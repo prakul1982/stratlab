@@ -5,9 +5,10 @@
 .viz-sl > li { min-width: 0; display: grid; }
 .viz-sl a { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; align-content: start; min-width: 0; color: var(--ink); text-decoration: none; border-radius: 8px; }
 .viz-sl a:hover .viz-sl-n { text-decoration: underline; text-underline-offset: 3px; }
-.viz-sl-n { font-size: 14px; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a name whole, on a second line where one has no room; the picture beside it takes the line it did not need, so the rows end level */
+.viz-sl-n { font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .viz-sl-s { font-size: 13px; line-height: 1.4; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.viz-sl-p { display: block; position: relative; height: 78px; margin: 9px 0 6px; min-width: 0; }
+.viz-sl-p { display: block; position: relative; min-height: 78px; margin: 9px 0 6px; min-width: 0; }
 .viz-sl-p > svg { position: absolute; inset: 0; display: block; }
 .viz-sl-t { fill: var(--line); opacity: .55; }
 .viz-sl-p line { stroke: var(--dash); stroke-dasharray: 3 4; }
@@ -15,4 +16,4 @@
 .viz-sl-w { position: absolute; inset: 0; display: grid; align-items: center; font-size: 13px; line-height: 1.4; color: var(--muted); white-space: normal; }
 .viz-sl-f { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums; }
 .viz-sl-f strong { font-weight: 600; color: var(--ink); } .viz-sl-f strong.k-up { color: var(--up); } .viz-sl-f strong.k-down { color: var(--down); }
-@media (max-width: 640px) { .viz-sl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; } .viz-sl-p { height: 62px; } }
+@media (max-width: 640px) { .viz-sl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; } .viz-sl-p { min-height: 62px; } }

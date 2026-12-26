@@ -40,11 +40,11 @@ SNIPPET_CHARS = 280            # characters an extract holds at most
 MAX_SYMBOLS = 20
 NONE = "-"                     # a symbol no company has (a theme with no listed companies matches nothing)
 PER_MINUTE = 30                # searches one account may run a minute
-KINDS = {"IN": ("transcript", "presentation"), "US": ("annual_report", "earnings_release")}
+KINDS = {"IN": ("transcript", "presentation", "annual_report"), "US": ("annual_report", "earnings_release")}
 KIND_LABEL = doc_index.KIND_WORDS
 NOTE = ("The companies' own words, from the documents they filed with the exchange or the SEC. Each extract is short and links "
         "to the filed copy: read it there for the full context. Text read from a scanned page can hold reading errors. Not advice.")
-COVERS = {"IN": "Call transcripts and investor presentations of NIFTY 500 companies, from the last two years.",
+COVERS = {"IN": "Call transcripts and investor presentations of NIFTY 500 companies, from the last two years, and the annual reports read so far.",
           "US": "Annual reports (business, risk factors, management's discussion) and earnings releases of S&P 500 companies, from the "
                 "last two years. US call transcripts are not filed with the SEC, so they aren't included."}
 
