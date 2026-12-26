@@ -102,12 +102,12 @@ test("DG-030 .. DG-034, DP2-002: the SIP test's words, its start date and a resu
 
 test("DG-040 .. DG-042, DP2-015: rates are dated, compounding compared, every slab chip in view", () => {
   const rates = read("src/pages/money/RatesPage.tsx");
-  // (updated on purpose, LIVE9B-019: a T-bill's row says the last weekly auction, read on a day; the others stay "as on")
-  assert.match(rates, /: `as on \$\{dateOnly\(r\.as_of\)\}`\) : null\)\)/);
+  // (updated on purpose, LIVE9B-019: a T-bill's row says the last weekly auction, read on a day; the others stay "as on"; Release 241: named once, for the table and its CSV)
+  assert.match(rates, /: `as on \$\{dateOnly\(r\.as_of\)\}`\) : null\);/);
   assert.match(rates, /a year compounded/);
   assert.match(rates, /data-testid="tbill-note"/);
-  // (updated on purpose, Release 241: the same choice is also a drop-down over the picture, so both go through one setter)
-  assert.match(rates, /<ChipBar label="Tax rate" options=\{rateOptions\} value=\{pickValue\} onChange=\{setTax\} wrap \/>/);
+  // (updated on purpose, Release 241, the calm rule: one control for the tax rate, a drop-down that holds every slab and any rate typed; the chips said the same again)
+  assert.match(rates, /<Pick label="Your tax rate" value=\{pickValue\}.*options=\{rateOptions\} custom=\{\{ kind: "number"/);
   assert.match(rates, /That is the highest slab, used until you pick yours above\./);
 });
 

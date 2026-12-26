@@ -90,6 +90,9 @@ def effective(rate: float, how: str) -> float | None:
     return round(((1 + rate / 100 / n) ** n - 1) * 100, 2)
 
 
+TOP_RATE = 60          # % : above the highest rate with surcharge and cess under either regime
+
+
 def slab_rate(slab: float) -> float:
     """A slab picked on the page, with cess, as a fraction."""
     return slab / 100 * (1 + CESS)
@@ -198,10 +201,12 @@ def saved_inputs(uid: str, fy: int) -> tuple[int, dict] | None:
     return use, got[use]
 
 
-def tax_basis(profile: dict, slab: float | None, own: bool) -> tuple[float, str, dict | None, int]:
-    """(tax rate as a fraction, "estimate" or "slab", the estimate's marginal-rate facts, the financial year). The
+def tax_basis(profile: dict, slab: float | None, own: bool, typed: float | None = None) -> tuple[float, str, dict | None, int]:
+    """(tax rate as a fraction, "estimate", "slab" or "typed", the estimate's marginal-rate facts, the financial year). The
     user's own estimate counts only on a plan with `rates_slab`; everyone else gets the picked slab (30% by default)."""
     fy = tax_lots.fy_of(today().isoformat())
+    if typed is not None:                    # a rate of the person's own, whole: no cess is added to it
+        return typed / 100, "typed", None, fy
     mine = None
     if allows(profile["_plan"], "rates_slab") and own:
         found = saved_inputs(profile["id"], fy)
@@ -238,10 +243,10 @@ def networth_deposits(profile: dict) -> dict:
             "items": {r["id"]: {"interest": r["interest"], "interest_after_tax": r["interest_after_tax"]} for r in rows}}
 
 
-def view(profile: dict, slab: float | None, own: bool) -> dict:
+def view(profile: dict, slab: float | None, own: bool, typed: float | None = None) -> dict:
     full = allows(profile["_plan"], "rates_slab")
     at = today()
-    t, basis, mine, fy = tax_basis(profile, slab, own)
+    t, basis, mine, fy = tax_basis(profile, slab, own, typed)
     rbi = rbi_rates.current()
     r = rbi["rates"]
     market = []
@@ -282,9 +287,11 @@ router = APIRouter(prefix="/money/rates", tags=["money"])
 
 
 @router.get("")
-def rates(slab: float | None = Query(None), own: bool = True, profile=Depends(current_profile)):
+def rates(slab: float | None = Query(None), rate: float | None = Query(None), own: bool = True, profile=Depends(current_profile)):
     """Fixed-income rates with their yield after tax: at a picked slab (everyone) or at the marginal rate from your
-    own tax estimate (Basic and up)."""
+    own tax estimate (Basic and up). `rate`: any whole tax rate typed in instead, cess and surcharge already in it."""
+    if rate is not None and not 0 <= rate <= TOP_RATE:          # (also refuses "nan")
+        err(400, "bad_rate", f"Type a tax rate from 0 to {TOP_RATE}%.")
     if slab is not None and slab not in SLABS:
         err(400, "bad_slab", "Pick a slab of 0, 5, 10, 15, 20, 25 or 30%.")
-    return ok(view(profile, slab, own and slab is None))
+    return ok(view(profile, slab, own and slab is None, rate))

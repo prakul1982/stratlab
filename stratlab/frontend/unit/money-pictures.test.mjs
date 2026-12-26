@@ -62,3 +62,8 @@ test("its days carry the money in, the worth and the day-one money, in rupees or
   assert.equal(Math.round(g.lump[2]), 25);
   assert.deepEqual(S.sipDays(series, undefined, 200, "money").lump, [null, null, null]);
 });
+
+test("rates: a range typed under Custom keeps the rates inside it, both ends in", () => {
+  const f = { kind: "all", treat: "any", least: "c:7..7.5" };
+  assert.deepEqual(ROWS.filter((r) => R.rateFits(r, r.kind, f)).map((r) => r.key), ["gs2036", "td5"]);
+});

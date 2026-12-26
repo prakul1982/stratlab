@@ -2400,8 +2400,8 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 /* LIVE1C-062: the market and small-savings tables share their column positions (the Rate and After tax figures of one sat left of the other's) */
 @media (min-width: 900px) {
   .rates-page .k-table { table-layout: fixed; width: 100%; }
-  .rates-page .k-table th:nth-child(1) { width: 32%; } .rates-page .k-table th:nth-child(2), .rates-page .k-table th:nth-child(3) { width: 11%; }
-  .rates-page .k-table th:nth-child(4) { width: 22%; } .rates-page .k-table th:nth-child(5) { width: 24%; }
+  .rates-page .k-table th:nth-child(1) { width: 30%; } .rates-page .k-table th:nth-child(2) { width: 15%; } .rates-page .k-table th:nth-child(3) { width: 11%; }
+  .rates-page .k-table th:nth-child(4) { width: 21%; } .rates-page .k-table th:nth-child(5) { width: 23%; }
 }   /* VR1-151: "Government bond, 6.20% GS 2029" over three lines beside a Tax column with room to spare */
 .k-table td.k-act, .k-table th.k-act { text-align: right; width: 1%; padding-left: var(--s1); }
 .k-table td.k-act .k-row { justify-content: flex-end; flex-wrap: nowrap; }

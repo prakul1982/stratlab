@@ -1,4 +1,5 @@
 /* The Rates page's picture (Release 241): every rate as a bar of what is kept and what goes in tax, its filters, and the line over it. Pure, with unit tests. */
+import { fits } from "../components/viz/chips";
 import { pctPlain } from "./format";
 
 export type Tax = "eee" | "taxable" | "discount" | "reference";
@@ -18,7 +19,7 @@ export function rateFits(r: { tax: Tax; rate: number; c80?: boolean }, kind: Rat
   if (f.treat === "free" && r.tax !== "eee") return false;
   if (f.treat === "taxed" && r.tax !== "taxable" && r.tax !== "discount") return false;
   if (f.treat === "c80" && !r.c80 && r.tax !== "eee") return false;
-  return r.rate >= Number(f.least);
+  return fits(f.least, r.rate);      // a fixed step, or a range typed under "Custom…"
 }
 
 /** The rates that have an after-tax figure, in the order asked for; a policy rate isn't something to put money in, so it has no bar. */
