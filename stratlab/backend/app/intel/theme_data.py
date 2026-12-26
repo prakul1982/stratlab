@@ -20,7 +20,7 @@ from statistics import median
 
 from .. import stock_pages
 from .. import screens
-from . import sector_metrics, sector_ops
+from . import sector_metrics, sector_ops, theme_metal
 
 # a company that runs several businesses: its figures are the whole company's, not those of one layer's work
 DIVERSIFIED = {"RELIANCE", "ADANIENT", "M&M", "LT", "ITC", "GRASIM", "SIEMENS", "TATASONS", "BAJAJHLDNG", "JSWHL", "AEGISLOG", "GODREJIND",
@@ -4861,7 +4861,9 @@ SCOPE_KINDS = (
      r"\bcoal\b|\bmining\b|\bminerals?\b|crude|oil exploration|natural gas|plantations?|agricultural products|fisheries|aquaculture",
      r"",
      r"\bmines?\b|\bmining\b|oil and gas (?:exploration|production)|\bplantations?\b|tea estates?|\bgrow(?:s|ers?|ing)\b|\bcultivat\w*",
-     r"mining|metal|\boil\b|\bgas\b|energy|commodit|agri|farm|plantation|fertili|\bcoal\b|steel|petro|chemical|resource", ("resources",)),
+     # metal250: "Gold miners" says it is about miners as plainly as "Gold mining"
+     r"mining|\bminers?\b|\bmines?\b|\bgold\b|\bsilver\b|\bcopper\b|\blithium\b|\buranium\b|\bplatinum\b|\bnickel\b|\bzinc\b|\bcobalt\b|rare[- ]earth|"
+     r"metal|\boil\b|\bgas\b|energy|commodit|agri|farm|plantation|fertili|\bcoal\b|steel|petro|chemical|resource", ("resources",)),
 )
 
 
@@ -5744,6 +5746,13 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
                 continue
             if a:
                 rows[s]["adjacent"] = a
+    # metal250 (the owner's live US Gold miners, 27 Dec: a steelmaker, coal and sand companies in its totals): in a theme named for one metal a company of
+    # another is listed beside it, in no figure, whatever mining industry it is filed under
+    for s in rows:
+        if not rows[s].get("adjacent"):
+            how, why = theme_metal.stands(theme, rows[s].get("name") or placed[s].get("name") or "", str(placed[s].get("industry") or ""), src.about(s) or placed[s].get("what"))
+            if how in ("part", "other", "unknown"):
+                rows[s]["adjacent"] = {"kind": "miners of other metals", "theme": theme, "where": "words", "text": why}
     # deck105 (owner, 2 Dec): in a theme of farm-input makers a layer of chemical makers is adjacent: its companies in no core figure
     if tkind in SUPPLIER_KINDS:
         for s in rows:

@@ -77,12 +77,12 @@ test("Trend scan: the charts read now, and the watchlist's alert on a rule, kept
 });
 
 test("Trend scan: an empty watchlist opens on a group with companies, and Free sees the rules and one lock", async ({ page }, info) => {
-  const errors = await open(page, "/research/scan?region=IN&set=watchlist", "Your India watchlist is empty", as(info.project.name === "phone" ? 298 : 295));
+  const errors = await open(page, "/research/scan?region=IN&set=watchlist", "Your India watchlist is empty", as(info.project.name === "phone" ? 328 : 325));
   await expect(page.getByTestId("scan-grid")).toBeVisible();
   await expect(page.getByTestId("scan-group").locator("option:checked")).not.toContainText("Your watchlist");
   await sane(page, errors);
   const free = await page.context().browser()!.newContext({ baseURL: info.project.use.baseURL, viewport: page.viewportSize() });
-  const p2 = await free.newPage(), e2 = await open(p2, "/research/scan", "The eight rules", as(info.project.name === "phone" ? 297 : 294));
+  const p2 = await free.newPage(), e2 = await open(p2, "/research/scan", "The eight rules", as(info.project.name === "phone" ? 327 : 324));
   await expect(p2.locator("main .plan-note")).toHaveCount(1);
   await expect(p2.getByTestId("scan-rules").locator("tr[data-rule]")).toHaveCount(8);
   await expect(p2.getByTestId("scan-grid")).toHaveCount(0);

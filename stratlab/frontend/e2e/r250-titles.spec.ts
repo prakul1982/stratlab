@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 // 27 Dec 2026, seen on the live site on a phone: the (i) of "Import from your broker" sat alone on a line under the title. A title and its (i) wrap together, at any width.
-const session = { access_token: "basic-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
-  refresh_token: "r", user: { id: "u-basic", aud: "authenticated", email: "basic@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } };
+// An account no other spec uses, so its pages are as a new customer's.
+const session = { access_token: "load-331", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
+  refresh_token: "r", user: { id: "u-load-331", aud: "authenticated", email: "load331@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } };
 
 test("a card's (i) is on the line of its title's last word, at every phone width", async ({ page }) => {
   await page.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" })));
@@ -23,4 +24,22 @@ test("a card's (i) is on the line of its title's last word, at every phone width
     }
   }
   expect(seen).toBeGreaterThan(6);
+});
+
+test("on a phone the foot's links stand over the first long list, and at the foot where every part is short", async ({ page }) => {
+  await page.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" })));
+  await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
+  let long = 0;
+  for (const path of ["/invest/movers", "/invest/heatmap", "/invest/breadth", "/invest/etf-gaps", "/research/corporate-actions", "/invest/ipos", "/invest/margin-funding"]) {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(path);
+    const behind = page.getByTestId("behind").first();
+    if (!(await behind.waitFor({ timeout: 15_000 }).then(() => true, () => false))) continue;
+    await page.waitForTimeout(500);
+    const at = await behind.evaluate((el) => { const y = (x: Element) => x.getBoundingClientRect().top, foot = el.querySelector(":scope > .behind-foot")!, cards = [...el.querySelectorAll(":scope > .behind-card")];
+      return { late: cards.filter((c) => c.hasAttribute("data-after")).map((c) => y(c) > y(foot)), early: cards.filter((c) => !c.hasAttribute("data-after")).map((c) => y(c) < y(foot)) }; });
+    long += at.late.length;
+    expect([...at.late, ...at.early], path).not.toContain(false);
+  }
+  expect(long, "no page with a long list was read").toBeGreaterThan(0);
 });

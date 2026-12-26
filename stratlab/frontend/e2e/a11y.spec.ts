@@ -267,9 +267,10 @@ test("a link inside an (i) box is readable on it", async ({ page }) => {
   test.setTimeout(120_000);
   let links = 0;
   const bad: string[] = [];
-  for (const path of ["/holdings", "/research/IN/RELIANCE"]) {
+  for (const path of ["/holdings", "/research/IN/RELIANCE", "/money/tax-tools"]) {
     await open(page, path);
     await page.waitForLoadState("networkidle").catch(() => undefined);
+    await expect(page.locator(".info-btn").first()).toBeAttached({ timeout: 30_000 });
     const n = Math.min(await page.locator(".info-btn").count(), 40);
     for (let i = 0; i < n; i++) {
       const b = page.locator(".info-btn").nth(i);

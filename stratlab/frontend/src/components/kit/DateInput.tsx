@@ -43,9 +43,11 @@ export function DatePicker({ value, min, max, onPick, onClose, focusGrid, label,
     <div className={`k-dp${flip ? " flip" : ""}`} role="dialog" aria-label={label} aria-modal="false"
       onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onClose(true); } }}>
       <div className="k-dp-head">
+        <button type="button" className="k-dp-nav" aria-label="Previous year" disabled={!prevOk} onClick={() => go(addMonths(at, -12))}><span className="k-dp-arrow prev two" aria-hidden="true" /></button>
         <button type="button" className="k-dp-nav" aria-label="Previous month" disabled={!prevOk} onClick={() => go(addMonths(at, -1))}><span className="k-dp-arrow prev" aria-hidden="true" /></button>
         <span className="k-dp-title" aria-live="polite">{monthTitle(month)}</span>
         <button type="button" className="k-dp-nav" aria-label="Next month" disabled={!nextOk} onClick={() => go(addMonths(at, 1))}><span className="k-dp-arrow next" aria-hidden="true" /></button>
+        <button type="button" className="k-dp-nav" aria-label="Next year" disabled={!nextOk} onClick={() => go(addMonths(at, 12))}><span className="k-dp-arrow next two" aria-hidden="true" /></button>
       </div>
       <div className="k-dp-grid" role="grid" aria-label={monthTitle(month)} ref={grid} onKeyDown={key}>
         <div role="row" className="k-dp-row">{WEEK.map((w) => <span key={w} role="columnheader" className="k-dp-dow">{w}</span>)}</div>
@@ -135,7 +137,9 @@ export function DateInput({ id, value, onChange, min, max, ariaLabel, onProblem,
   const typed = read(text).iso;
   const name = ariaLabel ? ariaLabel.toLowerCase() : "a date";
   return (
-    <div className="k-date" ref={box}>
+    // Safari gives a pressed button no focus: it goes to the page behind, which read as leaving the calendar and shut it before the press counted
+    // (the owner, 27 Dec: "calendar button not working"). A press on the calendar or its button moves no focus; the box itself still takes it.
+    <div className="k-date" ref={box} onMouseDown={(e) => { if (!input.current?.contains(e.target as Node)) e.preventDefault(); }}>
       <input ref={input} id={fid} className={`k-input${bad ? " bad" : ""}`} value={text} placeholder={placeholder} inputMode="text" autoComplete="off" aria-label={ariaLabel}
         aria-invalid={bad ? true : undefined} aria-describedby={describedBy}
         onChange={(e) => take(e.target.value)} onClick={() => { if (!cal) setCal({ grid: false }); }} onKeyDown={typing}
