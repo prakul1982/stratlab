@@ -15,7 +15,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   three largest hold. A picture whose figures are missing leaves the page as it was. The web's document is unchanged.
 - 2026-12-25: layout 16. Eight new visuals (viz/bold.py) with their shades in tokens.json's "picture", and a cover per kind of deck (files.COVERS): a
   city with a building a company for the analysis and the guide. A table may open the page behind its section's picture (LayoutBlock.own_page), with
-  its own small line over the title.
+  its own small line over the title. In PowerPoint no shape or line carries the template's shadow (render/pptx.flat).
 
 ## rel236 (the customer review of 25 Dec)
 

@@ -229,7 +229,7 @@ def value_map(groups: list[dict], *, w: float, h: float, title: str = "", how: s
     order = sorted(shown, key=lambda g: -g["v"])
     rest = [f"{g['name']} {g['share']}".strip() for i, g in enumerate(order) if i not in said_]
     tail = "A box too small for a name is in the list of every company at the back." if small else ""
-    words = ("The other parts, the largest first: " + ", ".join(rest) + ". " if rest else "") + line
+    words = (("The other parts" if said_ else "The parts") + ", the largest first: " + ", ".join(rest) + ". " if rest else "") + line
     room = 2 * ms.lh(SMALL)
     for t in ((words + " " + tail).strip(), words.strip(), tail):
         if t and ms.text_height([t], SMALL, box.w) <= room + 1e-6:
@@ -1029,7 +1029,7 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
                         if (a * 13 + b * 7 + seed) % 5 < 2 and windows < WINDOWS_MAX:
                             sc.rect(x + ox + a * stp, base - bh + 8 * U + b * stp * 1.25, cw, cw * 1.3, PIC["window"], role="window")
                             windows += 1
-            if big and it["v"] >= fifth or it is its[0] and (big or it["v"] >= fifth):
+            if it["v"] >= fifth or it is its[0] and big:
                 tall.append((it, x + bw / 2, base - bh))
             x += bw + (gc if i < len(row) - 1 else 0)
         st["x1"] = x

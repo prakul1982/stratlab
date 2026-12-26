@@ -331,3 +331,16 @@ def test_a_pictures_table_is_the_page_right_behind_it(slug):
     rows = {b["id"]: {r["key"] for r in b["rows"]} for s in doc["sections"] for b in s["blocks"] if b["id"] in ("closes_top", "closes")}
     assert rows["closes_top"] <= rows.get("closes", rows["closes_top"])
     assert sum(p.kind != "appendix" for p in pg.pages) <= 30
+
+
+def test_powerpoint_draws_flat():
+    """Each rule and shape of the PowerPoint file had the template's shadow, a blurred grey band under every row of a table."""
+    import io
+
+    from pptx import Presentation
+
+    from app.theme_engine.render import pptx as R
+    prs = Presentation(io.BytesIO(R.render(made("defence", "guide", "plain")[1][:3])))
+    shapes = [e for s in prs.slides for e in s.shapes._spTree.iter() if e.tag.endswith(("}sp", "}cxnSp"))]
+    assert len(shapes) > 50
+    assert not [e for e in shapes for c in e if c.tag.endswith("}style")]

@@ -10,7 +10,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   company, and its first page sets the measures face to face. Three derived ids are new: a part of a hundred of sales, the hundred, and what the peers'
   median net margin keeps of it (docs/per100.py). The web pages keep the pictures they had.
 - 2026-12-25: layout 12. The three pictures are visual kinds of the theme engine's layout (viz/bold_company.py); a table may open the page behind its
-  section's picture.
+  section's picture. In PowerPoint no shape or line carries the template's shadow.
 
 ## invest236 (an investor's report, 25 Dec)
 
