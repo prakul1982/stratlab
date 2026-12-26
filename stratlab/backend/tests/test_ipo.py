@@ -199,7 +199,7 @@ def test_nothing_read_keeps_what_was_stored_and_a_fact_not_given_this_time_is_ke
 
 def test_us_rows_from_the_calendar_and_the_sec(w):
     rows, problems = I.refresh_us(w["cal"], w["edgar"], TODAY, NOW)
-    assert problems == [] and w["cal"].months == ["2026-08", "2026-09", "2026-10", "2026-11"]
+    assert problems == [] and w["cal"].months == ["2026-10", "2026-11", "2026-09", "2026-08"]    # the coming months first
     ids = {r["id"]: r for r in rows}
     stage = {r["id"]: I.stage_of(r, NOW) for r in rows}
     # (two offerings priced in September that the calendar also lists as filed, and Lycia, "filed" on it with its final prospectus on file
