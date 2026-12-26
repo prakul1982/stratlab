@@ -152,6 +152,10 @@ test("red flags across every company: newest first, paged, filtered by type and 
   for (const label of await table.locator("tbody tr td:nth-child(3)").allInnerTexts()) expect(label).toContain("Auditor resigned");
   // the picture holds what the list does: that kind alone, its weeks adding up to it
   const rows = page.getByTestId("heat-weeks").locator("tbody tr");
+  // its dates: none cut by the picture's edge, none on another, at any width
+  const dates = await page.getByTestId("heat-weeks").evaluate((e) => ({ from: e.getBoundingClientRect().left, at: Array.from(e.querySelectorAll("tfoot span")).map((x) => x.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => [b.left, b.right]) }));
+  expect(dates.at.length).toBeGreaterThan(1);
+  dates.at.forEach(([l], k) => expect(l).toBeGreaterThanOrEqual(k ? dates.at[k - 1][1] + 4 : dates.from - 0.5));
   await expect(rows).toHaveCount(1);
   const squares = (await rows.first().locator("td button").allInnerTexts()).map(Number);
   expect(squares.reduce((a, b) => a + b, 0)).toBe(n);

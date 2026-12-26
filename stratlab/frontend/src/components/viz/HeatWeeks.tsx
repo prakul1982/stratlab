@@ -49,7 +49,7 @@ export function HeatWeeks({ cols, rows, at, onAt, all, label, testId = "heat-wee
               <td title={r.facts}><b>{said(r.n)}</b></td>
             </tr>))}
         </tbody>
-        <tfoot aria-hidden="true"><tr><td />{cols.map((c, i) => <td key={c.id}>{(cols.length - 1 - i) % every === 0 && <span>{c.name}</span>}</td>)}<td /></tr></tfoot>
+        <tfoot aria-hidden="true"><tr><td />{cols.map((c, i) => <td key={c.id}>{(cols.length - 1 - i) % every === 0 && <span data-spare={(cols.length - 1 - i) / every % 2 ? "" : undefined}>{c.name}</span>}</td>)}<td /></tr></tfoot>
       </table>
     </div>
   );
