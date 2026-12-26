@@ -27,6 +27,7 @@ test("each saved item opens its own page with its own parameters, symbols made s
   assert.equal(savedUrl({ kind: "theme", params: { q: "India defence", region: "IN" } }), "/research/themes?region=IN&q=India+defence");
   assert.equal(savedUrl({ kind: "filings", params: { region: "IN", view: "all", flag: "pledge", range: "30" } }), "/research/filings?region=IN&view=all&flag=pledge&range=30");
   assert.equal(savedUrl({ kind: "filings", params: { region: "US", view: "all", sev: "red", band: "large" } }), "/research/filings?region=US&view=all&sev=red&band=large");
+  assert.equal(savedUrl({ kind: "docs", params: { q: "data centre", region: "IN", kind: "transcript", match: "phrase" } }), "/research/search?q=data+centre&region=IN&kind=transcript&match=phrase");      // web246
   assert.equal(savedUrl({ kind: "company_ai", params: { region: "IN", symbol: "M&M" } }), "/research/IN/M%26M");
   assert.equal(savedUrl({ kind: "deep_dive", params: { region: "US", symbol: "AAPL" } }), "/research/US/AAPL/deep");
   assert.equal(savedUrl({ kind: "compare", params: { region: "IN", a: "TCS", b: "INFY" } }), "/research/compare?region=IN&a=TCS&b=INFY");

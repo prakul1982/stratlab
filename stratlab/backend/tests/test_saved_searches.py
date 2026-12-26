@@ -111,6 +111,10 @@ def test_what_cant_be_kept_is_refused_in_words(w, body):
 
 
 def test_unknown_params_are_dropped_and_ai_reads_open_their_own_page():
+    # web246: words searched for inside the filings
+    assert S.clean_params("docs", {"region": "in", "q": " data  centre", "kind": "transcript", "match": "phrase", "page": "3"}) == {"region": "IN", "q": "data centre", "kind": "transcript", "match": "phrase"}
+    with pytest.raises(S.SavedError):
+        S.clean_params("docs", {"region": "IN", "q": "data centre", "match": "zz"})
     p = S.clean_params("filings", {"region": "in", "flag": "pledge", "page": "4", "evil": "x"})
     assert p == {"region": "IN", "flag": "pledge"}
     item = {"id": "a" * 12, "kind": "company_ai", "name": "x", "params": S.clean_params("company_ai", {"region": "IN", "symbol": "m&m"})}

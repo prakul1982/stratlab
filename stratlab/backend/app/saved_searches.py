@@ -43,6 +43,10 @@ KINDS: dict[str, dict] = {
                 "params": {"region": (2, REGION), "view": (4, ("all", "mine")), "flag": (200, None), "range": (6, None),
                            "frm": (10, None), "to": (10, None), "q": (60, None),
                            "sev": (5, ("red", "amber")), "band": (24, None), "sector": (80, None)}},
+    # web246: words searched for inside the filings, with the filters they were searched by
+    "docs": {"label": "Words in filings", "path": "/research/search", "required": ("q", "region"),
+             "params": {"q": (200, None), "region": (2, REGION), "symbols": (400, None), "sector": (300, None), "kind": (80, None), "theme": (80, None),
+                        "from": (10, None), "to": (10, None), "match": (6, ("phrase", "any"))}},
     # AI reads (owner, 7 Nov: "they can also save their ai reads"): the read itself stays in the app's shared store; a saved one keeps where
     # it is and when it was written, and opens the stored read
     "company_ai": {"label": "Company AI read", "path": "/research/{region}/{symbol}", "required": ("region", "symbol"), "ai": True,

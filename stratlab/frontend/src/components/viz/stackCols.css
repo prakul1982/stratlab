@@ -1,0 +1,14 @@
+/* columns stacked in their parts' colours, and names with a bar each (StackCols.tsx) */
+.viz-stacks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(2px, .7vw, 9px); height: 232px; margin: 0; padding: 0; list-style: none; }
+.viz-stacks > li { display: grid; grid-template: minmax(0, 1fr) 24px / minmax(0, 1fr); justify-items: center; min-width: 0; }
+.viz-stacks-w { display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; width: 100%; max-width: 92px; height: 100%; border-bottom: 1px solid var(--line-2); }
+.viz-stacks-w b { font: 500 13px/20px var(--sans); color: var(--ink-2); text-align: center; } .viz-stacks-w i { display: block; min-height: 2px; background: var(--c); }
+.viz-stacks li:hover .viz-stacks-w i { opacity: .82; }
+.viz-stacks-n { align-self: end; font-size: 12.5px; color: var(--muted); white-space: nowrap; } .viz-stacks-n:not([data-some]) { visibility: hidden; }
+.viz-namebars { display: grid; align-content: start; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
+.viz-namebars :is(button, div) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, 27%) minmax(24px, auto); align-items: center; gap: 12px; width: 100%; min-height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: 400 14px/18px var(--sans); text-align: left; }
+.viz-namebars button { cursor: pointer; } .viz-namebars button:hover, .viz-namebars button[aria-pressed="true"] { background: var(--chip); color: var(--ink); }
+.viz-namebars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .viz-namebars i { height: 9px; } .viz-namebars em { display: block; height: 100%; border-radius: 2px; background: var(--blue); }
+.viz-namebars b { font-weight: 600; text-align: right; color: var(--ink); }
+@media (max-width: 640px) { .viz-namebars :is(button, div) { min-height: 40px; } .viz-stacks { height: 210px; } }
+@media (max-width: 480px) { .viz-stacks-n { font-size: 11.5px; } .viz-stacks[data-many] > li:nth-last-child(even) .viz-stacks-n { visibility: hidden; } }

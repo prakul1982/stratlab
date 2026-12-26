@@ -34,7 +34,7 @@ for (const width of [1024, 1280, 1366, 1440]) {
 
 test("LIVE5-001: after the close every results row carries a price and the footer names the session's day", async ({ page }) => {
   const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next", pro);
-  const note = page.getByTestId("results-prices");
+  const note = page.getByTestId("results-prices").first();        // (web246: both weeks can be open at once, each with its own line)
   await expect(note).toBeVisible({ timeout: 30_000 });
   // the fake world's market trades at its moment: the footer says so; with no quote the rows show their stored close, in grey
   await expect(note).toContainText(/Prices as of|Prices are each company's last close/);

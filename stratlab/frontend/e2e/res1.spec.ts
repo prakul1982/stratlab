@@ -100,7 +100,7 @@ test("results calendar: a table a day with live prices, the latest quarter, earl
   await expect(page.getByText("Reading earlier results days")).toHaveCount(0, { timeout: 20_000 });
   await expect(page.getByText("Reading the option prices")).toHaveCount(0, { timeout: 20_000 });
   // the price column says when it was read, or that it is the last close
-  await expect(page.getByTestId("results-prices")).toContainText(/Prices as of \d|last close/);
+  await expect(page.getByTestId("results-prices").first()).toContainText(/Prices as of \d|last close/);
   await sane(page, errors);
   await shot(page, "res1-india", info);
 });
@@ -113,7 +113,7 @@ test("results calendar: size, sector, index, F&O and purpose narrow the table, t
   const filters = page.getByTestId("filter-bar");
   await filters.getByLabel("Sector", { exact: true }).selectOption("Information Technology");
   await expect(count).toHaveText("20 companies · 4 shown");
-  await expect(page.getByRole("button", { name: "Clear filters" })).toBeVisible();
+  await expect(filters.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
   const links = page.getByTestId("results-day").locator("tbody th a");
   await expect(links.first()).toBeVisible();
   for (const sym of await links.allInnerTexts()) expect(["TCS", "INFY", "WIPRO", "HCLTECH"]).toContain(sym);

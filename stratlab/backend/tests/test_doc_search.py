@@ -435,6 +435,28 @@ def test_pro_searches_every_year_and_downloads_the_hits(w):
     assert "<mark>" not in r.text and "More detail follows here. " * 12 not in r.text      # extracts only
 
 
+def test_where_the_words_stand_is_counts_and_names_on_a_plan_with_every_filter(w):
+    """web246: the picture of a search: a line a document, never a word of its text, only when it is asked for, never on Free."""
+    path = "/research/docs/search?q=order%20book&picture=1"
+    assert get(w, "free-token", path).json()["picture"] is None
+    assert get(w, "pro-token", "/research/docs/search?q=order%20book").json()["picture"] is None
+    d = get(w, "pro-token", path).json()
+    p = d["picture"]
+    assert len(p["docs"]) == d["total"] == 30 and p["places"] == 30
+    assert sorted(c[0] for c in p["companies"]) == ["ACME", "BETA"] and sorted(p["sectors"]) == ["Banks", "Industrials"]
+    days = [x[0] for x in p["docs"]]
+    assert days == sorted(days) and all(x[1] in ("transcript", "presentation") and x[4] == 1 for x in p["docs"])
+    assert "crore" not in str(p)
+    filed, kind, sector, company, _ = p["docs"][-1]
+    assert (kind, p["sectors"][sector], p["companies"][company][0]) == ("presentation", "Banks", "BETA")
+    assert get(w, "basic-token", path).json()["picture"]["docs"][0][0] >= get(w, "basic-token", path).json()["floor"]
+
+
+def test_the_newest_filed_can_come_first(w):
+    got = [h["filed_at"] for p in (1, 2) for h in get(w, "pro-token", f"/research/docs/search?q=order%20book&sort=new&page={p}").json()["hits"]]
+    assert len(got) == 30 and got == sorted(got, reverse=True)
+
+
 def test_a_theme_filter_keeps_its_stored_companies(w, monkeypatch):
     from app.intel import theme_library
     monkeypatch.setattr(theme_library, "stored", lambda region, q: {"name": "defence", "payload": {

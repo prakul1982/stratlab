@@ -110,7 +110,7 @@ test("owner 5 Nov: the calendars, the filings page and Invest home open on every
     assert.match(src, /options=\{SCOPE_OPTIONS\}/, f);
     assert.doesNotMatch(src, /params\.get\("scope"\) === "all" \? "all" : "mine"/, f);         // no page defaults to "My stocks" on its own
   }
-  assert.match(read("src/pages/ResearchScans.tsx"), /useCompanyScope\("view"\)/);
+  assert.match(read("src/pages/FilingsPage.tsx"), /useCompanyScope\("view"\)/);
   assert.match(read("src/pages/SpaceHomes.tsx"), /const scope = companiesPref\(me\);[\s\S]*\/research\/results\?region=\$\{r\}&scope=\$\{scope\}/);
   assert.match(read("src/pages/SettingsPage.tsx"), /savePrefs\(\{ companies: v as CompanyScope \}\)/);
   assert.match(read("src/components/LevelPrompt.tsx"), /savePrefs\(\{ focus: f, level: lvl, space: view, companies \}\)/);

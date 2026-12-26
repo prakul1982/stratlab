@@ -281,32 +281,22 @@ test("THEMES BUG: India's \"India defence\" open, then \"$ United States\": neve
 });
 
 // ---------- Search filings form ----------
-test("FORM: Search filings is one compact form: the market inside its top row with Search, even columns, solid choices, no e.g. in the date boxes", async ({ page }, info) => {
+// (changed on purpose, web246, the owner's pick 51: the words and Search on one line, the market by the title, and the filters in the row every page has)
+test("FORM: Search inside filings is one line of words and Search, the filters in one row under it, no dashed chips, no e.g. in a box", async ({ page }, info) => {
   await signIn(page);
   await page.goto("/research/search");
   const form = page.locator("form.ds-form");
   await expect(form).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);
   await shot(page, `filings-form-${info.project.name}`, "form.ds-form");
-  // the market toggle and Search are inside the form, on the phrase's row
-  const top = form.locator(".ds-top");
-  await expect(top.getByRole("radiogroup").or(top.locator(".k-seg")).first()).toBeVisible();
-  await expect(top.locator("button.ds-go")).toHaveText("Search");
-  const level = await top.evaluate((row) => {
-    const box = (sel: string) => row.querySelector(sel)!.getBoundingClientRect();
-    return { input: box("input").bottom, go: box(".ds-go").bottom, seg: box(".k-seg").bottom, phone: innerWidth <= 640 };
-  });
-  if (!level.phone) {
-    expect(Math.abs(level.input - level.go), "Search is level with the phrase box").toBeLessThanOrEqual(2);
-    expect(Math.abs(level.input - level.seg), "the market is level with the phrase box").toBeLessThanOrEqual(4);
-  }
-  // no form row whose columns differ in height by more than one control row
-  const ragged = await form.evaluate((f) => Array.from(f.querySelectorAll(".ds-row")).map((row) => {
-    const hs = Array.from(row.children).map((c) => c.getBoundingClientRect().height);
-    return Math.max(...hs) - Math.min(...hs);
-  }));
-  for (const d of ragged) expect(d, "columns of a row differ by at most one control row").toBeLessThanOrEqual(44);
-  // no dashed chip, no "e.g." in a box
-  expect(await form.evaluate((f) => Array.from(f.querySelectorAll("*")).some((e) => getComputedStyle(e).borderTopStyle === "dashed"))).toBe(false);
-  expect(await form.locator("input[placeholder^='e.g.']").count()).toBe(0);
+  await expect(form.locator("button.ds-go")).toHaveText("Search");
+  await expect(page.locator(".calm-actions").getByRole("radiogroup").or(page.locator(".calm-actions .k-seg")).first()).toBeVisible();
+  const level = await form.evaluate((f) => { const box = (sel: string) => f.querySelector(sel)!.getBoundingClientRect(), a = box(".ds-words"), b = box(".ds-go"); return { top: a.top - b.top, bottom: a.bottom - b.bottom }; });
+  expect(Math.abs(level.top), "Search is level with the words, on a phone too").toBeLessThanOrEqual(2);
+  expect(Math.abs(level.bottom), "Search is level with the words, on a phone too").toBeLessThanOrEqual(2);
+  const row = page.getByTestId("filter-bar");
+  for (const name of ["Companies", "Kind", "Sector", "Filed", "Match"]) await expect(row.locator(".viz-pick-k", { hasText: new RegExp(`^${name}$`) })).toBeVisible();
+  const main = page.locator("main").first();
+  expect(await row.evaluate((f) => Array.from(f.querySelectorAll("*")).some((e) => getComputedStyle(e).borderTopStyle === "dashed"))).toBe(false);
+  expect(await main.locator("input[placeholder^='e.g.']").count()).toBe(0);
 });

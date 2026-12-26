@@ -42,7 +42,7 @@ test("VR1-100: a filing's body that opens with its subject keeps only what it ad
   assert.equal(bodyAfter("", "Anything"), "Anything");
   const f = read("src/components/Filings.tsx");
   assert.match(f, /rowsHaveFundRaise/);
-  assert.match(read("src/pages/ResearchScans.tsx"), /rowsHaveFundRaise=\{/);
+  assert.match(read("src/pages/FilingsPage.tsx"), /rowsHaveFundRaise=\{/);
 });
 
 test("VR1-101, VR1-103, VR1-104: the scan page says things once; the screener's name column and Save card", () => {

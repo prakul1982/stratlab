@@ -135,7 +135,7 @@ test("R5C-005: the US red flags card says where US red flags are and links there
   assert.match(src, /<Panel title="Red flags" right=\{<Link to="\/research\/filings\?region=US" className="link">US filings →<\/Link>\}>/);
   assert.match(src, /US red flags are read from the Form 8-K items S&P 500 companies file with the SEC/);
   // ...which the filings page's US tab is
-  assert.match(read("src/pages/ResearchScans.tsx"), /What S&P 500 companies told the SEC in a Form 8-K/);
+  assert.match(read("src/pages/FilingsPage.tsx"), /What S&P 500 companies told the SEC in a Form 8-K/);
   assert.match(read("e2e/review-r9r.spec.ts"), /toHaveAttribute\("href", "\/research\/filings\?region=US"\)/);
 });
 

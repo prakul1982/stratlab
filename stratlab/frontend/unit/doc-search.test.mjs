@@ -11,13 +11,14 @@ const D = await import("../src/lib/docSearch.ts");
 
 test("a search's address round-trips, and the first page and India are left unnamed", () => {
   const q = { ...D.EMPTY, q: "order book", region: "US", symbols: ["AAPL", "NVDA"], kinds: ["annual_report"], sectors: ["Technology"], theme: "chips",
-    from: "2026-01-01", to: "2026-06-30", page: 2 };
+    from: "2026-01-01", to: "2026-06-30", page: 2, match: "phrase", sort: "new" };
   const p = D.writeQuery(q);
   assert.equal(p.get("symbols"), "AAPL,NVDA");
   assert.deepEqual(D.readQuery(p), q);
   assert.equal(D.writeQuery({ ...D.EMPTY, q: "capex" }).toString(), "q=capex");
   assert.equal(D.readQuery(new URLSearchParams("q=x&page=-3&region=zz")).page, 1);
-  assert.equal(D.readQuery(new URLSearchParams("region=zz")).region, "IN");
+  assert.equal(D.readQuery(new URLSearchParams("region=zz&match=zz")).region, "IN");
+  assert.equal(D.readQuery(new URLSearchParams("match=zz&sort=zz")).match, "");
 });
 
 test("Free's search sends the words, the market and the companies only; Basic sends every filter", () => {
@@ -30,6 +31,14 @@ test("Free's search sends the words, the market and the companies only; Basic se
   assert.ok(!new URL(D.apiPath(q, true, "/research/docs/export"), "http://x").searchParams.has("page"));     // the CSV holds every page
   assert.deepEqual(D.lockedFilters(q), ["sector", "kind of document", "theme", "dates"]);
   assert.deepEqual(D.lockedFilters({ ...D.EMPTY, q: "x", symbols: ["TCS"] }), []);
+});
+
+test("the exact phrase and any of the words are written for the reader, and what they wrote themselves is left alone (web246)", () => {
+  assert.equal(D.wordsFor(" data centre ", ""), "data centre");
+  assert.equal(D.wordsFor("data centre", "phrase"), '"data centre"');
+  assert.equal(D.wordsFor("solar wind  hydro", "any"), "solar or wind or hydro");
+  for (const own of ['"data centre" power', "solar -wind", "solar or wind", "capex"]) assert.equal(D.wordsFor(own, "phrase"), own);
+  assert.equal(new URL(D.apiPath({ ...D.EMPTY, q: "data centre", match: "phrase", sort: "new" }, false), "http://x").searchParams.get("q"), '"data centre"');
 });
 
 test("an extract is read as text with its marked words: a document's markup stays text", () => {
