@@ -220,5 +220,6 @@ def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = Fals
     v = float(value)
     text = {"pct": lambda: pct(v, whole=whole), "chg": lambda: chg(v), "size": lambda: pct(abs(v)), "x": lambda: times(v), "amt": lambda: amount(v, unit),
             "count": lambda: count(v), "whole": lambda: count(v), "pts": lambda: pts(v), "num2": lambda: _signed(_group(_half_up(abs(v), 2), 2), v < 0, False),
-            "price": lambda: _signed(f"{unit or ''}{_group(_half_up(abs(v), 2), 2)}", v < 0, False)}.get(kind, lambda: _signed(_group(_half_up(abs(v), 1), 1), v < 0, False))()
+            # (deck241) a price said as a round number, "₹100": `whole`
+            "price": lambda: _signed(f"{unit or ''}{_group(_half_up(abs(v), 0 if whole else 2), 0 if whole else 2)}", v < 0, False)}.get(kind, lambda: _signed(_group(_half_up(abs(v), 1), 1), v < 0, False))()
     return text

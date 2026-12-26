@@ -6,6 +6,7 @@ from app.theme_engine.layout.table import TableSpec
 from app.theme_engine.viz import (
     bars,
     bold,
+    bold_company,
     diagram,
     flow,
     lines,
@@ -91,6 +92,19 @@ CUTS = [{"name": "Running costs", "value": 77.0, "display": "₹77.0"}, {"name":
 DIAL = [{"label": n, "value": v, "display": f"{v}%"} for n, v in (("April to June", 18.4), ("July to September", 22.9), ("October to December", 24.1),
                                                               ("January to March", 34.6))]
 
+COINS = [{"key": "costs", "name": "Running costs, less other income", "value": 72.9, "display": "₹72.90"},
+         {"key": "tax", "name": "Tax", "value": 6.0, "display": "₹6.00"},
+         {"key": "wear", "name": "Wear of equipment, and interest", "value": 2.6, "display": "₹2.60"},
+         {"key": "profit", "name": "Profit kept", "value": 18.5, "display": "₹18.50"}]          # deck241: a hundred of sales
+CIRCLES = [{"name": "Alpha", "x": 63.0, "y": 17.8, "display_x": "63.0%", "display_y": "17.8x", "size": 919000.0, "me": True},
+           {"name": "Beta Technologies", "x": 30.4, "y": 20.6, "display_x": "30.4%", "display_y": "20.6x", "size": 378000.0},
+           {"name": "Gamma", "x": 29.6, "y": 23.3, "display_x": "29.6%", "display_y": "23.3x", "size": 122000.0},
+           {"name": "Delta Systems", "x": 34.4, "y": 52.8, "display_x": "34.4%", "display_y": "52.8x", "size": 95353.0},
+           {"name": "No Return Ltd", "x": None, "y": 12.0, "size": 1000.0}]
+FACES = [{"name": n, "cells": [{"value": a, "display": da}, {"value": b, "display": db}]} for n, a, da, b, db in (
+    ("Market value", 382000.0, "₹3.82 lakh cr", 512000.0, "₹5.12 lakh cr"), ("Sales in a year", 78868.0, "₹78,868 cr", 64468.0, "₹64,468 cr"),
+    ("Net profit", 21018.0, "₹21,018 cr", -159.0, "−₹159 cr"), ("Return on equity", 29.0, "29.0%", None, "n.a."),
+    ("Price to book value", 5.4, "5.4x", 10.4, "10.4x"), ("Dividend yield", 4.8, "4.8%", 4.8, "4.8%"))]
 VISUALS = {
     "share_bars": partial(bars.share_bars, SHARES),
     "layer_bars": partial(bars.layer_bars, LAYERS),
@@ -117,6 +131,13 @@ VISUALS = {
     "parts_flow": partial(bold.parts_flow, FLOW_PARTS, total=_f(17000, "₹17,000 cr"), count="21 companies"),
     "hundred_note": partial(bold.hundred_note, CUTS, left="₹14.0"),
     "year_dial": partial(bold.year_dial, DIAL, level=_f(25, "25%")),
+    "coins": partial(bold_company.hundred_coins, COINS, sub="Each coin stands for one rupee in a hundred of what it billed in the year.",
+                     kept="Its net profit in the year", peer="The middle one of its peers keeps less", peers="The peers: Alpha, Beta and Gamma.",
+                     how="A hundred coins, coloured by where each went."),
+    "peer_circles": partial(bold_company.peer_circles, CIRCLES, x_label="Return on capital employed", y_label="P/E", unit="%", y_word="P/E",
+                            sub="Higher up costs more. Further right earns more.", how="A circle a company; its area is its market value."),
+    "face_bars": partial(bold_company.face_bars, FACES, ["Alpha", "Beta"], sub="Each pair of bars is on its own scale.",
+                         how="A row a measure, a bar a company, each row on its own scale."),
 }
 DROPS = {"share_bars": ["Quiet Ltd"], "layer_bars": ["Empty"], "seasonality": ["Q4 FY25"], "kpi_tiles": ["Net cash"], "value_chain": ["nameless"],
          "money_flow": [], "segment_mix": ["Voltas: Services", "Quiet Ltd"], "treemap": [], "ownership": ["Unfiled Ltd"],
@@ -124,7 +145,8 @@ DROPS = {"share_bars": ["Quiet Ltd"], "layer_bars": ["Empty"], "seasonality": ["
          "waterfall": ["Exceptional items"], "who_sells_what": ["Nothing Ltd", "Water heaters"], "icons": ["item 5"], "lanes": [],
          "nodes": ["item 5"],
          "value_map": [], "profit_pool": ["Loss makers"], "year_bubbles": [], "part_share": [], "price_profit": [], "parts_flow": [], "hundred_note": [],
-         "year_dial": []}
+         "year_dial": [],
+         "coins": [], "peer_circles": ["No Return Ltd"], "face_bars": []}
 
 
 def table(n: int, short: bool = False, name: str = "Company number {i} Limited") -> TableSpec:

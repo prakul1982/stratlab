@@ -266,6 +266,20 @@ register_cover("analysis", _city)
 register_cover("guide", _city)
 
 
+def _company_cover(spec: dict, facts: dict) -> Any:
+    from .viz import bold_company
+    return bold_company.company_cover(spec, facts)
+
+
+def _compare_cover(spec: dict, facts: dict) -> Any:
+    from .viz import bold_company
+    return bold_company.split_cover(spec, facts)
+
+
+register_cover("company", _company_cover)       # the share price as a range of hills
+register_cover("compare", _compare_cover)       # a slanted panel a company
+
+
 def cover_page(spec: dict) -> Any:
     """The document's cover: its kind's drawing (COVERS), else the plain one, also when the drawing has nothing to draw or fails."""
     draw_cover = COVERS.get(str((spec or {}).get("kind") or ""))

@@ -241,6 +241,38 @@ def _year_bars(ctx: Ctx):
                     "A bar a line of the year's profit and loss account, as filed, in the order the account runs.", min_h=2.8)
 
 
+def _coins(ctx: Ctx):
+    """deck241 (the owner, 25 Dec: the approved deck pictures): the year's sales as a hundred coins, coloured by where they went, with what
+    the middle one of its peers keeps. The deck's own picture, on a page of its own; the account's bridge stands on the page behind it.
+    None when the year has no such split (docs/per100: a loss, lines that do not add up)."""
+    from ....theme_engine.narrative.text import number_word
+    from .. import per100
+    m, sym, Y = ctx.model, ctx.sym, ctx.Y
+    split = per100.parts(m, Y)
+    if not split:
+        return None
+    fin, us = ctx.lender or ctx.insurer, m.header.region == "US"
+    coin = "dollar" if us else "rupee"
+    took = "of revenue it earned" if fin else "it billed"
+    meta = {"parts": [{"key": p["key"], "name": p["name"], "value": p["value"], "cell": cell(ctx, f"per100:{p['key']}@{Y}")} for p in split],
+            "sign": "$" if us else "₹", "deck_only": True,
+            "sub": [{"text": f"Each coin stands for one {coin} in a hundred of the "}, cell(ctx, f"st:sales@{Y}"), {"text": f" {took} in the year to {Y}."}],
+            "kept": [cell(ctx, f"st:profit@{Y}"), {"text": " of net profit in the year"}]}
+    own = [p for p in m.peers.members if usable(ctx, f"co:{p.symbol}:net_margin")]
+    if m.peers.enough and usable(ctx, "per100:peers") and len(own) >= 3:
+        meta["peer"] = [{"text": ("The middle one" if len(own) % 2 else "The middle") + " of its peers keeps "}, cell(ctx, "per100:peers")]
+        names = own if len(own) <= 8 else own[:6]
+        said: list[dict] = [{"text": f"The {number_word(len(own))} peers: " if len(own) <= 12 else "Among its peers: "}]
+        for i, p in enumerate(names):
+            said += [{"text": " and " if i == len(names) - 1 and len(names) == len(own) else ", "}] if i else []
+            said.append({"text": H.short_name(m, p.symbol), "name": p.symbol})
+        if len(names) < len(own):
+            said.append({"text": f" and {number_word(len(own) - len(names))} more" if len(own) - len(names) <= 12 else " and others"})
+        meta["peers"] = said + [{"text": "."}]
+    return S.visual("coins", "coins", "", meta, f"A hundred coins, one for each {coin} in a hundred of the year's {'revenue' if fin else 'sales'}: "
+                    "the colours say where each went, in the order of the list beside them.", min_h=4.4)
+
+
 def business(ctx: Ctx):
     m, sym, Y = ctx.model, ctx.sym, ctx.Y
     steps = _steps(ctx)
@@ -290,4 +322,12 @@ def business(ctx: Ctx):
                                     "status": text(p.status or "–")}) for i, p in enumerate(plans)]
         blocks.append(S.table("capex_plans", "Capex plans the company has stated", [S.col("what", "Plan"), S.col("timeline", "When"),
                                                                                     S.col("status", "Status")], prow, priority=3))
-    return section("business", "business", "The business and how it earns", H.business(m, sym, Y), blocks)
+    head = H.business(m, sym, Y)
+    coins = _coins(ctx)
+    if coins is not None and (kept := H.coins(m, sym, Y, ctx.lender or ctx.insurer)):
+        # the page behind the coins is the one this section was: its bridge, its own title, and everything under it; the web page keeps it
+        # as its only one
+        blocks[0] = blocks[0].model_copy(update={"meta": {**blocks[0].meta, **({"headline_spans": head} if head else {})}})
+        blocks.insert(0, coins.model_copy(update={"meta": {**coins.meta, "web_headline": head or [{"text": "The business and how it earns"}]}}))
+        head = kept
+    return section("business", "business", "The business and how it earns", head, blocks)

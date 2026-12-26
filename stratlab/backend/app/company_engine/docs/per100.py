@@ -1,0 +1,103 @@
+"""deck241: a year's sales in a hundred parts (the company deck's coins page: "Of every ₹100 TCS bills, it keeps ₹18.50").
+
+Worked out here and nowhere else, from the year's own filed lines: `parts(model, year)` splits sales into running costs, what wears out and
+interest, tax, and the net profit kept, each filed amount over filed sales. The split is given only when the filed lines add up to the
+filed profit before tax (or, for a US account, to the net profit), the year made a profit and no part is below nil; else there is none and
+the deck keeps the bridge it had. Other income is not a part of sales: it is taken off the running costs, and the part's name says so.
+
+Ids: "per100:<part>@<year label>" (a part), "per100:all@<year label>" (the hundred), "per100:peers" (the peers' median net margin: what
+the middle one of them keeps of a hundred)."""
+from __future__ import annotations
+
+from ...theme_engine.viz.waterfall import TOL
+from ..contracts import CompanyModel
+
+ALL = "all"
+TAX_NEAR = 1.0                  # points: how near the filed tax rate the step from profit before tax to net profit is to be called tax alone
+
+
+ROUNDING = 3.0                  # six lines each filed to the whole crore (or million) may miss their total by this much, half a unit a line
+SMALL = 0.0005                  # and never by more than this share of sales (a twentieth of a part in a hundred)
+
+
+def _adds(rest: float, lines: list[float], sales: float) -> bool:
+    """Whether filed lines add up to their filed total: within the bridge's own tolerance, or, when every line is filed as a whole number,
+    within what that rounding can leave (the live HDFCBANK, APOLLOHOSP and ULTRACEMCO: one crore out of a lakh crore)."""
+    whole = all(float(x).is_integer() for x in lines)
+    return abs(rest) <= TOL or (whole and abs(rest) <= min(ROUNDING, SMALL * sales))
+
+
+def _line(model: CompanyModel, line: str, year: str) -> float | None:
+    from . import refs as R
+    try:
+        r = R.resolve(model, f"st:{line}@{year}")
+    except R.UnknownRef:
+        return None
+    return float(r.value) if r.state == "ok" and isinstance(r.value, (int, float)) and not isinstance(r.value, bool) else None
+
+
+def _fin(model: CompanyModel) -> bool:
+    from .sections.base import INSURERS, LENDERS
+    fam = model.header.family or model.lens.family
+    return fam in LENDERS or fam in INSURERS
+
+
+def parts(model: CompanyModel, year: str) -> list[dict]:
+    """[{"key", "name", "value" (of a hundred of sales)}], the running costs first and the profit kept last; [] when there is no split."""
+    if not year:
+        return []
+    fin, us = _fin(model), model.header.region == "US"
+    v = {k: _line(model, k, year) for k in ("sales", "expenses", "ebitda", "other_income", "dep", "interest", "pbt", "profit", "after_ebitda")}
+    sales, profit = v["sales"], v["profit"]
+    if not sales or sales <= 0 or profit is None or profit <= 0:
+        return []
+    costs = v["expenses"]
+    if costs is None and v["ebitda"] is not None and not fin:          # the costs line is not stored: sales less the operating profit
+        costs = sales - v["ebitda"]
+    if costs is None:
+        return []
+    dep = v["dep"] or 0.0
+    if v["pbt"] is not None:
+        interest, other = v["interest"] or 0.0, v["other_income"] or 0.0
+        if not _adds(sales - costs + other - dep - interest - v["pbt"], [sales, costs, other, dep, interest, v["pbt"]], sales):
+            return []
+        tax = v["pbt"] - profit
+        name = "Running costs"
+        wear, wname = dep, "Wear of equipment"
+        if other > 0:
+            costs, name = costs - other, "Running costs, less other income"
+        elif other < 0:                                                # the other-income line holds a one-off loss
+            wear, wname = wear - other, "Wear of equipment, and one-offs"
+        out = [("costs", name, costs)]
+        if tax < 0:                                                    # a tax credit: it lowers the costs, and is named there
+            out[0] = ("costs", name + (" and a tax credit" if other > 0 else ", less a tax credit"), costs + tax)
+            tax = 0.0
+        if fin:
+            out += [("tax", _tax_name(model, year, v["pbt"], profit), tax), ("wear", wname, wear), ("interest", "Interest paid", interest)]
+        else:
+            both = "Wear of equipment, interest and one-offs" if other < 0 and interest else "Wear of equipment, and interest" if interest and wear \
+                else "Interest" if interest else wname
+            out += [("tax", _tax_name(model, year, v["pbt"], profit), tax), ("wear", both, wear + interest)]
+    elif us and not fin and v["after_ebitda"] is not None:
+        rest = v["after_ebitda"]
+        if not _adds(sales - costs - dep - rest - profit, [sales, costs, dep, rest, profit], sales):
+            return []
+        out = [("costs", "Running costs", costs), ("items", "Interest, tax and other items", rest), ("wear", "Wear of equipment", dep)]
+    else:
+        return []
+    out.append(("profit", "Profit kept", profit))
+    if any(x < 0 for _k, _n, x in out) or out[0][2] <= 0:
+        return []
+    return [{"key": k, "name": n, "value": x / sales * 100.0} for k, n, x in out if x / sales * 100.0 >= 0.005]
+
+
+def _tax_name(model: CompanyModel, year: str, pbt: float, profit: float) -> str:
+    """"Tax" when the step from profit before tax to net profit is the filed tax rate's; else it holds more than tax (a minority's share)."""
+    rate = _line(model, "tax_pct", year)
+    return "Tax" if rate is None or not pbt or abs((pbt - profit) / pbt * 100.0 - rate) <= TAX_NEAR else "Tax, and others' share of the profit"
+
+
+def value(model: CompanyModel, key: str, year: str) -> float | None:
+    if key == ALL:
+        return 100.0 if parts(model, year) else None
+    return next((p["value"] for p in parts(model, year) if p["key"] == key), None)

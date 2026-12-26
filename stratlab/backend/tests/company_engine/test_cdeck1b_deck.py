@@ -201,6 +201,10 @@ def test_s4_a_price_or_multiple_without_its_date_fails():
     assert advice.s4(js) == []
     peers = next(s for s in js["sections"] if s["kind"] == "peers")
     peers["headline_spans"] = [{"text": "The company and its peers"}]
+    # (changed on purpose, deck241: the title with the date is also the one of the peers' table, on the page behind the picture)
+    for b in peers["blocks"]:
+        b["meta"].pop("web_headline", None)
+        b["meta"].pop("headline_spans", None)
     got = advice.s4(js)
     assert [(f.code, f.severity, f.subject) for f in got] == [("S4", "P1", "company:peers")]
 

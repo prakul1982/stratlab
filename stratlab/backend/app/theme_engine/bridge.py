@@ -189,6 +189,21 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
                                      "value": num(x.get("value"), x.get("cell"))} for x in meta.get("steps") or []], m
     if kind == "treemap":               # design round 2: a segment mix with many segments
         return kind, [{"name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell"))} for x in meta.get("items") or []], m
+    if kind == "coins":                 # deck241: a hundred of sales in coins (viz/bold_company)
+        return kind, [{"key": x.get("key"), "name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell"))} for x in meta.get("parts") or []], \
+            {**m, **{k: txt(meta[k]) for k in ("sign", "sub", "kept", "peer", "peers") if meta.get(k)}}
+    if kind == "face_bars":             # deck241: a comparison's measures, a bar a company, each row its own scale
+        order = list(meta.get("order") or [])
+        return kind, [{"name": txt(x.get("name")), "cells": [num((c or {}).get("value"), c) for c in ((x.get("cells") or {}).get(s) for s in order)]}
+                      for x in meta.get("measures") or []], {**m, "names": [txt((meta.get("names") or {}).get(s)) for s in order], "sub": txt(meta.get("sub"))}
+    if kind == "scatter" and meta.get("circles"):
+        # deck241: the company and its peers as circles, the market value the circle's area
+        c = meta["circles"]
+        return "peer_circles", [{"name": txt(p.get("name")), "x": num(p.get("x"), (p.get("cells") or {}).get("x")),
+                                 "y": num(p.get("y"), (p.get("cells") or {}).get("y")), "size": p.get("size"), "me": bool(p.get("me"))}
+                                for p in meta.get("points") or []], \
+            {**m, "x_label": txt(c.get("x_label")), "y_label": txt(c.get("y_label")), "unit": c.get("unit") or "", "y_word": txt(c.get("y_word")),
+             "sub": txt(c.get("sub")), "missing": txt(c.get("missing"))}
     if kind == "scatter":
         # design round 1: where a part's largest companies stand (docs/sections/chain): each dot's two figures as the model prints them
         return "margin_growth", [{"name": txt(p.get("name")), "x": num(p.get("x"), (p.get("cells") or {}).get("x")),

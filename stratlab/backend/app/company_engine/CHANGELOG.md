@@ -3,6 +3,15 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## deck241 (the owner, 25 Dec, of the new deck pictures: "this is how the decks should be properly looking like this")
+
+- 2026-12-25: docspec 30. The company deck's cover draws its share price as a range of hills; its business section opens with the year's sales as a
+  hundred coins and its peers page with a circle a company, each with the figures it had on the page behind it. A comparison's cover is a slanted panel a
+  company, and its first page sets the measures face to face. Three derived ids are new: a part of a hundred of sales, the hundred, and what the peers'
+  median net margin keeps of it (docs/per100.py). The web pages keep the pictures they had.
+- 2026-12-25: layout 12. The three pictures are visual kinds of the theme engine's layout (viz/bold_company.py); a table may open the page behind its
+  section's picture.
+
 ## invest236 (an investor's report, 25 Dec)
 
 - 2026-12-25: docspec 29. A lender's growth stands in the column of the period it runs to, with the period it is on named; the dividend yield tile is of the
