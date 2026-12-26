@@ -71,7 +71,7 @@ def slim(row: dict) -> dict:
 def merge(old: list[dict], past: list[dict], perf: list[dict], today: date) -> list[dict]:
     """The history after a read: NSE's past issues (parsed by S.nse_past) by symbol, BSE's listed-issue table (S.bse_performance) joined
     by company name, and the stored rows kept with every fact a read did not give again. One row per issue, ids as the live list's."""
-    by_id = {r["id"]: dict(r) for r in old}
+    by_id = {r["id"]: dict(r) for r in I._keyed(old)}
     for p in past:
         if not p.get("listing"):
             continue
