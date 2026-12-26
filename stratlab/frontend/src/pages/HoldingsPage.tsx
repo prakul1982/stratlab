@@ -106,7 +106,7 @@ function HoldingsPageInner() {
   const [error, setError] = useState<string | null>(null);
   const [facts, setFacts] = useState<FactsReply | null>(null);
   const [history, setHistory] = useState<HoldHistory | null>(null), [noDays, setNoDays] = useState(false);
-  const [importing, setImporting] = useState(false), [adding, setAdding] = useState(false);      // the title row's two boxes
+  const [importing, setImporting] = useState(params.get("do") === "import"), [adding, setAdding] = useState(params.get("do") === "add");      // the title row's two boxes
   // MONEY-2: a file adds to what's held unless "Start again" is chosen, and that asks first, naming what it replaces
   const [mode, setMode] = useState<"replace" | "add">("add");
   const [replacing, setReplacing] = useState<File | null>(null);

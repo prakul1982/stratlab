@@ -62,7 +62,7 @@ const MineHome = page(FILES.mineHome, "MineHome");
 const GroupPage = page(FILES.navPages, "GroupPage");
 const FeaturesPage = page(FILES.navPages, "FeaturesPage");
 const InvestHome = page(FILES.spaceHomes, "InvestHome");
-const MoneyHome = page(FILES.spaceHomes, "MoneyHome");
+const MoneyHome = page(FILES.moneyHome, "MoneyHome");
 const NotebooksHome = page(FILES.home, "NotebooksHome");
 const NewNotebook = page(FILES.home, "NewNotebook");
 // signed in but not allowed (Admin for someone else) and Help; the pages for a visitor are in visitor/VisitorApp.tsx

@@ -133,11 +133,12 @@ test("LIVE1C-038, LIVE1C-039: the email list says what StratLab does not send; t
 });
 
 test("LIVE1C-050, LIVE1C-051: Money home's figures never break inside their digits; four or more are two across; the audit fact is folded", () => {
+  // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const css = read("src/styles.css");
   assert.match(css, /\.money-panels \.k-stat-v \{ font-size: clamp\(20px, 1\.7vw, 28px\); white-space: nowrap; overflow-wrap: normal; \}/);
   assert.match(css, /\.money-panels \.k-stats:has\(> \.k-stat:nth-child\(4\)\) \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   assert.match(css, /\.money-panels \.k-stats \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}\n  \.money-panels \.k-stats > \.k-stat:last-child:nth-child\(odd\)/);
-  assert.match(read("src/pages/SpaceHomes.tsx"), /<Disclosure summary="Tax audit \(section 44AB\)" testId="tax-audit">/);
+  assert.match(read("src/pages/MoneyHome.tsx"), /<Disclosure summary="Tax audit \(section 44AB\)" testId="tax-audit">/);
 });
 
 test("LIVE1C-055: the Money space's main button says Update holdings once there are holdings", async () => {

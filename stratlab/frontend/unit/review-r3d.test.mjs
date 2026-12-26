@@ -12,13 +12,14 @@ const { netWorthDelta } = await import("../src/lib/networth.ts");
 const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 
 test("the Money home asks for tradebooks only when the tax report has nothing to work from", () => {
+  // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   assert.equal(taxHasData({ trades: 0 }), false);
   assert.equal(taxHasData({ trades: 0, business_lines: 0, mf: { count: 0 }, us_trades: 0 }), false);
   assert.equal(taxHasData({ trades: 3 }), true);
   assert.equal(taxHasData({ trades: 0, business_lines: 12 }), true);
   assert.equal(taxHasData({ trades: 0, mf: { count: 2 } }), true);
   assert.equal(taxHasData({ trades: 0, us_trades: 1 }), true);
-  const home = read("pages/SpaceHomes.tsx");
+  const home = read("pages/MoneyHome.tsx");
   assert.match(home, /!taxHasData\(t\)/);
   assert.doesNotMatch(home, /: !t\.trades \?/);
 });
@@ -34,7 +35,8 @@ test("My space net worth uses the Net worth page's change and leaves partial sna
 });
 
 test("the cards that show Today name the stocks with no buy price, as My Holdings does", () => {
+  // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   assert.match(read("pages/MineHome.tsx"), /h\.totals\.no_cost &&[^\n]*Not in these totals: \{h\.totals\.no_cost\.symbols\.join[^\n]*except Today/);
-  assert.match(read("pages/SpaceHomes.tsx"), /h\.totals\.no_cost &&[^\n]*except Today/);
+  assert.match(read("pages/MoneyHome.tsx"), /h\.totals\.no_cost &&[^\n]*except Today/);
   assert.match(read("pages/HoldingsPage.tsx"), /Not in these totals: \{t\.no_cost\.symbols\.join[^\n]*\n?[^\n]*except Today/);
 });

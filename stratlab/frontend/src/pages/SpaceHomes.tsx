@@ -1,5 +1,4 @@
-import { NoBreak } from "../components/NoBreak";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { DOT_COLS, TradeHero, useRuleDots } from "../components/TradeHero";
 import { api } from "../lib/api";
@@ -7,18 +6,15 @@ import { vixChange, type VixQuote } from "../lib/vix";
 import { useApp } from "../lib/app";
 import { companiesPref } from "../lib/companyScope";
 import { useMarketRefresh } from "../lib/marketLive";
-import { ago, fmtDate, istToday, money, pct, signCls } from "../lib/format";
-import { uploadedLine } from "../lib/journalTax";
+import { ago, fmtDate, istToday, money, signCls } from "../lib/format";
 import { homeOf, startView } from "../lib/spaces";
 import { homeRegion } from "../lib/homeMarket";
-import { usTodayNote } from "../lib/marketHours";
-import { pnlLabel, priceNote, type Closes } from "../lib/holdingsEdit";
 import { comingMarketEvents, evWhen, istHm, useEventsRead, type EventsView } from "../lib/marketEvents";
 import { useWatchlist, REGION_NAME, type Region } from "../lib/research";
 import type { LiveRow } from "../lib/types";
 import { unreadLine, unreadSymbols } from "../lib/filingsText";
-import { AsOf, Loading, PanelSkel, VerdictBadge } from "../components/ui";
-import { ErrorState, Card, CardHead, DataTable, Disclosure, EmptyState, FigureTable, PageHeader, Seg, Signed, ScrollList } from "../components/kit";
+import { Loading, PanelSkel, VerdictBadge } from "../components/ui";
+import { ErrorState, Card, CardHead, DataTable, Seg, ScrollList } from "../components/kit";
 import { addDaysIso } from "../lib/mine";
 import { TYPE_NAME, myStockRows, type ActionIn, type CalRow, type ResultIn } from "../lib/calendarRows";
 import { calHref } from "../lib/calendarShow";
@@ -33,7 +29,6 @@ import { Book, Calendar, Compass, Layers, Library, Pulse, Search } from "../comp
 // (from the small rows module, not the Research page: LIVE13B-004, the homes' file downloaded every Research page for this one line)
 import { resultDay } from "../lib/resultDay";
 import type { ResultRow } from "./ResultsPage";
-import { fyLabel, fyLink, movedYearNote, openFy, taxHasData, yearHasTrades } from "../lib/fy";
 import { investStrip, withRegion } from "../lib/investUi";
 import { notRunning } from "../lib/tradeUi";
 import { nextExpiry } from "../lib/expiry";
@@ -56,11 +51,6 @@ export function SpaceHome() {
 /** The launch offer and the new-account checklist, right under every space home's heading. */
 function Top({ onSteps, compact }: { onSteps?: (shown: boolean) => void; compact?: boolean }) {
   return <><PromoCountdown /><FirstSteps onShown={onSteps} compact={compact} /></>;
-}
-
-/** A space home's heading: the space's name, one question or title, one line under it. */
-function Head({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
-  return <PageHeader eyebrow={eyebrow} title={title} lede={children} />;
 }
 
 /** One tool on a space's strip. `status`: a live line (e.g. "2 running"); null while it loads (a placeholder of the
@@ -526,185 +516,8 @@ function RedFlags({ region }: { region: Region }) {
   );
 }
 
-/* ---------- Money: what you own ---------- */
-type Totals = { value: number; invested: number; pnl: number | null; pnl_pct: number | null; day: number | null; day_pct: number | null; count: number; priced?: number;
-  pnl_partial?: { priced: number; lines: number } | null;
-  no_cost?: { count: number; symbols: string[]; value: number } | null; other_session?: string[]; session?: string | null };
-type Holdings = { rows: { value: number | null; market?: string }[]; totals: Totals; prices?: boolean; closes?: Closes; us?: (Totals & { in_total: boolean }) | null; usd_inr?: number | null; updated_at: string | null; prices_at?: string | null };
-type TaxYear = { fy: number; label: string; count: number; intraday: { count: number }; business: { segments: unknown[] }; units?: unknown; tax_with_cess: number; stcg: { net: number }; ltcg: { net: number }; exemption: { left: number };
-  total?: { available: boolean; total?: number; income?: { business?: number; intraday?: number } }; audit?: string | null };
-type Tax = { years: TaxYear[]; current_fy: number; updated_at: string | null; last_trade?: string | null; prices_at: string | null; trades: number; business_lines?: number; mf?: { count: number } | null; us_trades?: number };
-
-
-/** LIVE16B-004: a Money home card's body keeps the height it had last time on this device (a phone or a wider screen) while its figures
- * load, so the card under it does not jump when they arrive (phone CLS 0.048: My Holdings grew ~120 px at 6.6 s and pushed the tax card).
- * Per-viewer convenience only (browser storage): with none kept, the placeholder's own height, as before. */
-function useKeptHeight(key: string, ready: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-  const k = `stratlab.h.${key}.${typeof window !== "undefined" && window.innerWidth < 720 ? "p" : "w"}`;
-  const [kept] = useState(() => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } });
-  useEffect(() => {
-    if (!ready || !ref.current) return;
-    try { localStorage.setItem(k, String(Math.round(ref.current.getBoundingClientRect().height))); } catch { /* storage off */ }
-  }, [ready, k]);
-  return { ref, style: !ready && kept ? { height: kept, overflow: "hidden" as const } : undefined };
-}
-
-/** This financial year in India (April to March), as the tax card's title before its years have loaded: the same width as the year it then
- * shows, so the title never re-wraps (LIVE16B-004: "Tax this year" turned into "Tax, FY 2026-" / "27"). */
-const thisFy = (): number => { const d = istToday(); const y = Number(d.slice(0, 4)), m = Number(d.slice(5, 7)); return m >= 4 ? y : y - 1; };
-const taxTitle = (fy: number) => <>Tax, <span className="nowrap">{fyLabel(fy)}</span></>;
-
-export function MoneyHome() {
-  return (
-    <div className="space-home">
-      <Head eyebrow="Money · seen only by you" title="Your money">
-        What you own and what it means at tax time, from your own files. Facts and arithmetic.
-      </Head>
-      {/* DG-051: the first-steps list is about trading (a backtest, paper trading, a deep dive), so Money home leaves it to Home */}
-      <PromoCountdown />
-      {/* CK-2: each card its own height, notes directly under its figures: the tax card's explanation is behind its (i), so the two end near each other
-          without one being stretched into a blank band (RC2B-040 had stretched them) */}
-      <div className="grid2 space-panels money-panels">
-        <HoldingsSummary />
-        <TaxSummary />
-      </div>
-      <MoneyComing />
-    </div>
-  );
-}
-
 /** Every home's "Coming up" card ends its head with the way to the whole Calendar, on that home's own filter (cal94); the same size as
  *  the other cards' head links on the page (ui100: it alone was small beside "At a glance →", "Tax report →"). */
 export function SeeCalendar({ to }: { to: string }) {
   return <Link to={to} className="link" data-testid="see-calendar">See calendar →</Link>;
-}
-
-type MoneyDates = { events: { id: string; date: string; title: string; cat: string; detail: string }[] };
-
-/** Money home's "Coming up" (cal94): the person's next tax, EMI, maturity and premium dates from the money calendar, and the Calendar
- * on their money dates. Nothing dated in the next 60 days says so in a line, with the way to add one. */
-function MoneyComing() {
-  const [v, setV] = useState<MoneyDates | null | "error">(null);
-  useEffect(() => {
-    const today = istToday();
-    api<MoneyDates>(`/money/calendar?start=${today}&end=${addDaysIso(today, 60)}&cats=tax,money,custom`).then(setV).catch(() => setV("error"));
-  }, []);
-  const next = v && v !== "error" ? v.events.filter((e) => e.date >= istToday()).slice(0, 5) : [];
-  return (
-    <Card testId="money-coming" label="Coming up">
-      <CardHead title="Coming up" actions={<SeeCalendar to="/money/calendar" />} />
-      {v === null ? <PanelSkel label="Reading your money dates" lines={2} />
-        : v === "error" ? <p className="small muted">Your money dates couldn't be read just now. <Link className="link" to="/money/calendar">Try the Calendar</Link>.</p>
-        : !next.length ? <EmptyState title="Nothing dated yet" action={{ label: "Open the calendar", to: "/money/calendar" }}>Nothing in the next 60 days. Tax due dates show here, and the dates you add: an FD maturing, an EMI, a premium.</EmptyState>
-        : (
-          // three columns: each row stacks on a phone, so its detail is never off the edge (ui-lint R18)
-          <DataTable label="Coming up" rows={next} rowKey={(e) => e.id} stack
-            columns={[{ key: "d", header: "Date", cell: (e) => <span className="nowrap">{fmtDate(e.date, { weekday: true, year: false })}</span> },
-              { key: "e", header: "What", rowHeader: true, wrap: true, cell: (e) => e.title },
-              { key: "x", header: "Detail", wrap: true, cell: (e) => e.detail || <span className="k-muted">–</span> }]} />
-        )}
-    </Card>
-  );
-}
-
-/** Why the gain or loss is missing: the prices not in yet (the feed off at a weekend), or no buy prices in the file. The
- * buy prices were there and the tile sent people to fix their file (DI-007). */
-export function gainMissing(t: { count: number; priced?: number; no_cost?: { count: number } | null }): string {
-  const noCost = t.no_cost?.count ?? 0;
-  if (t.priced === 0 && noCost < t.count) return "Needs today's prices, not in yet";
-  return "Needs the buy prices";
-}
-
-function HoldingsSummary() {
-  const [h, setH] = useState<Holdings | null | "error">(null);
-  const { markets } = useApp();
-  useEffect(() => { api<Holdings>("/holdings").then(setH).catch(() => setH("error")); }, []);
-  // value, gain or loss and Today again each minute while the stocks' markets trade; the tax card beside it is not read again (LIVE-1)
-  useMarketRefresh(["IN", "US"], () => { api<Holdings>("/holdings").then(setH).catch(() => undefined); }, h !== null && h !== "error" && h.rows.length > 0);
-  const usNote = h && h !== "error" ? usTodayNote(markets, h.us, h.usd_inr) : null;
-  const kept = useKeptHeight("money-holdings", h !== null);
-  return (
-    <Panel title="My Holdings" right={<Link to="/holdings" className="link" data-money="/holdings">Open My Holdings →</Link>}>
-      <div ref={kept.ref} style={kept.style}>
-      {h === null ? <PanelSkel figs label="Adding up your holdings" />
-        : h === "error" ? <p className="small muted">Your holdings couldn't be opened just now. <Link className="link" to="/holdings">Try the page</Link>.</p>
-        : !h.rows.length ? (
-          <div className="k-stack start">
-            <p className="small muted">No holdings yet. Bring the holdings file your broker gives you, or add stocks by hand.</p>
-            <Link to="/holdings" className="btn sm">Add your holdings</Link>
-          </div>
-        ) : (
-          <div className="k-stack" data-testid="holdings-summary">
-            {(() => {
-              const n = h.totals.count - (h.totals.no_cost?.count ?? 0);   // the lines the value is of
-              const gone = h.totals.pnl == null;
-              return (
-                <FigureTable label="My Holdings totals" header="Holdings" valueHeader="Now" noteHeader="Change" rows={[
-                  { key: "value", label: `Value · ${n} stock${n === 1 ? "" : "s"}`, value: money(h.totals.value, "INR") },
-                  // DG-050: of the lines with a price only, said so, as My Holdings says it (DG-001)
-                  { key: "pnl", label: pnlLabel("Gain or loss", h.totals.pnl_partial), tone: signCls(h.totals.pnl), value: gone ? <span className="k-muted">{gainMissing(h.totals)}</span> : money(h.totals.pnl!, "INR"),
-                    note: h.totals.pnl_pct != null ? <Signed value={h.totals.pnl_pct}>{pct(h.totals.pnl_pct)}</Signed> : undefined },
-                  // "Today" only of today's session: the session the change belongs to is named when it is an earlier day (R41A)
-                  ...(h.totals.day != null ? [{ key: "day", label: h.totals.session && h.totals.session < istToday() ? "Last session" : "Today", tone: signCls(h.totals.day), value: money(h.totals.day, "INR") }] : []),
-                  ...(h.us && h.us.count > 0 ? [{ key: "us", label: "US stocks", value: money(h.us.value, "USD"),
-                    note: h.us.in_total && h.usd_inr ? `at ₹${h.usd_inr.toFixed(2)} a dollar` : undefined }] : []),
-                ]} />);
-            })()}
-            {/* the same lines as My Holdings: one with a price but no buy price is named, not half counted (R5O-004) */}
-            {h.totals.no_cost && <p className="small muted">Not in these totals: {h.totals.no_cost.symbols.join(", ")} ({h.totals.no_cost.count === 1 ? "no buy price" : "no buy prices"}), except Today, which includes {h.totals.no_cost.count === 1 ? "its" : "their"} change.</p>}
-            {(() => { const n = priceNote(h.prices ?? true, h.closes, h.rows, (d) => fmtDate(d, { weekday: true, year: false })); return n && <p className="small muted" data-testid="holdings-prices">{n}{h.totals.pnl_partial ? " The gain or loss is of the lines with a price." : ""}</p>; })()}
-            {usNote && <p className="small muted" data-testid="us-today"><NoBreak text={usNote} /></p>}
-            {(h.totals.other_session?.length ?? 0) > 0 && <p className="small muted">Today leaves out {h.totals.other_session!.join(", ")}: {h.totals.other_session!.length === 1 ? "its" : "their"} last change is from an earlier session.</p>}
-            <AsOf parts={[["Prices", h.prices_at], ["Holdings", h.updated_at]]} />
-          </div>
-        )}
-      </div>
-    </Panel>
-  );
-}
-
-function TaxSummary() {
-  const [t, setT] = useState<Tax | null | "error">(null);
-  useEffect(() => { api<Tax>("/tax").then(setT).catch(() => setT("error")); }, []);
-  // the Money pages' one rule for the year (lib/fy openFy): the one being filed now, or the latest
-  // year with sales when that has none (said in one line); the link to the tax report carries the year shown
-  const ok = t && t !== "error" ? t : null;
-  const open = ok ? openFy(ok.years.map((x) => x.fy), ok.current_fy, (fy) => ok.years.some((x) => x.fy === fy && yearHasTrades(x))) : null;
-  const year = ok && open ? ok.years.find((y) => y.fy === open.fy) ?? null : null;
-  // CK-2 (R1/R13): what the estimate assumes is behind the card's (i), not a three-line paragraph that made this card taller than My Holdings beside it
-  const kept = useKeptHeight("money-tax", t !== null);
-  const how = year?.total?.available ? "As the tax report works it out: the trades and other income in your files, at that year's slab and special rates, with surcharge and 4% cess." : "Assumes only the sales in the tradebooks you uploaded, matched first in, first out, at that year's rates after set-off and the yearly long-term exemption, with 4% cess and before any surcharge.";
-  return (
-    <Panel title={taxTitle(year ? year.fy : thisFy())} info={how} right={<Link to={year ? fyLink("/tax-report", year.fy) : "/tax-report"} className="link" data-money="/tax-report">Tax report →</Link>}>
-      <div ref={kept.ref} style={kept.style}>
-      {t === null ? <PanelSkel figs label="Working out this year's gains" />
-        : t === "error" ? <p className="small muted">The tax report couldn't be opened just now. <Link className="link" to="/tax-report">Try the page</Link>.</p>
-        : !taxHasData(t) ? (
-          <div className="k-stack start">
-            <p className="small muted">Upload your broker's tradebooks to see each financial year's capital gains and the tax on them.</p>
-            <Link to="/tax-report" className="btn sm">Add your tradebooks</Link>
-          </div>
-        ) : (
-          <div className="k-stack" data-testid="tax-summary">
-            <FigureTable label="Tax estimate" header="Tax" valueHeader="Amount" noteHeader={null} rows={[
-              // the tax report's own total (capital gains, F&O and intraday business income, slab, surcharge and cess), so the
-              // two pages agree; the capital gains part alone said ₹0 beside a report of ₹77,61,298
-              { key: "total", label: "Total tax estimate", value: money(year?.total?.available ? year.total.total ?? 0 : year?.tax_with_cess ?? 0, "INR") },
-              // where the tax comes from: the F&O and intraday income beside the gains (R6O-014: ₹77,61,298 beside −₹59 and ₹0)
-              ...(year?.total?.income?.business ? [{ key: "biz", label: "F&O and other business income", tone: signCls(year.total.income.business), value: money(year.total.income.business, "INR") }] : []),
-              ...(year?.total?.income?.intraday ? [{ key: "intra", label: "Intraday income", tone: signCls(year.total.income.intraday), value: money(year.total.income.intraday, "INR") }] : []),
-              { key: "stcg", label: "Short-term gains", tone: signCls(year?.stcg.net), value: money(year?.stcg.net ?? 0, "INR") },
-              { key: "ltcg", label: "Long-term gains", tone: signCls(year?.ltcg.net), value: money(year?.ltcg.net ?? 0, "INR") },
-            ]} />
-            {/* the tax audit fact (turnover, the report's date, the penalty) is seven lines: behind a fold, so this card is not twice My Holdings' height (LIVE1C-051) */}
-            {year?.audit && <Disclosure summary="Tax audit (section 44AB)" testId="tax-audit"><p className="small">{year.audit}</p></Disclosure>}
-            <p className="tiny muted">{year?.count ? `${year.count} sale${year.count === 1 ? "" : "s"} in ${year.label}.` : `No sales in ${year?.label ?? "this year"}.`}{year && open?.from != null ? ` ${movedYearNote(open.from, year.fy, ok!.current_fy, "sales")}` : ""}{year && open?.from == null && year.fy === ok!.current_fy - 1 ? ` ${year.label} is the year being filed.` : ""} An estimate to check with your CA.</p>
-            {(t.updated_at || t.last_trade) && <p className="tiny muted" data-testid="tax-uploaded">{uploadedLine(t.updated_at, t.last_trade, (iso) => fmtDate(iso, { tz: "Asia/Kolkata" }))}</p>}
-            {/* no "Prices as of": nothing on this card is at today's price, only sales already made (R66-008) */}
-          </div>
-        )}
-      </div>
-    </Panel>
-  );
 }

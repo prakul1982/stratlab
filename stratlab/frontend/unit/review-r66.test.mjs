@@ -26,10 +26,11 @@ test("R66-006, R66-007: the chain card's note isn't the page's again; an expired
 });
 
 test("R66-002, R66-008, R66-009: a slow rotation says so; the Money tax card has no price stamp; short chip rows wrap", () => {
+  // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const scans = read("src/pages/ResearchScans.tsx");
   assert.match(scans, /const ROTATION_SLOW_MS = 6000;/);
   assert.match(scans, /data-testid="rotation-slow">Still working: the first look after the close/);
   assert.match(scans, /<ChipBar label="Scan rule sets" wrap /);
   assert.match(read("src/pages/trade/FoChangesPage.tsx"), /<ChipBar label="Kind of change" wrap /);
-  assert.doesNotMatch(read("src/pages/SpaceHomes.tsx"), /<AsOf parts=\{\[\["Prices", t\.prices_at\]\]\} \/>/);
+  assert.doesNotMatch(read("src/pages/MoneyHome.tsx"), /<AsOf parts=\{\[\["Prices", t\.prices_at\]\]\} \/>/);
 });

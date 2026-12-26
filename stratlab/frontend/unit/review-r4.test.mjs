@@ -44,7 +44,8 @@ test("the Money home card and the tax report call the same years empty (R4-007)"
 });
 
 test("every Money and tax page opens its year through openFy, and links carry the year (R4-007)", () => {
-  for (const f of ["pages/TaxReportPage.tsx", "pages/money/TaxToolsPage.tsx", "pages/money/ItrExportPage.tsx", "pages/money/UsTaxPage.tsx", "pages/money/MutualFundsPage.tsx", "pages/SpaceHomes.tsx"]) {
+  // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
+  for (const f of ["pages/TaxReportPage.tsx", "pages/money/TaxToolsPage.tsx", "pages/money/ItrExportPage.tsx", "pages/money/UsTaxPage.tsx", "pages/money/MutualFundsPage.tsx", "pages/MoneyHome.tsx"]) {
     const s = read(f);
     assert.match(s, /movedYearNote|openFy/, `${f} doesn't use the shared rule`);
     assert.doesNotMatch(s, /\bpickFy\(/, `${f} opens on a year by its own rule`);
@@ -52,7 +53,7 @@ test("every Money and tax page opens its year through openFy, and links carry th
   for (const f of ["pages/TaxReportPage.tsx", "pages/money/TaxToolsPage.tsx", "pages/money/UsTaxPage.tsx", "pages/money/MutualFundsPage.tsx"]) assert.match(read(f), /useAskedFy\(\)/, `${f} ignores ?fy=`);
   assert.match(read("pages/money/ItrExportPage.tsx"), /useAskedFy\(\)/);
   assert.match(read("components/HoldingsActions.tsx"), /fyLink\("\/money\/tax-tools", y\.fy\)[^]*as in tax tools/, "'as in tax tools' is a link that carries its year");
-  assert.match(read("pages/SpaceHomes.tsx"), /fyLink\("\/tax-report", year\.fy\)/, "the Money home card's link carries its year");
+  assert.match(read("pages/MoneyHome.tsx"), /fyLink\("\/tax-report", year\.fy\)/, "the Money home card's link carries its year");
 });
 
 test("every public page has a tab title of its own, and a page nothing is at says so (R4-017)", () => {

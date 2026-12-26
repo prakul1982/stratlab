@@ -101,12 +101,13 @@ test("LIVE7B-016: Next and Monthly are one choice when they are the same contrac
 });
 
 test("LIVE7B-018: the year a Money page opens on says what it is", async () => {
+  // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const { fyRole } = await import("../src/lib/fy.ts");
   assert.equal(fyRole(2026, 2026), "this year");
   assert.equal(fyRole(2025, 2026), "being filed");
   assert.equal(fyRole(2024, 2026), "");
   assert.match(read("src/pages/money/TaxToolsPage.tsx"), /fyRole\(x\.fy, current\) \? ` \(\$\{fyRole\(x\.fy, current\)\}\)` : ""/);
-  assert.match(read("src/pages/SpaceHomes.tsx"), /\$\{year\.label\} is the year being filed\./);
+  assert.match(read("src/pages/MoneyHome.tsx"), /\$\{year\.label\} is the year being filed\./);
 });
 
 test("LIVE7B-019: an upload's day is India's day wherever it is read", async () => {

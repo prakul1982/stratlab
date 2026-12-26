@@ -106,7 +106,8 @@ test("DI-006: the layout is kept on the account", () => {
 });
 
 test("DI-007: the holdings tile says the prices are missing when the buy prices are there", () => {
-  const src = read("src/pages/SpaceHomes.tsx");
+  // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
+  const src = read("src/pages/MoneyHome.tsx");
   assert.match(src, /if \(t\.priced === 0 && noCost < t\.count\) return "Needs today's prices, not in yet";/);
   assert.match(src, /<span className="k-muted">\{gainMissing\(h\.totals\)\}<\/span>/);          // in the totals table the gain's cell says why it is missing (RES-1)
 });

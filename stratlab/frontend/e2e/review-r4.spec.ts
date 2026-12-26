@@ -66,7 +66,7 @@ test("R4-007: the year follows one rule, and 'as in tax tools' lands on the same
 });
 
 test("R4-007: the owner's year being filed has no sales, so the tax card and the report say so and agree", async ({ page }) => {
-  const errors = await open(page, "/money");
+  const errors = await open(page, "/money?open=tax");          // (changed on purpose, Release 246, the calm rule: the picture leads and the two tables are rows under it)
   const card = page.getByTestId("tax-summary");
   await expect(card).toContainText("No sales in FY 2025-26, the year being filed, so this is FY 2024-25, the latest year with sales.", { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Tax, FY 2024-25" })).toBeVisible();

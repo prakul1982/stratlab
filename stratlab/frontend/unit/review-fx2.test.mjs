@@ -39,7 +39,7 @@ test("RC2B-002: no Money page opens on a year another page remembered", async ()
   assert.doesNotMatch(fy, /localStorage|savedFy|rememberFy/);
   assert.doesNotMatch(read("src/lib/useFy.ts"), /rememberFy|useEffect/);
   for (const f of ["src/pages/TaxReportPage.tsx", "src/pages/money/TaxToolsPage.tsx", "src/pages/money/ItrExportPage.tsx", "src/pages/money/UsTaxPage.tsx",
-    "src/pages/money/MutualFundsPage.tsx", "src/pages/SpaceHomes.tsx"]) assert.doesNotMatch(read(f), /rememberFy|savedFy/, f);
+    "src/pages/money/MutualFundsPage.tsx", "src/pages/MoneyHome.tsx"]) assert.doesNotMatch(read(f), /rememberFy|savedFy/, f);
   const { pickFy, openFy } = await import("../src/lib/fy.ts");
   const years = [2026, 2025, 2024];
   // 26 Oct 2026: the tax is in FY 2025-26 (the year being filed); FY 2024-25 was picked elsewhere and is not carried here
@@ -123,7 +123,8 @@ test("RC2B-024: the floating rate bond is a row of the small savings table", () 
 });
 
 test("RC2B-040, RC2B-041, RC2B-043, RC2B-044: the cards of Money home and the calendar end together, and the add forms use the row", () => {
-  assert.match(read("src/pages/SpaceHomes.tsx"), /className="grid2 space-panels money-panels">\s*<HoldingsSummary \/>/);
+  // (changed on purpose, Release 246: the two are halves of one picture card, so they end together)
+  assert.match(read("src/pages/MoneyHome.tsx"), /className="viz-sides even">\{r\.map/);
   const css = read("src/styles.css");
   assert.match(css, /\.mc-grid \{ align-items: stretch; \}/);
   assert.match(css, /\.us-add > \.k-form \{ grid-template-columns: repeat\(6, minmax\(0, 1fr\)\); \}/);

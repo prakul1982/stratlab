@@ -238,7 +238,8 @@ test("space homes: Trade with Options first, Invest at a glance, Money with hold
   await expect(page.locator(".panel-skel")).toHaveCount(0, { timeout: 30_000 });
   await sane(page, errors, phone);
 
-  await page.goto("/money");
+  // (changed on purpose, Release 246, the calm rule: the picture leads and the two tables are rows under it)
+  await page.goto("/money?open=holdings,tax,made");
   await expect(page.getByRole("heading", { name: "Your money" })).toBeVisible({ timeout: 30_000 });
   const holdings = page.getByTestId("holdings-summary");
   await expect(holdings).toContainText(/Value · \d+ stocks/, { timeout: 30_000 });
@@ -249,10 +250,8 @@ test("space homes: Trade with Options first, Invest at a glance, Money with hold
   await expect(page.getByRole("heading", { name: /^Tax, FY ?\d{4}/ })).toBeVisible({ timeout: 30_000 });
   await expect(tax).toContainText("Total tax estimate");
   await expect(tax).toContainText("An estimate to check with your CA.");
-  // every estimate says what it assumes: behind the card's (i), not a three-line paragraph that made it taller than My Holdings (CK-2)
-  await page.getByRole("button", { name: /^About Tax/ }).click();
-  await expect(page.getByRole("note")).toContainText(/As the tax report works it out|Assumes only the sales in the tradebooks you uploaded/);
-  await page.keyboard.press("Escape");
+  // every estimate says what it assumes: in "How these figures are made" (changed on purpose, Release 246: it was behind the card's own (i))
+  await expect(page.getByTestId("behind")).toContainText(/as the tax report works it out|assumes only the sales in the tradebooks you uploaded/);
   // no "Prices as of" stamp: the tax total is worked out from the tradebooks' sales, not today's prices (R66)
   await expect(tax.locator(".as-of")).toHaveCount(0);
   // (updated on purpose, LIVE7B-014: the table of every other Money tool repeated the side menu's Money entries; the home is its two
