@@ -374,6 +374,12 @@ Admin, the remaining pages, decks (deck241company + deck241theme), then the numb
 Reviewed 26 Dec, 7:15 am IST: deck241company's gate changes (L6 lets a table open the page behind its own section's picture; P1 reads what is missing from the deck's shared blocks;
 N3 reads a block's page title whole) are narrow and its moved tests guard the same faults. It merges together with deck241theme, not before.
 
+**Release 242, first morning (26 Dec, 7:57 am IST):** small savings, EPF, FINRA fee, tax news, SEBI circulars, PPF, SEC fee, NSE lots all read; BSE's notice list refuses our
+server too (403), so its row stays an error until another way is found. Memory 0.97 GB an hour after the start.
+
+**Release 243 (PR 599, claude/ipo-names-243):** an IPO SEBI's list names a little differently was a second, empty row and a false Check mailed to the owner. When web241b's IPO page
+is resumed: its counts must be read after this (3 "filed" rows fewer).
+
 **Release 240 (26 Dec, about 3:20 am IST):** draft PR 597, on its own branch (`cat /tmp/b240`, `claude/release-240-...`), because the shared branch holds the 241 work.
 Phone lists, no default stop, and "Alert me" on a notebook's own rules (`backend/app/rule_alerts.py`, `components/RuleAlertButton.tsx`). Pictures of
 the alert box were sent to the owner; it stays a draft until his yes, then mark it ready (it merges itself when green) and check it live. `rel240` is merged
