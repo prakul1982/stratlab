@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow, rowCount } from "./calm-kit";
 
 // Lane admin100 (owner, 27 Nov: "errors in Admin", twice): Overview's Needs your attention holds only what the owner fixes by hand
 // (Release 93), what StratLab handles itself is listed apart under "nothing for you to do", every outside source has a row with its last
@@ -29,9 +30,10 @@ test("admin100 Home: only the owner's fixes need attention; the rest is apart; e
   const todo = (await card.getByRole("listitem").allInnerTexts()).join("\n");
   expect(todo).not.toMatch(/data feeds? on Check|server errors? since the last restart|Live price feed:/);
   const apart = page.getByTestId("self-fixing");
-  await expect(apart).toBeVisible();
-  await expect(apart).toContainText(/Being handled by itself\s*\d+\s*nothing for you to do/);
-  await apart.getByRole("button", { expanded: false }).click();
+  await openRow(page, "handled");
+  await expect(apart).toHaveAccessibleName("Being handled by itself");
+  await expect(apart).toContainText("Nothing for you to do");
+  await expect(rowCount(page, "handled")).toHaveText(/^\d+$/);
   await expect(apart.getByRole("list", { name: "Handled by StratLab" })).toContainText(/data feeds? on Check/);
   // the menu's count is the owner's items only
   const items = await card.getByRole("listitem").count();

@@ -114,7 +114,7 @@ test("MO-4b: Positioning's cash and put-call cards are one under the other, with
   // (Release 241: each is a row of the page's closed tables; between the two open ones there is the second's own name and nothing else)
   const rows = await page.evaluate(() => ["pos-cash", "pos-pcr"].map((id) => { const r = document.getElementById(id)!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
   expect(rows[1].top - rows[0].bottom, "one row right under the other").toBeLessThan(2);
-  const head = (await page.locator("#pos-pcr .behind-row").boundingBox())!;
+  const head = (await page.locator("#pos-pcr .behind-bar").boundingBox())!;
   expect(c.y - (a.y + a.height) - head.height, "one gap between them, no dead space").toBeLessThan(48);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);

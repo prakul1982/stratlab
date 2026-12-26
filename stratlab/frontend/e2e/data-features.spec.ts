@@ -219,7 +219,7 @@ test("US corporate actions: every company's dividends and splits for the last fo
   const errors = await open(page, "/research/corporate-actions?region=US&scope=all", "How these figures are made", user(info));
   const fold = page.getByTestId("behind-gone");
   await openRow(page, "gone");
-  await expect(fold).toContainText("Last four weeks");
+  await expect(fold).toHaveAccessibleName("Last four weeks");
   await expect(fold).toContainText("MSFT");
   await expect(fold).toContainText("Dividend");
   await expect(fold).toContainText(/\$\d+\.\d+/);                 // a dividend's amount, in its own column

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRow } from "./calm-kit";
+import { openAll, openRow } from "./calm-kit";
 
 // IPOs (Invest → IPOs): India's and the US's issues in the fake world (tests/fake_ipo.py seed: the real exchange pages' terms and bids
 // and two real offer documents' facts, dated around today). The lists and their tabs per market, an open issue's bids, an issue's
@@ -73,7 +73,7 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
   const stage = phone ? page.getByRole("combobox", { name: "Stage" }).locator("option") : page.getByRole("radiogroup", { name: "Stage" }).getByRole("radio");
   await expect(stage).toHaveCount(5);                                                                     // all, upcoming, open, closed, listed
   await show("open");
-  await expect(page.getByTestId("ipo-tab-line")).toContainText("closing time on its last day is the one its exchange page gives");
+  await expect(table("open").getByTestId("ipo-tab-line")).toContainText("closing time on its last day is the one its exchange page gives");
   const open1 = table("open").locator("[data-ipo=in-bonfig]").filter({ visible: true }).first();
   await expect(open1).toContainText("Bonfiglioli Transmissions Limited");
   await expect(open1).toContainText("5 PM IST");          // the time the issue's own page gives (RC2A-004)
@@ -150,7 +150,7 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
 });
 
 /** The issue page's rows of "The figures behind it", opened (changed on purpose, Release 241, picture 71: the page is a picture and its tables are the parts under it). */
-async function rows(page: Page, ...ids: string[]) { for (const id of ids) await openRow(page, id); }
+async function rows(page: Page, ...ids: string[]) { await openAll(page); for (const id of ids) await openRow(page, id); }
 
 test("An IPO's page: terms, bids, the offer document's facts and its summary (Basic), documents", async ({ page }, info) => {
   const phone = info.project.name === "phone";

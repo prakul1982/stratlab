@@ -31,16 +31,16 @@ const Count = ({ n }: { n?: number | null }) => (n == null ? null : <span classN
 const Csv = ({ r }: { r: BehindRow }) => (r.csv && r.csv.rows.length > 0 ? <CsvButton name={r.csv.name} label={r.csv.label ?? r.name} columns={r.csv.columns} rows={r.csv.rows} all={r.csv.all} /> : null);
 
 /** Where a part's one card puts its (i) and its controls (kit/barSlot.ts). */
-function useBar(): [Bar, (el: HTMLElement | null) => void, (el: HTMLElement | null) => void] {
+function useBar(head?: string): [Bar, (el: HTMLElement | null) => void, (el: HTMLElement | null) => void] {
   const [info, setInfo] = useState<HTMLElement | null>(null), [tools, setTools] = useState<HTMLElement | null>(null);
-  return [useMemo(() => ({ info, tools }), [info, tools]), setInfo, setTools];
+  return [useMemo(() => ({ info, tools, head }), [info, tools, head]), setInfo, setTools];
 }
 /** An important part: its name, its (i), its own controls and its CSV on one line, and the part under it. */
 function Part({ r, at }: { r: BehindRow; at: Open }) {
-  const [bar, setInfo, setTools] = useBar();
+  const [bar, setInfo, setTools] = useBar(r.name);
   return (
     <section id={r.id} className="k-card behind-card" data-at={at} data-open="" data-testid={r.testId} aria-label={r.name}>
-      <header className="behind-bar"><h2 className="behind-name">{r.name}</h2><Count n={r.count} /><span className="behind-i" ref={setInfo} /><div className="behind-slot" ref={setTools} /><Csv r={r} /></header>
+      <header className="behind-bar"><h2 className="behind-name" title={typeof r.what === "string" ? r.what : undefined}>{r.name}</h2><Count n={r.count} /><span className="behind-i" ref={setInfo} /><div className="behind-slot" ref={setTools} /><Csv r={r} /></header>
       <div className="behind-body" id={`${r.id}-table`}><PartBar.Provider value={bar}>{r.body()}</PartBar.Provider></div>
     </section>);
 }

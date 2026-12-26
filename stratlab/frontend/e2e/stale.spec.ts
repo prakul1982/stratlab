@@ -211,7 +211,7 @@ test("corporate actions: the last two weeks are under the picture below what's c
   await openRow(page, "ahead");
   await expect(page.getByRole("row").getByText("TCS", { exact: true })).toBeVisible();
   await openRow(page, "gone");
-  await expect(fold).toContainText("Last two weeks");
+  await expect(fold).toHaveAccessibleName("Last two weeks");
   await expect(page.getByRole("row").getByText("INFY", { exact: true })).toBeVisible();
 });
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // The Calendar's Earnings calls tab and Invest's Business groups (f5), on desktop and phone, dark and light, against the fake world's
 // made-up calls and promoter names (backend tests/fake_f5.py). Basic sees the full calendar, the filters and the groups' figures; Free
@@ -108,9 +109,9 @@ for (const dark of [false, true]) {
     await expect(page.getByRole("heading", { name: new RegExp(`${GROUP} group`), level: 1 })).toBeVisible();
     await expect(page.getByTestId("group-map")).toBeVisible();
     // (the companies' table and the rule are parts under the picture since Release 241)
-    await page.getByTestId("group-table").getByRole("button", { name: /^Every company of the group/ }).click();
+    await openRow(page, "companies");
     await expect(page.getByTestId("group-table").getByRole("table").getByText("Promoters").first()).toBeVisible();
-    await page.getByRole("button", { name: /^How the group is made out/ }).click();
+    await openRow(page, "made");
     await expect(page.getByTestId("group-confidence")).toContainText("Confidence");
     await sane(page, errors);
     await shot(page, "group-page", phone, dark);
