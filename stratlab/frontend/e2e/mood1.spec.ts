@@ -145,12 +145,12 @@ for (const group of ["nifty500", "sp500"]) {
     expect(long["Every day held"]).toBe(Math.max(...Object.values(long)));
     // Custom: any two days, both counted; remembered over a reload, and taken off by its chip
     await typeCustom(page, "bx-range", "1 Sep 2026", "30 Sep 2026");
-    await expect(page.getByTestId("filter-chips")).toContainText("1 to 30 Sep 2026");
+    await expect(page.getByTestId("filter-chips")).toContainText("1 Sep to 30 Sep 2026");
     const custom = await dayRange(A);
     expect(custom.day).toContain("1 Sep"); expect(custom.last).toContain("30 Sep");
     expect(custom.n).toBeGreaterThan(15); expect(custom.n).toBeLessThanOrEqual(22);
     await page.reload();
-    await expect(page.getByTestId("filter-chips")).toContainText("1 to 30 Sep 2026", { timeout: 60_000 });
+    await expect(page.getByTestId("filter-chips")).toContainText("1 Sep to 30 Sep 2026", { timeout: 60_000 });
     expect((await dayRange(A)).day).toBe(custom.day);
     await page.getByRole("button", { name: "Remove History charts' range" }).click();
     await expect(page.getByTestId("filter-chips")).toHaveCount(0);
@@ -198,9 +198,10 @@ for (const region of ["IN", "US"] as const) {
     // the returns carry an arrow and a sign
     await expect(table.locator(".k-delta").first()).toContainText(/[▲▼]/);
     // the ticks choose what the chart draws: "Show all" draws every one
-    await page.getByRole("button", { name: new RegExp(`^Show all ${total} on the chart`) }).click();
+    // (changed on purpose, Release 241: "Show all" and "Clear the chart" are two choices of the one drop-down "On the chart")
+    await page.getByTestId("rot-drawn").selectOption({ label: `All ${total}` });
     await expect(page.getByTestId("rot-count")).toContainText(`All ${total} on the chart`);
-    await page.getByRole("button", { name: "Clear the chart" }).click();
+    await page.getByTestId("rot-drawn").selectOption({ label: "None" });
     await expect(page.getByText("Nothing is ticked")).toBeVisible();
     await table.locator("tbody").getByRole("checkbox").first().check();
     await expect(page.getByTestId("rot-count")).toContainText(`1 of ${total} on the chart`);
@@ -254,8 +255,8 @@ test("rotation: select all ticks every row the quadrant filter shows, and a new 
   const other = await pickSet.locator("option").evaluateAll((os, cur) => os.map((o) => (o as HTMLOptionElement).value).find((v) => v !== cur), await pickSet.inputValue());
   await pickSet.selectOption(other!);
   await expect(page.locator(".k-chart-busy").getByRole("status")).toContainText("Comparing each one with the market");
-  await expect(page.getByTestId("rot-table")).toHaveClass(/is-stale/);
+  await expect(page.getByTestId("rot-body")).toHaveClass(/is-stale/);          // (Release 241: the table is a closed row's body now; what dims is the body)
   await expect(page.locator(".k-chart-busy")).toHaveCount(0, { timeout: 30_000 });
-  await expect(page.getByTestId("rot-table")).not.toHaveClass(/is-stale/);
+  await expect(page.getByTestId("rot-body")).not.toHaveClass(/is-stale/);
   expect(errors).toEqual([]);
 });

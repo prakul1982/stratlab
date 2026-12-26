@@ -132,9 +132,10 @@ export function BreadthPage() {
       <div className="breadth-bar">
         <FilterBar label="What to show" onReset={() => { savePick(group, chosenUsual); v.reset(["sec", "p", "range"]); }} chips={chips}>
           <Pick label="Group of stocks" value={group} options={groups.length ? groups : [{ value: group, label: "Loading…" }]} onChange={(g) => pickGroup(g as GroupId)} />
-          {data && !data.locked && all && (
+          {(data ? !data.locked && all : loading) && (
             // named for what it moves: the pictures by day and the history charts, not the live figures (R63-008)
-            <SpanPick label="History charts' range" times={all.days} options={presets} value={chosen} fallback={chosenUsual} onChange={pick} testId="bx-range" />
+            // (its place is held while the days are read, so the picture doesn't move down when it comes)
+            <SpanPick label="History charts' range" times={all?.days ?? []} options={presets} value={all ? chosen : typed ?? period} fallback={all ? chosenUsual : undefined} onChange={pick} testId="bx-range" />
           )}
         </FilterBar>
       </div>

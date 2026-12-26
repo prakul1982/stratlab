@@ -363,7 +363,7 @@ test("market breadth: today's numbers, small charts, sectors, groups and ranges;
 
 test("market breadth on the Free plan: today's numbers, and the charts behind Basic", async ({ page }) => {
   // as the server answers a Free account once payments are live (the fake world has every feature open)
-  await page.route("**/invest/breadth?*", async (r) => {
+  await page.route(/\/invest\/breadth\?(?!open=)/, async (r) => {          // (the figures, not the page, whose own link has open= now)
     const res = await r.fetch();
     const body = await res.json();
     await r.fulfill({ response: res, json: { ...body, locked: true, history: null, sectors: null, thrusts: null } });

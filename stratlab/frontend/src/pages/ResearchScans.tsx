@@ -642,7 +642,7 @@ function RotationMap({ region, setRegion, top }: { region: Region; setRegion: Re
         all.length > 0 && { id: "table", testId: "rot-table", name: isIndex ? "Every index" : "Every stock", count: all.length, what: "its quadrant, strength, momentum and its return against the benchmark; the ticks choose what the chart draws",
           csv: { name: "sector rotation", label: "Where each one stands", columns: cols, rows: rowsShown },
           body: () => (
-            <BehindPart label="Where each one stands" testId={stale ? "rot-stale" : undefined}>
+            <BehindPart label="Where each one stands" stale={stale} testId="rot-body">
               <ChipBar label="Show quadrant" value={quad} onChange={(v) => setQuad(v as Quadrant | "all")}
                 options={[{ value: "all", label: `All ${all.length}` }, ...QUADRANTS.map((x) => ({ value: x.id, label: `${x.name} ${counts[x.id]}` }))]} />
               <DataTable stack label="Where each one stands" rows={rowsShown} columns={cols}

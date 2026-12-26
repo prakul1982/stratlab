@@ -78,7 +78,8 @@ test("My space has one name, and Look up a company differs from the Invest home 
   await page.goto("/invest?open=made");          // (changed on purpose, Release 241, owner: the page's explanations are its last closed row, and this link stands in them)
   await expect(page.getByRole("heading", { level: 1, name: "Invest home" })).toBeVisible({ timeout: 30_000 });
   // one search box for companies, on Look up a company: the Invest home links there instead (DD-002)
-  await expect(page.locator("main").getByRole("combobox")).toHaveCount(0);
+  // (changed on purpose, Release 241: the picture's drop-downs are comboboxes to a screen reader too; none of them, nor its filter, looks a company up)
+  await expect(page.locator('main input[role="combobox"]')).toHaveCount(0);
   await expect(page.locator("main").getByRole("link", { name: "Look up a company", exact: true })).toBeVisible();
   await page.goto("/research");
   await expect(page.getByRole("heading", { level: 1, name: "Look up a company" })).toBeVisible({ timeout: 30_000 });
@@ -151,7 +152,7 @@ test("tap targets are 40px or more: (i), Remove leg, calendar days, rotation tog
   await expect(page.locator(".k-cal-cell").first()).toBeVisible({ timeout: 30_000 });
   expect(await small(".k-cal-cell:not(.empty)")).toEqual([]);
 
-  await page.goto("/research/rotation?view=map");          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
+  await page.goto("/research/rotation?view=map&open=table");          // (changed on purpose, Release 241: the page opens on every company by sector; the map is its other view)
   const toggles = page.locator(".k-tap");
   await expect(toggles.first()).toBeVisible({ timeout: 30_000 });
   expect(await small(".k-tap")).toEqual([]);

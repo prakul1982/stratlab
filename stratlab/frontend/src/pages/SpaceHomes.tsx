@@ -21,7 +21,7 @@ import { ErrorState, Card, CardHead, DataTable, Disclosure, EmptyState, FigureTa
 import { addDaysIso } from "../lib/mine";
 import { TYPE_NAME, myStockRows, type ActionIn, type CalRow, type ResultIn } from "../lib/calendarRows";
 import { calHref } from "../lib/calendarShow";
-import { Panel, WatchTable } from "../components/Research";
+import { Panel, WatchTable, type WatchFile } from "../components/Research";
 import { SummaryLine, type FilingSummary } from "../components/Filings";
 import { FirstSteps } from "../components/FirstSteps";
 import { BreadthCard } from "../components/BreadthCard";
@@ -271,7 +271,7 @@ export function InvestHome() {
   const tools: Tool[] = investStrip(region).map((t) => ({ ...INVEST_STRIP[t.key], to: t.to }));
   const { items: watching } = useWatchlist();
   const mine = watching?.filter((w) => w.region === region).length ?? null;
-  const companies = useInvestCompanies(region, st);
+  const companies = useInvestCompanies(region, st), [watchCsv, setWatchCsv] = useState<WatchFile | null>(null);
   // the one Invest home: what you follow and the market around it. Looking up a company is its own page (Look up a company,
   // the menu's main button), so this page has no second search box (DD-002)
   return (
@@ -286,7 +286,7 @@ export function InvestHome() {
       <InvestPicture region={region} st={st} />
       <ToolStrip label="Invest tools" tools={tools} />
       <Behind page="invest" title="Your stocks, and the figures behind the picture" rows={[
-        { id: "watch", testId: "invest-watch-row", name: "Your watchlist", count: mine, what: "price, the day's change and the trend of each company you watch", body: () => <BehindPart label="Your watchlist"><WatchPanel region={region} /></BehindPart> },
+        { id: "watch", testId: "invest-watch-row", name: "Your watchlist", count: mine, what: "price, the day's change and the trend of each company you watch", csv: watchCsv, body: () => <BehindPart label="Your watchlist"><WatchPanel region={region} onCsv={setWatchCsv} /></BehindPart> },
         { id: "coming", name: "Coming up", what: "the next dates of your own stocks, else the market's", body: () => <BehindPart label="Coming up"><InvestComing region={region} /></BehindPart> },
         { id: "results", name: "Results today", what: "the companies that report today, and the next one", body: () => <BehindPart label="Results today"><ResultsToday region={region} /></BehindPart> },
         { id: "flags", name: "Red flags", what: "what your stocks filed that needs a closer look", body: () => <BehindPart titled label="Red flags"><RedFlags region={region} /></BehindPart> },
@@ -384,10 +384,8 @@ function InvestComing({ region }: { region: Region }) {
   );
 }
 
-/** The watchlist's prices for the market picked at the top (R9R-008: the US tab left India's panels in place). */
-/** The Invest home's watchlist: every stock, a block sized to the screen and to the dated cards beside it (SCROLL BY SCREEN, site87): a
- * short list's card stretches level with the column beside it, a long one scrolls inside its card. Its CSV is in the card's "⋯" menu. */
-function WatchPanel({ region }: { region: Region }) {
+/** The Invest home's watchlist, for the market picked at the top (R9R-008): every stock, a block sized to the screen (SCROLL BY SCREEN, site87). Its CSV is on its row, once it is open and its prices are read. */
+function WatchPanel({ region, onCsv }: { region: Region; onCsv: (f: WatchFile | null) => void }) {
   const { items, failed, retry } = useWatchlist();
   const mine = (items ?? []).filter((w) => w.region === region);
   return (
@@ -398,7 +396,7 @@ function WatchPanel({ region }: { region: Region }) {
         : <PanelSkel label="Opening your watchlist" />)
         : !mine.length ? <p className="small muted">{(items ?? []).length ? `None of your watchlist is in ${REGION_NAME[region]}. Press Watch on a ${REGION_NAME[region]} company to keep it here, with live prices.` : "Press Watch on any company to keep it here, with live prices."}</p>
         // no "INDIA" over the stocks: the market is the toggle at the top of the page (VR5-owner-1)
-        : <WatchTable region={region} symbols={mine.map((w) => w.symbol)} names={Object.fromEntries(mine.map((w) => [w.symbol, w.name]))} />}
+        : <WatchTable region={region} symbols={mine.map((w) => w.symbol)} names={Object.fromEntries(mine.map((w) => [w.symbol, w.name]))} onCsv={onCsv} />}
     </Panel>
   );
 }

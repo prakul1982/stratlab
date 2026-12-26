@@ -49,7 +49,7 @@ const shot = async (page: Page, name: string, sel?: string) => {
 const investWatch = (page: Page) => page.evaluate(() => {
   const row = document.querySelector('[data-testid="invest-watch-row"]')!, body = row.querySelector(".behind-body")!.getBoundingClientRect();
   const card = row.querySelector(".k-card")!, r = card.getBoundingClientRect(), wrap = card.querySelector<HTMLElement>(".k-tbl-wrap");
-  return { left: r.left - body.left, right: body.right - r.right, width: r.width, page: document.querySelector("main .k-page")!.getBoundingClientRect().width,
+  return { left: r.left - body.left, right: body.right - r.right, width: r.width, page: document.querySelector('[data-testid="behind"]')!.getBoundingClientRect().width,
     rows: card.querySelectorAll("tbody tr").length, over: !!wrap?.hasAttribute("data-over"), boxH: wrap?.clientHeight ?? 0, boxSh: wrap?.scrollHeight ?? 0,
     csvInBody: !!card.querySelector(".k-tbl-tools [data-csv]"), border: wrap ? getComputedStyle(wrap).borderTopWidth : "", seeAll: !!card.querySelector('[data-testid="watch-see-all"]') };
 });
@@ -74,11 +74,9 @@ for (const width of [1280, 1440, 1700]) {
       expect(m.seeAll, "no See all: every stock is in the card").toBe(false);
       expect(m.border, "no box inside the card: the card is the frame").toBe("0px");
       if (m.over) expect(m.boxSh - m.boxH, "a scroll hides at least three rows").toBeGreaterThan(80);
-      // the CSV is in the card's ⋯ menu
-      await row.locator(".k-card").first().getByRole("button", { name: "Section menu" }).click();
-      await expect(page.getByTestId("card-menu-csv")).toBeVisible();
+      // (changed on purpose, Release 241: a table's CSV is on its own row, at the right; it was in the card's ⋯ menu)
       const dl = page.waitForEvent("download");
-      await page.getByTestId("card-menu-csv").click();
+      await row.locator(".behind-row").getByRole("button", { name: /CSV/ }).click();
       expect((await dl).suggestedFilename()).toMatch(/^stratlab-watchlist-/);
     });
   }

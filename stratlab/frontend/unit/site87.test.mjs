@@ -64,12 +64,14 @@ test("the one scroll: every table and list block uses it; no phone paging, no ro
   assert.match(read("src/pages/DocSearchPage.tsx"), /<ScrollList label=\{`Results for \$\{ans\.q\}`\} testId="ds-hits-box" onEnd=/);
 });
 
-test("side by side ends level: panels stretch, a column's last card fills it; the watchlist's CSV in the card's menu, no inner box", () => {
+test("side by side ends level: panels stretch, a column's last card fills it; the watchlist's CSV on its row, no inner box", () => {
   const css = read("src/styles.css");
   assert.match(css, /\.space-panels \{ align-items: stretch; \}/);
   assert.match(css, /\.grid2 > \.space-col > :last-child, \.k-cols > \.space-col > :last-child \{ flex: 1 0 auto; \}/);
   assert.match(css, /\.k-card > \.k-card-head \+ \.k-tbl-wrap:not\(\.pinhead\):not\(\.stack\)/);
-  assert.match(read("src/components/Research.tsx"), /<DataTable csv=\{`watchlist \$\{label\}`\} csvInMenu /);
+  // (updated on purpose, Release 241, the owner's calm rule: a table's CSV is on its own row, so the card's menu no longer has it)
+  assert.match(read("src/components/Research.tsx"), /say\.current\(symbols\.length \? \{ name: `watchlist \$\{label\}`/);
+  assert.match(read("src/pages/SpaceHomes.tsx"), /csv: watchCsv, body:/);
   const sec = read("src/components/kit/Section.tsx");
   assert.match(sec, /\.\.\.frame\.extra\.map\(\(e\) => \(\{ \.\.\.e, ok: true \}\)\),/);
   assert.match(read("src/components/kit/DataTable.tsx"), /setExtra\(csvKey, menuCsv \? \{ label: "Download CSV", run: \(\) => saveRef\.current\(\), testId: "card-menu-csv" \} : null\);/);

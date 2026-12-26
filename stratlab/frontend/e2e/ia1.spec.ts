@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 import { ALL_PAGES, NAV } from "../src/lib/nav";
 
 // IA-1 (owner, 29 Oct): 42 menu entries became 14, each a page of tabs, nothing removed. Every address the menu had opens its
@@ -210,6 +211,8 @@ test("Market today's Flows tab: the latest day's FII and DII figures as a table,
   } else await page.getByRole("navigation", { name: "Market today" }).getByRole("link", { name: "Flows" }).click();
   await expect(page).toHaveURL(/\/invest\/flows$/);
   await expect(page.getByRole("heading", { level: 1, name: "Flows" })).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, Release 241, owner: both tables start closed; opened here from their rows)
+  await openRow(page, "latest"); await openRow(page, "days");
   const latest = page.getByTestId("flows-latest");
   await expect(latest.getByRole("columnheader")).toHaveText(["Who", "Bought", "Sold", "Net"]);
   await expect(latest.getByRole("row", { name: /FII\/FPI/ })).toContainText(/[▲▼] [+−]₹[\d,]+ cr/);

@@ -160,11 +160,13 @@ test("A phone's breadth range says the chosen one whole, and its arrow clears it
   await open(page, "/invest/breadth");
   const range = page.getByTestId("bx-range");
   await expect(range).toBeEnabled({ timeout: 30_000 });
-  const room = await range.evaluate((el) => {
-    const s = el as HTMLSelectElement, css = getComputedStyle(s), c = document.createElement("canvas").getContext("2d")!;
-    c.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
-    return s.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - c.measureText(s.selectedOptions[0].textContent!.trim()).width;
+  // the drop-down draws its own words and arrow (the browser's select lies over them, unseen)
+  const at = await range.evaluate((el) => {
+    const box = el.closest(".viz-pick")!, word = box.querySelector("b, .viz-pick-v")!, arrow = box.querySelector("svg")!, w = word.getBoundingClientRect(), r = box.getBoundingClientRect();
+    return { said: word.textContent!.trim(), cut: word.scrollWidth - word.clientWidth, gap: arrow.getBoundingClientRect().left - w.right, inside: r.left >= 0 && r.right <= window.innerWidth };
   });
-  expect(room, "the chosen range is cut").toBeGreaterThanOrEqual(0);
-  expect(await range.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight))).toBeGreaterThanOrEqual(20);
+  expect(at.said).not.toBe("");
+  expect(at.cut, "the chosen range is cut").toBeLessThanOrEqual(1);
+  expect(at.gap, "the arrow sits on the word").toBeGreaterThanOrEqual(2);
+  expect(at.inside).toBe(true);
 });
