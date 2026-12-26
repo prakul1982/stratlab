@@ -240,7 +240,8 @@ test("MO-4a: the floating notes clear the safe areas, sit under dialogs and toas
 test("MO-4b: Positioning's cash and put-call cards stack, and a pair of cards in .k-two ends level", () => {
   const page = read("src/pages/PositioningPage.tsx");
   assert.doesNotMatch(page, /<div className="k-two">\s*<Cash/);
-  assert.match(page, /<Cash s=\{s\} \/>\s*<PcrTable coverage=\{s\.coverage\} \/>/);
+  // (changed on purpose, Release 241, the calm rule: each is a closed row under the picture, the put-call row right after the cash one)
+  assert.match(page, /id: "pos-cash"[\s\S]{0,420}<Cash s=\{s\} \/><\/BehindPart> \},\s*\{ id: "pos-pcr"[\s\S]{0,420}<PcrTable \{\.\.\.pcr\} coverage=\{s\.coverage\} \/>/);
   const css = read("src/styles.css");
   assert.match(css, /\.k-two \{[^}]*align-items: stretch;/);
   assert.match(css, /\.mc-grid \{ align-items: stretch; \}/);                         // the Money calendar's columns end level too (RC2B-041)
@@ -282,7 +283,7 @@ test("DOC-2: the landing page names the newer tools, its lists keep full grid ro
   // docs/UI_CHECKER.md names every rule the checker has, R1 to R28 (VR7 added R26, LIVE5 R27, the owner's alignment sweep of 18 Nov R28)
   const rules = read("e2e/ui-lint.spec.ts").match(/^  R\d+: /gm) ?? [];
   const doc = readFileSync(new URL("../../../docs/UI_CHECKER.md", import.meta.url), "utf8");
-  assert.equal(rules.length, 31);     // (rel219, owner 24 Dec: R31 a switch its choices don't fill) (updated on purpose, owner 18 Nov: R28 off-centre; site83, owner 20 Nov: R29 off its row's centre; site86, owner 21 Nov: R30 uneven pair or hidden items)
+  assert.equal(rules.length, 32);     // (Release 241, owner 26 Dec: R32 a button twice) (rel219, owner 24 Dec: R31 a switch its choices don't fill) (updated on purpose, owner 18 Nov: R28 off-centre; site83, owner 20 Nov: R29 off its row's centre; site86, owner 21 Nov: R30 uneven pair or hidden items)
   for (let i = 1; i <= rules.length; i++) assert.match(doc, new RegExp(`\\| R${i} \\|`), `R${i}`);
 });
 

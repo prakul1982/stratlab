@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { CsvButton, type Column } from "../kit";
 import { usePersisted } from "../../lib/persist";
@@ -13,9 +13,20 @@ export interface BehindRow {
   body: () => ReactNode; testId?: string;
 }
 
+/** Opens one of a page's closed rows from elsewhere on the page (Options builder: "Custom legs" opens the legs), as a press on the row would. */
+export function useOpenRow(page: string): (id: string) => void {
+  const [, setParams] = useSearchParams(), [kept, setKept] = usePersisted<string>(`stratlab.open.${page}`, "");
+  return useCallback((id: string) => setParams((p) => {
+    const q = new URLSearchParams(p), open = openIds(q.get("open"), kept);
+    if (open.has(id)) return p;
+    const next = toggled(open, id);
+    setKept(next); q.set("open", next); return q;
+  }, { replace: true, preventScrollReset: true }), [setParams, kept, setKept]);
+}
+
 /** The calm rule (the owner, 26 Dec): a page's tables start closed, in one card under its picture, a line each; a press opens one in place. Which are open is in the
  * address (?open=) and kept on this device under `page`; a link to a row (#its-id) opens it. */
-export function Behind({ page, rows, title = "The figures behind it" }: { page: string; rows: (BehindRow | null | false | undefined)[]; title?: string }) {
+export function Behind({ page, rows, title = "The figures behind it", all }: { page: string; rows: (BehindRow | null | false | undefined)[]; title?: string; /** a long list also offers every row at once */ all?: boolean }) {
   const [params, setParams] = useSearchParams();
   const [kept, setKept] = usePersisted<string>(`stratlab.open.${page}`, "");
   const { hash } = useLocation(), list = rows.filter(Boolean) as BehindRow[], known = list.map((r) => r.id).join(",");
@@ -31,7 +42,8 @@ export function Behind({ page, rows, title = "The figures behind it" }: { page: 
   if (!list.length) return null;
   return (
     <section className="k-card behind" aria-label={title} data-testid="behind">
-      <h2>{title}</h2>
+      <div className="behind-head"><h2>{title}</h2>
+        {all && <button type="button" className="link" onClick={() => write(list.every((r) => open.has(r.id)) ? "" : list.map((r) => r.id).join(","))}>{list.every((r) => open.has(r.id)) ? "Close all" : "Open all"}</button>}</div>
       <ul>
         {list.map((r) => {
           const on = open.has(r.id);

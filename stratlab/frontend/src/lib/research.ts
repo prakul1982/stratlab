@@ -17,7 +17,9 @@ export interface NewsItem { headline: string; url: string; source: string; at: s
 export interface Quote { price: number | null; change?: number | null; change_pct?: number | null; open?: number | null;
   high?: number | null; low?: number | null; prev_close?: number | null; volume?: number | null; at?: string | null;
   /** the session the change is of, when the market hasn't traded today (the last completed one) */ change_day?: string | null;
-  /** "issue": a new listing's first session, changed against its issue price, not a previous close (DD-010) */ ref?: "issue" | null }
+  /** "issue": a new listing's first session, changed against its issue price, not a previous close (DD-010) */ ref?: "issue" | null;
+  /** the source didn't answer: the last price StratLab read, of the day in `at` (Release 242) */ kept?: boolean;
+  /** from the delayed source, the live feed not answering */ delayed?: boolean }
 export interface SourceStatus { source: string; ok: boolean; error: string | null; /** what the source was for ("prices", "news"), said without its name */ what?: string[] }
 export interface SeriesPoint { y: string; v: number }
 
@@ -194,7 +196,9 @@ export const plausibleRange = (px: number, low: number, high: number) => low > 0
 
 /** What a company's price is called and what its change is against: "Pre-open (indicative)" before India's 09:15 open (a
  * price from the pre-open auction, never a close, R7T-004), "Last close" while the market is shut, else the live price. */
-export function priceLabel(c: Pick<Company, "market_open" | "phase" | "quote_day">, today?: string, dayText: (iso: string) => string = (d) => d): { label: string | null; since: string } {
+export function priceLabel(c: Pick<Company, "market_open" | "phase" | "quote_day"> & { kept?: boolean }, today?: string, dayText: (iso: string) => string = (d) => d): { label: string | null; since: string } {
+  // the source isn't answering: the last price read, by its day, never "last close" or "today" (Release 242)
+  if (c.kept) return { label: c.quote_day ? `Last price we have, ${dayText(c.quote_day)}` : "Last price we have", since: c.quote_day ? `on ${dayText(c.quote_day)}` : "" };
   if (c.phase === "pre_open") return { label: "Pre-open (indicative)", since: "against the last close" };
   // between the US close and its settle point the price is the day's last prints, not yet its close (R13-005)
   if (c.phase === "settling") return { label: SETTLING, since: "on the day" };
@@ -233,7 +237,7 @@ export interface PulseAI {
 /** The Market pulse's tables (intel/mood.py): each part is null when its figures can't be read, and the page leaves it out. */
 export interface MoodMover { symbol: string; name?: string; change_pct: number; points?: number }
 export interface MoodBreadthRow { key: string; label: string; now: number | null; before: number | null; change: number | null; kind: "count" | "share"; means: string; unit: string }
-export interface MoodSectorRow { name: string; label: string; change_pct: number; w1: number | null; m1: number | null; movers: MoodMover[] }
+export interface MoodSectorRow { name: string; label: string; change_pct: number; w1: number | null; m1: number | null; movers: MoodMover[]; /** its move between the reader's own two days, when they typed them */ own?: number | null }
 export interface MoodQuoteRow { label: string; symbol: string; tag: string; price: number; change_pct: number | null; day: string | null; same_day: boolean | null;
   /** a yield's move in basis points (LIVE7A-023) */
   change_bp?: number | null }
@@ -248,14 +252,16 @@ export interface PulseMood {
   /** the session the figures are of (the index's own day), and, on a copy behind the levels, the newer session being read (LIVE7A-001) */
   session?: string | null; behind?: string | null;
   headline: string; lines: string[];
+  /** each index's move, as the headline counts them */
+  moves?: { name: string; change_pct: number | null }[];
   compare: { index: string; avg_abs: number; days: number; ratio: number; words: string } | null;
   breadth: { group: string; live: boolean; day: string | null; close_day: string | null; prev_day: string | null; adv: number | null; dec: number | null; unch: number | null;
-    stocks: number | null; highs: number | null; lows: number | null; ratio: number | null; rows: MoodBreadthRow[];
+    stocks: number | null; highs: number | null; lows: number | null; ratio: number | null; rows: MoodBreadthRow[]; pct50?: number | null;
     /** the live count's quarter-hour, "12:15" IST (LIVE4-005) */
     at?: string | null;
     /** LIVE13A-030: the day's last count is the one at the closing prices (absent from older reads) */
     at_close?: boolean } | null;
-  sectors: { rows: MoodSectorRow[]; up: number; down: number; unchanged: number; of: number; leader: string; laggard: string } | null;
+  sectors: { rows: MoodSectorRow[]; up: number; down: number; unchanged: number; of: number; leader: string; laggard: string; /** the first and last day a reader may type for a period of their own */ held?: string[] | null } | null;
   /** One table for each index of the market (NIFTY 50 and SENSEX; the S&P 500); `est_total` and `actual` (India) say what the companies add up to and what the index moved. */
   movers: { index: string; adding: MoodMover[]; taking: MoodMover[]; of: number; note: string; est_total?: number | null; actual?: number | null }[] | null;
   flows: { as_of: string; rows: { day: string; fii: number; dii: number }[]; fii_total: number; dii_total: number; note: string } | null;
@@ -327,6 +333,7 @@ export const researchApi = {
   },
   /** The mood as tables and a headline with a few lines (MOOD-1); `pending` until the server's first read is back. */
   pulseMood: (r: Region) => api<PulseMood>(`/research/pulse/mood?region=${r}`),
+  pulseSectors: (r: Region, from: string, to: string) => api<{ from: string; to: string; sectors: Record<string, number> }>(`/research/pulse/sectors?region=${r}&start=${from}&end=${to}`),
   sector: (r: Region, q: string, refresh = false) => api<SectorAI>(`/research/sector?region=${r}&q=${encodeURIComponent(q)}${refresh ? "&refresh=true" : ""}`),
   compare: (r: Region, a: string, b: string, refresh = false) => api<{ a: Company; b: Company; ai: CompareAI }>(`/research/compare?region=${r}&a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}${refresh ? "&refresh=true" : ""}`),
 };

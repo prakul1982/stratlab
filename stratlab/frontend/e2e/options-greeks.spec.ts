@@ -196,7 +196,7 @@ test("options builder: Greeks, the payoff today, what-if sliders and the roll pr
 
 test("options chain: IV and Greeks for every strike, labelled as model estimates", async ({ page }, info) => {
   const { errors } = await open(page, "/options");
-  await page.locator("details.chain > summary").click();
+  await page.locator("#opt-chain .behind-open").click();          // (Release 241, the calm layout: a closed row)
   await page.getByRole("radio", { name: "IV and Greeks" }).click();
   const t = page.getByTestId("chain-greeks");
   await expect(t.locator("tbody tr")).toHaveCount(11);
@@ -205,15 +205,15 @@ test("options chain: IV and Greeks for every strike, labelled as model estimates
   const cells = await atm.locator("td").allInnerTexts();
   expect(Number(cells[1])).toBeCloseTo(CHAIN.rows[5].ce_g.delta, 2);           // the call's delta
   expect(Number(cells[7].replace("−", "-"))).toBeCloseTo(CHAIN.rows[5].pe_g.delta, 2);
-  await expect(page.locator("details.chain").getByTestId("model-inputs")).toContainText("Model estimates");
+  await expect(page.locator("#opt-chain").getByTestId("model-inputs")).toContainText("Model estimates");
   await noSideScroll(page);
   // the wide table scrolls inside its card; the card itself stays on the screen
-  const card = (await page.locator("details.chain").boundingBox())!;
+  const card = (await page.locator("#opt-chain").boundingBox())!;
   expect(card.x, "the chain card starts off the screen").toBeGreaterThanOrEqual(0);
   expect(card.x + card.width, "the chain card runs past the screen").toBeLessThanOrEqual(page.viewportSize()!.width + 1);
   if (info.project.name === "phone") await touchable(page);
   await t.scrollIntoViewIfNeeded();
-  expect((await page.locator("details.chain").boundingBox())!.x, "scrolling to the table moved the page sideways").toBeGreaterThanOrEqual(0);
+  expect((await page.locator("#opt-chain").boundingBox())!.x, "scrolling to the table moved the page sideways").toBeGreaterThanOrEqual(0);
   await page.screenshot({ path: `${SHOTS}/greeks-chain-${info.project.name}.png`, fullPage: false });
   expect(errors).toEqual([]);
 });

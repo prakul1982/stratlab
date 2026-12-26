@@ -35,7 +35,7 @@ from . import family
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from . import db, leader, run_marks, tax_due
+from . import db, job_status, leader, run_marks, tax_due
 from .branding import public_text
 from .responses import err as _err
 from .plans import FEATURE_PLAN, PLANS, allows, plan_of
@@ -591,12 +591,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = type(e).__name__
-                print("money calendar job:", type(e).__name__)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("money-reminders", lambda: self.tick(datetime.now(timezone.utc)), self.status, "money calendar", private=True)
             time.sleep(300)
 
     def tick(self, now: datetime) -> int:

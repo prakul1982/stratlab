@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { screenGroup } from "./pages-kit";
 
 // site89b (Release 89 site items), proved on the fake world:
 // 2. The Results page's "Usual move" says what it stands on: how many earlier results days, and which ones on hover.
@@ -69,22 +70,32 @@ test("FORMS: Business updates' choices are in one card, each under its label, th
   }
 });
 
-test("FORMS: Figures' save form has the name, the weekly email and Save screen on one line, their boxes level", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "the save card is under the folded filters on a phone");
+// (changed on purpose, Release 241, the calm rule, owner: "why do we have two buttons? … the box is not even properly aligned": one Save by the title opens a small box)
+test("FORMS: the Screener's one Save opens a small box under it: the name, the weekly email and Save screen under each other, their edges level", async ({ page }) => {
   await signIn(page);
   await page.goto("/research/screens");
+  await page.getByTestId("screens-save").click({ timeout: 30_000 });
   const form = page.getByRole("form", { name: "Save this screen" });
   await expect(form.getByRole("button", { name: "Save screen" })).toBeVisible({ timeout: 20_000 });
-  // measured once the card has settled (its saved count and plan line come after the form)
-  await expect.poll(async () => { const n = await form.getByLabel("Name").boundingBox(), g = await form.getByRole("button", { name: "Save screen" }).boundingBox();
-    return Math.abs(n!.y + n!.height - (g!.y + g!.height)); }, { message: "Save screen level with the name's box" }).toBeLessThanOrEqual(2);
-  const name = await form.getByLabel("Name").boundingBox(), go = await form.getByRole("button", { name: "Save screen" }).boundingBox();
-  const tick = await form.locator(".k-check").first().boundingBox();
-  expect(Math.abs(tick!.y + tick!.height - (name!.y + name!.height)), "the weekly email level with the name's box (VR3-007)").toBeLessThanOrEqual(2);
-  expect(tick!.x, "between the name and Save screen").toBeGreaterThan(name!.x + name!.width - 1);
-  expect(go!.x).toBeGreaterThan(tick!.x + tick!.width - 1);
-  // the size chips fill each line of the filter column, each on one line
-  expect(await filled(page.getByRole("group", { name: "Company size", exact: true }))).toMatchObject({ ragged: 0, tall: 0 });
+  const at = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())!;
+  const name = await at(form.getByLabel("Name")), tick = await at(form.locator(".k-check").first()), go = await at(form.getByRole("button", { name: "Save screen" }));
+  expect(tick.y, "the weekly email under the name").toBeGreaterThan(name.y + name.height - 1);
+  expect(go.y, "Save screen under both").toBeGreaterThan(tick.y + tick.height - 1);
+  expect(Math.abs(go.x - name.x), "one left edge").toBeLessThanOrEqual(2);
+  expect(Math.abs(go.x + go.width - (name.x + name.width)), "one right edge").toBeLessThanOrEqual(2);
+  await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(2);                 // the button and the one in its box
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+  // the page's buttons are one height and end on the card's right edge; the filters' boxes of a subject are one height
+  const btns = await page.locator(".calm-actions > *").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), y: Math.round(r.top + r.height / 2), right: r.right }; }));
+  if (page.viewportSize()!.width > 1080) {
+    expect(Math.max(...btns.map((b) => b.h)) - Math.min(...btns.map((b) => b.h)), "one height").toBeLessThanOrEqual(2);
+    expect(Math.max(...btns.map((b) => b.y)) - Math.min(...btns.map((b) => b.y)), "one line").toBeLessThanOrEqual(1);
+    expect(Math.abs(btns[btns.length - 1].right - (await box(page, ".screens-filters")).right), "the card's right edge").toBeLessThanOrEqual(1);
+  }
+  await screenGroup(page, "Sector, size and price");
+  const tall = await page.getByTestId("filter-bar").locator(".viz-pick").evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))]);
+  expect(tall, "the filters' boxes are one height").toHaveLength(1);
 });
 
 test("PAGING: the earnings calls list asks the server for its next page as the reader scrolls, and says how far it has come", async ({ page }) => {

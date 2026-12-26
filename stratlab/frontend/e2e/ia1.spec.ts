@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 import { ALL_PAGES, NAV } from "../src/lib/nav";
 
 // IA-1 (owner, 29 Oct): 42 menu entries became 14, each a page of tabs, nothing removed. Every address the menu had opens its
@@ -175,7 +176,8 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   const errors = await open(page, "/trade");
   // (changed on purpose, inv96: Invest's card lists the person's own stocks' dates, so its link opens the Calendar on My stocks, in the
   // market picked on the home)
-  for (const [home, card, to] of [["/trade", "trade-coming", "/trade/events"], ["/invest", "invest-events", "/calendar?show=mine&region=IN"], ["/money", "money-coming", "/money/calendar"], ["/mine", "mine-coming", "/calendar"]] as const) {
+  // (changed on purpose, Release 241, owner: Trade's dates are a closed row too)
+  for (const [home, card, to] of [["/trade?open=dates", "trade-coming", "/trade/events"], ["/invest?open=coming", "invest-events", "/calendar?show=mine&region=IN"], ["/money", "money-coming", "/money/calendar"], ["/mine", "mine-coming", "/calendar"]] as const) {
     await page.goto(home);
     const c = page.getByTestId(card);
     await expect(c.getByRole("heading", { name: "Coming up" }), home).toBeVisible({ timeout: 30_000 });
@@ -192,7 +194,7 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]')).toHaveText("My money dates", { timeout: 30_000 });
   await unsheet(page, phone);
   // inv96: following Invest's lands on My stocks
-  await page.goto("/invest");
+  await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   await page.getByTestId("invest-events").getByTestId("see-calendar").click();
   await sheet(page, phone);
   await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]')).toHaveText("My stocks", { timeout: 30_000 });
@@ -210,6 +212,8 @@ test("Market today's Flows tab: the latest day's FII and DII figures as a table,
   } else await page.getByRole("navigation", { name: "Market today" }).getByRole("link", { name: "Flows" }).click();
   await expect(page).toHaveURL(/\/invest\/flows$/);
   await expect(page.getByRole("heading", { level: 1, name: "Flows" })).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, Release 241, owner: both tables start closed; opened here from their rows)
+  await openRow(page, "latest"); await openRow(page, "days");
   const latest = page.getByTestId("flows-latest");
   await expect(latest.getByRole("columnheader")).toHaveText(["Who", "Bought", "Sold", "Net"]);
   await expect(latest.getByRole("row", { name: /FII\/FPI/ })).toContainText(/[▲▼] [+−]₹[\d,]+ cr/);

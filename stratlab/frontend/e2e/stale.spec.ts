@@ -140,7 +140,8 @@ test("options: running sessions first, the stopped ones folded", async ({ page }
   const opt = [row("o1", "Short straddle", "running", "NIFTY", "OPTIONS"), row("o2", "Iron fly", "stopped", "NIFTY", "OPTIONS"),
     row("o3", "Strangle", "stopped", "BANKNIFTY", "OPTIONS")];
   const errors = await open(page, "/options", { "/live/sessions": opt }, "Your options sessions");
-  const list = page.locator("section", { has: page.getByRole("heading", { name: "Your options sessions" }) });
+  await page.locator("#opt-sessions .behind-open").click();          // (Release 241, the calm layout: a closed row that says how many are running)
+  const list = page.locator("#opt-sessions");
   await expect(list.getByRole("link", { name: /Short straddle/ })).toBeVisible();
   await expect(list.locator("details.earlier summary")).toContainText("Stopped sessions (2)");
   await expect(list.getByRole("link", { name: /Iron fly/ })).toHaveCount(0);

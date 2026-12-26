@@ -1,0 +1,71 @@
+import { useId, useMemo, useState, type PointerEvent, type ReactNode } from "react";
+import { fmtDate } from "../../lib/format";
+import { dayMarks, labelSpots } from "../../lib/lines";
+import { niceStep } from "../../lib/scatter";
+import { useSize } from "./useSize";
+import "./scatter.css";
+
+export interface LineOf { id: string; /** its name in the card that follows the pointer */ name: string; /** its words in the picture, on the line itself */ text?: string; values: (number | null)[];
+  /** a colour's name: s1 to s4, up, down, ink, muted */ tone: string; dash?: boolean; /** a light fill down to the base level (or the foot) */ fill?: boolean }
+
+/** Several lines over the same days, each named on itself. `base`: a level drawn across ("Half bought, half sold"). The box's height is the page's; pointing or pressing
+ * shows a day's figures. */
+export function Lines({ days, lines, base, fmt, mark, label, zero, facts, testId = "lines", dayText = fmtDate }: { days: string[]; lines: LineOf[]; base?: { value: number; label?: string }; fmt: (v: number) => string;
+  /** the scale's own marks, when they aren't `fmt` */ mark?: (v: number) => string; label: string; /** the scale always holds zero */ zero?: boolean; /** more of a day's facts for the card */ facts?: (i: number) => ReactNode; testId?: string; dayText?: (d: string) => string }) {
+  const [box, { w, h }] = useSize<HTMLDivElement>();
+  const [at, setAt] = useState<number | null>(null);
+  const uid = useId();
+  const d = useMemo(() => {
+    const all = lines.flatMap((l) => l.values).filter((v): v is number => v != null && Number.isFinite(v));
+    if (w < 80 || h < 80 || days.length < 2 || !all.length) return null;
+    if (base) all.push(base.value);
+    if (zero) all.push(0);
+    let lo = Math.min(...all), hi = Math.max(...all);
+    const pad = (hi - lo || Math.abs(hi) || 1) * 0.08;
+    if (!(zero && lo === 0)) lo -= pad;
+    hi += pad;
+    const step = niceStep(hi - lo, Math.max(2, Math.floor(h / 70))), ticks: number[] = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(Number(v.toPrecision(10)));
+    const say = mark ?? fmt, left = Math.ceil(Math.max(...ticks.map((t) => say(t).length)) * 7.2) + 10, foot = 26, iw = w - left - 6, ih = h - foot;
+    const X = (i: number) => left + i / (days.length - 1) * iw, Y = (v: number) => 4 + (1 - (v - lo) / (hi - lo)) * (ih - 8);
+    const ys = lines.map((l) => l.values.map((v) => (v == null ? null : Y(v))));
+    const path = (row: (number | null)[]) => { let out = "", on = false; row.forEach((y, i) => { if (y == null) { on = false; return; } out += `${on ? "L" : "M"}${X(i).toFixed(1)},${y.toFixed(1)}`; on = true; }); return out; };
+    const floor = base ? Y(base.value) : ih;
+    const fill = (row: (number | null)[]) => { const a = row.findIndex((y) => y != null), z = row.length - 1 - [...row].reverse().findIndex((y) => y != null); return a < 0 ? "" : `${path(row)}L${X(z).toFixed(1)},${floor}L${X(a).toFixed(1)},${floor}Z`; };
+    const words = base?.label ? base.label.length * 6.9 : 0;
+    const named = labelSpots(lines.flatMap((l, k) => (l.text ? [{ id: l.id, ys: ys[k], width: l.text.length * 7.3 }] : [])), iw, ih, words ? [{ x0: 0, x1: words, y0: Y(base!.value) - 18, y1: Y(base!.value) }] : []);
+    return { left, foot, X, Y, ys, ticks, say, path, fill, named: new Map(named.map((s) => [s.id, s])), marks: dayMarks(days, iw) };
+  }, [days, lines, base, zero, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
+  const move = (e: PointerEvent) => {
+    if (!d) return;
+    const r = e.currentTarget.getBoundingClientRect(), n = days.length;
+    setAt(Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left - d.left) / (w - d.left - 6) * (n - 1)))));
+  };
+  const last = days.length - 1;
+  const unsaid = lines.filter((l) => l.text && d && !d.named.has(l.id));
+  return (
+    <div className="viz-lines-box">
+      <div className="viz-lines" ref={box} data-testid={testId} data-n={days.length}>
+        {d && (
+          <svg width={w} height={h} role="img" aria-label={`${label}, ${dayText(days[0])} to ${dayText(days[last])}. ${lines.map((l) => { const v = [...l.values].reverse().find((x) => x != null); return `${l.name}: ${v == null ? "no figure" : fmt(v)}`; }).join(". ")}.`}
+            onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)}>
+            {d.ticks.map((t) => <g key={t}><line className="viz-grid" x1={d.left} x2={w} y1={d.Y(t)} y2={d.Y(t)} /><text x={d.left - 8} y={d.Y(t) + 4} textAnchor="end">{d.say(t)}</text></g>)}
+            {base && <><line className="viz-avg" x1={d.left} x2={w} y1={d.Y(base.value)} y2={d.Y(base.value)} />{base.label && <text x={d.left} y={d.Y(base.value) - 6}>{base.label}</text>}</>}
+            {lines.map((l, k) => l.fill && <path key={`${uid}${l.id}`} className={`viz-lfill ${l.tone}`} d={d.fill(d.ys[k])} />)}
+            {lines.map((l, k) => <path key={l.id} className={`viz-l ${l.tone}${l.dash ? " dash" : ""}`} d={d.path(d.ys[k])} />)}
+            {lines.map((l, k) => { const y = d.ys[k][last]; return y == null ? null : <circle key={l.id} className={`viz-lend ${l.tone}`} cx={d.X(last)} cy={y} r="4" />; })}
+            {lines.map((l) => { const s = d.named.get(l.id); return s && <text key={l.id} className={`viz-ltext ${l.tone}`} x={d.left + s.x} y={s.y} textAnchor="middle">{l.text}</text>; })}
+            {d.marks.map((m) => <text key={m.i} x={d.X(m.i)} y={h - 5} textAnchor="middle">{m.text}</text>)}
+            {at != null && <g className="viz-cross"><line x1={d.X(at)} x2={d.X(at)} y1={0} y2={h - d.foot} />{lines.map((l, k) => { const y = d.ys[k][at]; return y == null ? null : <circle key={l.id} cx={d.X(at)} cy={y} r="4" />; })}</g>}
+          </svg>)}
+        {d && at != null && (
+          <div className="viz-tip" style={d.X(at) > w / 2 ? { right: w - d.X(at) + 10 } : { left: d.X(at) + 10 }}>
+            <b>{dayText(days[at])}</b>
+            {lines.map((l) => <span key={l.id}>{l.name} <strong>{l.values[at] == null ? "no figure" : fmt(l.values[at]!)}</strong></span>)}
+            {facts?.(at)}
+          </div>)}
+      </div>
+      {unsaid.length > 0 && <ul className="viz-key">{unsaid.map((l) => <li key={l.id}><i className={l.tone} />{l.text}</li>)}</ul>}
+    </div>
+  );
+}

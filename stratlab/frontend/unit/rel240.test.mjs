@@ -41,3 +41,15 @@ test("the questions and the rules card offer it, and the defaults leave it out",
   assert.match(read("src/components/Rules.tsx"), /data-testid="add-suggested-stop"/);
   assert.match(read("src/pages/NotebookPage.tsx"), /noStop=\{experiments\.length > 0 && s\.entry\.length > 0 && stopUnset\(s, gaps\)\}/);
 });
+
+test("a verdict's pill holds the verdict alone; the sentence after it is a line under the pill (the Library was 705px wide on a phone)", async () => {
+  const { labelParts } = await import("../src/lib/tradeUi.ts");
+  assert.deepEqual(labelParts("Trailed buy and hold by 12.6 points; robust, but behind just holding: 4 of 4 robustness checks run, all 4 passed"),
+    { pill: "Trailed buy and hold by 12.6 points", rest: "Robust, but behind just holding: 4 of 4 robustness checks run, all 4 passed" });
+  assert.deepEqual(labelParts("Passed all four checks"), { pill: "Passed all four checks", rest: null });
+  assert.deepEqual(labelParts(null), { pill: "", rest: null });
+});
+test("on a phone a list asks again whether it is the page's last once more of the page has arrived", () => {
+  const src = readFileSync(new URL("../src/components/kit/ScrollList.tsx", import.meta.url), "utf8");
+  assert.match(src, /watchSize\(page, grown\)/);
+});

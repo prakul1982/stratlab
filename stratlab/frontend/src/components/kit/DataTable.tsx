@@ -300,7 +300,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
   // AUTO-LOAD: nearing the end of the rows drawn asks the server for the next ones (no button)
   const loaded = more?.loaded ?? allRows.length;
   const loadMore = more && !more.busy && loaded < more.total ? more.load : undefined;
-  const cut = useScrollRows(box, { items: bodyRows, onEnd: loadMore, pending: !!more && loaded < more.total });
+  const cut = useScrollRows(box, { items: bodyRows, shape: phone && stack, onEnd: loadMore, pending: !!more && loaded < more.total });
   // EXPORT in the card's "⋯" menu (csvInMenu): one entry there, kept up to date with the rows
   const frame = useSection();
   const setExtra = frame?.setExtra;

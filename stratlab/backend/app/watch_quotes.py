@@ -13,8 +13,8 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-from . import quote_share
-from .intel.net import TTLCache
+from . import last_prices, quote_share
+from .intel.net import SourceError, TTLCache
 
 MAX_IDS = 24                 # instruments in one read, like the company pages' quotes
 READ_WITHIN = 8.0            # seconds a read may take: a symbol not back by then is left out and asked again next time
@@ -63,7 +63,7 @@ def _row(q: dict | None, currency: str | None = None) -> dict | None:
     if not q or q.get("price") is None:
         return None
     return {"price": q.get("price"), "change": q.get("change"), "change_pct": q.get("change_pct"), "prev_close": q.get("prev_close"),
-            "at": q.get("at"), "currency": currency or q.get("currency"), "stale": bool(q.get("stale"))}
+            "at": q.get("at"), "currency": currency or q.get("currency"), "stale": bool(q.get("stale")), **{k: True for k in ("kept", "delayed") if q.get(k)}}
 
 
 def delayed(market: str) -> bool:
@@ -77,6 +77,12 @@ def delayed(market: str) -> bool:
         except Exception:
             return True
     return True
+
+
+def _page_quotes():
+    """The company pages' own quotes, with the last good price for a stock no source answers for."""
+    hub = _m().research_hub
+    return getattr(hub, "page_quotes", None) or hub.quotes
 
 
 def _index_quotes(items: list[tuple[str, str]]) -> dict[str, dict | None]:
@@ -103,22 +109,53 @@ def registry_quote(id_: str) -> dict | None:
     if prov is None or inst is None or not prov.ready():
         return None
     if hasattr(prov, "yahoo"):          # the stock markets, forex and commodities of the delayed source: price, previous close, time
-        m = prov.yahoo.meta(inst["token"])
+        try:
+            m = prov.yahoo.meta(inst["token"])
+        except SourceError as e:            # the source doesn't answer: the last price we read, with its own time (Release 242)
+            return _row(last_prices.last(inst["market"], inst["token"]), inst.get("currency")) if e.busy else None
         k = prov._scale(inst, {"currency": m.get("currency")})
         price, prev = m.get("price"), m.get("prev_close")
         if price is None:
             return None
         price, prev = price * k, (prev * k if prev else None)
-        return _row({"price": price, "prev_close": prev, "at": m.get("at"), "change": (price - prev) if prev else None,
-                     "change_pct": (price / prev - 1) * 100 if prev else None}, inst.get("currency"))
-    price = prov.ltp(inst)
+        out = _row({"price": price, "prev_close": prev, "at": m.get("at"), "change": (price - prev) if prev else None,
+                    "change_pct": (price / prev - 1) * 100 if prev else None}, inst.get("currency"))
+        if not m.get("edge_stale"):
+            last_prices.keep(inst["market"], inst["token"], out)
+        return out
+    try:
+        price = prov.ltp(inst)
+    except Exception:
+        if inst.get("market") != "CRYPTO":
+            raise
+        return _crypto_fallback(inst)
     if price is None:
         return None
     zone = ZoneInfo(inst.get("tz") or "UTC")
     today = datetime.now(zone).date().isoformat()
     prev = next((b["c"] for b in reversed(prov.history(inst, "1d", 10)) if str(b["t"])[:10] < today), None)
-    return _row({"price": price, "prev_close": prev, "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                 "change": (price - prev) if prev else None, "change_pct": (price / prev - 1) * 100 if prev else None}, inst.get("currency"))
+    out = _row({"price": price, "prev_close": prev, "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "change": (price - prev) if prev else None, "change_pct": (price / prev - 1) * 100 if prev else None}, inst.get("currency"))
+    last_prices.keep(inst["market"], inst["token"], out)
+    return out
+
+
+# coins the delayed source lists under the exchange's own symbol (BTC-USD): most smaller ones have another there, so they are not asked for
+CRYPTO_SAME = {f"{c}-USD" for c in ("BTC", "ETH", "SOL", "XRP", "ADA", "DOGE", "LINK", "LTC", "AVAX", "DOT", "BCH", "XLM", "SHIB", "ATOM", "AAVE")}
+
+
+def _crypto_fallback(inst: dict) -> dict | None:
+    """Release 242: a coin's price while the exchange doesn't answer, for the board and the lists only: the delayed source's, marked so, else
+    the last one read. A paper trade or a test still waits for the exchange."""
+    token = inst["token"]
+    if token in CRYPTO_SAME:
+        try:
+            m = _m().research_hub.yahoo.meta(token)
+            if m.get("price") is not None and m.get("currency") in (None, "USD") and not m.get("edge_stale"):
+                return _row({**m, "delayed": True}, inst.get("currency"))
+        except Exception:
+            pass
+    return _row(last_prices.last("CRYPTO", token), inst.get("currency"))
 
 
 def _registry_batch(missing: list[str]) -> dict[str, dict]:
@@ -143,7 +180,7 @@ def quotes(ids: list[str]) -> dict[str, dict | None]:
     out: dict[str, dict | None] = {i: None for i in ids}
     jobs = []
     for region, syms in stocks.items():
-        jobs.append(("stock", region, _pool.submit(_m().research_hub.quotes, region, syms), syms))
+        jobs.append(("stock", region, _pool.submit(_page_quotes(), region, syms), syms))
     if indices:
         jobs.append(("index", "", _pool.submit(_index_quotes, indices), None))
     if registry:
@@ -162,7 +199,7 @@ def quotes(ids: list[str]) -> dict[str, dict | None]:
                 out[k] = v if kind == "index" else _row(v)
     for i, row in out.items():
         if row is not None:
-            row["delayed"] = delayed(i.partition(":")[0])
+            row["delayed"] = bool(row.get("delayed")) or delayed(i.partition(":")[0])
     return out
 
 

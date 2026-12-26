@@ -46,11 +46,11 @@ async function sane(page: Page, errors: string[]) {
 test("market breadth: live while the market is open, and what it says when live prices are missing", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   await page.addInitScript(() => localStorage.setItem("stratlab.breadth", JSON.stringify({ group: "nifty500", range: "1y" })));
-  const errors = await open(page, "/invest/breadth", "Today, live as of", phone ? 295 : 298);
-  const live = page.getByTestId("breadth-live");
+  const errors = await open(page, "/invest/breadth?open=live,today", "Today, live as of", phone ? 295 : 298);
+  const live = page.getByTestId("breadth-live");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   // the card is "live as of" the demo's last quarter hour: the points run up to the market's last trade, never past it
   // (tests/test_demo_world.py checks that against the clock), so any quarter hour of a session is right whenever this runs
-  const heading = live.getByRole("heading", { name: /^Today, live as of \d\d:\d\d$/ });
+  const heading = live.getByText(/^Today, live as of \d\d:\d\d$/).first();
   await expect(heading).toBeVisible();
   const liveAt = (await heading.innerText()).match(/(\d\d):(\d\d)$/)!;
   const liveTime = `${liveAt[1]}:${liveAt[2]}`;
@@ -67,7 +67,7 @@ test("market breadth: live while the market is open, and what it says when live 
   // today's comes ("Latest close 15 Oct · today's count comes after …"), and after the close until that count it says when
   // it is due ("Latest: 22 Oct · 23 Oct due about 18:30 IST"; CI ran at 15:40 IST and failed without it), so any wording,
   // whenever this runs
-  await expect(page.getByTestId("breadth-today").getByRole("heading", { name: /^(Last close · |Latest close |Latest: |Previous session · )/ })).toBeVisible();
+  await expect(page.getByTestId("breadth-today").getByText(/^(Last close · |Latest close |Latest: |Previous session · )/).first()).toBeVisible();
   // the Table switch has the same numbers
   await live.getByRole("button", { name: "Table" }).first().click();
   await expect(live.getByRole("table", { name: "Rose and fell through the day" }).locator("tbody tr")).toHaveCount(points);
@@ -149,17 +149,15 @@ async function showAllCards(page: import("@playwright/test").Page) {
 // TABLES EVERYWHERE (owner, 4 Nov: "make tables?"): the library is one table, a row a strategy (a compact card on a phone)
 const libRows = (page: import("@playwright/test").Page) => page.getByRole("table", { name: "Strategies" }).locator("tbody tr:not(.k-detail-row)");
 
-// (changed on purpose, rel106 merging lane-site115 LIVE20B-009: on a phone the library's Whose, Verdict, Sort and Market choices are in the "Filters" sheet: `sheeted` opens it, runs the step, and closes it with "Show results")
-async function sheeted(page: import("@playwright/test").Page, phone: boolean, step: () => Promise<void>) {
-  if (phone) { await page.getByTestId("filters-button").click(); await expect(page.getByTestId("filters-sheet")).toBeVisible(); }
-  await step();
-  if (phone) await page.getByRole("button", { name: "Show results" }).click();
-}
+// (changed on purpose, Release 241, owner: "filters always on show, look like drop-downs, act on the picture and the table together": the signed-in library's Market,
+// Result, Whose and Sort are drop-downs in one bar, on a phone too, so there is no sheet to open here; the choices are kept for the next visit)
+const libBar = (page: import("@playwright/test").Page) => page.getByTestId("filter-bar");
 
 test("strategy library: StratLab's own strategies, each with the verdict it earned", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/library", "Strategy library", phone ? 292 : 289);
-  await sheeted(page, phone, async () => { await page.getByRole("radio", { name: "StratLab's own" }).click(); });
+  // (Release 241, the calm rule: the card is a picture or the list; the address asks for the list)
+  const errors = await open(page, "/library?show=list", "Strategy library", phone ? 292 : 289);
+  await expect(libBar(page).getByLabel("Whose", { exact: true })).toHaveValue("official");
   const cards = libRows(page);
   await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   await showAllCards(page);
@@ -180,37 +178,34 @@ test("strategy library: StratLab's own strategies, each with the verdict it earn
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/library-stratlab-${info.project.name}.png`, fullPage: true });
   await sane(page, errors);
   // R15 (owner: "in everyone don't show stratlab ones"): Everyone's is what people published, none of StratLab's own.
-  // R16 changed this on purpose (owner, 7 Nov: "remove the all option"): two choices, StratLab's own first and picked when the page opens
-  await sheeted(page, phone, async () => {
-    await page.getByRole("radio", { name: "Everyone's" }).click();
-    const whose = page.getByRole("radiogroup", { name: "Whose" });
-    await expect(whose.getByRole("radio")).toHaveText(["StratLab's own", "Everyone's"]);
-    await expect(whose.getByRole("radio", { name: "All" })).toHaveCount(0);
-  });
+  // R16 changed this on purpose (owner, 7 Nov: "remove the all option"): two choices, StratLab's own first
+  await expect(libBar(page).getByLabel("Whose", { exact: true }).locator("option")).toHaveText(["StratLab's own", "Everyone's"]);
+  await libBar(page).getByLabel("Whose", { exact: true }).selectOption({ label: "Everyone's" });
   await expect(page.getByText("By StratLab", { exact: true })).toHaveCount(0, { timeout: 20_000 });
+  // (changed on purpose, Release 241, owner: a filter chosen is kept for the next visit, with one Reset): the reload keeps Everyone's, Reset is StratLab's own again
   await page.reload();
-  await sheeted(page, phone, async () => { await expect(page.getByRole("radio", { name: "StratLab's own" })).toBeChecked({ timeout: 30_000 }); });
+  await expect(libBar(page).getByLabel("Whose", { exact: true })).toHaveValue("users", { timeout: 30_000 });
+  await libBar(page).getByRole("button", { name: "Clear" }).click();
+  await expect(libBar(page).getByLabel("Whose", { exact: true })).toHaveValue("official");
   await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("By StratLab", { exact: true }).first()).toBeVisible();
 });
 
 test("strategy library: one table, the same facts once, sortable columns, and a market filter with samples for every market (MO-5)", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/library", "Strategy library", phone ? 296 : 295);
-  await sheeted(page, phone, async () => { await page.getByRole("radio", { name: "StratLab's own" }).click(); });
+  const errors = await open(page, "/library?show=list", "Strategy library", phone ? 296 : 295);
+  await expect(libBar(page).getByLabel("Whose", { exact: true })).toHaveValue("official");
   const cards = libRows(page);
   await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   // the market filter lists only markets that have samples, each with its count, and every market the backtester reads has some
-  const filter = page.getByRole("group", { name: "Market" });
+  const filter = libBar(page).getByLabel("Market", { exact: true });
   await showAllCards(page);
   const all = await cards.count();
-  await sheeted(page, phone, async () => {
-    await expect(filter.getByRole("button", { name: "All markets" })).toHaveAttribute("aria-pressed", "true");
-    for (const m of ["India", "United States", "United Kingdom", "Europe", "Japan", "Crypto", "Forex", "Indian commodities", "Indian currency futures", "Global commodities"])
-      await expect(filter.getByRole("button", { name: new RegExp(`^${m} · \\d+$`) }), m).toBeVisible();
-    await filter.getByRole("button", { name: /^Japan · / }).click();
-    await expect(filter.getByRole("button", { name: /^Japan · / })).toHaveAttribute("aria-pressed", "true");
-  });
+  await expect(filter).toHaveValue("");
+  const markets = await filter.locator("option").allTextContents();
+  for (const m of ["India", "United States", "United Kingdom", "Europe", "Japan", "Crypto", "Forex", "Indian commodities", "Indian currency futures", "Global commodities"])
+    expect(markets.filter((t) => new RegExp(`^${m} · \\d+$`).test(t)), m).toHaveLength(1);
+  await filter.selectOption("JP");
   await expect.poll(async () => cards.count(), { timeout: 20_000 }).toBeLessThan(all);
   for (const t of await cards.locator('td[data-label="Market"]').allTextContents()) expect(t).toMatch(/^Japan · .* candles/);
   // the columns, each figure once; the gap to buy and hold in points, once
@@ -228,7 +223,7 @@ test("strategy library: one table, the same facts once, sortable columns, and a 
   await expect(card.getByRole("button", { name: /Rules and details/ })).toHaveAttribute("aria-expanded", "true");
   // a column's name sorts by it: highest first, again for lowest first
   if (!phone) {
-    await filter.getByRole("button", { name: "All markets" }).click();
+    await filter.selectOption("");
     await expect(cards.nth(2)).toBeVisible();
     const sortBtn = table.getByRole("columnheader", { name: /^After costs/ }).locator("button.k-th-sort");
     await sortBtn.click();

@@ -8,7 +8,8 @@ import { join, relative } from "node:path";
 // Kit internals and charts are the places where a number really does decide a position (a bar's width, a tooltip's
 // place), so they are the only files left out.
 const SRC = new URL("../src", import.meta.url).pathname;
-const SKIP_DIRS = ["components/kit", "components/chart"];
+// (Release 241: components/viz, the shared pictures, are charts too: a figure places, sizes and widens each mark)
+const SKIP_DIRS = ["components/kit", "components/chart", "components/viz"];
 const SKIP_FILES = ["components/Charts.tsx", "components/StrikeChart.tsx", "components/Rotation.tsx", "pages/DevKit.tsx"];
 
 function files(dir) {

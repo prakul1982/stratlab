@@ -70,6 +70,8 @@ test("rates: the Reserve Bank's rates, small savings and a deposit after tax, at
   const errors = await open(page, "/money/rates", "Rates and your yield after tax", n);
   // your own estimate: ₹20 lakh of salary is in the 20% slab, 20.8% with cess
   await expect(page.getByText(/After-tax figures use 20.8%: the tax on the next ₹10,000 of interest/)).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, Release 241: the tables are closed rows under the picture)
+  for (const id of ["market", "small", "deposits"]) await page.locator(`#${id} .behind-open`).click();
   const market = page.getByRole("table", { name: "Market rates" });
   await expect(market.getByText("91-day Treasury bill")).toBeVisible();
   await expect(market.getByText("5.52%")).toBeVisible();
@@ -83,7 +85,7 @@ test("rates: the Reserve Bank's rates, small savings and a deposit after tax, at
   await expect(page.getByRole("table", { name: "Your deposits" }).getByText("Bank FD")).toBeVisible();
 
   // a slab picked instead
-  await page.getByRole("group", { name: "Tax rate" }).getByRole("button", { name: "30%" }).click();
+  await page.getByTestId("filter-bar").getByLabel("Your tax rate", { exact: true }).selectOption("30");      // (one control for it since Release 241)
   await expect(page.getByText(/After-tax figures use 31.2%: the 30% slab with 4% cess/)).toBeVisible();
   await expect(small.getByRole("row").filter({ hasText: "National Savings Certificate" })).toContainText("5.30%");
   if (process.env.E2E_SHOTS) {

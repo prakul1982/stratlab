@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from . import source_health
 from .http_retry import real_transport
 from .intel import nse_archive
 from .intel.net import BROWSER_UA, SourceError, TTLCache
@@ -227,7 +228,9 @@ class Docs:
             return ""
         try:
             got = fn(data)
+            source_health.record("scans", True)
         except Exception as e:
+            source_health.record("scans", False, str(e))
             print("scanned PDF not read:", str(e)[:160])      # which service failed stays in the log, never on the page
             raise SourceError("the exchange", "The PDF is a scan and couldn't be read (the reading service was busy).", busy=True) from None
         if got and got.strip():

@@ -124,7 +124,7 @@ test("R13S-014: no key hints on a touch screen, and the selected drawing's bar s
 test("R13S-015: the US 'sector' column is called what it is", () => {
   const src = read("src/pages/Screens.tsx");
   assert.match(src, /const sectorName = region === "US" \? "Industry" : "Sector";/);          // (changed on purpose, us149: US industry groups)
-  assert.match(src, /<Group title=\{sectorName\} help=\{help\.sector\}>/);
+  assert.match(src, /<PickMenu label=\{sectorName\}[^>]*help=\{meta\.sectors\.length \? help\.sector/);          // (changed on purpose, Release 241: every filter is a drop-down in one bar)
 });
 
 test("R13S-016: an impossible date says so; the other small fixes", async () => {

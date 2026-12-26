@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import breadth, db, leader, memguard, official_close
+from . import breadth, db, job_status, leader, memguard, official_close
 
 LIVE_KEY = "breadth:live:"           # breadth:live:<group> = {"day", "fields", "points": [[HH:MM, ...], ...]}
 LIVE_STATUS_KEY = "breadth:livestatus"
@@ -276,12 +276,8 @@ class LiveJob:
     def _loop(self):
         time.sleep(STARTUP)
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(ZoneInfo("UTC")))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("breadth live:", str(e)[:160])
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("breadth-live", lambda: self.tick(datetime.now(ZoneInfo("UTC"))), self.status, "breadth live")
             time.sleep(TICK)
 
     def due(self, region: str, now: datetime) -> str | None:

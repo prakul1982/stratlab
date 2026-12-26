@@ -1,0 +1,58 @@
+/* Release 241: the scatter, the slider over a picture of where everything sits, and the drop-down of several choices. */
+.viz-scatter { position: relative; min-width: 0; height: 340px; touch-action: pan-y; }
+.viz-scatter > svg { display: block; position: absolute; inset: 0; overflow: visible; }
+.viz-scatter text { fill: var(--muted); font: 400 12.5px var(--sans); }
+.viz-scatter text.viz-name { fill: var(--ink); font-weight: 500; font-size: 12px; pointer-events: none; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.viz-scatter text.viz-strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
+.viz-scatter .viz-tip strong { font-weight: 600; color: var(--ink); }
+.viz-grid { stroke: var(--line); } .viz-zero { stroke: var(--line-2); }
+.viz-pt { fill: var(--blue); fill-opacity: .72; cursor: pointer; }
+.viz-pt.up { fill: var(--up); } .viz-pt.down { fill: var(--down); } .viz-pt.flat { fill: var(--dash); }
+.viz-pt.s2 { fill: var(--series-2); } .viz-pt.s3 { fill: var(--series-3); } .viz-pt.s4 { fill: var(--series-4); }
+.viz-pt.strong { fill-opacity: 1; stroke: var(--ink); stroke-width: 1.5; } .viz-pt.on { fill-opacity: 1; stroke: var(--ink); stroke-width: 2; }
+.viz-key { display: flex; flex-wrap: wrap; gap: 4px var(--s4); margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.viz-key li { display: inline-flex; align-items: center; gap: 6px; }
+.viz-key i { width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
+.viz-key i.up { background: var(--up); } .viz-key i.down { background: var(--down); } .viz-key i.flat { background: var(--dash); } .viz-key i.s2 { background: var(--series-2); } .viz-key i.s3 { background: var(--series-3); } .viz-key i.s4 { background: var(--series-4); }
+
+.viz-spread { position: relative; height: 54px; }
+.viz-spread svg { display: block; width: 100%; height: 38px; }
+.viz-spread rect { fill: var(--line-2); } .viz-spread rect.in { fill: var(--blue); }
+.viz-spread[data-idle] rect.in { fill: var(--line-2); } .viz-spread[data-idle] .viz-rail { background: var(--line-2); }
+.viz-rail { position: absolute; left: 0; right: 0; top: 40px; height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--line-2) var(--a), var(--blue) var(--a), var(--blue) var(--z), var(--line-2) var(--z)); }
+.viz-spread input[type="range"] { -webkit-appearance: none; appearance: none; position: absolute; left: -8px; top: 33px; width: calc(100% + 16px); height: 17px; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; z-index: 2; }
+.viz-spread input[type="range"][data-over] { z-index: 3; }
+.viz-spread input[type="range"]::-webkit-slider-runnable-track { background: none; }
+.viz-spread input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border: 2px solid var(--card); border-radius: 50%; background: var(--ink); pointer-events: auto; cursor: grab; }
+.viz-spread input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border: 2px solid var(--card); border-radius: 50%; background: var(--ink); pointer-events: auto; cursor: grab; }
+.viz-spread input[type="range"]:focus-visible { outline: none; }
+.viz-spread input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.viz-menu { position: relative; display: inline-flex; max-width: 100%; }
+button.viz-pick { font-family: var(--sans); }
+.viz-menu-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: max-content; min-width: 240px; max-width: min(340px, calc(100vw - 32px)); display: grid; gap: var(--s2); padding: 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
+.viz-menu-panel .k-note { margin: 0; }
+.viz-menu-list { display: grid; max-height: 300px; overflow-y: auto; }
+.viz-menu-list label { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 6px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+.viz-menu-list label:hover { background: var(--chip); }
+.viz-menu-list input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--ink); }
+@media (max-width: 640px) { .viz-scatter { height: 320px; } }
+@media (pointer: coarse) {
+  .viz-menu-list label { min-height: 44px; }
+  .viz-spread input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; } .viz-spread input[type="range"] { left: -12px; width: calc(100% + 24px); top: 30px; height: 24px; }
+}
+
+/* several lines over the same days (Lines) */
+.viz-lines-box { display: grid; gap: var(--s2); min-width: 0; }
+.viz-lines { position: relative; min-width: 0; height: 260px; touch-action: pan-y; }
+.viz-lines > svg { display: block; position: absolute; inset: 0; overflow: visible; }
+.viz-lines text { fill: var(--muted); font: 400 12.5px var(--sans); }
+.viz-lines .viz-tip strong { font-weight: 600; color: var(--ink); }
+.viz-l { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; } .viz-l.dash { stroke-dasharray: 5 4; stroke-width: 1.7; }
+.viz-l.s2 { stroke: var(--series-2); } .viz-l.s3 { stroke: var(--series-3); } .viz-l.s4 { stroke: var(--series-4); } .viz-l.up { stroke: var(--up); } .viz-l.down { stroke: var(--down); } .viz-l.ink { stroke: var(--ink); } .viz-l.muted { stroke: var(--dash); }
+.viz-lfill { fill: var(--series-1); fill-opacity: .14; } .viz-lfill.s2 { fill: var(--series-2); } .viz-lfill.s3 { fill: var(--series-3); } .viz-lfill.s4 { fill: var(--series-4); } .viz-lfill.up { fill: var(--up); } .viz-lfill.down { fill: var(--down); }
+.viz-lend { fill: var(--series-1); stroke: var(--card); stroke-width: 1.5; } .viz-lend.s2 { fill: var(--series-2); } .viz-lend.s3 { fill: var(--series-3); } .viz-lend.s4 { fill: var(--series-4); } .viz-lend.up { fill: var(--up); } .viz-lend.down { fill: var(--down); } .viz-lend.ink { fill: var(--ink); } .viz-lend.muted { fill: var(--dash); }
+.viz-lines text.viz-ltext { font-weight: 600; fill: var(--series-1); paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.viz-lines text.viz-ltext.s2 { fill: var(--series-2); } .viz-lines text.viz-ltext.s3 { fill: var(--series-3); } .viz-lines text.viz-ltext.s4 { fill: var(--series-4); } .viz-lines text.viz-ltext.up { fill: var(--up); } .viz-lines text.viz-ltext.down { fill: var(--down); } .viz-lines text.viz-ltext:is(.ink, .muted) { fill: var(--ink); }
+.viz-key i.ink { background: var(--ink); } .viz-key i.muted { background: var(--dash); }
+@media (max-width: 640px) { .viz-lines { height: 240px; } }

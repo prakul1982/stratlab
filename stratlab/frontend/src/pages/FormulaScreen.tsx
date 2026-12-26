@@ -1,14 +1,15 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { fmtDate, marketTz, price } from "../lib/format";
 import { REGION_NAME, screenCap, screenNum, type Region } from "../lib/research";
 import { FORMULA_SCREENS } from "../lib/planFeatures";
 import "./formula.css";
-import { Trash } from "../components/Icons";
+import { CalmHead, PopButton } from "../components/viz";
+import { Star, Trash } from "../components/Icons";
 import {
-  Card, CardHead, CheckField, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, FieldGroup, Notice, PlanNote, Select, Skeleton,
+  Card, CardHead, CheckField, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, Notice, PlanNote, Select, Skeleton,
   type Column,
 } from "../components/kit";
 
@@ -44,11 +45,13 @@ function cellOf(c: ColumnInfo, v: number | string | null, region: Region): React
   return Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-IN") : screenNum(v, v % 1 === 0 ? 0 : 1);
 }
 
-export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: ReactNode }) {
+export function FormulaScreen({ region, switches }: { region: Region; switches: ReactNode }) {
   const { fail, notify, me } = useApp();
+  // Release 241: "Backtest it" on the filters arrives with them written as a formula, and with the ones a formula has no field for
+  const came = useLocation().state as { formula?: string; left?: string[]; backtest?: boolean } | null;
   const [meta, setMeta] = useState<Meta | null>(null);
   const [metaError, setMetaError] = useState<string | null>(null);
-  const [formula, setFormula] = useState(START);
+  const [formula, setFormula] = useState(came?.formula || START);
   const [problem, setProblem] = useState<string | null>(null);
   const [out, setOut] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,8 +63,10 @@ export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: Re
   const [name, setName] = useState("");
   const [daily, setDaily] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saves, setSaves] = useState(0);                        // one more with each save: the small box shuts
   const [dropping, setDropping] = useState<Saved | null>(null);
-  const [backtest, setBacktest] = useState(false);
+  const [backtest, setBacktest] = useState(!!came?.backtest);
+  const testing = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -105,6 +110,7 @@ export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: Re
         { method: asNew || !open ? "POST" : "PUT", body });
       setSaved(r); setOpen(r.screen);
       notify(asNew || !open ? `Saved “${r.screen.name}”.` : `Updated “${r.screen.name}”.`);
+      setSaves((x) => x + 1);
     } catch (e) { fail(e); } finally { setSaving(false); }
   };
   const remove = async (s: Saved) => {
@@ -138,7 +144,44 @@ export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: Re
 
   return (
     <>
-      {toolbar}
+      <CalmHead eyebrow="Invest · Screener" title="Screen with a formula" info={<>Write the conditions as a formula, or describe them in words; see every company that meets them. Nothing here scores companies.
+          Reported figures from each company's results and filings; price indicators worked out from daily closes after each session. Facts, not advice.</>}>
+        {switches}
+          {saved && saved.items.length > 0 && (
+            <PopButton key={open?.id ?? "all"} text={open ? open.name : `Your screens (${saved.items.length})`} label="Your formula screens" on={!!open} testId="your-formulas">
+              <h3>Your formula screens</h3>
+              {saved.items.map((s) => (
+                <div key={s.id} className="scr-box-row">
+                  <button className={`btn quiet sm scr-saved${open?.id === s.id ? " on" : ""}`} aria-pressed={open?.id === s.id} onClick={() => load(s)}>
+                    <span>{s.name}{s.region !== region ? ` (${s.region})` : ""}{s.notify ? " · daily" : ""}</span><span className="k-note">{s.formula}</span></button>
+                  <button className="btn quiet sm icon-only" aria-label={`Delete ${s.name}`} onClick={() => setDropping(s)}><Trash size={16} /></button>
+                </div>
+              ))}
+            </PopButton>)}
+          <button type="button" className="btn quiet" data-testid="screen-bt-open" disabled={!out} aria-expanded={backtest}
+            onClick={() => { setBacktest(true); requestAnimationFrame(() => testing.current?.scrollIntoView({ block: "start", behavior: "smooth" })); }}>Backtest it</button>
+          <PopButton key={`save${saves}`} icon={<Star size={17} />} text="Save" label={open ? `Formula screen: ${open.name}` : "Save this formula"} testId="formula-save">
+            <h3>{open ? `Formula screen: ${open.name}` : "Save this formula"}</h3>
+            <form className="k-stack" aria-label="Save this formula" onSubmit={(e) => { e.preventDefault(); void save(!open); }}>
+              <Field label="Name" maxLength={60} placeholder="Like: High ROCE above the 200-day" value={name} onChange={(e) => setName(e.target.value)} />
+              <CheckField label="Daily message of new matches" checked={daily} onChange={setDaily} />
+              {daily && saved && !saved.alerts && <PlanNote plan="basic">Daily messages of new matches are on the {saved.alerts_plan} plan. Your screen can still be saved without them.</PlanNote>}
+              <div className="scr-box-acts">
+                {open && <button type="submit" className="btn" disabled={saving}>Update “{open.name}”</button>}
+                <button type={open ? "button" : "submit"} className={`btn${open ? " quiet" : ""}`} disabled={saving || full} onClick={open ? () => void save(true) : undefined}>{open ? "Save as a new screen" : "Save formula"}</button>
+              </div>
+            </form>
+            <p className="k-note">Keeps the formula; the message comes after each close and names the companies that newly match.{saved && !full && <> <span data-testid="formula-left">{saved.count} of {saved.limit ?? "unlimited"} saved.</span></>}</p>
+            {full && saved && saved.limit != null && (() => {
+              // the one lock wording (lockText.limitLine, plans.limit_message): what the plan keeps, then what the next plan gives
+              const next = me?.plan === "basic" || me?.plan === "pro" ? (me.plan === "basic" ? "pro" : null) : "basic";
+              const cap = next ? FORMULA_SCREENS[next] : null;
+              const text = `Your ${me?.plan_info.name ?? "plan"} plan keeps ${saved.limit} saved formula screen${saved.limit === 1 ? "" : "s"}. Delete one to save another.`
+                + (next ? (cap == null ? " Pro has no limit on saved formula screens." : ` Basic gives ${cap}.`) : "");
+              return next ? <PlanNote plan={next}>{text}</PlanNote> : <Notice>{text}</Notice>;
+            })()}
+          </PopButton>
+      </CalmHead>
       <Card label="Formula">
         <CardHead title="Write a formula" info={<>Comparisons (&gt; &gt;= &lt; &lt;= = !=) between fields and numbers, joined with AND or OR, with brackets for groups.
           SMA, EMA and RSI take their length in brackets: SMA(200). Percentages are plain numbers: ROCE &gt; 20 is above 20%. A company with no figure for a field never meets a condition on it.</>}
@@ -177,21 +220,6 @@ export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: Re
         {metaError && <ErrorState title="The field list couldn't be read">{metaError}</ErrorState>}
       </Card>
 
-      {saved && saved.items.length > 0 && (
-        <Card label="Your formula screens">
-          <CardHead title="Your formula screens" actions={<span className="k-note">{saved.count} of {saved.limit ?? "unlimited"} saved</span>} />
-          <div className="k-row">
-            {saved.items.map((s) => (
-              <span key={s.id} className="saved-screen">
-                <button className={`btn quiet sm${open?.id === s.id ? " on" : ""}`} aria-pressed={open?.id === s.id} onClick={() => load(s)} title={s.formula}>
-                  {s.name}{s.region !== region ? ` (${s.region})` : ""}{s.notify ? " · daily" : ""}</button>
-                <button className="btn quiet sm icon-only" aria-label={`Delete ${s.name}`} onClick={() => setDropping(s)}><Trash size={16} /></button>
-              </span>
-            ))}
-          </div>
-        </Card>
-      )}
-
       <Card label="Companies that match the formula">
         <CardHead title={out ? `${out.total.toLocaleString("en-IN")} compan${out.total === 1 ? "y matches" : "ies match"}` : busy ? "Checking…" : "Companies that match"}
           sub={out ? <>{out.formula}</> : undefined} />
@@ -208,49 +236,16 @@ export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: Re
         {out && out.rows.length > 0 && !csvOn && <p className="k-small k-muted" data-testid="formula-csv-lock">The results as a CSV are on the {saved?.alerts_plan ?? "Basic"} plan.</p>}
       </Card>
 
-      {out && (
-        <Card label="Backtest this screen">
-          <CardHead title="Backtest this screen" info="Runs this formula through past years as a rebalanced equal-weight basket, after Indian costs, with a tax estimate and the skill-or-luck checks. Past results of a rule; not a recommendation." infoLabel="About backtesting a screen" />
-          {!backtest && (
-            <div className="k-row">
-              <button type="button" className="btn" data-testid="screen-bt-open" onClick={() => setBacktest(true)}>Backtest this screen</button>
-              <span className="k-note">Monthly or quarterly, equal weight, from what was known on each day. Past results of a rule, after costs; not a recommendation.</span>
-            </div>
-          )}
-          {backtest && (
-            <Suspense fallback={<Skeleton label="Opening the backtest" lines={4} />}>
-              <ScreenBacktest key={`${out.region}|${out.formula}`} region={out.region} formula={out.formula} fields={out.fields}
-                labels={Object.fromEntries(out.columns.map((c) => [c.id, c.label]))} name={open?.name} />
-            </Suspense>
-          )}
-        </Card>
+      {out && backtest && (
+        <div ref={testing}><Card label="Backtest this screen">
+          <CardHead title="Backtest this screen" sub="Monthly or quarterly, equal weight, from what was known on each day. Past results of a rule, after costs; not a recommendation." info="Runs this formula through past years as a rebalanced equal-weight basket, after Indian costs, with a tax estimate and the skill-or-luck checks. Past results of a rule; not a recommendation." infoLabel="About backtesting a screen" />
+          {came?.left && came.left.length > 0 && <p className="k-note" data-testid="formula-left-out">Not in this test, as a formula has no field for {came.left.length === 1 ? "it" : "them"}: {came.left.join(", ")}.</p>}
+          <Suspense fallback={<Skeleton label="Opening the backtest" lines={4} />}>
+            <ScreenBacktest key={`${out.region}|${out.formula}`} region={out.region} formula={out.formula} fields={out.fields}
+              labels={Object.fromEntries(out.columns.map((c) => [c.id, c.label]))} name={open?.name} />
+          </Suspense>
+        </Card></div>
       )}
-
-      <Card className="screens-save">
-        <CardHead title={open ? `Formula screen: ${open.name}` : "Save this formula"} info="A saved formula screen keeps the formula. On Basic and Pro it can send you a message after each close naming the companies that newly match it. Your plan sets how many you keep." />
-        <form className="k-sform" aria-label="Save this formula" onSubmit={(e) => e.preventDefault()}>
-          <div className={`k-sform-row k-sform-save${open ? " two" : ""}`}>
-            <Field label="Name" maxLength={60} placeholder="Like: High ROCE above the 200-day" value={name} onChange={(e) => setName(e.target.value)} />
-            <FieldGroup label="Message" quietLabel>
-              <CheckField label="Daily message of new matches" checked={daily} onChange={setDaily} />
-            </FieldGroup>
-            <div className="k-sform-acts">
-              {open && <button type="button" className="btn k-sform-go" disabled={saving} onClick={() => save(false)}>Update “{open.name}”</button>}
-              <button type="button" className={`btn k-sform-go${open ? " quiet" : ""}`} disabled={saving || full} onClick={() => save(true)}>{open ? "Save as a new screen" : "Save formula"}</button>
-            </div>
-          </div>
-        </form>
-        {daily && saved && !saved.alerts && <PlanNote plan="basic">Daily messages of new matches are on the {saved.alerts_plan} plan. Your screen can still be saved without them.</PlanNote>}
-        {saved && !full && <p className="k-small k-muted" data-testid="formula-left">{saved.count} of {saved.limit ?? "unlimited"} saved.</p>}
-        {full && saved && saved.limit != null && (() => {
-          // the one lock wording (lockText.limitLine, plans.limit_message): what the plan keeps, then what the next plan gives
-          const next = me?.plan === "basic" || me?.plan === "pro" ? (me.plan === "basic" ? "pro" : null) : "basic";
-          const cap = next ? FORMULA_SCREENS[next] : null;
-          const text = `Your ${me?.plan_info.name ?? "plan"} plan keeps ${saved.limit} saved formula screen${saved.limit === 1 ? "" : "s"}. Delete one to save another.`
-            + (next ? (cap == null ? " Pro has no limit on saved formula screens." : ` Basic gives ${cap}.`) : "");
-          return next ? <PlanNote plan={next}>{text}</PlanNote> : <Notice>{text}</Notice>;
-        })()}
-      </Card>
       <p className="k-note inv-text">A formula keeps the companies that meet your own conditions; nothing here ranks or scores them. Not investment advice.</p>
       {dropping && <ConfirmDialog title={`Delete “${dropping.name}”?`} confirmLabel="Delete this formula screen" onConfirm={() => void remove(dropping)} onClose={() => setDropping(null)}>
         The saved formula{dropping.notify ? " and its daily message" : ""} go. Your other screens aren't touched.</ConfirmDialog>}

@@ -171,7 +171,8 @@ test("6, 14 and 19: the options backtest says what it leaves out, 0 is off, and 
   assert.equal(O.limitWords("credit_pct", 0, "stop"), "no stop");
   assert.equal(O.limitWords("amount", 5000, "target"), "a target at a gain of ₹5,000");
   const page = read("src/pages/OptionsPage.tsx");
-  assert.match(page, /Same-day only: every trade opens and closes on one market day\./);
+  // (updated on purpose, Release 241, the calm layout: the line is said under the picture)
+  assert.match(read("src/components/OptionPicture.tsx"), /Same-day only: every trade opens and closes on one market day\./);
   assert.match(page, /const stopWord = !limitOn\(r\.stopType, r\.stop\) \? ""/);
   assert.doesNotMatch(read("src/pages/OptionsBacktest.tsx"), /Risk settings/);
 });

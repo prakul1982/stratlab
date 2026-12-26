@@ -52,7 +52,7 @@ test("the put-call ratio table fits a phone without a sideways swipe (R79-007)",
   test.skip(info.project.name !== "phone", "a phone layout");
   const row = (name: string) => ({ name, exchange: "NFO", expiry: "2026-10-27", cycle: "weekly", pcr_oi: 0.84, pcr_vol: 0.91, pcr_near: 0.84, pcr_all: 0.9,
     strikes_read: 31, near_strikes: 15, spot: 25520.45, source: "live", at_close: false, as_of: "2026-10-22T11:29:00+05:30" });
-  const errors = await open(page, "/trade/positioning", [[/\/trade\/positioning\/pcr$/, { pcr: ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "SENSEX"].map(row) }]]);
+  const errors = await open(page, "/trade/positioning?open=pos-pcr", [[/\/trade\/positioning\/pcr$/, { pcr: ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "SENSEX"].map(row) }]]);
   const table = page.getByTestId("pcr-table");
   await expect(table.locator('tr[data-pcr="SENSEX"]')).toBeVisible({ timeout: 30_000 });
   const over = await table.evaluate((t) => { const w = t.querySelector(".k-tbl-wrap")!; return w.scrollWidth - w.clientWidth; });

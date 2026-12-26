@@ -121,7 +121,9 @@ test("DF-023: Invest home's first steps in one line, the next expiry in Coming u
   // VR1-010/011 replaced the two equal-height pairs: the watchlist beside Coming up and Results today stacked
   // (VR6-011: with nothing watched the three stack across the page instead; the pair stays as it was when there is a watchlist)
   // (changed on purpose, inv96: Invest's Coming up is InvestComing, the person's own stocks' dates; the same place and stacking)
-  assert.match(home, /<WatchPanel region=\{region\} \/>\s*\{fewWatched \? <><InvestComing region=\{region\} \/><ResultsToday region=\{region\} \/><\/> : \(\s*<div className="space-col">\s*<InvestComing region=\{region\} \/>\s*<ResultsToday region=\{region\} \/>/);
+  // (updated on purpose, Release 241, the owner's calm rule: each is a closed row of one card, in the same order, so no pair can stand uneven)
+  const ids = [...home.matchAll(/\{ id: "(watch|coming|results|flags|breadth|made)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["watch", "coming", "results", "flags", "breadth", "made"]);
   assert.match(read("src/components/FirstSteps.tsx"), /if \(compact\) return line\(view, false\);/);   // (updated on purpose, LIVE12B-022: the row is one function, drawn held or live)
   assert.match(read("src/styles.css"), /\.space-panels\.even \{ align-items: stretch; \}/);
 });

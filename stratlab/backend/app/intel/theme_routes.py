@@ -2628,17 +2628,39 @@ def dive_gaps(r: str, m: dict, src) -> list[dict]:
         return []
 
 
+# Release 242: a gap whose every reason is one of these was read again and the sources themselves have nothing: there is nothing for anybody
+# to do, so it closes by itself, and is looked for again after SETTLED_DAYS
+NO_WORDS = "description: read again, none found on its own pages or filings"
+NO_FIGURES = "figures: its company page was built, and its sources have no annual figures for it"
+SETTLED_DAYS = 60
+
+
+def _settled(x: dict, now: datetime | None = None) -> dict:
+    """{ticker: {"lacks": [...], "at"}} of an entry's gaps closed as nothing to be had, within SETTLED_DAYS."""
+    now, out = now or datetime.now(timezone.utc), {}
+    for t, v in (x.get("settled") if isinstance(x.get("settled"), dict) else {}).items():
+        try:
+            if (now - datetime.fromisoformat(str(v["at"]))).days < SETTLED_DAYS:
+                out[t] = v
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
 def flag_gaps(region: str, name: str, gaps) -> None:
-    """e57: keep a theme's data gaps for the admins' alert (data_gap_checks), cleared once it has none. Never raises."""
+    """e57: keep a theme's data gaps for the admins' alert (data_gap_checks), cleared once it has none. A gap already closed as nothing to be
+    had (_settled) isn't raised again. Never raises."""
     k = theme_changes.key_of(region, name)
-    gaps = [g for g in gaps or [] if isinstance(g, dict)][:20]
+    given = [g for g in gaps or [] if isinstance(g, dict)][:20]
 
     def put(cur):
         got = db.json_value(cur, {})
         got = got if isinstance(got, dict) else {}
+        done = _settled(got.get(k) or {})
+        gaps = [g for g in given if not set(g.get("lacks") or ["?"]) <= set((done.get(g.get("ticker")) or {}).get("lacks") or [])]
         if not gaps and k not in got:
             return None
-        got[k] = {"name": name, "region": region, "gaps": gaps, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        got[k] = {"name": name, "region": region, "gaps": gaps, **({"settled": done} if done else {}), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         if len(got) > theme_changes.FLAGS_KEEP:
             for old in sorted(got, key=lambda x: str(got[x].get("at") or ""))[:len(got) - theme_changes.FLAGS_KEEP]:
                 del got[old]
@@ -2679,7 +2701,7 @@ def fix_gaps(k: str, budget: float = GAP_FIX_BUDGET, reads: int = GAP_FIX_READS)
     region = str(x.get("region") or "")
     gaps = [g for g in x.get("gaps") or [] if isinstance(g, dict) and g.get("ticker")]
     R = _routes()
-    tried, left, filled = 0, [], 0
+    tried, left, filled, closed = 0, [], 0, {}
     end = time.monotonic() + budget
     for g in gaps:
         if tried >= reads or time.monotonic() > end:
@@ -2694,7 +2716,7 @@ def fix_gaps(k: str, budget: float = GAP_FIX_BUDGET, reads: int = GAP_FIX_READS)
                 why.append(f"description: its pages could not be read ({type(e).__name__})")
             else:
                 if not _stored_evidence(region, s_).get("about"):
-                    why.append("description: read again, none found on its own pages or filings")
+                    why.append(NO_WORDS)
         if "figures" in (g.get("lacks") or []):
             build = getattr(R, "build_page", None)
             try:
@@ -2710,10 +2732,12 @@ def fix_gaps(k: str, budget: float = GAP_FIX_BUDGET, reads: int = GAP_FIX_READS)
                     except Exception:
                         pass
                 elif callable(build):
-                    why.append("figures: its company page was built, and its sources have no annual figures for it")
+                    why.append(NO_FIGURES)
                 else:
                     why.append("figures: no page builder is set up here")
-        if why:
+        if why and all(w in (NO_WORDS, NO_FIGURES) for w in why):
+            closed[s_] = {"lacks": list(g.get("lacks") or []), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        elif why:
             left.append({**g, "why": "; ".join(why)})
         else:
             filled += 1
@@ -2723,8 +2747,9 @@ def fix_gaps(k: str, budget: float = GAP_FIX_BUDGET, reads: int = GAP_FIX_READS)
         now_ = now_ if isinstance(now_, dict) else {}
         if k not in now_:
             return None
-        if left:
-            now_[k] = {**now_[k], "gaps": left, "tried_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        done = {**_settled(now_[k]), **closed}
+        if left or done:
+            now_[k] = {**now_[k], "gaps": left, "settled": done, "tried_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         else:
             del now_[k]
         return json.dumps(now_, ensure_ascii=False, separators=(",", ":"))
@@ -2732,7 +2757,7 @@ def fix_gaps(k: str, budget: float = GAP_FIX_BUDGET, reads: int = GAP_FIX_READS)
         db.update_setting(GAPS_KEY, put)
     except Exception as e:
         print("theme: data gaps not updated:", type(e).__name__, str(e)[:100])
-    return {"tried": tried, "filled": filled, "left": len(left)}
+    return {"tried": tried, "filled": filled, "left": len(left), **({"nothing_to_find": len(closed)} if closed else {})}
 
 
 def data_gap_checks() -> list:

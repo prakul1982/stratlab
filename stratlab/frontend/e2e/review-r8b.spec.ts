@@ -63,7 +63,7 @@ test("the paper overview gives the worst day and the deepest fall from the whole
 test("the PCR table has a Strikes read column, not an All strikes read one that repeats the PCR (R8B-005)", async ({ page }) => {
   const pcr = [{ name: "NIFTY", exchange: "NFO", expiry: "2026-10-13", cycle: "weekly", pcr_oi: 1.09, pcr_vol: 0.97, pcr_near: 1.09, pcr_all: 1.09,
     strikes_read: 31, near_strikes: 15, spot: 22520.45, source: "live", at_close: true, as_of: "2026-10-09T15:41:00+05:30" }];
-  const errors = await open(page, "/trade/positioning", [[/\/trade\/positioning\/pcr$/, { pcr }]]);
+  const errors = await open(page, "/trade/positioning?open=pos-pcr", [[/\/trade\/positioning\/pcr$/, { pcr }]]);
   const table = page.locator("#pos-pcr");
   await expect(table.getByRole("columnheader", { name: "Strikes in the PCR" })).toBeVisible({ timeout: 30_000 });     // R24-004: renamed
   await expect(table.getByRole("columnheader", { name: "All strikes read" })).toHaveCount(0);
@@ -88,7 +88,7 @@ test("a brief's page opens with the facts line and has the AI's words under it (
 
 // ---------- R8B-008: "Latest: 8 Oct · 9 Oct due about 18:30 IST" ----------
 test("breadth on the evening of 9 Oct says the newest day and when 9 Oct's is due, never 'Today's numbers · 8 Oct' (R8B-008)", async ({ page }) => {
-  const errors = await open(page, "/invest/breadth", [[/\/invest\/breadth\?/, edited(lastDay)]]);
+  const errors = await open(page, "/invest/breadth?open=today", [[/\/invest\/breadth\?/, edited(lastDay)]]);
   const card = page.getByTestId("breadth-today");
   await expect(card).toContainText("Latest: 8 Oct · 9 Oct due about 18:30 IST", { timeout: 30_000 });
   await expect(card).not.toContainText("Today's numbers");
@@ -96,7 +96,7 @@ test("breadth on the evening of 9 Oct says the newest day and when 9 Oct's is du
 });
 
 test("the Invest card and the screener say it too (R8B-008)", async ({ page }) => {
-  const errors = await open(page, "/invest", [[/\/invest\/breadth\?/, edited(lastDay)]]);
+  const errors = await open(page, "/invest?open=breadth", [[/\/invest\/breadth\?/, edited(lastDay)]]);
   await expect(page.getByTestId("breadth-card-when")).toHaveText("Latest: 8 Oct · 9 Oct due about 18:30 IST", { timeout: 30_000 });
   await page.goto("/research/screens");
   await page.route(/\/research\/screens\/run$/, edited((j) => ({ ...j, as_of: "2026-10-08", as_of_newest: "2026-10-08", pending: PENDING })));

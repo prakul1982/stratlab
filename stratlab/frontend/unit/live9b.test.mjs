@@ -68,7 +68,7 @@ test("LIVE9B-012: owner patterns: centred sign-in, net worth said once, even hom
   // (changed on purpose, site86 SCROLL: the shorter card no longer spreads its rows; the longer list gives way to it and scrolls, kit ScrollList)
   assert.match(css, /\.k-scroll-box\[data-over\] \{ flex: 1 0 auto; height: var\(--k-scroll-in, auto\); \}/);
   assert.match(css, /@media \(min-width: 900px\) \{ \.h-sum \{ grid-template-columns: minmax\(0, 560px\) minmax\(0, 1fr\); \} \}/);
-  assert.match(css, /\.screens-fname \{ display: block; font-size: 14px; \}/);
+  assert.match(read("src/components/screenpic.css"), /\.screens-fname \{ display: block; font-size: 14px; \}/);          // (moved, Release 241: the Screener's sliders have their own stylesheet)
   const nw = read("src/pages/money/NetWorthPage.tsx");
   assert.doesNotMatch(nw, /\{ id: "net", k: <b>Net worth<\/b>/);
   assert.match(read("src/pages/HoldingsPage.tsx"), /<div className="h-sum">\n\s*<FigureTable label="Where your stocks stand"/);
@@ -130,7 +130,7 @@ test("LIVE9B-019: a T-bill cut-off is the last weekly auction's, read on a day, 
 test("LIVE9B-020: net worth shares rounded on their own, the snapshots link on the chart's line, the share beside its bar", () => {
   const n = read("src/pages/money/NetWorthPage.tsx");
   assert.match(n, /pct: view\.totals\.assets > 0 \? \(a\.value \/ view\.totals\.assets\) \* 100 : a\.pct/);
-  assert.match(n, /footer=\{<div className="nw-hist-foot">/);
+  assert.match(n, /<div className="nw-hist-foot"><p className="k-note">All \{hist\.length\} snapshots/);          // (changed on purpose, Release 241, the owner's calm rule: the line stands under the chart inside the History row)
   assert.doesNotMatch(n, /History: \{hist\.length\}/);
   assert.match(read("src/styles.css"), /\.dd-share \{ display: flex; flex-direction: row-reverse;/);
 });

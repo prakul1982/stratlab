@@ -56,6 +56,7 @@ SMALL_SAVINGS = {
 }
 FRB_SPREAD = 0.35                  # Floating Rate Savings Bonds, 2020 (Taxable): the NSC rate plus 0.35 points, reset each half-year
 FRB_PERIOD = ("2026-07-01", "2026-12-31")
+FRB_NSC = 7.7                      # the NSC rate on the period's first day: the bond keeps it for the half-year, whatever NSC does next
 
 TAX_TEXT = {
     "eee": "Tax-free: the deposit (under 80C), the interest and the maturity",
@@ -87,6 +88,9 @@ def effective(rate: float, how: str) -> float | None:
     if not n or n == 1:
         return None
     return round(((1 + rate / 100 / n) ** n - 1) * 100, 2)
+
+
+TOP_RATE = 60          # % : above the highest rate with surcharge and cess under either regime
 
 
 def slab_rate(slab: float) -> float:
@@ -197,10 +201,12 @@ def saved_inputs(uid: str, fy: int) -> tuple[int, dict] | None:
     return use, got[use]
 
 
-def tax_basis(profile: dict, slab: float | None, own: bool) -> tuple[float, str, dict | None, int]:
-    """(tax rate as a fraction, "estimate" or "slab", the estimate's marginal-rate facts, the financial year). The
+def tax_basis(profile: dict, slab: float | None, own: bool, typed: float | None = None) -> tuple[float, str, dict | None, int]:
+    """(tax rate as a fraction, "estimate", "slab" or "typed", the estimate's marginal-rate facts, the financial year). The
     user's own estimate counts only on a plan with `rates_slab`; everyone else gets the picked slab (30% by default)."""
     fy = tax_lots.fy_of(today().isoformat())
+    if typed is not None:                    # a rate of the person's own, whole: no cess is added to it
+        return typed / 100, "typed", None, fy
     mine = None
     if allows(profile["_plan"], "rates_slab") and own:
         found = saved_inputs(profile["id"], fy)
@@ -237,10 +243,10 @@ def networth_deposits(profile: dict) -> dict:
             "items": {r["id"]: {"interest": r["interest"], "interest_after_tax": r["interest_after_tax"]} for r in rows}}
 
 
-def view(profile: dict, slab: float | None, own: bool) -> dict:
+def view(profile: dict, slab: float | None, own: bool, typed: float | None = None) -> dict:
     full = allows(profile["_plan"], "rates_slab")
     at = today()
-    t, basis, mine, fy = tax_basis(profile, slab, own)
+    t, basis, mine, fy = tax_basis(profile, slab, own, typed)
     rbi = rbi_rates.current()
     r = rbi["rates"]
     market = []
@@ -263,8 +269,7 @@ def view(profile: dict, slab: float | None, own: bool) -> dict:
     ss = SMALL_SAVINGS
     small = [{"key": k, "name": n, "rate": rate, "how": how, "tax": tax, "c80": c80, "after_tax": after(rate, tax, t),
               "effective": effective(rate, how)} for k, n, rate, how, tax, c80 in ss["rows"]]
-    nsc = next(x["rate"] for x in small if x["key"] == "nsc")
-    frb = round(nsc + FRB_SPREAD, 2)
+    frb = round(FRB_NSC + FRB_SPREAD, 2)
     bonds = [{"key": "frb", "name": "RBI Floating Rate Savings Bonds, 2020 (Taxable)", "rate": frb, "tax": "taxable",
               "after_tax": after(frb, "taxable", t), "how": f"Paid half-yearly; NSC rate plus {FRB_SPREAD} points",
               "from": FRB_PERIOD[0], "to": FRB_PERIOD[1]}]
@@ -282,9 +287,11 @@ router = APIRouter(prefix="/money/rates", tags=["money"])
 
 
 @router.get("")
-def rates(slab: float | None = Query(None), own: bool = True, profile=Depends(current_profile)):
+def rates(slab: float | None = Query(None), rate: float | None = Query(None), own: bool = True, profile=Depends(current_profile)):
     """Fixed-income rates with their yield after tax: at a picked slab (everyone) or at the marginal rate from your
-    own tax estimate (Basic and up)."""
+    own tax estimate (Basic and up). `rate`: any whole tax rate typed in instead, cess and surcharge already in it."""
+    if rate is not None and not 0 <= rate <= TOP_RATE:          # (also refuses "nan")
+        err(400, "bad_rate", f"Type a tax rate from 0 to {TOP_RATE}%.")
     if slab is not None and slab not in SLABS:
         err(400, "bad_slab", "Pick a slab of 0, 5, 10, 15, 20, 25 or 30%.")
-    return ok(view(profile, slab, own and slab is None))
+    return ok(view(profile, slab, own and slab is None, rate))

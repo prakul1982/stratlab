@@ -28,7 +28,7 @@ from xml.etree import ElementTree
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from . import db, leader, memguard
+from . import db, job_status, leader, memguard
 from .auth import current_profile
 from .intel import nse_archive
 from .intel.net import SourceError, TTLCache
@@ -1034,12 +1034,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("named holders:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("named-holders", lambda: self.tick(datetime.now(timezone.utc)), self.status, "holders")
             time.sleep(300)
 
     def list_due(self, now: datetime) -> date | None:

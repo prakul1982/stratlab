@@ -20,7 +20,7 @@ test("no page lays out a list of strategies, runs or notebooks as a grid of card
 
 test("the library (both) and the notebooks are DataTables; the library's figures sort and its rules open under the row", () => {
   const bits = read("src/components/LibraryBits.tsx");
-  assert.match(bits, /<DataTable label=\{label\} rows=\{sorted\} rowKey=\{\(e\) => e\.id\} columns=\{cols\} stack/);
+  assert.match(bits, /<DataTable label=\{label\} rows=\{sorted\} rowKey=\{\(e\) => e\.id\} rowAttrs=\{[^\n]*?\} columns=\{cols\} stack/);          // Release 241: each row says whose it is, so the picture over it can go to it
   assert.equal((bits.match(/numeric: true, sortable: true/g) ?? []).length, 5, "after costs, buy and hold, vs hold, worst fall, unseen period");
   assert.match(bits, /detail=\{\{ label: "Rules and details", render: details \}\}/);
   for (const f of ["src/pages/LibraryPage.tsx", "src/pages/PublicLibrary.tsx"]) assert.match(read(f), /<LibraryTable key=\{`[^`]*`\} rows=/, f);

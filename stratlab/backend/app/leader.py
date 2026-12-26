@@ -140,6 +140,20 @@ class Leader:
 current = Leader()
 
 
+# Release 242: every job's loop asks leading() on its own thread at each pass, so the asking is the loop's sign of life: when each watched
+# thread last came round (job_watch fills WATCHED with its loops' thread names, a fixed list, so this never grows past it)
+WATCHED: set[str] = set()
+beats: dict[str, float] = {}
+
+
+def beat() -> None:
+    """This thread's loop has come round (for a loop that doesn't ask leading() at every pass)."""
+    name = threading.current_thread().name
+    if name in WATCHED:
+        beats[name] = time.time()
+
+
 def leading() -> bool:
     """Whether this process runs the jobs and live sessions now: jobs check it before each run."""
+    beat()
     return current.leading()

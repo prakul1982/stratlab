@@ -97,7 +97,8 @@ test("LIVE20B-005 / 007 / 009 / 008: one 'too few', one 'over', 'the trade journ
     "Basic adds the trade journal: every trade, the honesty checks, breakdowns and paper vs real. Everything else here is on your Free plan.");
   assert.match(read("src/lib/closingAuction.ts"), /closed: "Final prices are the official closes\.",/);
   const css = read("src/styles.css");
-  assert.match(css, /@media \(min-width: 641px\) \{\n  \.k-expiry \{ display: grid; grid-template-columns: max-content minmax\(0, 1fr\);[^}]*min-height: 66px; \}/);
+  // (updated on purpose, Release 241: the expiry is a box of the one row of controls; its notes' line is what is held)
+  assert.match(read("src/components/optionpic.css"), /\.opt-expiry-notes \{[^}]*min-height: 20px; \}/);
   const { BARE_PAGES } = await import("../src/lib/gates.ts");
   assert.ok(BARE_PAGES.has("/trade/positioning"));
   assert.ok(!BARE_PAGES.has("/money/net-worth"));          // a page with notes of its own still waits (LIVE6-020)

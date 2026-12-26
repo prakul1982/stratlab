@@ -69,7 +69,8 @@ test("options: USDINR with no bid, no ask and nothing traded says 'No live quote
     { exchange: "NFO", name: "NIFTY", venue: "NSE", lot: 65, freeze: 1800, popular: true, index: true, expiries: ["2026-10-13"] }];
   const errors = await open(page, "/options", [[/\/options\/underlyings/, UNDERLYINGS], [/\/options\/preview/, preview]]);
   await expect(page.getByRole("button", { name: "Price it now" })).toBeEnabled({ timeout: 30_000 });
-  await page.getByRole("radio", { name: "USDINR", exact: true }).or(page.getByRole("button", { name: "USDINR", exact: true })).first().click();
+  await page.getByTestId("filter-bar").getByLabel("Options on", { exact: true }).selectOption({ label: "USDINR" });          // (Release 241, the calm layout: every underlying in one box)
+  await page.locator("#opt-legs .behind-open").click();
   await page.getByRole("button", { name: "Price it now" }).click();
   await expect(page.locator(".opt-no-live")).toContainText("No live quote");
   await expect(page.getByTestId("opt-spot-line")).toContainText("USDINR ₹96.7600 (the spot rate: the future has no live quote)");
@@ -91,7 +92,7 @@ test("company: /research/US/BRK.B moves to BRK-B and asks only for BRK-B (R13-00
 
 // ---------- R13-009: a revised day is said ----------
 test("breadth: an earlier day the latest run changed says so beside the numbers (R13-009)", async ({ page }) => {
-  const errors = await open(page, "/invest/breadth", [[/\/invest\/breadth\?/, edited((j) => ({ ...j, live: null, pending: null,
+  const errors = await open(page, "/invest/breadth?open=today", [[/\/invest\/breadth\?/, edited((j) => ({ ...j, live: null, pending: null,
     revised: [{ day: j.today?.prev_day ?? "2026-10-08", before: { adv: 337, dec: 163, unch: 1 }, after: { adv: 338, dec: 163, unch: 1 } }] }))]]);
   // one short line in the headline card, the details behind its (i) (DE-023)
   const note = page.getByTestId("breadth-revised");

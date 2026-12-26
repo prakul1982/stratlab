@@ -48,7 +48,7 @@ function sp500(): Record<string, unknown> {
 }
 
 test("R9R-007: US breadth during the US session is the latest close, with when today's count comes", async ({ page }) => {
-  const errors = await open(page, "/invest/breadth", [[/\/invest\/breadth\?/, sp500()]]);
+  const errors = await open(page, "/invest/breadth?open=today", [[/\/invest\/breadth\?/, sp500()]]);
   const card = page.getByTestId("breadth-today");
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).toContainText("Latest close 8 Oct · today's count comes after 5:45 PM ET");
@@ -59,7 +59,7 @@ test("R9R-007: US breadth during the US session is the latest close, with when t
 test("R9R-008: the Invest home's United States tab shows the S&P 500 and US cards, and says what has no US version", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => asked.push(new URL(r.url()).pathname + new URL(r.url()).search));
-  const errors = await open(page, "/invest", [[/\/invest\/breadth\?/, sp500()]]);
+  const errors = await open(page, "/invest?open=flags,breadth,results,coming", [[/\/invest\/breadth\?/, sp500()]]);
   await expect(page.getByText("Red flags in your holdings and watchlist")).toBeVisible({ timeout: 30_000 });   // India first
   await page.getByRole("radio", { name: "$ United States" }).click();
   const card = page.getByTestId("breadth-card");
@@ -120,7 +120,9 @@ test("R9R-003: an empty funds page claims no NAV date", async ({ page }) => {
 test("R9R-011: net worth says one thing about stocks in its lede and in its empty state", async ({ page }) => {
   const errors = await open(page, "/money/net-worth", [], fresh(278));
   await expect(page.getByRole("heading", { level: 1, name: "Net worth" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("main .k-lede").first()).toContainText("your stocks from My Holdings and mutual funds from your statement (both added on their own)");
+  // (changed on purpose, Release 241, the owner's calm rule: the words under the title are behind its (i))
+  await page.locator("main .k-page-head").getByRole("button", { name: "How this is worked out" }).click();
+  await expect(page.getByText("What you own minus what you owe:").first()).toContainText("your stocks from My Holdings and mutual funds from your statement (both added on their own)");
   await expect(page.getByText("Nothing added yet")).toBeVisible();
   await expect(page.locator("main")).toContainText("are added to the total on their own once you have some there");
   await expect(page.locator("main")).not.toContainText("are counted on their own");

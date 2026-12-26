@@ -9,8 +9,8 @@ export function CalmHead({ children, label, ...head }: ComponentProps<typeof Pag
 }
 
 /** A button that opens a small box right under it: an alert's settings, a name to save under. Escape or a press outside closes it. */
-export function PopButton({ label, text, icon, on, children, wide, testId }: { /** the button's words */ text: ReactNode; /** the box's own name */ label: string; icon?: ReactNode;
-  /** something in it is set */ on?: boolean; children: ReactNode; wide?: boolean; testId?: string }) {
+export function PopButton({ label, text, icon, on, children, wide, testId, filled }: { /** the button's words */ text: ReactNode; /** the box's own name */ label: string; icon?: ReactNode;
+  /** something in it is set */ on?: boolean; children: ReactNode; wide?: boolean; testId?: string; /** the page's one filled button (Save) */ filled?: boolean }) {
   const [open, setOpen] = useState(false), root = useRef<HTMLDivElement>(null), id = useId();
   useEffect(() => {
     if (!open) return;
@@ -21,7 +21,7 @@ export function PopButton({ label, text, icon, on, children, wide, testId }: { /
   }, [open]);
   return (
     <div className="pop" ref={root}>
-      <button type="button" className="viz-pick pop-btn" aria-expanded={open} aria-controls={id} data-on={on ? "" : undefined} data-testid={testId} onClick={() => setOpen((o) => !o)}>{icon}{text}</button>
+      <button type="button" className="viz-pick pop-btn" aria-expanded={open} aria-controls={id} data-on={on ? "" : undefined} data-filled={filled ? "" : undefined} data-testid={testId} onClick={() => setOpen((o) => !o)}>{icon}{text}</button>
       {open && <div className="pop-box" id={id} role="group" aria-label={label} data-wide={wide ? "" : undefined}>{children}</div>}
     </div>
   );

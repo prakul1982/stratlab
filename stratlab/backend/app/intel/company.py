@@ -1207,6 +1207,34 @@ class Research:
                  "region": region, "_t": r.get("match", name_search.WORDS)} for r in got[:10]]
 
     # ---------- quotes ----------
+    def page_quotes(self, region: str, symbols: list[str]) -> dict[str, dict]:
+        """`quotes` for a page that is read: see page_quotes_pending."""
+        return self._with_kept(region, symbols, self.quotes(region, symbols))
+
+    def page_quotes_pending(self, region: str, symbols: list[str]) -> tuple[dict[str, dict], list[str]]:
+        """quotes_pending for a page that is read (Release 242): a stock none of the sources answered for carries the last price we read
+        ourselves, with its own time and marked `kept` (last_prices.py), instead of a blank. Never for an alert, an order or a paper trade:
+        those ask `quotes`, and get none."""
+        got, pending = self.quotes_pending(region, symbols)
+        return self._with_kept(region, symbols, got), pending
+
+    @staticmethod
+    def _with_kept(region: str, symbols: list[str], got: dict | None) -> dict:
+        from .. import last_prices
+        from ..us_ticker import canon
+        got = dict(got or {})
+        for s in dict.fromkeys(canon(region, x) for x in symbols if x.strip()):
+            if (got.get(s) or {}).get("price") is None and s in got:
+                old = last_prices.last(region, s)
+                if old:
+                    got[s] = old
+        return got
+
+    def _keep_prices(self, region: str, got: dict) -> None:
+        from .. import last_prices
+        for s, q in got.items():
+            last_prices.keep(region, s, q)
+
     def quotes(self, region: str, symbols: list[str]) -> dict[str, dict]:
         return self.quotes_pending(region, symbols)[0]
 
@@ -1235,6 +1263,7 @@ class Research:
             except Exception:
                 got = None
             if got is not None:
+                self._keep_prices(region, got)
                 if not closed:
                     return got, []
                 # perf142 (LIVE24 B: the corporate actions page's 24 small companies took 6.9 s after the close, each one's daily candles read
@@ -1265,7 +1294,8 @@ class Research:
         def one(sym):
             # Yahoo first: peers and watchlists would use up Finnhub's 60 calls a minute
             try:
-                return self.yahoo.meta(_yahoo_in(sym) if region == "IN" else sym)
+                q = self.yahoo.meta(_yahoo_in(sym) if region == "IN" else sym)
+                return {**q, "delayed": True} if region == "IN" and q else q       # the broker's feed isn't answering: said on the page
             except SourceError:
                 if region == "US" and self.finnhub.ready():
                     q = self.finnhub.quote(sym)
@@ -1289,6 +1319,7 @@ class Research:
             out[s] = q
             if closed and q and q.get("price") is not None and not q.get("edge_stale"):     # a kept mid-session copy is read again (LIVE16A-001)
                 _keep_closed_quote(region, s, q)
+        self._keep_prices(region, out)
         return out, pending
 
     # ---------- charts ----------
@@ -1439,7 +1470,10 @@ class Research:
         """The quote of a symbol now: an Indian index from the broker's feed, else the page's own quotes."""
         try:
             if region == "IN" and symbol in KITE_INDEX and self._kite():
-                return self.kite.index_quotes([KITE_INDEX[symbol]]).get(KITE_INDEX[symbol])
+                try:
+                    return self.kite.index_quotes([KITE_INDEX[symbol]]).get(KITE_INDEX[symbol])
+                except Exception:           # the broker's feed refused or down: the delayed level, with its own time (Release 242)
+                    pass
             if symbol.startswith("^"):
                 return self.yahoo.meta(symbol)
             return (self.quotes(region, [symbol]) or {}).get(symbol)
@@ -1517,6 +1551,7 @@ class Research:
         an index whose range hasn't come back by then keeps the broker's level without it. `kite_wait`: the broker's
         request turn is waited for that long at most, else KiteBusy is raised (the pulse then keeps its last levels)."""
         import time as _time
+        from .. import last_prices
         from ..kite_service import KiteBusy
         out = []
         deadline = _time.monotonic() + self.LEVELS_WITHIN
@@ -1542,7 +1577,11 @@ class Research:
                 # the level, its previous close and its change all from one reading, so the change is the level's (R24-006)
                 m = {**m, **{x: k.get(x) for x in ("price", "prev_close", "change_pct", "high", "low", "at")}}
             if m.get("price") is None:
-                continue
+                m = last_prices.last(region, sym) or {}         # no source answers: the last level we read, with its own day (Release 242)
+                if m.get("price") is None:
+                    continue
+            else:
+                last_prices.keep(region, sym, m)
             out.append(self._pinned(region, index_level(name, m, region, now)))
         return out
 
@@ -1732,6 +1771,23 @@ class Research:
         except Exception:
             return []
 
+    @staticmethod
+    def _us_page_quote(sym: str, q: dict, listing: dict | None) -> dict | None:
+        """A US company page's price: the quote read for it, else the listing's (read beside it), else the last one we kept, with its day
+        (Release 242: the page had no price at all when the first didn't answer)."""
+        from .. import last_prices
+        if q.get("c"):
+            # the time of the last trade (the close, out of hours), for the page's "as of", never the moment of asking
+            at = datetime.fromtimestamp(q["t"], timezone.utc).isoformat(timespec="seconds") if isinstance(q.get("t"), (int, float)) and q["t"] > 0 else None
+            out = {"price": q.get("c"), "change": q.get("d"), "change_pct": q.get("dp"), "open": q.get("o"), "high": q.get("h"), "low": q.get("l"),
+                   "prev_close": q.get("pc"), "at": at}
+        elif (listing or {}).get("price") is not None:
+            out = {k: listing.get(k) for k in ("price", "change", "change_pct", "open", "high", "low", "prev_close", "at")}
+        else:
+            return last_prices.last("US", sym)
+        last_prices.keep("US", sym, out)
+        return out
+
     def _company_us(self, sym: str, lean: bool = False) -> dict:
         fh = self.finnhub
         tasks = {
@@ -1788,6 +1844,7 @@ class Research:
         lender = is_lender(None, p.get("finnhubIndustry"))
         from .. import stock_pages
         year = own_year_change(stock_pages.closed_bars(list(r.get("k1y") or []), "US"))
+        quote = self._us_page_quote(sym, q, r.get("listing"))
         return {
             "region": "US", "symbol": sym, "name": p.get("name"), "exchange": one["exchange"],
             "currency": one["currency"], "reporting_currency": one["reporting_currency"],
@@ -1797,11 +1854,7 @@ class Research:
                                                             ("Results reported in", one["reporting_currency"] if one["foreign"] else None)) if v],
             "industry": p.get("finnhubIndustry"), "bank": lender,
             "market_cap": one["market_cap"],
-            "quote": {"price": q.get("c"), "change": q.get("d"), "change_pct": q.get("dp"), "open": q.get("o"),
-                      "high": q.get("h"), "low": q.get("l"), "prev_close": q.get("pc"),
-                      # the time of the last trade (the close, out of hours), for the page's "as of", never the moment of asking
-                      "at": datetime.fromtimestamp(q["t"], timezone.utc).isoformat(timespec="seconds") if isinstance(q.get("t"), (int, float)) and q["t"] > 0 else None,
-                      } if q.get("c") else None,
+            "quote": quote,
             "range52": one["range52"],
             # a bank's or lender's gross margin, EV/FCF, current ratio and asset turnover describe a deposit book, not the
             # business: left out with its EV/EBITDA (R10C)
@@ -1928,6 +1981,12 @@ class Research:
             if busy or inst:
                 raise SourceError("Research", BUSY_TEXT, busy=True)
             raise NotFound("Research", f"Couldn't find {sym}. Use the NSE symbol (like RELIANCE or TCS), or the BSE code for a company listed only on BSE.")
+        if inst and not (r.get("kq") or {}).get("price"):
+            # the broker's feed refused, busy or down: the delayed price with its own time, not the fundamentals page's undated one (Release 242)
+            r["y"] = self._listing_or_none(_yahoo_in(code or sym))
+            if (r["y"] or {}).get("price") is not None:
+                r["kq"] = None
+                sources = [x for x in sources if x["ok"] or x["source"] != "Kite"]
         # a share listed within the year: its first day of trading (its range is since then), and the listing's own
         # answer, whose reference for the first session is the issue price (DD-010, DD-011)
         listing = r.get("y")
@@ -1970,7 +2029,7 @@ class Research:
         elif r.get("y"):
             y = r["y"]
             # with the time of its last trade: a price from an earlier session is said as that session's, never "now"
-            quote = {k: y.get(k) for k in ("price", "change", "change_pct", "high", "low", "prev_close", "volume", "at")}
+            quote = {**{k: y.get(k) for k in ("price", "change", "change_pct", "high", "low", "prev_close", "volume", "at")}, "delayed": True}
             lo52, hi52 = y.get("low52") or lo52, y.get("high52") or hi52
         traded = r.get("k1y")
         if r.get("k1y"):
@@ -1988,6 +2047,11 @@ class Research:
             quote = against_issue(quote, (listing or {}).get("prev_close") if ft and ft == session_day(quote.get("at"), "IN") else None)
         elif quote is not None and r.get("y") and listed_on and listed_on == session_day(quote.get("at"), "IN") and quote.get("prev_close"):
             quote = {**quote, "ref": "issue"}           # the listing's answer already gives the first session against its issue price
+        from .. import last_prices
+        if quote is not None:
+            last_prices.keep("IN", sym, quote)
+        else:
+            quote = last_prices.last("IN", sym)             # our own last read, dated, before the undated ones below
         if quote is None and s.get("price"):
             quote = {"price": s["price"], "at": None}      # the fundamentals page's price carries no trade time: said as unknown
         if quote is None and kept and num(kept.get("price")) is not None:

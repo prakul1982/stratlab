@@ -347,10 +347,12 @@ class ScreenRunReq(BaseModel):
     """A stock screen to run; screens.clean checks the filters themselves."""
     region: Literal["IN", "US"] = "IN"
     filters: Optional[dict] = None
-    sort: str = Field("market_cap", max_length=20)          # the largest companies first, not an A-to-Z list of micro caps
+    sort: str = Field("market_cap", max_length=30)          # the largest companies first, not an A-to-Z list of micro caps
     desc: bool = True
     limit: int = Field(100, ge=1, le=500)
     offset: int = Field(0, ge=0, le=100000)
+    points: Optional[list[str]] = Field(None, max_length=4)          # Release 241: what the picture places, sizes and colours the matches by
+    periods: Optional[list[str]] = Field(None, max_length=6)         # ...and the reader's own periods shown as columns (screens.PERIOD)
 
 
 class ScreenSaveReq(BaseModel):
@@ -358,7 +360,7 @@ class ScreenSaveReq(BaseModel):
     name: str = Field(..., min_length=1, max_length=60)
     region: Literal["IN", "US"] = "IN"
     filters: Optional[dict] = None
-    sort: str = Field("name", max_length=20)
+    sort: str = Field("name", max_length=30)
     desc: bool = False
     notify: bool = False
 

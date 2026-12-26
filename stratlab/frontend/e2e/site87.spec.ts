@@ -44,47 +44,39 @@ const shot = async (page: Page, name: string, sel?: string) => {
   else await page.screenshot({ path: `${SHOTS}/${TAG}-${name}.png`, fullPage: false }).catch(() => undefined);
 };
 
-/** Invest home's watchlist card and the column beside it, measured. */
-const investPair = (page: Page) => page.evaluate(() => {
-  const row = document.querySelector('[data-testid="invest-watch-row"]')!;
-  const [a, b] = Array.from(row.children) as HTMLElement[];
-  const card = (el: Element) => (el.matches(".k-card") ? el : el.querySelector(".k-card"))!;
-  const col = b.matches(".k-card") ? b : b;
-  const ra = card(a).getBoundingClientRect(), rb = col.getBoundingClientRect();
-  const lastCard = Array.from(col.querySelectorAll(":scope > .k-card")).pop() ?? col;
-  const wrap = card(a).querySelector<HTMLElement>(".k-tbl-wrap");
-  return { aTop: ra.top, aBottom: ra.bottom, bTop: rb.top, bBottom: rb.bottom, lastBottom: lastCard.getBoundingClientRect().bottom, side: ra.right <= rb.left + 2,
-    rows: card(a).querySelectorAll("tbody tr").length, over: !!wrap?.hasAttribute("data-over"), boxH: wrap?.clientHeight ?? 0, boxSh: wrap?.scrollHeight ?? 0,
-    csvInBody: !!card(a).querySelector(".k-tbl-tools [data-csv]"), border: wrap ? getComputedStyle(wrap).borderTopWidth : "", seeAll: !!card(a).querySelector('[data-testid="watch-see-all"]') };
+/** Invest home's watchlist, measured in its opened row. (Changed on purpose, Release 241, owner: the home's cards are closed rows of one card, each opening over the page's whole width, so there
+ * is no column beside the watchlist to end level with; what site87 asks of the card itself, every stock in it, no See all, no box in a box, its CSV in its menu, is checked as before.) */
+const investWatch = (page: Page) => page.evaluate(() => {
+  const row = document.querySelector('[data-testid="invest-watch-row"]')!, body = row.querySelector(".behind-body")!.getBoundingClientRect();
+  const card = row.querySelector(".k-card")!, r = card.getBoundingClientRect(), wrap = card.querySelector<HTMLElement>(".k-tbl-wrap");
+  return { left: r.left - body.left, right: body.right - r.right, width: r.width, page: document.querySelector('[data-testid="behind"]')!.getBoundingClientRect().width,
+    rows: card.querySelectorAll("tbody tr").length, over: !!wrap?.hasAttribute("data-over"), boxH: wrap?.clientHeight ?? 0, boxSh: wrap?.scrollHeight ?? 0,
+    csvInBody: !!card.querySelector(".k-tbl-tools [data-csv]"), border: wrap ? getComputedStyle(wrap).borderTopWidth : "", seeAll: !!card.querySelector('[data-testid="watch-see-all"]') };
 });
 
 for (const width of [1280, 1440, 1700]) {
   for (const watch of [4, 12]) {
-    test(`LEVEL: Invest home at ${width} with ${watch} stocks: the watchlist and the column beside it end level (±2 px), every stock in the card`, async ({ page }, info) => {
+    test(`LEVEL: Invest home at ${width} with ${watch} stocks: the watchlist opens over the page's width, every stock in the card`, async ({ page }, info) => {
       test.skip(info.project.name !== "desktop", "a desktop width");
       await page.setViewportSize({ width, height: 900 });
       await watchWorld(page, watch);
-      await page.goto("/invest");
+      await page.goto("/invest?open=watch,coming");
       const row = page.getByTestId("invest-watch-row");
       await expect(row.locator(".k-card").first().locator("tbody tr")).toHaveCount(watch, { timeout: 30_000 });
-      await expect(row.getByTestId("invest-events")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("invest-events")).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(600);                // the blocks are sized a frame after the rows draw
-      const m = await investPair(page);
+      const m = await investWatch(page);
       await shot(page, `invest-${width}-${watch}`, '[data-testid="invest-watch-row"]');
-      expect(m.side, "the watchlist beside the column").toBe(true);
-      expect(Math.abs(m.aTop - m.bTop)).toBeLessThanOrEqual(2);
-      expect(Math.abs(m.aBottom - m.bBottom), `watchlist ends ${m.aBottom}, the column ${m.bBottom}`).toBeLessThanOrEqual(2);
-      expect(Math.abs(m.lastBottom - m.bBottom), "the column's last card reaches its bottom").toBeLessThanOrEqual(2);
+      expect(Math.abs(m.left - m.right), "the same room at both sides").toBeLessThanOrEqual(2);
+      expect(m.width / m.page, "the card fills the page's width").toBeGreaterThan(0.9);
       expect(m.rows).toBe(watch);
       expect(m.csvInBody, "no Download CSV button in the card's body").toBe(false);
       expect(m.seeAll, "no See all: every stock is in the card").toBe(false);
       expect(m.border, "no box inside the card: the card is the frame").toBe("0px");
       if (m.over) expect(m.boxSh - m.boxH, "a scroll hides at least three rows").toBeGreaterThan(80);
-      // the CSV is in the card's ⋯ menu
-      await row.locator(".k-card").first().getByRole("button", { name: "Section menu" }).click();
-      await expect(page.getByTestId("card-menu-csv")).toBeVisible();
+      // (changed on purpose, Release 241: a table's CSV is on its own row, at the right; it was in the card's ⋯ menu)
       const dl = page.waitForEvent("download");
-      await page.getByTestId("card-menu-csv").click();
+      await row.locator(".behind-row").getByRole("button", { name: /CSV/ }).click();
       expect((await dl).suggestedFilename()).toMatch(/^stratlab-watchlist-/);
     });
   }
@@ -113,7 +105,7 @@ test("SCREEN: Mood's 16 sectors are drawn whole at 1440x900 and scroll inside th
   });
   const sel = '[aria-label="Sector indices, best first, scrolls sideways"]';
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/research/pulse");
+  await page.goto("/research/pulse?open=sectors");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   await expect(page.locator(sel).locator("tbody tr")).toHaveCount(16, { timeout: 30_000 });
   await page.waitForTimeout(500);
   const big = await blockOf(page, sel);
@@ -141,7 +133,7 @@ test("SCREEN: Movers' table (the owner's reference): the block fits the screen, 
   test.skip(info.project.name !== "desktop", "desktop sizes");
   await signIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/invest/movers");
+  await page.goto("/invest/movers?open=lists");          // (updated on purpose, Release 241: the table is a closed row under the picture)
   const sel = '[data-testid="movers"] .k-tbl-wrap';
   await expect(page.locator(sel).locator("tbody tr").first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);

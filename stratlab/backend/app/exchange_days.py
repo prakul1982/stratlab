@@ -638,7 +638,7 @@ class Job(news_job.Job):
     archive back a few days. A restart loses nothing: what's stored says what's left."""
 
     def __init__(self, runner: Runner):
-        super().__init__()
+        super().__init__("stock-desks")
         self.runner = runner
         self._tried: dict[str, float] = {}
         self.status.update(desks={})
@@ -651,6 +651,7 @@ class Job(news_job.Job):
             return 0
         local = now.astimezone(IST)
         hhmm = local.strftime("%H:%M")
+        self.status["last_error"] = None            # what this pass finds wrong, never an earlier pass's (it stood until a restart)
         for name, desk in self.runner.desks.items():
             try:
                 exp = expected(now, desk.ready_at, desk.lag)
@@ -675,5 +676,5 @@ class Job(news_job.Job):
                         self.status["desks"].setdefault(name, {})["deep"] = self.runner.deep(desk, local.date(), now)
             except Exception as e:
                 self.status["last_error"] = f"{name}: {str(e)[:180]}"
-        self.status["last_run"] = now.isoformat()
+        self.status["last_run"] = now.isoformat(timespec="minutes")
         return 0

@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends
 
-from . import admin, autofix, job_status, leader
+from . import admin, autofix, job_status, job_watch, leader
 from .connect.redact import redact_ids
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -324,7 +324,7 @@ def rows() -> list[dict]:
     # every kept status in one database read, not one per job (R6O-023: Overview still "Loading the data feeds" at 5 s)
     try:
         from . import db
-        db.prefetch_settings([f"jobstatus:{k}" for k in KEPT])
+        db.prefetch_settings([f"jobstatus:{k}" for k in KEPT] + job_watch.prefetch_keys())
     except Exception:
         pass
 
@@ -432,7 +432,7 @@ def rows() -> list[dict]:
 
     def ter():
         s = m.money_mf_ter.status()
-        return _row("ter", "Fund costs (TER)", "Every 12 hours when someone opens the page", _iso(s.get("last_ok")), s.get("error"),
+        return _row("ter", "Fund costs (TER)", "Every day, and every 12 hours when someone opens the page", _iso(s.get("last_ok")), s.get("error"),
                     [f"{s.get('schemes', 0)} schemes for {s.get('month')}" if s.get("last_ok") else "",
                      f"{s.get('stored', 0)} schemes stored over {s.get('months', 0)} months"],
                     [{"label": "Read now", "path": "/admin/ter/read"}], running=bool(s.get("running")))
@@ -449,10 +449,17 @@ def rows() -> list[dict]:
         log += [f"{h['name']}: " + (", ".join(f"{m} ({h['schemes'].get(m, 0)} funds, {len(h['skipped'].get(m) or [])} sheets not used)"
                                              for m in h.get("months") or []) or "no month stored") for h in houses.values()]
         err = s.get("perf_error") or (bad[0] if bad else None)
-        return _row("funds", "Mutual fund schemes and portfolios", "Every 20 hours (AMFI) and 12 hours (fund houses) when someone opens a fund page",
+        return _row("funds", "Mutual fund schemes and portfolios", "Every day; AMFI again after 20 hours and the fund houses after 12 when someone opens a fund page",
                     _iso(s.get("perf_at")), err, log + bad, [{"label": "Read now", "path": "/admin/funds/read"}],
                     running=bool(s.get("running") or p.get("running")))
     add("Mutual fund schemes and portfolios", funds)
+
+    def dollar():
+        d = m.daily_reads.dollar_rate()
+        return _row("dollar-rate", "Dollar rate for tax", "Every day", d["at"], d["error"],
+                    [f"₹{d['rate']:.2f} a dollar on {m.daily_reads._day(d['newest'])} (State Bank of India)" if d["rate"] else "",
+                     f"{d['days']} days stored" if d["days"] else ""], [{"label": "Read now", "path": "/admin/dollar-rate/refresh"}])
+    add("Dollar rate for tax", dollar)
 
     def holidays():
         cal = m.calendar_status()
@@ -667,6 +674,9 @@ def rows() -> list[dict]:
         from . import storage_clean
         return storage_clean.admin_row()
     add("Storage cleaner", storage_cleaner)
+    # every other job that runs by itself, from the one list of them (Release 242): a job is added there, never here
+    for x in job_watch.shown(m):
+        add(x.name, lambda x=x: job_watch.row(x, m))
 
     import contextvars
     from concurrent.futures import ThreadPoolExecutor
@@ -680,7 +690,7 @@ def rows() -> list[dict]:
         # each read in a copy of this request's context, so the settings read once above are shared
         futures = [pool.submit(contextvars.copy_context().run, one, name, build) for name, build in builds]
         out = [f.result() for f in futures]
-    return out
+    return job_watch.watch(out, m)               # a loop that stopped, or work not done, on the job's own row
 
 
 @router.get("/admin/jobs")
@@ -737,7 +747,13 @@ def job_checks() -> list[autofix.Check]:
     """A check per job: its problem when it failed, is stuck, or read only some of its sources; the remedy re-runs it."""
     out = []
     for r in rows():
-        if r["id"] in OWN_CHECK:
+        if r["id"] in OWN_CHECK and not r.get("loop"):
+            continue
+        if r.get("loop"):              # the job itself stopped, whatever it does: its loop is started again, and the owner told when that fails
+            up = job_watch.can_restart(r["loop"])
+            out.append(autofix.Check(id=f"job:{r['id']}", name=r["name"], problem=r["error"], fix=(lambda s=r["loop"]: job_watch.restart(s)) if up else None,
+                                     fix_text="started the job again" if up else "waited for it to come round", to="/admin/data",
+                                     action="Restart the server in Railway (the service → Deployments → the latest → Restart): every job starts again with it."))
             continue
         failing = r["state"] == "bad" or (r["state"] == "warn" and bool(r.get("error")) and not r.get("running"))
         paths = [] if r["id"] in NO_AUTO else remedy_paths(r)

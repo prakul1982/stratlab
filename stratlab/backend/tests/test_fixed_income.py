@@ -182,3 +182,15 @@ def test_no_rbi_copy_still_shows_small_savings(w, monkeypatch):
     R.forget()
     d = w["client"].get("/money/rates?slab=30", headers=PRO).json()
     assert d["market"] == [] and d["market_available"] is False and len(d["small_savings"]["rows"]) == 12
+
+
+def test_any_tax_rate_can_be_typed_and_nothing_is_added_to_it(w):
+    # Release 241 (the owner: a custom option everywhere): a person's whole rate, surcharge and cess already in it
+    c = w["client"]
+    d = c.get("/money/rates?rate=42.744", headers=FREE).json()
+    assert d["basis"] == "typed" and d["tax_rate"] == 42.74 and d["slab"] is None and d["mine"] is None
+    nsc = next(r for r in d["small_savings"]["rows"] if r["name"].startswith("National Savings Certificate"))
+    assert nsc["after_tax"] == round(nsc["rate"] * (1 - 0.42744), 2)
+    assert c.get("/money/rates?rate=0", headers=FREE).json()["tax_rate"] == 0
+    for bad in ("61", "-1", "nan"):
+        assert c.get(f"/money/rates?rate={bad}", headers=PRO).status_code == 400

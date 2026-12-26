@@ -45,7 +45,7 @@ from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
 from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
-from . import autofix
+from . import autofix, daily_reads, job_status, job_watch, source_health, typed_tables
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
 from . import guest_try  # noqa: E402  (conv101: try one idea without signing in)
@@ -227,7 +227,8 @@ def _scan_alert_ok(profile: dict) -> bool:
 
 
 def alert_quotes(region: str, syms: list[str]) -> dict:
-    """Quotes for a batch of stocks: one broker call for India when the feed is up, else the research quotes."""
+    """Quotes for a batch of stocks: one broker call for India when the feed is up, else the research quotes. Those are marked `delayed` for
+    India, and an alert that fires on one says so with the time of that price (stock_alerts.evaluate, Release 242). Never a kept price."""
     if region == "IN" and kite.ready():
         try:
             return kite.quote(syms)
@@ -337,7 +338,8 @@ closing_auction_job = closing_auction.Job(lambda: filings_feed)
 vix.setup(lambda: filings_feed)                  # India VIX: the exchange's index list, its chart and history
 vix.use_options(lambda: options_data)
 vix_job = vix.Job(lambda: filings_feed)
-rules_watch_job = rules_watch.Job(lambda: filings_feed, lambda subject, text: tell_admins(subject, text))   # official rate sources, daily
+rules_watch_job = rules_watch.Job(lambda: filings_feed, lambda subject, text: tell_admins(subject, text),
+                                  news=lambda: research_hub.news)   # official rate sources, daily
 # monthly and quarterly business updates read into numbers, and named holders above 1% (the exchange's filings)
 biz_updates.setup(lambda: filings_feed, lambda: deep_docs, lambda: (_gemini, _anthropic))
 # data lane: the sector figures the engine's lens pages read, from the companies' latest presentations (the re-check's idle turn; the AI is
@@ -423,6 +425,11 @@ async def lifespan(app: FastAPI):
         kite.load_saved_token()
     except Exception as e:
         print("startup: Kite not ready:", e)
+    try:                         # the official rates the owner took up from Admin, in every container (Release 242)
+        from . import owner_rates
+        owner_rates.apply_stored()
+    except Exception as e:
+        print("startup: the owner's rates weren't read:", str(e)[:120])
     if os.getenv("RAILWAY_DEPLOYMENT_ID"):
         _started_at[0] = time.monotonic()
         threading.Thread(target=warm_first, daemon=True, name="warm-first").start()
@@ -491,8 +498,10 @@ def _start(name: str, fn) -> None:
     try:
         fn()
         _failed_starts.pop(name, None)
+        job_watch.started(name, fn)            # its loop is watched from here on (Admin's row, the self-fixer)
     except Exception as e:
         _failed_starts[name] = fn
+        job_watch.started(name, fn, str(e) or type(e).__name__)
         print(f"startup: could not start {name}:", str(e)[:200])
         try:
             log.exception("startup: could not start %s", name)
@@ -522,7 +531,7 @@ def start_jobs():
     _start("scan_alerts_job", scan_alerts_job.start)
     _start("filing_alerts_job", filing_alerts_job.start)
     _start("deals_job", deals_job.start)
-    _start("mf-nav", lambda: threading.Thread(target=money_mf_nav.keep_fresh, daemon=True, name="mf-nav").start())   # the mutual fund NAV file, read ahead of the pages (R9P-008)
+    _start("mf-nav", lambda: threading.Thread(target=money_mf_nav.keep_fresh, kwargs={"also": lambda now: daily_reads.tick(now)}, daemon=True, name="mf-nav").start())   # the mutual fund NAV file, read ahead of the pages (R9P-008)
     _start("holidays", lambda: threading.Thread(target=holiday_job, daemon=True, name="holidays").start())
     _start("fx-rates", lambda: threading.Thread(target=rates_job, daemon=True, name="fx-rates").start())
     _start("platform-check", lambda: threading.Thread(target=platform_job, daemon=True, name="platform-check").start())
@@ -619,6 +628,7 @@ from . import email_previews as _email_previews  # noqa: E402
 app.include_router(_email_previews.router)       # /admin/email-previews
 from . import admin_jobs as _admin_jobs  # noqa: E402
 app.include_router(_admin_jobs.router)           # /admin/jobs: every background job, for Admin -> Data and jobs
+app.include_router(job_watch.router)             # /admin/jobs/run: one more pass of a job, or its loop started again
 autofix.attach(app)                              # the self-healing sweep re-runs a failed job through its own Run now route
 app.include_router(chart_routes.router)       # /chart: candles and drawings for the price chart
 app.include_router(drawings_routes.router)    # /me/drawings/{region}/{symbol}: drawings and layout saved per user
@@ -1200,6 +1210,8 @@ def rates_job():
     tries = 0
     while True:
         failed = rates_pass()
+        if failed is not None:
+            job_status.pass_ended("fx-rates", "Some currencies' rates couldn't be read; prices use the last ones." if failed else None)
         tries = tries + 1 if failed else 0
         time.sleep(next_pass_in(failed, tries))
 
@@ -2939,11 +2951,8 @@ def rotation_job(sleep=time.sleep):
     A look with nothing behind reads four stored copies and nothing else."""
     sleep(ROTATION_START)
     while True:
-        try:
-            if leader.leading():          # another container leads: it runs this look
-                rotation_after_close()
-        except Exception as e:
-            print("rotation after close:", str(e)[:120])
+        if leader.leading():              # another container leads: it runs this look
+            job_status.one_pass("rotation", rotation_after_close, None, "rotation after close")
         sleep(ROTATION_EVERY)
 
 
@@ -3105,7 +3114,9 @@ def alert_note(a: dict, q: dict | None) -> str | None:
     if a["kind"] != "price" or not isinstance(p, (int, float)) or (a.get("state") or {}).get("side") != a["op"]:
         return None
     m = stock_alerts.money
-    return (f"{a['symbol']} is already {a['op']} {m(a['value'], a['region'])} (now {m(p, a['region'])}), so the alert "
+    late = stock_alerts.as_of(q, a["region"])
+    at = f"{m(p, a['region'])}, {late}" if late else f"now {m(p, a['region'])}"
+    return (f"{a['symbol']} is already {a['op']} {m(a['value'], a['region'])} ({at}), so the alert "
             f"fires the next time it crosses {a['op']} it.")
 
 
@@ -4064,7 +4075,7 @@ def investor_home(region: str = "IN", profile=Depends(current_profile)):
     except Exception:
         quad = {}
     # one price source with the List tab: the same quotes call, each with the time of its last trade
-    quotes = _quiet(research_hub.quotes, region, syms) or {}
+    quotes = _quiet(research_hub.page_quotes, region, syms) or {}
 
     def one(sym):
         problem, key = None, f"US:{sym}" if us else sym
@@ -4349,7 +4360,9 @@ def _prices_at(quotes: list[dict], india: bool = False) -> str:
     `india`: Indian stocks, whose last trades after the bell (the closing session, up to 15:59) are the 15:30 close's price, so
     the stamp stops at the close (LIVE1B-008: "Prices as of 15:59 IST" for an India-only list)."""
     now = datetime.now(timezone.utc)
-    t = holdings.latest_trade(quotes, now) or now
+    kept = [str(q["at"]) for q in quotes if q.get("kept") and q.get("at")]
+    # Release 242: a price kept from before (its source not answering) dates the list by the oldest of them, never by the fresh ones beside it
+    t = datetime.fromisoformat(min(kept).replace("Z", "+00:00")) if kept else holdings.latest_trade(quotes, now) or now
     return (holdings.at_close(t) if india else t).isoformat(timespec="minutes")
 
 
@@ -4422,7 +4435,7 @@ def _read_prices(ind: list[dict], us: list[str]) -> dict:
     quotes = {**quotes, **closed}
     us_quotes = {}
     for n in range(0, len(us), 24):          # the US prices are read 24 at a time
-        us_quotes.update({k: v for k, v in (_quiet(research_hub.quotes, "US", us[n:n + 24]) or {}).items() if v})
+        us_quotes.update({k: v for k, v in (_quiet(research_hub.page_quotes, "US", us[n:n + 24]) or {}).items() if v})
     rate, rate_at = usd_inr_read() if us else (None, None)
     by = {k: sum(q.get("from") == k for q in closed.values()) for k in ("close", "file")}
     in_q, us_q = [q for q in quotes.values() if q], [q for q in us_quotes.values() if q]
@@ -5680,6 +5693,20 @@ def visible_entry(eid: str, profile) -> dict:
     return e
 
 
+@app.get("/library/dots")
+def library_dots(profile=Depends(current_profile)):
+    """StratLab's own rules as the few figures the Trade home draws (Release 241): each one's return after costs beside holding, without the
+    rules, the checks and the text of the whole library. From the entries kept in memory for a minute (library.public_entries)."""
+    out = []
+    for e in library.public_entries():
+        st, gap = e.get("stats") or {}, library.versus_hold(e)
+        if library.ran(e) is False or not isinstance(st.get("ret"), (int, float)):
+            continue
+        out.append({"id": e["id"], "name": e["name"], "market": e.get("market"), "ret": max(st["ret"], -100.0), "hold": st.get("buy_hold"),
+                    "gap": (gap or {}).get("gap"), "mdd": st.get("mdd"), "trades": st.get("trades"), "label": (library.restated(e) or {}).get("label")})
+    return {"rules": out, "tested": len(library.public_entries())}
+
+
 @app.get("/library/{eid}")
 def library_entry(eid: str, profile=Depends(current_profile)):
     return library.public(visible_entry(eid, profile), profile["id"])
@@ -6333,6 +6360,7 @@ def stock_list_job():
         if failed is None:                  # not leading: keep what is still to read, ask again soon
             time.sleep(next_pass_in(None, 0))
             continue
+        job_status.pass_ended("stock-list", f"The list of listed companies couldn't be read for {' and '.join(failed)}." if failed else None)
         todo, tries = (tuple(failed) if failed else None), (tries + 1 if failed else 0)
         time.sleep(next_pass_in(bool(failed), tries))
 
@@ -6913,7 +6941,6 @@ def stock_price_refresh_once(sleep=time.sleep) -> dict:
         # (owner, 13 Nov: "Company pages' prices" opened a check that cleared by itself)
         price_refresh_status[region]["failed_passes"] = (int(before.get("failed_passes") or 0) + 1) if price_pass_failed(price_refresh_status[region]) else 0
     price_refresh_status["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    from . import job_status
     job_status.kept("page-prices", dict(price_refresh_status))       # so Admin has it after a restart (R94-001)
     return price_refresh_status
 
@@ -6951,11 +6978,8 @@ def stock_price_refresh_job():
     time.sleep(420)                           # after startup traffic, the company lists and the first screens index
     while True:
         status: dict = {}
-        try:
-            if leader.leading():      # another container leads: it runs this pass
-                status = stock_price_refresh_once()
-        except Exception as e:
-            print("stock price refresh failed:", str(e)[:160])
+        if leader.leading():          # another container leads: it runs this pass
+            status = job_status.one_pass("page-prices", stock_price_refresh_once, None, "stock price refresh") or {}
         time.sleep(refresh_wait(status))
 screen_job = screens.Job(lambda uid: db.get_profile(uid), lambda p: screens_limit(p))
 
@@ -6974,11 +6998,21 @@ def screens_meta(region: str = "IN", profile=Depends(current_profile)):
     return ok({**got, "pending": stock_pages.day_due(got.get("region") or region, got.get("as_of"))})
 
 
+@app.get("/research/screens/spread")
+def screens_spread(region: str = "IN", periods: str = "", profile=Depends(current_profile)):
+    """Release 241: where every company sits on each number filter (the bars behind the sliders), from the stored index. `periods`: price changes over
+    the reader's own periods too (screens.PERIOD), from the stored daily closes."""
+    try:
+        return ok(screens.spread(region, [p for p in periods[:200].split(",") if p]))
+    except screens.ScreenError as e:
+        err(400, "bad_screen", str(e))
+
+
 @app.post("/research/screens/run")
 def screens_run(req: ScreenRunReq, profile=Depends(current_profile)):
     """The companies that meet the filters, from the stored index (never a data source or AI per request)."""
     try:
-        got = screens.run(req.region, req.filters or {}, req.sort, req.desc, req.limit, req.offset)
+        got = screens.run(req.region, req.filters or {}, req.sort, req.desc, req.limit, req.offset, points=req.points, periods=req.periods)
         got["rows"] = with_nse_close(got["region"], got["rows"], "price_at")      # the company page's close (R6O-009)
         # the evening of a session whose closes aren't in the list yet: "Latest 8 Oct · 9 Oct due about 18:30 IST" (R8B-008)
         got["pending"] = stock_pages.day_due(got["region"], got.get("as_of_newest") or got.get("as_of"))
@@ -7802,6 +7836,23 @@ def options_recorded(profile=Depends(current_profile)):
     return out
 
 
+@app.get("/options/kept")
+def options_kept(underlying: str = "NIFTY", expiry: str = "current", profile=Depends(current_profile)):
+    """An index's last recorded chain, whether the live feed is up or not: what the builder's picture is first drawn on, so opening the page or trying
+    another structure reads nothing outside (Release 241). An underlying StratLab doesn't record has no rows: its picture waits for a priced preview."""
+    if not re.fullmatch(r"[A-Z0-9&-]{1,30}", underlying) or not re.fullmatch(r"current|next|month|\d{4}-\d{2}-\d{2}", expiry):
+        err(400, "bad_request", "Pick an underlying and an expiry.")
+    now, rec = positioning.ist_now(), None
+    if underlying in positioning.NAMES:
+        try:
+            rec = positioning.recorded_chain(underlying, expiry, now.date(), now)          # held two minutes in positioning's own bounded cache
+        except Exception as e:                     # the database: the picture waits for a priced preview, as an unrecorded one does
+            print("recorded chain unavailable:", underlying, str(e)[:120])
+    if not rec:
+        return {"expiry": None, "rows": [], "spot": None, "recorded": True, "as_of": None}
+    return opt_greeks.add_to_chain(opt_recorded.Recorded(positioning.NAMES[underlying], underlying, rec).chain(around=15), now)
+
+
 @app.get("/options/chain")
 def options_chain(exchange: str = "NFO", underlying: str = "NIFTY", expiry: str = "current", profile=Depends(current_profile)):
     if exchange not in ("NFO", "BFO", "MCX", "CDS") or not re.fullmatch(r"[A-Z0-9&-]{1,30}", underlying) or \
@@ -8562,7 +8613,6 @@ def social_rows() -> list:
 
 
 def source_health_rows() -> list:
-    from . import source_health
     try:
         return source_health.rows()
     except Exception as e:                  # Overview shows the rest without it
@@ -8636,6 +8686,8 @@ def holiday_job():
     tries = 0
     while True:
         failed = holiday_pass()
+        if failed is not None:         # a failed read of the list has a check of its own (calendar_status); this says the loop came round
+            job_status.pass_ended("holidays")
         tries = tries + 1 if failed else 0
         time.sleep(next_pass_in(failed, tries))
 
@@ -8650,6 +8702,15 @@ def admin_etf_gaps_refresh(_=Depends(admin.admin_profile)):
         err(502, "etf_list_unavailable", f"The exchange's ETF list couldn't be read: {public_text(str(e)[:160])}")
     etf_job.status.update(read=datetime.now(timezone.utc).isoformat(timespec="minutes"), last_error=None)
     return {"etfs": len(parsed["rows"]), "as_of": parsed["as_of"], "job": etf_job.status}
+
+
+@app.post("/admin/dollar-rate/refresh")
+def admin_dollar_rate_refresh(_=Depends(admin.admin_profile)):
+    """Read the rupee-dollar rates for tax again now."""
+    from . import money_fx
+    if not money_fx.refresh("USD"):
+        err(502, "rates_unavailable", "Neither the State Bank's nor the Reserve Bank's rates could be read just now.")
+    return daily_reads.dollar_rate()
 
 
 @app.post("/admin/holidays/refresh")
@@ -9336,6 +9397,27 @@ def admin_rules_watch_run(_=Depends(admin.leader_admin)):
     return admin_rules()
 
 
+@app.post("/admin/rules/watch/{source_id}/use")
+def admin_rules_watch_use(source_id: str, p=Depends(admin.admin_profile)):
+    """Take up the value waiting at an official source: the small savings rates, the EPF rate or the SEC's fee."""
+    try:
+        rules_watch.use(source_id[:40], by=str(p.get("id") or ""))
+    except LookupError:
+        err(404, "not_found", "Nothing waiting for that source that can be used from here.")
+    except ValueError as e:
+        err(400, "not_usable", str(e))
+    return admin_rules()
+
+
+@app.post("/admin/rules/watch/{source_id}/back")
+def admin_rules_watch_back(source_id: str, _=Depends(admin.admin_profile)):
+    """Go back to the value typed in the code."""
+    from . import owner_rates
+    if not owner_rates.go_back(source_id[:40]):
+        err(404, "not_found", "That rate is already the one in the code.")
+    return admin_rules()
+
+
 @app.post("/admin/rules/watch/{source_id}/seen")
 def admin_rules_watch_seen(source_id: str, _=Depends(admin.admin_profile)):
     """Mark a source's change as looked at; the same value won't alert again."""
@@ -9392,9 +9474,11 @@ def platform_checks() -> list:
                ("Surveillance lists", "Filings", lambda: pc.check_surveillance(filings_feed)),
                ("Company page: RELIANCE", "Research", lambda: pc.check_company(research_hub, "IN", "RELIANCE")),
                ("Company page: AAPL", "Research", lambda: pc.check_company(research_hub, "US", "AAPL")),
+               ("Company figures, India", "Research", lambda: pc.check_key_figures(research_hub.screener)),
                ("News", "Research", lambda: pc.check_news(research_hub)),
                ("Database", "Server", lambda: pc.check_database(db)),
                ("Database space", "Server", storage.check),
+               ("Self-fixer", "Server", lambda: pc.check_self_fixer(autofix.ON, job_watch.loop_problem(job_watch.entry("autofix")), job_status.passes("autofix")["ok_at"])),
                ("Holiday calendar", "Server", lambda: pc.check_calendar(today)),
                ("Rates and rules last reviewed", "Rules", lambda: pc.check_rules(today, rules_watch.state())),
                ("Fund costs (TER)", "Money", lambda: pc.check_fund_costs(money_mf_ter))]
@@ -9529,7 +9613,10 @@ def platform_job():
     is still broken. Nothing to do when all is well."""
     while True:
         now = datetime.now(IST)
+        leader.beat()                  # it asks leading() only when the day's check is due
         failed = platform_pass(now)
+        if failed is not None:
+            job_status.pass_ended("platform-check", "The feature check itself couldn't run." if failed else None)
         if failed is None:
             time.sleep(FOLLOWER_RETRY)
             continue
@@ -9704,11 +9791,8 @@ def send_weekly_summary(now: datetime) -> bool:
 def weekly_job():
     """Every Monday at 9:00 IST: the owner's summary of the week. Wakes at least hourly, so a restart catches up."""
     while True:
-        try:
-            if leader.leading():      # another container leads: it runs this pass
-                send_weekly_summary(datetime.now(IST))
-        except Exception as e:
-            print("weekly summary failed:", e)
+        if leader.leading():          # another container leads: it runs this pass
+            job_status.one_pass("weekly-summary", lambda: send_weekly_summary(datetime.now(IST)), None, "weekly summary")
         now = datetime.now(IST)
         time.sleep(min(3600, max(1, (weekly.next_send(now) - now).total_seconds())))
 

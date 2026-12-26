@@ -24,14 +24,13 @@ test("LIVE10A-010: the headlines card asks again while the read shown is the ses
 
 test("LIVE10A-027: Breadth on a phone folds its later measures, the sectors and the last 20 days under their headings (nothing removed)", () => {
   const page = read("src/pages/BreadthPage.tsx");
-  assert.match(page, /const phone = usePhone\(\);/);
-  assert.match(page, /<PhoneFold phone=\{phone\} title="More breadth measures" meta="6 charts" testId="breadth-more">/);
-  assert.match(page, /<FoldCard title=\{SECTORS_FOLD\} info=\{help\.sectors\} meta=\{`\$\{data\.sectors\.rows\.length\} sectors`\}/);
-  assert.match(page, /<FoldCard title=\{RECENT_TITLE\} info=\{RECENT_INFO\}/);
-  // every chart is still drawn: six inside the fold, four above it
-  const more = page.slice(page.indexOf('title="More breadth measures"'), page.indexOf("</PhoneFold>"));
-  assert.equal((more.match(/<Box title=/g) || []).length, 6);
-  assert.equal((page.slice(0, page.indexOf('title="More breadth measures"')).match(/<Box title=/g) || []).length, 4);
+  // (updated on purpose, Release 241, the owner's calm rule: on every screen the charts, the sectors and the last 20 days are closed rows of one card)
+  assert.match(page, /id: "charts", testId: "breadth-charts", name: "Charts over time", count: 10/);
+  assert.match(page, /id: "sectors", testId: "breadth-sectors"/);
+  assert.match(page, /id: "recent", testId: "breadth-recent", name: RECENT_TITLE/);
+  // every chart is still drawn, all ten in the one row
+  const charts = page.slice(page.indexOf("function Charts("));
+  assert.equal((charts.match(/<Box title=/g) || []).length, 10);
 });
 
 test("CX2: a filing the exchange listed more than once is one row on the company page that says so", () => {
@@ -49,7 +48,7 @@ test("CX2 #7 (jargon): a strategy's trading terms and the library's columns are 
     assert.doesNotMatch(say, /\b(should|buy now|sell now|recommend|target price|outperform)\b/i, say);   // facts, no advice
   }
   const lib = read("src/components/LibraryBits.tsx");
-  assert.match(read("src/pages/LibraryPage.tsx"), /\{rows\.some\(\(e\) => needs\(e\)\) && <> \{COPY_ANY_PLAN\}<\/>\} \{VS_HOLD_SAID\}/);
+  assert.match(read("src/pages/LibraryPage.tsx"), /\{listed\.some\(\(e\) => needs\(e\)\) && <> \{COPY_ANY_PLAN\}<\/>\} \{VS_HOLD_SAID\}/);
   assert.match(lib, /termMeanings\(strategyName\(e\)\)\.length > 0 && <p className="k-note lib-line" data-testid="lib-terms">\{termMeanings\(strategyName\(e\)\)\.join\(" "\)\}<\/p>/);
 });
 

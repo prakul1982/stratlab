@@ -151,6 +151,6 @@ test("item 43: a tile's F&O note fits one line and the Money calendar's two card
   assert.match(read("src/styles.css"), /@media \(max-width: 1360px\) \{ \.k-two\.mc-grid \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
   const allow = JSON.parse(read("e2e/ui-lint.allow.json")).allow;
   // (changed on purpose, site87: plus the screener's filters beside its screen-sized results, R30, with its reason)
-  assert.equal(allow.filter((a) => a.rule !== "R27" && a.rule !== "R29" && !(a.rule === "R30" && a.page === "/research/screens")).length, 1);   // LIVE5: R27's wide-table entries aside (and R29's twins of them, site83: updated on purpose), still the one
+  assert.equal(allow.filter((a) => a.rule !== "R27" && a.rule !== "R29" && !(a.rule === "R30" && a.page === "/research/screens") && !(a.rule === "R32" && a.page === "/")).length, 1);   // (Release 241: the front page's sign-in, on it three times on purpose, under the new rule R32)   // LIVE5: R27's wide-table entries aside (and R29's twins of them, site83: updated on purpose), still the one
   for (const a of allow) assert.ok(a.reason && a.reason.length > 60, a.element);
 });

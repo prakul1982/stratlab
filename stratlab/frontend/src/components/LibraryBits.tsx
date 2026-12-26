@@ -6,7 +6,7 @@ import { plainTerms } from "../content/seo";
 import { termMeanings } from "../lib/termMeanings";
 import { libMeta, strategyName } from "../lib/libraryList";
 import { pricesStop, testedRange } from "../lib/libraryText";
-import { checksOf, headTone, trails, unseenLabel } from "../lib/tradeUi";
+import { checksOf, headTone, labelParts, trails, unseenLabel } from "../lib/tradeUi";
 import { VERDICT_FACT, VerdictBadge } from "./ui";
 import { Signed } from "./kit/Signed";
 import { DataTable, type Column } from "./kit/DataTable";
@@ -129,7 +129,8 @@ export function LibraryTable({ rows, actions, extra, label = "Strategies", rules
     { key: "mdd", header: "Worst fall", numeric: true, sortable: true, cell: (e) => fig(shownStats(e).mdd) },
     { key: "unseen", header: "Unseen period", numeric: true, sortable: true, cell: (e) => fig(shownStats(e).unseen) },
     { key: "checks", header: "Checks", wrap: true, sortable: true, cell: (e) => (
-      <span className="k-stack k-tight"><VerdictBadge v={e.verdict.verdict} facts label={e.verdict.label} tone={headTone(e)} />
+      <span className="k-stack k-tight"><VerdictBadge v={e.verdict.verdict} facts label={labelParts(e.verdict.label).pill} tone={headTone(e)} />
+        {labelParts(e.verdict.label).rest && <span className="k-note">{labelParts(e.verdict.label).rest}</span>}
         {!shownStats(e).ran ? <span className="k-note">Not run</span> : checksBeyond(checksOf(e), e.verdict.label) && <span className="k-note">{checksBeyond(checksOf(e), e.verdict.label)}</span>}</span>) },
     { key: "act", header: "", action: true, cell: actions },
   ];
@@ -158,7 +159,7 @@ export function LibraryTable({ rows, actions, extra, label = "Strategies", rules
     <>
       <div className="lib-table">
         {/* site87 (owner: "scroll the specific block"): every strategy, the table a block sized to the screen, scrolling inside past that */}
-        <DataTable label={label} rows={sorted} rowKey={(e) => e.id} columns={cols} stack
+        <DataTable label={label} rows={sorted} rowKey={(e) => e.id} rowAttrs={(e) => ({ "data-lib": e.id })} columns={cols} stack
           sort={{ key: by?.key ?? "", desc: by?.desc ?? true, onSort: (k) => setBy((b) => (b?.key === k ? { key: k as SortKey, desc: !b.desc } : { key: k as SortKey, desc: true })) }}
           detail={{ label: "Rules and details", render: details }} />
       </div>

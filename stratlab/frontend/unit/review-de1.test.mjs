@@ -47,7 +47,7 @@ test("DE-007/DE-008: the group picker spans the row; the alert switch confirms a
 test("DE-010/DE-011/DE-012: an impossible range is said, the filtered column shows, the boxes line up", () => {
   const s = read("src/pages/Screens.tsx");
   assert.match(s, /bad\.add\(`\$\{k\}\.order`\)/);
-  assert.match(s, /"At least" is above "at most": no company can meet this\./);
+  assert.match(read("src/components/ScreenPicture.tsx"), /"At least" is above "at most": no company can meet this\./);          // (moved, Release 241: the number filters are the sliders' component)
   assert.match(s, /setError\(\(e as Error\)\.message\); setOut\(null\); setRows\(\[\]\);/);
   assert.match(s, /c\.key === sort \|\| filtered\.has\(c\.key\)/);
   assert.match(s, /placeholder="Like: Low debt"/);

@@ -1,0 +1,16 @@
+/* Trade home's picture (Release 241) */
+.th-sec { display: grid; gap: var(--s3); min-width: 0; padding: 18px 24px 14px; border-top: 1px solid var(--line); } .th-sec > p { margin: 0; }
+.th-top { border-top: 0; padding: 22px 24px 20px; }
+.th-idea { display: grid; gap: 14px; padding: 14px 16px; border: 1px solid var(--field-line); border-radius: 12px; background: var(--paper); } .th-idea:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; }
+.th-idea textarea { width: 100%; min-height: 54px; padding: 0; border: 0; outline: 0; resize: vertical; background: none; font-family: var(--sans); font-size: 17px; line-height: 1.5; color: var(--ink); box-sizing: border-box; }
+.th-idea-foot { display: flex; gap: 12px; align-items: end; justify-content: space-between; } .th-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.th-chips button, .th-chips a { display: inline-flex; align-items: center; text-decoration: none; min-height: 32px; padding: 6px 12px; border: 0; border-radius: 8px; background: var(--chip); font-family: var(--sans); font-size: 13px; line-height: 1.35; text-align: left; color: var(--ink); cursor: pointer; } .th-chips button:hover, .th-chips a:hover { background: var(--line-2); } .th-chips button:focus-visible, .th-chips a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.trade-hero .trade-market { gap: 0; border-top: 1px solid var(--line); } .trade-hero .trade-market .space-card { border: 0; border-radius: 0; background: none; box-shadow: none; padding: 16px 20px; } .trade-hero .trade-market .space-card + .space-card { border-left: 1px solid var(--line); } .trade-hero .trade-market .space-card:hover { background: var(--paper-2); }
+.th-dots { position: relative; height: 200px; min-width: 0; } .th-dots > svg { position: absolute; inset: 0; display: block; overflow: visible; } .th-dots text { fill: var(--muted); font: 400 12.5px var(--sans); }
+.th-dots circle { cursor: pointer; opacity: .82; } .th-dots circle.up { fill: var(--up); } .th-dots circle.down { fill: var(--down); } .th-dots circle.on { opacity: 1; stroke: var(--ink); stroke-width: 1.5; } .th-dots .viz-tip strong { font-weight: 600; }
+.trade-hero > .space-next { border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: none; padding: 18px 24px 22px; }
+@media (max-width: 720px) {
+  .th-sec, .th-top { padding: 16px; } .th-idea-foot { flex-direction: column; align-items: stretch; } .th-chips button, .th-chips a { display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; }
+  .trade-hero .trade-market .space-card { padding: 14px 16px; } .trade-hero .trade-market .space-card:nth-child(odd) { border-left: 0; } .trade-hero .trade-market .space-card:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .th-dots { height: 230px; } .trade-hero > .space-next { padding: 16px; }
+}
