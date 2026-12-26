@@ -39,21 +39,23 @@ test("the funds list: a category's funds, largest first, by name, each opening i
   const phone = info.project.name === "phone";
   await signIn(page, who("free", phone));
   await page.goto("/invest/funds");
-  await expect(page.getByRole("heading", { name: "Mutual funds", level: 1 })).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, Release 241, the calm rule: the title counts the funds that beat their index, and the list is a closed row under the picture)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/flexi cap funds? (beat|has)|^No flexi cap/, { timeout: 30_000 });
+  await page.getByTestId("behind-funds").locator(".behind-open").click();
   const table = page.getByRole("table", { name: "Mutual funds" });
   await expect(table).toContainText("Parag Parikh Flexi Cap Fund", { timeout: 30_000 });
   await expect(table.locator("[data-fund]")).toHaveCount(5);                     // the 5 Flexi Cap funds in the trimmed table
   await expect(table.locator("[data-fund]").first()).toHaveAttribute("data-fund", "parag-parikh-flexi-cap-fund");   // the largest first
   await noSideways(page);
   await shot(page, "funds-list", phone);
-  await page.getByLabel("Category").selectOption("Small Cap");
+  await page.getByLabel("Category", { exact: true }).selectOption("Small Cap");
   await expect(table.locator("[data-fund]")).toHaveCount(4);
   // rel219 (the owner, 24 Dec: "all category not working"): every category at once, and it holds when the page is opened again
-  await page.getByLabel("Category").selectOption({ label: "All categories" });
-  await expect(page.getByRole("heading", { name: "Every fund, largest first" })).toBeVisible();
+  await page.getByLabel("Category", { exact: true }).selectOption({ label: "All categories" });
+  await expect(page.getByTestId("behind-funds").getByText("Every fund, largest first")).toBeVisible();
   await expect.poll(() => table.locator("[data-fund]").count()).toBeGreaterThan(5);
   await page.reload();
-  await expect(page.getByLabel("Category").locator("option:checked")).toHaveText("All categories");
+  await expect(page.getByLabel("Category", { exact: true }).locator("option:checked")).toHaveText("All categories");
   await expect.poll(() => table.locator("[data-fund]").count()).toBeGreaterThan(5);
   await page.getByLabel("Fund or fund house").fill("parag");
   await expect(table.locator("[data-fund]")).toHaveCount(1);

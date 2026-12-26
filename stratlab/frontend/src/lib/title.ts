@@ -17,12 +17,6 @@ const OWN: Record<string, string> = {
   "/trade": "Trade home", "/invest": "Invest home", "/money": "Money home", "/research/compare": "Compare", "/research/compare/deck": "Compare companies", "/help": "Help",
 };
 
-/** The Admin sections' names (pages/admin/AdminContext.tsx SECTIONS), by the path after /admin/. */
-export const ADMIN_SECTIONS: Record<string, string> = {
-  users: "Users and growth", money: "Money", feedback: "Feedback", social: "Social", emails: "Emails", data: "Data and jobs",
-  quality: "Quality", library: "Library", engines: "Decks and engines", system: "System",
-};
-
 /** A notebook's tab titles: the notebook itself is "<notebook>", one of its runs "Run v2: <notebook>" and the compare
  * page "Compare runs: <notebook>", so a notebook and its run pages never share a title. */
 export const notebookTitle = (name: string | null | undefined, page?: string | null) => (name ? (page ? `${page}: ${name}` : name) : null);
@@ -38,7 +32,7 @@ export function titleFor(path: string): string {
 export function pageName(path: string): string | null {
   const p = path.split(/[?#]/)[0].replace(/(.)\/$/, "$1");
   if (OWN[p]) return OWN[p];
-  if (p === "/admin" || p.startsWith("/admin/")) return `Admin: ${ADMIN_SECTIONS[p.split("/")[2]] ?? "Overview"}`;
+  if (p === "/admin" || p.startsWith("/admin/")) return "Admin";                  // Admin names its own page once it has opened (pages/AdminPage.tsx)
   const company = p.match(/^\/research\/(IN|US)\/([^/]+)(\/deep)?$/);
   if (company) {
     // the company's name from the first frame when it has been opened before (R8O-009: "POLYCAB · StratLab" until the

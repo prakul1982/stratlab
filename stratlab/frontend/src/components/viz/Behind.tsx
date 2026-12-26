@@ -8,8 +8,9 @@ import "./behind.css";
 /** One closed table: its name, how many lines, one short line on what it holds, its CSV, and the table itself, drawn once it is opened. */
 export interface BehindRow {
   id: string; name: string; count?: number | null; what?: ReactNode;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  csv?: { name: string; label?: string; columns: Column<any>[]; rows: any[] } | null;
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  csv?: { name: string; label?: string; columns: Column<any>[]; rows: any[]; /** every row, for a table read a page at a time */ all?: () => Promise<any[]> } | null;
+  /* eslint-enable @typescript-eslint/no-explicit-any */
   body: () => ReactNode; testId?: string;
 }
 
@@ -55,7 +56,7 @@ export function Behind({ page, rows, title = "The figures behind it", all }: { p
                   {r.what && <span className="behind-what">{r.what}</span>}
                   <span className="behind-go">{on ? "Close" : "Open"}<svg width="12" height="7" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
                 </button>
-                {r.csv && r.csv.rows.length > 0 && <CsvButton name={r.csv.name} label={r.csv.label ?? r.name} columns={r.csv.columns} rows={r.csv.rows} />}
+                {r.csv && r.csv.rows.length > 0 && <CsvButton name={r.csv.name} label={r.csv.label ?? r.name} columns={r.csv.columns} rows={r.csv.rows} all={r.csv.all} />}
               </div>
               {on && <div className="behind-body" id={`${r.id}-table`}>{r.body()}</div>}
             </li>

@@ -7,7 +7,7 @@ import { asOf, fmtDate, marketTz, pct, price, safeHref } from "../lib/format";
 import { useLiveRefresh } from "../lib/liveRefresh";
 import { ipoApi, type DocLink, type Facts, type IpoDetail, type Summary } from "../lib/ipo";
 import {
-  KPI_LABELS, badgeOf, bandText, clockText, croreText, expectedText, figure, firstAndRest, freshCrore, growthPct, kpiText, minText, objectRows, partsText, periodText,
+  BASE_PRICE, KPI_LABELS, badgeOf, bandText, clockText, croreText, expectedText, figure, firstAndRest, freshCrore, growthPct, kpiText, minText, objectRows, partsText, periodText,
   priceToEarnings, sharesText, sizeText, sizeWasText, spanText, timesText, yearKey,
 } from "../lib/ipoText";
 import { Badge, Card, CardHead, DataTable, Disclosure, FactTable, type Fact, EmptyState, ErrorState, PageHeader, PlanNote, Signed, Skeleton, type Column } from "../components/kit";
@@ -30,7 +30,8 @@ function Terms({ d }: { d: IpoDetail }) {
   const r = d.ipo;
   const us = r.market === "US";
   const rows: (Line | null)[] = [
-    { id: "band", k: us ? "Price" : r.stage === "listed" && r.price != null ? "Issue price" : "Price band", v: bandText(r), n: us && r.stage === "upcoming" ? "The range is not final." : undefined },
+    { id: "band", k: us ? "Price" : r.stage === "listed" && r.price != null ? "Issue price" : "Price band", v: !us && r.stage === "listed" && r.price != null ? bandText({ ...r, low: r.price, high: r.price }) : bandText(r),
+      n: us && r.stage === "upcoming" ? "The range is not final." : !us && r.stage === "listed" && r.price != null && r.low != null && r.low !== r.high ? `Band ${bandText(r)}.` : undefined },
     !us ? { id: "lot", k: "Lot", v: r.lot ? `${sharesText(r.lot)} shares` : "–", n: r.lot ? `Minimum bid ${minText(r)}` : undefined } : null,
     {
       id: "size", k: "Issue size", v: sizeText(r),
@@ -136,9 +137,9 @@ function Listing({ d }: { d: IpoDetail }) {
   ];
   return (
     <Card label="After listing" testId="ipo-listing">
-      <CardHead level={2} title="After listing" info={p.basis === "exchange"
+      <CardHead level={2} title="After listing" info={`${p.basis === "exchange"
         ? "From the exchange's own table of how its listed issues have traded: the first day's close and the latest price against the issue price."
-        : "The listing price is the first session's opening price; the latest is the latest daily close. Each against the issue price."} infoLabel="About these prices" />
+        : "The listing price is the first session's opening price; the latest is the latest daily close. Each against the issue price."}${r.price_source ? ` ${BASE_PRICE}` : ""}`} infoLabel="About these prices" />
       <DataTable csv="IPO trading against the issue price" label="Trading against the issue price" rows={rows} rowKey={(x) => x.id} columns={[
         { key: "k", header: "Item", rowHeader: true, cell: (x) => x.k },
         { key: "v", header: "Price", numeric: true, cell: (x) => price(x.v, r.currency, 2) },

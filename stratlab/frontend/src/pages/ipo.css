@@ -9,3 +9,7 @@
 .ipo-doc { display: flex; flex-direction: column; gap: var(--s4); }
 .ipo-quote { quotes: "\201C" "\201D"; color: var(--muted); font-size: var(--t-note); overflow-wrap: anywhere; }
 .ipo-terms .k-tbl-wrap { margin-bottom: var(--s3); }
+/* the stages' row, with the live badge beside it while an issue is open */
+.ipo-stages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.ipo-alerts { display: grid; gap: var(--s3); }
+.pop-box .ipo-alert-sets { gap: var(--s2); }

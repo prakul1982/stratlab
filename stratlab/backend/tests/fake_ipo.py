@@ -181,6 +181,10 @@ def seed(today: date | None = None):
          "price": 151.0, "lot": 99, "ofs": 144525036, "size_shares": 144525036,
          "sub": {"rows": [{"label": "Total", "sr": "total", "offered": 144525036, "bid": 442000000, "times": 3.06}], "times": 3.06, "as_of": f"{d(-11)} 19:00"},
          "perf": {"issue_price": 151.0, "listing_price": 159.25, "listing_change_pct": 5.46, "day_close": 151.0, "day_change_pct": 0.0, "latest": 138.25, "change_pct": -8.44, "listed": d(-8), "latest_date": d(-1), "at": fresh, "basis": "prices"}},
+        # its price in no list: as ipo.listing_day_prices leaves it, taken from the listing day's file (Release 241)
+        {**base, "id": "in-basedprice", "name": "Basedprice Engineering Limited", "symbol": "BASEDPRICE", "nkey": "basedpriceengineering", "open": d(-17), "close": d(-14), "listing": d(-10), "low": 104.0, "high": 110.0,
+         "price": 110.0, "price_source": "listing_day_base", "lot": 135, "size_shares": 19227272, "listing_px": {"day": d(-10), "open": 112.0, "close": 111.0, "base": 110.0},
+         "perf": {"issue_price": 110.0, "listing_price": 112.0, "listing_change_pct": 1.82, "day_close": 111.0, "day_change_pct": 0.91, "latest": 112.06, "change_pct": 1.87, "listed": d(-10), "latest_date": d(-1), "at": fresh, "basis": "prices"}},
         {**base, "id": "in-tonbo", "name": "Tonbo Imaging Limited", "symbol": "TONBO", "nkey": "tonbo", "open": d(-15), "close": d(-12), "listing": d(-9), "low": 665.0, "high": 700.0,
          "price": 700.0, "lot": 21, "size_shares": 12174046, "ofs": 12174046,
          "sub": {"rows": [{"label": "Total", "sr": "total", "offered": 12174046, "bid": 1654000000, "times": 135.9}], "times": 135.9, "as_of": f"{d(-12)} 19:00"},

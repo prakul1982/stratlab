@@ -44,14 +44,14 @@ test("a signed-in report from the Feedback button lands in Admin → Feedback wi
   await expect(dlg.getByTestId("feedback-done")).toContainText("who will write back", { timeout: 30_000 });
   await dlg.getByRole("button", { name: "Close", exact: true }).first().click();
 
-  await page.goto("/admin/feedback");
+  await page.goto("/admin/people/feedback");
   const row = page.getByRole("table", { name: "Feedback reports" }).getByRole("row").filter({ hasText: words });
   await expect(row).toBeVisible({ timeout: 30_000 });
   await expect(row).toContainText("Something's broken");
   await expect(row).toContainText("/trade");
   await expect(row).toContainText("Yes: owner@example.com");
   await page.goto("/admin");
-  await expect(page.getByRole("region", { name: "Needs your attention" })).toContainText(/\d+ new feedback reports? from users\./, { timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Needs your attention" })).toContainText(/\d+ new feedback reports? from users/, { timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 
@@ -69,7 +69,7 @@ test("a visitor's report from the public footer lands in the inbox as signed out
   await expect(dlg.getByTestId("feedback-done")).toBeVisible({ timeout: 30_000 });
   await visitor.close();
 
-  const errors = await signIn(page, "/admin/feedback");
+  const errors = await signIn(page, "/admin/people/feedback");
   const table = page.getByRole("table", { name: "Feedback reports" });
   const row = table.getByRole("row").filter({ hasText: words });
   await expect(row).toBeVisible({ timeout: 30_000 });

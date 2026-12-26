@@ -4,14 +4,14 @@ globally too wherever possible").
 A result (an AI read, a theme's read, a theme's dive, a company's figures as a theme used them) is worked out once and kept here for
 every user: `get(kind, key)` gives it back, `put(kind, key, value)` keeps it. Nothing expires on its own (owner, 7 Nov: "dont do
 automatically ... data doesn't change that often so we can reuse it"): a stored result is served, however old, until someone presses
-Refresh (`refresh_gate`: a guard window per kind and a daily cap per person) or the owner refreshes or removes it in Admin → Library.
+Refresh (`refresh_gate`: a guard window per kind and a daily cap per person) or the owner refreshes or removes it in Admin → Decks and library.
 A rules change is a new key (the caller puts its rules version in the key, and VERSIONS below adds the code versions a kind's caller
 doesn't name), so nothing worked out under old rules is served.
 
 Where: app_settings under "cres:" (a market prefix: on Railway's market database once MARKET_DATABASE_URL is set, else the main one),
 one row a result and one index row a kind ("cres:idx:<kind>": each entry's label, market, size, when, hits and refreshes, and the kind's
 totals). A result over ENTRY_MAX isn't kept. What nobody can be served any more is removed once a night (storage_clean, owner 23 Dec: "set
-up an automator to remove useless stuff"); nothing served is: each entry's size and every kind's total are recorded and shown in Admin → Library, where the owner removes entries. Hit counts
+up an automator to remove useless stuff"); nothing served is: each entry's size and every kind's total are recorded and shown in Admin → Decks and library, where the owner removes entries. Hit counts
 are added up in this process and written into the index at most every FLUSH_EVERY seconds (a few numbers; no job of its own)."""
 import contextlib
 import hashlib
@@ -76,7 +76,7 @@ ENGINE_LABELS = {"engine:model": "Themes and companies: built models (what a pag
                  "engine:docspec": "Themes: the page last served",
                  "engine:company_page": "Companies: each full analysis page as last served",
                  "engine:served": "Themes: what a page and its decks are served from, one a theme"}
-# kinds nothing writes or reads any more, with why: Admin -> Library says so and offers "Remove all" (remove_batch), pressed by the owner;
+# kinds nothing writes or reads any more, with why: Admin -> Decks and library says so and offers "Remove all" (remove_batch), pressed by the owner;
 # (R210) the nightly cleaner removes it too (storage_clean). engine:figures: perf211 (theme_engine/store.NOT_KEPT) works each company's figures out in the build instead
 RETIRED = {"engine:figures": ("Themes: one company's figures, kept for each day", "No longer used: each build works these out itself, in a few milliseconds a company")}
 REMOVE_BATCH = 500                  # entries removed at once (one write of the kind's index)
@@ -116,7 +116,7 @@ def _deck_versions() -> list:
 # A kind whose result depends on code versions its caller's key doesn't all name: those versions are put in the key here, so nothing worked
 # out under older code is served after a deploy (lane upd1: a theme deck's key named the rules' and the deck's versions but not the dive's
 # sentences or the sector figures' rules, so a deploy that changed only those served the day's deck made before it, from the store, all day).
-# Each entry also keeps the versions it was made under (meta "versions"), for Admin -> Library's "not served" note.
+# Each entry also keeps the versions it was made under (meta "versions"), for Admin -> Decks and library's "not served" note.
 VERSIONS = {"deck:theme": _deck_versions}
 
 
@@ -408,7 +408,7 @@ def _iso(t) -> str | None:
 
 
 def stats() -> list[dict]:
-    """Every kind's counts for Admin → Library: entries, bytes, hits, misses, hit rate, refreshes (and by which plans), oldest and
+    """Every kind's counts for Admin → Decks and library: entries, bytes, hits, misses, hit rate, refreshes (and by which plans), oldest and
     newest, and an estimate of the work the hits saved. admin209: the engines' kinds too (ENGINE_LABELS; `counted` False: their reads are not
     counted as served), and a retired kind while it still holds entries (`retired`: why it is no longer used)."""
     flush(force=True)

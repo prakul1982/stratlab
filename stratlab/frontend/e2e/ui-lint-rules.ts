@@ -345,7 +345,8 @@ export function lintPage(opts: LintOpts): LintResult {
     };
     for (const l of all) {
       if (!l.matches("tbody, ul, ol") || !shown(l) || l.closest(OUT) || scrolls(l)) continue;
-      if (l.parentElement?.closest("tbody, ul, ol")) continue;             // a list inside a row is the row's
+      if (l.matches(".behind > ul")) continue;                             // the closed rows are sections, not a list's items; each list inside one is measured as its own
+      if (l.parentElement?.closest("tbody, ul:not(.behind > ul), ol")) continue;             // a list inside a row is the row's
       const rowsL = Array.from(l.children).filter((c) => R(c).height >= 16);
       if (rowsL.length < 4) continue;
       const lr = R(l);
@@ -870,7 +871,9 @@ export function lintPage(opts: LintOpts): LintResult {
     if (lead.some((x) => !x)) continue;
     // the rows stand one under the other (a flex row of items is not a list of rows)
     if (new Set(rows.map((r) => Math.round(R(r).top))).size < rows.length) continue;
-    const xs = (lead as { r: Element; t: Element }[]).map(({ t }) => { const nx = t.nextElementSibling && shown(t.nextElementSibling) ? R(t.nextElementSibling).left : null; return nx; });
+    const xs = (lead as { r: Element; t: Element }[]).map(({ t }) => { const n = t.nextElementSibling;
+      // (Release 244: a badge's own (i) button is not the row's name: it stands right beside its badge, whatever the badge's width)
+      return n && shown(n) && !n.matches(".info") ? R(n).left : null; });
     if (xs.some((x) => x === null)) continue;
     const v = xs as number[];
     if (Math.max(...v) - Math.min(...v) > 4) add("R22", rows[0], `${rows.length} rows start their name at x = ${Math.round(Math.min(...v))}..${Math.round(Math.max(...v))}px (the tags before them differ in width)`);

@@ -10,7 +10,7 @@ or the committed blog_themes/*.json), never from a number typed by hand and neve
 - When: once per India week, from Wednesday 9:00 IST, from the newsletter job's clock (newsletter/job.research_posts; no job of its own).
   The week is claimed in the database first (compare-and-set), so two containers or a restart never post twice.
 - Search: kept out of search (indexable false: noindex, not in the blog's lists, sitemap or feed) until the owner approves the format and
-  turns on Admin → Users → Growth loops → "Weekly articles in search" (growth flag weekly_index), which also lists the ones already made.
+  turns on Admin → Emails and posts → Growth and sign-up emails → "Weekly articles in search" (growth flag weekly_index), which also lists the ones already made.
 
 Kept in app_settings: weekly:article -> {"week": "2026-W49", "done": {theme key: week}, "last": {slug, theme, at}}."""
 from __future__ import annotations

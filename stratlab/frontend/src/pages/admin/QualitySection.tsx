@@ -2,29 +2,39 @@ import { useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { Badge, Card, CardHead, ConfirmDialog, EmptyState, Seg } from "../../components/kit";
+import { usePersisted } from "../../lib/persist";
 import { useAdmin, type ReportedRow } from "./AdminContext";
 import { AuditPanel, MarketAuditPanel, type Region } from "./AuditPanel";
-import { RulesPanel } from "./RulesPanel";
 import { isEngineNote } from "./attention";
 
-/** Admin → Quality: the India and US audits and whole-market check, strategies users reported, and the rates and rules. */
-export function QualitySection() {
-  const { notify, fail } = useApp();
-  const { reported, reload, ov } = useAdmin();
-  const notes = (ov?.server.autofix?.escalated ?? []).filter((e) => isEngineNote(e.id));
-  const [region, setRegion] = useState<Region>("IN");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [asking, setAsking] = useState<ReportedRow | null>(null);
+/** The market both checks are read for: one choice for the two pages, kept on this device. */
+function MarketPick({ region, setRegion }: { region: Region; setRegion: (r: Region) => void }) {
+  return (
+      <div className="k-toolbar">
+        <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />
+      </div>
+  );
+}
+const useMarket = () => usePersisted<Region>("stratlab.admin.market", "IN");
 
-  const moderate = async (r: ReportedRow, action: "hide" | "restore" | "delete") => {
-    setBusy(r.id);
-    try {
-      await api(`/admin/library/${r.id}`, { method: "POST", body: { action } });
-      notify(action === "restore" ? "Back in the library, reports cleared." : action === "hide" ? "Hidden." : "Deleted.");
-      setAsking(null); await reload();
-    } catch (e) { fail(e); } finally { setBusy(null); }
-  };
-  const entries = reported?.entries ?? [];
+/** Admin → Checks → Whole market: every listed company's figures against their source, one at a time. */
+export function MarketPage() {
+  const [region, setRegion] = useMarket();
+  return <><MarketPick region={region} setRegion={setRegion} /><MarketAuditPanel region={region} /></>;
+}
+
+/** Admin → Checks → Company audit: the full analysis run on a chosen set of companies. */
+export function AuditPage() {
+  const [region, setRegion] = useMarket();
+  return <><MarketPick region={region} setRegion={setRegion} /><AuditPanel region={region} /></>;
+}
+
+/** Admin → Checks → Theme notes: what the theme engine noticed about a theme's coverage (owner, 26 Nov: nothing to fix by hand). */
+export function NotesPage() {
+  const { notify, fail } = useApp();
+  const { reload, ov } = useAdmin();
+  const notes = (ov?.server.autofix?.escalated ?? []).filter((e) => isEngineNote(e.id));
+  const [busy, setBusy] = useState<string | null>(null);
   const retryAll = async () => {
     setBusy("retry");
     try {
@@ -35,12 +45,6 @@ export function QualitySection() {
   };
 
   return (
-    <>
-      <div className="k-toolbar">
-        <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />
-      </div>
-      {/* the live whole-market result first (LIVE2-027): the form that runs a chosen set sits under it, not above it */}
-      {/* owner, 26 Nov: the themes' coverage and data-gap notes, out of Needs your attention (nothing to fix by hand) */}
       <Card testId="theme-engine-notes" label="Theme engine notes">
         <CardHead title={`Theme engine notes (${notes.length})`} info="What the theme engine noticed about a theme's coverage or its companies' missing data. The engine works on these itself; nothing here needs a manual fix." />
         {!notes.length ? <p className="k-small k-muted">None right now.</p> : (
@@ -51,9 +55,27 @@ export function QualitySection() {
           </>
         )}
       </Card>
-      <MarketAuditPanel region={region} />
-      <AuditPanel region={region} />
+  );
+}
 
+/** Admin → Checks → Reported strategies: library entries users reported, to keep, hide or delete. */
+export function ReportedPage() {
+  const { notify, fail } = useApp();
+  const { reported, reload } = useAdmin();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [asking, setAsking] = useState<ReportedRow | null>(null);
+  const moderate = async (r: ReportedRow, action: "hide" | "restore" | "delete") => {
+    setBusy(r.id);
+    try {
+      await api(`/admin/library/${r.id}`, { method: "POST", body: { action } });
+      notify(action === "restore" ? "Back in the library, reports cleared." : action === "hide" ? "Hidden." : "Deleted.");
+      setAsking(null); await reload();
+    } catch (e) { fail(e); } finally { setBusy(null); }
+  };
+  const entries = reported?.entries ?? [];
+
+  return (
+    <>
       <Card label="Reported strategies">
         <CardHead title={`Reported strategies (${entries.length})`} info="An entry is hidden by itself after 3 reports from different people, until you look at it here." />
         {!entries.length ? <EmptyState title="Nothing reported">Library strategies that users report show up here.</EmptyState> : (
@@ -74,8 +96,6 @@ export function QualitySection() {
           ))}</div>
         )}
       </Card>
-
-      <RulesPanel />
       {asking && <ConfirmDialog title={`Delete "${asking.name}"?`} confirmLabel="Delete for good" busy={busy === asking.id} onConfirm={() => moderate(asking, "delete")} onClose={() => setAsking(null)}>It leaves the library for good.</ConfirmDialog>}
     </>
   );

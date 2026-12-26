@@ -1,0 +1,12 @@
+/* Margin funding (Release 241): a position's boxes, its cost and what a price move does, side by side. Loaded with the page only. */
+.mf-own { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.05fr); }
+.mf-own > * + * { border-left: 1px solid var(--line); }
+.mf-form .k-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mf-cost > .k-result { padding: 0; border: 0; background: none; }
+/* the working's words and amounts take a second line in a narrow column, never run past its edge */
+.mf-cost table { min-width: 0; width: 100%; }
+.mf-cost .k-tbl-wrap .k-table :is(th, td) { white-space: normal; overflow-wrap: normal; }
+.mf-cost .k-tbl-wrap.k-fit .k-table tbody :is(th > b:first-child, td.k-num) { white-space: normal; }
+.mf-money { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; }
+@media (max-width: 1360px) { .mf-own { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mf-own > .mf-money { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 640px) { .mf-own { grid-template-columns: minmax(0, 1fr); } .mf-own > * + * { border-left: 0; border-top: 1px solid var(--line); } }

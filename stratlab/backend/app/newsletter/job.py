@@ -645,7 +645,7 @@ def teaser(profile: dict, issue: dict):
     alerts.notify(quiet, issue["subject"], f"{issue['subject']}\n{first}".strip(), url=kit.news_path(issue["id"]))
 
 
-# why a reader didn't get an issue, in the words Admin → Data and jobs uses (R7M-005)
+# why a reader didn't get an issue, in the words Admin → Data → Jobs uses (R7M-005)
 WHY = {"unconfirmed": "email address not confirmed", "no_address": "no email address", "email_off": "email isn't set up on the server",
        "error": "the email failed to send", "profile": "the account couldn't be read", "nothing_new": "nothing changed for their stocks",
        # chose Daily, but their plan has the weekly edition only: they get Saturday's digest instead (R23-002: said as
@@ -972,7 +972,7 @@ class Job:
             err = ((self.status.get("regions") or {}).get(region) or {}).get("error") or self.status.get("last_error")
             text = (f"The {where} Market Brief for {day} was due at {local_at} ({tz}) and still hasn't started sending, "
                     f"{minutes} minutes later." + (f" Last error: {str(err)[:200]}." if err else "")
-                    + " It is tried again every five minutes; see Admin → Data and jobs.")
+                    + " It is tried again every five minutes; see Admin → Data → Jobs.")
             self.alerted.add((region, day))
             alerts.tell_admins(f"{where} Market Brief is late ({day})", text, label="Admin alert")
             told.append(region)
@@ -1236,7 +1236,7 @@ class Job:
         return total
 
     def _report(self, key: str, rep: dict) -> None:
-        """Remember how a send went, per region, for Admin → Data and jobs (kept across restarts with the job's status).
+        """Remember how a send went, per region, for Admin → Data → Jobs (kept across restarts with the job's status).
         After a restart the status in memory starts empty: the regions kept from before it are taken up first, so the
         US run after a deploy no longer wipes out how that day's India run went (R23-002: Admin said nothing of it)."""
         regions = self.status.get("regions")

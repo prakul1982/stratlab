@@ -8,7 +8,7 @@ three whole sentences, no markdown. An intro that fails is not kept; the page ke
 
 An intro is tied to the snapshot it was written from (a short hash of it): once the theme's map changes (other layers, other companies), the
 kept intro no longer matches and the page goes back to today's text until the intro is written again. Nothing here runs on its own: the
-owner's "Fill the site" run (ai_fill.py) writes them. Kept in the shared store under "theme:intro" (computed.py, Admin -> Library)."""
+owner's "Fill the site" run (ai_fill.py) writes them. Kept in the shared store under "theme:intro" (computed.py, Admin -> Decks and library)."""
 from __future__ import annotations
 
 import hashlib

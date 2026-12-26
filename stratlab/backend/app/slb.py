@@ -19,10 +19,11 @@ from fastapi import APIRouter, Depends
 
 from . import exchange_days as X
 from .auth import current_profile
-from .intel.net import num
+from .intel.net import TTLCache, num
 from .responses import err, ok
 
 PREFIX = "slb:"
+_cache = TTLCache(max_items=24)           # the market over the days readers typed
 SLB_BHAV = X.ARCHIVE + "/archives/slbs/bhavcopy/SLBM_BC_{dmy}.DAT"
 ELIGIBLE = X.ARCHIVE + "/archives/slbs/seclist/SLB_ELG_SEC_{dmy}.csv"
 ELIGIBLE_KEY = PREFIX + "eligible"        # {"as_of", "symbols": [...]}
@@ -117,12 +118,17 @@ def summary(series: list[list], today: str, days: int) -> dict:
     """The last `days` calendar days of a stock's traded lines: days with any trade, shares lent, fee paid, the range
     and share-weighted average of the annualised fee, and the newest trade."""
     since = (date.fromisoformat(today) - timedelta(days=days)).isoformat()
-    hit = [p for p in series if p[0] > since and p[2]]
+    return {"days": days, **summed([p for p in series if p[0] > since])}
+
+
+def summed(series: list[list]) -> dict:
+    """What a stock's days of traded lines come to; `summary` over its last days, or any days a reader typed (Release 241)."""
+    hit = [p for p in series if p[2]]
     lines = [(p[0], ln) for p in hit for ln in p[2]]
     anns = [(ln[3], ln[4]) for _, ln in lines if ln[3] is not None]
     qty = sum(ln[4] or 0 for _, ln in lines)
     newest = max(lines, key=lambda x: (x[0], x[1][4] or 0)) if lines else None
-    return {"days": days, "traded_days": len({d for d, _ in lines}), "shares": qty, "lines": len(lines),
+    return {"traded_days": len({d for d, _ in lines}), "shares": qty, "lines": len(lines),
             "fee_paid": round(sum((ln[2] or 0) * (ln[4] or 0) for _, ln in lines), 2),
             "ann_low": min((a for a, _ in anns), default=None), "ann_high": max((a for a, _ in anns), default=None),
             "ann_avg": round(sum(a * q for a, q in anns) / sum(q for _, q in anns), 2) if anns and sum(q for _, q in anns) else None,
@@ -174,8 +180,27 @@ def eligible() -> dict:
 
 
 # ---------- views ----------
-def for_symbol(symbol: str, with_days: bool = True) -> dict:
-    """One stock's lending facts: eligibility, the 30- and 90-day summaries and, with `with_days`, each traded line."""
+def span(start: str, end: str) -> tuple[str, str] | None:
+    """The two days a reader typed, both inside the days kept (400 in plain words otherwise); None when they typed none."""
+    if not (start or end):
+        return None
+    try:
+        a, b = date.fromisoformat(start).isoformat(), date.fromisoformat(end).isoformat()
+    except ValueError:
+        err(400, "bad_days", "Give two days, the first and the last.")
+    days = DESK.store.days()
+    if a > b:
+        err(400, "bad_days", "The first day can't be after the last one.")
+    if not days or a < days[0] or b > days[-1]:
+        err(400, "not_held", f"Lending is kept from {X.day_words(days[0])} to {X.day_words(days[-1])}: pick two days inside that." if days else "No lending day is kept yet.")
+    if not any(a <= d <= b for d in days):
+        err(400, "not_held", "The exchange was shut on every day from the first to the last of those.")
+    return a, b
+
+
+def for_symbol(symbol: str, with_days: bool = True, own: tuple[str, str] | None = None) -> dict:
+    """One stock's lending facts: eligibility, the 30- and 90-day summaries and, with `with_days`, each traded line. `own`: two days a
+    reader typed, whose summary comes as `own` and whose lines are listed too when they go back further."""
     sym = symbol.upper()
     days = DESK.store.days()
     today = days[-1] if days else None
@@ -186,8 +211,12 @@ def for_symbol(symbol: str, with_days: bool = True) -> dict:
     if not today:
         return {**out, "summaries": [], "trades": []}
     out["summaries"] = [summary(ser, today, n) for n in WINDOWS]
+    if own:
+        out["own"] = summed([p for p in ser if own[0] <= p[0] <= own[1]])
     if with_days:
         since = (date.fromisoformat(today) - timedelta(days=max(WINDOWS))).isoformat()
+        if own:
+            since = min(since, (date.fromisoformat(own[0]) - timedelta(days=1)).isoformat())
         out["trades"] = [{"day": p[0], "price": p[1], "series": ln[0], "expiry": ln[1], "fee": ln[2], "ann": ln[3],
                           "shares": ln[4], "trades": ln[5]}
                          for p in reversed(ser) if p[0] > since for ln in (p[2] or [])]
@@ -225,15 +254,38 @@ def market(rec: tuple[str, dict] | None = None) -> dict | None:
         if not shares:
             continue
         weighted = [(a, int(ln[6] or 0)) for ln, a in zip(lines, anns) if a is not None]
-        rows.append({"symbol": sym, "shares": shares, "fee_paid": round(sum(ln[7] or 0 for ln in lines), 2), "trades": sum(int(ln[8] or 0) for ln in lines),
+        rows.append({"symbol": sym, "value": round(shares * row["p"], 2) if row.get("p") else None, "shares": shares, "fee_paid": round(sum(ln[7] or 0 for ln in lines), 2), "trades": sum(int(ln[8] or 0) for ln in lines),
                      "series": len(lines), "price": row.get("p"),
                      "ann": round(sum(a * q for a, q in weighted) / sum(q for _, q in weighted), 2) if weighted and sum(q for _, q in weighted) else None})
     rows.sort(key=lambda r: (-r["shares"], r["symbol"]))
     return {"day": day, "rows": rows, "stocks": len(rows)}
 
 
-def table(symbols: list[str]) -> dict:
-    return {"rows": [for_symbol(s, with_days=False) for s in symbols], "status": X.status(DESK), "note": NOTE, "market": market(),
+def market_between(a: str, b: str) -> dict:
+    """The whole segment over the days from `a` to `b` (Release 241), one row per stock that had lending trades in them: the shares lent and what
+    they were worth at each day's close, the fee paid, the trades, the days with any, and the lowest, highest and share-weighted fee a year."""
+    key = ("market", a, b, len(DESK.store.days()), DESK.store.days()[-1])
+    hit = _cache.get(key)
+    if hit is not None:
+        return hit
+    rows = []
+    for sym, ser in DESK.store.all_series().items():
+        days = [p for p in ser if a <= p[0] <= b and p[2]]
+        s = summed(days)
+        if not s["shares"]:
+            continue
+        lent = [(p[1], sum(ln[4] or 0 for ln in p[2])) for p in days]
+        rows.append({"symbol": sym, "value": round(sum(x * q for x, q in lent), 2) if all(x for x, _ in lent) else None, "shares": s["shares"], "fee_paid": s["fee_paid"],
+                     "trades": sum(ln[5] or 0 for p in days for ln in p[2]), "series": len({ln[0] for p in days for ln in p[2]}), "price": days[-1][1], "ann": s["ann_avg"],
+                     "days": s["traded_days"], "ann_low": s["ann_low"], "ann_high": s["ann_high"]})
+    rows.sort(key=lambda r: (-r["shares"], r["symbol"]))
+    out = {"day": b, "from": a, "rows": rows, "stocks": len(rows), "trading_days": sum(1 for d in DESK.store.days() if a <= d <= b)}
+    _cache.set(key, out, 600)
+    return out
+
+
+def table(symbols: list[str], own: tuple[str, str] | None = None) -> dict:
+    return {"rows": [for_symbol(s, with_days=False, own=own) for s in symbols], "status": X.status(DESK), "note": NOTE, "market": market_between(*own) if own else market(),
             "source": SOURCE, "facts": [{"title": t, "text": x} for t, x in FACTS], "windows": list(WINDOWS),
             "coverage": {"days": len(DESK.store.days()), "first": (DESK.store.days() or [None])[0]}}
 
@@ -243,20 +295,23 @@ router = APIRouter(prefix="/invest/stock-lending", tags=["invest"])
 
 
 @router.get("")
-def stock_lending(profile=Depends(current_profile)):
-    """Lending fees that traded for the stocks you hold and watch, over the last 30 and 90 days."""
+def stock_lending(start: str = "", end: str = "", profile=Depends(current_profile)):
+    """Lending fees that traded across the market and for the stocks you hold and watch: the newest day's and the last 30 and 90 days', or
+    those of any days kept (`start` and `end`)."""
     held, watch = X.mine(profile["id"])
     syms = list(dict.fromkeys(held + watch))[:MAX_SYMBOLS]
-    out = table(syms)
+    out = table(syms, span(start, end))
+    qty = X.quantities(profile["id"])
     for r in out["rows"]:
+        r["qty"] = qty.get(r["symbol"])
         r["held"], r["watched"] = r["symbol"] in held, r["symbol"] in watch
     return ok(out)
 
 
 @router.get("/{symbol}")
-def stock_lending_one(symbol: str, profile=Depends(current_profile)):
-    """One stock's traded lending fees, day by day for 90 days."""
+def stock_lending_one(symbol: str, start: str = "", end: str = "", profile=Depends(current_profile)):
+    """One stock's traded lending fees, day by day for 90 days, or back to the first of two days typed."""
     sym = str(symbol or "").upper()
     if not SYMBOL.match(sym):
         err(400, "bad_symbol", "That doesn't look like a stock symbol.")
-    return ok({**for_symbol(sym), "status": X.status(DESK), "note": NOTE})
+    return ok({**for_symbol(sym, own=span(start, end)), "status": X.status(DESK), "note": NOTE})

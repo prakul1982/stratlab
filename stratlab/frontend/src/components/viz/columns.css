@@ -1,0 +1,11 @@
+/* a few columns up or down from nothing (Columns.tsx); the figure's room is kept above and below, so none runs into a name */
+.viz-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; margin: 0; padding: 0; list-style: none; min-height: 230px; }
+/* a name on two lines lifts every column alike: one line of nothing across them all */
+.viz-cols li { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+.viz-cols-w { position: relative; margin-block: 24px; }
+.viz-cols-w i { position: absolute; left: 16%; right: 16%; border-radius: 3px; background: var(--muted); }
+.viz-cols-w i.up { background: var(--up); } .viz-cols-w i.down { background: var(--down); }
+.viz-cols-w i.zero { left: 0; right: 0; height: 1px; border-radius: 0; background: var(--line-2, var(--line)); }
+.viz-cols-w b { position: absolute; left: 0; right: 0; text-align: center; font-size: 13px; font-weight: 600; line-height: 22px; font-variant-numeric: tabular-nums; }
+.viz-cols-w b.over { transform: translateY(-100%); }
+.viz-cols-n { text-align: center; font-size: var(--t-note); color: var(--muted); }

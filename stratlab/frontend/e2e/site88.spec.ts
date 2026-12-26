@@ -58,7 +58,8 @@ function ordered(texts: string[], read: (t: string) => number | string | null, d
   }
 }
 
-async function sortBy(table: Locator, header: string, read: (t: string) => number | string | null, firstDesc: boolean) {
+async function sortBy(table: Locator, header: string, read: (t: string) => number | string | null, firstDesc: boolean,
+  /** a column whose words need another cell of the row to be read */ texts = () => column(table, header)) {
   const th = table.locator("thead th").filter({ has: table.page().getByRole("button", { name: `Sort ${header}`, exact: true }) });
   const btn = th.getByRole("button", { name: `Sort ${header}`, exact: true });
   await expect(table.getByRole("columnheader", { name: header, exact: true })).toHaveCount(1);      // the column keeps its own name
@@ -67,10 +68,10 @@ async function sortBy(table: Locator, header: string, read: (t: string) => numbe
   await btn.press("Enter");                                           // a keyboard-operable button
   await expect(th).toHaveAttribute("aria-sort", firstDesc ? "descending" : "ascending");
   await expect(th).toContainText(firstDesc ? "↓" : "↑");
-  ordered(await column(table, header), read, firstDesc);
+  ordered(await texts(), read, firstDesc);
   await btn.click();                                                  // the second click the other way
   await expect(th).toHaveAttribute("aria-sort", firstDesc ? "ascending" : "descending");
-  ordered(await column(table, header), read, !firstDesc);
+  ordered(await texts(), read, !firstDesc);
 }
 
 const num = (t: string) => parseNumber(t);
@@ -91,18 +92,20 @@ test("sorting by a number, a word and a day: a holder's companies", async ({ pag
 
 test("sorting by a number, a word and a day on another page: corporate actions", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "desktop headers");
-  const errors = await open(page, "/research/corporate-actions?scope=all", "Corporate actions", 179);
-  const tables = page.getByRole("table", { name: /^Corporate actions going ex on/ });
+  const errors = await open(page, "/research/corporate-actions?scope=all&open=ahead,gone", "Corporate actions", 179);
+  // (Release 241, the calm rule: one table a list, the ex-date in its own column)
+  const tables = page.getByRole("table", { name: /^Corporate actions, / });
   await expect(tables.first()).toBeVisible();
-  // the day with the most companies
+  // the list with the most companies
   const counts = await tables.evaluateAll((ts) => ts.map((t) => t.querySelectorAll("tbody > tr").length));
   const table = tables.nth(counts.indexOf(Math.max(...counts)));
-  expect(Math.max(...counts), "a day with two or more companies").toBeGreaterThanOrEqual(2);
+  expect(Math.max(...counts), "a list with two or more companies").toBeGreaterThanOrEqual(2);
   await sortBy(table, "Market value", num, true);                    // "₹9.60 lakh cr" beside "₹45,000 cr"
   await sortBy(table, "Company", word, false);
-  // "Same day" is the table's ex day; "Not given" has no day and goes last
-  const exOn = parseDate((await table.getAttribute("aria-label"))!.replace(/^Corporate actions going ex on /, ""));
-  await sortBy(table, "Record date", (t) => (/^Same day/.test(t) ? exOn : parseDate(t)), true);
+  const exOn = async () => (await column(table, "Ex-date")).map((t) => t.replace(/\s*today$/, ""));
+  await sortBy(table, "Ex-date", day, true, exOn);
+  // "Same day" is the row's own ex-date; "Not given" has no day and goes last
+  await sortBy(table, "Record date", day, true, async () => { const ex = await exOn(); return (await column(table, "Record date")).map((t, i) => (/^Same day/.test(t) ? ex[i] : t)); });
   expect(errors).toEqual([]);
 });
 

@@ -5,7 +5,7 @@ import { useApp } from "../../lib/app";
 import { download } from "../../lib/share";
 import { Card, CardHead, DataTable, Select, Working, type Column } from "../../components/kit";
 
-/* Admin → Decks and engines → Theme roll-up (cdeck4a, company plan 5.4): a kept theme's "which companies in this theme carry these" and its hidden
+/* Admin → Decks and library → A theme's companies (cdeck4a, company plan 5.4): a kept theme's "which companies in this theme carry these" and its hidden
  * trends, read from its counted members' stored company flag sets (never a filing), with the admin variant's gate grade and its deck
  * (GET /admin/theme-engine/rollup, /rollup/deck). For COMPANY_FLAGS_AUDIENCE only: users' theme decks and pages do not change. */
 

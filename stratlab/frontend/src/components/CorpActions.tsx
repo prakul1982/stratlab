@@ -49,7 +49,7 @@ export function actionAside(a: CorpAction, cur: string): string | null {
 export function ActionCell({ a, cur }: { a: CorpAction; cur: string }) {
   const more = actionAside(a, cur);
   return (
-    <span className="k-stack">
+    <span className="k-stack tight">
       <span><Badge tone="plain" dot={false}>{a.label}</Badge></span>
       {more && <span className="k-note k-muted">{more}</span>}
       {a.now_note && <span className="k-note k-muted" data-testid="div-now">{a.now_note}</span>}

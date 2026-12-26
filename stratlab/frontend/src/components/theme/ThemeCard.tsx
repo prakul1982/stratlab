@@ -67,7 +67,7 @@ export function ThemeCard({ dive, prices, busy, region, files, more }: { dive: D
           </div>
           <div className="viz-hero-main">
             <div className="viz-headline">
-              <h3>{isReturn(by) ? `Every company, by its past ${by === "1Y" ? "year" : PERIOD[by]}` : `Every company, by ${by === "pe" || by === "roce" || by === "margin" ? place.label : place.label.toLowerCase()}`}</h3>
+              <h2>{isReturn(by) ? `Every company, by its past ${by === "1Y" ? "year" : PERIOD[by]}` : `Every company, by ${by === "pe" || by === "roce" || by === "margin" ? place.label : place.label.toLowerCase()}`}</h2>
               <ViewControls>
                 <Pick label="Place by" value={by} options={PLACES} fallback={VIEW.place} onChange={(place) => set({ place })} />
                 <Pick label="Size by" value={view.size} options={SIZES} fallback={VIEW.size} onChange={(size) => set({ size })} />

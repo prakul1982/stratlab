@@ -44,7 +44,7 @@ function Policy({ blocks }: { blocks: Block[] }) {
 /** The public policy pages. They open without signing in, as payment providers and app stores require. */
 export function LegalPage() {
   const { pathname } = useLocation();
-  // the seller's details set in Admin → Invoices (legal name, address, business email), when the owner has set them
+  // the seller's details set in Admin → Money → Invoices (legal name, address, business email), when the owner has set them
   const [, seen] = useState(0);
   const [loaded, setLoaded] = useState(false);      // the seller's details are shown once fetched (or the fetch failed), not the fallback first
   useEffect(() => {

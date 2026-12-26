@@ -87,16 +87,17 @@ test("item 2: a long intro is one sentence with More, and a card's notes are a c
   let errors = await open(page, "/invest/flows?open=made", "Flows");
   await expect(page.locator("li#made")).toContainText("the exchange's provisional figures, published each trading evening");
   await expect(page.locator(".k-page-head .k-lede")).toHaveCount(0);
-  // (changed on purpose, Release 241, the calm rule: the screener's intro is behind the (i) by its title; the funds' two sentences still show the first with More)
+  // (changed on purpose, Release 241, the calm rule: the screener's intro is behind the (i) by its title)
   errors = errors.concat(await open(page, "/research/screens", "companies match"));
   await expect(page.locator(".k-page-head .k-lede")).toHaveCount(0);
   await page.locator(".k-page-head").getByRole("button", { name: /About/ }).click();
   await expect(page.getByRole("note")).toContainText("Pick the conditions; see every company that meets them.");
-  errors = errors.concat(await open(page, "/invest/funds", "Funds"));
+  // (changed on purpose, Release 245: the funds' intro is behind the (i) too; the money calendar still shows its first sentence with More)
+  errors = errors.concat(await open(page, "/money/calendar", "Tax due dates"));
   const lede = page.locator(".k-page-head .k-lede");
   const rest = lede.getByTestId("lede-rest");
   await expect(rest).toBeHidden();
-  await expect(lede).toContainText("Every open-ended fund's size, and its return against its benchmark");
+  await expect(lede).toContainText("Tax due dates, results and dividends for your holdings and watchlist");
   await lede.getByRole("button", { name: "More" }).click();
   await expect(rest).toBeVisible();
   await expect(lede.getByRole("button", { name: "Less" })).toHaveAttribute("aria-expanded", "true");

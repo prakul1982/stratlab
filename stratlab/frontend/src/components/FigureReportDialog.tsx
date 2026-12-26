@@ -10,7 +10,7 @@ import type { FigureDetail } from "./kit/ReportFigure";
 import "./figureReport.css";
 
 /* The "Report an error" dialog (owner, 12 Nov), opened from the flag beside a figure: the page, the figure, its value, period and source
- * filled in, the person adds what looks wrong and sends. It goes to Admin → Feedback as a data error; when it is marked fixed the person
+ * filled in, the person adds what looks wrong and sends. It goes to Admin → People → Feedback as a data error; when it is marked fixed the person
  * gets a note in the app. Downloaded only when opened (FigureReportHost). */
 export default function FigureReportDialog({ detail, signedIn, onClose, notify }: { detail: FigureDetail; signedIn: boolean; onClose: () => void; notify?: (m: string) => void }) {
   const loc = useLocation();

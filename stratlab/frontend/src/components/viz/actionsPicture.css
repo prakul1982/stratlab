@@ -1,0 +1,21 @@
+/* The corporate actions page's picture (ActionsPicture.tsx): the line of ex-dates, the cards ahead. */
+.act-weekend { fill: var(--chip); opacity: .7; }
+.act-now { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.act-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin: 0; padding: 0; list-style: none; }
+.act-ahead { border-top: 1px solid var(--line); }
+.act-cards > li { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 14px 20px 16px 24px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 -1px -1px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.act-cards a { font-size: 15px; font-weight: 600; color: var(--ink); text-decoration: none; } .act-cards a:hover { color: var(--blue-ink); text-decoration: underline; }
+.act-cards b { margin: 4px 0 0; font-size: 14px; font-weight: 400; color: var(--ink); }
+.act-day { display: flex; align-items: center; gap: 7px; } .act-day::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.act-lead { margin: 0; }
+.act-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.act-note { margin: 0; padding: 12px 24px; border-top: 1px solid var(--line); }
+
+@media (max-width: 640px) {
+  .act-cards > li { padding: 14px 16px; }
+  .act-cards a { display: flex; align-items: center; min-height: 44px; margin: -8px 0; }
+  .act-note { padding: 12px 16px; }
+}
+.act-pick { flex: 1 1 260px; max-width: 360px; }
+.behind-part[data-testid="act-record"] > .behind-tools { justify-content: flex-start; align-items: flex-end; }
+.act-sum { margin: 0; font-size: var(--t-body); }

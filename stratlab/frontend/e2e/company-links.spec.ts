@@ -93,7 +93,7 @@ test("company card: Pro downloads the links as a CSV; a US company's supplier", 
 
 test("Admin settles a name that fits more than one company", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "one run is enough: it changes the shared world");
-  const errors = await open(page, "/admin/data", "Data", sessionFor("admin-token", "u-admin", "owner@example.com"));
+  const errors = await open(page, "/admin/data/customers", "Customers and suppliers", sessionFor("admin-token", "u-admin", "owner@example.com"));
   const panel = page.getByRole("region", { name: "Customer and supplier names" }).or(page.locator("section", { hasText: "Customer and supplier names" })).first();
   await panel.scrollIntoViewIfNeeded();
   const item = panel.locator('li[data-queue="Tata"]');

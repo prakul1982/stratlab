@@ -22,8 +22,8 @@ test("LinkedIn's sign-in: reconnect within N days from a week before it ends, ne
   assert.deepEqual(socialItems([row("linkedin", { days_left: 8, expires_at: "2026-12-06T04:00:00+00:00" })]), []);
   const [six] = socialItems([row("linkedin", { days_left: 6, expires_at: "2026-12-04T04:00:00+00:00" })]);
   assert.match(six.text, /^Reconnect LinkedIn within 6 days: its sign-in ends on 4 Dec 2026/);
-  assert.equal(six.to, "/admin/social");
-  assert.equal(six.label, "Social");
+  assert.equal(six.to, "/admin/posts/linkedin");
+  assert.equal(six.label, "LinkedIn");
   assert.match(socialItems([row("linkedin", { days_left: 0 })])[0].text, /within a day/);
   // said even with posting off (the sign-in ends all the same), never for one not connected
   assert.equal(socialItems([row("linkedin", { days_left: 3, enabled: false })]).length, 1);
@@ -54,14 +54,13 @@ test("Overview's Needs your attention carries the social items; an older server 
   assert.ok(!none.some((a) => /LinkedIn|X daily/.test(a.text)));
 });
 
-test("Admin → Social is a section of its own, and the page never handles a token", () => {
-  const ctx = read("src/pages/admin/AdminContext.tsx");
-  assert.match(ctx, /\{ path: "social", label: "Social"/);
+test("Admin → LinkedIn is a page of its own, and the page never handles a token", () => {
+  assert.match(read("src/pages/admin/places.ts"), /P\("posts", "linkedin", "LinkedIn"/);
   const page = read("src/pages/admin/SocialSection.tsx");
   assert.doesNotMatch(page, /access_token|refresh_token|localStorage/);
   // the sign-in starts on the server and the browser only follows the address it is given
   assert.match(page, /\/admin\/social\/\$\{n\.key\}\/connect/);
   assert.match(page, /window\.location\.assign\(url\)/);
-  // (changed on purpose, admin209: the routes are made from SECTIONS, each section's page named in VIEWS)
-  assert.match(read("src/pages/AdminPage.tsx"), /social: load\(\(\) => import\("\.\/admin\/SocialSection"\), "SocialSection"\)/);
+  // (Release 245: the routes are made from places.ts, each page named in VIEWS)
+  assert.match(read("src/pages/AdminPage.tsx"), /"posts\/linkedin": load\(\(\) => import\("\.\/admin\/SocialSection"\), "SocialSection"\)/);
 });

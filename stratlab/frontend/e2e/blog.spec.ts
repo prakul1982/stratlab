@@ -124,7 +124,7 @@ test("admin: the Blog panel lists the posts, hides one (404 on the site) and pub
   const phone = info.project.name === "phone";
   const title = phone ? "US market brief" : "India market brief";      // each run takes its own post, so the two don't hide the same one
   const errors = await signedIn(page);
-  await page.goto("/admin/data");
+  await page.goto("/admin/posts/blog");
   await expect(page.getByRole("heading", { level: 2, name: "Blog", exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/\d+ posts?: \d+ on the site/)).toBeVisible();
   await expect(page.getByTestId("blog-run")).toContainText("Research last written");
@@ -147,7 +147,7 @@ test("admin: the Blog panel lists the posts, hides one (404 on the site) and pub
 
 test("admin: the Blog panel's buttons add the stored briefs and write the research posts", async ({ page }) => {
   await signedIn(page);
-  await page.goto("/admin/data");
+  await page.goto("/admin/posts/blog");
   await expect(page.getByRole("button", { name: "Write the research posts" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Add posts for stored briefs" }).click();
   await expect(page.getByText("Every stored brief already has its post.").or(page.getByText(/Added \d+ market brief posts?\./)).first()).toBeVisible();

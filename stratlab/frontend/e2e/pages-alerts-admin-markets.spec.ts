@@ -139,7 +139,7 @@ test("alerts: one on a stock entering or leaving a surveillance list, India only
 });
 
 test("admin: exchange holidays show every market's source, coverage and next holiday", async ({ page }, info) => {
-  const errors = await open(page, "/admin/data", "Exchange holidays");
+  const errors = await open(page, "/admin/data/holidays", "Exchange holidays");
   await page.getByRole("button", { name: /I've done a bit/ }).click({ timeout: 3000 }).catch(() => undefined);   // asked once, if not yet
   const panel = page.locator("section", { has: page.getByRole("heading", { name: "Exchange holidays" }) });
   const table = panel.getByRole("table", { name: "Holidays by market" });
@@ -156,7 +156,7 @@ test("admin: exchange holidays show every market's source, coverage and next hol
 });
 
 test("admin: rates and rules show each area's review, the source watch and every rule", async ({ page }, info) => {
-  const errors = await open(page, "/admin/quality", "Rates and rules");
+  const errors = await open(page, "/admin/checks/rules", "Rates and rules");
   await page.getByRole("button", { name: /I've done a bit/ }).click({ timeout: 3000 }).catch(() => undefined);   // asked once, if not yet
   const panel = page.getByTestId("rules-panel");
   for (const area of ["Trading costs", "Income tax", "Interest rates", "Market rules", "Surveillance lists"])
@@ -172,10 +172,10 @@ test("admin: rates and rules show each area's review, the source watch and every
   await sane(page, errors);
 });
 
-test("admin: fund costs (TER) shows its last read in Data and jobs and reads again on request", async ({ page }, info) => {
+test("admin: fund costs (TER) shows its last read in Jobs and reads again on request", async ({ page }, info) => {
   let reads = 0;
   await page.route((u) => u.pathname === "/admin/ter/read", (r) => { reads++; return r.fallback(); });
-  const errors = await open(page, "/admin/data", "Fund costs (TER)");
+  const errors = await open(page, "/admin/data/jobs?open=all-jobs", "Fund costs (TER)");
   const row = page.getByRole("row", { name: /Fund costs \(TER\)/ });
   await expect(row.getByRole("button", { name: "Read now: Fund costs (TER)" })).toBeVisible({ timeout: 30_000 });
   // a read of its own first: the world reads TER only when a page asks for fund costs, so run alone (or before the mutual
@@ -212,7 +212,7 @@ test("admin: the whole-market audit tells facts and companies not checked yet ap
     const india = body ? (body.region ?? "IN") === "IN" : new URL(req.url()).searchParams.get("region") !== "US";
     await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(state(retrying && india, india)) });
   });
-  const errors = await open(page, "/admin/quality", "Whole market: India");
+  const errors = await open(page, "/admin/checks/market", "Whole market: India");
   await page.getByRole("button", { name: /I've done a bit/ }).click({ timeout: 3000 }).catch(() => undefined);   // asked once, if not yet
   const india = page.locator("section", { hasText: "Whole market: India" });
   await expect(india.getByText("0 gaps · 0 errors · 1 fact · 2 not checked yet")).toBeVisible();
@@ -252,7 +252,7 @@ test("admin: the whole-market audit starts, pauses, resets, re-checks one compan
     }
     await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(us ? { ...s, bse: undefined, rows: [], summary: summary(0), full: { ...(s.full as object), running: false } } : s) });
   });
-  const errors = await open(page, "/admin/quality", "Whole market: India");
+  const errors = await open(page, "/admin/checks/market", "Whole market: India");
   await page.getByRole("button", { name: /I've done a bit/ }).click({ timeout: 3000 }).catch(() => undefined);
   const india = page.locator("section", { hasText: "Whole market: India" });
   // paused, and why; a clear Start button

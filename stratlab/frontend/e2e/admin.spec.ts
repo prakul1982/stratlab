@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { worldDate, expect, test, type Page } from "@playwright/test";
+import { GROUPS, PLACES, placePath, placesOf } from "../src/pages/admin/places";
 
 // Admin as an area: its own left menu, a page per job at /admin/..., the old ?tab= links still working, a health light with
 // a word for every service and feed, "Run now" and a log for every job, a confirm box in the page (never the browser's),
@@ -46,48 +47,78 @@ async function shot(page: Page, name: string, info: { project: { name: string } 
   await page.screenshot({ path: `${SHOTS}/${name}-${phone ? "400-light" : "1300-dark"}.png`, fullPage: true });
 }
 
-// Feedback added (owner, 4 Nov: the Help & feedback inbox); Social added (changed on purpose, social103: the daily X and LinkedIn post)
-// (changed on purpose, admin209: the sections in four groups, Customers, Outreach, Data and decks and Site, and Decks and engines added)
-const SECTIONS = ["Overview", "Users and growth", "Money", "Feedback", "Social", "Emails", "Data and jobs", "Quality", "Library", "Decks and engines", "System"];
-
-test("admin: a left menu of grouped sections, each its own address, and the old tab links still land", async ({ page }) => {
-  const errors = await open(page, "/admin", "Needs your attention");
-  const menu = page.getByRole("navigation", { name: "Admin sections" });
-  await expect(menu.getByRole("link")).toHaveText(SECTIONS.map((s) => new RegExp(`^${s}`)));
-  await expect(menu.getByRole("link", { name: /^Overview/ })).toHaveAttribute("aria-current", "page");
-  for (const [name, path, heading] of [["Users and growth", "/admin/users", "Paper trading now"], ["Money", "/admin/money", "Prices outside India"], ["Data and jobs", "/admin/data", "Background jobs"],
-    ["Quality", "/admin/quality", "Rates and rules"], ["System", "/admin/system", "Check every feature"], ["Library", "/admin/library", "Kept for everyone"], ["Decks and engines", "/admin/engines", "Themes: how each is served"], ["Feedback", "/admin/feedback", "Feedback ("], ["Social", "/admin/social", "Last posts"], ["Emails", "/admin/emails", "Confirm your email"]] as const) {
-    await menu.getByRole("link", { name }).click();
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
-    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    await expect(page.getByText(heading, { exact: false }).first()).toBeVisible({ timeout: 30_000 });
+// (changed on purpose, the Admin redesign, 26 Dec 2026, owner: "redesign admin", "every fucking data point"): seven groups of pages, each page one job; the menu, the
+// search box and Home all read the same list (src/pages/admin/places.ts), and unit/admin245.test.mjs holds every tool to a page of its own
+test("admin: a left menu of seven groups, every page its own address under its own name, and the old links still land", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  const phone = info.project.name === "phone";
+  const errors = await open(page, "/admin", "Everything in Admin");
+  const menu = page.getByRole("navigation", { name: "Admin pages" });
+  await expect(menu.locator(".adm-link")).toHaveText(["Home", ...GROUPS.map((g) => g.label)].map((l) => new RegExp(`^${l}`)));
+  await expect(menu.getByRole("link", { name: /^Home/ })).toHaveAttribute("aria-current", "page");
+  // Home lists every page there is
+  for (const p of PLACES) await expect(page.getByRole("region", { name: "Everything in Admin" }).getByRole("link", { name: p.label, exact: true })).toHaveAttribute("href", placePath(p));
+  const h1 = page.getByRole("heading", { level: 1 });
+  for (const g of GROUPS) {
+    const pages = placesOf(g.id);
+    await menu.locator(".adm-link", { hasText: g.label }).click();
+    await expect(h1).toHaveText(pages[0].label, { timeout: 30_000 });
+    for (const p of pages.slice(1)) {
+      if (phone) { await page.getByTestId("admin-pages").selectOption({ label: p.label }); }
+      else await menu.locator(".adm-page").getByText(p.label, { exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${placePath(p)}(\\?|$)`));
+      await expect(h1).toHaveText(p.label, { timeout: 30_000 });
+    }
   }
-  // the old ?tab= links redirect to the section that took over
-  for (const [old, now] of [["services", "/admin/system"], ["checks", "/admin/data"], ["users", "/admin/users"], ["billing", "/admin/money"]]) {
-    await page.goto(`/admin?tab=${old}`);
+  // the old addresses and the ?tab= links open the page that took over
+  for (const [old, now] of [["/admin?tab=services", "/admin/system/services"], ["/admin?tab=checks", "/admin/data/jobs"], ["/admin?tab=users", "/admin/people/users"], ["/admin?tab=billing", "/admin/money/payments"],
+    ["/admin/users", "/admin/people/users"], ["/admin/money", "/admin/money/payments"], ["/admin/data", "/admin/data/jobs"], ["/admin/quality", "/admin/checks/market"], ["/admin/library", "/admin/decks/kept"], ["/admin/engines", "/admin/decks/themes"],
+    ["/admin/feedback", "/admin/people/feedback"], ["/admin/social", "/admin/posts/linkedin"], ["/admin/emails/market_in", "/admin/posts/emails/market_in"]]) {
+    await page.goto(old);
     await expect(page).toHaveURL(new RegExp(`${now}$`), { timeout: 30_000 });
   }
   await page.goto("/admin?tab=overview");
   await expect(page).toHaveURL(/\/admin\?tab=overview$/);
-  await expect(page.getByText("Needs your attention")).toBeVisible();
+  await expect(page.getByText("Everything in Admin")).toBeVisible();
   await page.goto("/admin/nowhere");
   await expect(page).toHaveURL(/\/admin$/);
   await sane(page, errors);
 });
 
+test("admin: Find in Admin opens a page, a job or a source by its name, from the keyboard", async ({ page }) => {
+  const errors = await open(page, "/admin", "Everything in Admin");
+  const box = page.getByRole("combobox", { name: "Find in Admin" });
+  await page.keyboard.press("/");
+  await expect(box).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);      // the site's own search doesn't open over it
+  await box.fill("refund");
+  await expect(page.getByRole("listbox", { name: "Found in Admin" }).getByRole("option").first()).toContainText("Refund check");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/admin\/money\/refunds$/);
+  await box.fill("market breadth");
+  await page.getByRole("option", { name: /Market breadth\s*Job/ }).click();
+  await expect(page.getByRole("dialog", { name: "Market breadth: log" })).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press("Escape");
+  await box.fill("nothing-is-called-this");
+  await expect(page.getByText("Nothing in Admin has that name.")).toBeVisible();
+  await sane(page, errors);
+});
+
 test("admin: the breadcrumb says Mine > Admin, and only an admin gets in", async ({ page }) => {
-  const errors = await open(page, "/admin/data", "Background jobs");
+  const errors = await open(page, "/admin/data/updates", "Business updates");
   await expect(page.getByRole("navigation", { name: /breadcrumb/i }).getByText("Admin")).toBeVisible();
   // the NIFTY 100's business updates coverage line, from what is stored (LO1-3)
   await expect(page.getByTestId("adm-biz-coverage")).toContainText(/NIFTY 100(: \d+ of \d+ have a business update read in the last 120 days|'s list of stocks)/, { timeout: 30_000 });
   // the IPO offer documents' queue as a table, in sight (SECMEM 4): today's summaries against the cap, the backlog and its days
   // (a table on a desktop, the kit's two-column stack on a phone: read by its words either way)
+  await page.goto("/admin/data/ipos");
   const ipo = page.getByLabel("IPO offer documents: today and the backlog");
   await expect(ipo.getByText("Summaries today, catch-up")).toBeVisible({ timeout: 30_000 });
   await expect(ipo.getByText(/^\d+ of 120$/)).toBeVisible();
   for (const row of ["Summaries today, asked for", "Waiting for a summary", "Still to read"]) await expect(ipo.getByText(row).first()).toBeVisible();
   await expect(ipo.getByText(/(About \d+ days? at 120 a day|None waiting)/).first()).toBeVisible();
   // how far the company pages are rebuilt to the current facts version, per market (owner, 13 Nov): N of M, or not counted yet
+  await page.goto("/admin/decks/rebuild");
   const rebuild = page.getByLabel(/^Company pages at facts version \d+$/);
   // (on a phone the note sits under the market's name in the same cell: read by how the cell starts)
   for (const market of [/^India/, /^US/]) await expect(rebuild.getByText(market).first()).toBeVisible({ timeout: 30_000 });
@@ -95,29 +126,41 @@ test("admin: the breadcrumb says Mine > Admin, and only an admin gets in", async
   await sane(page, errors);
 });
 
-test("admin overview: what needs you, a light with a word on every service and feed, and today's numbers", async ({ page }, info) => {
-  const errors = await open(page, "/admin", "Needs your attention");
-  // (changed on purpose, admin209: the key numbers come first as eight tiles; today's revenue and the server errors sit in Today and this month)
-  const key = page.getByRole("list", { name: "Key numbers" });
-  await expect(key.getByRole("listitem")).toHaveCount(8);
-  for (const label of ["Users", "Sign-ups by week", "Active users, last 7 days", "Paying users", "Revenue, last 30 days", "Claude spend", "Data freshness", "Jobs failing"])
-    await expect(key.getByText(label, { exact: true })).toBeVisible();
-  await expect(page.getByTestId("key-weeks")).toContainText(/\d+\s*this week · \d+ last week/);         // (R210: the count, its words beneath it)
-  await expect(page.getByTestId("key-fresh")).toContainText(/\d+ of \d+ OK/, { timeout: 30_000 });
+test("admin home: what needs you, four key numbers, every job and source at a glance, and the rest of the numbers closed under them", async ({ page }, info) => {
+  const errors = await open(page, "/admin", "Everything in Admin");
+  const phone = info.project.name === "phone";
+  // what needs the owner comes first, counted in the title, each with its way there
+  const need = page.getByRole("region", { name: "Needs your attention" });
+  const words = ["Nothing needs", "One thing needs", "Two things need", "Three things need", "Four things need", "Five things need", "Six things need", "Seven things need", "Eight things need", "Nine things need"];
+  const n = await need.getByRole("listitem").count();
+  expect(n).toBeGreaterThan(1);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${words[n] ?? `${n} things need`} you`);
+  await expect(need.getByRole("link")).toHaveCount(n);
+  const key = page.getByRole("region", { name: "Key numbers" });
+  expect(await need.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await key.evaluate((el) => el.getBoundingClientRect().top));
+  // four across on a desktop, two on a phone, each a way to its page
+  await expect(key.getByRole("link")).toHaveCount(4);
+  for (const label of ["People", "Paying", "Money in 30 days", "AI spend this month"]) await expect(key.getByText(label, { exact: true })).toBeVisible();
+  const tops = await key.getByRole("link").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(phone ? 2 : 1);
+  await expect(page.getByTestId("key-users").getByRole("img", { name: /^Sign-ups by week, oldest first: (\d+, ){7}\d+$/ })).toBeVisible();
+  await expect(page.getByTestId("key-users")).toContainText(/\d+ joined this week/);
   // paid plans the owner gave are told apart from paying users (no payments are connected in the fake world)
   await expect(page.getByTestId("key-paid")).toContainText(/\d+ on a plan you gave, not paying/);
-  await expect(page.getByRole("region", { name: "Today and this month" }).getByText(/Revenue today|Server errors/)).toHaveCount(2);
-  const services = page.getByRole("list", { name: "Services" });
-  await expect(services.getByRole("listitem").first()).toBeVisible({ timeout: 30_000 });
-  // the feeds that need a look are in view; the OK ones are one line until opened (DJ-008)
-  const feeds = page.getByRole("region", { name: "Data feeds" });
-  await expect(feeds.getByTestId("feeds-summary")).toContainText(/\d+ (OK|Check|Problem)/, { timeout: 30_000 });
-  const fold = feeds.getByTestId("feeds-ok");
-  if (await fold.count()) {
-    await expect(fold).not.toHaveAttribute("open", /.*/);
-    await fold.locator("summary").click();
-  }
-  await expect(feeds.getByRole("listitem").first()).toBeVisible({ timeout: 30_000 });
+  // every job is a square and every source a line
+  await expect(page.getByTestId("feeds-summary")).toHaveText(/^\d+ of \d+ fine$/, { timeout: 30_000 });
+  const jobs = page.getByRole("region", { name: "Jobs that run by themselves" }), of = Number((await page.getByTestId("feeds-summary").innerText()).match(/of (\d+)/)![1]);
+  await expect(jobs.locator('a[href*="?job="]')).toHaveCount(of);
+  await expect(page.getByRole("region", { name: "Where the data comes from" }).getByRole("listitem")).toHaveCount(10);
+  // the rest of the numbers, a line each until opened
+  const fold = async (id: string) => { const b = page.locator(`#${id}`).getByRole("button", { expanded: false }); await b.click(); };
+  await fold("numbers");
+  const table = page.getByLabel("Today and this month");
+  for (const row of ["Money today", "Joined today", "Joined this week", "Active in 7 days", "On Free, Basic and Pro", "Experiments this month", "AI builds this month", "AI reads this month", "Emails sent today", "Paper trading sessions now",
+    "Server errors since the restart", "Jobs and sources that are fine", "Jobs failing", "AI spend"]) await expect(table.getByRole("rowheader").filter({ hasText: new RegExp(`^${row}`) }).first()).toBeVisible();      // on a phone its note is in the same cell
+  await fold("services");
+  await fold("feeds");
+  const services = page.getByRole("list", { name: "Services" }), feeds = page.getByRole("list", { name: "Every job" });
   for (const list of [services, feeds]) {
     const items = await list.getByRole("listitem").all();
     expect(items.length).toBeGreaterThan(3);
@@ -125,12 +168,13 @@ test("admin overview: what needs you, a light with a word on every service and f
   }
   for (const feed of ["Market breadth", "ETF price against NAV", "Fund costs (TER)", "Exchange holidays"]) await expect(feeds.getByText(feed)).toBeVisible();
   await expect(services.getByText("AI providers")).toBeVisible();
-  if (info.project.name === "phone") await expect(page.getByRole("navigation", { name: "Admin sections" })).toBeVisible();
+  await expect(page).toHaveURL(/open=numbers(%2C|,)services(%2C|,)feeds/);
+  await expect(page.getByRole("navigation", { name: "Admin pages" })).toBeVisible();
   await sane(page, errors);
-  await shot(page, "admin-overview", info);
+  await shot(page, "admin-home", info);
 });
 
-test("admin data and jobs: last run, next run, Run now and a log for each job; the ETF 'Read now' calls the new route", async ({ page }, info) => {
+test("admin jobs: last run, next run, Run now and a log for each job; the ETF 'Read now' calls the new route", async ({ page }, info) => {
   const sent: string[] = [];
   await page.route((u) => u.pathname === "/admin/etf-gaps/refresh", async (r) => {
     sent.push(r.request().method());
@@ -138,7 +182,7 @@ test("admin data and jobs: last run, next run, Run now and a log for each job; t
   });
   const boxes: string[] = [];
   page.on("dialog", (d) => { boxes.push(d.message()); void d.dismiss(); });
-  const errors = await open(page, "/admin/data", "Background jobs");
+  const errors = await open(page, "/admin/data/jobs?open=all-jobs", "All jobs");
   const table = page.getByRole("table", { name: "Background jobs" });
   await allJobs(page);
   await expect(table.getByRole("columnheader", { name: "Last finished run" })).toBeVisible();      // (LIVE3-006: not the running run's time)
@@ -148,7 +192,7 @@ test("admin data and jobs: last run, next run, Run now and a log for each job; t
   const etf = table.getByRole("row", { name: /ETF price against NAV/ });
   await etf.getByRole("button", { name: "Read now: ETF price against NAV" }).click();
   await expect.poll(() => sent).toEqual(["POST"]);
-  await expect(page.getByRole("status").first()).toContainText("read 5 ETFs");
+  await expect(page.getByRole("status").filter({ hasText: "read 5 ETFs" })).toBeVisible();
   await etf.getByRole("button", { name: "Log of ETF price against NAV" }).click();
   const log = page.getByRole("dialog", { name: "ETF price against NAV: log" });
   await expect(log).toContainText("Next run");
@@ -156,6 +200,7 @@ test("admin data and jobs: last run, next run, Run now and a log for each job; t
   await shot(page, "admin-data-log", info);
   await log.getByRole("button", { name: "Close" }).click();
   await expect(log).toHaveCount(0);
+  await page.goto("/admin/data/holidays");
   // five columns, a row per market: cards on a phone (CK-2, R18: no figure behind a sideways swipe), a table on a laptop
   await expect(page.getByRole("region", { name: info.project.name === "phone" ? "Holidays by market, as cards" : "Holidays by market, scrolls sideways" })).toBeVisible();
   expect(boxes).toEqual([]);
@@ -168,7 +213,7 @@ test("admin users: search by email, and the launch offer asks in the page, never
   page.on("dialog", (d) => { boxes.push(d.message()); void d.dismiss(); });
   const queries: string[] = [];
   await page.route((u) => u.pathname === "/admin/users", (r) => { queries.push(new URL(r.request().url()).searchParams.get("q") ?? ""); return r.fallback(); });
-  const errors = await open(page, "/admin/users", "Paper trading now");
+  const errors = await open(page, "/admin/people/users", "Everyone with an account");
   const box = page.getByRole("searchbox", { name: "Search users by email" });
   await expect(box).toBeVisible();
   await box.fill("owner");
@@ -178,7 +223,9 @@ test("admin users: search by email, and the launch offer asks in the page, never
   await expect(page.getByText("No users match")).toBeVisible({ timeout: 30_000 });
   await box.fill("");
   // the launch offer: Start now opens a question in the page; Cancel changes nothing
+  await page.goto("/admin/money/offers");
   const card = page.getByRole("region", { name: "Launch offer" });
+  await expect(card).toBeVisible({ timeout: 30_000 });
   const start = card.getByRole("button", { name: "Start now" });
   if (await start.count()) {
     await start.click();
@@ -202,7 +249,7 @@ test("admin users: a calm table filtered by plan, a … button per row, and dele
     erased.push(new URL(r.request().url()).pathname);
     await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, failed: [], done: [] }) });
   });
-  const errors = await open(page, "/admin/users", "Paper trading now");
+  const errors = await open(page, "/admin/people/users", "Everyone with an account");
   const table = page.getByRole("table", { name: "Users" });
   await expect(table.getByRole("rowheader").first()).toBeVisible({ timeout: 30_000 });
   // no red button on every row: one … button opens the user's actions
@@ -210,8 +257,9 @@ test("admin users: a calm table filtered by plan, a … button per row, and dele
   await expect(table.getByRole("button", { name: /^Actions for / }).first()).toBeVisible();
   // (changed on purpose, site87, owner 21 Nov: no paging on a list; every user is in the table, which scrolls inside a block no taller
   // than the screen, its header row in view)
-  await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
-  const usersBox = await table.evaluate((t) => { let el: HTMLElement | null = t as HTMLElement; while (el && getComputedStyle(el).overflowY !== "auto" && getComputedStyle(el).overflowY !== "scroll") el = el.parentElement; return el ? el.getBoundingClientRect().height : t.getBoundingClientRect().height; });
+  await expect(page.getByRole("navigation", { name: "Pages", exact: true })).toHaveCount(0);
+  // (changed on purpose, admin245 and the phone lists rule, scrollRows.ts: the list is the last thing on its page now, so on a phone it moves with the page)
+  const usersBox = info.project.name === "phone" ? 0 : await table.evaluate((t) => { let el: HTMLElement | null = t as HTMLElement; while (el && getComputedStyle(el).overflowY !== "auto" && getComputedStyle(el).overflowY !== "scroll") el = el.parentElement; return el ? el.getBoundingClientRect().height : t.getBoundingClientRect().height; });
   expect(usersBox, "the users' block fits the screen").toBeLessThanOrEqual(page.viewportSize()!.height);
   // filter by plan, sent to the server
   await page.getByRole("radiogroup", { name: "Plan" }).getByRole("radio", { name: "Pro" }).click();
@@ -272,8 +320,8 @@ test("admin users: a calm table filtered by plan, a … button per row, and dele
   await sane(page, errors);
 });
 
-test("admin: Overview, Data and jobs and System tell a service's state in the same words", async ({ page }, info) => {
-  const errors = await open(page, "/admin", "Needs your attention");
+test("admin: Home, Broker login, Jobs and Services tell a service's state in the same words", async ({ page }, info) => {
+  const errors = await open(page, "/admin?open=services", "Everything in Admin");
   const services = page.getByRole("list", { name: "Services" });
   await expect(services.getByRole("listitem").first()).toBeVisible({ timeout: 30_000 });
   const tile = async (label: string) => {
@@ -282,7 +330,7 @@ test("admin: Overview, Data and jobs and System tell a service's state in the sa
   };
   const feed = await tile("Live price feed"), broker = await tile("Broker data (India)"), mail = await tile("Alert emails");
   await expect(page.getByRole("region", { name: "Needs your attention" })).not.toContainText("(SMTP) settings are missing");
-  await page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: "Data and jobs" }).click();
+  await page.goto("/admin/data/broker");
   const rows = page.getByRole("list", { name: "India broker data" });
   for (const [label, t] of [["Live price feed", feed], ["Broker data (India)", broker]] as const) {
     const row = rows.getByRole("listitem").filter({ hasText: label });
@@ -290,17 +338,20 @@ test("admin: Overview, Data and jobs and System tell a service's state in the sa
     await expect(row).toContainText(t.detail);
   }
   // a job's problem is in words: no raw error class, and the SQL for storage is folded away
+  await page.goto("/admin/data/jobs?open=all-jobs");
   const jobs = page.getByRole("table", { name: "Background jobs" });
   await expect(jobs.getByRole("rowheader").first()).toBeVisible({ timeout: 30_000 });
   await allJobs(page);
   await expect(jobs).not.toContainText(/\(\w*(Error|Exception)\)/);
   await expect(jobs.getByRole("row", { name: /^Market events/ })).not.toContainText("Problem");
+  await page.goto("/admin/system/storage");
+  await expect(page.getByRole("region", { name: "Storage" }).first()).toBeVisible({ timeout: 30_000 });
   if (await page.getByRole("button", { name: "Copy SQL" }).count()) {
     await expect(page.getByLabel("The SQL to run")).toBeHidden();
     await page.getByTestId("storage-sql").locator("summary").click();
     await expect(page.getByLabel("The SQL to run")).toBeVisible();
   }
-  await page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: "System" }).click();
+  await page.goto("/admin/system/services");
   const mailRow = page.getByRole("list", { name: "Other services" }).getByRole("listitem").filter({ hasText: "Alert emails" });
   await expect(mailRow.locator(".k-light")).toHaveText(mail.word, { timeout: 30_000 });
   if (mail.word !== "OK") for (const v of ["RESEND_API_KEY", "BREVO_API_KEY", "SMTP_HOST"]) await expect(mailRow).toContainText(v);
@@ -309,12 +360,12 @@ test("admin: Overview, Data and jobs and System tell a service's state in the sa
 });
 
 test("admin emails: 36 kinds listed, each shown in a frame with no scripts at a desktop or a phone width, or as text", async ({ page }, info) => {
-  const errors = await open(page, "/admin/emails", "Confirm your email");
+  const errors = await open(page, "/admin/posts/emails", "Confirm your email");
   const list = page.getByRole("list", { name: "Emails", exact: true });
   await expect(list.getByRole("listitem")).toHaveCount(36, { timeout: 30_000 });   // (changed on purpose, admin209: follow211 added the follow email; rel188: mail188 adds the results-day note and the weekly Portfolio X-ray, owner "keep sending mails"; rel105: auto105 adds four emails that stay off until the owner approves them: growth welcome, growth day 2, founding reminder, free deck)
   await shot(page, "admin-emails", info);
   await list.getByRole("link", { name: /Market brief, India \(daily\)/ }).click();
-  await expect(page).toHaveURL(/\/admin\/emails\/market_in$/);
+  await expect(page).toHaveURL(/\/admin\/posts\/emails\/market_in$/);
   const frame = page.locator("iframe.adm-mail-frame");
   await expect(frame).toBeVisible({ timeout: 30_000 });
   expect(await frame.getAttribute("sandbox"), "a sandbox with no permissions: no scripts, no same-origin").toBe("");
@@ -334,12 +385,12 @@ test("admin emails: 36 kinds listed, each shown in a frame with no scripts at a 
   await expect(page.locator("iframe.adm-mail-frame")).toHaveCount(0);
   await expect(page.getByLabel("Plain text of the email")).not.toBeEmpty();
   await page.getByRole("link", { name: "All emails" }).click();
-  await expect(page).toHaveURL(/\/admin\/emails$/);
+  await expect(page).toHaveURL(/\/admin\/posts\/emails$/);
   await sane(page, errors);
 });
 
 test("admin system: 'Error alerts (Sentry)' says on or off, and 'Send a test error' answers on the card (owner, 4 Nov)", async ({ page }) => {
-  const errors = await open(page, "/admin/system", "Server errors");
+  const errors = await open(page, "/admin/system/services", "Error alerts (Sentry)");
   const row = page.getByRole("list", { name: "Other services" }).getByRole("listitem").filter({ hasText: "Error alerts (Sentry)" });
   // the test world sets no SENTRY_DSN, so the server's SDK is off and the row says so in a word
   await expect(row.locator(".k-light")).toHaveText("Off", { timeout: 30_000 });
@@ -351,20 +402,49 @@ test("admin system: 'Error alerts (Sentry)' says on or off, and 'Send a test err
   await sane(page, errors);
 });
 
-test("admin quality and system open with their cards", async ({ page }, info) => {
-  let errors = await open(page, "/admin/quality", "Reported strategies");
+test("admin: the market check, services, AI, features, build and payments open with their cards", async ({ page }, info) => {
+  let errors = await open(page, "/admin/checks/market", "Whole market: India");
   await expect(page.getByRole("radio", { name: "US" })).toBeVisible();
   await page.getByRole("radio", { name: "US" }).click();
   await expect(page.getByText("Whole market: US").first()).toBeVisible({ timeout: 30_000 });
   await sane(page, errors);
   await shot(page, "admin-quality", info);
-  errors = await open(page, "/admin/system", "Server errors");
-  for (const card of ["Other services", "AI", "Check every feature", "Real prices for testing"]) await expect(page.getByRole("region", { name: card }).first()).toBeVisible();
-  await sane(page, errors);
-  await shot(page, "admin-system", info);
-  errors = await open(page, "/admin/money", "Prices outside India");
-  await expect(page.getByRole("region", { name: "Payments", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Subscriptions and payments" })).toBeVisible();     // read from Razorpay (DJ-016)
+  for (const [path, card] of [["checks/reported", "Reported strategies"], ["system/services", "Other services"], ["system/ai", "AI"], ["checks/features", "Check every feature"], ["system/build", "Real prices for testing"], ["money/prices", "Prices outside India"]]) {
+    await page.goto(`/admin/${path}`);
+    await expect(page.getByRole("region", { name: card }).first()).toBeVisible({ timeout: 30_000 });
+    await sane(page, errors);
+  }
+  errors = await open(page, "/admin/money/payments", "Money in, by what was bought");
+  await expect(page.getByText("People on each plan").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Razorpay" }).or(page.getByTestId("behind")).first()).toBeVisible();     // read from Razorpay (DJ-016), or why it couldn't be
   await sane(page, errors);
   await shot(page, "admin-money", info);
+});
+
+test("admin payments: what Razorpay gave is drawn by month and listed in full, a line each until opened, and any two days can be asked for", async ({ page }) => {
+  const day = (back: number) => worldDate(-back * 864e5).toISOString().slice(0, 10), at = (back: number) => `${day(back)}T06:00:00+00:00`;
+  const sub = { plan: "basic", amount: 4999, currency: "INR", paid_count: 1, user: "asha@example.com", created_at: at(3), current_end: `${day(-4)}T06:00:00+00:00` };
+  await page.route(/\/admin\/billing\/activity/, (r) => r.fulfill({ json: { enabled: true, mode: "live", errors: {}, last_webhook: { at: at(1), event: "payment.captured" }, currency_plans: [], revenue_by_month: [],
+    payments: [{ number: "SL-2", date: day(3), email: "asha@example.com", bought: "basic", total: 4999, currency: "INR" }, { number: "SL-1", date: day(5), email: "ravi@example.com", bought: "deck_pass", total: 99, currency: "INR" }],
+    subscriptions: [{ id: "sub_1", status: "active", ...sub }, { id: "sub_2", status: "created", ...sub, user: "meena@example.com" }],
+    refunds: [{ id: "rfnd_1", payment_id: "pay_9", amount: 99, currency: "INR", status: "processed", created_at: at(4) }], failed: [{ id: "pay_8", amount: 499, currency: "INR", why: "The bank said no", created_at: at(2) }] } }));
+  const errors = await open(page, "/admin/money/payments", "Money in, by what was bought");
+  await expect(page.getByLabel("Money in, by what was bought")).toContainText("₹5,098", { timeout: 30_000 });
+  const now = page.getByLabel("Payments now");
+  await expect(now).toContainText(/Renew this week\s*1/);
+  await expect(now).toContainText(/Payment failed\s*1/);
+  await expect(now).toContainText(/Checkouts not paid\s*1/);
+  const behind = page.getByTestId("behind");
+  for (const [row, words] of [["Payments", "ravi@example.com"], ["Subscriptions", "asha@example.com"], ["Unpaid checkouts", "meena@example.com"], ["Failed payments", "The bank said no"], ["Refunds", "pay_9"], ["Money by month", "₹5,098"]]) {
+    await behind.getByRole("button", { name: new RegExp(`^${row}`) }).click();
+    await expect(behind).toContainText(words);
+  }
+  // one plan alone, as it is in the address
+  await page.goto("/admin/money/payments?plan=deck_pass");
+  await expect(page.getByLabel("Money in, by what was bought")).toContainText("₹99", { timeout: 30_000 });
+  await expect(page.getByLabel("Money in, by what was bought")).not.toContainText("₹5,098");
+  // and two days typed: only what came in between them
+  await page.goto(`/admin/money/payments?period=${encodeURIComponent(`c:${day(4)}..${day(2)}`)}`);
+  await expect(page.getByLabel("Money in, by what was bought")).toContainText("₹4,999", { timeout: 30_000 });
+  await sane(page, errors);
 });

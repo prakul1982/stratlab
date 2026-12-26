@@ -94,7 +94,7 @@ test("while no plan can be bought, locks offer 'Tell me when plans open', not a 
   assert.match(src("components/LockedPreview.tsx"), /<PlanActions source="lock" \/>/);
   for (const f of ["pages/NotebookPage.tsx", "pages/OptionsPage.tsx", "components/PageLock.tsx", "pages/HoldingsPage.tsx", "pages/money/MutualFundsPage.tsx"]) assert.doesNotMatch(src(f), /label: "See plans"|>See plans</, f);
   assert.match(src("pages/PlansPage.tsx"), /<PlanInterestButton source="plans" \/>/);
-  assert.match(src("pages/admin/OverviewSection.tsx"), /Waiting for plans/);
+  assert.match(src("pages/admin/HomePage.tsx"), /Waiting for plans/);
 });
 
 test("options premiums and what is left after charges are rounded alike (R3-020)", async () => {

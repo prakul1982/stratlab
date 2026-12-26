@@ -95,7 +95,9 @@ test("market breadth: live while the market is open, and what it says when live 
 test("business updates: my stocks first, more sectors, month by month with the change on the year", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/invest/business-updates", "My stocks", phone ? 292 : 289);
+  // (updated on purpose, Release 241: the kinds of update are a drop-down, and each table starts closed on its own row)
   const mine = page.getByTestId("biz-mine");
+  await mine.getByRole("button", { name: /^My stocks/ }).click();
   const rows = mine.getByRole("table", { name: "My stocks' latest business updates" }).locator("tbody tr");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toHaveAttribute("data-company", "MARUTI");              // holdings first
@@ -110,12 +112,14 @@ test("business updates: my stocks first, more sectors, month by month with the c
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/business-updates-mine-${info.project.name}.png`, fullPage: true });
 
   // the sectors offered: only lists whose companies file such updates (DF-013: no cement, telecom or airline list)
-  for (const name of ["Ports and airports: traffic", "Power: capacity and generation",
-    "Metals and mining: production and sales", "Retail: quarterly business updates", "Banks' and lenders' quarterly updates"]) {
-    await expect(page.getByRole("button", { name })).toBeVisible();
+  const kinds = page.getByRole("combobox", { name: "Kind", exact: true });
+  for (const name of ["Ports and airports", "Power", "Metals and mining", "Retail", "Banks' and lenders' quarterly updates"]) {
+    await expect(kinds.getByRole("option", { name })).toHaveCount(1);
   }
-  for (const name of ["Cement: volumes", "Telecom: quarterly operating numbers"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
-  await page.getByRole("button", { name: "Metals and mining: production and sales" }).click();
+  for (const name of ["Cement", "Telecom"]) await expect(kinds.getByRole("option", { name })).toHaveCount(0);
+  await kinds.selectOption({ label: "Metals and mining" });
+  await page.getByRole("button", { name: /^Every company's latest figure/ }).click();
+  await page.getByRole("button", { name: /^Month by month/ }).click();
   await expect(page.getByRole("table", { name: "Metals and mining: production and sales", exact: true }).locator("tbody tr")).toHaveCount(2);
   // month by month: each company's own column, alphabetical, with the change on the same month a year earlier
   const cmp = page.getByTestId("biz-compare");
@@ -136,7 +140,7 @@ test("business updates: my stocks first, more sectors, month by month with the c
   await sane(page, errors);
 
   // a sector with nothing read says so
-  await page.getByRole("button", { name: "Power: capacity and generation" }).click();
+  await kinds.selectOption({ label: "Power" });
   await expect(page.getByText("No update in this list has been read into numbers yet.")).toBeVisible();
   await expect(page.getByText("No month to compare yet")).toBeVisible();
   await sane(page, errors);

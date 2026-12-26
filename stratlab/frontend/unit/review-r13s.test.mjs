@@ -94,7 +94,7 @@ test("R13S-011: on a touch screen the measured controls are 44px", () => {
     /\.k-table td a, [^{]*\{ min-height: 44px; min-width: 44px;/, /\.k-tap \{ min-width: 44px; min-height: 44px;/]) assert.match(touch, re);
   const chart = read("src/charts/price/priceChart.css");
   assert.match(chart, /\.pc-btn, \.pc-sel, \.pc-seg \.pc-btn, \.pc-rail \.pc-btn\.icon \{ min-height: 44px; \}/);
-  assert.match(read("src/pages/admin/admin.css"), /@media \(pointer: coarse\) \{ \.adm-link \{ min-height: var\(--ctl\); \} \}/);
+  assert.match(read("src/pages/admin/admin.css"), /@media \(pointer: coarse\) \{ \.adm-link, \.adm-page, \.adm-hits a \{ min-height: 44px; \} \}/);
   const rot = read("src/components/Rotation.tsx");
   assert.match(rot, /r=\{hitR\(phone\)\}/);          // 44px for a finger, and on a phone-width chart (R95-002)
   assert.match(rot, /matchMedia\("\(pointer: coarse\)"\)/);

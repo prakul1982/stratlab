@@ -88,7 +88,7 @@ export function ScreenPicture({ meta, out, region, view }: { meta: ScreenMeta; o
       {out && dots.length === 0 ? <div className="viz-scatter scr-none"><p className="k-note">{out.total === 0 ? "Nothing to draw." : "None of these companies has both figures."}</p></div>
         : <Scatter dots={dots} x={xAxis} y={yAxis} label="Companies that match" testId="screen-picture" />}
       <div className="scr-pic-foot">
-        {key.length > 0 && <ul className="viz-key">{key.map((k) => <li key={k.t}><i className={k.c} />{k.t}</li>)}</ul>}
+        {key.length > 0 && <ul className="viz-keys">{key.map((k) => <li key={k.t}><i className={k.c} />{k.t}</li>)}</ul>}
         <p className="k-note" data-testid="screen-picture-note">Each circle is a match; press one for its figures.{notes ? ` ${notes}` : ""}</p>
       </div>
     </div>
@@ -134,7 +134,7 @@ export function RangeFilters({ title, ids, meta, spreads, draft, bounds, bad, re
               {isOwn(r.id) && onRemove && <button type="button" className="scr-range-drop" aria-label={`Remove ${ownName(r.id)}`} title="Remove" onClick={() => onRemove(r.id as OwnPeriod)}><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></button>}</span>
               <button type="button" className="scr-range-said" aria-expanded={boxes} aria-label={`${r.label}: ${limitText(r.id, b, region)}. Type the limits`} onClick={() => setTyping((t) => { const n = new Set(t); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })}>{limitText(r.id, b, region).replace(/^u/, "U")}</button></div>
             {s ? <SpreadSlider label={r.label} spread={s} min={b?.min ?? null} max={b?.max ?? null} fmt={(v) => measureText(r.id, v, region)} onChange={(side, v) => onSet(r.id, side, v == null ? "" : String(v))} />
-              : !spreads && <div className="viz-spread" aria-hidden="true" />}
+              : !spreads && <div className="viz-slide" aria-hidden="true" />}
             {boxes && <div className="scr-range-boxes">
               {(["min", "max"] as const).map((side) => (
                 <span key={side} className="k-input-unit">

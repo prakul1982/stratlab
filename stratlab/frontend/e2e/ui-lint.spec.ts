@@ -302,6 +302,7 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   const tagRow = (tag: string, fixed: boolean) => `<div style="display:flex;gap:8px;align-items:center"><span class="badge" style="${fixed ? "width:140px" : ""}">${tag}</span><a href="#">RELIANCE</a></div>`;
   expect(await fire(`<div>${["Leaving F&O", "Lot size", "Expiry or session"].map((t) => tagRow(t, false)).join("")}</div>`), "R22 names out of column").toContain("R22");
   expect(await fire(`<div>${["Leaving F&O", "Lot size", "Expiry or session"].map((t) => tagRow(t, true)).join("")}</div>`), "R22 names in a column").not.toContain("R22");
+  expect(await fire(`<div>${["LT-ASM 2", "Lot 500 to 250 from 25 Nov", "Joins NIFTY 100"].map((t) => `<div style="display:flex;gap:6px"><span class="surv-badge">${t}</span><span class="info"><button style="width:22px">i</button></span></div>`).join("")}</div>`), "R22 a badge's own (i)").not.toContain("R22");
   // R23 two cards side by side, the header of one wraps its button under the title (the breadth page's two chart cards)
   const cardHead = (title: string) => `<div class="k-card" style="width:300px"><div class="k-card-head" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between"><h3 style="margin:0">${title}</h3><button class="k-chip">Table</button></div><p>Chart</p></div>`;
   expect(await fire(`<div style="display:flex;gap:16px;align-items:flex-start">${cardHead("Share above the 50- and 200-day averages")}${cardHead("Advance/decline line")}</div>`), "R23 one header wraps").toContain("R23");

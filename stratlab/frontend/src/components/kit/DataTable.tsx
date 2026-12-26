@@ -121,10 +121,17 @@ export function tableCsv<R>(columns: Column<R>[], rows: R[]): { head: string[]; 
 
 /** EXPORT: the one "Download CSV" button: the table's rows (all of them, not only the ones a phone shows so far) as a file named
  * stratlab-<name>-<today>.csv, saved through lib/share.ts download(). Free on every plan: a file holds what the table shows that plan. */
-export function CsvButton<R>({ name, label, columns, rows, text = "Download CSV" }: { name: string; label: string; columns: Column<R>[]; rows: R[]; text?: string }) {
-  const save = () => { const t = tableCsv(columns, rows); downloadCsv(csvName(name, istToday()), t.head, t.rows); };
+export function CsvButton<R>({ name, label, columns, rows, text = "Download CSV", all }: { name: string; label: string; columns: Column<R>[]; rows: R[]; text?: string;
+  /** the table reads its rows a page at a time: every one of them, read before the file is made, so the file is never a part of the list (Release 241) */ all?: () => Promise<R[]> }) {
+  const [reading, setReading] = useState(false);
+  const save = async () => {
+    if (reading) return;
+    let out = rows;
+    if (all) { setReading(true); try { out = await all(); } catch { return; } finally { setReading(false); } }      // `all` says itself what went wrong; no half file
+    const t = tableCsv(columns, out); downloadCsv(csvName(name, istToday()), t.head, t.rows);
+  };
   return (
-    <button type="button" className="btn quiet sm" data-csv={name} aria-label={`${text}: ${label}`} title="Download this table as a CSV file, to open in a spreadsheet" onClick={save}>
+    <button type="button" className="btn quiet sm" data-csv={name} aria-label={`${text}: ${label}`} title="Download this table as a CSV file, to open in a spreadsheet" onClick={save} disabled={reading} aria-busy={reading || undefined}>
       {/* on a phone the button says "CSV" (its name stays "Download CSV: …"), so it shares the line with the day or title above a table (LIVE4-010) */}
       <Download size={16} />{text === "Download CSV" ? <span><span className="k-csv-verb">Download </span>CSV</span> : text}
     </button>

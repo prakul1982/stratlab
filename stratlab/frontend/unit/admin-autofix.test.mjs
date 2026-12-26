@@ -28,7 +28,7 @@ test("The self-healing's escalations are listed once under Needs your attention,
   const { attention } = await import("../src/pages/admin/attention.ts");
   const key = ai("mistral", "failed", { state_text: "Failing: 401 invalid key" });
   const autofix = { trying: [], history: [], escalated: [
-    { id: "ai:mistral", name: "AI provider Mistral", problem: "rejected its key (401)", since: null, to: "/admin/system", tries: 0, of: 3, next: null,
+    { id: "ai:mistral", name: "AI provider Mistral", problem: "rejected its key (401)", since: null, to: "/admin/system/ai", tries: 0, of: 3, next: null,
       action: "Make a new key at console.mistral.ai, put it in Railway → Variables as MISTRAL_API_KEY.", mailed: "2026-11-04T17:00:00+00:00" },
     { id: "platform", name: "Feature check", problem: "1 check failing after a retry: Prices: FX", since: null, to: "/admin/system", tries: 0, of: 3, next: null,
       action: "Open Admin → System → Check every feature.", mailed: null },
@@ -38,13 +38,13 @@ test("The self-healing's escalations are listed once under Needs your attention,
   // the provider's escalation replaces its own AI line (said once), the feature check gets a line, a job's is left to its own Problem line
   assert.equal(texts.filter((t) => /Mistral|mistral/.test(t)).length, 1, texts.join("\n"));
   const m = todo.find((a) => a.text.startsWith("AI provider Mistral"));
-  assert.ok(m.bad && m.to === "/admin/system" && m.label === "System");
+  assert.ok(m.bad && m.to === "/admin/system/ai" && m.label === "AI and its cost");
   assert.equal(m.text, "AI provider Mistral: rejected its key (401). Only you can fix this; you were emailed. Make a new key at console.mistral.ai, put it in Railway → Variables as MISTRAL_API_KEY.");
   assert.ok(texts.some((t) => t.startsWith("Feature check: 1 check failing after a retry: Prices: FX. Only you can fix this. Open Admin")));
   assert.ok(!texts.some((t) => t.startsWith("IPOs:")));
 });
 
-test("Overview shows each automatic fix in a short history: what is being fixed, then what happened", async () => {
+test("Home, Jobs and Fixed by itself show each automatic fix in a short history: what is being fixed, then what happened", async () => {
   const { fixRows } = await import("../src/pages/admin/attention.ts");
   assert.deepEqual(fixRows(undefined), []);
   const rows = fixRows({ escalated: [],
@@ -56,9 +56,9 @@ test("Overview shows each automatic fix in a short history: what is being fixed,
     ["Market breadth", "plain", "Being fixed: US: 3 stocks failed. Tried 1 of 3 times. Next try 4 Nov, 20:00 IST."],
     ["IPOs", "ok", "Re-ran the job at 4 Nov 7:00 PM IST — fixed"],
     ["Feature check", "warn", "Couldn't fix it; emailed you: Open Admin → System."]]);
-  const page = read("src/pages/admin/OverviewSection.tsx");
-  assert.match(page, /<Card label="Automatic fixes">/);
-  assert.match(page, /<DataTable label="Automatic fixes" rows=\{fixes\}/);           // a table with a header row, stacked on a phone
+  for (const f of ["src/pages/admin/HomePage.tsx", "src/pages/admin/JobsPage.tsx", "src/pages/admin/pages.tsx"]) assert.match(read(f), /<FixesTable rows=\{(fixes|rows)\} \/>/, f);
+  const page = read("src/pages/admin/Fixes.tsx");
+  assert.match(page, /<DataTable label="Automatic fixes" rows=\{rows\}/);           // a table with a header row, stacked on a phone
   assert.match(page, /Nothing needed fixing in the last 7 days\./);
 });
 

@@ -5,11 +5,11 @@ import type { SpaceView } from "./spaces";
  * stocks' when you have a watchlist or holdings). The row of filters inside it switches; the choice is the address (so a link
  * shares it) and the last one picked in each space is kept on this device, a convenience only: the page works without it. */
 
-export type CalShow = "all" | "mine" | "events" | "results" | "actions" | "ipos" | "money";
+export type CalShow = "all" | "mine" | "events" | "results" | "actions" | "ipos" | "calls" | "money";
 
 export const CAL_SHOWS: { value: CalShow; label: string }[] = [
   { value: "all", label: "All" }, { value: "mine", label: "My stocks" }, { value: "events", label: "Market events & expiries" },
-  { value: "results", label: "Results" }, { value: "actions", label: "Dividends & splits" }, { value: "ipos", label: "IPOs" }, { value: "money", label: "My money dates" },
+  { value: "results", label: "Results" }, { value: "actions", label: "Dividends & splits" }, { value: "ipos", label: "IPOs" }, { value: "calls", label: "Company calls" }, { value: "money", label: "My money dates" },
 ];
 
 /** Where the last filter picked in each space is kept (per viewer, this device). */

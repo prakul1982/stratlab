@@ -88,10 +88,15 @@ test("VR1-114: a right-aligned header's (i) has its gap on the side facing the w
 test("VR1-115, VR1-116: no caption under a dash; page intros are one line with the rest behind the (i)", () => {
   assert.match(read("src/pages/StockLendingPage.tsx"), /r\.summaries\[0\]\.ann_low != null \?/);
   const etf = read("src/pages/EtfGapsPage.tsx");
-  assert.match(etf, /lede="How far each ETF's close is from what one unit holds: that day's published NAV, as a percent above or below\. Facts with their dates, not a view on any fund\."/);
+  // (changed on purpose, Release 241, the calm rule: the title says what is far off, the intro is the first line behind its (i) and the "not a view" line stands at the foot)
+  assert.match(etf, /info=\{<>How far each ETF's close is from what one unit holds: that day's published NAV, as a percent above or below\./);
+  assert.match(etf, /Facts with their dates, not a view on any fund\.<\/p>/);
   assert.match(etf, /Each row shows two prices: the last trade, and the official close the gap uses/);
-  assert.match(read("src/pages/MarginFundingPage.tsx"), /lede="How much of the market is bought with money brokers lend under the margin trading facility \(MTF\), and what your own position costs\."/);
-  assert.match(read("src/pages/IposPage.tsx"), /lede="India's and the US's public offerings in their stages, from the exchanges' and regulators' own pages\. Facts, not advice\."/);
+  // (changed on purpose, Release 241, the calm rule: the title says how much is borrowed, the intro is the first line behind its (i))
+  assert.match(read("src/pages/MarginFundingPage.tsx"), /info=\{<>How much of the market is bought with money brokers lend under the margin trading facility \(MTF\), and what your own position costs\./);
+  // (changed on purpose, Release 241, the calm rule: the title says what is next, the intro is behind its (i) and the "not advice" line stands at the page's foot)
+  assert.match(read("src/pages/IposPage.tsx"), /info="India's and the US's public offerings in their stages, from the exchanges' and regulators' own pages: /);
+  assert.match(read("src/pages/IposPage.tsx"), /not advice\.<\/p>/);
 });
 
 test("VR1-120: an unchecked box has an edge in the muted text colour", () => {

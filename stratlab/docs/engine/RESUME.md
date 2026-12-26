@@ -441,3 +441,12 @@ address, with one Reset. "As many data points as we can in a single place, not i
 Deck slides 26 to 39: **all approved** (26 Dec, about 3 am IST: "this is how the decks should be properly looking"). Same rule: "check every data point
 is present there and no data point is left out". A figure that leaves a slide for a picture stays in the same deck, on the slide or on a full table slide
 behind it. The engine draws every deck of its kind this way, both markets, with no AI call.
+
+**Live (26 Dec): Release 243 (PR 599)** one IPO is one row however SEBI writes its name; **Release 244 (PR 600, 0299897, 10:12 am IST)** the company and theme cards and six market
+pages (Invest home, Movers, Breadth, Sector rotation, Flows, Mood), looked at live on a phone and a computer, India and US. With them: shareholder pages read only the holder's own
+companies in one read, positioning's cache is 32 MB (the memory build-up of 25-26 Dec). Typed dates on company moves work once the first daily run after the release has stored closes.
+
+**Release 245 (branch viz241, being made ready):** (1) Admin in seven groups, 51 pages, one list (`frontend/src/pages/admin/places.ts`) behind the menu, the search box and Home; old
+addresses and mailed links land on the page that took over (`moved`); jobs drawn on a clock (`backend/app/job_clock.py`) with two weeks of runs kept (`job_runs.py`, setting `job-runs`);
+Payments lists every payment (`/admin/billing/activity` `payments`). (2) The US IPO list reads its calendar in small steps with a pause (`ipo.read_calendar`), with a source row
+"US market calendar": the live list was last read on 17 Dec. (3) Heatmap to the calm rule with Custom. (4) web241b's pages 6, 7, 8, 9, 23 and web241c's 11, 12, 15 to 18, 21, 22, 24, merged. Next: web241b 10, 19, 25, 20 and the issue price of new listings; web241d 53, 55, 71, 73.

@@ -666,14 +666,14 @@ def ai_checks() -> list:
             problem = r.get("state_text") or "failing"
         manual = p.probe_every_h <= 0 or p.tight_daily_tokens or p.terms == "paid"
         out.append(autofix.Check(
-            id=f"ai:{name}", name=f"AI provider {p.label}", problem=problem, owner_only=owner, to="/admin/system",
+            id=f"ai:{name}", name=f"AI provider {p.label}", problem=problem, owner_only=owner, to="/admin/system/ai",
             fix=None if (owner or manual) else (lambda n=name: rerank([n], wait=True)), fix_text="measured its models again",
             action=(f"Make a new key at {p.key_url}, put it in Railway → Variables as {p.key_env}, redeploy, then press Re-rank models in "
                     "Admin → System. Until then the other providers answer.")))
     down = bool(rows) and not any(r.get("answering") for r in rows)
     out.append(autofix.Check(id="ai:all", name="AI providers", problem="no provider is answering, so the idea builder and research reads are off" if down else None,
-                             fix=lambda: rerank(None, wait=True), fix_text="measured every provider again", to="/admin/system",
-                             action="Open Admin → System → AI: each provider says why it isn't answering (a rejected key, used-up credit). "
+                             fix=lambda: rerank(None, wait=True), fix_text="measured every provider again", to="/admin/system/ai",
+                             action="Open Admin → System → AI and its cost: each provider says why it isn't answering (a rejected key, used-up credit). "
                                     "Adding credit or a new key to one of them brings the AI back."))
     return out
 

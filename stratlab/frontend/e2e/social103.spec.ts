@@ -22,9 +22,9 @@ async function open(page: Page, path: string, ready: string) {
   return errors;
 }
 
-test("social103 Admin → Social: each network's state, its switch off until connected, the next post and the last posts", async ({ page }) => {
-  const errors = await open(page, "/admin/social", "Last posts");
-  await expect(page.getByRole("heading", { level: 1, name: "Social" })).toBeVisible();
+test("social103 Admin → LinkedIn: each network's state, its switch off until connected, the next post and the last posts", async ({ page }) => {
+  const errors = await open(page, "/admin/posts/linkedin", "Last posts");
+  await expect(page.getByRole("heading", { level: 1, name: "LinkedIn" })).toBeVisible();
   // owner, 28 Nov: LinkedIn only for now (X charges per post): X's card isn't shown while SOCIAL_X is off on the server
   await expect(page.getByTestId("social-x")).toHaveCount(0);
   // (changed on purpose, social104) LinkedIn posts only as the StratLab Company Page: its own app's keys, its own callback, its days
@@ -58,11 +58,11 @@ test("social103 Admin → Social: each network's state, its switch off until con
   expect(errors).toEqual([]);
 });
 
-test("social103: back from a network's sign-in page, the page says how it went, once, and Overview asks nothing of a network not connected", async ({ page }) => {
+test("social103: back from a network's sign-in page, the page says how it went, once, and Home asks nothing of a network not connected", async ({ page }) => {
   const errors = await open(page, "/admin/social?social=linkedin&result=denied", "Last posts");
   await expect(page.getByText("LinkedIn wasn't connected: the sign-in was cancelled on its page.")).toBeVisible();
-  await expect(page).toHaveURL(/\/admin\/social$/);
-  await page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: /^Overview/ }).click();
+  await expect(page).toHaveURL(/\/admin\/posts\/linkedin$/);
+  await page.getByRole("navigation", { name: "Admin pages" }).getByRole("link", { name: /^Home/ }).click();
   const card = page.getByRole("region", { name: "Needs your attention" });
   await expect(card).toBeVisible({ timeout: 30_000 });
   expect((await card.innerText())).not.toMatch(/LinkedIn|X daily post/);

@@ -452,7 +452,7 @@ def test_a_refused_post_is_tried_once_more_then_shown_in_admin_and_data_sources(
     li = next(x for x in ov["social"] if x["key"] == "linkedin")
     assert li["failed"]["status"] == "failed" and "500" in li["failed"]["error"]
     src = next(x for x in ov["sources"] if x["key"] == "linkedin")
-    assert src["state"] == "bad" and src["owner"] and "Admin → Social" in src["action"]
+    assert src["state"] == "bad" and src["owner"] and "Admin → Emails and posts → LinkedIn" in src["action"]
 
 
 def test_a_retry_after_a_thread_broke_halfway_carries_on_from_the_part_that_failed(w, time_machine):

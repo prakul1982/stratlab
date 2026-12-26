@@ -1,4 +1,4 @@
-"""/admin/stored: Admin → Library (R19, owner 7 Nov: "make a tab in admin too where i can see all the data").
+"""/admin/stored: Admin → Decks and library (R19, owner 7 Nov: "make a tab in admin too where i can see all the data").
 
 Everything kept once for every user in one view: the shared store's kinds (computed.py: counts, sizes, hits, hit rate, refreshes and by
 which plans, oldest and newest, the work the hits saved), the theme library row by row (search, market, members, last read, times

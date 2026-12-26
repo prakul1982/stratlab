@@ -6,6 +6,23 @@ What shipped, newest first, grouped by month.
 
 One line per release, newest first, from each release's merge.
 
+- **Release 245** (26 Dec): fifteen more pages redesigned, a picture first and every table kept in a closed row: IPOs by stage, Calendar, Dividends and splits, Mutual funds, Business updates, Heatmap, Screener, Compare, Positioning, Strategy library, Options builder, Trade home, Rates, Test a SIP and Net worth, with "Custom…" on numbers, dates and periods; Admin in seven groups with a page for each job, a search box and every figure it holds; the US IPO list read in small steps so it never stops.
+- **Release 244** (26 Dec): the first redesigned pages, a picture first and every table kept in a closed row: the company and theme cards, Invest home, Movers, Breadth, Sector rotation, Flows and Market mood, with "Custom…" dates and numbers.
+- **Release 243** (26 Dec): one IPO is one row however the regulator's list writes its name.
+- **Release 242** (26 Dec): jobs that watch themselves, prices that never go blank, official rates read daily, memory given back.
+- **Release 240** (25 Dec): alerts on your own rules, phone lists that move with the page, no default stop loss.
+- **Release 239** (25 Dec): US share counts from the newest report, and a market value in a company's first year.
+- **Release 238** (25 Dec): a new index member is on its market map at once (India and US).
+- **Release 237** (25 Dec): yearly final dividends count, and what a busy source left out is asked for again.
+- **Release 236** (25 Dec): what six test customers found, fixed as shared rules.
+- **Releases 233 to 235** (25 Dec): contacts out of the public files, missing US market values, a page for people who used Streak.
+- **Releases 231 and 232** (25 Dec): files named on theme and company pages, a small box each; the sample deck keeps up with a release.
+- **Release 230** (25 Dec): no symbols beside figures, a card for each download, large companies' market values.
+- **Release 229** (25 Dec): refunds end at the first download, the sample deck is back, Excel on top of the calculator.
+- **Release 228** (25 Dec): fresh theme news, real US results days, and the last review fixes.
+- **Release 227** (25 Dec): US figures, early-morning prices and names, from the customer reviews.
+- **Release 226** (24 Dec): notebooks and options, new screener filters, a calculator for banks.
+- **Release 225** (24 Dec): customer reviews, and the fixes that came out of them.
 - **Release 224** (24 Dec): after a release, the new server loads what its first page needs before people reach it, and the old one hands over cleanly; this changelog brought up to date.
 - **Release 223** (24 Dec): watch and shorten the slow minute after a deploy.
 - **Release 222** (24 Dec): a theme's Refresh, Save and Share in one row on a phone.
