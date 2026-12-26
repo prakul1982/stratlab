@@ -2,6 +2,7 @@
 limits, market hours, plan limits and the endpoints."""
 import json
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pytest
@@ -610,3 +611,65 @@ def test_a_disclosure_is_compared_with_the_alerts_time_not_only_its_date():
     assert sa.evaluate_event(a, [row("same-day", "2026-10-03")])[0] is None          # date only, the creation day: ambiguous
     assert sa.evaluate_event(a, [row("earlier", "2026-10-02")])[0] is None
     assert sa.evaluate_event(a, [row("later", "2026-10-04")])[0] is not None
+
+
+# ---------- Release 242: on from a delayed price while the live feed is down ----------
+def _q(price, at, delayed=False, **kw):
+    return {"price": price, "change_pct": 0.0, "at": at.isoformat(), **({"delayed": True} if delayed else {}), **kw}
+
+
+def test_an_alert_on_a_delayed_price_says_so_in_the_message_and_on_the_list(store):
+    m, sent = Market(), []
+    sa.create("u1", {"region": "IN", "symbol": "TCS", "kind": "price", "op": "above", "value": 3000}, 3, _q(2990, IN_OPEN))
+    traded = IN_OPEN + timedelta(minutes=5)
+    m.quotes = lambda r, syms: {"TCS": _q(3010, traded, True)}
+    checker(m, sent).tick(IN_OPEN + timedelta(minutes=20))
+    ist = traded.astimezone(ZoneInfo("Asia/Kolkata"))
+    clock = ist.strftime("%I:%M").lstrip("0") + " " + ist.strftime("%p").lower()
+    want = f"TCS crossed above ₹3,000 (₹3,010), price delayed, as of {clock}"
+    assert sent[0][1] == "StratLab alert: " + want and want in sent[0][2] and want in sa.bulleted(sent[0][2])
+    assert sa.items("u1")[0]["last_text"] == want                          # what the app's list shows
+    assert " now " not in sent[0][1]
+
+
+@pytest.mark.parametrize("region,sym,start", [("IN", "TCS", IN_OPEN), ("US", "AAPL", US_OPEN)])
+def test_a_crossing_is_judged_in_the_order_of_the_trades(store, region, sym, start):
+    # live: above the level, then below it; the feed drops and the delayed price from before the fall comes back: no crossing
+    m, sent = Market(), []
+    at = lambda n: start + timedelta(minutes=n)
+    sa.create("u1", {"region": region, "symbol": sym, "kind": "price", "op": "above", "value": 100}, 3, _q(101, at(0)))
+    job = checker(m, sent)
+    job.quotes = lambda r, syms: m.quotes(r, syms)                         # the feed as it is at each check
+    late = region == "IN"
+    m.quotes = lambda r, s: {sym: _q(99, at(10))}
+    job.tick(at(10))
+    old = lambda r, s: {sym: _q(101, at(4), late)}
+    m.quotes = old
+    job.tick(at(19))
+    checker(m, sent).tick(at(19))                                          # after a restart too: the time is kept with the alert
+    assert sent == [] and sa.items("u1")[0]["state"]["side"] == "below"
+    m.quotes = lambda r, s: {sym: _q(102, at(12), late)}                   # a trade after the last one judged is a crossing
+    job.tick(at(27))
+    assert len(sent) == 1 and ("price delayed, as of" in sent[0][1]) is late
+
+
+def test_a_days_move_seen_on_an_older_price_than_the_live_one_never_fires(store):
+    m, sent = Market(), []
+    sa.create("u1", {"region": "IN", "symbol": "TCS", "kind": "move", "op": "up", "value": 5}, 3)
+    job = checker(m, sent)
+    job.quotes = lambda r, syms: m.quotes(r, syms)                         # the feed as it is at each check
+    m.quotes = lambda r, s: {"TCS": {**_q(104, IN_OPEN + timedelta(minutes=10)), "change_pct": 4.0}}
+    job.tick(IN_OPEN + timedelta(minutes=10))
+    m.quotes = lambda r, s: {"TCS": {**_q(106, IN_OPEN + timedelta(minutes=2), True), "change_pct": 6.0}}
+    job.tick(IN_OPEN + timedelta(minutes=17))
+    assert sent == []
+    assert list(job.judged) == [("IN", "TCS")]                             # one time a stock being checked
+
+
+def test_a_kept_an_undated_or_an_earlier_days_delayed_price_never_fires_or_arms(store):
+    m, sent = Market(), []
+    sa.create("u1", {"region": "IN", "symbol": "TCS", "kind": "price", "op": "above", "value": 100}, 3, _q(99, IN_OPEN - timedelta(minutes=30)))
+    for q in (_q(105, IN_OPEN, kept=True), {"price": 105, "delayed": True}, _q(105, IN_OPEN - timedelta(days=1), True)):
+        m.quotes = lambda r, s, q=q: {"TCS": q}
+        checker(m, sent).tick(IN_OPEN + timedelta(minutes=5))
+    assert sent == [] and sa.items("u1")[0]["state"]["side"] == "below"

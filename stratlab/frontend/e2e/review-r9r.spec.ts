@@ -48,7 +48,7 @@ function sp500(): Record<string, unknown> {
 }
 
 test("R9R-007: US breadth during the US session is the latest close, with when today's count comes", async ({ page }) => {
-  const errors = await open(page, "/invest/breadth", [[/\/invest\/breadth\?/, sp500()]]);
+  const errors = await open(page, "/invest/breadth?open=today", [[/\/invest\/breadth\?/, sp500()]]);
   const card = page.getByTestId("breadth-today");
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).toContainText("Latest close 8 Oct · today's count comes after 5:45 PM ET");
@@ -59,7 +59,7 @@ test("R9R-007: US breadth during the US session is the latest close, with when t
 test("R9R-008: the Invest home's United States tab shows the S&P 500 and US cards, and says what has no US version", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => asked.push(new URL(r.url()).pathname + new URL(r.url()).search));
-  const errors = await open(page, "/invest", [[/\/invest\/breadth\?/, sp500()]]);
+  const errors = await open(page, "/invest?open=flags,breadth,results,coming", [[/\/invest\/breadth\?/, sp500()]]);
   await expect(page.getByText("Red flags in your holdings and watchlist")).toBeVisible({ timeout: 30_000 });   // India first
   await page.getByRole("radio", { name: "$ United States" }).click();
   const card = page.getByTestId("breadth-card");

@@ -71,6 +71,44 @@ def test_the_whole_pass_runs_within_a_day_however_busy_the_site(fresh, monkeypat
     assert memguard.deep_collect(now) is not None
 
 
+def test_memory_that_has_grown_brings_the_whole_pass_forward(fresh, monkeypatch):
+    """Release 242: 0.9 GB to 2.2 GB in 2 h 15 min, a run too short for the pass that comes every 6 hours."""
+    m = memguard
+    fresh["frozen"] = True
+    grown, now = m.SOFT_MB + m.GROWN_MB + 1, m.GROWN_EVERY + 1
+    monkeypatch.setattr(m, "_last_person", [now - m.PEOPLE_FOR - 1])
+    assert not m.deep_due(now, m.SOFT_MB + m.GROWN_MB)                      # not grown enough
+    assert not m.deep_due(m.GROWN_EVERY - 1, grown)                         # one was just taken
+    assert m.deep_due(now, grown)
+    monkeypatch.setattr(m, "_last_person", [now])
+    assert not m.deep_due(now, grown)                                       # someone is on the site
+    monkeypatch.setattr(m, "_last_person", [m.GROWN_LATEST])
+    assert m.deep_due(m.GROWN_LATEST, grown)                                # but not for ever
+    monkeypatch.setattr(m, "rss_mb", lambda: 1700.0)
+    assert m.deep_collect(m.GROWN_LATEST, grown) is not None
+    fresh["frozen"], later = True, 2 * m.GROWN_LATEST
+    assert not m.deep_due(later, 1700.0 + m.GROWN_MB) and m.deep_due(later, 1700.0 + m.GROWN_MB + 1)      # what stays is the new measure
+
+
+def test_pages_set_aside_while_read_are_given_back(fresh, monkeypatch):
+    """The leak itself: a slow pass that ends while a page is being read keeps the parsed page, all cycles, until the whole pass."""
+    import weakref
+
+    from bs4 import BeautifulSoup
+    html, gone = "<table>" + "<tr><td><a href='x'>1</a></td></tr>" * 50 + "</table>", []
+    for _ in range(5):
+        page = BeautifulSoup(html, "html.parser")
+        gone.append(weakref.ref(page.table))
+        memguard._auto["due"] = True
+        assert memguard.settle_gc()
+        del page
+    gc.collect()
+    assert all(g() is not None for g in gone)
+    monkeypatch.setattr(memguard, "_last_person", [0.0])
+    assert memguard.deep_collect(memguard.GROWN_EVERY + memguard.PEOPLE_FOR, memguard.SOFT_MB + memguard.GROWN_MB + 1) is not None
+    assert not any(g() is not None for g in gone)
+
+
 def test_the_census_lists_what_was_set_aside_too(fresh, monkeypatch):
     class Held:
         pass

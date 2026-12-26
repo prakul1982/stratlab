@@ -516,16 +516,12 @@ class Job:
         return out
 
     def _loop(self):
-        from .. import leader
+        from .. import job_status, leader
         self.wake.wait(FIRST_WAIT)
         while True:
             more = False
-            try:
-                if leader.leading():
-                    more = self.tick() is not None
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("theme re-check job:", type(e).__name__, str(e)[:160])
+            if leader.leading():
+                more = job_status.one_pass("theme-recheck", self.tick, self.status, "theme re-check job") is not None
             self.wake.clear()
             self.wake.wait(GAP if more else IDLE)
 

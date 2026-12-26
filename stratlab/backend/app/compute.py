@@ -31,8 +31,9 @@ def processes() -> int:
         return 2
 
 
-def _work(strategy: dict, data: dict) -> dict:
-    from . import research
+def _work(strategy: dict, data: dict, fees: dict | None = None) -> dict:
+    from . import owner_rates, research
+    owner_rates.put_fees(fees)               # a fee rate the owner took up from Admin: this process has only the typed one
     from .models import Strategy
     try:
         return research.run(Strategy(**strategy), data)
@@ -87,7 +88,7 @@ def release_idle(now: float | None = None) -> bool:
 
 def run(strategy, data: dict) -> dict:
     """research.run(strategy, data), in a worker process when there are any."""
-    from . import research
+    from . import owner_rates, research
     if "dividends" not in data:               # read here, where the stored rows are, and sent with the data (bt114)
         data = {**data, "dividends": research.stored_dividends(data.get("inst"))}
     if processes() == 0:
@@ -96,7 +97,7 @@ def run(strategy, data: dict) -> dict:
         _busy[0] += 1
         _last_use[0] = time.monotonic()
     try:
-        return _get().submit(_work, strategy.model_dump(), data).result(timeout=600)
+        return _get().submit(_work, strategy.model_dump(), data, owner_rates.fees()).result(timeout=600)
     except BrokenProcessPool:
         _reset()                           # a worker died (out of memory?): start fresh next time, answer now
     except (TypeError, AttributeError, OSError, RuntimeError) as e:     # couldn't be sent to a worker

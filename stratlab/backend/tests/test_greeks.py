@@ -333,3 +333,40 @@ def test_a_chain_carries_its_exchange_into_the_model():
     chain = {"exchange": "MCX", "expiry": "2026-10-14", "spot": 100, "atm": 100, "rows": []}
     assert G.add_to_chain(chain, at)["model"] is not None
     assert G.add_to_chain({**chain, "exchange": "NFO"}, at)["model"] is None
+
+
+# ---------- Release 242: the rate for today's prices ----------
+def test_a_live_chain_uses_the_newest_tbill_cut_off_and_everything_stored_the_typed_rate(monkeypatch):
+    import inspect
+    import json as _json
+    import time as _time
+    from datetime import datetime as D_, timedelta as T_, timezone as Z_
+
+    from app import rbi_rates
+    from app.options import eod, greeks as GK
+    kept = {}
+    monkeypatch.setattr(rbi_rates.db, "get_setting", lambda k: kept.get(k))
+    monkeypatch.setattr(rbi_rates, "fetch_text", lambda *a: 1 / 0)                  # never a page read from a chain
+
+    def store(rates):
+        kept[rbi_rates.KEY] = _json.dumps({"at": _time.time(), "rates": rates})
+        rbi_rates.forget()
+        return GK.rate_now()
+    ago = lambda d: (D_.now(Z_.utc) - T_(days=d)).isoformat()  # noqa: E731
+    try:
+        rbi_rates.forget()
+        assert GK.rate_now() == GK.RATE
+        assert store({"repo": 5.5, "tbills": {"91": 5.74}, "tbills_at": ago(1)}) == 0.0574
+        assert store({"repo": 5.5, "tbills_last": {"rates": {"91": 5.61}, "at": ago(20)}}) == 0.0561
+        for bad in ({"repo": 5.5}, {"tbills": {"91": 57.4}, "tbills_at": ago(1)}, {"tbills": {"182": 5.8}, "tbills_at": ago(1)},
+                    {"tbills_last": {"rates": {"91": 5.61}, "at": ago(31)}}):
+            assert store(bad) == GK.RATE, bad
+        store({"tbills": {"91": 5.74}, "tbills_at": ago(1)})
+        at = D_(2026, 10, 5, 11, 0, tzinfo=GK.IST)
+        q = lambda px: {"ltp": px, "bid": px, "ask": px, "ts": at.isoformat()}  # noqa: E731
+        chain = {"spot": 25000.0, "expiry": "2026-10-27", "atm": 25000, "rows": [{"strike": 25000, "ce": q(300.0), "pe": q(250.0)}]}
+        assert GK.add_to_chain(chain, at)["model"]["rate"] == 0.0574
+        assert inspect.signature(GK.model).parameters["r"].default == GK.RATE == inspect.signature(eod.forward_of).parameters["r"].default
+    finally:
+        monkeypatch.undo()
+        rbi_rates.forget()

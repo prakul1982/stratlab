@@ -7,7 +7,7 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-from .. import db, leader
+from .. import db, job_status, leader
 from ..data import sessions
 from ..data.calendar import is_trading_day
 
@@ -150,9 +150,6 @@ class Recorder:
                 # another container leads: it records
                 if leader.leading() and (t >= self._next or self.close_due(datetime.now(timezone.utc))):
                     self._next = t + self.every
-                    try:
-                        self.run_once()
-                    except Exception as e:
-                        self.status["last_error"] = str(e)[:200]
+                    job_status.one_pass("option-chains", self.run_once, self.status, "option recorder")
                 time.sleep(15)
         threading.Thread(target=loop, daemon=True, name="option-recorder").start()

@@ -38,7 +38,7 @@ test("AUTO-LOAD: the next rows are asked for near the end of the rows drawn", ()
 
 test("the one scroll: every table and list block uses it; no phone paging, no row counts, no show-more anywhere", () => {
   const dt = read("src/components/kit/DataTable.tsx");
-  assert.match(dt, /useScrollRows\(box, \{ items: bodyRows, onEnd: loadMore, pending: /);
+  assert.match(dt, /useScrollRows\(box, \{ items: bodyRows, shape: phone && stack, onEnd: loadMore, pending: /);
   assert.doesNotMatch(dt, /phonePage \* pages|Show \{Math\.min|<ShowLess /);
   // (changed on purpose, site89b: a list drawn a table a day says the whole list's rows loaded, `more.loaded`, the table's own otherwise)
   assert.match(dt, /const loaded = more\?\.loaded \?\? allRows\.length;/);
@@ -64,12 +64,14 @@ test("the one scroll: every table and list block uses it; no phone paging, no ro
   assert.match(read("src/pages/DocSearchPage.tsx"), /<ScrollList label=\{`Results for \$\{ans\.q\}`\} testId="ds-hits-box" onEnd=/);
 });
 
-test("side by side ends level: panels stretch, a column's last card fills it; the watchlist's CSV in the card's menu, no inner box", () => {
+test("side by side ends level: panels stretch, a column's last card fills it; the watchlist's CSV on its row, no inner box", () => {
   const css = read("src/styles.css");
   assert.match(css, /\.space-panels \{ align-items: stretch; \}/);
   assert.match(css, /\.grid2 > \.space-col > :last-child, \.k-cols > \.space-col > :last-child \{ flex: 1 0 auto; \}/);
   assert.match(css, /\.k-card > \.k-card-head \+ \.k-tbl-wrap:not\(\.pinhead\):not\(\.stack\)/);
-  assert.match(read("src/components/Research.tsx"), /<DataTable csv=\{`watchlist \$\{label\}`\} csvInMenu /);
+  // (updated on purpose, Release 241, the owner's calm rule: a table's CSV is on its own row, so the card's menu no longer has it)
+  assert.match(read("src/components/Research.tsx"), /say\.current\(symbols\.length \? \{ name: `watchlist \$\{label\}`/);
+  assert.match(read("src/pages/SpaceHomes.tsx"), /csv: watchCsv, body:/);
   const sec = read("src/components/kit/Section.tsx");
   assert.match(sec, /\.\.\.frame\.extra\.map\(\(e\) => \(\{ \.\.\.e, ok: true \}\)\),/);
   assert.match(read("src/components/kit/DataTable.tsx"), /setExtra\(csvKey, menuCsv \? \{ label: "Download CSV", run: \(\) => saveRef\.current\(\), testId: "card-menu-csv" \} : null\);/);
@@ -136,6 +138,6 @@ test("Release 240: a phone's list moves with the page unless it would bury the r
   const src = read("src/components/kit/ScrollList.tsx");
   // the one hook decides it, so every list and every table follow
   assert.match(src, /phoneFlows\(bottoms\[bottoms\.length - 1\], document\.documentElement\.clientHeight, last, still\.current\)/);
-  assert.match(read("src/components/kit/DataTable.tsx"), /useScrollRows\(box, \{ items: bodyRows, onEnd: loadMore, pending: !!more && loaded < more\.total \}\)/);
+  assert.match(read("src/components/kit/DataTable.tsx"), /useScrollRows\(box, \{ items: bodyRows, shape: phone && stack, onEnd: loadMore, pending: !!more && loaded < more\.total \}\)/);
   assert.match(read("e2e/ui-lint-rules.ts"), /\(e\) a list of/);
 });

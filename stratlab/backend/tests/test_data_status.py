@@ -63,6 +63,21 @@ def test_a_markets_shut_days_are_never_due():
     assert D.judge(every_day, friday, sunday)[0] == "late"
 
 
+def test_a_half_days_due_time_moves_with_the_close_only_for_a_job_that_moves():
+    """24 Dec 2026: the US closed at 1 PM, breadth ran right after, and the page called that evening's data Late until 28 Dec."""
+    run = breadth.RUN_AT["US"][1]
+    updated = datetime(2026, 12, 24, 14, 45, tzinfo=D.ET)
+    sunday = datetime(2026, 12, 27, 12, 0, tzinfo=D.ET)
+    moves, fixed = D.Slot(D.ET, run, "US", early=True), D.Slot(D.ET, run, "US")
+    assert D.judge(ds([moves]), updated, sunday)[0] == "on_time"
+    assert D.judge(ds([fixed]), updated, sunday)[0] == "late"               # a job that keeps its clock is still held to it
+    usual = datetime(2026, 12, 23, 12, 0, tzinfo=D.ET)
+    assert D.judge(ds([moves]), usual, usual)[1].strftime("%H:%M") == run    # an ordinary day's time is unchanged
+    by_id = {d.id: d for d in D.datasets()}
+    for r in ("in", "us"):
+        assert all(s.early for s in by_id[f"closes-{r}"].slots + by_id[f"breadth-{r}"].slots)
+
+
 def test_never_updated_and_on_request():
     assert D.judge(ds(IN_RUN), None, THU_EVENING)[0] == "not_yet"
     assert D.judge(ds([], on_request=True), None, THU_EVENING) == ("on_request", None)

@@ -31,7 +31,7 @@ test("a watchlist's own dates: Date · Company · What, each company linking to 
   const n = own(0, info.project.name === "phone");
   await request.put(`${API}/research/watchlist`, { headers: { Authorization: `Bearer inv96-${n}` }, data: { items: ["RELIANCE", "TCS", "ITC"].map((symbol) => ({ region: "IN", symbol })) } });
   await signIn(page, n);
-  await page.goto("/invest");
+  await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   const card = page.getByTestId("invest-events");
   const table = card.getByRole("table", { name: "Coming up" });
   await expect(table.locator("tbody tr").first()).toBeVisible({ timeout: 30_000 });
@@ -60,7 +60,7 @@ test("no stocks: the market's events, labelled, with the way to add stocks", asy
   const n = own(2, info.project.name === "phone");
   await request.put(`${API}/research/watchlist`, { headers: { Authorization: `Bearer inv96-${n}` }, data: { items: [] } });
   await signIn(page, n);
-  await page.goto("/invest");
+  await page.goto("/invest?open=coming");
   const why = page.getByTestId("invest-events").getByTestId("invest-coming-why");
   await expect(why).toHaveText("Market events (add stocks to see their dates)", { timeout: 30_000 });
   await expect(why.getByRole("link", { name: "add stocks" })).toHaveAttribute("href", "/research?region=IN");
@@ -73,7 +73,7 @@ test("the wait holds the card's place: nothing under it moves when the stocks' d
   const n = own(4, info.project.name === "phone");
   await request.put(`${API}/research/watchlist`, { headers: { Authorization: `Bearer inv96-${n}` }, data: { items: [] } });
   await signIn(page, n, /^\/research\/(results|corp-actions)$/);
-  await page.goto("/invest");
+  await page.goto("/invest?open=coming");
   await expect(page.getByTestId("invest-events").getByTestId("invest-coming-why")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1500);
   const got = await page.evaluate(() => { const w = window as unknown as { __cls: number; __src: string[] }; return { cls: w.__cls, src: w.__src }; });

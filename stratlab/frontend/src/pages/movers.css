@@ -1,16 +1,20 @@
-/* Market movers (/invest/movers): the settings row and the facts line over the list. Loaded with the page only, never with the first download. */
-.mv-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s4) var(--s5); min-width: 0; }
-.mv-controls > .k-field { flex: 0 0 auto; max-width: 100%; margin: 0; }
-.mv-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); font-size: var(--t-label); color: var(--muted); margin: var(--s3) 0; }
+/* Market movers (/invest/movers): the picture's heights and the facts line over the list. Loaded with the page only, never with the first download. */
+.mv-plot { height: 430px; }
+.mv-how { margin: 0; }
+.mv-most { gap: 6px; } .mv-most h3 { margin: 0; font-size: var(--t-body); font-weight: 600; } .mv-most ul + h3 { margin-top: 14px; }
+/* the figures' own place while the first read is out, so the lists under them don't move when it comes */
+.mv-strip { min-height: 95px; }
+.mv-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); font-size: var(--t-label); color: var(--muted); margin: 0; }
+.mv-lists { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
 .mv-facts b { color: var(--ink); font-weight: 600; }
 /* LIVE12A-005: the card read while the lists load holds about a list's first screen, so what is under it is not pushed down on arrival */
-.mv-wait { min-height: 520px; }
+.mv-wait { min-height: 180px; }
+@media (max-width: 900px) { .mv-most { min-height: 480px; } }
 /* LIVE13A-019: on a phone the six lists are three rows of two, never "52-week lows" alone on a third row */
 @media (max-width: 640px) {
-  /* LIVE17A-010: one setting a row, each the card's width: the "Stocks" field drawn while the first read is out ("Reading…") fitted beside
-     the market switch, the real one (its longer names) didn't, and the list under them moved 88 px down (CLS 0.062) */
-  .mv-controls > .k-field { flex: 1 1 100%; }
-  .mv-controls > .k-field select.k-input { width: 100%; }
+  .mv-plot { height: 380px; }
   .mv-page .k-chiprow.wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .mv-page .k-chiprow.wrap .k-chip { width: 100%; justify-content: center; }
 }
+/* on a phone the title and the line under the choices are two and three lines once the companies are read: held from the start (LIVE17A-010) */
+@media (max-width: 640px) { [data-testid="mv-card"] .viz-headline:first-child h2 { min-height: 2.8em; } .mv-how { min-height: 49px; } }

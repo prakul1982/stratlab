@@ -12,7 +12,7 @@ export interface WatchLimits {
   lists: number | null; symbols: number | null; charts: number | null; indicators: number | null;
   next: { lists: string | null; symbols: string | null; charts: string | null; indicators: string | null };
 }
-export interface WatchQuote { price: number | null; change: number | null; change_pct: number | null; prev_close: number | null; at: string | null; currency: string | null; stale: boolean; delayed?: boolean }
+export interface WatchQuote { price: number | null; change: number | null; change_pct: number | null; prev_close: number | null; at: string | null; currency: string | null; stale: boolean; delayed?: boolean; /** the last price StratLab read, its source not answering: of the day in `at` */ kept?: boolean }
 
 export const DEFAULT_ID = "default";
 export type SortMode = "custom" | "change_desc" | "change_asc" | "name";

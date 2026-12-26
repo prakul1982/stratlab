@@ -1,6 +1,7 @@
 /* The shared pictures (Release 241): the page's own colours, one text size, no figure under 12.5px. */
 .viz-headline { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s4); flex-wrap: wrap; }
-.viz-headline h3 { margin: 0; font-size: var(--t-body); font-weight: 600; line-height: 1.4; }
+.viz-headline h2, .viz-headline h3 { margin: 0; font-family: var(--sans); letter-spacing: 0; font-size: var(--t-body); font-weight: 600; line-height: 1.4; }
+.viz-count-of { margin-left: 10px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .viz-year, .viz-swarm { position: relative; min-width: 0; touch-action: pan-y; }
 .viz-year > svg, .viz-swarm > svg { display: block; position: absolute; inset: 0; overflow: visible; }
 .viz-year text, .viz-swarm text { fill: var(--muted); font: 400 12.5px var(--sans); }
@@ -34,9 +35,10 @@
 .viz-figures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .viz-figures[data-n="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); } .viz-figures[data-n="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .viz-figures[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } .viz-figures[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.viz-figures > .k-stat { gap: 4px; padding: 15px 10px 16px 18px; border-left: 1px solid var(--line); min-width: 0; }
+/* the figures of one row stand on one line, also when a label above one of them takes two lines (UI check R5, R16) */
+.viz-figures > .k-stat { display: grid; grid-template-rows: subgrid; grid-row: span 3; align-content: start; row-gap: 4px; padding: 15px 10px 16px 18px; border-left: 1px solid var(--line); min-width: 0; }
 .viz-figures > .k-stat:first-child { border-left: 0; }
-.viz-figures .k-stat-k { font-size: 13.5px; color: var(--muted); text-transform: none; letter-spacing: 0; font-family: var(--sans); }
+.viz-figures .k-stat-k { align-self: end; font-size: 13.5px; color: var(--muted); text-transform: none; letter-spacing: 0; font-family: var(--sans); }
 .viz-figures .k-stat-v { font-size: 19px; line-height: 1.3; font-weight: 600; }
 .viz-figures .k-stat-d { font-size: 13px; line-height: 1.35; color: var(--muted); font-weight: 400; }
 
@@ -69,7 +71,15 @@
 .viz-pick-v { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viz-pick svg { flex: none; color: var(--muted); }
 .viz-pick select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.viz-pick[data-off] { cursor: default; opacity: .6; }
 .viz-pick option, .viz-pick optgroup { color: var(--ink); background: var(--card); }
+/* "Custom…": the small boxes under the drop-down it belongs to */
+.viz-pick-box { position: relative; display: inline-flex; max-width: 100%; min-width: 0; }
+.viz-custom { position: absolute; z-index: 25; top: calc(100% + 6px); left: 0; display: grid; grid-template-columns: repeat(2, 118px) auto; align-items: end; gap: 10px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 13.5px; cursor: auto; }
+.viz-custom[data-side] { left: auto; right: 0; } .viz-custom[data-kind="dates"] { grid-template-columns: repeat(2, 164px) auto; } .viz-custom:is([data-kind="number"], [data-kind="days"]) { grid-template-columns: 150px auto; }
+.viz-custom-in { display: grid; gap: 4px; min-width: 0; } .viz-custom-in > label { font-size: 13px; color: var(--ink-2); } .viz-custom .k-input { width: 100%; min-width: 0; }
+.viz-custom > .btn { min-height: 44px; }
+.viz-custom > .k-note { grid-column: 1 / -1; width: 0; min-width: 100%; margin: 0; } .viz-custom > .k-note:empty { display: none; }
 .viz-controls .viz-pick { min-height: 30px; padding: 0 9px; font-size: 13px; }
 .viz-reset { min-height: 36px; padding: 0 8px; border: 0; background: none; font: 600 13.5px var(--sans); color: var(--blue-ink); cursor: pointer; }
 
@@ -114,6 +124,8 @@
   .viz-hero-foot { display: grid; gap: 7px; } .viz-hero-foot > span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .viz-hero-foot > span > .viz-key-dash { display: none; }
   .viz-figures, .viz-figures[data-n] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .viz-figures > .k-stat { padding: 12px 10px 13px 16px; border-left: 1px solid var(--line); border-top: 0; }
+  .viz-figures > .k-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }   /* an odd count's last figure takes its whole row */
+  .viz-figures > .k-stat:nth-child(even) { border-left: 1px solid var(--line); }
   .viz-figures > .k-stat:nth-child(odd) { border-left: 0; } .viz-figures > .k-stat:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .viz-hero .dl-card, .viz-hero .dl-card:first-child { border-left: 0; } .viz-hero .dl-card + .dl-card { border-top: 1px solid var(--line); }
   .viz-made { padding: 16px; }
@@ -125,6 +137,10 @@
   .viz-made li i { grid-area: 3 / 1 / 4 / 3; width: max(var(--s), 3px); height: 8px; border-radius: 4px; }
   .viz-made-lead { grid-area: 2 / 1 / 3 / 3; }
   .viz-pick { min-height: 40px; } .viz-controls .viz-pick { min-height: 36px; }
+  /* a phone gives the boxes the whole row, under their drop-down, so nothing hangs off the screen */
+  .viz-pick-box[data-typing] { flex: 1 1 100%; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; }
+  .viz-custom, .viz-custom[data-side] { position: static; width: 100%; max-width: none; } .viz-custom, .viz-custom[data-kind="dates"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .viz-custom[data-kind="dates"] { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); max-width: 480px; }
+  .viz-custom:is([data-kind="number"], [data-kind="days"]) { grid-template-columns: minmax(0, 1fr) auto; } .viz-custom:not([data-kind="number"], [data-kind="days"]) > .btn { grid-column: 1 / -1; }
   .viz-filters-end { margin-left: 0; width: 100%; }
 }
 @media (pointer: coarse) { .viz-pick, .viz-reset { min-height: 44px; } }

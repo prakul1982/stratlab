@@ -58,7 +58,8 @@ test("R12-011: Pulse's opening line names only the sections the page shows", asy
   assert.doesNotMatch(pulseLede(null), /themes in play|companies in today's headlines/);
   const page = read("src/pages/Research.tsx");
   // R13-007 changed this on purpose: the lede also takes the day of the close once no index is live ("Last close, 9 Oct")
-  assert.match(page, /lede=\{pulseLede\(/);
+  // (updated on purpose, Release 241, the calm rule: the line is behind the (i) by the title; the chip beside it says when the prices are of)
+  assert.match(page, /info=\{pulseLede\(/);
   assert.doesNotMatch(page, /what's moving and where money is flowing/);
 });
 

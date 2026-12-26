@@ -91,7 +91,7 @@ test("company: /research/US/BRK.B moves to BRK-B and asks only for BRK-B (R13-00
 
 // ---------- R13-009: a revised day is said ----------
 test("breadth: an earlier day the latest run changed says so beside the numbers (R13-009)", async ({ page }) => {
-  const errors = await open(page, "/invest/breadth", [[/\/invest\/breadth\?/, edited((j) => ({ ...j, live: null, pending: null,
+  const errors = await open(page, "/invest/breadth?open=today", [[/\/invest\/breadth\?/, edited((j) => ({ ...j, live: null, pending: null,
     revised: [{ day: j.today?.prev_day ?? "2026-10-08", before: { adv: 337, dec: 163, unch: 1 }, after: { adv: 338, dec: 163, unch: 1 } }] }))]]);
   // one short line in the headline card, the details behind its (i) (DE-023)
   const note = page.getByTestId("breadth-revised");

@@ -10,7 +10,7 @@ type On = { market?: string; fno?: boolean | null } | null;
 /** Why these rules can't have an alert yet, in plain words; null when they can. `short` fits beside a button's name. */
 export function ruleAlertBlock(s: Rules, inst: On, group: boolean): { short: string; long: string } | null {
   if (group) return { short: "one instrument", long: "An alert watches one share, ETF or index, and this notebook tests on a group." };
-  if (!inst) return { short: "choose a market first", long: "Choose what this notebook tests on first." };
+  if (!inst) return { short: "no market yet", long: "Choose what this notebook tests on first." };
   if ((inst.market !== "IN" && inst.market !== "US") || inst.fno) return { short: "shares and indices", long: "Alerts on your rules cover Indian and US shares, ETFs and indices." };
   if (s.tf !== "1d") return { short: "needs daily candles", long: "Alerts on your rules are checked once a day, after the close, so they need daily candles." };
   if (!s.entry.length && !(s.shortEntry ?? []).length) return { short: "no rules yet", long: "Add at least one buy rule first." };

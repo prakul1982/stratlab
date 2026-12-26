@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from .. import db, leader, run_marks
+from .. import db, job_status, leader, run_marks
 from ..http_retry import real_transport
 from . import nse_archive
 from .net import BROWSER_UA, SourceError, TTLCache, RateLimit
@@ -2084,12 +2084,8 @@ class Alerts:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(IST))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("filing alerts:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("filing-alerts", lambda: self.tick(datetime.now(IST)), self.status, "filing alerts")
             time.sleep(300)
 
     def due(self, now: datetime) -> str | None:

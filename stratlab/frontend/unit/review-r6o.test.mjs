@@ -123,7 +123,7 @@ test("Rotation's chart is a group with tappable points, not an image holding but
   assert.match(read("src/components/Rotation.tsx"), /<svg width=\{W\} height=\{H\} role="group" aria-label=\{`Rotation of/);
   const css = read("src/styles.css");
   assert.match(css, /\.k-th-sort \{ min-height: 32px; display: inline-flex; align-items: center; \}/);
-  assert.match(css, /\.k-card-head a, \.k-card-head \.btn\.sm, \.inv-head-price a \{ min-height: 32px; \}/);
+  assert.match(css, /\.k-card-head a, \.k-card-head \.btn\.sm \{ min-height: 32px; \}/);   // (Release 241: the old price card, and its links, are gone)
 });
 
 test("round 39: the breadth picker lists the group the page opens on first, and the card names its group", async () => {

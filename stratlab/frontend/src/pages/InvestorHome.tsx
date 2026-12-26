@@ -57,7 +57,7 @@ export function InvestorHomePage() {
   useMarketRefresh([region], () => {
     const syms = (rows ?? []).filter((r) => !r.unknown).map((r) => r.symbol);
     void quotesInBatches((s) => researchApi.quotes(region, s), syms, () => undefined).then((got) => {
-      setRows((cur) => cur && cur.map((r) => { const q: Quote | null | undefined = got[r.symbol]; return q?.price != null ? { ...r, price: q.price, chg: q.change_pct ?? r.chg, price_at: q.at ?? r.price_at } : r; }));
+      setRows((cur) => cur && cur.map((r) => { const q: Quote | null | undefined = got[r.symbol]; return q?.price != null && !q.kept ? { ...r, price: q.price, chg: q.change_pct ?? r.chg, price_at: q.at ?? r.price_at } : r; }));
     });
   }, !!rows?.length && pro);
 

@@ -20,7 +20,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, deals, leader, memguard, sector_members, stock_pages, surveillance, us_industry
+from . import db, deals, job_status, leader, memguard, sector_members, stock_pages, surveillance, us_industry
 from .intel.screener import ROE_WORDS
 from .newsletter import job as news_job
 
@@ -1304,7 +1304,7 @@ class Indexer:
         while runs is None or runs > 0:
             start = clock()
             if leader.leading():      # another container leads: it runs this pass
-                self.run_once()
+                job_status.one_pass("screens-index", self.run_once, self.status, "screens index")      # one bad run used to end the loop for good
             # every half hour from the START of a run: a long run (hundreds of pages at night) is followed by a short rest, not a
             # full half hour on top of it (the rebuild ran about half the time, 15 Nov)
             sleep(max(self.MIN_REST, self.every - (clock() - start)))
@@ -1318,7 +1318,7 @@ class Job(news_job.Job):
     AT = ("Asia/Kolkata", 5, "09:00")
 
     def __init__(self, profile_fn, limit_fn):
-        super().__init__()
+        super().__init__("screen-notes")            # its last run is kept across a restart, for Admin's row
         self.profile_fn, self.limit_fn = profile_fn, limit_fn
 
     def start(self):

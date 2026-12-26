@@ -56,6 +56,7 @@ SMALL_SAVINGS = {
 }
 FRB_SPREAD = 0.35                  # Floating Rate Savings Bonds, 2020 (Taxable): the NSC rate plus 0.35 points, reset each half-year
 FRB_PERIOD = ("2026-07-01", "2026-12-31")
+FRB_NSC = 7.7                      # the NSC rate on the period's first day: the bond keeps it for the half-year, whatever NSC does next
 
 TAX_TEXT = {
     "eee": "Tax-free: the deposit (under 80C), the interest and the maturity",
@@ -263,8 +264,7 @@ def view(profile: dict, slab: float | None, own: bool) -> dict:
     ss = SMALL_SAVINGS
     small = [{"key": k, "name": n, "rate": rate, "how": how, "tax": tax, "c80": c80, "after_tax": after(rate, tax, t),
               "effective": effective(rate, how)} for k, n, rate, how, tax, c80 in ss["rows"]]
-    nsc = next(x["rate"] for x in small if x["key"] == "nsc")
-    frb = round(nsc + FRB_SPREAD, 2)
+    frb = round(FRB_NSC + FRB_SPREAD, 2)
     bonds = [{"key": "frb", "name": "RBI Floating Rate Savings Bonds, 2020 (Taxable)", "rate": frb, "tax": "taxable",
               "after_tax": after(frb, "taxable", t), "how": f"Paid half-yearly; NSC rate plus {FRB_SPREAD} points",
               "from": FRB_PERIOD[0], "to": FRB_PERIOD[1]}]

@@ -1,6 +1,6 @@
 import { NoBreak } from "../components/NoBreak";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { TradeHero } from "../components/TradeHero";
 import { api } from "../lib/api";
 import { vixChange, type VixQuote } from "../lib/vix";
@@ -22,10 +22,12 @@ import { ErrorState, Card, CardHead, DataTable, Disclosure, EmptyState, FigureTa
 import { addDaysIso } from "../lib/mine";
 import { TYPE_NAME, myStockRows, type ActionIn, type CalRow, type ResultIn } from "../lib/calendarRows";
 import { calHref } from "../lib/calendarShow";
-import { Panel, WatchTable } from "../components/Research";
+import { Panel, WatchTable, type WatchFile } from "../components/Research";
 import { SummaryLine, type FilingSummary } from "../components/Filings";
 import { FirstSteps } from "../components/FirstSteps";
 import { BreadthCard } from "../components/BreadthCard";
+import { InvestPicture, useInvestCompanies, useInvestPicture } from "./InvestPicture";
+import { Behind, BehindPart, CalmHead, HowMade } from "../components/viz";
 import { PromoCountdown } from "../components/PromoCountdown";
 import { Book, Calendar, Compass, Layers, Library, Pulse, Search } from "../components/Icons";
 // (from the small rows module, not the Research page: LIVE13B-004, the homes' file downloaded every Research page for this one line)
@@ -259,45 +261,45 @@ const INVEST_STRIP: Record<string, Omit<Tool, "to">> = {
 };
 
 export function InvestHome() {
-  const [region, setRegion] = useState<Region>(homeRegion);
+  // Release 241: a link can name the market (?region=), as the other Invest pages' do; changing it drops the other market's own filters
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("region")?.toUpperCase();
+  const [region, setMarket] = useState<Region>(() => (asked === "IN" || asked === "US" ? asked : homeRegion()));
+  const setRegion = (r: Region) => { setMarket(r); setParams((p) => { const n = new URLSearchParams(p); for (const k of ["u", "sec", "min", "q", "mv"]) n.delete(k); n.set("region", r); return n; }, { replace: true, preventScrollReset: true }); };
+  const st = useInvestPicture(region);
   // every card and link opens its page on the market picked here (review 5c)
   const tools: Tool[] = investStrip(region).map((t) => ({ ...INVEST_STRIP[t.key], to: t.to }));
   const { items: watching } = useWatchlist();
-  // with nothing watched in this market, or one or two stocks (VR6-011): one or two stocks make a card a third as wide as the two dated cards stacked beside it, with an empty half under it and beside the tiles: with so
-  // few they stack across the page as with none (LIVE1C-090)
-  // LIVE19B-011: three stocks too: a card of three rows ended ~150px above "Coming up" and "Results today" stacked beside it (a row is about
-  // 50px, so from four rows on the card is about their height)
-  const fewWatched = watching !== null && watching.filter((w) => w.region === region).length <= 3;
+  const mine = watching?.filter((w) => w.region === region).length ?? null;
+  const companies = useInvestCompanies(region, st), [watchCsv, setWatchCsv] = useState<WatchFile | null>(null);
   // the one Invest home: what you follow and the market around it. Looking up a company is its own page (Look up a company,
   // the menu's main button), so this page has no second search box (DD-002)
   return (
     <div className="space-home">
       {/* VR5-001: the eyebrow says something the crumb and the title do not (it was "Invest" over "Invest home") */}
-      <Head eyebrow="Invest · companies and markets" title="Invest home">
-        What your watchlist, results days and red flags say today, and the market around them. Facts, not tips. To follow a company here,{" "}
-        <Link to={`/research?region=${region}`} className="link">Look up a company</Link> you know and press Watch.
-      </Head>
-      <Top compact />
-      <div className="k-toolbar" aria-label="Market">
+      <CalmHead eyebrow="Invest · companies and markets" title="Invest home">
         <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
-      </div>
+      </CalmHead>
+      <Top compact />
+      {/* Release 241 (owner): the market in a picture first; the shortcut boxes stay under it; every list and table the page has is a closed row (the calm rule),
+          and which are open is kept on this device, so a reader who wants the watchlist every day opens it once */}
+      <InvestPicture region={region} st={st} />
       <ToolStrip label="Invest tools" tools={tools} />
-      {/* the watchlist beside the two short dated cards stacked (their heights add up to about its), then the red flags across the page,
-          each flag on one line, then breadth: two short cards side by side left one with 40% of it empty, and the red flags beside the
-          watchlist ended 100px short of it (VR1-010, VR1-011; before: DF-023, UI-FIX-1 R1/R2) */}
-      {/* VR6-011: with nothing watched in this market the watchlist is one line: beside the two dated cards it stood 225px short of them,
-          so the three stack across the page instead */}
-      <div className={fewWatched ? "space-col" : "grid2 space-panels"} data-testid="invest-watch-row">
-        <WatchPanel region={region} />
-        {fewWatched ? <><InvestComing region={region} /><ResultsToday region={region} /></> : (
-          <div className="space-col">
-            <InvestComing region={region} />
-            <ResultsToday region={region} />
-          </div>
-        )}
-      </div>
-      <RedFlags region={region} />
-      <BreadthCard region={region} />
+      <Behind page="invest" title="Your stocks, and the figures behind the picture" rows={[
+        { id: "watch", testId: "invest-watch-row", name: "Your watchlist", count: mine, what: "price, the day's change and the trend of each company you watch", csv: watchCsv, body: () => <BehindPart label="Your watchlist"><WatchPanel region={region} onCsv={setWatchCsv} /></BehindPart> },
+        { id: "coming", name: "Coming up", what: "the next dates of your own stocks, else the market's", body: () => <BehindPart label="Coming up"><InvestComing region={region} /></BehindPart> },
+        { id: "results", name: "Results today", what: "the companies that report today, and the next one", body: () => <BehindPart label="Results today"><ResultsToday region={region} /></BehindPart> },
+        { id: "flags", name: "Red flags", what: "what your stocks filed that needs a closer look", body: () => <BehindPart titled label="Red flags"><RedFlags region={region} /></BehindPart> },
+        { id: "breadth", name: "Market breadth", what: "how many stocks rose and fell, and how many are above their averages", body: () => <BehindPart label="Market breadth"><BreadthCard region={region} /></BehindPart> },
+        companies,
+        { id: "made", name: "How this page works", what: "where its figures are from, and how to follow a company", body: () => (
+          <HowMade>
+            <p>What your watchlist, results days and red flags say today, and the market around them.</p>
+            <p>The companies' moves are from the closes the Heatmap reads, the index levels and the flows from Market mood, and the days ahead from the calendars.</p>
+            <p>To follow a company here, <Link to={`/research?region=${region}`} className="link">Look up a company</Link> you know and press Watch.</p>
+          </HowMade>) },
+      ]} />
+      <p className="k-note">Facts, not tips.</p>
     </div>
   );
 }
@@ -382,10 +384,8 @@ function InvestComing({ region }: { region: Region }) {
   );
 }
 
-/** The watchlist's prices for the market picked at the top (R9R-008: the US tab left India's panels in place). */
-/** The Invest home's watchlist: every stock, a block sized to the screen and to the dated cards beside it (SCROLL BY SCREEN, site87): a
- * short list's card stretches level with the column beside it, a long one scrolls inside its card. Its CSV is in the card's "⋯" menu. */
-function WatchPanel({ region }: { region: Region }) {
+/** The Invest home's watchlist, for the market picked at the top (R9R-008): every stock, a block sized to the screen (SCROLL BY SCREEN, site87). Its CSV is on its row, once it is open and its prices are read. */
+function WatchPanel({ region, onCsv }: { region: Region; onCsv: (f: WatchFile | null) => void }) {
   const { items, failed, retry } = useWatchlist();
   const mine = (items ?? []).filter((w) => w.region === region);
   return (
@@ -396,7 +396,7 @@ function WatchPanel({ region }: { region: Region }) {
         : <PanelSkel label="Opening your watchlist" />)
         : !mine.length ? <p className="small muted">{(items ?? []).length ? `None of your watchlist is in ${REGION_NAME[region]}. Press Watch on a ${REGION_NAME[region]} company to keep it here, with live prices.` : "Press Watch on any company to keep it here, with live prices."}</p>
         // no "INDIA" over the stocks: the market is the toggle at the top of the page (VR5-owner-1)
-        : <WatchTable region={region} symbols={mine.map((w) => w.symbol)} names={Object.fromEntries(mine.map((w) => [w.symbol, w.name]))} />}
+        : <WatchTable region={region} symbols={mine.map((w) => w.symbol)} names={Object.fromEntries(mine.map((w) => [w.symbol, w.name]))} onCsv={onCsv} />}
     </Panel>
   );
 }

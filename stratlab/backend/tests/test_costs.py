@@ -27,7 +27,7 @@ def test_india_futures_stt_only_on_sell():
 def test_us_fees_only_on_sell_and_finra_is_capped():
     assert set(C.order_costs("us", "buy", 10, 100, 0)) == {"brokerage"}
     sell = C.order_costs("us", "sell", 1_000_000, 1, 0)
-    assert sell["finra"] == C.US_FINRA_CAP
+    assert sell["finra"] == C.us_finra()[1]
 
 
 def test_crypto_fee_each_side():

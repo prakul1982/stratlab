@@ -24,7 +24,7 @@ import time
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import alerts, db, leader, return_duty, run_marks, tax_due, tax_total
+from . import alerts, db, job_status, leader, return_duty, run_marks, tax_due, tax_total
 from .config import settings
 from .tax_lots import fy_label, money
 from .tax_total import round10
@@ -641,12 +641,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(ZoneInfo("UTC")))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("advance tax reminders:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("tax-reminders", lambda: self.tick(datetime.now(ZoneInfo("UTC"))), self.status, "advance tax")
             time.sleep(600)
 
     def visitors(self, run, d: dict, n: int) -> int:

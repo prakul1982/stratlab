@@ -1722,12 +1722,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():
-                    self.tick(_now())
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("ipos:", e)
+            if leader.leading():
+                job_status.one_pass("ipo", lambda: self.tick(_now()), self.status, "ipos")
             time.sleep(60)
 
     def due(self, name: str, at: str, now: datetime) -> str | None:

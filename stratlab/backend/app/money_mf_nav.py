@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-from . import db, leader
+from . import db, job_status, leader
 
 DAILY_URL = "https://www.amfiindia.com/spages/NAVAll.txt"
 # the NAV history report for one day, every scheme. DG-020: since October 2026 it answers "Object moved" to the site's
@@ -35,7 +35,7 @@ MIN_SCHEMES = 50                   # fewer in a file means it came back cut shor
 
 _lock = threading.Lock()
 _restore_lock = threading.Lock()
-_daily: dict = {"at": 0.0, "data": None, "tried": 0.0, "thread": None}
+_daily: dict = {"at": 0.0, "data": None, "tried": 0.0, "thread": None, "error": None}
 _gf: dict = {"data": None, "tried": 0.0, "one": {}}       # one: code -> when its lookup last failed
 
 CATEGORY_RX = re.compile(r"^\s*(Open Ended|Close Ended|Interval Fund)\s+Schemes?\s*\(\s*(.+?)\s*\)\s*$", re.I)
@@ -58,7 +58,7 @@ def forget():
     if t is not None:
         t.join(5)                                   # a read still running would write into the next test's copy
     with _lock:
-        _daily.update(at=0.0, data=None, tried=0.0, thread=None)
+        _daily.update(at=0.0, data=None, tried=0.0, thread=None, error=None)
         _gf.update(data=None, tried=0.0, one={})
 
 
@@ -221,10 +221,12 @@ def _refresh() -> None:
             raise ValueError("too few schemes")
     except Exception as e:
         print("daily NAV file unavailable:", type(e).__name__)
+        with _lock:
+            _daily["error"] = f"The day's NAV file couldn't be read ({type(e).__name__}); the last good one is used."
         return
     now = time.time()
     with _lock:
-        _daily.update(data={**data, "read_at": now}, at=now)
+        _daily.update(data={**data, "read_at": now}, at=now, error=None)
     try:
         db.set_setting(DAILY_KEY, _pack(data, now))
     except Exception as e:
@@ -267,16 +269,33 @@ def daily() -> dict:
         return _daily["data"] or _empty()
 
 
-def keep_fresh(every: float = 900.0) -> None:
+def keep_fresh(every: float = 900.0, also=None) -> None:
     """For a thread started with the server: the saved copy in memory right away, and the file read again whenever it is
-    older than MAX_AGE, so no visitor is the one to trigger it."""
+    older than MAX_AGE, so no visitor is the one to trigger it. `also` (now): the day's other light reads (daily_reads), after it."""
     while True:
-        try:
-            if leader.leading():      # another container leads: it runs this pass
-                daily()
-        except Exception as e:
-            print("NAV keep-fresh failed:", type(e).__name__)
+        if leader.leading():          # another container leads: it runs this pass
+            job_status.one_pass("fund-nav", daily, None, "NAV keep-fresh", private=True)
+            if also:
+                job_status.one_pass("tick:daily_reads", lambda: also(datetime.now(timezone.utc)), None, "daily reads", private=True)
         time.sleep(every)
+
+
+def status() -> dict:
+    """For Admin's row: when the NAV file was last read, how many schemes it gave, its newest day, and why the last read failed."""
+    with _lock:
+        have, at, err = _daily["data"], _daily["at"], _daily.get("error")
+    days = [d for d in ((s or {}).get("date") for s in ((have or {}).get("schemes") or {}).values()) if d]
+    return {"last_run": datetime.fromtimestamp(at, timezone.utc).isoformat(timespec="seconds") if at else None, "last_error": err,
+            "schemes": len((have or {}).get("schemes") or {}), "newest": max(days, default=None)}
+
+
+def read_now() -> None:
+    """Read the file now, whatever its age (Admin's Run now, the self-fixer)."""
+    with _lock:
+        _daily["tried"] = 0.0
+    t = _refresh_thread()
+    if t is not None:
+        t.join(120)
 
 
 def gf_navs() -> dict:

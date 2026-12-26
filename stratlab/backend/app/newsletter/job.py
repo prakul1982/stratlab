@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from .. import alerts, db, email_kit as kit, leader, newsletter_prefs, run_marks
+from .. import alerts, db, email_kit as kit, job_status, leader, newsletter_prefs, run_marks
 from ..plans import allows, plan_of
 from . import content, write
 
@@ -773,7 +773,6 @@ class Job:
     """Checks every five minutes what is due; each run is marked in the database before sending, so it runs once."""
 
     def __init__(self, status_key: str | None = None):
-        from .. import job_status
         if status_key:
             self.status_key = status_key
         self.last: dict[str, str] = {}
@@ -911,12 +910,9 @@ class Job:
                     self.check_closes(datetime.now(ZoneInfo("UTC")))
             except Exception as e:
                 print("newsletters: closes check:", str(e)[:160])
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(ZoneInfo("UTC")))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("newsletters:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass(self.job_key or self.status_key or threading.current_thread().name, lambda: self.tick(datetime.now(ZoneInfo("UTC"))),
+                                    self.status, "newsletters" if type(self) is Job else None)
             try:
                 if leader.leading():
                     self.check_late(datetime.now(ZoneInfo("UTC")))
@@ -997,6 +993,7 @@ class Job:
 
     # the key Admin keeps this job's status under across restarts (job_status); None: not kept
     status_key: str | None = None
+    job_key: str | None = None               # how its passes are counted (job_status.one_pass) when that isn't its status key
 
     def mark(self, name: str, day: date):
         self.last[name] = day.isoformat()
@@ -1012,7 +1009,6 @@ class Job:
 
     def keep(self):
         if self.status_key:
-            from .. import job_status
             job_status.keep(self.status_key, self)           # Admin shows its last run after a restart too
 
     def begin(self, name: str, day: date):
