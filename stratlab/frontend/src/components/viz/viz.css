@@ -1,6 +1,7 @@
 /* The shared pictures (Release 241): the page's own colours, one text size, no figure under 12.5px. */
 .viz-headline { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s4); flex-wrap: wrap; }
-.viz-headline h3 { margin: 0; font-size: var(--t-body); font-weight: 600; line-height: 1.4; }
+.viz-headline h2, .viz-headline h3 { margin: 0; font-family: var(--sans); letter-spacing: 0; font-size: var(--t-body); font-weight: 600; line-height: 1.4; }
+.viz-count-of { margin-left: 10px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .viz-year, .viz-swarm { position: relative; min-width: 0; touch-action: pan-y; }
 .viz-year > svg, .viz-swarm > svg { display: block; position: absolute; inset: 0; overflow: visible; }
 .viz-year text, .viz-swarm text { fill: var(--muted); font: 400 12.5px var(--sans); }
@@ -34,9 +35,10 @@
 .viz-figures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .viz-figures[data-n="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); } .viz-figures[data-n="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .viz-figures[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } .viz-figures[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.viz-figures > .k-stat { gap: 4px; padding: 15px 10px 16px 18px; border-left: 1px solid var(--line); min-width: 0; }
+/* the figures of one row stand on one line, also when a label above one of them takes two lines (UI check R5, R16) */
+.viz-figures > .k-stat { display: grid; grid-template-rows: subgrid; grid-row: span 3; align-content: start; row-gap: 4px; padding: 15px 10px 16px 18px; border-left: 1px solid var(--line); min-width: 0; }
 .viz-figures > .k-stat:first-child { border-left: 0; }
-.viz-figures .k-stat-k { font-size: 13.5px; color: var(--muted); text-transform: none; letter-spacing: 0; font-family: var(--sans); }
+.viz-figures .k-stat-k { align-self: end; font-size: 13.5px; color: var(--muted); text-transform: none; letter-spacing: 0; font-family: var(--sans); }
 .viz-figures .k-stat-v { font-size: 19px; line-height: 1.3; font-weight: 600; }
 .viz-figures .k-stat-d { font-size: 13px; line-height: 1.35; color: var(--muted); font-weight: 400; }
 
@@ -122,6 +124,8 @@
   .viz-hero-foot { display: grid; gap: 7px; } .viz-hero-foot > span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .viz-hero-foot > span > .viz-key-dash { display: none; }
   .viz-figures, .viz-figures[data-n] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .viz-figures > .k-stat { padding: 12px 10px 13px 16px; border-left: 1px solid var(--line); border-top: 0; }
+  .viz-figures > .k-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }   /* an odd count's last figure takes its whole row */
+  .viz-figures > .k-stat:nth-child(even) { border-left: 1px solid var(--line); }
   .viz-figures > .k-stat:nth-child(odd) { border-left: 0; } .viz-figures > .k-stat:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .viz-hero .dl-card, .viz-hero .dl-card:first-child { border-left: 0; } .viz-hero .dl-card + .dl-card { border-top: 1px solid var(--line); }
   .viz-made { padding: 16px; }

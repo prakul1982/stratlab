@@ -12,7 +12,7 @@ const CUSTOM = "custom";
 export function Pick({ label, value, options, onChange, fallback, testId, disabled, custom }: { label: string; value: string; options: PickOption[]; onChange: (v: string) => void;
   /** the default's value: anything else is marked as changed */ fallback?: string; testId?: string; /** the plan or the page doesn't offer it now */ disabled?: boolean; custom?: CustomSpec }) {
   const [typing, setTyping] = useState(false), select = useRef<HTMLSelectElement>(null);
-  const own = custom && parseCustom(value) ? { value, label: customLabel(value, custom.unit ?? (custom.kind === "days" ? "days" : "")) } : null;
+  const kind = parseCustom(value)?.kind, own = kind && (!custom || kind === (custom.kind === "days" ? "number" : custom.kind)) ? { value, label: customLabel(value, custom?.unit ?? (custom?.kind === "days" ? "days" : "")) } : null;   // without `custom` (the days held aren't read yet) a value typed before still says itself
   const now = own ?? options.find((o) => o.value === value) ?? options[0];
   const groups = [...new Set(options.map((o) => o.group ?? ""))];
   const opt = (o: PickOption) => <option key={o.value} value={o.value}>{o.label}</option>;
@@ -88,4 +88,9 @@ export function FilterBar({ label = "Filters", children, count, changed = 0, onR
 /** A picture's own small controls (what places, sizes and colours its marks), at the end of its title's line. */
 export function ViewControls({ children, label = "How the picture is drawn" }: { children: ReactNode; label?: string }) {
   return <div className="viz-controls" role="group" aria-label={label}>{children}</div>;
+}
+
+/** The day in one sentence under a page's title, from its own figures. Its place is held while they load, so nothing under it moves. */
+export function Lead({ children, testId }: { children: ReactNode; testId?: string }) {
+  return <p className="viz-lead" data-testid={testId}>{children}</p>;
 }

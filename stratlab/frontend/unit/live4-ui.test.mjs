@@ -113,7 +113,7 @@ test("LIVE4-006: a group phrase is not a company in the headlines table; the mai
   assert.match(mood, /rows=\{companyRows\(ai\.hot\)\}/);
   assert.match(mood, /const under = !!story && sparseNotes\(marked, sorted\.length\);/);
   assert.match(mood, /\.\.\.\(story && !under \? \[\{ key: "s", header: "Main story"/);
-  assert.match(read("src/pages/Research.tsx"), /<FlowsTable f=\{mood\.flows\} source=\{ai\?\.flows_source\} \/>/);
+  assert.match(read("src/pages/Research.tsx"), /<FlowsTable f=\{mood\.flows!\} source=\{ai\?\.flows_source\} \/>/);
 });
 
 test("LIVE4-005 / 007: the live count's time in its header; the read time with its zone; a closed session's columns are its day", async () => {

@@ -57,8 +57,9 @@ test("VR1-010, VR1-011, VR1-012, VR1-013, VR1-014: Invest home's panels, tiles, 
   const homes = read("src/pages/SpaceHomes.tsx");
   const inv = homes.slice(homes.indexOf("export function InvestHome"), homes.indexOf("/** The next few market events"));
   // (changed on purpose, inv96: Invest's Coming up is InvestComing, the person's own stocks' dates; the same place and stacking)
-  assert.match(inv, /<WatchPanel region=\{region\} \/>\s*\{fewWatched \? <><InvestComing region=\{region\} \/><ResultsToday region=\{region\} \/><\/> : \(\s*<div className="space-col">\s*<InvestComing region=\{region\} \/>\s*<ResultsToday region=\{region\} \/>\s*<\/div>\s*\)\}/);   // (VR6-011: stacked when nothing is watched)
-  assert.match(inv, /<\/div>\s*<RedFlags region=\{region\} \/>/);
+  // (updated on purpose, Release 241, the owner's calm rule: each is a closed row of one card, in the same order, so no pair can stand uneven)
+  const ids = [...inv.matchAll(/\{ id: "(watch|coming|results|flags|breadth|made)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["watch", "coming", "results", "flags", "breadth", "made"]);
   assert.doesNotMatch(inv, /space-panels even/);
   assert.doesNotMatch(css, /\.space-panels \.inv-tiles \{ align-items: start; \}/);   // VR2-002: the tiles of a row are as tall as each other
   assert.match(css, /\.space-home \.k-card-head:has\(> \.k-card-actions > a\.link:only-child\) \{ flex-wrap: nowrap;/);

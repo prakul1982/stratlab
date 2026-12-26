@@ -298,7 +298,7 @@ test("admin: the whole-market audit starts, pauses, resets, re-checks one compan
 });
 
 test("market breadth: today's numbers, small charts, sectors, groups and ranges; facts only, no provider names", async ({ page }, info) => {
-  const errors = await open(page, "/invest/breadth", "Rose / fell");
+  const errors = await open(page, "/invest/breadth?open=today,charts,sectors,recent", "Rose / fell");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   const today = page.getByTestId("breadth-today");
   // MOOD-1: the figures are one table: a measure, its day, the day before, the change (with ▲/▼ and a sign)
   await expect(today.getByRole("rowheader", { name: /Above 50-day average/ })).toBeVisible();
@@ -306,17 +306,9 @@ test("market breadth: today's numbers, small charts, sectors, groups and ranges;
   await expect(today.locator(".k-delta").first()).toContainText(/[▲▼]/);
   const charts = page.getByTestId("breadth-charts");
   await expect(charts.getByRole("heading", { name: "Advance/decline line" })).toBeVisible();
-  // (updated on purpose, Release 66 LIVE10A-027: on a phone the later measures, the sectors table and the last 20 days fold under their
-  // headings, so the page is 6,572 px, not 17,486; opened here, the same charts and tables are all there)
-  if (info.project.name === "phone") {
-    for (const id of ["breadth-more", "breadth-sectors-fold", "breadth-recent-fold"]) {
-      const btn = page.getByTestId(id).locator(".k-foldcard-btn").first();
-      if ((await btn.getAttribute("aria-expanded")) !== "true") await btn.click();
-    }
-  }
+  // (changed on purpose, Release 241: the phone's own folds of these went into the one card of closed rows, on every screen; the same charts and tables are all there)
   for (const name of ["Share above averages" /* (updated on purpose, LIVE9A-016) */, "New 52-week highs and lows", "McClellan oscillator", "Stocks up 4% or more and down 4% or more, each day",
-    // (a phone's sectors fold is titled on one line: "Sectors above the 50-day average", with its count)
-    info.project.name === "phone" ? /^Sectors above the 50-day average/ : "Sectors: share above the 50-day average", "Breadth thrust measure", "TRIN"]) await expect(charts.getByRole("heading", { name })).toBeVisible();
+    "Breadth thrust measure", "TRIN"]) await expect(charts.getByRole("heading", { name })).toBeVisible();
   // the index is its own small chart: no chart has a second scale
   await expect(charts.getByRole("heading", { name: /^NIFTY 500/ })).toBeVisible();
   expect(await charts.locator("svg[role=img]").count()).toBeGreaterThanOrEqual(9);
@@ -328,13 +320,14 @@ test("market breadth: today's numbers, small charts, sectors, groups and ranges;
   await expect(page.getByRole("note")).toContainText("39-day");
   // the sector table and the counts behind the charts
   await expect(page.getByRole("table", { name: /Share of each sector/ }).locator("tbody tr").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "The last 20 trading days" })).toBeVisible();
+  await expect(page.getByTestId("breadth-sectors")).toContainText("Sectors: share above the 50-day average");
+  await expect(page.getByTestId("breadth-recent")).toContainText("The last 20 trading days");
   // a hover shows the day's numbers on the bars
   await charts.locator("svg[aria-label^='New 52-week highs']").hover();
   await expect(page.locator(".chart-tip")).toContainText("new highs");
-  // an alert on the share above the 50-day average, from the bell on its row: added (the row then says the level), listed, deleted
+  // an alert on the share above the 50-day average, from the button at the title's right (Release 241: it was a bell in the table): added (the row then says the level), listed, deleted
   const level = info.project.name === "phone" ? "45" : "55";            // the two projects share one account
-  await today.getByTestId("breadth-alert-open").click();
+  await page.locator(".calm-actions").getByTestId("breadth-alert-open").click();
   const box = page.getByRole("dialog", { name: "Alert on the share above the 50-day average" });
   await box.getByLabel(/crosses$/).fill(level);
   await box.getByRole("button", { name: "Add alert" }).click();
@@ -346,12 +339,12 @@ test("market breadth: today's numbers, small charts, sectors, groups and ranges;
   if (info.project.name === "phone") await touchable(page);
 
   // a shorter range, then another group (the US), keep the page whole
-  const ranges = page.getByRole("group", { name: "History charts' range" });
+  const range = page.getByTestId("bx-range");          // (Release 241: a drop-down, ending with "Custom…"; it was a row of chips)
   const ticks = () => charts.locator(".ch").first().locator("svg.ch-svg text.ch-tick").allTextContents();
   const before = (await ticks()).join("|");
-  await ranges.getByRole("button", { name: "3M" }).click();
-  await expect.poll(async () => (await ticks()).join("|"), "the 3M button redraws the charts").not.toBe(before);
-  await expect(ranges.getByRole("button", { name: "3M" })).toHaveAttribute("aria-pressed", "true");
+  await range.selectOption({ label: "3 months" });
+  await expect.poll(async () => (await ticks()).join("|"), "3 months redraws the charts").not.toBe(before);
+  await expect(page.getByTestId("filter-chips")).toContainText("3 months");
   await page.getByLabel("Group of stocks").selectOption("us_large");
   await expect(charts.getByRole("heading", { name: /^SPY \(an S&P 500 fund\)/ })).toBeVisible();
   const text = await page.locator("main").innerText();
@@ -364,21 +357,21 @@ test("market breadth: today's numbers, small charts, sectors, groups and ranges;
   await page.goto("/research/rotation");
   await tab(page, info.project.name === "phone", "Market today", "Breadth");
   await expect(page).toHaveURL(/\/invest\/breadth/);
-  await page.goto("/invest");
+  await page.goto("/invest?open=breadth");
   await expect(page.getByTestId("breadth-card")).toContainText("Above 50-day average");
 });
 
 test("market breadth on the Free plan: today's numbers, and the charts behind Basic", async ({ page }) => {
   // as the server answers a Free account once payments are live (the fake world has every feature open)
-  await page.route("**/invest/breadth?*", async (r) => {
+  await page.route(/\/invest\/breadth\?(?!open=)/, async (r) => {          // (the figures, not the page, whose own link has open= now)
     const res = await r.fetch();
     const body = await res.json();
     await r.fulfill({ response: res, json: { ...body, locked: true, history: null, sectors: null, thrusts: null } });
   });
-  const errors = await open(page, "/invest/breadth", "Rose / fell", sessionAs("free-token", "u-free", "free@example.com"));
+  const errors = await open(page, "/invest/breadth?open=today", "Rose / fell", sessionAs("free-token", "u-free", "free@example.com"));
   await expect(page.getByTestId("breadth-locked")).toContainText("on the Basic plan");
   await expect(page.getByTestId("breadth-charts")).toHaveCount(0);
-  await expect(page.getByRole("group", { name: "History charts' range" })).toHaveCount(0);
+  await expect(page.getByLabel("History charts' range")).toHaveCount(0);
   await sane(page, errors);
 });
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 import re
+from bisect import bisect_right
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -672,14 +673,21 @@ def session_of(levels: list[dict], name: str) -> str | None:
 
 
 # ---------- the data, read ----------
-def _closes_of(candles: list[dict], today: str) -> list[float]:
-    """Completed sessions' closes from daily candles: the one dated today (still forming, or today's) is left out."""
+def _dated_of(candles: list[dict], today: str) -> list[tuple[str, float]]:
+    """Completed sessions and their closes from daily candles: the one dated today (still forming, or today's) is left out."""
     out = []
     for c in candles or []:
         t, px = str(c.get("t") or "")[:10], num(c.get("c"))
         if px and t and t < today:
-            out.append(px)
+            out.append((t, px))
     return out
+
+
+def move_between(rows: list[tuple[str, float]], start: str, end: str) -> float | None:
+    """The change in percent from the last close on or before `start` to the last on or before `end`; None without one, or when both are one day."""
+    days = [d for d, _ in rows]
+    a, b = bisect_right(days, start) - 1, bisect_right(days, end) - 1
+    return round((rows[b][1] / rows[a][1] - 1) * 100, 2) if 0 <= a < b else None
 
 
 def coming_from(region: str, today: date, now: datetime | None = None) -> date:
@@ -708,6 +716,7 @@ class Mood:
         self.hub = hub
         self.payloads = Snapshot(FRESH_OPEN, give_up=40)
         self.closes = Snapshot(CLOSES_FRESH, give_up=60)
+        self.dated: dict[tuple[str, str], list[tuple[str, float]]] = {}       # (region, symbol) -> the same closes with their days, for a reader's own dates
         self._kept_at: dict[str, float] = {}       # region -> when its payload was last written to the database
         self._seeded: set[str] = set()
 
@@ -811,8 +820,10 @@ class Mood:
 
     def _daily(self, region: str, symbol: str, today: str) -> list[float]:
         try:
-            return _closes_of(self.hub.chart(region, symbol, "3m", "1d").get("candles"), today)
+            rows = self.dated[(region, symbol)] = _dated_of(self.hub.chart(region, symbol, "3m", "1d").get("candles"), today)
+            return [px for _, px in rows]
         except Exception:
+            self.dated.setdefault((region, symbol), [])
             return []
 
     def _closes_for(self, region: str, names: list[str], today: str, tag: str) -> dict[str, list[float]]:
@@ -850,6 +861,40 @@ class Mood:
             return {n: got.get(f"NSE:{n}") or {} for n in names}
         got = self._quotes("US", names)
         return {US_NAMES.get(s, s): got.get(s) or {} for s in names}
+
+    def _sector_days(self, region: str, read: bool = False) -> dict[str, list[tuple[str, float]]]:
+        """Each sector index's closes with their days, from the read its week and month are worked out from; `read`: read them when this process
+        hasn't yet (after a restart the page's figures come from the database), the same once-a-day read."""
+        from .company import market_today
+        names = self.sector_names(region)
+        if read and not any((region, n) in self.dated for n in names):
+            self.closes.drop((region, "sectors", market_today(region)))
+            self._closes_for(region, names, market_today(region), "sectors")
+        return {n: rows for n in names if (rows := self.dated.get((region, n)))}
+
+    def sectors_held(self, region: str) -> list[str] | None:
+        """The first and last day every sector index has a close for: what a reader may type as their own dates."""
+        got = self._sector_days(region)
+        ends = (max(r[0][0] for r in got.values()), min(r[-1][0] for r in got.values())) if got else ("", "")
+        return list(ends) if ends[0] < ends[1] else None
+
+    def sectors_over(self, region: str, start: str, end: str) -> dict:
+        """Every sector index's move between two days the reader typed (Release 241, "Custom…"): {"from", "to", "sectors": {name: percent}}, from the
+        closes its week and month stand on. ValueError in plain words for days that aren't held."""
+        from ..dividends import day_words
+        from ..rotation import US_NAMES
+        got = self._sector_days(region, read=True)
+        held = self.sectors_held(region)
+        if not held:
+            raise ValueError("The sector indices' past days couldn't be read just now. The fixed periods work.")
+        if start < held[0]:
+            raise ValueError(f"The days held start on {day_words(held[0])}: give that day or a later one.")
+        if end > held[1]:
+            raise ValueError(f"The newest day held is {day_words(held[1])}: give that day or an earlier one.")
+        moves = {(US_NAMES.get(n, n) if region == "US" else n): c for n, rows in got.items() if (c := move_between(rows, start, end)) is not None}
+        if not moves:
+            raise ValueError("There was no trading day between those two days: give two days further apart.")
+        return {"from": start, "to": end, "sectors": moves}
 
     def sector_moves(self, region: str) -> dict | None:
         """The sector indices' day, as the table has it ({"up", "down", "unchanged", "of", "rows"} with change_pct and name):
@@ -893,7 +938,8 @@ class Mood:
                 moves[key] = got
         closes = self._closes_for(region, names, today, "sectors")
         closes = {US_NAMES.get(n, n): v for n, v in closes.items()} if region == "US" else closes      # the table is keyed by the sector's name
-        return sector_table(now, closes, moves, self._label(region)), quotes
+        tab = sector_table(now, closes, moves, self._label(region))
+        return tab and {**tab, "held": self.sectors_held(region)}, quotes
 
     def _names(self, region: str) -> dict[str, str]:
         try:

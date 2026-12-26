@@ -46,11 +46,11 @@ async function sane(page: Page, errors: string[]) {
 test("market breadth: live while the market is open, and what it says when live prices are missing", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   await page.addInitScript(() => localStorage.setItem("stratlab.breadth", JSON.stringify({ group: "nifty500", range: "1y" })));
-  const errors = await open(page, "/invest/breadth", "Today, live as of", phone ? 295 : 298);
-  const live = page.getByTestId("breadth-live");
+  const errors = await open(page, "/invest/breadth?open=live,today", "Today, live as of", phone ? 295 : 298);
+  const live = page.getByTestId("breadth-live");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   // the card is "live as of" the demo's last quarter hour: the points run up to the market's last trade, never past it
   // (tests/test_demo_world.py checks that against the clock), so any quarter hour of a session is right whenever this runs
-  const heading = live.getByRole("heading", { name: /^Today, live as of \d\d:\d\d$/ });
+  const heading = live.getByText(/^Today, live as of \d\d:\d\d$/).first();
   await expect(heading).toBeVisible();
   const liveAt = (await heading.innerText()).match(/(\d\d):(\d\d)$/)!;
   const liveTime = `${liveAt[1]}:${liveAt[2]}`;
@@ -67,7 +67,7 @@ test("market breadth: live while the market is open, and what it says when live 
   // today's comes ("Latest close 15 Oct · today's count comes after …"), and after the close until that count it says when
   // it is due ("Latest: 22 Oct · 23 Oct due about 18:30 IST"; CI ran at 15:40 IST and failed without it), so any wording,
   // whenever this runs
-  await expect(page.getByTestId("breadth-today").getByRole("heading", { name: /^(Last close · |Latest close |Latest: |Previous session · )/ })).toBeVisible();
+  await expect(page.getByTestId("breadth-today").getByText(/^(Last close · |Latest close |Latest: |Previous session · )/).first()).toBeVisible();
   // the Table switch has the same numbers
   await live.getByRole("button", { name: "Table" }).first().click();
   await expect(live.getByRole("table", { name: "Rose and fell through the day" }).locator("tbody tr")).toHaveCount(points);

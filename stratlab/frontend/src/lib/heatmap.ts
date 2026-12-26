@@ -14,6 +14,7 @@ export type HeatView = {
   pending: boolean; min_cap: number | null; tiles: Tile[]; members: number; with_prices: number; matching: number; shown: number;
   /** a theme's companies with no closes drawn grey at their stored last price (LIVE6-005); absent from older answers */
   price_only?: number;
+  /** Release 241: the first and last day whose closes are held, for a period the reader types; absent before the server kept them */ held?: string[] | null;
 } & DayOf;
 
 /** LIVE13A-012/-029: when the figures are of. `live`: the tiles are brought to the live round's prices of a later day than `as_of` (in

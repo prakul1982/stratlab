@@ -27,9 +27,6 @@ test("MOOD-1: figures are written one way: a true minus, grouped the Indian way,
 
 test("MOOD-1: two tables sit side by side only when they have as many rows; the movers are one list by points", async () => {
   const m = await import("../src/lib/pulseMood.ts");
-  assert.equal(m.pairable(6, 6), true);
-  assert.equal(m.pairable(6, 5), false);
-  assert.equal(m.pairable(0, 0), false);
   const rows = m.moverRows({ index: "NIFTY 50", of: 50, note: "", adding: [{ symbol: "A", change_pct: 1, points: 40 }, { symbol: "C", change_pct: 1, points: 10 }], taking: [{ symbol: "B", change_pct: -2, points: -30 }] });
   assert.deepEqual(rows.map((r) => r.symbol), ["A", "C", "B"]);
   assert.equal(m.movedBy([{ symbol: "X", name: "ICICI Bank", change_pct: 1.05 }, { symbol: "H", change_pct: -1.19 }], (v) => `${v}%`), "ICICI Bank 1.05%, H -1.19%");
@@ -51,7 +48,8 @@ test("MOOD-1: every block of the pulse that shows figures is a table; prose stay
     assert.ok(t.includes(`label="${label}`) || t.includes(`label={\`${label}`) || t.includes(label), label);
   }
   assert.doesNotMatch(p, /className="inv-themes"|className="inv-rows"/);          // the tiles and rows lists of the old page
-  assert.match(t, /export function Pair[\s\S]*pairable\(nl, nr\)/);
+  // Release 241, the calm rule: each table is a closed row of one card, so no two stand side by side and the rule that paired them is gone
+  assert.match(p, /<Behind page="mood" rows=\{\[/);
   assert.doesNotMatch(t, /and \d+ more|\.\.\. and/);                              // no "and N more" truncation
 });
 
@@ -90,7 +88,8 @@ test("MOOD-1: the alert is a bell on the 50-day row, not a card; it says the lev
   assert.doesNotMatch(page, /function AlertBox|<AlertBox|Alert on the share above the 50-day average" \/>/);
   // (updated on purpose, LIVE9A-016: the bell sits in the table card's head, not inside the 50-day row, which it made taller)
   // (updated on purpose, fix13 LIVE11A-024: the card head carries the alert and the CSV button together)
-  assert.match(page, /\{!locked && <BreadthAlertButton group=\{group\} \/>\}/);
+  // (updated on purpose, Release 241, the owner's calm rule: one alert button, at the right end of the page's title)
+  assert.match(page, /\{data\?\.today && !data\.locked && <BreadthAlertButton group=\{data\.group\} \/>\}/);
   assert.match(a, /here\.length \? `Alert at \$\{here\.map\(\(a\) => `\$\{a\.level\}%`\)\.join\(", "\)\}` : "Alert me"/);
   assert.match(a, /breadthApi\.addAlert\(group\.id, n\)/);                           // the same alert as before: the same API
   assert.match(a, /<Dialog title="Alert on the share above the 50-day average"/);
@@ -113,5 +112,5 @@ test("MOOD-1: the rotation's four run-on sentences are a table of every one, wit
   assert.match(s, /\{ w1: "1W, pts", m1: "1M, pts", m3: "3M, pts" \}/);           // LIVE5-008: a gap over the benchmark, in points
   assert.match(s, /sort=\{\{ key: sort\?\.key \?\? "", desc: sort\?\.desc \?\? false, onSort \}\}/);
   // the chart (the map) comes first, the table below it (owner, 31 Oct: "the map should be up")
-  assert.ok(s.indexOf("<ChartFrame title={`${out.name} vs ${out.benchmark}`}") < s.indexOf('testId="rot-table"'));
+  assert.ok(s.indexOf("<ChartFrame title={`${out.name} vs ${out.benchmark}`}") < s.indexOf('testId: "rot-table"'));
 });

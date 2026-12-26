@@ -5,7 +5,7 @@ import json
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
@@ -812,6 +812,23 @@ def pulse_mood(region: str = "IN", profile=Depends(current_profile)):
     if got is None:
         return ok({"pending": True})
     return ok({**got, "read_at": datetime.fromtimestamp(at, timezone.utc).isoformat(timespec="seconds") if at else None})
+
+
+@router.get("/pulse/sectors")
+def pulse_sectors(region: str = "IN", start: str = "", end: str = "", profile=Depends(current_profile)):
+    """Every sector index's move between two days the reader typed (Release 241, "Custom…" on Market mood's sectors), from the daily closes the
+    page's week and month are worked out from."""
+    r = region_of(region)
+    try:
+        a, b = date.fromisoformat(start).isoformat(), date.fromisoformat(end).isoformat()
+    except ValueError:
+        err(400, "bad_days", "Give two days, the first and the last.")
+    if a >= b:
+        err(400, "bad_days", "The first day has to be before the last one.")
+    try:
+        return ok(source_call(lambda: mood_hub().sectors_over(r, a, b)))
+    except ValueError as e:
+        err(400, "not_held", str(e))
 
 
 def _levels_now(r: str, wait: float):

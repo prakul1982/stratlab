@@ -16,7 +16,7 @@ from .config import settings
 
 # app_settings keys that hold market-wide data: big, shared by every user, and rebuilt by the server's own jobs
 MARKET_PREFIXES = (
-    "audit:", "deep:", "breadth:hist:", "breadth:sectors:", "breadth:members:", "corpact:cal:", "corpact:hist:",
+    "audit:", "deep:", "breadth:hist:", "closes:", "breadth:sectors:", "breadth:members:", "corpact:cal:", "corpact:hist:",
     "deals:", "results:cal:", "results:past:", "results:mv:", "surv:", "screens:index:", "screens:known:", "fmv2018:", "fxhist:", "mfnav:", "isin:",
     "scanres:", "redflags:", "pos:", "holidays-auto:", "mfter:", "closeauc:", "vix:", "mktevents:cal:", "shp:", "bizupd:", "fnostk:", "slb:", "mtf:", "optbt:", "rates:", "ipo:rows:", "ipo:history:", "ipo:state", "ipo:sum:", "ipo:facts:", "ipo:ran:", "ipo:try:", "ipo:ai:",
     "cres:",            # the shared store of results worked out once for everyone (computed.py: AI reads, the theme library)

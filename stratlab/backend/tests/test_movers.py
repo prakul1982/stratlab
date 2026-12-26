@@ -137,6 +137,25 @@ def test_the_smallest_market_value_and_the_top_rows(w, monkeypatch):
     assert [r["s"] for r in v["lists"]["traded"]["rows"]] == ["BBB"] and v["lists"]["traded"]["total"] == 4
 
 
+def test_every_company_of_the_group_comes_for_the_picture_when_asked_and_free_has_no_52_week_figures(w):
+    marks = {"AAA": [DAY, 100.0, 60.0, 1, 0], "BBB": [DAY, 60.0, 40.0, 0, 0], "CCC": [DAY, 300.0, 200.0, 0, 1],
+             "DDD": ["2026-10-20", 20.0, 10.0, 0, 1], "EEE": [DAY, 40.0, 25.0, 0, 0]}
+    store(five(), marks)
+    c = w["client"]
+    assert "every" not in c.get("/invest/movers?market=IN", headers=headers("basic-token")).json()
+    v = c.get("/invest/movers?market=IN&every=1&min_cap=99999", headers=headers("basic-token")).json()
+    e = v["every"]
+    rows = [dict(zip(e["cols"], r)) for r in e["rows"]]
+    assert e["cols"] == list(movers.EVERY) and [r["s"] for r in rows] == ["AAA", "BBB", "CCC", "EEE"]      # DDD didn't trade that day
+    assert rows[0] == {"s": "AAA", "n": "AAA Ltd", "sec": "Energy", "cap": 1000.0, "px": 100.0, "r1d": 8.0, "r1w": 0.0, "r1m": 0.0, "r3m": 0.0, "rytd": 0.0,
+                       "r1y": 0.0, "vol": 5000.0, "avg": 1000.0, "tv": 500000, "hi": 100.0, "lo": 60.0, "nh": 1, "nl": 0}
+    assert v["matching"] == 0                                # the lists keep the smallest market value asked for; the picture's rows are the whole group
+    free = c.get("/invest/movers?market=IN&every=1&universe=nifty50", headers=headers("free-token")).json()
+    assert free["locked"] and free["universe"] == "nifty500" and len(free["every"]["rows"]) == 4
+    assert not {"hi", "lo", "nh", "nl"} & set(free["every"]["cols"]) and all(len(r) == len(free["every"]["cols"]) for r in free["every"]["rows"])
+    assert "hi" in c.get("/invest/movers?market=IN&every=1", headers=headers("basic-token")).json()["every"]["cols"]      # the shared answer untouched
+
+
 def test_before_the_first_run_the_page_says_pending_and_every_group_is_offered(w):
     v = w["client"].get("/invest/movers?market=US", headers=headers("basic-token")).json()
     assert v["pending"] is True and v["universe"] == "sp500" and v["as_of"] is None

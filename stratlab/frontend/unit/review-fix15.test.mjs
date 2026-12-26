@@ -35,19 +35,22 @@ test("LIVE12A-008: the Usual move column goes when no row has a usual move (a 's
 
 test("LIVE12A-005: Movers on a phone: the Stocks field is drawn while the lists load, the loading card holds the list's place, the CSV is in the card's head, and a symbol never runs into its name", () => {
   const s = read("src/pages/MoversPage.tsx");
-  assert.match(s, /\{\(!view \|\| view\.universes\.length > 0\) && \(/);
-  assert.match(s, /<Select id=\{id\} value="" disabled onChange=\{\(\) => undefined\} options=\{\[\{ value: "", label: "Reading…" \}\]\} \/>/);
+  // (updated on purpose, Release 241: every filter is drawn, off, while the first read is out, the Stocks one naming the index it opens with)
+  assert.match(s, /const off = locked \|\| !view;/);
+  assert.match(s, /<Pick label="Stocks" [^\n]* disabled=\{off\} [^\n]*label: region === "IN" \? "NIFTY 500" : "S&P 500" \}\]\} \/>/);
   assert.match(s, /<Card className="mv-wait"><Working label="Reading the market's closes" \/><\/Card>/);
-  assert.match(read("src/pages/movers.css"), /\.mv-wait \{ min-height: 520px; \}/);
-  assert.match(s, /actions=\{!locked && rows\.length > 0 \? <CsvButton name=\{`movers \$\{name\} \$\{meta\.label\}`\}/);
+  // (updated on purpose, Release 241: the list is a closed row, so what waits is its opened row and the picture holds the page's height)
+  assert.match(read("src/pages/movers.css"), /\.mv-wait \{ min-height: 180px; \}/);
+  // (updated on purpose, Release 241, the owner's calm rule: the CSV is on the table's own row)
+  assert.match(s, /csv: locked \? null : \{ name: `movers \$\{name\} \$\{meta\.label\}`/);
   assert.doesNotMatch(s, /<DataTable csv=/);
   assert.match(read("src/styles.css"), /\.k-table td a, \.k-table th a, \.k-cal-ev a \{ column-gap: 0\.3em; \}/);
 });
 
 test("LIVE12A-011: Breadth's live card has its CSV in the card's head beside the Live tag, never alone on a row", () => {
   const s = read("src/pages/BreadthPage.tsx");
-  assert.match(s, /data-testid="breadth-live-tools"/);
-  assert.match(s, /\{rows\.length > 0 && <CsvButton name="breadth today" label=\{liveLabel\} columns=\{cols\} rows=\{rows\} \/>\}/);
+  // (updated on purpose, Release 241, the owner's calm rule: the CSV is on the table's own row)
+  assert.match(s, /csv: \{ name: "breadth today", label: liveLabel, columns: cols, rows \}/);
   assert.doesNotMatch(s, /<DataTable csv="breadth today"/);
 });
 
