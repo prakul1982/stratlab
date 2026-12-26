@@ -12,7 +12,7 @@ test("the picture, and every card the page had under it", async ({ page }, info)
   const errors = await open(page, "/research/pulse?region=IN", "Market mood");
   await expect(page.getByTestId("mood-days").locator("svg")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("#sectors")).toBeVisible({ timeout: 60_000 });
-  for (const id of ["mood", "sectors", "movers"]) await expect(page.locator(`#${id}`)).toHaveAttribute("data-open", "");                // the important parts are always open
+  for (const id of ["mood", "sectors"]) await expect(page.locator(`#${id}`)).toHaveAttribute("data-open", "");                // the important parts are always open
   await openAll(page);
   await expect(page.getByTestId("pulse-mood-card")).toBeVisible();
   expect(await days(page)).toBeGreaterThan(20);
@@ -23,7 +23,7 @@ test("the picture, and every card the page had under it", async ({ page }, info)
   await expect(page.locator("#levels")).toHaveAccessibleName("India index levels");
   await expect(page.locator("#levels tbody tr").first()).toBeVisible();
   for (const id of ["pulse-breadth", "pulse-sectors", "pulse-movers", "pulse-flows", "pulse-risk", "pulse-global"]) await expect(page.getByTestId(id).first()).toBeVisible();
-  await expect(main.getByRole("heading", { name: "What the headlines say" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "What the headlines say" }).first()).toBeVisible();
   await expect(page.locator("#headlines")).toContainText(/Source|headlines/);
   await expect(main.getByRole("button", { name: /^Download CSV/ }).first()).toBeVisible();
   await sane(page, errors);

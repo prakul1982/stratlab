@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { open, sane, sessionAs, screenList } from "./pages-kit";
+import { openAll } from "./calm-kit";
 
 // feat207cmp: two to four companies of one market side by side (/research/compare/deck), each from its own company-engine model in the
 // fake world: a bank trio, an energy-and-consumer pair and four IT companies (the fake world stores no SEC filings, so a US pair is said
@@ -21,7 +22,7 @@ async function compared(page: Page, q: string) {
   const errors = await open(page, `/research/compare/deck?${q}`, "Compare companies");
   await expect(page.getByTestId("compare-web")).toBeVisible({ timeout: 150_000 });
   // (changed on purpose, Release 241, the calm rule: each of the comparison's pages is under the picture; one press opens them all)
-  await page.getByRole("button", { name: "Open all" }).click();
+  await openAll(page);
   return errors;
 }
 

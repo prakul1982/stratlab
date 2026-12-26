@@ -618,7 +618,7 @@ function NetWorthPageInner() {
               <DataTable label="Loans" columns={loanCols} rows={view.liabilities} rowKey={(r) => r.id} rowAttrs={(r) => ({ "data-nw": r.id })} stack />
             </BehindPart> },
             view.liabilities.length > 0 && { id: "loan-check", tab: "Rate check", name: "Is your rate following its benchmark?", what: "a floating loan's rate against the repo or T-bill rate", body: () => <LoanCheck version={`${view.count}|${view.liabilities.map((l) => JSON.stringify(l.entry)).join("|")}`} /> },
-            view.insurance.policies.length > 0 && { id: "policies", tab: "Insurance", name: "Insurance policies", count: view.insurance.policies.length, what: <>Premiums a year: {inr(view.insurance.yearly_premium)}</>, csv: { name: "insurance-policies", label: "Insurance policies", columns: noAct(policyCols), rows: view.insurance.policies }, body: () => <BehindPart label="Your policies"
+            view.insurance.policies.length > 0 && { id: "policies", tab: "Insurance", name: "Insurance policies", count: view.insurance.policies.length, now: <>Premiums a year: {inr(view.insurance.yearly_premium)}</>, csv: { name: "insurance-policies", label: "Insurance policies", columns: noAct(policyCols), rows: view.insurance.policies }, body: () => <BehindPart label="Your policies"
               info="A due date that has passed moves on by the payment period. Policies aren't counted in net worth.">
               <DataTable label="Insurance policies" columns={policyCols} rows={view.insurance.policies} rowKey={(p) => p.id} stack />
             </BehindPart> },

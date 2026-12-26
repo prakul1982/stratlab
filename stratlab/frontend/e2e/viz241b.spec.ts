@@ -299,7 +299,7 @@ test("23 Dividends and splits: every action on its ex-date with its exact terms,
   const paid = all.filter((r: { kind: string; amount: number }) => r.kind === "dividend" && r.amount), sum = paid.reduce((t: number, r: { amount: number }) => t + r.amount, 0);
   await expect(page.getByTestId("record-sum")).toContainText(`${paid.length} dividend`);
   await expect(page.getByTestId("record-sum")).toContainText(`₹${sum.toFixed(2)}`);
-  const file = await lines(() => box.getByRole("button", { name: /Download CSV/ }).click());
+  const file = await lines(() => cardOf(page, "record").getByRole("button", { name: /Download CSV/ }).click());
   expect(file.length - 1).toBe(all.length);
   for (const r of all.slice(0, 5)) expect(file.some((l) => l.startsWith(r.ex_date) && l.includes("TCS")), r.id).toBeTruthy();
   const year = pick(page, "Financial year"), newest = await year.locator("option").nth(1).getAttribute("value");
@@ -434,7 +434,7 @@ test("9 Business updates: a small chart a company, kind, month and years as drop
   await expect(page.getByRole("table", { name: d.label, exact: true }).locator("[data-company]")).toHaveCount(await pic.locator("[data-company]").count());
   await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
   await expect(pic.locator("[data-company]")).toHaveCount(filed.length);
-  await openRow(page, "made");
+  await openRow(page, "how");
   await expect(behind).toContainText("Each filing is read once");
   await sane(page, errors);
   // your own stocks, and a link to a row opens its table

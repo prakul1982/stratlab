@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openAll, openRow } from "./calm-kit";
+import { cardOf, openAll, openRow } from "./calm-kit";
 
 // IPOs (Invest → IPOs): India's and the US's issues in the fake world (tests/fake_ipo.py seed: the real exchange pages' terms and bids
 // and two real offer documents' facts, dated around today). The lists and their tabs per market, an open issue's bids, an issue's
@@ -120,9 +120,9 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
   await page.getByRole("radiogroup", { name: "Market" }).getByRole("radio", { name: "US" }).click();
   await expect(stage).toHaveCount(4);
   await expect(stage.filter({ hasText: /^Open/ })).toHaveCount(0);
-  await show("made");
+  await openAll(page);
   await expect(page.getByTestId("ipo-us-note")).toContainText("no public bidding window");
-  await expect(page.locator("[data-ipo=us-1100000-1]").filter({ visible: true }).first()).toContainText("$14.00 to $16.00");      // the rows opened for India stay open
+  await expect(page.locator("[data-ipo=us-1100000-1]").filter({ visible: true }).first()).toContainText("$14.00 to $16.00");      
   await expect(page.locator("[data-ipo=us-1273626-119431]").filter({ visible: true }).first()).toContainText("$19.50");
   await expect(page.locator("[data-ipo=us-1403574-119467]").filter({ visible: true }).first()).toContainText("City Therapeutics");
   await sane(page, errors);
@@ -172,7 +172,7 @@ test("An IPO's page: terms, bids, the offer document's facts and its summary (Ba
   await expect(bids).toContainText("Non-institutional, bids over ₹10 lakh");
   await expect(bids).toContainText("Retail individual investors");
   await expect(bids).toContainText("46.06 times");
-  await expect(bids.locator(".k-badge.live")).toBeVisible();
+  await expect(cardOf(page, "bids").locator(".k-badge.live")).toBeVisible();
 
   // the document's facts are tables (O7): the promoters with who sells, the objects, revenue and profit with the change on the year before
   await expect(page.getByTestId("ipo-promoters").getByRole("row", { name: /Bonfiglioli S\.p\.A.*Promoter.*Yes/ })).toBeVisible();

@@ -60,7 +60,7 @@ test("admin90 Users: every header sorts, addresses break only after the @, no st
 
 test("admin90 Home: the counts say when they were read, and what needs you starts on one line", async ({ page }) => {
   const errors = await open(page, "/admin", "Everything in Admin");
-  await expect(page.locator("#numbers")).toContainText(/counted \d+ \w{3}, \d\d:\d\d IST/);
+  await expect(page.locator("#numbers")).toContainText(/Counted \d+ \w{3}, \d\d:\d\d IST/);
   const lefts = await page.getByRole("region", { name: "Needs your attention" }).locator("li b").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
   expect(lefts.length).toBeGreaterThan(1);
   expect(new Set(lefts).size, `the items' words start at ${lefts.join(", ")}`).toBe(1);

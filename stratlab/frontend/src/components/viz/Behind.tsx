@@ -8,7 +8,7 @@ import "./behind.css";
 
 /** One part under a page's picture: its name, how many lines, its CSV, and the part itself. */
 export interface BehindRow {
-  id: string; name: string; count?: number | null; /** what it holds, in a few words: said when a pointer rests on its tab */ what?: ReactNode;
+  id: string; name: string; count?: number | null; /** what it holds, in a few words: said when a pointer rests on its tab */ what?: ReactNode; /** what it holds right now, in words (the legs picked, the yearly premiums): a line over the part */ now?: ReactNode;
   /** an important part, always open: the whole width, or the wider and the narrower of two side by side. A page that marks none has its first open */ open?: Open;
   /** its name on a tab, when the whole one is long */ tab?: string;
   /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -35,13 +35,14 @@ function useBar(head?: string): [Bar, (el: HTMLElement | null) => void, (el: HTM
   const [info, setInfo] = useState<HTMLElement | null>(null), [tools, setTools] = useState<HTMLElement | null>(null);
   return [useMemo(() => ({ info, tools, head }), [info, tools, head]), setInfo, setTools];
 }
+const Now = ({ r }: { r: BehindRow }) => (r.now ? <p className="k-note behind-now">{r.now}</p> : null);
 /** An important part: its name, its (i), its own controls and its CSV on one line, and the part under it. */
 function Part({ r, at }: { r: BehindRow; at: Open }) {
   const [bar, setInfo, setTools] = useBar(r.name);
   return (
     <section id={r.id} className="k-card behind-card" data-at={at} data-open="" data-testid={r.testId} aria-label={r.name}>
       <header className="behind-bar"><h2 className="behind-name" title={typeof r.what === "string" ? r.what : undefined}>{r.name}</h2><Count n={r.count} /><span className="behind-i" ref={setInfo} /><div className="behind-slot" ref={setTools} /><Csv r={r} /></header>
-      <div className="behind-body" id={`${r.id}-table`}><PartBar.Provider value={bar}>{r.body()}</PartBar.Provider></div>
+      <div className="behind-body" id={`${r.id}-table`}><Now r={r} /><PartBar.Provider value={bar}>{r.body()}</PartBar.Provider></div>
     </section>);
 }
 /** The tabs and the part that shows: its (i) and its CSV stand on the tabs' line, its controls on a line over it. */
@@ -51,7 +52,7 @@ function Tabbed({ r, many, children }: { r: BehindRow; many: boolean; children: 
     <section className="k-card behind-card behind-more" data-at="wide">
       <div className="behind-bar" data-many={many ? "" : undefined}>{children}<span className="behind-i" ref={setInfo} /><Csv r={r} /></div>
       <div key={r.id} id={r.id} role="tabpanel" aria-label={r.name} data-open="" data-testid={r.testId}>
-        <div className="behind-body" id={`${r.id}-table`}><div className="behind-slot" ref={setTools} /><PartBar.Provider value={bar}>{r.body()}</PartBar.Provider></div>
+        <div className="behind-body" id={`${r.id}-table`}><div className="behind-slot" ref={setTools} /><Now r={r} /><PartBar.Provider value={bar}>{r.body()}</PartBar.Provider></div>
       </div>
     </section>);
 }
