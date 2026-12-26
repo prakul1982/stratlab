@@ -5,6 +5,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## rel247 (the owner, 26 Dec: the Private banks deck's IndusInd Bank and IDFC First Bank slides on old small charts)
 
+- 2026-12-26: membership 15. A bank whose official industry is the theme's own is counted whole: retail, corporate, treasury and insurance are how a bank
+  runs, not other businesses (Kotak Mahindra Bank was in no total of Private banks). The rule came with Release 247; the number makes every stored theme
+  meet it.
 - 2026-12-26: docspec 22. A company of the largest ones with no kept closes, among others whose price is drawn, has its filed years drawn (its revenue as a stair, its net profit or loss under
   it) in place of small charts; its filed years stay in the table behind, as the others' do.
 - 2026-12-26: layout 17. Ten drawings for the company deck (viz/bold_account.py), one of which that page uses. The figures of a waterfall and of a chart of
