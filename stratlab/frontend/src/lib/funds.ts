@@ -20,6 +20,10 @@ export interface FundList {
   rows: FundRow[]; total: number; shown: number; subs: { category: string; name: string; funds: number }[];
   report: string | null; nav_read: string | null; reading: boolean; source: string; disclaimer: string; coverage: Coverage;
   usd_inr?: { rate: number; fallback: boolean } | null;
+  /** Release 241: the houses and riskometers on offer with how many funds each, and for each period the funds ahead of their own index among those with both figures */
+  houses?: { name: string; funds: number }[]; risks?: { name: string; funds: number }[]; against?: Record<"1" | "3" | "5", { ahead: number; of: number }>;
+  /** the lowest and highest a size (₹ crore), a place against the index (points) and a return (%) reach in the funds a typed range would act on */
+  holds?: { aum: number[] | null; gap: Record<"1" | "3" | "5", number[] | null>; ret: Record<"1" | "3" | "5", number[] | null> };
 }
 export interface FundPlan { code: string; plan: string; option: string; name: string; nav: number; date: string | null; isin: string; launch: string | null; min: number | null }
 export interface ReturnRow {

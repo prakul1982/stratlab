@@ -1,5 +1,5 @@
 /* the calm rule's parts (Calm.tsx): a headline with its buttons at the end, small boxes under a button */
-.calm-head .k-h1 { font-size: clamp(26px, 2.7vw, 36px); text-wrap: balance; }
+.calm-head .k-h1 { font-size: clamp(26px, 2.35vw, 36px); text-wrap: balance; }
 /* the (i) and the day of the figures stand by the title, not on a line of their own; an eyebrow and a line under it keep theirs */
 .calm-head > .k-page-head { flex-flow: row wrap; align-items: center; gap: var(--s2) var(--s3); }
 .calm-head > .k-page-head > .k-eyebrow, .calm-head > .k-page-head > .k-lede { flex: 1 0 100%; }
@@ -7,7 +7,7 @@
 /* while the day is read its place is as wide as the day itself, so it doesn't drop to a second line and move the page when it comes (LIVE3-012, a phone) */
 .calm-head .k-meta-wait > .k-badge { min-width: 200px; }
 /* one row of filters: the search box gives way first */
-.viz-bar .viz-find { flex: 1 1 170px; max-width: 260px; }
+.viz-bar .viz-find { flex: 1 1 150px; max-width: 260px; min-width: 0; } .viz-bar .viz-find input { flex: 1; width: 100%; }
 .viz-headline > p { flex: 1 1 0; min-width: min(100%, 320px); margin: 0; }
 .calm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); }
 .calm-actions > .btn, .calm-actions .viz-pick { min-height: 38px; }

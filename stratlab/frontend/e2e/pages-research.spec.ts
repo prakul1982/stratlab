@@ -291,18 +291,19 @@ test("corporate actions: the calendar, a company's actions, and a bonus applied 
     data: { filename: "holdings.csv", data: csv, mode: "replace" } })).ok()).toBeTruthy();
   const who = sessionAs(token, id, email);
 
-  let errors = await open(page, "/research/corporate-actions?region=IN&scope=all", "Dividends, bonuses and splits", who);
+  let errors = await open(page, "/research/corporate-actions?region=IN&scope=all", "The figures behind it", who);
   await settle(page);
-  // ex-dates gone by sit under "Last two weeks", folded below the ones coming up
-  const past = page.locator("details.earlier", { hasText: "Last two weeks" });
-  if (await past.count()) await expect(past).not.toHaveAttribute("open", "");
+  // (changed on purpose, Release 241, the calm rule: both lists are closed rows under the picture, the ones coming up first)
+  const past = page.getByTestId("behind-gone"), soon = page.getByTestId("behind-ahead");
+  await expect(past).toContainText("Last two weeks");
+  for (const row of [soon, past]) { await expect(row).not.toHaveAttribute("data-open", ""); await row.locator(".behind-open").click(); }
   await seeUnfolded(page, page.getByRole("link", { name: "TCS" }).first());
   // each action is a row of a table (RES-1): the kind, its figure in its own column, and what the figure does not say under the kind
   await expect(page.getByRole("row", { name: /TCS.*Bonus 1:1/ }).first()).toContainText("1 new share for every 1 held");
   await expect(page.getByRole("row", { name: /TCS.*Interim dividend/ }).first()).toContainText("₹11");
   await expect(page.getByText("Annual General Meeting")).toHaveCount(0);           // a meeting isn't an action
-  if (info.project.name === "phone") await page.getByRole("button", { name: /^Filters/ }).click();       // the filters sit behind a button on a phone
-  await page.getByRole("combobox", { name: "Kind of action" }).selectOption("bonus");
+  // (changed on purpose, Release 241: every filter is a drop-down on show on a phone too, no button in front of them)
+  await page.getByRole("combobox", { name: "Kind", exact: true }).selectOption("bonus");
   await expect(page.getByText(/Dividend - Rs|₹5.50 a share/)).toHaveCount(0);
   await seeUnfolded(page, page.getByText("1 new share for every 1 held").first());
   await page.getByRole("radio", { name: "My stocks" }).click();

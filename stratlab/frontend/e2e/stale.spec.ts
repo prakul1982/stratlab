@@ -191,21 +191,25 @@ test("results calendar: days gone by this week fold into one line", async ({ pag
   await expect(week.getByText("TCS", { exact: true })).toBeVisible();
 });
 
-test("corporate actions: the last two weeks fold below what's coming up", async ({ page }, info) => {
+test("corporate actions: the last two weeks are a closed row below what's coming up", async ({ page }, info) => {
   const a = (id: string, symbol: string, ex: string) => ({ id, region: "IN", symbol, name: `${symbol} Ltd`, kind: "dividend", label: "Dividend ₹5 a share",
     text: "Dividend ₹5 a share", amount: 5, ratio: null, factor: null, currency: "INR", ex_date: ex, record_date: ex, purpose: "Dividend", src: "x" });
   const view = { region: "IN", scope: "all", kind: "", today: "2026-10-05", updated_at: null, ahead: [a("1", "TCS", "2026-10-09")],
     recent: [a("2", "INFY", "2026-09-30"), a("3", "WIPRO", "2026-09-25")], more: 0, mine_count: 0, alerts: false,
     kinds: ["dividend", "bonus", "split"], ahead_known: true, note: "" };
+  // (changed on purpose, Release 241, the calm rule: the picture over the tables names what is ahead, and each list is a closed row under it)
   const errors = await open(page, "/research/corporate-actions?region=IN&scope=all", { "/research/corp-actions": view }, "Coming up");
-  await expect(page.getByText("TCS", { exact: true })).toBeVisible();
-  const fold = page.locator("details.earlier", { hasText: "Last two weeks" });
-  await expect(fold.locator("summary")).toContainText("Last two weeks (2)");
-  await expect(page.getByText("INFY", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("1 ex-date ahead, 2 just gone");
+  await expect(page.getByTestId("act-cards")).toContainText("TCS");
+  const fold = page.getByTestId("behind-gone");
+  await expect(fold.locator(".behind-open")).toContainText("Last two weeks2");
+  await expect(page.getByRole("row").getByText("INFY", { exact: true })).toHaveCount(0);
   await sane(page, errors, info.project.name === "phone");
   await shot(page, "corporate-actions-mock", info.project.name);
-  await fold.locator("summary").click();
-  await expect(page.getByText("INFY", { exact: true })).toBeVisible();
+  await page.getByTestId("behind-ahead").locator(".behind-open").click();
+  await expect(page.getByRole("row").getByText("TCS", { exact: true })).toBeVisible();
+  await fold.locator(".behind-open").click();
+  await expect(page.getByRole("row").getByText("INFY", { exact: true })).toBeVisible();
 });
 
 test("money calendar: the next 90 days in view, the past week and passed one-off dates folded", async ({ page }, info) => {

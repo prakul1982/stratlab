@@ -58,12 +58,16 @@ test("RES-1: live prices, earlier moves and implied moves are read for every row
   assert.match(page, /pricesNote\(\{ live: isLive/);                                // LIVE5-001: the footer names the session the prices are of
 });
 
-test("RES-1: the corporate actions calendar is a table a day with the same filters and live prices", () => {
-  assert.match(corp, /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label=\{`Corporate actions going ex on \$\{exDay\(d\)\}`\} rows=\{on\} rowKey=\{\(r\) => r\.id\} columns=\{columns\} stack\n\s+more=\{last && paged\[part\] \? \{ total, loaded: rows\.length, load: \(\) => loadPart\(part\), busy: busy === part, noun: "actions" \} : undefined\} \/>/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen) (changed on purpose, site89b: the list comes a page at a time from the server, its last day's table asking for the next as the reader nears its end)
-  for (const h of ["Company", "Action", "Amount or ratio", "Record date", "Price now", "Yield of this payment", "Market value"]) assert.ok(corp.includes(`header: "${h}"`), h);
-  assert.match(corp, /<CalendarFilters region=\{region\}/);
+test("RES-1: the corporate actions calendar is a table a list with the same filters and live prices", () => {
+  // (changed on purpose, Release 241, the calm rule: one table a list, ahead and gone by, each with its ex-dates in a column, never one a day)
+  assert.match(corp, /<DataTable label=\{`Corporate actions, \$\{name\.toLowerCase\(\)\}`\} rows=\{rows\} rowKey=\{\(r\) => r\.id\} columns=\{columns\} stack/);
+  assert.match(corp, /more=\{paged\[part\] \? \{ total: totalOf\(part\), loaded: rows\.length, load: \(\) => loadPart\(part\), busy: busy === part, noun: "actions" \} : undefined\} \/>/);   // site89b: a page at a time from the server
+  for (const h of ["Ex-date", "Company", "Action", "Amount or ratio", "Record date", "Price now", "Yield of this payment", "Market value"]) assert.ok(corp.includes(`header: "${h}"`), h);
+  // (changed on purpose, Release 241, owner: every filter a drop-down on show over the picture): the shared filter row, with every filter the card had
+  assert.match(corp, /<FilterBar onReset=/);
+  for (const f of ["Kind", "Day", "Company size", "Index", "F&O", "This payment's yield", "Order by"]) assert.ok(corp.includes(`<Pick label="${f}"`), f);
+  assert.match(corp, /<Pick label=\{sectorName\}/);
   assert.match(corp, /useRowQuotes\(region, symbols\)/);
-  assert.match(corp, /Kind of action/);
   for (const sort of ["Ex-date, soonest first", "Market value, largest first", "Yield of the payment, highest first", "Company name"]) assert.ok(corp.includes(sort), sort);
   assert.doesNotMatch(corp, /inv-row|ActionLine/);
   assert.match(corp, /\(r\.amount \/ x\) \* 100/);          // a dividend's amount over the price now
@@ -81,13 +85,15 @@ test("RES-1: facts and arrows, never a view: no advice words on the page", () =>
 test("RES-1 follow-up: business updates have a chart per company on one range, a category total and the companies that file none", () => {
   const b = read("src/pages/BizUpdatesPage.tsx");
   assert.match(b, /import \{[^}]*Spark[^}]*\} from "\.\.\/components\/kit"/);
-  assert.match(b, /\{ value: "6", label: "6 months" \}, \{ value: "12", label: "1 year" \}, \{ value: "24", label: "2 years" \}/);
-  assert.match(b, /<Seg label="Range of the small charts" value=\{range\} onChange=\{setRange\}/);
-  assert.match(b, /figureColumns\(months\)/);                                  // the sector table
+  // (updated on purpose, Release 241: the owner asked for drop-downs, so the range is the page's "Charts", for the picture and every table)
+  assert.match(read("src/lib/updatesView.ts"), /\{ value: "6", label: "6 months" \}, \{ value: "12", label: "1 year" \}, \{ value: "24", label: "2 years" \}/);
+  assert.match(b, /<Pick label="Charts" value=\{f\.span\}/);
+  assert.match(b, /\.\.\.figureColumns\(months, own \? from : undefined, !!month\)/);                                  // the sector table
   // and My stocks, on the same range (updated on purpose, LIVE9B-007: the From column only when holdings and watchlist are mixed)
-  assert.match(b, /figureColumns\(months, new Set\(mine\.rows\.map\(\(r\) => r\.kind\)\)\.size > 1 \? \{ key: "k", header: "From"/);
-  assert.match(b, /foot=\{d\.total \?/);
-  assert.match(b, /Total of \$\{d\.total\.companies\} companies/);
+  assert.match(b, /const from: Column<SectorRow> \| undefined = mixed \? \{ key: "k", header: "From"/);
+  assert.match(b, /columns=\{figureColumns\(months, from\)\}/);
+  assert.match(b, /foot=\{total \?/);
+  assert.match(b, /Total of \$\{total\.companies\} companies/);
   assert.match(b, /data-testid="biz-none">No business update among their exchange filings:/);
   assert.match(b, /data-testid="biz-mine-none">No business update among their exchange filings:/);
   assert.doesNotMatch(b, /\b(buy|sell|beat|miss)\b/i);

@@ -317,6 +317,7 @@ test("R5C-018: \"Find a company by name\" is said only where there is a box to f
     if (p.endsWith("ResultsPage.tsx")) assert.match(src, /more load on their own as you scroll each day's list, or find a company by name/, p);
     // (changed on purpose, site89b: the corporate actions list comes a page at a time and the rest load as you scroll; no "And N more" cut)
     else { assert.doesNotMatch(src, /And \{data\.more\} more/, p); assert.match(src, /noun: "actions"/, p); }
-    assert.match(src, /\{scope === "all" && \(\n\s*<Field key=\{region\} label="Find a company">/, p);
+    // (Release 241: the corporate actions page has the shared box of the filter row)
+    assert.match(src, p.endsWith("ResultsPage.tsx") ? /\{scope === "all" && \(\n\s*<Field key=\{region\} label="Find a company">/ : /\{scope === "all" && <FindBox key=\{region\} label="Find a company"/, p);
   }
 });
