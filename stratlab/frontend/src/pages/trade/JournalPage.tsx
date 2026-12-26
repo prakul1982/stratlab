@@ -117,6 +117,9 @@ export function JournalPage() {
       .catch((e) => { if (n !== seq.current) return; setJ(null); setError("Your journal couldn't be opened just now. Try again in a minute."); fail(e); });     // not the last filter's trades under this one's chips
   }, [fail, market, segment, start, end]);
   useEffect(() => { load(); }, [load]);
+  // a market whose last trade has gone (or an old address of one) opens the market that has trades, never an empty page with no way back
+  useEffect(() => { if (j && market && j.market === market && !j.markets.some((x) => x.id === market && x.n > 0) && j.markets.some((x) => x.n > 0)) set({ market: "" }); }, [j, market, set]);
+
   /** What the server sends after a change is its default view; with a market, a segment or a period picked, the page asks again. */
   const adopt = (x: Journal) => { if (market || segment !== "all" || start || end) load(); else setJ(x); };
   // the bar and the page's buttons stand from the first frame, so nothing under the title moves when the trades arrive; a browser that found the journal empty starts without them

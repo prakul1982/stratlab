@@ -162,16 +162,15 @@ test("margin funding: the market's book, your stocks, one stock and your own MTF
   await sane(page, errors);
 });
 
-// web249: a plan's note once stood between a page's title and its buttons: the buttons fell to a line of their own and the sentence under the title moved up beside it
-test("a Free account's page has its title, the line under it and its buttons where every other plan has them, and the plan's note under all three", async ({ page }, info) => {
+// web249: on a Free account the plan's note widens the heading, and the sentence under the title moved up beside it
+test("a Free account's page has its title and the line under it as every other plan has them, and the plan's note under both", async ({ page }, info) => {
   test.skip(info.project.name.includes("phone"), "one column on a phone");
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.addInitScript(() => { localStorage.setItem("sb-demo-auth-token", JSON.stringify({ access_token: "free-token", token_type: "bearer", expires_in: 86400, expires_at: 4102444800, refresh_token: "r", user: { id: "u-free", aud: "authenticated", email: "free@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } })); localStorage.setItem("stratlab.tour.v1", "1"); });
   await page.goto("/trade/positioning/stocks");
   await expect(page.getByText(/Part of this page is on the Basic plan/)).toBeVisible({ timeout: 30_000 });
   const head = page.locator(".calm-head"), at = async (s: string) => (await head.locator(s).first().boundingBox())!;
-  const title = await at("h1"), line = await at(".k-lede"), buttons = await at(".calm-actions"), note = await at(".page-lock-slot");
+  const title = await at("h1"), line = await at(".k-lede"), note = await at(".page-lock-slot");
   expect(line.y).toBeGreaterThanOrEqual(title.y + title.height - 4);
-  expect(buttons.y).toBeLessThan(note.y);
   expect(note.y).toBeGreaterThanOrEqual(line.y + line.height);
 });

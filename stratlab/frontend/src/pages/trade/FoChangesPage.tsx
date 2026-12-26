@@ -92,7 +92,7 @@ export function FoChangesPage() {
   return (
     <div className="k-page fo-page">
       <CalmHead eyebrow="Trade · F&O desk" title="F&O changes" asOf={dateOnceIn(v ?? error, v?.as_of)} asOfLabel="Checked"
-        lede={<span data-testid="fo-line">{v?.events.length ? foLine(events, today, dayOnly) : "What the exchange changes in its F&O contracts, and from which day."}</span>}
+        lede={<span data-testid="fo-line">{v?.events.length ? foLine(events, today, (d) => dayOnly(d).replace(/ /g, "\u00a0")) : "What the exchange changes in its F&O contracts, and from which day."}</span>}
         info={v ? <span data-testid="fo-asof">{v.sources.map((s) => `${s.label} ${s.as_of ? `as of ${longDay(s.as_of)}` : "not read yet"}${s.failed ? " (couldn't be refreshed since)" : ""}`).join(" · ")}. {v.note}</span> : undefined}
         infoLabel="Where this comes from">
         <AlertPop text={a?.on ? "Messages on" : "Tell me about my stocks"} on={!!a?.on} label="Alert" testId="fo-alert">
