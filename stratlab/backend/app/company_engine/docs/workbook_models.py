@@ -1252,6 +1252,9 @@ class Models:
         wk.set(top + 2, 2, None, look, formula=when(num(P), P, "0"))
         wk.set(top + 2, 3, None, look, formula=f"IF($B${top + 2}>0,0.005*MAX($D${a}:$D${z},$B${top + 2}),0)")
         p, w = f"$B${top + 2}", f"$C${top + 2}"
+        # the title says the price too, and follows it
+        wk.set(top + 2, 6, None, X.Style(color=INK, wrap=False), formula=f'"{title}"&IF({p}>0,", "&TEXT({p},"#,##0.00"),"")')
+        title = f"={X.quoted(D.WORK)}!$F${top + 2}"
         most = None
         if words:                                            # one far bar must not squeeze the rest: it is cut short, its name still says the whole range
             e = f"{X.quoted(home)}!{rows[0][3]}:{rows[-1][3]}"
@@ -1616,7 +1619,7 @@ class Models:
             r += 1
         shown = lambda q, col: f"IF(AND($B${q}=\"{YES}\",ISNUMBER($D${q})),${col}${q},\"\")"  # noqa: E731
         bars = [(f"$A${q}", f"$C${q}", shown(q, "D"), f"$E${q}") for q in range(a, z + 1)]
-        self.floating(sh, "field", f"What each method gives a share ({self.px}): low, middle and high at these inputs. Red: today's price" + (f", {S.val(P['close']):,.2f}" if S.priced else ""), bars, FIELD,
+        self.floating(sh, "field", f"What each method gives a share ({self.px}): low, middle and high at these inputs. Red: today's price", bars, FIELD,
                       (4, 1), (1240, high), True)
         if self.kinds:
             S.sec(sh, r, "Which methods suit this kind of company", 1, last)

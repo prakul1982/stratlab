@@ -302,7 +302,13 @@ def _points(cats: str, vals: str, fmt: str, ev: "Evaluator", here: str) -> str:
                       if isinstance(v, (int, float)) and not isinstance(v, bool)) + "</c:numCache></c:numRef></c:val>")
 
 
-def _title_xml(c: Chart) -> str:
+def _title_xml(c: Chart, ev: "Evaluator", here: str) -> str:
+    """A chart's title: its words, or ("='Sheet'!$A$1") the words a cell holds, which follow the cell."""
+    if c.title.startswith("="):
+        said = ev.ev(parse(c.title[1:]), here)
+        return (f'<c:title><c:tx><c:strRef><c:f>{_text(c.title[1:])}</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>{_text(str(said or ""))}</c:v></c:pt></c:strCache>'
+                '</c:strRef></c:tx><c:overlay val="0"/><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"><a:solidFill><a:srgbClr val="1F3A5F"/></a:solidFill>'
+                '</a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr></c:title>')
     return (f'<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="1100" b="1">'
             f'<a:solidFill><a:srgbClr val="1F3A5F"/></a:solidFill></a:rPr><a:t>{_text(c.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>')
 
@@ -328,7 +334,7 @@ def _range_xml(c: Chart, ev: "Evaluator", here: str) -> str:
             '<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>'
             f'{_tx_pr(9)}<c:crossAx val="1"/><c:crosses val="max"/><c:crossBetween val="between"/></c:valAx>')
     return (f'<c:chartSpace xmlns:c="{_DML}/chart" xmlns:a="{_DML}/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            f'<c:roundedCorners val="0"/><c:chart>{_title_xml(c)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>{plot}{axes}</c:plotArea>'
+            f'<c:roundedCorners val="0"/><c:chart>{_title_xml(c, ev, here)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>{plot}{axes}</c:plotArea>'
             '<c:plotVisOnly val="0"/><c:dispBlanksAs val="gap"/></c:chart>'
             f'<c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>{grid}</c:spPr></c:chartSpace>')
 
@@ -369,7 +375,7 @@ def _chart_xml(c: Chart, ev: "Evaluator", here: str) -> str:
             '<c:w val="0.88"/><c:h val="0.84"/></c:manualLayout></c:layout>') if side else "<c:layout/>"
     legend = f'<c:legend><c:legendPos val="b"/><c:overlay val="0"/>{_tx_pr(9)}</c:legend>' if c.legend else ""
     return (f'<c:chartSpace xmlns:c="{_DML}/chart" xmlns:a="{_DML}/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            f'<c:roundedCorners val="0"/><c:chart>{_title_xml(c)}<c:autoTitleDeleted val="0"/><c:plotArea>{room}{plot}{cat_ax}{val_ax}</c:plotArea>{legend}'
+            f'<c:roundedCorners val="0"/><c:chart>{_title_xml(c, ev, here)}<c:autoTitleDeleted val="0"/><c:plotArea>{room}{plot}{cat_ax}{val_ax}</c:plotArea>{legend}'
             '<c:plotVisOnly val="0"/><c:dispBlanksAs val="gap"/></c:chart>'
             f'<c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="6350"><a:solidFill><a:srgbClr val="{CHART_GRID}"/></a:solidFill></a:ln></c:spPr>'
             "</c:chartSpace>")
