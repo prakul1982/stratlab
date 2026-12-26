@@ -215,6 +215,9 @@ def _treemap(rows, meta, b):
 
 
 def _icons(rows, meta, b):
+    if meta.get("asks"):            # rel247: the guide's sheet of questions, a row each across the page
+        from ..viz import illustrate
+        return illustrate.question_rows, ([flat(r) for r in rows],), {}
     return diagram.icons, ([flat(r) for r in rows],), _opts(meta, "cols", "beside", "fallback")
 
 
@@ -414,6 +417,8 @@ def precision_tag(v: Any) -> str:
 
 def _min_h(block, k: str) -> tuple[float, float | None, float | None]:
     _a, _lk, base, per_row, ideal, most = VISUALS[k]
+    if k == "icons" and field(block, "meta", {}).get("asks"):
+        most = VISUALS["icon_cards"][5]         # rel247: the sheet of questions takes the page's height, as cards do
     n = len(block.rows or [])
     if k in ("segment_mix", "ownership", "valuation_dots"):
         key = {"segment_mix": "group", "ownership": "company", "valuation_dots": "group"}[k]

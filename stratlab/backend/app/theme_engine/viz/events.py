@@ -174,13 +174,17 @@ def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | No
                 group=f"{vid}:xticks")
     # the lines: the index first (under), then the company's
     for series, col, width, role in ((idx, tk.C["bar_soft"], 1.2, "series"), (pts, tk.category(0), 1.8, "cat:0")):
-        prev = None
+        runs: list[list] = []                    # the line stops where a month is left out and starts again after it (the web's monthBreaks)
         for p in series:
             day = _day(p["date"])
-            x, y = X(day), Y(p["value"])
-            if prev is not None and not (monthly and (day - prev[2]).days > MONTH_GAP):
-                sc.line(prev[0], prev[1], x, y, col, width, role="series")
-            prev = (x, y, day)
+            if not runs or (monthly and (day - runs[-1][-1][2]).days > MONTH_GAP):
+                runs.append([])
+            runs[-1].append((X(day), Y(p["value"]), day))
+        for run in runs:
+            for (xa, ya, _), (xb, yb, _) in zip(run, run[1:]):
+                sc.line(xa, ya, xb, yb, col, width, role="series")
+            if monthly and len(run) == 1:        # a month alone between two gaps is a dot, never left off
+                sc.circle(run[0][0], run[0][1], 0.02, col, role="mark")
     if idx:
         li = idx[-1]
         x, y = X(_day(li["date"])), Y(li["value"])
