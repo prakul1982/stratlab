@@ -57,7 +57,7 @@ const firstTick = (chart: Locator) => chart.locator("svg.ch-svg text.ch-tick").f
 
 test("charts: breadth's linked charts show a tooltip, switch series, zoom together and reset", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/invest/breadth?open=charts");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  const errors = await open(page, "/invest/breadth?open=charts");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   const grid = page.getByTestId("breadth-charts");
   await expect(grid).toBeVisible({ timeout: 30_000 });
   const ad = grid.locator(".ch").first();

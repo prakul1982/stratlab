@@ -97,7 +97,7 @@ export function CompareDeckPage() {
   const spec = !error && state === "page" ? web!.docspec_web! : null;
   return (
     <div className="k-page" data-testid="compare-deck-page">
-      {/* the calm rule (Release 241): the title and the page's two buttons on one line, one row of choices, the picture, and everything else a closed row under it */}
+      {/* the calm rule (Release 241): the title and the page's two buttons on one line, one row of choices, the picture, and everything else a part under it */}
       <CalmHead eyebrow={eyebrowOf("/research/compare")} title="Compare companies" infoLabel="About this page"
         info="Two to four companies side by side: size and growth, margins, returns, their industry's own measures, balance sheet, cash, valuation, ownership and flags, from each company's filings. As a page here, and as one deck to download.">
         <span data-testid="compare-to-two"><Link className="btn quiet" title="Two companies with an AI read of where they differ" to={`/research/compare?region=${region}${syms[0] ? `&a=${encodeURIComponent(syms[0])}` : ""}${syms[1] ? `&b=${encodeURIComponent(syms[1])}` : ""}`}>
@@ -147,7 +147,7 @@ export function CompareDeckPage() {
       {spec && web?.warning && <Notice tone="warn" top={false} label="Different industries">{web.warning}</Notice>}
       {two && (
         <div data-testid={spec ? "compare-web" : undefined}>
-          <Behind page="compare" all={!!spec} rows={[
+          <Behind page="compare" rows={[
             ...compareTables(cmp, syms),
             ...(spec?.sections ?? []).map((s) => ({ id: `page-${s.id}`, name: s.id === "cover" && spec!.sections.some((o) => o !== s && o.title === s.title) ? "In short" : s.title || s.id, what: headlineSpans(s).map((x) => x.text).join("").replace(s.title || s.id, "") || undefined,
               body: () => <BehindPart label={s.title || s.id}><div className="cmp-page"><DocSpecView spec={spec!} scenes={web!.scenes} region={region} subject="compare" only={s.id} /></div></BehindPart> })),

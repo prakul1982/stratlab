@@ -19,13 +19,13 @@ async function open(page: Page, path: string) {
   await page.goto(path);
   const ask = page.getByText("What brings you here?");
   await ask.waitFor({ timeout: 4000 }).then(() => page.getByRole("dialog").getByRole("button", { name: /All of it/ }).first().click()).catch(() => undefined);
-  await expect(page.getByTestId("pulse-mood-card")).toBeVisible({ timeout: 60_000 });          // (Release 241: a closed row until asked for; every link here opens the rows it reads)
+  await expect(page.getByTestId("pulse-mood-card")).toBeVisible({ timeout: 60_000 });          // (Release 241: a part until asked for; every link here opens the rows it reads)
   return errors;
 }
 
 for (const region of ["IN", "US"] as const) {
   test(`the ${region} pulse: a headline, a few lines, and tables that agree with them`, async ({ page }) => {
-    const errors = await open(page, `/research/pulse?region=${region}&open=mood,read,levels,breadth,sectors,movers,flows,risk,world`);
+    const errors = await open(page, `/research/pulse?region=${region}&open=all`);
     const main = page.locator("main");
     // the mood: one headline and three to five lines
     const headline = (await page.getByTestId("pulse-mood").innerText()).trim();
@@ -75,7 +75,7 @@ for (const region of ["IN", "US"] as const) {
 }
 
 test("the old tiles and run-on lists are gone from the pulse", async ({ page }) => {
-  const errors = await open(page, "/research/pulse?region=IN&open=mood,read,sectors,themes,topics,companies");
+  const errors = await open(page, "/research/pulse?region=IN&open=all");
   await expect(page.locator(".inv-rows, .inv-themes")).toHaveCount(0);
   await expect(page.getByText("Where money is flowing")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -87,7 +87,7 @@ test("breadth: the group and the range are one compact row; the figures are one 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/*", (r) => { const host = new URL(r.request().url()).hostname; return host === "127.0.0.1" || host === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" }); });
   await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
-  await page.goto("/invest/breadth?open=today");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  await page.goto("/invest/breadth?open=today");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   const bar = page.getByRole("group", { name: "What to show" });
   await expect(bar).toBeVisible({ timeout: 60_000 });
   await expect(bar.getByLabel("Group of stocks")).toBeVisible();
@@ -119,7 +119,7 @@ for (const group of ["nifty500", "sp500"]) {
     // the first and last day a chart shows, from its Table view (newest day first, so the last row is the first day)
     const dayRange = async (title: string) => {
       const f = frame(title);
-      const btn = f.getByRole("button", { name: "Table", exact: true });
+      const btn = f.getByRole("button", { name: /^Table: / });
       if ((await btn.getAttribute("aria-pressed")) !== "true") await btn.click();
       // (changed on purpose, site87, owner: no paging buttons: every day is in the table, a block sized to the screen, newest first)
       await expect(f.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
@@ -255,7 +255,7 @@ test("rotation: select all ticks every row the quadrant filter shows, and a new 
   const other = await pickSet.locator("option").evaluateAll((os, cur) => os.map((o) => (o as HTMLOptionElement).value).find((v) => v !== cur), await pickSet.inputValue());
   await pickSet.selectOption(other!);
   await expect(page.locator(".k-chart-busy").getByRole("status")).toContainText("Comparing each one with the market");
-  await expect(page.getByTestId("rot-body")).toHaveClass(/is-stale/);          // (Release 241: the table is a closed row's body now; what dims is the body)
+  await expect(page.getByTestId("rot-body")).toHaveClass(/is-stale/);          // (Release 241: the table is under the picture's body now; what dims is the body)
   await expect(page.locator(".k-chart-busy")).toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByTestId("rot-body")).not.toHaveClass(/is-stale/);
   expect(errors).toEqual([]);

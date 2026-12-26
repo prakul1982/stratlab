@@ -11,7 +11,7 @@ test("the picture draws the days and the strikes, and the filters drive it and t
   await expect(pic.getByTestId("figure-strip")).toHaveCount(2);
   await expect(pic).toContainText("Max pain");
   // the contracts the page is about: the participant table under the picture follows the same filter, and the other way round
-  await page.getByRole("button", { name: /^Participant-wise open interest/ }).click();          // the page's tables are closed rows under the picture; the filters drive them all the same
+  await page.getByRole("button", { name: /^Participant-wise open interest/ }).click();          // the page's tables are under the picture; the filters drive them all the same
   await bar.getByLabel("Contracts", { exact: true }).selectOption("stk fut");
   await expect(pic).toContainText(/Stock futures/);
   await expect(page.getByRole("radio", { name: "Stock F&O" })).toBeChecked();

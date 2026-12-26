@@ -46,8 +46,8 @@ async function sane(page: Page, errors: string[]) {
 test("market breadth: live while the market is open, and what it says when live prices are missing", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   await page.addInitScript(() => localStorage.setItem("stratlab.breadth", JSON.stringify({ group: "nifty500", range: "1y" })));
-  const errors = await open(page, "/invest/breadth?open=live,today", "Today, live as of", phone ? 295 : 298);
-  const live = page.getByTestId("breadth-live");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  const errors = await open(page, "/invest/breadth?open=all", "Today, live as of", phone ? 295 : 298);
+  const live = page.getByTestId("breadth-live");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   // the card is "live as of" the demo's last quarter hour: the points run up to the market's last trade, never past it
   // (tests/test_demo_world.py checks that against the clock), so any quarter hour of a session is right whenever this runs
   const heading = live.getByText(/^Today, live as of \d\d:\d\d$/).first();
@@ -95,7 +95,7 @@ test("market breadth: live while the market is open, and what it says when live 
 test("business updates: my stocks first, more sectors, month by month with the change on the year", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/invest/business-updates", "My stocks", phone ? 292 : 289);
-  // (updated on purpose, Release 241: the kinds of update are a drop-down, and each table starts closed on its own row)
+  // (updated on purpose, Release 241: the kinds of update are a drop-down, and each table are parts under the picture on its own row)
   const mine = page.getByTestId("biz-mine");
   await mine.getByRole("button", { name: /^My stocks/ }).click();
   const rows = mine.getByRole("table", { name: "My stocks' latest business updates" }).locator("tbody tr");

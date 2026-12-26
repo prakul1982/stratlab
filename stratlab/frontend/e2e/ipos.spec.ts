@@ -65,11 +65,11 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
   expect((await request.put(`${API}/invest/ipos/alerts`, { headers: auth, data: { on: false, events: ["open", "close", "allotment", "listing"], markets: ["IN"], sme: false } })).ok()).toBeTruthy();
 
   // (changed on purpose, Release 241, the owner's calm rule: the title says what is open or next, the stages are parts of one picture, and each stage's table is
-  // a closed row under it; every figure these tables held is still asserted, once its row is opened)
+  // a part under it, the open issues' always shown; every figure these tables held is still asserted)
   const errors = await open(page, "/invest/ipos", "Open now 1", sessionFor(n));
   await expect(page.getByRole("heading", { level: 1 })).toContainText("1 IPO open for bidding");
   const table = (id: string) => page.getByTestId("behind").locator(`#${id}`);
-  const show = async (id: string) => { await table(id).locator(".behind-open").click(); };
+  const show = async (id: string) => { await openRow(page, id); };
   const stage = phone ? page.getByRole("combobox", { name: "Stage" }).locator("option") : page.getByRole("radiogroup", { name: "Stage" }).getByRole("radio");
   await expect(stage).toHaveCount(5);                                                                     // all, upcoming, open, closed, listed
   await show("open");
@@ -149,7 +149,7 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
   await sane(page, errors);
 });
 
-/** The issue page's rows of "The figures behind it", opened (changed on purpose, Release 241, picture 71: the page is a picture and its tables start closed). */
+/** The issue page's rows of "The figures behind it", opened (changed on purpose, Release 241, picture 71: the page is a picture and its tables are the parts under it). */
 async function rows(page: Page, ...ids: string[]) { for (const id of ids) await openRow(page, id); }
 
 test("An IPO's page: terms, bids, the offer document's facts and its summary (Basic), documents", async ({ page }, info) => {
@@ -232,7 +232,7 @@ test("A Free account sees the lists and the facts, and the summary and the alert
   const phone = info.project.name === "phone";
   const who = sessionFor(free(phone));
   const errors = await open(page, "/invest/ipos", "Open now 1", who);
-  await page.getByTestId("behind").locator("#open .behind-open").click();
+  await openRow(page, "open");
   await page.getByTestId("ipo-alert-link").click();
   const alerts = page.getByTestId("ipo-alerts");
   await expect(alerts.locator(".plan-note")).toContainText("IPO alerts are on the Basic plan");
@@ -360,8 +360,8 @@ test("one IPO's picture: the dates, who owns it, who the shares are for, what th
   await expect(pic.getByTestId("ipo-says")).toContainText("Our top 10 suppliers accounted for");
   await expect(page.locator("main .btn:not(.quiet):visible"), "one filled button").toHaveCount(1);
   await expect(page.getByRole("link", { name: "Prospectus", exact: true })).toHaveAttribute("href", /^https:\/\/www\.sebi\.gov\.in\//);
-  // every table starts closed; "All n risks" opens theirs and the address keeps it
-  await expect(page.getByTestId("behind").locator("[data-open]")).toHaveCount(0);
+  // the issue's own terms are always shown; "n in the full table" brings the risks' tab and the address keeps it
+  await expect(page.locator("#issue")).toHaveAttribute("data-open", "");
   await pic.getByRole("button", { name: /^\d+ in the full table$/ }).click();
   await expect(page.getByTestId("ipo-risks")).toBeVisible();
   await expect(page).toHaveURL(/open=risks/);

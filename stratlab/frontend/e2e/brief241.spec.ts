@@ -23,10 +23,9 @@ test("the brief is a picture: every part in the email's order, its tables closed
   await expect(page.locator("ul[data-testid=brief-industries] > li")).toHaveCount(14);
   await expect(page.locator("ul[data-testid=brief-movers] > li").first()).toContainText("−₹7,420 cr");
   await expect(page.getByRole("img", { name: /^Its last 52 weeks ran from [\d,.]+ to [\d,.]+$/ }).first()).toBeAttached();
-  await expect(page.getByRole("table")).toHaveCount(0);                                                 // tables start closed
   await openRow(page, "t-industries-on-the-day");
   await expect(page.getByRole("table", { name: "Industries on the day" }).locator("tbody tr")).toHaveCount(22);      // all of them, not only both ends
-  const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("#t-who-moved-the-market-most").getByRole("button", { name: /CSV|Download/ }).click()]);
+  const [csv] = await Promise.all([page.waitForEvent("download"), (await openRow(page, "t-who-moved-the-market-most")).getByRole("button", { name: /CSV|Download/ }).click()]);
   expect(csv.suggestedFilename()).toMatch(/\.csv$/);
   await expect(page.getByTestId("news-stamp")).toContainText("Prices and numbers as of the 15:30 IST close of");
   await expect(page.getByRole("link", { name: "Get it by email" })).toHaveAttribute("href", "/settings#newsletters");

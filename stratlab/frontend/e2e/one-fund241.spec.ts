@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { clearFilters, moreFilters, openRow } from "./calm-kit";
 
 // Release 241, picture 53: one fund's page. Everything the fund house's monthly file gives is drawn and is in a table, every filter moves the picture and the tables
-// together, every table the page had is a closed row, and the return line takes any two days. The files are made up (backend/tests/fake_book241.py).
+// together, every table the page had is under the picture, and the return line takes any two days. The files are made up (backend/tests/fake_book241.py).
 const session = (n: number) => ({ access_token: `load-${n}`, token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "r",
   user: { id: `u-load-${n}`, aud: "authenticated", email: `load${n}@example.com`, role: "authenticated", app_metadata: {}, user_metadata: {} } });
 async function open(page: Page, n: number, path = "/invest/funds/parag-parikh-flexi-cap-fund") {
@@ -63,10 +63,9 @@ test("the picture holds the whole fund, and one row of filters moves it and the 
   expect(errors).toEqual([]);
 });
 
-test("every table the page had is a closed row, with the file's own facts and each monthly file", async ({ page }, info) => {
+test("every table the page had is shown, with the file's own facts and each monthly file", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   await open(page, PRO + (phone ? PHONE : 0));
-  await expect(page.locator("main table")).toHaveCount(0);
   const has = async (id: string, ...words: (string | RegExp)[]) => { const row = await openRow(page, id); for (const w of words) await expect(row).toContainText(w); return row; };
   await has("fund-facts", "Portfolio turnover", "19.94", "Average maturity", "2.4 years", "net short");
   await has("fund-navs", "Direct Plan - Growth", "₹97.79");
@@ -82,7 +81,7 @@ test("every table the page had is a closed row, with the file's own facts and ea
   await expect(page.locator("#fund-map h2")).toContainText("Oct 2026");
   await expect(page.getByRole("link", { name: "PPFAS's own file" })).toHaveAttribute("href", /October_31_2026\.xlsx/);
   if (!phone) {
-    const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#fund-other").getByRole("button", { name: /CSV|Download/ }).click()]);
+    const [file] = await Promise.all([page.waitForEvent("download"), (await openRow(page, "fund-other")).getByRole("button", { name: /CSV|Download/ }).click()]);
     expect(file.suggestedFilename()).toMatch(/other holdings|other-holdings/i);
   }
   expect(await sideways(page)).toBeLessThanOrEqual(1);

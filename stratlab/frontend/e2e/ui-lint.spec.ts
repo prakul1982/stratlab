@@ -16,7 +16,7 @@ import { seedWorld, session, WEB, type Route } from "./ui-lint-world";
 // violation not in ui-lint.allow.json fails the run. It is its own project (playwright.config.ts) so the default runs skip it:
 //   npm run build && npm run ui-lint
 // Env: UI_LINT_OUT (output folder), UI_LINT_STRICT=1, UI_LINT_LIGHT=1 (also 1440 in the light theme), UI_LINT_ROUTES=<regex>,
-//      UI_LINT_WIDTHS=1440,390, UI_LINT_LANES=6 (pages measured at once), UI_LINT_SHOTS=0 (no screenshots),
+//      UI_LINT_WIDTHS=1440,390, UI_LINT_LANES=6 (pages measured at once), UI_LINT_SHOTS=0 (no screenshots) or all (of every page),
 //      UI_LINT_PANEL=1 (Market Watch open, docked, on the desktop widths).
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(process.env.UI_LINT_OUT ?? resolve(HERE, "../test-results/ui-lint"));
@@ -141,7 +141,7 @@ async function measure(page: Page, r: Route, size: (typeof SIZES)[number], theme
   catch (e) { return { rows: [], note: `lint failed: ${String(e).slice(0, 200)}` }; }
   const rows: Row[] = res.violations.map((v) => ({ ...v, page: r.path, label: r.label, width: size.width, theme }));
   if (theme === "dark") for (const b of await page.evaluate(scrollBoxes).catch(() => [])) SCROLLS.push({ ...b, page: r.path, label: r.label, width: size.width });
-  if (rows.length && process.env.UI_LINT_SHOTS !== "0") {
+  if ((rows.length || process.env.UI_LINT_SHOTS === "all") && process.env.UI_LINT_SHOTS !== "0") {
     const file = `${slug(r.label)}-${size.width}${theme === "light" ? "-light" : ""}.jpg`;
     const h = await page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
     await page.screenshot({ path: resolve(shots, file), type: "jpeg", quality: 60, fullPage: true, clip: { x: 0, y: 0, width: size.width, height: Math.min(h, 6000) } }).catch(() => undefined);

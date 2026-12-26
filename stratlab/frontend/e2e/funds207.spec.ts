@@ -4,7 +4,7 @@ import { openRow } from "./calm-kit";
 
 // feat207mf: mutual funds one fund at a time. The fake world reads trimmed real copies of December 2026's AMFI fund performance table,
 // NAV file and scheme list, and DSP, Tata and PPFAS's October and November portfolios (backend/tests/fake_mf207.py).
-// Release 241 (the owner, 26 Dec: "tables … just make them default, wherein they are just not shown"): one fund's tables are closed rows under its picture, so these
+// Release 241 (the owner, 26 Dec: "tables … just make them default, wherein they are just not shown"): one fund's tables are under its picture, so these
 // tests open the row first; every figure they looked for is still looked for. The picture itself: one-fund241.spec.ts.
 // Users load-207 (Free: 207 % 3 = 0), load-208 (Basic) and load-209 (Pro); a phone run uses load-210/211/212 the same way.
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
@@ -39,9 +39,8 @@ test("the funds list: a category's funds, largest first, by name, each opening i
   const phone = info.project.name === "phone";
   await signIn(page, who("free", phone));
   await page.goto("/invest/funds");
-  // (changed on purpose, Release 241, the calm rule: the title counts the funds that beat their index, and the list is a closed row under the picture)
+  // (changed on purpose, Release 241, the calm rule: the title counts the funds that beat their index, and the list is always open under the picture)
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/flexi cap funds? (beat|has)|^No flexi cap/, { timeout: 30_000 });
-  await page.getByTestId("behind-funds").locator(".behind-open").click();
   const table = page.getByRole("table", { name: "Mutual funds" });
   await expect(table).toContainText("Parag Parikh Flexi Cap Fund", { timeout: 30_000 });
   await expect(table.locator("[data-fund]")).toHaveCount(5);                     // the 5 Flexi Cap funds in the trimmed table

@@ -14,7 +14,7 @@ const PROVIDERS = /kite|zerodha|yahoo|screener\.in|finnhub|nseindia/i;
 const FREE = sessionAs("free-token", "u-free", "free@example.com");
 
 const table = (page: Page) => page.getByTestId("movers").locator("table");
-// (updated on purpose, Release 241, the calm rule: the lists are a closed row under the picture: its name is the list's, and the table is there once opened)
+// (updated on purpose, Release 241, the calm rule: the lists are under the picture: its name is the list's, and the table is there once opened)
 const named = (page: Page, name: string) => page.getByTestId("movers").locator(".behind-name").getByText(name, { exact: true });
 const list = (page: Page, name: string) => page.getByTestId("movers").getByRole("button", { name, exact: true });
 

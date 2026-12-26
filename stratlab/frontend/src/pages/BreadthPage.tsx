@@ -155,12 +155,12 @@ export function BreadthPage() {
             ) : (
               <>
                 {data.locked && <div data-testid="breadth-locked"><PlanNote>Today's numbers and today's charts are on every plan. The history charts, from 3 months back, and the sector table are on the {data.plan_needed} plan.</PlanNote></div>}
-                {/* the calm rule: every table and chart the page has, a closed row each */}
+                {/* the calm rule: every table and chart the page has, a part each */}
                 <Behind page="breadth" rows={[
                   data.live && isLive(data.live) && liveRow({ live: data.live, group: data.group, today: data.today, lastLevel: data.history?.index?.filter((x): x is number => x != null).slice(-1)[0] ?? null, help }),
                   todayRow({ t: data.today, h: data.history, help, live: data.live, pending: data.pending, revised: data.revised }),
                   !data.locked && shown && { id: "charts", testId: "breadth-charts", name: "Charts over time", count: 10, what: "the advance/decline line, averages, highs and lows, McClellan, thrust and TRIN, each with its table", body: () => <Charts data={data} h={shown} help={help} /> },
-                  !data.locked && shown && data.sectors && data.sectors.rows.length > 0 && { id: "sectors", testId: "breadth-sectors", name: "Sectors: share above the 50-day average", count: data.sectors.rows.length, what: "now and in the weeks before",
+                  !data.locked && shown && data.sectors && data.sectors.rows.length > 0 && { id: "sectors", tab: "Sectors", testId: "breadth-sectors", name: "Sectors: share above the 50-day average", count: data.sectors.rows.length, what: "now and in the weeks before",
                     csv: { name: "breadth sectors above 50-day average", label: SECTORS_LABEL, columns: sectorCols(data.sectors), rows: data.sectors.rows }, body: () => <SectorHeat t={data.sectors!} info={help.sectors} /> },
                   !data.locked && shown && { id: "recent", testId: "breadth-recent", name: RECENT_TITLE, count: Math.min(20, shown.days.length), what: "the counts behind the charts, newest first",
                     csv: { name: "breadth last 20 trading days", label: RECENT_TITLE, columns: recentCols(shown), rows: recentRows(shown) },
@@ -230,9 +230,8 @@ function liveRow({ live, group, today, lastLevel, help }: { live: LiveView; grou
     { key: "prev", header: today ? `Close, ${shortDay(today.day)}` : "Last close", numeric: true, cell: (r) => <Parts parts={r.parts} of={(p) => figCell(p, p.before)} /> },
     { key: "chg", header: "Change", numeric: true, cell: (r) => <Changes parts={r.parts} /> },
   ];
-  return { id: "live", testId: "breadth-live", name: liveTitle(live), what: "the counts through the day against the last close, and two charts", csv: { name: "breadth today", label: liveLabel, columns: cols, rows }, body: () => (
-    <div className="behind-part" data-arrange="off">
-        <div className="behind-tools"><span data-testid="breadth-live-tag"><Badge tone={tag.tone}>{tag.text}</Badge></span></div>
+  return { id: "live", open: "wide", testId: "breadth-live", name: liveTitle(live), what: "the counts through the day against the last close, and two charts", csv: { name: "breadth today", label: liveLabel, columns: cols, rows }, body: () => (
+    <BehindPart titled label={liveLabel} tools={<span data-testid="breadth-live-tag"><Badge tone={tag.tone}>{tag.text}</Badge></span>}>
         {rows.length > 0
           ? <DataTable stack label={liveLabel} columns={cols} rows={rows} rowKey={(r) => r.key} />
           : <StatRow>
@@ -264,7 +263,7 @@ function liveRow({ live, group, today, lastLevel, help }: { live: LiveView; grou
           </ChartFrame>
         </div>
       )}
-    </div>
+    </BehindPart>
   ) };
 }
 
@@ -282,7 +281,7 @@ function todayRow({ t, h, help, live, pending, revised }: { t: Today; h: History
     ...(h ? [{ key: "avg", header: "20-day average", numeric: true, cell: (r: MeasureRow) => <Parts parts={r.parts} of={(p) => (p.avg == null ? "–" : figure(p.avg, p.unit))} /> } as Column<MeasureRow>] : []),
   ];
   const label = `Breadth on ${shortDay(t.day)} against the day before`;
-  return { id: "today", testId: "breadth-today", name: latestDue(t.day, pending) ?? dailyTitle(shortDay(t.day), live), count: rows.length, what: h ? "every measure, the day before, the change and the 20-day average" : "every measure, the day before and the change",
+  return { id: "today", ...(live ? {} : { open: "wide" as const }), testId: "breadth-today", name: latestDue(t.day, pending) ?? dailyTitle(shortDay(t.day), live), count: rows.length, what: h ? "every measure, the day before, the change and the 20-day average" : "every measure, the day before and the change",
     csv: { name: `breadth ${t.day}`, label, columns: cols, rows }, body: () => (
     <BehindPart label={label}>
       <DataTable stack label={label} columns={cols} rows={rows} rowKey={(r) => r.key} />

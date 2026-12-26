@@ -20,7 +20,7 @@ test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreEr
 async function compared(page: Page, q: string) {
   const errors = await open(page, `/research/compare/deck?${q}`, "Compare companies");
   await expect(page.getByTestId("compare-web")).toBeVisible({ timeout: 150_000 });
-  // (changed on purpose, Release 241, the calm rule: each of the comparison's pages is a closed row under the picture; one press opens them all)
+  // (changed on purpose, Release 241, the calm rule: each of the comparison's pages is under the picture; one press opens them all)
   await page.getByRole("button", { name: "Open all" }).click();
   return errors;
 }

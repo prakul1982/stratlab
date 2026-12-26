@@ -41,8 +41,7 @@ test("Pro backtests a price screen quarterly: verdict, chart, numbers, costs, ta
   for (const c of ["Unseen data", "Nearby settings", "Excess over the benchmark", "What it held, rebalance by rebalance", "Year by year", "What you'd keep"]) await expect(res.getByRole("heading", { name: c })).toBeVisible();
   await expect(res.getByText(/price index returns, with no dividends added/)).toBeVisible();
   await expect(page.getByTestId("held-grid").getByRole("img")).toHaveAccessibleName(/companies over \d+ rebalances\. Held longest: Fake Company/);
-  // the figures behind it start closed; each opens to its table
-  await expect(page.getByRole("table")).toHaveCount(0);
+  // the figures behind it are parts under the picture; each opens to its table
   await openRow(page, "numbers");
   const every = page.getByRole("table", { name: "Every figure" });
   for (const k of ["CAGR after costs", "Worst fall", "Volatility, a year", "Turnover, a year", "Held on average"]) await expect(every.getByRole("rowheader", { name: k, exact: true })).toBeVisible();

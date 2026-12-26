@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow, rowCount } from "./calm-kit";
 
 // Finished things never look current: on the paper trading pages, the options sessions list, the alerts page and the
 // results, corporate actions and money calendars, what is running or happened today comes first, and what is over
@@ -140,7 +141,7 @@ test("options: running sessions first, the stopped ones folded", async ({ page }
   const opt = [row("o1", "Short straddle", "running", "NIFTY", "OPTIONS"), row("o2", "Iron fly", "stopped", "NIFTY", "OPTIONS"),
     row("o3", "Strangle", "stopped", "BANKNIFTY", "OPTIONS")];
   const errors = await open(page, "/options", { "/live/sessions": opt }, "Your options sessions");
-  await page.locator("#opt-sessions .behind-open").click();          // (Release 241, the calm layout: a closed row that says how many are running)
+  await openRow(page, "opt-sessions");          // (Release 241, the calm layout: a part that says how many are running)
   const list = page.locator("#opt-sessions");
   await expect(list.getByRole("link", { name: /Short straddle/ })).toBeVisible();
   await expect(list.locator("details.earlier summary")).toContainText("Stopped sessions (2)");
@@ -192,24 +193,25 @@ test("results calendar: days gone by this week fold into one line", async ({ pag
   await expect(week.getByText("TCS", { exact: true })).toBeVisible();
 });
 
-test("corporate actions: the last two weeks are a closed row below what's coming up", async ({ page }, info) => {
+test("corporate actions: the last two weeks are under the picture below what's coming up", async ({ page }, info) => {
   const a = (id: string, symbol: string, ex: string) => ({ id, region: "IN", symbol, name: `${symbol} Ltd`, kind: "dividend", label: "Dividend ₹5 a share",
     text: "Dividend ₹5 a share", amount: 5, ratio: null, factor: null, currency: "INR", ex_date: ex, record_date: ex, purpose: "Dividend", src: "x" });
   const view = { region: "IN", scope: "all", kind: "", today: "2026-10-05", updated_at: null, ahead: [a("1", "TCS", "2026-10-09")],
     recent: [a("2", "INFY", "2026-09-30"), a("3", "WIPRO", "2026-09-25")], more: 0, mine_count: 0, alerts: false,
     kinds: ["dividend", "bonus", "split"], ahead_known: true, note: "" };
-  // (changed on purpose, Release 241, the calm rule: the picture over the tables names what is ahead, and each list is a closed row under it)
+  // (changed on purpose, Release 241, the calm rule: the picture over the tables names what is ahead, and each list is a part under it)
   const errors = await open(page, "/research/corporate-actions?region=IN&scope=all", { "/research/corp-actions": view }, "Coming up");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("1 ex-date ahead, 2 just gone");
   await expect(page.getByTestId("act-cards")).toContainText("TCS");
   const fold = page.getByTestId("behind-gone");
-  await expect(fold.locator(".behind-open")).toContainText("Last two weeks2");
+  await expect(rowCount(page, "gone")).toHaveText("2");
   await expect(page.getByRole("row").getByText("INFY", { exact: true })).toHaveCount(0);
   await sane(page, errors, info.project.name === "phone");
   await shot(page, "corporate-actions-mock", info.project.name);
-  await page.getByTestId("behind-ahead").locator(".behind-open").click();
+  await openRow(page, "ahead");
   await expect(page.getByRole("row").getByText("TCS", { exact: true })).toBeVisible();
-  await fold.locator(".behind-open").click();
+  await openRow(page, "gone");
+  await expect(fold).toContainText("Last two weeks");
   await expect(page.getByRole("row").getByText("INFY", { exact: true })).toBeVisible();
 });
 

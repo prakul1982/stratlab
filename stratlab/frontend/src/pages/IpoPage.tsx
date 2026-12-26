@@ -13,7 +13,7 @@ import {
 } from "../lib/ipoText";
 import { shortName } from "../lib/ipoView";
 import { Badge, Card, CardHead, CheckField, DataTable, Disclosure, FactTable, type Fact, EmptyState, ErrorState, PlanNote, Signed, type Column } from "../components/kit";
-import { AlertPop, Behind, BehindPart, CalmHead, HowMade, PictureWait, Scroller, useOpenRow, type BehindRow } from "../components/viz";
+import { AlertPop, Behind, BehindPart, CalmHead, HowMade, PictureWait, Scroller, useOpenRow, type BehindRow, type Open } from "../components/viz";
 import { IpoCard } from "../components/ipo/IpoCard";
 import { Download } from "../components/Icons";
 import { LockedPreview } from "../components/LockedPreview";
@@ -606,11 +606,14 @@ export function IpoPage() {
   );
 }
 
-/** The page's closed rows: a table a kind, each named with its count and what it holds. */
+/** What a bidder needs first is always open; the rest of what the document says is in the tabs, under short names. */
+const IMPORTANT: Record<string, Open> = { issue: "main", split: "side", bids: "wide", years: "wide" };
+const SHORT: Record<string, string> = { objects: "Use of the money", owners: "Promoters", holding: "Holders", listing: "After listing", kpis: "Indicators", "peer-kpis": "Indicators beside peers", peers: "Price beside peers", risks: "Risks", cases: "Court cases", words: "In its own words" };
+/** The page's parts: a table a kind, each named with its count and what it holds. */
 function rowsOf(d: IpoDetail, summary: ReactNode): (BehindRow | null | false)[] {
   const f = d.facts, us = d.ipo.market === "US", kind = f.kind ?? "offer document", sum = d.summary, k = kpiTabs(f), years = yearsTab(f), own = f.state === "ready" && !us;
   const row = (id: string, name: string, what: string, t: Tab | null, body: (t: Tab) => ReactNode, count: number | null = t?.rows.length ?? null): BehindRow | null =>
-    t && { id, name, count, what, csv: { name: `${shortName(d.ipo.name)} ${name}`, label: t.label, columns: t.columns, rows: t.rows }, body: () => <BehindPart label={name}>{body(t)}</BehindPart> };
+    t && { id, name, open: IMPORTANT[id], tab: SHORT[id], count, what, csv: { name: `${shortName(d.ipo.name)} ${name}`, label: t.label, columns: t.columns, rows: t.rows }, body: () => <BehindPart label={name}>{body(t)}</BehindPart> };
   const said = lineTab("From the prospectus", usRows(f));
   return [
     row("issue", "The issue and its dates", us ? "price, size, exchange, and each date" : "price band, lot, size, each date and SEBI's rule for it", lineTab("The issue and its dates", [...termRows(d), ...dateRows(d)]), () => <Terms d={d} />, null),
@@ -628,7 +631,7 @@ function rowsOf(d: IpoDetail, summary: ReactNode): (BehindRow | null | false)[] 
     row("risks", "Risks it names", "each in the document's words, with its page", risksTab(f), (t) => <Risks t={t} />),
     row("cases", "Court cases and possible dues", "whose, of what kind, how many, how much", casesTab(f), (t) => <Card label="Court cases and possible dues" testId="ipo-cases-table"><DataTable stack sort={false} {...t} /></Card>),
     row("words", "In the document's own words", "customers, orders, staff and more, with the page", saysTab(f), (t) => <Card label="In the document's own words" testId="ipo-words"><DataTable stack sort={false} {...t} /></Card>),
-    { id: "summary", name: "Summary of the offer document", what: sum.state === "locked" ? `the business and its segments in words, on the ${sum.plan} plan` : sum.state === "ready" ? "the business and its segments, with the words behind each line" : "the business and its segments in words", body: () => <BehindPart label="Summary of the offer document">{summary}</BehindPart> },
+    { id: "summary", tab: "Summary", name: "Summary of the offer document", what: sum.state === "locked" ? `the business and its segments in words, on the ${sum.plan} plan` : sum.state === "ready" ? "the business and its segments, with the words behind each line" : "the business and its segments in words", body: () => <BehindPart label="Summary of the offer document">{summary}</BehindPart> },
     { ...(row("docs", "Documents", "each filing, where it is from and its date", docsTab(d), () => null) ?? { id: "docs", name: "Documents", what: "none found yet" }), body: () => <BehindPart label="Documents"><Documents d={d} t={docsTab(d)} /></BehindPart> },
     { id: "made", name: "How these figures are made", what: "where the dates, bids and the document's facts come from", body: () => <HowMade>
       <p data-testid="ipo-note">{d.note}</p>

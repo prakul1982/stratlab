@@ -59,7 +59,7 @@ test("the button opens the last word on the issue: the final prospectus, else th
   assert.equal(o.firstSentence("We rely on two customers for most of our revenue. The loss of either would hurt us."), "We rely on two customers for most of our revenue.");
 });
 
-test("the page is the picture and one card of closed rows, with one filled button", () => {
+test("the page is the picture and the parts under it, with one filled button", () => {
   const s = read("src/pages/IpoPage.tsx"), c = read("src/components/ipo/IpoCard.tsx");
   assert.equal((s.match(/<Behind page="ipo"/g) ?? []).length, 1);
   assert.equal((s.match(/className="btn ipo-doc-btn"/g) ?? []).length, 1);

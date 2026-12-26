@@ -28,7 +28,7 @@ test("VR5-006: Holdings' four totals are one table on a phone, and the breadth c
   await expect(totals).toBeVisible({ timeout: 30_000 });
   await expect(totals.locator("tbody tr")).toHaveCount(4);
   await noSideways(page);
-  await page.goto("/invest?open=breadth");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  await page.goto("/invest?open=breadth");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   const card = page.getByTestId("breadth-card");
   await expect(card).toBeVisible({ timeout: 30_000 });
   // TABLE-SWEEP: the three figures are rows of one table (they were tiles, two rows of them on a phone)
@@ -141,7 +141,7 @@ test("VR5-owner-1: the Invest home's watchlist card shows every stock of a longe
   const eight = ["RELIANCE", "TCS", "INFY", "HDFCBANK", "ITC", "SBIN", "WIPRO", "AXISBANK"].map((symbol) => ({ region: "IN", symbol }));
   try {
     await request.put(`${API}/research/watchlist`, { headers: head, data: { items: eight } });
-    await open(page, "/invest?open=watch,results", who, info.project.name === "phone" ? 390 : 1440);
+    await open(page, "/invest?open=all", who, info.project.name === "phone" ? 390 : 1440);
     const card = page.locator(".k-card", { has: page.getByRole("heading", { name: "Your watchlist" }) });
     // LIVE3-015: the six are rows of a table now (they were tiles)
     const rows = card.getByRole("table", { name: "Your watchlist" }).locator("tbody tr");
@@ -152,7 +152,7 @@ test("VR5-owner-1: the Invest home's watchlist card shows every stock of a longe
     await expect(card.getByText(/^India$/i)).toHaveCount(0);           // the market is the toggle above, not a label again over the stocks
     // (changed on purpose, Release 241, owner: the card opens in its own row, over the page's whole width, with nothing beside it to end level with; it was level with Results today)
     if (info.project.name !== "phone") {
-      const [w, r] = [await page.locator("li#watch .behind-body").boundingBox(), await page.locator("li#results .behind-body").boundingBox()];
+      const [w, r] = [await page.locator("#watch").boundingBox(), await page.locator("#results").boundingBox()];
       expect(Math.abs(w!.width - r!.width)).toBeLessThanOrEqual(2);
       expect(r!.y).toBeGreaterThanOrEqual(w!.y + w!.height);
     }
@@ -169,7 +169,7 @@ test("VR5-owner-1: a list of six or fewer has no See all", async ({ page, reques
   const before = await (await request.get(`${API}/research/watchlist`, { headers: head })).json();
   try {
     await request.put(`${API}/research/watchlist`, { headers: head, data: { items: ["RELIANCE", "TCS", "INFY"].map((symbol) => ({ region: "IN", symbol })) } });
-    await open(page, "/invest?open=watch,results", who, 390);
+    await open(page, "/invest?open=all", who, 390);
     await expect(page.getByRole("table", { name: "Your watchlist" }).locator("tbody tr")).toHaveCount(3, { timeout: 30_000 });
     await expect(page.getByTestId("watch-see-all")).toHaveCount(0);
   } finally {

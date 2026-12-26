@@ -25,7 +25,7 @@ import { moodOldTime, usePulseMood } from "./PulseMood";
 import "./home.css";
 
 /* The Invest home's picture (Release 241): every company of the market's index a circle at its own move, the day's figures, what moved the index, and the days
- * ahead. Its figures are the Heatmap's, Market mood's and the calendars' own reads. The table of the same companies is a closed row at the page's end. */
+ * ahead. Its figures are the Heatmap's, Market mood's and the calendars' own reads. The table of the same companies is under the picture at the page's end. */
 
 const VIEW = { u: "", p: "1d", sec: "", min: "", q: "", r: "cap", mv: "", cols: "" };
 const FILTERS = ["u", "p", "sec", "min", "q"] as const;
@@ -163,7 +163,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
 }
 const groupName = (h: HeatView) => h.universes.find((u) => u.id === h.universe)?.name ?? h.index.name;
 
-/** Every company the picture draws, as a closed row at the foot of the page. */
+/** Every company the picture draws, as a part at the foot of the page. */
 export function useInvestCompanies(region: Region, st: InvestState) {
   const { heat, kept, view, set, p, names } = st, title = heat ? `Every company of ${groupName(heat)}` : "";
   return useCompaniesRow({ testId: "home-companies", title, name: heat ? `${groupName(heat)} companies` : "", tiles: heat?.tiles.length ? kept : null, market: region, unit: heat?.cap_unit ?? "", index: heat?.index.r, first: `d${p}`, names, cols: view.cols, onCols: (c) => set({ cols: c }) });

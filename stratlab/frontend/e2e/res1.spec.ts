@@ -1,4 +1,5 @@
 import { E2E_NOW, E2E_NOW_CLOSED, expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // RES-1: the results calendar as a table a day, narrowed by size, sector, index, F&O and the meeting's purpose. The fake world has twenty
 // companies reporting over this week and next (four today), each with earlier results days and a made-up price history, so the
@@ -148,8 +149,8 @@ test("results calendar: the US has its own table without the options column", as
 
 test("corporate actions: a table a list with the price now, the payment's yield and the market value, narrowed like the results", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  // (changed on purpose, Release 241, the calm rule: the title counts the ex-dates, and the tables, one a list with the ex-date in a column, start closed)
-  const errors = await open(page, "/research/corporate-actions?region=IN&scope=all&open=ahead,gone", "The figures behind it");
+  // (changed on purpose, Release 241, the calm rule: the title counts the ex-dates, and the tables, one a list with the ex-date in a column, are parts under the picture)
+  const errors = await open(page, "/research/corporate-actions?region=IN&scope=all&open=all", "How these figures are made");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/\d+ ex-dates? ahead|just gone/, { timeout: 30_000 });
   const table = page.getByRole("table", { name: "Corporate actions, coming up" });
   if (!phone) for (const h of ["Company", "Ex-date", "Action", "Amount or ratio", "Record date", "Price now", "Yield of this payment", "Market value"])
@@ -209,10 +210,10 @@ test.describe("with the market shut", () => {
     await filters.getByLabel("Day", { exact: true }).selectOption(cal.first === tomorrow ? "tomorrow" : cal.first);        // the first session's four
     await expect(count).toHaveText("20 companies · 4 shown");
     await sane(page, errors);
-    // (Release 241, the calm rule: what has gone ex is a closed row under the picture)
-    errors = await open(page, "/research/corporate-actions?region=IN&scope=all", "The figures behind it");
+    // (Release 241, the calm rule: what has gone ex is a tab under the picture)
+    errors = await open(page, "/research/corporate-actions?region=IN&scope=all", "How these figures are made");
+    await openRow(page, "gone");
     await expect(page.getByTestId("behind-gone")).toContainText(/^Last (two|four) weeks/, { timeout: 30_000 });
-    await page.getByTestId("behind-gone").locator(".behind-open").click();
     await expect(page.getByRole("row", { name: /TCS/ }).filter({ hasText: "Bonus 1:1" }).first()).toBeVisible();
     await expect(page.getByRole("row", { name: /ICICIBANK/ }).filter({ hasText: "₹11" }).first()).toContainText(/\d\.\d\d%/);
     await sane(page, errors);

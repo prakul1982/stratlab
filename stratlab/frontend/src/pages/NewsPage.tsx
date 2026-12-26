@@ -16,7 +16,7 @@ import { TYPED, useViewState } from "../lib/viewState";
 import { scrollBehavior } from "../lib/motion";
 
 /* Today's brief (Release 241, picture 55): one brief at a time, drawn from the same parts as its email, in the same order and with the same figures
- * (newsletter/pictures.py). The day's own tables are closed rows under it, and every past brief is a tile under the picture and a line in the last row. */
+ * (newsletter/pictures.py). The day's own tables are under the picture under it, and every past brief is a tile under the picture and a line in the last row. */
 
 type Tab = "IN" | "US" | "mine";
 const TABS: [Tab, string, string][] = [["IN", "Market brief: India", "India"], ["US", "Market brief: US", "US"], ["mine", "My stocks", "My stocks"]];
@@ -163,13 +163,15 @@ function PastTile({ r, on, name, onPick }: { r: IssueRow; on: boolean; name: str
   );
 }
 
-/** The brief's own tables as closed rows, one a table, with what the picture draws beyond them (every industry, who moved the market). */
+/** The two long names, short for a tab. */
+const tabName = (t: string) => (t.startsWith("Newly matched Stage 2") ? "New in Stage 2 and Supertrend" : t.startsWith("Newly in Stage 2") ? "New in Stage 2 only" : t === "Who moved the market most" ? "Who moved it" : undefined);
+/** The brief's own tables, one a part, with what the picture draws beyond them (every industry, who moved the market). */
 const plain = (c: BriefCell | undefined): string => (c == null ? "" : typeof c === "string" ? c : [c.t, c.sub && `(${c.sub})`, ...(c.lines ?? []).map((l) => l.t)].filter(Boolean).join(" "));
 const rowId = (title: string) => `t-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48)}`;
 const tableRows = (issue: Issue | null): BehindRow[] => (issue?.tables ?? []).map((t) => {
   const words = t.kind === "text", head = words ? [t.title] : t.head, rows: BriefCell[][] = words ? t.items.map((i) => [i]) : t.rows;
   return {
-    id: rowId(t.title), name: t.title, count: rows.length, what: head.slice(1).join(", ").toLowerCase() || undefined, body: () => <BriefTables tables={[t]} bare />,
+    id: rowId(t.title), name: t.title, tab: tabName(t.title), count: rows.length, what: head.slice(1).join(", ").toLowerCase() || undefined, body: () => <BriefTables tables={[t]} bare />,
     csv: { name: `stratlab-${issue!.id}-${t.title}`.replace(/[^A-Za-z0-9-]+/g, "-").toLowerCase(), rows, columns: head.map((h, i) => ({ key: String(i), header: h, cell: (r: BriefCell[]) => plain(r[i]), csv: (r: BriefCell[]) => plain(r[i]) })) },
   };
 });

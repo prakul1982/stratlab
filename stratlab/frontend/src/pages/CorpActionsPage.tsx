@@ -211,10 +211,10 @@ export function CorpActionsPage() {
   };
   const pricesLine = `${pricesNote({ live: isLive, asOf: quoteAt ? fmtTime(quoteAt, { tz, zone: true }) : null, rows: symbols.length, cap: LIVE_ROWS, closeDay,
     older: olderRows.length, olderDay: olderRows.map((r) => r.last_at!.slice(0, 10)).sort()[0] ?? null, reading: quotesReading }, exDay)} The yield is one payment over the price now, not the year's.`;
-  // which rows of the closed card are open: the one file of both lists is offered once, in the first table that is
+  // what is coming up is always open: the one file of both lists is offered there, once
   const [keptOpen] = usePersisted<string>("stratlab.open.corp", ""), open = openIds(params.get("open"), keptOpen);
-  const openPart: Part = open.has("ahead") || !open.has("gone") ? "ahead" : "recent";
-  const record = useCompanyRecord(region, f.co, f.yr, f.rk, open.has("record"));
+  const openPart: Part = "ahead";
+  const record = useCompanyRecord(region, f.co, f.yr, f.rk, open.has("record") || open.has("all"));
 
   // the filters' own choices are kept while the next answer is on its way, so the row never empties
   const kept = useRef<{ region: Region; facets: Facets } | null>(null);
@@ -292,7 +292,7 @@ export function CorpActionsPage() {
       {data && <Behind page="corp" rows={[
         { id: "ahead", testId: "behind-ahead", name: "Coming up", count: aheadN, what: "amount or ratio, record date, price now, yield, market value", csv: fileRow("ahead", "Coming up"), body: () => table("ahead", "Coming up") },
         { id: "gone", testId: "behind-gone", name: lookBack, count: goneN, what: "the same columns, for what has gone ex", csv: fileRow("recent", lookBack), body: () => table("recent", lookBack) },
-        { id: "record", testId: "behind-record", name: "One company's whole record", count: record.data ? record.rows.length : null, what: region === "IN" ? "every dividend, bonus and split the exchange lists, for your tax filing" : "every dividend and split of the past three years, for your tax filing",
+        { id: "record", tab: "One company's record", testId: "behind-record", name: "One company's whole record", count: record.data ? record.rows.length : null, what: region === "IN" ? "every dividend, bonus and split the exchange lists, for your tax filing" : "every dividend and split of the past three years, for your tax filing",
           csv: { name: `${record.symbol.toLowerCase()} corporate actions`, label: `Every action of ${record.symbol}`, columns: recordColumns(cur, record.symbol), rows: record.shown }, body: () => <CompanyRecordTable record={record} region={region} year={f.yr} kind={f.rk} set={(p) => set(p)} /> },
         { id: "made", name: "How these figures are made", what: "ex-date, record date and yield, in plain words", body: () => <HowMade>
           <p className="k-note">The ex-date is the first day the shares trade without the entitlement; the record date (on each row when it's another day) is when the company reads its list of holders. {data.note}{data.updated_at ? ` Updated ${ago(data.updated_at)}.` : ""}</p>

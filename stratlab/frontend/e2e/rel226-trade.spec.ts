@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // Release 226, notebooks and options: the trader's review of 24 Dec 2026, as drawn. An old verdict's buttons act on its own rules and market, a
 // verdict lists its rules, a number box takes the focus and says its range, a test runs between two dates, the builder says same-day only.
@@ -152,7 +153,7 @@ test("6, 14 and 19: the builder says same-day only and reads 0 as no stop; the b
   const errors = await open(page, "/options");
   await expect(page.getByTestId("opt-same-day")).toContainText("Same-day only", { timeout: 30_000 });
   await expect(page.getByTestId("opt-words")).toContainText("stopping out if the loss reaches 30% of the premium");
-  await page.locator("#opt-when .behind-open").click();          // (Release 241, the calm layout: a closed row)
+  await openRow(page, "opt-when");          // (Release 241, the calm layout: a part)
   await page.getByRole("spinbutton", { name: "Stop value" }).fill("0");
   await expect(page.getByTestId("opt-words")).not.toContainText("stopping out");
   await expect(page.getByTestId("stop-off")).toContainText("0 is no stop");

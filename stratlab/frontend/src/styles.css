@@ -2401,7 +2401,7 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 @media (max-width: 900px) { .k-two { grid-template-columns: minmax(0, 1fr); } }
 .k-label-row .k-lbl { font-size: var(--t-label); font-weight: 500; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .k-sub-line { display: block; font-size: var(--t-note); color: var(--muted); font-weight: 400; }
-.k-picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.k-picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); } .behind-body .k-picks { max-width: 480px; }
 .k-pick { display: flex; align-items: flex-end; gap: var(--s3); flex-wrap: wrap; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); }
 .k-pick-name { flex: 1 1 180px; min-width: 0; align-self: center; overflow-wrap: anywhere; }
 .k-pick-share { width: 140px; }

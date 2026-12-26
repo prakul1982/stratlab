@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // The trend scan's preset rule sets, red-flag filings across every company, US holders above 5%, and the US corporate-actions
 // list, on desktop and phone. The fake world (tests/visual_server.py) holds what the evening jobs would have stored: the
@@ -214,11 +215,11 @@ test("US holders above 5%: the latest 13D and 13G filings, by company and by kin
 });
 
 test("US corporate actions: every company's dividends and splits for the last four weeks, with the source's limit in the (i)", async ({ page }, info) => {
-  // (changed on purpose, Release 241, the calm rule: what has gone ex is a closed row under the picture)
-  const errors = await open(page, "/research/corporate-actions?region=US&scope=all", "The figures behind it", user(info));
+  // (changed on purpose, Release 241, the calm rule: what has gone ex is a tab under the picture)
+  const errors = await open(page, "/research/corporate-actions?region=US&scope=all", "How these figures are made", user(info));
   const fold = page.getByTestId("behind-gone");
+  await openRow(page, "gone");
   await expect(fold).toContainText("Last four weeks");
-  await fold.locator(".behind-open").click();
   await expect(fold).toContainText("MSFT");
   await expect(fold).toContainText("Dividend");
   await expect(fold).toContainText(/\$\d+\.\d+/);                 // a dividend's amount, in its own column

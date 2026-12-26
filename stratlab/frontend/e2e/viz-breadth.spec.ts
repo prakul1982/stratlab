@@ -1,14 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clearFilters, openRow, typeCustom, typeHeld } from "./calm-kit";
+import { clearFilters, openRow, typeHeld } from "./calm-kit";
 import { open, sane, sessionAs } from "./pages-kit";
 
 // Release 241, Market breadth: a dot for each company, the share above the averages by day and every day's risers less fallers lead the page;
-// the table of measures, every chart, the sectors, the last 20 days and the companies are closed rows under them, the alert at the end of the title.
+// the table of measures, every chart, the sectors, the last 20 days and the companies are parts under it, the alert at the end of the title.
 const dots = (p: Page) => p.getByTestId("bx-dots").locator("svg");
 const n = async (p: Page) => Number(await dots(p).getAttribute("data-n"));
 
 test("the picture, and everything the page had under it", async ({ page }, info) => {
-  const errors = await open(page, "/invest/breadth?group=nifty500", "The figures behind it");
+  const errors = await open(page, "/invest/breadth?group=nifty500", "How these figures are made");
   await expect(dots(page)).toBeVisible({ timeout: 30_000 });
   expect(await n(page)).toBeGreaterThan(5);
   await expect(dots(page).locator(".viz-big")).toHaveText(/^\d/);
@@ -17,9 +17,8 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   await expect(page.getByTestId("bx-days").locator(".viz-daybar").first()).toBeAttached();
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
   expect(await y("breadth-picture")).toBeLessThan(await y("breadth-today"));
-  expect(await y("breadth-today")).toBeLessThan(await y("breadth-charts"));
-  // every table starts closed; what the page had is in them: the measures with their CSV, every chart, table and note
-  await expect(page.getByTestId("behind").locator("li[data-open]")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: /Charts over time/ }).or(page.getByRole("combobox", { name: "More figures" })).first()).toBeVisible();
+  // what the page had is in the parts under it: the measures with their CSV, every chart, table and note
   await openRow(page, "today");
   const today = page.getByTestId("breadth-today");
   for (const m of ["Rose / fell", "Rose for each fell", "Above 20-day average", "Above 50-day average", "Above 200-day average", "52-week highs / lows", "In Stage 2", "McClellan oscillator", "McClellan summation", "TRIN"])
@@ -46,7 +45,7 @@ test("the picture, and everything the page had under it", async ({ page }, info)
 });
 
 test("the choices redraw the picture, stay in the address, and one Clear sets them back; the range moves the pictures and the charts", async ({ page }) => {
-  const errors = await open(page, "/invest/breadth?group=nifty500", "The figures behind it");
+  const errors = await open(page, "/invest/breadth?group=nifty500", "How these figures are made");
   await expect(dots(page)).toBeVisible({ timeout: 30_000 });
   const all = await n(page);
   await page.getByTestId("bx-sectors").locator("summary").click();
@@ -88,7 +87,7 @@ test("the choices redraw the picture, stay in the address, and one Clear sets th
 
 test("Free: the dots, the day's shares and counts, with the days behind Basic; and the page still reads when the companies can't be read", async ({ page }) => {
   await page.route("**/invest/heatmap?*", (r) => r.fulfill({ status: 500, body: "{}" }));
-  const errors = await open(page, "/invest/breadth?group=nifty500", "The figures behind it", sessionAs("free-token", "u-free", "free@example.com"));
+  const errors = await open(page, "/invest/breadth?group=nifty500", "How these figures are made", sessionAs("free-token", "u-free", "free@example.com"));
   await expect(page.getByTestId("breadth-picture")).toContainText("The companies couldn't be read just now");
   await expect(page.getByRole("list", { name: "Share of stocks above each average, on the day" })).toBeVisible();
   await expect(page.getByTestId("bx-days")).toHaveCount(0);

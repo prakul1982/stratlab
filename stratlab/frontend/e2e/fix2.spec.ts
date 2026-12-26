@@ -43,7 +43,7 @@ test("O5, O6: a brief's sections are tables, and the PDF button downloads the br
   const errors = await open(page, "/news?tab=IN", "After each market close", phone ? 283 : 282);
   // the daily issue, opened by name: on a Saturday the newest issue is the weekly one, whose index table has "Week %" in place of
   // the day's change and the 52-week high (it failed every weekend while the test read whichever issue came first)
-  // (changed on purpose, Release 241: the past briefs are tiles, and the brief's tables are closed rows under its picture)
+  // (changed on purpose, Release 241: the past briefs are tiles, and the brief's tables are under its picture)
   await page.getByRole("button", { name: /Market Brief India/ }).filter({ hasNotText: "Week to" }).first().click();
   const pane = page.locator(".news-issue");
   await expect(pane).toContainText("Market brief · India", { timeout: 30_000 });
