@@ -30,7 +30,7 @@ from .plans import FEATURE_PLAN, PLANS, allows
 from .responses import err, ok
 
 LIVE_KEY = "closeauc:live"         # {"read", "phase", "as_of", "status", "stocks": {sym: [...]}, "indices": {...}, "start": {...}}
-DAY_KEY = "closeauc:day:"          # closeauc:day:<YYYY-MM-DD> = {"stocks": {sym: [ref, final, qty]}, "indices": {name: [start, close]}}
+DAY_KEY = "closeauc:day:"          # closeauc:day:<YYYY-MM-DD> = {"stocks": {sym: [ref, final, qty, buy qty, sell qty]}, "indices": {name: [start, close]}} (the last two since Release 249)
 KEEP_DAYS = 60
 EVERY = 30                         # seconds between reads through the auction
 SYMBOL = re.compile(r"^[A-Z0-9&\-]{1,20}$")
@@ -236,7 +236,7 @@ def record_day(day: str, live: dict) -> int:
     as the auction began and its close. Only a read from that day counts. Returns how many stocks were stored."""
     if live.get("day") != day:
         return 0
-    stocks = {s: [r["ref"], r["final"], r["final_qty"]] for s, r in live["stocks"].items() if pos(r["final"])}
+    stocks = {s: [r["ref"], r["final"], r["final_qty"], r.get("buy_qty"), r.get("sell_qty")] for s, r in live["stocks"].items() if pos(r["final"])}
     indices = {n: [live["start"].get(n), r.get("value")] for n, r in live["indices"].items() if r.get("value")}
     if not stocks:
         return 0
@@ -368,10 +368,38 @@ def stored_stocks(day: str, got: dict) -> list[dict]:
     for sym, v in (got.get("stocks") or {}).items():
         if not isinstance(v, list) or len(v) < 3:
             continue
-        row = stock_view(sym, {"ref": v[0], "final": v[1], "final_qty": v[2]}, "closed")
+        row = stock_view(sym, {"ref": v[0], "final": v[1], "final_qty": v[2], "buy_qty": v[3] if len(v) > 4 else None, "sell_qty": v[4] if len(v) > 4 else None}, "closed")
         out.append(row)
     out.sort(key=lambda r: (r["gap"] is None, -abs(r["gap"] or 0), r["symbol"]))
     return out
+
+
+def stored_indices(got: dict) -> list[dict]:
+    """A stored day's indices as the page's rows: the value as the auction began and the close."""
+    return [{"name": n, "value": pos(v[1]), "prev_close": None, "indicative": None, "status": None, "start": pos(v[0]), "gap": None, "close_gap": gap(v[1], v[0])}
+            for n, v in (got.get("indices") or {}).items() if isinstance(v, list) and len(v) >= 2]
+
+
+def auction_start(day: str | None) -> str | None:
+    """When the auction of a day began (it moved from 15:15 to 15:30 on 7 Dec 2026)."""
+    try:
+        return (S.describe(date.fromisoformat(str(day))).get("auction") or [None])[0]
+    except ValueError:
+        return None
+
+
+def about(symbols: list[str]) -> dict:
+    """{"about": {symbol: its name, sector, industry and market value}, "nifty50": its members}: what the picture places and filters the shares by, from what is
+    already stored. A read that fails leaves it out, never the auction."""
+    out, n50 = {}, []
+    try:
+        from . import breadth, screens
+        want = set(symbols)
+        out = {r["symbol"]: {k: r.get(k) for k in ("name", "sector", "industry", "market_cap")} for r in screens.load_index("IN").get("rows") or [] if r.get("symbol") in want}
+        n50 = [s for s in breadth.members("nifty50") if s in want]
+    except Exception as e:
+        print("closing auction: the companies' sectors not read:", type(e).__name__, str(e)[:100])
+    return {"about": out, "nifty50": n50}
 
 
 def _later(a, b) -> bool:
@@ -382,7 +410,8 @@ def _later(a, b) -> bool:
         return False
 
 
-def view(profile: dict, now: datetime | None = None) -> dict:
+def view(profile: dict, now: datetime | None = None, day: str | None = None) -> dict:
+    """`day`: a stored day whose auction is shown in place of the latest; the phase, the next window and the timetable stay today's."""
     now = now or datetime.now(timezone.utc)
     local = now.astimezone(IST)
     today = local.date()
@@ -402,10 +431,11 @@ def view(profile: dict, now: datetime | None = None) -> dict:
     if not stocks and days:
         shown_day = max(days)
         stocks = stored_stocks(shown_day, days[shown_day])
-        indices = [{"name": n, "value": pos(v[1]), "prev_close": None, "indicative": None, "status": None, "start": pos(v[0]),
-                    "gap": None, "close_gap": gap(v[1], v[0])}
-                   for n, v in (days[shown_day].get("indices") or {}).items() if isinstance(v, list) and len(v) >= 2]
+        indices = stored_indices(days[shown_day])
         from_stored = True
+    latest = shown_day
+    if day and day != shown_day and day in days:
+        shown_day, fresh, from_stored, stocks, indices = day, False, True, stored_stocks(day, days[day]), stored_indices(days[day])
     expiring = expiry_today(today) if trading else []
     nxt = next_window(local, trading, phase)
     as_of = live.get("as_of") if not from_stored else None
@@ -415,7 +445,7 @@ def view(profile: dict, now: datetime | None = None) -> dict:
     if as_of and fresh and phase == "closed" and any(v.get("final_out") for v in stocks) and _later(live.get("read"), as_of):
         as_of = live["read"]
     return {"phase": phase, "today": today.isoformat(), "trading_day": trading, "timetable": S.describe(today),
-            "day": shown_day, "fresh": fresh, "read": live.get("read"), "as_of": as_of,
+            "day": shown_day, "latest": latest, "auction_start": auction_start(shown_day), **about([s["symbol"] for s in stocks]), "fresh": fresh, "read": live.get("read"), "as_of": as_of,
             "from_stored": from_stored, "next": nxt,
             "status": live.get("status"), "message": live.get("message"), "eligible": len(live.get("eligible") or []),
             "stocks": stocks, "indices": indices,
@@ -424,7 +454,7 @@ def view(profile: dict, now: datetime | None = None) -> dict:
                        if expiring or fresh else []},
             "history": {"allowed": allows(profile["_plan"], "cas_history"), "plan": PLANS[FEATURE_PLAN["cas_history"]]["name"],
                         "days": len(days)},
-            "sources": S.SOURCES, "note": note_for(today)}
+            "sources": S.SOURCES, "note": note_for(date.fromisoformat(shown_day) if from_stored and shown_day else today)}
 
 
 def history(symbol: str | None = None) -> dict:
@@ -440,6 +470,8 @@ def history(symbol: str | None = None) -> dict:
                for n, v in (got.get("indices") or {}).items() if isinstance(v, list) and len(v) >= 2]
         # `compared`: the stocks that have a gap (a reference price and a final price): "unchanged" is among those, not a stock with none
         row = {"day": day, "stocks": len(st), "compared": len(gs), "avg_abs_gap": round(sum(abs(g) for g in gs) / len(gs), 2) if gs else None,
+               "start_at": auction_start(day),
+               "value": round(sum((pos(v[1]) or 0) * (num(v[2]) or 0) for v in st.values() if isinstance(v, list) and len(v) >= 3)),
                "up": sum(1 for g in gs if g > 0), "down": sum(1 for g in gs if g < 0), "indices": idx}
         if gs:
             wide = max(gaps.items(), key=lambda kv: abs(kv[1]) if kv[1] is not None else -1)
@@ -519,10 +551,17 @@ router = APIRouter(prefix="/trade/closing-auction", tags=["trade"])
 
 
 @router.get("")
-def closing_auction(profile=Depends(current_profile)):
+def closing_auction(day: str | None = Query(None, max_length=10), profile=Depends(current_profile)):
     """Today's closing auction: the phase, each stock's reference price, IEP or final price and the gap, the
-    indices, the expiry-day settlement and your paper option positions that expire today. Free."""
-    return ok(view(profile))
+    indices, the expiry-day settlement and your paper option positions that expire today. Free. `day`: a stored day's auction instead (Basic and up)."""
+    if day:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+            err(422, "bad_day", "That isn't a date.")
+        if not allows(profile["_plan"], "cas_history") and day != (load_live().get("day") or max(_days(), default=None)):
+            err(402, "upgrade_required", f"An earlier day's closing auction is on the {PLANS[FEATURE_PLAN['cas_history']]['name']} plan.")
+        if day not in _days() and day != load_live().get("day"):
+            err(404, "no_auction", "No auction of that day is kept.")
+    return ok(view(profile, day=day))
 
 
 @router.get("/history")

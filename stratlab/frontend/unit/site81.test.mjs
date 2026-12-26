@@ -159,8 +159,7 @@ test("LIVE18B-014: the closing auction says closed once", async () => {
   const page = read("src/pages/trade/ClosingAuctionPage.tsx");
   assert.match(page, /v\.phase === "preopen" \? "Before the open" : v\.phase === "holiday" \? "Not a trading day"/);
   assert.doesNotMatch(page, /"Market closed"|Closed, next/);
-  assert.match(page, /data-testid="cas-next">Next auction window:/);
-  assert.match(page, /data-testid="cas-next">Next auction window:/);
+  assert.match(page, /data-testid="cas-next">Next one:/);
 });
 
 test("LIVE18A-020: 'What moved' lists the most points added, then the most taken", async () => {

@@ -1,52 +1,51 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
-import { fmtDate, asOf, safeHref, fmtTime, IST, money, price, dateOnceIn } from "../../lib/format";
+import { fmtDate, asOf, safeHref, fmtTime, inrCompact, IST, money, price, dateOnceIn } from "../../lib/format";
+import { eyebrowOf } from "../../lib/eyebrow";
 import { upDown } from "../../lib/tradeUi";
-import { aboveBelow, anyValue, gapText, LIVE_PHASES, phaseText, qtyExact, qtyText, steps, type CasDay, type CasHistory, type CasPosition, type CasStock, type CasView } from "../../lib/closingAuction";
-import { Earlier } from "../../components/Earlier";
-import { Search } from "../../components/Icons";
-import { Badge, Card, CardHead, DataTable, EmptyState, ErrorState, PageHeader, Signed, Skeleton, type Column } from "../../components/kit";
-
-/** A gap against the 15:15 reference price: green when the indicative price is above it, red when below, the sign printed. */
-const Gap = ({ g }: { g: number | null | undefined }) => <Signed value={g}>{gapText(g)}</Signed>;
+import { aboveBelow, anyValue, gapText, LIVE_PHASES, phaseText, qtyExact, qtyText, steps, type CasDay, type CasHistory, type CasPosition, type CasView } from "../../lib/closingAuction";
+import { auctionScale, auctionSortDown, BOOKS, CAS_FILTERS, CAS_PAGE, COLOUR, dayOptions, EVEN, farOut, filterShares, GAPS, GROUP, isFinal, nextAuctionSort, orderShares, PLACE, sharesOf, SIZE, toldOf, type Share, type Side } from "../../lib/auctionPage";
+import { TYPED, useViewState } from "../../lib/viewState";
+import { Behind, BehindPart, CalmHead, ColumnPick, FigureStrip, filterChips, FilterBar, FindBox, holdsOf, HowMade, Key, Pick, PictureWait, shownColumns, Spread, TwoSides, ViewControls, type SpreadItem, type SpreadRow } from "../../components/viz";
+import { Badge, Card, CardHead, DataTable, EmptyState, ErrorState, Signed, Skeleton, usePhone, type Column } from "../../components/kit";
+import { Info } from "../../components/ui";
 import "./trade.css";
+import "./auction.css";
 
-/* /trade/closing-auction: India's closing auction session as the exchange publishes it. Through the auction (15:15-15:35)
- * each F&O stock's reference price, band, indicative equilibrium price (IEP) and quantities, and the indices'
- * indicative close; afterwards the final prices (the official closes), and when the market is closed the last auction
- * that ran and when the next one does. On expiry days, the settlement method in force and your paper option positions at
- * the indicative settlement. 60 days of history on Basic. Facts only: the IEP is labelled indicative, and nothing here
- * says what a close will be. Built from the kit (components/kit). */
+/** A gap against the reference price: green when the price is above it, red when below, the sign printed. */
+const Gap = ({ g }: { g: number | null | undefined }) => <Signed value={g}>{gapText(g)}</Signed>;
+
+/* /trade/closing-auction: India's closing auction as the exchange publishes it (Release 249: the picture leads). Every F&O share is a circle by how far its price landed
+ * from its reference, as large as the value that changed hands, green when more was wanted to buy and red when more was to sell; the figures and the indices under it, then
+ * every share with its band, quantities and orders, the timetable, and the past auctions (Basic), each of which can be shown in the picture. Through the auction the prices
+ * are the indicative ones, read again every 30 seconds. On expiry days, the settlement in force and the person's paper option positions. Facts only: an indicative price
+ * is labelled so, and nothing here says what a close will be. */
 
 const REFRESH_MS = 30_000;
 const PREOPEN_MS = 60_000;      // before the auction the page still reads each minute (LIVE-1), so it moves on at the open and shows the first prices at once
 const time = (iso: string | null) => (iso ? fmtTime(iso, { tz: IST, seconds: true, zone: true }) : null);
 const weekday = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+const EXTRA = ["buyq", "sellq", "imb", "name", "cap"];
+const TONE: Record<Side, SpreadItem["tone"]> = { buy: "up", sell: "down", even: "sand" };
+const LANE = { buy: "More to buy", sell: "More to sell", even: "About even", none: "Orders not kept" };
 
-/** Where the auction is, and when the next one runs: the status the page leads with. */
-function Status({ v }: { v: CasView }) {
-  const n = v.next;
-  const auction = v.phase === "transition" || v.phase === "entry" || v.phase === "matching";
+/** Where the auction is now, and when the next one runs: beside the title. */
+function Now({ v }: { v: CasView }) {
+  const n = v.next, on = v.phase === "transition" || v.phase === "entry" || v.phase === "matching";
   return (
-    <Card label="Status">
-      <div className="k-row">
-        <Badge tone={auction ? "live" : v.phase === "closed" ? "ok" : "plain"}>{auction ? "Auction session" : v.phase === "closed" ? "Auction over for today" : v.phase === "preopen" ? "Before the open" : v.phase === "holiday" ? "Not a trading day" : v.phase === "before" ? "Continuous trading" : "No auction today"}</Badge>
-        <span className="k-small" data-testid="cas-phase">{phaseText(v.phase, v.timetable)}</span>
-      </div>
-      {/* LIVE18B-014: "closed" once, in the line beside the badge (badge, line and the next window each said it before) */}
-      {n && <p className="k-small" data-testid="cas-next">Next auction window: <b>{n.today ? "today" : weekday(n.day)}, {n.from}–{n.to}</b> IST.</p>}
-      {v.day && !v.fresh && <p className="k-note">Showing the auction of {asOf(v.day)}{v.from_stored ? ", from an earlier day" : ""}.</p>}
-    </Card>
+    <div className="cas-now" role="group" aria-label="Status">
+      <Badge tone={on ? "live" : v.phase === "closed" ? "ok" : "plain"}>{on ? "Auction session" : v.phase === "closed" ? "Auction over for today" : v.phase === "preopen" ? "Before the open" : v.phase === "holiday" ? "Not a trading day" : v.phase === "before" ? "Continuous trading" : "No auction today"}</Badge>
+      {n && <p className="k-note" data-testid="cas-next">Next one: {n.today ? "today" : weekday(n.day)}, {n.from} to {n.to} IST</p>}
+    </div>
   );
 }
 
 function Timeline({ v }: { v: CasView }) {
   const s = steps(v.timetable, v.phase);
-  // "today's" only on a trading day (DC-010: "Today's timetable" on a Saturday)
   return (
-    <Card label="Auction timetable">
-      <CardHead title={v.trading_day ? "Today's timetable" : "The auction's timetable, each trading day"} />
+    <BehindPart label="Auction timetable">
+      <p className="k-small" data-testid="cas-phase">{phaseText(v.phase, v.timetable)}</p>
       {s.length > 0 && (
         <ol className="cas-steps">
           {s.map((x) => (
@@ -58,20 +57,19 @@ function Timeline({ v }: { v: CasView }) {
       )}
       <p className="k-note">Other stocks trade continuously to {v.timetable.other_continuous_end}; futures and options to {v.timetable.derivatives_close}.
         {" "}Stop-loss and iceberg orders, and limit orders outside the auction's band, are cancelled when continuous trading ends.</p>
-    </Card>
+    </BehindPart>
   );
 }
 
 function Coming({ v }: { v: CasView }) {
   return (
-    <Card label="Rule changes coming">
-      <CardHead title="Rule changes coming" info="From SEBI's consultation paper and the exchange's circulars on the closing auction. Facts as published: no date is set for any change, and nothing here changes until a circular sets one." infoLabel="About rule changes" />
+    <BehindPart label="Rule changes coming" info={"From SEBI's consultation paper and the exchange's circulars on the closing auction. Facts as published: no date is set for any change, and nothing here changes until a circular sets one."}>
       <p className="k-small">{v.expiry.proposal}</p>
       <ul className="k-list muted">
         <li>No change to the timetable or to how expiring contracts settle has a date yet. What is in force: {v.expiry.settlement}</li>
         {v.sources.consultation && <li><a className="link" href={safeHref(v.sources.consultation)} target="_blank" rel="noopener noreferrer">SEBI's consultation paper of 12 Sep 2026</a></li>}
       </ul>
-    </Card>
+    </BehindPart>
   );
 }
 
@@ -94,7 +92,7 @@ function Expiry({ v }: { v: CasView }) {
         <div key={p.session} className="k-stack" data-cas-position={p.session}>
           <p className="k-small"><Link className="link" to={`/options/s/${p.session}`}><b>{p.name}</b></Link>
             {" "}at {p.settle_on == null ? "no price yet" : price(p.settle_on, "INR")} ({p.basis}, indicative)</p>
-          <DataTable label={`${p.name}: open legs at the indicative settlement`} columns={cols} rows={p.legs} rowKey={(l) => l.sym} />
+          <DataTable stack label={`${p.name}: open legs at the indicative settlement`} columns={cols} rows={p.legs} rowKey={(l) => l.sym} />
           <p className="k-note">Open legs {p.open_pnl == null ? "–" : money(p.open_pnl, "INR")} before charges; legs already closed {money(p.closed_pnl, "INR")}.
             Worked out on the indicative price, which changes until the auction ends.</p>
         </div>
@@ -103,117 +101,62 @@ function Expiry({ v }: { v: CasView }) {
   );
 }
 
+/** The index levels beside the shares: each one's close against its level as the auction began, and through the auction its indicative close. */
 function Indices({ v }: { v: CasView }) {
   if (!v.indices.length) return null;
-  const done = v.phase === "closed" || !!v.from_stored || !v.fresh;
-  type I = CasView["indices"][number];
-  const cols: Column<I>[] = ([
-    { key: "name", header: "Index", rowHeader: true, cell: (i: I) => <b>{i.name}</b> },
-    { key: "value", header: done ? "Close" : "Value", numeric: true, cell: (i: I) => (i.value == null ? "–" : price(i.value)) },
-    { key: "ind", header: "Indicative close", numeric: true, cell: (i: I) => (i.indicative == null ? "–" : price(i.indicative)), has: (i: I) => i.indicative },
-    { key: "gap", header: "Gap", numeric: true, cell: (i: I) => <Gap g={i.gap} />, has: (i: I) => i.gap },
-    { key: "start", header: "At 15:15", numeric: true, cell: (i: I) => (i.start == null ? "–" : price(i.start)), has: (i: I) => i.start },
-  ] as (Column<I> & { has?: (i: I) => number | null })[])
-    // a column no index has a figure for is left out (DC-010: six cards with dashes in three of four fields)
-    .filter((c) => !c.has || anyValue(v.indices, c.has));
+  const from = v.auction_start ? `at ${v.auction_start}` : "as it began";
   return (
-    <Card label="Indices">
-      <CardHead title="Indices" />
-      <DataTable stack label="Indices during the auction" columns={cols} rows={v.indices} rowKey={(i) => i.name} rowAttrs={(i) => ({ "data-cas-index": i.name })} />
-      <p className="k-note">An index isn't auctioned. Through the auction its value uses the constituents' last continuous prices, and the
-        indicative close their indicative prices; the close comes from their final prices.</p>
-    </Card>
+    <div className="viz-part" role="region" aria-label="The indices in the auction">
+      <div className="viz-headline"><h2>The indices in the auction <Info label="How an index closes">An index isn't auctioned. Through the auction its value uses the constituents' last continuous prices, and the indicative close their indicative prices; the close comes from their final prices.</Info></h2>
+        <span className="k-note">Against the level {from}</span></div>
+      <FigureStrip label="Indices" figures={v.indices.map((i) => ({ label: i.name, value: i.value == null ? "–" : price(i.value), testId: `cas-index-${i.name.replace(/ /g, "-")}`,
+        note: <>{i.indicative != null ? <>indicative close {price(i.indicative)} <Gap g={i.gap} /></> : i.close_gap != null ? <Gap g={i.close_gap} /> : null}{i.start != null && <> from {price(i.start)}</>}</> }))} />
+    </div>
   );
 }
 
-function Stocks({ v }: { v: CasView }) {
-  const [q, setQ] = useState("");
-  const rows = useMemo(() => {
-    const t = q.trim().toUpperCase();
-    return t ? v.stocks.filter((r) => r.symbol.includes(t)) : v.stocks;
-  }, [v.stocks, q]);
-  // one table, every stock (site87, owner: no "Show more"): a block sized to the screen that scrolls inside itself (DC-011)
-  const shown = rows;
-  const final = v.phase === "closed" || !!v.from_stored || !v.fresh || (v.stocks.length > 0 && v.stocks.every((r) => r.final_out));      // "final" only once the auction is over
-  // the final price and its gap right after the stock, so a phone shows them without scrolling sideways; the reference
-  // and its band come after (R8B-010: at 400 px only "Stock" and "Reference (band)" fitted on a list sorted by the gap)
-  const cols: Column<CasStock>[] = [
-    { key: "stock", header: "Stock", rowHeader: true, cell: (r) => <Link className="link" to={`/research/IN/${encodeURIComponent(r.symbol)}`}><b>{r.symbol}</b></Link> },
-    // LIVE19B (LIVE18B-014): the column's head says final or indicative; a row says it only where it differs from the head ("final" stood
-    // under every price of a "Final price" column)
-    { key: "price", header: final ? "Final price" : "IEP", numeric: true, cell: (r) => <>{r.price == null ? "–" : price(r.price, "INR")}{!!r.final_out !== final && <span className="k-sub-line">{r.final_out ? "final" : "indicative"}</span>}</> },
-    { key: "gap", header: "Gap to reference", numeric: true, cell: (r) => <Gap g={r.gap} /> },
-    { key: "ref", header: "Reference (band)", numeric: true, cell: (r) => <>{r.ref == null ? "–" : price(r.ref, "INR")}
-      {r.lower != null && r.upper != null && <span className="k-sub-line">{price(r.lower, "INR")}–{price(r.upper, "INR")}</span>}</> },
-    { key: "qty", header: final ? "Quantity" : "Indicative quantity", numeric: true, cell: (r) => qtyExact(r.final_out ? r.final_qty : r.ieq) },
-    // the order book's sides and what is left unmatched only while there is something to show: after the auction the
-    // unmatched quantity was 0 on all 213 rows (DC-011), and each phone card was 250 px tall (DC-010)
-    ...(anyValue(v.stocks, (r) => r.buy_qty) || anyValue(v.stocks, (r) => r.sell_qty)
-      ? [{ key: "bid", header: "Bid / ask quantity", numeric: true, cell: (r: CasStock) => `${qtyExact(r.buy_qty)} / ${qtyExact(r.sell_qty)}` }] : []),
-    ...(anyValue(v.stocks, (r) => r.imbalance, false)
-      ? [{ key: "imb", header: "Unmatched", numeric: true, cell: (r: CasStock) => qtyExact(r.imbalance) }] : []),
-  ];
-  const attrs = (r: CasStock) => ({ "data-cas-stock": r.symbol });
+function Past({ v, onDay }: { v: CasView; onDay: (day: string) => void }) {
+  const [h, error] = usePast(v.history.allowed);
+  if (!v.history.allowed) return <BehindPart label="Past auctions"><p className="k-small">Up to 60 days of auction closes (every day StratLab has saved) against the reference price, and each index's close against its value as the auction began, are on the {v.history.plan} plan. <Link className="link" to="/plans">See the {v.history.plan} plan</Link></p></BehindPart>;
   return (
-    <Card label={`F&O stocks${v.stocks.length ? ` (${v.stocks.length})` : ""}`}>
-      <CardHead title={`F&O stocks${v.stocks.length ? ` (${v.stocks.length})` : ""}`} infoLabel="What the numbers are" info={v.note}
-        actions={<label className="k-search cas-search"><Search size={16} /><input type="search" aria-label="Find a stock" placeholder="Find a stock" value={q} onChange={(e) => setQ(e.target.value)} /></label>} />
-      <p className="k-note">
-        {/* once the auction is over the prices are the day's close: the exchange's stamp from before matching ended (15:28)
-            would say final prices were struck before the auction finished (R48-009), so the day is given instead */}
-        {final && v.day ? `Final prices from the auction of ${asOf(v.day)}`
-          : <>{v.as_of ? `As of ${asOf(v.as_of)}` : v.read && !v.from_stored ? `Read at ${time(v.read)}` : ""}{v.day && !v.fresh ? `${v.as_of || v.read ? " · " : ""}the auction of ${asOf(v.day)}` : ""}</>}
-        {" "}· the widest gap first
-      </p>
-      {!rows.length ? <EmptyState title={v.stocks.length ? "No stock matches that." : "No auction recorded yet"}>{v.stocks.length ? "Try another symbol." : "Each trading day's auction shows here once it has run."}</EmptyState> : (
-        <>
-          <DataTable label="F&O stocks in the closing auction" columns={cols} rows={shown} rowKey={(r) => r.symbol} rowAttrs={attrs} stack />
-        </>
-      )}
-    </Card>
-  );
-}
-
-function History({ v }: { v: CasView }) {
-  const [h, setH] = useState<CasHistory | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!v.history.allowed) return;
-    api<CasHistory>("/trade/closing-auction/history").then(setH).catch(() => setError("The history couldn't be read just now."));
-  }, [v.history.allowed]);
-  const recent = h?.days.slice(0, 5) ?? [], older = h?.days.slice(5) ?? [];
-  const cols: Column<CasDay>[] = [
-    { key: "day", header: "Day", rowHeader: true, cell: (d) => asOf(d.day) },
-    { key: "n", header: "Stocks", numeric: true, cell: (d) => d.stocks },
-    { key: "avg", header: "Average gap (either way)", numeric: true, cell: (d) => (d.avg_abs_gap == null ? "–" : `${d.avg_abs_gap.toFixed(2)}%`) },
-    { key: "ud", header: "Against the reference", numeric: true, cell: (d) => aboveBelow(d) },
-    { key: "wide", header: "Widest", numeric: true, cell: (d) => (d.widest ? <>{d.widest.symbol} <Gap g={d.widest.gap} /></> : "–") },
-    { key: "n50", header: "NIFTY 50 close", numeric: true, cell: (d) => { const n50 = d.indices.find((i) => i.name === "NIFTY 50"); return n50 ? <>{n50.close == null ? "–" : price(n50.close)}<span className="k-sub-line"><Gap g={n50.gap} /> from 15:15</span></> : "–"; } },
-  ];
-  const attrs = (d: CasDay) => ({ "data-cas-day": d.day });
-  return (
-    <Card label="Past auctions">
-      <CardHead title="Past auctions" />
-      {!v.history.allowed ? (
-        <p className="k-small">Up to 60 days of auction closes (every day StratLab has saved) against the reference price, and each index's close against its value at 15:15, are on the {v.history.plan} plan. <Link className="link" to="/plans">See the {v.history.plan} plan</Link></p>
-      ) : error ? <ErrorState title="The history couldn't be read">{error}</ErrorState> : !h ? <Skeleton label="Reading past auctions" /> : !h.days.length ? (
+    <BehindPart label="Past auctions">
+      {error ? <ErrorState title="The history couldn't be read">{error}</ErrorState> : !h ? <Skeleton label="Reading past auctions" lines={8} /> : !h.days.length ? (
         <EmptyState title="No auctions recorded yet">Each trading day's auction is saved once it is over.</EmptyState>
       ) : (
         <>
-          <p className="k-note">Each day: the final prices against the reference prices (VWAP of 15:00–15:15).
-            {/* DC-012: 13 days shown although the auctions began on 3 Aug: say from when they are kept */}
-            {" "}Kept from {asOf(h.days[h.days.length - 1].day)}, when StratLab began saving each day's auction ({h.days.length} day{h.days.length === 1 ? "" : "s"} so far); the auctions before that weren't saved here.</p>
-          <DataTable csv="closing auctions past" stack label="Past auctions" columns={cols} rows={recent} rowKey={(d) => d.day} rowAttrs={attrs} />
-          <Earlier label="Earlier auctions" count={older.length}>
-            <DataTable stack label="Earlier auctions" columns={cols} rows={older} rowKey={(d) => d.day} rowAttrs={attrs} />
-          </Earlier>
+          <DataTable stack label="Past auctions" columns={pastCols(onDay)} rows={h.days} rowKey={(d) => d.day} rowAttrs={(d) => ({ "data-cas-day": d.day, className: d.day === v.day ? "on" : "" })} />
+          {/* DC-012: 13 days shown although the auctions began on 3 Aug: say from when they are kept */}
+          <p className="k-note">Kept from {asOf(h.days[h.days.length - 1].day)}, when StratLab began saving each day's auction ({h.days.length} day{h.days.length === 1 ? "" : "s"} so far); the auctions before that weren't saved here. Pick a day to see its shares in the picture.</p>
         </>
       )}
-    </Card>
+    </BehindPart>
   );
+}
+const pastCols = (onDay?: (day: string) => void): Column<CasDay>[] => [
+  { key: "day", header: "Day", rowHeader: true, csv: (d) => d.day, cell: (d) => (onDay ? <button type="button" className="link" onClick={() => onDay(d.day)}>{asOf(d.day)}</button> : asOf(d.day)) },
+  { key: "n", header: "Stocks", numeric: true, narrow: false, cell: (d) => d.stocks },
+  { key: "avg", header: "Average gap, up or down", numeric: true, wrap: true, cell: (d) => (d.avg_abs_gap == null ? "–" : `${d.avg_abs_gap.toFixed(2)}%`) },
+  { key: "ud", header: "Against the reference", numeric: true, wrap: true, cell: (d) => <span className="cas-ud">{aboveBelow(d)}</span> },
+  { key: "wide", header: "Widest", numeric: true, cell: (d) => (d.widest ? <>{d.widest.symbol} <Gap g={d.widest.gap} /></> : "–") },
+  { key: "val", header: "Value traded", numeric: true, tight: false, csvHeader: "Value traded (₹)", csv: (d) => d.value ?? null, sortValue: (d) => d.value ?? null, cell: (d) => (d.value == null ? "–" : inrCompact(d.value)) },
+  { key: "n50", header: "NIFTY 50 close", numeric: true, tight: false, cell: (d) => { const n50 = d.indices.find((i) => i.name === "NIFTY 50"); return n50 ? <>{n50.close == null ? "–" : price(n50.close)}<span className="k-sub-line"><Gap g={n50.gap} /> from {d.start_at ?? "its start"}</span></> : "–"; } },
+];
+
+let kept: CasHistory | null = null;       // the day filter and the list read the same days
+function usePast(on: boolean): [CasHistory | null, string | null] {
+  const [h, setH] = useState<CasHistory | null>(on ? kept : null), [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    api<CasHistory>("/trade/closing-auction/history").then((x) => { kept = x; if (live) setH(x); }).catch(() => live && setError("The history couldn't be read just now."));
+    return () => { live = false; };
+  }, [on]);
+  return [h, error];
 }
 
 export function ClosingAuctionPage() {
+  const phone = usePhone();
+  const { view: f, set, reset } = useViewState("auction", CAS_PAGE, { gap: [...GAPS.map((o) => o.value), TYPED], bs: [...BOOKS.map((o) => o.value), TYPED], at: PLACE.map((o) => o.value), sz: SIZE.map((o) => o.value), col: COLOUR.map((o) => o.value), grp: GROUP.map((o) => o.value) }, ["day", "q"]);
   const [v, setV] = useState<CasView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
@@ -221,45 +164,132 @@ export function ClosingAuctionPage() {
 
   useEffect(() => {
     let live = true, timer: number | undefined, have = false;
-    const load = () => api<CasView>("/trade/closing-auction").then((x) => {
+    const load = () => api<CasView>(`/trade/closing-auction${f.day ? `?day=${encodeURIComponent(f.day)}` : ""}`).then((x) => {
       if (!live) return;
       have = true;
       setV(x);
       setError(null); setStale(false);
+      if (f.day) return;                                     // an earlier day doesn't change
       if (LIVE_PHASES.includes(x.phase)) timer = window.setTimeout(load, REFRESH_MS);
       else if (x.phase === "preopen") timer = window.setTimeout(load, PREOPEN_MS);          // so the page moves to "continuous trading" at the open
-    }).catch(() => {
+    }).catch((e) => {
       if (!live) return;
       // with a read already on the page, keep it, say so, and keep polling; the error card is for a page with nothing to show
       if (have) { setStale(true); timer = window.setTimeout(load, REFRESH_MS); }
-      else setError("The closing auction couldn't be read just now. Try again in a minute.");
+      else setError(f.day ? (e as Error).message || "That day's auction couldn't be read." : "The closing auction couldn't be read just now. Try again in a minute.");
     });
-    load();
+    setError(null); load();
     return () => { live = false; window.clearTimeout(timer); };
-  }, [again]);
+  }, [again, f.day]);
+
+  const allowed = !!v?.history.allowed, [past] = usePast(allowed);
+  const all = useMemo(() => (v ? sharesOf(v) : []), [v]), rows = useMemo(() => orderShares(filterShares(all, f), f.sort), [all, f]);
+  const final = !!v && isFinal(v), orders = all.some((r) => r.buy != null), caps = all.some((r) => r.cap), told = toldOf(rows);
+  const by = f.at === "buy" && orders ? "buy" : "gap", tint = f.col === "book" && orders ? "book" : "gap", size = f.sz === "cap" && !caps ? "value" : f.sz;
+  const lands = final ? "Final price" : "Indicative price", day = v?.day ? fmtDate(v.day, { year: false }) : "";
+  const sectors = useMemo(() => { const n = new Map<string, number>(); for (const r of all) n.set(r.sector, (n.get(r.sector) ?? 0) + 1); return [...n].sort((a, b) => Number(a[0] === "Other") - Number(b[0] === "Other") || b[1] - a[1] || a[0].localeCompare(b[0])); }, [all]);
+
+  const drawn = useMemo(() => rows.filter((r) => (by === "buy" ? r.buy : r.gap) != null), [rows, by]);
+  const scale = useMemo(() => auctionScale(drawn.map((r) => r.gap ?? 0), by), [drawn, by]);
+  const { items, lanes } = useMemo(() => {
+    const far = by === "gap" && !f.grp ? farOut(drawn, phone ? 1 : 3) : new Set<string>();
+    const top = new Set(sectors.slice(0, 9).map(([s]) => s)), lane = (r: Share) => (f.grp === "sector" ? (top.has(r.sector) ? r.sector : "Other sectors") : f.grp === "book" ? r.side ?? "none" : "");
+    const items = drawn.map((r): SpreadItem => ({ id: r.symbol, at: by === "buy" ? r.buy! : r.gap!, size: size === "same" ? 1 : Math.max(size === "qty" ? r.qty ?? 0 : size === "cap" ? r.cap ?? 0 : r.value ?? 0, 1e-9), name: r.name === r.symbol ? r.symbol : `${r.name} (${r.symbol})`, short: r.symbol, row: lane(r),
+      tone: tint === "book" ? (r.side ? TONE[r.side] : "sand") : r.gap == null || Math.abs(r.gap) < 0.005 ? "sand" : r.gap > 0 ? "up" : "down", href: `/research/IN/${encodeURIComponent(r.symbol)}`, ...(far.has(r.symbol) ? { call: r.symbol } : {}),
+      facts: [`${gapText(r.gap)} against the reference`, `${price(r.price, "INR")} from ${price(r.ref, "INR")}`, ...(r.value ? [`${inrCompact(r.value)}, ${qtyText(r.qty)} shares`] : []), ...(r.buy != null ? [`${Math.round(r.buy)}% of the shares wanted were to buy`] : []), ...(r.industry ? [r.industry] : [])] }));
+    if (!f.grp) return { items, lanes: undefined };
+    const order = f.grp === "book" ? ["buy", "even", "sell", "none"] : [...sectors.slice(0, 9).map(([s]) => s), "Other sectors"];
+    return { items, lanes: order.filter((id) => items.some((x) => x.row === id)).map((id): SpreadRow => { const n = items.filter((x) => x.row === id).length; return { id, name: f.grp === "book" ? LANE[id as Side] : id, note: `${n} share${n === 1 ? "" : "s"}`, height: n > 60 ? 150 : n > 20 ? 96 : 60 }; }) };
+  }, [drawn, by, tint, size, f.grp, sectors, phone]);
+
+  const off = (k: (typeof CAS_FILTERS)[number]) => () => set({ [k]: "" }), clear = () => reset([...CAS_FILTERS]);
+  const SH = [{ value: "", label: `All ${all.length || ""}`.trim() }, { value: "up", label: "Higher than the reference" }, { value: "down", label: "Lower than the reference" }, { value: "same", label: "At the reference" }, ...(v?.nifty50?.length ? [{ value: "n50", label: "NIFTY 50" }] : [])];
+  const days = dayOptions(v?.latest ?? v?.day, (past?.days ?? []).map((d) => d.day)), SEC = [{ value: "", label: "Any" }, ...sectors.map(([s, n]) => ({ value: s, label: `${s} ${n}` }))];
+  const chips = filterChips([{ label: "Day", value: f.day, options: [...days, { value: f.day, label: fmtDate(f.day, { year: false }) }], onRemove: off("day") }, { label: "Shares", value: f.sh, options: SH, onRemove: off("sh") }, { label: "Sector", value: f.sec, onRemove: off("sec") }, { label: "Gap", value: f.gap, options: GAPS, unit: "%", onRemove: off("gap") }, { label: "Buyers or sellers", value: f.bs, options: BOOKS, unit: "%", onRemove: off("bs") }, { label: "Find", value: f.q, onRemove: off("q") }]);
+
+  const cols: Column<Share>[] = [
+    { key: "stock", header: "Stock", rowHeader: true, sortable: true, csv: (r) => r.symbol, cell: (r) => <Link className="link" to={`/research/IN/${encodeURIComponent(r.symbol)}`} title={r.name}><b>{r.symbol}</b></Link> },
+    // LIVE19B (LIVE18B-014): the column's head says final or indicative; a row says it only where it differs from the head
+    { key: "price", header: lands, numeric: true, tight: false, sortable: true, csv: (r) => r.price, cell: (r) => <>{r.price == null ? "–" : price(r.price, "INR")}{!!r.final_out !== final && <span className="k-sub-line">{r.final_out ? "final" : "indicative"}</span>}</> },
+    { key: "gap", header: "Gap", numeric: true, tight: false, sortable: true, csvHeader: "Gap to reference (%)", csv: (r) => r.gap, cell: (r) => <Gap g={r.gap} /> },
+    { key: "ref", header: "Reference", numeric: true, tight: false, sortable: true, csv: (r) => r.ref, cell: (r) => (r.ref == null ? "–" : price(r.ref)) },
+    { key: "band", header: "Allowed band", numeric: true, narrow: false, sortable: false, csv: (r) => (r.lower != null && r.upper != null ? `${r.lower} to ${r.upper}` : null), cell: (r) => (r.lower != null && r.upper != null ? `${price(r.lower)} to ${price(r.upper)}` : "–") },
+    { key: "qty", header: final ? "Quantity" : "Indicative quantity", numeric: true, tight: false, sortable: true, csv: (r) => r.qty, cell: (r) => qtyExact(r.qty) },
+    { key: "value", header: "Value", numeric: true, tight: false, sortable: true, csvHeader: "Value (₹)", csv: (r) => (r.value == null ? null : Math.round(r.value)), cell: (r) => (r.value == null ? "–" : inrCompact(r.value)) },
+    ...(orders ? [{ key: "book", header: "Wanted to buy", sortable: true, csvHeader: "Wanted to buy (% of shares ordered)", csv: (r: Share) => (r.buy == null ? null : Math.round(r.buy * 10) / 10), cell: (r: Share) => (r.buy == null ? "–" : <span className="cas-book" title={`${qtyExact(r.buy_qty)} to buy, ${qtyExact(r.sell_qty)} to sell`}><TwoSides part={r.buy} /><span>{Math.round(r.buy)}% buy</span></span>) }] : []),
+    { key: "sector", header: "Sector", narrow: false, sortable: true, csv: (r) => r.industry, cell: (r) => <span className="cas-sector" title={r.industry || undefined}>{r.industry || "–"}</span> },
+    ...(orders ? [{ key: "buyq", header: "Shares wanted to buy", numeric: true, sortable: false, csv: (r: Share) => r.buy_qty, cell: (r: Share) => qtyExact(r.buy_qty) }, { key: "sellq", header: "Shares wanted to sell", numeric: true, sortable: false, csv: (r: Share) => r.sell_qty, cell: (r: Share) => qtyExact(r.sell_qty) }] : []),
+    ...(all.some((r) => r.imbalance != null) ? [{ key: "imb", header: "Unmatched", numeric: true, sortable: true, csv: (r: Share) => r.imbalance, cell: (r: Share) => qtyExact(r.imbalance) }] : []),
+    { key: "name", header: "Company", sortable: false, wrap: true, csv: (r) => r.name, cell: (r) => r.name },
+    { key: "cap", header: "Market value", numeric: true, sortable: true, csvHeader: "Market value (₹ cr)", csv: (r) => r.cap, cell: (r) => (r.cap == null ? "–" : inrCompact(r.cap * 1e7)) },
+  ];
+  // the shares left unmatched stand in the list by themselves while there are any (through the auction); after it they are all nothing, and are a column to add
+  const extra = EXTRA.filter((k) => k !== "imb" || final || !anyValue(all, (r) => r.imbalance, false)), noPrice = all.length > 0 && told.of === 0 && !chips.length;
+  const higher = final ? "Ended higher" : "Higher now", lower = final ? "Ended lower" : "Lower now", held = !!v && !!f.day && v.day !== f.day;
 
   return (
     <div className="k-page cas-page">
-      <PageHeader eyebrow="Trade · F&O desk" title="Closing auction" asOf={dateOnceIn(v ?? error, v && (v.phase === "closed" || v.from_stored || !v.fresh) && v.day ? v.day : v?.as_of ?? v?.day)}
-        lede={`Stocks with futures and options close through an auction${v?.timetable.auction ? `, from ${v.timetable.auction[0]} to ${v.timetable.auction[1]}` : ""}. Each stock's reference price, its indicative price through the auction and its final price, which is the official close. Facts, not advice.`} />
-      {error ? <ErrorState title="The closing auction couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
-        : !v ? <Card><Skeleton label="Reading the closing auction" /></Card> : (
-        <>
-          {stale && <p className="k-note" role="status" data-testid="cas-stale">The latest update didn't come through, so this is the last one received. It tries again every {REFRESH_MS / 1000} seconds.</p>}
-          <Status v={v} />
-          <Expiry v={v} />
-          {/* while the auction isn't running the stocks come first and the timetable after them (DC-010: the "Market
-              closed" card and the timetable pushed the table about 900 px down) */}
-          {LIVE_PHASES.includes(v.phase) && <Timeline v={v} />}
-          <Stocks v={v} />
-          <Indices v={v} />
-          <History v={v} />
-          {!LIVE_PHASES.includes(v.phase) && <Timeline v={v} />}
-          {v.expiry.proposal && <Coming v={v} />}
-          <p className="k-note">Rules: SEBI's circular of 16 Jan 2026 and the exchange's circulars on the closing auction, the timetable in force since {fmtDate(v.timetable.since)}. The same timetable
-            runs StratLab's paper trading: F&amp;O stocks stop continuous fills when the auction starts, and a square-off after that fills at the auction's closing price.</p>
-        </>
-      )}
+      <CalmHead eyebrow={eyebrowOf("/trade/closing-auction")} title="Closing auction" asOf={dateOnceIn(v ?? error, v && (final || !v.as_of) && v.day ? v.day : v?.as_of ?? v?.day)}
+        lede={!v ? "Each share's final price against its reference, in the day's closing auction." : !all.length ? "Each trading day's auction shows here once it has run." : final ? `Each share's final price against its reference, ${day}. ${told.value && chips.length === (f.day ? 1 : 0) ? `${inrCompact(told.value)} changed hands.` : ""}` : `Each share's indicative price against its reference${v.as_of ? `, as of ${time(v.as_of)}` : ""}. It changes until the auction ends.`}
+        infoLabel="What the numbers are" info={v?.note ?? "From the exchange's closing auction data."}>
+        {v ? <Now v={v} /> : <div className="cas-now" aria-hidden="true" />}
+      </CalmHead>
+
+      {error && !v ? <ErrorState title="The closing auction couldn't be read" action={f.day ? { label: "Show the latest auction", onClick: off("day") } : { label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState> : <>
+        <FilterBar onReset={clear} chips={chips}>
+          <Pick label="Day" value={f.day} fallback="" onChange={(x) => set({ day: x })} options={f.day && !days.some((d) => d.value === f.day) ? [...days, { value: f.day, label: fmtDate(f.day, { year: false }) }] : days} disabled={!!v && !allowed} testId="cas-day" />
+          <Pick label="Shares" value={f.sh} fallback="" onChange={(x) => set({ sh: x })} options={SH} />
+          <Pick label="Sector" value={f.sec} fallback="" onChange={(x) => set({ sec: x })} options={SEC} />
+          <Pick label="Gap" value={f.gap} fallback="" onChange={(x) => set({ gap: x })} options={GAPS} testId="cas-gap" custom={{ kind: "range", unit: "%", ...holdsOf(all.map((r) => r.gap)) }} />
+          <Pick label="Buyers or sellers" value={f.bs} fallback="" onChange={(x) => set({ bs: x })} options={BOOKS} disabled={!!v && !orders} custom={{ kind: "range", unit: "%", ...holdsOf(all.map((r) => r.buy)) }} />
+          <FindBox label="Find a stock" value={f.q} onChange={(q) => set({ q })} />
+        </FilterBar>
+        {stale && <p className="k-note" role="status" data-testid="cas-stale">The latest update didn't come through, so this is the last one received. It tries again every {REFRESH_MS / 1000} seconds.</p>}
+        {error && <p className="k-note" role="status">{error}</p>}
+
+        {!v ? <Card className="viz-card"><div className="viz-part"><PictureWait high={phone ? 760 : 640} label="Reading the closing auction" /></div></Card>
+          : !all.length ? <Card><EmptyState title="No auction recorded yet">Each trading day's auction shows here once it has run.</EmptyState></Card>
+          : <Card className="viz-card" label="Every share by its gap to the reference" testId="cas-picture">
+            <div className={`viz-part${held ? " cas-held" : ""}`} aria-busy={held || undefined}>
+              <div className="viz-headline"><h2>{by === "buy" ? "How much of what was wanted was to buy" : `${lands} against the reference`}</h2>
+                <ViewControls label="How the picture is drawn">
+                  <Pick label="Place by" value={by} fallback="gap" onChange={(x) => set({ at: x })} options={orders ? PLACE : PLACE.slice(0, 1)} />
+                  <Pick label="Size by" value={size} fallback="value" onChange={(x) => set({ sz: x })} options={SIZE.filter((o) => o.value !== "cap" || caps)} />
+                  <Pick label="Colour by" value={tint} fallback={orders ? "book" : "gap"} onChange={(x) => set({ col: x })} options={orders ? COLOUR : COLOUR.slice(1)} />
+                  <Pick label="Group by" value={f.grp} fallback="" onChange={(x) => set({ grp: x })} options={orders ? GROUP : GROUP.slice(0, 2)} />
+                </ViewControls></div>
+              {noPrice ? <EmptyState title="No price yet">{phaseText(v.phase, v.timetable)}</EmptyState>
+                : !drawn.length ? <EmptyState title="No share matches these filters" action={{ label: "Clear filters", onClick: clear }}>Try a wider gap, or another word.</EmptyState>
+                : <Spread items={items} rows={lanes} min={scale.min} max={scale.max} ticks={scale.ticks} mark={{ at: by === "buy" ? 50 : 0 }} height={phone ? 300 : 270} big={f.grp ? 17 : phone ? 24 : drawn.length > 60 ? 28 : 34} small={3.4} testId="cas-swarm"
+                  label={`${items.length} shares by ${by === "buy" ? "how much of what was wanted was to buy" : `how far the ${lands.toLowerCase()} is from the reference`}. The list below has every one.`} />}
+              <Key items={tint === "book" ? [{ tone: "up", text: final ? "More to buy at the end" : "More to buy" }, { tone: "down", text: "More to sell" }, { tone: "sand", text: `About even (${EVEN[0]} to ${EVEN[1]}% to buy)` }] : [{ tone: "up", text: "Higher than the reference" }, { tone: "down", text: "Lower" }, { tone: "sand", text: "At the reference" }]} />
+            </div>
+            <FigureStrip label="The auction in figures" figures={[
+              { label: higher, value: String(told.up), tone: told.up ? "up" : undefined, note: "than the reference", testId: "cas-up" }, { label: lower, value: String(told.down), tone: told.down ? "down" : undefined, note: `${told.of - told.up - told.down} at it`, testId: "cas-down" },
+              { label: "Middle gap", value: gapText(told.middle), note: `of ${told.of} share${told.of === 1 ? "" : "s"}` },
+              { label: "Largest rise", value: told.most ? gapText(told.most.gap) : "–", note: told.most?.symbol ?? "none stands higher" }, { label: "Largest fall", value: told.least ? gapText(told.least.gap) : "–", note: told.least?.symbol ?? "none stands lower" }]} />
+            <Indices v={v} />
+          </Card>}
+
+        {v && <Expiry v={v} />}
+        {v && <Behind page="auction" rows={[
+          all.length > 0 && { id: "cas-shares", testId: "cas-shares", open: "wide", name: chips.length ? "The shares these filters leave" : "F&O shares in the auction", count: rows.length, what: "price, gap, reference, band, quantity, value and orders",
+            csv: { name: `closing auction ${v.day ?? ""}`.trim(), label: "The shares in the auction", columns: cols, rows }, body: () => (
+              <BehindPart label="F&O shares in the auction" tools={<ColumnPick all={cols} value={f.cols} extra={extra} onChange={(x) => set({ cols: x })} />}>
+                <DataTable label="F&O stocks in the closing auction" columns={shownColumns(cols, f.cols, extra)} rows={rows} rowKey={(r) => r.symbol} rowAttrs={(r) => ({ "data-cas-stock": r.symbol })} stack empty="No stock matches that."
+                  sort={{ key: f.sort.replace("-", ""), desc: auctionSortDown(f.sort), onSort: (k) => set({ sort: nextAuctionSort(f.sort, k) }) }} />
+              </BehindPart>) },
+          { id: "cas-past", testId: "cas-past", open: "wide", name: "Past auctions", count: past?.days.length ?? null, csv: past?.days.length ? { name: "closing auctions past", label: "Past auctions", columns: pastCols(), rows: past.days } : null, body: () => <Past v={v} onDay={(d) => { set({ day: d === v.latest ? "" : d }); window.scrollTo({ top: 0 }); }} /> },
+          !!v.expiry.proposal && { id: "cas-rules", open: "main", name: "Rule changes coming", body: () => <Coming v={v} /> },
+          // "today's" only on a trading day (DC-010: "Today's timetable" on a Saturday)
+          { id: "cas-times", testId: "cas-times", open: "side", name: v.trading_day ? "Today's timetable" : "The auction's timetable", body: () => <Timeline v={v} /> },
+          { id: "cas-made", name: "How these figures are made", body: () => (
+            <HowMade><p className="k-note">{v.note}</p>
+              <p className="k-note">Value is the price times the quantity. The part wanted to buy is the shares on buy orders out of all the shares ordered{final ? " when the auction ended" : ""}; between {EVEN[0]} and {EVEN[1]}% is called about even. A day saved before its orders were kept with it shows its prices and quantities only.</p>
+              <p className="k-note">{v.expiry.settlement}</p>
+              <p className="k-note">Rules: SEBI's circular of 16 Jan 2026 and the exchange's circulars on the closing auction, the timetable in force since {fmtDate(v.timetable.since)}. The same timetable
+                runs StratLab's paper trading: F&amp;O stocks stop continuous fills when the auction starts, and a square-off after that fills at the auction's closing price.</p></HowMade>) }]} />}
+      </>}
     </div>
   );
 }

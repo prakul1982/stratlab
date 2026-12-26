@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { fitTicks, packRow, type Dot, type Tick } from "../../lib/spread";
+import { fitTicks, packRow, placeCalls, type Dot, type Tick } from "../../lib/spread";
 import { useSize } from "./useSize";
 import "./spread.css";
 
@@ -12,6 +12,14 @@ export interface SpreadItem extends Dot {
 }
 export interface SpreadRow { id: string; name: string; note?: string; height: number }
 const FOOT = 26, GUTTER = 132, HEAD = 40;
+
+/** The words inside a circle and how large they can be; under 10.5 they aren't written. */
+function inside(p: { short?: string; r: number }) {
+  const words = p.short ?? "", one = words ? Math.min(13.5, (p.r * 2 - 7) / words.length / 0.6) : 0;
+  // a name of two words too long for its circle goes on two lines
+  const pair = one < 10.5 && p.r > 18 ? words.split(" ") : [], two = pair.length === 2 ? Math.min(13.5, (p.r * 1.8 - 6) / Math.max(...pair.map((w) => w.length)) / 0.6) : 0;
+  return { words, one, pair, two, size: Math.max(one, two) };
+}
 
 /** Every company, fund or issue as one circle along a scale: the picture of a whole list at a glance. One row, or several (`rows`), each with its name at the
  * left (over it on a phone). The pointer or a press says a circle's figures; a click opens its page (on a touch screen, a second press). The list itself is
@@ -35,6 +43,8 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
   const X = (v: number) => (Math.max(min, Math.min(max, v)) - min) / (max - min) * cw;
   const put = useMemo(() => (cw > 60 ? lanes.flatMap((r) => packRow(items.filter((d) => (rows ? d.row === r.id : true)), cw, r.height - 4, { min, max, big: Math.min(big, cw * 0.14), small })
     .map((p) => ({ ...p, x: p.x + left, y: p.y + r.top + 2 }))) : []), [items, lanes, rows, cw, left, min, max, big, small]);
+  // a name beside a circle, unless the circle itself already carries it
+  const calls = useMemo(() => placeCalls(put.map((p) => (p.call && p.call === p.short && inside(p).size >= 10.5 ? { ...p, call: undefined } : p)), w, deep), [put, w, deep]);
   const hit = put.find((p) => p.id === on) ?? null;
   const enter = (id: string) => (e: PointerEvent) => { if (e.pointerType === "mouse") setOn(id); };
   const down = (id: string) => (e: PointerEvent) => { touch.current = e.pointerType !== "mouse"; was.current = !touch.current || on === id; setOn(id); };
@@ -53,9 +63,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
             </g>))}
           <line className="viz-spread-rule" x1={left} x2={w} y1={deep} y2={deep} />
           {put.map((p) => {
-            const words = p.short ?? "", one = words ? Math.min(13.5, (p.r * 2 - 7) / words.length / 0.6) : 0;
-            // a name of two words too long for its circle goes on two lines
-            const pair = one < 10.5 && p.r > 18 ? words.split(" ") : [], two = pair.length === 2 ? Math.min(13.5, (p.r * 1.8 - 6) / Math.max(...pair.map((w) => w.length)) / 0.6) : 0, size = Math.max(one, two);
+            const { words, one, pair, two, size } = inside(p);
             return (
               <g key={p.id} data-id={p.id} data-tone={p.tone} className={on === p.id ? "on" : undefined} onPointerEnter={enter(p.id)} onPointerDown={down(p.id)}
                 onClick={() => { if (p.href && was.current) nav(p.href); }}>
@@ -66,7 +74,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
               </g>
             );
           })}
-          {put.filter((p) => p.call).map((p) => { const half = p.call!.length * 4.3, x = Math.max(half, Math.min(w - half, p.x)); return <text key={`c-${p.id}`} className="viz-strong call" x={x} y={Math.max(11, p.y - p.r - 6)} textAnchor="middle">{p.call}</text>; })}
+          {calls.map(({ item, x, y }) => <text key={`c-${item.id}`} className="viz-strong call" x={x} y={y} textAnchor="middle">{item.call}</text>)}
           {fitTicks(ticks, X, cw).map((t) => <text key={t.text} x={left + t.x} y={deep + 19} textAnchor={t.anchor}>{t.text}</text>)}
         </svg>
       )}

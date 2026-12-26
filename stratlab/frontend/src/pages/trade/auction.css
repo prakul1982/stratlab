@@ -1,0 +1,13 @@
+/* The closing auction (ClosingAuctionPage.tsx, Release 249) */
+.cas-now { display: grid; min-height: 53px; min-width: 262px; align-content: start; justify-items: end; gap: 6px; text-align: right; } .cas-now > p { margin: 0; }
+.cas-book { display: inline-grid; grid-template-columns: 64px auto; gap: 8px; align-items: center; white-space: nowrap; }
+.cas-sector { display: block; max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cas-book .viz-twoside { min-width: 0; }
+.cas-ud { white-space: nowrap; }
+@media (max-width: 1140px) { .cas-ud { white-space: normal; } }
+.cas-held { opacity: 0.5; }
+@media (max-width: 900px) {
+  .cas-now { justify-items: start; text-align: left; min-width: 0; }
+  .cas-sector { max-width: none; white-space: normal; }
+  .cas-book { grid-template-columns: 60px auto; gap: 8px; }
+}

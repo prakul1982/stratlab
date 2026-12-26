@@ -11,3 +11,8 @@ export function VsBar({ value, against, lo, hi }: { value: number | null; agains
     </span>
   );
 }
+
+/** Two sides of one whole in a table's cell: the first side's part in green, the rest in red. The figure stands beside it. */
+export function TwoSides({ part }: { part: number }) {
+  return <span className="viz-twoside" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, part))}%` }} /></span>;
+}

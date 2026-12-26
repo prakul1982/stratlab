@@ -72,8 +72,9 @@ test("DC-010, DC-011, DC-012: the closing auction's numbers in one form, empty c
   assert.equal(anyValue([{ x: 0 }, { x: 0 }], (r) => r.x, false), false);
   assert.equal(anyValue([{ x: null }, { x: 3 }], (r) => r.x), true);
   const page = read("src/pages/trade/ClosingAuctionPage.tsx");
-  assert.match(page, /title=\{v\.trading_day \? "Today's timetable" : "The auction's timetable, each trading day"\}/);
-  assert.match(page, /\{LIVE_PHASES\.includes\(v\.phase\) && <Timeline v=\{v\} \/>\}\n {10}<Stocks v=\{v\} \/>/);
+  assert.match(page, /name: v\.trading_day \? "Today's timetable" : "The auction's timetable"/);
+  // (changed on purpose, Release 249: the picture and the shares come first in every phase, the timetable beside the past auctions)
+  assert.ok(page.indexOf('id: "cas-shares"') < page.indexOf('id: "cas-past"') && page.indexOf('id: "cas-past"') < page.indexOf('id: "cas-times"'));
   assert.doesNotMatch(page, /More F&O stocks in the closing auction/);           // one table, not two of different widths
   assert.match(page, /Kept from \{asOf\(h\.days\[h\.days\.length - 1\]\.day\)\}/);
 });

@@ -22,7 +22,7 @@ export { Key } from "./Key";
 export { ColumnPick, shownColumns } from "./ColumnPick";
 export { Scroller } from "./Scroller";
 export { PictureWait } from "./PictureWait";
-export { VsBar } from "./VsBar";
+export { TwoSides, VsBar } from "./VsBar";
 export { UpdatesPicture } from "./UpdatesPicture";
 export { Plot, Facts, circleName, nameFits, type Mark, type Drawn, type Tone } from "./Plot";
 export { PickMany, FindBox } from "./PickMany";
