@@ -5,7 +5,7 @@ import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { IST, ago, dateOnly, fmtDateTime, fmtDate, plainDates } from "../../lib/format";
 import { useViewState } from "../../lib/viewState";
-import { Card, DataTable, FigureTable, Light, Skeleton, type Column } from "../../components/kit";
+import { Card, DataTable, FigureTable, Light, ScrollList, Skeleton, type Column } from "../../components/kit";
 import { Behind, CalmHead, FilterBar, FindBox, Pick, ViewControls, filterChips, useSize } from "../../components/viz";
 import { useAdmin, type JobRow } from "./AdminContext";
 import { RefreshButton } from "./AdminMenu";
@@ -126,8 +126,9 @@ export function JobsPage() {
       await reloadJobs();
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
-  const buttons = (j: JobRow) => j.run.map((r) => (
-    <button key={r.path} type="button" className="btn quiet sm" disabled={j.running || busy === `${j.id}:${r.path}`} onClick={() => runJob(j, r.label, r.path)}
+  /** each job's own buttons; `lead`: the first one is the page's one filled button (the job most in trouble) */
+  const buttons = (j: JobRow, lead = false) => j.run.map((r, n) => (
+    <button key={r.path} type="button" className={lead && !n ? "btn sm" : "btn quiet sm"} disabled={j.running || busy === `${j.id}:${r.path}`} onClick={() => runJob(j, r.label, r.path)}
       aria-label={`${r.label}: ${j.name}`}>{busy === `${j.id}:${r.path}` ? "Running…" : r.label}</button>));
   const logButton = (j: JobRow) => <button type="button" className="btn quiet sm" onClick={() => show(j.id)} aria-label={`Log of ${j.name}`}>Log</button>;
 
@@ -140,7 +141,7 @@ export function JobsPage() {
     { key: "kind", header: "Kind", wrap: true, cell: (j) => kindLabel(kindOf(j.id)) },
     { key: "state", header: "Status", cardLabel: "", cell: (j) => <Light state={j.state} word={j.running ? runningFor(j) : undefined} /> },
     { key: "last", header: "Last finished run", sortValue: (j) => j.last_run ?? "", cell: (j) => (j.last_run ? ago(j.last_run) : <span className="k-muted">Not yet</span>) },
-    { key: "do", header: <span className="sr-only">Run now and log</span>, action: true, cell: (j) => <span className="k-row">{buttons(j)}{logButton(j)}</span> },
+    { key: "do", header: <span className="sr-only">Run now and log</span>, action: true, cell: (j) => j.state === "ok" ? <span className="k-row">{buttons(j)}{logButton(j)}</span> : <span className="k-note k-muted">See above</span> },
   ];
   const csvCols: Column<JobRow>[] = [
     { key: "job", header: "Job", cell: (j) => j.name }, { key: "kind", header: "Kind", cell: (j) => kindLabel(kindOf(j.id)) }, { key: "state", header: "Status", cell: (j) => ({ ok: "OK", warn: "Check", bad: "Problem" })[j.state] },
@@ -206,9 +207,9 @@ export function JobsPage() {
       </Card>
       {trouble.length > 0 && (
         <Card label="Jobs in trouble" className="adm-need-card" testId="jobs-trouble">
-          <ul className="adm-need-list">{trouble.map((j, i) => (
+          <ScrollList label="Jobs in trouble"><ul className="adm-need-list">{trouble.map((j, i) => (
             <li key={j.id}><i className={`jobs-dot ${j.state}`} aria-hidden="true" /><div><b>{j.name}</b><p title={j.error ? plainError(j.error).full : undefined}>{j.error ? plainDates(plainError(j.error).text) : j.last_run ? "It needs a look: open its log." : "It hasn't run yet since it was set up."}</p></div>
-              <span className="k-row">{logButton(j)}{j.run[0] && <button type="button" className={`btn sm${i ? " outline" : ""}`} disabled={j.running || busy === `${j.id}:${j.run[0].path}`} onClick={() => runJob(j, j.run[0].label, j.run[0].path)} aria-label={`${j.run[0].label}: ${j.name}`}>{busy === `${j.id}:${j.run[0].path}` ? "Running…" : j.run[0].label}</button>}</span></li>))}</ul>
+              <span className="k-row">{logButton(j)}{buttons(j, !i)}</span></li>))}</ul></ScrollList>
         </Card>)}
       <Behind page="admin-jobs" title="The lists behind it" rows={[
         { id: "all-jobs", name: "All jobs", count: shown.length, what: "last run, next run, its log, and Run now", csv: { name: "admin-jobs", columns: csvCols, rows: shown }, body: () => <div className="adm-jobs"><DataTable label="Background jobs" rows={[...shown].sort((a, b) => RANK[a.state] - RANK[b.state])} rowKey={(j) => j.id} columns={cols} stack /></div> },

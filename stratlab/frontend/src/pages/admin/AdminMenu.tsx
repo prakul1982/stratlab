@@ -78,10 +78,10 @@ export function AdminMenu() {
               <div className="adm-pages">{placesOf(g.id).map((p) => <NavLink key={p.path} to={placePath(p)} className="adm-page">{p.label}</NavLink>)}</div>)}
           </div>))}
       </div>
-      {here && (
-        <div className="adm-phone-pages">
-          <Pick label={groupLabel(here.group)} value={placePath(here)} options={PLACES.filter((p) => p.group === here.group).map((p) => ({ value: placePath(p), label: p.label }))} onChange={(to) => go(to)} testId="admin-pages" />
-        </div>)}
+      <div className="adm-phone-pages">
+        {here ? <Pick label={groupLabel(here.group)} value={placePath(here)} options={PLACES.filter((p) => p.group === here.group).map((p) => ({ value: placePath(p), label: p.label }))} onChange={(to) => go(to)} testId="admin-pages" />
+          : <Pick label="Go to" value="/admin" options={[{ value: "/admin", label: "any page" }, ...PLACES.map((p) => ({ value: placePath(p), label: p.label, group: groupLabel(p.group) }))]} onChange={(to) => go(to)} testId="admin-pages" />}
+      </div>
     </nav>
   );
 }

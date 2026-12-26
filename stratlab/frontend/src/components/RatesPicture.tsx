@@ -26,7 +26,7 @@ export function RatesPicture({ bars, taxRate, taxText, figures, basis, onPick }:
     <Card label="What you keep after tax" className="viz-hero" testId="rates-picture">
       <section className="mp-pic" ref={root}>
         <div className="mp-head"><h2>What you keep after tax</h2><p data-testid="rates-line">{ratesLine(bars, taxRate)}</p>{basis}</div>
-        <p className="viz-key mp-key"><span><i className="blue" /> What you keep</span><span><i className="up" /> Tax free</span><span><i className="gone" /> Goes in tax</span><span>The figure at the end is the rate you are quoted</span></p>
+        <p className="viz-keys mp-key"><span><i className="blue" /> What you keep</span><span><i className="up" /> Tax free</span><span><i className="gone" /> Goes in tax</span><span>The figure at the end is the rate you are quoted</span></p>
         {bars.length === 0 ? <p className="k-note">No rate matches these filters.</p> : (
           <div className="mp-bars" role="list" aria-label="What you keep of each rate" data-testid="rates-bars" data-n={bars.length} onPointerLeave={() => setOn(null)}>
             <div className="mp-axis" aria-hidden="true"><span className="mp-track">{ticks.map((t) => <i key={t} style={left(t / end)}>{t}%</i>)}</span></div>

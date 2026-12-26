@@ -65,7 +65,7 @@ export function Lines({ days, lines, base, fmt, mark, label, zero, facts, testId
             {facts?.(at)}
           </div>)}
       </div>
-      {unsaid.length > 0 && <ul className="viz-key">{unsaid.map((l) => <li key={l.id}><i className={l.tone} />{l.text}</li>)}</ul>}
+      {unsaid.length > 0 && <ul className="viz-keys">{unsaid.map((l) => <li key={l.id}><i className={l.tone} />{l.text}</li>)}</ul>}
     </div>
   );
 }

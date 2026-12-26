@@ -135,7 +135,7 @@ export function HeatmapPage() {
   const name = cos ? cos.name : view?.universe_name ?? "", said = periodName(per), overSaid = overWords(per);
   const colorTitle = color === "change" ? `Change ${overSaid}` : color === "vs" ? `Change less the index's, ${overSaid}` : "Volume against its 20-day average";
   const asOf = view?.as_of ? fmtDate(view.as_of) : null;
-  const { markets } = useApp();
+  const { markets, marketsRead } = useApp();
   const open = (() => { const m = markets.find((x) => x.id === region); return m ? marketState(m).open : false; })();      // LIVE9A-010
   // LIVE13A-012/-029: the live round's prices in the session and the day's last trades after the bell, said as such
   const line = view ? dayLine(view, open, "map", (d) => fmtDate(d), region === "IN" ? "IST" : "ET") : null;
@@ -210,7 +210,7 @@ export function HeatmapPage() {
           <FindBox value={v.q} onChange={(q) => set({ q })} testId="hm-find" />
           {/* LIVE10A-012: the Stocks box holds its place while the first read is out, so nothing under it moves when it comes */}
           {!theme && (!view || view.universes.length > 0) && <Pick label="Stocks" value={view?.universe ?? ""} fallback={view ? usual : undefined} disabled={!view} onChange={(u) => set({ u })}
-            options={view ? view.universes.map((u) => ({ value: u.id, label: u.name })) : [{ value: "", label: "Reading the groups…" }]} testId="hm-stocks" />}
+            options={view ? view.universes.map((u) => ({ value: u.id, label: u.name })) : [{ value: "", label: region === "IN" ? "NIFTY 500" : "S&P 500" }]} testId="hm-stocks" />}
           <Pick label="Period" value={per} fallback="1d" onChange={(p) => set({ p })} options={PERIOD_OPTIONS} custom={periodCustom(view?.held)} testId="hm-period" />
           <Pick label="Market value" value={minCap} fallback="" onChange={(min) => set({ min })} options={MIN_CAPS[region]} custom={{ kind: "range", unit: CAP_IN[region], min: 0 }} testId="hm-min" />
           <PickMany label="Sectors" options={sectors.map((s) => ({ value: s, label: s }))} on={picked} disabled={!sectors.length} onChange={(s) => set({ sec: s.join("|") })} testId="hm-sectors" />
@@ -219,7 +219,7 @@ export function HeatmapPage() {
         {mine.why && <p className="k-note" role="status" data-testid="hm-days-off">{mine.why}</p>}
       </div>
       {error ? <ErrorState title="The heatmap couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
-        : !view || mine.wait ? <Card><Working label={theme && !view ? "Reading the theme's companies" : "Reading the market's closes"} /></Card>
+        : !view || mine.wait || !marketsRead ? <Card><Working label={theme && !view ? "Reading the theme's companies" : "Reading the market's closes"} /></Card>
         : view.pending ? (
           <Card><EmptyState title="The heatmap fills in after the next market close">Each company's changes are worked out once a day from its daily closes, after the market shuts. They appear here on their own once that has run.</EmptyState></Card>
         ) : !tiles.length ? (

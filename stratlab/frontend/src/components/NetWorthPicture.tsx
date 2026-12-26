@@ -27,7 +27,7 @@ function Bar({ blocks, full, w, label, rest, of, onPick }: { /** a block was pre
         {rest && rest.value > 0 && <div role="listitem" className="nwp-slot" style={wide(rest.value / full)}><span className="nwp-block rest">{restFits && <><b>{rest.text}</b><span>{inrCompact(rest.value)}</span></>}</span></div>}
       </div>
       {on && <div className="viz-tip nwp-tip" style={on.x > w / 2 ? { right: Math.max(0, w - on.x - 8) } : { left: on.x + 8 }}><b>{on.b.name}</b><span><strong>{inr(on.b.value)}</strong></span><span>{share(on.b.value, of.total)} {of.words}</span>{on.b.rows.length > 1 && <span>{on.b.rows.length} entries</span>}</div>}
-      {(small.length > 0 || (rest && rest.value > 0 && !restFits)) && <ul className="viz-key">{small.map((b) => <li key={b.id}><i className={`nwp-dot ${b.tone}${b.faint ? " faint" : ""}`} />{b.name} {inrCompact(b.value)}</li>)}{rest && rest.value > 0 && !restFits && <li><i className="nwp-dot rest" />{rest.text} {inrCompact(rest.value)}</li>}</ul>}
+      {(small.length > 0 || (rest && rest.value > 0 && !restFits)) && <ul className="viz-keys">{small.map((b) => <li key={b.id}><i className={`nwp-dot ${b.tone}${b.faint ? " faint" : ""}`} />{b.name} {inrCompact(b.value)}</li>)}{rest && rest.value > 0 && !restFits && <li><i className="nwp-dot rest" />{rest.text} {inrCompact(rest.value)}</li>}</ul>}
     </div>
   );
 }

@@ -28,11 +28,11 @@
 .k-card.adm-figs { padding: 0; }
 /* what needs the owner: a dot, a name, its words and one button */
 .k-card.adm-need-card { padding: 0; border-color: color-mix(in oklab, var(--orange) 55%, var(--line)); }
-.adm-need-list { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow-y: auto; } .adm-need-list > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s4); padding: 16px 22px; } .adm-need-list > li + li { border-top: 1px solid var(--line); }
+.adm-need-list { list-style: none; margin: 0; padding: 0; } .adm-need-list > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s4); padding: 16px 22px; } .adm-need-list > li + li { border-top: 1px solid var(--line); }
 .adm-need-list b { font-size: 15.5px; font-weight: 600; overflow-wrap: anywhere; } .adm-need-list p { margin: 3px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; } .adm-need-list .btn { min-width: 76px; justify-content: center; }
 .src-list { list-style: none; margin: 0; padding: 0; } .src-list > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--s2) var(--s4); padding: 14px 0; } .src-list > li + li { border-top: 1px solid var(--line); } .src-list .jobs-dot { margin-top: 7px; }
 .src-list p { margin: 3px 0 0; color: var(--muted); font-size: 14px; } .src-list dl { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 4px var(--s5); margin: 0; } .src-list dl > div { display: flex; gap: 7px; align-items: baseline; } .src-list dt { color: var(--muted); font-size: 12.5px; } .src-list dd { margin: 0; font-size: 14px; }
-@media (max-width: 640px) { .adm-need-list { max-height: none; } .adm-need-list > li { grid-template-columns: auto minmax(0, 1fr); padding: 14px 16px; gap: 10px 12px; align-items: start; } .adm-need-list .jobs-dot { margin-top: 7px; } .adm-need-list > li > :last-child:not(div) { grid-column: 2; justify-self: start; } }
+@media (max-width: 640px) { .adm-need-list > li { grid-template-columns: auto minmax(0, 1fr); padding: 14px 16px; gap: 10px 12px; align-items: start; } .adm-need-list .jobs-dot { margin-top: 7px; } .adm-need-list > li > :last-child:not(div) { grid-column: 2; justify-self: start; } }
 
 .adm-main :is(p, .k-small, .k-note) { overflow-wrap: break-word; }
 
@@ -114,7 +114,9 @@
 /* a row's menu shows its whole choice ("Newest"), its button under it; a job's name and its last words keep a readable width beside its
    buttons, which wrap on a phone's card instead of running off its left edge */
 .adm-main .k-table td.k-act .k-row > select.k-input { min-width: 118px; }
-@media (min-width: 901px) { .adm-jobs .k-table th[scope="row"], .adm-jobs .k-table td:first-child { min-width: 260px; } }
+@media (min-width: 901px) { .adm-jobs .k-table th[scope="row"], .adm-jobs .k-table td:first-child { min-width: 228px; } }
 .adm-jobs .k-table td.k-act .k-row { flex-wrap: wrap; }
 /* a menu beside a labelled box sits on the box's line, not half-way up its label */
 .adm-main .k-toolbar:has(> .k-field) { align-items: flex-end; }
+/* between a tablet and a wide screen a row's two buttons go on two lines, so the last column of a table never runs past its box */
+@media (min-width: 901px) and (max-width: 1400px) { .adm-main .k-table.k-table td.k-act .k-row { flex-wrap: wrap; } }

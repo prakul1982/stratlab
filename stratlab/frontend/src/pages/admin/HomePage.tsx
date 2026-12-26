@@ -5,7 +5,7 @@ import { useApp } from "../../lib/app";
 import { analyticsDashboard } from "../../lib/analytics";
 import { usePricing } from "../../lib/currency";
 import { IST, ago, fmtDateTime, istToday, money, safeHref } from "../../lib/format";
-import { Card, ErrorState, FigureTable, HealthGrid, HealthTile, Skeleton, StatusList, StatusRow } from "../../components/kit";
+import { Card, ErrorState, FigureTable, HealthGrid, HealthTile, ScrollList, Skeleton, StatusList, StatusRow } from "../../components/kit";
 import { Behind, CalmHead } from "../../components/viz";
 import { useAdmin } from "./AdminContext";
 import { RefreshButton, useNeeds } from "./AdminMenu";
@@ -89,9 +89,9 @@ export function HomePage() {
       <CalmHead title={needsTitle(todo.length)} label="Admin home" lede={`${stamp}, ${time}. ${todo.length ? (auto.length ? `${auto.length} more ${auto.length === 1 ? "is" : "are"} being handled by StratLab itself.` : "Everything else runs by itself.") : "Everything runs by itself."}`}><RefreshButton /></CalmHead>
       {todo.length > 0 && (
         <Card label="Needs your attention" className="adm-need-card" testId="needs-you">
-          <ul className="adm-need-list">{todo.map((x, i) => { const { name, rest } = splitWords(x.text); return (
+          <ScrollList label="Needs your attention"><ul className="adm-need-list">{todo.map((x, i) => { const { name, rest } = splitWords(x.text); return (
             <li key={i}><i className={`jobs-dot ${x.bad ? "bad" : "warn"}`} aria-hidden="true" /><div title={x.full}><b>{name}</b>{rest && <p>{rest}</p>}</div>
-              <Link className={`btn sm${i ? " outline" : ""}`} to={x.to} aria-label={`${act(x)}: ${x.label}`}>{act(x)}</Link></li>); })}</ul>
+              <Link className={`btn sm${i ? " outline" : ""}`} to={x.to} aria-label={`${act(x)}: ${x.label}`}>{act(x)}</Link></li>); })}</ul></ScrollList>
         </Card>)}
       <Card label="Key numbers" className="home-four" testId="key-numbers">
         {four.map((f) => <Link key={f.key} to={`/admin/${f.to}`} data-testid={`key-${f.key}`}><span>{f.label}</span><b>{f.value}</b><small>{f.note}</small>{f.pic}</Link>)}
@@ -105,7 +105,7 @@ export function HomePage() {
         <section aria-label="Where the data comes from">
           <div className="viz-headline"><h2><Link to="/admin/data/sources">Where the data comes from</Link></h2><span className="k-note" data-testid="sources-summary">{sourcesLine(sources)}</span></div>
           <ul className="home-sources">{[...sources].sort((a, b) => ORDER[sourceDot(a)] - ORDER[sourceDot(b)]).slice(0, 10).map((r) => (
-            <li key={r.key}><i className={`jobs-dot ${sourceDot(r)}`} aria-hidden="true" /><span title={r.detail}><b>{r.label}</b> {r.what}</span><small>{answering(r) ? (r.last_ok ? ago(r.last_ok) : r.word) : r.word}</small></li>))}</ul>
+            <li key={r.key}><i className={`jobs-dot ${sourceDot(r)}`} aria-hidden="true" /><span title={r.detail}><b>{r.label}</b> <span>{r.what}</span></span><small>{answering(r) ? (r.last_ok ? ago(r.last_ok) : r.word) : r.word}</small></li>))}</ul>
           {sources.length > 10 && <Link className="link" to="/admin/data/sources">All {sources.length} sources</Link>}
         </section>
       </Card>
@@ -132,7 +132,7 @@ export function HomePage() {
           { key: "spend", label: "AI spend", value: spend?.value ?? "–", note: spend?.note ?? "Not read" }]} /> },
         { id: "handled", name: "Being handled by itself", count: auto.length, what: "nothing for you to do", testId: "self-fixing", body: () => (auto.length ? <ul className="k-small adm-list" aria-label="Handled by StratLab">{auto.map((x, i) => <li key={i}><span title={x.full}>{x.text}</span> <Link className="link" to={x.to}>{x.label}</Link></li>)}</ul> : <p className="k-small k-muted">Nothing now.</p>) },
         { id: "services", name: "Services", count: services.length, what: "the broker, AI, email, payments and holidays, each with its light", body: () => <HealthGrid label="Services">{services.map((l) => <HealthTile key={l.key} state={l.state} label={l.label} detail={l.detail} to={l.to} />)}</HealthGrid> },
-        { id: "feeds", name: "Every job's light", count: feeds.length, what: "when each last ran, trouble first", body: () => <StatusList label="Every job">{[...feeds].sort((a, b) => Number(a.state === "ok") - Number(b.state === "ok")).map((l) => <StatusRow key={l.key} state={l.state} label={l.label} detail={l.detail} actions={<Link className="btn quiet sm" to={l.to ?? "/admin/data/jobs"} aria-label={`Open ${l.label}`}>Open</Link>} />)}</StatusList> },
+        { id: "feeds", name: "Every job's light", count: feeds.length, what: "when each last ran, trouble first", body: () => <ScrollList label="Every job"><StatusList label="Every job">{[...feeds].sort((a, b) => Number(a.state === "ok") - Number(b.state === "ok")).map((l) => <StatusRow key={l.key} state={l.state} label={l.label} detail={l.detail} actions={<Link className="btn quiet sm" to={l.to ?? "/admin/data/jobs"} aria-label={`Open ${l.label}`}>Open</Link>} />)}</StatusList></ScrollList> },
         { id: "fixes", name: "Fixed by itself", count: fixes.length, what: "the last 7 days", csv: { name: "admin-fixes", columns: FIX_COLUMNS, rows: fixes }, body: () => <FixesTable rows={fixes} /> },
         { id: "bills", name: "Bills StratLab can't read", what: "each opens on its own site", testId: "cost-links", body: () => <div className="k-row">{bill("https://railway.com/dashboard", "Railway (usage and bill)")}{bill("https://dashboard.razorpay.com/", "Razorpay")}{bill("https://supabase.com/dashboard/projects", "Supabase (usage)")}
           {sv.admin_alerts?.quota?.dashboard && bill(safeHref(sv.admin_alerts.quota.dashboard) ?? "", "Brevo plan")}{dash && <a className="link" href={safeHref(dash)} target="_blank" rel="noopener noreferrer" data-testid="posthog-dashboard">Usage analytics dashboard</a>}

@@ -162,7 +162,7 @@ test("screener: the numeric filters are one table with equal boxes, and the resu
   for (const g of ["Sector, size and price", "Growth", "Profitability", "Valuation", "Debt", "Ownership"]) {
     await screenGroup(page, g);
     const ranges = page.getByRole("group", { name: `${g}: at least and at most` });
-    await expect(ranges.locator(".viz-spread, .scr-range-boxes").first()).toBeVisible();
+    await expect(ranges.locator(".viz-slide, .scr-range-boxes").first()).toBeVisible();
     names.push(...await ranges.locator(".screens-fname").allInnerTexts());
     for (const b of await ranges.getByRole("button", { name: /Type the limits$/ }).all()) await b.click();
     boxes.push(...await ranges.locator("input.k-input").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width))));
