@@ -24,6 +24,9 @@ export function clockText(hm: string): string {
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h >= 12 ? "PM" : "AM"}`;
 }
 
+/** Said where an issue price is the exchange's base price of the listing day (ipo.ts price_source). */
+export const BASE_PRICE = "The exchange's list gives no final price for this issue, so its issue price is the base price in the exchange's own file of its first trading day.";
+
 /** "₹153 to ₹162", a single price when the band has none, or "–". */
 export function bandText(r: Pick<IpoRow, "low" | "high" | "price" | "currency">): string {
   const dp = r.currency === "USD" ? 2 : 0;

@@ -194,6 +194,15 @@ test("An IPO's page: terms, bids, the offer document's facts and its summary (Ba
   if (phone) await touchable(page);
   await page.screenshot({ path: `${SHOTS}/ipo-detail-india-${info.project.name}.png`, fullPage: true });
 
+  // a listed Indian issue whose price no list gave (Release 241): the price from its first trading day's file, the band beside it, and where it came from
+  await page.goto("/invest/ipos/in-basedprice");
+  await expect(page.getByRole("heading", { name: "Basedprice Engineering Limited", level: 1 })).toBeVisible();
+  await expect(page.locator("main")).toContainText("Band ₹104 to ₹110.");
+  await expect(page.getByTestId("ipo-listing")).toContainText("₹110.00");
+  await expect(page.getByTestId("ipo-listing")).toContainText("+1.9%");
+  await page.getByRole("button", { name: "About these prices" }).click();
+  await expect(page.getByText(/base price in the exchange's own file of its first trading day/).first()).toBeVisible();
+
   // a US listing: the facts from the prospectus and how it has traded since
   await page.goto("/invest/ipos/us-1273626-119431");
   await expect(page.getByRole("heading", { name: "Iambic Therapeutics, Inc.", level: 1 })).toBeVisible();
