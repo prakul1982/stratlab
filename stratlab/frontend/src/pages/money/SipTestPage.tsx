@@ -299,7 +299,7 @@ export function SipTestPage() {
           <Choice label="In" value={view.unit} fallback="money" onChange={(v) => keep({ unit: v })} options={UNITS} />
         </ViewControls>} />
 
-      <Behind page="sip" title="Set the SIP" rows={[{ id: "sip-form", name: "Stocks, dates, charges and dip rule", count: picks.length > 1 ? picks.length : undefined, what: sipSettings({ rule, dip, high: lookback, extra, fee: brokerage, freq, dom, day: weekday }),
+      <Behind page="sip" title="Set the SIP" rows={[{ id: "sip-form", name: "Stocks, dates, charges and dip rule", count: picks.length > 1 ? picks.length : undefined, now: sipSettings({ rule, dip, high: lookback, extra, fee: brokerage, freq, dom, day: weekday }),
         body: () => <BehindPart label="Your SIP">
         <FieldGroup label="Stocks or ETFs" info="Up to 10. With more than one, the shares split evenly at first and must add up to 100%." wide><InstrumentSearch market={INDIA} compact onPick={add} kinds={SIP_KINDS} placeholder="Search a stock or ETF: RELIANCE, NIFTYBEES" label="Search a stock or ETF" /></FieldGroup>
         {picks.length > 0 && (

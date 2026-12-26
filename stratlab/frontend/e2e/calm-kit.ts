@@ -18,9 +18,9 @@ export async function openRow(page: Page, id: string) {
 /** Every part under the picture at once, one under the other: "Show every part" (a page with no tabs shows them already), with how they are made. */
 export async function openAll(page: Page) {
   const under = page.getByTestId("behind");
-  await expect(under).toBeVisible({ timeout: 30_000 });
-  const every = under.getByRole("button", { name: "Show every part" });
-  if (await every.count()) { await every.click(); await expect(under.getByRole("button", { name: "Back to tabs" })).toBeVisible(); }
+  await expect(under.first()).toBeVisible({ timeout: 30_000 });
+  const every = under.getByRole("button", { name: "Show every part" });          // (a page of two sets, a SIP's form and its results, shows both by one press)
+  if (await every.count()) { await every.first().click(); await expect(under.getByRole("button", { name: "Back to tabs" }).first()).toBeVisible(); }
   else for (const f of await under.locator(".behind-foot [aria-expanded=false]").all()) await f.click();
 }
 /** The whole card a part stands in, its line of names and its CSV button with it (a tab's CSV is on the tabs' line, over the part). */

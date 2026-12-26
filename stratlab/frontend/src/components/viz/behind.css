@@ -9,6 +9,12 @@ h2.behind-name { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
 /* a part's (i) beside its name, its own controls at the right */
 .behind-i { display: inline-flex; } .behind-i:empty { display: none; } .behind-i .info { margin-left: 0; }
 .behind-slot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; min-width: 0; margin-left: auto; } .behind-slot:empty { display: none; }
+/* the card is the frame: a table in it has no box of its own, and its first and last columns stand on the card's own edges */
+@media (min-width: 641px) {
+  .behind-body .k-act > .chip-x { margin-right: -4px; }          /* press areas end inside the table */ .behind-body .k-table td:last-child .link { margin-right: 0; }
+  .behind-body .k-tbl-wrap:not(.pinhead) { border: 0; border-radius: 0; background: none; }
+  .behind-card .behind-body .k-tbl-wrap.k-tbl-wrap.k-tbl-wrap .k-table :is(th, td):first-child { padding-left: 0; } .behind-card .behind-body .k-tbl-wrap.k-tbl-wrap.k-tbl-wrap .k-table :is(th, td):last-child:not(.k-act) { padding-right: 0; } .behind-body .k-tbl-wrap th:first-child .k-th-hit { left: 0; } .behind-body .k-tbl-wrap th:last-child .k-th-hit { right: 0; }
+}
 /* a table of many columns: its headers take two lines and its cells stand closer before a column runs off the edge */
 @media (min-width: 641px) { .behind-body .k-tbl-wrap.stack.compact .k-table :is(th, td) { padding-inline: 8px; } .behind-body .k-tbl-wrap.stack.compact th[scope="col"] { white-space: normal; }
   /* a company's name wraps under its symbol, and a name with its move takes two lines */
@@ -25,6 +31,7 @@ h2.behind-name { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
 .behind-tab:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; border-radius: 6px; }
 .behind-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; padding: 6px 24px 20px; }
 .behind-more .behind-body { padding-top: 16px; }
+.behind-now { margin: 0; }
 .behind-pick { display: none; }
 .behind-foot { grid-column: 1 / -1; display: grid; gap: var(--s3); min-width: 0; } .behind-foot > div { display: flex; flex-wrap: wrap; gap: 4px 22px; } .behind-foot .link { font-size: 14px; color: var(--muted); } .behind-foot .link:hover { color: var(--ink); }
 .behind-foot .behind-body { padding-top: 18px; }

@@ -48,14 +48,14 @@ const shot = async (page: Page, name: string, sel?: string) => {
 const investWatch = (page: Page) => page.evaluate(() => {
   const row = document.querySelector('[data-testid="invest-watch-row"]')!, body = row.querySelector(".behind-body")!.getBoundingClientRect();
   const card = row.querySelector(".k-card")!, r = card.getBoundingClientRect(), wrap = card.querySelector<HTMLElement>(".k-tbl-wrap");
-  return { left: r.left - body.left, right: body.right - r.right, width: r.width, page: document.querySelector('[data-testid="behind"]')!.getBoundingClientRect().width,
+  return { left: r.left - body.left, right: body.right - r.right, width: r.width, both: (() => { const all = document.querySelector('[data-testid="behind"]')!.getBoundingClientRect(), beside = document.getElementById("coming")!.getBoundingClientRect(); return Math.abs(all.right - beside.right) + Math.abs(all.left - row.getBoundingClientRect().left); })(),
     rows: card.querySelectorAll("tbody tr").length, over: !!wrap?.hasAttribute("data-over"), boxH: wrap?.clientHeight ?? 0, boxSh: wrap?.scrollHeight ?? 0,
     csvInBody: !!card.querySelector(".k-tbl-tools [data-csv]"), border: wrap ? getComputedStyle(wrap).borderTopWidth : "", seeAll: !!card.querySelector('[data-testid="watch-see-all"]') };
 });
 
 for (const width of [1280, 1440, 1700]) {
   for (const watch of [4, 12]) {
-    test(`LEVEL: Invest home at ${width} with ${watch} stocks: the watchlist opens over the page's width, every stock in the card`, async ({ page }, info) => {
+    test(`LEVEL: Invest home at ${width} with ${watch} stocks: the watchlist and what is coming fill the page's width, every stock in the card`, async ({ page }, info) => {
       test.skip(info.project.name !== "desktop", "a desktop width");
       await page.setViewportSize({ width, height: 900 });
       await watchWorld(page, watch);
@@ -67,7 +67,7 @@ for (const width of [1280, 1440, 1700]) {
       const m = await investWatch(page);
       await shot(page, `invest-${width}-${watch}`, '[data-testid="invest-watch-row"]');
       expect(Math.abs(m.left - m.right), "the same room at both sides").toBeLessThanOrEqual(2);
-      expect(m.width / m.page, "the card fills the page's width").toBeGreaterThan(0.9);
+      expect(m.both, "with what is coming beside it, the page's width is used").toBeLessThanOrEqual(2);
       expect(m.rows).toBe(watch);
       expect(m.csvInBody, "no Download CSV button in the card's body").toBe(false);
       expect(m.seeAll, "no See all: every stock is in the card").toBe(false);

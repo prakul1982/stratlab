@@ -16,13 +16,12 @@ test("a SIP is drawn on opening, a setting over it runs it again, and the form a
   await bar.getByLabel("Each time", { exact: true }).selectOption("25000");
   await expect.poll(() => title.innerText(), { timeout: 60_000 }).not.toBe(was);
   await expect(page).toHaveURL(/amount=25000/);
-  await expect(page.locator("#sip-form form")).toHaveCount(0);
   await bar.getByRole("button", { name: /^Into/ }).click();                 // opens the form at its search
   await expect(page.locator("#sip-form").getByPlaceholder(/Search a stock or ETF/)).toBeFocused();
   await expect(page.getByLabel("Amount each time (₹)"), "the form below says the same").toHaveValue("25000");
   await expect(pic.getByTestId("figure-strip")).toContainText("You gained");
   // the form, whole
-  for (const l of ["How often", "Years", "Step-up a year (%)", "Dip rule"]) await expect(page.locator("#sip-form").getByLabel(l)).toBeVisible();
+  for (const l of ["How often", "Years", "Step-up a year (%)", "Dip rule"]) await expect(page.locator("#sip-form").getByLabel(l, { exact: true })).toBeVisible();
   await expect(page.locator("#sip-form").getByRole("button", { name: "Run the test" })).toBeVisible();
   // any amount, and any two days, typed (Custom)
   await bar.getByLabel("Each time", { exact: true }).selectOption("custom");

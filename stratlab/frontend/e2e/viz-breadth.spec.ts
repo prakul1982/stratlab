@@ -30,9 +30,7 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   const cos = await openRow(page, "companies");
   await expect(cos.locator("tbody tr").first()).toBeVisible();
   await expect(cardOf(page, "companies").getByRole("button", { name: /^Download CSV/ })).toBeVisible();
-  await openRow(page, "recent"); await openRow(page, "sectors");
-  await expect(page.getByTestId("breadth-sectors").locator("tbody tr").first()).toBeVisible();
-  await expect(page.getByTestId("breadth-recent").locator("tbody tr").first()).toBeVisible();
+  for (const id of ["recent", "sectors"]) { await openRow(page, id); await expect(page.getByTestId(`breadth-${id}`).locator("tbody tr").first()).toBeVisible(); }
   await openRow(page, "charts");
   if (info.project.name === "desktop") {
     for (const c of ["Advance/decline line", "Share above averages", "New 52-week highs and lows", "McClellan oscillator", "McClellan summation index", "Share in Stage 2", "Breadth thrust measure", "TRIN"])

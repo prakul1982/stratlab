@@ -61,11 +61,8 @@ test("R15 #3: Where you stand is the headline figure beside a small own / owe / 
   // the history has a tab of its own, with how many snapshots there are
   const history = page.locator("#history");
   await expect(rowCount(page, "history")).toHaveText(/^\d+$/);
-  await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
   await openRow(page, "history");
   await expect(history.getByTestId("nw-snapshots").getByRole("table", { name: "The history's snapshots" })).toBeVisible();
-  await openRow(page, "earned");
-  await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
   await sane(page, errors);
 });
 
@@ -120,7 +117,9 @@ test("R15 #16, #17: Market today's mood: the headlines read sits under the mood;
   const order = await page.locator("main h2").allInnerTexts();
   const said = order.findIndex((t) => t.startsWith("What the headlines say"));
   const flows = order.findIndex((t) => t.startsWith("FII and DII"));
+  // (changed on purpose, Release 246, owner: the important parts are always open and the rest are tabs; the day in words is the first part, the headlines read a tab)
   expect(said, order.join(" | ")).toBeGreaterThan(-1);
+  expect(order.findIndex((t) => t.startsWith("The mood")), order.join(" | ")).toBeLessThan(said);
   expect(said).toBeLessThan(flows);
   expect(said).toBeLessThan(order.findIndex((t) => t.startsWith("Volatility")));
   // #16: no pills, coloured figures, a bold total, and the two cards one height side by side

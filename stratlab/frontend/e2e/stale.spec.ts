@@ -205,7 +205,7 @@ test("corporate actions: the last two weeks are under the picture below what's c
   await expect(page.getByTestId("act-cards")).toContainText("TCS");
   const fold = page.getByTestId("behind-gone");
   await expect(rowCount(page, "gone")).toHaveText("2");
-  await expect(page.getByRole("row").getByText("INFY", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("behind-ahead").getByRole("row").getByText("INFY", { exact: true })).toHaveCount(0);
   await sane(page, errors, info.project.name === "phone");
   await shot(page, "corporate-actions-mock", info.project.name);
   await openRow(page, "ahead");

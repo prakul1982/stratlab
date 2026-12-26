@@ -22,7 +22,7 @@ test("the picture, the shortcut boxes and every card the page had", async ({ pag
   await expect(main.getByRole("heading", { name: /[Rr]ed flags/ }).first()).toBeVisible();
   await expect(page.getByTestId("breadth-card")).toBeVisible();
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
-  expect(await y("home-picture")).toBeLessThan(await y("invest-watch-row")); expect(await y("breadth-card")).toBeLessThan(await y("home-companies"));
+  expect(await y("home-picture")).toBeLessThan(await y("invest-watch-row")); expect(await y("invest-watch-row")).toBeLessThan(await y("home-companies")); expect(await y("home-companies")).toBeLessThan(await y("breadth-card"));
   await sane(page, errors);
   if (info.project.name === "phone") await touchable(page);
 });

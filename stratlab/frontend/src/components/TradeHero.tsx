@@ -59,7 +59,7 @@ export const DOT_COLS: Column<Dot>[] = [
   { key: "gap", header: "Against holding", numeric: true, cell: (d) => (d.gap == null ? "–" : `${num(Math.abs(d.gap), 1)} ${d.gap < 0 ? "behind" : "ahead"}`), sortValue: (d) => d.gap, csv: (d) => d.gap },
   { key: "mdd", header: "Worst fall", numeric: true, cell: (d) => per(d.mdd), sortValue: (d) => d.mdd, csv: (d) => d.mdd },
   { key: "trades", header: "Trades", numeric: true, cell: (d) => d.trades?.toLocaleString("en-IN") ?? "–", sortValue: (d) => d.trades, csv: (d) => d.trades },
-  { key: "label", header: "Its result", cell: (d) => d.label ?? "–", sortValue: (d) => d.label, csv: (d) => d.label },
+  { key: "label", header: "Its result", wrap: true, cell: (d) => d.label ?? "–", sortValue: (d) => d.label, csv: (d) => d.label },
 ];
 
 /** StratLab's own tested rules, a dot each, by how far each ended from simply holding. */

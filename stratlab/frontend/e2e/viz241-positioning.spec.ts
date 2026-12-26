@@ -25,7 +25,7 @@ test("the picture draws the days and the strikes, and the filters drive it and t
   // the option chain and what is drawn at each strike: the picture and the chain's own card together
   await bar.getByLabel("Option chain", { exact: true }).selectOption("BANKNIFTY");
   await expect(strikes).toHaveAttribute("data-name", "BANKNIFTY", { timeout: 30_000 });
-  await page.getByRole("button", { name: /^Option chain facts/ }).click();
+  await openRow(page, "pos-chain");
   await expect(page.getByTestId("chain-facts")).toContainText(/spot 5[45],\d{3}/, { timeout: 30_000 });
   await bar.getByLabel("At each strike").selectOption("vol");
   await expect(page.getByTestId("chain-facts").getByRole("radio", { name: "Volume" })).toBeChecked();
