@@ -550,6 +550,25 @@ def test_alert_settings_and_their_plan_gate(w):
     assert c.put("/invest/ipos/alerts", headers=headers("basic-token"), json={**body, "events": ["open", "open", "close"]}).json()["events"] == ["open", "close"]
 
 
+def test_one_issue_can_be_followed_from_its_own_page_whatever_the_alerts_are_set_to(w):
+    """Release 241, picture 71: "Remind me" on an issue's page: every event of that issue, with the general alerts off, and nothing of the others."""
+    read_all(w)
+    c, off = w["client"], {"on": False, "events": ["listing"], "markets": ["US"], "sme": False}
+    assert c.put("/invest/ipos/alerts", headers=headers("free-token"), json={**off, "issues": ["in-mksons"]}).status_code == 402
+    r = c.put("/invest/ipos/alerts", headers=headers("basic-token"), json={**off, "issues": ["in-mksons", "no-such-issue"]}).json()
+    assert r["issues"] == ["in-mksons"] and r["on"] is False
+    assert c.get("/invest/ipos/in-mksons", headers=headers("basic-token")).json()["prefs"]["issues"] == ["in-mksons"]
+    # the list page's own save says nothing of single issues, and leaves them
+    assert c.put("/invest/ipos/alerts", headers=headers("basic-token"), json=off).json()["issues"] == ["in-mksons"]
+    row = next(r for r in I.load("IN")["rows"] if r["id"] == "in-mksons")
+    got, day = [], date.fromisoformat(row["open"])
+    now = at(day.year, day.month, day.day, 8, 0)
+    assert I.send_alerts("IN", day, now, send=lambda p, s, t: got.append((s, t)) or ["push"]) == 1
+    assert len(got) == 1 and "M. K. Sons" in got[0][0] and "and" not in got[0][0].split("Limited")[-1]
+    assert I.send_alerts("IN", day, now, send=lambda *a: ["push"]) == 0                                     # once
+    assert c.put("/invest/ipos/alerts", headers=headers("basic-token"), json={**off, "issues": []}).json()["issues"] == []
+
+
 def test_a_downgraded_account_stops_receiving_alerts_and_the_admin_refresh_is_for_admins(w):
     read_all(w)
     set_prefs("u-free", on=True, events=["open"], markets=["IN"])

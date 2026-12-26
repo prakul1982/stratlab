@@ -131,9 +131,10 @@ test("O7: every block of the issue page is a table, the risks have one fold, and
   for (const id of ["ipo-terms", "ipo-bids", "ipo-listing", "ipo-objects", "ipo-promoters", "ipo-holding", "ipo-financials", "ipo-kpis", "ipo-peer-kpis", "ipo-peers", "ipo-risks", "ipo-summary", "ipo-docs"])
     assert.match(page, new RegExp(`testId="${id}"`), id);
   assert.equal((page.match(/<Disclosure summary="Show the document's words"/g) ?? []).length, 1);
-  assert.equal((page.match(/<Disclosure summary=\{`Show the other/g) ?? []).length, 1);
-  assert.match(page, /firstAndRest\(risks, 5\)/);
-  assert.doesNotMatch(page, /Statements|ipo-sum-promoters|ipo-sum-risks/);              // the AI no longer writes the risks, the promoters or the objects
+  // (changed on purpose, Release 241, the owner's calm rule: the risks' table is closed behind its own row and holds every one; the picture lists the first five)
+  assert.match(page, /row\("risks", "Risks it names"/);
+  assert.match(read("src/components/ipo/IpoCard.tsx"), /const SHOWN = 5;/);
+  assert.doesNotMatch(page, /ipo-sum-promoters|ipo-sum-risks/);              // the AI no longer writes the risks, the promoters or the objects
 });
 
 test("LIVE2-013: Free is priced in the money the paid cards are charged in", () => {

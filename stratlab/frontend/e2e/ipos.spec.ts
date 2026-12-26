@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // IPOs (Invest → IPOs): India's and the US's issues in the fake world (tests/fake_ipo.py seed: the real exchange pages' terms and bids
 // and two real offer documents' facts, dated around today). The lists and their tabs per market, an open issue's bids, an issue's
@@ -38,7 +39,9 @@ async function sane(page: Page, errors: string[]) {
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
   const text = await page.locator("main").innerText();
   for (const bad of [/\bNaN\b/, /\bundefined\b/, /\[object Object\]/, /\bInfinity\b/, /nseindia|yahoo|finnhub|screener\.in|kite connect|nasdaq\.com|edgar/i]) expect(text, `"${bad}" on the page`).not.toMatch(bad);
-  expect(text).not.toMatch(/\b(you should|buy|sell|accumulate|avoid|grey market|gmp)\b/i);
+  // (Release 241: the document's own sentences are quoted on the picture too, "our ability to sell our products"; the check is on StratLab's words)
+  const ours = await page.evaluate(() => { const m = document.querySelector("main")!.cloneNode(true) as HTMLElement; m.querySelectorAll(".ipo-risks, .ipo-says, .ipo-words, [data-testid=ipo-risks], [data-testid=ipo-words]").forEach((x) => x.remove()); return m.textContent ?? ""; });
+  expect(ours).not.toMatch(/\b(you should|buy|sell|accumulate|avoid|grey market|gmp)\b/i);
 }
 
 async function touchable(page: Page) {
@@ -146,11 +149,16 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
   await sane(page, errors);
 });
 
+/** The issue page's rows of "The figures behind it", opened (changed on purpose, Release 241, picture 71: the page is a picture and its tables start closed). */
+async function rows(page: Page, ...ids: string[]) { for (const id of ids) await openRow(page, id); }
+
 test("An IPO's page: terms, bids, the offer document's facts and its summary (Basic), documents", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/invest/ipos/in-bonfig", "Bids received", sessionFor(basic(phone)));
-  await expect(page.getByRole("heading", { name: "Bonfiglioli Transmissions Limited", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bonfiglioli Transmissions", level: 1, exact: true })).toBeVisible();
   await expect(page.getByText("Open for bidding").first()).toBeVisible();
+  await expect(page.getByTestId("ipo-bid-bars")).toContainText("46.06 times");                     // the bids are drawn, a bar a category
+  await rows(page, "issue", "bids", "owners", "objects", "years", "holding", "summary", "docs");
   const terms = page.getByTestId("ipo-terms");
   await expect(terms).toContainText("₹558 to ₹586");
   await expect(terms).toContainText("25 shares");
@@ -166,17 +174,16 @@ test("An IPO's page: terms, bids, the offer document's facts and its summary (Ba
   await expect(bids).toContainText("46.06 times");
   await expect(bids.locator(".k-badge.live")).toBeVisible();
 
-  const facts = page.getByTestId("ipo-facts");
   // the document's facts are tables (O7): the promoters with who sells, the objects, revenue and profit with the change on the year before
-  await expect(facts.getByTestId("ipo-promoters").getByRole("row", { name: /Bonfiglioli S\.p\.A\..*Promoter.*Yes/ })).toBeVisible();
-  await expect(facts.getByTestId("ipo-objects")).toContainText("The objects of the Offer are to");
-  await expect(facts).toContainText("Dec 2025");
-  await expect(facts).toContainText("Revenue from operations");
-  await expect(facts).toContainText("₹2,014 cr");                                                // 2,013.53 crore
-  await expect(facts.getByTestId("ipo-financials")).toContainText("Latest year's change");
-  await expect(facts).toContainText("Page 72 of the PDF");
+  await expect(page.getByTestId("ipo-promoters").getByRole("row", { name: /Bonfiglioli S\.p\.A.*Promoter.*Yes/ })).toBeVisible();
+  await expect(page.getByTestId("ipo-objects")).toContainText("The objects of the Offer are to");
+  await expect(page.getByTestId("ipo-financials")).toContainText("Dec 2025");
+  await expect(page.getByTestId("ipo-financials")).toContainText("Revenue from operations");
+  await expect(page.getByTestId("ipo-financials")).toContainText("₹2,014 cr");                                                // 2,013.53 crore
+  await expect(page.getByTestId("ipo-financials")).toContainText("Latest year's change");
+  await expect(page.getByTestId("ipo-financials")).toContainText("Page 72 of the PDF");
   // its holder table isn't in the pages read: the page says so plainly, not an empty space (LO1-2)
-  await expect(facts.getByTestId("ipo-holding-unread")).toContainText("couldn't be read by StratLab's fixed rules");
+  await expect(page.getByTestId("ipo-holding-unread")).toContainText("couldn't be read by StratLab's fixed rules");
 
   // the summary is the business and its segments, and one fold holds the words behind them
   const sum = page.getByTestId("ipo-summary");
@@ -196,7 +203,8 @@ test("An IPO's page: terms, bids, the offer document's facts and its summary (Ba
 
   // a listed Indian issue whose price no list gave (Release 241): the price from its first trading day's file, the band beside it, and where it came from
   await page.goto("/invest/ipos/in-basedprice");
-  await expect(page.getByRole("heading", { name: "Basedprice Engineering Limited", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Basedprice Engineering", level: 1, exact: true })).toBeVisible();
+  await rows(page, "issue", "listing");
   await expect(page.locator("main")).toContainText("Band ₹104 to ₹110.");
   await expect(page.getByTestId("ipo-listing")).toContainText("₹110.00");
   await expect(page.getByTestId("ipo-listing")).toContainText("+1.9%");
@@ -205,7 +213,8 @@ test("An IPO's page: terms, bids, the offer document's facts and its summary (Ba
 
   // a US listing: the facts from the prospectus and how it has traded since
   await page.goto("/invest/ipos/us-1273626-119431");
-  await expect(page.getByRole("heading", { name: "Iambic Therapeutics, Inc.", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Iambic Therapeutics", level: 1, exact: true })).toBeVisible();
+  await rows(page, "listing", "prospectus", "summary", "docs");
   const since = page.getByTestId("ipo-listing");
   await expect(since).toContainText("$16.00");
   await expect(since).toContainText("$19.50");
@@ -237,9 +246,10 @@ test("A Free account sees the lists and the facts, and the summary and the alert
   expect((await request.put(`${API}/invest/ipos/alerts`, { headers: { Authorization: `Bearer load-${free(phone)}` }, data: { on: true, events: ["open"], markets: ["IN"], sme: false } })).status()).toBe(402);
 
   await page.goto("/invest/ipos/in-bonfig");
-  await expect(page.getByTestId("ipo-facts").getByTestId("ipo-promoters")).toContainText("Sonia Bonfiglioli");               // the tables and bids stay free
-  await expect(page.getByTestId("ipo-facts").getByTestId("ipo-objects")).toContainText("The objects of the Offer are to");
-  await expect(page.getByTestId("ipo-facts").getByTestId("ipo-objects")).toContainText("Page 111 of the PDF");
+  await rows(page, "bids", "owners", "objects", "summary");
+  await expect(page.getByTestId("ipo-promoters")).toContainText("Sonia Bonfiglioli");               // the tables and bids stay free
+  await expect(page.getByTestId("ipo-objects")).toContainText("The objects of the Offer are to");
+  await expect(page.getByTestId("ipo-objects")).toContainText("Page 111 of the PDF");
   await expect(page.getByTestId("ipo-bids")).toContainText("46.06 times");
   const sum = page.getByTestId("ipo-summary");
   await expect(sum).toContainText("The summary of the offer document is on the Basic plan");
@@ -254,7 +264,8 @@ test("A Free account sees the lists and the facts, and the summary and the alert
 test("An IPO's page is a table for every block: a full red herring prospectus read into the objects, risks, indicators, holders and peers", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/invest/ipos/in-sfctech", "Bids received", sessionFor(free(phone)));
-  await expect(page.getByRole("heading", { name: "SFC Environmental Technologies Limited", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "SFC Environmental Technologies", level: 1, exact: true })).toBeVisible();
+  await rows(page, "issue", "bids", "objects", "owners", "holding", "years", "kpis", "peer-kpis", "peers", "risks", "docs");
   const terms = page.getByTestId("ipo-terms");
   await expect(terms).toContainText("Fresh issue");
   await expect(terms).toContainText("₹668 cr");                                                   // 400 + 268 crore
@@ -263,12 +274,13 @@ test("An IPO's page is a table for every block: a full red herring prospectus re
   await expect(objects.getByRole("row", { name: /Prepayment of all or a portion.*42\.23.*10\.6%/ })).toBeVisible();
   await expect(objects.getByRole("row", { name: /Funding our working capital.*74\.92.*18\.7%/ })).toBeVisible();
   await expect(objects.getByRole("row", { name: /General corporate purposes.*Not given/ })).toBeVisible();
-  // the risks: five, then one fold with the rest, each with its page
+  // the risks: five in the picture, every one in the table, each with its page
   const risks = page.getByTestId("ipo-risks");
   await expect(risks).toContainText("top 10 customers");
   await expect(risks.getByRole("row", { name: /We derive a significant part of our revenue.*31$/ })).toBeVisible();
-  await expect(risks.locator("details")).toHaveCount(1);
-  await expect(risks.getByTestId("ipo-risks-more").locator("summary")).toContainText("Show the other 7 risks");
+  await expect(risks.locator("tbody tr")).toHaveCount(12);
+  await expect(page.getByTestId("ipo-risk-list").getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByTestId("ipo-risk-list").getByRole("button", { name: "12 in the full table" })).toBeVisible();
   // the key indicators beside the peers, and the price to earnings against them
   await expect(page.getByTestId("ipo-kpis")).toContainText("Order book");
   await expect(page.getByTestId("ipo-peer-kpis")).toContainText("Thermax");
@@ -290,6 +302,7 @@ test("An IPO's page is a table for every block: a full red herring prospectus re
 
   // an issue that has not opened has the whole timetable as a table, with SEBI's rule beside each day it gives (the refund and credit day too)
   await page.goto("/invest/ipos/in-mksons");
+  await rows(page, "issue");
   const dates = page.getByTestId("ipo-dates");
   await expect(dates.getByRole("row", { name: /Money unblocked or refunded, shares credited.*\(expected\).*two working days after bidding closes/ })).toBeVisible();
   await expect(dates.getByRole("row", { name: /Listing.*\(expected\).*three working days/ })).toBeVisible();
@@ -297,6 +310,7 @@ test("An IPO's page is a table for every block: a full red herring prospectus re
 
   // an issue whose exchange bid table leaves out the anchor portion says so beside the whole issue
   await page.goto("/invest/ipos/in-blspoly");
+  await rows(page, "issue");
   await expect(page.getByTestId("ipo-terms")).toContainText("₹255 cr");
   await expect(page.getByTestId("ipo-terms")).toContainText("bid table covers ₹179 cr");
   await expect(page.getByTestId("ipo-terms")).toContainText("51,00,000 shares");
@@ -317,9 +331,12 @@ test("every kind of issue opens as tables with nothing broken, on a desktop and 
   const errors = await open(page, `/invest/ipos/${KINDS[0][0]}`, KINDS[0][1], sessionFor(basic(phone)));
   for (const [id, name] of KINDS) {
     await page.goto(`/invest/ipos/${id}`);
-    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible({ timeout: 30_000 });
+    // (Release 241: the title is the company's name without "Limited", as the picture has it; its full name is the first row of the issue's table)
+    await expect(page.getByRole("heading", { name: name.replace(/,? (Limited|Inc\.)$/, ""), level: 1, exact: true })).toBeVisible({ timeout: 30_000 });
+    await rows(page, "issue");
+    await expect(page.getByTestId("ipo-terms").locator("tbody tr").first()).toContainText(name);
     await expect(page.getByTestId("ipo-terms").locator("table").first(), `${id}: the terms are a table`).toBeVisible();
-    await expect(page.locator("main dl, main ul.k-stats, main .k-stat"), `${id}: no tiles or lists of facts`).toHaveCount(0);
+    await expect(page.getByTestId("behind"), `${id}: one card of closed tables`).toHaveCount(1);      // (was: no tiles or lists; the picture's strip of figures is the owner's own, Release 241)
     const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: document.documentElement.clientWidth }));
     expect(scroll, `${id}: scrolls sideways`).toBeLessThanOrEqual(width + 1);
     const text = await page.locator("main").innerText();
@@ -327,4 +344,39 @@ test("every kind of issue opens as tables with nothing broken, on a desktop and 
     if (!phone) await page.screenshot({ path: `${SHOTS}/kind-${id}.png`, fullPage: true });
   }
   expect(errors).toEqual([]);
+});
+
+// Release 241, picture 71: the picture itself, the reminder for one issue, and the small company's document read in full (Conceptia Technologies' real pages stand behind Wiscon)
+test("one IPO's picture: the dates, who owns it, who the shares are for, what the owners paid, the cases, and a reminder for this issue alone", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", auth = { Authorization: `Bearer load-${basic(phone)}` };
+  expect((await request.put(`${API}/invest/ipos/alerts`, { headers: auth, data: { on: false, events: ["open", "close", "allotment", "listing"], markets: ["IN"], sme: false, issues: [] } })).ok()).toBeTruthy();
+  const errors = await open(page, "/invest/ipos/in-bse-4907", "Who the shares are kept for", sessionFor(basic(phone)));
+  const pic = page.getByTestId("ipo-picture");
+  await expect(pic.getByTestId("ipo-kept")).toContainText("Anchor investors, 7,36,000");
+  await expect(pic.getByTestId("ipo-kept")).toContainText("Prospectus, page 55.");
+  await expect(pic.getByTestId("ipo-paid")).toContainText("₹12.50");
+  await expect(pic.getByTestId("ipo-cases")).toContainText("Company, tax: 7 cases");
+  await expect(pic.getByTestId("ipo-cases")).toContainText("₹10.77 cr");
+  await expect(pic.getByTestId("ipo-says")).toContainText("Our top 10 suppliers accounted for");
+  await expect(page.locator("main .btn:not(.quiet):visible"), "one filled button").toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Prospectus", exact: true })).toHaveAttribute("href", /^https:\/\/www\.sebi\.gov\.in\//);
+  // every table starts closed; "All n risks" opens theirs and the address keeps it
+  await expect(page.getByTestId("behind").locator("[data-open]")).toHaveCount(0);
+  await pic.getByRole("button", { name: /^\d+ in the full table$/ }).click();
+  await expect(page.getByTestId("ipo-risks")).toBeVisible();
+  await expect(page).toHaveURL(/open=risks/);
+  await rows(page, "split", "years", "cases", "words");
+  await expect(page.getByTestId("ipo-split").getByRole("row", { name: /market maker.*1,31,200/i })).toBeVisible();
+  await expect(page.getByTestId("ipo-cases-table").getByRole("row", { name: /Possible dues, in all.*10\.79/ })).toBeVisible();
+
+  await page.getByTestId("ipo-remind").click();
+  const kept = page.waitForResponse((r) => r.url().endsWith("/invest/ipos/alerts") && r.request().method() === "PUT");
+  await page.getByTestId("ipo-remind-box").getByRole("checkbox", { name: /Message me when this issue opens/ }).click();
+  await kept;
+  await expect(page.getByTestId("ipo-remind")).toContainText("Reminder on");
+  const back = await (await request.get(`${API}/invest/ipos/alerts`, { headers: auth })).json();
+  expect([back.on, back.issues]).toEqual([false, ["in-bse-4907"]]);                              // the general alert stays as it was
+  await page.keyboard.press("Escape");
+  await sane(page, errors);
+  if (phone) await touchable(page);
 });

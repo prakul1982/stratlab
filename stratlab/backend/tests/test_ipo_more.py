@@ -147,3 +147,29 @@ def test_one_rule_that_fails_leaves_out_its_own_fact_only(monkeypatch):
     monkeypatch.setattr(M, "cases", lambda p: 1 / 0 if False else [][1])
     got = M.read(pages("conceptia"))
     assert "cases" not in got and got["split"] and got["cost"]
+
+
+def test_the_peers_ratios_with_two_revenue_columns_and_footnote_marks():
+    """Carlsberg India's table has the revenue twice and "(4)" beside a return: the marks were read as the return, and two figures of the row
+    were left in the peer's name (seen on its page, Dec 2026)."""
+    t = D.peer_table(pages("carlindia"))
+    assert t["page"] == 131 and t["price_on"] == "December 10, 2026"
+    assert t["company"] == {"revenue": 8708.79, "eps": 9.28, "nav": 37.31, "ronw": 24.87}
+    assert [p["name"] for p in t["peers"]] == ["United Breweries Limited", "United Spirits Limited", "Radico Khaitan Limited", "Allied Blenders and Distillers Limited"]
+    assert t["peers"][0] == {"name": "United Breweries Limited", "price": 1302.1, "revenue": 17463.49, "eps": 15.63, "nav": 171.03, "pe": 83.31, "ronw": 9.14}
+
+
+def test_a_us_documents_use_of_proceeds_ends_with_a_sentence():
+    words = "Use of proceeds\n" + "We will use the proceeds for trials of our medicine. " * 40
+    assert D.us_facts("x" * 6100 + "\n" + words)["proceeds"].endswith("medicine.")
+
+
+def test_the_earnings_a_share_stop_before_the_return_on_net_worth():
+    """The page for Carlsberg India showed earnings of ₹24.87 and ₹3.00 a share: the return on net worth and its weight, from the table below
+    the one meant, with the same years beside it (Dec 2026). The prospectus says ₹9.28 and ₹6.75."""
+    c = D.eps_rows(pages("carlindia"))
+    assert c["page"] == 127 and c["rows"][0] == {"period": "March 31, 2026", "basic": 9.28, "diluted": 6.75}
+    assert c["rows"][-1] == {"period": "Six months ended September 30, 2025", "basic": 5.05, "diluted": 3.54} and len(c["rows"]) == 5
+    one = D.eps_rows(pages("conceptia"))                                                          # one column for both, and a part year
+    assert one["rows"][0] == {"period": "March 31, 2026", "basic": 8.57, "diluted": 8.57} and one["rows"][-1]["period"] == "Period ended June 30, 2026"
+    assert [r["period"] for r in D.eps_rows(pages("kbuild"))["rows"]] == ["Fiscal 2026", "Fiscal 2025", "Fiscal 2024", "Six months ended September 30, 2026"]

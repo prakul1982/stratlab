@@ -320,7 +320,7 @@ test("items 40, 41: asking for an IPO's summary waits out a busy reader by itsel
     return asked === 1 ? r.fulfill({ status: 429, json: { detail: { code: "busy", message: "Another offer document is being read. Try again in a minute." } } })
       : r.fulfill({ status: 503, json: { detail: { code: "ai_unavailable", message: "Every AI provider is busy." } } });
   });
-  await page.goto("/invest/ipos/us-1273626-119431");
+  await page.goto("/invest/ipos/us-1273626-119431?open=summary");      // (Release 241: the summary is a closed row of "The figures behind it")
   const sum = page.getByTestId("ipo-summary");
   await expect(sum).toContainText("isn't written yet", { timeout: 30_000 });
   await sum.getByRole("button", { name: "Write it now" }).click();
